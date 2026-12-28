@@ -225,7 +225,10 @@ async function recentPartners(me: ObjectId): Promise<string[]> {
 	];
 }
 
-/** Friends and earlier trade partners who are on Titan right now. */
+/**
+ * Friends and earlier trade partners who are on Titan right now. A private
+ * profile never shows as online, and nobody trades with a private inventory.
+ */
 export async function liveTradeCandidates(
 	userId: Id,
 	at = new Date()
@@ -244,6 +247,8 @@ export async function liveTradeCandidates(
 	const online = await ProfileModel.find(
 		{
 			lastSeenWebAt: { $gte: new Date(at.getTime() - ONLINE_MS) },
+			"settings.privateInventory": { $ne: true },
+			"settings.privateProfile": { $ne: true },
 			userId: { $in: known.map(toObjectId) },
 		},
 		PLAYER_FIELDS

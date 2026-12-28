@@ -1,11 +1,12 @@
 // titan-mvm: the rules of the robot heads (#883): which head a robot leaves, how often, how it
-// looks, who reaches it and how it fades. Pure functions (tests/test-titan-mvm-heads.sp).
+// looks, who reaches it and how it fades, and the bosses of Freak Fortress with a head (#4163). Pure functions (tests/test-titan-mvm-heads.sp).
 
 #define HEADS_ROBOT 0
 #define HEADS_GIANT 1
 #define HEADS_BOSS 2
 #define HEADS_BUSTER 3
 #define HEADS_SIZES 4
+#define HEADS_FF2 4             // a Freak Fortress boss: not a robot, so not in the table of chances
 
 #define HEADS_REACH 48.0        // how far to the side a defender picks a head up
 #define HEADS_REACH_DOWN 24.0   // ... below their feet
@@ -13,6 +14,77 @@
 #define HEADS_FADE_SECONDS 4.0  // the last seconds of a head on the ground
 #define HEADS_GIANT_SCALE 1.75  // a giant whose class has no giant head gib
 #define HEADS_BUSTER_SCALE 0.3  // the Buster's head is a small Buster
+
+#define BOSS_HEAD_KEY_BYTES 32
+#define BOSS_HEAD_SCALE 0.4             // a small figure of the boss
+#define BOSS_HEAD_ROUND_SECONDS 30.0    // a shorter round is no fight
+#define BOSS_HEAD_STILL_SECONDS 60.0    // a boss who touched nothing this long is away
+
+/** Each boss: its name in the game, in characters.cfg, and its model (tested: scripts/game/boss-heads.test.ts). */
+static const char g_sBossHeads[][3][72] = {
+	{ "Saxton Hale", "saxtonhale", "models/player/saxton_hale_jungle_inferno/saxton_hale.mdl" },
+	{ "The Blitzkrieg", "blitzkrieg", "models/freak_fortress_2/shadow93/dmedic/d_medic2_fix2.mdl" },
+	{ "Horseless Headless Horsemann Jr.", "hhh_hale", "models/player/saxton_hale/hhh_jr_mk3.mdl" },
+	{ "Gray Mann", "graymann", "models/freak_fortress_2/graymann/graymann.mdl" },
+	{ "Ninja Spy", "ninjaspy", "models/freak_fortress_2/ninjaspy/ninjaspy_v2_2.mdl" },
+	{ "Vagineer", "vagineer_hale", "models/player/saxton_hale/vagineer_v151.mdl" },
+	{ "Christian Brutal Sniper", "brutal_sniper_hale", "models/player/saxton_hale/cbs_v6.mdl" },
+	{ "Easter Bunny", "easterbunny", "models/player/saxton_hale/easter_demo.mdl" },
+	{ "GentleSpy", "gentlespy", "models/freak_fortress_2/gentlespy/the_gentlespy_v3.mdl" },
+	{ "Demopan", "demopan", "models/freak_fortress_2/demopan/giant_shako.mdl" },
+	{ "Seeman", "seeman", "models/freak_fortress_2/seeman/seeman_v0.mdl" },
+	{ "Seeldier", "seeldier", "models/freak_fortress_2/seeman/seeldier_v0.mdl" },
+	{ "Epic Scout", "epicscout", "models/freak_fortress_2/epic/scout.mdl" }
+};
+
+/** The boss with this name in the game, -1 for one without a head. */
+stock int BossHead_Of(const char[] name)
+{
+	for (int boss = 0; boss < sizeof(g_sBossHeads); boss++)
+	{
+		if (StrEqual(g_sBossHeads[boss][0], name, false))
+		{
+			return boss;
+		}
+	}
+	return -1;
+}
+
+stock void BossHead_Name(int boss, char[] out, int maxlen)
+{
+	strcopy(out, maxlen, g_sBossHeads[boss][0]);
+}
+
+/** The boss as `items.head.keep` names it. */
+stock void BossHead_Key(int boss, char[] out, int maxlen)
+{
+	strcopy(out, maxlen, g_sBossHeads[boss][1]);
+}
+
+/** The model of the head and how big it is drawn. Demopan looks like any Demoman: his is the big hat he drops. */
+stock float BossHead_Model(int boss, char[] out, int maxlen)
+{
+	strcopy(out, maxlen, g_sBossHeads[boss][2]);
+	return StrEqual(g_sBossHeads[boss][1], "demopan") ? 1.0 : BOSS_HEAD_SCALE;
+}
+
+/** A Freak Fortress or Versus Saxton Hale map, not a Deathrun one. */
+stock bool BossHead_IsMap(const char[] map)
+{
+	return StrContains(map, "ff2_", false) == 0 || StrContains(map, "vsh_", false) == 0;
+}
+
+/** A real win over a boss: an enemy killed it in a full round, enough real players were there, and it was not away. */
+stock bool BossHead_Fair(bool killed, int players, int least, float seconds, float still)
+{
+	return killed && players >= least && seconds >= BOSS_HEAD_ROUND_SECONDS && still <= BOSS_HEAD_STILL_SECONDS;
+}
+
+/** True when the site refused a boss head because it does not know it: an older site, or another table. */
+stock bool BossHead_Unknown(const char[] code)
+{
+	return StrEqual(code, "INVALID_PAYLOAD") || StrEqual(code, "ITEM_NOT_FOUND");
+}
 
 stock int Heads_Size(bool buster, bool boss, bool giant)
 {
@@ -62,6 +134,7 @@ stock void Heads_SizeId(int size, char[] out, int maxlen)
 		case HEADS_GIANT: strcopy(out, maxlen, "giant");
 		case HEADS_BOSS: strcopy(out, maxlen, "boss");
 		case HEADS_BUSTER: strcopy(out, maxlen, "buster");
+		case HEADS_FF2: strcopy(out, maxlen, "ff2");
 		default: strcopy(out, maxlen, "robot");
 	}
 }

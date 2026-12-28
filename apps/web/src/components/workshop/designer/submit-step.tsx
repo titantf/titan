@@ -24,6 +24,10 @@ import {
 	type PlacementDraft,
 	placementOfDraft,
 } from "../destination-picker";
+import {
+	descriptionProblem,
+	SUBMISSION_LIMITS,
+} from "../submission-form-state";
 import { type DesignState, EDITOR_ID, itemNameOf } from "./designer-state";
 import { DrawnPicture, type DrawnPictureHandle } from "./drawn-picture";
 import type { SoundHandle } from "./sound-editor";
@@ -64,7 +68,7 @@ export function SubmitStep({
 	state: DesignState;
 }) {
 	const { data: me, isLoading } = useMe();
-	const ids = { thumb: useId(), title: useId() };
+	const ids = { description: useId(), thumb: useId(), title: useId() };
 	const [title, setTitle] = useState("");
 	const [tags, setTags] = useState<string[]>([]);
 	const [thumbnail, setThumbnail] = useState("");
@@ -127,22 +131,25 @@ export function SubmitStep({
 		<form
 			className="grid gap-5"
 			noValidate
-			onSubmit={errors.onSubmit(() => {
-				setTried(true);
-				if (problem) {
-					moveFocus(`#${EDITOR_ID}`);
-					return;
-				}
-				submit({
-					description,
-					placement: destinations
-						? placementOfDraft(placement, destinations)
-						: undefined,
-					tags,
-					thumbnail,
-					title,
-				});
-			})}
+			onSubmit={errors.onSubmit(
+				() => {
+					setTried(true);
+					if (problem) {
+						moveFocus(`#${EDITOR_ID}`);
+						return;
+					}
+					submit({
+						description,
+						placement: destinations
+							? placementOfDraft(placement, destinations)
+							: undefined,
+						tags,
+						thumbnail,
+						title,
+					});
+				},
+				() => ({ [ids.description]: descriptionProblem(description) })
+			)}
 		>
 			<div className="grid gap-5 lg:grid-cols-2">
 				<div className="grid content-start gap-5">
@@ -150,7 +157,7 @@ export function SubmitStep({
 						<Label htmlFor={ids.title}>Title</Label>
 						<Input
 							id={ids.title}
-							maxLength={200}
+							maxLength={SUBMISSION_LIMITS.title}
 							onChange={(event) => setTitle(event.target.value)}
 							placeholder={itemName || "What is it called?"}
 							value={title}
@@ -193,9 +200,16 @@ export function SubmitStep({
 					<span className="font-medium text-sm">Description</span>
 					<MarkdownEditor
 						aria-label="Description"
-						onChange={onDescription}
+						describedBy={errors.invalid(ids.description)["aria-describedby"]}
+						id={ids.description}
+						maxLength={SUBMISSION_LIMITS.description}
+						onChange={(text) => {
+							onDescription(text);
+							errors.clear(ids.description);
+						}}
 						value={description}
 					/>
+					{errors.error(ids.description)}
 				</div>
 			</div>
 			<div className="grid gap-2">

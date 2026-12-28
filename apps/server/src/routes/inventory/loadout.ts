@@ -38,7 +38,10 @@ import {
 	validate,
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
-import { randomizeAndRoll } from "../../services/game/items/rolls";
+import {
+	fillRandomSlotsFromWebsite,
+	randomizeAndRoll,
+} from "../../services/game/items/rolls";
 import {
 	equipItem,
 	getLoadout,
@@ -200,6 +203,8 @@ export const loadoutRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const owner = me(c);
 			const res = await setActivePreset(owner, c.req.valid("json").preset);
+			// Its random slots may have no roll yet (#4286).
+			await fillRandomSlotsFromWebsite(owner);
 			await titleChanged(owner);
 			return c.json(res);
 		}
@@ -228,6 +233,7 @@ export const loadoutRoutes = new Hono<AppEnv>()
 			const { serverId } = c.req.valid("param");
 			const { preset } = c.req.valid("json");
 			const saved = await setServerPreset(owner, serverId, preset);
+			await fillRandomSlotsFromWebsite(owner);
 			await titleChanged(owner);
 			return c.json(saved);
 		}

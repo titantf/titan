@@ -253,7 +253,7 @@ async function missionPlace(
 	}
 	return {
 		...sizesOf(target),
-		href: `/leaderboards/missions/${encodeURIComponent(id)}`,
+		href: `/missions/${encodeURIComponent(id)}`,
 		map,
 		note: record ?? mapNames(mapsOf(world).values()).get(map) ?? "",
 		play,

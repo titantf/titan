@@ -227,7 +227,7 @@ async function payOwed(row: OwedRow): Promise<MvmRunReward[]> {
 			await notify(
 				{
 					category: "items",
-					href: `/leaderboards/missions/run/${String(row.sessionId)}`,
+					href: `/missions/run/${String(row.sessionId)}`,
 					message: mvmRewardLines(rewards).join(". "),
 					recipientId: profile.userId,
 					title: `Stars on ${missionWithMap({ map: row.map, name })}`,

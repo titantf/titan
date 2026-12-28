@@ -25,7 +25,15 @@ import { HomeFeedBar, RefreshButton } from "./feed-bar";
 import { narrowedChoice } from "./feed-choice";
 import { FeedEnd } from "./feed-end";
 import { useHideInFeed } from "./feed-hide";
-import { newestOf, newsTo, postsOf, shownAt } from "./feed-posts";
+import {
+	FIRST_PAGE,
+	isShortRead,
+	newestOf,
+	newsTo,
+	PROFILE_READ,
+	postsOf,
+	shownAt,
+} from "./feed-posts";
 import { FeedSkeleton } from "./feed-skeleton";
 import { feedKey, TAB_SCOPE } from "./feed-tabs";
 import { guildOf } from "./guild-feed";
@@ -68,11 +76,17 @@ const FeedEmpty = dynamic(
  * Legacy: 25 posts on first load, then 30 per page; new posts polled every
  * 10 s (now asked for on each live hint, polled only without the stream).
  */
-const FIRST_PAGE = 25;
 const NEXT_PAGE = 30;
 /** The next page in low performance mode (#1646). */
 const LITE_NEXT_PAGE = 12;
 const nextPage = () => (isLite() ? LITE_NEXT_PAGE : NEXT_PAGE);
+/** How many posts to ask for; after a short read, the rest of a first page. */
+const pageSize = (cursor: string | undefined, short: boolean) => {
+	if (!cursor) {
+		return FIRST_PAGE;
+	}
+	return short ? Math.min(nextPage(), FIRST_PAGE - PROFILE_READ) : nextPage();
+};
 const POLL_MS = 10_000;
 
 /**
@@ -229,7 +243,11 @@ export function ActivityFeed({
 				...filter.query,
 				author,
 				cursor: pageParam,
-				limit: pageParam ? nextPage() : FIRST_PAGE,
+				limit: pageSize(
+					pageParam,
+					Boolean(author) &&
+						isShortRead(queryClient.getQueryData<InfiniteData<FeedPage>>(key))
+				),
 				scope,
 			}),
 		// Another filter: the posts stay until the new ones are here.
@@ -375,6 +393,7 @@ export function ActivityFeed({
 				// A page already on its way is not asked for twice.
 				onMore={() => feed.fetchNextPage({ cancelRefetch: false })}
 				onRecent={ranked ? openRecent : undefined}
+				short={Boolean(author) && isShortRead(data)}
 			/>
 		</section>
 	);

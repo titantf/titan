@@ -3,7 +3,7 @@
 
 #include <titan/site>
 
-#define RECORDS_RUN_PAGE "/leaderboards/missions/run/"
+#define RECORDS_RUN_PAGE "/missions/run/"
 
 void Records_ShowRuns(int client)
 {

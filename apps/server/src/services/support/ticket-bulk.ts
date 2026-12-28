@@ -206,6 +206,7 @@ const setOn = (
 ) => SupportTicketModel.updateOne({ _id: t._id }, update, { session: s });
 
 async function closeStep(
+	actor: BulkActor,
 	t: TicketDoc,
 	n: string,
 	session: ClientSession
@@ -214,8 +215,10 @@ async function closeStep(
 		return { skip: "already closed" };
 	}
 	await setOn(t, { $set: { status: TICKET_STATUS.closed } }, session);
-	await notifyUser(t.userId, ticketClosedNotification(t.number), session);
-	await queueTicketRelay(t, { kind: "closed" }, session);
+	if (String(t.userId) !== actor.userId) {
+		await notifyUser(t.userId, ticketClosedNotification(t.number), session);
+		await queueTicketRelay(t, { kind: "closed" }, session);
+	}
 	return { done: `closed ${n}` };
 }
 
@@ -325,14 +328,16 @@ function stepFor(
 	const n = `ticket #${t.number}`;
 	switch (input.action) {
 		case "close":
-			return closeStep(t, n, session);
+			return closeStep(actor, t, n, session);
 		case "reopen":
 			if (t.status !== TICKET_STATUS.closed) {
 				return Promise.resolve({ skip: "not closed" });
 			}
-			return setOn(t, { $set: { status: TICKET_STATUS.open } }, session).then(
-				() => ({ done: `reopened ${n}` })
-			);
+			return setOn(
+				t,
+				{ $set: { reopenedAt: new Date(), status: TICKET_STATUS.open } },
+				session
+			).then(() => ({ done: `reopened ${n}` }));
 		case "status":
 			return statusStep(t, n, input.status, session);
 		case "assign":

@@ -15,6 +15,16 @@
 #define TITAN_EV_COSMETICS_SET_CLASS "settings"
 #define TITAN_EV_COSMETICS_SET_FLAGS TitanEmit_Default
 
+// deathrun.area [admin], v1
+#define TITAN_EV_DEATHRUN_AREA "deathrun.area"
+#define TITAN_EV_DEATHRUN_AREA_CLASS "admin"
+#define TITAN_EV_DEATHRUN_AREA_FLAGS TitanEmit_Default
+
+// deathrun.run [progress], v1
+#define TITAN_EV_DEATHRUN_RUN "deathrun.run"
+#define TITAN_EV_DEATHRUN_RUN_CLASS "progress"
+#define TITAN_EV_DEATHRUN_RUN_FLAGS TitanEmit_Default
+
 // dodgeball.kill [progress], v1
 #define TITAN_EV_DODGEBALL_KILL "dodgeball.kill"
 #define TITAN_EV_DODGEBALL_KILL_CLASS "progress"

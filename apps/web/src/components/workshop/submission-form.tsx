@@ -47,8 +47,19 @@ import {
 	type SectionProps,
 	TextField,
 } from "./submission-fields";
-import { initialState, type SetField, toBody } from "./submission-form-state";
-import { MissionNote, MissionPicker, TypeField } from "./submission-mission";
+import {
+	descriptionProblem,
+	initialState,
+	type SetField,
+	SUBMISSION_LIMITS,
+	toBody,
+} from "./submission-form-state";
+import {
+	AcceptedNote,
+	MissionNote,
+	MissionPicker,
+	TypeField,
+} from "./submission-mission";
 import { PlacementSection, placementBody } from "./submission-placement";
 import type { WorkshopDetail, WorkshopFilters } from "./types";
 
@@ -73,8 +84,7 @@ const WeaponSections = dynamic(
 );
 
 const GEMS_REQUIRED = 10;
-/** The API takes this many screenshots. */
-const MAX_SCREENSHOTS = 20;
+const DESCRIPTION_ID = "ws-desc";
 
 /* -------------------------------- sections -------------------------------- */
 
@@ -83,7 +93,8 @@ function DetailsSections({
 	set,
 	edited,
 	designed,
-}: SectionProps & { designed: boolean; edited: boolean }) {
+	pageOnly,
+}: SectionProps & { designed: boolean; edited: boolean; pageOnly: boolean }) {
 	// A row nobody filled in makes way for a clip.
 	const shots = form.screenshots.filter((row) =>
 		Object.values(row).some((value) => value.trim())
@@ -95,6 +106,7 @@ function DetailsSections({
 				<Field htmlFor="ws-title" label="Title *">
 					<TextField
 						id="ws-title"
+						maxLength={SUBMISSION_LIMITS.title}
 						onChange={(v) => set("title", v)}
 						required
 						value={form.title}
@@ -110,6 +122,8 @@ function DetailsSections({
 				<Field label="Description">
 					<MarkdownEditor
 						aria-label="Description"
+						id={DESCRIPTION_ID}
+						maxLength={SUBMISSION_LIMITS.description}
 						onChange={(v) => set("description", v)}
 						value={form.description}
 					/>
@@ -119,7 +133,7 @@ function DetailsSections({
 				<Field label="Tags">
 					<TagsInput onChange={(v) => set("tags", v)} value={form.tags} />
 				</Field>
-				{form.type === "Mission" ? null : (
+				{pageOnly ? null : (
 					<div className="flex items-start justify-between gap-4 rounded-lg bg-tint p-3">
 						<div className="space-y-0.5">
 							<Label htmlFor="ws-creator">I am the creator</Label>
@@ -141,15 +155,24 @@ function DetailsSections({
 					addLabel="Add screenshot"
 					blank={{ description: "", title: "", url: "" }}
 					columns={[
-						{ key: "title", placeholder: "Title" },
-						{ key: "description", placeholder: "Description" },
+						{
+							key: "title",
+							maxLength: SUBMISSION_LIMITS.screenshotTitle,
+							placeholder: "Title",
+						},
+						{
+							key: "description",
+							maxLength: SUBMISSION_LIMITS.screenshotDescription,
+							placeholder: "Description",
+						},
 						{ key: "url", picture: true, placeholder: "Image" },
 					]}
 					gridClass="sm:grid-cols-[1fr_1.5fr_1.5fr_auto]"
+					max={SUBMISSION_LIMITS.screenshots}
 					onChange={(v) => set("screenshots", v)}
 					rows={form.screenshots}
 				/>
-				{shots.length < MAX_SCREENSHOTS ? (
+				{shots.length < SUBMISSION_LIMITS.screenshots ? (
 					<StudioButton
 						hint="Have a video of it? Cut the best seconds into a small moving picture. It has no sound."
 						label="Cut a clip"
@@ -171,6 +194,7 @@ const names = (rows: { name: string }[] | undefined) =>
 	(rows ?? []).map((r) => r.name);
 
 function TypeSections({
+	accepted,
 	form,
 	set,
 	filters,
@@ -180,15 +204,18 @@ function TypeSections({
 	storedFunction,
 	storedType,
 }: SectionProps & {
+	accepted: boolean;
 	designed: boolean;
 	filters: WorkshopFilters | undefined;
 	missionSlug: string | null;
 	placed: boolean;
-	/** The item function of the submission being edited. */
+	/** The item function and type of the submission being edited. */
 	storedFunction: string | undefined;
-	/** The item type of the submission being edited. */
 	storedType: string | undefined;
 }) {
+	if (accepted && form.type !== "Mission") {
+		return <AcceptedNote />;
+	}
 	switch (form.type) {
 		case "Weapon":
 			return <WeaponSections form={form} set={set} />;
@@ -282,6 +309,7 @@ function ChangelogSection({ form, set }: SectionProps) {
 			<Field htmlFor="ws-ctitle" label="Title *">
 				<TextField
 					id="ws-ctitle"
+					maxLength={SUBMISSION_LIMITS.changeTitle}
 					onChange={(v) => set("changeTitle", v)}
 					required
 					value={form.changeTitle}
@@ -290,6 +318,7 @@ function ChangelogSection({ form, set }: SectionProps) {
 			<Field htmlFor="ws-cdesc" label="What changed?">
 				<TextField
 					id="ws-cdesc"
+					maxLength={SUBMISSION_LIMITS.changeDescription}
 					onChange={(v) => set("changeDescription", v)}
 					value={form.changeDescription}
 				/>
@@ -339,6 +368,8 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 	const placed = !editId && form.type === "Item";
 	// The form ends at the link to the Item Designer: nothing to send here.
 	const elsewhere = placed && isMadeInDesigner(form.itemType);
+	const accepted = initial?.submission.result === "accepted";
+	const pageOnly = accepted || form.type === "Mission";
 
 	const errors = useFormErrors();
 	const queryClient = useQueryClient();
@@ -410,14 +441,22 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 	}
 
 	return (
-		<form noValidate onSubmit={errors.onSubmit(() => save.mutate())}>
+		<form
+			noValidate
+			onSubmit={errors.onSubmit(
+				() => save.mutate(),
+				() => ({ [DESCRIPTION_ID]: descriptionProblem(form.description) })
+			)}
+		>
 			<DetailsSections
-				designed={designed}
+				designed={designed || pageOnly}
 				edited={Boolean(editId)}
 				form={form}
+				pageOnly={pageOnly}
 				set={set}
 			/>
 			<TypeSections
+				accepted={accepted}
 				designed={designed}
 				filters={filters.data}
 				form={form}
@@ -430,7 +469,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 			{placed && !elsewhere ? (
 				<PlacementSection onChange={setPlacement} value={placement} />
 			) : null}
-			{form.type === "Mission" || elsewhere ? null : (
+			{pageOnly || elsewhere ? null : (
 				<FilesSection form={form} placed={placed} set={set} />
 			)}
 			{editId ? <ChangelogSection form={form} set={set} /> : null}

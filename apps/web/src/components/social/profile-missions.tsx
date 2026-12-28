@@ -83,7 +83,8 @@ function TimeRow({ time }: { time: PlayerInvalidRun | PlayerMissionTime }) {
 	);
 }
 
-const HEAD_LINK =
+/** A link beside the title of a card of records. */
+export const HEAD_LINK =
 	"rounded-sm text-muted-foreground text-xs underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The MvM records section, or nothing without a run. */

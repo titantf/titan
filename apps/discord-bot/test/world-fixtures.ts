@@ -1,5 +1,6 @@
 // What the backend answers /guild, /item, /market, /events, /inventory and
 // /wallet with, for tests and sample cards.
+import { emblemTileSvg } from "../../../packages/contracts/src/guild-emblem-art";
 import type {
 	EventsView,
 	GuildView,
@@ -21,6 +22,7 @@ export const guild = (over: Partial<Guild> = {}): GuildView => ({
 	guild: {
 		createdAt: "2026-10-01T00:00:00.000Z",
 		description: "Payload every night. Friendly, loud, and [x](https://e.x).",
+		emblemSvg: emblemTileSvg("flame", "#ef4444"),
 		joinMode: "request",
 		memberCap: 20,
 		memberCount: 14,

@@ -69,6 +69,7 @@ test("only the bot's token opens them", async () => {
 		["/roles/report", REPORT],
 		["/roles/maniac", MANIAC],
 		["/activity", ACTIVITY],
+		["/starboard/post", { messageId: "200000000000000001" }],
 	] as const) {
 		// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 		expect((await post(path, body, "not-the-bots-token")).status).toBe(401);

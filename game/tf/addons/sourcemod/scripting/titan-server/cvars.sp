@@ -402,12 +402,6 @@ void Cvars_OnConfigsExecuted()
 	Cvars_ApplySecrets();
 	g_cvMapDownloadBase.GetString(url, sizeof(url));
 	Cvars_SetString("sm_map_download_base", url);
-	if (Server_TypeContains("Slender Fortress"))
-	{
-		char pack[16];
-		FormatEx(pack, sizeof(pack), "pack%d", GetRandomInt(1, 24));
-		Cvars_SetString("sf2_boss_profile_pack_default", pack);
-	}
 	if (FindConVar("fc_bounce_enabled") != null)
 	{
 		Cvars_SetInt("fc_bounce_enabled", 1);

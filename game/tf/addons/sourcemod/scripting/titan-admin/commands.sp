@@ -21,6 +21,7 @@ void AdminCommands_Init()
 	RegAdminCmd("sm_move", Admin_ChangeTeam, ADMFLAG_GENERIC, "sm_move <target> <2 spec|3 blu|4 red>");
 	RegAdminCmd("sm_switch", Admin_ChangeTeam, ADMFLAG_GENERIC, "sm_move <target> <2 spec|3 blu|4 red>");
 	RegAdminCmd("sm_fly", Admin_Fly, ADMFLAG_GENERIC, "Toggle noclip (not on sandbox servers).");
+	AddCommandListener(Listener_JumpGoTo, "sm_goto");
 }
 
 /** Targets for a command (legacy ProcessTargetString usage); 0 = replied with the error. */
@@ -171,6 +172,38 @@ public Action Admin_Respawn(int client, int args)
 		ReplyToCommand(client, "%sPlayers respawned: %d.", TITAN_TAG_PLAIN, respawned);
 	}
 	return Plugin_Handled;
+}
+
+#define JUMP_TELEPORT_PLUGIN "disabled/jump/jse_teleport.smx" // map-cfg/jump/jump_.cfg
+
+/**
+ * Jump maps: `!goto` is for everybody there, jse_teleport takes a player to a jump they reached.
+ * Both commands would run, so SourceMod told players that it is for admins and staff got two
+ * answers. One answers now: ours for staff who name a player, else that plugin's.
+ */
+public Action Listener_JumpGoTo(int client, const char[] command, int args)
+{
+	Handle plugin = FindPluginByFile(JUMP_TELEPORT_PLUGIN);
+	if (!Admin_IsHuman(client) || plugin == null || GetPluginStatus(plugin) != Plugin_Running)
+	{
+		return Plugin_Continue;
+	}
+	Function jumpGoTo = GetFunctionByName(plugin, "cmdGoto");
+	if (jumpGoTo == INVALID_FUNCTION)
+	{
+		return Plugin_Continue;
+	}
+	// Only the override and the flag: that plugin's command, open to everybody, has the same name.
+	if (args == 1 && CheckCommandAccess(client, "sm_goto", ADMFLAG_GENERIC, true))
+	{
+		Admin_GoTo(client, args);
+		return Plugin_Stop;
+	}
+	Call_StartFunction(plugin, jumpGoTo);
+	Call_PushCell(client);
+	Call_PushCell(args);
+	Call_Finish();
+	return Plugin_Stop;
 }
 
 public Action Admin_GoTo(int client, int args)

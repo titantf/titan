@@ -63,6 +63,12 @@ export const withdrawPlugin = (
 	app: App = owner
 ) => send(app, "DELETE", `/sponsored/${serverId}/plugins/${uploadId}`);
 
+export const removePlugin = (
+	serverId: string,
+	uploadId: string,
+	app: App = owner
+) => send(app, "POST", `/sponsored/${serverId}/plugins/${uploadId}/remove`);
+
 export async function pluginsOf(
 	serverId: string,
 	app: App = owner

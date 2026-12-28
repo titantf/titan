@@ -17,6 +17,9 @@
 // TF2Sandbox-AIO's /g and Equip > Physics Gun ask the plugin tf2items_giveweapon for a weapon that it does
 // not have. This plugin takes its place and runs /physgun instead, so both must not load together.
 //
+// SourceMod runs a command in every plugin that has it. /fly, /god, /move, /r and /ss are Sandbox's and
+// Titan's: here only Sandbox's plugin answers them, when it is the one that is meant.
+//
 // Runs only on Sandbox maps: map-cfg/sandbox/gm_.cfg loads it after TF2Sandbox-Core and before
 // TF2Sandbox-AIO, which stops without it; unload_gamemodes.cfg unloads it between the two.
 // Built by game/server/setup.sh with TITAN_GAMEMODES=1.
@@ -32,6 +35,18 @@
 
 #define CORE_SERVER_LIMIT 2000   // Core's own default
 #define MAX_BRIGHTNESS    7      // of /ld, as in TF2Sandbox-AIO
+
+#define SANDBOX_AIO  "disabled/sandbox/TF2Sandbox-AIO.smx"
+#define SANDBOX_SAVE "disabled/sandbox/TF2Sandbox-SaveSystem.smx"
+
+/** Command that a plugin of Titan has too, Sandbox's plugin, its function. */
+static const char g_sharedCommands[][][] = {
+	{ "sm_fly", SANDBOX_AIO, "Command_Fly" },
+	{ "sm_god", SANDBOX_AIO, "Command_ChangeGodMode" },
+	{ "sm_move", SANDBOX_AIO, "Command_Move" },
+	{ "sm_r", SANDBOX_AIO, "Command_Rotate" },
+	{ "sm_ss", SANDBOX_SAVE, "Command_MainMenu" }
+};
 
 native bool Build_RegisterEntityOwner(int entity, int client, bool doll = false);
 native int Build_ReturnEntityOwner(int entity);
@@ -76,6 +91,10 @@ public void OnPluginStart()
 	AddCommandListener(Listen_DeleteAll, "sm_delall");
 	AddCommandListener(Listen_Light, "sm_ld");
 	AddCommandListener(Listen_Door, "sm_sdoor");
+	for (int i = 0; i < sizeof(g_sharedCommands); i++)
+	{
+		AddCommandListener(Listen_Shared, g_sharedCommands[i][0]);
+	}
 	CreateTimer(1.0, Timer_Count, _, TIMER_REPEAT);
 }
 
@@ -223,6 +242,63 @@ public Action Listen_Door(int client, const char[] command, int argc)
 		return Plugin_Stop;
 	}
 	return Plugin_Continue;
+}
+
+/** Runs Sandbox's own command alone. Without its plugin or function everything stays as it is. */
+public Action Listen_Shared(int client, const char[] command, int argc)
+{
+	if (!Titan_IsValidClient(client) || !IsForSandbox(client, command, argc))
+	{
+		return Plugin_Continue;
+	}
+	for (int i = 0; i < sizeof(g_sharedCommands); i++)
+	{
+		if (!StrEqual(command, g_sharedCommands[i][0], false))
+		{
+			continue;
+		}
+		Handle plugin = FindPluginByFile(g_sharedCommands[i][1]);
+		if (plugin == null || GetPluginStatus(plugin) != Plugin_Running)
+		{
+			break;
+		}
+		Function run = GetFunctionByName(plugin, g_sharedCommands[i][2]);
+		if (run == INVALID_FUNCTION)
+		{
+			break;
+		}
+		Call_StartFunction(plugin, run);
+		Call_PushCell(client);
+		Call_PushCell(argc);
+		Call_Finish();
+		return Plugin_Stop;
+	}
+	return Plugin_Continue;
+}
+
+/** Not for Sandbox: staff's "/god <target> <0|1>" and "/move <target> <team>", "/r <message>", "/ss <text>". */
+bool IsForSandbox(int client, const char[] command, int argc)
+{
+	if (StrEqual(command, "sm_ss", false))
+	{
+		return argc == 0;
+	}
+	if (StrEqual(command, "sm_r", false))
+	{
+		char arg[32];
+		float degrees;
+		for (int i = 1; i <= argc; i++)
+		{
+			GetCmdArg(i, arg, sizeof(arg));
+			if (arg[0] == '\0' || StringToFloatEx(arg, degrees) != strlen(arg))
+			{
+				return false;
+			}
+		}
+		return argc > 0;
+	}
+	return StrEqual(command, "sm_fly", false) || argc != 2
+		|| !CheckCommandAccess(client, command, ADMFLAG_GENERIC, true);
 }
 
 /**

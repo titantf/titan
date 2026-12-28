@@ -5,8 +5,8 @@ description: The player leaderboards, the regional and country boards, and how y
 
 The <SiteLink href="/leaderboards">leaderboards</SiteLink> rank players across all of
 titan.tf. They open on **Seasons**, the board of the season that runs now, or on **Career**
-when no season runs. There are eight player boards, one for MvM teams, and one page that
-ranks countries and regions against each other.
+when no season runs. There are eight player boards, one for MvM teams, one for Deathrun
+runners, and one page that ranks countries and regions against each other.
 
 | Board | What it ranks |
 | --- | --- |
@@ -16,7 +16,8 @@ ranks countries and regions against each other.
 | **Time played** | The top 25 by hours on Titan servers, this week or all time |
 | **Casino** | Coinflip, jackpot, safe and lottery records of the top 25 players by score |
 | **Dodgeball League** | The top 25 by season 1 skill rating, with season 2 ratings and top speeds |
-| **MvM records** | The 25 fastest teams on every MvM mission, solo or together, and the best time of each wave |
+| **MvM missions** | Every MvM mission with its 25 fastest teams, solo or together, the best time of each wave and your own progress |
+| **Deathrun records** | The best time of each runner on every Deathrun map |
 | **Richest** | The top 25 by net worth: credits plus the value of their items |
 | **Pets** | The top 25 by their highest pet, by species found and by their rarest pet |
 | **Countries** | Countries and regions against each other |
@@ -47,16 +48,27 @@ Fort Fortune gives stars for these, and a star is never taken away:
 Fort Fortune, Coinflips, Super Jackpot, Lottery and Break the Safe are 18+, so their links
 are hidden for players who said they are under 18.
 
-## MvM records
+## MvM missions
 
-<SiteLink href="/leaderboards/missions">MvM records</SiteLink> has every mission of the
-servers: pick a map, then a mission. Its board can be narrowed to a team size (one player is
+<SiteLink href="/missions">MvM missions</SiteLink> has every mission of the servers, map by map, with its best
+time, its best stars and its number of runs. When you are signed in, each mission also shows
+[your own progress](#mvm-book).
+
+- **Search** a mission or a map, and filter by map, difficulty, mode, number of waves, and missions with or
+  without times. **Played now** leaves only what a server with a free place plays at this moment.
+- **Sort** by most runs, newest record, best time, waves, difficulty or name. **One list** shows the missions
+  without their maps.
+- Signed in, you can also show only what you did not finish, what misses 5 stars or a chest, or what is
+  complete, and sort by the closest to the next star, your stars or your rank.
+
+Open a mission for its board. It can be narrowed to a team size (one player is
 **Solo**) and to a season, and each run opens to the time of its waves. A mission
 nobody has finished yet says so and lists the servers that play its map.
 
 The arrows and the list above a mission's name go to the next mission without the way back.
-**Find a run** lists every finished run, the newest first. Search a player, a mission or a map, and pick a
-map, difficulty, mode, server or class. The choices stay for your next visit, and the address of the page
+The **Runs** tab lists every finished run. Search a player, a mission or a map, and pick a
+map, mission, difficulty, mode, team size, server or class. Sort by the newest or the most stars, and by the
+fastest once you picked a mission. The choices stay for your next visit, and the address of the page
 shows somebody else the same list. **WR** and numbers such as **#4** show a run's place on its board.
 
 A run has a page of its own, with an address to share: press its row on a board or in the list. It shows every wave with its time, stars and lost
@@ -73,8 +85,7 @@ opens the records of the mission.
 
 **Time needed for stars** on a mission's page says how fast the whole mission and each wave must be for
 5, 4, 3 and 2 stars. The times differ per team size, at x1000 and with the extended upgrades, and a mission without them
-leaves them out. Runs and waves show the stars they got, and the list of missions shows the best stars so
-far, with your own when you are signed in. See
+leaves them out. Runs and waves show the stars they got. See
 [how stars work](/docs/getting-started/levels#mvm-mission-ratings).
 
 On an MvM server, `!records` opens the same records in a menu: the star times of the mission you play and
@@ -95,10 +106,10 @@ runs were saved in whole seconds and stay that way: `21:34`.
 
 ### MvM Book
 
-Your <SiteLink href="/missions">MvM Book</SiteLink> shows how far you are with every MvM mission, map by map: the
-ones you finished, your best stars and time, what the next star asks for, and which star chests and map
-chests you have. A mission you did not finish yet is faded. You can show only the missions that you did not finish,
-that miss 5 stars or a chest, or sort by the closest to the next star.
+Your MvM Book is your part of <SiteLink href="/missions">MvM missions</SiteLink>, so you see it there when you
+are signed in. The top counts the missions you finished, the ones with 5 stars, and your star chests and map
+chests. Each mission has your best stars and time, your rank, what the next star asks for, and which star chests
+you have. A mission you did not finish yet is faded.
 
 - Stars and chests come from ranked runs. An older or unranked run only shows that you finished the mission.
 - Missions that no server plays, or that pay no chests, do not count for the total. You see one only when you played it.
@@ -151,10 +162,32 @@ not save theirs and say **Version unknown**.
 
 A player's own best times are on their profile, under **Statistics**, and all their runs under **Runs**.
 
+## Deathrun records
+
+<SiteLink href="/deathrun">Deathrun records</SiteLink> has the best time of each runner on every Deathrun map.
+Pick a map to see its fastest runners, or leave it on all maps for the newest times. Filter by weapons, by
+kind of run and by server, and search a player or a map. When you are signed in, your own best times stand on top.
+The five fastest are on the page of each map too, and yours are on your profile under **Statistics**.
+
+The clock starts when the runners are let go and stops when you reach the end of the course. Only a run you
+made alive from start to end counts, once a round. These end it, and the clock with it:
+
+- you die, or come back to life in the same round
+- you change team or are AFK
+- you use an Engineer teleporter, noclip or a cheat, or a staff command moves or helps you
+
+The teleports of the map itself are part of the course and are fine.
+
+**Runs with a Death** had a player as Death who could use the traps. **Free runs** have a list of their own: rounds
+after `!freerun`, and rounds where Death was a bot, had left or was AFK. Normal weapons, x10 and x1000 have places of
+their own as well. Equal times share a place, and a time that only equals the record does not replace it.
+
+In game, `!drrecords` or `!records` on a Deathrun map shows the best times of the map and your own.
+
 ## Global, region and country
 
 The Career, Activity, Casino and Dodgeball League boards can be narrowed with the chips
-above the table. Time played, MvM records, Richest, Pets and the boards of single arcade games
+above the table. Time played, MvM missions, Deathrun records, Richest, Pets and the boards of single arcade games
 always rank everyone.
 
 - **Global** ranks everyone.

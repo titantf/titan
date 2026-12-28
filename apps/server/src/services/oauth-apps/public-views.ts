@@ -8,6 +8,7 @@ import type {
 } from "@hype/contracts/public-api";
 
 import { ENV } from "../../env.server";
+import { shownName } from "../core/user-cards";
 import { getServerViews, type ServerView } from "../servers/live";
 import { toAuthorSummary } from "../social/authors";
 import { canViewProfile, enlisted, loadProfileDoc } from "../social/profiles";
@@ -54,7 +55,7 @@ export async function publicPlayer(steamId: string): Promise<PublicPlayer> {
 		country: open ? countryCode(profile.country) : null,
 		joinedAt: open ? enlisted(profile.joinedAt, profile.legacyId).at : null,
 		level: author.level,
-		name: author.name,
+		name: shownName(author.name),
 		private: !open,
 		steamId: profile.steamId,
 		url: `${ENV.BETTER_AUTH_URL.replace(TRAILING_SLASH, "")}/u/${profile.steamId}`,

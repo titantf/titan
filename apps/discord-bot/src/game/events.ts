@@ -10,8 +10,11 @@ import { panelReply } from "./panel-reply";
 type Event = EventsView["events"][number];
 
 function when(e: Event): string {
+	if (e.live && e.allDay) {
+		return "Live all day";
+	}
 	if (e.live) {
-		return e.endAt ? `Live until ${utcTime(e.endAt, e.allDay)}` : "Live now";
+		return e.endAt ? `Live until ${utcTime(e.endAt)}` : "Live now";
 	}
 	return `Starts ${utcTime(e.startAt, e.allDay)}`;
 }
@@ -24,13 +27,16 @@ function localTimes(events: Event[]): string {
 	return events
 		.slice(0, 3)
 		.map((e) => {
-			// A whole-day event is a UTC day: its date, not a moment.
+			// A whole-day event shows its date, not a moment.
 			const at = (iso: string) =>
 				e.allDay ? utcTime(iso, true) : discordTime(iso);
 			const name = `**${escapeText(cleanText(e.title, 60))}**`;
+			if (e.live && e.allDay) {
+				return `${name} · live all day`;
+			}
 			if (e.live) {
 				return e.endAt
-					? `${name} · live until ${at(e.endAt)}`
+					? `${name} · live until ${discordTime(e.endAt)}`
 					: `${name} · live now`;
 			}
 			return `${name} · starts ${at(e.startAt)} (${discordTime(e.startAt, "R")})`;

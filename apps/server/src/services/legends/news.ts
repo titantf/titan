@@ -4,6 +4,7 @@
 // channel and, when it is worth a post, a post of the site's "Return of the
 // Legends" news bot in the feed. A line's key makes it once.
 import { plainPlayerName } from "@hype/contracts/colour-codes";
+import { PRIVATE_PLAYER_NAME } from "@hype/contracts/item-history";
 import {
 	LEGEND_NUMERALS,
 	LEGEND_PHASE_INFO,
@@ -173,53 +174,61 @@ export async function announcePhase(
 
 /**
  * The feed post of a fallen legend, which is also the line on every server
- * (#163). A player with a private profile is not named.
+ * (#163). `winner` is null for a player with a private profile.
  */
 async function postLegendFall(
 	legend: string,
 	winner: { name: string; steamId: string } | null
 ): Promise<void> {
 	try {
-		const hidden =
-			winner &&
-			(await ProfileModel.exists({
-				"settings.privateProfile": true,
-				steamId: winner.steamId,
-			}));
 		await publishSystemPost("legend_defeated", {
 			legend,
-			...(winner &&
-				!hidden && {
-					winnerName: winner.name,
-					winnerSteamId: winner.steamId,
-				}),
+			...(winner && {
+				winnerName: winner.name,
+				winnerSteamId: winner.steamId,
+			}),
 		});
 	} catch (error) {
 		logGameError("[legends] post of a fallen legend failed", error);
 	}
 }
 
-/** News of the final blow (from the fold). */
+/** Who landed the final blow, for a line that everybody reads. */
+async function blowBy(
+	steamId: string
+): Promise<{ hidden: boolean; name: string }> {
+	const [cards, hidden] = await Promise.all([
+		loadProfileCards([steamId], { by: "steamId" }),
+		ProfileModel.exists({ "settings.privateProfile": true, steamId }),
+	]);
+	return hidden
+		? { hidden: true, name: PRIVATE_PLAYER_NAME }
+		: {
+				hidden: false,
+				name: plainPlayerName(cards.get(steamId)?.name) || "a player",
+			};
+}
+
+/** News of the final blow (from the fold). A private profile is not named. */
 export async function announceFinalBlow(
 	boss: { _id: Id; name: string; slot: number },
 	steamId: string | null
 ): Promise<void> {
-	let who = "";
-	if (steamId) {
-		const cards = await loadProfileCards([steamId], { by: "steamId" });
-		who = plainPlayerName(cards.get(steamId)?.name) || "a player";
-	}
+	const who = steamId ? await blowBy(steamId) : null;
 	const legend = legendTitle(boss);
 	const fresh = await postLegendNews({
 		key: `${String(boss._id)}:beaten`,
 		// Its post is one of its own, below.
 		site: false,
 		text: who
-			? `${legend} has fallen! Final blow: ${who}.`
+			? `${legend} has fallen! Final blow: ${who.name}.`
 			: `${legend} has fallen!`,
 		title: `${legend} has fallen`,
 	});
 	if (fresh) {
-		await postLegendFall(legend, steamId ? { name: who, steamId } : null);
+		await postLegendFall(
+			legend,
+			steamId && who && !who.hidden ? { name: who.name, steamId } : null
+		);
 	}
 }

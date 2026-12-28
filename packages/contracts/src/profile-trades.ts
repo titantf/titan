@@ -1,8 +1,8 @@
 // The Trades tab of a profile (#1374): the player's Market items for sale
 // and their latest Market trades. Their Outpost trades come from the
 // Outpost's own public lists, by `ownerId` (TF2 trades) and by SteamID
-// (titan trade posts). What a sale left the seller after the fee stays
-// theirs: a profile shows the price only.
+// (titan trade posts). What a sale left the seller after the fee and the
+// credits on top of an item trade stay theirs: a profile shows the price only.
 
 import { z } from "zod";
 
@@ -15,7 +15,10 @@ export const PROFILE_TRADES_LISTINGS = 12;
 export const PROFILE_TRADES_RECENT = 8;
 
 /** One finished Market trade of the player: what they sold or bought. */
-export const profileTradeSchema = mySaleSchema.omit({ fee: true });
+export const profileTradeSchema = mySaleSchema.omit({
+	extraCredits: true,
+	fee: true,
+});
 export type ProfileTrade = z.infer<typeof profileTradeSchema>;
 
 export const profileTradesSchema = z.object({

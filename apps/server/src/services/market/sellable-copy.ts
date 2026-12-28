@@ -15,7 +15,8 @@ import {
 /**
  * The newest copy of `def` that `userId` can list, or null. An Unusual one
  * (#1724) only when there is no plain copy. Never a pet (#1608): its owner
- * picks the one to sell in the inventory, where they see which it is.
+ * picks the one to sell in the inventory, where they see which it is. One on
+ * hold only when no other copy like it is free (#4274).
  */
 export async function sellableCopyId(
 	def: TradableDef & { _id: ObjectId },
@@ -24,17 +25,37 @@ export async function sellableCopyId(
 	if (marketBlockReason(def) || askBlockReason(def)) {
 		return null;
 	}
-	const copy = await InventoryItemModel.findOne(
+	const mine = {
+		...NOT_BROKEN,
+		...NOT_WRAPPED,
+		favourite: { $ne: true },
+		itemId: def._id,
+		userId,
+	};
+	const copy = await InventoryItemModel.findOne(mine, {
+		heldUntil: 1,
+		shiny: 1,
+		unusual: 1,
+	})
+		.sort({ unusual: 1, shiny: 1, _id: -1 })
+		.lean();
+	if (!copy) {
+		return null;
+	}
+	const now = new Date();
+	if (!copy.heldUntil || copy.heldUntil <= now) {
+		return String(copy._id);
+	}
+	const free = await InventoryItemModel.findOne(
 		{
-			...NOT_BROKEN,
-			...NOT_WRAPPED,
-			favourite: { $ne: true },
-			itemId: def._id,
-			userId,
+			...mine,
+			heldUntil: { $not: { $gt: now } },
+			shiny: copy.shiny ? true : { $ne: true },
+			unusual: copy.unusual ? { $gt: 0 } : null,
 		},
 		{ _id: 1 }
 	)
-		.sort({ unusual: 1, shiny: 1, _id: -1 })
+		.sort({ _id: -1 })
 		.lean();
-	return copy ? String(copy._id) : null;
+	return String((free ?? copy)._id);
 }

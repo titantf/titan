@@ -120,6 +120,15 @@ stock int LoadoutFind_Group(const char[] key)
 	return i < 0 ? LoadoutGroup_Messages : StringToInt(g_LoadoutWords[i][1]);
 }
 
+/** Whether a slot can hold "Random": the site's canRandomizeSlot (loadout-slots.ts, #204, #945, #4285). */
+stock bool LoadoutFind_CanBeRandom(const char[] key)
+{
+	char family[TITAN_SEARCH_LEN];
+	LoadoutFind_Family(key, family, sizeof(family));
+	return !StrEqual(family, "title") && !StrEqual(family, "medal") && !StrEqual(family, "pet")
+		&& !StrEqual(family, "pethat") && !StrEqual(family, "buildinghat");
+}
+
 stock void LoadoutFind_GroupName(int group, char[] out, int maxlen)
 {
 	strcopy(out, maxlen, g_LoadoutGroups[group]);

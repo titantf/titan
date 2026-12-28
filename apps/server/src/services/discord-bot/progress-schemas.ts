@@ -64,6 +64,17 @@ export const challengeViewSchema = z.object({
 			goal: z.number(),
 			name: z.string(),
 			number: z.number().int(),
+			/** The goal is met and the week goes on (#1970). Null: not yet. */
+			overtime: z
+				.object({
+					/** Points of the next stage, or of the last once all are done. */
+					goal: z.number(),
+					points: z.number(),
+					/** The stage everyone plays for now. Null: all are done. */
+					stage: z.number().int().nullable(),
+					stages: z.number().int(),
+				})
+				.nullable(),
 			participants: z.number().int(),
 			progress: z.number(),
 			status: z.enum(["active", "completed"]),

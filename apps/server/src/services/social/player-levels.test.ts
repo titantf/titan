@@ -446,7 +446,7 @@ describe("privacy", () => {
 		expect(staff.cache).toBe(NOT_SHARED);
 	});
 
-	test("a private inventory hides the card collector from everyone but the owner", async () => {
+	test("a private inventory hides the card collector from everyone but the owner and staff", async () => {
 		const p = await veteran({ settings: { privateInventory: true } });
 		const other = await makePlayer();
 		const anon = await levels(p.steamId);
@@ -456,6 +456,12 @@ describe("privacy", () => {
 		expect(anon.cache).toBe(NOT_SHARED);
 		expect((await levels(p.steamId, other)).body.cards).toBeNull();
 		full((await levels(p.steamId, p)).body);
+		const staff = await levels(p.steamId, {
+			role: "mod",
+			userId: other.userId,
+		});
+		full(staff.body);
+		expect(staff.cache).toBe(NOT_SHARED);
 	});
 
 	test("a public profile is the same for everyone and cached publicly", async () => {

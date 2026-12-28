@@ -164,6 +164,7 @@ void Globals_Init()
 
 void Globals_OnMapStart()
 {
+	Truce_OnMapStart();
 	g_iBeamSprite = PrecacheModel("materials/sprites/laserbeam.vmt");
 	g_iHaloSprite = PrecacheModel("materials/sprites/halo01.vmt");
 	Aoe_Precache();
@@ -192,6 +193,12 @@ void Globals_OnMapStart()
 	PlayerBoss_Precache();
 	Saxton_Precache();
 	Zombies_Precache();
+}
+
+void Globals_OnMapEnd()
+{
+	PartyItems_OnMapEnd();
+	Truce_OnMapEnd();
 }
 
 bool Cons_IsHuman(int client)

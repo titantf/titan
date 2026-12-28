@@ -69,13 +69,17 @@ static void OverheadLetters_Color(int client, int i, int alpha, int color[4])
 /**
  * `message` over `client`'s head one entity per letter, shimmering in the
  * title's gradient. False, with nothing left behind, when it has more letters than
- * TITAN_LETTERS_MAX, a character TF2 Build's table lacks, or the edict room
- * runs out before every letter is up (a title missing letters would misread).
+ * TITAN_LETTERS_MAX, a character TF2 Build's table lacks, or no edict room for
+ * every letter (a title missing letters would misread).
  */
 bool OverheadLetters_Create(int client, const char[] message, int alpha)
 {
 	OverheadLetters_Remove(client);
 	if (strlen(message) > TITAN_LETTERS_MAX || Titan_BuildWidth(message) <= 0)
+	{
+		return false;
+	}
+	if (!Titan_EntityRoom(TITAN_ENTITY_RESERVE + strlen(message))) // once for all letters (#4292)
 	{
 		return false;
 	}
@@ -92,7 +96,7 @@ bool OverheadLetters_Create(int client, const char[] message, int alpha)
 		int color[4];
 		OverheadLetters_Color(client, count, alpha, color);
 		int text = Titan_CreateWorldText(client, part, OverheadSize_Height(client), OverheadSize_Text(client), color,
-			TITAN_WORLDTEXT_FONT_BUILD, TITAN_WORLDTEXT_FACE_PLAYER, spacing);
+			TITAN_WORLDTEXT_FONT_BUILD, TITAN_WORLDTEXT_FACE_PLAYER, spacing, true);
 		if (text <= 0 || !Titan_EntSlot(text))
 		{
 			if (text > 0)

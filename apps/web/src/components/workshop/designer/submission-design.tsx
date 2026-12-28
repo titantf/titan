@@ -27,6 +27,7 @@ import { useMe } from "@/hooks/use-me";
 import { roleOf } from "@/lib/staff-role";
 
 import { placementQuery } from "../destination-picker";
+import { publishQuery } from "../publish-query";
 import type { WorkshopDetail } from "../types";
 import { DesignPreview } from "./design-preview";
 import { artColorOf, isSiteKind } from "./designer-state";
@@ -81,10 +82,31 @@ const storeItemName = (
 		: itemName;
 
 /**
- * What staff do by hand once a designed item is accepted: the store item's
- * values, and for a sound the file to make and where it goes. (There is no
- * pipeline into the content pack yet.) Accepting makes the store item itself
- * nowadays (#1352): then only a sound's file is left to do.
+ * What is left to do by hand for an accepted item: null for nothing, or while
+ * that is not known. Accepting makes the store item (#1352) and the publish
+ * job makes a sound's file (#679), so only an older item has work left (#4234).
+ */
+function useByHand(
+	submissionId: string,
+	result: string,
+	sound: boolean
+): { made: boolean } | null {
+	const placement = useQuery(placementQuery(submissionId, result));
+	const publish = useQuery({
+		...publishQuery(submissionId, result),
+		enabled: sound,
+	});
+	if (placement.isPending) {
+		return null;
+	}
+	const made = Boolean(placement.data?.itemId);
+	const left = sound ? publish.data?.exists === false : !made;
+	return left ? { made } : null;
+}
+
+/**
+ * What staff do by hand for an accepted item from before that was automatic:
+ * the store item's values, and for a sound the file to make and where it goes.
  */
 function ForTheGame({
 	design,
@@ -99,7 +121,7 @@ function ForTheGame({
 	result: string;
 	submissionId: string;
 }) {
-	const placement = useQuery(placementQuery(submissionId, result));
+	const byHand = useByHand(submissionId, result, isSoundKind(kind));
 	const fn = designFunction(kind, {
 		color: design.color,
 		durationMs: design.audio?.durationMs,
@@ -111,10 +133,10 @@ function ForTheGame({
 		text: design.tagText,
 	});
 	const file = isSoundKind(kind) ? gameSoundFile(kind, design.soundName) : null;
-	const made = Boolean(placement.data?.itemId);
-	if (placement.isPending || (made && !file)) {
+	if (!byHand) {
 		return null;
 	}
+	const { made } = byHand;
 	return (
 		<section className="space-y-3 rounded-xl bg-success/10 p-4">
 			<div className="space-y-1">

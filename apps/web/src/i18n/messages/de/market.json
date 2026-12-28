@@ -182,7 +182,7 @@
   "No sales today": "Heute keine Verkäufe",
   "No sales yet": "Noch keine Verkäufe",
   "No sales yet. The first sale starts the chart.": "Noch keine Verkäufe. Mit dem ersten Verkauf beginnt das Diagramm.",
-  "No. Items and funds stay with their owners until the offer is accepted. If anything is missing at that point the offer ends automatically.": "Nein. Gegenstände und Guthaben bleiben bei ihren Besitzern, bis das Angebot angenommen wird. Fehlt dann etwas, endet das Angebot automatisch.",
+  "No. Items and funds stay with their owners until the offer is accepted. If an item is gone by then, or the sender can't pay, the offer ends. If only the player who accepts can't pay, it stays open.": "Nein. Gegenstände und Guthaben bleiben bei ihren Besitzern, bis das Angebot angenommen wird. Fehlt dann ein Gegenstand oder kann der Absender nicht zahlen, endet das Angebot. Kann nur der Spieler, der annimmt, nicht zahlen, bleibt es offen.",
   "Nobody is selling this item right now.": "Gerade verkauft niemand diesen Gegenstand.",
   "None for sale for credits": "Keine für Credits im Angebot",
   "Not a gift: {name} cannot be given": "Kein Geschenk: {name} kann nicht verschenkt werden",

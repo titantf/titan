@@ -50,6 +50,18 @@ const challengeSchema = z.object({
 			goal: z.number(),
 			name: z.string(),
 			number: z.number(),
+			/** Set once the goal is met and the week goes on; an older backend
+			 * does not send it. */
+			overtime: z
+				.object({
+					/** Points of the next stage, or of the last once all are done. */
+					goal: z.number(),
+					points: z.number(),
+					/** The stage everyone plays for now. Null: all are done. */
+					stage: z.number().nullable(),
+					stages: z.number(),
+				})
+				.nullish(),
 			participants: z.number(),
 			progress: z.number(),
 			status: z.enum(["active", "completed"]),

@@ -133,6 +133,17 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
+	test("guild-emblem-art.ts imports only ./guilds-limits (itself import free)", () => {
+		const importsOf = (file: string) =>
+			[
+				...readFileSync(new URL(file, import.meta.url), "utf8").matchAll(
+					IMPORT_RE
+				),
+			].map((m) => m[1]);
+		expect(importsOf("guild-emblem-art.ts")).toEqual(["./guilds-limits"]);
+		expect(importsOf("guilds-limits.ts")).toEqual([]);
+	});
+
 	test("name-tags.ts imports only ./colour-codes (itself import free)", () => {
 		const source = readFileSync(
 			new URL("name-tags.ts", import.meta.url),

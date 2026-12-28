@@ -85,6 +85,19 @@ describe("AFK autoplay, the classes (#1417)", () => {
 });
 
 describe("AFK autoplay, the player (#1417)", () => {
+	test("the log says when a bot stays in one place away from its goal", () => {
+		expect(drive).toContain("#define STAY_SECONDS 15.0");
+		const stay = body(drive, "static void Drive_Stay(");
+		expect(stay).toContain("dist <= g_Goal[client].radius + 40.0");
+		expect(stay).toContain('GameRules_GetProp("m_bInSetup")');
+		expect(stay).toContain('LogMessage("autoplay stays %L class=%d');
+		// Before the measurement moves on: a gap in it means the player was dead.
+		const unstick = body(drive, "static void Drive_Unstick(");
+		expect(unstick.indexOf("Drive_Stay(client, origin, now);")).toBeLessThan(
+			unstick.indexOf("g_Walk[client].checkAt = now + 0.5;")
+		);
+	});
+
 	test("somebody still AFK after a map change is marked when the bot starts", () => {
 		const start = body(
 			read("titan-players/idle.sp"),

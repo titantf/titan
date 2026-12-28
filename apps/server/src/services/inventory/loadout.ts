@@ -24,7 +24,6 @@ import {
 import { type TxOptions, withTransaction } from "@hype/db/lib/tx";
 
 import { takeOffLostLook } from "../flair/lost-look";
-import { takeOffPreset } from "../tf2/creations/drafts";
 import { forgetEquippedTitle } from "../titles/equipped";
 import { takeOffLostWardrobe } from "../wardrobe/equip";
 import {
@@ -366,9 +365,9 @@ export async function takeOffEverywhere(
 	return { cleared };
 }
 
-/** Empties a preset for the game: the slots of everyone and of each class, its
- * weapon picks and the TF2 loadouts it wears (#1726). The saved loadouts
- * themselves stay. The website's Clear can be taken back (./presets/edit.ts). */
+/** Empties a preset for the game: the slots of everyone and of each class, and
+ * its weapon picks. The TF2 loadouts it wears stay (#4284): the game has no
+ * Undo. The website's Clear takes them off too (./presets/edit.ts). */
 export async function clearPreset(owner: Owner, preset: number) {
 	if (!isUpTo(PRESET_ID_MAX, preset)) {
 		throw invalidPreset();
@@ -379,9 +378,8 @@ export async function clearPreset(owner: Owner, preset: number) {
 		preset: { $in: layersOf(preset) },
 		userId,
 	});
-	const taken = await takeOffPreset(userId, preset);
 	forgetEquippedTitle(userId);
-	return { cleared: slots.deletedCount + taken };
+	return { cleared: slots.deletedCount };
 }
 
 /**

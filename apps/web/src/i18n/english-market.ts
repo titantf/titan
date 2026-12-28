@@ -187,7 +187,7 @@ export const MARKET_MESSAGES: readonly string[] = [
 	"No sales today",
 	"No sales yet",
 	"No sales yet. The first sale starts the chart.",
-	"No. Items and funds stay with their owners until the offer is accepted. If anything is missing at that point the offer ends automatically.",
+	"No. Items and funds stay with their owners until the offer is accepted. If an item is gone by then, or the sender can't pay, the offer ends. If only the player who accepts can't pay, it stays open.",
 	"Nobody is selling this item right now.",
 	"None for sale for credits",
 	"Not a gift: {name} cannot be given",

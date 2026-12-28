@@ -70,6 +70,20 @@ export function useUploadSponsoredPlugin(serverId: string, onSent: () => void) {
 	});
 }
 
+/** Takes an approved plugin off the server. */
+export function useRemoveSponsoredPlugin(serverId: string) {
+	const refresh = useRefreshPlugins(serverId);
+	return useMutation({
+		mutationFn: ({ id }: SponsoredPlugin) =>
+			api.post<{ ok: true }>(sponsoredApi(serverId, `/plugins/${id}/remove`)),
+		onError: (error) =>
+			toast.error(errorMessage(error, "The plugin could not be removed")),
+		onSettled: refresh,
+		onSuccess: (_, { name }) =>
+			toast.success(`${name} leaves your server at the next map change`),
+	});
+}
+
 /** Takes back a plugin staff have not decided on. */
 export function useWithdrawSponsoredPlugin(serverId: string) {
 	const refresh = useRefreshPlugins(serverId);

@@ -27,7 +27,7 @@ const ROLLOUT: Record<SponsoredPluginRollout, PluginStateText> = {
 	},
 	removed: {
 		label: "Removed",
-		text: "It is no longer on your server.",
+		text: "It was taken off your server. A plugin stops at a map change.",
 		tone: "neutral",
 	},
 	replaced: {
@@ -41,6 +41,13 @@ const ROLLOUT: Record<SponsoredPluginRollout, PluginStateText> = {
 		tone: "accent",
 	},
 };
+
+/** Whether the server has it, or is about to get it, so it can be removed. */
+export const canRemovePlugin = ({
+	rollout,
+	state,
+}: Pick<SponsoredPlugin, "rollout" | "state">): boolean =>
+	state === "approved" && rollout !== "removed" && rollout !== "replaced";
 
 /** The state of one plugin in words. */
 export function sponsoredPluginState({

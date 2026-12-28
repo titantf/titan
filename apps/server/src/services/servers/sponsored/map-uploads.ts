@@ -158,7 +158,7 @@ export async function createSponsoredMap(
 		throw badRequest(plan.problem);
 	}
 	await assertMapNameFree(plan.map);
-	await assertNotUploadedYet(plan.map, String(access.server._id));
+	await assertNotUploadedYet(plan.map, access);
 	const created = await withTransaction(async (session) => {
 		// A write on the sponsor's row: two uploads at the same moment cannot
 		// both be the last one allowed, and a sponsor that just ended gets none.

@@ -41,7 +41,7 @@ export async function markRead(
 }
 
 /** Of these comments, the ones whose replies do not show with them. */
-async function hiddenParents(
+export async function hiddenParents(
 	ids: ObjectId[],
 	blocked: ObjectId[]
 ): Promise<Set<string>> {

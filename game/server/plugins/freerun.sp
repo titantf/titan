@@ -2,7 +2,8 @@
 // without traps. The old titan plugin (myst, "Deathrun: Freerun", 1.0), ported to the SourceMod 1.12
 // compiler with one fix (titantf/titan#4070): it only took Death's weapons away, so the buttons of the traps still worked
 // while everybody read "Traps can no longer be activated." setup-addons.sh builds it into
-// plugins/disabled/deathrun, map-cfg/deathrun/dr_.cfg loads it.
+// plugins/disabled/deathrun, map-cfg/deathrun/dr_.cfg loads it. The run timer (titan-deathrun, #4164) hears of a free run
+// through the forward Freerun_OnStart().
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
@@ -13,6 +14,7 @@
 
 bool g_bRoundStarted;
 bool g_bFreerun;
+GlobalForward g_hOnStart; // Freerun_OnStart()
 
 public Plugin myinfo =
 {
@@ -25,6 +27,7 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
+	g_hOnStart = new GlobalForward("Freerun_OnStart", ET_Ignore);
 	HookEvent("teamplay_round_start", Event_RoundOver, EventHookMode_PostNoCopy);
 	HookEvent("arena_round_start", Event_RoundStart, EventHookMode_PostNoCopy);
 	HookEvent("arena_win_panel", Event_RoundOver, EventHookMode_PostNoCopy);
@@ -91,6 +94,8 @@ public Action Command_Freerun(int client, int args)
 		return Plugin_Handled;
 	}
 	g_bFreerun = true;
+	Call_StartForward(g_hOnStart);
+	Call_Finish();
 	TF2_RemoveAllWeapons(client);
 	PrintHintTextToAll("FREERUN! Traps can no longer be activated.");
 	SetHudTextParamsEx(-1.0, -1.0, 2.0, {255, 255, 255, 255}, {0, 0, 0, 0}, 2, 0.1, 0.1, 0.1);

@@ -20,7 +20,7 @@ on:
         options: [all, mvm, x1000, slender, aot, mvm-scenes, ma-scenes, slender-scenes, x1000-scenes, slender-rounds]
         default: all
       rounds:
-        description: Rounds of three sessions, or of one with all scenes (with our plugins, without or played by titan-autoplay, with every call timed)
+        description: Rounds, at least 2 without scenes. Of three sessions, or of one with all scenes (with our plugins, without or played by titan-autoplay, with every call timed)
         default: "4"
       seconds:
         description: Seconds measured in each session

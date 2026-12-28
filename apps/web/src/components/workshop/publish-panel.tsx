@@ -22,6 +22,7 @@ import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { errorMessage } from "./client";
+import { publishPath, publishQuery } from "./publish-query";
 
 /** Short, so a step is seen running before it is done. */
 const RUNNING_MS = 2000;
@@ -77,11 +78,9 @@ export function PublishPanel({
 	submissionId: string;
 }) {
 	const client = useQueryClient();
-	const path = `/api/workshop/submissions/${submissionId}/publish`;
-	const key = ["workshop", "publish", submissionId, result];
+	const query = publishQuery(submissionId, result);
 	const { data: view, isPending } = useQuery({
-		queryFn: () => api.get<WorkshopPublishView>(path),
-		queryKey: key,
+		...query,
 		refetchInterval: livePoll<WorkshopPublishView>((now) => {
 			if (!now?.running) {
 				return false;
@@ -90,9 +89,10 @@ export function PublishPanel({
 		}),
 	});
 	const retry = useMutation({
-		mutationFn: () => api.post<WorkshopPublishView>(`${path}/retry`),
+		mutationFn: () =>
+			api.post<WorkshopPublishView>(`${publishPath(submissionId)}/retry`),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: (data) => client.setQueryData(key, data),
+		onSuccess: (data) => client.setQueryData(query.queryKey, data),
 	});
 	if (isPending && result === "accepted") {
 		return (

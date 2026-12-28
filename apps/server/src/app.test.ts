@@ -221,6 +221,16 @@ describe("HTTP foundation", () => {
 		expect(again.headers.get("cache-control")).toContain("public");
 	});
 
+	test("an error of a cached route is never cached (#4180)", async () => {
+		const good = await call("GET", "/api/items/drops?limit=1");
+		expect(good.status).toBe(200);
+		expect(good.headers.get("cache-control")).toContain("public");
+		const bad = await call("GET", "/api/items/drops?limit=1&cursor=abc");
+		expect(bad.status).toBe(400);
+		expect(bad.headers.get("cache-control")).toBe("private, no-store");
+		expect(bad.headers.get("etag")).toBeNull();
+	});
+
 	test("OpenAPI document lists routes with schemas, auth and idempotency", async () => {
 		const res = await call("GET", "/api/openapi.json");
 		expect(res.status).toBe(200);

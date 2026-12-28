@@ -62,6 +62,7 @@ import {
 import { disconnectClusters } from "../services/stats/statistics-servers";
 import { worldMap } from "../services/stats/worldmap";
 import { arcadeBoardRoutes } from "./stats/arcade-boards";
+import { deathrunRoutes } from "./stats/deathrun";
 import { missionTimeRoutes } from "./stats/mission-times";
 import {
 	activityResponse,
@@ -117,6 +118,7 @@ const leaderboardRoutes = new Hono<AppEnv>()
 	.route("/", timeAndWealthRoutes)
 	.route("/", missionTimeRoutes)
 	.route("/", arcadeBoardRoutes)
+	.route("/", deathrunRoutes)
 	/** GET /leaderboards/overall?limit=10 — top players by score (leaderboards.php). */
 	.get(
 		"/overall",

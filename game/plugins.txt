@@ -33,6 +33,7 @@ titan-cosmetics.sp
 titan-mvm.sp
 titan-mvm-challenges.sp
 titan-dodgeball.sp
+titan-deathrun.sp
 titan-spyops.sp
 titan-seasonal.sp
 titan-farm.sp

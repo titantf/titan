@@ -10,6 +10,9 @@
 // - `GameSeasonalDaily`: boss rewards per player and UTC day (plausibility cap
 //   of `seasonal.boss.defeated`).
 // - `GameEventNuke`: who got the free Nuke of which armageddon event (#392).
+// - `GameDeathrunRun`: every finished Deathrun run; `GameDeathrunBest`: the best
+//   one per player, map, weapon group and kind of run; `GameDeathrunArea`: the
+//   start and finish staff gave a map (#4164).
 //
 // Dodgeball ratings live on `Profile.stats` (legacy sr_dodgeball_s2 /
 // sh_dodgeball_s2 / speed_db_s2, already imported there) and Novus MvM rows in
@@ -138,3 +141,76 @@ export const GameEventNukeModel = defineModel(
 	gameEventNukeSchema
 );
 export type GameEventNuke = InferSchemaType<typeof gameEventNukeSchema>;
+
+/** Which Deathrun times are compared with each other, and one of them. */
+const deathrunTime = {
+	/** When they reached the finish. */
+	finishedAt: { required: true, type: Date },
+	/** A free run, or a round without a player as Death. */
+	free: { required: true, type: Boolean },
+	group: { enum: ["normal", "x10", "x1000"], required: true, type: String },
+	/** The map's bare name, lower case. */
+	map: { required: true, type: String },
+	ms: { min: 1, required: true, type: Number },
+	serverId: { ref: "GameServer", required: true, type: ObjectId },
+	steamId: { required: true, type: String },
+	userId: { ref: "User", required: true, type: ObjectId },
+};
+
+const gameDeathrunRunSchema = new Schema(deathrunTime, {
+	collection: "game_deathrun_runs",
+	timestamps: { createdAt: true, updatedAt: false },
+});
+gameDeathrunRunSchema.index({ map: 1, group: 1, free: 1, ms: 1 });
+gameDeathrunRunSchema.index({ steamId: 1, finishedAt: -1 });
+
+export const GameDeathrunRunModel = defineModel(
+	"GameDeathrunRun",
+	gameDeathrunRunSchema
+);
+export type GameDeathrunRun = InferSchemaType<typeof gameDeathrunRunSchema>;
+
+const gameDeathrunBestSchema = new Schema(
+	{
+		...deathrunTime,
+		/** Finished runs like it, the slower ones too. */
+		finishes: { default: 0, min: 0, type: Number },
+	},
+	{ collection: "game_deathrun_bests", timestamps: true }
+);
+gameDeathrunBestSchema.index(
+	{ map: 1, group: 1, free: 1, steamId: 1 },
+	{ unique: true }
+);
+gameDeathrunBestSchema.index({
+	map: 1,
+	group: 1,
+	free: 1,
+	ms: 1,
+	finishedAt: 1,
+});
+gameDeathrunBestSchema.index({ finishedAt: -1 });
+gameDeathrunBestSchema.index({ steamId: 1, finishedAt: -1 });
+
+export const GameDeathrunBestModel = defineModel(
+	"GameDeathrunBest",
+	gameDeathrunBestSchema
+);
+export type GameDeathrunBest = InferSchemaType<typeof gameDeathrunBestSchema>;
+
+const gameDeathrunAreaSchema = new Schema(
+	{
+		/** Lowest corner, then the highest: x y z x y z. Absent: the one in code. */
+		finish: { default: undefined, type: [Number] },
+		map: { required: true, type: String, unique: true },
+		setBy: { ref: "User", required: true, type: ObjectId },
+		start: { default: undefined, type: [Number] },
+	},
+	{ collection: "game_deathrun_areas", timestamps: true }
+);
+
+export const GameDeathrunAreaModel = defineModel(
+	"GameDeathrunArea",
+	gameDeathrunAreaSchema
+);
+export type GameDeathrunArea = InferSchemaType<typeof gameDeathrunAreaSchema>;

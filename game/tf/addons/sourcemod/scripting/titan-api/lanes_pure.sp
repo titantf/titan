@@ -18,7 +18,9 @@ static const char READY_WHERE[] = "(c.next_try_at IS NULL OR c.next_try_at <= ? 
 
 // The chain of a player with an action that is given up after a while (somebody waits for it). A chain that still has
 // its session.start stays in MAIN: the server's own rows there name players who must have joined.
-static const char PRESS_WHERE[] = "(o.steamid != '' AND EXISTS (SELECT 1 FROM outbox p WHERE p.chain = o.chain AND p.immediate = 1 AND p.deadline_at > 0) AND NOT EXISTS (SELECT 1 FROM outbox s WHERE s.chain = o.chain AND s.type = 'session.start'))";
+// A reroll is never given up, so it is not an immediate row, but its player waits for it too. It is looked up by its
+// type (index outbox_counters), once for the whole query: a scan of the chain for each row is slow with a backlog.
+static const char PRESS_WHERE[] = "(o.steamid != '' AND (EXISTS (SELECT 1 FROM outbox p WHERE p.chain = o.chain AND p.immediate = 1 AND p.deadline_at > 0) OR o.chain IN (SELECT r.chain FROM outbox r WHERE r.type = 'items.loadout.reroll')) AND NOT EXISTS (SELECT 1 FROM outbox s WHERE s.chain = o.chain AND s.type = 'session.start'))";
 
 // The server's own rows name players. The website refuses such a row for good when it does not know one of them and
 // the row is less than 30 s old; an older one it asks for again. So they wait while a session.start waits for its next

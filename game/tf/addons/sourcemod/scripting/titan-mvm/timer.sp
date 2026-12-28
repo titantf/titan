@@ -15,7 +15,8 @@
 // mvmTimesStars. TF2's own HUD keeps the wave number bar, boss health and team clocks (#1649): this
 // timer draws no HUD text.
 //
-// Another plugin's hint ("New Item: ...") stays TIMER_OTHER_HINT seconds before the clock is back.
+// The center panel is drawn by titan/run-clock.inc, which every run timer shares (#4164): another
+// plugin's hint ("New Item: ...") stays a few seconds before the clock is back.
 //
 // Log lines (grep "timer:"), in a break, TIMER_LOG_AT ms into a wave and at its end, with the
 // lines of both panels between slashes:
@@ -25,17 +26,15 @@
 // and what the running clock of a wave cost (#1832):
 //   timer: wave <n>, clock drawn <n> times every <s> s, <us> us each, <us> us at most
 
+#include <titan/run-clock>
 #include "timer-pure.sp"
 
 #define TIMER_OWNER "mvm-timer"
 #define TIMER_ORDER 10            // above tracked contracts (20 to 29)
 #define TIMER_HOLD 12.0           // seconds a final time stays
 #define TIMER_HOLD_FINISHED 20.0
-#define TIMER_AGAIN 3.0           // an unchanged text is sent again before the panel fades
-#define TIMER_OTHER_HINT 4.0
 #define TIMER_LOG_AT 10000        // ms
 #define TIMER_REST 0.5            // seconds between two draws while no wave runs, and between two looks at the settings
-#define TIMER_HINT_SOUND "UI/hint.wav"
 
 static int s_iTimerState;                        // TIMER_*, of the last ended wave
 static int s_iTimerWave;
@@ -44,10 +43,6 @@ static char s_sTimerPopfile[PLATFORM_MAX_PATH];  // its mission
 static int s_iTimerMs;                           // of the running wave when it was last drawn
 static int s_iTimerLogged;                       // wave and state whose log line is written
 static int s_iTimerStars;                        // Timer_StarsLeft of the running wave when a panel was last drawn
-static bool s_bTimerSending;                     // the hint is the clock itself
-static float s_flTimerOther[MAXPLAYERS + 1];     // until then another hint is on the screen
-static float s_flTimerSent[MAXPLAYERS + 1];
-static char s_sTimerText[MAXPLAYERS + 1][160];
 static int s_iTimerWaveBest[MAXPLAYERS + 1];     // the player's best before the wave ended
 static int s_iTimerRunBest[MAXPLAYERS + 1];
 static bool s_bTimerOn[MAXPLAYERS + 1];          // the settings, as last read
@@ -62,11 +57,7 @@ static float s_flTimerWorst;
 
 void Timer_Init()
 {
-	UserMsg hint = GetUserMessageId("HintText");
-	if (hint != INVALID_MESSAGE_ID)
-	{
-		HookUserMessage(hint, Timer_OnHint);
-	}
+	RunClock_Init();
 	s_cvTimerRate = CreateConVar("titan_mvm_timer_rate", "0.1", "Seconds between two draws of the run timer while a wave goes on", _, true, 0.05, true, 1.0);
 	s_hTimerCost = new Profiler();
 }
@@ -84,10 +75,8 @@ void Timer_OnMapStart()
 
 void Timer_OnDisconnect(int client)
 {
-	s_flTimerOther[client] = 0.0;
-	s_flTimerSent[client] = 0.0;
+	RunClock_Reset(client);
 	s_flTimerRead[client] = 0.0;
-	s_sTimerText[client][0] = '\0';
 	s_iTimerWaveBest[client] = 0;
 	s_iTimerRunBest[client] = 0;
 }
@@ -230,7 +219,7 @@ static void Timer_Draw()
 		return;
 	}
 	Timer_View(view);
-	char text[160], first[160], same[TIMER_CLOCK_RUN + 1][160];
+	char text[RUNCLOCK_TEXT], first[RUNCLOCK_TEXT], same[TIMER_CLOCK_RUN + 1][RUNCLOCK_TEXT];
 	int sent, firstClient;
 	float now = GetEngineTime();
 	bool live = view.state == TIMER_RUNNING || view.state == TIMER_SETUP;
@@ -267,17 +256,7 @@ static void Timer_Draw()
 			firstClient = client;
 			first = text;
 		}
-		if (now < s_flTimerOther[client] || (StrEqual(text, s_sTimerText[client]) && now - s_flTimerSent[client] < TIMER_AGAIN))
-		{
-			continue;
-		}
-		s_sTimerText[client] = text;
-		s_flTimerSent[client] = now;
-		s_bTimerSending = true;
-		PrintHintText(client, "%s", text);
-		s_bTimerSending = false;
-		// The game plays a sound with every hint: a clock must be silent.
-		StopSound(client, SNDCHAN_STATIC, TIMER_HINT_SOUND);
+		RunClock_Send(client, text, now);
 	}
 	int what = view.wave * 10 + view.state + 1;
 	if (firstClient != 0 && s_iTimerLogged != what && (view.state != TIMER_RUNNING || view.waveMs >= TIMER_LOG_AT))
@@ -288,7 +267,7 @@ static void Timer_Draw()
 }
 
 /** What the first player with the timer on was sent, without names. */
-static void Timer_Log(TimerView view, int client, char text[160], int sent)
+static void Timer_Log(TimerView view, int client, char text[RUNCLOCK_TEXT], int sent)
 {
 	char map[PLATFORM_MAX_PATH], popfile[PLATFORM_MAX_PATH], side[256];
 	GetCurrentMap(map, sizeof(map));
@@ -299,20 +278,6 @@ static void Timer_Log(TimerView view, int client, char text[160], int sent)
 	ReplaceString(side, sizeof(side), "\n", " / ");
 	LogMessage("timer: wave %d of %s (%s), center \"%s\" to %d players, side \"%s\"", view.wave, map, popfile, text, sent,
 		side[0] == '\0' ? "off" : side);
-}
-
-/** A hint of another plugin or of the game gets its time on the screen. */
-public Action Timer_OnHint(UserMsg id, BfRead msg, const int[] players, int count, bool reliable, bool init)
-{
-	if (s_bTimerSending)
-	{
-		return Plugin_Continue;
-	}
-	for (int i = 0; i < count; i++)
-	{
-		s_flTimerOther[players[i]] = GetEngineTime() + TIMER_OTHER_HINT;
-	}
-	return Plugin_Continue;
 }
 
 /** titan-hud is about to draw the player's right panel. */

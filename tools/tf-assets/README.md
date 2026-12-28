@@ -217,6 +217,9 @@ The robot heads kept in Mann vs. Machine (`packages/contracts/src/robot-heads.ts
 are made the same way into `heads/` with `--centre`, from `models/bots/gibs/<class>bot_gib_head.mdl`,
 `<class>bot_gib_boss_head.mdl`, `models/bots/bot_worker/bot_worker_head_gib.mdl` and
 `models/bots/demo/bot_sentry_buster.mdl`; the item pictures are rendered from them.
+The Freak Fortress boss heads beside them (`boss-head-<boss>.glb`) come from the model in each boss's cfg,
+with `--centre --web --size 512 --bone bip_head --skins 1 --tinted` (Demopan is his shako, without `--bone`;
+Ninja Spy goes with `--without fez_red`), read from the game and from the files that the download server gives.
 The robots an Exotic weapon turns its holder into (`robots/<class>.glb` and
 `robots/<class>-giant.glb` in `/assets/tf`) are made with `--web` from
 `models/bots/<class>/bot_<class>.mdl` and `models/bots/<class>_boss/bot_<class>_boss.mdl`

@@ -89,6 +89,23 @@ describe("schedule", () => {
 		]);
 	});
 
+	test("a whole day repeats on its own date, not on the one UTC has at its midnight", () => {
+		// 1 March 2026, a whole day, planned in Singapore.
+		const at = d("2026-02-28T16:00:00Z");
+		const root = { endAt: at, startAt: at };
+		const starts = (interval: "month" | "year", end: string) =>
+			generateOccurrences(root, interval, d(end)).map((o) =>
+				o.startAt.toISOString()
+			);
+		expect(starts("month", "2026-05-01T15:59:59Z")).toEqual([
+			"2026-03-31T16:00:00.000Z",
+			"2026-04-30T16:00:00.000Z",
+		]);
+		expect(starts("year", "2027-12-31T15:59:59Z")).toEqual([
+			"2027-02-28T16:00:00.000Z",
+		]);
+	});
+
 	test("recurrence is capped (no DB flooding)", () => {
 		const occ = generateOccurrences(
 			{ endAt: null, startAt: d("2026-01-01T00:00:00Z") },

@@ -3,7 +3,13 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { MissionNote } from "./submission-mission";
+import { AcceptedNote, MissionNote } from "./submission-mission";
+
+test("an accepted one says what can still change", () => {
+	const html = renderToStaticMarkup(<AcceptedNote />);
+	expect(html).toContain("Staff accepted this one");
+	expect(html).toContain("title, thumbnail, description, tags and screenshots");
+});
 
 describe("MissionNote", () => {
 	test("sends the maker to the Mission Maker for a new version", () => {

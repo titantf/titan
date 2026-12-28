@@ -1,6 +1,7 @@
 "use client";
 
 import type { StaffEventRow } from "@hype/contracts/staff-events-news";
+import { wholeDayNoon } from "@hype/contracts/utc-day";
 import { TableRow } from "@hype/ui/components/table";
 import { CalendarIcon } from "lucide-react";
 import type { Route } from "next";
@@ -107,7 +108,11 @@ export function EventRow({ row }: { row: StaffEventRow }) {
 				)}
 			</StackCell>
 			<StackCell label="When">
-				<StaffTime date={when.startAt} relative={false} utcDay={when.allDay} />
+				<StaffTime
+					date={when.allDay ? wholeDayNoon(when.startAt) : when.startAt}
+					relative={false}
+					utcDay={when.allDay}
+				/>
 				<span className="block text-muted-foreground text-xs tabular-nums">
 					{when.next ? "Next date, " : ""}
 					{lengthNote(when)}

@@ -13,6 +13,7 @@ import {
 	type SectionProps,
 	TextField,
 } from "./submission-fields";
+import { SUBMISSION_LIMITS } from "./submission-form-state";
 import { RARITIES, TF2_CLASSES, WEAPON_SLOTS } from "./types";
 
 /** The weapon's own details and its stats. */
@@ -54,6 +55,7 @@ export function WeaponSections({ form, set }: SectionProps) {
 						<Field htmlFor="ws-wname" label="Name">
 							<TextField
 								id="ws-wname"
+								maxLength={SUBMISSION_LIMITS.itemName}
 								onChange={(v) => set("weaponName", v)}
 								value={form.weaponName}
 							/>
@@ -69,6 +71,7 @@ export function WeaponSections({ form, set }: SectionProps) {
 						<Field htmlFor="ws-wdesc" label="Description">
 							<TextField
 								id="ws-wdesc"
+								maxLength={SUBMISSION_LIMITS.itemDescription}
 								onChange={(v) => set("weaponDescription", v)}
 								value={form.weaponDescription}
 							/>
@@ -92,10 +95,19 @@ export function WeaponSections({ form, set }: SectionProps) {
 					addLabel="Add stat"
 					blank={{ description: "", type: "" }}
 					columns={[
-						{ key: "type", placeholder: "Color: red|blue" },
-						{ key: "description", placeholder: "+50% Damage" },
+						{
+							key: "type",
+							maxLength: SUBMISSION_LIMITS.statType,
+							placeholder: "Color: red|blue",
+						},
+						{
+							key: "description",
+							maxLength: SUBMISSION_LIMITS.statDescription,
+							placeholder: "+50% Damage",
+						},
 					]}
 					gridClass="sm:grid-cols-[1fr_2fr_auto]"
+					max={SUBMISSION_LIMITS.stats}
 					onChange={(v) => set("stats", v)}
 					rows={form.stats}
 				/>

@@ -175,6 +175,18 @@ describe("legacy redirects", () => {
 		expect(first("/event/12")).toBe("/events/:id");
 	});
 
+	test("the MvM records are at /missions, in one hop (#4160)", () => {
+		expect(new Map(LEGACY_REDIRECTS).get("/leaderboards/missions/:path*")).toBe(
+			"/missions/:path*"
+		);
+		for (const page of ["", "/runs", "/mvm_decoy", "/run/12"]) {
+			expect(redirected(`/leaderboards/missions${page}`), page).toBe(true);
+			expect(served(`/leaderboards/missions${page}`), page).toBe(false);
+			expect(served(`/missions${page}`), page).toBe(true);
+			expect(redirected(`/missions${page}`), page).toBe(false);
+		}
+	});
+
 	test("the usual words for signing in lead to the sign-in page (#2230)", () => {
 		const map = new Map(LEGACY_REDIRECTS);
 		for (const typed of [

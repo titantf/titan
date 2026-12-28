@@ -237,6 +237,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !buffs||Spend leftover cash on buffs until the wave ends (MvM)|Mann vs. Machine
 !mvmc|!machallenges|This MvM map's bonus goals and how far the team is|Mann vs. Machine
 !dtop||Dodgeball top players|Dodgeball
+!drrecords [map]|!drtop|The fastest runners of a Deathrun map and your own best: sm_drrecords [map]|Deathrun
 !snow|!hidesnow, !togglesnow, !fog, !hidefog, !togglefog|Toggle snow and fog|Seasonal events
 !adminmenu||Admin menu|Seasonal events
 !kickadmins||Kick every admin|Seasonal events

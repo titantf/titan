@@ -54,6 +54,7 @@ void Gifts_Init()
 	RegConsoleCmd("sm_gift", Command_Gifts, "Open the gifts waiting for you, or send one.");
 	RegConsoleCmd("sm_send", Command_Gifts, "Open the gifts waiting for you, or send one.");
 	RegConsoleCmd("sm_transfer", Command_Gifts, "Open the gifts waiting for you, or send one.");
+	AddCommandListener(Listener_GiftSend, "sm_send");
 }
 
 void Gifts_OnDisconnect(int client)
@@ -62,6 +63,20 @@ void Gifts_OnDisconnect(int client)
 	s_GiftText[client][0] = '\0';
 	GiftsState fresh;
 	s_Gifts[client] = fresh;
+}
+
+/**
+ * On Jump maps jse_teleport has a staff command with this name, `!send <player> <to>`. Answered here
+ * first: else SourceMod tells a player who opens their gifts that the command is for admins.
+ */
+public Action Listener_GiftSend(int client, const char[] command, int args)
+{
+	if (!Players_IsHuman(client) || (args >= 2 && CheckCommandAccess(client, "sm_send", ADMFLAG_GENERIC, true)))
+	{
+		return Plugin_Continue;
+	}
+	Command_Gifts(client, args);
+	return Plugin_Stop;
 }
 
 public Action Command_Gifts(int client, int args)

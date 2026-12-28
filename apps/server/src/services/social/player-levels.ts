@@ -6,8 +6,8 @@
 // a private profile shows its levels only to its owner and staff
 // (`canViewProfile`); anyone else gets the career level alone, which every
 // author chip shows already. The card collector counts cards in the inventory,
-// so a private inventory hides it from everyone but its owner, like the
-// inventory read (routes/inventory/shared.ts).
+// so a private inventory hides it from everyone but its owner and staff, like
+// the inventory read (routes/inventory/shared.ts).
 import { collectorStanding } from "@hype/contracts/collector-levels";
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import { hasPastSeason } from "@hype/contracts/season-level";
@@ -26,7 +26,7 @@ import { playerSeasons } from "../progression/seasons/standing";
 import { cached, clearCache } from "../stats/cache";
 import { socialNotFound } from "./errors";
 import { canViewProfile } from "./profiles";
-import type { Viewer } from "./viewer";
+import { canViewInventory, type Viewer } from "./viewer";
 
 /** Server copy of a player's levels: short, XP and collections move. */
 export const PLAYER_LEVELS_TTL_MS = 60_000;
@@ -138,7 +138,7 @@ export async function playerLevelsFor(
 	const levels = await cached(key, PLAYER_LEVELS_TTL_MS, () =>
 		readLevels(steamId, profile, now)
 	);
-	const showCards = isOwner || !profile.settings?.privateInventory;
+	const showCards = canViewInventory(profile, viewer);
 	return {
 		body: { ...levels, ...career, cards: showCards ? levels.cards : null },
 		shared,

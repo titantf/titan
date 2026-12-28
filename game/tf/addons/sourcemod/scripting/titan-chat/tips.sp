@@ -87,6 +87,7 @@ bool Tips_ModeTag(const char[] tag)
 	if (StrEqual(tag, "MINI")) return Tips_IsMinigames();
 	if (StrEqual(tag, "IDLE")) return TitanNoPay_Is();
 	if (StrEqual(tag, "TFDB")) return Chat_ServerTypeContains("Dodgeball");
+	if (StrEqual(tag, "DR")) return Chat_ServerTypeContains("Deathrun");
 	if (StrEqual(tag, "REG")) return !Chat_IsMvM() && !Tips_IsMinigames();
 	return false;
 }

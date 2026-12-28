@@ -6,11 +6,14 @@ import type { AppEnv } from "./http";
 
 /**
  * Default cache policy for `/api/*`: responses are `private, no-store` unless
- * the handler set its own `Cache-Control` (use `cacheFor`).
+ * the handler set its own `Cache-Control` (use `cacheFor`). Errors always are:
+ * a handler that called `cacheFor` and then failed would let browsers and
+ * caches keep the error.
  */
 export const noStoreByDefault = createMiddleware<AppEnv>(async (c, next) => {
 	await next();
-	if (!c.res.headers.has("Cache-Control")) {
+	const policy = c.res.headers.get("Cache-Control");
+	if (!policy || (c.res.status >= 400 && !policy.includes("no-store"))) {
 		c.res.headers.set("Cache-Control", "private, no-store");
 	}
 });

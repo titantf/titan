@@ -39,7 +39,7 @@ export function durationText(ms: number): string {
 
 /**
  * Second line of the "When" cell: how long it runs, or when it ends once it
- * runs for a day or more. On the viewer's clock; an all-day event is a UTC day.
+ * runs for a day or more. On the viewer's clock; a whole day is one date for all.
  */
 export function lengthNote(when: {
 	allDay?: boolean;
@@ -52,7 +52,7 @@ export function lengthNote(when: {
 	const length =
 		new Date(when.endAt).getTime() - new Date(when.startAt).getTime();
 	if (when.allDay || length === 0) {
-		return "All day (UTC)";
+		return "All day";
 	}
 	if (length < 0) {
 		return `Ends ${formatViewerDateTime(when.endAt)}`;

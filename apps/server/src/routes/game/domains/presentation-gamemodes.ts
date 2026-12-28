@@ -7,6 +7,7 @@
 //   GET /legends                                   the legends awake now (Defeat the 7 Legends; titan-legends polls it)
 //                                                  and the scheduled raids (#383, services/legends/raid-schedule.ts)
 //   GET /legend-loot/:legendId                     who got what when a legend fell (#863, ./legends-loot.ts)
+//   GET /deathrun/map, /own, /board                the areas, records and times of a Deathrun map (#4164, ./deathrun.ts)
 //   GET /hunt?map=                                 the card of The Hunt this server has to hide now, and the news lines
 //                                                  (#387, services/hunt/game.ts)
 //   GET /storms                                    the network Overcharge Storms on now and in the next 24 hours
@@ -45,6 +46,7 @@ import {
 	missionStarsResponse,
 } from "../../stats/mission-star-schemas";
 import { type GameEnv, perServerLimit } from "../auth";
+import { deathrunGameRoutes } from "./deathrun";
 import { legendLootGameRoutes } from "./legends-loot";
 import { mvmRecordsGameRoutes } from "./mvm-records";
 
@@ -139,5 +141,6 @@ export const presentationGamemodesGameRoutes = new Hono<GameEnv>()
 		validate("json", MvmStarTimesBody),
 		async (c) => c.json(await readStarTimes(c.req.valid("json")))
 	)
+	.route("/deathrun", deathrunGameRoutes)
 	.route("/legend-loot", legendLootGameRoutes)
 	.route("/mvm/records", mvmRecordsGameRoutes);

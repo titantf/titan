@@ -4,6 +4,7 @@
 // double-posts, and a claim is never left without its post (#3506). A claim is
 // made even while the feed has no webhook, so switching it on later does not
 // bring up old events. The posts themselves go through services/discord-feeds.
+import { wholeDayNoon } from "@hype/contracts/utc-day";
 import {
 	ActivityModel,
 	DAILY_RAID_GAMEMODES,
@@ -24,6 +25,7 @@ import {
 	DAY_MS,
 	daySlot,
 	effectiveEnd,
+	HOUR_MS,
 	isAllDay,
 	singaporeDay,
 } from "./schedule";
@@ -257,9 +259,14 @@ export async function reportStartingSoon(
 	});
 }
 
+/** The first midnight of a date, at UTC+12, is this long before Singapore's. */
+const EARLIEST_MIDNIGHT = 4 * HOUR_MS;
+
 /**
  * event_report_daily.php: what is still to come, or going on, this Singapore
- * day. Posted once a day, also on a free day.
+ * day. Posted once a day, also on a free day. A whole day is listed on its own
+ * date, wherever its maker lives: midnight there may be hours before or after
+ * midnight in Singapore.
  */
 export async function reportToday(
 	now = new Date(),
@@ -268,13 +275,18 @@ export async function reportToday(
 	const day = singaporeDay(now);
 	const candidates = await EventModel.find({
 		...VISIBLE,
-		$or: [{ endAt: { $gte: now } }, { startAt: { $gte: day.start } }],
+		$or: [
+			{ endAt: { $gte: now } },
+			{ startAt: { $gte: new Date(day.start.getTime() - EARLIEST_MIDNIGHT) } },
+		],
 		startAt: { $lt: day.end },
 	})
 		.sort(byStart)
 		.lean<EventLean[]>();
 	const events = candidates.filter((e) =>
-		isAllDay(e) ? e.startAt >= day.start : effectiveEnd(e) >= now
+		isAllDay(e)
+			? daySlot(wholeDayNoon(e.startAt)) === day.slot
+			: effectiveEnd(e) >= now
 	);
 	const ids = events.map((e) => e._id);
 	const card: Card =

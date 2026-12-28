@@ -6,6 +6,7 @@ import { loadMap } from "@/components/map-db/detail/load-map";
 import { MapPage } from "@/components/map-db/detail/map-page";
 import { MODE_LABEL } from "@/components/map-db/mode-meta";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
+import { ownDeathrun } from "@/components/stats/load-deathrun";
 import { readInterested } from "@/lib/read-interested";
 import { describe, pageMetadata } from "@/lib/seo";
 import {
@@ -56,8 +57,11 @@ export async function generateMetadata({
 }
 
 export default async function MapRoute({ params }: { params: Params }) {
-	const { detail, rotating, servers } = await loadFromParams(params);
-	const want = await readInterested({ kind: "map", map: detail.name });
+	const { deathrun, detail, rotating, servers } = await loadFromParams(params);
+	const [want, viewer] = await Promise.all([
+		readInterested({ kind: "map", map: detail.name }),
+		deathrun ? ownDeathrun({ map: detail.name.toLowerCase() }) : null,
+	]);
 	return (
 		<>
 			<JsonLd
@@ -70,7 +74,10 @@ export default async function MapRoute({ params }: { params: Params }) {
 				]}
 			/>
 			<MapPage
+				deathrun={deathrun}
 				detail={detail}
+				me={viewer?.me}
+				own={viewer?.own}
 				rotating={rotating}
 				servers={servers}
 				want={want}

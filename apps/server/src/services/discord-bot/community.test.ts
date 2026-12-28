@@ -98,6 +98,24 @@ describe("the settings", () => {
 	});
 });
 
+describe("starboard posts", () => {
+	const messageId = "200000000000000001";
+	const postId = "200000000000000002";
+	const ask = async (body: object) =>
+		(await post("/starboard/post", { messageId, ...body })).body;
+
+	test("a message keeps its post, also once staff deleted it", async () => {
+		expect(await ask({})).toEqual({ posted: false, postId: null });
+		expect(await ask({ postId })).toEqual({ posted: true, postId });
+		expect(await ask({})).toEqual({ posted: true, postId });
+		await ask({ postId: null });
+		expect(await ask({})).toEqual({ posted: true, postId: null });
+		expect((await post("/starboard/post", { messageId: "x" })).status).toBe(
+			400
+		);
+	});
+});
+
 describe("roles", () => {
 	test("only a member who shares gets a role, a private profile none", async () => {
 		const body = await due();
@@ -123,6 +141,16 @@ describe("roles", () => {
 		expect(await nextAt(ID.bravo)).toBeLessThan(before + 2 * HOUR);
 		await report(ID.bravo, 0, "absent");
 		expect(await nextAt(ID.bravo)).toBeGreaterThanOrEqual(before + 24 * HOUR);
+	});
+
+	test("a change while the bot sets the roles leaves the member due", async () => {
+		await checkRolesSoon(ID.bravo);
+		expect(await rolesOf(ID.bravo)).toEqual([ROLE.five]);
+		await checkRolesSoon(ID.bravo);
+		await report(ID.bravo, 1);
+		expect(await rolesOf(ID.bravo)).toEqual([ROLE.five]);
+		await report(ID.bravo, 1);
+		expect(await rolesOf(ID.bravo)).toBeUndefined();
 	});
 
 	test("turning sharing on brings the highest level role only", async () => {

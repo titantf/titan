@@ -29,6 +29,7 @@ import { profileBanRoutes } from "./social/profile-bans";
 import { profileContractRoutes } from "./social/profile-contracts";
 import { profileInsightRoutes } from "./social/profile-insights";
 import { profileMissionBookRoutes } from "./social/profile-mission-book";
+import { profileMissionListRoutes } from "./social/profile-mission-list";
 import { profileRoutes } from "./social/profiles";
 import { repostRoutes } from "./social/reposts";
 import { rssRoutes } from "./social/rss";
@@ -75,6 +76,7 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/profiles", profileContractRoutes)
 	// The MvM Book of a player (#4074).
 	.route("/profiles", profileMissionBookRoutes)
+	.route("/profiles", profileMissionListRoutes)
 	.route("/profiles", profileRoutes)
 	.route("/rss", rssRoutes)
 	// Likes and comment counts of the posts on screen (#1567).

@@ -72,7 +72,7 @@ describe("the difficulty of a mission", () => {
 
 	test.each([
 		"mission-board.tsx",
-		"mission-cards.tsx",
+		"mission-book/book-mission.tsx",
 		"mission-run-list.tsx",
 		"mission-run.tsx",
 	])("%s writes it with missionDifficulty", (page) => {

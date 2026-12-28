@@ -15,6 +15,7 @@ import { moveFocus } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { MarkdownEditor } from "./markdown-editor";
 import { TagSelect } from "./tag-select";
+import { THREAD_MAX_LENGTH, textProblem } from "./text-check";
 import { ThreadDrafts } from "./thread-drafts";
 import type { Category } from "./types";
 import { NEW_THREAD_BOX, useNewThread } from "./use-new-thread";
@@ -66,7 +67,11 @@ export function NewThreadBox({
 				onSubmit={form.onSubmit(
 					() => save.mutate(),
 					() => ({
-						[TEXT_ID]: message.trim() ? null : "Write the thread content.",
+						[TEXT_ID]: textProblem(
+							message,
+							THREAD_MAX_LENGTH,
+							"Write the thread content."
+						),
 						[TITLE_ID]: title.trim() ? null : "Enter a title.",
 					})
 				)}
@@ -94,6 +99,7 @@ export function NewThreadBox({
 						id={TEXT_ID}
 						invalid={form.invalid(TEXT_ID)["aria-invalid"]}
 						key={key}
+						maxLength={THREAD_MAX_LENGTH}
 						minimal
 						onChange={(value) => {
 							onMessage(value);

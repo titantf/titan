@@ -90,6 +90,10 @@ export const MISSION_RUN_STAT_KEYS = Object.keys(
 ) as MissionRunStat[];
 export type MissionStats = Partial<Record<MissionRunStat, number>>;
 
+/** Orders of the finished runs; `fastest` is for the runs of one mission. */
+export const MISSION_RUN_SORTS = ["newest", "fastest", "stars"] as const;
+export type MissionRunSort = (typeof MISSION_RUN_SORTS)[number];
+
 /** The game server of a run. */
 export interface MissionRunServer {
 	/** Of its page `/servers/<id>`; `null` for a server that has none any more. */
@@ -157,10 +161,14 @@ export interface MissionRunList {
 	items: MissionRunItem[];
 	/** Every map with a finished run, or of the player asked for, to pick. */
 	maps: string[];
+	/** The missions with one on the picked map, to pick; empty without a map. */
+	missions: { id: string; name: string }[];
 	page: number;
 	pages: number;
 	/** Every server with a finished run, to pick. */
 	servers: { id: string; name: string }[];
+	/** Team sizes with a finished run, to pick. */
+	teams: number[];
 	total: number;
 }
 

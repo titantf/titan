@@ -19,6 +19,8 @@ export const DELETE_SECONDS = 86_400;
 const ROLES_MS = 10 * 60_000;
 /** Members banned lately: their next messages are only deleted. */
 const MAX_HANDLED = 1000;
+/** After this a member who wrote again was unbanned, and is banned again. */
+const HANDLED_MS = 10 * 60_000;
 
 /** Permission bits that make a role staff (administrator to moderate members). */
 export const STAFF_PERMISSIONS: readonly bigint[] = [
@@ -60,7 +62,8 @@ interface GuildInfo {
 
 export function createHoneypot(deps: HoneypotDeps) {
 	const now = deps.now ?? Date.now;
-	const handled = new Set<string>();
+	/** When each member was banned (or their ban was asked for). */
+	const handled = new Map<string, number>();
 	/** Members whose ban failed: told once, tried at each message. */
 	const failed = new Set<string>();
 	let guild: GuildInfo | null = null;
@@ -116,12 +119,15 @@ export function createHoneypot(deps: HoneypotDeps) {
 		);
 	}
 
-	function note(set: Set<string>, userId: string) {
-		set.add(userId);
-		if (set.size > MAX_HANDLED) {
-			const oldest = set.values().next().value;
+	const isHandled = (userId: string) =>
+		now() - (handled.get(userId) ?? Number.NEGATIVE_INFINITY) < HANDLED_MS;
+
+	/** Lets the oldest go once there are too many. */
+	function trim(members: Set<string> | Map<string, number>) {
+		if (members.size > MAX_HANDLED) {
+			const oldest = members.keys().next().value;
 			if (oldest !== undefined) {
-				set.delete(oldest);
+				members.delete(oldest);
 			}
 		}
 	}
@@ -133,7 +139,7 @@ export function createHoneypot(deps: HoneypotDeps) {
 				path: `/channels/${deps.channelId}/messages/${messageId}`,
 				reason: HONEYPOT_REASON,
 			});
-		if (handled.has(userId)) {
+		if (isHandled(userId)) {
 			await remove();
 			return;
 		}
@@ -141,8 +147,15 @@ export function createHoneypot(deps: HoneypotDeps) {
 		if (staff !== false) {
 			return;
 		}
+		// Another message of a burst came first while the roles were read.
+		if (isHandled(userId)) {
+			await remove();
+			return;
+		}
 		// Before the ban, so that a burst of messages asks for it once.
-		note(handled, userId);
+		handled.delete(userId);
+		handled.set(userId, now());
+		trim(handled);
 		await remove();
 		const ban = await deps.send({
 			body: { delete_message_seconds: DELETE_SECONDS },
@@ -161,7 +174,8 @@ export function createHoneypot(deps: HoneypotDeps) {
 			failed.delete(userId);
 		} else {
 			handled.delete(userId);
-			note(failed, userId);
+			failed.add(userId);
+			trim(failed);
 		}
 		if (!deps.logChannelId || (told && !banned)) {
 			return;

@@ -3,6 +3,7 @@
 import {
 	MISSION_CLASSES,
 	MISSION_RUN_MODES,
+	MISSION_RUN_SORTS,
 	MISSION_RUN_STAT_KEYS,
 	MISSION_RUN_STATUSES,
 	MISSION_UNRANKED_REASONS,
@@ -28,7 +29,7 @@ const keysOf = <T extends string>(words: Record<T, string>) =>
 
 const STEAMID64_RE = /^\d{17}$/;
 
-const MODES = keysOf<MissionRunMode>(MISSION_RUN_MODES);
+export const MODES = keysOf<MissionRunMode>(MISSION_RUN_MODES);
 
 /** The choices of the runs. */
 export const missionRunsQuery = z.object({
@@ -47,6 +48,9 @@ export const missionRunsQuery = z.object({
 		.optional()
 		.describe("1: the runs that do not count too"),
 	map: missionFile.optional().describe("Map name"),
+	mission: missionFile
+		.optional()
+		.describe("The popfile name of a mission: only its runs"),
 	mode: z
 		.enum(MODES)
 		.optional()
@@ -66,6 +70,19 @@ export const missionRunsQuery = z.object({
 			"The start of a player's name, a SteamID64, or words that are all in the names of a mission and its map"
 		),
 	server: objectId.optional().describe("A server's id, as in `servers`"),
+	sort: z
+		.enum(MISSION_RUN_SORTS)
+		.optional()
+		.describe(
+			"newest (the default), stars: the most first, or fastest, which needs `mission`"
+		),
+	team: z.coerce
+		.number()
+		.int()
+		.min(1)
+		.max(10)
+		.optional()
+		.describe("Players at the finish"),
 	tier: z
 		.enum(MISSION_TIERS)
 		.optional()
@@ -155,11 +172,17 @@ export const missionRunListResponse = z.object({
 	maps: z
 		.array(z.string())
 		.describe("Every map with a finished run, of the `player` when given"),
+	missions: z
+		.array(z.object({ id: z.string(), name: z.string() }))
+		.describe(
+			"The missions with a run on the map of `map` or `mission`; empty without them"
+		),
 	page: z.number(),
 	pages: z.number(),
 	servers: z
 		.array(z.object({ id: z.string(), name: z.string() }))
 		.describe("Every server with a finished run"),
+	teams: z.array(z.number()).describe("Team sizes with a finished run"),
 	total: z.number(),
 });
 

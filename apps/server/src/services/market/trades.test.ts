@@ -4,6 +4,7 @@
 // Requires the local replica set: bun test apps/server/src/services/market
 import { describe, expect, test } from "bun:test";
 import {
+	BlockModel,
 	InventoryItemModel,
 	NotificationModel,
 	ProfileModel,
@@ -201,6 +202,41 @@ describe("trade offers", () => {
 		await acceptOffer(bob, offer.id);
 		expect(await balanceOf(alice)).toEqual({ credits: 1500, gems: 10 });
 		expect(await balanceOf(bob)).toEqual({ credits: 0, gems: 5 });
+	});
+
+	test("a block by either player stops a pending offer until it is taken away (#4309)", async () => {
+		const { a1, alice, bob, secret } = await setupTrade();
+		const offer = await sendOffer(
+			alice,
+			offerInput(bob, secret, {
+				myItems: [String(a1._id)],
+				theirCredits: 200,
+			})
+		);
+		for (const [blocker, blocked] of [
+			[alice, bob],
+			[bob, alice],
+		] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: one direction after the other
+			const { _id } = await BlockModel.create({
+				blockedId: blocked.userId,
+				blockerId: blocker.userId,
+			});
+			await expect(acceptOffer(bob, offer.id)).rejects.toMatchObject({
+				code: "BLOCKED",
+			});
+			expect((await TradeOfferModel.findById(offer.id).lean())?.status).toBe(
+				"pending"
+			);
+			await BlockModel.deleteOne({ _id });
+		}
+		expect(await balanceOf(bob)).toEqual({ credits: 500, gems: 5 });
+		expect(
+			String((await InventoryItemModel.findById(a1._id).lean())?.userId)
+		).toBe(String(alice.userId));
+
+		await acceptOffer(bob, offer.id);
+		expect(await balanceOf(bob)).toEqual({ credits: 300, gems: 5 });
 	});
 
 	test("credits never buy gems: such an offer is refused, gems still trade for gems and items", async () => {

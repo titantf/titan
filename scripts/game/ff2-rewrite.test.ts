@@ -14,6 +14,10 @@ const SLOW_MOTION = /"rage_(?:matrix_attack|dodge_hitscan)|"timescale"/iu;
 const OWN_ABILITY =
 	/^\t"(?<ability>\w+)"\s*\n\t\{[^}]*"plugin_name"\s+"titan-ff2-abilities"/gmu;
 const TEN_LIVES = /"lives"\s+"10"/u;
+const NO_MANA = /^\s*"nomana"/mu;
+const MANA_OFF = /^\s*"manarate"\s+"0\.0"/mu;
+const MULTI_MELEE = /"special_cbs_multimelee"\s*\{([^}]*)\}/u;
+const NUMBERED = /^\s*"\d+"\s+"(\d+)"/gmu;
 
 const GAME = join(import.meta.dir, "..", "..", "game");
 const SM = "tf/addons/sourcemod";
@@ -140,7 +144,7 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 
 	test("no player weapon rebalance from the release: x10 stays the only one", () => {
 		expect(addons).toContain(
-			'"$p"/data/freak_fortress_2/{maps,modifiers}.cfg "$G"/tf/addons/sourcemod/data/freak_fortress_2/{characters,loadout}.cfg'
+			'"$p/data/freak_fortress_2/maps.cfg" "$G"/tf/addons/sourcemod/data/freak_fortress_2/{characters,loadout,modifiers}.cfg'
 		);
 		expect(addons).not.toMatch(WEAPON_CFG);
 		// FF2 reads loadout.cfg on every map (#1122): this repo's has no loadout section, so no FF2 weapon changes
@@ -156,6 +160,30 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 		expect(read(`${SM}/configs/x10.vshff2.txt`)).toStartWith('"vshff2"');
 	});
 
+	test("the difficulties and the weapons of Brutal Sniper do what their texts say (#4296)", () => {
+		const modifiers = read(`${SM}/data/freak_fortress_2/modifiers.cfg`);
+		// The menu shows the text as it is: a doubled percent sign stays doubled.
+		expect(modifiers).toContain("+25% slower");
+		expect(modifiers).not.toContain("%%");
+		// The release looks for "nomana" in the boss file, never in the difficulty.
+		expect(modifiers).not.toMatch(NO_MANA);
+		expect(modifiers).toMatch(MANA_OFF);
+		const boss = (name: string) =>
+			read(`${SM}/configs/freak_fortress_2/${name}.cfg`);
+		// "options" "2" is a teleport to the target you look at.
+		for (const name of ["hhh_hale", "saxtonhale", "gentlespy"]) {
+			expect(boss(name)).toContain(
+				"Teleport: hold alt-fire, look at your target and let go."
+			);
+		}
+		// One entry is never drawn, so a weapon that is there once can be the one that never comes.
+		const melee = boss("brutal_sniper_hale").match(MULTI_MELEE)?.[1] ?? "";
+		const weapons = [...melee.matchAll(NUMBERED)].map((m) => m[1] ?? "");
+		expect(new Set(weapons).size).toBe(4);
+		for (const weapon of weapons) {
+			expect(weapons.filter((w) => w === weapon).length).toBeGreaterThan(1);
+		}
+	});
 	test("titan's boss configs go in after the release's", () => {
 		const release = addons.indexOf(
 			'"$f"/*/addons/sourcemod/configs/freak_fortress_2/*.cfg'

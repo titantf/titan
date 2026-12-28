@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	CRAWL_BURST,
 	CRAWL_PAGES_PER_SECOND,
+	CRAWL_PROFILES_PER_SECOND,
 	crawlerName,
 	createCrawlLimit,
 	isOldChromeGuest,
@@ -109,6 +110,25 @@ describe("crawl limit", () => {
 		}
 		expect(limit.refuses(CLAUDE)).toBe(true);
 		expect(limit.refuses("Mozilla/5.0 (compatible; bingbot/2.0)")).toBe(false);
+	});
+
+	test("crawlers share one pace on profiles, search engines do not (#4196)", () => {
+		let at = 0;
+		const limit = createCrawlLimit(undefined, () => at);
+		const agents = ["claudebot", "shapbot", "exasearchbot", "amazonbot"];
+		const passed = (pathname: string) =>
+			Array.from({ length: 40 }, (_, i) =>
+				limit.refuses(agents[i % agents.length], { pathname, signedIn: false })
+			).filter((refused) => !refused).length;
+		expect(passed("/u/1")).toBe(CRAWL_BURST);
+		for (const agent of ["Googlebot/2.1", "bingbot/2.0"]) {
+			expect(limit.refuses(agent, GUEST)).toBe(false);
+		}
+		expect(limit.refuses(CHROME, GUEST)).toBe(false);
+		at += 10_000;
+		expect(passed("/u/1")).toBe(10 * CRAWL_PROFILES_PER_SECOND);
+		at += 10_000;
+		expect(passed("/maps")).toBe(agents.length * CRAWL_BURST);
 	});
 
 	test("made-up names do not grow the list without end", () => {

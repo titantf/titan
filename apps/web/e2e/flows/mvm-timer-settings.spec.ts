@@ -1,4 +1,4 @@
-// The MvM run timer's settings on the site (#1653), as the seeded `user`:
+// The run timer's settings on the site (#1653, #4164), as the seeded `user`:
 // every one is on from the start, a switched off group hides its own rows, and
 // what is changed here is there after a reload. Attaches a 1440 and a 390
 // shot of both cards with E2E_PROOF_SHOTS=1. Puts the defaults back.
@@ -16,7 +16,7 @@ const DEFAULTS = {
 	mvmTimesStars: true,
 	mvmTimesWr: true,
 };
-const PARTS = ["MvM Times: PR", "MvM Times: WR", "MvM Times: Stars"];
+const PARTS = ["Run Times: PR", "Run Times: WR", "Run Times: Stars"];
 const SIZES = [
 	{ height: 900, width: 1440 },
 	{ height: 844, width: 390 },
@@ -28,14 +28,14 @@ const toggle = (page: Page, name: string) =>
 
 async function openSettings(page: Page) {
 	await page.goto("/settings/game");
-	await expect(toggle(page, "MvM Timer")).toBeVisible();
+	await expect(toggle(page, "Run Timer")).toBeVisible();
 	await quietNetwork(page, 5000);
 }
 
 async function shoot(page: Page, info: TestInfo, width: number) {
 	for (const [card, name] of [
-		["center", "MvM Timer"],
-		["right", "MvM Times: PR"],
+		["center", "Run Timer"],
+		["right", "Run Times: PR"],
 	] as const) {
 		// In the middle of the screen: the phone's bottom bar covers the edge.
 		await toggle(page, name).evaluate((row) =>
@@ -48,7 +48,7 @@ async function shoot(page: Page, info: TestInfo, width: number) {
 	}
 }
 
-test("MvM timer settings: on by default, a group hides its rows, kept after a reload", async ({
+test("Run timer settings: on by default, a group hides its rows, kept after a reload", async ({
 	browser,
 }, info) => {
 	test.setTimeout(120_000);
@@ -59,30 +59,30 @@ test("MvM timer settings: on by default, a group hides its rows, kept after a re
 		for (const size of SIZES) {
 			await page.setViewportSize(size);
 			await openSettings(page);
-			for (const name of ["MvM Timer", "MvM Times", ...PARTS]) {
+			for (const name of ["Run Timer", "Run Times", ...PARTS]) {
 				await expect(toggle(page, name)).toBeChecked();
 			}
 			await expect(
-				page.getByLabel("MvM Timer Shows", { exact: true })
+				page.getByLabel("Run Timer Shows", { exact: true })
 			).toBeVisible();
 			if (SHOTS) {
 				await shoot(page, info, size.width);
 			}
 		}
 
-		await toggle(page, "MvM Timer").click();
-		await toggle(page, "MvM Times: WR").click();
+		await toggle(page, "Run Timer").click();
+		await toggle(page, "Run Times: WR").click();
 		await expect
 			.poll(async () => (await api.get(SETTINGS)).body)
 			.toMatchObject({ values: { mvmTimer: false, mvmTimesWr: false } });
 		await openSettings(page);
-		await expect(toggle(page, "MvM Timer")).not.toBeChecked();
-		await expect(toggle(page, "MvM Times: WR")).not.toBeChecked();
+		await expect(toggle(page, "Run Timer")).not.toBeChecked();
+		await expect(toggle(page, "Run Times: WR")).not.toBeChecked();
 		await expect(
-			page.getByLabel("MvM Timer Shows", { exact: true })
+			page.getByLabel("Run Timer Shows", { exact: true })
 		).toHaveCount(0);
 
-		await toggle(page, "MvM Times").click();
+		await toggle(page, "Run Times").click();
 		for (const name of PARTS) {
 			await expect(toggle(page, name)).toHaveCount(0);
 		}

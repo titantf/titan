@@ -94,6 +94,15 @@ describe("the answers", () => {
 		expect((await read("/players/76561197960265729", token)).status).toBe(404);
 	});
 
+	test("a name comes without the player's colour codes (#4181)", async () => {
+		const token = await site.appToken(
+			await site.registerApp(await site.makeUser())
+		);
+		const player = await site.makeUser("<#ef8141>Red Fox");
+		const res = await read(`/players/${player.steamId}`, token);
+		expect((await res.json()) as unknown).toMatchObject({ name: "Red Fox" });
+	});
+
 	test("a private profile answers name, avatar and level only", async () => {
 		const token = await site.appToken(
 			await site.registerApp(await site.makeUser())

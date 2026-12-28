@@ -1,6 +1,7 @@
 // Shared fixtures of the store domain suites (store.test.ts, cheat-codes.test.ts):
 // players, the seeded catalogue, inventory rows and one-result lookups.
 import {
+	GameQuestStateModel,
 	InventoryItemModel,
 	type mongoose,
 	ProfileModel,
@@ -224,6 +225,15 @@ export const owned = async (steamId: string, itemId: ItemId) => {
 	const p = await profileOf(steamId);
 	return InventoryItemModel.countDocuments({ itemId, userId: p?.userId });
 };
+
+// The player replaced a quest at `at` (epoch seconds): the 6 h wait runs from there.
+export async function questReplacedAt(steamId: string, at: number) {
+	await GameQuestStateModel.updateOne(
+		{ userId: (await profileOf(steamId))?.userId },
+		{ $set: { lastReplaceAt: new Date(at * 1000), steamId } },
+		{ upsert: true }
+	);
+}
 
 export function only(
 	results: Map<string, EventResult>,

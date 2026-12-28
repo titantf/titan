@@ -1,8 +1,9 @@
 // What the Discord presence service asks for the community server: which
 // members should have which roles, the roles it makes for the Maniac titles,
-// and credits for activity. Mounted under /api/discord/bot behind the bot's
-// token (./discord.ts). All answer enabled false, and do nothing, until their
-// setting is there (services/discord-bot/community-settings.ts). Discord ids
+// credits for activity, and which messages have a starboard post. Mounted under
+// /api/discord/bot behind the bot's token (./discord.ts). Roles and credits
+// answer enabled false, and do nothing, until their setting is there
+// (services/discord-bot/community-settings.ts). Discord ids
 // travel in bodies only, so no URL or request log names a member.
 import { Hono } from "hono";
 import { z } from "zod";
@@ -25,6 +26,7 @@ import {
 	withManiacRoles,
 } from "../services/discord-bot/maniac-roles";
 import { dueMembers, recordRoleCheck } from "../services/discord-bot/role-sync";
+import { starPost } from "../services/discord-bot/star-posts";
 
 const snowflake = z.string().regex(/^\d{15,22}$/);
 /** Members one activity report may name. */
@@ -190,5 +192,28 @@ export const discordCommunityRoutes = (auth: string) =>
 					credited: rates ? await payActivity(rates, slot, users) : 0,
 					enabled: rates !== null,
 				});
+			}
+		)
+		.post(
+			"/starboard/post",
+			describe({
+				description: `${auth} Which starboard post a message got. With postId it is written down first: the id of the new post, or null once staff deleted it. posted is false for a message that never got one.`,
+				response: z.object({
+					posted: z.boolean(),
+					postId: z.string().nullable(),
+				}),
+				summary: "The starboard post of a Discord message",
+				tags: ["discord"],
+			}),
+			validate(
+				"json",
+				z.object({
+					messageId: snowflake,
+					postId: snowflake.nullable().optional(),
+				})
+			),
+			async (c) => {
+				const { messageId, postId } = c.req.valid("json");
+				return c.json(await starPost(messageId, postId));
 			}
 		);

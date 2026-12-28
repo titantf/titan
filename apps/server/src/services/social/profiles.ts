@@ -52,7 +52,7 @@ import {
 	type ProfileLinksView,
 	profileLinksOf,
 } from "./profile-links";
-import { isModerator, type Viewer } from "./viewer";
+import { canViewInventory, isModerator, type Viewer } from "./viewer";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
@@ -436,7 +436,7 @@ async function openView(
 	viewer: Viewer | null
 ): Promise<ProfileView> {
 	const isOwner = Boolean(viewer && viewer.id === String(profile.userId));
-	const copies = isOwner || !profile.settings?.privateInventory;
+	const copies = canViewInventory(profile, viewer);
 	const [
 		user,
 		{ activity, ranks, casino, playtime, runs },

@@ -403,6 +403,15 @@ describe("jobs are idempotent", () => {
 		await day("2026-05-01T16:00:00Z", { endAt: allDay, title: "All day" });
 		const before = new Date("2026-05-01T00:00:00Z");
 		await day("2026-05-01T00:00:00Z", { endAt: before, title: "Day before" });
+		// The same date at midnight in Tokyo and in New York, and the next one in Tokyo.
+		for (const [at, title] of [
+			["2026-05-01T15:00:00Z", "Japan day"],
+			["2026-05-02T04:00:00Z", "New York day"],
+			["2026-05-02T15:00:00Z", "Japan tomorrow"],
+		] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: three events in a test
+			await day(at, { endAt: new Date(at), title });
+		}
 		const { post, posted } = recorder();
 		await reportToday(seven, post);
 		const again = await reportToday(
@@ -418,6 +427,9 @@ describe("jobs are idempotent", () => {
 		expect(text).not.toContain("Tomorrow");
 		expect(text).not.toContain("Over");
 		expect(text).not.toContain("Day before");
+		expect(text).toContain("Japan day");
+		expect(text).toContain("New York day");
+		expect(text).not.toContain("Japan tomorrow");
 	});
 
 	test("a free day is said so", async () => {

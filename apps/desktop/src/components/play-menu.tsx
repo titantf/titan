@@ -148,7 +148,7 @@ function ServerFacts({
 					<span className="sr-only">Players</span> {players}
 				</span>
 			) : null}
-			{full ? <span className="shrink-0">Full</span> : null}
+			{full ? <span className="shrink-0">{full}</span> : null}
 		</>
 	);
 }
@@ -186,10 +186,10 @@ function ServerChoice({
 				>
 					{autoNote(idle.signedIn)}
 				</ChoiceRow>
-				{idleRows(idle.joinable, idle.open).map((row) => (
+				{idleRows(idle.joinable, idle.open, idle.plus).map((row) => (
 					<ChoiceRow
 						checked={idle.pick === row.id}
-						disabled={row.full}
+						disabled={row.full !== null}
 						icon={ServerIcon}
 						id={row.id}
 						key={row.id}

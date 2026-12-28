@@ -2,15 +2,21 @@ import { describe, expect, test } from "bun:test";
 
 import type { ProfileActivity } from "@/components/social/types";
 import {
+	BLOCK,
 	buildGraph,
+	cellAt,
 	cellLabel,
+	cellSpot,
 	hasXp,
 	hoursLabel,
 	levelOf,
 	levelSteps,
 	moveCell,
 	playLabel,
+	STEP,
+	shadePaths,
 	summaryLabel,
+	TOP,
 	WEEKS,
 } from "./graph-model";
 
@@ -40,6 +46,39 @@ describe("the grid", () => {
 		expect(cells[0]?.week).toBe(0);
 		expect(cells).toHaveLength(52 * 7 + 3);
 		expect(new Date(`${cells[0]?.date}T00:00:00Z`).getUTCDay()).toBe(0);
+	});
+
+	test("every day is drawn once, in the path of its shade", () => {
+		const { cells } = buildGraph(
+			activity([day("2026-11-30", 1800), day(TO, 20_000)]),
+			"hours"
+		);
+		const paths = shadePaths(cells);
+		const days = (path: string) => path.split("M").length - 1;
+		expect(days(paths[0])).toBe(cells.length - 2);
+		expect([paths[2], paths[3]]).toEqual(["", ""]);
+		// The last column, rows 1 and 2, 2 px inside the 11 px block.
+		const x = (WEEKS - 1) * STEP + 2;
+		expect(paths[1]).toBe(`M${x} ${TOP + STEP + 2}h7v7h-7z`);
+		expect(paths[4]).toBe(`M${x} ${TOP + 2 * STEP + 2}h7v7h-7z`);
+	});
+
+	test("a point is on the day drawn there, or on none", () => {
+		const { cells } = buildGraph(activity([]), "hours");
+		const at = (x: number, y: number) => cellAt(x, y, cells.length);
+		for (const [index, cell] of cells.entries()) {
+			const { x, y } = cellSpot(cell);
+			expect(at(x + BLOCK / 2, y + BLOCK / 2)).toBe(index);
+		}
+		// Between two days, on the month names, and around the grid.
+		expect(at(BLOCK + 1, TOP + 1)).toBeNull();
+		expect(at(1, TOP + BLOCK + 1)).toBeNull();
+		expect(at(1, TOP - 1)).toBeNull();
+		expect(at(-1, TOP + 1)).toBeNull();
+		expect(at(1, TOP + 7 * STEP + 1)).toBeNull();
+		// The days after today, and a graph that is not laid out.
+		expect(at((WEEKS - 1) * STEP + 1, TOP + 3 * STEP + 1)).toBeNull();
+		expect(at(Number.NaN, Number.NaN)).toBeNull();
 	});
 
 	test("a week that ends on Saturday is a full last column", () => {

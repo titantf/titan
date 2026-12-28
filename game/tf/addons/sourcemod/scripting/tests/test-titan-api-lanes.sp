@@ -32,8 +32,8 @@ public void OnPluginStart()
 		Run("DROP TABLE IF EXISTS player_chain");
 		Run("CREATE TABLE outbox (seq INTEGER PRIMARY KEY, type TEXT, steamid TEXT, chain TEXT, immediate INTEGER, deadline_at INTEGER, attempts INTEGER, occurred_at INTEGER NOT NULL DEFAULT 990)");
 		Run("CREATE TABLE player_chain (steamid TEXT PRIMARY KEY, next_try_at INTEGER)");
-		// A rerolls after some counters; B only plays; the server ends a wave; C joins and opens a crate at once.
-		Run("INSERT INTO outbox (seq, type, steamid, chain, immediate, deadline_at, attempts) VALUES (1, 'counters.delta', 'A', 'A', 0, 0, 0), (2, 'items.loadout.reroll', 'A', 'A', 1, 1015, 0), (3, 'counters.delta', 'B', 'B', 0, 0, 0), (4, 'mvm.wave', '', '#mvm.wave', 1, 0, 0), (5, 'session.start', 'C', 'C', 0, 0, 0), (6, 'store.use', 'C', 'C', 1, 1015, 0)");
+		// A opens a crate after some counters; B only plays; the server ends a wave; C joins and opens a crate at once.
+		Run("INSERT INTO outbox (seq, type, steamid, chain, immediate, deadline_at, attempts) VALUES (1, 'counters.delta', 'A', 'A', 0, 0, 0), (2, 'store.use', 'A', 'A', 1, 1015, 0), (3, 'counters.delta', 'B', 'B', 0, 0, 0), (4, 'mvm.wave', '', '#mvm.wave', 1, 0, 0), (5, 'session.start', 'C', 'C', 0, 0, 0), (6, 'store.use', 'C', 'C', 1, 1015, 0)");
 		// D's crate was sent once and waits for its next try; E's counters finish a goal: nobody waits for them.
 		Run("INSERT INTO outbox (seq, type, steamid, chain, immediate, deadline_at, attempts) VALUES (7, 'store.use', 'D', 'D', 1, 1015, 1), (8, 'counters.delta', 'E', 'E', 1, 0, 0)");
 		Run("INSERT INTO player_chain VALUES ('A', 2000), ('D', 1001)");
@@ -42,6 +42,7 @@ public void OnPluginStart()
 		Tests_Run("The server's rows wait for a player's action", Test_Busy);
 		Tests_Run("One lane takes everything", Test_OneLane);
 		Tests_Run("A second try comes back in its lane", Test_Retry);
+		Tests_Run("A reroll has the player's lane too", Test_Reroll);
 		Tests_Run("The server's rows wait for a player who joins", Test_Joining);
 		Run("DROP TABLE outbox");
 		Run("DROP TABLE player_chain");
@@ -78,7 +79,7 @@ static void Expect(const char[] what, int lane, bool pressLane, bool pressBusy, 
 
 static void Test_Press()
 {
-	Expect("the reroll and what came before it", LANE_PRESS, true, false, NOW, "1,2");
+	Expect("the crate and what came before it", LANE_PRESS, true, false, NOW, "1,2");
 }
 
 static void Test_Main()
@@ -99,6 +100,22 @@ static void Test_OneLane()
 static void Test_Retry()
 {
 	Expect("the crate again", LANE_PRESS, true, false, NOW + 1, "1,2,7");
+}
+
+/** G rerolls after some counters. The plugin queues a reroll without a deadline, so it is not an immediate row (#3468). */
+static void Test_Reroll()
+{
+	Run("INSERT INTO outbox (seq, type, steamid, chain, immediate, deadline_at, attempts) VALUES (10, 'counters.delta', 'G', 'G', 0, 0, 0), (11, 'items.loadout.reroll', 'G', 'G', 0, 0, 0)");
+	Expect("the reroll and what came before it", LANE_PRESS, true, false, NOW, "1,2,10,11");
+	Expect("not in the other lane as well", LANE_MAIN, true, false, NOW, "3,4,5,6,8");
+	Expect("with one lane it goes there", LANE_MAIN, false, false, NOW, "1,2,3,4,5,6,8,10,11");
+	Run("INSERT INTO player_chain VALUES ('G', 1001)");
+	Expect("it waits for its next try", LANE_PRESS, true, false, NOW, "1,2");
+	Run("DELETE FROM player_chain WHERE steamid = 'G'");
+	Run("INSERT INTO outbox (seq, type, steamid, chain, immediate, deadline_at, attempts) VALUES (9, 'session.start', 'G', 'G', 0, 0, 0)");
+	Expect("not before the join is sent", LANE_PRESS, true, false, NOW, "1,2");
+	Expect("it goes together with the join", LANE_MAIN, true, false, NOW, "3,4,5,6,8,9,10,11");
+	Run("DELETE FROM outbox WHERE seq IN (9, 10, 11)");
 }
 
 /** F's session.start failed and waits for its next try: a wave that names F would be refused without it. */

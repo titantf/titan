@@ -1,11 +1,13 @@
 // Plugins on the panel of a sponsored server (titantf/titan#672): the owner
-// and the co-admins upload a SourceMod plugin with its source and see what
-// staff said. As on the rest of the panel (./sponsored), the caller's rights
-// are read again on every request and anybody else gets 404. Staff decide at
-// /api/servers/admin/sponsored-plugins (./admin/sponsored-plugins).
+// and the co-admins upload a SourceMod plugin with its source, see what staff
+// said, and take an approved one off the server. As on the rest of the panel
+// (./sponsored), the caller's rights are read again on every request and
+// anybody else gets 404. Staff decide at /api/servers/admin/sponsored-plugins
+// (./admin/sponsored-plugins).
 //   GET    /api/servers/sponsored/:id/plugins
 //   POST   /api/servers/sponsored/plugin-upload
 //   DELETE /api/servers/sponsored/:id/plugins/:uploadId
+//   POST   /api/servers/sponsored/:id/plugins/:uploadId/remove
 // Contract: @hype/contracts/sponsored-plugin-uploads.
 import {
 	SPONSORED_PLUGIN_FILE_KINDS,
@@ -28,12 +30,14 @@ import { staffActorOf } from "../../lib/staff-audit";
 import { sponsoredAccess } from "../../services/servers/sponsored/access";
 import {
 	SPONSORED_PLUGIN_DECIDED,
+	SPONSORED_PLUGIN_NOT_IN_USE,
 	SPONSORED_PLUGIN_REFUSED,
 	SPONSORED_PLUGIN_TAKEN,
 	SPONSORED_PLUGINS_FULL,
 } from "../../services/servers/sponsored/plugin-shared";
 import {
 	createSponsoredPlugin,
+	removeSponsoredPlugin,
 	sponsoredPlugins,
 	withdrawSponsoredPlugin,
 } from "../../services/servers/sponsored/plugin-uploads";
@@ -145,6 +149,30 @@ export const sponsoredPluginRoutes = new Hono<AppEnv>()
 			const { id, uploadId } = c.req.valid("param");
 			const { access, log } = await manage(c, id);
 			await withdrawSponsoredPlugin(access, uploadId, log);
+			return c.json({ ok: true as const });
+		}
+	)
+	.post(
+		"/:id/plugins/:uploadId/remove",
+		describe({
+			description:
+				"The server stops loading it at the next map change. To use it again, upload it again.",
+			errors: [SPONSORED_PLUGIN_NOT_IN_USE],
+			response: z.object({ ok: z.literal(true) }),
+			summary: "Take an approved plugin off my sponsored server",
+		}),
+		requireUser,
+		rateLimit({
+			key: "servers.sponsored-plugin-remove",
+			max: 60,
+			windowMs: HOUR_MS,
+		}),
+		idempotent(),
+		validate("param", uploadParam),
+		async (c) => {
+			const { id, uploadId } = c.req.valid("param");
+			const { access, log } = await manage(c, id);
+			await removeSponsoredPlugin(access, uploadId, log);
 			return c.json({ ok: true as const });
 		}
 	);

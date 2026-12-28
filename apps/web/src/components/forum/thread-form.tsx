@@ -128,8 +128,8 @@ function ThreadFields({
 	const [poll, setPoll] = useState(() => pollFields(thread.poll));
 
 	const mutation = useSaveThread({
-		editedId: initial?.id,
 		message,
+		opened: initial,
 		session,
 		thread,
 	});

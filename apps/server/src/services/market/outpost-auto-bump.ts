@@ -16,7 +16,7 @@ import type { QueryFilter } from "mongoose";
 
 import { bannedAmong } from "../core/bans";
 import { tradeBannedAmong } from "../core/trade-bans";
-import { BUMP_COOLDOWN_MS } from "./trade-post-views";
+import { BUMP_COOLDOWN_MS, deadPosts, type PostLean } from "./trade-post-views";
 import { POST_EXPIRY_MS } from "./trade-post-write";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -42,6 +42,7 @@ async function membersAmong(
 		.map((member) => member.userId);
 }
 
+/** Not a post whose every item is gone or can't be traded any more (#4301). */
 async function bumpTitan(now: Date, due: { $lte: Date }): Promise<number> {
 	const filter = { autoBump: true, bumpedAt: due, status: "open" as const };
 	const owners = await membersAmong(
@@ -51,8 +52,17 @@ async function bumpTitan(now: Date, due: { $lte: Date }): Promise<number> {
 	if (owners.length === 0) {
 		return 0;
 	}
+	const posts = await TradePostModel.find({
+		...filter,
+		userId: { $in: owners },
+	}).lean<PostLean[]>();
+	const dead = await deadPosts(posts);
+	const live = posts.filter((post) => !dead.has(String(post._id)));
+	if (live.length === 0) {
+		return 0;
+	}
 	const res = await TradePostModel.updateMany(
-		{ ...filter, userId: { $in: owners } },
+		{ ...filter, _id: { $in: live.map((post) => post._id) } },
 		{
 			$inc: { bumpCount: 1 },
 			$set: {

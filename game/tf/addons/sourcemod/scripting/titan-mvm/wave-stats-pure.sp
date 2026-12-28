@@ -1,5 +1,6 @@
 // titan-mvm: what a player did in one wave, and the same for who leaves in it and comes back (#3587):
 // kept by SteamID64 until they fight again in that wave, so the next player in the slot has none of it.
+// While a bot plays for an AFK player nothing is added, and its points come off the score (#4249).
 // The classes are not in here: wave-afk-back-pure.sp gives those back with the seconds.
 // Included by novus.sp and by tests/test-titan-mvm-wave-stats.sp on its own. Needs nothing.
 
@@ -18,6 +19,36 @@ enum struct WaveStats
 	int scoreStart;
 	/** Classes played in the wave, a bit each: 1 << Novus_Class. */
 	int classes;
+	/** A bot plays for them now, and their score when it started. */
+	bool bot;
+	int botFrom;
+}
+
+/** A bot plays from here on. */
+void WaveStats_BotStarts(WaveStats stats, int score)
+{
+	if (!stats.bot)
+	{
+		stats.bot = true;
+		stats.botFrom = score;
+	}
+}
+
+/** The player is back: the points of the bot are not theirs. */
+void WaveStats_BotStops(WaveStats stats, int score)
+{
+	if (stats.bot)
+	{
+		stats.bot = false;
+		stats.scoreStart += score > stats.botFrom ? score - stats.botFrom : 0;
+	}
+}
+
+/** Their own points in the wave. `score`: their score now. */
+int WaveStats_Points(WaveStats stats, int score)
+{
+	int own = stats.bot && score > stats.botFrom ? stats.botFrom : score;
+	return own > stats.scoreStart ? own - stats.scoreStart : 0;
 }
 
 /** Keeps the numbers of the wave. `score`: their score now; what is kept of it is the part from this wave. */
@@ -27,8 +58,7 @@ void WaveStats_Leaves(StringMap left, const char[] steamId, WaveStats stats, int
 	// What is still kept was not given back yet: they left again before that.
 	left.GetArray(steamId, kept, sizeof(kept));
 	WaveStats_Add(kept, stats);
-	int points = score - stats.scoreStart;
-	kept.scoreStart -= points > 0 ? points : 0;
+	kept.scoreStart -= WaveStats_Points(stats, score);
 	left.SetArray(steamId, kept, sizeof(kept));
 }
 

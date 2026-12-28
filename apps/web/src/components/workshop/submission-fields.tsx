@@ -44,8 +44,10 @@ export function TextField({
 	onChange,
 	type = "text",
 	required,
+	maxLength,
 }: {
 	id: string;
+	maxLength?: number;
 	value: string;
 	onChange: (v: string) => void;
 	type?: "text" | "url";
@@ -54,6 +56,7 @@ export function TextField({
 	return (
 		<Input
 			id={id}
+			maxLength={maxLength}
 			onChange={(e) => onChange(e.target.value)}
 			placeholder={type === "url" ? "https://…" : undefined}
 			required={required}
@@ -142,11 +145,13 @@ export function RowsEditor<T extends Record<string, string>>({
 	blank,
 	addLabel,
 	gridClass,
+	max = Number.POSITIVE_INFINITY,
 }: {
 	rows: T[];
 	onChange: (rows: T[]) => void;
 	columns: {
 		key: keyof T & string;
+		maxLength?: number;
 		/** A picture: upload it or give its link. The row needs one. */
 		picture?: boolean;
 		placeholder: string;
@@ -154,6 +159,8 @@ export function RowsEditor<T extends Record<string, string>>({
 	blank: T;
 	addLabel: string;
 	gridClass: string;
+	/** The most rows it takes. */
+	max?: number;
 }) {
 	const update = (index: number, key: keyof T, value: string) =>
 		onChange(rows.map((r, j) => (j === index ? { ...r, [key]: value } : r)));
@@ -180,6 +187,7 @@ export function RowsEditor<T extends Record<string, string>>({
 						) : (
 							<Input
 								key={col.key}
+								maxLength={col.maxLength}
 								onChange={(e) => update(i, col.key, e.target.value)}
 								{...field}
 							/>
@@ -196,15 +204,21 @@ export function RowsEditor<T extends Record<string, string>>({
 					</Button>
 				</div>
 			))}
-			<Button
-				className="w-fit"
-				onClick={() => onChange([...rows, { ...blank }])}
-				size="sm"
-				type="button"
-				variant="outline"
-			>
-				{addLabel}
-			</Button>
+			{rows.length < max ? (
+				<Button
+					className="w-fit"
+					onClick={() => onChange([...rows, { ...blank }])}
+					size="sm"
+					type="button"
+					variant="outline"
+				>
+					{addLabel}
+				</Button>
+			) : (
+				<p className="text-muted-foreground text-xs">
+					You can add up to {max}.
+				</p>
+			)}
 		</>
 	);
 }

@@ -28,6 +28,7 @@ import {
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 
+import { NOT_BROKEN } from "../inventory/broken";
 import { inventoryCopies } from "../inventory/item-copies";
 import {
 	type Actor,
@@ -43,6 +44,7 @@ import {
 	unknownUser,
 } from "./common";
 import { requireOfferPartner } from "./gift-partner";
+import { copyHold, loadOwnerHold } from "./item-hold";
 import { loadMoveRefusals } from "./item-refusals";
 import { shareTradePost } from "./trade-post-news";
 import type { PostLean } from "./trade-post-views";
@@ -83,13 +85,24 @@ const pendingOffersOf = (postId: ObjectId, senderId: Id) =>
 		status: "pending",
 	});
 
-/** Only items on the post, and every one of them was switched off since. */
+/** Only items on the post, and every one was switched off or broke since. */
 async function nothingToTrade(post: PostLean): Promise<boolean> {
 	if (post.has.length === 0 || post.hasCredits > 0 || post.hasGems > 0) {
 		return false;
 	}
-	const refusals = await loadMoveRefusals(post.has.map((h) => h.itemId));
-	return post.has.every((h) => Boolean(refusals.get(String(h.itemId))?.trade));
+	const [refusals, brokenIds] = await Promise.all([
+		loadMoveRefusals(post.has.map((h) => h.itemId)),
+		InventoryItemModel.distinct("_id", {
+			_id: { $in: post.has.map((h) => h.inventoryItemId) },
+			"weapon.brokenAt": { $ne: null },
+		}),
+	]);
+	const broken = new Set(brokenIds.map(String));
+	return post.has.every(
+		(h) =>
+			broken.has(String(h.inventoryItemId)) ||
+			Boolean(refusals.get(String(h.itemId))?.trade)
+	);
 }
 
 /** Why `viewerId` can or cannot open an offer from `post`. */
@@ -194,29 +207,35 @@ type AcceptedOffer = Pick<
 	"_id" | "partnerGems" | "partnerId" | "partnerMoney" | "postId"
 >;
 
-/** Matches a post that still shows all the offer asked for. */
-async function stillShows(offer: AcceptedOffer, session: Session) {
+/** The poster's items the offer asked for. */
+async function askedItems(
+	offer: AcceptedOffer,
+	session: Session
+): Promise<ObjectId[]> {
 	const asked = await TradeItemModel.find(
 		{ ownerId: offer.partnerId, tradeId: offer._id },
 		{ inventoryItemId: 1 },
 		{ session }
 	).lean<{ inventoryItemId: ObjectId }[]>();
-	const items = asked.map((row) => row.inventoryItemId);
-	return {
-		// `$all` of an empty list matches nothing.
-		...(items.length > 0 ? { "has.inventoryItemId": { $all: items } } : {}),
-		...(offer.partnerMoney > 0
-			? { hasCredits: { $gte: offer.partnerMoney } }
-			: {}),
-		...(offer.partnerGems > 0 ? { hasGems: { $gte: offer.partnerGems } } : {}),
-	};
+	return asked.map((row) => row.inventoryItemId);
 }
+
+/** Matches a post that still shows all the offer asked for. */
+const stillShows = (offer: AcceptedOffer, items: ObjectId[]) => ({
+	// `$all` of an empty list matches nothing.
+	...(items.length > 0 ? { "has.inventoryItemId": { $all: items } } : {}),
+	...(offer.partnerMoney > 0
+		? { hasCredits: { $gte: offer.partnerMoney } }
+		: {}),
+	...(offer.partnerGems > 0 ? { hasGems: { $gte: offer.partnerGems } } : {}),
+});
 
 /**
  * Inside the accept transaction: an accepted offer that was made from a post
  * marks that post traded (only if it is still open) and frees its slot.
- * Offers without a `postId`, posts already closed, and posts edited since to
- * show something else (#3964) change nothing.
+ * Offers without a `postId`, offers that asked for nothing (#4311), posts
+ * already closed, and posts edited since to show something else (#3964) change
+ * nothing. The feed names what was traded, not the rest of the post (#4312).
  */
 export async function markPostTraded(
 	offer: AcceptedOffer,
@@ -225,10 +244,14 @@ export async function markPostTraded(
 	if (!offer.postId) {
 		return;
 	}
+	const items = await askedItems(offer, session);
+	if (!(items.length > 0 || offer.partnerMoney > 0 || offer.partnerGems > 0)) {
+		return;
+	}
 	const post = await TradePostModel.findOneAndUpdate(
 		// The poster is the offer's partner (the one who just accepted).
 		{
-			...(await stillShows(offer, session)),
+			...stillShows(offer, items),
 			_id: offer.postId,
 			status: "open",
 			userId: offer.partnerId,
@@ -244,7 +267,17 @@ export async function markPostTraded(
 		{ session }
 	).lean<PostLean>();
 	if (post) {
-		await shareTradePost("trade_sold", post, session);
+		const asked = new Set(items.map(String));
+		await shareTradePost(
+			"trade_sold",
+			{
+				...post,
+				has: post.has.filter((h) => asked.has(String(h.inventoryItemId))),
+				hasCredits: offer.partnerMoney,
+				hasGems: offer.partnerGems,
+			},
+			session
+		);
 	}
 }
 
@@ -253,16 +286,18 @@ export async function postOfferContext(
 	post: PostLean,
 	viewerId: Id
 ): Promise<TradePostOfferContext> {
-	const [taxPercent, state, profile, rows] = await Promise.all([
+	const [taxPercent, state, profile, hold, rows] = await Promise.all([
 		tradeTaxPercent(),
 		offerStateOf(post, viewerId),
 		posterProfile(post.userId),
+		loadOwnerHold(post.userId),
 		InventoryItemModel.find(
 			{
 				_id: { $in: post.has.map((h) => h.inventoryItemId) },
 				userId: post.userId,
+				...NOT_BROKEN,
 			},
-			{ favourite: 1, itemId: 1 }
+			{ favourite: 1, heldUntil: 1, itemId: 1 }
 		).lean(),
 	]);
 	const open = state === "ok";
@@ -274,15 +309,18 @@ export async function postOfferContext(
 		),
 		loadMoveRefusals(rows.map((r) => r.itemId)),
 	]);
-	const owned = new Map(rows.map((r) => [String(r._id), r]));
+	// Sending refuses a copy on hold (#4310).
+	const free = new Map(
+		rows.filter((r) => !copyHold(hold, r)).map((r) => [String(r._id), r])
+	);
 	return {
 		canRequestCredits: open && post.hasCredits > 0,
 		canRequestGems: open && post.hasGems > 0,
-		// Post order; only what the poster still owns and may trade, and nothing
-		// unless open.
+		// Post order; only what the poster still owns and may trade now, and
+		// nothing unless open.
 		items: open
 			? post.has.flatMap((h) => {
-					const row = owned.get(String(h.inventoryItemId));
+					const row = free.get(String(h.inventoryItemId));
 					// Gift Wrap (#1351): a present unless the viewer wrapped it.
 					const item = row
 						? asCopy(items.get(String(row.itemId)), copies.get(String(row._id)))

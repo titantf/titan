@@ -164,6 +164,8 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/collection/pets", "/pets"],
 	["/inventory/breeding", "/pets/breeding"],
 	["/leaderboards/pets", "/pets/leaderboards"],
+	// The records and the MvM Book are one page (#4160).
+	["/leaderboards/missions/:path*", "/missions/:path*"],
 	["/server", "/servers"],
 	// The page is called Play everywhere on the site (#2138).
 	["/play", "/servers"],

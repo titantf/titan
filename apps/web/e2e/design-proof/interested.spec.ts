@@ -14,7 +14,7 @@ import { dialogWith, enter, shoot } from "./kit";
 test.describe.configure({ mode: "default" });
 
 const KEY = ROLE_USERS.user2;
-const MISSION_PAGE = "/leaderboards/missions/mvm_decoy_advanced2";
+const MISSION_PAGE = "/missions/mvm_decoy_advanced2";
 const NOTICE = "servers.interested";
 const PICK_KEY = "titan.play.playlist";
 /** The pages keep their list of servers for up to a minute. */

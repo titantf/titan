@@ -8,8 +8,6 @@
 // without the field is older than those rules. x1000 is a difficulty of its
 // own, with its own records; so are runs with the extended upgrades (#1640).
 // A run with cheats or staff commands also has the reason in `invalid` (#1831).
-import { nameWord, playedMapName } from "@hype/contracts/map-names";
-import { MISSION_TIER_WORDS } from "@hype/contracts/mission-difficulty";
 import {
 	type MissionBestStars,
 	type MissionBestTimes,
@@ -23,12 +21,12 @@ import { bareMap } from "@hype/contracts/server-rotation";
 import { MISSION_TIERS } from "@hype/contracts/staff-map-pools";
 import { missionKey } from "@hype/contracts/staff-mission-pools";
 import { NovusMissionCompletionModel, NovusWaveModel } from "@hype/db";
-import { MVM_CHALLENGE_PACKS } from "@hype/game-contract";
 
 import { shortMissions } from "../game/presentation-gamemodes/mvm-short-missions";
 import { missionNow } from "../servers/map-pools/renames";
 import { allMissions, unusedMissions } from "../servers/mission-pools/lookup";
 import { cached, STALE_MS } from "./cache";
+import { episodeName, listedName, nameFromFile } from "./mission-names";
 import { rowsOnVersion } from "./mission-versions";
 import { STOCK_WAVES } from "./stock-waves";
 
@@ -121,7 +119,11 @@ export interface Played {
 	/** The groups whose best time is known to the millisecond (#1832). */
 	exact: MissionTimeGroup["best"][];
 	map: string;
+	/** When the best time of each group was set. */
+	recordAt: Partial<Record<MissionTimeGroup["best"], Date>>;
 	runs: number;
+	/** The ranked runs of each group. */
+	runsOf: Partial<Record<MissionTimeGroup["best"], number>>;
 	/** Every way its rows name it. */
 	savedAs: SavedAs[];
 	/** The most stars of a ranked run of each group that was saved with them. */
@@ -142,45 +144,6 @@ export const mapKey = (map: string) => bareMap(map).toLowerCase();
  */
 export const missionId = ({ map, popfile }: SavedAs): string =>
 	missionNow(popfile.replace(POP_FILE, "") || mapKey(map)).toLowerCase();
-
-const EPISODES: readonly { maps: readonly string[]; name: string }[] =
-	Object.values(MVM_CHALLENGE_PACKS.ma.missions);
-const OWN_MISSION = /_default$/;
-
-/** A Machine Attacks episode's own mission is only called "Default". */
-const episodeName = (map: string, id: string): string | undefined =>
-	OWN_MISSION.test(id)
-		? EPISODES.find(({ maps }) => maps.some((own) => map.startsWith(own)))?.name
-		: undefined;
-
-/**
- * A map's own mission has no name but "Default", or the one of its map's file:
- * it is called like the map.
- */
-const OWN_NAME = /^default$/i;
-
-/** A name of the servers' lists, as a title: "Symphony of Space Machines". */
-const listedName = (map: string, label: string): string =>
-	OWN_NAME.test(label.trim())
-		? playedMapName(map)
-		: label
-				.split(" ")
-				.map((word, i) => nameWord(word, i === 0))
-				.join(" ");
-
-/** A name for a mission no list knows, from its popfile. */
-export function nameFromFile(map: string, id: string): string {
-	if (id === map) {
-		return playedMapName(map);
-	}
-	const rest = id.startsWith(`${map}_`) ? id.slice(map.length + 1) : id;
-	const words = rest.split("_").filter(Boolean);
-	const own =
-		words.length > 1 && MISSION_TIER_WORDS.has(words[0] ?? "")
-			? words.slice(1)
-			: words;
-	return listedName(map, own.join(" "));
-}
 
 /* ---------------------------------- reads --------------------------------- */
 
@@ -253,6 +216,8 @@ interface RunsRow {
 	_id: SavedAs & { extended: boolean; x1000: boolean };
 	/** The best of the times known to the millisecond. */
 	exact: number | null;
+	/** The first run with the best time. */
+	record: { at: Date };
 	runs: number;
 	seconds: number;
 	/** null when no run was saved with stars. */
@@ -269,6 +234,7 @@ const readRuns = () =>
 		{
 			$group: {
 				_id: "$sessionId",
+				completedAt: { $first: "$completedAt" },
 				exact: { $first: { $cond: ["$exact", "$time", null] } },
 				extended: { $first: { $eq: ["$extendedUpgrades", true] } },
 				map: { $first: "$map" },
@@ -289,6 +255,8 @@ const readRuns = () =>
 					x1000: "$x1000",
 				},
 				exact: { $min: "$exact" },
+				// Objects compare field by field: the time first, then the date.
+				record: { $min: { seconds: "$seconds", at: "$completedAt" } },
 				runs: { $sum: 1 },
 				seconds: { $min: "$seconds" },
 				stars: { $max: "$stars" },
@@ -338,6 +306,31 @@ const readOlderMissions = (): Promise<SavedAs[]> =>
 
 const isNumber = (value: unknown): value is number => typeof value === "number";
 
+/** Adds the rows of one group (`best`) of a mission. */
+function addRuns(mission: Played, row: RunsRow): void {
+	const { best } = missionTimeGroup(row._id.x1000, row._id.extended);
+	mission.runs += row.runs;
+	mission.runsOf[best] = (mission.runsOf[best] ?? 0) + row.runs;
+	if (isNumber(row.waves)) {
+		mission.waves = Math.max(mission.waves, row.waves);
+	}
+	// A mission saved under two names has two rows.
+	if (row.seconds < (mission.best[best] ?? Number.POSITIVE_INFINITY)) {
+		mission.best[best] = row.seconds;
+		mission.recordAt[best] = row.record.at;
+		mission.exact = mission.exact.filter((group) => group !== best);
+		if (row.exact === row.seconds) {
+			mission.exact.push(best);
+		}
+	}
+	if (isNumber(row.stars)) {
+		mission.stars[best] = Math.max(mission.stars[best] ?? 0, row.stars);
+	}
+	mission.teams[best] = [
+		...new Set([...(mission.teams[best] ?? []), ...row.teams.filter(isNumber)]),
+	].sort((a, b) => a - b);
+}
+
 /** What was played of every mission, by id. */
 export const playedMissions = (): Promise<Map<string, Played>> =>
 	cached(
@@ -356,7 +349,9 @@ export const playedMissions = (): Promise<Map<string, Played>> =>
 					best: {},
 					exact: [],
 					map: mapKey(map),
+					recordAt: {},
 					runs: 0,
+					runsOf: {},
 					savedAs: [],
 					stars: {},
 					teams: {},
@@ -371,30 +366,7 @@ export const playedMissions = (): Promise<Map<string, Played>> =>
 				return found;
 			};
 			for (const row of runs.toSorted(byRuns)) {
-				const mission = played(row._id);
-				mission.runs += row.runs;
-				mission.waves = Math.max(
-					mission.waves,
-					isNumber(row.waves) ? row.waves : 0
-				);
-				const { best } = missionTimeGroup(row._id.x1000, row._id.extended);
-				// A mission saved under two names has two rows.
-				if (row.seconds < (mission.best[best] ?? Number.POSITIVE_INFINITY)) {
-					mission.best[best] = row.seconds;
-					mission.exact = mission.exact.filter((group) => group !== best);
-					if (row.exact === row.seconds) {
-						mission.exact.push(best);
-					}
-				}
-				if (isNumber(row.stars)) {
-					mission.stars[best] = Math.max(mission.stars[best] ?? 0, row.stars);
-				}
-				mission.teams[best] = [
-					...new Set([
-						...(mission.teams[best] ?? []),
-						...row.teams.filter(isNumber),
-					]),
-				].sort((a, b) => a - b);
+				addRuns(played(row._id), row);
 			}
 			for (const mission of [...waves.map((row) => row._id), ...older]) {
 				played(mission);
@@ -403,7 +375,6 @@ export const playedMissions = (): Promise<Map<string, Played>> =>
 		},
 		STALE_MS
 	);
-
 /** The missions that are too short for rewards (#1993), by id. */
 const tooShortMissions = (): Promise<Set<string>> =>
 	cached("mission-times:short", RECORDS_CACHE_MS, shortMissions, STALE_MS);

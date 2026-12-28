@@ -1,7 +1,6 @@
 "use client";
 
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
-import { cn } from "@hype/ui/lib/utils";
 import {
 	type KeyboardEvent,
 	type PointerEvent,
@@ -15,33 +14,39 @@ import { withCurrency } from "@/components/core/currency-amount";
 import type { ProfileActivity } from "@/components/social/types";
 import type { StreakAuthor } from "@/components/streaks/streak-tiers-dialog";
 import {
+	BLOCK,
 	buildGraph,
+	CORNER,
+	cellAt,
 	cellLabel,
+	cellSpot,
 	hasXp,
-	type Level,
 	type Metric,
 	moveCell,
+	STEP,
+	shadePaths,
 	summaryLabel,
+	TOP,
 	WEEKS,
 } from "./graph-model";
 
-/** Sizes of the graph on the owner's own site: 11 px blocks, 3 px apart, 2 px corners. */
-const BLOCK = 11;
-const STEP = 14;
-const TOP = 15;
 const WIDTH = WEEKS * STEP - 3;
 const HEIGHT = TOP + 7 * STEP - 3;
 /** Space between a day and its tooltip, in px. */
 const GAP = 6;
 
-/** Shades in the player's accent; an empty day is a faint fill, not a hole. */
-const SHADE: Record<Level, string> = {
-	0: "fill-foreground/8",
-	1: "fill-brand-text/30",
-	2: "fill-brand-text/50",
-	3: "fill-brand-text/75",
-	4: "fill-brand-text",
-};
+/**
+ * Shades in the player's accent; an empty day is a faint fill, not a hole. The
+ * shade is the opacity of the whole path: a see-through fill and line would
+ * show darker where they overlap.
+ */
+const SHADES = [
+	{ className: "fill-foreground stroke-foreground opacity-8", level: 0 },
+	{ className: "fill-brand-text stroke-brand-text opacity-30", level: 1 },
+	{ className: "fill-brand-text stroke-brand-text opacity-50", level: 2 },
+	{ className: "fill-brand-text stroke-brand-text opacity-75", level: 3 },
+	{ className: "fill-brand-text stroke-brand-text", level: 4 },
+] as const;
 
 /**
  * A year of a player's play as a contribution graph: one square per UTC day,
@@ -66,6 +71,7 @@ export function ActivityGraph({
 	const grid = useRef<SVGSVGElement>(null);
 	const tip = useRef<HTMLDivElement>(null);
 	const graph = useMemo(() => buildGraph(activity, metric), [activity, metric]);
+	const paths = useMemo(() => shadePaths(graph.cells), [graph]);
 	const cell = picked === null ? undefined : graph.cells[picked];
 	const label = cell ? cellLabel(cell, metric) : "";
 	// Month names that would run off the right edge are left out.
@@ -134,9 +140,14 @@ export function ActivityGraph({
 	useLayoutEffect(place);
 
 	const pick = (event: PointerEvent<SVGSVGElement>) => {
-		const index = (event.target as SVGElement).getAttribute("data-day");
+		const area = event.currentTarget.getBoundingClientRect();
+		const index = cellAt(
+			((event.clientX - area.left) / area.width) * WIDTH,
+			((event.clientY - area.top) / area.height) * HEIGHT,
+			graph.cells.length
+		);
 		if (index !== null) {
-			setPicked(Number(index));
+			setPicked(index);
 		}
 	};
 	const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
@@ -224,7 +235,12 @@ export function ActivityGraph({
 							setPicked(null);
 						}
 					}}
-					onPointerMove={pick}
+					// A finger keeps the day it went down on.
+					onPointerMove={(event) => {
+						if (event.pointerType !== "touch") {
+							pick(event);
+						}
+					}}
 					ref={grid}
 					role="img"
 					style={{ minWidth: WIDTH }}
@@ -243,21 +259,23 @@ export function ActivityGraph({
 							</text>
 						))}
 					</g>
-					{graph.cells.map((c, index) => (
+					<g strokeLinejoin="round" strokeWidth={2 * CORNER}>
+						{SHADES.map(({ className, level }) =>
+							paths[level] ? (
+								<path className={className} d={paths[level]} key={level} />
+							) : null
+						)}
+					</g>
+					{cell ? (
 						<rect
-							className={cn(
-								SHADE[c.level],
-								index === picked && "stroke-[1.5] stroke-foreground"
-							)}
-							data-day={index}
+							{...cellSpot(cell)}
+							className="fill-none stroke-[1.5] stroke-foreground"
+							data-day={picked}
 							height={BLOCK}
-							key={c.date}
-							rx={2}
+							rx={CORNER}
 							width={BLOCK}
-							x={c.week * STEP}
-							y={TOP + c.day * STEP}
 						/>
-					))}
+					) : null}
 				</svg>
 			</div>
 			{cell ? (

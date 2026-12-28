@@ -5,6 +5,8 @@
 // tf_halloween_allow_truce_during_boss_event does not turn it off on those maps. The game works the truce out only in
 // its own "recalculate_truce" event, so in MvM that event is stopped, for the bosses of every plugin.
 
+static bool s_bTruceMapRuns; // the game rules can be read: from OnMapStart to OnMapEnd
+
 void Truce_Init()
 {
 	HookEventEx("recalculate_truce", Truce_OnRecalculate, EventHookMode_Pre);
@@ -12,9 +14,16 @@ void Truce_Init()
 
 public Action Truce_OnRecalculate(Event event, const char[] name, bool dontBroadcast)
 {
-	if (FindEntityByClassname(-1, "tf_gamerules") == -1) // at a map start the event can come before the game rules (#3598)
-	{
-		return Plugin_Continue;
-	}
-	return Titan_IsMvM() ? Plugin_Handled : Plugin_Continue;
+	// The event can also come while a map still loads. Its tf_gamerules is there by then, the rules are not (#3598).
+	return s_bTruceMapRuns && Titan_IsMvM() ? Plugin_Handled : Plugin_Continue;
+}
+
+void Truce_OnMapStart()
+{
+	s_bTruceMapRuns = true;
+}
+
+void Truce_OnMapEnd()
+{
+	s_bTruceMapRuns = false;
 }

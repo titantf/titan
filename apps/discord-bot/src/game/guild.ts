@@ -55,6 +55,7 @@ function blocksOf({
 			],
 			name: guild.name,
 			picture: null,
+			svg: guild.emblemSvg,
 			type: "hero",
 		},
 		{

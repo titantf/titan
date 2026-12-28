@@ -28,6 +28,7 @@ function ParamSelect({
 	value,
 	clearValue,
 	allLabel,
+	clears = [],
 }: {
 	label: string;
 	param: string;
@@ -37,6 +38,8 @@ function ParamSelect({
 	clearValue: string;
 	/** A first choice with the value "", e.g. "All statuses". */
 	allLabel?: string;
+	/** Params that a new choice takes out: they belong to the old one. */
+	clears?: readonly string[];
 }) {
 	const { pending, update } = useListUrl();
 	const id = useId();
@@ -58,6 +61,7 @@ function ParamSelect({
 				name={param}
 				onValueChange={(next) =>
 					update({
+						...Object.fromEntries(clears.map((key) => [key, null])),
 						[param]: next === clearValue ? null : next,
 					})
 				}
@@ -101,6 +105,7 @@ export function ListFilter<V extends string>({
 	options,
 	value,
 	allLabel,
+	clears,
 }: {
 	label: string;
 	param: string;
@@ -108,10 +113,13 @@ export function ListFilter<V extends string>({
 	/** The active value, or "" for none. */
 	value: V | "";
 	allLabel: string;
+	/** Params that a new choice takes out, such as the mission of the old map. */
+	clears?: readonly string[];
 }) {
 	return (
 		<ParamSelect
 			allLabel={allLabel}
+			clears={clears}
 			clearValue=""
 			label={label}
 			options={options}

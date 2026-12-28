@@ -307,6 +307,12 @@
 			"plugin": "titan-mvm"
 		},
 		{
+			"args": "",
+			"description": "Shows, checks and sets the start and the finish of a Deathrun map: sm_drarea",
+			"name": "sm_drarea",
+			"plugin": "titan-deathrun"
+		},
+		{
 			"args": "[start | test | stop | status]",
 			"description": "Spy operation: sm_spyops [start | test | stop | status]",
 			"name": "sm_spyops",
@@ -2705,6 +2711,22 @@
 			"plugin": "titan-mvm"
 		},
 		{
+			"default": "20",
+			"description": "Freak Fortress boss heads (#4163): percent of the players' wins after which the boss leaves its head (0 off)",
+			"max": "100",
+			"min": "0",
+			"name": "titan_mvm_heads_ff2",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "4",
+			"description": "Fewest real players against a Freak Fortress boss for a head; AFK players and bots do not count",
+			"max": "32",
+			"min": "1",
+			"name": "titan_mvm_heads_ff2_players",
+			"plugin": "titan-mvm"
+		},
+		{
 			"default": "1",
 			"description": "Spell drops (#883): robots of a wave on mvm_ maps drop a spell book now and then, cast with the action key or !spell (0 off)",
 			"max": "1",
@@ -2847,6 +2869,14 @@
 			"min": "0",
 			"name": "titan_loading_braille",
 			"plugin": "titan-dodgeball"
+		},
+		{
+			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-deathrun"
 		},
 		{
 			"default": "360",

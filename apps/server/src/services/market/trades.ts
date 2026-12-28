@@ -12,6 +12,7 @@ import { fromPromise, tryFromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
 import { emailTradeAccepted } from "../email/triggers";
+import { eitherBlocked } from "../social/block-checks";
 
 import {
 	type Actor,
@@ -55,6 +56,8 @@ const isTradeVoiding = (
 	error instanceof TradeInvalid || error instanceof InsufficientFunds;
 
 const NOT_FOUND_MESSAGE = "This trade offer no longer or does not exist.";
+const BLOCKED_MESSAGE =
+	"You can't accept this trade offer: one of you has blocked the other.";
 const INVALID_MESSAGE =
 	"This trade offer is no longer valid due to one or more items no longer existing, or not enough money or gems on either or both sides of the trade.";
 
@@ -205,6 +208,13 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 					return { offer: null, transition: own };
 				}
 				return yield* marketFail(404, "NOT_FOUND", NOT_FOUND_MESSAGE);
+			}
+			// A block since the offer was sent stops it too (#4309). Like the
+			// check below, the refusal leaves the offer pending.
+			if (
+				yield* fromPromise(() => eitherBlocked(offer.senderId, offer.partnerId))
+			) {
+				return yield* marketFail(403, "BLOCKED", BLOCKED_MESSAGE);
 			}
 			// Checked at the swap, not only when the offer was sent: an offer
 			// sent before a ban moves nothing after it. The refusal aborts the

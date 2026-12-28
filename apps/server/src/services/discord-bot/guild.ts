@@ -1,5 +1,6 @@
 // What /guild shows: a guild's public summary, its top members by XP and last
 // week's guild contracts score. The same data as the public guild page.
+import { emblemTileSvg } from "@hype/contracts/guild-emblem-art";
 import { guildTagSchema } from "@hype/contracts/guilds";
 import { GUILD_RANK_LABELS } from "@hype/contracts/guilds-limits";
 import { WEEK_MS, weekStart } from "@hype/contracts/guilds-week";
@@ -38,6 +39,7 @@ export async function guildView(rawTag: string): Promise<GuildView> {
 		guild: {
 			createdAt: guild.createdAt,
 			description: guild.description,
+			emblemSvg: emblemTileSvg(guild.emblem, guild.color),
 			joinMode: guild.joinMode,
 			memberCap: guild.memberCap,
 			memberCount: guild.memberCount,

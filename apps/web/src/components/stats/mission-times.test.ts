@@ -1,9 +1,8 @@
 // The MvM records page (#1443): its links, labels and extra columns.
 import { describe, expect, test } from "bun:test";
-import {
-	type MissionTimeMission,
-	type MissionTimeRow,
-	missionTimeGroup,
+import type {
+	MissionTimeMission,
+	MissionTimeRow,
 } from "@hype/contracts/mission-times";
 
 import { missionMapHref } from "./mission-path";
@@ -18,7 +17,6 @@ import {
 	missionTime,
 	missionTimesHref,
 	modsText,
-	mostStars,
 	runColumns,
 	teamLabel,
 	versionText,
@@ -34,24 +32,6 @@ const row = (extra: Partial<MissionTimeRow> = {}): MissionTimeRow => ({
 	teamSize: 1,
 	waveTimes: [],
 	...extra,
-});
-
-describe("the most stars of a mission", () => {
-	const normal = missionTimeGroup();
-	const x1000 = missionTimeGroup(true);
-
-	test("are of any difficulty, and a tie goes to the one shown", () => {
-		const stars = { bestSeconds: 3, x1000BestSeconds: 4 };
-		expect(mostStars(stars, normal)).toEqual({ group: x1000, stars: 4 });
-		const same = { bestSeconds: 4, x1000BestSeconds: 4 };
-		expect(mostStars(same, normal)).toEqual({ group: normal, stars: 4 });
-		expect(mostStars(same, x1000)).toEqual({ group: x1000, stars: 4 });
-	});
-
-	test("are nothing without a run with stars", () => {
-		expect(mostStars(undefined, normal)).toBeNull();
-		expect(mostStars({}, normal)).toBeNull();
-	});
 });
 
 describe("addresses", () => {
@@ -83,28 +63,28 @@ describe("addresses", () => {
 
 	test("a map, in any case the game names it", () => {
 		expect(String(missionMapHref("MVM_Coaltown"))).toBe(
-			"/leaderboards/missions?map=mvm_coaltown"
+			"/missions?map=mvm_coaltown"
 		);
 	});
 
 	test("a mission, with only what was chosen", () => {
 		expect(String(missionTimesHref("mvm_coaltown"))).toBe(
-			"/leaderboards/missions/mvm_coaltown"
+			"/missions/mvm_coaltown"
 		);
 		expect(
 			String(
 				missionTimesHref("mvm_coaltown", { season: 3, team: 1, x1000: true })
 			)
-		).toBe("/leaderboards/missions/mvm_coaltown?season=3&team=1&x1000=1");
+		).toBe("/missions/mvm_coaltown?season=3&team=1&x1000=1");
 		expect(
 			String(missionTimesHref("mvm_coaltown", { team: null, x1000: false }))
-		).toBe("/leaderboards/missions/mvm_coaltown?x1000=0");
+		).toBe("/missions/mvm_coaltown?x1000=0");
 		expect(
 			String(missionTimesHref("mvm_coaltown", { extended: true, x1000: false }))
-		).toBe("/leaderboards/missions/mvm_coaltown?extended=1");
+		).toBe("/missions/mvm_coaltown?extended=1");
 		expect(
 			String(missionTimesHref("mvm_coaltown", { extended: true, x1000: true }))
-		).toBe("/leaderboards/missions/mvm_coaltown?x1000=1&extended=1");
+		).toBe("/missions/mvm_coaltown?x1000=1&extended=1");
 		expect(
 			String(
 				missionTimesHref("mvm_coaltown", {
@@ -113,14 +93,12 @@ describe("addresses", () => {
 					x1000: true,
 				})
 			)
-		).toBe(
-			"/leaderboards/missions/mvm_coaltown?x1000=1&invalid=1&version=x1000%3A2"
-		);
+		).toBe("/missions/mvm_coaltown?x1000=1&invalid=1&version=x1000%3A2");
 		expect(
 			String(
 				missionTimesHref("mvm_coaltown", { invalid: false, version: null })
 			)
-		).toBe("/leaderboards/missions/mvm_coaltown");
+		).toBe("/missions/mvm_coaltown");
 	});
 });
 

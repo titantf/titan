@@ -18,7 +18,7 @@ import { Row } from "./settings-rows";
 export function IdleModeRow() {
 	const play = usePlay();
 	const idle = useIdleMode(play);
-	const { busy, joinable, note, on, open, retry, signedIn } = idle;
+	const { busy, joinable, note, on, open, plus, retry, signedIn } = idle;
 	const readyLabel = retry ? "Try again" : "Start";
 	const startLabel = busy ? "Starting…" : readyLabel;
 
@@ -51,7 +51,7 @@ export function IdleModeRow() {
 						disabled={busy || (play.running && !open) || joinable.length === 0}
 						id="idle-mode"
 						onValueChange={idle.choose}
-						options={idleOptions(joinable, signedIn, open)}
+						options={idleOptions(joinable, signedIn, open, plus)}
 						placeholder={idle.loading ? "Loading servers…" : "Pick a server"}
 						value={idle.pick ?? ""}
 					/>

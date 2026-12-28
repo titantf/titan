@@ -276,6 +276,8 @@ export async function storeTicketReply(
 		asStaff,
 		session
 	);
+	// Staff may answer their own ticket: they know what they wrote.
+	const tellOwner = asStaff && String(ticket.userId) !== actor.userId;
 	let status: TicketStatus = TICKET_STATUS.open;
 	if (asStaff) {
 		status = opts.close ? TICKET_STATUS.closed : TICKET_STATUS.supportReply;
@@ -291,7 +293,7 @@ export async function storeTicketReply(
 		},
 		session
 	);
-	if (asStaff) {
+	if (tellOwner) {
 		await notifyUser(
 			ticket.userId,
 			supportReplyNotification(ticket.number, store.name),
@@ -338,7 +340,7 @@ export async function storeTicketReply(
 			// Only staff close with a reply: an answered ticket pays (#1164).
 			await adminXpForReport(result.number, actor.userId, { answered: true });
 		}
-		if (asStaff) {
+		if (tellOwner) {
 			emailTicketReply({
 				appeal: false,
 				closed: status === TICKET_STATUS.closed,
@@ -401,7 +403,7 @@ export async function storeTicketClose(
 	if (res.modifiedCount === 0) {
 		return null;
 	}
-	if (asStaff) {
+	if (asStaff && String(ticket.userId) !== actor.userId) {
 		await notifyUser(
 			ticket.userId,
 			ticketClosedNotification(ticket.number, store.name),

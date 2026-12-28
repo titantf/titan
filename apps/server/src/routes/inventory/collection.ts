@@ -123,15 +123,21 @@ export const collectionRoutes = new Hono<AppEnv>()
 			c.json(await takeOutOfCollection(me(c), c.req.valid("param").id))
 	)
 
-	/** load_collection.php — `view=book` (slotted) or `checklist` (owned). */
+	/**
+	 * load_collection.php — `view=book` (slotted) or `checklist` (owned).
+	 * `counts=0` leaves out how many of each the player has and has ever had.
+	 */
 	.get(
 		"/collection/:user",
 		validate(
 			"query",
-			z.object({ view: z.enum(["book", "checklist"]).default("book") })
+			z.object({
+				counts: z.enum(["0", "1"]).optional(),
+				view: z.enum(["book", "checklist"]).default("book"),
+			})
 		),
 		async (c) => {
-			const { view } = c.req.valid("query");
+			const { counts, view } = c.req.valid("query");
 			// A private inventory hides the book with the checklist (#3638).
 			const { owner, profile } = await visibleInventoryOwner(
 				c,
@@ -139,6 +145,7 @@ export const collectionRoutes = new Hono<AppEnv>()
 				"This collection does not exist."
 			);
 			const book = await collectionBook(profile.userId, view, owner.isOwner, {
+				counts: counts !== "0",
 				viewerId: c.get("user")?.id ?? null,
 			});
 			return c.json({ ...book, owner, view });

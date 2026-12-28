@@ -1,22 +1,26 @@
 "use client";
 
-// One mission of the MvM Book (#4074): faded until it is finished, then its
-// stars, the best time, what the next star asks for and the four star chests.
+// One mission of the list (#4160): its record, and what a player has on it
+// (#4074): faded until it is finished, then the stars, the best time, what the
+// next star asks for and the four star chests.
 import {
 	BOOK_MOST_STARS,
 	BOOK_STARS,
 	type BookChestState,
-	type BookMine,
-	type BookMission,
 	type BookStar,
 	bookChestState,
 } from "@hype/contracts/mission-book";
 import { missionDifficulty } from "@hype/contracts/mission-difficulty";
+import type {
+	MissionListItem,
+	MissionListMine,
+} from "@hype/contracts/mission-list";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, ClockIcon, LogInIcon, StarIcon } from "lucide-react";
 import Link from "next/link";
 
+import { ViewerDate } from "@/components/core/viewer-date";
 import { JoinLink } from "@/components/servers/join-link";
 import type { ServerView } from "@/components/servers/types";
 import { serverName } from "@/components/servers/utils";
@@ -25,6 +29,7 @@ import { countLabel } from "@/lib/format";
 import { qualityTextColor } from "@/lib/name-color";
 
 import { ChestPicture } from "../mission-star-rewards";
+import { Stars } from "../mission-team";
 import { missionTimesHref } from "../mission-times";
 import {
 	bestLine,
@@ -136,7 +141,7 @@ function PlayedNow({ server }: { server: ServerView }) {
 }
 
 /** The state of a mission: its stars once finished, else in words. */
-function Standing({ mine }: { mine: BookMine | undefined }) {
+function Standing({ mine }: { mine: MissionListMine | undefined }) {
 	if (mine?.finished) {
 		return <StarRow stars={mine.stars} />;
 	}
@@ -148,7 +153,7 @@ function Standing({ mine }: { mine: BookMine | undefined }) {
 }
 
 /** The times: your best, and what the next star asks for. */
-function Times({ mine }: { mine: BookMine }) {
+function Times({ mine }: { mine: MissionListMine }) {
 	const best = bestLine(mine);
 	const next = nextLine(mine);
 	return (
@@ -157,6 +162,11 @@ function Times({ mine }: { mine: BookMine }) {
 				<p>
 					<span className="text-muted-foreground">Best </span>
 					<b className="tabular-nums">{best}</b>
+					{mine.rank === undefined ? null : (
+						<span className="text-muted-foreground tabular-nums">
+							, rank {mine.rank}
+						</span>
+					)}
 				</p>
 			) : null}
 			{next ? <p className="text-muted-foreground">{next}</p> : null}
@@ -164,56 +174,53 @@ function Times({ mine }: { mine: BookMine }) {
 	);
 }
 
-export function MissionCard({
-	map,
-	mission,
-	server,
+/** The best of everybody. */
+function MissionRecord({
+	mission: { record, runs },
 }: {
-	map: string;
-	mission: BookMission;
-	/** One that plays it now and has room. */
-	server: ServerView | undefined;
+	mission: Pick<MissionListItem, "record" | "runs">;
 }) {
-	const { extra, id, mine, name, tier, waves } = mission;
-	const finished = mine?.finished === true;
-	const facts = [
-		missionDifficulty({ id, map, tier }),
-		waves === null ? null : countLabel(waves, "wave"),
-	].filter(Boolean);
+	if (!record) {
+		return <p className="text-muted-foreground text-xs">No times yet</p>;
+	}
+	return (
+		<div className="space-y-0.5 text-xs">
+			<p className="flex flex-wrap items-center gap-x-1.5 text-foreground">
+				<span className="text-muted-foreground">Record</span>
+				<b className="text-sm tabular-nums">{bestLine({ best: record })}</b>
+				{record.stars === undefined ? null : (
+					<b>
+						<Stars stars={record.stars} />
+					</b>
+				)}
+			</p>
+			<p className="text-muted-foreground tabular-nums">
+				{countLabel(runs, "run")}, record from{" "}
+				<ViewerDate at={record.at} format="date" />
+			</p>
+		</div>
+	);
+}
+
+/** What the player has on it, and what is left. */
+function MissionProgress({
+	mission: { extra, mine, name },
+}: {
+	mission: Pick<MissionListItem, "extra" | "mine" | "name">;
+}) {
 	const notes = mine && !extra ? chestNotes(mine) : [];
 	// A mission that pays nothing now can have paid before.
 	const chests = !extra || (mine?.paid.length ?? 0) > 0;
 	return (
-		<article
-			className={cn(
-				"relative flex w-full flex-col gap-2.5 rounded-lg p-3 transition-colors hover:bg-tint-strong has-[h3_a:focus-visible]:ring-2 has-[h3_a:focus-visible]:ring-ring",
-				finished ? "bg-card" : "bg-card/40 text-muted-foreground"
-			)}
-			data-state={finished ? "finished" : "missing"}
-		>
-			<div className="space-y-1">
-				<h3 className="break-words font-bold text-sm leading-tight">
-					<Link
-						className="outline-none after:absolute after:inset-0 focus-visible:underline"
-						href={missionTimesHref(id)}
-						prefetch={false}
-					>
-						{name}
-					</Link>
-				</h3>
-				{facts.length > 0 ? (
-					<p className="text-muted-foreground text-xs">{facts.join(", ")}</p>
-				) : null}
-				<Standing mine={mine} />
-			</div>
-			{finished ? <Times mine={mine} /> : null}
+		<>
+			<Standing mine={mine} />
+			{mine?.finished ? <Times mine={mine} /> : null}
 			{extra ? <p className="text-xs">{EXTRA_TEXT[extra]}</p> : null}
 			{notes.map((note) => (
 				<p className="text-xs" key={note}>
 					{note}
 				</p>
 			))}
-			{server ? <PlayedNow server={server} /> : null}
 			{chests ? (
 				<ul
 					aria-label={`Star chests of ${name}`}
@@ -228,6 +235,56 @@ export function MissionCard({
 					))}
 				</ul>
 			) : null}
+		</>
+	);
+}
+
+export function MissionCard({
+	hasPlayer,
+	mapName,
+	mission,
+	server,
+}: {
+	/** The list is of a player: `mine` is theirs, or they never played it. */
+	hasPlayer: boolean;
+	/** In a list that is not under its map. */
+	mapName?: string;
+	mission: MissionListItem;
+	/** One that plays it now and has room. */
+	server: ServerView | undefined;
+}) {
+	const { mine, name, waves } = mission;
+	const faded = hasPlayer && !mine?.finished;
+	const facts = [
+		mapName === name ? null : mapName,
+		missionDifficulty(mission),
+		waves === null ? null : countLabel(waves, "wave"),
+	].filter(Boolean);
+	return (
+		<article
+			className={cn(
+				"relative flex w-full flex-col gap-2.5 rounded-lg p-3 transition-colors hover:bg-tint-strong has-[h3_a:focus-visible]:ring-2 has-[h3_a:focus-visible]:ring-ring",
+				faded ? "bg-card/40 text-muted-foreground" : "bg-card"
+			)}
+			data-faded={faded || undefined}
+		>
+			<div className="space-y-1">
+				<h3 className="break-words font-bold text-sm leading-tight">
+					<Link
+						className="outline-none after:absolute after:inset-0 focus-visible:underline"
+						href={missionTimesHref(mission.id)}
+						prefetch={false}
+					>
+						{name}
+					</Link>
+				</h3>
+				{facts.length > 0 ? (
+					<p className="text-muted-foreground text-xs">{facts.join(", ")}</p>
+				) : null}
+			</div>
+			<MissionRecord mission={mission} />
+			{server ? <PlayedNow server={server} /> : null}
+			{hasPlayer ? <MissionProgress mission={mission} /> : null}
 		</article>
 	);
 }

@@ -30,6 +30,8 @@ set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 CASE=$1 ROUNDS=$2 WINDOW=$3 OUT=$4 BEFORE=${5:-HEAD}
 [[ $CASE =~ ^((mvm|x1000|slender)(-scenes)?|ma-scenes|aot|slender-rounds)$ && $BEFORE =~ ^(HEAD|[0-9a-f]{40})$ && $ROUNDS =~ ^[1-9]$ && $WINDOW =~ ^[1-9][0-9]{1,2}$ ]] || { echo "usage: plugin-cost.sh <mvm | x1000 | slender | aot | {mvm,ma,x1000,slender}-scenes | slender-rounds> <1-9 rounds> <10-999 seconds> <out dir> [<commit>]"; exit 2; }
+# The report compares rounds, so with one the job would fail at its end (#4294).
+[[ $CASE == *-* || $ROUNDS != 1 ]] || { echo "$CASE needs at least 2 rounds"; exit 2; }
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 HERE=$ROOT/game/tests/plugin-cost
 WARM=45 LAST_START=$((105 * 60)) # no new round after this; the job has 130 minutes

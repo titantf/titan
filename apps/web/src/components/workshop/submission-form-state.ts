@@ -2,6 +2,31 @@
 // and the request body it sends (submission-form.tsx).
 import type { WorkshopDetail, WorkshopType } from "./types";
 
+/**
+ * The most the API keeps of each part (apps/server routes/workshop/schemas.ts).
+ * It cuts a longer text without a word, so the form stops there (#4184).
+ */
+export const SUBMISSION_LIMITS = {
+	changeDescription: 2000,
+	changeTitle: 120,
+	description: 20_000,
+	itemDescription: 1000,
+	itemName: 200,
+	screenshotDescription: 300,
+	screenshots: 20,
+	screenshotTitle: 100,
+	statDescription: 200,
+	stats: 30,
+	statType: 64,
+	title: 200,
+} as const;
+
+/** What to say under a description that is too long to be kept whole. */
+export const descriptionProblem = (description: string): string | null =>
+	description.trim().length > SUBMISSION_LIMITS.description
+		? `Keep it to ${SUBMISSION_LIMITS.description.toLocaleString("en-US")} characters.`
+		: null;
+
 interface Screenshot {
 	description: string;
 	title: string;

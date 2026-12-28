@@ -51,6 +51,9 @@ bool Mvm_LastLeaves(int client)
 void Mvm_MarkOptional()
 {
 	MarkNativeAsOptional("AOT_GetHumanTeam");
+	MarkNativeAsOptional("FF2_GetBossIndex"); // heads-bosses.sp
+	MarkNativeAsOptional("FF2_GetBossSpecial");
+	MarkNativeAsOptional("FF2_GetRoundState");
 }
 
 /** The team of the humans who fight the wave: RED, or BLU when Attack on Teufort has all humans there (#3538). */

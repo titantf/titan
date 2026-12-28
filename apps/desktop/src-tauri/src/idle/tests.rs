@@ -78,10 +78,49 @@ fn a_full_server_is_known_by_its_seats() {
         }))
         .expect("server")
     };
-    assert!(is_full(&seats(24, 24)));
-    assert!(!is_full(&seats(23, 24)));
-    assert!(!is_full(&seats(0, 0)), "a server that doesn't say");
-    assert!(!is_full(&server(true, None)));
+    for plus in [true, false] {
+        assert!(is_full(&seats(24, 24), plus));
+        assert!(!is_full(&seats(23, 24), plus));
+        assert!(!is_full(&seats(0, 0), plus), "a server that doesn't say");
+        assert!(!is_full(&server(true, None), plus));
+    }
+}
+
+/// #4289: ten seats, the last one kept for Titan+ and staff.
+#[test]
+fn the_kept_seats_are_only_for_titan_plus_and_staff() {
+    let seats = |players: u32, connecting: u32| -> Server {
+        serde_json::from_value(serde_json::json!({
+            "id": "#1", "serverId": "a", "alias": "", "address": "203.0.113.10:27015", "live": true,
+            "state": { "players": players, "connecting": connecting, "reserved": 1, "slots": 10 },
+        }))
+        .expect("server")
+    };
+    // Players on it, still loading, full with Titan+, full without.
+    for (players, connecting, member, other) in [
+        (8, 0, false, false),
+        (9, 0, false, true),
+        (10, 0, true, true),
+        (8, 1, false, true),
+        (8, 2, true, true),
+    ] {
+        let server = seats(players, connecting);
+        assert_eq!(is_full(&server, true), member, "Titan+: {players} and {connecting}");
+        assert_eq!(is_full(&server, false), other, "without: {players} and {connecting}");
+    }
+}
+
+/// Only a sure "not there" lets the seats count, so the player's own seat
+/// never shuts them out (#4289).
+#[test]
+fn knows_when_titan_cannot_tell_where_tf2_is() {
+    let server = server(true, None);
+    let seen = |game: serde_json::Value| seen_on(&server, &serde_json::from_value(game).expect("game"));
+    assert_eq!(seen(serde_json::json!({ "address": "203.0.113.10:27015", "state": "server" })), Some(true));
+    assert_eq!(seen(serde_json::json!({ "address": "203.0.113.11:27015", "state": "server" })), Some(false));
+    assert_eq!(seen(serde_json::json!({ "address": null, "state": "menu" })), Some(false));
+    assert_eq!(seen(serde_json::json!({ "address": null, "state": "server" })), None);
+    assert_eq!(seen(serde_json::json!({ "address": null, "state": "unknown" })), None);
 }
 
 #[test]

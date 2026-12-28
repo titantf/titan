@@ -35,7 +35,7 @@ import {
 	listingsForItem,
 	removeListing,
 } from "./listings";
-import { itemHistory, itemSummary, recentSales } from "./sales";
+import { itemHistory, itemSummary, mySales, recentSales } from "./sales";
 
 setupMarketDb();
 
@@ -108,6 +108,15 @@ describe("listing for items", () => {
 	test("shown apart from credit listings, with what the viewer has", async () => {
 		const { buyer, hat, id, key, seller } = await setup();
 		await giveItem(buyer, key._id);
+		// Neither can be traded, so neither counts (#4273).
+		await giveItem(buyer, key._id, {
+			wrap: { at: new Date(), by: buyer.userId },
+		});
+		const broken = await giveItem(buyer, key._id);
+		await InventoryItemModel.collection.updateOne(
+			{ _id: broken._id },
+			{ $set: { weapon: { brokenAt: new Date() } } }
+		);
 		const credit = await listingsForItem(hat._id);
 		expect(credit.items).toEqual([]);
 		const forItems = await listingsForItem(hat._id, undefined, 50, {
@@ -192,6 +201,10 @@ describe("trade for it", () => {
 		expect(await recentSales(String(hat._id))).toMatchObject([
 			{ forItems: true, price: 0 },
 		]);
+		// Both sides read the credits on top in their own list (#4276).
+		const own = { extraCredits: 250, fee: 0, forItems: true, price: 0 };
+		expect((await mySales(seller.userId, "sold")).items).toMatchObject([own]);
+		expect((await mySales(buyer.userId, "bought")).items).toMatchObject([own]);
 		expect(await itemSummary(String(hat._id))).toMatchObject({
 			median24h: null,
 			volume24h: 0,
@@ -311,6 +324,27 @@ describe("trade for it", () => {
 			[unusual, plain, box].map((copy) => String(copy._id))
 		);
 		expect(await copiesOf(buyer, key._id)).toBe(0);
+	});
+
+	test("a copy on hold is given only when there is no other (#4275)", async () => {
+		const { buyer, crate, hat, id, key } = await setup();
+		const held = await giveItem(buyer, key._id, {
+			heldUntil: new Date(Date.now() + 3_600_000),
+		});
+		const first = await giveItem(buyer, key._id);
+		await giveItem(buyer, crate._id);
+		const picked = async () =>
+			(await tradeOptions(buyer.userId, id)).wants[0]?.picked;
+		expect(await picked()).toEqual([String(first._id), String(held._id)]);
+		const second = await giveItem(buyer, key._id);
+		expect(await picked()).toEqual([String(first._id), String(second._id)]);
+		await tradeForListing(buyer, id);
+		expect(await copiesOf(buyer, hat._id)).toBe(1);
+		const left = await InventoryItemModel.find({
+			itemId: key._id,
+			userId: buyer.userId,
+		}).lean();
+		expect(left.map((row) => String(row._id))).toEqual([String(held._id)]);
 	});
 
 	test("each copy to pick from comes with its own details (#1621)", async () => {

@@ -10,6 +10,7 @@ import {
 } from "bun:test";
 import {
 	LegendBossModel,
+	LegendDamageModel,
 	LegendHuntModel,
 	LegendLedgerModel,
 	LegendLootModel,
@@ -19,6 +20,7 @@ import {
 
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { playerLoot } from "./loot-read";
+import { publicHunt } from "./read";
 import { legendPlayerStats } from "./stats-player";
 import { legendLedger } from "./stats-read";
 
@@ -36,9 +38,15 @@ const mod = { id: String(new mongoose.Types.ObjectId()), role: "mod" };
 beforeAll(async () => {
 	await setupGameTests([
 		"LegendBoss",
+		"LegendDamage",
+		"LegendDelta",
+		"LegendHeal",
 		"LegendHunt",
 		"LegendLedger",
 		"LegendLoot",
+		"LegendOrder",
+		"LegendOrderTick",
+		"LegendVote",
 		"Profile",
 	]);
 }, 120_000);
@@ -143,6 +151,55 @@ describe("a private profile", () => {
 				{ player: { steamId: STEAM_ID } },
 			]);
 		}
+	});
+});
+
+describe("the hunt everybody reads", () => {
+	/** The other six legends; the player leads the first and ended it. */
+	async function hall(): Promise<void> {
+		const first = await LegendBossModel.findOne({ slot: LEGEND.slot }).lean();
+		if (!first) {
+			throw new Error("no legend");
+		}
+		const { _id, ...rest } = first;
+		await LegendBossModel.insertMany(
+			[2, 3, 4, 5, 6, 7].map((slot) => ({
+				...rest,
+				name: `Legend ${slot}`,
+				slot,
+				steamId: `7656119800000010${slot}`,
+			}))
+		);
+		await LegendBossModel.updateOne(
+			{ _id },
+			{ $set: { finalBlow: { steamId: STEAM_ID, userId } } }
+		);
+		await LegendDamageModel.create({
+			bossId: _id,
+			damage: 1000,
+			steamId: STEAM_ID,
+			userId,
+		});
+	}
+
+	test("does not name a private player", async () => {
+		await hitter({ privateProfile: true });
+		await hall();
+		const hunt = await publicHunt();
+		expect(hunt?.legends[0]).toMatchObject({
+			finalBlow: { name: "A private player", steamId: "" },
+			top: [{ damage: 1000, name: "A private player", rank: 1, steamId: "" }],
+		});
+		expect(JSON.stringify(hunt)).not.toContain(STEAM_ID);
+	});
+
+	test("names the others", async () => {
+		await hitter({});
+		await hall();
+		expect((await publicHunt())?.legends[0]).toMatchObject({
+			finalBlow: { name: "Ember", steamId: STEAM_ID },
+			top: [{ name: "Ember", steamId: STEAM_ID }],
+		});
 	});
 });
 

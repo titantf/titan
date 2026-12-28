@@ -303,7 +303,7 @@ describe("what the count must not tell", () => {
 		expect(await mine(kim, hat._id)).toEqual([1, 1]);
 	});
 
-	test("the book tells had before from never had, unless it is private", async () => {
+	test("the book tells had before from never had, unless read without counts", async () => {
 		const player = await makePlayer("Owner");
 		const wave = await makeStoreItem({ name: "Emote: Wave", type: "Emote" });
 		await makeStoreItem({ name: "Emote: Bow", type: "Emote" });
@@ -324,5 +324,51 @@ describe("what the count must not tell", () => {
 			["Emote: Bow", undefined],
 			["Emote: Wave", undefined],
 		]);
+	});
+
+	test("without the counts the rest of the book is the same", async () => {
+		const { dana, kim, serial } = await makePresent();
+		const [bow, wave, clap] = await Promise.all(
+			["Bow", "Wave", "Clap"].map((name) =>
+				makeStoreItem({ name: `Emote: ${name}`, type: "Emote" })
+			)
+		);
+		if (!(bow && wave && clap)) {
+			throw new Error("no emotes");
+		}
+		// Slotted, in the backpack, gone, and a present somebody else wrapped.
+		await slotIntoCollection(kim, (await giveCopy(kim, bow._id)).id);
+		await giveCopy(kim, wave._id);
+		await deleteItem(kim, (await giveCopy(kim, clap._id)).id);
+		await pass(dana, kim, serial);
+		invalidateStoreCatalog();
+		const read = async (
+			view: "book" | "checklist",
+			isOwner: boolean,
+			counts: boolean
+		) => {
+			const { count, percent, sections, total } = await collectionBook(
+				kim.userId,
+				view,
+				isOwner,
+				{ counts }
+			);
+			const items = sections.map((section) => ({
+				...section,
+				items: section.items.map(({ ownership: _, ...item }) => item),
+			}));
+			return { count, items, percent, total };
+		};
+		for (const view of ["book", "checklist"] as const) {
+			for (const isOwner of [true, false]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one view after the other
+				const [plain, full] = await Promise.all([
+					read(view, isOwner, false),
+					read(view, isOwner, true),
+				]);
+				expect(plain).toEqual(full);
+				expect(plain.count).toBe(view === "book" ? 1 : 2);
+			}
+		}
 	});
 });

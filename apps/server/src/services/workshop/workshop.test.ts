@@ -326,6 +326,36 @@ describe("casting votes", () => {
 		);
 	});
 
+	test("a closed vote keeps who closed it and why (#4221)", async () => {
+		const mod: Actor = { ...(await makeUser()), role: "mod" };
+		const closed = async (by: "mod" | "owner") => {
+			const { vote } = await seedVote();
+			const id = String(vote._id);
+			const owner: Actor = {
+				id: String(vote.userId),
+				role: "user",
+				steamId: null,
+			};
+			const canClose = async () =>
+				(await getVoteDetail(id, owner, { countView: false })).permissions
+					.canClose;
+			expect(await canClose()).toBe(true);
+			await closeVote(by === "mod" ? mod : owner, id, "first reason");
+			expect(await canClose()).toBe(false);
+			await expect(closeVote(owner, id, "")).rejects.toThrow("Forbidden");
+			const doc = await VoteModel.findById(id).lean();
+			return { remarks: doc?.remarks, result: doc?.result };
+		};
+		expect(await closed("mod")).toEqual({
+			remarks: "first reason",
+			result: "closed_mod",
+		});
+		expect(await closed("owner")).toEqual({
+			remarks: "first reason",
+			result: "closed",
+		});
+	});
+
 	test("an accepted vote is told once in the activity feed", async () => {
 		const { vote } = await seedVote();
 		await ProfileModel.create({
@@ -436,5 +466,17 @@ describe("tallies (aggregated in MongoDB)", () => {
 		});
 		expect(hidden.resultsHidden).toBe(true);
 		expect(hidden.results).toBeNull();
+
+		// Voting is over before the end date: everybody sees them (#4233).
+		for (const result of ["closed_mod", "accepted"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one result after the other
+			await VoteModel.updateOne({ _id: vote._id }, { $set: { result } });
+			const over = await getVoteDetail(String(vote._id), voters[2] as Actor, {
+				countView: false,
+			});
+			expect(over.votingOpen).toBe(false);
+			expect(over.resultsHidden).toBe(false);
+			expect(over.results).toHaveLength(options.length);
+		}
 	});
 });

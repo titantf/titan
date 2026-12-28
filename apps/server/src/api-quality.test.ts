@@ -299,6 +299,23 @@ describe("stable error codes", () => {
 		expect(await errorCode(bad)).toBe("INVALID_CURSOR");
 	});
 
+	test("a cursor with an impossible date or text for a date is a 400, not a 500 (#4177)", async () => {
+		const id = "0123456789abcdef01234567";
+		for (const payload of [
+			{ d: 1, id, v: "nope" },
+			{ id, v: "nope" },
+			{ id, v: 1e20 },
+		]) {
+			const cursor = Buffer.from(JSON.stringify(payload)).toString("base64url");
+			for (const list of ["/api/core/notifications", "/api/forum/threads"]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one read at a time
+				const res = await call("GET", `${list}?limit=1&cursor=${cursor}`);
+				expect(res.status).toBe(400);
+				expect(await errorCode(res)).toBe("INVALID_CURSOR");
+			}
+		}
+	});
+
 	test("POST /api/tradebot/orders goes through idempotent() (UUID key)", async () => {
 		const missing = await call(
 			"POST",

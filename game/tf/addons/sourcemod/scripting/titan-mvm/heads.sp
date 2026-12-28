@@ -4,7 +4,7 @@
 // robot with a boss health bar; Overclocked, Australium and Cursed robots more often. The first
 // defender to walk over it gets it as an item in their Titan inventory (`items.head.keep`, #863).
 // The special robots of normal servers (charge-guest.sp, #1589) leave theirs the same way, for a
-// player of either team.
+// player of either team. A beaten Freak Fortress boss leaves its own (heads-bosses.sp, #4163).
 //
 // A head lies there for titan_mvm_heads_seconds. At most titan_mvm_heads_live are on the ground,
 // a new one takes the place of the oldest, and one player keeps at most titan_mvm_heads_player
@@ -19,7 +19,6 @@
 #define HEADS_MAX_LIVE 12
 #define HEADS_TICK 0.25
 #define HEADS_WAVE_END_SECONDS 10.0
-#define HEADS_KEEP_GAP 10.5   // the API takes 6 heads a minute from one player
 #define HEADS_SOUND_DROP "ui/item_robot_arm_drop.wav"
 #define HEADS_SOUND_PICKUP "ui/item_robot_arm_pickup.wav"
 
@@ -29,15 +28,18 @@ static ConVar g_cvHeadsLive;
 static ConVar g_cvHeadsSeconds;
 static ConVar g_cvHeadsPlayer;
 
-static int g_iHeadRef[HEADS_MAX_LIVE] = { INVALID_ENT_REFERENCE, ... };
+int g_iHeadRef[HEADS_MAX_LIVE] = { INVALID_ENT_REFERENCE, ... };
 static float g_fHeadEnds[HEADS_MAX_LIVE];
 static float g_fHeadBorn[HEADS_MAX_LIVE];
-static int g_iHeadClass[HEADS_MAX_LIVE];
-static int g_iHeadSize[HEADS_MAX_LIVE];
+int g_iHeadClass[HEADS_MAX_LIVE];
+int g_iHeadSize[HEADS_MAX_LIVE];
+int g_iHeadBoss[HEADS_MAX_LIVE];               // for HEADS_FF2: which boss
+int g_iHeadNotTeam[HEADS_MAX_LIVE];            // the team that may not take it, 0 for none
+static bool g_bHeadAsked[HEADS_MAX_LIVE];      // a boss head somebody took: the site has not answered yet
 static int g_iHeadsLive;                       // slots in use
-static float g_fHeadsNext[MAXPLAYERS + 1];     // the player may keep the next head then
-static bool g_bHeadsFullTold[MAXPLAYERS + 1];  // told that they have all they can keep
-static StringMap g_hHeadsKept;                 // account id -> heads kept this mission
+float g_fHeadsNext[MAXPLAYERS + 1];            // the player may keep the next head then
+bool g_bHeadsFullTold[MAXPLAYERS + 1];         // told that they have all they can keep
+StringMap g_hHeadsKept;                        // account id -> heads kept this mission
 static char g_sHeadsMission[PLATFORM_MAX_PATH]; // the mission they count for, "" after its win
 
 void Heads_Init()
@@ -56,18 +58,24 @@ void Heads_Init()
 	HookEvent("mvm_wave_failed", Event_HeadsWaveLost, EventHookMode_PostNoCopy);
 	HookEvent("mvm_mission_complete", Event_HeadsMissionWon, EventHookMode_PostNoCopy);
 	CreateTimer(HEADS_TICK, Timer_Heads, _, TIMER_REPEAT);
+	BossHeads_Init();
 }
 
 void Heads_OnMapStart()
 {
 	Heads_Clear();
 	Heads_ForgetKept();
-	if (!Mvm_MapContains("mvm_") && !Visitor_MapMayHave())
+	bool bosses = BossHeads_OnMapStart(), robots = Mvm_MapContains("mvm_") || Visitor_MapMayHave();
+	if (!bosses && !robots)
 	{
 		return;
 	}
 	PrecacheSound(HEADS_SOUND_DROP);
 	PrecacheSound(HEADS_SOUND_PICKUP);
+	if (!robots)
+	{
+		return;
+	}
 	char model[PLATFORM_MAX_PATH];
 	for (int class = 1; class <= 9; class++)
 	{
@@ -96,11 +104,12 @@ void Heads_OnDisconnect(int client)
 	{
 		g_fHeadsNext[client] = 0.0;
 		g_bHeadsFullTold[client] = false;
+		BossHeads_OnDisconnect(client);
 	}
 }
 
 /** Heads drop now: the switch, titan-api to save them, and a normal mvm_ map in a wave or a `guest` robot. */
-static bool Heads_Active(bool guest)
+bool Heads_Active(bool guest)
 {
 	return g_cvHeads.BoolValue && g_bApi && (guest || (Extras_MapOk() && Extras_WaveRunning()));
 }
@@ -156,23 +165,31 @@ static void Heads_Spawn(int robot, int class, int size)
 	{
 		return;
 	}
-	int slot = Heads_FreeSlot();
 	char model[PLATFORM_MAX_PATH];
 	float scale = Heads_Model(class, size, model, sizeof(model));
 	float origin[3];
 	GetClientAbsOrigin(robot, origin);
 	int head = Heads_CreateProp(model, scale, Heads_Skin(size), origin);
-	if (head == -1)
+	if (head != -1)
 	{
-		return;
+		Heads_Put(head, class, size);
 	}
+}
+
+/** Puts the prop `head` among the heads that players can take; its slot. */
+int Heads_Put(int head, int class, int size)
+{
+	int slot = Heads_FreeSlot();
 	g_iHeadRef[slot] = EntIndexToEntRef(head);
 	g_fHeadBorn[slot] = GetGameTime();
 	g_fHeadEnds[slot] = g_fHeadBorn[slot] + g_cvHeadsSeconds.FloatValue;
 	g_iHeadClass[slot] = class >= 1 && class <= 9 ? class : 3;
 	g_iHeadSize[slot] = size;
+	g_iHeadNotTeam[slot] = 0;
+	g_bHeadAsked[slot] = false;
 	g_iHeadsLive++;
 	EmitSoundToAll(HEADS_SOUND_DROP, head);
+	return slot;
 }
 
 /** An empty slot; with titan_mvm_heads_live heads on the ground the oldest one goes. */
@@ -235,7 +252,7 @@ static int Heads_CreateProp(const char[] model, float scale, int skin, const flo
 	return head;
 }
 
-static int Heads_DispatchProp(const char[] classname, const char[] model, float scale, int skin)
+int Heads_DispatchProp(const char[] classname, const char[] model, float scale, int skin)
 {
 	int head = CreateEntityByName(classname);
 	if (!Titan_IsValidEnt(head))
@@ -295,8 +312,16 @@ public Action Timer_Heads(Handle timer)
 			SetEntityRenderMode(head, RENDER_TRANSCOLOR);
 			SetEntityRenderColor(head, 255, 255, 255, Heads_Alpha(left));
 		}
-		int taker = Heads_Taker(head, now);
-		if (taker != 0 && Heads_Keep(taker, slot))
+		int taker = g_bHeadAsked[slot] ? 0 : Heads_Taker(slot, head, now);
+		if (taker == 0 || !Heads_Keep(taker, slot))
+		{
+			continue;
+		}
+		if (g_iHeadSize[slot] == HEADS_FF2)
+		{
+			g_bHeadAsked[slot] = true; // Heads_Answered
+		}
+		else
 		{
 			Heads_Remove(slot);
 		}
@@ -304,14 +329,34 @@ public Action Timer_Heads(Handle timer)
 	return Plugin_Continue;
 }
 
-/** The defender who walks over the head and may keep it, 0 for none. */
-static int Heads_Taker(int head, float now)
+/** The site answered for a boss head: it goes, or it is there for the others again. */
+void Heads_Answered(int ref, bool kept)
 {
+	for (int slot = 0; slot < HEADS_MAX_LIVE; slot++)
+	{
+		if (g_iHeadRef[slot] != ref)
+		{
+			continue;
+		}
+		g_bHeadAsked[slot] = false;
+		if (kept)
+		{
+			Heads_Remove(slot);
+		}
+		return;
+	}
+}
+
+/** The defender who walks over the head and may keep it, 0 for none. */
+static int Heads_Taker(int slot, int head, float now)
+{
+	bool boss = g_iHeadSize[slot] == HEADS_FF2;
 	float at[3], feet[3];
 	GetEntPropVector(head, Prop_Data, "m_vecAbsOrigin", at);
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (now < g_fHeadsNext[client] || !Heads_MayTake(client) || TitanAutoplay_Is(client))
+		if (now < g_fHeadsNext[client] || !Heads_MayTake(client) || TitanAutoplay_Is(client)
+			|| GetClientTeam(client) == g_iHeadNotTeam[slot] || (boss && BossHeads_IsFull(client)))
 		{
 			continue;
 		}
@@ -320,7 +365,7 @@ static int Heads_Taker(int head, float now)
 		{
 			continue;
 		}
-		if (Heads_Kept(GetSteamAccountID(client)) < g_cvHeadsPlayer.IntValue)
+		if (boss || Heads_Kept(GetSteamAccountID(client)) < g_cvHeadsPlayer.IntValue)
 		{
 			return client;
 		}
@@ -331,111 +376,6 @@ static int Heads_Taker(int head, float now)
 		}
 	}
 	return 0;
-}
-
-/** Saves the head of `slot` in the player's Titan inventory. False: titan-api did not take it, the head stays. */
-static bool Heads_Keep(int client, int slot)
-{
-	int account = GetSteamAccountID(client);
-	g_fHeadsNext[client] = GetGameTime() + HEADS_KEEP_GAP;
-	char size[16];
-	Heads_SizeId(g_iHeadSize[slot], size, sizeof(size));
-	JSONObject payload = new JSONObject();
-	payload.SetInt("classType", g_iHeadClass[slot]);
-	payload.SetString("size", size);
-	DataPack pack = new DataPack();
-	pack.WriteCell(GetClientUserId(client));
-	pack.WriteCell(account);
-	bool sent = TitanAPI_EmitWithCallback(client, TITAN_EV_ITEMS_HEAD_KEEP, payload, TITAN_EV_ITEMS_HEAD_KEEP_FLAGS, Heads_OnKept, pack);
-	delete payload;
-	if (!sent)
-	{
-		delete pack;
-		return false;
-	}
-	Heads_AddKept(account, 1);
-	EmitSoundToClient(client, HEADS_SOUND_PICKUP);
-	return true;
-}
-
-/** The site's answer: the head is in the player's inventory, or not and why. */
-public void Heads_OnKept(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any data)
-{
-	DataPack pack = view_as<DataPack>(data);
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	int account = pack.ReadCell();
-	delete pack;
-	bool kept = status == TitanEvent_Applied || status == TitanEvent_Duplicate, later = StrEqual(code, TITAN_FOUND_LATER_CODE);
-	char copy[32], title[96], quality[32];
-	strcopy(title, sizeof(title), "Robot Head");
-	if (result != null)
-	{
-		if (result.HasKey("inventoryId") && !result.IsNull("inventoryId"))
-		{
-			result.GetString("inventoryId", copy, sizeof(copy));
-		}
-		if (result.HasKey("name") && !result.IsNull("name"))
-		{
-			result.GetString("name", title, sizeof(title));
-		}
-		if (result.HasKey("quality") && !result.IsNull("quality"))
-		{
-			result.GetString("quality", quality, sizeof(quality));
-		}
-	}
-	if (kept)
-	{
-		LogMessage("titan-mvm: robot head of [U:1:%d]: \"%s\" is in the Titan inventory (copy %s)", account, title, copy);
-	}
-	else
-	{
-		Heads_AddKept(account, later ? 0 : -1);
-		LogMessage("titan-mvm: robot head of [U:1:%d] was %s, status %d code %s", account, later ? "held for later" : "not saved", status, code[0] != '\0' ? code : "-");
-	}
-	if (client == 0 || !IsClientInGame(client))
-	{
-		return;
-	}
-	if (kept)
-	{
-		char painted[TITAN_PAINTED_BYTES];
-		TitanRarity_PaintNamed(quality, title, "\x05", painted, sizeof(painted));
-		Titan_PrintPlain(client, "%s is in your Titan inventory now.", painted);
-	}
-	else
-	{
-		Titan_PrintPlain(client, later ? "The robot head comes into your Titan inventory a bit later, as this server has given out all it can for now." : "The robot head could not be saved in your Titan inventory.");
-	}
-}
-
-// ---- heads kept this mission ----
-
-static int Heads_Kept(int account)
-{
-	char key[16];
-	IntToString(account, key, sizeof(key));
-	int count = 0;
-	g_hHeadsKept.GetValue(key, count);
-	return count;
-}
-
-static void Heads_AddKept(int account, int change)
-{
-	char key[16];
-	IntToString(account, key, sizeof(key));
-	int count = Heads_Kept(account) + change;
-	g_hHeadsKept.SetValue(key, count < 0 ? 0 : count);
-}
-
-static void Heads_ForgetKept()
-{
-	g_hHeadsKept.Clear();
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		g_bHeadsFullTold[client] = false;
-		g_fHeadsNext[client] = 0.0;
-	}
 }
 
 /** Another mission on this map has its own count; the same one keeps it, also when it starts over. */
@@ -489,7 +429,7 @@ static void Heads_Remove(int slot)
 	g_iHeadsLive--;
 }
 
-static void Heads_Clear()
+void Heads_Clear()
 {
 	for (int slot = 0; slot < HEADS_MAX_LIVE; slot++)
 	{
@@ -497,3 +437,6 @@ static void Heads_Clear()
 	}
 	g_iHeadsLive = 0;
 }
+
+#include "heads-keep.sp"
+#include "heads-bosses.sp"

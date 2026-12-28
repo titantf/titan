@@ -114,11 +114,12 @@ const dateOnly = new Intl.DateTimeFormat("en-GB", {
 
 /**
  * "Sat 20 Dec, 18:00 UTC", or "Sat 20 Dec" for a whole day: for card images,
- * which one picture shows every reader. Message text uses `discordTime`.
+ * which one picture shows every reader. Message text uses `discordTime`. A
+ * whole day starts at midnight where its maker lives, so its noon tells the date.
  */
 export const utcTime = (iso: string, wholeDay = false) =>
 	wholeDay
-		? dateOnly.format(new Date(iso))
+		? dateOnly.format(new Date(Date.parse(iso) + 12 * HOUR_MS))
 		: `${dateTime.format(new Date(iso))} UTC`;
 
 /**

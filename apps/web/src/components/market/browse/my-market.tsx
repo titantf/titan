@@ -365,10 +365,20 @@ function MySales() {
 	);
 }
 
-/** What a sale brought: credits, or "For items" for an item trade. */
+/**
+ * What a sale brought: credits, or "For items" for an item trade, with the
+ * credits that came on top of them (#4276).
+ */
 function saleValue(sale: MySale, t: Translate): ReactNode {
 	if (sale.forItems || sale.price <= 0) {
-		return t("For items");
+		return sale.extraCredits > 0 ? (
+			<span className="inline-flex items-center gap-1">
+				{t("For items")} +
+				<Credits cents={sale.extraCredits - sale.fee} />
+			</span>
+		) : (
+			t("For items")
+		);
 	}
 	return (
 		<span className="inline-flex items-center gap-1">

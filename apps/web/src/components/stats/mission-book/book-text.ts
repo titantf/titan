@@ -21,6 +21,8 @@ import { missionTime, teamLabel } from "../mission-times";
 export const chestOf = (star: BookStar): string =>
 	MVM_RECORD_REWARDS.stars[star];
 
+export const CHESTS_ABOUT = `The first 2 stars on a mission pay a ${chestOf(2)} Chest, 3 a ${chestOf(3)}, 4 a ${chestOf(4)} and 5 an ${chestOf(5)}.`;
+
 /** "2 players, x1000"; the game's own weapons and upgrades go without saying. */
 function playedWith({
 	extended,

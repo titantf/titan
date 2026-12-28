@@ -477,4 +477,21 @@ describe("GET /api/pets/:id", () => {
 		expect((await get(`/api/pets/${id}`, owner)).status).toBe(200);
 		expect((await get(`/api/pets/${id}`, staff)).status).toBe(200);
 	});
+
+	test("answers 403 for a private profile, not for its owner and staff", async () => {
+		const user = await makeUser("Private Keeper");
+		const { id } = await givePet(asPlayer(user));
+		const path = `/api/pets/${id}`;
+		expect((await get(path, other)).status).toBe(200);
+		await ProfileModel.updateOne(
+			{ steamId: user.steamId },
+			{ $set: { "settings.privateProfile": true } }
+		);
+		const theirs = await get<{ error?: { code?: string } }>(path, other);
+		expect(theirs.status).toBe(403);
+		expect(theirs.body.error?.code).toBe("PRIVATE_PROFILE");
+		expect((await get(path)).status).toBe(403);
+		expect((await get(path, user)).status).toBe(200);
+		expect((await get(path, staff)).status).toBe(200);
+	});
 });

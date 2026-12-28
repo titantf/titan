@@ -21,6 +21,7 @@ import {
 	makeItem,
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
+import type { Id } from "./items";
 import { ownedWearables } from "./loadout-owned";
 import { repairedWeapons } from "./loadout-weapons";
 import { myOwnedItems } from "./owned-items";
@@ -121,19 +122,24 @@ test('"You own" reads only the presents of others, which it leaves out', async (
 	});
 });
 
-test("a game server's item list reads only the presents, and leaves them out", async () => {
-	const { trail, userId } = await fillBackpack();
-	await StoreItemModel.updateOne({ _id: trail._id }, { type: "Passive" });
+/** What a game server gets of the player's items. */
+async function gameItems(userId: Id) {
 	const profile = (await ProfileModel.findOne({
 		userId,
 	}).lean()) as unknown as GameProfile;
-	const load = () =>
+	return () =>
 		loadInventorySection({
 			profile,
 			server: {} as GameServerCtx,
 			steamId: profile.steamId,
 			userId: new mongoose.Types.ObjectId(String(userId)),
 		});
+}
+
+test("a game server's item list reads only the presents, and leaves them out", async () => {
+	const { trail, userId } = await fillBackpack();
+	await StoreItemModel.updateOne({ _id: trail._id }, { type: "Passive" });
+	const load = await gameItems(userId);
 	const all = await InventoryItemModel.countDocuments({ userId });
 
 	const docs = await docsRead(load);
@@ -144,4 +150,29 @@ test("a game server's item list reads only the presents, and leaves them out", a
 	expect(section.used).toBe(all);
 	expect(section.byType).toEqual({ Passive: all - 1 });
 	expect(Object.values(section.passives)).toEqual([all - 1]);
+});
+
+test("copies without a valid item id do not cost a game server the good ones (#4232)", async () => {
+	const { trail, userId } = await fillBackpack();
+	await StoreItemModel.updateOne({ _id: trail._id }, { type: "Passive" });
+	const load = await gameItems(userId);
+	const before = await load();
+
+	const at = new Date();
+	const broken = [null, "", "12"].map((itemId) => ({
+		_id: new mongoose.Types.ObjectId(),
+		createdAt: at,
+		itemId,
+		quantity: 1,
+		updatedAt: at,
+		userId,
+	}));
+	// Straight in: the model refuses such an id.
+	await InventoryItemModel.collection.insertMany(broken);
+
+	expect(await load()).toEqual({
+		...before,
+		used: before.used + broken.length,
+	});
+	expect(Object.values(before.passives)).toHaveLength(1);
 });

@@ -32,6 +32,7 @@ import { type PostInput, postFields } from "./trade-post-fields";
 import { shareTradePost } from "./trade-post-news";
 import {
 	BUMP_COOLDOWN_MS,
+	deadPosts,
 	type PostLean,
 	toPostView,
 } from "./trade-post-views";
@@ -214,7 +215,8 @@ export async function editPost(
 /**
  * Put the caller's post on top of the board. One bump per post per 30
  * minutes, enforced by the conditional update (two bumps at once: one wins).
- * Bumps are free; there is no paid or staff bump.
+ * Bumps are free; there is no paid or staff bump. A post nobody can get
+ * anything from stays where it is.
  */
 export async function bumpPost(
 	actor: Actor,
@@ -223,6 +225,17 @@ export async function bumpPost(
 ): Promise<TradePost> {
 	await assertNotTradeBanned({ userId: actor.userId }, [], now);
 	const filter = { _id: toObjectId(postId), userId: toObjectId(actor.userId) };
+	const before = await TradePostModel.findOne({
+		...filter,
+		status: "open",
+	}).lean<PostLean>();
+	if (before && (await deadPosts([before])).size > 0) {
+		throw new MarketError(
+			409,
+			"NOT_TRADABLE",
+			"The items of this trade post can't be traded any more."
+		);
+	}
 	const post = await TradePostModel.findOneAndUpdate(
 		{
 			...filter,

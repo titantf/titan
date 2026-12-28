@@ -8,6 +8,7 @@ import {
 	type MissionRunDetail,
 	type MissionRunItem,
 	type MissionRunMode,
+	type MissionRunSort,
 	type MissionRunTry,
 	missionRunMode,
 } from "@hype/contracts/mission-runs";
@@ -60,51 +61,81 @@ export const CLASS_OPTIONS: ListOption<MissionClass>[] = MISSION_CLASSES.map(
 	(value) => ({ label: titleCase(value), value })
 );
 
+const NEWEST: ListOption<MissionRunSort> = { label: "Newest", value: "newest" };
+const MOST_STARS: ListOption<MissionRunSort> = {
+	label: "Most stars",
+	value: "stars",
+};
+
+/** The orders of the list: the times of two missions do not compare. */
+export const runSortOptions = (
+	mission: string
+): ListOption<MissionRunSort>[] => [
+	NEWEST,
+	...(mission ? [{ label: "Fastest", value: "fastest" as const }] : []),
+	MOST_STARS,
+];
+
 /** What the list of runs is narrowed to: "" is no choice. */
 export interface MissionRunsView {
 	class: MissionClass | "";
 	/** The runs that do not count too. */
 	invalid: boolean;
 	map: string;
+	/** The popfile name of a mission. */
+	mission: string;
 	mode: MissionRunMode | "";
 	page: number;
 	/** A player, a map or a mission. */
 	q: string;
 	/** A server's id. */
 	server: string;
+	sort: MissionRunSort;
+	/** The number of players at the finish. */
+	team: string;
 	tier: MissionTier | "";
 }
 
 const MAP_NAME = /^[\w.-]{1,100}$/;
 const SERVER_ID = /^[a-f\d]{24}$/i;
+const TEAM_SIZE = /^(?:[1-9]|10)$/;
 const MAX_PAGE = 1000;
 
 /** The choices of the address. One that cannot be is left out. */
 export function missionRunsView(params: PageSearchParams): MissionRunsView {
 	const map = paramOf(params, "map").toLowerCase();
+	const picked = paramOf(params, "mission").toLowerCase();
+	const mission = MAP_NAME.test(picked) ? picked : "";
 	const server = paramOf(params, "server");
+	const team = paramOf(params, "team");
 	return {
 		class: pickFilter(paramOf(params, "class"), CLASS_OPTIONS) ?? "",
 		invalid: paramOf(params, "invalid") === "1",
 		map: MAP_NAME.test(map) ? map : "",
+		mission,
 		mode: pickFilter(paramOf(params, "mode"), MODE_OPTIONS) ?? "",
 		page: Math.min(pageParam(paramOf(params, "page")), MAX_PAGE),
 		q: searchQueryOf(params).slice(0, SEARCH_QUERY_MAX),
 		server: SERVER_ID.test(server) ? server.toLowerCase() : "",
+		sort:
+			pickFilter(paramOf(params, "sort"), runSortOptions(mission)) ??
+			NEWEST.value,
+		team: TEAM_SIZE.test(team) ? team : "",
 		tier: pickFilter(paramOf(params, "tier"), TIER_OPTIONS) ?? "",
 	};
 }
 
-/** The same choices for the API and for a link; the first page has no number. */
+/** The same choices for the API and for a link, without the defaults. */
 export function missionRunsQuery(
 	view: Partial<MissionRunsView>
 ): Record<string, string> {
-	const { invalid, page = 1, ...picked } = view;
+	const { invalid, page = 1, sort, ...picked } = view;
 	return Object.fromEntries(
 		Object.entries({
 			...picked,
 			invalid: invalid ? "1" : "",
 			page: page > 1 ? String(page) : "",
+			sort: sort === NEWEST.value ? "" : sort,
 		}).filter((entry): entry is [string, string] => Boolean(entry[1]))
 	);
 }

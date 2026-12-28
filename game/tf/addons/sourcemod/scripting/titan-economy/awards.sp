@@ -51,13 +51,14 @@ void Awards_RefuseKill()
  * include/titan/events/economy.inc). `client2` names the other player for the
  * hint (victim/assisted), `label` is the hint text ("Kill", "Wave Completed").
  * `afkVictim`: the kill or assist was on an AFK human (the server grants 0).
+ * `wasThere`: the caller knows they played for it themselves, also when a bot plays for them now (#4247).
  * A finished mission shows only the part the day's limit still pays (#2943).
  * Returns the display estimate of the boosted amount (milli-XP).
  */
-int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason, const char[] label, bool afkVictim = false)
+int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason, const char[] label, bool afkVictim = false, bool wasThere = false)
 {
 	// No XP for what the server plays for an AFK player (#1417).
-	if (!Economy_IsHuman(client) || baseMilli <= 0 || !g_bApi || TitanAutoplay_Is(client))
+	if (!Economy_IsHuman(client) || baseMilli <= 0 || !g_bApi || (TitanAutoplay_Is(client) && !wasThere))
 	{
 		return 0;
 	}

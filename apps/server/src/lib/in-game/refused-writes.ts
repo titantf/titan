@@ -98,6 +98,7 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 	"DELETE /api/servers/sponsored/:id/maps/:uploadId",
 	"POST /api/servers/sponsored/:id/maps/:uploadId/submit",
 	"DELETE /api/servers/sponsored/:id/plugins/:uploadId",
+	"POST /api/servers/sponsored/:id/plugins/:uploadId/remove",
 	"POST /api/servers/sponsored/:id/power",
 	"PUT /api/servers/sponsored/:id/settings",
 	"PUT /api/servers/sponsored/:id/template",

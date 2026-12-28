@@ -151,7 +151,7 @@ describe("/item and /market", () => {
 			{ label: "Market", url: `${SITE}/market/${ITEM_ID}` },
 			{ label: "Shop", url: `${SITE}/shop` },
 		]);
-		const [hero, tiles, also] = res.card?.blocks ?? [];
+		const [hero, tiles, more] = res.card?.blocks ?? [];
 		expect(hero).toMatchObject({
 			figure: { currency: "credits", label: "Shop", value: "$15.00" },
 			lines: ["Rare Hat", "A hat for fixtures."],
@@ -166,10 +166,11 @@ describe("/item and /market", () => {
 			],
 			type: "tiles",
 		});
-		expect(also).toEqual({
-			text: "Also found: Fixture Hat Deluxe, Fixture Hat Mini. Type the full name to pick one.",
-			type: "text",
-		});
+		expect(more).toBeUndefined();
+		// Text of the message: a card cuts a long line of names off.
+		expect(res.content).toBe(
+			"Also found: Fixture Hat Deluxe, Fixture Hat Mini. Type the full name to pick one."
+		);
 	});
 
 	test("/market: listings, buy orders and sales", async () => {
@@ -217,6 +218,8 @@ describe("/item and /market", () => {
 						median7d: null,
 						median24h: null,
 						topOrder: null,
+						volume7d: 0,
+						volume24h: 0,
 					},
 				}),
 		});
@@ -229,6 +232,24 @@ describe("/item and /market", () => {
 		const missing = await none.run("item", undefined, opt("name", "[zz]"));
 		expect(missing.private).toBe(true);
 		expect(missing.content).toContain('"\\[zz\\]"');
+	});
+
+	test("sold this week but not the week before: the change is New", async () => {
+		const found = item();
+		if (found.status !== "ok") {
+			throw new Error("fixture");
+		}
+		const { run } = bot({
+			item: () =>
+				Promise.resolve({
+					...found,
+					market: { ...found.market, change7dPct: null },
+				}),
+		});
+		const res = await run("market", undefined, opt("name", "x"));
+		expect(res.card?.blocks[2]).toMatchObject({
+			items: [{}, {}, {}, { label: "7 day change", value: "New" }],
+		});
 	});
 
 	test("a three-line description keeps its lines apart (#1257)", async () => {
@@ -277,6 +298,38 @@ describe("/events", () => {
 			},
 		]);
 		expect(res.embed?.description).toContain("\\@every");
+	});
+
+	test("a whole day keeps its date, wherever its maker lives", async () => {
+		const [first] = events().events;
+		if (!first) {
+			throw new Error("no fixture event");
+		}
+		const day = { ...first, allDay: true, endAt: null, live: false };
+		const { run } = bot({
+			events: () =>
+				Promise.resolve(
+					events({
+						events: [
+							// Midnight of 20 December in Singapore and in New York.
+							{ ...day, startAt: "2026-12-19T16:00:00.000Z" },
+							{ ...day, startAt: "2026-12-20T05:00:00.000Z" },
+							{ ...day, endAt: "2026-12-16T05:00:00.000Z", live: true },
+						],
+					})
+				),
+		});
+		const res = await run("events");
+		const [list] = res.card?.blocks ?? [];
+		if (list?.type !== "rows") {
+			throw new Error("no event rows");
+		}
+		expect(list.rows.map((r) => r.note)).toEqual([
+			"Starts Sun 20 Dec",
+			"Starts Sun 20 Dec",
+			"Live all day",
+		]);
+		expect(res.content).toContain("live all day");
 	});
 
 	test("a long title is a sentence, not a name: whole, colour code and all", async () => {

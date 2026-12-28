@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	missionEdit,
 	missionFilters,
 	missionOf,
 	missionSubtitle,
+	pageEdit,
 } from "./mission-rules";
 
 describe("missionFilters", () => {
@@ -64,7 +64,7 @@ test("an edit writes the four page fields and nothing else", () => {
 		thumbnail: "https://img.test/a.png",
 		title: "  Big Bots  ",
 	};
-	const edit = missionEdit(input);
+	const edit = pageEdit(input);
 	expect(Object.keys(edit).sort()).toEqual([
 		"description",
 		"tags",

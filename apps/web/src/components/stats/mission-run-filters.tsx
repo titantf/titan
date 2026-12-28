@@ -4,6 +4,7 @@ import { mapOptions, prettyMap } from "@/components/servers/rotation-model";
 import {
 	ClearListFilters,
 	ListFilter,
+	ListSort,
 	ListToolbar,
 } from "@/components/site/list-controls";
 import { ListFilters } from "@/components/site/list-filters";
@@ -14,29 +15,34 @@ import {
 	type MissionRunsView,
 	MODE_OPTIONS,
 	missionRunsHref,
+	runSortOptions,
 	TIER_OPTIONS,
 } from "./mission-runs";
 import { LinkSwitch } from "./mission-select";
+import { teamLabel } from "./mission-times";
+import { withPicked } from "./with-picked";
 
 /** What the filters set in the address; the search box has `q`. */
-const RUN_FILTERS = ["map", "tier", "mode", "server", "class"] as const;
+const RUN_FILTERS = [
+	"map",
+	"mission",
+	"tier",
+	"mode",
+	"team",
+	"server",
+	"class",
+] as const;
 
-/** A choice of the address that the lists do not have stays to be seen. */
-const withPicked = (
-	options: { label: string; value: string }[],
-	picked: string,
-	label: string
-) =>
-	picked && !options.some(({ value }) => value === picked)
-		? [...options, { label, value: picked }]
-		: options;
-
-/** Search and filters of the finished runs, all kept in the address. */
+/** Search, filters and order of the finished runs, all kept in the address. */
 export function MissionRunFilters({
 	maps,
+	missions,
 	servers,
+	teams,
 	view,
-}: Pick<MissionRunList, "maps" | "servers"> & { view: MissionRunsView }) {
+}: Pick<MissionRunList, "maps" | "missions" | "servers" | "teams"> & {
+	view: MissionRunsView;
+}) {
 	return (
 		<ListToolbar
 			search={
@@ -46,11 +52,25 @@ export function MissionRunFilters({
 			<ListFilters params={RUN_FILTERS} showLabel="Show runs">
 				<ListFilter
 					allLabel="All maps"
+					clears={["mission"]}
 					label="Map"
 					options={withPicked(mapOptions(maps), view.map, prettyMap(view.map))}
 					param="map"
 					value={view.map}
 				/>
+				{missions.length > 0 || view.mission ? (
+					<ListFilter
+						allLabel="All missions"
+						label="Mission"
+						options={withPicked(
+							missions.map(({ id, name }) => ({ label: name, value: id })),
+							view.mission,
+							view.mission
+						)}
+						param="mission"
+						value={view.mission}
+					/>
+				) : null}
 				<ListFilter
 					allLabel="Any difficulty"
 					label="Difficulty"
@@ -64,6 +84,20 @@ export function MissionRunFilters({
 					options={MODE_OPTIONS}
 					param="mode"
 					value={view.mode}
+				/>
+				<ListFilter
+					allLabel="Any team size"
+					label="Team"
+					options={withPicked(
+						teams.map((size) => ({
+							label: teamLabel(size),
+							value: String(size),
+						})),
+						view.team,
+						teamLabel(Number(view.team))
+					)}
+					param="team"
+					value={view.team}
 				/>
 				{servers.length > 0 || view.server ? (
 					<ListFilter
@@ -86,6 +120,11 @@ export function MissionRunFilters({
 					value={view.class}
 				/>
 			</ListFilters>
+			<ListSort
+				defaultValue="newest"
+				options={runSortOptions(view.mission)}
+				value={view.sort}
+			/>
 			<LinkSwitch
 				checked={view.invalid}
 				href={missionRunsHref({ ...view, invalid: !view.invalid, page: 1 })}

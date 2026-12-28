@@ -1,3 +1,4 @@
+import { isEmblem } from "@hype/contracts/guild-emblem-art";
 import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
 
@@ -11,7 +12,7 @@ import {
 	GOLD,
 	PATTERN_ART,
 } from "./banner-model";
-import { EMBLEM_LABELS, EmblemArt, isEmblem } from "./emblems";
+import { EMBLEM_LABELS, EmblemArt } from "./emblems";
 
 export const PATTERN_LABELS: Record<BannerPattern, string> = {
 	border: "bordered",

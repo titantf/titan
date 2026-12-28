@@ -1,16 +1,9 @@
 // titan-mvm: the pure parts of the wave and mission times (#1443, #1832): why a run is not ranked, the
 // text of a time and the line that compares one with the best. Included by titan-mvm.sp and by
 // tests/test-titan-mvm-times.sp on its own; the timer's and the rating's tests use only the clock, so
-// the rest is `stock`. Needs <sourcemod>.
-//
-// A time is one whole number: its milliseconds, 0 for none. Times from before the milliseconds are
-// known in whole seconds only: they carry TIMES_WHOLE and are shown as they were saved, "21:34".
+// the rest is `stock`. The time itself is in titan/run-times.inc. Needs <sourcemod>.
 
-/** A time that was saved in whole seconds. */
-#define TIMES_WHOLE (1 << 30)
-
-/** Room for a time: "11:58:20.123". */
-#define TIMES_LEN 16
+#include <titan/run-times>
 
 /** Most waves a mission has times of, the website's MVM_MAX_WAVES. The longest one we have is of 181. */
 #define TIMES_WAVES 300
@@ -88,68 +81,6 @@ stock int Times_CarryAfterReset(int mark, bool jump, int skipped)
 		return 0;
 	}
 	return mark != 0 ? mark : skipped;
-}
-
-/** 62 is "1:02", 3725 is "1:02:05". */
-void Times_Clock(int seconds, char[] out, int maxlen)
-{
-	if (seconds < 0)
-	{
-		seconds = 0;
-	}
-	if (seconds >= 3600)
-	{
-		FormatEx(out, maxlen, "%d:%02d:%02d", seconds / 3600, (seconds / 60) % 60, seconds % 60);
-		return;
-	}
-	FormatEx(out, maxlen, "%d:%02d", seconds / 60, seconds % 60);
-}
-
-/** A time that was saved in whole seconds, 0 for none. */
-stock int Times_Whole(int seconds)
-{
-	return seconds > 0 ? (seconds * 1000) | TIMES_WHOLE : 0;
-}
-
-stock bool Times_IsWhole(int time)
-{
-	return (time & TIMES_WHOLE) != 0;
-}
-
-/** The milliseconds of a time, to compare it. */
-stock int Times_Ms(int time)
-{
-	return time & ~TIMES_WHOLE;
-}
-
-/** 62345 is "1:02.345", 3725004 is "1:02:05.004"; a time in whole seconds "1:02". */
-stock void Times_Text(int time, char[] out, int maxlen)
-{
-	// A negative number has the bit of TIMES_WHOLE set too.
-	time = time < 0 ? 0 : time;
-	int ms = Times_Ms(time);
-	Times_Clock(ms / 1000, out, maxlen);
-	if (!Times_IsWhole(time))
-	{
-		Format(out, maxlen, "%s.%03d", out, ms % 1000);
-	}
-}
-
-/** How far a time is from a best one. In whole seconds, rounded down, when the best one is: no made-up milliseconds. */
-stock int Times_Apart(int time, int best)
-{
-	int apart = Times_Ms(time) - Times_Ms(best);
-	if (apart < 0)
-	{
-		apart = -apart;
-	}
-	return Times_IsWhole(time) || Times_IsWhole(best) ? Times_Whole(apart / 1000) : apart;
-}
-
-/** Seconds and milliseconds of game ticks: exact however long the server is up. */
-stock int Times_TicksToMs(int ticks, float interval)
-{
-	return ticks > 0 ? RoundFloat(float(ticks) * interval * 1000.0) : 0;
 }
 
 /** Wave (0 the mission) and time in one number for the callback of an event. */

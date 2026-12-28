@@ -28,7 +28,7 @@ class Api(BaseHTTPRequestHandler):
         if path == "/ping":
             self.answer(200, {"serverTime": now})
         elif path == "/bootstrap":
-            self.answer(200, {"api": {}, "flat": {}, "sections": {}, "serverTime": now})
+            self.answer(200, {"api": {"events": {}}, "flat": {}, "sections": {}, "serverTime": now})
         elif path == "/legends":
             self.answer(200, {"legends": [], "roster": []})
         else:
@@ -40,7 +40,7 @@ class Api(BaseHTTPRequestHandler):
             self.answer(404, {"error": "not in this test"})
             return
         events = json.loads(body).get("events", [])
-        self.answer(200, {"serverTime": int(time.time()), "notices": [],
+        self.answer(200, {"serverTime": int(time.time()), "notices": [], "hot": {},
             "results": [{"id": event.get("id"), "status": "applied"} for event in events]})
 
     def log_message(self, format, *args):

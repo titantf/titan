@@ -14,7 +14,9 @@ import type {
 import { InventoryItemModel, TradePostModel } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
+import { NOT_BROKEN } from "../inventory/broken";
 import { storeCatalog } from "../inventory/catalog-cache";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 import { displayName, type Id, MarketError, toObjectId } from "./common";
 import { offerStateOf, offersOfPost } from "./trade-post-offers";
 import { hasSummary, wantsSummary } from "./trade-post-text";
@@ -131,8 +133,13 @@ async function boardFilter(
 			);
 		}
 		const me = toObjectId(viewerId);
-		// Distinct catalogue ids of the viewer's inventory ({userId, itemId} index).
-		const owned = await InventoryItemModel.distinct("itemId", { userId: me });
+		// Distinct catalogue ids of the viewer's inventory ({userId, itemId}
+		// index). A broken copy or a present fulfils nothing (#4273).
+		const owned = await InventoryItemModel.distinct("itemId", {
+			...NOT_BROKEN,
+			...NOT_WRAPPED,
+			userId: me,
+		});
 		if (owned.length === 0) {
 			return null;
 		}

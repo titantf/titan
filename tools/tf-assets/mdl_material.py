@@ -80,6 +80,21 @@ def as_multiplied(image, much):
     return Image.frombytes("RGBA", image.size, bytes(out))
 
 
+def as_tinted(image, colour, masked):
+    """A picture with a tint in it, mixed as light. `masked`: its alpha says where
+    the tint goes. Otherwise all of it is tinted."""
+    tint = [_LIGHT[int(colour[at : at + 2], 16)] for at in (1, 3, 5)]
+    out = bytearray()
+    for *base, alpha in zip(*[iter(image.convert("RGBA").tobytes())] * 4):
+        much = alpha / 255 if masked else 1
+        for value, part in zip(base, tint):
+            out.append(_BYTES[round(_LIGHT[value] * (1 + (part - 1) * much) * _STEPS)])
+        out.append(alpha)
+    from PIL import Image
+
+    return Image.frombytes("RGBA", image.size, bytes(out))
+
+
 def at_most(image, size):
     """The picture no larger than `size` a side. Its alpha gets smaller apart:
     the game keeps masks in it, and Pillow loses the colour under a mask of 0."""
@@ -174,13 +189,14 @@ class Textures:
             lambda number: {"extensions": {"EXT_texture_webp": {"source": number}}},
         )
 
-    def get(self, name, see_through=True, glow=False, over=0.0, size=None, cube=False, eye=None):
+    def get(self, name, see_through=True, glow=False, over=0.0, size=None, cube=False, eye=None, tint=None):
         """The number of a texture; `glow`: as the light that it adds; `over`:
         how far its paint takes the place of its colour; `size`: its longest
         side, when less than the others'; `cube`: it is a reflection; `eye`: the
-        texture of the iris that goes on it, and the parts of the model it is on."""
+        texture of the iris that goes on it, and the parts of the model it is on;
+        `tint`: a colour that goes into it, and whether its alpha is the mask of it."""
         key = vmt.texture_key(name)
-        kept = (key, glow, over, cube, eye and eye[0])
+        kept = (key, glow, over, cube, eye and eye[0], tint)
         if kept in self.done:
             return self.done[kept]
         self.done[kept] = None
@@ -203,6 +219,8 @@ class Textures:
             image = as_light(image)
         elif over:
             image = as_multiplied(image, over)
+        if tint:
+            image = as_tinted(image, *tint)
         mime, data, named = self._source(image, see_through)
         g = self.glb.gltf
         g["images"].append(
@@ -261,11 +279,18 @@ def _reflection(kv, shader):
     return bool(name and name != "env_cubemap" and not lit)
 
 
-def material_of(name, folders, read, textures, warnings, drawn=True, masks=False, light=False, parts=()):
+# What the worn look viewer tints a material with.
+_TINT = ("$colortint_base", "$color2", "$blendtintbybasealpha", "$blendtintcoloroverbase")
+
+
+def material_of(
+    name, folders, read, textures, warnings, drawn=True, masks=False, light=False, parts=(), tinted=False
+):
     """`drawn`: False for a material no shown triangle uses, which gets no
     textures. `masks`: its alpha stays when the game reads it as a mask.
     `light`: a web file keeps what shapes the light on it too. `parts`: the
-    triangles it is on, for the iris of an eye."""
+    triangles it is on, for the iris of an eye. `tinted`: its texture gets the
+    colour the game tints it with, and nothing is left for a viewer to tint."""
 
     def text(path):
         data = read(path)
@@ -287,9 +312,11 @@ def material_of(name, folders, read, textures, warnings, drawn=True, masks=False
     # With a paint mask in its alpha, a texture has to stay as it is.
     painted = kv.get("$blendtintbybasealpha") == "1"
     glow = masks and kv.get("$additive") == "1" and kv.get("$translucent") != "1" and not painted
+    dyed = "itemtintcolor" in (text(vmt_path) or "").lower()
+    tint = vmt.tint(kv) if tinted and (dyed or kv.get("$color2")) else None
     base = None
     if base_name and drawn:
-        base = textures.get(base_name, see_through, glow, over_base(kv) if masks else 0.0, eye=eye)
+        base = textures.get(base_name, see_through, glow, over_base(kv) if masks or tint else 0.0, eye=eye, tint=tint and (tint, painted))
     if base is not None:
         pbr["baseColorTexture"] = {"index": base}
     side = _side_textures(kv, shader, textures, light) if drawn else {}
@@ -307,7 +334,9 @@ def material_of(name, folders, read, textures, warnings, drawn=True, masks=False
     extras = {"vmt": vmt_path, "shader": shader}
     if eye or shader == "eyerefract":
         extras["eye"] = True
-    if "itemtintcolor" in (text(vmt_path) or "").lower():
+    if tinted:
+        kv = {key: value for key, value in kv.items() if key not in _TINT}
+    elif dyed:
         extras["dyed"] = True  # $colortint_base is only a colour where this proxy hands it on
     extras["kv"] = kv
     extras["tex"] = side

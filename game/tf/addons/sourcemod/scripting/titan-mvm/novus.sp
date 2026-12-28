@@ -1,7 +1,8 @@
 // titan-mvm: Novus MvM stats ingestion (new, §13 presentation-gamemodes).
 // Per human and wave: robot kills / assists, deaths, damage to robots, giant
 // damage and kills, tank damage, healing of teammates, cash picked up, canteens
-// used, score, and every class they played in the wave (#1893).
+// used, score, and every class they played in the wave (#1893). Nothing of it counts
+// while a bot plays for an AFK player (#4249).
 // When a wave ends (mvm_wave_complete / mvm_wave_failed) one server-scoped
 // `mvm.wave` lists every loaded human who fights it (Mvm_IsDefender); mvm_mission_complete makes
 // `mvm.mission.complete`, which rating.sp sends once the last money is counted
@@ -61,6 +62,22 @@ int Novus_Score(int client)
 	return GetEntProp(resource, Prop_Send, "m_iTotalScore", _, client);
 }
 
+/** A human who plays themselves. The flag, not the native: this runs at every hit. */
+static bool Novus_Counts(int client)
+{
+	return Mvm_IsHuman(client) && !g_Stats[client].bot;
+}
+
+public void Titan_OnAutoplayStart(int client)
+{
+	WaveStats_BotStarts(g_Stats[client], Novus_Score(client));
+}
+
+public void Titan_OnAutoplayStop(int client)
+{
+	WaveStats_BotStops(g_Stats[client], Novus_Score(client));
+}
+
 void Novus_OnWaveStart()
 {
 	if (!Mvm_Playing())
@@ -89,6 +106,10 @@ void Novus_OnWaveStart()
 			fresh.scoreStart = Novus_Score(client);
 		}
 		g_Stats[client] = fresh;
+		if (Mvm_IsHuman(client) && TitanAutoplay_Is(client))
+		{
+			WaveStats_BotStarts(g_Stats[client], fresh.scoreStart);
+		}
 		Novus_AddClass(client);
 	}
 }
@@ -134,7 +155,10 @@ public void Event_NovusDeath(Event event, const char[] name, bool dontBroadcast)
 	int assister = GetClientOfUserId(event.GetInt("assister"));
 	if (Mvm_IsHuman(victim))
 	{
-		g_Stats[victim].deaths++;
+		if (Novus_Counts(victim))
+		{
+			g_Stats[victim].deaths++;
+		}
 		return;
 	}
 	if (!Novus_IsRobot(victim) || Special_IsForced(victim)) // staff's robots count for nothing (#1639)
@@ -142,7 +166,7 @@ public void Event_NovusDeath(Event event, const char[] name, bool dontBroadcast)
 		return;
 	}
 	bool giant = Novus_IsGiant(victim);
-	if (Mvm_IsHuman(attacker))
+	if (Novus_Counts(attacker))
 	{
 		g_Stats[attacker].kills++;
 		if (giant)
@@ -150,7 +174,7 @@ public void Event_NovusDeath(Event event, const char[] name, bool dontBroadcast)
 			g_Stats[attacker].giantKills++;
 		}
 	}
-	if (Mvm_IsHuman(assister))
+	if (Novus_Counts(assister))
 	{
 		g_Stats[assister].assists++;
 	}
@@ -164,7 +188,7 @@ public void Event_NovusHurt(Event event, const char[] name, bool dontBroadcast)
 	}
 	int victim = GetClientOfUserId(event.GetInt("userid"));
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	if (!Mvm_IsHuman(attacker) || !Novus_IsRobot(victim) || Special_IsForced(victim))
+	if (!Novus_Counts(attacker) || !Novus_IsRobot(victim) || Special_IsForced(victim))
 	{
 		return;
 	}
@@ -179,7 +203,7 @@ public void Event_NovusHurt(Event event, const char[] name, bool dontBroadcast)
 public void Event_NovusCurrency(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = event.GetInt("player");
-	if (g_bWaveActive && Mvm_IsHuman(client))
+	if (g_bWaveActive && Novus_Counts(client))
 	{
 		g_Stats[client].cash += event.GetInt("currency");
 	}
@@ -190,7 +214,7 @@ public void Event_NovusHealed(Event event, const char[] name, bool dontBroadcast
 {
 	int healer = GetClientOfUserId(event.GetInt("healer"));
 	int amount = event.GetInt("amount");
-	if (g_bWaveActive && amount > 0 && Mvm_IsHuman(healer) && healer != GetClientOfUserId(event.GetInt("patient")))
+	if (g_bWaveActive && amount > 0 && Novus_Counts(healer) && healer != GetClientOfUserId(event.GetInt("patient")))
 	{
 		g_Stats[healer].healing += amount;
 	}
@@ -199,7 +223,7 @@ public void Event_NovusHealed(Event event, const char[] name, bool dontBroadcast
 public void Event_NovusCanteen(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = event.GetInt("player");
-	if (g_bWaveActive && Mvm_IsHuman(client))
+	if (g_bWaveActive && Novus_Counts(client))
 	{
 		g_Stats[client].canteens++;
 	}
@@ -212,7 +236,7 @@ void Novus_HookTank(int tank)
 
 public void Hook_TankDamage(int victim, int attacker, int inflictor, float damage, int damagetype)
 {
-	if (g_bWaveActive && Mvm_IsHuman(attacker))
+	if (g_bWaveActive && Novus_Counts(attacker))
 	{
 		g_Stats[attacker].tankDamage += RoundFloat(damage);
 	}
@@ -337,8 +361,7 @@ void Novus_EndWave(bool success)
 		row.SetInt("healing", g_Stats[client].healing);
 		row.SetInt("cash", g_Stats[client].cash);
 		row.SetInt("canteens", g_Stats[client].canteens);
-		int score = Novus_Score(client) - g_Stats[client].scoreStart;
-		row.SetInt("score", score < 0 ? 0 : score);
+		row.SetInt("score", WaveStats_Points(g_Stats[client], Novus_Score(client)));
 		WaveAfk_AddTo(row, client, steamId, wave);
 		players.Push(row);
 		delete row;

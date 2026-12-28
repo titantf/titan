@@ -1,3 +1,4 @@
+import type { DeathrunRecordList } from "@hype/contracts/deathrun";
 import type { InterestedState } from "@hype/contracts/interested";
 import type { MapDetail } from "@hype/contracts/maps";
 
@@ -12,6 +13,7 @@ import { buildHeatLayers } from "./heat";
 import { MapActions } from "./map-actions";
 import { MapActivity } from "./map-activity";
 import { MapClasses } from "./map-classes";
+import { MapDeathrun } from "./map-deathrun";
 import { MapFeedback } from "./map-feedback";
 import { MapField } from "./map-field";
 import { MapHero } from "./map-hero";
@@ -35,12 +37,20 @@ import {
  * thousands of points.
  */
 export function MapPage({
+	deathrun = null,
 	detail,
+	me,
+	own,
 	servers,
 	rotating = null,
 	want,
 }: {
+	/** The records of a Deathrun map; null for every other map. */
+	deathrun?: DeathrunRecordList | null;
 	detail: MapDetail;
+	/** The SteamID64 of the viewer, and their own times on a Deathrun map. */
+	me?: string | null;
+	own?: DeathrunRecordList["items"];
 	servers: ServerView[] | null;
 	/** Servers with the map in their rotation; null when unknown. */
 	rotating?: ServerView[] | null;
@@ -142,6 +152,7 @@ export function MapPage({
 					</div>
 				</div>
 			)}
+			<MapDeathrun data={deathrun} map={detail.name} me={me} own={own} />
 			<MapServers map={detail.name} servers={servers} />
 			<MapRotation servers={rotating} />
 			<PageThread id={detail.name} type="map" />

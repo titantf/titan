@@ -11,6 +11,7 @@ import {
 	missionSteps,
 	modeLabel,
 	playedWaves,
+	runSortOptions,
 	unrankedText,
 } from "./mission-runs";
 
@@ -22,10 +23,13 @@ describe("the choices of the list", () => {
 			class: "medic",
 			invalid: "1",
 			map: "MVM_Coaltown",
+			mission: "MVM_Coaltown_Advanced",
 			mode: "x1000",
 			page: "3",
 			q: " silence ",
 			server: SERVER.toUpperCase(),
+			sort: "fastest",
+			team: "6",
 			tier: "expert",
 		};
 		const view = missionRunsView(params);
@@ -33,10 +37,13 @@ describe("the choices of the list", () => {
 			class: "medic",
 			invalid: true,
 			map: "mvm_coaltown",
+			mission: "mvm_coaltown_advanced",
 			mode: "x1000",
 			page: 3,
 			q: "silence",
 			server: SERVER,
+			sort: "fastest",
+			team: "6",
 			tier: "expert",
 		});
 		expect(missionRunsView(missionRunsQuery(view))).toEqual(view);
@@ -46,23 +53,33 @@ describe("the choices of the list", () => {
 		const view = missionRunsView({
 			class: "civilian",
 			map: "a b/c",
+			mission: "../x",
 			mode: "fast",
 			page: "-4",
 			server: "hk",
+			sort: "slowest",
+			team: "11",
 			tier: "easy-peasy",
 		});
 		expect(missionRunsQuery(view)).toEqual({});
-		expect(String(missionRunsHref(view))).toBe("/leaderboards/missions/runs");
+		expect(String(missionRunsHref(view))).toBe("/missions/runs");
 		expect(missionRunsView({ page: "99999" }).page).toBe(1000);
+	});
+
+	test("the fastest first only within one mission", () => {
+		expect(missionRunsView({ sort: "fastest" }).sort).toBe("newest");
+		expect(missionRunsView({ sort: "stars" }).sort).toBe("stars");
+		const labels = (mission: string) =>
+			runSortOptions(mission).map(({ value }) => value);
+		expect(labels("")).toEqual(["newest", "stars"]);
+		expect(labels("mvm_coaltown")).toEqual(["newest", "fastest", "stars"]);
 	});
 
 	test("a link to the runs of a map, and to one run", () => {
 		expect(String(missionRunsHref({ map: "mvm_coaltown" }))).toBe(
-			"/leaderboards/missions/runs?map=mvm_coaltown"
+			"/missions/runs?map=mvm_coaltown"
 		);
-		expect(String(missionRunHref(SERVER))).toBe(
-			`/leaderboards/missions/run/${SERVER}`
-		);
+		expect(String(missionRunHref(SERVER))).toBe(`/missions/run/${SERVER}`);
 	});
 });
 

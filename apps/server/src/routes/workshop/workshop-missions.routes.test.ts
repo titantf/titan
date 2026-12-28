@@ -429,7 +429,17 @@ describe("writes", () => {
 		});
 		expect([close.status, close.code]).toEqual([409, "STAFF_VOTE_DECIDES"]);
 		await settleByVote(other, "decline");
-		expect((await detailOf(other, mod)).submission.result).toBe("closed_mod");
+		const declined = await detailOf(other, maker);
+		expect(declined.submission.result).toBe("closed_mod");
+		expect(declined.permissions.canClose).toBe(false);
+		// Nor does its maker close it over the staff's answer (#4183).
+		const again = await call("POST", `/submissions/${other}/close`, maker, {
+			reason: "Mine",
+		});
+		expect([again.status, again.code]).toEqual([409, "ALREADY_CLOSED"]);
+		const kept = await detailOf(other, maker);
+		expect(kept.submission.result).toBe("closed_mod");
+		expect(kept.submission.remarks).toBe(declined.submission.remarks);
 		const gone = await call("DELETE", `/submissions/${other}`, mod, {
 			reason: "Spam",
 		});

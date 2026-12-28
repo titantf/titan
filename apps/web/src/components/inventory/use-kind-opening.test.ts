@@ -34,6 +34,26 @@ describe("opening from a chest's inspect window", () => {
 		expect(nextOfKind("other", list, new Set())).toBeUndefined();
 	});
 
+	test("a Time Capsule that is still sealed is not offered (#4272)", () => {
+		const inDays = (days: number) =>
+			new Date(Date.now() + days * 86_400_000).toISOString();
+		const sealed = { ...row("s1", "capsule"), opensAt: inDays(3) };
+		const ready = { ...row("r1", "capsule"), opensAt: inDays(-1) };
+		expect(
+			nextOfKind(
+				"capsule",
+				{
+					items: [sealed, ready],
+					kinds: [{ count: 1, itemId: "capsule" }],
+				},
+				new Set()
+			)
+		).toEqual({ pick: { ids: ["r1"] }, reelChestId: "r1" });
+		expect(
+			nextOfKind("capsule", { items: [sealed], kinds: [] }, new Set())
+		).toBeUndefined();
+	});
+
 	test("a kind past the drawn page opens by count, without a reel", () => {
 		const list = {
 			items: [row("e1", "epic")],

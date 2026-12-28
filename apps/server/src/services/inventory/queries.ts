@@ -264,7 +264,14 @@ export async function listInventory(
 	// Quick sell / quick delete only show unfavourited items with a price.
 	if (input.mode === "sell" || input.mode === "delete") {
 		base.favourite = false;
-		Object.assign(base, input.mode === "sell" && { noResale: { $ne: true } });
+		// Nor what the shop pays nothing for: a copy that cost nothing (#4271).
+		Object.assign(
+			base,
+			input.mode === "sell" && {
+				noResale: { $ne: true },
+				paidPrice: { $ne: 0 },
+			}
+		);
 	}
 	if (input.unseen) {
 		base.unseen = true;

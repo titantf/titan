@@ -159,7 +159,7 @@ function FightTop({ legend }: { legend: Legend }) {
 			<h4>Hardest hitters</h4>
 			<ol>
 				{top.map((entry) => (
-					<li key={entry.steamId}>
+					<li key={entry.rank}>
 						<span className="rotl-fight-top-rank">{entry.rank}</span>
 						<span className="rotl-fight-top-name">
 							<PlayerName>{entry.name}</PlayerName>

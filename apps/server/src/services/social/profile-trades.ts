@@ -54,7 +54,7 @@ export async function profileTrades(
 	const recent = [...sold.items, ...bought.items]
 		.sort((a, b) => b.soldAt.localeCompare(a.soldAt))
 		.slice(0, PROFILE_TRADES_RECENT)
-		.map(({ fee: _fee, ...trade }) => trade);
+		.map(({ extraCredits: _extra, fee: _fee, ...trade }) => trade);
 	return {
 		listings: listings.items,
 		moreListings: Boolean(listings.nextCursor),

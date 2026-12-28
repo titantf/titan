@@ -172,10 +172,13 @@ function RecordSection({
 
 /** profiles.php Statistics tab. */
 export function ProfileStats({
+	deathrun,
 	legends,
 	missions,
 	profile,
 }: {
+	/** Their Deathrun records (profile-deathrun.tsx), after the MvM ones. */
+	deathrun?: ReactNode;
 	/** The Legends section (profile-legends.tsx), after the past events. */
 	legends?: ReactNode;
 	/** Their MvM records (profile-missions.tsx), after the legends. */
@@ -370,6 +373,7 @@ export function ProfileStats({
 			/>
 			{legends}
 			{missions}
+			{deathrun}
 			<RecordSection
 				rows={[
 					{

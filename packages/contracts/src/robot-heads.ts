@@ -4,6 +4,8 @@
 // Sniper, Medic, Spy and Engineer have no giant head of their own, so theirs is
 // the normal head, larger. The models are BLU, like the robots.
 
+import { BOSS_HEADS } from "./boss-heads";
+
 /** Which robot a head came from. */
 export type RobotHeadKind = "boss" | "buster" | "giant" | "robot";
 
@@ -87,6 +89,32 @@ export const ROBOT_HEAD_LOOKS: readonly RobotHeadLook[] = [
 	BUSTER,
 ];
 
+/** The bosses whose model has its top along z and its face along -y. */
+const LYING_POSE = [-Math.PI / 2, 0, 0] as const;
+const LYING_BOSSES: ReadonlySet<string> = new Set([
+	"demopan",
+	"graymann",
+	"seeldier",
+	"seeman",
+	"vagineer_hale",
+]);
+
+/** The heads of Freak Fortress bosses (#4163), each from the boss's own model. */
+export const BOSS_HEAD_LOOKS: readonly RobotHeadLook[] = BOSS_HEADS.map(
+	({ key }) => ({
+		giant: true,
+		model: `boss-head-${key}.glb`,
+		name: `boss-head-${key}`,
+		...(LYING_BOSSES.has(key) ? { pose: LYING_POSE } : {}),
+	})
+);
+
+const ALL_LOOKS = [...ROBOT_HEAD_LOOKS, ...BOSS_HEAD_LOOKS];
+
+/** The picture path of a boss's head, as the item stores it. */
+export const bossHeadPicture = (key: string): string =>
+	`${PICTURE_DIR}boss-head-${key}.webp`;
+
 /** The picture path of a robot's head, as the item stores it. */
 export function robotHeadPicture(
 	kind: RobotHeadKind,
@@ -104,14 +132,12 @@ export function robotHeadPicture(
 export function robotHeadLookOf(
 	picture: string | null | undefined
 ): RobotHeadLook | undefined {
-	return ROBOT_HEAD_LOOKS.find(
+	return ALL_LOOKS.find(
 		({ name }) => picture?.endsWith(`${PICTURE_DIR}${name}.webp`) === true
 	);
 }
 
 /** The served URL of every head model. */
 export const robotHeadModelFiles = (): string[] => [
-	...new Set(
-		ROBOT_HEAD_LOOKS.map(({ model }) => `${ROBOT_HEAD_MODEL_DIR}${model}`)
-	),
+	...new Set(ALL_LOOKS.map(({ model }) => `${ROBOT_HEAD_MODEL_DIR}${model}`)),
 ];

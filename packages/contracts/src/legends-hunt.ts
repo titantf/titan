@@ -286,7 +286,7 @@ export const legendSchema = z.object({
 	 * is awake; null otherwise. Optional for readers of an older API.
 	 */
 	fight: legendFightSchema.nullable().optional(),
-	/** Who landed the last hit, once beaten. */
+	/** Who landed the last hit, once beaten; "A private player" has no `steamId`. */
 	finalBlow: legendPlayerSchema.nullable(),
 	/** Pool left (0 once beaten). */
 	health: z.number().int(),

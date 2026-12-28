@@ -38,7 +38,7 @@
 // Modules (titan-revives/*.sp): gate (where), native (TF2's heal), markers
 // (making, finding, beams), box and box_pure (the helper's HUD box, #1438), hud
 // (the dead player's line, the prompt), hold and hold_pure (the respawn waits for
-// a revive, #1680), tick (the revive itself), api (natives for other plugins,
+// a revive, #1680), round_pure (when a round takes revives), tick (the revive itself), api (natives for other plugins,
 // include/titan/revives.inc: the side quest's downed Medic, #1184).
 #pragma semicolon 1
 #pragma newdecls required
@@ -56,6 +56,7 @@
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/common/entity>
+#include <titan/common/tf2>
 #include <titan/common/utf8>
 #undef REQUIRE_PLUGIN
 #include <titan/economy>
@@ -102,6 +103,7 @@ float g_fTeamChange[MAXPLAYERS + 1]; // GetGameTime() when the player last chang
 #include "titan-revives/box.sp"
 #include "titan-revives/hold_pure.sp"
 #include "titan-revives/hold.sp"
+#include "titan-revives/round_pure.sp"
 #include "titan-revives/tick.sp"
 #include "titan-revives/api.sp"
 
@@ -231,7 +233,7 @@ public void OnEntityDestroyed(int entity)
 
 public void Event_ReviveDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!g_bActive || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+	if (!g_bActive || !Revives_RoundOpen() || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
 		return;
 	}
@@ -294,11 +296,34 @@ public void Event_ReviveTeam(Event event, const char[] name, bool dontBroadcast)
 public Action Timer_EnsureReviveMarker(Handle timer, any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (g_bActive && Revives_CanOwn(client) && !IsPlayerAlive(client) && !Revives_ChangedTeam(client) && Markers_FindForOwner(client) == -1)
+	if (g_bActive && Revives_RoundOpen() && Revives_CanOwn(client) && !IsPlayerAlive(client) && !Revives_ChangedTeam(client) && Markers_FindForOwner(client) == -1)
 	{
 		Markers_Create(client);
 	}
 	return Plugin_Stop;
+}
+
+/** Does the round take revives now: not once it is won, and not in Sudden Death? */
+bool Revives_RoundOpen()
+{
+	RoundState state = GameRules_GetRoundState();
+	// The arena entity is only looked for in the one state that needs it.
+	bool arena = state == RoundState_Stalemate && FindEntityByClassname(-1, "tf_logic_arena") != -1;
+	return Round_TakesRevives(state, Titan_IsMvM(), arena);
+}
+
+/** The round takes no revives: this plugin's markers and their prompts go. */
+void Revives_CloseRound()
+{
+	if (g_Markers.Length == 0)
+	{
+		return;
+	}
+	Markers_RemoveAllOwn();
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		Prompt_Stop(client);
+	}
 }
 
 /**

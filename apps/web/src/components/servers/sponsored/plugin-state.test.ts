@@ -5,7 +5,7 @@ import {
 	type SponsoredPlugin,
 } from "@hype/contracts/sponsored-plugin-uploads";
 
-import { sponsoredPluginState } from "./plugin-state";
+import { canRemovePlugin, sponsoredPluginState } from "./plugin-state";
 
 const stateOf = (over: Partial<SponsoredPlugin>) =>
 	sponsoredPluginState({
@@ -15,6 +15,18 @@ const stateOf = (over: Partial<SponsoredPlugin>) =>
 		state: "waiting",
 		...over,
 	});
+
+describe("canRemovePlugin", () => {
+	test("only an approved plugin the server has or is about to get", () => {
+		expect(
+			SPONSORED_PLUGIN_ROLLOUTS.filter((rollout) =>
+				canRemovePlugin({ rollout, state: "approved" })
+			)
+		).toEqual(["waiting", "loaded", "failed", "off"]);
+		expect(canRemovePlugin({ rollout: null, state: "waiting" })).toBe(false);
+		expect(canRemovePlugin({ rollout: null, state: "refused" })).toBe(false);
+	});
+});
 
 describe("sponsoredPluginState", () => {
 	test("every state and every step of an approved plugin has a name", () => {

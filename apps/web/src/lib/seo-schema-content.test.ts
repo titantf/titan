@@ -95,4 +95,16 @@ describe("eventDescription", () => {
 			})
 		).toBe("20 Dec 2026, hosted by Medic. Bring your Ubersaw.");
 	});
+
+	test("a whole day is the one date its maker chose", () => {
+		// 31 December, a whole day, planned in Singapore.
+		expect(
+			eventDescription({
+				allDay: true,
+				endsAt: "2026-12-31T16:00:00Z",
+				startAt: "2026-12-30T16:00:00Z",
+				text: "Fireworks.",
+			})
+		).toBe("31 Dec 2026. Fireworks.");
+	});
 });

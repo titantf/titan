@@ -179,6 +179,18 @@ describe("global chat to Discord", () => {
 			"presence: warning: global chat: posting in Discord: Discord answered 403",
 		]);
 	});
+
+	test("an outage of a minute loses no line", async () => {
+		const answers = [503, 0, 502, 503, 503, 200];
+		const discord = fakeDiscord(() => ({ status: answers.shift() ?? 200 }));
+		const { bridge, lines } = setup(
+			[{ cursor: "c1", lines: [line("a")] }],
+			discord
+		);
+		await bridge.pass();
+		expect(discord.posts()).toHaveLength(6);
+		expect(lines).toEqual([]);
+	});
 });
 
 describe("a restart", () => {

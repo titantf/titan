@@ -1,8 +1,10 @@
-// The robot heads kept in Mann vs. Machine (titan#1718): each picture is the
+// The robot heads kept in Mann vs. Machine (titan#1718) and the heads of the
+// Freak Fortress bosses (titan#4163): each picture is the
 // game's own model of that head, the one lying on the ground in game, as
 // titan.tf serves it converted by tools/tf-assets/mdl_glb.py. In BLU colours,
 // like the robots. A giant's head fills more of the frame than a normal one.
 import {
+	BOSS_HEAD_LOOKS,
 	ROBOT_HEAD_LOOKS,
 	ROBOT_HEAD_MODEL_DIR,
 } from "@hype/contracts/robot-heads";
@@ -44,12 +46,14 @@ async function loadHead(file, upright = [0, 0, 0]) {
 
 /** One item per head picture, by the picture's name. */
 export const robotHeads = Object.fromEntries(
-	ROBOT_HEAD_LOOKS.map(({ giant, model, name, pose }) => [
-		name,
-		pack(() => loadHead(model, pose), {
-			// Above 0.86 the camera's perspective cuts the chins off.
-			fit: giant ? 0.86 : 0.68,
-			pose: FACING,
-		}),
-	])
+	[...ROBOT_HEAD_LOOKS, ...BOSS_HEAD_LOOKS].map(
+		({ giant, model, name, pose }) => [
+			name,
+			pack(() => loadHead(model, pose), {
+				// Above 0.86 the camera's perspective cuts the chins off.
+				fit: giant ? 0.86 : 0.68,
+				pose: FACING,
+			}),
+		]
+	)
 );

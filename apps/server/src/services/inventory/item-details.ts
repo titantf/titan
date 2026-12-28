@@ -92,6 +92,8 @@ export interface DetailsCopy {
 	level?: unknown;
 	levelXp?: unknown;
 	noResale?: boolean | null;
+	/** 0: it cost nothing, so the shop pays nothing for it. */
+	paidPrice?: number | null;
 	paint?: PaintRead | null;
 	strange?: StrangeRead | null;
 	titleSize?: TitleSizeRead | null;
@@ -109,6 +111,7 @@ const COPY_FIELDS = [
 	"level",
 	"levelXp",
 	"noResale",
+	"paidPrice",
 	"paint",
 	"strange",
 	"titleSize",
@@ -282,7 +285,7 @@ function plainDetails(
 			if (broken) {
 				return { ...use, allowed: false, note: BROKEN };
 			}
-			if (copy?.noResale && use.kind === "shop") {
+			if ((copy?.noResale || copy?.paidPrice === 0) && use.kind === "shop") {
 				return { ...use, allowed: false, note: "The shop does not buy it." };
 			}
 			const note = mine && use.allowed ? copyNote(copy, use.kind, own) : null;
@@ -334,6 +337,7 @@ async function copyOfSerial(
 				level: 1,
 				levelXp: 1,
 				noResale: 1,
+				paidPrice: 1,
 				paint: 1,
 				strange: 1,
 				titleSize: 1,
@@ -353,7 +357,7 @@ async function copyOfSerial(
 		}
 		const { customName, customText, level, levelXp, paint } =
 			listing.snapshot ?? {};
-		const { noResale, strange, titleSize, unusual, weapon, wrap } =
+		const { noResale, paidPrice, strange, titleSize, unusual, weapon, wrap } =
 			listing.snapshot ?? {};
 		return {
 			customName,
@@ -361,6 +365,7 @@ async function copyOfSerial(
 			level,
 			levelXp,
 			noResale,
+			paidPrice,
 			paint,
 			strange,
 			titleSize,

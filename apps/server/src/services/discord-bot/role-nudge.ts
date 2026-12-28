@@ -15,6 +15,9 @@ import { logEvent } from "../../lib/request-log";
 /** The role sync is set up in the API (DISCORD_ROLE_RULES). */
 export const rolesOn = (): boolean => Boolean(ENV.DISCORD_ROLE_RULES?.trim());
 
+/** The `nextAt` of a member something changed for: first in line. */
+export const NUDGED = new Date(0);
+
 /**
  * Makes this Discord member due now. The row is made when missing, so an
  * unlinked member is still looked at once and loses the managed roles.
@@ -22,7 +25,7 @@ export const rolesOn = (): boolean => Boolean(ENV.DISCORD_ROLE_RULES?.trim());
 export async function checkRolesSoon(discordId: string): Promise<void> {
 	await DiscordRoleStateModel.updateOne(
 		{ discordId },
-		{ $set: { nextAt: new Date(0) } },
+		{ $set: { nextAt: NUDGED } },
 		{ upsert: true }
 	);
 }

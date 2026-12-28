@@ -39,8 +39,12 @@ const QUIET_FLAGS = 4100;
 const GAP_MS = 1000;
 const RETRY_MS = 5000;
 const MAX_RETRY_MS = 60_000;
-/** Tries to post one message while Discord does not answer. */
-const POST_TRIES = 3;
+/** Waits between the tries to post one message while Discord does not answer. */
+const POST_WAITS_MS = [
+	1000, 2000, 4000, 8000, 16_000, 30_000, 30_000, 30_000,
+] as const;
+/** Tries at most once the bot stops: the next start posts what is left. */
+const CLOSING_TRIES = 3;
 /** Waits between the tries to hand something to the API (a site release). */
 const HAND_WAITS_MS = [1000, 4000];
 /** Line ids kept to drop a line the API hands over twice. */
@@ -228,6 +232,11 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	const fresh = (lines: Line[]): Line[] =>
 		lines.filter(({ id }) => remember(known, id));
 
+	/** Settles once the bot stops. */
+	const stopped = new Promise<void>((resolve) => {
+		closing.signal.addEventListener("abort", () => resolve(), { once: true });
+	});
+
 	async function post({ id, line }: Line): Promise<void> {
 		for (let attempt = 1; ; attempt += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: one try after the other
@@ -244,12 +253,18 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 				path: `/channels/${channelId}/messages`,
 			});
 			const lost = status === 0 || status >= 500;
-			if (!lost || attempt >= POST_TRIES) {
+			const wait = POST_WAITS_MS[attempt - 1];
+			const stopping = closing.signal.aborted;
+			if (
+				!lost ||
+				wait === undefined ||
+				(stopping && attempt >= CLOSING_TRIES)
+			) {
 				const ok = status >= 200 && status < 300;
 				note("posting in Discord", ok ? "" : `Discord answered ${status}`);
 				return;
 			}
-			await sleep(GAP_MS * attempt);
+			await (stopping ? sleep(GAP_MS) : Promise.race([sleep(wait), stopped]));
 		}
 	}
 

@@ -1,3 +1,5 @@
+import { wholeDayNoon } from "@hype/contracts/utc-day";
+
 import { describe } from "@/lib/seo";
 
 /**
@@ -93,6 +95,8 @@ export function listOf(items: string[]): string {
 }
 
 export interface EventFacts {
+	/** A whole day: its one date, wherever its maker lives. */
+	allDay?: boolean;
 	endsAt?: string | null;
 	host?: string | null;
 	startAt: string;
@@ -102,7 +106,10 @@ export interface EventFacts {
 
 /** "20 Dec 2026, hosted by Medic. <excerpt>" */
 export function eventDescription(event: EventFacts): string {
-	const when = dateRange(event.startAt, event.endsAt);
+	const when =
+		event.allDay && seoDate(event.startAt)
+			? seoDate(wholeDayNoon(event.startAt).toISOString())
+			: dateRange(event.startAt, event.endsAt);
 	const lead = [when, event.host ? `hosted by ${event.host}` : null]
 		.filter(Boolean)
 		.join(", ");

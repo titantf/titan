@@ -1,5 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
+import { EMBLEM_ART } from "@hype/contracts/guild-emblem-art";
 
 import { BANNER_PATTERNS, GUILD_COLORS, GUILD_EMBLEMS } from "../types";
 import {
@@ -9,7 +10,7 @@ import {
 	hashText,
 	parseHex,
 } from "./banner-model";
-import { EMBLEM_ART, EMBLEM_LABELS } from "./emblems";
+import { EMBLEM_LABELS } from "./emblems";
 
 describe("banner pattern", () => {
 	test("comes from the id, the same every time", () => {

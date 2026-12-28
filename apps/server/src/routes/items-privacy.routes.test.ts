@@ -314,6 +314,23 @@ describe("the owner of an inventory", () => {
 	});
 });
 
+describe("one item of a private profile", () => {
+	beforeEach(() => setUp("privateProfile"), 60_000);
+
+	test("opens for its owner and moderators only", async () => {
+		const path = `/api/inventory/items/${await rowIdOf(keptSerial)}`;
+		for (const [viewer, status] of [
+			[undefined, 404],
+			[stranger, 404],
+			[hidden, 200],
+			[staff, 200],
+		] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: one viewer at a time keeps failures readable
+			expect((await get(path, viewer)).status).toBe(status);
+		}
+	});
+});
+
 describe("a private inventory", () => {
 	beforeEach(() => setUp("privateInventory"), 60_000);
 

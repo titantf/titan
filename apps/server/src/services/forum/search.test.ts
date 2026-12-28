@@ -2,6 +2,7 @@
 // Run: cd apps/server && bun test src/services/forum/search.test.ts
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
+	BlockModel,
 	createDb,
 	ForumCategoryModel,
 	ForumCommentModel,
@@ -59,9 +60,9 @@ describe("search helpers", () => {
 	test("searchOffset only reads small whole numbers", () => {
 		expect(searchOffset(undefined)).toBe(0);
 		expect(searchOffset("15")).toBe(15);
-		expect(searchOffset("-1")).toBe(0);
-		expect(searchOffset("abc")).toBe(0);
-		expect(searchOffset("99999")).toBe(0);
+		for (const bad of ["-1", "abc", "99999"]) {
+			expect(() => searchOffset(bad)).toThrow("Invalid pagination cursor");
+		}
 	});
 
 	test("rankHits orders by match, newest or replies", () => {
@@ -187,6 +188,45 @@ describe("forum search", () => {
 		expect(ids(afterDelete.items)).not.toContain(byReply.id);
 	});
 
+	test("leaves out replies under a hidden comment", async () => {
+		const [author, commenter, replier, reader] = [
+			await makeUser(),
+			await makeUser(),
+			await makeUser(),
+			await makeUser(),
+		];
+		const thread = await createThread(author, {
+			message: "which map next",
+			tagIds: [],
+			title: "Map vote",
+		});
+		const { comment } = await createComment(commenter, thread.id, {
+			content: "not this one",
+		});
+		await createComment(replier, thread.id, {
+			content: "hidden bunker strategy",
+			replyTo: comment.id,
+		});
+		const search = async (viewer: Viewer | null) => {
+			const found = await listThreads({
+				feed: "search",
+				q: "hidden bunker",
+				viewer,
+			});
+			return ids(found.items);
+		};
+		expect(await search(reader)).toEqual([thread.id]);
+
+		// The reader blocked who wrote the comment above it.
+		await BlockModel.create({ blockedId: commenter.id, blockerId: reader.id });
+		expect(await search(reader)).toEqual([]);
+		expect(await search(null)).toEqual([thread.id]);
+
+		// The comment above it is deleted.
+		await ForumCommentModel.updateOne({ _id: comment.id }, { deleted: 1 });
+		expect(await search(null)).toEqual([]);
+	});
+
 	test("pages through results by offset", async () => {
 		const author = await makeUser();
 		const made: string[] = [];
@@ -229,6 +269,12 @@ describe("forum search", () => {
 		});
 		const found = await listThreads({ feed: "search", q: "mvm" });
 		expect(ids(found.items)).toEqual([thread.id]);
+	});
+
+	test("a cursor it can't read is refused, not the first page again (#4179)", async () => {
+		await expect(
+			listThreads({ cursor: "abc", feed: "search", q: "medic" })
+		).rejects.toMatchObject({ code: "INVALID_CURSOR", status: 400 });
 	});
 
 	test("short terms are refused", async () => {

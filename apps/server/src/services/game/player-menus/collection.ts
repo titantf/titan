@@ -115,7 +115,8 @@ async function countHit(
 	}
 }
 
-const bookOf = ({ userId }: MenuPlayer) => collectionBook(userId, "book", true);
+const bookOf = ({ userId }: MenuPlayer) =>
+	collectionBook(userId, "book", true, { counts: false });
 
 /** What the player can do something with comes first, what is missing last. */
 function rankOf({ available, owned }: CollectionItemView): number {

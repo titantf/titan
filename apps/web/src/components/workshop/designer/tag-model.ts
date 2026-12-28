@@ -146,6 +146,8 @@ export interface TagGradient {
 	/** The tag's own colour: the gradient's first step when it covers the whole tag. */
 	base: string;
 	colors: CharColors;
+	/** How many letters it covers. */
+	letters: number;
 	/** Colour steps that fit the game's 63 bytes (1 = one solid colour). */
 	steps: number;
 }
@@ -163,20 +165,22 @@ function gradientRange(input: { end: number; start: number; text: string }) {
 	return { from, to, whole };
 }
 
-/** Where the letters are in `from`..`to`: every character but spaces. */
+/**
+ * Where the letters start in `from`..`to`: every character but spaces. An
+ * emoji is one letter, however many signs it is built from (#4237).
+ */
 function letterIndexes(text: string, from: number, to: number): number[] {
-	const letters: number[] = [];
-	for (let i = from; i < to; i += 1) {
-		if (!SPACE.test(text[i] ?? "")) {
-			letters.push(i);
-		}
-	}
-	return letters;
+	const characters = new Intl.Segmenter(undefined, {
+		granularity: "grapheme",
+	}).segment(text.slice(from, to));
+	return [...characters]
+		.filter(({ segment }) => !SPACE.test(segment))
+		.map(({ index }) => from + index);
 }
 
 /**
  * `colors` with `steps` stops shared evenly by the letters in `from`..`to`,
- * left to right; a space keeps the colour before it.
+ * left to right; a space and the rest of an emoji keep the colour before it.
  */
 function spreadStops(input: {
 	colors: CharColors;
@@ -227,7 +231,7 @@ export function applyTagGradient(input: {
 		const base = whole ? (stops[0] as string) : input.base;
 		const laid = whole ? next.map((c) => (c === base ? null : c)) : next;
 		if (tagByteLength(encodeTag(text, laid, base)) <= TAG_MAX_BYTES) {
-			return { base, colors: laid, steps };
+			return { base, colors: laid, letters: letters.length, steps };
 		}
 	}
 	return null;

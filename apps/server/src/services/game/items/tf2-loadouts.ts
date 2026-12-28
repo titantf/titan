@@ -243,7 +243,7 @@ export async function savedTf2Loadouts(
 ): Promise<Tf2SavedLoadoutsResponse> {
 	const tfClass = weaponClassOf(classType)?.id;
 	const worn = await wornLoadouts(userId, preset);
-	const rows = await Tf2CreationModel.find(
+	const rows: { name: string; slug: string }[] = await Tf2CreationModel.find(
 		{
 			$or: [
 				...IN_MY_LIST.$or,
@@ -258,6 +258,11 @@ export async function savedTf2Loadouts(
 		.sort({ updatedAt: -1, _id: -1 })
 		.limit(TF2_LOADOUT_LIST_MAX)
 		.lean();
+	// The one in use is in the list also when it was edited long ago (#4288).
+	const inUse = worn.find((one) => one.class === tfClass)?.record;
+	if (inUse && !rows.some(({ slug }) => slug === inUse.slug)) {
+		rows.splice(TF2_LOADOUT_LIST_MAX - 1, 1, inUse);
+	}
 	const active = new Set(worn.map(({ record }) => record.slug));
 	return {
 		loadouts: rows.map(({ name, slug }) => ({

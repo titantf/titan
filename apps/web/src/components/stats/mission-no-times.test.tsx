@@ -27,7 +27,7 @@ test("an empty board leads to the times the mission has", () => {
 	expect(html).toContain("Nobody yet.");
 	expect(html).toContain("The best time on this mission is 11:10.");
 	// The plain address: the page opens with a difficulty that has times.
-	expect(html).toContain('href="/leaderboards/missions/mvm_x_reaper"');
+	expect(html).toContain('href="/missions/mvm_x_reaper"');
 	expect(page({ x1000BestSeconds: 312 })).toContain("is 5:12 (x1000).");
 	expect(page({ bestSeconds: 670 }, true)).toContain("mvm_x_reaper?invalid=1");
 });

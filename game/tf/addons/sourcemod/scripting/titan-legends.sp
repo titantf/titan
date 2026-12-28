@@ -95,6 +95,7 @@
 #include <titan/legends>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
+#include <titan/autoplay>
 #include <titan/found-weapon>
 #include <titan/law>
 #include <titan/modes>

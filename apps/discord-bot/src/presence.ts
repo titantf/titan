@@ -326,7 +326,10 @@ function readChat(
 }
 
 /** The community server's logs, starboard and honeypot, when a channel is set. */
-function readGuildFeatures(botToken: string): GuildFeatures | null {
+function readGuildFeatures(
+	backend: RelayConfig | null,
+	botToken: string
+): GuildFeatures | null {
 	const { config, problems } = guildFeaturesConfig(process.env);
 	for (const problem of problems) {
 		log(`presence: warning: ${problem}`);
@@ -335,7 +338,7 @@ function readGuildFeatures(botToken: string): GuildFeatures | null {
 		return null;
 	}
 	log(`presence: community jobs: ${describeFeatures(config)}`);
-	return createGuildFeatures(config, { log, token: botToken });
+	return createGuildFeatures(config, { backend, log, token: botToken });
 }
 
 function main(): void {
@@ -369,7 +372,7 @@ function main(): void {
 	const community = readCommunity(backend, config.token);
 	const board = readBoard(backend, config.token);
 	const chat = readChat(backend, config.token);
-	const features = readGuildFeatures(config.token);
+	const features = readGuildFeatures(backend, config.token);
 	const client = new GatewayClient(
 		{
 			activity: config.activity,

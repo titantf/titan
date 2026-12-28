@@ -82,6 +82,14 @@ describe("popfile text", () => {
 		).toEqual([]);
 	});
 
+	test("finds a robot setting that stands beside its robot", () => {
+		expect(
+			missionFaults(
+				'WaveSpawn\n{\n\tAttributes "AlwaysCrit"\n\tTFBot\n\t{\n\t\tSkill Hard\n\t}\n}'
+			)
+		).toEqual(["3: Attributes in wavespawn, not in its robot"]);
+	});
+
 	test("no popfile has one", () => {
 		expect(popfiles.length).toBeGreaterThan(900);
 		const faults = popfiles.flatMap(({ name, text }) =>

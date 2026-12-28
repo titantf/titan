@@ -19,6 +19,7 @@ import {
 
 import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
 import { eraseWeddings } from "../../chat/weddings";
+import { checkRolesOfDiscord } from "../../discord-bot/role-nudge";
 import { eraseDesigns } from "../../flair/own-theme/pictures";
 import { erasePieces } from "../../flair/pieces/pictures";
 import { eraseWaitingFiles } from "../../gallery/videos-upload";
@@ -231,6 +232,31 @@ async function signOutEverywhere(userId: mongoose.Types.ObjectId) {
 	]);
 }
 
+/** The Discord accounts linked to this one; none when that cannot be read. */
+async function linkedDiscords(
+	userId: mongoose.Types.ObjectId
+): Promise<string[]> {
+	try {
+		return await AccountModel.collection
+			.find(
+				{ providerId: "discord", userId: idIn(userId) },
+				{ projection: { accountId: 1 } }
+			)
+			.map((link) => String(link.accountId))
+			.toArray();
+	} catch {
+		return [];
+	}
+}
+
+/**
+ * The bot takes the community roles back on its next round, as after an unlink
+ * (#4178). Never rejects: the check every 6 hours catches a missed one.
+ */
+async function takeRolesBack(discordIds: readonly string[]): Promise<void> {
+	await Promise.allSettled(discordIds.map(checkRolesOfDiscord));
+}
+
 /**
  * Leave the guild, every group and every pet stadium (#3613). The plans only
  * see rows: a guild counts its members, a group needs a new owner, and a
@@ -359,6 +385,8 @@ export async function eraseAccount(
 	if (ownedFailed) {
 		return tally;
 	}
+	// Read before the links go; the bot looks once they are gone.
+	const discordIds = await linkedDiscords(subject.userId);
 	const [accounts, profiles, users] = await Promise.all([
 		AccountModel.collection.deleteMany({ userId: idIn(subject.userId) }),
 		ProfileModel.collection.deleteMany({ userId: idIn(subject.userId) }),
@@ -368,6 +396,7 @@ export async function eraseAccount(
 	bump(tally.deleted, "profiles", profiles.deletedCount);
 	bump(tally.deleted, "user", users.deletedCount);
 	await signOutEverywhere(subject.userId);
+	await takeRolesBack(discordIds);
 	return tally;
 }
 

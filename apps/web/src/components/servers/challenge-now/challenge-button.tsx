@@ -80,7 +80,7 @@ function TargetButton({
 	if (!me) {
 		return (
 			<SignInLink
-				callbackURL={pathname || "/leaderboards/missions"}
+				callbackURL={pathname || "/missions"}
 				className={cn(buttonVariants(), className)}
 			>
 				<SwordsIcon aria-hidden="true" />

@@ -53,13 +53,17 @@ def judge(lines):
         facts.append(boss[0])
     itself = find(lines, r"boss on the map after (\d+) seconds, by itself (\d)")
     if itself and itself[1] == "0":
-        notes.append("the boss did not come by itself in 20 seconds")
-    moved = find(lines, r"boss moved (\d+) units")
+        notes.append("the boss did not come by itself in 30 seconds, also with the players at a page")
+    moved = find(lines, r"boss moved (\d+) units, with a player next to it (\d)")
     if moved and int(moved[0]) < 100:
-        notes.append(f"the boss moved {moved[0]} units in 10 seconds")
+        notes.append(f"the boss moved {moved[0]} units, also with a player next to it")
     chosen = find(lines, r"chosen (\d+) after .*")
-    if chosen and lines and kind == "special" and chosen[0] != NAME:
-        faults.append(f"special round {chosen[0]} came instead")
+    if chosen and kind == "special" and chosen[0] != NAME:
+        # Double roulette, surprise and vote become another special round.
+        if NAME in ("9", "18", "25") and chosen[0] != "0":
+            notes.append(f"became special round {chosen[0]}")
+        else:
+            faults.append(f"special round {chosen[0]} came instead")
     for pattern in (r"over early: .*", r"pages cannot be taken: .*", r"left by the exit \d+, still in \d+"):
         for line in lines:
             if re.fullmatch(pattern, line):
@@ -69,9 +73,11 @@ def judge(lines):
         if exits[0] == "0":
             faults.append("an escape map without an exit")
         elif exits[1] == "0":
-            notes.append("the exit was still shut after 45 seconds")
+            notes.append("the exit was still shut after 120 seconds")
         elif int(exits[2]) > 2:
             notes.append(f"the exit opened after {exits[2]} seconds")
+    if any(x.startswith("no round after 60 seconds") for x in lines):
+        notes.append("the first round had to be restarted")
     end = find(lines, r"end: round state (\S+), winner (\d+), escaped (\d+)")
     if goal and int(goal[0]) == 0:
         notes.append("no pages, so its win is not tested")

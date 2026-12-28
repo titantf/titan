@@ -35,6 +35,7 @@ native bool SF2_IsClientInDeathCam(int client);
 native int SF2_IsInSpecialRound(int specialRound);
 native int SF2_GetMaxBossCount();
 native int SF2_BossIndexToEntIndex(int bossIndex);
+native bool SF2_IsBoxingMap();
 
 stock void TitanSlender_MarkOptional()
 {
@@ -48,6 +49,7 @@ stock void TitanSlender_MarkOptional()
 	MarkNativeAsOptional("SF2_IsInSpecialRound");
 	MarkNativeAsOptional("SF2_GetMaxBossCount");
 	MarkNativeAsOptional("SF2_BossIndexToEntIndex");
+	MarkNativeAsOptional("SF2_IsBoxingMap");
 }
 
 /** The mode's plugin is loaded and runs this map. */

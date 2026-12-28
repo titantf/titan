@@ -1740,6 +1740,18 @@
 		"description": "Dodgeball top players"
 	},
 	{
+		"alias": "!drtop",
+		"category": "Deathrun",
+		"command": "!drrecords [map]",
+		"description": "The fastest runners of a Deathrun map and your own best: sm_drrecords [map]"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_drarea",
+		"description": "Shows, checks and sets the start and the finish of a Deathrun map: sm_drarea. Staff only (admin flag i)."
+	},
+	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spyops [start / test / stop / status]",

@@ -320,6 +320,24 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 	);
 }
 
+/**
+ * What a sale moved: the credits, after the fee for the seller. An item trade
+ * says so, with the credits that came on top of the items (#4276).
+ */
+function SaleMoney({ sale, side }: { sale: MySale; side: "bought" | "sold" }) {
+	const t = useT();
+	const credits = sale.forItems ? sale.extraCredits : sale.price;
+	return (
+		<span className="inline-flex items-center gap-1">
+			{sale.forItems ? t("Items") : null}
+			{sale.forItems && credits > 0 ? "+" : null}
+			{sale.forItems && credits <= 0 ? null : (
+				<Credits cents={side === "sold" ? credits - sale.fee : credits} />
+			)}
+		</span>
+	);
+}
+
 function SaleRows({ side }: { side: "bought" | "sold" }) {
 	const t = useT();
 	const { items, query } = useCursorList<MySale>({
@@ -371,17 +389,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 								{side === "bought" ? t("You paid") : t("You got")}
 							</span>
 							<span className="font-semibold">
-								{sale.forItems ? (
-									t("Items")
-								) : (
-									<span className="inline-flex items-center gap-1">
-										<Credits
-											cents={
-												side === "sold" ? sale.price - sale.fee : sale.price
-											}
-										/>
-									</span>
-								)}
+								<SaleMoney sale={sale} side={side} />
 							</span>
 						</p>
 					</li>

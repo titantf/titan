@@ -5,6 +5,7 @@
  * time is given in UTC, which the reader's own calendar converts.
  */
 import type { EventDetail } from "@hype/contracts/events";
+import { wholeDayNoon } from "@hype/contracts/utc-day";
 
 import { apiGetPublic } from "@/lib/api";
 
@@ -72,17 +73,18 @@ export function eventCard(
 	const start = new Date(event.startAt);
 	const end = new Date(event.endsAt);
 	const hours = event.allDay ? "All day" : hoursOf(start, end);
-	const date = dayOf(start, now);
+	const onDay = event.allDay ? wholeDayNoon(start) : start;
+	const date = dayOf(onDay, now);
 	const host = event.host?.name ?? null;
 	return {
 		alt: `${clampText(event.title, ALT_TITLE)}, an event on titan.tf: ${date}, ${hours}${host ? `, hosted by ${host}` : ""}`,
 		banner: event.banner || null,
 		date,
-		day: DAY.format(start),
+		day: DAY.format(onDay),
 		going: event.canRegister ? event.counts.yes : null,
 		host,
 		hours,
-		month: MONTH.format(start).toUpperCase(),
+		month: MONTH.format(onDay).toUpperCase(),
 		title: event.title,
 	};
 }

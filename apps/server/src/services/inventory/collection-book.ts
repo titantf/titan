@@ -21,7 +21,7 @@ import {
 	sectionMembers,
 } from "./collection-sections";
 import { copyViews, heldCopies, withCopy } from "./item-copies";
-import { ownershipCounts } from "./ownership-counts";
+import { copiesNow, ownershipCounts } from "./ownership-counts";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;
@@ -53,7 +53,10 @@ export interface CollectionSection {
 }
 
 interface BookOptions {
-	/** Off on a private inventory: how many they own is part of it (#1666). */
+	/**
+	 * Off: no `ownership`, and `weapons` has only those they have now. The rest
+	 * is the same, without the read of the player's whole item history (#4195).
+	 */
 	counts?: boolean;
 	/** Who looks, when it is not the owner. */
 	viewerId?: Id | null;
@@ -62,9 +65,9 @@ interface BookOptions {
 /** The weapons kept from MvM the player has or had (#1666), by name. */
 const keptWeapons = (
 	catalog: Map<string, CatalogItem>,
-	ownership: Map<string, ItemOwnership>
+	itemIds: string[]
 ): BookDef[] =>
-	[...ownership.keys()]
+	itemIds
 		.map((id) => catalog.get(id))
 		.filter((item) => item?.type === KEPT_WEAPON_ITEM_TYPE)
 		.map((item) => toItemDefView(item as CatalogItem))
@@ -114,15 +117,17 @@ export async function collectionBook(
 	{ counts = true, viewerId = null }: BookOptions = {}
 ) {
 	const viewer = isOwner ? userId : viewerId;
-	const [catalog, slotted, ownership] = await Promise.all([
+	const [catalog, slotted, ownership, present] = await Promise.all([
 		storeCatalog(),
 		// Only the book shows what the slotted copies have.
-		bookEntries(userId, viewer, view === "book" && (counts || isOwner)),
-		counts || isOwner
+		bookEntries(userId, viewer, view === "book"),
+		counts
 			? ownershipCounts(userId, { viewerId: viewer })
-			: Promise.resolve(new Map<string, ItemOwnership>()),
+			: new Map<string, ItemOwnership>(),
+		counts ? new Map<string, number>() : copiesNow(userId, viewer),
 	]);
-	const hasNow = (itemId: string) => (ownership.get(itemId)?.now ?? 0) > 0;
+	const hasNow = (itemId: string) =>
+		(ownership.get(itemId)?.now ?? present.get(itemId) ?? 0) > 0;
 	const toView = (d: BookDef): CollectionItemView => {
 		const entry = slotted.get(d.itemId);
 		const isOwned =
@@ -163,11 +168,13 @@ export async function collectionBook(
 		percent: total === 0 ? 100 : (count / total) * 100,
 		sections,
 		total,
-		weapons: keptWeapons(catalog, ownership).map((d) => ({
-			...toView(d),
-			available: false,
-			owned: hasNow(d.itemId),
-		})),
+		weapons: keptWeapons(catalog, [...ownership.keys(), ...present.keys()]).map(
+			(d) => ({
+				...toView(d),
+				available: false,
+				owned: hasNow(d.itemId),
+			})
+		),
 	};
 }
 

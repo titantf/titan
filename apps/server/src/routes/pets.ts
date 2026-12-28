@@ -52,12 +52,10 @@ import { feedOnSite } from "../services/inventory/pets/site";
 import { setPetTitle } from "../services/inventory/pets/titles";
 import {
 	idParam,
-	inventoryHidden,
 	itemActionLimit,
 	me,
-	ownerView,
-	privateInventory,
 	visibleInventoryOwner,
+	visibleOwner,
 } from "./inventory/shared";
 import { petDexRoutes } from "./pets-dex";
 
@@ -227,6 +225,7 @@ export const petsRoutes = new Hono<AppEnv>()
 			errors: [
 				{ code: "NOT_FOUND", status: 404 },
 				{ code: "PRIVATE_INVENTORY", status: 403 },
+				{ code: "PRIVATE_PROFILE", status: 403 },
 			],
 			response: publicPetResponseSchema,
 			summary: "One pet",
@@ -244,9 +243,7 @@ export const petsRoutes = new Hono<AppEnv>()
 			if (!(found && owner)) {
 				throw notFound("This pet does not exist.");
 			}
-			if (inventoryHidden(c, ownerView(owner, c.get("profile")))) {
-				throw privateInventory(owner.name);
-			}
+			visibleOwner(c, owner);
 			return c.json({
 				owner: {
 					avatar: owner.avatar ?? "",

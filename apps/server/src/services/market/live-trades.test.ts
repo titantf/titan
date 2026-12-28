@@ -394,4 +394,25 @@ describe("whom to invite", () => {
 			["here", false],
 		]);
 	});
+
+	test("never a player with a private profile or a private inventory", async () => {
+		const me = await onlineUser("me");
+		for (const setting of [null, "privateProfile", "privateInventory"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: three players, one after the other
+			const other = await onlineUser(setting ?? "open");
+			await TradeOfferModel.create({
+				partnerId: other.userId,
+				senderId: me.userId,
+				status: "accepted",
+			});
+			if (setting) {
+				await ProfileModel.updateOne(
+					{ userId: other.userId },
+					{ $set: { [`settings.${setting}`]: true } }
+				);
+			}
+		}
+		const { candidates } = await liveTradeCandidates(me.userId);
+		expect(candidates.map((c) => c.user.name)).toEqual(["open"]);
+	});
 });

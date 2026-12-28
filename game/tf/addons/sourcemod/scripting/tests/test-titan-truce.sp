@@ -28,10 +28,16 @@ public void OnPluginStart()
 {
 	FindConVar("tf_forced_holiday").SetInt(2); // Halloween, as on our servers
 	Truce_Init();
+	Truce_OnMapStart(); // the map runs already
 	Tests_Begin("titan-truce");
 	Tests_Run("no truce in MvM", Test_NoTruce);
 	Tests_Run("Merasmus calls a truce outside MvM", Test_Truce);
 	Tests_End();
+}
+
+public void OnMapEnd()
+{
+	Truce_OnMapEnd();
 }
 
 /** Whether there is a truce while a Merasmus is there. */

@@ -11,19 +11,44 @@ type Week = NonNullable<ChallengeView["week"]>;
 
 const PATH = "/contracts/community";
 
+/** Under the week's bar: what is left, or that the goal is met. */
+function goalNote(week: Week): string {
+	if (week.status !== "completed") {
+		return `${num(Math.max(week.goal - week.progress, 0))} to go`;
+	}
+	return week.overtime
+		? "Goal reached. Overtime is on."
+		: "Goal reached. Well played, everyone.";
+}
+
+/** The bar of Overtime: the points after the goal, up to the next stage. */
+const overtimeBlock = ({
+	goal,
+	points,
+	stage,
+	stages,
+}: NonNullable<Week["overtime"]>): PanelBlock => ({
+	label: "Overtime",
+	note:
+		stage === null
+			? `All ${num(stages)} stages are done. Points still count.`
+			: `Stage ${num(stage)} of ${num(stages)} is next`,
+	share: Math.min(points / Math.max(goal, 1), 1),
+	type: "progress",
+	value: `${num(points)} / ${num(goal)}`,
+});
+
 function blocksOf({ top, you }: ChallengeView, week: Week): PanelBlock[] {
 	const goal = Math.max(week.goal, 1);
 	const blocks: PanelBlock[] = [
 		{
 			label: `Week ${num(week.number)}`,
-			note:
-				week.status === "completed"
-					? "Goal reached. Well played, everyone."
-					: `${num(Math.max(week.goal - week.progress, 0))} to go`,
+			note: goalNote(week),
 			share: Math.min(week.progress / goal, 1),
 			type: "progress",
 			value: `${num(week.progress)} / ${num(week.goal)}`,
 		},
+		...(week.overtime ? [overtimeBlock(week.overtime)] : []),
 		{
 			items: [
 				{ label: "Players", value: num(week.participants) },
@@ -79,7 +104,7 @@ export const challengeCommand =
 			// The numbers of a private profile are for its owner only.
 			private: view.you?.private === true,
 			right:
-				week.status === "completed"
+				week.status === "completed" && !week.overtime
 					? "Completed"
 					: timeLeft(week.endsAt, ctx.now()),
 			title: week.name,

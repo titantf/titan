@@ -729,6 +729,7 @@ public void OnClientPutInServer(int client)
 	if (cvarEnabled.BoolValue)
 	{
 		ResetVariables(client);
+		buildingsDestroyed[client] = 0;
 		SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
 		SDKHook(client, SDKHook_OnTakeDamagePost, OnTakeDamagePost);
 		SDKHook(client, SDKHook_PreThink, OnPreThink);
@@ -1292,12 +1293,33 @@ public Action OnObjectDrop(Event event, const char[] name, bool dontBroadcast)
 	return Plugin_Continue;
 }
 
+/** Pays the kills of a lost sentry to its Engineer's Frontier Justice. TF2 says object_destroyed when an enemy did it, object_removed when the Engineer did. */
+void Sentry_Lost(Handle event)
+{
+	int client = GetClientOfUserId(GetEventInt(event, "userid"));
+	if (!IsValidClient(client) || view_as<TFObjectType>(GetEventInt(event, "objecttype")) != TFObject_Sentry)
+	{
+		return;
+	}
+
+	int crits = buildingsDestroyed[client];
+	buildingsDestroyed[client] = 0; //They go with the sentry, whatever its Engineer holds now
+
+	int weapon = GetPlayerWeaponSlot(client, TFWeaponSlot_Primary);
+	if (crits != 0 && IsValidEntity(weapon) && WeaponHasAttribute(client, weapon, "mod sentry killed revenge"))
+	{
+		SetEntProp(client, Prop_Send, "m_iRevengeCrits", GetEntProp(client, Prop_Send, "m_iRevengeCrits") + crits);
+	}
+}
+
 public Action OnObjectDestroyed(Handle event, const char[] name, bool dontBroadcast)
 {
 	if (!cvarEnabled.BoolValue)
 	{
 		return Plugin_Continue;
 	}
+
+	Sentry_Lost(event);
 
 	int attacker = GetClientOfUserId(GetEventInt(event, "attacker"));
 	int primary = GetPlayerWeaponSlot(attacker, TFWeaponSlot_Primary);
@@ -1325,24 +1347,7 @@ public Action OnObjectRemoved(Handle event, const char[] name, bool dontBroadcas
 		return Plugin_Continue;
 	}
 
-	int client = GetClientOfUserId(GetEventInt(event, "userid"));
-	if (!IsValidClient(client))
-	{
-		return Plugin_Continue;
-	}
-
-	int weapon = GetPlayerWeaponSlot(client, TFWeaponSlot_Primary);
-	if (!IsValidEntity(weapon))
-	{
-		return Plugin_Continue;
-	}
-
-	if (WeaponHasAttribute(client, weapon, "mod sentry killed revenge") && view_as<TFObjectType>(GetEventInt(event, "objecttype")) == TFObject_Sentry)
-	{
-		int crits = GetEntProp(client, Prop_Send, "m_iRevengeCrits") + buildingsDestroyed[client];
-		SetEntProp(client, Prop_Send, "m_iRevengeCrits", crits);
-		buildingsDestroyed[client] = 0;
-	}
+	Sentry_Lost(event);
 
 	SDKUnhook(GetEventInt(event, "index"), SDKHook_OnTakeDamage, OnTakeDamage_Object);
 	return Plugin_Continue;
@@ -1963,7 +1968,8 @@ void CheckHealthCaps(int client)
 
 public Action OnPlayerShieldBlocked(UserMsg msg_id, Handle bf, const int[] players, int playersNum, bool reliable, bool init)
 {
-	if (!cvarEnabled.BoolValue || playersNum < 2)
+	//Epic Scout's Razorback blocks one backstab: a boss and its team get no new one
+	if (!cvarEnabled.BoolValue || playersNum < 2 || ShouldDisableWeapons(players[0]))
 	{
 		return Plugin_Continue;
 	}
@@ -1978,12 +1984,35 @@ public Action OnPlayerShieldBlocked(UserMsg msg_id, Handle bf, const int[] playe
 	return Plugin_Continue;
 }
 
+/** Takes every Razorback off. TF2's own is a class of its own, GetPlayerWeaponSlot_Wearable does not see it. */
+void Razorback_Remove(int client)
+{
+	static const char worn[][] = { "tf_wearable", "tf_wearable_razorback" };
+	for (int i = 0; i < sizeof(worn); i++)
+	{
+		int entity = MaxClients + 1;
+		while ((entity = FindEntityByClassname2(entity, worn[i])) != -1)
+		{
+			if (GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex") == 57 && GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client
+				 && !GetEntProp(entity, Prop_Send, "m_bDisguiseWearable"))
+			{
+				TF2_RemoveWearable(client, entity);
+			}
+		}
+	}
+}
+
 public Action Timer_RegenRazorback(Handle timer, any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (!IsValidClient(client))
+	if (!IsValidClient(client) || !IsPlayerAlive(client) || TF2_GetPlayerClass(client) != TFClass_Sniper || ShouldDisableWeapons(client))
 	{
 		return Plugin_Continue;
+	}
+	Razorback_Remove(client);
+	if (IsValidEntity(GetPlayerWeaponSlot(client, TFWeaponSlot_Secondary)) || GetPlayerWeaponSlot_Wearable(client, TFWeaponSlot_Secondary) != -1)
+	{
+		return Plugin_Continue; //Another weapon has its place now
 	}
 
 	Handle weapon = TF2Items_CreateItem(OVERRIDE_CLASSNAME | OVERRIDE_ITEM_DEF | OVERRIDE_ITEM_LEVEL | OVERRIDE_ITEM_QUALITY | OVERRIDE_ATTRIBUTES);

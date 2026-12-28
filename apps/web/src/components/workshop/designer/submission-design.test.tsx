@@ -11,6 +11,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { ME_QUERY_KEY } from "@/lib/live/query-keys";
+
+import { placementQuery } from "../destination-picker";
+import { publishQuery } from "../publish-query";
 import type { WorkshopDetail } from "../types";
 import { SAMPLE_DESIGNS, TAG_WORDS } from "./design-fixtures";
 import { DesignPreview } from "./design-preview";
@@ -30,13 +34,14 @@ const BLANK: Omit<WorkshopDesignView, "kind"> = {
 };
 const NO_PICTURE = "There is no picture yet.";
 const NO_SOUND = "This submission has no sound attached.";
+const BY_HAND = "Add it to the game by hand";
 const CODE = /#[0-9a-f]{6}Unkillable/i;
 
 const nothing = () => undefined;
 
-const html = (node: ReactNode) =>
+const html = (node: ReactNode, client = new QueryClient()) =>
 	renderToStaticMarkup(
-		<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>
+		<QueryClientProvider client={client}>{node}</QueryClientProvider>
 	);
 
 /** Only the parts of the page's answer that the design reads. */
@@ -97,6 +102,37 @@ describe("a designed item on the card staff vote on", () => {
 		const page = shown({ ...BLANK, kind: "name-tag", ...tag?.design });
 		expect(page).toContain(TAG_WORDS);
 		expect(page).not.toMatch(CODE);
+	});
+
+	test("staff read about work by hand only for a sound the job never had (#4234)", () => {
+		const sound = SAMPLE_DESIGNS.find(({ kind }) => isSoundKind(kind));
+		const detail = detailOf(
+			{ ...BLANK, kind: "battle-call", ...sound?.design },
+			"Sound"
+		);
+		const { id } = detail.submission;
+		const accepted = {
+			...detail,
+			submission: { ...detail.submission, result: "accepted" },
+		} as WorkshopDetail;
+		const page = (exists?: boolean) => {
+			const client = new QueryClient();
+			client.setQueryData(ME_QUERY_KEY, { user: { role: "admin" } });
+			client.setQueryData(placementQuery(id, "accepted").queryKey, {
+				itemId: "65f000000000000000000002",
+			});
+			if (exists !== undefined) {
+				client.setQueryData(publishQuery(id, "accepted").queryKey, { exists });
+			}
+			return html(
+				<SubmissionDesign detail={accepted} onChanged={nothing} />,
+				client
+			);
+		};
+		expect(page(false)).toContain(BY_HAND);
+		expect(page(true)).not.toContain(BY_HAND);
+		// Not known yet: nothing is said.
+		expect(page()).not.toContain(BY_HAND);
 	});
 
 	test("the sample Death Ragdoll is a look the game knows", () => {

@@ -4,6 +4,7 @@
 // stable.
 import { failChanceOf } from "@hype/contracts/item-fail-chance";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import { isObjectIdString } from "@hype/db/lib/text";
 import type { InventorySection } from "@hype/game-contract";
 
 import { isCollectableTier } from "../../inventory";
@@ -74,8 +75,11 @@ export async function loadInventorySection(
 		};
 	}
 	const { used, working } = await ownCopies(ctx.userId);
+	// A copy whose item id is empty or damaged has no item: without this it threw
+	// and the player lost the whole part (#4232).
+	const itemIds = [...working.keys()].filter(isObjectIdString).map(oid);
 	const defs = await StoreItemModel.find(
-		{ _id: { $in: [...working.keys()].map(oid) } },
+		{ _id: { $in: itemIds } },
 		{
 			failChance: 1,
 			function: 1,

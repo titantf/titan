@@ -14,9 +14,10 @@ import {
 	Tf2CreationModel,
 	Tf2LoadoutKillsModel,
 } from "@hype/db";
-import type {
-	Tf2LoadoutsResponse,
-	Tf2SavedLoadoutsResponse,
+import {
+	TF2_LOADOUT_LIST_MAX,
+	type Tf2LoadoutsResponse,
+	type Tf2SavedLoadoutsResponse,
 } from "@hype/game-contract";
 
 import type { App } from "../../../app";
@@ -428,14 +429,21 @@ describe("the TF2 loadout in game", () => {
 		const second = await saved([], { name: "Second" });
 		await saved([], { name: "Scout", tfClass: "scout" });
 		await pick(first);
-		const res = await sim.request(
-			"GET",
-			`/players/${A}/tf2-loadouts/saved?classType=${SOLDIER}`
-		);
-		expect(((await res.json()) as Tf2SavedLoadoutsResponse).loadouts).toEqual([
+		const list = async () => {
+			const path = `/players/${A}/tf2-loadouts/saved?classType=${SOLDIER}`;
+			const res = await sim.request("GET", path);
+			return ((await res.json()) as Tf2SavedLoadoutsResponse).loadouts;
+		};
+		expect(await list()).toEqual([
 			{ active: false, name: "Second", slug: second },
 			{ active: true, name: "First", slug: first },
 		]);
+		// Also when more than fit were edited later (#4288).
+		const max = TF2_LOADOUT_LIST_MAX;
+		await Promise.all(Array.from({ length: max }, () => saved([])));
+		const full = await list();
+		expect(full).toHaveLength(max);
+		expect(full.at(-1)).toEqual({ active: true, name: "First", slug: first });
 		const bad = await sim.request(
 			"GET",
 			`/players/${A}/tf2-loadouts/saved?classType=10`

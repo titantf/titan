@@ -220,7 +220,7 @@ static void Showdown_Draw(const char[] why)
 	LogMessage("Showdown: %L and %L, a draw, %s", client, target, why);
 }
 
-/** This player died, left, or changed team or class. Before the fight it is called off. */
+/** This player died, left, went AFK, or changed team or class. Before the fight it is called off. */
 void Showdown_Lost(int loser, const char[] how)
 {
 	int side = Showdown_Side(loser);
@@ -254,6 +254,12 @@ void Showdown_Lost(int loser, const char[] how)
 	LogMessage("Showdown: %L won against %L (%s) after %d s, damage %.0f to %.0f", winner, loser, how, seconds,
 		ShowGuard_Dealt(1 - side), ShowGuard_Dealt(side));
 	Showdown_Reward(winner, side, seconds);
+}
+
+/** A bot does not fight a Showdown for a player: who goes AFK in it has lost it (#4251). */
+public void Titan_OnAutoplayStart(int client)
+{
+	Showdown_Lost(client, "went AFK");
 }
 
 /** Ask the server for the winner's XP. `side` is the loser's. */

@@ -97,9 +97,9 @@ describe("sitemap sections", () => {
 	});
 
 	test("the MvM runs and the seasonal shop come with their section", () => {
-		expect(sectionPaths(["/leaderboards/missions", "/shop"])).toEqual([
-			"/leaderboards/missions",
-			"/leaderboards/missions/runs",
+		expect(sectionPaths(["/missions", "/shop"])).toEqual([
+			"/missions",
+			"/missions/runs",
 			"/shop",
 			"/shop/seasonal",
 		]);
@@ -153,7 +153,7 @@ describe("sitemap sections", () => {
 		);
 		expect(COLLECTION_PAGES.votes.path("abc")).toBe("/forum/votes/abc");
 		expect(COLLECTION_PAGES["mvm-missions"].path("mvm_decoy")).toBe(
-			"/leaderboards/missions/mvm_decoy"
+			"/missions/mvm_decoy"
 		);
 	});
 });

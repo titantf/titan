@@ -17226,8 +17226,8 @@
 												"challengeNotifications": {"type":"boolean","description":"Campaign Contract Progress. Used by: game."},
 												"missionProgress": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 												"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-												"mvmTimer": {"type":"boolean","description":"MvM Timer. Shows the time of the wave and the run in the middle of the screen in MvM. Only won waves count for the run. Used by: game."},
-												"mvmTimerClock": {"type":"number","enum":[0,1,2],"description":"MvM Timer Shows. The wave's time, the whole run's, or both. Used by: game."},
+												"mvmTimer": {"type":"boolean","description":"Run Timer. Shows the time of your run in the middle of the screen: the wave and the run in MvM, the course on Deathrun maps. In MvM only won waves count for the run. Used by: game."},
+												"mvmTimerClock": {"type":"number","enum":[0,1,2],"description":"Run Timer Shows. In MvM: the wave's time, the whole run's, or both. Used by: game."},
 												"sidePanel": {"type":"number","enum":[0,1],"description":"Side Panel. Both show only what you track. Auto puts the closest to complete first, Manual keeps your order. Used by: game."},
 												"panelMode": {"type":"number","enum":[0,1],"description":"Side Panel Pages. When contracts and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."},
 												"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
@@ -17236,10 +17236,10 @@
 												"reanimators": {"type":"number","enum":[0,1,2],"description":"Reanimators. Used by: game."},
 												"missionStats": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 												"jobStats": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-												"mvmTimes": {"type":"boolean","description":"MvM Times. Shows your best time (PR), the best on Titan (WR) and the stars you can still get, in the side panel in MvM. Used by: game."},
-												"mvmTimesPr": {"type":"boolean","description":"MvM Times: PR. Used by: game."},
-												"mvmTimesWr": {"type":"boolean","description":"MvM Times: WR. Used by: game."},
-												"mvmTimesStars": {"type":"boolean","description":"MvM Times: Stars. Used by: game."},
+												"mvmTimes": {"type":"boolean","description":"Run Times. Shows your best time (PR) and the best on Titan (WR) in the side panel, in MvM and on Deathrun maps. In MvM also the stars you can still get. Used by: game."},
+												"mvmTimesPr": {"type":"boolean","description":"Run Times: PR. Used by: game."},
+												"mvmTimesWr": {"type":"boolean","description":"Run Times: WR. Used by: game."},
+												"mvmTimesStars": {"type":"boolean","description":"Run Times: Stars. Used by: game."},
 												"globalChat": {"type":"boolean","description":"Global Chat. Used by: game."},
 												"hideChat": {"type":"boolean","description":"Server Chat. True is off. Used by: game."},
 												"botChat": {"type":"boolean","description":"Bot Chat. Used by: game."},
@@ -17630,8 +17630,8 @@
 												"challengeNotifications": {"type":"boolean","description":"Campaign Contract Progress. Used by: game."},
 												"missionProgress": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 												"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-												"mvmTimer": {"type":"boolean","description":"MvM Timer. Shows the time of the wave and the run in the middle of the screen in MvM. Only won waves count for the run. Used by: game."},
-												"mvmTimerClock": {"type":"number","enum":[0,1,2],"description":"MvM Timer Shows. The wave's time, the whole run's, or both. Used by: game."},
+												"mvmTimer": {"type":"boolean","description":"Run Timer. Shows the time of your run in the middle of the screen: the wave and the run in MvM, the course on Deathrun maps. In MvM only won waves count for the run. Used by: game."},
+												"mvmTimerClock": {"type":"number","enum":[0,1,2],"description":"Run Timer Shows. In MvM: the wave's time, the whole run's, or both. Used by: game."},
 												"sidePanel": {"type":"number","enum":[0,1],"description":"Side Panel. Both show only what you track. Auto puts the closest to complete first, Manual keeps your order. Used by: game."},
 												"panelMode": {"type":"number","enum":[0,1],"description":"Side Panel Pages. When contracts and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."},
 												"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
@@ -17640,10 +17640,10 @@
 												"reanimators": {"type":"number","enum":[0,1,2],"description":"Reanimators. Used by: game."},
 												"missionStats": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 												"jobStats": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-												"mvmTimes": {"type":"boolean","description":"MvM Times. Shows your best time (PR), the best on Titan (WR) and the stars you can still get, in the side panel in MvM. Used by: game."},
-												"mvmTimesPr": {"type":"boolean","description":"MvM Times: PR. Used by: game."},
-												"mvmTimesWr": {"type":"boolean","description":"MvM Times: WR. Used by: game."},
-												"mvmTimesStars": {"type":"boolean","description":"MvM Times: Stars. Used by: game."},
+												"mvmTimes": {"type":"boolean","description":"Run Times. Shows your best time (PR) and the best on Titan (WR) in the side panel, in MvM and on Deathrun maps. In MvM also the stars you can still get. Used by: game."},
+												"mvmTimesPr": {"type":"boolean","description":"Run Times: PR. Used by: game."},
+												"mvmTimesWr": {"type":"boolean","description":"Run Times: WR. Used by: game."},
+												"mvmTimesStars": {"type":"boolean","description":"Run Times: Stars. Used by: game."},
 												"globalChat": {"type":"boolean","description":"Global Chat. Used by: game."},
 												"hideChat": {"type":"boolean","description":"Server Chat. True is off. Used by: game."},
 												"botChat": {"type":"boolean","description":"Bot Chat. Used by: game."},
@@ -18023,8 +18023,8 @@
 									"challengeNotifications": {"type":"boolean","description":"Campaign Contract Progress. Used by: game."},
 									"missionProgress": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 									"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-									"mvmTimer": {"type":"boolean","description":"MvM Timer. Shows the time of the wave and the run in the middle of the screen in MvM. Only won waves count for the run. Used by: game."},
-									"mvmTimerClock": {"type":"number","enum":[0,1,2],"description":"MvM Timer Shows. The wave's time, the whole run's, or both. Used by: game."},
+									"mvmTimer": {"type":"boolean","description":"Run Timer. Shows the time of your run in the middle of the screen: the wave and the run in MvM, the course on Deathrun maps. In MvM only won waves count for the run. Used by: game."},
+									"mvmTimerClock": {"type":"number","enum":[0,1,2],"description":"Run Timer Shows. In MvM: the wave's time, the whole run's, or both. Used by: game."},
 									"sidePanel": {"type":"number","enum":[0,1],"description":"Side Panel. Both show only what you track. Auto puts the closest to complete first, Manual keeps your order. Used by: game."},
 									"panelMode": {"type":"number","enum":[0,1],"description":"Side Panel Pages. When contracts and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."},
 									"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
@@ -18033,10 +18033,10 @@
 									"reanimators": {"type":"number","enum":[0,1,2],"description":"Reanimators. Used by: game."},
 									"missionStats": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 									"jobStats": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-									"mvmTimes": {"type":"boolean","description":"MvM Times. Shows your best time (PR), the best on Titan (WR) and the stars you can still get, in the side panel in MvM. Used by: game."},
-									"mvmTimesPr": {"type":"boolean","description":"MvM Times: PR. Used by: game."},
-									"mvmTimesWr": {"type":"boolean","description":"MvM Times: WR. Used by: game."},
-									"mvmTimesStars": {"type":"boolean","description":"MvM Times: Stars. Used by: game."},
+									"mvmTimes": {"type":"boolean","description":"Run Times. Shows your best time (PR) and the best on Titan (WR) in the side panel, in MvM and on Deathrun maps. In MvM also the stars you can still get. Used by: game."},
+									"mvmTimesPr": {"type":"boolean","description":"Run Times: PR. Used by: game."},
+									"mvmTimesWr": {"type":"boolean","description":"Run Times: WR. Used by: game."},
+									"mvmTimesStars": {"type":"boolean","description":"Run Times: Stars. Used by: game."},
 									"globalChat": {"type":"boolean","description":"Global Chat. Used by: game."},
 									"hideChat": {"type":"boolean","description":"Server Chat. True is off. Used by: game."},
 									"botChat": {"type":"boolean","description":"Bot Chat. Used by: game."},
@@ -19163,11 +19163,12 @@
 														"goal": {"type":"number"},
 														"name": {"type":"string"},
 														"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"overtime": {"anyOf":[{"type":"object","properties":{"goal":{"type":"number"},"points":{"type":"number"},"stage":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"stages":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["goal","points","stage","stages"],"additionalProperties":false},{"type":"null"}]},
 														"participants": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 														"progress": {"type":"number"},
 														"status": {"type":"string","enum":["active","completed"]}
 													},
-													"required": ["completedAt","endsAt","goal","name","number","participants","progress","status"],
+													"required": ["completedAt","endsAt","goal","name","number","overtime","participants","progress","status"],
 													"additionalProperties": false
 												},
 												{"type":"null"}
@@ -19294,7 +19295,7 @@
 										{
 											"type": "object",
 											"properties": {
-												"guild": {"type":"object","properties":{"createdAt":{"type":"string"},"description":{"type":"string"},"joinMode":{"type":"string"},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"owner":{"type":["string","null"]},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"tag":{"type":"string"}},"required":["createdAt","description","joinMode","memberCap","memberCount","name","owner","playtimeHours","position","score","tag"],"additionalProperties":false},
+												"guild": {"type":"object","properties":{"createdAt":{"type":"string"},"description":{"type":"string"},"emblemSvg":{"type":["string","null"]},"joinMode":{"type":"string"},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"owner":{"type":["string","null"]},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"tag":{"type":"string"}},"required":["createdAt","description","emblemSvg","joinMode","memberCap","memberCount","name","owner","playtimeHours","position","score","tag"],"additionalProperties":false},
 												"lastWeek": {"anyOf":[{"type":"object","properties":{"of":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"place":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"}},"required":["of","place","score"],"additionalProperties":false},{"type":"null"}]},
 												"rankLabels": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string"}},
 												"top": {"maxItems":5,"type":"array","items":{"type":"object","properties":{"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"rank":{"type":"string"},"rebirths":{"type":"number"},"xp":{"type":"number"}},"required":["level","name","rank","xp"],"additionalProperties":false}},
@@ -19779,6 +19780,18 @@
 				"tags": ["discord"],
 				"summary": "Live game servers for the Discord bot",
 				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Listed game servers that are up, fullest first, at most 25. Join links are GET /api/servers/{id}/connect.",
+				"security": [{"bearer":[]}],
+				"x-required-role": "discord-bot"
+			}
+		},
+		"/api/discord/bot/starboard/post": {
+			"post": {
+				"operationId": "post_api_discord_bot_starboard_post",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"posted":{"type":"boolean"},"postId":{"type":["string","null"]}},"required":["posted","postId"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["discord"],
+				"summary": "The starboard post of a Discord message",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Which starboard post a message got. With postId it is written down first: the id of the new post, or null once staff deleted it. posted is false for a message that never got one.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"messageId":{"type":"string","pattern":"^\\d{15,22}$"},"postId":{"anyOf":[{"type":"string","pattern":"^\\d{15,22}$"},{"type":"null"}]}},"required":["messageId"]}}},"required":true},
 				"security": [{"bearer":[]}],
 				"x-required-role": "discord-bot"
 			}
@@ -25255,6 +25268,85 @@
 				"tags": ["game"],
 				"summary": "Couples leaderboard (score, then oldest), 6 a page",
 				"parameters": [{"in":"query","name":"page","required":false,"schema":{"default":0,"type":"integer","minimum":0,"maximum":1000}},{"in":"query","name":"size","required":false,"schema":{"default":6,"type":"integer","minimum":1,"maximum":25}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/deathrun/board": {
+			"get": {
+				"operationId": "get_api_game_v1_deathrun_board",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {"type":"array","items":{"type":"object","properties":{"finishedAt":{"type":"integer","minimum":0,"maximum":4102444800},"ms":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"rank":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["finishedAt","ms","name","rank","steamId"],"additionalProperties":false}},
+										"own": {"anyOf":[{"type":"object","properties":{"ms":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"rank":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["ms","rank"],"additionalProperties":false},{"type":"null"}]},
+										"players": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["items","own","players"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "The ten fastest runners of a Deathrun map",
+				"parameters": [{"in":"query","name":"group","required":true,"schema":{"type":"string","enum":["normal","x10","x1000"]}},{"in":"query","name":"map","required":true,"schema":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[\\w./-]+$"}},{"in":"query","name":"free","required":false,"schema":{"default":"0","type":"string","enum":["0","1"]}},{"in":"query","name":"steamId","required":false,"schema":{"description":"Whose own best is wanted","type":"string"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/deathrun/map": {
+			"get": {
+				"operationId": "get_api_game_v1_deathrun_map",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"finish": {"anyOf":[{"type":"array","prefixItems":[{"type":"integer","minimum":-32768,"maximum":32768},{"type":"integer","minimum":-32768,"maximum":32768},{"type":"integer","minimum":-32768,"maximum":32768},{"type":"integer","minimum":-32768,"maximum":32768},{"type":"integer","minimum":-32768,"maximum":32768},{"type":"integer","minimum":-32768,"maximum":32768}],"items":false,"minItems":6,"maxItems":6},{"type":"null"}]},
+										"start": {"anyOf":[{"type":"array","prefixItems":[{"type":"integer","minimum":-32768,"maximum":32768},{"type":"integer","minimum":-32768,"maximum":32768},{"type":"integer","minimum":-32768,"maximum":32768},{"type":"integer","minimum":-32768,"maximum":32768},{"type":"integer","minimum":-32768,"maximum":32768},{"type":"integer","minimum":-32768,"maximum":32768}],"items":false,"minItems":6,"maxItems":6},{"type":"null"}]},
+										"map": {"type":"string"},
+										"records": {"type":"object","properties":{"free":{"anyOf":[{"type":"object","properties":{"ms":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["ms","name","steamId"],"additionalProperties":false},{"type":"null"}]},"normal":{"anyOf":[{"type":"object","properties":{"ms":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["ms","name","steamId"],"additionalProperties":false},{"type":"null"}]}},"required":["free","normal"],"additionalProperties":false}
+									},
+									"required": ["finish","start","map","records"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "The start and finish of a Deathrun map, and its records",
+				"description": "`start` and `finish` are the lowest and the highest corner, null on a map that has none yet: no time is saved there.",
+				"parameters": [{"in":"query","name":"group","required":true,"schema":{"type":"string","enum":["normal","x10","x1000"]}},{"in":"query","name":"map","required":true,"schema":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[\\w./-]+$"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/deathrun/own": {
+			"get": {
+				"operationId": "get_api_game_v1_deathrun_own",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"free":{"anyOf":[{"type":"object","properties":{"ms":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"rank":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["ms","rank"],"additionalProperties":false},{"type":"null"}]},"normal":{"anyOf":[{"type":"object","properties":{"ms":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"rank":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["ms","rank"],"additionalProperties":false},{"type":"null"}]}},"required":["free","normal"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "A player's own best times on a Deathrun map",
+				"parameters": [{"in":"query","name":"group","required":true,"schema":{"type":"string","enum":["normal","x10","x1000"]}},{"in":"query","name":"map","required":true,"schema":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[\\w./-]+$"}},{"in":"query","name":"steamId","required":true,"schema":{"type":"string"}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -31624,7 +31716,7 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/inventory/collection/{user}": {"get":{"operationId":"get_api_inventory_collection_user","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"user","required":true,"schema":{"type":"string"}},{"in":"query","name":"view","required":false,"schema":{"default":"book","type":"string","enum":["book","checklist"]}}]}},
+		"/api/inventory/collection/{user}": {"get":{"operationId":"get_api_inventory_collection_user","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"user","required":true,"schema":{"type":"string"}},{"in":"query","name":"counts","required":false,"schema":{"type":"string","enum":["0","1"]}},{"in":"query","name":"view","required":false,"schema":{"default":"book","type":"string","enum":["book","checklist"]}}]}},
 		"/api/inventory/collection/auto-slot/jobs": {
 			"post": {
 				"operationId": "post_api_inventory_collection_auto_slot_jobs",
@@ -32049,7 +32141,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -32823,7 +32915,7 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/inventory/items/favourite": {"post":{"operationId":"post_api_inventory_items_favourite","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"favourite":{"type":"boolean"},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"shiny":{"type":"boolean"},"unusual":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]}},"required":["favourite","itemId"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/inventory/items/favourite": {"post":{"operationId":"post_api_inventory_items_favourite","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"favourite":{"type":"boolean"},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"shiny":{"type":"boolean"},"unusual":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]},"wrapped":{"type":"boolean"}},"required":["favourite","itemId"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/items/seen": {"post":{"operationId":"post_api_inventory_items_seen","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"updated":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["updated"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"summary":"Mark new items as seen","requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"minItems":1,"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}}}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout": {"get":{"operationId":"get_api_inventory_loadout","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout/{preset}": {"delete":{"operationId":"delete_api_inventory_loadout_preset","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":999999}}],"security":[{"session":[]}],"x-required-role":"user"}},
@@ -33672,7 +33764,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -33817,7 +33909,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -33967,7 +34059,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}
@@ -34190,7 +34282,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}
@@ -40104,7 +40196,7 @@
 						},
 						"description": "Success"
 					},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BUMP_COOLDOWN`","x-error-codes":["BUMP_COOLDOWN"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BUMP_COOLDOWN`; `NOT_TRADABLE`","x-error-codes":["BUMP_COOLDOWN","NOT_TRADABLE"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["market"],
@@ -41926,6 +42018,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"extraCredits": {"type":"number"},
 													"fee": {"type":"number"},
 													"forItems": {"type":"boolean"},
 													"id": {"type":"string"},
@@ -42026,7 +42119,7 @@
 													"viaAuction": {"type":"boolean"},
 													"viaBuyOrder": {"type":"boolean"}
 												},
-												"required": ["fee","forItems","id","item","price","side","soldAt","viaAuction","viaBuyOrder"],
+												"required": ["extraCredits","fee","forItems","id","item","price","side","soldAt","viaAuction","viaBuyOrder"],
 												"additionalProperties": false
 											}
 										},
@@ -44637,7 +44730,7 @@
 						},
 						"description": "Success"
 					},
-					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRIVATE_INVENTORY`","x-error-codes":["PRIVATE_INVENTORY"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRIVATE_INVENTORY`; `PRIVATE_PROFILE`","x-error-codes":["PRIVATE_INVENTORY","PRIVATE_PROFILE"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
@@ -58947,6 +59040,18 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/servers/sponsored/{id}/plugins/{uploadId}/remove": {
+			"post": {
+				"operationId": "post_api_servers_sponsored_id_plugins_uploadId_remove",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_PLUGIN_NOT_IN_USE`: The server does not use this version of the plugin","x-error-codes":["SPONSORED_PLUGIN_NOT_IN_USE"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["servers"],
+				"summary": "Take an approved plugin off my sponsored server",
+				"description": "The server stops loading it at the next map change. To use it again, upload it again.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"path","name":"uploadId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/servers/sponsored/{id}/power": {
 			"post": {
 				"operationId": "post_api_servers_sponsored_id_power",
@@ -61423,6 +61528,69 @@
 				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}]
 			}
 		},
+		"/api/social/profiles/{steamId}/deathrun": {
+			"get": {
+				"operationId": "get_api_social_profiles_steamId_deathrun",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"date": {"type":"string","description":"ISO time of the finish"},
+													"finishes": {"type":"number","description":"How often they finished this map like this"},
+													"group": {"type":"string","enum":["normal","x10","x1000"]},
+													"map": {"type":"string"},
+													"ms": {"type":"number"},
+													"player": {"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}],"description":"null for a SteamID with no site profile"},
+													"rank": {"type":"number","description":"Place on this map, with these weapons and this kind of run; equal times share one"},
+													"runs": {"type":"string","enum":["free","normal"]},
+													"server": {"anyOf":[{"type":"object","properties":{"id":{"description":"Of its page /servers/{id}; null when it has none","type":["string","null"]},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"steamId": {"type":"string"}
+												},
+												"required": ["date","finishes","group","map","ms","player","rank","runs","server","steamId"],
+												"additionalProperties": false
+											}
+										},
+										"maps": {"type":"array","items":{"type":"string"},"description":"Every map with a time, of the `player` when given"},
+										"page": {"type":"number"},
+										"pages": {"type":"number"},
+										"servers": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},"description":"Every server with a time"},
+										"total": {"type":"number"}
+									},
+									"required": ["items","maps","page","pages","servers","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "The best Deathrun times of one player",
+				"description": "What /api/stats/leaderboards/deathrun has of this player, with the same choices. A private profile answers only its owner and moderators (403).",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},
+					{"in":"query","name":"group","required":false,"schema":{"description":"How strong the weapons were","type":"string","enum":["normal","x10","x1000"]}},
+					{"in":"query","name":"map","required":false,"schema":{"description":"Map name","type":"string","minLength":1,"maxLength":200}},
+					{"in":"query","name":"page","required":false,"schema":{"type":"integer","minimum":1,"maximum":1000}},
+					{"in":"query","name":"q","required":false,"schema":{"description":"The start of a player's name, a SteamID64, or words of a map","type":"string","maxLength":100}},
+					{"in":"query","name":"runs","required":false,"schema":{"description":"With a player as Death, or free runs; without it both","type":"string","enum":["free","normal"]}},
+					{"in":"query","name":"server","required":false,"schema":{"description":"A server's id, as in `servers`","type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"in":"query","name":"sort","required":false,"schema":{"description":"Without it the fastest first on one `map`, else the newest","type":"string","enum":["fastest","newest"]}}
+				]
+			}
+		},
 		"/api/social/profiles/{steamId}/featured-stats": {
 			"get": {
 				"operationId": "get_api_social_profiles_steamId_featured_stats",
@@ -61586,6 +61754,13 @@
 									"type": "object",
 									"properties": {
 										"extraFinished": {"type":"number","description":"Finished missions that are not part of the 100%"},
+										"owner": {"type":"object","properties":{"avatar":{"type":"string"},"isOwner":{"type":"boolean"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","isOwner","name","steamId"],"additionalProperties":false},
+										"totals": {
+											"type": "object",
+											"properties": {"fiveStars":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Missions with 5 stars"},"mapChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 5 stars on every mission of a map"},"missions":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Finished missions"},"starChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 2, 3, 4 and 5 stars on a mission"}},
+											"required": ["fiveStars","mapChests","missions","starChests"],
+											"additionalProperties": false
+										},
 										"maps": {
 											"type": "array",
 											"items": {
@@ -61626,16 +61801,9 @@
 												"required": ["chest","map","missions"],
 												"additionalProperties": false
 											}
-										},
-										"owner": {"type":"object","properties":{"avatar":{"type":"string"},"isOwner":{"type":"boolean"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","isOwner","name","steamId"],"additionalProperties":false},
-										"totals": {
-											"type": "object",
-											"properties": {"fiveStars":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Missions with 5 stars"},"mapChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 5 stars on every mission of a map"},"missions":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Finished missions"},"starChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 2, 3, 4 and 5 stars on a mission"}},
-											"required": ["fiveStars","mapChests","missions","starChests"],
-											"additionalProperties": false
 										}
 									},
-									"required": ["extraFinished","maps","owner","totals"],
+									"required": ["extraFinished","owner","totals","maps"],
 									"additionalProperties": false
 								}
 							}
@@ -61649,6 +61817,139 @@
 				"tags": ["social"],
 				"summary": "A player's MvM Book: every MvM mission with rewards by map, which ones they finished, their stars, and the star chests and map chests they have.",
 				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}]
+			}
+		},
+		"/api/social/profiles/{steamId}/missions/list": {
+			"get": {
+				"operationId": "get_api_social_profiles_steamId_missions_list",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"facets": {
+											"type": "object",
+											"properties": {
+												"live": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"map": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"mode": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"records": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"tier": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"waves": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"yours": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false},"description":"Empty without a player"}
+											},
+											"required": ["live","map","mode","records","tier","waves","yours"],
+											"additionalProperties": false,
+											"description": "How many missions each choice would show, with the other choices as they are"
+										},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"extra": {"description":"Why it is not part of the 100%: not on our lists, too short for rewards, or no server plays it; absent for one that is","type":"string","enum":["other","short","unused"]},
+													"id": {"type":"string","description":"The mission's popfile name, lower case"},
+													"map": {"type":"string"},
+													"mine": {
+														"description": "Absent without a player, and when they never played it",
+														"type": "object",
+														"properties": {
+															"best": {"description":"Their fastest ranked run; absent without one","type":"object","properties":{"extended":{"type":"boolean","description":"With the extended upgrades"},"x1000":{"type":"boolean","description":"At x1000 credits"},"exact":{"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},"seconds":{"type":"number"},"teamSize":{"type":"number"}},"required":["extended","x1000","seconds"],"additionalProperties":false},
+															"finished": {"type":"boolean","description":"false: played, and no finished run of theirs counts"},
+															"next": {"description":"The next star; absent with 5 stars or no finished run","type":"object","properties":{"at":{"description":"Where they are closest to it; absent without star times","type":"object","properties":{"extended":{"type":"boolean","description":"With the extended upgrades"},"x1000":{"type":"boolean","description":"At x1000 credits"},"gap":{"type":"number","description":"Seconds to win on their best time there"},"seconds":{"type":"number","description":"The slowest time that gets it"},"teamSize":{"type":"number"}},"required":["extended","x1000","gap","seconds","teamSize"],"additionalProperties":false},"stars":{"type":"number"}},"required":["stars"],"additionalProperties":false},
+															"paid": {"type":"array","items":{"type":"number"},"description":"The star counts (2 to 5) whose chest they got"},
+															"payable": {"type":"number","description":"The most stars of a run they played enough waves of"},
+															"stars": {"type":"number","description":"The most stars of a ranked run, 0 without any"},
+															"rank": {"description":"The place of their team on the board of `best`, 1 for the record","type":"number"}
+														},
+														"required": ["finished","paid","payable","stars"],
+														"additionalProperties": false
+													},
+													"name": {"type":"string"},
+													"record": {"description":"The fastest ranked run; absent when nobody has one","type":"object","properties":{"extended":{"type":"boolean","description":"With the extended upgrades"},"x1000":{"type":"boolean","description":"At x1000 credits"},"at":{"type":"string","description":"ISO time it was finished"},"exact":{"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},"seconds":{"type":"number"},"stars":{"description":"The most stars of a run in the same mode","type":"number"}},"required":["extended","x1000","at","seconds"],"additionalProperties":false},
+													"runs": {"type":"number","description":"Ranked runs, of the picked mode only"},
+													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+													"waves": {"description":"null when it is not known","type":["number","null"]}
+												},
+												"required": ["id","map","name","runs","tier","waves"],
+												"additionalProperties": false
+											}
+										},
+										"maps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"chest": {"anyOf":[{"type":"object","properties":{"earned":{"type":"boolean"},"left":{"type":"number","description":"Missions whose chest for 5 stars is not theirs yet"}},"required":["earned","left"],"additionalProperties":false},{"type":"null"}],"description":"The chest for 5 stars on every mission; null without one"},
+													"map": {"type":"string"},
+													"totals": {
+														"description": "What the player has of the map; absent without one",
+														"type": "object",
+														"properties": {"fiveStars":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Missions with 5 stars"},"mapChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 5 stars on every mission of a map"},"missions":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Finished missions"},"starChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 2, 3, 4 and 5 stars on a mission"}},
+														"required": ["fiveStars","mapChests","missions","starChests"],
+														"additionalProperties": false
+													}
+												},
+												"required": ["chest","map"],
+												"additionalProperties": false
+											},
+											"description": "The maps of `items` in their order; empty with `group=none`"
+										},
+										"own": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"extraFinished": {"type":"number","description":"Finished missions that are not part of the 100%"},
+														"owner": {"type":"object","properties":{"avatar":{"type":"string"},"isOwner":{"type":"boolean"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","isOwner","name","steamId"],"additionalProperties":false},
+														"totals": {
+															"type": "object",
+															"properties": {"fiveStars":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Missions with 5 stars"},"mapChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 5 stars on every mission of a map"},"missions":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Finished missions"},"starChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 2, 3, 4 and 5 stars on a mission"}},
+															"required": ["fiveStars","mapChests","missions","starChests"],
+															"additionalProperties": false
+														}
+													},
+													"required": ["extraFinished","owner","totals"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											],
+											"description": "The player and all of their book; null without one"
+										},
+										"page": {"type":"number"},
+										"pages": {"type":"number"},
+										"total": {"type":"number","description":"Missions that fit"}
+									},
+									"required": ["facets","items","maps","own","page","pages","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FORBIDDEN`: The profile is private","x-error-codes":["FORBIDDEN"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "MvM missions with their records and a player's stars, best times, places and chests on them",
+				"description": "The list of /api/stats/leaderboards/missions/list, with what the player has on each mission in `mine`, their totals in `own`, and filters and orders of their own: `yours`, and `sort` with next, stars and rank.",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},
+					{"in":"query","name":"group","required":false,"schema":{"description":"map (the default): under their map; none: one list","type":"string","enum":["map","none"]}},
+					{"in":"query","name":"live","required":false,"schema":{"description":"1: only what a server with a free place has on now","type":"string","enum":["0","1"]}},
+					{"in":"query","name":"map","required":false,"schema":{"description":"Map name","type":"string","minLength":1,"maxLength":200}},
+					{"in":"query","name":"mode","required":false,"schema":{"description":"Missions with a ranked time in this mode; the records are the ones there","type":"string","enum":["extended","normal","x1000","x1000-extended"]}},
+					{"in":"query","name":"page","required":false,"schema":{"type":"integer","minimum":1,"maximum":1000}},
+					{"in":"query","name":"q","required":false,"schema":{"description":"Words that are all in the names of the mission and its map","type":"string","maxLength":100}},
+					{"in":"query","name":"records","required":false,"schema":{"description":"Missions with a ranked time, or without one yet","type":"string","enum":["with","without"]}},
+					{"in":"query","name":"sort","required":false,"schema":{"description":"As for everybody, and next: the closest to one star more; stars: their most first; rank: their best place first","type":"string","enum":["runs","newest","time","waves","tier","name","next","stars","rank"]}},
+					{"in":"query","name":"tier","required":false,"schema":{"description":"Difficulty; `other`: nobody knows it","type":"string","enum":["666","normal","intermediate","advanced","expert","other"]}},
+					{"in":"query","name":"waves","required":false,"schema":{"description":"Missions with this many waves","type":"integer","minimum":1,"maximum":1000}},
+					{"in":"query","name":"yours","required":false,"schema":{"description":"unfinished; stars: not 5 yet; chests: a star chest is missing; complete: 5 stars and every chest","type":"string","enum":["unfinished","stars","chests","complete"]}}
+				]
 			}
 		},
 		"/api/social/profiles/{steamId}/missions/runs": {
@@ -61707,12 +62008,14 @@
 											}
 										},
 										"maps": {"type":"array","items":{"type":"string"},"description":"Every map with a finished run, of the `player` when given"},
+										"missions": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},"description":"The missions with a run on the map of `map` or `mission`; empty without them"},
 										"page": {"type":"number"},
 										"pages": {"type":"number"},
 										"servers": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},"description":"Every server with a finished run"},
+										"teams": {"type":"array","items":{"type":"number"},"description":"Team sizes with a finished run"},
 										"total": {"type":"number"}
 									},
-									"required": ["items","maps","page","pages","servers","total"],
+									"required": ["items","maps","missions","page","pages","servers","teams","total"],
 									"additionalProperties": false
 								}
 							}
@@ -61725,7 +62028,7 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["social"],
-				"summary": "The MvM runs one player finished, newest first",
+				"summary": "The MvM runs one player finished",
 				"description": "The runs of /api/stats/leaderboards/missions/runs with this player in them, with the same choices. A private profile answers only its owner and moderators (403).",
 				"parameters": [
 					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},
@@ -61733,10 +62036,13 @@
 					{"in":"query","name":"class","required":false,"schema":{"description":"Runs with a player of this class","type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 					{"in":"query","name":"invalid","required":false,"schema":{"description":"1: the runs that do not count too","type":"string","enum":["0","1"]}},
 					{"in":"query","name":"map","required":false,"schema":{"description":"Map name","type":"string","minLength":1,"maxLength":200}},
+					{"in":"query","name":"mission","required":false,"schema":{"description":"The popfile name of a mission: only its runs","type":"string","minLength":1,"maxLength":200}},
 					{"in":"query","name":"mode","required":false,"schema":{"description":"x1000 or not, with the extended upgrades or not","type":"string","enum":["extended","normal","x1000","x1000-extended"]}},
 					{"in":"query","name":"page","required":false,"schema":{"type":"integer","minimum":1,"maximum":1000}},
 					{"in":"query","name":"q","required":false,"schema":{"description":"The start of a player's name, a SteamID64, or words that are all in the names of a mission and its map","type":"string","maxLength":100}},
 					{"in":"query","name":"server","required":false,"schema":{"description":"A server's id, as in `servers`","type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"in":"query","name":"sort","required":false,"schema":{"description":"newest (the default), stars: the most first, or fastest, which needs `mission`","type":"string","enum":["newest","fastest","stars"]}},
+					{"in":"query","name":"team","required":false,"schema":{"description":"Players at the finish","type":"integer","minimum":1,"maximum":10}},
 					{"in":"query","name":"tier","required":false,"schema":{"description":"Difficulty of the mission, as its file says it when it is on none of our lists; `other`: nobody knows it","type":"string","enum":["666","normal","intermediate","advanced","expert","other"]}}
 				]
 			}
@@ -63482,6 +63788,68 @@
 				"description": "One row per country with players: totals, average XP and the best player. Most total XP first."
 			}
 		},
+		"/api/stats/leaderboards/deathrun": {
+			"get": {
+				"operationId": "get_api_stats_leaderboards_deathrun",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"date": {"type":"string","description":"ISO time of the finish"},
+													"finishes": {"type":"number","description":"How often they finished this map like this"},
+													"group": {"type":"string","enum":["normal","x10","x1000"]},
+													"map": {"type":"string"},
+													"ms": {"type":"number"},
+													"player": {"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}],"description":"null for a SteamID with no site profile"},
+													"rank": {"type":"number","description":"Place on this map, with these weapons and this kind of run; equal times share one"},
+													"runs": {"type":"string","enum":["free","normal"]},
+													"server": {"anyOf":[{"type":"object","properties":{"id":{"description":"Of its page /servers/{id}; null when it has none","type":["string","null"]},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"steamId": {"type":"string"}
+												},
+												"required": ["date","finishes","group","map","ms","player","rank","runs","server","steamId"],
+												"additionalProperties": false
+											}
+										},
+										"maps": {"type":"array","items":{"type":"string"},"description":"Every map with a time, of the `player` when given"},
+										"page": {"type":"number"},
+										"pages": {"type":"number"},
+										"servers": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},"description":"Every server with a time"},
+										"total": {"type":"number"}
+									},
+									"required": ["items","maps","page","pages","servers","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["stats"],
+				"summary": "Fastest runners of the Deathrun maps",
+				"description": "The best time of each player on each Deathrun map, 25 on a page; a page after the last one is the last one. Every weapon group and kind of run has times of its own: `runs` is `normal` with a player as Death, and `free` for free runs and rounds without one. `player` is a 403 for a private profile, which `q` does not find either. `maps` and `servers` are what can be picked.",
+				"parameters": [
+					{"in":"query","name":"group","required":false,"schema":{"description":"How strong the weapons were","type":"string","enum":["normal","x10","x1000"]}},
+					{"in":"query","name":"map","required":false,"schema":{"description":"Map name","type":"string","minLength":1,"maxLength":200}},
+					{"in":"query","name":"page","required":false,"schema":{"type":"integer","minimum":1,"maximum":1000}},
+					{"in":"query","name":"player","required":false,"schema":{"description":"The SteamID64 of a player: only their times","type":"string","pattern":"^\\d{17}$"}},
+					{"in":"query","name":"q","required":false,"schema":{"description":"The start of a player's name, a SteamID64, or words of a map","type":"string","maxLength":100}},
+					{"in":"query","name":"runs","required":false,"schema":{"description":"With a player as Death, or free runs; without it both","type":"string","enum":["free","normal"]}},
+					{"in":"query","name":"server","required":false,"schema":{"description":"A server's id, as in `servers`","type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"in":"query","name":"sort","required":false,"schema":{"description":"Without it the fastest first on one `map`, else the newest","type":"string","enum":["fastest","newest"]}}
+				]
+			}
+		},
 		"/api/stats/leaderboards/dodgeball": {
 			"get": {
 				"operationId": "get_api_stats_leaderboards_dodgeball",
@@ -63835,6 +64203,136 @@
 				]
 			}
 		},
+		"/api/stats/leaderboards/missions/list": {
+			"get": {
+				"operationId": "get_api_stats_leaderboards_missions_list",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"facets": {
+											"type": "object",
+											"properties": {
+												"live": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"map": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"mode": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"records": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"tier": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"waves": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},
+												"yours": {"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false},"description":"Empty without a player"}
+											},
+											"required": ["live","map","mode","records","tier","waves","yours"],
+											"additionalProperties": false,
+											"description": "How many missions each choice would show, with the other choices as they are"
+										},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"extra": {"description":"Why it is not part of the 100%: not on our lists, too short for rewards, or no server plays it; absent for one that is","type":"string","enum":["other","short","unused"]},
+													"id": {"type":"string","description":"The mission's popfile name, lower case"},
+													"map": {"type":"string"},
+													"mine": {
+														"description": "Absent without a player, and when they never played it",
+														"type": "object",
+														"properties": {
+															"best": {"description":"Their fastest ranked run; absent without one","type":"object","properties":{"extended":{"type":"boolean","description":"With the extended upgrades"},"x1000":{"type":"boolean","description":"At x1000 credits"},"exact":{"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},"seconds":{"type":"number"},"teamSize":{"type":"number"}},"required":["extended","x1000","seconds"],"additionalProperties":false},
+															"finished": {"type":"boolean","description":"false: played, and no finished run of theirs counts"},
+															"next": {"description":"The next star; absent with 5 stars or no finished run","type":"object","properties":{"at":{"description":"Where they are closest to it; absent without star times","type":"object","properties":{"extended":{"type":"boolean","description":"With the extended upgrades"},"x1000":{"type":"boolean","description":"At x1000 credits"},"gap":{"type":"number","description":"Seconds to win on their best time there"},"seconds":{"type":"number","description":"The slowest time that gets it"},"teamSize":{"type":"number"}},"required":["extended","x1000","gap","seconds","teamSize"],"additionalProperties":false},"stars":{"type":"number"}},"required":["stars"],"additionalProperties":false},
+															"paid": {"type":"array","items":{"type":"number"},"description":"The star counts (2 to 5) whose chest they got"},
+															"payable": {"type":"number","description":"The most stars of a run they played enough waves of"},
+															"stars": {"type":"number","description":"The most stars of a ranked run, 0 without any"},
+															"rank": {"description":"The place of their team on the board of `best`, 1 for the record","type":"number"}
+														},
+														"required": ["finished","paid","payable","stars"],
+														"additionalProperties": false
+													},
+													"name": {"type":"string"},
+													"record": {"description":"The fastest ranked run; absent when nobody has one","type":"object","properties":{"extended":{"type":"boolean","description":"With the extended upgrades"},"x1000":{"type":"boolean","description":"At x1000 credits"},"at":{"type":"string","description":"ISO time it was finished"},"exact":{"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},"seconds":{"type":"number"},"stars":{"description":"The most stars of a run in the same mode","type":"number"}},"required":["extended","x1000","at","seconds"],"additionalProperties":false},
+													"runs": {"type":"number","description":"Ranked runs, of the picked mode only"},
+													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+													"waves": {"description":"null when it is not known","type":["number","null"]}
+												},
+												"required": ["id","map","name","runs","tier","waves"],
+												"additionalProperties": false
+											}
+										},
+										"maps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"chest": {"anyOf":[{"type":"object","properties":{"earned":{"type":"boolean"},"left":{"type":"number","description":"Missions whose chest for 5 stars is not theirs yet"}},"required":["earned","left"],"additionalProperties":false},{"type":"null"}],"description":"The chest for 5 stars on every mission; null without one"},
+													"map": {"type":"string"},
+													"totals": {
+														"description": "What the player has of the map; absent without one",
+														"type": "object",
+														"properties": {"fiveStars":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Missions with 5 stars"},"mapChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 5 stars on every mission of a map"},"missions":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Finished missions"},"starChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 2, 3, 4 and 5 stars on a mission"}},
+														"required": ["fiveStars","mapChests","missions","starChests"],
+														"additionalProperties": false
+													}
+												},
+												"required": ["chest","map"],
+												"additionalProperties": false
+											},
+											"description": "The maps of `items` in their order; empty with `group=none`"
+										},
+										"own": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"extraFinished": {"type":"number","description":"Finished missions that are not part of the 100%"},
+														"owner": {"type":"object","properties":{"avatar":{"type":"string"},"isOwner":{"type":"boolean"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","isOwner","name","steamId"],"additionalProperties":false},
+														"totals": {
+															"type": "object",
+															"properties": {"fiveStars":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Missions with 5 stars"},"mapChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 5 stars on every mission of a map"},"missions":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Finished missions"},"starChests":{"type":"object","properties":{"done":{"type":"number"},"of":{"type":"number"}},"required":["done","of"],"additionalProperties":false,"description":"Chests for 2, 3, 4 and 5 stars on a mission"}},
+															"required": ["fiveStars","mapChests","missions","starChests"],
+															"additionalProperties": false
+														}
+													},
+													"required": ["extraFinished","owner","totals"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											],
+											"description": "The player and all of their book; null without one"
+										},
+										"page": {"type":"number"},
+										"pages": {"type":"number"},
+										"total": {"type":"number","description":"Missions that fit"}
+									},
+									"required": ["facets","items","maps","own","page","pages","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["stats"],
+				"summary": "MvM missions with their records, to filter and sort",
+				"description": "Every MvM mission with its record, to search, filter and sort. `group=map`, the default, has 8 maps on a page with all of their missions that fit, a map where its first mission stands; `group=none` has 24 missions on a page. A page after the last one is the last one. With `mode` the record and the runs are the ones of that mode; without it the record is the one the mission's page opens with. What the order asks for and a mission does not have puts it last. `facets` says how many missions each choice would show with the other choices as they are. With what a player has on each mission: /api/social/profiles/{steamId}/missions/list.",
+				"parameters": [
+					{"in":"query","name":"group","required":false,"schema":{"description":"map (the default): under their map; none: one list","type":"string","enum":["map","none"]}},
+					{"in":"query","name":"live","required":false,"schema":{"description":"1: only what a server with a free place has on now","type":"string","enum":["0","1"]}},
+					{"in":"query","name":"map","required":false,"schema":{"description":"Map name","type":"string","minLength":1,"maxLength":200}},
+					{"in":"query","name":"mode","required":false,"schema":{"description":"Missions with a ranked time in this mode; the records are the ones there","type":"string","enum":["extended","normal","x1000","x1000-extended"]}},
+					{"in":"query","name":"page","required":false,"schema":{"type":"integer","minimum":1,"maximum":1000}},
+					{"in":"query","name":"q","required":false,"schema":{"description":"Words that are all in the names of the mission and its map","type":"string","maxLength":100}},
+					{"in":"query","name":"records","required":false,"schema":{"description":"Missions with a ranked time, or without one yet","type":"string","enum":["with","without"]}},
+					{"in":"query","name":"sort","required":false,"schema":{"description":"runs (the default): the most first; newest: the newest record; time: the fastest record; waves: the fewest; tier: the easiest; name","type":"string","enum":["runs","newest","time","waves","tier","name"]}},
+					{"in":"query","name":"tier","required":false,"schema":{"description":"Difficulty; `other`: nobody knows it","type":"string","enum":["666","normal","intermediate","advanced","expert","other"]}},
+					{"in":"query","name":"waves","required":false,"schema":{"description":"Missions with this many waves","type":"integer","minimum":1,"maximum":1000}}
+				]
+			}
+		},
 		"/api/stats/leaderboards/missions/mine": {
 			"get": {
 				"operationId": "get_api_stats_leaderboards_missions_mine",
@@ -63905,12 +64403,14 @@
 											}
 										},
 										"maps": {"type":"array","items":{"type":"string"},"description":"Every map with a finished run, of the `player` when given"},
+										"missions": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},"description":"The missions with a run on the map of `map` or `mission`; empty without them"},
 										"page": {"type":"number"},
 										"pages": {"type":"number"},
 										"servers": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},"description":"Every server with a finished run"},
+										"teams": {"type":"array","items":{"type":"number"},"description":"Team sizes with a finished run"},
 										"total": {"type":"number"}
 									},
-									"required": ["items","maps","page","pages","servers","total"],
+									"required": ["items","maps","missions","page","pages","servers","teams","total"],
 									"additionalProperties": false
 								}
 							}
@@ -63922,18 +64422,21 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["stats"],
-				"summary": "Finished MvM runs, newest first",
-				"description": "Every finished MvM run, 25 on a page, the newest first; a page after the last one is the last one. The choices narrow it down together, and `class` with a player in `player` or `q` is that player with that class. `player` is one player by SteamID64 and never matches a name: a 403 for a private profile, which `q` does not find either; `best=1` with it leaves only their fastest ranked run of each mission and mode. Unranked runs and runs from before the ranked rules are in it too, see `status`. What was not saved is absent and never a zero: older runs have no `server` or `classes`. `maps` and `servers` are what can be picked. One run with its waves: /api/stats/leaderboards/missions/runs/{id}.",
+				"summary": "Finished MvM runs",
+				"description": "Every finished MvM run, 25 on a page, the newest first or in the order of `sort`; a page after the last one is the last one. The choices narrow it down together, and `class` with a player in `player` or `q` is that player with that class. `player` is one player by SteamID64 and never matches a name: a 403 for a private profile, which `q` does not find either; `best=1` with it leaves only their fastest ranked run of each mission and mode. Unranked runs and runs from before the ranked rules are in it too, see `status`. What was not saved is absent and never a zero: older runs have no `server` or `classes`. `maps`, `servers`, `teams` and, once a map or a mission is picked, `missions` are what can be picked. One run with its waves: /api/stats/leaderboards/missions/runs/{id}.",
 				"parameters": [
 					{"in":"query","name":"best","required":false,"schema":{"description":"1, with `player`: only their fastest ranked run of each mission and mode","type":"string","enum":["0","1"]}},
 					{"in":"query","name":"class","required":false,"schema":{"description":"Runs with a player of this class","type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 					{"in":"query","name":"invalid","required":false,"schema":{"description":"1: the runs that do not count too","type":"string","enum":["0","1"]}},
 					{"in":"query","name":"map","required":false,"schema":{"description":"Map name","type":"string","minLength":1,"maxLength":200}},
+					{"in":"query","name":"mission","required":false,"schema":{"description":"The popfile name of a mission: only its runs","type":"string","minLength":1,"maxLength":200}},
 					{"in":"query","name":"mode","required":false,"schema":{"description":"x1000 or not, with the extended upgrades or not","type":"string","enum":["extended","normal","x1000","x1000-extended"]}},
 					{"in":"query","name":"page","required":false,"schema":{"type":"integer","minimum":1,"maximum":1000}},
 					{"in":"query","name":"player","required":false,"schema":{"description":"The SteamID64 of a player: only the runs they finished","type":"string","pattern":"^\\d{17}$"}},
 					{"in":"query","name":"q","required":false,"schema":{"description":"The start of a player's name, a SteamID64, or words that are all in the names of a mission and its map","type":"string","maxLength":100}},
 					{"in":"query","name":"server","required":false,"schema":{"description":"A server's id, as in `servers`","type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"in":"query","name":"sort","required":false,"schema":{"description":"newest (the default), stars: the most first, or fastest, which needs `mission`","type":"string","enum":["newest","fastest","stars"]}},
+					{"in":"query","name":"team","required":false,"schema":{"description":"Players at the finish","type":"integer","minimum":1,"maximum":10}},
 					{"in":"query","name":"tier","required":false,"schema":{"description":"Difficulty of the mission, as its file says it when it is on none of our lists; `other`: nobody knows it","type":"string","enum":["666","normal","intermediate","advanced","expert","other"]}}
 				]
 			}

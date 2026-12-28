@@ -13,6 +13,8 @@ const guildSchema = z.discriminatedUnion("status", [
 		guild: z.object({
 			createdAt: z.string(),
 			description: z.string(),
+			/** The emblem on the guild's colour, as an SVG picture. Null: not known; absent from an older server. */
+			emblemSvg: z.string().nullish(),
 			joinMode: z.string(),
 			memberCap: z.number(),
 			memberCount: z.number(),

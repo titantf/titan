@@ -41,8 +41,8 @@ export const petBookHref = (owner?: string): string =>
 	owner ? `${baseHref(owner)}/pets` : PETDEX_PATH;
 
 /**
- * The MvM Book (#4074) of `owner`. The viewer's own has a short address of its
- * own, which stays when the MvM records join it there (#4160).
+ * The MvM Book (#4074) of `owner`. The viewer's own is the list of all MvM
+ * missions, which has their progress in it (#4160).
  */
 export const mvmBookHref = (owner?: string): string =>
 	owner ? `${baseHref(owner)}/mvm` : "/missions";

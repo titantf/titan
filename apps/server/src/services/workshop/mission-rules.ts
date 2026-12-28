@@ -84,10 +84,12 @@ export const missionSubtitle = ({
 	`${map}, ${waveCount} ${waveCount === 1 ? "wave" : "waves"}, ${tierLabel(tier)}`;
 
 /**
- * The fields an edit of a mission writes. Map, waves, difficulty and file only
- * change when its maker sends a new version from the Mission Maker.
+ * The fields an edit of a mission, or of an accepted submission, writes: its
+ * page. A mission's map, waves, difficulty and file only change when its maker
+ * sends a new version from the Mission Maker; of an accepted one staff voted on
+ * the rest.
  */
-export const missionEdit = (input: {
+export const pageEdit = (input: {
 	description: string;
 	tags: readonly string[];
 	thumbnail: string;

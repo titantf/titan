@@ -13,6 +13,12 @@ export type Metric = "hours" | "xp";
 export type Level = 0 | 1 | 2 | 3 | 4;
 
 export const WEEKS = 53;
+/** Sizes of the graph on the owner's own site: 11 px blocks, 3 px apart, 2 px corners. */
+export const BLOCK = 11;
+export const STEP = 14;
+/** Room for the month names over the blocks. */
+export const TOP = 15;
+export const CORNER = 2;
 const DAY_MS = 86_400_000;
 
 export interface Cell {
@@ -235,6 +241,43 @@ export function cellLabel(cell: Cell, metric: Metric): string {
 	}
 	const sessions = `${cell.sessions} ${cell.sessions === 1 ? "session" : "sessions"}`;
 	return `${day}: ${playLabel(cell.seconds)}, ${sessions}`;
+}
+
+/** Where a day is drawn. */
+export const cellSpot = ({ day, week }: Pick<Cell, "day" | "week">) => ({
+	x: week * STEP,
+	y: TOP + day * STEP,
+});
+
+/**
+ * The days of each shade as one path, so a year is a handful of elements and
+ * not 371 (#1459). A day is a square inside its corners: the line around it,
+ * twice the corner wide with round joins, makes it the full rounded block.
+ */
+export function shadePaths(cells: Cell[]): Record<Level, string> {
+	const side = BLOCK - 2 * CORNER;
+	const paths: Record<Level, string> = { 0: "", 1: "", 2: "", 3: "", 4: "" };
+	for (const cell of cells) {
+		const { x, y } = cellSpot(cell);
+		paths[cell.level] +=
+			`M${x + CORNER} ${y + CORNER}h${side}v${side}h-${side}z`;
+	}
+	return paths;
+}
+
+/** The day drawn at a point of the graph; null between days and outside them. */
+export function cellAt(x: number, y: number, count: number): number | null {
+	const week = Math.floor(x / STEP);
+	const day = Math.floor((y - TOP) / STEP);
+	const spot = cellSpot({ day, week });
+	const inside =
+		week >= 0 &&
+		day >= 0 &&
+		day < 7 &&
+		x - spot.x <= BLOCK &&
+		y - spot.y <= BLOCK;
+	const index = week * 7 + day;
+	return inside && index < count ? index : null;
 }
 
 /** The cell reached from `index` with an arrow key (columns are weeks). */

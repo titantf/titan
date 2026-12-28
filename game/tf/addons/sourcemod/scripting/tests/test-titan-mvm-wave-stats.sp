@@ -1,5 +1,6 @@
 // Tests of titan-mvm/wave-stats-pure.sp (#3587): who leaves in a wave and comes back in it keeps the
-// kills, damage and healing from before, once, and nobody else gets them.
+// kills, damage and healing from before, once, and nobody else gets them. The points a bot made for
+// an AFK player are not theirs (#4249).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -28,6 +29,8 @@ public void OnPluginStart()
 	Tests_Run("the score counts on", Test_Score);
 	Tests_Run("two breaks in one wave, one of them before the stats were given back", Test_Twice);
 	Tests_Run("they are given back once, to the same player", Test_Once);
+	Tests_Run("the points of a bot are not the player's", Test_Bot);
+	Tests_Run("who leaves while a bot plays keeps their own points", Test_BotLeaves);
 	Tests_End();
 }
 
@@ -84,6 +87,39 @@ void Test_Twice()
 	WaveStats_ComesBack(left, ONE, third);
 	AssertEq("damage", third.damage, 120);
 	AssertEq("points of the wave", 0 - third.scoreStart, 12);
+	delete left;
+}
+
+void Test_Bot()
+{
+	WaveStats stats;
+	stats.scoreStart = 50;
+	AssertEq("before the bot", WaveStats_Points(stats, 80), 30);
+	WaveStats_BotStops(stats, 80);
+	AssertEq("a stop without a start changes nothing", WaveStats_Points(stats, 80), 30);
+	WaveStats_BotStarts(stats, 80);
+	AssertEq("the bot scores", WaveStats_Points(stats, 200), 30);
+	WaveStats_BotStarts(stats, 200);
+	AssertEq("a second start changes nothing", WaveStats_Points(stats, 200), 30);
+	WaveStats_BotStops(stats, 200);
+	AssertEq("the player is back", WaveStats_Points(stats, 200), 30);
+	AssertEq("and scores", WaveStats_Points(stats, 210), 40);
+	WaveStats_BotStarts(stats, 210);
+	AssertEq("the score starts again from 0", WaveStats_Points(stats, 0), 0);
+	WaveStats_BotStops(stats, 0);
+	AssertEq("and nothing is below 0", WaveStats_Points(stats, 0), 0);
+}
+
+void Test_BotLeaves()
+{
+	StringMap left = new StringMap();
+	WaveStats before, after;
+	before.scoreStart = 50;
+	WaveStats_BotStarts(before, 80);
+	WaveStats_Leaves(left, ONE, before, 500);
+	WaveStats_ComesBack(left, ONE, after);
+	AssertEq("points of the wave", WaveStats_Points(after, 5), 35);
+	AssertFalse("they are back themselves", after.bot);
 	delete left;
 }
 

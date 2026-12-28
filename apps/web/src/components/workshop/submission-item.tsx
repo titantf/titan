@@ -22,7 +22,7 @@ import {
 	type SectionProps,
 	TextField,
 } from "./submission-fields";
-import { priceCents } from "./submission-form-state";
+import { priceCents, SUBMISSION_LIMITS } from "./submission-form-state";
 import { RARITIES } from "./types";
 
 /**
@@ -137,6 +137,7 @@ export function ItemSections({
 						<Field htmlFor="ws-iname" label="Name">
 							<TextField
 								id="ws-iname"
+								maxLength={SUBMISSION_LIMITS.itemName}
 								onChange={(v) => set("itemName", v)}
 								value={form.itemName}
 							/>
@@ -184,6 +185,7 @@ export function ItemSections({
 						<Field htmlFor="ws-idesc" label="Description">
 							<TextField
 								id="ws-idesc"
+								maxLength={SUBMISSION_LIMITS.itemDescription}
 								onChange={(v) => set("itemDescription", v)}
 								value={form.itemDescription}
 							/>

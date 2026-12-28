@@ -2,8 +2,8 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { RunMarks } from "./mission-run-list";
 import { TeamMember } from "./mission-team";
+import { RunMarks } from "./run-marks";
 
 const ICONS = /<img /g;
 const WRAPPED_NOTE = /whitespace-normal[^>]*>Joined midway, 25 of 30 waves</;

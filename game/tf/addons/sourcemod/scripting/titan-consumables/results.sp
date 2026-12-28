@@ -371,7 +371,7 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 static bool Results_IsRuleCode(const char[] code)
 {
 	return StrEqual(code, "GOLDEN_KEY_ARMED") || StrEqual(code, "PARTY_PACK_ACTIVE")
-		|| StrEqual(code, "CONTRACT_NONE") || StrEqual(code, "CONTRACT_PLAYER_JOB") || StrEqual(code, "CONTRACT_BOOST_ACTIVE") || StrEqual(code, "NOT_MVM") || StrEqual(code, "NO_GIFT_RECIPIENT")
+		|| StrEqual(code, "CONTRACT_NONE") || StrEqual(code, "CONTRACT_PLAYER_JOB") || StrEqual(code, "CONTRACT_BOOST_ACTIVE") || StrEqual(code, "QUEST_REPLACE_READY") || StrEqual(code, "NOT_MVM") || StrEqual(code, "NO_GIFT_RECIPIENT")
 		|| StrEqual(code, "SPELL_ACTIVE") || StrEqual(code, "SPELL_REPLACE");
 }
 
@@ -417,6 +417,10 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	else if (StrEqual(code, "CONTRACT_BOOST_ACTIVE"))
 	{
 		Titan_PrintPlain(client, "\x07FF4040A Contract Booster is already running on your contract. The item was not consumed.");
+	}
+	else if (StrEqual(code, "QUEST_REPLACE_READY"))
+	{
+		Titan_PrintPlain(client, "\x07FF4040You can already replace a daily contract. The item was not consumed.");
 	}
 	else if (StrEqual(code, "NOT_MVM"))
 	{

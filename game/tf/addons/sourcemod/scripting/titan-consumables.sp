@@ -362,7 +362,7 @@ public void OnMapEnd()
 	Field_OnMapEnd();
 	PlayerBoss_OnMapEnd();
 	Summon_OnMapEnd();
-	PartyItems_OnMapEnd();
+	Globals_OnMapEnd();
 }
 
 public void OnConfigsExecuted()

@@ -308,7 +308,7 @@ describe("loadout weapons", () => {
 		]);
 	});
 
-	test("clearing a preset takes its weapon picks and TF2 loadouts away, no other preset's", async () => {
+	test("clearing a preset takes its weapon picks away, not its TF2 loadouts (#4284) or another preset's", async () => {
 		const minigun = await keptWeapon("Giant Heavy's Minigun");
 		await setWeapon(owner, 0, HEAVY, PRIMARY, minigun);
 		await setWeapon(owner, 1, HEAVY, PRIMARY, minigun);
@@ -321,10 +321,10 @@ describe("loadout weapons", () => {
 				userId: owner.userId,
 			}))
 		);
-		expect(await clearPreset(owner, 0)).toEqual({ cleared: 2 });
+		expect(await clearPreset(owner, 0)).toEqual({ cleared: 1 });
 		expect(
-			await Tf2ActiveLoadoutModel.distinct("preset", { userId: owner.userId })
-		).toEqual([1]);
+			await Tf2ActiveLoadoutModel.countDocuments({ userId: owner.userId })
+		).toBe(2);
 		const { presets } = await getWeaponLoadout(owner.userId);
 		expect(presets[0]?.picks).toEqual([]);
 		expect(presets[1]?.picks).toHaveLength(1);

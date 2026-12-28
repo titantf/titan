@@ -1,7 +1,7 @@
 // What staff do with the plugins sponsors uploaded (titantf/titan#672): who
 // may look and decide, approving (once, as a plugin upload for that one
-// server), refusing with a reason, and the end of a sponsorship. The owner's
-// side: ../sponsored-plugins.test.
+// server), refusing with a reason, an approved plugin the owner removes, and
+// the end of a sponsorship. The owner's side: ../sponsored-plugins.test.
 import {
 	afterAll,
 	beforeAll,
@@ -23,6 +23,7 @@ import {
 	refusalOf,
 	root,
 	sponsoredServer,
+	staff,
 } from "../sponsored-maps.testing";
 import {
 	addCoAdmin,
@@ -30,6 +31,7 @@ import {
 	plugin,
 	pluginReviews,
 	pluginsOf,
+	removePlugin,
 	SOURCE,
 	uploaded,
 	withdrawPlugin,
@@ -301,6 +303,63 @@ describe("refusing", () => {
 		expect((await download(id)).status).toBe(404);
 		expect(await refusalOf(await approve(id))).toEqual(DECIDED);
 		expect(await PluginUploadModel.countDocuments({})).toBe(0);
+	});
+});
+
+describe("the owner removes an approved plugin", () => {
+	const NOT_IN_USE = { code: "SPONSORED_PLUGIN_NOT_IN_USE", status: 409 };
+
+	test("it leaves the server, once, and can come back with staff", async () => {
+		const serverId = await sponsoredServer();
+		const { id } = await uploaded(serverId);
+		await approve(id);
+		expect((await removePlugin(serverId, id)).status).toBe(200);
+		expect(await sentTo(serverId)).toEqual([]);
+		expect((await PluginUploadModel.findOne({}).lean())?.live).toBe(false);
+		expect((await pluginsOf(serverId))[0]).toMatchObject({
+			rollout: "removed",
+			state: "approved",
+		});
+		expect((await removePlugin(serverId, id)).status).toBe(200);
+		expect(
+			await logsWith("as owner: removed the plugin rocket from the server")
+		).toHaveLength(1);
+
+		const again = await uploaded(serverId);
+		expect(await sentTo(serverId)).toEqual([]);
+		expect((await approve(again.id)).status).toBe(200);
+		expect(await sentTo(serverId)).toEqual(["plugins/rocket.smx"]);
+	});
+
+	test("a co-admin can; strangers, staff and other servers cannot", async () => {
+		const serverId = await sponsoredServer();
+		const other = await sponsoredServer("203.0.113.91:27015");
+		const { id } = await uploaded(serverId);
+		await approve(id);
+		expect((await removePlugin(serverId, id, friend)).status).toBe(404);
+		expect((await removePlugin(serverId, id, staff)).status).toBe(404);
+		expect((await removePlugin(other, id)).status).toBe(404);
+		expect(await sentTo(serverId)).toEqual(["plugins/rocket.smx"]);
+		await addCoAdmin(serverId);
+		expect((await removePlugin(serverId, id, friend)).status).toBe(200);
+		expect(await sentTo(serverId)).toEqual([]);
+	});
+
+	test("one that waits, or that a newer one replaced, is not on it", async () => {
+		const serverId = await sponsoredServer();
+		const first = await uploaded(serverId);
+		expect(await refusalOf(await removePlugin(serverId, first.id))).toEqual(
+			NOT_IN_USE
+		);
+		await approve(first.id);
+		const next = await uploaded(serverId, plugin("rocket", "2.0"));
+		await approve(next.id);
+		expect(await refusalOf(await removePlugin(serverId, first.id))).toEqual(
+			NOT_IN_USE
+		);
+		expect(await sentTo(serverId)).toEqual(["plugins/rocket.smx"]);
+		expect((await removePlugin(serverId, next.id)).status).toBe(200);
+		expect(await sentTo(serverId)).toEqual([]);
 	});
 });
 

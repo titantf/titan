@@ -100,6 +100,8 @@ export function supportCaseSchema(collection: string) {
 				steamId: { type: String },
 				type: { enum: TICKET_REF_TYPES, type: String },
 			},
+			/** When staff last reopened it: counts as activity for the 12 month close. */
+			reopenedAt: { type: Date },
 			replyCount: { default: 0, type: Number }, // derived
 			/** A comment report staff closed with "show it again" (new, #201). */
 			restoredAt: { type: Date },

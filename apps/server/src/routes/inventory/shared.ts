@@ -14,7 +14,6 @@ import {
 	rateLimit,
 } from "../../lib/http";
 import { LOADOUT_SLOTS, type Owner } from "../../services/inventory";
-import { canViewProfile } from "../../services/social/profiles";
 import { isModerator } from "../../services/social/viewer";
 import { viewerOf } from "../social/context";
 
@@ -73,21 +72,41 @@ export function ownerView(profile: ProfileDoc, viewer: ProfileDoc | null) {
 	};
 }
 
-export const privateInventory = (name: string) =>
+const privateInventory = (name: string) =>
 	new HttpError(
 		403,
 		"PRIVATE_INVENTORY",
 		`${name}'s inventory is set to private.`
 	);
 
-export const privateProfile = (name: string) =>
+const privateProfile = (name: string) =>
 	new HttpError(403, "PRIVATE_PROFILE", `${name}'s profile is private.`);
 
-/** Is this inventory private to the viewer? Its owner and moderators see it. */
+/**
+ * Are this player's items hidden from the viewer? A private profile hides them
+ * as a private inventory does. Their owner and moderators see them.
+ */
 export const inventoryHidden = (
 	c: AppContext,
-	owner: Pick<ReturnType<typeof ownerView>, "isOwner" | "privateInventory">
-) => owner.privateInventory && !owner.isOwner && !isModerator(viewerOf(c));
+	owner: Pick<
+		ReturnType<typeof ownerView>,
+		"isOwner" | "privateInventory" | "privateProfile"
+	>
+) =>
+	(owner.privateInventory || owner.privateProfile) &&
+	!owner.isOwner &&
+	!isModerator(viewerOf(c));
+
+/** 403 PRIVATE_PROFILE or PRIVATE_INVENTORY when these items are hidden. */
+export function visibleOwner(c: AppContext, profile: ProfileDoc) {
+	const owner = ownerView(profile, c.get("profile"));
+	if (inventoryHidden(c, owner)) {
+		throw owner.privateProfile
+			? privateProfile(profile.name)
+			: privateInventory(profile.name);
+	}
+	return owner;
+}
 
 /**
  * Whose lists these are: 404 for nobody, 403 PRIVATE_PROFILE or
@@ -104,14 +123,7 @@ export async function visibleInventoryOwner(
 	if (!profile) {
 		throw notFound(missing);
 	}
-	const owner = ownerView(profile, c.get("profile"));
-	if (!canViewProfile(profile, viewerOf(c))) {
-		throw privateProfile(profile.name);
-	}
-	if (inventoryHidden(c, owner)) {
-		throw privateInventory(profile.name);
-	}
-	return { owner, profile };
+	return { owner: visibleOwner(c, profile), profile };
 }
 
 export const csvIds = z

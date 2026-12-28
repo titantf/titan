@@ -126,7 +126,10 @@ export function useFormErrors(): FormErrors {
 			if (message && !next[id]) {
 				next[id] = message;
 				const el = form.ownerDocument.getElementById(id);
-				names[id] = el && isControl(el) ? fieldName(el) : id;
+				// A rich text box is no form control: its aria-label names it.
+				const name =
+					el && isControl(el) ? fieldName(el) : el?.getAttribute("aria-label");
+				names[id] = name || id;
 				first ??= el;
 			}
 		}

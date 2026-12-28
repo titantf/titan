@@ -205,6 +205,24 @@ describe("featured items", () => {
 		expect(hidden).not.toHaveProperty("level");
 		expect(hidden).not.toHaveProperty("serial");
 		expect(hidden).not.toHaveProperty("unusual");
+
+		// Its owner and moderators still see the copy, other players do not.
+		const other = await makeUser("Somebody");
+		const asRole = async (id: string, role: string) =>
+			(
+				(await getProfileView(owner.steamId, {
+					id,
+					name: "Viewer",
+					role,
+				})) as ProfileView
+			).featuredItems[0];
+		expect(await asRole(owner.id, "user")).toMatchObject({ level: 42 });
+		expect(await asRole(other.id, "mod")).toMatchObject({
+			level: 42,
+			serial: 9_100_002,
+			unusual: { id: 13 },
+		});
+		expect(await asRole(other.id, "user")).not.toHaveProperty("level");
 	});
 
 	test("another player's item, a present, a repeat and too many are refused", async () => {

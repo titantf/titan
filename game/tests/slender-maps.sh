@@ -37,11 +37,13 @@ maps)
 special)
 	[[ $PART =~ ^([0-9]+)-([0-9]+)$ ]] || die "the special rounds are two numbers with - between them"
 	FROM=${BASH_REMATCH[1]} TO=${BASH_REMATCH[2]}
-	MAPS=("${ONLY:-slender_mansion_b3b}")
+	MAPS=("${ONLY%% *}")
+	[[ -n $ONLY ]] || MAPS=(slender_mansion_b3b)
 	;;
 rewards)
 	FROM=0 TO=0
-	MAPS=("${ONLY:-slender_mansion_b3b}")
+	MAPS=("${ONLY%% *}")
+	[[ -n $ONLY ]] || MAPS=(slender_mansion_b3b)
 	;;
 *) die "maps, special or rewards" ;;
 esac
@@ -117,6 +119,7 @@ tf_allow_server_hibernation 0
 mp_waitingforplayers_time 1
 tf_bot_join_after_player 0
 mp_idledealmethod 0
+tf_forced_holiday 2
 log on
 END
 # What only makes the test shorter, after the settings of the live servers.
@@ -125,7 +128,7 @@ cat >>$C/slender/slender_.cfg <<END
 
 sm_cvar mp_waitingforplayers_time 1
 sm_cvar mp_bonusroundtime 5
-tf_bot_quota 8
+tf_bot_quota 0
 tf_bot_quota_mode normal
 sf2_intro_enabled 0
 sf2_gracetime 5
@@ -144,7 +147,7 @@ if [[ $KIND == rewards ]]; then
 	cp -r "$ROOT/game/tf/addons/sourcemod/configs/titan/modes" $SM/configs/titan/
 	cp /tmp/smx/{titan-modes,titan-api,titan-economy,titan-law}.smx $SM/plugins/
 	cp /tmp/smx/slender-rewards-test.smx $SM/plugins/disabled/slender/
-	sed -i -e 's#slender/slender-maps-test#slender/slender-rewards-test#' -e '/^slender_maps_special_/d' -e 's/^tf_bot_quota 8$/tf_bot_quota 0/' $C/slender/slender_.cfg
+	sed -i -e 's#slender/slender-maps-test#slender/slender-rewards-test#' -e '/^slender_maps_special_/d' $C/slender/slender_.cfg
 fi
 sed -i '1i sm plugins unload disabled/slender/slender-maps-test' $C/unload_gamemodes.cfg
 
@@ -192,7 +195,7 @@ for m in "${MAPS[@]}"; do
 	LINE=$(wc -l <$LOG) BEGIN=$SECONDS
 	if alive; then echo "changelevel $m" >&9; else start "$m"; fi
 	case $KIND in
-	maps) LIMIT=360 LAST=$m ;;
+	maps) LIMIT=540 LAST=$m ;;
 	special) LIMIT=$(((TO - FROM + 1) * 150 + 180)) LAST=special_$TO ;;
 	rewards)
 		LIMIT=400 LAST=rewards

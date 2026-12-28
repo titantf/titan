@@ -35,6 +35,7 @@ use serde::Serialize;
 use tauri::{AppHandle, State};
 
 use self::borrow::Lent;
+use self::seats::{has_plus, is_full, seen_on};
 use crate::error::{AppError, AppResult};
 use crate::launcher::{self, Server};
 use crate::state::AppState;
@@ -70,11 +71,6 @@ fn idle_options(address: &str, lent: Lent) -> AppResult<String> {
 /// Every live titan server that has no password can be idled on.
 pub fn can_idle_on(server: &Server) -> bool {
     server.live && !server.state.as_ref().is_some_and(|state| state.locked)
-}
-
-/// No seat is left. A server that doesn't say is not full.
-pub fn is_full(server: &Server) -> bool {
-    server.state.as_ref().is_some_and(|state| state.slots > 0 && state.players >= state.slots)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -337,12 +333,9 @@ pub async fn start_idle(app: AppHandle, state: State<'_, AppState>, server_id: S
     started
 }
 
-/// Whether titan.tf sees the open TF2 on `server` already.
-async fn is_there(state: &AppState, server: &Server) -> bool {
-    match current_game::my_game(state).await {
-        Ok(game) => game.address.is_some_and(|at| is_at(server, &at)),
-        Err(_) => false,
-    }
+/// Whether titan.tf sees the open TF2 on `server` already; `None`: it can't tell.
+async fn is_there(state: &AppState, server: &Server) -> Option<bool> {
+    seen_on(server, &current_game::my_game(state).await.ok()?)
 }
 
 /// Whether `at` is one of the ways to write the server's address.
@@ -364,10 +357,16 @@ async fn start_on(
         .iter()
         .find(|server| server.server_id == server_id && can_idle_on(server))
         .ok_or_else(|| AppError::invalid("That server is offline or locked now. Pick another one."))?;
-    let there = open && is_there(state, server).await;
-    // titan.tf looks at the seats itself when it picks.
-    if pick != auto::PICK && !there && is_full(server) {
-        return Err(AppError::invalid("That server is full now. Pick another one, or try again later."));
+    let there = if open { is_there(state, server).await } else { Some(false) };
+    // titan.tf looks at the seats itself when it picks. When it can't tell
+    // where TF2 is, a seat taken there may be the player's own (#4289).
+    if pick != auto::PICK && there == Some(false) {
+        if is_full(server, true) {
+            return Err(AppError::invalid("That server is full now. Pick another one, or try again later."));
+        }
+        if is_full(server, false) && !has_plus(state).await {
+            return Err(AppError::invalid("Only Titan+ seats are left there. Pick another one, or try again later."));
+        }
     }
     // In numbers, so TF2 has no name to look up; it can try the name itself.
     let target = server.connect_target();
@@ -380,7 +379,7 @@ async fn start_on(
         }
     }
     if open {
-        return take_over(app, state, &address, there).await;
+        return take_over(app, state, &address, there == Some(true)).await;
     }
     let ask = launcher::start(&idle_options(&address, borrow::before_start(state).await)?)?;
     log::info!("idle mode: starting TF2 for {address}");
@@ -485,6 +484,7 @@ pub mod auto;
 pub mod borrow;
 mod console;
 mod keep;
+mod seats;
 #[cfg(target_os = "windows")]
 mod win;
 

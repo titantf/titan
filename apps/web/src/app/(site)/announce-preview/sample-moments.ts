@@ -28,7 +28,7 @@ export const SAMPLE_MOMENTS: FeedPost[] = [
 		44,
 		"mission_done",
 		{
-			href: "/leaderboards/missions",
+			href: "/missions",
 			icon: "check",
 			subtitle: "",
 			title: "Robo Rae finished Disk Deletion for the first time",

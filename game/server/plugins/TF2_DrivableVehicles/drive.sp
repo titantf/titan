@@ -15,8 +15,8 @@ void DriveVehicle(int client, int iVehicle, int buttons)
 		}
 		if (buttons & IN_RELOAD)
 		{
-			fAngle[0] += fAngle[0] > 60.0 ? -1.0 : 1.0;
-			fAngle[2] += fAngle[2] > 45.0 ? -1.0 : 1.0;
+			fAngle[0] = TurnToLevel(fAngle[0]);
+			fAngle[2] = TurnToLevel(fAngle[2]);
 			AnglesNormalize(fAngle);
 			TeleportEntity(iVehicle, NULL_VECTOR, fAngle, NULL_VECTOR);
 		}
@@ -110,6 +110,16 @@ void DriveVehicle(int client, int iVehicle, int buttons)
 	fVelocity[1] = fSpeed * Cosine(fPitch) * Sine(fYaw);
 	fVelocity[2] = -40.0;
 	TeleportEntity(iVehicle, NULL_VECTOR, fAngle, fVelocity);
+}
+
+/** One degree closer to 0, and no further: an axis that is level stays level. */
+float TurnToLevel(float fDegrees)
+{
+	if (fDegrees > 1.0)
+	{
+		return fDegrees - 1.0;
+	}
+	return fDegrees < -1.0 ? fDegrees + 1.0 : 0.0;
 }
 
 void StopVehicleSounds(int iVehicle)

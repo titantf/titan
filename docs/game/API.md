@@ -44,6 +44,8 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `contracts.turnIn` | [challenges-contracts](./api/challenges-contracts.md) | `value` | yes |
 | `cosmetics.set` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `settings` | no |
 | `counters.delta` | [foundation](#foundation) | `progress` | no |
+| `deathrun.area` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `admin` | no |
+| `deathrun.run` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `debug.echo` | [foundation](#foundation) | `debug` | no |
 | `dodgeball.kill` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `dodgeball.speed` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |

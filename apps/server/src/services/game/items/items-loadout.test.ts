@@ -4,7 +4,9 @@ import {
 	GameLoadoutRollModel,
 	InventoryItemModel,
 	LoadoutSlotModel,
+	mongoose,
 	ProfileModel,
+	Tf2ActiveLoadoutModel,
 } from "@hype/db";
 import { LoadoutSectionSchema } from "@hype/game-contract";
 
@@ -27,7 +29,11 @@ const A = "76561198000004321";
 let app: App;
 
 beforeAll(async () => {
-	app = await setupGameTests(["GameLoadoutRoll", "LoadoutSlot"]);
+	app = await setupGameTests([
+		"GameLoadoutRoll",
+		"LoadoutSlot",
+		"Tf2ActiveLoadout",
+	]);
 }, 120_000);
 
 beforeEach(async () => {
@@ -198,6 +204,24 @@ describe("loadout events", () => {
 		// Events now default to the active preset.
 		await run(sim, "items.equip", A, { inventoryId: d });
 		expect(await LoadoutSlotModel.countDocuments({ preset: 3 })).toBe(1);
+	});
+
+	test("unequip all keeps the TF2 loadouts (#4284)", async () => {
+		const sim = await createSimServer(app);
+		await joined(sim, A);
+		const creationId = new mongoose.Types.ObjectId();
+		await Tf2ActiveLoadoutModel.create({
+			class: "heavy",
+			creationId,
+			preset: 0,
+			userId: (await profileOf(A))?.userId,
+		});
+		const dye = await storeItem({ name: "Red", type: "Chat Dye" });
+		await run(sim, "items.equip", A, { inventoryId: await give(A, dye._id) });
+		expect(await run(sim, "items.unequipAll", A, {})).toMatchObject({
+			result: { cleared: 1, preset: 0 },
+		});
+		expect(await Tf2ActiveLoadoutModel.countDocuments({ creationId })).toBe(1);
 	});
 
 	test("a preset tied to a server is used there, and only there (#169)", async () => {

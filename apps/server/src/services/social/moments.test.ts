@@ -359,7 +359,7 @@ describe("headlines", () => {
 		).toEqual([
 			"Ana finished Disk Deletion for the first time",
 			"",
-			"/leaderboards/missions/mvm_decoy_expert1",
+			"/missions/mvm_decoy_expert1",
 		]);
 		const own = { id: "mvm_hellburg_nor", map: "mvm_hellburg_b2" };
 		expect(

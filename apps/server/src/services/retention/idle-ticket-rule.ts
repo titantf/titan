@@ -8,7 +8,8 @@
 //
 // Idle: not closed, made before the cutoff, and no reply since: neither its
 // `lastReplyAt` nor any of its reply rows is newer (an imported ticket may
-// have reply rows but no `lastReplyAt`). Never closed by this rule, whatever
+// have reply rows but no `lastReplyAt`). Staff who reopen a ticket start the 12
+// months again (`reopenedAt`). Never closed by this rule, whatever
 // its age: a ticket a payment, a staff application or a sponsorship request
 // points at (./ticket-parts notReferencedTicket, the check the delete rule
 // uses). Holds do not apply: closing deletes nothing, and the delete rule
@@ -47,10 +48,11 @@ type Id = mongoose.Types.ObjectId;
 export const IDLE_TICKET_CLOSING_NOTE =
 	"Closed after 12 months without activity. Open a new ticket if you still need help.";
 
-/** Open tickets made before `cutoff` whose last reply, if any, is older. */
+/** Open tickets made before `cutoff`; a last reply or reopening is older too. */
 const idleSince = (cutoff: Date): Filter => ({
 	createdAt: { $lt: cutoff },
 	lastReplyAt: { $not: { $gte: cutoff } },
+	reopenedAt: { $not: { $gte: cutoff } },
 	status: { $ne: TICKET_STATUS.closed },
 });
 

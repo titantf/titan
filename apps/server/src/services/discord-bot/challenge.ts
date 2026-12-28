@@ -1,6 +1,11 @@
 // What /challenge shows: this week's community challenge, how far everyone
 // got, its top contributors and the asker's own part, or no challenge when
 // none runs this week.
+import {
+	type CommunityOvertime,
+	nextOvertimeStage,
+} from "@hype/contracts/community-overtime";
+
 import { communityPartOf, currentCommunityWeek } from "../challenges/community";
 import { findAsker } from "./asker";
 import type { ChallengeView } from "./progress-schemas";
@@ -8,6 +13,17 @@ import type { ChallengeView } from "./progress-schemas";
 const TOP = 5;
 
 const NONE: ChallengeView = { top: [], week: null, you: null };
+
+/** Overtime as the bot shows it: the points, and the next stage they reach. */
+const overtimeOf = (overtime: CommunityOvertime) => {
+	const next = nextOvertimeStage(overtime);
+	return {
+		goal: (next ?? overtime.stages.at(-1))?.points ?? 0,
+		points: overtime.points,
+		stage: next?.stage ?? null,
+		stages: overtime.stages.length,
+	};
+};
 
 export async function challengeView(
 	discordId: string | undefined
@@ -33,6 +49,7 @@ export async function challengeView(
 			goal: week.goal,
 			name: week.challengeName,
 			number: week.week,
+			overtime: week.overtime ? overtimeOf(week.overtime) : null,
 			participants: week.participants,
 			progress: week.progress,
 			status: week.status,

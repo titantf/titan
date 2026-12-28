@@ -122,7 +122,7 @@ async function missions(): Promise<NamedRow[]> {
 		const shared = (seen.get(name) ?? 0) > 1;
 		return {
 			description: `Fastest times on ${map}`,
-			href: `/leaderboards/missions/${encodeURIComponent(id)}`,
+			href: `/missions/${encodeURIComponent(id)}`,
 			id,
 			keywords: shared ? [name, map, id] : [map, id],
 			name: shared ? `${playedMapName(map)}: ${name}` : name,

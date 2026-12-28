@@ -21,11 +21,14 @@
  * advance (font units; shimmer-letters.inc places one letter of a word with
  * it). Returns the entity, or 0 when the edict room is short
  * (Titan_CanSpawnEntity) or the engine refused it. The caller removes it.
+ * `roomKnown`: the caller made sure of the room for all its texts at once. Each
+ * check counts every entity of the server, too much for one a letter (#4292).
  */
 stock int Titan_CreateWorldTextAt(const float pos[3], const char[] message, float size, const int color[4],
-	int font = TITAN_WORLDTEXT_FONT_BUILD, int orientation = TITAN_WORLDTEXT_FACE_PLAYER, float spacingX = 0.0)
+	int font = TITAN_WORLDTEXT_FONT_BUILD, int orientation = TITAN_WORLDTEXT_FACE_PLAYER, float spacingX = 0.0,
+	bool roomKnown = false)
 {
-	if (!Titan_CanSpawnEntity())
+	if (!roomKnown && !Titan_CanSpawnEntity())
 	{
 		return 0;
 	}
@@ -60,12 +63,13 @@ stock int Titan_CreateWorldTextAt(const float pos[3], const char[] message, floa
  * to it, so it moves with it and goes with it.
  */
 stock int Titan_CreateWorldText(int parent, const char[] message, float height, float size, const int color[4],
-	int font = TITAN_WORLDTEXT_FONT_BUILD, int orientation = TITAN_WORLDTEXT_FACE_PLAYER, float spacingX = 0.0)
+	int font = TITAN_WORLDTEXT_FONT_BUILD, int orientation = TITAN_WORLDTEXT_FACE_PLAYER, float spacingX = 0.0,
+	bool roomKnown = false)
 {
 	float pos[3];
 	GetEntPropVector(parent, Prop_Data, "m_vecAbsOrigin", pos);
 	pos[2] += height;
-	int text = Titan_CreateWorldTextAt(pos, message, size, color, font, orientation, spacingX);
+	int text = Titan_CreateWorldTextAt(pos, message, size, color, font, orientation, spacingX, roomKnown);
 	if (text != 0)
 	{
 		Titan_SetParent(parent, text);

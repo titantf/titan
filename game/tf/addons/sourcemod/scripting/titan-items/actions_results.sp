@@ -40,6 +40,10 @@ static void Actions_FailureText(const char[] type, const char[] code, char[] out
 	{
 		strcopy(out, maxlen, "This item cannot be equipped in that slot.");
 	}
+	else if (StrEqual(code, "NOT_RANDOM"))
+	{
+		strcopy(out, maxlen, "This slot can't be random. Pick an item for it.");
+	}
 	else if (StrEqual(code, "PRESET_NOT_FOUND"))
 	{
 		strcopy(out, maxlen, "You have no preset with that name. Pick one here.");

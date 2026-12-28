@@ -17,6 +17,8 @@
 //       duration 3.75    seconds that it lasts
 //       speed 800.0      the boss's speed, 0 for no change
 //
+// It also takes off the second body that FF2's rage_weapon_steal leaves on Epic Scout (titantf/titan#4298).
+//
 // setup-addons.sh builds it into plugins/disabled/freakfortress, map-cfg/freakfortress/vsh_.cfg loads it.
 #pragma semicolon 1
 #pragma newdecls required
@@ -107,11 +109,55 @@ void EndAll()
 	}
 }
 
+/** FF2 calls this for each new boss, and once more when the round starts. */
+public void FF2R_OnBossCreated(int client, StringMap boss, bool setup)
+{
+	SDKUnhook(client, SDKHook_WeaponSwitchPost, OnStealerSwitch);
+	if (boss.ContainsKey("rage_weapon_steal"))
+	{
+		SDKHook(client, SDKHook_WeaponSwitchPost, OnStealerSwitch);
+	}
+}
+
 /** FF2 calls this. The client can be gone already. */
 public void FF2R_OnBossRemoved(int client)
 {
 	EndStrike(client, false);
 	EndDodge(client, false);
+	if (IsClientInGame(client))
+	{
+		SDKUnhook(client, SDKHook_WeaponSwitchPost, OnStealerSwitch);
+	}
+}
+
+void OnStealerSwitch(int client, int weapon)
+{
+	RequestFrame(Frame_RemoveOldBody, GetClientUserId(client)); // after FF2's own work at this switch
+}
+
+/**
+ * With a normal weapon in hand Epic Scout is hidden (m_nRenderFX) and wears his body as a tf_wearable. With his shield
+ * in hand FF2 shows his own model again, but its RemoveRenderMode (ff2r_epic_abilities.sp, 1.3.320 too) removes the
+ * wearable only when there is none, so one more stays on him each time. A boss who is seen in their own model needs no
+ * wearable of that same model; hats and other items have another model, and FF2's body is no real item.
+ */
+void Frame_RemoveOldBody(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client == 0 || !IsClientInGame(client) || GetEntityRenderFx(client) != RENDERFX_NONE)
+	{
+		return;
+	}
+	int model = GetEntProp(client, Prop_Send, "m_nModelIndex");
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, "tf_wearable")) != -1)
+	{
+		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client && GetEntProp(entity, Prop_Send, "m_nModelIndex") == model
+			&& !GetEntProp(entity, Prop_Send, "m_bInitialized"))
+		{
+			TF2_RemoveWearable(client, entity);
+		}
+	}
 }
 
 /** FF2 calls this for each ability with our plugin_name. */

@@ -1,9 +1,9 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
+import { EMBLEM_ART } from "@hype/contracts/guild-emblem-art";
 
 import { GUILD_EMBLEMS } from "../types";
 import { emblemSvg } from "./emblem-svg";
-import { EMBLEM_ART } from "./emblems";
 
 describe("an emblem as one-colour artwork", () => {
 	test("every emblem keeps all its parts", () => {

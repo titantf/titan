@@ -352,6 +352,57 @@ describe("shuffle", () => {
 	});
 });
 
+describe("random slots and shuffles in game", () => {
+	test("a preset the website puts in use has its random slots filled (#4286)", async () => {
+		const { call, sim } = await setup();
+		for (const preset of [1, 2, 3]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one change after the other
+			await call("PUT", `/${preset}/${DYE}`, { random: true });
+		}
+		// Those had nothing to roll; from now on there is a favourite.
+		await dye("Red", true);
+		const shown = async () => {
+			const { preset, slots } = await inGame(sim);
+			return [preset, slots.chatdye?.name];
+		};
+		await call("PATCH", "/active", { preset: 2 });
+		expect(await shown()).toEqual([2, "Red"]);
+		await call("DELETE", "/presets/2");
+		expect(await shown()).toEqual([1, "Red"]);
+		await call("PUT", `/servers/${sim.serverId}`, { preset: 3 });
+		expect(await shown()).toEqual([3, "Red"]);
+	});
+
+	test("a class sees what it changed in a shuffled slot (#4287)", async () => {
+		const { call, sim } = await setup();
+		await call("PUT", `/0/${DYE}`, { inventoryId: await dye("Red") });
+		await call("PUT", `/${loadoutLayer(0, MEDIC)}/${DYE}`, {
+			inventoryId: await dye("Blue"),
+		});
+		await call("PATCH", "/presets/0", {
+			perClass: true,
+			shuffle: { from: "owned", when: "spawn" },
+		});
+		const green = await dye("Green");
+		const spawn = async () => {
+			await run(sim, "items.loadout.moment", A, { when: "spawn" });
+			const { classes, slots } = await inGame(sim);
+			expect(classes).toBeUndefined();
+			expect(slots.chatdye?.random).toBe(true);
+		};
+		await spawn();
+		await run(sim, "items.equip", A, { class: MEDIC, inventoryId: green });
+		expect((await inGame(sim)).classes?.["7"]?.chatdye?.name).toBe("Green");
+
+		// The next spawn shuffles again; then Medic takes the slot off.
+		await spawn();
+		await run(sim, "items.unequip", A, { class: MEDIC, slot: "chatdye" });
+		const { classes, slots } = await inGame(sim);
+		expect(classes).toBeUndefined();
+		expect(slots.chatdye).toMatchObject({ name: "Red", random: false });
+	});
+});
+
 describe("moments", () => {
 	test("a class takes its preset and the next one goes back", async () => {
 		const { call, sim } = await setup();

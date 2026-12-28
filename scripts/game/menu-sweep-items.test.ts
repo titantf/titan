@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { TF2_LOADOUT_LIST_MAX } from "../../packages/game-contract/src/domains/items-tf2-loadouts";
 
 const SCRIPTING = join(
 	import.meta.dir,
@@ -175,6 +176,13 @@ describe("titan-tf2loadout", () => {
 		expect(menu).toContain("Menu_Request(client, true);");
 		expect(menu).toContain(
 			"s_bMenuAgain[client] && GetClientMenu(client) != MenuSource_None"
+		);
+	});
+
+	test("a full list says that the rest is on titan.tf (#4288)", () => {
+		expect(menu).toContain(`#define TF2L_MENU_MAX ${TF2_LOADOUT_LIST_MAX}\n`);
+		expect(menu).toContain(
+			`Shows ${TF2_LOADOUT_LIST_MAX} at most, all on titan.tf`
 		);
 	});
 

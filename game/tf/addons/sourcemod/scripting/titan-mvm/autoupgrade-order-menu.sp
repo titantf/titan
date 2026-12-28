@@ -146,6 +146,9 @@ static void AutoOrder_ShowGroup(int client, int first)
 	menu.ExitBackButton = true;
 	FormatEx(text, sizeof(text), "%s before the rest", s_OrderGroupNames[group]);
 	menu.AddItem("first", text, AutoOrder_GroupIndex(order.groups[0]) == group ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+	char kind[8];
+	AutoUpgrade_ListKind(kind, sizeof(kind));
+	bool stockList = !StrEqual(kind, "MA"); // the Machine Attacks lists skip fewer, as in autoupgrade-rest.sp (#4175)
 	ArrayList steps = AutoOrder_Steps(class);
 	AutoStep step;
 	for (int s = 0; s < steps.Length; s++)
@@ -169,7 +172,7 @@ static void AutoOrder_ShowGroup(int client, int first)
 				strcopy(slot, sizeof(slot), "buildings");
 			}
 		}
-		bool skipped = pick == -1 && (AutoNever_Is(class, step.attr, true) || (step.more && AutoMore_Never(class, step.attr)));
+		bool skipped = pick == -1 && (AutoNever_Is(class, step.attr, stockList) || (step.more && AutoMore_Never(class, step.attr)));
 		rest[0] = '\0';
 		if (slot[0] != '\0' || skipped)
 		{

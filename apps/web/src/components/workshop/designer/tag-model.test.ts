@@ -145,6 +145,23 @@ describe("name tag gradients (#1343)", () => {
 		expect(laid && encodeTag("A B", laid.colors, laid.base)).toBe("A #0000ffB");
 	});
 
+	test("an emoji is one letter with one colour (#4237)", () => {
+		for (const emoji of ["\u{1f600}", "\u{1f44d}\u{1f3fd}"]) {
+			const text = `A${emoji}B`;
+			const laid = applyTagGradient({
+				base: GREEN,
+				colors: new Array(text.length).fill(null),
+				end: 0,
+				picks,
+				start: 0,
+				text,
+			});
+			expect(laid?.letters).toBe(3);
+			expect(laid?.steps).toBe(3);
+			expect(laid && encodeTag(text, laid.colors, laid.base)).toContain(emoji);
+		}
+	});
+
 	test("a long tag gets as many steps as the game's 63 bytes allow", () => {
 		const text = "The Unkillable Knight";
 		const laid = applyTagGradient({
@@ -173,6 +190,9 @@ describe("name tag gradients (#1343)", () => {
 		});
 		expect(laid?.base).toBe(GREEN);
 		expect(laid?.colors.slice(0, 3)).toEqual([null, null, null]);
+		// Only the letters of the selection count.
+		expect(laid?.letters).toBe(4);
+		expect(laid?.steps).toBe(4);
 		expect(laid?.colors[3]).toBe(RED);
 		expect(laid?.colors[6]).toBe(BLUE);
 	});

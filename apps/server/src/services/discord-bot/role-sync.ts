@@ -27,6 +27,7 @@ import { latestSeason } from "../progression/seasons/seasons";
 import { calculateLevel } from "../stats/formulas";
 import { heldManiacTitles } from "../titles/maniac-held";
 import { type RoleRules, wantedRoles } from "./community-settings";
+import { NUDGED } from "./role-nudge";
 
 export { checkRolesSoon } from "./role-nudge";
 
@@ -206,6 +207,12 @@ export async function dueMembers(
 		);
 		ids.push(...fresh);
 	}
+	// This look answers every nudge up to now (role-nudge.ts sets nextAt to 0).
+	// One that comes later sets it to 0 again, and the report leaves it due.
+	await DiscordRoleStateModel.updateMany(
+		{ discordId: { $in: ids }, nextAt: NUDGED },
+		{ $set: { nextAt: now } }
+	);
 	const links = await AccountModel.find({ ...DISCORD, accountId: { $in: ids } })
 		.select({ accountId: 1, shareRank: 1, userId: 1 })
 		.lean<LinkRow[]>();
@@ -245,6 +252,24 @@ async function standing(
 }
 
 /**
+ * Keeps the report and puts the next look at `nextAt`, unless something changed
+ * for the member since the bot got their roles: then they stay due.
+ */
+async function rest(
+	discordId: string,
+	report: { checkedAt: Date; held: number; outcome: RoleOutcome },
+	nextAt: Date
+): Promise<void> {
+	const { matchedCount } = await DiscordRoleStateModel.updateOne(
+		{ discordId, nextAt: { $ne: NUDGED } },
+		{ $set: { ...report, nextAt } }
+	);
+	if (matchedCount === 0) {
+		await DiscordRoleStateModel.updateOne({ discordId }, { $set: report });
+	}
+}
+
+/**
  * The bot's report on one member. `held`: how many managed roles the member
  * has now. A member the rules no longer cover is forgotten once nothing is
  * left, and looked at again at once while something is. A subscriber is
@@ -265,18 +290,15 @@ export async function recordRoleCheck(
 	if (kept || outcome === "failed") {
 		const again = now.getTime() + AGAIN_MS[outcome];
 		const end = plusEnds ? plusEnds.getTime() + AFTER_END_MS : again;
-		await DiscordRoleStateModel.updateOne(
-			{ discordId },
-			{ $set: { ...report, nextAt: new Date(Math.min(again, end)) } }
-		);
+		await rest(discordId, report, new Date(Math.min(again, end)));
 		return;
 	}
 	if (outcome === "absent" || held === 0) {
-		await DiscordRoleStateModel.deleteOne({ discordId });
+		await DiscordRoleStateModel.deleteOne({
+			discordId,
+			nextAt: { $ne: NUDGED },
+		});
 		return;
 	}
-	await DiscordRoleStateModel.updateOne(
-		{ discordId },
-		{ $set: { ...report, nextAt: now } }
-	);
+	await rest(discordId, report, now);
 }

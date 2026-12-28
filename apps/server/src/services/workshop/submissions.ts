@@ -32,8 +32,9 @@ import {
 	WorkshopError,
 } from "./common";
 import { planEditedDesign, saveDesign, withDesign } from "./designer";
-import { missionEdit, missionOf } from "./mission-rules";
+import { missionOf, pageEdit } from "./mission-rules";
 import { requestRemoval } from "./publish/request";
+import { tellRemoved } from "./removal-notice";
 import { logIfStaff } from "./staff-log";
 import {
 	fieldsOf,
@@ -53,7 +54,8 @@ import { setSubmissionVote } from "./submission-votes";
  * PATCH /submissions/:id — owner or moderator. Replaces fields, screenshots
  * and stats, and appends a changelog entry (legacy linked to a missing
  * /workshop/edit page; changelogs were only ever "Submission Created"). Of a
- * mission only title, description, pictures and tags change here.
+ * mission, and of one staff accepted, only title, description, pictures and
+ * tags change here.
  */
 export async function updateSubmission(
 	actor: Actor,
@@ -69,17 +71,24 @@ export async function updateSubmission(
 	if (input.type === "Mission" && !mission) {
 		throw pickAMissionError();
 	}
+	const pageOnly = mission || doc.result === "accepted";
 	// A designed item keeps its design: the form edits everything around it.
-	const design = mission ? null : await planEditedDesign(doc._id, input);
-	const set = mission
-		? missionEdit(input)
-		: withDesign(fieldsOf(input), design);
+	const design = pageOnly ? null : await planEditedDesign(doc._id, input);
+	const set = pageOnly ? pageEdit(input) : withDesign(fieldsOf(input), design);
 	await withTransaction(async (session) => {
-		await WorkshopSubmissionModel.updateOne(
-			{ _id: doc._id },
+		const res = await WorkshopSubmissionModel.updateOne(
+			// Staff may decide on it while its creator saves.
+			{ _id: doc._id, result: doc.result ?? null },
 			{ $set: set },
 			{ session }
 		);
+		if (res.matchedCount === 0) {
+			throw new WorkshopError(
+				409,
+				"SUBMISSION_CHANGED",
+				"Staff just decided on this one. Reload the page and try again."
+			);
+		}
 		await logIfStaff(
 			actor,
 			"edited workshop submission",
@@ -89,8 +98,14 @@ export async function updateSubmission(
 		);
 		await saveDesign(session, actor, doc._id, design);
 		await WorkshopImageModel.deleteMany({ workshopId: doc._id }, { session });
-		await WorkshopStatModel.deleteMany({ workshopId: doc._id }, { session });
-		await insertParts(session, doc._id, input);
+		if (!pageOnly) {
+			await WorkshopStatModel.deleteMany({ workshopId: doc._id }, { session });
+		}
+		await insertParts(
+			session,
+			doc._id,
+			pageOnly ? { ...input, weaponStats: [] } : input
+		);
 		await WorkshopChangelogModel.create(
 			[
 				{
@@ -143,9 +158,9 @@ const isPending = (doc: { result?: string | null }) =>
 	(doc.result ?? "pending") === "pending";
 
 /**
- * POST /submissions/:id/close. Its creator takes back one that is not
- * accepted, which ends the staff vote on it. A moderator takes down an
- * accepted one. One that waits for staff is declined by their vote only.
+ * POST /submissions/:id/close. Its creator takes back one that is still open,
+ * which ends the staff vote on it. A moderator takes down an accepted one. One
+ * that waits for staff is declined by their vote only.
  */
 export async function closeSubmission(
 	actor: Actor,
@@ -184,16 +199,27 @@ async function takeBack(_id: ObjectId, reason: string) {
 	const result: ReviewResult = "closed";
 	await withTransaction(async (session) => {
 		const res = await WorkshopSubmissionModel.updateOne(
-			{ _id, result: { $ne: "accepted" } },
+			// A closed one keeps who closed it and why (#4183).
+			{ _id, result: { $nin: ["accepted", "closed", "closed_mod"] } },
 			{ $set: { remarks: reason, result } },
 			{ session }
 		);
 		if (res.matchedCount === 0) {
-			throw new WorkshopError(
-				409,
-				"ALREADY_ACCEPTED",
-				"Staff just accepted this one."
-			);
+			const accepted = await WorkshopSubmissionModel.exists({
+				_id,
+				result: "accepted",
+			}).session(session);
+			throw accepted
+				? new WorkshopError(
+						409,
+						"ALREADY_ACCEPTED",
+						"Staff just accepted this one."
+					)
+				: new WorkshopError(
+						409,
+						"ALREADY_CLOSED",
+						"This one is already closed."
+					);
 		}
 		await endMissionTest(
 			{ submissionId: String(_id), why: "its maker took it back" },
@@ -377,11 +403,16 @@ export async function deleteSubmission(
 	}
 	const doc = await findVisibleSubmission(id, actor);
 	await withTransaction(async (session) => {
-		await WorkshopSubmissionModel.updateOne(
-			{ _id: doc._id },
+		const { modifiedCount } = await WorkshopSubmissionModel.updateOne(
+			{ _id: doc._id, deleted: { $ne: true } },
 			{ $set: { deleted: true, remarks: reason } },
 			{ session }
 		);
+		// The same delete sent twice tells the creator once.
+		if (modifiedCount === 1) {
+			const about = { label: workshopLabel(doc), userId: doc.userId };
+			await tellRemoved(actor, "submission", about, reason, session);
+		}
 		await reverseWorkshopTickets(actor, doc, reason, session);
 		await requestRemoval(session, doc._id);
 		await withdrawPost(doc, session);

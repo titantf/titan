@@ -72,6 +72,17 @@ describe("GET /api/gallery/:set", () => {
 		expect((await get("/api/gallery/weare?cursor=a/b")).status).toBe(400);
 	});
 
+	test("a cursor it can't read is a 400, not the first page or a 500 (#4179)", async () => {
+		for (const cursor of ["abc", "zzzzzzzzzzzz_0123456789abcdef01234567"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one read at a time
+			const res = await get(`/api/gallery/history?cursor=${cursor}`);
+			expect(res.status).toBe(400);
+			expect(await res.json()).toMatchObject({
+				error: { code: "INVALID_CURSOR" },
+			});
+		}
+	});
+
 	test("maps: one map with map=, which must look like a map's name", async () => {
 		const res = await get("/api/gallery/maps?map=pl_upward&order=added");
 		expect(res.status).toBe(200);

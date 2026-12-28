@@ -82,17 +82,7 @@ export async function replaceQuest(
 			"This daily contract is only for Titan+ members"
 		);
 	}
-	const state = await GameQuestStateModel.findOne(
-		{ userId: owner.userId },
-		{ lastReplaceAt: 1 },
-		{ session }
-	).lean<{ lastReplaceAt?: Date | null }>();
-	const last = state?.lastReplaceAt ?? null;
-	if (
-		last &&
-		ctx.occurredAt.getTime() - last.getTime() <
-			QUESTS.replaceCooldownSeconds * MS
-	) {
+	if (await runningReplaceWait(owner.userId, ctx.occurredAt, session)) {
 		return ctx.reject(
 			"COOLDOWN",
 			"You can replace one daily contract every 6 hours"
@@ -174,15 +164,40 @@ export async function reportQuest(
 	return { reportId: String(report?._id) };
 }
 
+/** The last replace, while its 6 h wait still runs at `at`; null when a replace is free. */
+async function runningReplaceWait(
+	userId: Id,
+	at: Date,
+	session: EventCtx["session"]
+): Promise<Date | null> {
+	const state = await GameQuestStateModel.findOne(
+		{ userId },
+		{ lastReplaceAt: 1 },
+		{ session }
+	).lean<{ lastReplaceAt?: Date | null }>();
+	const last = state?.lastReplaceAt ?? null;
+	return last &&
+		at.getTime() - last.getTime() < QUESTS.replaceCooldownSeconds * MS
+		? last
+		: null;
+}
+
 /**
  * Quest Alter consumable (exported for the store domain's `store.use`): resets
- * the replace cooldown (legacy `UPDATE user SET quest_lastreplace = 0`).
+ * the replace cooldown (legacy `UPDATE user SET quest_lastreplace = 0`). With
+ * no wait to reset it is refused (QUEST_REPLACE_READY) and the unit is kept.
  */
 export async function alterQuest(
 	ctx: EventCtx,
 	userId: Id
 ): Promise<{ replaceAvailableAt: null }> {
 	const uid = toId(userId);
+	if (!(await runningReplaceWait(uid, ctx.occurredAt, ctx.session))) {
+		return ctx.reject(
+			"QUEST_REPLACE_READY",
+			"You can already replace a daily contract. The item was not consumed."
+		);
+	}
 	const profile = await ProfileModel.findOne(
 		{ userId: uid },
 		{ steamId: 1 },

@@ -15,16 +15,22 @@
 // 4014; the gateway client then connects again without them and this turns
 // off the jobs that needed them, with one log line naming them. A wrong
 // setting turns off only its own job.
+import { backendPost } from "./backend-post";
 import {
 	createDiscordQueue,
 	type DiscordSend,
 	trackSend,
 } from "./discord-queue";
+import type { RelayConfig } from "./dm-relay";
 import { field, snowflake } from "./dm-reply";
 import { createGuildLogs, createPoster } from "./guild-logs";
 import { createHoneypot, HONEYPOT_REASON } from "./honeypot";
 import { Intent } from "./intents";
-import { createStarboard, DEFAULT_STARBOARD_MIN } from "./starboard";
+import {
+	createStarboard,
+	DEFAULT_STARBOARD_MIN,
+	type StarPosts,
+} from "./starboard";
 
 const SNOWFLAKE = /^\d{15,22}$/;
 const MAX_STARBOARD_MIN = 100;
@@ -130,6 +136,8 @@ export function describeFeatures(config: GuildFeaturesConfig): string {
 }
 
 export interface GuildFeaturesDeps {
+	/** The API, which keeps the starboard posts. Without it only Discord is asked. */
+	backend?: RelayConfig | null;
 	fetch?: (input: string, init?: RequestInit) => Promise<Response>;
 	log: (line: string) => void;
 	/** Defaults to a rate limited queue with the bot token. */
@@ -147,6 +155,36 @@ export interface GuildFeatures {
 	onIntentsRefused: (dropped: number[]) => void;
 	/** Waits for the honeypot and starboard work in flight (for tests). */
 	settled: () => Promise<void>;
+}
+
+/** The starboard posts the API keeps; null while it does not answer. */
+function starPosts(
+	backend: RelayConfig,
+	{ fetch: fetchImpl = fetch, log }: GuildFeaturesDeps
+): StarPosts {
+	const ask = backendPost(backend, fetchImpl);
+	let down = false;
+	return async (messageId, postId) => {
+		try {
+			const answer = await ask("/starboard/post", {
+				messageId,
+				...(postId === undefined ? {} : { postId }),
+			});
+			down = false;
+			return {
+				posted: field(answer, "posted") === true,
+				postId: snowflake(field(answer, "postId")),
+			};
+		} catch {
+			if (!down) {
+				log(
+					"presence: warning: starboard: the API did not answer; new posts wait"
+				);
+			}
+			down = true;
+			return null;
+		}
+	};
 }
 
 export function createGuildFeatures(
@@ -204,6 +242,7 @@ export function createGuildFeatures(
 				log: deps.log,
 				min: config.starboard.min,
 				post,
+				posts: deps.backend ? starPosts(deps.backend, deps) : undefined,
 				send,
 				setTimeout: deps.setTimeout,
 			})

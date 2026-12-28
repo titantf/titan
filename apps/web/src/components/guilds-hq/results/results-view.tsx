@@ -36,8 +36,12 @@ function weekBefore(previous: GuildWeekStanding | null): string | null {
 	return `The week before: ${ordinal(previous.place)} of ${previous.of} with ${amount(previous.score)} points.`;
 }
 
+/** The week has just ended and its scores are not stored yet (#4278). */
+const isCounting = ({ contracts, scores }: GuildContractLastWeek): boolean =>
+	scores.week === null && contracts.length > 0;
+
 /** The top of the recap: the place in big type, the score, the move since the week before. */
-function Placing({
+export function Placing({
 	flag,
 	results,
 }: {
@@ -48,7 +52,10 @@ function Placing({
 	const { previous, week } = results.scores;
 	let big = "No score";
 	let line = `${flag.name} picked no guild contracts that week.`;
-	if (week?.place) {
+	if (isCounting(results)) {
+		big = "Counting";
+		line = "Counting the week. The result is here in a minute.";
+	} else if (week?.place) {
 		big = ordinal(week.place);
 	} else if (week) {
 		big = "No points";
@@ -119,6 +126,7 @@ export function ResultsView({
 	results: GuildContractLastWeek;
 	viewerId: string | null;
 }) {
+	const counting = isCounting(results);
 	return (
 		<PageContainer className="max-w-4xl space-y-6">
 			<GuildsNav current="results" links={links} />
@@ -127,11 +135,17 @@ export function ResultsView({
 					<Placing flag={flag} results={results} />
 				</Reveal>
 
-				<Reveal className="grid gap-4 sm:grid-cols-3" step={1}>
-					<RivalResult flag={flag} rival={results.rival} />
-					<ContractMedals contracts={results.contracts} />
-					<BestMemberTile scores={results.scores} viewerId={viewerId} />
-				</Reveal>
+				{counting ? (
+					<Reveal step={1}>
+						<ContractMedals contracts={results.contracts} />
+					</Reveal>
+				) : (
+					<Reveal className="grid gap-4 sm:grid-cols-3" step={1}>
+						<RivalResult flag={flag} rival={results.rival} />
+						<ContractMedals contracts={results.contracts} />
+						<BestMemberTile scores={results.scores} viewerId={viewerId} />
+					</Reveal>
+				)}
 
 				{results.contracts.length > 0 ? (
 					<Reveal className="space-y-4" step={2}>

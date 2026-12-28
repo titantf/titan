@@ -250,6 +250,35 @@ class MdlGlbTest(unittest.TestCase):
             glb, _ = mdl_glb.convert(files().get, "models/test.mdl", look=look)
             self.assertEqual([mesh["name"] for mesh in parse(glb)[0]["meshes"]], meshes)
 
+    def test_a_look_keeps_what_hangs_on_a_bone(self):
+        # The triangle has two corners on the pelvis and one, 12 up, on the head
+        # under it: of the head, only the top half of it is left.
+        for bone, spots in (
+            ("bip_pelvis", [[0, 0, 0], [4, 0, 0], [0, 12, 0]]),
+            ("bip_head", [[2, 6, 0], [0, 12, 0], [0, 6, 0]]),
+        ):
+            glb, _ = mdl_glb.convert(files().get, "models/test.mdl", look=mdl_glb.Look(bone=bone))
+            gltf, data = parse(glb)
+            at = gltf["accessors"][gltf["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+            start = gltf["bufferViews"][at["bufferView"]]["byteOffset"]
+            found = [list(struct.unpack_from("<3f", data, start + spot * 12)) for spot in range(at["count"])]
+            self.assertCountEqual(found, spots)
+        with self.assertRaises(ValueError):
+            mdl_glb.convert(files().get, "models/test.mdl", look=mdl_glb.Look(bone="bip_tail"))
+
+    def test_a_tint_goes_into_the_texture_where_the_mask_is(self):
+        image = Image.new("RGBA", (2, 1), (255, 255, 255, 255))
+        image.putpixel((1, 0), (255, 255, 255, 0))
+        masked = mdl_material.as_tinted(image, "#a52d2d", True)
+        self.assertEqual([masked.getpixel((x, 0))[:3] for x in (0, 1)], [(165, 45, 45), (255, 255, 255)])
+        whole = mdl_material.as_tinted(image, "#a52d2d", False)
+        self.assertEqual(whole.getpixel((1, 0)), (165, 45, 45, 0))
+        dyed = VMT.replace(b"$phong", b"$color2").replace(b'"1"', b'"{165 45 45}"')
+        read = {"materials/models/body.vmt": dyed}.get
+        textures = mdl_material.Textures(None, read, 64, [])
+        kept = mdl_material.material_of("body", ["models"], read, textures, [], tinted=True)["extras"]["kv"]
+        self.assertNotIn("$color2", kept)
+
     def test_a_look_shows_one_choice_of_each_group(self):
         for body, meshes in ((0, ["body/0"]), (1, [])):
             glb, _ = mdl_glb.convert(files().get, "models/test.mdl", look=mdl_glb.Look(body=body))

@@ -232,7 +232,7 @@ static bool Christmas_PutUp(int now)
 		int color[4];
 		s_iLetterColor[count] = Christmas_Color(now, count, color);
 		int letter = Titan_CreateWorldTextAt(s_flWordsPos, message, s_flWordsSize, color, TITAN_WORLDTEXT_FONT_BUILD,
-			TITAN_WORLDTEXT_FACE_PLAYER, spacing);
+			TITAN_WORLDTEXT_FACE_PLAYER, spacing, true);
 		if (letter == 0)
 		{
 			break;

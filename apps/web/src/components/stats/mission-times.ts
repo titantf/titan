@@ -3,12 +3,10 @@ import {
 	MISSION_INVALID_REASONS,
 	MISSION_TIME_GROUPS,
 	type MissionAfk,
-	type MissionBestStars,
 	type MissionBestTimes,
 	type MissionInvalid,
 	type MissionListVersion,
 	type MissionPlayedOn,
-	type MissionTimeGroup,
 	type MissionTimeMission,
 	type MissionTimePlayer,
 	type MissionTimeRow,
@@ -140,24 +138,6 @@ export function missionDescription(mission: MissionTimeMission): string {
 	return best
 		? `Best time on ${name} on Titan: ${best}. See the fastest teams and the best time of each wave.`
 		: `${name} on Titan: nobody has a ranked time yet. See the rewards and where to play it.`;
-}
-
-/**
- * The most stars of a mission, whatever the difficulty: a tie goes to `opening`,
- * the one its page opens with. `null` without any.
- */
-export function mostStars(
-	stars: MissionBestStars | undefined,
-	opening: MissionTimeGroup
-): { group: MissionTimeGroup; stars: number } | null {
-	let most: { group: MissionTimeGroup; stars: number } | null = null;
-	for (const group of [opening, ...MISSION_TIME_GROUPS]) {
-		const count = stars?.[group.best];
-		if (count !== undefined && count > (most?.stars ?? 0)) {
-			most = { group, stars: count };
-		}
-	}
-	return most;
 }
 
 /** "Cash set by command, wave 3". */

@@ -1,8 +1,10 @@
 // Daily digest email (opt-in, Settings → General → Email). Run by the
 // email-digest job every 15 minutes: a player who turned the digest on gets,
 // from 08:00 in their own time zone (UTC when none is saved), one mail with
-// the notifications they have not read from the last day, one section per
-// notification category whose email switch is on. Nothing unread, no mail.
+// the notifications they have not read since the digest of the day before (the
+// last 24 hours without one), one section per switch that is on: the same
+// switch the notification has in a browser and on a phone. Nothing unread, no
+// mail.
 // A run that misses 08:00 (a deploy, an outage) catches up until noon local.
 // One mail per player and local day (idempotency key
 // `daily-digest:<userId>:<yyyy-mm-dd>`).
@@ -15,6 +17,7 @@ import {
 } from "@hype/db";
 
 import { localDate } from "../core/birthday";
+import { switchCategoryOf } from "../push/prefs";
 import { localHour } from "./birthdays";
 import { emailSendConfig } from "./config";
 import { enqueueEmail } from "./outbox";
@@ -27,7 +30,7 @@ import {
 /** Local hour the digest goes out, and the hour catch-up stops. */
 export const DIGEST_SEND_HOUR = 8;
 const DIGEST_LAST_HOUR = 12;
-/** How far back a digest looks. */
+/** How far back a digest looks when there was none the day before. */
 const DIGEST_WINDOW_MS = 24 * 60 * 60_000;
 /** Unread rows read per player at most (the counts stop there too). */
 const ROWS_MAX = 500;
@@ -57,28 +60,35 @@ interface Subscriber {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** The digest for one player, or null when nothing is unread. */
+interface DigestRow {
+	category?: string;
+	message?: string;
+	title?: string;
+	type: string;
+}
+
+/** The digest for one player since `since`, or null when nothing is unread. */
 export async function digestData(
 	userId: string,
 	topics: readonly EmailTopic[],
-	now: Date
+	since: Date
 ): Promise<DailyDigestData | null> {
 	if (topics.length === 0) {
 		return null;
 	}
 	const rows = await NotificationModel.find({
-		category: { $in: [...topics] },
-		createdAt: { $gt: new Date(now.getTime() - DIGEST_WINDOW_MS) },
+		createdAt: { $gt: since },
 		read: false,
 		recipientId: userId,
 	})
-		.select({ category: 1, message: 1, title: 1 })
+		.select({ category: 1, message: 1, title: 1, type: 1 })
 		.sort({ createdAt: -1 })
 		.limit(ROWS_MAX)
-		.lean<{ category?: string; message?: string; title?: string }[]>();
+		.lean<DigestRow[]>();
 	const sections: DailyDigestData["sections"] = [];
-	for (const category of EMAIL_TOPICS) {
-		const mine = rows.filter((r) => r.category === category);
+	for (const category of topics) {
+		// Not the stored category: a like in the forum obeys the Activity switch.
+		const mine = rows.filter((r) => switchCategoryOf(r) === category);
 		const items = mine
 			// The message says who and what; the title is the kind ("New Reply").
 			.map((r) =>
@@ -146,6 +156,31 @@ export async function sendDailyDigests(
 	return stats;
 }
 
+const digestKey = (userId: string, at: Date, timezone: string) => {
+	const { day, month, year } = localDate(at, timezone);
+	return `daily-digest:${userId}:${year}-${pad(month)}-${pad(day)}`;
+};
+
+/**
+ * Where a digest starts: at the one of the day before, so a mail that went out
+ * later or earlier than today's repeats nothing and leaves nothing out.
+ */
+async function digestStart(
+	userId: string,
+	timezone: string,
+	now: Date
+): Promise<Date> {
+	const dayBefore = new Date(now.getTime() - DIGEST_WINDOW_MS);
+	const last = await EmailOutboxModel.findOne({
+		idempotencyKey: digestKey(userId, dayBefore, timezone),
+		// Given up on: the player never got it.
+		status: { $ne: "failed" },
+	})
+		.select({ createdAt: 1 })
+		.lean<{ createdAt?: Date }>();
+	return last?.createdAt ?? dayBefore;
+}
+
 async function sendOne(
 	row: Subscriber,
 	userId: string,
@@ -153,13 +188,16 @@ async function sendOne(
 	now: Date,
 	enqueue: typeof enqueueEmail
 ): Promise<boolean> {
-	const { day, month, year } = localDate(now, timezone);
-	const idempotencyKey = `daily-digest:${userId}:${year}-${pad(month)}-${pad(day)}`;
+	const idempotencyKey = digestKey(userId, now, timezone);
 	if (await EmailOutboxModel.exists({ idempotencyKey })) {
 		return false;
 	}
 	const topics = EMAIL_TOPICS.filter((t) => emailTargetOn(row, t));
-	const data = await digestData(userId, topics, now);
+	const data = await digestData(
+		userId,
+		topics,
+		await digestStart(userId, timezone, now)
+	);
 	if (!data) {
 		return false;
 	}

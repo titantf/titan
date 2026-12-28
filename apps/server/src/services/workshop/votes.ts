@@ -31,11 +31,12 @@ import {
 	toObjectId,
 	WorkshopError,
 } from "./common";
+import { tellRemoved } from "./removal-notice";
 import { logIfStaff, logVoteEdit } from "./staff-log";
 import { consumeVotingTickets } from "./tickets";
 import { keepBetTerms } from "./vote-bet-lock";
 import { countBallot, endVoteBets } from "./vote-bet-settle";
-import { canEditVote, findVisibleVote } from "./vote-queries";
+import { canEditVote, findVisibleVote, ownerMayClose } from "./vote-queries";
 import { editedQuiz, newQuiz, saveQuiz } from "./vote-quiz";
 import type { QuizInput } from "./vote-quiz-rules";
 import { countQuizBallot, endQuiz } from "./vote-quiz-settle";
@@ -278,11 +279,15 @@ export async function deleteVote(
 	}
 	const series = await withTransaction(async (session) => {
 		const now = new Date();
-		await VoteModel.updateOne(
-			{ _id: vote._id },
+		const { modifiedCount } = await VoteModel.updateOne(
+			{ _id: vote._id, deleted: { $ne: true } },
 			{ $set: { deleted: true, remarks: reason } },
 			{ session }
 		);
+		if (modifiedCount === 1) {
+			const about = { label: `Your vote "${vote.title}"`, userId: vote.userId };
+			await tellRemoved(actor, "vote", about, reason, session);
+		}
 		await endVoteBets(vote._id, now, session, "deleted");
 		await endQuiz(vote._id, now, session, "deleted");
 		const why = ` (${all ? "whole series; " : ""}reason: ${reason || "none"})`;
@@ -309,12 +314,12 @@ export async function deleteVote(
 	return { deleted: 1 + series };
 }
 
-/** POST /votes/:id/close — owner (unless accepted) → closed; mod → closed_mod + notify. */
+/** POST /votes/:id/close — owner (while it is open) → closed; mod → closed_mod + notify. */
 export async function closeVote(actor: Actor, id: string, reason: string) {
 	const vote = await findVisibleVote(id, actor);
 	const mod = isModerator(actor.role);
 	const owner = String(vote.userId) === actor.id;
-	if (!(mod || (owner && vote.result !== "accepted"))) {
+	if (!(mod || (owner && ownerMayClose(vote.result)))) {
 		throw forbiddenError();
 	}
 	const result: ReviewResult = mod ? "closed_mod" : "closed";
@@ -322,6 +327,8 @@ export async function closeVote(actor: Actor, id: string, reason: string) {
 		const { modifiedCount } = await VoteModel.updateOne(
 			{
 				_id: vote._id,
+				// Staff may decide on it while its owner closes it.
+				...(mod ? {} : { result: vote.result }),
 				$or: [{ result: { $ne: result } }, { remarks: { $ne: reason } }],
 			},
 			{ $set: { remarks: reason, result } },
@@ -330,6 +337,8 @@ export async function closeVote(actor: Actor, id: string, reason: string) {
 		if (modifiedCount === 1) {
 			const why = ` (${vote.result ?? "pending"} -> ${result}; reason: ${reason || "none"})`;
 			await logIfStaff(actor, "closed vote", vote, why, session);
+		} else if (!mod) {
+			throw forbiddenError();
 		}
 		await endVoteBets(vote._id, new Date(), session, "closed");
 		await endQuiz(vote._id, new Date(), session, "closed");

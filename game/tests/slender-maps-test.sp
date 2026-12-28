@@ -32,6 +32,7 @@ native bool SF2_IsSlaughterRunMap();
 #define ROUND_ESCAPE 4
 #define ROUND_OUTRO 5
 #define MAX_PAGES 64
+#define BOTS 8
 #define SPECIAL_ROUNDS 38 // SPECIALROUND_MAXROUNDS of sf2.inc
 
 enum Step
@@ -55,7 +56,10 @@ bool g_Escape;
 int g_Boss = -1;
 float g_BossAt[3];
 bool g_BossPut;
+bool g_Lured;       // a player was put next to the boss that stood still
+bool g_AtPage;      // the players were put at a page: no boss came near their start
 float g_Moved;
+float g_Came[MAXPLAYERS + 1][3]; // where a player stood before the exit
 int g_Tries;
 int g_Special;      // the special round that is on, 0 in a test of maps
 int g_LastSpecial;
@@ -64,6 +68,8 @@ bool g_Ready;
 bool g_Round;       // a round has started for this map or special round
 int g_Winner;
 ConVar g_From, g_To;
+
+#include "slender-maps/places.sp"
 
 public void OnPluginStart()
 {
@@ -138,114 +144,19 @@ void Next(Step step)
 	g_Tries = 0;
 }
 
-bool InRound(int client)
+/** The special rounds that become another one: double roulette, surprise and vote. */
+bool Becomes(int special)
 {
-	return IsClientInGame(client) && IsPlayerAlive(client) && !SF2_IsClientEliminated(client) && !SF2_DidClientEscape(client);
+	return special == 9 || special == 18 || special == 25;
 }
 
-int Players(int &first)
+/** The game adds no bots by itself while nobody is on, and an empty server stands still. One in each look. */
+void AddBots()
 {
+	static const char classes[][] = { "soldier", "scout", "heavyweapons", "medic", "demoman", "pyro", "sniper", "engineer" };
 	int count;
-	first = 0;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (!InRound(client)) continue;
-		if (first == 0) first = client;
-		count++;
-	}
-	return count;
-}
-
-bool NoPlayer(int entity, int mask)
-{
-	return entity == 0 || entity > MaxClients;
-}
-
-/** What a player stands in, empty when there is room. */
-bool Stuck(int client, char[] what, int length)
-{
-	float at[3], mins[3], maxs[3];
-	GetClientAbsOrigin(client, at);
-	GetClientMins(client, mins);
-	GetClientMaxs(client, maxs);
-	for (int i = 0; i < 2; i++)
-	{
-		mins[i] += 1.0;
-		maxs[i] -= 1.0;
-	}
-	mins[2] += 2.0;
-	maxs[2] -= 1.0;
-	TR_TraceHullFilter(at, at, mins, maxs, MASK_PLAYERSOLID, NoPlayer);
-	if (!TR_DidHit()) return false;
-	int entity = TR_GetEntityIndex();
-	if (entity > 0) GetEntityClassname(entity, what, length);
-	else strcopy(what, length, "the map");
-	Format(what, length, "%s at %.0f %.0f %.0f", what, at[0], at[1], at[2]);
-	return true;
-}
-
-void SayStuck(const char[] where, bool escaped)
-{
-	char what[96], last[96];
-	int stuck, count;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (!IsClientInGame(client) || !IsPlayerAlive(client) || SF2_IsClientEliminated(client)) continue;
-		if (SF2_DidClientEscape(client) != escaped) continue;
-		count++;
-		if (Stuck(client, what, sizeof(what)))
-		{
-			stuck++;
-			strcopy(last, sizeof(last), what);
-		}
-	}
-	Say("stuck %s %d of %d %s", where, stuck, count, last);
-}
-
-int FindPages(int pages[MAX_PAGES])
-{
-	int count, entity = -1;
-	char name[32];
-	while (count < MAX_PAGES && (entity = FindEntityByClassname(entity, "prop_dynamic*")) != -1)
-	{
-		GetEntPropString(entity, Prop_Data, "m_iName", name, sizeof(name));
-		if (strncmp(name, "sf2_page_", 9, false) != 0 || !IsCharNumeric(name[9])) continue;
-		pages[count++] = entity;
-	}
-	return count;
-}
-
-/** The exits of the map, and the middle of one that is open. */
-int Exits(int &open, float middle[3])
-{
-	static const char kinds[][] = { "sf2_trigger_escape", "trigger_multiple" };
-	int count;
-	char name[64];
-	float at[3], mins[3], maxs[3];
-	open = 0;
-	for (int k = 0; k < sizeof(kinds); k++)
-	{
-		int entity = -1;
-		while ((entity = FindEntityByClassname(entity, kinds[k])) != -1)
-		{
-			if (k == 1)
-			{
-				GetEntPropString(entity, Prop_Data, "m_iName", name, sizeof(name));
-				if (StrContains(name, "sf2_escape_trigger", false) != 0) continue;
-			}
-			count++;
-			if (GetEntProp(entity, Prop_Data, "m_bDisabled") != 0) continue;
-			open++;
-			// A big trigger can have its middle outside of its own shape: every try takes the next exit.
-			if (open > 1 && (open - 1) > g_Tries) continue;
-			GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", at);
-			GetEntPropVector(entity, Prop_Send, "m_vecMins", mins);
-			GetEntPropVector(entity, Prop_Send, "m_vecMaxs", maxs);
-			for (int i = 0; i < 3; i++) middle[i] = at[i] + (mins[i] + maxs[i]) * 0.5;
-			middle[2] -= 36.0;
-		}
-	}
-	return count;
+	for (int client = 1; client <= MaxClients; client++) if (IsClientConnected(client)) count++;
+	if (count < BOTS) ServerCommand("tf_bot_add 1 %s red normal noquota", classes[count]);
 }
 
 int FindBosses(bool say)
@@ -292,7 +203,7 @@ Action Look(Handle timer)
 	if (!g_Ready) Ready();
 	float now = GetGameTime(), time = now - g_Since;
 	int state = SF2_GetRoundState(), first, count = Players(first);
-	if (now - g_Begin > (g_Special > 0 ? 150.0 : 240.0))
+	if (now - g_Begin > (g_Special > 0 ? 150.0 : 420.0))
 	{
 		Say("too long: step %d, round state %d, %d players", g_Step, state, count);
 		Finish();
@@ -308,6 +219,13 @@ Action Look(Handle timer)
 	{
 		case Step_Start:
 		{
+			AddBots();
+			if (time > 60.0 && g_Tries == 0)
+			{
+				g_Tries++;
+				Say("no round after 60 seconds: round state %d, %d players", state, count);
+				ServerCommand("mp_restartgame_immediate 1");
+			}
 			if (!g_Round || state != ROUND_ACTIVE || count == 0) return Plugin_Continue;
 			g_Winner = 0;
 			g_Escape = TitanSlender_MapGoals(g_Pages);
@@ -331,13 +249,13 @@ Action Look(Handle timer)
 			if (!g_Chosen)
 			{
 				int type = SF2_GetSpecialRoundType();
-				if (type != g_Special && time < 40.0) return Plugin_Continue;
+				if (type != g_Special && time < 40.0 && !(Becomes(g_Special) && type > 0 && time > 10.0)) return Plugin_Continue;
 				Say("chosen %d after %.0f seconds", type, time);
 				g_Chosen = true;
 				g_Since = now;
 				return Plugin_Continue;
 			}
-			if (time < 8.0) return Plugin_Continue;
+			if (time < (Becomes(g_Special) ? 5.0 : 8.0)) return Plugin_Continue;
 			Say("bosses %d", FindBosses(false));
 			RemoveBosses();
 			Next(Step_Pages);
@@ -345,7 +263,15 @@ Action Look(Handle timer)
 		case Step_Boss:
 		{
 			int boss = BossOnMap();
-			if (boss == -1 && time < 20.0) return Plugin_Continue;
+			Safe(true);
+			// The clock of the map runs on, 60 seconds on some maps: this step and the next have to fit in it.
+			if (boss == -1 && time < (g_AtPage ? 30.0 : 15.0)) return Plugin_Continue;
+			if (boss == -1 && !g_AtPage)
+			{
+				g_AtPage = true;
+				Say("%d players put at a page", ToPage());
+				return Plugin_Continue;
+			}
 			if (boss == -1 && !g_BossPut)
 			{
 				if (FindBosses(false) == 0)
@@ -365,7 +291,7 @@ Action Look(Handle timer)
 			}
 			if (boss == -1)
 			{
-				if (time < 25.0) return Plugin_Continue;
+				if (time < 35.0) return Plugin_Continue;
 				Say("boss not on the map, also when put there");
 				RemoveBosses();
 				Next(Step_Pages);
@@ -387,14 +313,22 @@ Action Look(Handle timer)
 				float far = GetVectorDistance(at, g_BossAt);
 				if (far > g_Moved) g_Moved = far;
 			}
-			if (time < 10.0 && g_Moved < 100.0) return Plugin_Continue;
-			Say("boss moved %.0f units", g_Moved);
+			if (time < (g_Lured ? 16.0 : 8.0) && g_Moved < 100.0) return Plugin_Continue;
+			if (g_Moved < 100.0 && !g_Lured && entity > MaxClients && IsValidEntity(entity))
+			{
+				// A boss that nobody is near may wait where it is: with a player in its sight it has to go.
+				g_Lured = true;
+				Say("a player next to the boss, %.0f units away", Lure(first, entity));
+				return Plugin_Continue;
+			}
+			Say("boss moved %.0f units, with a player next to it %d", g_Moved, g_Lured);
 			RemoveBosses();
 			Next(Step_Pages);
 		}
 		case Step_Pages:
 		{
 			RemoveBosses(); // none ends the round from here on
+			Safe(false);
 			int pages[MAX_PAGES], left = FindPages(pages);
 			if (left == 0 || state != ROUND_ACTIVE)
 			{
@@ -409,7 +343,8 @@ Action Look(Handle timer)
 				Next(Step_End);
 				return Plugin_Continue;
 			}
-			SDKHooks_TakeDamage(pages[0], first, first, 50.0, DMG_CLUB);
+			// Slender Fortress takes a page in its own damage hook, which this call skips unless told not to.
+			SDKHooks_TakeDamage(pages[0], first, first, 50.0, DMG_CLUB, _, _, _, false);
 		}
 		case Step_Exit:
 		{
@@ -417,7 +352,7 @@ Action Look(Handle timer)
 			int open;
 			float middle[3];
 			int all = Exits(open, middle);
-			if (open == 0 && time < (g_Special > 0 ? 1.0 : 45.0)) return Plugin_Continue;
+			if (open == 0 && time < (g_Special > 0 ? 1.0 : 120.0)) return Plugin_Continue;
 			Say("exits %d open %d after %.0f seconds", all, open, time);
 			if (open == 0 || g_Special > 0)
 			{
@@ -437,10 +372,17 @@ Action Look(Handle timer)
 				Next(Step_End);
 				return Plugin_Continue;
 			}
-			if (g_Tries >= 8)
+			if (g_Tries >= 16)
 			{
 				Say("left by the exit %d, still in %d", Escaped(), count);
-				for (int client = 1; client <= MaxClients; client++) if (InRound(client)) SF2_ForceClientEscape(client);
+				for (int client = 1; client <= MaxClients; client++)
+				{
+					if (!InRound(client)) continue;
+					float at[3];
+					GetClientAbsOrigin(client, at);
+					Say("still in: came from %.0f %.0f %.0f, is at %.0f %.0f %.0f", g_Came[client][0], g_Came[client][1], g_Came[client][2], at[0], at[1], at[2]);
+					SF2_ForceClientEscape(client);
+				}
 				Next(Step_End);
 				return Plugin_Continue;
 			}
@@ -448,7 +390,16 @@ Action Look(Handle timer)
 			float middle[3];
 			Exits(open, middle);
 			if (open == 0) return Plugin_Continue;
-			for (int client = 1; client <= MaxClients; client++) if (InRound(client)) TeleportEntity(client, middle, NULL_VECTOR, NULL_VECTOR);
+			// An exit counts who walks into it, not who already stands in it: in, and out again for the next try. Out is
+			// where the map puts who escaped: some maps have a spawn that touches the exit.
+			float away[3];
+			bool known = EscapePoint(away);
+			for (int client = 1; client <= MaxClients; client++)
+			{
+				if (!InRound(client)) continue;
+				if (g_Tries == 0) GetClientAbsOrigin(client, g_Came[client]);
+				TeleportEntity(client, g_Tries % 2 == 0 ? middle : known ? away : g_Came[client], NULL_VECTOR, NULL_VECTOR);
+			}
 			g_Tries++;
 		}
 		case Step_End:
@@ -469,11 +420,13 @@ int Escaped()
 	return count;
 }
 
-void Ground(float at[3])
+/** A boss must not end the round before it has been seen to move. */
+void Safe(bool on)
 {
-	TR_TraceRayFilter(at, view_as<float>({ 90.0, 0.0, 0.0 }), MASK_PLAYERSOLID_BRUSHONLY, RayType_Infinite, NoPlayer);
-	if (TR_DidHit()) TR_GetEndPosition(at);
-	at[2] += 5.0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (InRound(client)) SetEntProp(client, Prop_Data, "m_takedamage", on ? 0 : 2);
+	}
 }
 
 /** The map or the special round is through: the next special round, or the end. */

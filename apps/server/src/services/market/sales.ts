@@ -55,6 +55,7 @@ interface SaleLean {
 	approximate?: boolean | null;
 	buyerId: ObjectId;
 	excluded?: string | null;
+	extraCredits?: number | null;
 	fee?: number | null;
 	itemId: ObjectId;
 	/** Absent on a sale into a buy order: which copy it was is not kept. */
@@ -242,6 +243,7 @@ export async function mySales(
 	]);
 	return {
 		items: page.items.map((d) => ({
+			extraCredits: d.extraCredits ?? 0,
 			fee: d.fee ?? 0,
 			forItems: d.source === "item_trade",
 			id: String(d._id),

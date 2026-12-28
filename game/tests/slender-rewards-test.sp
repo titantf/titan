@@ -151,7 +151,8 @@ Action Look(Handle timer)
 		{
 			g_On = true;
 			Say("round %d starts", g_Round);
-			if (g_Round == 1) ServerCommand("tf_bot_add 1 scout red normal PersonD noquota");
+			// To BLU, where the late ones wait: TF2 refuses RED when it has more players, and then it stays without a team.
+			if (g_Round == 1) ServerCommand("tf_bot_add 1 scout blue normal PersonD noquota");
 		}
 		else if (GetGameTime() - g_Asked > 40.0)
 		{
@@ -168,7 +169,7 @@ Action Look(Handle timer)
 		if (g_Taken == 0 && page != -1)
 		{
 			g_Taken++;
-			SDKHooks_TakeDamage(page, a, a, 50.0, DMG_CLUB);
+			SDKHooks_TakeDamage(page, a, a, 50.0, DMG_CLUB, _, _, _, false);
 			return Plugin_Continue;
 		}
 		if (time > LONG_ENOUGH) for (int client = 1; client <= MaxClients; client++) if (IsClientInGame(client) && InRound(client)) Kill(client);
@@ -185,12 +186,12 @@ Action Look(Handle timer)
 		if (left > 1)
 		{
 			g_Taken++;
-			SDKHooks_TakeDamage(page, a, a, 50.0, DMG_CLUB);
+			SDKHooks_TakeDamage(page, a, a, 50.0, DMG_CLUB, _, _, _, false);
 		}
 		else if (time > LONG_ENOUGH)
 		{
 			Say("late one: there %d, waits %d", d > 0, d > 0 && SF2_IsClientEliminated(d));
-			SDKHooks_TakeDamage(page, b, b, 50.0, DMG_CLUB);
+			SDKHooks_TakeDamage(page, b, b, 50.0, DMG_CLUB, _, _, _, false);
 		}
 		return Plugin_Continue;
 	}

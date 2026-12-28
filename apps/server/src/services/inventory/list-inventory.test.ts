@@ -281,6 +281,36 @@ describe("quick delete and quick sell", () => {
 		expect(await namesIn("sell")).toEqual(["Title: Boss"]);
 	});
 
+	test("quick sell leaves out a copy that cost nothing (#4271)", async () => {
+		const holder = new mongoose.Types.ObjectId();
+		const item = await StoreItemModel.create({
+			name: "Free Hat",
+			price: 100,
+			quality: "Common",
+			type: "Consumable",
+		});
+		const [, paid, unknown] = await InventoryItemModel.insertMany(
+			[{ paidPrice: 0 }, { paidPrice: 50 }, {}].map((fields) => ({
+				...fields,
+				itemId: item._id,
+				userId: holder,
+			}))
+		);
+		const idsIn = async (mode: "delete" | "sell") => {
+			const page = await listInventory(holder, {
+				limit: 50,
+				mode,
+				order: 1,
+				page: 1,
+			});
+			return page.items.map(({ id }) => id).sort();
+		};
+		expect(await idsIn("sell")).toEqual(
+			[String(paid?._id), String(unknown?._id)].sort()
+		);
+		expect(await idsIn("delete")).toHaveLength(3);
+	});
+
 	test("quick sell lists only what the shop buys back (#2019)", async () => {
 		const holder = new mongoose.Types.ObjectId();
 		const items = await StoreItemModel.create(

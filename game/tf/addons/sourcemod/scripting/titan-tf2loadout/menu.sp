@@ -82,6 +82,9 @@ static void Menu_Retry(int client, any data)
 	Menu_Request(client, false);
 }
 
+/* The most loadouts titan.tf sends for one class: TF2_LOADOUT_LIST_MAX of the game contract. */
+#define TF2L_MENU_MAX 50
+
 /** The player's saved loadouts for the class of s_iMenuClass. */
 public void Menu_OnSaved(int httpStatus, JSON body, const char[] error, any userId)
 {
@@ -116,7 +119,17 @@ public void Menu_OnSaved(int httpStatus, JSON body, const char[] error, any user
 	className[0] = CharToUpper(className[0]);
 	JSONArray saved = view_as<JSONArray>(root.Get("loadouts"));
 	Menu menu = new Menu(Menu_OnPick);
-	Titan_MenuTitle(menu, "Loadout -> TF2 Loadouts\n%s%s", className, saved.Length == 0 ? ": none yet" : "");
+	char note[48];
+	if (saved.Length == 0)
+	{
+		note = ": none yet";
+	}
+	else if (saved.Length >= TF2L_MENU_MAX)
+	{
+		// Older ones may be missing, so it says where they are (#4288).
+		note = "\nShows 50 at most, all on titan.tf";
+	}
+	Titan_MenuTitle(menu, "Loadout -> TF2 Loadouts\n%s%s", className, note);
 	bool inUse = false;
 	for (int i = 0; i < saved.Length; i++)
 	{

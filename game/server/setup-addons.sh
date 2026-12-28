@@ -290,9 +290,9 @@ addons_install() {
 		tf2_install "$W_ECON_GD" "$SM/gamedata/"
 	fi
 	# Freak Fortress 2 (F_NEW and the boss packs): map-cfg/freakfortress/vsh_.cfg loads it from
-	# plugins/disabled/freakfortress. data/freak_fortress_2 gets the release's maps.cfg and modifiers.cfg and this
-	# repo's characters.cfg (the boss list) and empty loadout.cfg (FF2 reads it on every map, #1122); never the
-	# release's loadout.cfg or weapons_*.cfg, whose weapon rebalance would stack on tf2x10's x10 one.
+	# plugins/disabled/freakfortress. data/freak_fortress_2 gets the release's maps.cfg and this repo's
+	# characters.cfg (the boss list), modifiers.cfg (difficulties, #4296) and empty loadout.cfg (FF2 reads it on every
+	# map, #1122); never the release's loadout.cfg or weapons_*.cfg: their rebalance would stack on tf2x10's x10 one.
 	# Boss configs: the release's, then this repo's over them (titan's balance). Models,
 	# materials and sounds go into tf/ (FastDL has the same files). gamedata/ff2.txt is this repo's (setup.sh).
 	if [[ -n ${F_NEW:-} ]]; then
@@ -301,7 +301,7 @@ addons_install() {
 		p=$f/New-Install-Package/addons/sourcemod; d=$SM/plugins/disabled
 		as_tf2 mkdir -p "$d/freakfortress" "$d/deathrun" "$SM/configs/freak_fortress_2" "$SM/data/freak_fortress_2" "$SM/translations/ru"
 		tf2_install "$p"/plugins/*.smx "$d/freakfortress/"
-		tf2_install "$p"/data/freak_fortress_2/{maps,modifiers}.cfg "$G"/tf/addons/sourcemod/data/freak_fortress_2/{characters,loadout}.cfg "$SM/data/freak_fortress_2/"
+		tf2_install "$p/data/freak_fortress_2/maps.cfg" "$G"/tf/addons/sourcemod/data/freak_fortress_2/{characters,loadout,modifiers}.cfg "$SM/data/freak_fortress_2/"
 		tf2_install "$f"/*/addons/sourcemod/configs/freak_fortress_2/*.cfg "$SM/configs/freak_fortress_2/"
 		tf2_install "$G"/tf/addons/sourcemod/configs/freak_fortress_2/*.cfg "$SM/configs/freak_fortress_2/"
 		tf2_install "$p/translations/ff2_rewrite.phrases.txt" "$G/tf/addons/sourcemod/translations/goomba.phrases.txt" "$SM/translations/"

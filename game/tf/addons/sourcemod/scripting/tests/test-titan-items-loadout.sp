@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("everyday words", Test_Words);
 	Tests_Run("LoadoutFind_Family", Test_Family);
 	Tests_Run("LoadoutFind_Group", Test_Group);
+	Tests_Run("LoadoutFind_CanBeRandom", Test_Random);
 	Tests_Run("closest slots", Test_Closeness);
 	Tests_End();
 }
@@ -115,6 +116,18 @@ void Test_Group()
 		int group = StringToInt(g_LoadoutWords[i][1]);
 		AssertTrue(g_LoadoutWords[i][0], group >= 0 && group < LoadoutGroup_Count);
 	}
+}
+
+void Test_Random()
+{
+	AssertTrue("trail", LoadoutFind_CanBeRandom("trail"));
+	AssertTrue("numbered", LoadoutFind_CanBeRandom("emote3"));
+	AssertTrue("another title", LoadoutFind_CanBeRandom("hudtitle"));
+	AssertFalse("title", LoadoutFind_CanBeRandom("title"));
+	AssertFalse("medal", LoadoutFind_CanBeRandom("medal"));
+	AssertFalse("pet", LoadoutFind_CanBeRandom("pet"));
+	AssertFalse("a hat of the pet", LoadoutFind_CanBeRandom("pethat1"));
+	AssertFalse("a hat of the buildings", LoadoutFind_CanBeRandom("buildinghat3"));
 }
 
 void Test_Closeness()

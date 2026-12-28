@@ -103,6 +103,12 @@ export function ContractContributors({
 	over?: boolean;
 }) {
 	const pick = contract.pickedBy ? ` · ${contract.pickedBy.name}'s pick` : "";
+	const { contributors } = contract;
+	// Who added and then left still counts, so a finished week says no "of 12":
+	// that number is the guild of today (#4277).
+	const added = over
+		? `${contributors} ${contributors === 1 ? "member" : "members"} added`
+		: `${contributors} of ${Math.max(members, contributors)} added`;
 	if (contract.top.length === 0) {
 		return (
 			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
@@ -120,7 +126,7 @@ export function ContractContributors({
 				aria-label="Top contributors"
 				className="flex min-w-0 flex-wrap gap-x-3 gap-y-1"
 			>
-				{contract.top.map(({ amount: added, player }) => (
+				{contract.top.map(({ amount: points, player }) => (
 					<li
 						className="flex min-w-0 max-w-full items-center gap-1.5"
 						key={player.userId}
@@ -136,13 +142,14 @@ export function ContractContributors({
 						</PlayerLink>
 						<PlayerBadges marks="contributor" steamId={player.steamId} />
 						<span className="text-muted-foreground tabular-nums">
-							{amount(added)}
+							{amount(points)}
 						</span>
 					</li>
 				))}
 			</ol>
 			<span className="flex items-center gap-2 text-muted-foreground tabular-nums">
-				{contract.contributors} of {members} added{pick}
+				{added}
+				{pick}
 				<ContractMembersButton contract={contract} />
 			</span>
 		</div>

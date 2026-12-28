@@ -200,11 +200,13 @@ describe("listGallery", () => {
 		});
 	});
 
-	test("cursor round trip; junk cursors start at the top", () => {
+	test("cursor round trip; a junk cursor is refused (#4179)", () => {
 		const cursor = { id: ACTOR, time: Date.UTC(2021, 0, 1) };
 		expect(decodeCursor(encodeCursor(cursor))).toEqual(cursor);
-		expect(decodeCursor("zz")).toBeNull();
 		expect(decodeCursor(undefined)).toBeNull();
+		for (const junk of ["zz", "zz_1", `_${ACTOR}`, `zzzzzzzzzzzz_${ACTOR}`]) {
+			expect(() => decodeCursor(junk)).toThrow("Invalid pagination cursor");
+		}
 	});
 });
 

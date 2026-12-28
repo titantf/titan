@@ -18,7 +18,10 @@ test("the plugins know the site's code for later", () => {
 });
 
 test("a weapon and a robot head that come later say so", () => {
-	for (const path of ["include/titan/found-weapon.inc", "titan-mvm/heads.sp"]) {
+	for (const path of [
+		"include/titan/found-weapon.inc",
+		"titan-mvm/heads-keep.sp",
+	]) {
 		const source = read(path);
 		expect(source).toContain("StrEqual(code, TITAN_FOUND_LATER_CODE)");
 		expect(source).toContain("comes into your Titan inventory a bit later");
@@ -26,7 +29,7 @@ test("a weapon and a robot head that come later say so", () => {
 });
 
 test("a head that comes later counts as kept", () => {
-	expect(read("titan-mvm/heads.sp")).toContain(
+	expect(read("titan-mvm/heads-keep.sp")).toContain(
 		"Heads_AddKept(account, later ? 0 : -1);"
 	);
 });

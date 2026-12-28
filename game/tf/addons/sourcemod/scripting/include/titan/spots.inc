@@ -131,14 +131,18 @@ stock bool g_bTitanSpotsSpawn[2];
 // Areas the mapper marked AVOID (128) or NO_HOSTAGES (2048) are out too. When
 // the walk reached under a fifth of the usable floor (seeds or traces gone
 // wrong on an odd map) it is not trusted and the old filter stays, logged.
+// Going through all areas takes long, so the list is in the root table like the
+// walk: the first plugin that needs it on a map builds it for all (#4293).
 stock const char TITAN_SPOTS_SCRIPT[] =
 	"tsBad <- 1 | 2 | 4 | 8 | 64 | 2048 | 4096 | 33554432\n"
-... "tsCache <- null\n"
 ... "function TitanSpots_Cache() {\n"
 ... "	local f = TitanSpots_ReachState()\n"
-... "	if (tsCache == null || (tsCache.walk == 0 && f != null && f.done))\n"
-... "		tsCache = TitanSpots_Build()\n"
-... "	return tsCache\n"
+... "	local c = (\"tsList\" in getroottable()) && ::tsList.map == GetMapName() ? ::tsList : null\n"
+... "	if (c == null || (c.walk == 0 && f != null && f.done)) {\n"
+... "		c = TitanSpots_Build()\n"
+... "		if (c.all > 0) ::tsList <- c\n"
+... "	}\n"
+... "	return c\n"
 ... "}\n"
 ... "function TitanSpots_Build() {\n"
 ... "	local all = {}\n"
@@ -186,7 +190,7 @@ stock const char TITAN_SPOTS_SCRIPT[] =
 ... "		cw = wcw\n"
 ... "		total = wtotal\n"
 ... "	}\n"
-... "	return { list = list, cw = cw, total = total, all = all.len(), reach = reach, walk = walk, cut = cut }\n"
+... "	return { map = GetMapName(), list = list, cw = cw, total = total, all = all.len(), reach = reach, walk = walk, cut = cut }\n"
 ... "}\n"
 ... "function TitanSpots_Pick(n) {\n"
 ... "	local c = TitanSpots_Cache(), s = \"\", got = 0\n"

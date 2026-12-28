@@ -69,7 +69,7 @@ describe("staff events list wording", () => {
 			`Until ${formatViewerDateTime("2026-12-03T14:00:00.000Z")}`
 		);
 		expect(lengthNote({ allDay: true, endAt: startAt, startAt })).toBe(
-			"All day (UTC)"
+			"All day"
 		);
 		expect(lengthNote({ endAt: null, startAt })).toBe("No end time");
 	});

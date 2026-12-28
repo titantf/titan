@@ -101,6 +101,18 @@ describe("a sign-in", () => {
 		expect(idToken).not.toContain("@");
 	});
 
+	test("gives the name without the player's colour codes (#4181)", async () => {
+		const player = await site.makeUser("<#ef8141>Red Fox");
+		const res = await site.userinfo(await connected(player));
+		expect(res.status).toBe(200);
+		expect((await res.json()) as unknown).toMatchObject({
+			family_name: "Fox",
+			given_name: "Red",
+			name: "Red Fox",
+			steam_id: player.steamId,
+		});
+	});
+
 	test("asks once: the next sign-in goes straight back", async () => {
 		const player = await site.makeUser();
 		await connected(player);

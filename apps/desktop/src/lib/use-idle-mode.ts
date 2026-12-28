@@ -82,19 +82,23 @@ function whereLine(joining: boolean, server: string | null): string {
 
 export function useIdleMode(play: ReturnType<typeof usePlay>) {
 	const servers = useServers();
-	const signedIn = Boolean(useAccount().data);
+	const account = useAccount().data;
+	const signedIn = Boolean(account);
+	/** Not known yet (undefined) counts as yes: no member is shut out (#4289). */
+	const plus = account ? account.plus : account === undefined;
 	const saved = useSettings().data?.idleServer;
 	const start = useCommand("start_idle", [keys.settings]);
 	const picked = useSyncExternalStore(subscribe, readChosen);
 	const joinable = idleServers(servers.data);
 	/** TF2 is open and the launcher can hand it to Idle mode (Windows). */
 	const open = play.running && play.canStop;
-	const pick = idlePick(joinable, picked, saved, signedIn, open);
+	const pick = idlePick(joinable, picked, saved, signedIn, open, plus);
 	const busy = play.idle === "starting" || start.isPending;
 	const doubt = idleDoubt(
 		play.idle,
 		play.canStop,
-		servers.data?.find((server) => server.serverId === saved)
+		servers.data?.find((server) => server.serverId === saved),
+		plus
 	);
 	const joining = play.idle === "joining";
 	const on = joining || doubt !== null || play.idle === "running";
@@ -122,6 +126,8 @@ export function useIdleMode(play: ReturnType<typeof usePlay>) {
 		on,
 		open,
 		pick,
+		/** The seats kept for Titan+ and staff are open to the player. */
+		plus,
 		/** Start goes beside Stop, as "Try again". */
 		retry: doubt?.retry ?? false,
 		/** Auto needs an account. */

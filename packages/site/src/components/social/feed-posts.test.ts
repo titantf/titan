@@ -1,6 +1,14 @@
 import { expect, test } from "bun:test";
 
-import { newestOf, newsTo, postsOf, shownAt } from "./feed-posts";
+import {
+	FIRST_PAGE,
+	isShortRead,
+	newestOf,
+	newsTo,
+	PROFILE_READ,
+	postsOf,
+	shownAt,
+} from "./feed-posts";
 import type { FeedPage, FeedPost } from "./types";
 
 const post = (id: string, by?: string) =>
@@ -36,6 +44,21 @@ test("a reposted post stands at its repost, and polling goes on from there", () 
 	expect(newestOf(page([post("a")]))).toBe("a");
 	expect(newestOf(page([]))).toBeUndefined();
 	expect(newestOf(undefined)).toBeUndefined();
+});
+
+test("a profile's short read is one page of at most its size", () => {
+	const read = (...sizes: number[]) => ({
+		pageParams: sizes.map(() => undefined),
+		pages: sizes.map((size) =>
+			page(Array.from({ length: size }, (_, i) => post(`${size}-${i}`)))
+		),
+	});
+	expect(isShortRead(read(PROFILE_READ))).toBe(true);
+	expect(isShortRead(read(FIRST_PAGE))).toBe(false);
+	expect(isShortRead(read(PROFILE_READ, FIRST_PAGE - PROFILE_READ))).toBe(
+		false
+	);
+	expect(isShortRead(undefined)).toBe(false);
 });
 
 test("your own repost is no news to you", () => {

@@ -16,6 +16,7 @@ export const PLUGIN_SECTIONS: Record<string, string> = {
 	"titan-content": "Content packs",
 	"titan-contracts": "Contracts",
 	"titan-cosmetics": "Cosmetics",
+	"titan-deathrun": "Deathrun",
 	"titan-dodgeball": "Dodgeball",
 	"titan-economy": "Credits, gems and boosts",
 	"titan-effects": "Effects",

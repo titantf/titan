@@ -70,6 +70,11 @@ import {
 import { playerMissionTimes } from "../../services/stats/player-missions";
 import { featuredStatsViewSchema } from "../me/featured-stats";
 import {
+	deathrunQuery,
+	deathrunResponse,
+	readDeathrun,
+} from "../stats/deathrun";
+import {
 	missionRunListResponse,
 	missionRunsQuery,
 } from "../stats/mission-run-schemas";
@@ -394,7 +399,7 @@ export const profileRoutes = new Hono<AppEnv>()
 				{ code: "NOT_FOUND", status: 404 },
 			],
 			response: missionRunListResponse,
-			summary: "The MvM runs one player finished, newest first",
+			summary: "The MvM runs one player finished",
 		}),
 		validate("param", steamIdParam),
 		validate("query", missionRunsQuery.omit({ player: true })),
@@ -403,6 +408,30 @@ export const profileRoutes = new Hono<AppEnv>()
 			await assertViewable(steamId, viewerOf(c));
 			return c.json(
 				await readMissionRuns({ ...c.req.valid("query"), player: steamId })
+			);
+		}
+	)
+	/** GET /profiles/:steamId/deathrun: their best Deathrun times (#4164). */
+	.get(
+		"/:steamId/deathrun",
+		describe({
+			description:
+				"What /api/stats/leaderboards/deathrun has of this player, with the same choices. A private profile answers only its owner and moderators (403).",
+			errors: [
+				{ code: "VALIDATION_ERROR", status: 400 },
+				{ code: "FORBIDDEN", status: 403 },
+				{ code: "NOT_FOUND", status: 404 },
+			],
+			response: deathrunResponse,
+			summary: "The best Deathrun times of one player",
+		}),
+		validate("param", steamIdParam),
+		validate("query", deathrunQuery.omit({ player: true })),
+		async (c) => {
+			const { steamId } = c.req.valid("param");
+			await assertViewable(steamId, viewerOf(c));
+			return c.json(
+				await readDeathrun({ ...c.req.valid("query"), player: steamId })
 			);
 		}
 	)

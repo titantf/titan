@@ -62,10 +62,8 @@ export default function LeaderboardsScreen() {
 					<LinkRow
 						external
 						icon="trophy-outline"
-						label="Mann vs. Machine records"
-						onPress={() =>
-							openTarget({ path: "/leaderboards/missions", type: "web" })
-						}
+						label="Mann vs. Machine missions"
+						onPress={() => openTarget({ path: "/missions", type: "web" })}
 					/>
 					<View className="flex-row items-center gap-2 px-4 pt-4 pb-2">
 						<Text className="shrink text-muted text-xs">

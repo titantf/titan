@@ -38,6 +38,7 @@ import {
 	forumDeleteAction,
 	forumDeletedFields,
 	removalXp,
+	tellRemoved,
 	threadUpdateLog,
 } from "./removal";
 import { claimDailyForumReward } from "./rewards";
@@ -203,6 +204,30 @@ async function notifyThreadMentions(opts: {
 	return recipients;
 }
 
+/**
+ * Admins edit any thread from its page (#1172); the staff log records it. The
+ * author edits their own until it is locked, as replies (#4219).
+ */
+function assertMayEdit(thread: ThreadDoc, viewer: Viewer) {
+	if (isAdmin(viewer)) {
+		return;
+	}
+	if (String(thread.authorId) !== viewer.id) {
+		throw new ForumError(
+			403,
+			"FORBIDDEN",
+			"You can only edit your own threads."
+		);
+	}
+	if (thread.locked) {
+		throw new ForumError(
+			403,
+			"THREAD_LOCKED",
+			"This thread is locked. It can no longer be edited."
+		);
+	}
+}
+
 /** Author-only edit (legacy submit_edits); lock/pin only for admins. */
 export async function editThread(
 	viewer: Viewer,
@@ -214,14 +239,7 @@ export async function editThread(
 	assertNotArchived(thread);
 	const admin = isAdmin(viewer);
 	const own = String(thread.authorId) === viewer.id;
-	// Admins edit any thread from its page (#1172); the staff log records it.
-	if (!(own || admin)) {
-		throw new ForumError(
-			403,
-			"FORBIDDEN",
-			"You can only edit your own threads."
-		);
-	}
+	assertMayEdit(thread, viewer);
 	if (!admin && (input.locked !== undefined || input.pinned !== undefined)) {
 		const changed =
 			(input.locked !== undefined && input.locked !== thread.locked) ||
@@ -397,6 +415,15 @@ export async function deleteThread(
 					on: { target: `thread:${id}`, undo: { id, kind: "thread" } },
 					session,
 				}
+			);
+			await tellRemoved(
+				viewer,
+				{
+					authorId: thread.authorId,
+					threadId: thread._id,
+					threadTitle: thread.title,
+				},
+				session
 			);
 		}
 	});

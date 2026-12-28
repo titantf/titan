@@ -331,7 +331,7 @@ export function TradeFaq() {
 				</AccordionTrigger>
 				<AccordionContent>
 					{t(
-						"No. Items and funds stay with their owners until the offer is accepted. If anything is missing at that point the offer ends automatically."
+						"No. Items and funds stay with their owners until the offer is accepted. If an item is gone by then, or the sender can't pay, the offer ends. If only the player who accepts can't pay, it stays open."
 					)}
 				</AccordionContent>
 			</AccordionItem>

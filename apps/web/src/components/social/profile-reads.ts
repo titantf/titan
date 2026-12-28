@@ -1,3 +1,4 @@
+import type { DeathrunRecordList } from "@hype/contracts/deathrun";
 import {
 	type FeaturedStatsView,
 	featuredStatsPath,
@@ -24,6 +25,17 @@ export function legendStatsOf(
 	return apiGet<LegendPlayerStats>(`/api/legends/stats/players/${steamId}`, {
 		unit: "hour",
 	}).catch(() => null);
+}
+
+/** Their best times on the Deathrun maps (#4164); null for a private profile. */
+export function deathrunOf(
+	steamId: string
+): Promise<DeathrunRecordList | null> {
+	return STEAMID64_RE.test(steamId)
+		? apiGet<DeathrunRecordList>(
+				`/api/social/profiles/${steamId}/deathrun`
+			).catch(() => null)
+		: Promise.resolve(null);
 }
 
 /** The page waits this long for them, then the browser asks as it did before. */

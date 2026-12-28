@@ -41,10 +41,10 @@ export function ownCollectionMetadata(view: CollectionView): Metadata {
 
 /** The top of the viewer's own page; without it the browser reads all of it. */
 const readTop = (view: CollectionView): Promise<CollectionTop | undefined> =>
-	apiGet<CollectionResponse>("/api/inventory/collection/me", { view }).then(
-		collectionTop,
-		() => undefined
-	);
+	apiGet<CollectionResponse>("/api/inventory/collection/me", {
+		counts: "0",
+		view,
+	}).then(collectionTop, () => undefined);
 
 /** /collection and /collection/checklist: the viewer's own, or a player search. */
 export async function OwnCollection({ view }: { view: CollectionView }) {

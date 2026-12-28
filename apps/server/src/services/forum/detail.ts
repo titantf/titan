@@ -92,7 +92,8 @@ function viewerFlags(
 			viewer !== null && visible && !isAuthor && !thread.locked && !archived,
 		canComment: viewer !== null && visible && !thread.locked && !archived,
 		canDelete: visible && (isAuthor || isMod(shown)),
-		canEdit: visible && !archived && (isAuthor || isAdmin(shown)),
+		canEdit:
+			visible && !archived && (isAdmin(shown) || (isAuthor && !thread.locked)),
 		canModerate: visible && isAdmin(shown),
 		isAuthor,
 		signedIn: viewer !== null,

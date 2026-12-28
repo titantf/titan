@@ -49,6 +49,7 @@ public void OnPluginStart()
 	Tests_Run("Counters_BuildPayload cap", Test_CountersPayloadCap);
 	Tests_Run("Autoplay earned types and counters", Test_AutoplayEarned);
 	Tests_Run("Autoplay_StripPayload lists", Test_AutoplayLists);
+	Tests_Run("Autoplay_StripPayload keeps", Test_AutoplayKeeps);
 	Tests_Run("Autoplay_StripPayload killers", Test_AutoplayKillers);
 	Tests_Run("ClassPicks_Path", Test_ClassPicksPath);
 	Tests_End();
@@ -419,21 +420,34 @@ void Test_AutoplayEarned()
 	AssertTrue("the New Year show counts for its contract", Autoplay_CounterCounts("challenge:64f000000000000000000001"));
 	AssertTrue("and for one with several objectives", Autoplay_CounterCounts("challenge:64f000000000000000000001:2"));
 	AssertFalse("no challenge card", Autoplay_CounterCounts("card:64f000000000000000000001"));
+	AssertTrue("the wave they were there for", Autoplay_CounterCounts("xp:waveCompleted"));
+	AssertTrue("a lost one too", Autoplay_CounterCounts("xp:waveFinished"));
+	AssertTrue("and the mission", Autoplay_CounterCounts("xp:missionCompleted"));
 	AssertFalse("no XP", Autoplay_CounterCounts("xp:kill"));
 	AssertFalse("no stats", Autoplay_CounterCounts("stat:kills"));
 }
 
 void Test_AutoplayLists()
 {
-	AssertTrue("others keep the mission", Strip("mvm.mission.complete", "{\"players\":[\"1\",\"2\",\"3\"]}"));
+	AssertTrue("others keep the quest", Strip("missions.complete", "{\"players\":[\"1\",\"2\",\"3\"]}"));
 	AssertTrue("only the real player is left", StrEqual(s_Payload, "{\"players\":[\"2\"]}"));
-	AssertFalse("nobody played the mission", Strip("mvm.mission.complete", "{\"players\":[\"1\",\"3\"]}"));
-	AssertTrue("rows", Strip("mvm.wave", "{\"players\":[{\"steamId\":\"3\"},{\"steamId\":\"4\"}]}"));
+	AssertFalse("nobody played the quest", Strip("missions.complete", "{\"players\":[\"1\",\"3\"]}"));
+	AssertTrue("rows", Strip("mvm.challenge.complete", "{\"players\":[{\"steamId\":\"3\"},{\"steamId\":\"4\"}]}"));
 	AssertTrue("only the real row is left", StrEqual(s_Payload, "{\"players\":[{\"steamId\":\"4\"}]}"));
 	AssertTrue("a round without players still ended", Strip("maps.round.end", "{\"players\":[{\"steamId\":\"1\"}]}"));
 	AssertTrue("empty list", StrEqual(s_Payload, "{\"players\":[]}"));
-	AssertTrue("an empty list stays as it was", Strip("mvm.wave", "{\"players\":[]}"));
+	AssertTrue("an empty list stays as it was", Strip("missions.complete", "{\"players\":[]}"));
 	AssertTrue("events without players", Strip("maps.kills", "{\"kills\":[]}"));
+}
+
+void Test_AutoplayKeeps()
+{
+	AssertTrue("the wave goes out", Strip("mvm.wave", "{\"players\":[{\"steamId\":\"3\"},{\"steamId\":\"4\"}]}"));
+	AssertTrue("with who is AFK at its end", StrEqual(s_Payload, "{\"players\":[{\"steamId\":\"3\"},{\"steamId\":\"4\"}]}"));
+	AssertTrue("the mission goes out when all are AFK at its end", Strip("mvm.mission.complete", "{\"players\":[\"1\",\"3\"]}"));
+	AssertTrue("with all of them", StrEqual(s_Payload, "{\"players\":[\"1\",\"3\"]}"));
+	AssertTrue("loot goes out", Strip("legend.loot", "{\"hitters\":[{\"steamId\":\"1\"}]}"));
+	AssertTrue("to who hit the legend before", StrEqual(s_Payload, "{\"hitters\":[{\"steamId\":\"1\"}]}"));
 }
 
 void Test_AutoplayKillers()

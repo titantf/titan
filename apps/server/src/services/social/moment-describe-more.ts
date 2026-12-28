@@ -100,9 +100,9 @@ export const DESCRIBE_MORE_MOMENT = {
 		};
 	},
 	mission_done: things({
-		href: (id) => `/leaderboards/missions/${id}`,
+		href: (id) => `/missions/${id}`,
 		icon: "check",
-		list: "/leaderboards/missions",
+		list: "/missions",
 		many: (times) => `finished ${times} new missions`,
 		named: true,
 		// A post from before #2093 kept a map's own mission as "Default".

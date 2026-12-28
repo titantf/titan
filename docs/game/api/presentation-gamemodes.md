@@ -140,6 +140,317 @@ Result:
 }
 ```
 
+### `deathrun.area`
+
+Staff set the start or the finish of a Deathrun map, for every server. Without `area` the map gets the one it came with back. Needs the config flag (`i`) on all servers.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `admin` | no | – | player | 1 | 20/min per player | 400 d | titan-deathrun |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "area": {
+      "anyOf": [
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            }
+          ],
+          "items": false,
+          "minItems": 6,
+          "maxItems": 6
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "map": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[\\w./-]+$"
+    },
+    "which": {
+      "type": "string",
+      "enum": [
+        "start",
+        "finish"
+      ]
+    }
+  },
+  "required": [
+    "area",
+    "map",
+    "which"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "finish": {
+      "anyOf": [
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            }
+          ],
+          "items": false,
+          "minItems": 6,
+          "maxItems": 6
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "start": {
+      "anyOf": [
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            },
+            {
+              "type": "integer",
+              "minimum": -32768,
+              "maximum": 32768
+            }
+          ],
+          "items": false,
+          "minItems": 6,
+          "maxItems": 6
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "finish",
+    "start"
+  ]
+}
+```
+
+### `deathrun.run`
+
+A runner reached the finish of a Deathrun map alive, from the start of the round. `free`: a free run, or a round without a player as Death; those have records of their own, as each weapon group has. An equal time is no new record. Rejected `NO_AREAS` on a map without a start and a finish.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | no | – | player | 1 | 10/min per player, 240/min per server | 30 d, payload 24 h | titan-deathrun |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "free": {
+      "type": "boolean"
+    },
+    "group": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "x10",
+        "x1000"
+      ]
+    },
+    "map": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[\\w./-]+$"
+    },
+    "ms": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 3600000
+    }
+  },
+  "required": [
+    "free",
+    "group",
+    "map",
+    "ms"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "best": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "personalRecord": {
+      "type": "boolean"
+    },
+    "players": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "previousBest": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "previousRecord": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ms": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string"
+            },
+            "steamId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ms",
+            "name",
+            "steamId"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rank": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "record": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "best",
+    "personalRecord",
+    "players",
+    "previousBest",
+    "previousRecord",
+    "rank",
+    "record"
+  ]
+}
+```
+
 ### `dodgeball.kill`
 
 A human killed another human in dodgeball (the actor is the killer). The server computes Elo (K=16, killer ×3, victim −diff), clamps to 0..5000 and keeps the season high. Rejected `NOT_ENOUGH_PLAYERS` below 4 starting players.

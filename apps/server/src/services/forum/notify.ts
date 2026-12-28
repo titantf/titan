@@ -6,6 +6,7 @@ import { cardMessage } from "../discord-feeds/card";
 import { postInBackground } from "../discord-feeds/post";
 import { discordText } from "../discord-feeds/text";
 import { type ClientSession, type ObjectId, Types } from "./mongo";
+import { withoutQuotes } from "./quoted";
 
 type IdLike = string | ObjectId;
 
@@ -35,9 +36,12 @@ export interface ForumNotificationInput {
 export const threadHref = (threadId: IdLike, commentId?: IdLike) =>
 	`/forum/thread/${String(threadId)}${commentId ? `#comment-${String(commentId)}` : ""}`;
 
-/** Plain-text quote of at most `max` characters, ending in "…" when cut. */
+/**
+ * Plain text of at most `max` characters, ending in "…" when cut: what its
+ * author wrote, without the message they quote (#4218).
+ */
 export function quote(md: string, max = 100): string {
-	const text = toPlainText(md);
+	const text = toPlainText(withoutQuotes(md)) || toPlainText(md);
 	return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 

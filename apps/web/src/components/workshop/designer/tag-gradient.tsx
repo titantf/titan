@@ -62,9 +62,8 @@ export function TagGradient({
 			return;
 		}
 		update({ color: laid.base, tagColors: laid.colors });
-		const letters = state.tagText.replace(/\s/gu, "").length;
 		setNote(
-			laid.steps >= letters
+			laid.steps >= laid.letters
 				? `Every letter has its own colour (${laid.steps} steps).`
 				: `${laid.steps} colour steps fit in the game's limit, so some letters share one.`
 		);

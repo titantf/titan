@@ -66,6 +66,7 @@ bool Bridge_Available(const char[] fn)
 /**
  * Special Round and Dr. Trager set the next Slender round, and the mode reads that once when the round starts.
  * Set already, by anyone: a second item would be spent for nothing, so it is refused (#2603).
+ * A boxing map picks one of its own boxing bosses whatever is set, so Dr. Trager never comes there (#4302).
  */
 bool Bridge_CheckNextRound(int client, const char[] fn)
 {
@@ -73,6 +74,11 @@ bool Bridge_CheckNextRound(int client, const char[] fn)
 	if (!special && !StrEqual(fn, "Item_DrTrager"))
 	{
 		return true;
+	}
+	if (!special && GetFeatureStatus(FeatureType_Native, "SF2_IsBoxingMap") == FeatureStatus_Available && SF2_IsBoxingMap())
+	{
+		Cons_Refuse(client, fn, false, "slender_boxing", "This map only has boxing bosses, so Dr. Trager cannot come. The item was not consumed.");
+		return false;
 	}
 	char command[64], value[64];
 	Bridge_Command(fn, command, sizeof(command));

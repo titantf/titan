@@ -30,6 +30,8 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { ActivityGraph } from "@/components/social/activity-graph/activity-graph";
 import { buildGraph } from "@/components/social/activity-graph/graph-model";
 import { CollectorWindowHost } from "@/components/social/collector-window-host";
+import { PROFILE_READ } from "@/components/social/feed-posts";
+import { ProfileDeathrun } from "@/components/social/profile-deathrun";
 import type { ProfileFirst } from "@/components/social/profile-first";
 import { inTheme, ProfileFrame } from "@/components/social/profile-frame";
 import { ProfileHeader } from "@/components/social/profile-header";
@@ -37,6 +39,7 @@ import { ProfileLegends } from "@/components/social/profile-legends";
 import { maniacTitlesOf } from "@/components/social/profile-maniac";
 import { ProfileMissions } from "@/components/social/profile-missions";
 import {
+	deathrunOf,
 	featuredStatsOf,
 	legendStatsOf,
 	profileLateOf,
@@ -68,9 +71,6 @@ import {
 } from "@/lib/seo-schema-social";
 import { getMe } from "@/lib/session";
 import { roleOf } from "@/lib/staff-role";
-
-/** Same first page the client feed asks for (`FIRST_PAGE` in social/feed.tsx). */
-const FEED_FIRST_PAGE = 25;
 
 /** Request-cached so generateMetadata and the page share one profile build. */
 const load = cache((steamId: string) =>
@@ -247,7 +247,7 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 		place === "activity" && STEAMID64_RE.test(steamId)
 			? apiGet<FeedPage>("/api/social/feed", {
 					author: steamId,
-					limit: FEED_FIRST_PAGE,
+					limit: PROFILE_READ,
 					scope: "all",
 				}).catch(() => undefined)
 			: undefined,
@@ -294,6 +294,7 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 					`/api/social/profiles/${steamId}/missions`
 				).catch(() => null)
 			: null,
+		deathrunOf(steamId),
 		STEAMID64_RE.test(steamId) ? maniacTitlesOf(steamId) : null,
 		// The chips that wrapped the header onto new rows when they came late.
 		STEAMID64_RE.test(steamId) ? profileLateOf(steamId) : undefined,
@@ -337,6 +338,7 @@ export async function ProfilePage({
 		blocked,
 		trophies,
 		missions,
+		deathrun,
 		maniac,
 		late,
 	] = await loadProfilePage(steamId, place);
@@ -472,6 +474,9 @@ export async function ProfilePage({
 							runs={missions?.runs ?? null}
 							statistics={
 								<ProfileStats
+									deathrun={
+										<ProfileDeathrun data={deathrun} steamId={steamId} />
+									}
 									legends={<ProfileLegends data={legends} />}
 									missions={
 										<ProfileMissions data={missions} steamId={steamId} />

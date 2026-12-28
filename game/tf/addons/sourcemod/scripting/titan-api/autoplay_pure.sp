@@ -14,10 +14,18 @@ static const char s_sPlayerLists[][] = {
 	"players", "hitters", "participants", "contributors", "winners", "cappers"
 };
 
+/**
+ * Events that keep everybody, for who plays at the end is not who did the work (#4247). A wave
+ * and a mission come with how long each player was AFK, and the server pays by that; the loot of a
+ * legend goes by the damage of the players themselves (titan-legends counts none of the bot's).
+ */
+static const char s_sKeepsPlayers[][] = {
+	"mvm.wave", "mvm.mission.complete", "legend.loot"
+};
+
 /** Server events that mean nothing once nobody is left in their list. */
 static const char s_sNeedsPlayers[][] = {
-	"mvm.mission.complete", "mvm.challenge.complete", "mvm.wave", "legend.loot",
-	"seasonal.boss.defeated", "missions.complete", "minigames.target.win"
+	"mvm.challenge.complete", "seasonal.boss.defeated", "missions.complete", "minigames.target.win"
 };
 
 /** Does this event of one player pay something they had to play for? */
@@ -30,10 +38,13 @@ bool Autoplay_IsEarnedType(const char[] type)
  * Time on the server still counts; XP, stats and other progress do not. The
  * points of a Campaign Contract pass: titan-law already stops every law code
  * for these players but the New Year show, where being there is enough (#1684).
+ * The XP of an MvM wave or mission passes too: titan-economy gives it only to who
+ * was there for it, whoever holds the keys at the end (#4247).
  */
 bool Autoplay_CounterCounts(const char[] key)
 {
-	return strncmp(key, "playtime:", 9) == 0 || strncmp(key, "challenge:", 10) == 0;
+	return strncmp(key, "playtime:", 9) == 0 || strncmp(key, "challenge:", 10) == 0
+		|| StrEqual(key, "xp:waveCompleted") || StrEqual(key, "xp:waveFinished") || StrEqual(key, "xp:missionCompleted");
 }
 
 /**
@@ -42,6 +53,10 @@ bool Autoplay_CounterCounts(const char[] key)
  */
 bool Autoplay_StripPayload(const char[] type, JSONObject payload, StringMap playing)
 {
+	if (Autoplay_InList(type, s_sKeepsPlayers, sizeof(s_sKeepsPlayers)))
+	{
+		return true;
+	}
 	char steamId[32];
 	if (StrEqual(type, "minigames.target.win") && Autoplay_KeyPlays(payload, "killerSteamId", steamId, sizeof(steamId), playing))
 	{

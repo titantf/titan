@@ -37,7 +37,12 @@ import {
 } from "./notify";
 import { ensureSubscribed } from "./notify-level";
 import { withoutQuotes } from "./quoted";
-import { forumDeleteAction, forumDeletedFields, removalXp } from "./removal";
+import {
+	forumDeleteAction,
+	forumDeletedFields,
+	removalXp,
+	tellRemoved,
+} from "./removal";
 import { claimDailyForumReward } from "./rewards";
 import { findThread, idFilter, isMod, type Viewer } from "./shared";
 
@@ -427,6 +432,21 @@ export async function deleteComment(
 					},
 					session,
 				}
+			);
+			const { threadId } = comment;
+			const thread = await findThread(String(threadId), {
+				includeDeleted: true,
+				session,
+			});
+			await tellRemoved(
+				viewer,
+				{
+					authorId: comment.authorId,
+					commentId: comment._id,
+					threadId,
+					threadTitle: thread.title,
+				},
+				session
 			);
 		}
 		if (!comment.parentId) {

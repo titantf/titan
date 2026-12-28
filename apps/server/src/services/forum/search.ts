@@ -22,6 +22,7 @@ import {
 	ForumCommentModel,
 	ForumThreadModel,
 } from "@hype/db";
+import { InvalidCursorError } from "@hype/db/lib/pagination";
 
 import {
 	phraseSearch,
@@ -34,6 +35,7 @@ import { isLegacyComment } from "./comment-html";
 import { ForumError } from "./errors";
 import { buildRenderContext, forumExcerpt } from "./format";
 import { type ObjectId, Types } from "./mongo";
+import { hiddenParents } from "./read-state";
 import {
 	type CategoryDoc,
 	type ThreadDoc,
@@ -77,9 +79,16 @@ interface Hit {
 
 const CURSOR_RE = /^\d{1,4}$/;
 
-/** Offset of the next page; anything else starts at the top. */
-export const searchOffset = (cursor: string | undefined): number =>
-	cursor && CURSOR_RE.test(cursor) ? Number(cursor) : 0;
+/** Offset of the page: 0 without a cursor, `400 INVALID_CURSOR` for a bad one. */
+export function searchOffset(cursor: string | undefined): number {
+	if (!cursor) {
+		return 0;
+	}
+	if (!CURSOR_RE.test(cursor)) {
+		throw new InvalidCursorError();
+	}
+	return Number(cursor);
+}
 
 function dateRange(from?: Date, to?: Date): Record<string, unknown> {
 	const range: Record<string, Date> = {};
@@ -184,6 +193,18 @@ async function toMatches(
 	);
 }
 
+/** The replies the thread page shows: not those under a hidden comment. */
+async function shownReplies(
+	replies: CommentDoc[],
+	blocked: ObjectId[]
+): Promise<CommentDoc[]> {
+	const hidden = await hiddenParents(
+		replies.flatMap((r) => r.parentId ?? []),
+		blocked
+	);
+	return replies.filter((r) => !(r.parentId && hidden.has(String(r.parentId))));
+}
+
 /** One hit per thread: its own match, else its best reply's. */
 async function mergeHits(
 	threads: ScoredThread[],
@@ -251,10 +272,8 @@ export async function searchForum(
 	const offset = searchOffset(query.cursor);
 	const text = phraseSearch(term);
 	const dates = dateRange(query.from, query.to);
-	const notBlocked = notByBlocked(
-		"authorId",
-		await blockedIdsOf(query.viewer?.id)
-	);
+	const blocked = await blockedIdsOf(query.viewer?.id);
+	const notBlocked = notByBlocked("authorId", blocked);
 	const shown = {
 		...(query.category ? { tagIds: query.category._id } : {}),
 		...notBlocked,
@@ -289,7 +308,11 @@ export async function searchForum(
 				.maxTimeMS(SEARCH_TIME_MS)
 				.lean<CommentDoc[]>(),
 		]);
-		const merged = await mergeHits(threads, replies, shown);
+		const merged = await mergeHits(
+			threads,
+			await shownReplies(replies, blocked),
+			shown
+		);
 		return rankHits(merged, sort);
 	});
 

@@ -1392,12 +1392,33 @@ public Action OnObjectDrop(Event event, const char[] name, bool dontBroadcast)
 	return Plugin_Continue;
 }
 
+/** Pays the kills of a lost sentry to its Engineer's Frontier Justice. TF2 says object_destroyed when an enemy did it, object_removed when the Engineer did. */
+void Sentry_Lost(Handle event)
+{
+	int client = GetClientOfUserId(GetEventInt(event, "userid"));
+	if(!IsValidClient(client) || view_as<TFObjectType>(GetEventInt(event, "objecttype")) != TFObject_Sentry)
+	{
+		return;
+	}
+
+	int crits = buildingsDestroyed[client];
+	buildingsDestroyed[client] = 0; //They go with the sentry, whatever its Engineer holds now
+
+	int weapon = GetPlayerWeaponSlot(client, TFWeaponSlot_Primary);
+	if(crits != 0 && IsValidEntity(weapon) && WeaponHasAttribute(client, weapon, "mod sentry killed revenge"))
+	{
+		Crits_Give(client, crits);
+	}
+}
+
 public Action OnObjectDestroyed(Handle event, const char[] name, bool dontBroadcast)
 {
 	if(!cvarEnabled.BoolValue)
 	{
 		return Plugin_Continue;
 	}
+
+	Sentry_Lost(event);
 
 	int attacker = GetClientOfUserId(GetEventInt(event, "attacker"));
 	int primary = IsValidClient(attacker) ? GetPlayerWeaponSlot(attacker, TFWeaponSlot_Primary) : -1; // 0: the world did it
@@ -1425,29 +1446,7 @@ public Action OnObjectRemoved(Handle event, const char[] name, bool dontBroadcas
 		return Plugin_Continue;
 	}
 
-	int client = GetClientOfUserId(GetEventInt(event, "userid"));
-	if(!IsValidClient(client))
-	{
-		return Plugin_Continue;
-	}
-
-	int crits;
-	if(view_as<TFObjectType>(GetEventInt(event, "objecttype")) == TFObject_Sentry)
-	{
-		crits = buildingsDestroyed[client];
-		buildingsDestroyed[client] = 0;  //They go with the sentry, whatever its Engineer holds now
-	}
-
-	int weapon = GetPlayerWeaponSlot(client, TFWeaponSlot_Primary);
-	if(!IsValidEntity(weapon))
-	{
-		return Plugin_Continue;
-	}
-
-	if(crits != 0 && WeaponHasAttribute(client, weapon, "mod sentry killed revenge"))
-	{
-		Crits_Give(client, crits);
-	}
+	Sentry_Lost(event);
 
 	SDKUnhook(GetEventInt(event, "index"), SDKHook_OnTakeDamage, OnTakeDamage_Object);
 	return Plugin_Continue;

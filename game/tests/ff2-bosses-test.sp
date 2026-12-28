@@ -4,8 +4,8 @@
 // One bot outside the quota stands for the player, tf_bot_quota adds the other one, as on the live server. Both stand
 // still. In each round the boss gets a full rage and uses it with the voice command that players use; what changes in
 // the next seconds is written down. The boss must be open to damage again after it. Then one of the two dies, in turns,
-// and the round must end. It logs "BO ok: <check>",
-// "BO FAILED: <check>" and "BO look: <fact>", and "BO done" at the end.
+// and the round must end. Epic Scout first takes out his shield a few times (ff2-bosses-weapons.sp). It logs
+// "BO ok: <check>", "BO FAILED: <check>" and "BO look: <fact>", and "BO done" at the end.
 //
 // With bo_maps 1 it plays one round with the first boss on each map that the server loads: the round starts, both live for
 // 15 seconds, and it ends when one of them dies. "BO done" then comes once for each map.
@@ -39,6 +39,7 @@ native void FF2_SetBossCharge(int boss, int slot, float value);
 enum
 {
 	Phase_Wait = 0, // for the round of boss g_iNumber
+	Phase_Shield,   // only Epic Scout
 	Phase_Stand,
 	Phase_Rage,
 	Phase_Open,     // until the boss takes damage again
@@ -65,6 +66,7 @@ int g_iMaps;
 ConVar g_cvMaps;
 
 #include "ff2-bosses-conditions.sp"
+#include "ff2-bosses-weapons.sp"
 
 public Plugin myinfo =
 {
@@ -220,6 +222,13 @@ Action Timer_Step(Handle timer)
 				}
 			}
 		}
+		case Phase_Shield:
+		{
+			if (Both(boss, player) && Shield_Step(boss))
+			{
+				Go(Phase_Stand);
+			}
+		}
 		case Phase_Stand:
 		{
 			if (!Both(boss, player))
@@ -370,17 +379,7 @@ void Begin(int boss, int player)
 	SetEntityHealth(player, HEALTH);
 	SDKHook(player, SDKHook_OnTakeDamageAlivePost, OnHurt);
 	Together(boss, player);
-	Go(Phase_Stand);
-}
-
-int Weapons(int client)
-{
-	int count = 0;
-	for (int slot = 0; slot < 6; slot++)
-	{
-		count += GetPlayerWeaponSlot(client, slot) != -1 ? 1 : 0;
-	}
-	return count;
+	Go(Shield_Start(boss) ? Phase_Shield : Phase_Stand);
 }
 
 /** The boss next to the player, with nothing between them; where there is no room, in the player's own place. */
@@ -432,12 +431,6 @@ void Snapshot(int boss, int player)
 	g_iWeapon = Held(boss);
 	g_iEntities = GetEntityCount();
 	g_iMost = g_iEntities;
-}
-
-int Held(int client)
-{
-	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-	return weapon == -1 ? -1 : GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
 }
 
 void Watch(int boss, int player)
@@ -494,5 +487,9 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	vel[0] = 0.0;
 	vel[1] = 0.0;
 	vel[2] = 0.0;
+	if (g_iPhase == Phase_Shield && client == GetClientOfUserId(g_iBoss))
+	{
+		weapon = Shield_Switch(client);
+	}
 	return Plugin_Changed;
 }

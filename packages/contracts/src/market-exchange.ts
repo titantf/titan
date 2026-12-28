@@ -284,6 +284,8 @@ export type MyOrdersSummary = z.infer<typeof myOrdersSummarySchema>;
 
 /** One of the caller's own sales or purchases. */
 export const mySaleSchema = z.object({
+	/** Credits paid on top of the items of an item trade, in cents. */
+	extraCredits: z.number(),
 	/** Fee kept from the seller, in cents. */
 	fee: z.number(),
 	/** The listing was traded for items (`price` is 0). */

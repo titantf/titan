@@ -93,6 +93,8 @@ export interface RunMission {
 	/** With the map of these runs: some missions are played on more than one. */
 	mission: MissionRunMission;
 	saved: SavedAs;
+	/** Team sizes with one of these runs. */
+	teams: number[];
 }
 
 /** The key of `runMissions`: a mission has one for each name it is saved by. */
@@ -106,12 +108,14 @@ export const runMissions = (): Promise<Map<string, RunMission>> =>
 			NovusMissionCompletionModel.aggregate<{
 				_id: { map: string; popfile?: string };
 				counts: boolean;
+				teams: unknown[];
 			}>([
 				{ $match: WITH_PAGE },
 				{
 					$group: {
 						_id: { map: "$map", popfile: "$popfile" },
 						counts: { $max: { $eq: [{ $ifNull: ["$invalid", null] }, null] } },
+						teams: { $addToSet: "$teamSize" },
 					},
 				},
 				{ $limit: MAX_NAMES },
@@ -120,25 +124,31 @@ export const runMissions = (): Promise<Map<string, RunMission>> =>
 			catalogue(),
 		]);
 		const played = await Promise.all(
-			names.map(async ({ _id, counts }) => {
+			names.map(async ({ _id, counts, teams: sizes }) => {
+				const teams = sizes.filter((size) => typeof size === "number");
 				const saved = { map: _id.map, popfile: _id.popfile ?? "" };
 				const id = missionId(saved);
 				const known = records.get(id);
 				if (!known) {
 					// Only unranked runs, or first played a moment ago.
-					return { counts, mission: await unlisted(saved), saved };
+					return { counts, mission: await unlisted(saved), saved, teams };
 				}
 				// The servers' lists know the map, whatever version of it was saved.
 				const map = listed.has(id) ? known.map : mapKey(saved.map);
-				return { counts, mission: { ...pick(known), map }, saved };
+				return { counts, mission: { ...pick(known), map }, saved, teams };
 			})
 		);
 		const out = new Map<string, RunMission>();
-		for (const { counts, mission, saved } of played) {
+		for (const { counts, mission, saved, teams } of played) {
 			const key = savedKey(saved);
 			// Rows without a popfile and with an empty one are two names here.
-			const other = out.get(key)?.counts ?? false;
-			out.set(key, { counts: counts || other, mission, saved });
+			const other = out.get(key);
+			out.set(key, {
+				counts: counts || (other?.counts ?? false),
+				mission,
+				saved,
+				teams: [...new Set([...teams, ...(other?.teams ?? [])])],
+			});
 		}
 		return out;
 	});

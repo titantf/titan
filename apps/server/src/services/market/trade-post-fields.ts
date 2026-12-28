@@ -15,6 +15,7 @@ import {
 import { InventoryItemModel } from "@hype/db";
 import { getBalances } from "@hype/db/lib/wallet";
 
+import { assertNotBroken } from "../inventory/broken";
 import { storeCatalog } from "../inventory/catalog-cache";
 import {
 	type Actor,
@@ -170,7 +171,7 @@ export async function postFields(
 	// Ownership: every Has item is an inventory row of the poster, right now.
 	const rows = await InventoryItemModel.find(
 		{ _id: { $in: hasIds.map(toObjectId) }, userId },
-		{ heldUntil: 1, itemId: 1 },
+		{ heldUntil: 1, itemId: 1, "weapon.brokenAt": 1 },
 		{ session }
 	).lean();
 	if (rows.length !== hasIds.length) {
@@ -179,6 +180,9 @@ export async function postFields(
 			"ITEM_UNAVAILABLE",
 			"One or more of these items is not in your inventory."
 		);
+	}
+	for (const row of rows) {
+		assertNotBroken(row, "traded");
 	}
 	await assertCopiesMayLeave(
 		rows,

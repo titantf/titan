@@ -43,6 +43,7 @@ import {
 	offOn,
 	type ReportDoc,
 } from "../plugin-uploads/targets";
+import { changeUpload } from "../plugin-uploads/write";
 import type { SponsoredAccess } from "./access";
 import type { SponsorLog } from "./changes";
 import {
@@ -53,6 +54,7 @@ import {
 	pluginRefusal,
 	putPluginFiles,
 	SPONSORED_PLUGIN_DECIDED,
+	SPONSORED_PLUGIN_NOT_IN_USE,
 	SPONSORED_PLUGIN_REFUSED,
 	SPONSORED_PLUGIN_TAKEN,
 	SPONSORED_PLUGINS_FULL,
@@ -395,4 +397,51 @@ export async function withdrawSponsoredPlugin(
 		}
 	});
 	await dropPluginFiles(uploadId, row.files).catch(() => null);
+}
+
+/**
+ * POST /sponsored/:id/plugins/:uploadId/remove: an approved plugin leaves the
+ * server, as when staff remove it. Its versions stay, so staff can put it back.
+ */
+export async function removeSponsoredPlugin(
+	access: SponsoredAccess,
+	uploadId: string,
+	log: SponsorLog
+): Promise<void> {
+	const { name, pluginUploadId, pluginUploadVersion } = await uploadOf(
+		access,
+		uploadId
+	);
+	// Only an approved plugin has one.
+	if (!pluginUploadId) {
+		throw pluginRefusal(
+			SPONSORED_PLUGIN_NOT_IN_USE,
+			"This plugin is not on your server."
+		);
+	}
+	const sponsor = { ownerId: access.ownerId, serverId: access.server._id };
+	await withTransaction(async (session) => {
+		if (!(await holdSponsor(sponsor, session))) {
+			throw notFound("Server not found");
+		}
+		const upload = await PluginUploadModel.findOne({
+			_id: pluginUploadId,
+			"sponsor.ownerId": sponsor.ownerId,
+			"sponsor.serverId": sponsor.serverId,
+		})
+			.session(session)
+			.lean<PluginUploadRow>();
+		// Removed twice, or by staff before, is removed.
+		if (!upload?.live) {
+			return;
+		}
+		if (upload.current !== pluginUploadVersion) {
+			throw pluginRefusal(
+				SPONSORED_PLUGIN_NOT_IN_USE,
+				"Your server uses another version of this plugin. Remove that one."
+			);
+		}
+		await changeUpload(upload, { live: false }, session);
+		await log(`removed the plugin ${name} from the server`, session);
+	});
 }

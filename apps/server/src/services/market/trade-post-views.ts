@@ -249,3 +249,28 @@ export const everyItemGone = (post: PostLean, gone: Set<string>): boolean =>
 	post.has.every((h) =>
 		gone.has(`${String(post._id)}:${String(h.inventoryItemId)}`)
 	);
+
+/**
+ * Ids of the open posts nobody can get anything from: they offer only items,
+ * and each one left the inventory or can't be traded any more (#4301).
+ */
+export async function deadPosts(posts: PostLean[]): Promise<Set<string>> {
+	const itemsOnly = posts.filter(
+		(p) => p.has.length > 0 && !(p.hasCredits > 0 || p.hasGems > 0)
+	);
+	const [gone, refusals] = await Promise.all([
+		goneItems(itemsOnly),
+		loadMoveRefusals(itemsOnly.flatMap((p) => p.has.map((h) => h.itemId))),
+	]);
+	return new Set(
+		itemsOnly
+			.filter((p) =>
+				p.has.every(
+					(h) =>
+						gone.has(`${String(p._id)}:${String(h.inventoryItemId)}`) ||
+						stoppedPostItem(refusals.get(String(h.itemId)))
+				)
+			)
+			.map((p) => String(p._id))
+	);
+}

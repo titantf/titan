@@ -34,7 +34,7 @@ ff2_install() { # the only boss, a file of configs/freak_fortress_2: all of it i
 	unzip -qo /tmp/ff2/ff2.zip -d /tmp/ff2/zip
 	mkdir -p $SM/logs $SM/{configs,data}/freak_fortress_2 $TF/cfg/sourcemod
 	cp $FF2/addons/sourcemod/plugins/*.smx /tmp/ff2/{tf2utils,tf_econ_data}.smx /tmp/plugins/*.smx $SM/plugins/
-	cp $FF2/addons/sourcemod/data/freak_fortress_2/{maps,modifiers}.cfg "$own/data/freak_fortress_2/loadout.cfg" $SM/data/freak_fortress_2/
+	cp $FF2/addons/sourcemod/data/freak_fortress_2/maps.cfg "$own"/data/freak_fortress_2/{loadout,modifiers}.cfg $SM/data/freak_fortress_2/
 	cp $FF2/addons/sourcemod/configs/freak_fortress_2/*.cfg $SM/configs/freak_fortress_2/
 	cp "$own"/configs/freak_fortress_2/*.cfg $SM/configs/freak_fortress_2/
 	cp $FF2/addons/sourcemod/translations/ff2_rewrite.phrases.txt $SM/translations/

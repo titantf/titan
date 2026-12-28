@@ -113,11 +113,6 @@ export const DIALOG_LOOKS: Record<DialogRoute, DialogLook> = {
 		title: "Item",
 		width: WIDE,
 	},
-	"/leaderboards/missions/run/[id]": {
-		Skeleton: MissionRunShape,
-		title: "MvM run",
-		width: WIDE,
-	},
 	"/market/auctions/[id]": {
 		Skeleton: AuctionShape,
 		title: "Auction",
@@ -126,6 +121,11 @@ export const DIALOG_LOOKS: Record<DialogRoute, DialogLook> = {
 	"/market/posts/[id]": {
 		Skeleton: TradePostShape,
 		title: "Trade post",
+		width: WIDE,
+	},
+	"/missions/run/[id]": {
+		Skeleton: MissionRunShape,
+		title: "MvM run",
 		width: WIDE,
 	},
 	"/shop/bundles/[slug]": {

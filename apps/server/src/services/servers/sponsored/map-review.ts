@@ -22,7 +22,6 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { notFound } from "../../../lib/errors";
 import { logStaffAction, type StaffActor } from "../../admin/logs";
 import { assertServersWithinScope } from "../../admin/server-scope";
-import { notifyUser } from "../../workshop/common";
 import { STAFF_PLACE_FIELDS, staffPlace } from "../format";
 import { readFile, removeParts } from "../map-adds/parts";
 import { assertPlacesExist, reachOf } from "../map-adds/places";
@@ -36,6 +35,7 @@ import {
 	SPONSOR_ENDED,
 	SPONSORED_MAP_NOT_WAITING,
 	shownState,
+	tellUploader,
 } from "./map-shared";
 
 const OPEN_SHOWN = 100;
@@ -134,23 +134,6 @@ const alreadyDecided = () =>
 	refusal(
 		SPONSORED_MAP_NOT_WAITING,
 		"Somebody decided on this map, or deleted it, a moment ago."
-	);
-
-const tellUploader = (
-	row: SponsoredMapUploadRow,
-	title: string,
-	message: string,
-	session: mongoose.ClientSession
-) =>
-	notifyUser(
-		row.uploader.id,
-		{
-			message,
-			payload: { href: `/servers/sponsored/manage/${String(row.serverId)}` },
-			title,
-			type: "servers.sponsored-map",
-		},
-		session
 	);
 
 /** The owner whose panel the map came from still has the server. */

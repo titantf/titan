@@ -129,7 +129,7 @@ async function payPlace(due: Due, userId: ObjectId): Promise<boolean> {
 		await notify(
 			{
 				category: "items",
-				href: `/leaderboards/missions/run/${String(run.sessionId)}`,
+				href: `/missions/run/${String(run.sessionId)}`,
 				message: `${placeText(place)} of ${players} players last week: ${mvmRewardText(given)}`,
 				recipientId: userId,
 				title: `Your place on ${name}`,

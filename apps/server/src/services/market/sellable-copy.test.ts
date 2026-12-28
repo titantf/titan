@@ -61,6 +61,19 @@ describe("the copy Sell offers", () => {
 		expect(await mine(def)).toMatchObject({ copies: 1, sellableId: shiny });
 	});
 
+	test("is one on hold only when no copy like it is free (#4274)", async () => {
+		const hour = 3_600_000;
+		const def = await makeItem({});
+		const free = await give(def, { heldUntil: new Date(Date.now() - hour) });
+		const held = await give(def, { heldUntil: new Date(Date.now() + hour) });
+		// Not offered in place of the held one: it is worth more.
+		await give(def, { unusual: 13 });
+		await give(def, { shiny: true });
+		expect(await mine(def)).toMatchObject({ copies: 4, sellableId: free });
+		await InventoryItemModel.deleteOne({ _id: free });
+		expect(await mine(def)).toMatchObject({ copies: 3, sellableId: held });
+	});
+
 	test("skips a copy staked in a game", async () => {
 		const def = await makeItem({});
 		const plain = await give(def);

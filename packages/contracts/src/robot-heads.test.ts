@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
+import { BOSS_HEADS } from "./boss-heads";
 import {
+	BOSS_HEAD_LOOKS,
+	bossHeadPicture,
 	ROBOT_HEAD_LOOKS,
 	type RobotHeadKind,
 	robotHeadLookOf,
@@ -50,7 +53,17 @@ describe("robot heads", () => {
 			"models__bots__demo__bot_sentry_buster.glb"
 		);
 		expect(ROBOT_HEAD_LOOKS).toHaveLength(19);
-		expect(robotHeadModelFiles()).toHaveLength(15);
+		expect(robotHeadModelFiles()).toHaveLength(15 + BOSS_HEADS.length);
+	});
+
+	test("every Freak Fortress boss has a picture and a model of its own", () => {
+		const looks = BOSS_HEADS.map(({ key }) =>
+			robotHeadLookOf(bossHeadPicture(key))
+		);
+		expect(looks).toEqual([...BOSS_HEAD_LOOKS]);
+		expect(new Set(looks.map((look) => look?.model)).size).toBe(
+			BOSS_HEADS.length
+		);
 	});
 
 	test("only the Engineer's model needs a turn to stand up", () => {

@@ -5,8 +5,8 @@ import { listHref } from "@/lib/search-query";
 // The address alone, apart from mission-times.ts: a kept weapon links to its
 // mission from every item page, which needs none of the records' code.
 
-/** The MvM records page (#1443). */
-export const MISSIONS_PATH = "/leaderboards/missions";
+/** Every MvM mission, with its record and your progress (#1443, #4160). */
+export const MISSIONS_PATH = "/missions";
 
 /** The records of one mission, with nothing filtered. */
 export const missionPath = (id: string): Route =>

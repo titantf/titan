@@ -43,14 +43,16 @@ export function useFavourite() {
 			invalidate();
 		},
 		save: ({ group, on, row }) =>
-			group
+			// A present from somebody else has no item to name: that one alone.
+			group && row.itemId
 				? api.post("/api/inventory/items/favourite", {
 						favourite: on,
 						itemId: row.itemId,
-						// This group only: the plain copies, those with its effect, or
-						// its Shiny ones.
+						// This group only: the plain copies, those with its effect, its
+						// Shiny ones, or the presents of it.
 						shiny: Boolean(row.shiny),
 						unusual: row.unusual?.id ?? null,
+						wrapped: Boolean(row.wrap),
 					})
 				: api.post(`/api/inventory/items/${row.id}/favourite`, {
 						favourite: on,

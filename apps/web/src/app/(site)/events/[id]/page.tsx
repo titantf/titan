@@ -29,6 +29,7 @@ type Event = EventDetail["event"];
 /** The day and the host, then the excerpt or the description's text. */
 const descriptionOf = (event: Event) =>
 	eventDescription({
+		allDay: event.allDay,
 		endsAt: event.endsAt,
 		host: event.host?.name,
 		startAt: event.startAt,

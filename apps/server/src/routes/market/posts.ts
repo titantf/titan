@@ -304,7 +304,10 @@ export const tradePostRoutes = new Hono<AppEnv>()
 	.post(
 		"/:id/bump",
 		describe({
-			errors: [{ code: "BUMP_COOLDOWN", status: 409 }],
+			errors: [
+				{ code: "BUMP_COOLDOWN", status: 409 },
+				{ code: "NOT_TRADABLE", status: 409 },
+			],
 			response: tradePostSchema,
 			summary: "Bump the caller's post to the top (once per 30 minutes, free)",
 		}),

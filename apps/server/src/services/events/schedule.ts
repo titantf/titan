@@ -1,5 +1,6 @@
 // Pure date helpers for events: all-day / live rules, recurrence generation and
 // range overlap. No DB access (unit-tested in schedule.test.ts).
+import { wholeDayNoon } from "@hype/contracts/utc-day";
 import type { EventRepeatInterval } from "@hype/db";
 
 export const HOUR_MS = 3_600_000;
@@ -90,7 +91,8 @@ function addInterval(
  * Start/end of every child occurrence of a series (the root itself excluded).
  * Legacy iterated from "now" with PHP strtotime quirks; we iterate from the
  * root's start, keep the duration, stop at the end of the `repeatEnd` day and
- * cap at MAX_OCCURRENCES.
+ * cap at MAX_OCCURRENCES. A whole day counts its months from its noon: from its
+ * midnight, 1 March in Singapore is still February in UTC.
  */
 export function generateOccurrences(
 	root: { startAt: Date; endAt?: Date | null },
@@ -108,9 +110,11 @@ export function generateOccurrences(
 		repeatEnd.getTime(),
 		root.startAt.getTime() + MAX_REPEAT_SPAN_MS
 	);
+	const base = isAllDay(root) ? wholeDayNoon(root.startAt) : root.startAt;
+	const shift = base.getTime() - root.startAt.getTime();
 	const out: { startAt: Date; endAt: Date | null }[] = [];
 	for (let k = 1; out.length < max; k += 1) {
-		const startAt = addInterval(root.startAt, interval, k);
+		const startAt = new Date(addInterval(base, interval, k).getTime() - shift);
 		if (startAt.getTime() > limit) {
 			break;
 		}

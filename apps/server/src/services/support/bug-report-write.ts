@@ -282,6 +282,12 @@ function fieldChanges(
 	return changes;
 }
 
+/** The new status, and when a closed report was reopened with it. */
+const statusFields = (from: unknown, status: number) => ({
+	status,
+	...(from === TICKET_STATUS.closed ? { reopenedAt: new Date() } : {}),
+});
+
 /** PATCH /api/support/admin/bug-reports/:number */
 export async function updateBugReport(
 	number: number,
@@ -300,7 +306,7 @@ export async function updateBugReport(
 			closing = status === TICKET_STATUS.closed;
 			if (!closing) {
 				wasClosed = t.status === TICKET_STATUS.closed;
-				set.status = status;
+				Object.assign(set, statusFields(t.status, status));
 			}
 			said.push(`status ${statusLabel(status)}`);
 		}

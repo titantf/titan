@@ -13,6 +13,7 @@ import { errorMessage } from "@/lib/error-message";
 import type { DraftSession } from "@/lib/post-draft-session";
 import { toast } from "@/lib/toast";
 import { threadHref } from "./thread-card";
+import { flagsToSend } from "./thread-flags";
 import {
 	type CreateThreadResponse,
 	type DailyReward,
@@ -21,21 +22,22 @@ import {
 import { useForumViewer } from "./use-forum-viewer";
 
 /**
- * Creates the thread that is written, or saves the edited one (`editedId`),
+ * Creates the thread that is written, or saves the edited one (`opened`),
  * and opens it. For the New Thread and Edit Thread form and Home's box
  * (#529). `session` is the draft of a new one.
  */
 export function useSaveThread({
-	editedId,
 	message,
 	onSaved,
+	opened,
 	session = null,
 	thread,
 }: {
-	editedId?: string;
 	message: string;
 	/** After the thread's page was asked for. */
 	onSaved?: () => void;
+	/** The edited thread, as it was when its form opened. */
+	opened?: { id: string; locked: boolean; pinned: boolean };
 	session?: DraftSession | null;
 	thread: ThreadDraftPart;
 }) {
@@ -44,7 +46,8 @@ export function useSaveThread({
 	const invalidateMe = useInvalidateMe();
 	const { isAdmin } = useForumViewer();
 	const attempt = useAttemptKey();
-	const { locked, pinned, tagIds, title } = thread;
+	const editedId = opened?.id;
+	const { tagIds, title } = thread;
 	return useMutation({
 		mutationFn: () => {
 			const problem = pollProblem(thread.poll);
@@ -55,7 +58,7 @@ export function useSaveThread({
 				message,
 				tagIds,
 				title,
-				...(isAdmin ? { locked, pinned } : {}),
+				...(isAdmin ? flagsToSend(thread, opened) : {}),
 			};
 			if (editedId) {
 				return api.patch<{ id: string }>(

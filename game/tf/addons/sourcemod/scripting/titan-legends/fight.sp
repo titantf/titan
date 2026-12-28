@@ -105,7 +105,8 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 		Format(key, sizeof(key), "%s:%s%s", TITAN_COUNTER_LEGEND, g_Boss[slot].id, detail);
 		TitanAPI_AddCounter(attacker, key, points);
 	}
-	if (real > 0 && !IsFakeClient(attacker))
+	// The loot goes by this: what a bot does for an AFK player is not theirs (#4250).
+	if (real > 0 && !IsFakeClient(attacker) && !TitanAutoplay_Is(attacker))
 	{
 		FightLog_AddYours(slot, attacker, points, real);
 	}

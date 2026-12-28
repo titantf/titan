@@ -1,6 +1,9 @@
 // The bot API's world and holdings routes (/api/discord/bot/guild, /item,
 // /events, /inventory, /wallet) through the real app and a test database.
+
 import { beforeAll, describe, expect, test } from "bun:test";
+import { emblemTileSvg } from "@hype/contracts/guild-emblem-art";
+import { GUILD_COLORS, GUILD_EMBLEMS } from "@hype/contracts/guilds-limits";
 
 import { SERVER_TEST_DB_URL } from "../../testing/db";
 import {
@@ -134,6 +137,7 @@ describe("GET /guild", () => {
 		expect(guildViewSchema.parse(body)).toEqual(body);
 		expect(body).toMatchObject({
 			guild: {
+				emblemSvg: emblemTileSvg("shield", "#3b82f6"),
 				memberCount: 2,
 				name: "Fixture Guild",
 				owner: "Alpha",
@@ -150,6 +154,18 @@ describe("GET /guild", () => {
 			]);
 		}
 	});
+
+	for (const [n, emblem] of GUILD_EMBLEMS.entries()) {
+		const color = GUILD_COLORS[n] ?? "#3b82f6";
+		test(`the guild's own emblem and colour: ${emblem} on ${color}`, async () => {
+			await GuildModel.updateOne({ tag: "FIX" }, { $set: { color, emblem } });
+			clearCache();
+			const { body } = await get<GuildView>("/guild?tag=fix");
+			const svg = body.status === "ok" ? body.guild.emblemSvg : undefined;
+			expect(svg).toContain(color);
+			expect(svg).toBe(emblemTileSvg(emblem, color));
+		});
+	}
 
 	test("an unknown or malformed tag", async () => {
 		const answers = await Promise.all(

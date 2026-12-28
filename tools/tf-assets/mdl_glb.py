@@ -23,6 +23,11 @@ on the Play page (generator "titan mdl2glb spike", apps/web worn-look):
 --centre puts the middle of the model on the origin, for a loose piece such as
 a robot's head, which turns on the spot in the viewer.
 
+--bone keeps only what hangs on one bone, such as the head of a player model.
+--tinted puts the colour the game gives a hat without paint into its texture.
+--skins gives more skins than the first their textures in a --web file, and
+--without leaves out what has a material with one of these words in its name.
+
 --web keeps only what the site's 3D stage draws, so a phone loads it fast: the
 colour textures of the RED skin as WebP, and see-through only where the
 material is (the game reads other alpha as a paint or shine mask). With the
@@ -164,6 +169,10 @@ class Look:
     skin_groups: tuple = ()
     # The bodygroup number: only these choices, always shown. None: all of them.
     body: int | None = None
+    # Only the triangles on this bone and those under it. None: all of them.
+    bone: str | None = None
+    # The colour textures have the tint of the game in them, for a picture.
+    tinted: bool = False
     # The sequence whose first frame the bones stand in. None: at rest.
     sequence: str | None = None
     # Other models that hang on the bones of the same name: (path, sequence).
@@ -347,6 +356,8 @@ def convert(read, model_path, size=1024, centre=False, web=False, look=Look()):
         model = mdl_mesh.read(data, vvd, vtx)
         if look.body is not None:
             model.bodygroups = _chosen(model.bodygroups, look.body if path == model_path else 0)
+        if look.bone:
+            mdl_mesh.keep_bone(model, look.bone)
         nodes = _add_bones(glb, model, _pose(read, path, data, sequence) if sequence else {}, known)
         # As in the game, a part hangs on the model alone: the two tracks of a
         # tank have links of the same names, each its own.
@@ -367,6 +378,7 @@ def convert(read, model_path, size=1024, centre=False, web=False, look=Look()):
                 look.masks,
                 look.light,
                 _parts_of(model, skins, number),
+                look.tinted,
             )
             for number, name in enumerate(names)
         ]
@@ -425,13 +437,20 @@ def main(argv=None):
     parser.add_argument("--size", type=int, default=1024, help="longest texture side")
     parser.add_argument("--centre", action="store_true", help="the middle of the model on the origin")
     parser.add_argument("--web", action="store_true", help="only what the site's 3D stage draws, as WebP")
+    parser.add_argument("--bone", help="only what hangs on this bone, such as bip_head")
+    parser.add_argument("--skins", type=int, nargs="+", default=[], help="skins that get textures too")
+    parser.add_argument("--tinted", action="store_true", help="the tint of the game in the textures")
+    parser.add_argument("--without", nargs="+", default=[], help="words of materials to leave out")
     args = parser.parse_args(argv)
     if not (args.game or args.vpk):
         parser.error("--game or --vpk")
     read = _reader(args.game, args.vpk)
     os.makedirs(args.out, exist_ok=True)
+    look = Look(
+        skins=tuple(args.skins), bone=args.bone, tinted=args.tinted, without=tuple(args.without)
+    )
     for path in args.models:
-        glb, warnings = convert(read, path, args.size, args.centre, args.web)
+        glb, warnings = convert(read, path, args.size, args.centre, args.web, look)
         name = path[: -len(".mdl")].replace("/", "__") + ".glb"
         with open(os.path.join(args.out, name), "wb") as handle:
             handle.write(glb)

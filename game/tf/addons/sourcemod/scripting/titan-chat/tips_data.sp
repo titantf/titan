@@ -14,6 +14,8 @@
 //     {{MINI}}  minigame servers (Minigames, TF2 Ware, Wario Ware, Slide)
 //     {{IDLE}}  Idle servers: the tips about that server (#1815)
 //     {{TFDB}}  Dodgeball servers (no supply drops or statues there)
+//     {{DR}}    Deathrun servers (of the Team Contracts only goal contracts start there
+//               and in Dodgeball: titan_sidequests_blocked)
 //     {{REG}}   every other server: not MvM, not a minigame server
 //   Conditions, each must hold:
 //     {{cmd:<name>}}       the command exists here (its plugin is loaded)
@@ -133,7 +135,7 @@ char g_sTips[][] =
 	"{{cmd:sm_account}}Level or items missing? Type `/account` to see if your account has loaded, and to load it again.",
 	"%ARCADE%",
 	"{{MVM}}{{cmd:sm_times}}How fast is your team? Type `/times` for this run's wave times and the best ones. Pick what the timer on your screen shows with `/settings`.",
-	"{{not:IDLE}}{{REG}}{{MINI}}Target elimination, the quiz and the quick tasks are Team Contracts. Help your team win one for XP and a chance of an item.",
+	"{{not:IDLE}}{{not:TFDB}}{{not:DR}}{{REG}}{{MINI}}Target elimination, the quiz and the quick tasks are Team Contracts. Help your team win one for XP and a chance of an item.",
 	"Open your backpack with `/inv`, your loadout with `/loadout`, and switch presets with `/preset` and its name or letter.",
 	"Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
 	"{{cmd:sm_commands}}Looking for a command? Search them all with `/commands (words)`.",
@@ -151,7 +153,7 @@ char g_sTips[][] =
 	"{{cmd:sm_posts}}Looking for a trade? `/posts` opens the trade posts of other players, and `/market` the Market.",
 	"Reach level 150 to rebirth for a permanent career XP boost, up to 3x. Type `/rebirth` or visit `titan.tf/rebirth`.",
 	"Type `/rank` for your level and rank, `/top` for the leaderboards, `/around` for the players near you.",
-	"{{not:IDLE}}{{cmd:sm_sidequest}}Team contracts ask your team to escort, protect, defend, destroy or capture before the clock runs out. A failed one never costs the round.",
+	"{{not:IDLE}}{{not:TFDB}}{{not:DR}}{{cmd:sm_sidequest}}Team contracts ask your team to escort, protect, defend, destroy or capture before the clock runs out. A failed one never costs the round.",
 	"{{cmd:sm_glow}}Type `/glow` for a rainbow outline around you, and again to turn it off.",
 	"{{IDLE}}{{cmd:sm_rtd}}Feeling lucky? Type `/rtd` to roll the dice for a random effect. Only you feel it.",
 	"{{cmd:sm_ks}}Type `/ks (0-100)` to set the killstreak you spawn with, and `/sheen` to pick its sheen and killstreaker.",
@@ -179,8 +181,9 @@ char g_sTips[][] =
 	"{{cmd:sm_drums}}The Pyro has two dances of its own: air drums with `/drums` and the Disco Reach with `/disco`.",
 	"{{MVM}}{{map:mvm_}}{{cmd:sm_mvmc}}Type `/mvmc` to see this map's bonus goals and how far your team is.",
 	"{{MVM}}{{AOT}}{{cmd:sm_stuck}}Stuck in spectator? Type `/stuck` to join your team.",
-	"{{not:IDLE}}{{REG}}Two oddities come up on the map every 5 to 7 minutes. Hold [RELOAD] at one to collect it: some contracts ask for them.",
+	"{{not:IDLE}}{{not:TFDB}}{{REG}}Two oddities come up on the map every 5 to 7 minutes. Hold [RELOAD] at one to collect it: some contracts ask for them.",
 	"{{map:jump_}}{{cmd:sm_save}}Type `/save` on the ground to keep your position on this Jump map and `/tele` to go back to it, also after you leave.",
+	"{{map:dr_}}{{cmd:sm_drrecords}}Every Deathrun run is timed. Type `/drrecords` to see the fastest runners of this map and your own best, or look at `titan.tf/deathrun`.",
 	"{{map:tfdb_}}{{cmd:sm_dtop}}Type `/dtop` to see the top Dodgeball players.",
 	"{{cmd:battlecall}}Equipped an emote, battle cry or spray? Use it with `em`, `battlecall` or `sprays` in console, or bind a key to it.",
 	"%PLAYERS%",

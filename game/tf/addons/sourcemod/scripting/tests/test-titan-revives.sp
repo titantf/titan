@@ -5,11 +5,13 @@
 #pragma newdecls required
 
 #include <sourcemod>
+#include <sdktools>
 #include <titan/common/utf8>
 
 #include "harness.sp"
 #include "../titan-revives/box_pure.sp"
 #include "../titan-revives/hold_pure.sp"
+#include "../titan-revives/round_pure.sp"
 
 /** titan_revive_hold_grace and titan_revive_hold_limit in these tests. */
 #define GRACE 2.0
@@ -38,7 +40,21 @@ public void OnPluginStart()
 	Tests_Run("Hold own choice", Test_HoldChoice);
 	Tests_Run("Hold clean state", Test_HoldClean);
 	Tests_Run("Hold_IsOverride", Test_HoldOverride);
+	Tests_Run("Round_TakesRevives", Test_Round);
 	Tests_End();
+}
+
+void Test_Round()
+{
+	AssertTrue("a running round", Round_TakesRevives(RoundState_RoundRunning, false, false));
+	AssertTrue("setup", Round_TakesRevives(RoundState_Preround, false, false));
+	AssertFalse("won", Round_TakesRevives(RoundState_TeamWin, false, false));
+	AssertFalse("the map is over", Round_TakesRevives(RoundState_GameOver, false, false));
+	AssertFalse("Sudden Death", Round_TakesRevives(RoundState_Stalemate, false, false));
+	AssertTrue("a running arena round", Round_TakesRevives(RoundState_Stalemate, false, true));
+	AssertFalse("an arena round that is won", Round_TakesRevives(RoundState_TeamWin, false, true));
+	AssertTrue("MvM between waves", Round_TakesRevives(RoundState_BetweenRounds, true, false));
+	AssertTrue("MvM keeps TF2's rules", Round_TakesRevives(RoundState_TeamWin, true, false));
 }
 
 void Test_Text()

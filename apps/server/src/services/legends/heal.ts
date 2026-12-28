@@ -355,7 +355,7 @@ export function gameEscortOf(
 
 /**
  * The sabotage in force (regen sped up), else today's sabotage order while
- * it is open, else null.
+ * it is open, else null. `orders`: only the ones that sabotage when missed.
  */
 export function legendSabotageOf(
 	boss: { _id: Id; sabotagedAt?: Date | null; slot: number },

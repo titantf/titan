@@ -76,6 +76,8 @@ const ONLY_INSIDE: Record<string, readonly string[]> = {
 		"startwaveoutput",
 	],
 };
+/** Blocks around a robot. The game skips a robot setting that stands in one of them (#4283). */
+const AROUND_ROBOTS = new Set(["randomchoice", "squad", "wavespawn"]);
 
 interface Key {
 	line: number;
@@ -120,8 +122,13 @@ export function missionFaults(text: string): string[] {
 				faults.push(`${key.line}: no value for ${key.name}`);
 			}
 			const value = token.replaceAll(QUOTES, "");
-			if (VALUES[key.name.toLowerCase()]?.has(value.toLowerCase()) === false) {
+			const known = VALUES[key.name.toLowerCase()];
+			if (known?.has(value.toLowerCase()) === false) {
 				faults.push(`${key.line}: ${key.name} cannot be ${value}`);
+			}
+			const block = open.at(-1) ?? "";
+			if (known && AROUND_ROBOTS.has(block)) {
+				faults.push(`${key.line}: ${key.name} in ${block}, not in its robot`);
 			}
 			key = null;
 		}

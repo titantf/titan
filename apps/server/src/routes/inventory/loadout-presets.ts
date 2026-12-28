@@ -32,6 +32,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { fillRandomSlotsFromWebsite } from "../../services/game/items/rolls";
 import {
 	addPreset,
 	changePreset,
@@ -256,6 +257,8 @@ export const loadoutPresetRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const owner = me(c);
 			const done = await deletePreset(owner, c.req.valid("param").preset);
+			// The preset used now may have random slots without a roll (#4286).
+			await fillRandomSlotsFromWebsite(owner);
 			await refreshGameTitles([owner.steamId]);
 			return c.json(done);
 		}

@@ -130,7 +130,7 @@ those kinds.
   robot, from the robot loot rows of #863 (a robot life that dropped no loot row is not seen).
 - **Weapons** are the item index the plugin sends, as text. Servers show as `#<number> (<region>)`.
 - **Privacy**: a private profile shows as "A private player" (no SteamID or avatar) on the board,
-  the ledger and the stats; their player stats are `hidden` with `stats` null, and a ledger
+  the ledger, the stats, the hunt's top list and the final blow (its news line too); their player stats are `hidden` with `stats` null, and a ledger
   filtered to them is empty. `loot` is null when their profile or items are private. The player
   and moderators see all of it, except on the board and the legend stats, which are the same for
   everybody.

@@ -355,9 +355,11 @@ describe("GET /leaderboards/missions/runs", () => {
 		expect(await res.json()).toEqual({
 			items: [],
 			maps: [],
+			missions: [],
 			page: 1,
 			pages: 1,
 			servers: [],
+			teams: [],
 			total: 0,
 		});
 	});

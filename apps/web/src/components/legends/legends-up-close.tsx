@@ -227,7 +227,7 @@ function UpCloseTop({ entry }: { entry: RosterEntry }) {
 			<h4 className="rotl-up-label">Hardest hitters</h4>
 			<ol>
 				{top.map((row) => (
-					<li key={row.steamId}>
+					<li key={row.rank}>
 						<span className="rotl-up-top-rank">{row.rank}</span>
 						<span className="rotl-up-top-name">
 							<PlayerName>{row.name}</PlayerName>

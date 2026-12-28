@@ -70,6 +70,10 @@ export const canEditVote = (vote: { userId: unknown }, actor: Actor | null) =>
 		actor && (String(vote.userId) === actor.id || isModerator(actor.role))
 	);
 
+/** The owner closes a vote once: a closed one keeps who did it and why (#4221). */
+export const ownerMayClose = (result: string | null | undefined) =>
+	!["accepted", "closed", "closed_mod"].includes(result ?? "pending");
+
 /* ------------------------------ aggregation ------------------------------- */
 
 export async function optionsByVote(voteIds: ObjectId[]) {
@@ -350,15 +354,17 @@ export async function getVoteDetail(
 	const responded = myNormal.length > 0;
 	const expired = isExpired(vote);
 	const betsOpen = pool?.status === "open";
-	// While players can win with a bet, nobody reads the results signed out.
-	const resultsHidden = !(responded || expired) && (Boolean(actor) || betsOpen);
+	const votingOpen = isVotingOpen(vote);
+	// Everybody reads the results once voting is over, also when it was closed
+	// early (#4233). While players can win with a bet, nobody reads them signed out.
+	const resultsHidden =
+		votingOpen && !responded && (Boolean(actor) || betsOpen);
 	const byText = [...opts].sort((a, b) => a.text.localeCompare(b.text));
 	const textOf = new Map(opts.map((o) => [o.id, o.text]));
 	const shown = asShown(actor);
 	const mod = isModerator(shown?.role);
 	const owner = Boolean(actor && String(vote.userId) === actor.id);
 	const result = (vote.result ?? "pending") as ReviewResult;
-	const votingOpen = isVotingOpen(vote);
 	return {
 		bets: await voteBetsView(pool, {
 			id: actor?.id ?? null,
@@ -381,7 +387,7 @@ export async function getVoteDetail(
 		options: byText.map((o) => ({ id: o.id, text: o.text })),
 		permissions: {
 			canAccept: mod && result !== "accepted",
-			canClose: mod || (owner && result !== "accepted"),
+			canClose: mod || (owner && ownerMayClose(result)),
 			canEdit: canEditVote(vote, shown),
 			canSetBets: canSetVoteBets(vote, opts.length, { betsOpen, mod }),
 		},

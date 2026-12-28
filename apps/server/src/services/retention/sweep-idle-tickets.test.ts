@@ -75,6 +75,16 @@ describe("12 months without a reply", () => {
 		expect(await NotificationModel.collection.countDocuments({})).toBe(0);
 	});
 
+	test("reopened by staff: the 12 months start again", async () => {
+		const owner = await insertUser();
+		const tickets = [
+			await insertOpenTicket(owner, 1000, { reopenedAt: daysAgo(1) }),
+			await insertOpenTicket(owner, 1000, { reopenedAt: daysAgo(367) }),
+		];
+		await closeIdle();
+		expect(await statuses(tickets)).toEqual([OPEN, CLOSED]);
+	});
+
 	test("12 months plus a day: closed, with the closing note to the author", async () => {
 		const owner = await insertUser();
 		const made = await insertOpenTicket(owner, 367);

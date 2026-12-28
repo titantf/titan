@@ -7,6 +7,8 @@
 //   (class progress) and `seasonal.boss.defeated` (class value, reward kernel);
 // - `hunt.card.placed` (class progress) and `hunt.card.claim` (class value):
 //   The Hunt (#387, ../../hunt/game.ts);
+// - `deathrun.run` (class progress) and `deathrun.area` (class admin): Deathrun
+//   times (#4164, ./deathrun.ts);
 // - the `legend:<legendId>` counter prefix (Defeat the 7 Legends, ./legends.ts);
 // - the public snapshot sections `cosmetics`, `plus`, `dodgeball`;
 // - the server sections `dodgeball` (world record), `seasonal` (holidays, boss) and
@@ -23,6 +25,8 @@ import {
 	cosmeticsSet,
 	DodgeballSectionSchema,
 	DodgeballServerSectionSchema,
+	deathrunArea,
+	deathrunRun,
 	dodgeballKill,
 	dodgeballSpeed,
 	EventEffectsServerSectionSchema,
@@ -53,6 +57,7 @@ import {
 } from "../core/registry";
 import { onPlaytime } from "../players-chat";
 import { applyCosmeticsSet, loadCosmetics } from "./cosmetics";
+import { applyDeathrunArea, applyDeathrunRun } from "./deathrun";
 import {
 	applyDodgeballKill,
 	applyDodgeballSpeed,
@@ -101,6 +106,8 @@ export function register(): void {
 	registerEvent(legendLoot, (ctx, p) => applyLegendLoot(ctx, p));
 	registerEvent(huntCardPlaced, (ctx, p) => applyHuntCardPlaced(ctx, p));
 	registerEvent(huntCardClaim, (ctx, p) => applyHuntCardClaim(ctx, p));
+	registerEvent(deathrunRun, (ctx, p) => applyDeathrunRun(ctx, p));
+	registerEvent(deathrunArea, (ctx, p) => applyDeathrunArea(ctx, p));
 	registerCounterPrefix("legend", applyLegendCounters);
 	onPlaytime((ctx) => giveArmageddonNukes(ctx));
 

@@ -1,10 +1,13 @@
-// What the thread and comment deletes share: the fields written on the row
-// and the staff log line. A `reason` comes from the staff console only.
+// What the thread and comment deletes share: the fields written on the row,
+// the staff log line and the message to the author. A `reason` comes from the
+// staff console only.
 import type { StaffThreadPatch } from "@hype/contracts/staff-content";
-import { FORUM_DELETED } from "@hype/db";
+import { FORUM_DELETED, NotificationModel } from "@hype/db";
 
 import type { LogTarget } from "../admin/logs";
 import { adminXpForRemoval } from "../admin-xp/hooks-site";
+import type { ClientSession, ObjectId } from "./mongo";
+import { quote, threadHref } from "./notify";
 import type { Viewer } from "./shared";
 
 /**
@@ -51,6 +54,46 @@ export const threadUpdateLog = (
 				undo: { id, kind: "thread-update", patch: previous },
 			}
 		: undefined;
+
+/**
+ * In the transaction of a staff removal: the author hears what is gone
+ * (#4229), also when they muted the thread. Who removed it and why stay in
+ * the staff log. The bell only: staff may remove many at once.
+ */
+export async function tellRemoved(
+	viewer: Viewer,
+	removed: {
+		authorId: ObjectId;
+		/** Set for a reply. */
+		commentId?: ObjectId;
+		threadId: ObjectId;
+		threadTitle: string;
+	},
+	session: ClientSession
+): Promise<void> {
+	const { authorId, commentId, threadId, threadTitle } = removed;
+	if (String(authorId) === viewer.id) {
+		return;
+	}
+	const what = commentId ? "reply in" : "thread";
+	await NotificationModel.create(
+		[
+			{
+				category: "forum",
+				message: `Your ${what} "${quote(threadTitle)}" was removed by a moderator.`,
+				payload: {
+					href: threadHref(threadId, commentId),
+					threadId: String(threadId),
+				},
+				push: false,
+				recipientId: authorId,
+				title: commentId ? "Reply Removed" : "Thread Removed",
+				type: "forum.removed",
+			},
+		],
+		{ session }
+	);
+}
 
 /**
  * After a delete commits: a staff removal (deleted = 2) pays the staff member

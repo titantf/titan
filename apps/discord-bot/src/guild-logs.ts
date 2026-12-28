@@ -70,18 +70,39 @@ export const userName = (user: unknown): string => {
 export const jumpLink = (guild: string, channel: string, message: string) =>
 	`https://discord.com/channels/${guild}/${channel}/${message}`;
 
-/** Posts embeds to a channel, mentioning nobody. Logs one line per new problem. */
-export function createPoster(send: DiscordSend, log: (line: string) => void) {
+/**
+ * Posts embeds to a channel, mentioning nobody. Tries again when Discord does
+ * not answer; the nonce keeps a post whose answer got lost from showing twice.
+ * Logs one line per new problem.
+ */
+export function createPoster(
+	send: DiscordSend,
+	log: (line: string) => void,
+	sleep = (ms: number): Promise<unknown> =>
+		new Promise((resolve) => setTimeout(resolve, ms))
+) {
 	const problems = new Map<string, number>();
+	async function deliver(path: string, body: object) {
+		for (const wait of POST_WAITS_MS) {
+			// biome-ignore lint/performance/noAwaitInLoops: one try after the other
+			const answer = await send({ body, method: "POST", path });
+			if (answer.status !== 0 && answer.status < 500) {
+				return answer;
+			}
+			await sleep(wait);
+		}
+		return await send({ body, method: "POST", path });
+	}
 	return async (
 		what: string,
 		channelId: string,
 		message: { content?: string; embeds: Embed[] }
 	): Promise<string | null> => {
-		const answer = await send({
-			body: { ...message, allowed_mentions: { parse: [] } },
-			method: "POST",
-			path: `/channels/${channelId}/messages`,
+		const answer = await deliver(`/channels/${channelId}/messages`, {
+			...message,
+			allowed_mentions: { parse: [] },
+			enforce_nonce: true,
+			nonce: crypto.randomUUID().replaceAll("-", "").slice(0, 25),
 		});
 		const ok = answer.status >= 200 && answer.status < 300;
 		if (!ok && problems.get(what) !== answer.status) {
@@ -121,6 +142,10 @@ export interface GuildLogsDeps {
 }
 
 const noText = "*No text*";
+/** An edit older than this is no edit: Discord only refreshed the message. */
+const EDIT_FRESH_MS = 60_000;
+/** Waits between the tries to post while Discord does not answer. */
+const POST_WAITS_MS = [1000, 3000] as const;
 const notInMemory = "*Not in memory: sent before the bot started or long ago*";
 const textOf = (text: string) => (text.trim() ? clip(text, TEXT_MAX) : noText);
 const footer = (userId: string) => ({ text: `User ${userId}` });
@@ -229,6 +254,12 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 			authorName: userName(m.author),
 			content,
 		});
+		// Discord also sends old messages again, with their old edit time, when
+		// it only refreshed a picture or a link.
+		const edited = Date.parse(String(field(data, "edited_timestamp")));
+		if (!before && Date.now() - edited > EDIT_FRESH_MS) {
+			return;
+		}
 		const changed = changedPart(before?.content ?? "", content);
 		const [after = noText, ...rest] = fieldPieces(changed.after);
 		deps.post("message log", channel, {

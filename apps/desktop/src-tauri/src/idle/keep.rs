@@ -12,7 +12,8 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
 use super::console::Why;
-use super::{auto, borrow, is_full, IdlePhase, Seat};
+use super::seats::{has_plus, is_full};
+use super::{auto, borrow, IdlePhase, Seat};
 use crate::current_game::{self, Place};
 use crate::launcher::{self, Server};
 use crate::state::AppState;
@@ -95,11 +96,16 @@ fn may_rest(seat: Seat, minimized: bool, waited: Duration) -> bool {
 }
 
 /// Why TF2 isn't on the server, in words the player can act on: what the
-/// server list says now, else what TF2's own console said.
-fn why_not(server: Option<&Server>, console: Option<Why>) -> &'static str {
+/// server list says now, else what TF2's own console said. `plus`: Titan+ or staff.
+fn why_not(server: Option<&Server>, plus: bool, console: Option<Why>) -> &'static str {
     match server {
         Some(server) if !server.live => "TF2 is open, but the server is offline now. Pick another one in the Play menu.",
-        Some(server) if is_full(server) => "TF2 is open, but the server is full now. Pick another one in the Play menu.",
+        Some(server) if is_full(server, true) => {
+            "TF2 is open, but the server is full now. Pick another one in the Play menu."
+        }
+        Some(server) if is_full(server, plus) => {
+            "TF2 is open, but only Titan+ seats are left there now. Pick another one in the Play menu."
+        }
         Some(server) if server.state.as_ref().is_some_and(|state| state.locked) => {
             "TF2 is open, but the server has a password now. Pick another one in the Play menu."
         }
@@ -119,7 +125,8 @@ async fn tell_why(app: &AppHandle, state: &AppState) {
     let servers = launcher::fetch_servers(state).await.unwrap_or_default();
     let console = borrow::why_not(state).await;
     log::warn!("idle mode: not joined; TF2's console says {console:?}");
-    let why = why_not(servers.iter().find(|server| Some(&server.server_id) == on.as_ref()), console);
+    let server = servers.iter().find(|server| Some(&server.server_id) == on.as_ref());
+    let why = why_not(server, has_plus(state).await, console);
     join::tell(app, why);
 }
 
@@ -311,15 +318,19 @@ mod tests {
         let server = |live: bool, players: u32, locked: bool| -> Server {
             serde_json::from_value(serde_json::json!({
                 "id": "#1", "serverId": "a", "alias": "", "address": "203.0.113.10:27015", "live": live,
-                "state": { "locked": locked, "players": players, "slots": 24 },
+                "state": { "locked": locked, "players": players, "reserved": 1, "slots": 24 },
             }))
             .expect("server")
         };
-        assert!(why_not(Some(&server(false, 0, false)), None).contains("offline"));
-        assert!(why_not(Some(&server(true, 24, false)), None).contains("full"));
-        assert!(why_not(Some(&server(true, 3, true)), None).contains("password"));
-        assert!(why_not(Some(&server(true, 3, false)), None).contains("try again"));
-        assert!(why_not(None, None).contains("try again"));
-        assert!(why_not(Some(&server(true, 3, false)), Some(Why::Banned)).contains("banned"));
+        for plus in [true, false] {
+            assert!(why_not(Some(&server(false, 0, false)), plus, None).contains("offline"));
+            assert!(why_not(Some(&server(true, 24, false)), plus, None).contains("full"));
+            assert!(why_not(Some(&server(true, 3, true)), plus, None).contains("password"));
+            assert!(why_not(Some(&server(true, 3, false)), plus, None).contains("try again"));
+            assert!(why_not(None, plus, None).contains("try again"));
+            assert!(why_not(Some(&server(true, 3, false)), plus, Some(Why::Banned)).contains("banned"));
+        }
+        assert!(why_not(Some(&server(true, 23, false)), false, None).contains("only Titan+ seats"));
+        assert!(why_not(Some(&server(true, 23, false)), true, None).contains("try again"));
     }
 }

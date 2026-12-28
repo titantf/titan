@@ -3,6 +3,20 @@
 import type { InfiniteData } from "@tanstack/react-query";
 import type { FeedPage, FeedPost } from "./types";
 
+/** Legacy: 25 posts on first load. */
+export const FIRST_PAGE = 25;
+
+/**
+ * The posts a profile's page comes with: enough for the first screens. The
+ * rest of the first page is read as the reader nears their end (#1459).
+ */
+export const PROFILE_READ = 10;
+
+/** Only the short read of a profile's page shows so far. */
+export const isShortRead = (data: InfiniteData<FeedPage> | undefined) =>
+	data?.pages.length === 1 &&
+	(data.pages[0]?.items.length ?? 0) <= PROFILE_READ;
+
 /** When the post came up: a reposted one with its repost. */
 export const shownAt = (post: FeedPost): string =>
 	post.repost?.at ?? post.createdAt;

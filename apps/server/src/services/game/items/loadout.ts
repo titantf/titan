@@ -45,7 +45,7 @@ import { rollsOf } from "../../inventory/presets/undo";
 import { forgetEquippedTitle } from "../../titles/equipped";
 import { type EventCtx, registerEvent } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
-import { entryOf } from "./auto-shuffle";
+import { entryOf, readAutoShuffle } from "./auto-shuffle";
 import {
 	activePreset,
 	EMPTY_ITEM_FIELDS,
@@ -163,6 +163,26 @@ async function layerFor(
 		: preset;
 }
 
+/**
+ * A shuffled slot goes before the pick of a class, so a change saved for that
+ * class ends the roll: the player sees it until the next shuffle (#4287).
+ */
+async function dropShuffled(
+	userId: ObjectId,
+	preset: number,
+	layer: number,
+	key: string,
+	session: ClientSession
+): Promise<void> {
+	if (layer === preset) {
+		return;
+	}
+	const auto = await readAutoShuffle(userId, preset, session);
+	if (auto?.keys.has(key)) {
+		await dropRoll(userId, preset, key, session);
+	}
+}
+
 /** When the player last chose a preset, for "last write wins". */
 export function presetStamp(
 	profile: { gameSettingsUpdatedAt?: unknown } | null | undefined
@@ -219,6 +239,7 @@ async function equipRandom(
 	);
 	await randomizeSlot(owner, layer, spec.id, ctx.session);
 	await rollRandomSlots(ctx, owner, layer, { only: [key] });
+	await dropShuffled(owner.userId, preset, layer, key, ctx.session);
 	ctx.touch(owner.steamId, "loadout");
 	return {
 		preset,
@@ -257,6 +278,7 @@ export function registerLoadoutEvents(): void {
 		const layer = await layerFor(owner.userId, preset, key, p.class, session);
 		await equipItem(owner, p.inventoryId as string, layer, spec.id);
 		await dropRoll(owner.userId, layer, key, session);
+		await dropShuffled(owner.userId, preset, layer, key, session);
 		await rerollPartnerOnClash(ctx, owner, layer, key, String(item._id));
 		ctx.touch(owner.steamId, "loadout");
 		if (key === TITLE_SLOT_KEY) {
@@ -282,6 +304,7 @@ export function registerLoadoutEvents(): void {
 		);
 		await unequipSlot(owner, layer, spec.id);
 		await dropRoll(owner.userId, layer, p.slot, session);
+		await dropShuffled(owner.userId, preset, layer, p.slot, session);
 		ctx.touch(owner.steamId, "loadout");
 		if (p.slot === TITLE_SLOT_KEY) {
 			titleChanged(ctx, owner);

@@ -168,6 +168,11 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		sample: "/api/stats/leaderboards/countries",
 	},
 	{
+		path: "/api/stats/leaderboards/deathrun",
+		revalidate: 60,
+		sample: "/api/stats/leaderboards/deathrun",
+	},
+	{
 		path: "/api/stats/leaderboards/dodgeball",
 		revalidate: 60,
 		sample: "/api/stats/leaderboards/dodgeball",
@@ -181,6 +186,11 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		path: "/api/stats/leaderboards/missions/board",
 		revalidate: 60,
 		sample: "/api/stats/leaderboards/missions/board?mission=mvm_coaltown",
+	},
+	{
+		path: "/api/stats/leaderboards/missions/list",
+		revalidate: 60,
+		sample: "/api/stats/leaderboards/missions/list",
 	},
 	{
 		path: "/api/stats/leaderboards/missions/runs",

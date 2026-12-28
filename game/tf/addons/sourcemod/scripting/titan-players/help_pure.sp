@@ -78,7 +78,7 @@ static const int g_iHelpItemSection[] =
 	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
 	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
 	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
-	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
+	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
 	HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM,
 	HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM,
 	HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS,
@@ -102,7 +102,7 @@ static const char g_sHelpItemActions[][] =
 	// Server
 	"cmd:sm_loadout", "cmd:sm_shop", "cmd:sm_inv", "cmd:sm_search", "cmd:sm_chest", "cmd:sm_consumables", "cmd:sm_preset",
 	"cmd:sm_titles", "cmd:sm_store", "cmd:sm_outpost", "cmd:sm_offers", "run:sm_bal", "cmd:sm_exchange", "cmd:sm_profile", "cmd:sm_guild", "cmd:sm_invites",
-	"cmd:sm_party", "cmd:sm_wants", "cmd:sm_pc",
+	"cmd:sm_party", "cmd:sm_wants", "cmd:sm_pc", "cmd:sm_drrecords",
 	"cmd:sm_pages", "cmd:sm_news", "run:sm_afk", "run:sm_seed", "run:sm_autoseed", "cmd:sm_rate", "run:sm_feedback",
 	// MvM
 	"cmd:sm_missions", "cmd:sm_records", "cmd:sm_upgrades", "cmd:sm_buffs", "cmd:sm_times", "cmd:sm_perk", "run:sm_perks",
@@ -143,7 +143,7 @@ static const char g_sHelpItemLabels[][] =
 	"!preset B: Switch loadout", "!titles: Pick your title", "!store: Everything you can buy",
 	"!outpost: Trades of players", "!offers: Trades sent to you", "!bal: Your credits", "!exchange: Gems and credits",
 	"!profile [name]: See a player", "!guild: See your guild", "!invites: Your guild invites",
-	"!party: Play together", "!wants: Who wants to play what", "!pc: Chat of your party", "!pages: Pages of our website",
+	"!party: Play together", "!wants: Who wants to play what", "!pc: Chat of your party", "!drrecords: Fastest runners here", "!pages: Pages of our website",
 	"!news: The latest updates", "!afk: Mark yourself away", "!seed: Call more players here",
 	"!autoseed: Help fill servers", "!rate: Rate this map", "!feedback: Tell us about a map",
 	// MvM
@@ -164,16 +164,21 @@ static const char g_sHelpItemLabels[][] =
  * @param mvm       The map is Mann vs. Machine: elsewhere only the lists of records and times open.
  * @param special   One of the maps without perks, spells and run modifiers (titan-mvm, Mvm_IsSpecial).
  * @param zombie    A zombie mode, where the plugin gives the zombie skin itself.
+ * @param deathrun  A Deathrun map: it has its own records (titan-deathrun, #4164), and !records opens them.
  */
-bool Help_CommandFits(int section, const char[] command, bool mvm, bool special, bool zombie)
+bool Help_CommandFits(int section, const char[] command, bool mvm, bool special, bool zombie, bool deathrun = false)
 {
+	if (StrEqual(command, "sm_drrecords"))
+	{
+		return deathrun;
+	}
 	if (section != HELP_SECTION_MVM)
 	{
 		return !zombie || !StrEqual(command, "sm_zombie");
 	}
 	if (!mvm)
 	{
-		return StrEqual(command, "sm_records") || StrEqual(command, "sm_times");
+		return (!deathrun && StrEqual(command, "sm_records")) || StrEqual(command, "sm_times");
 	}
 	return !special || !(StrEqual(command, "sm_perk") || StrEqual(command, "sm_perks") || StrEqual(command, "sm_spell")
 		|| StrEqual(command, "sm_spot") || StrEqual(command, "sm_mvmmod"));

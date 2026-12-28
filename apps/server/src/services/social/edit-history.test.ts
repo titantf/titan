@@ -177,6 +177,24 @@ describe("forum history", () => {
 		).toBe(1);
 	});
 
+	test("a reply under a deleted comment shows its history to staff only", async () => {
+		const author = await viewer("ud-author");
+		const mod = await viewer("ud-mod", "mod");
+		const { id } = await createThread(author, input);
+		const top = await createComment(author, id, { content: "top" });
+		const { comment } = await createComment(author, id, {
+			content: "below",
+			replyTo: top.comment.id,
+		});
+		const seen = await editHistory("reply", comment.id, null);
+		expect(seen.versions).toHaveLength(1);
+		await ForumCommentModel.updateOne({ _id: top.comment.id }, { deleted: 1 });
+		await expect(
+			editHistory("reply", comment.id, author)
+		).rejects.toMatchObject({ status: 404 });
+		expect((await editHistory("reply", comment.id, mod)).deleted).toBe(true);
+	});
+
 	test("a locked thread's replies are for admins, an archived one's for nobody", async () => {
 		const author = await viewer("lk-author");
 		const admin = await viewer("lk-admin", "admin");

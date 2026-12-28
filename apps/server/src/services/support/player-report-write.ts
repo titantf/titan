@@ -130,6 +130,7 @@ export async function updateReport(
 		const change = status !== t.status;
 		// closeTicket below closes it (and tells the player).
 		const closes = change && status === TICKET_STATUS.closed;
+		const reopens = change && t.status === TICKET_STATUS.closed;
 		if (change) {
 			said.push(`status ${statusLabel(status)}`);
 		}
@@ -138,7 +139,13 @@ export async function updateReport(
 		}
 		await PlayerReportModel.updateOne(
 			{ _id: t._id },
-			{ $set: { ...set, ...(change && !closes ? { status } : {}) } },
+			{
+				$set: {
+					...set,
+					...(change && !closes ? { status } : {}),
+					...(reopens ? { reopenedAt: new Date() } : {}),
+				},
+			},
 			{ session }
 		);
 		await logStaffAction(
@@ -148,7 +155,7 @@ export async function updateReport(
 		);
 		return {
 			closing: closes,
-			reopened: change && t.status === TICKET_STATUS.closed,
+			reopened: reopens,
 		};
 	});
 	if (reopened) {

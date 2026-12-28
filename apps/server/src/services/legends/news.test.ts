@@ -71,5 +71,10 @@ describe("the final blow", () => {
 		await announceFinalBlow(boss(), STEAM_ID);
 		const [post] = await PostModel.find().lean();
 		expect(post?.payload).toEqual({ legend: "Legend I · Jun" });
+		// The line that every server prints, which Discord gets too.
+		const [line] = await LegendNewsModel.find().lean();
+		expect(line?.text).toBe(
+			"Legend I · Jun has fallen! Final blow: A private player."
+		);
 	});
 });

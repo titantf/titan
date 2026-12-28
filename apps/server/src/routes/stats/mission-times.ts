@@ -1,4 +1,5 @@
 // The MvM records (#1443). Mounted on /api/stats/leaderboards by ../stats.ts.
+import type { MissionList } from "@hype/contracts/mission-list";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -13,12 +14,14 @@ import {
 import { describe } from "../../lib/route-meta";
 import { missionTimesList } from "../../services/stats/mission-records";
 import { missionRunDetail } from "../../services/stats/mission-run";
-import { assertPublicRuns } from "../../services/stats/mission-runs";
 import {
 	missionStars,
 	myMissionStars,
 } from "../../services/stats/mission-stars";
 import { missionTimesBoard } from "../../services/stats/mission-times";
+import { assertPublicRuns } from "../../services/stats/runner-search";
+import { readMissionList } from "./mission-list-read";
+import { missionListQuery, missionListResponse } from "./mission-list-schemas";
 import {
 	missionRunListResponse,
 	missionRunResponse,
@@ -57,6 +60,24 @@ export const missionTimeRoutes = new Hono<AppEnv>()
 			const body = await missionTimesList(map);
 			publicCache(c);
 			return c.json(body);
+		}
+	)
+	/** GET /missions/list?q=ambush&tier=expert&sort=newest: the records. */
+	.get(
+		"/missions/list",
+		describe({
+			description:
+				"Every MvM mission with its record, to search, filter and sort. `group=map`, the default, has 8 maps on a page with all of their missions that fit, a map where its first mission stands; `group=none` has 24 missions on a page. A page after the last one is the last one. With `mode` the record and the runs are the ones of that mode; without it the record is the one the mission's page opens with. What the order asks for and a mission does not have puts it last. `facets` says how many missions each choice would show with the other choices as they are. With what a player has on each mission: /api/social/profiles/{steamId}/missions/list.",
+			errors: SCOPE_ERRORS,
+			response: missionListResponse,
+			summary: "MvM missions with their records, to filter and sort",
+			tags: ["stats"],
+		}),
+		validate("query", missionListQuery),
+		async (c) => {
+			const { book: _, ...list } = await readMissionList(c.req.valid("query"));
+			publicCache(c);
+			return c.json<MissionList>({ ...list, own: null });
 		}
 	)
 	/** GET /missions/board?mission=mvm_coaltown&team=1&x1000=1&extended=1 */
@@ -128,10 +149,10 @@ export const missionTimeRoutes = new Hono<AppEnv>()
 		"/missions/runs",
 		describe({
 			description:
-				"Every finished MvM run, 25 on a page, the newest first; a page after the last one is the last one. The choices narrow it down together, and `class` with a player in `player` or `q` is that player with that class. `player` is one player by SteamID64 and never matches a name: a 403 for a private profile, which `q` does not find either; `best=1` with it leaves only their fastest ranked run of each mission and mode. Unranked runs and runs from before the ranked rules are in it too, see `status`. What was not saved is absent and never a zero: older runs have no `server` or `classes`. `maps` and `servers` are what can be picked. One run with its waves: /api/stats/leaderboards/missions/runs/{id}.",
+				"Every finished MvM run, 25 on a page, the newest first or in the order of `sort`; a page after the last one is the last one. The choices narrow it down together, and `class` with a player in `player` or `q` is that player with that class. `player` is one player by SteamID64 and never matches a name: a 403 for a private profile, which `q` does not find either; `best=1` with it leaves only their fastest ranked run of each mission and mode. Unranked runs and runs from before the ranked rules are in it too, see `status`. What was not saved is absent and never a zero: older runs have no `server` or `classes`. `maps`, `servers`, `teams` and, once a map or a mission is picked, `missions` are what can be picked. One run with its waves: /api/stats/leaderboards/missions/runs/{id}.",
 			errors: [...SCOPE_ERRORS, { code: "FORBIDDEN", status: 403 }],
 			response: missionRunListResponse,
-			summary: "Finished MvM runs, newest first",
+			summary: "Finished MvM runs",
 			tags: ["stats"],
 		}),
 		validate("query", missionRunsQuery),

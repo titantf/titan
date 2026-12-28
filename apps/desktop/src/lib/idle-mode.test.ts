@@ -22,6 +22,18 @@ const locked: Server = {
 	state: second.state && { ...second.state, locked: true },
 };
 const offline: Server = { ...first, live: false, serverId: "offline" };
+/** 10 seats, the last one kept for Titan+ and staff. */
+const seats = (players: number, connecting = 0): Server => ({
+	...second,
+	serverId: "seats",
+	state: second.state && {
+		...second.state,
+		connecting,
+		players,
+		reserved: 1,
+		slots: 10,
+	},
+});
 const auto: AutoRun = {
 	boost: {
 		activePlayers: 1,
@@ -56,7 +68,7 @@ describe("Idle mode", () => {
 			{
 				disabled: true,
 				label: "Titan SEA #1 — MvM",
-				note: "Coal Town · 6/6",
+				note: "Coal Town · 6/6 · Full",
 				value: "sea1",
 			},
 		]);
@@ -77,7 +89,7 @@ describe("Idle mode", () => {
 	test("the menu's rows have the name, map and players apart", () => {
 		expect(idleRows([first])).toEqual([
 			{
-				full: true,
+				full: "Full",
 				id: "sea1",
 				map: "Coal Town",
 				name: "Titan SEA #1 — MvM",
@@ -86,13 +98,47 @@ describe("Idle mode", () => {
 		]);
 		expect(idleRows([{ ...first, state: null }])).toEqual([
 			{
-				full: false,
+				full: null,
 				id: "sea1",
 				map: null,
 				name: "titan.tf SEA | MvM",
 				players: null,
 			},
 		]);
+	});
+
+	test("only Titan+ and staff can pick a server with only their seats left", () => {
+		const full = (server: Server, plus: boolean) =>
+			idleRows([server], false, plus)[0]?.full;
+		expect(full(seats(8), false)).toBeNull();
+		expect(full(seats(9), false)).toBe("Titan+ seats left");
+		expect(full(seats(9), true)).toBeNull();
+		expect(full(seats(10), true)).toBe("Full");
+		expect(full(seats(10), false)).toBe("Full");
+		// Players who are still loading hold their seats.
+		expect(full(seats(8, 1), false)).toBe("Titan+ seats left");
+		expect(full(seats(8, 1), true)).toBeNull();
+		expect(full(seats(8, 2), true)).toBe("Full");
+		// A server that doesn't say is open to everybody.
+		expect(full({ ...second, state: null }, false)).toBeNull();
+		// Unknown whether it is a member: never shut out.
+		expect(idleRows([seats(9)])[0]?.full).toBeNull();
+		// TF2 that is open may be there already, in one of the seats.
+		expect(idleRows([seats(9)], true, false)[0]?.full).toBeNull();
+
+		expect(idleOptions([seats(9)], true, false, false)[1]).toMatchObject({
+			disabled: true,
+			note: "Upward · 9/10 · Titan+ seats left",
+		});
+		expect(idleOptions([seats(9)], true, false, true)[1]).toMatchObject({
+			disabled: false,
+			note: "Upward · 9/10",
+		});
+		const pick = (open: boolean, plus: boolean) =>
+			idlePick([seats(9)], null, "seats", true, open, plus);
+		expect(pick(false, false)).toBeNull();
+		expect(pick(false, true)).toBe("seats");
+		expect(pick(true, false)).toBe("seats");
 	});
 
 	test("says plainly what TF2 opened without", () => {
@@ -116,6 +162,12 @@ describe("Idle mode", () => {
 		const note = (server?: Server) => idleDoubt("notJoined", true, server);
 		expect(note(first)?.note).toEndWith(
 			"The server is full now. Pick another one."
+		);
+		expect(idleDoubt("notJoined", true, seats(9), false)?.note).toEndWith(
+			"Only Titan+ seats are left there now. Pick another one."
+		);
+		expect(idleDoubt("notJoined", true, seats(9), true)?.note).toEndWith(
+			"Try again, or pick another server."
 		);
 		expect(note(offline)?.note).toContain("The server is offline now.");
 		expect(note(locked)?.note).toContain("The server has a password now.");

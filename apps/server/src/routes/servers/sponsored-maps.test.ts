@@ -17,6 +17,7 @@ import {
 	db,
 	disconnect,
 	logMessages,
+	PLAYER_ID,
 	send,
 } from "./admin/maps-commands.testing";
 import {
@@ -31,6 +32,7 @@ import {
 	owner,
 	refusalOf,
 	reviews,
+	root,
 	SIZE,
 	sendPart,
 	sponsoredServer,
@@ -45,7 +47,14 @@ import {
 const { setMapAddTargets } = await import(
 	"../../services/servers/map-adds/targets"
 );
-const { MapAddModel, NewMapModel, SponsoredMapUploadModel, mongoose } = db;
+const {
+	MapAddModel,
+	NewMapModel,
+	NotificationModel,
+	ProfileModel,
+	SponsoredMapUploadModel,
+	mongoose,
+} = db;
 
 const DAY_MS = 86_400_000;
 const NOT_FOUND = { code: "NOT_FOUND", status: 404 };
@@ -126,6 +135,23 @@ describe("who gets in", () => {
 
 		await endSponsor(serverId);
 		expect(await refusalOf(await sendPart(serverId, id))).toEqual(NOT_FOUND);
+	});
+
+	test("what the last owner left does not hold its name on the server", async () => {
+		const serverId = await sponsoredServer();
+		await started(serverId);
+		await endSponsor(serverId);
+		const next = await ProfileModel.findOne({ steamId: FRIEND_STEAM }).lean();
+		await send(root, "PUT", `/admin/registry/${serverId}/sponsor`, {
+			ownerId: String(next?.userId),
+		});
+		expect((await listed(serverId, friend)).items).toEqual([]);
+		await started(serverId, MAP, friend);
+		// Their own open upload holds it.
+		expect(await refusalOf(await start(serverId, undefined, friend))).toEqual({
+			code: "MAP_NAME_TAKEN",
+			status: 409,
+		});
 	});
 });
 
@@ -279,6 +305,15 @@ describe("handing in", () => {
 		expect(item).toMatchObject({ rollout: null, state: "refused" });
 		expect(item?.reason).toContain("is not a map file");
 		expect(fake.parts.size).toBe(0);
+		// The uploader hears it once.
+		expect(await check()).toEqual({ refused: 0, waiting: 0 });
+		const told = await NotificationModel.find({
+			type: "servers.sponsored-map",
+		}).lean();
+		expect(told).toHaveLength(1);
+		expect(String(told[0]?.recipientId)).toBe(String(PLAYER_ID));
+		expect(told[0]?.title).toBe("Your map was refused");
+		expect(told[0]?.message).toBe(`${MAP}: ${item?.reason}`);
 	});
 
 	test("a storage that is away leaves the map for the next run", async () => {

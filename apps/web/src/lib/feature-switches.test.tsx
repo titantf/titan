@@ -42,13 +42,7 @@ const ON: FeatureSwitches = {
 const SWITCHED =
 	/^\/(arcade\/sleigh|bank\/withdraw|factions|studio\/hud)(\/|$)/;
 /** Sections with no switch: shown whatever the API answers. */
-const ALWAYS = [
-	"/guilds",
-	"/guilds/SAP",
-	"/item/12045",
-	"/drops",
-	"/leaderboards/missions",
-];
+const ALWAYS = ["/guilds", "/guilds/SAP", "/item/12045", "/drops", "/missions"];
 
 const api = switchesAnswer();
 const { reads } = api;
@@ -143,7 +137,7 @@ describe("switches off", () => {
 		const paths = sitemapPaths(await readSwitches());
 		expect(paths).toContain("/leaderboards/career");
 		expect(paths).toContain("/drops");
-		expect(paths).toContain("/leaderboards/missions");
+		expect(paths).toContain("/missions");
 		expect(paths.filter((path) => SWITCHED.test(path))).toEqual([]);
 	});
 

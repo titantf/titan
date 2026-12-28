@@ -216,6 +216,33 @@ describe("message log", () => {
 		expect(discord.posts()).toEqual([]);
 	});
 
+	test("an unknown message counts as edited only when that was just now", async () => {
+		const { discord, features } = setup();
+		const update = (id: string, content: string, edited: number) =>
+			features.onEvent(
+				"MESSAGE_UPDATE",
+				message(id, content, {
+					edited_timestamp: new Date(edited).toISOString(),
+				})
+			);
+		// Discord refreshed the picture of a message edited long ago.
+		update("200000000000000001", "old", Date.now() - 86_400_000);
+		await flush();
+		expect(discord.posts()).toEqual([]);
+		update("200000000000000002", "new", Date.now());
+		await flush();
+		expect(JSON.stringify(embedOf(discord.posts()[0]).fields)).toContain(
+			"Not in memory"
+		);
+		// The refreshed one is known now: a real edit shows what it was.
+		update("200000000000000001", "changed", Date.now());
+		await flush();
+		expect(embedOf(discord.posts()[1]).fields).toEqual([
+			{ name: "Before", value: "old" },
+			{ name: "After", value: "changed" },
+		]);
+	});
+
 	test("a delete shows the text from memory; bots and unknown messages are skipped", async () => {
 		const { discord, features } = setup();
 		features.onEvent(

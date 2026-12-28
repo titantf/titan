@@ -154,12 +154,12 @@ export const PLAYER_SETTINGS = [
 		flag("challengeNotifications", "Campaign Contract Progress", true),
 		flag("missionProgress", "Team Contract Progress", true),
 		flag("jobProgress", "ConTracker Progress", true),
-		flag("mvmTimer", "MvM Timer", true, {
+		flag("mvmTimer", "Run Timer", true, {
 			description:
-				"Shows the time of the wave and the run in the middle of the screen in MvM. Only won waves count for the run.",
+				"Shows the time of your run in the middle of the screen: the wave and the run in MvM, the course on Deathrun maps. In MvM only won waves count for the run.",
 		}),
-		pick("mvmTimerClock", "MvM Timer Shows", 0, ["Both", "Wave", "Run"], {
-			description: "The wave's time, the whole run's, or both.",
+		pick("mvmTimerClock", "Run Timer Shows", 0, ["Both", "Wave", "Run"], {
+			description: "In MvM: the wave's time, the whole run's, or both.",
 			shownWhen: { key: "mvmTimer", value: true },
 		}),
 	]),
@@ -188,17 +188,17 @@ export const PLAYER_SETTINGS = [
 		pick("reanimators", "Reanimators", 1, ["Off", "Count", "List"]),
 		flag("missionStats", "Team Contract Progress", true),
 		flag("jobStats", "ConTracker Progress", true),
-		flag("mvmTimes", "MvM Times", true, {
+		flag("mvmTimes", "Run Times", true, {
 			description:
-				"Shows your best time (PR), the best on Titan (WR) and the stars you can still get, in the side panel in MvM.",
+				"Shows your best time (PR) and the best on Titan (WR) in the side panel, in MvM and on Deathrun maps. In MvM also the stars you can still get.",
 		}),
-		flag("mvmTimesPr", "MvM Times: PR", true, {
+		flag("mvmTimesPr", "Run Times: PR", true, {
 			shownWhen: { key: "mvmTimes", value: true },
 		}),
-		flag("mvmTimesWr", "MvM Times: WR", true, {
+		flag("mvmTimesWr", "Run Times: WR", true, {
 			shownWhen: { key: "mvmTimes", value: true },
 		}),
-		flag("mvmTimesStars", "MvM Times: Stars", true, {
+		flag("mvmTimesStars", "Run Times: Stars", true, {
 			shownWhen: { key: "mvmTimes", value: true },
 		}),
 	]),

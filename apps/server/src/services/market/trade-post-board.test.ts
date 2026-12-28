@@ -239,6 +239,12 @@ describe("the board", () => {
 		await expect(ids({ fulfil: true })).rejects.toMatchObject({
 			code: "SIGN_IN_REQUIRED",
 		});
+		// A present cannot be offered, so it fulfils nothing (#4273).
+		await InventoryItemModel.updateMany(
+			{ userId: viewer.userId },
+			{ $set: { wrap: { at: new Date(), by: viewer.userId } } }
+		);
+		expect(await ids({ fulfil: true }, viewer)).toEqual([]);
 	});
 
 	test("a name that hundreds of items share finds the last of them too", async () => {

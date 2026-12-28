@@ -21,9 +21,10 @@ const price = (label: string, cents: number | null): Figure =>
 		? { label, value: "None" }
 		: { currency: "credits", label, value: credits(cents) };
 
-function change(pct: number | null): string {
+/** Null without a price of a week ago: "New" when it did sell this week. */
+function change({ change7dPct: pct, volume7d }: Market): string {
 	if (pct === null) {
-		return "No sales";
+		return volume7d === 0 ? "No sales" : "New";
 	}
 	const sign = pct > 0 ? "+" : "";
 	return `${sign}${pct.toFixed(1)}%`;
@@ -41,15 +42,13 @@ function hero({ item }: Found, figure: Figure) {
 	} satisfies PanelBlock;
 }
 
-const alsoBlock = (also: string[]): PanelBlock[] =>
+/** Message text, not on the card: a card cuts a long line of names off. */
+const alsoText = (also: string[]) =>
 	also.length
-		? [
-				{
-					text: `Also found: ${also.join(", ")}. Type the full name to pick one.`,
-					type: "text",
-				},
-			]
-		: [];
+		? {
+				content: `Also found: ${also.map(escapeText).join(", ")}. Type the full name to pick one.`,
+			}
+		: {};
 
 function itemBlocks(found: Found): PanelBlock[] {
 	const { item, market } = found;
@@ -63,7 +62,6 @@ function itemBlocks(found: Found): PanelBlock[] {
 			],
 			type: "tiles",
 		},
-		...alsoBlock(found.also),
 	];
 }
 
@@ -74,7 +72,7 @@ const sales = (m: Market): Figure[] => [
 		label: "Sold 24 h / 7 d",
 		value: `${num(m.volume24h)} / ${num(m.volume7d)}`,
 	},
-	{ label: "7 day change", value: change(m.change7dPct) },
+	{ label: "7 day change", value: change(m) },
 ];
 
 function marketBlocks(found: Found): PanelBlock[] {
@@ -93,7 +91,6 @@ function marketBlocks(found: Found): PanelBlock[] {
 			type: "tiles",
 		},
 		{ items: sales(market), type: "tiles" },
-		...alsoBlock(found.also),
 	];
 }
 
@@ -128,6 +125,7 @@ export const itemCommand =
 							["Shop", "/shop"],
 						]
 					: [["Market", marketPath]],
+			...alsoText(found.also),
 			name: mode,
 			right: item.quality,
 			title: MODES[mode].title,

@@ -2,6 +2,8 @@
 
 #define DRIVE_TURN 9.0        // most degrees of turn per tick
 #define DRIVE_SPEED 450.0
+#define STAY_SECONDS 15.0     // this long in one place, away from the goal, goes to the log
+#define STAY_RANGE 100.0      // units around the first spot that are still one place
 
 enum struct Walk
 {
@@ -14,6 +16,9 @@ enum struct Walk
 	float jumpUntil;
 	float strafeAt;
 	float strafeDir;
+	float stayPos[3];   // the place it has not left since staySince
+	float staySince;
+	bool stayTold;
 }
 
 Walk g_Walk[MAXPLAYERS + 1];
@@ -31,6 +36,7 @@ void Drive_Reset(int client)
 	g_Walk[client].aim = angles;
 	g_Walk[client].checkAt = GetGameTime() + 0.6;
 	g_Walk[client].stuck = 0;
+	g_Walk[client].staySince = 0.0;
 	g_Walk[client].dodgeUntil = 0.0;
 	g_Walk[client].jumpUntil = 0.0;
 	g_Walk[client].strafeAt = 0.0;
@@ -130,6 +136,35 @@ static bool Drive_Step(int client, const float origin[3], float step[3], int &ho
 	return false;
 }
 
+/** Writes one line for each stay of STAY_SECONDS in one place away from the goal: the bot hangs, or found nothing to do (#1417). */
+static void Drive_Stay(int client, const float origin[3], float now)
+{
+	float goal[3];
+	goal = g_Goal[client].pos;
+	bool aimless = g_Goal[client].kind == Goal_None;
+	float dist = aimless ? -1.0 : GetVectorDistance(origin, goal);
+	// At the goal, behind the gates of a setup, frozen before a round, or dead since the last look: not a stay.
+	if ((!aimless && dist <= g_Goal[client].radius + 40.0) || g_ModeOwn == ModeOwn_Dodgeball
+		|| (GetEntityFlags(client) & FL_FROZEN) != 0 || GameRules_GetProp("m_bInSetup") != 0
+		|| now > g_Walk[client].checkAt + 1.0 || g_Walk[client].staySince <= 0.0
+		|| GetVectorDistance(origin, g_Walk[client].stayPos) > STAY_RANGE)
+	{
+		g_Walk[client].stayPos = origin;
+		g_Walk[client].staySince = now;
+		g_Walk[client].stayTold = false;
+		return;
+	}
+	if (g_Walk[client].stayTold || now - g_Walk[client].staySince < STAY_SECONDS)
+	{
+		return;
+	}
+	g_Walk[client].stayTold = true;
+	char kind[16];
+	Goal_Name(g_Goal[client].kind, kind, sizeof(kind));
+	LogMessage("autoplay stays %L class=%d %.0fs at %.0f %.0f %.0f: goal=%s %.0f units away, enemy=%d", client, view_as<int>(TF2_GetPlayerClass(client)),
+		now - g_Walk[client].staySince, origin[0], origin[1], origin[2], kind, dist, g_Sight[client].visible);
+}
+
 /** Standing still while it wants to walk: jump, then sidestep, then a new route, then a new goal. */
 static void Drive_Unstick(int client, const float origin[3], bool walking)
 {
@@ -138,6 +173,7 @@ static void Drive_Unstick(int client, const float origin[3], bool walking)
 	{
 		return;
 	}
+	Drive_Stay(client, origin, now);
 	bool still = walking && GetVectorDistance(origin, g_Walk[client].checkPos) < 35.0;
 	g_Walk[client].checkAt = now + 0.5;
 	g_Walk[client].checkPos = origin;

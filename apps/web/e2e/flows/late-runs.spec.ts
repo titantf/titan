@@ -56,7 +56,7 @@ const ITEMS = Array.from({ length: RUNS }, (_, i) => ({
 }));
 
 const rows = (page: Page) =>
-	page.locator('main li:has(> div h2 a[href*="/leaderboards/missions/run/"])');
+	page.locator('main li:has(> div h2 a[href*="/missions/run/"])');
 
 /** The rows whose content the browser has laid out, by their place. */
 const drawn = (page: Page) =>

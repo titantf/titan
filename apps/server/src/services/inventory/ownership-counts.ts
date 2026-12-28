@@ -212,6 +212,26 @@ async function hiddenPresents(
 	return counts;
 }
 
+/**
+ * How many of each item the player has now, the `now` of `ownershipCounts`,
+ * without reading the history: for some players that is 30,000 entries.
+ */
+export async function copiesNow(user: Id, viewerId: Id | null) {
+	const userId = oid(user);
+	const [rows, hidden] = await Promise.all([
+		ownedCounts(InventoryItemModel, userId),
+		hiddenPresents(userId, viewerId),
+	]);
+	const counts: Counts = new Map();
+	for (const [id, n] of rows) {
+		const now = n - (hidden.get(id) ?? 0);
+		if (now > 0) {
+			counts.set(id, now);
+		}
+	}
+	return counts;
+}
+
 interface WrapEntry {
 	event: string;
 	holderId: ObjectId | null;

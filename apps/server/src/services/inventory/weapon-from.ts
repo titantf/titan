@@ -12,11 +12,8 @@ import { mapKey } from "../maps/keys";
 import { toSummary } from "../maps/list";
 import { workshopMapName } from "../servers/map-pools/workshop-names";
 import { cached } from "../stats/cache";
-import {
-	missionId,
-	missionRecords,
-	nameFromFile,
-} from "../stats/mission-records";
+import { nameFromFile } from "../stats/mission-names";
+import { missionId, missionRecords } from "../stats/mission-records";
 
 /** `weapon.from` as it is stored (services/game/items/weapons.ts). */
 export interface StoredFrom {

@@ -104,6 +104,12 @@ titan.tf server.
 `!freerun`: Comes from the deathrun gamemode plugin, which the server loads only on deathrun maps.
 See the [gamemode rules](/docs/rules/gamemodes) for when to use it.
 
+`!drrecords`: On Deathrun maps every run is timed from the moment the runners are let go to the end of
+the course. The command shows the fastest runners of the map and your own best; `!drrecords dr_playstation`
+shows another map, and `!records` does the same on a Deathrun map. A time counts when you ran the whole
+course alive. Free runs and each weapon multiplier (x10, x1000) have their own list. All of them are on
+<SiteLink href="/deathrun">Deathrun records</SiteLink>.
+
 ## In-game chat
 
 Chat prefixes, colours, mentions and hiding chat are on [In-game chat](/docs/chat).
@@ -112,7 +118,7 @@ Chat prefixes, colours, mentions and hiding chat are on [In-game chat](/docs/cha
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 252 commands, 567 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands, and work in chat with a `!` too. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 253 commands, 569 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands, and work in chat with a `!` too. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -455,6 +461,7 @@ Every command the titan.tf server plugins register for players: 252 commands, 56
 | `!contracker [name]` | `!j`, `!jm`, `!job`, `!jobm`, `!jobmarket`, `!jobsmarket`, `!cont`, `!contract`, `!contracts`, `!jobs` | Open the contracts menu, or find a contract: sm_contracts [name] |
 | `!call` | `!calladmin` | Call staff to this server about a player |
 | `!dtop` |  | Dodgeball top players |
+| `!drrecords [map]` | `!drtop` | The fastest runners of a Deathrun map and your own best: sm_drrecords [map] |
 | `!farm` |  | Open your Titan Farm: water, harvest and plant |
 | `!sounds [name]` | `!sound_menu`, `!sound_list` | Open the list of say sounds: sm_sounds [name] |
 | `!dropweapon` |  | Drop the robot or Legend weapon in your hands and get your own weapon back |

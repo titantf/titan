@@ -44,6 +44,15 @@ describe("driveable vehicles", () => {
 		);
 	});
 
+	test("Reload turns both axes of a tipped vehicle to level and stops there", () => {
+		const body = fn(drive, "void DriveVehicle(");
+		expect(body).toContain("fAngle[0] = TurnToLevel(fAngle[0]);");
+		expect(body).toContain("fAngle[2] = TurnToLevel(fAngle[2]);");
+		expect(fn(drive, "float TurnToLevel(")).toContain(
+			"return fDegrees < -1.0 ? fDegrees + 1.0 : 0.0;"
+		);
+	});
+
 	test("a player in a vehicle is found inside a wall too, and gets out beside it", () => {
 		expect(fn(seats, "int VehicleAroundPlayer(")).toContain(
 			"TRACE_ENTITIES_ONLY"

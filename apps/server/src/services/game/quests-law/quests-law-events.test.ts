@@ -113,6 +113,7 @@ describe("quests.pin / quests.replace / quests.report", () => {
 		const { alterQuest } = await import("./index");
 		await runEventTransaction(async (session) => {
 			const ctx = {
+				occurredAt: new Date(),
 				session,
 				touch: () => undefined,
 			} as unknown as Parameters<typeof alterQuest>[0];

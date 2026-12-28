@@ -143,7 +143,7 @@ public Action Command_Records(int client, int args)
 {
 	if (!Mvm_IsHuman(client))
 	{
-		ReplyToCommand(client, "%sThe records are a menu in the game, and a page on titan.tf/leaderboards/missions.", TITAN_TAG_PLAIN);
+		ReplyToCommand(client, "%sThe records are a menu in the game, and a page on titan.tf/missions.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char typed[RECORDS_TYPED];

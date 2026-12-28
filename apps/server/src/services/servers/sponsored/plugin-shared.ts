@@ -33,6 +33,12 @@ export const SPONSORED_PLUGIN_DECIDED = {
 	status: 409,
 } as const;
 
+export const SPONSORED_PLUGIN_NOT_IN_USE = {
+	code: "SPONSORED_PLUGIN_NOT_IN_USE",
+	description: "The server does not use this version of the plugin",
+	status: 409,
+} as const;
+
 /** The type of every notification about a sponsor's plugin. */
 export const SPONSORED_PLUGIN_NOTICE = "servers.sponsored-plugin";
 

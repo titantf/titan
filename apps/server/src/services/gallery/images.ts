@@ -13,6 +13,7 @@ import {
 	galleryStoredSetSchema,
 } from "@hype/contracts/gallery";
 import { GalleryImageModel, mongoose } from "@hype/db";
+import { InvalidCursorError } from "@hype/db/lib/pagination";
 import { isObjectIdString } from "@hype/db/lib/text";
 import { z } from "zod";
 
@@ -147,12 +148,17 @@ interface Cursor {
 export const encodeCursor = (cursor: Cursor): string =>
 	`${cursor.time.toString(36)}_${cursor.id}`;
 
+/** Null without a cursor; one that is not ours is `400 INVALID_CURSOR`. */
 export function decodeCursor(text: string | undefined): Cursor | null {
-	const [time, id] = text?.split("_") ?? [];
-	const ms = time ? Number.parseInt(time, 36) : Number.NaN;
-	return id && isObjectIdString(id) && Number.isFinite(ms)
-		? { id, time: ms }
-		: null;
+	if (!text) {
+		return null;
+	}
+	const [time = "", id = ""] = text.split("_");
+	const ms = new Date(Number.parseInt(time, 36)).getTime();
+	if (!isObjectIdString(id) || Number.isNaN(ms)) {
+		throw new InvalidCursorError();
+	}
+	return { id, time: ms };
 }
 
 interface Summary {

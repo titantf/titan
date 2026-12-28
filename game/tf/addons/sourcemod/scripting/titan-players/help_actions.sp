@@ -160,5 +160,6 @@ bool HelpGuide_Fits(int section, const char[] command)
 	bool mvm = Help_IsMvm(HelpGuide_Mode(mod, sizeof(mod)));
 	GetCurrentMap(map, sizeof(map));
 	bool special = StrContains(map, "mvm_ma_", false) != -1 || StrContains(map, "mvm_adventure_of_30wave", false) != -1 || StrContains(map, "mvm_l6f", false) != -1;
-	return Help_CommandFits(section, command, mvm, special, Players_ServerTypeContains("Zombie"));
+	bool deathrun = strncmp(map, "dr_", 3, false) == 0 || strncmp(map, "vsh_dr_", 7, false) == 0;
+	return Help_CommandFits(section, command, mvm, special, Players_ServerTypeContains("Zombie"), deathrun);
 }

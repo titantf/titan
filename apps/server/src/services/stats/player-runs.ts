@@ -95,9 +95,21 @@ export const boardPlaces = (): Promise<ReadonlyMap<string, number>> =>
 		STALE_MS
 	);
 
+/** What a player has on one board. */
+export interface OwnBoard {
+	/** Their best time, known to the millisecond. */
+	exact?: true;
+	/** The best place of a team of theirs, 1 for the record. */
+	rank?: number;
+	seconds: number;
+	teamSize?: number;
+}
+
 export interface PlayerRuns {
 	/** Their fastest ranked run of each mission and mode. */
 	best: Id[];
+	/** Each board they have a ranked run on: `<mission id>:<group>`. */
+	boards: ReadonlyMap<string, OwnBoard>;
 	/** Maps with a run of theirs that counts. */
 	maps: string[];
 	/** Maps with any run of theirs, the ones that do not count too. */
@@ -137,7 +149,9 @@ const counts = (run: OwnRun): boolean => typeof run.invalid !== "string";
 export const isFinished = (run: OwnRun): boolean => counts(run) && !run.afk;
 
 interface OwnRankedRun extends OwnRun, Timed {
+	exact?: unknown;
 	stars?: unknown;
+	teamSize?: unknown;
 }
 
 /** The ranked runs: the fastest and the most stars of each board. */
@@ -156,6 +170,28 @@ function bestOf(ranked: readonly OwnRankedRun[]) {
 	return { best: [...best.values()], stars: [...stars.values()] };
 }
 
+/** Their best time and their best place on each board. */
+function boardsOf(
+	ranked: readonly OwnRankedRun[],
+	places: ReadonlyMap<string, number>
+): Map<string, OwnBoard> {
+	const boards = new Map<string, OwnBoard>();
+	for (const run of ranked.toSorted(faster)) {
+		const key = boardOf(run);
+		const board = boards.get(key) ?? {
+			...(run.exact === true ? { exact: true } : {}),
+			...(typeof run.teamSize === "number" ? { teamSize: run.teamSize } : {}),
+			seconds: run.time,
+		};
+		const rank = places.get(String(run.sessionId));
+		if (rank !== undefined && rank < (board.rank ?? Number.POSITIVE_INFINITY)) {
+			board.rank = rank;
+		}
+		boards.set(key, board);
+	}
+	return boards;
+}
+
 /** Everything about a player's finished runs that is not one of them. */
 export const playerRuns = (steamId: string): Promise<PlayerRuns> =>
 	cached(`mission-runs:player:${steamId}`, CACHE_MS, async () => {
@@ -163,7 +199,14 @@ export const playerRuns = (steamId: string): Promise<PlayerRuns> =>
 			ownRuns(steamId),
 			NovusMissionCompletionModel.find(
 				{ ...RANKED, ...NOT_AFK, map: WITH_PAGE.map, steamId },
-				{ ...OWN_FIELDS, completedAt: 1, stars: 1, time: 1 }
+				{
+					...OWN_FIELDS,
+					completedAt: 1,
+					exact: 1,
+					stars: 1,
+					teamSize: 1,
+					time: 1,
+				}
 			)
 				.limit(MAX_RUNS)
 				.lean<OwnRankedRun[]>(),
@@ -185,6 +228,7 @@ export const playerRuns = (steamId: string): Promise<PlayerRuns> =>
 		);
 		return {
 			best,
+			boards: boardsOf(ranked, places),
 			maps: mapsOf(counting),
 			mapsOfAll: mapsOf(all),
 			summary: {

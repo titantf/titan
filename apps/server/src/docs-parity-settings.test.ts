@@ -15,8 +15,8 @@ const PAGE_WORDS: Record<string, string> = {
 	"Career Rank": "xp, rank, national rank",
 	Connects: "players connecting",
 	"Kill-Death Ratio": "rounds won, k/d",
-	"MvM Times: Stars": "mvm times: pr, wr, stars",
-	"MvM Times: WR": "mvm times: pr, wr, stars",
+	"Run Times: Stars": "run times: pr, wr, stars",
+	"Run Times: WR": "run times: pr, wr, stars",
 	"Robot Kill-Death Ratio": "robot k/d",
 	"Round/Wave End Summary": "round and wave end summaries",
 };

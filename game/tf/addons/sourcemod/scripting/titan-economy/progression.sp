@@ -320,8 +320,9 @@ static void Progression_PayMvm(int client, float xp, const char[] reason, const 
 		return; // watches only (#2747)
 	}
 	int away, alive;
-	if (GetFeatureStatus(FeatureType_Native, "TitanMvm_NoXpFor") == FeatureStatus_Available
-		&& TitanMvm_NoXpFor(client, mission, away, alive))
+	// Asked, it knows who was there; without it nobody a bot plays for is paid (#4247).
+	bool asked = GetFeatureStatus(FeatureType_Native, "TitanMvm_NoXpFor") == FeatureStatus_Available;
+	if (asked && TitanMvm_NoXpFor(client, mission, away, alive))
 	{
 		char steamId[24];
 		if (!g_bApi || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
@@ -339,7 +340,7 @@ static void Progression_PayMvm(int client, float xp, const char[] reason, const 
 		afk++;
 		return;
 	}
-	if (Economy_AwardXP(client, 0, Awards_Milli(xp), reason, label) > 0)
+	if (Economy_AwardXP(client, 0, Awards_Milli(xp), reason, label, false, asked) > 0)
 	{
 		paid++;
 	}

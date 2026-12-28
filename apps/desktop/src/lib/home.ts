@@ -9,7 +9,7 @@ import type { FavoriteServer, Server } from "./types";
 const players = (server: Server) => server.state?.players ?? 0;
 
 /** Seats nobody is on or loading into. */
-const freeSeats = ({ state }: Server) =>
+export const freeSeats = ({ state }: Server) =>
 	state ? state.slots - state.players - (state.connecting ?? 0) : 0;
 
 /** Live, not password locked and with a free seat. */
@@ -20,7 +20,7 @@ export const isJoinable = (server: Server) =>
 	freeSeats(server) > 0;
 
 /** Only the seats kept for Titan+ and staff are free: others are sent away. */
-const onlyPlusSeats = (server: Server) =>
+export const onlyPlusSeats = (server: Server) =>
 	freeSeats(server) <= (server.state?.reserved ?? 0);
 
 /**

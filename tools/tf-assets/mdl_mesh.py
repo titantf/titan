@@ -197,6 +197,56 @@ def _part(material, tri_ids, vertex_base, vertices):
     return part
 
 
+def keep_bone(model, name):
+    """Leaves only what hangs on a bone and the ones under it, such as a head:
+    where more than half of the weight is theirs."""
+    on = set()
+    for number, bone in enumerate(model.bones):
+        if bone.name.lower() == name.lower() or bone.parent in on:
+            on.add(number)
+    if not on:
+        raise ValueError(f"the model has no bone {name}")
+    for _, choices in model.bodygroups:
+        for choice in choices:
+            choice.parts = [part for part in (_on_bones(part, on) for part in choice.parts) if part.indices]
+
+
+def _on_bones(part, on):
+    """The triangles of a part that hang on these bones, with only their vertices.
+    One that hangs on them in part is cut where the weight is half: with only
+    whole triangles, the edge of a neck has teeth."""
+    out = Part(material=part.material, iris=[] if part.iris else None)
+    held = [
+        sum(weight for joint, weight in zip(joints, weights) if joint in on)
+        for joints, weights in zip(part.joints, part.weights)
+    ]
+    place = {}
+
+    def corner(at, to, share):
+        """The number of the spot at this share of the way between two vertices."""
+        key = (at, to) if share else at
+        if key not in place:
+            place[key] = len(out.positions)
+            for name in ("positions", "normals", "uvs"):
+                values = getattr(part, name)
+                getattr(out, name).append(tuple(a + (b - a) * share for a, b in zip(values[at], values[to])))
+            for name in ("joints", "weights") + (("iris",) if part.iris else ()):
+                getattr(out, name).append(getattr(part, name)[at])
+        return place[key]
+
+    for triangle in zip(*[iter(part.indices)] * 3):
+        spots = []
+        for at, to in zip(triangle, triangle[1:] + triangle[:1]):
+            if held[at] > 0.5:
+                spots.append(corner(at, at, 0))
+            if (held[at] > 0.5) != (held[to] > 0.5):
+                kept, lost = (at, to) if held[at] > 0.5 else (to, at)
+                spots.append(corner(kept, lost, (held[kept] - 0.5) / (held[kept] - held[lost])))
+        for second, third in zip(spots[1:], spots[2:]):
+            out.indices += [spots[0], second, third]
+    return out
+
+
 def read(mdl, vvd, vtx):
     """The model's bones, attachments and body groups with their geometry."""
     if mdl[:4] != b"IDST":

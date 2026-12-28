@@ -17,6 +17,7 @@ export const ITEM_SOURCE_KINDS = [
 	"birthday",
 	"blueprint",
 	"boss",
+	"boss-head",
 	"bounty",
 	"card-set",
 	"challenge",
@@ -171,6 +172,10 @@ const SOURCE_TEXT: Readonly<Record<ItemSourceKind, SourceText>> = {
 		line: always("Crafted from a blueprint"),
 	},
 	boss: { line: always("Fought a boss"), where: true },
+	"boss-head": {
+		line: always("Took the head of a Freak Fortress boss"),
+		where: true,
+	},
 	bounty: {
 		href: always("/leaderboards/bounties"),
 		line: always("Collected a bounty"),

@@ -52,6 +52,9 @@ LISTS_RE = re.compile(r"^addons/sourcemod/(configs/(pets\.cfg|titan/(precache\.d
 BOSSES = "configs/sf2"
 BOSSES_RE = re.compile(rf"^addons/sourcemod/({BOSSES}/([A-Za-z0-9][A-Za-z0-9._-]{{0,63}}/){{0,5}}[A-Za-z0-9][A-Za-z0-9._-]{{0,91}}\.cfg)$")
 ZIP_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.zip$")
+# Folders in plugins/disabled/ whose plugins are kept current too: setup-addons.sh puts our builds there and the map
+# configs load them by hand. DEST_RE in plugin-pull.py allows the same ones.
+MODES = ("slender", "randomizer", "jump", "deathrun", "freakfortress")
 GH = "/usr/local/lib/plugin-pull/gh"  # only this one (root's, sha256 checked at install), never a gh from PATH
 SIGNER = f"{OWNER}/.github/.github/workflows/sourcemod-plugin.yml"
 OWNER_ID = "33184906"  # the number of the titantf organisation: a name can be taken over, the number cannot
@@ -192,10 +195,9 @@ def load(source, sources, plugins_dir, timeout):
                 raise ValueError(f"manifest: {name} is not a plugin of {repo}")
             # Never adds a plugin: what is in neither plugins/ nor plugins/disabled/ is not on this server. The copy in
             # plugins/disabled/ is kept current too: map configs load it by hand (tf2x10 on FF2 maps, #1144). It stays
-            # disabled; only its file is replaced. So do Slender Fortress in plugins/disabled/slender/ (#1729)
-            # Randomizer in plugins/disabled/randomizer/ (#2904) and JSE Tracker in plugins/disabled/jump/ (#3540).
+            # disabled; only its file is replaced. So do the copies in the folders of MODES (#1729, #2904, #3540).
             if name[:-4] not in taken:
-                for rel in (name, f"disabled/{name}", f"disabled/slender/{name}", f"disabled/randomizer/{name}", f"disabled/jump/{name}"):
+                for rel in (name, f"disabled/{name}", *(f"disabled/{mode}/{name}" for mode in MODES)):
                     if os.path.isfile(os.path.join(plugins_dir, rel)):
                         files.append({"name": rel, "size": size, "sha256": digest, "url": f"{base}/{tag}/{name}"})
         elif ((re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path)

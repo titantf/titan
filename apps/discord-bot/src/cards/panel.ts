@@ -17,7 +17,7 @@ import {
 	tiles,
 	titleLine,
 } from "./parts";
-import { COLORS, FONT } from "./theme";
+import { COLORS, FONT, svgDataUri } from "./theme";
 
 /** One line of a list. */
 export interface PanelRow {
@@ -48,6 +48,8 @@ export type PanelBlock =
 			lines: string[];
 			name: string;
 			picture: string | null;
+			/** A drawing from our own server, shown instead of `picture`. */
+			svg?: string | null;
 			type: "hero";
 	  }
 	| { items: Figure[]; type: "tiles" }
@@ -201,7 +203,12 @@ function hero(
 ): CardNode {
 	return h(
 		{ alignItems: "center", gap: 22, height: HERO_PICTURE },
-		picture(assets.image(b.picture), b.name, HERO_PICTURE, "contain"),
+		picture(
+			b.svg ? svgDataUri(b.svg) : assets.image(b.picture),
+			b.name,
+			HERO_PICTURE,
+			"contain"
+		),
 		h(
 			{
 				flexBasis: 0,

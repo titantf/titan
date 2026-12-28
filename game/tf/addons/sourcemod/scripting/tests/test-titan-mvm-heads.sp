@@ -26,6 +26,8 @@ public void OnPluginStart()
 	Tests_Run("Reach", Test_Reach);
 	Tests_Run("Fade", Test_Fade);
 	Tests_Run("New mission", Test_NewMission);
+	Tests_Run("Boss heads", Test_BossHeads);
+	Tests_Run("Boss heads are fair", Test_BossHeadsFair);
 	Tests_End();
 }
 
@@ -44,6 +46,8 @@ void Test_Size()
 	AssertStrEq("boss id", id, "boss");
 	Heads_SizeId(HEADS_BUSTER, id, sizeof(id));
 	AssertStrEq("buster id", id, "buster");
+	Heads_SizeId(HEADS_FF2, id, sizeof(id));
+	AssertStrEq("boss of Freak Fortress id", id, "ff2");
 }
 
 void Test_Chance()
@@ -59,6 +63,7 @@ void Test_Chance()
 	AssertEq("never above always", Heads_Chance(HEADS_BOSS, 0, 1000), 1000);
 	AssertEq("0 is never", Heads_Chance(HEADS_BOSS, 0, 0), 0);
 	AssertEq("no such size", Heads_Chance(9, 0, 100), 0);
+	AssertEq("no robot is a Freak Fortress boss", Heads_Chance(HEADS_FF2, 3, 1000), 0);
 }
 
 void Test_Model()
@@ -103,6 +108,38 @@ void Test_Fade()
 	AssertEq("half gone", Heads_Alpha(2.0), 127);
 	AssertEq("gone", Heads_Alpha(0.0), 0);
 	AssertEq("never below 0", Heads_Alpha(-1.0), 0);
+}
+
+void Test_BossHeads()
+{
+	char key[BOSS_HEAD_KEY_BYTES], model[PLATFORM_MAX_PATH], name[64];
+	int hale = BossHead_Of("Saxton Hale");
+	AssertTrue("Saxton Hale has a head", hale != -1);
+	BossHead_Key(hale, key, sizeof(key));
+	AssertStrEq("his key", key, "saxtonhale");
+	AssertTrue("a small figure", BossHead_Model(hale, model, sizeof(model)) == BOSS_HEAD_SCALE);
+	AssertStrEq("his model", model, "models/player/saxton_hale_jungle_inferno/saxton_hale.mdl");
+	BossHead_Name(hale, name, sizeof(name));
+	AssertStrEq("his name", name, "Saxton Hale");
+	AssertTrue("the hat of Demopan as it is", BossHead_Model(BossHead_Of("Demopan"), model, sizeof(model)) == 1.0);
+	AssertEq("a boss that is not in the table", BossHead_Of("Somebody"), -1);
+	AssertEq("no name", BossHead_Of(""), -1);
+	AssertTrue("a Freak Fortress map", BossHead_IsMap("ff2_military_area"));
+	AssertTrue("a Saxton Hale map", BossHead_IsMap("vsh_maul"));
+	AssertFalse("a Deathrun map", BossHead_IsMap("dr_vsh_run"));
+	AssertFalse("an MvM map", BossHead_IsMap("mvm_decoy"));
+}
+
+void Test_BossHeadsFair()
+{
+	AssertTrue("a real win", BossHead_Fair(true, 4, 4, 120.0, 2.0));
+	AssertFalse("nobody killed the boss", BossHead_Fair(false, 12, 4, 120.0, 2.0));
+	AssertFalse("too few players", BossHead_Fair(true, 3, 4, 120.0, 2.0));
+	AssertFalse("a round of seconds", BossHead_Fair(true, 12, 4, 10.0, 2.0));
+	AssertFalse("a boss who is away", BossHead_Fair(true, 12, 4, 120.0, 90.0));
+	AssertTrue("a site without boss heads", BossHead_Unknown("INVALID_PAYLOAD"));
+	AssertTrue("a boss the site does not have", BossHead_Unknown("ITEM_NOT_FOUND"));
+	AssertFalse("enough heads for today", BossHead_Unknown("DAILY_LIMIT"));
 }
 
 void Test_NewMission()

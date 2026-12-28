@@ -272,8 +272,8 @@ async function pickedOf(
 
 /**
  * What a profile's Featured Items card shows. `copies` is false for a visitor
- * of a player whose inventory is private: they see the items, and of a bounty
- * head whose it is, but nothing else about the copies.
+ * of a player whose inventory is private (not for staff): they see the items,
+ * and of a bounty head whose it is, but nothing else about the copies.
  */
 export async function featuredItems(
 	userId: ObjectIdT,

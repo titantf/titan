@@ -382,20 +382,32 @@ export async function setFavourite(
 	return { favourite };
 }
 
+function favouritePresents(owner: Owner, wrapped?: boolean) {
+	if (wrapped === undefined) {
+		return { "wrap.by": { $in: [null, owner.userId] } };
+	}
+	return wrapped ? { "wrap.by": owner.userId } : NOT_WRAPPED;
+}
+
 /**
  * Speed-favourite mode: toggle every copy of an item definition, or only its
  * stack with `effect` (null: the plain copies, #1724), Shiny or not (#313).
+ * `wrapped` picks the presents the owner wrapped, or the other copies (#4270).
+ * A present from somebody else is never among them: one that changed with the
+ * rest would tell what is inside.
  */
 export async function setFavouriteForItem(
 	owner: Owner,
 	itemId: Id,
 	favourite: boolean,
 	effect?: number | null,
-	shiny?: boolean
+	shiny?: boolean,
+	wrapped?: boolean
 ): Promise<{ favourite: boolean; updated: number }> {
 	const res = await InventoryItemModel.updateMany(
 		{
 			...(effect === undefined ? {} : sameStack(effect, shiny)),
+			...favouritePresents(owner, wrapped),
 			itemId,
 			userId: owner.userId,
 		},

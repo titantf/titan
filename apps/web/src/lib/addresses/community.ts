@@ -44,7 +44,7 @@ function updatesOf(query: URLSearchParams): string | null {
 	return type === "event" ? "/events" : "/updates";
 }
 
-/** `?mission=mvm_coaltown` of the MvM records. */
+/** `?mission=mvm_coaltown` of the MvM records, once at /leaderboards/missions. */
 function missionRecords(query: URLSearchParams, pathname: string) {
 	const mission = query.get("mission");
 	return mission ? `${pathname}/${encodeURIComponent(mission)}` : null;
@@ -83,7 +83,7 @@ export const COMMUNITY_ADDRESSES: readonly AddressRule[] = [
 	}),
 	{ from: FORUM, keys: ["feed"], to: forumFeed },
 	{
-		from: "/leaderboards/missions",
+		from: "/missions",
 		keys: ["mission", "map"],
 		to: missionRecords,
 	},

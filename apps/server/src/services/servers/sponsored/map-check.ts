@@ -2,9 +2,10 @@
 // `map-adds` job: every byte is read once, by the check a map of staff gets
 // too (../map-adds/check). Nothing is unpacked or run. What passes waits for
 // staff with its SHA-256, and only those bytes can go to servers; what does
-// not is refused with the reason.
+// not is refused, and the uploader is told the reason.
 import { SPONSORED_MAP_REASON_MAX } from "@hype/contracts/sponsored-map-uploads";
 import { SponsoredMapUploadModel, type SponsoredMapUploadRow } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import type { JobContext } from "../../../jobs/types";
 import { errorMessage } from "../../../lib/errors";
@@ -13,7 +14,7 @@ import { checkFile } from "../map-adds/check";
 import { MapAddRefused } from "../map-adds/errors";
 import { readFile, removeParts } from "../map-adds/parts";
 import { Stopped, whileAllowed } from "../map-adds/step";
-import { openSince } from "./map-shared";
+import { openSince, tellUploader } from "./map-shared";
 
 const BATCH = 25;
 
@@ -48,12 +49,22 @@ async function checkOne(
 	const result = await readFiles(row, signal);
 	const mine = { _id: row._id, state: "checking" as const };
 	if ("problem" in result) {
-		await SponsoredMapUploadModel.updateOne(mine, {
-			$set: {
-				decidedAt: new Date(),
-				reason: result.problem.slice(0, SPONSORED_MAP_REASON_MAX),
-				state: "refused",
-			},
+		const reason = result.problem.slice(0, SPONSORED_MAP_REASON_MAX);
+		await withTransaction(async (session) => {
+			const { modifiedCount } = await SponsoredMapUploadModel.updateOne(
+				mine,
+				{ $set: { decidedAt: new Date(), reason, state: "refused" } },
+				{ session }
+			);
+			// Not for a map that was deleted, or refused by staff, meanwhile.
+			if (modifiedCount > 0) {
+				await tellUploader(
+					row,
+					"Your map was refused",
+					`${row.map}: ${reason}`,
+					session
+				);
+			}
 		});
 		await removeParts(String(row._id), row.files).catch(() => null);
 		return "refused";

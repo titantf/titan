@@ -55,6 +55,7 @@ import {
 	PLUS_GIFT,
 	profileOf,
 	QUEST_ALTER,
+	questReplacedAt,
 	REFUND,
 	resetStore,
 	SHOP_ITEM,
@@ -366,6 +367,7 @@ describe("store.use", () => {
 		const [frag] = await give(A, ids.get(FRAGMENT));
 		const [hat] = await give(A, ids.get(6001));
 		const [alter] = await give(A, ids.get(QUEST_ALTER));
+		await questReplacedAt(A, t0 - 3600); // a wait that still runs, to reset
 		const f = sim.emit(
 			"store.use",
 			A,

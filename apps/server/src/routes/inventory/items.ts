@@ -264,9 +264,9 @@ export const itemRoutes = new Hono<AppEnv>()
 	)
 
 	/**
-	 * Speed favourite: every copy of an item definition, or one stack of them
-	 * (#1724): `unusual` is its effect's id, null for the plain copies, and
-	 * `shiny` picks the Shiny ones or the others (#313).
+	 * Speed favourite: every copy of an item, or one stack of them (#1724):
+	 * `unusual` is its effect's id, null for the plain copies, `shiny` picks the
+	 * Shiny ones or the others (#313), `wrapped` the player's presents or not.
 	 */
 	.post(
 		"/items/favourite",
@@ -279,17 +279,19 @@ export const itemRoutes = new Hono<AppEnv>()
 				itemId: objectId,
 				shiny: z.boolean().optional(),
 				unusual: z.number().int().positive().nullable().optional(),
+				wrapped: z.boolean().optional(),
 			})
 		),
 		async (c) => {
 			const owner = me(c);
-			const { favourite, itemId, shiny, unusual } = c.req.valid("json");
+			const { favourite, itemId, ...stack } = c.req.valid("json");
 			const result = await setFavouriteForItem(
 				owner,
 				itemId,
 				favourite,
-				unusual,
-				shiny
+				stack.unusual,
+				stack.shiny,
+				stack.wrapped
 			);
 			await fillRandomSlotsFromWebsite(owner);
 			return c.json(result);

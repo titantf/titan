@@ -55,20 +55,28 @@ export function registerInventoryEvents(): void {
 		if (p.allCopies) {
 			const row = await InventoryItemModel.findOne(
 				{ _id: p.inventoryId, userId: owner.userId },
-				{ itemId: 1, shiny: 1, unusual: 1 },
+				{ itemId: 1, shiny: 1, unusual: 1, wrap: 1 },
 				{ session }
 			).lean();
 			if (!row) {
 				return ctx.reject("ITEM_NOT_FOUND");
 			}
-			// The copies of the backpack row: Unusual and Shiny ones have their own.
-			({ updated } = await setFavouriteForItem(
-				owner,
-				row.itemId,
-				p.favourite,
-				row.unusual ?? null,
-				Boolean(row.shiny)
-			));
+			if (row.wrap && String(row.wrap.by) !== String(owner.userId)) {
+				// A present from somebody else stands alone: what is inside stays
+				// unknown (#4270).
+				await setFavourite(owner, p.inventoryId, p.favourite);
+			} else {
+				// The copies of the backpack row: Unusual and Shiny ones and presents
+				// have their own.
+				({ updated } = await setFavouriteForItem(
+					owner,
+					row.itemId,
+					p.favourite,
+					row.unusual ?? null,
+					Boolean(row.shiny),
+					Boolean(row.wrap)
+				));
+			}
 		} else {
 			await setFavourite(owner, p.inventoryId, p.favourite);
 		}

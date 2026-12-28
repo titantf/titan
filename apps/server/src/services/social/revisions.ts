@@ -153,16 +153,20 @@ async function loadItem(
 async function loadReply(id: string): Promise<Item | null> {
 	const reply = await ForumCommentModel.findById(
 		id,
-		"authorId createdAt deleted message threadId"
+		"authorId createdAt deleted message parentId threadId"
 	).lean();
 	const thread = reply
 		? await ForumThreadModel.findById(reply.threadId, "deleted").lean()
+		: null;
+	// A deleted comment takes the replies under it off the page.
+	const parent = reply?.parentId
+		? await ForumCommentModel.findById(reply.parentId, "deleted").lean()
 		: null;
 	return reply && thread
 		? {
 				authorId: reply.authorId,
 				createdAt: reply.createdAt,
-				deleted: Boolean(reply.deleted) || Boolean(thread.deleted),
+				deleted: [reply, thread, parent].some((row) => row?.deleted),
 				message: reply.message ?? "",
 				title: null,
 			}

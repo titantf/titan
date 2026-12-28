@@ -128,6 +128,19 @@ describe("details of a copy", () => {
 		}
 	});
 
+	test("says that the shop does not buy a copy that cost nothing (#4271)", async () => {
+		const { serial, set, viewer } = await setUp();
+		await set({ paidPrice: 0 });
+		expect(use(await detailsOfSerial(serial, viewer), "shop")).toMatchObject({
+			allowed: false,
+			note: "The shop does not buy it.",
+		});
+		await set({ paidPrice: 1 });
+		expect(use(await detailsOfSerial(serial, viewer), "shop")?.allowed).toBe(
+			true
+		);
+	});
+
 	test("says how far an item that levels while worn is (#300)", async () => {
 		const trail = await setUp("Trail");
 		await trail.set({ level: 12 });

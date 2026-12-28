@@ -13,7 +13,7 @@ import {
 	makeItem,
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
-import type { Owner } from "./items";
+import { type Owner, setFavouriteForItem } from "./items";
 import { type ListInventoryInput, listInventory } from "./queries";
 
 setupInventoryDatabase();
@@ -131,6 +131,28 @@ describe("the presents a player wrapped", () => {
 		expect(rowsOf(await list({ mode: "sell" }))).toEqual([
 			{ count: 1, id: ids.plain, wrapped: false },
 		]);
+	});
+});
+
+describe("favouriting a whole stack (#4270)", () => {
+	const favourites = async () =>
+		(await InventoryItemModel.find({ favourite: true }).lean())
+			.map(({ _id }) => String(_id))
+			.sort();
+
+	test("the plain copies and the presents are marked apart", async () => {
+		const foreign = await give(title, wrappedBy(new mongoose.Types.ObjectId()));
+		const mark = (on: boolean, wrapped?: boolean) =>
+			setFavouriteForItem(owner, title._id, on, null, false, wrapped);
+		expect(await mark(true, false)).toMatchObject({ updated: 1 });
+		expect(await favourites()).toEqual([ids.plain]);
+		expect(await mark(false, false)).toMatchObject({ updated: 1 });
+		expect(await mark(true, true)).toMatchObject({ updated: 2 });
+		expect(await favourites()).toEqual([...ids.twins].sort());
+		// Not said which: every one but the present from somebody else.
+		expect(await mark(true)).toMatchObject({ updated: 3 });
+		expect(await favourites()).toEqual([ids.plain, ...ids.twins].sort());
+		expect(await favourites()).not.toContain(foreign);
 	});
 });
 

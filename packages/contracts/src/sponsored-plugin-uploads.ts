@@ -43,8 +43,9 @@ export const SPONSORED_PLUGIN_STATES = [
 export type SponsoredPluginState = (typeof SPONSORED_PLUGIN_STATES)[number];
 
 /**
- * How an approved plugin is on the server. removed: staff took it off, or the
- * sponsorship ended. replaced: another version of it is in use.
+ * How an approved plugin is on the server. removed: the owner, a co-admin or
+ * staff took it off, or the sponsorship ended. replaced: another version of it
+ * is in use.
  */
 export const SPONSORED_PLUGIN_ROLLOUTS = [
 	"waiting",

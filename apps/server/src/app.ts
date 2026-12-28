@@ -90,6 +90,7 @@ import { httpMetrics, metricsRoute } from "./lib/metrics-routes";
 import { SCALAR_SCRIPT } from "./lib/openapi";
 import { apiDescriptionRoutes } from "./lib/openapi-routes";
 import { honestDiscovery } from "./lib/openid-discovery";
+import { plainUserinfo } from "./lib/openid-userinfo";
 import { keepPageCsp } from "./lib/page-csp";
 import { readDeadline } from "./lib/read-deadline";
 import { recordEconomy } from "./lib/request-log";
@@ -408,7 +409,12 @@ export function createApp() {
 			c.req.raw,
 			connectErrorPage(
 				c.req.raw,
-				withRetryAfter(await honestDiscovery(c.req.raw, response))
+				withRetryAfter(
+					await plainUserinfo(
+						c.req.raw,
+						await honestDiscovery(c.req.raw, response)
+					)
+				)
 			)
 		);
 	});
@@ -423,6 +429,7 @@ export function createApp() {
 	app.use("/api/*", async (c, next) => {
 		await next();
 		if (
+			c.res.status < 400 &&
 			!isGameServerRoute(c.req.path) &&
 			PUBLIC_CACHE_RE.test(c.res.headers.get("Cache-Control") ?? "")
 		) {

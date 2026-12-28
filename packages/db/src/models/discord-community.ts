@@ -2,10 +2,10 @@
 //
 // Small books for the community Discord server: which linked players the bot
 // keeps roles for and when each one is looked at next, which roles it made
-// itself, how many credits each player got for being active there on a day, and
-// how far global chat is posted in its channel.
-// All stay empty while the parts that fill them are off (DISCORD_ROLE_RULES,
-// DISCORD_ACTIVITY_CREDITS).
+// itself, how many credits each player got for being active there on a day, how
+// far global chat is posted in its channel, and which messages have a post on
+// the starboard.
+// All stay empty while the parts that fill them are off.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -84,6 +84,25 @@ export const DiscordChatPlaceModel = defineModel(
 	discordChatPlaceSchema
 );
 export type DiscordChatPlace = InferSchemaType<typeof discordChatPlaceSchema>;
+
+/**
+ * One row per Discord message that got a post on the starboard, so a restarted
+ * bot does not post it again (titantf/titan#4198).
+ */
+const discordStarPostSchema = new Schema(
+	{
+		messageId: { required: true, type: String, unique: true },
+		/** The bot's post; null once staff deleted it, and it stays deleted. */
+		postId: { default: null, type: String },
+	},
+	{ collection: "discord_star_posts", timestamps: true, versionKey: false }
+);
+
+export const DiscordStarPostModel = defineModel(
+	"DiscordStarPost",
+	discordStarPostSchema
+);
+export type DiscordStarPost = InferSchemaType<typeof discordStarPostSchema>;
 
 /** The day's books are dropped this long after they were opened. */
 export const DISCORD_ACTIVITY_TTL_SECONDS = 3 * 24 * 60 * 60;

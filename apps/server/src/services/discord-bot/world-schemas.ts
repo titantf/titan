@@ -12,6 +12,8 @@ export const guildViewSchema = z.discriminatedUnion("status", [
 		guild: z.object({
 			createdAt: iso,
 			description: z.string(),
+			/** The emblem on the guild's colour, as an SVG picture; null for an emblem we do not know. */
+			emblemSvg: z.string().nullable(),
 			joinMode: z.string(),
 			memberCap: z.number().int(),
 			memberCount: z.number().int(),

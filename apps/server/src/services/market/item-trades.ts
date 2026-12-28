@@ -120,6 +120,7 @@ export async function assertWantsTradable(
 interface CopyLean {
 	_id: ObjectId;
 	favourite?: boolean | null;
+	heldUntil?: Date | null;
 	itemId: ObjectId;
 	shiny?: boolean | null;
 	unusual?: number | null;
@@ -150,7 +151,7 @@ async function copiesOf(
 				itemId: want.itemId,
 				userId: toObjectId(userId),
 			},
-			{ ...COPY_FIELDS, favourite: 1 },
+			{ ...COPY_FIELDS, favourite: 1, heldUntil: 1 },
 			session ? { session } : {}
 		)
 			.sort({ unusual: 1, shiny: 1, _id: 1 })
@@ -161,7 +162,13 @@ async function copiesOf(
 	return byItem;
 }
 
-/** The plainest copies: never `worn`, favourited, Unusual or Shiny, oldest first. */
+const onHold = ({ heldUntil }: CopyLean): boolean =>
+	Boolean(heldUntil && heldUntil.getTime() > Date.now());
+
+/**
+ * The plainest copies: never `worn`, favourited, Unusual or Shiny, oldest
+ * first. The trade refuses one on hold, so those come last (#4275).
+ */
 const defaultPick = (
 	copies: CopyLean[],
 	quantity: number,
@@ -173,6 +180,7 @@ const defaultPick = (
 				isPlainCopy(copy, worn.has(String(copy._id))) &&
 				!(copy.unusual || copy.shiny)
 		)
+		.sort((a, b) => Number(onHold(a)) - Number(onHold(b)))
 		.slice(0, quantity);
 
 /** What "Trade for it" would move for this viewer (nothing is changed). */

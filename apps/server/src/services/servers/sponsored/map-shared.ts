@@ -1,6 +1,7 @@
 // What the parts of a sponsor's map upload share (titantf/titan#672): when an
-// upload closes, whether its name is free, and the refusals. The owner's side:
-// ./map-uploads; the file check: ./map-check; the answer of staff: ./map-review.
+// upload closes, whether its name is free, the refusals, and the notification
+// of the uploader. The owner's side: ./map-uploads; the file check:
+// ./map-check; the answer of staff: ./map-review.
 import {
 	SPONSORED_MAP_OPEN_DAYS,
 	SPONSORED_MAP_OPEN_STATES,
@@ -8,11 +9,13 @@ import {
 } from "@hype/contracts/sponsored-map-uploads";
 import {
 	MapAddModel,
+	type mongoose,
 	SponsoredMapUploadModel,
 	type SponsoredMapUploadRow,
 } from "@hype/db";
 
 import { HttpError } from "../../../lib/errors";
+import { notifyUser } from "../../workshop/common";
 import { fastdlKey } from "../../workshop/publish/targets";
 import { nameInUse, reservedName } from "../map-adds/names";
 import {
@@ -21,6 +24,7 @@ import {
 	UPLOADS_CLOSED,
 } from "../map-adds/staff";
 import { fastdlBucket, storageReady, uploadsReady } from "../map-adds/targets";
+import type { SponsoredAccess } from "./access";
 
 const DAY_MS = 86_400_000;
 
@@ -68,6 +72,24 @@ export const shownState = ({
 	state !== "approved" && state !== "refused" && createdAt <= openSince()
 		? "expired"
 		: state;
+
+/** The answer about a map, from the file check or from staff. */
+export const tellUploader = (
+	row: SponsoredMapUploadRow,
+	title: string,
+	message: string,
+	session: mongoose.ClientSession
+) =>
+	notifyUser(
+		row.uploader.id,
+		{
+			message,
+			payload: { href: `/servers/sponsored/manage/${String(row.serverId)}` },
+			title,
+			type: "servers.sponsored-map",
+		},
+		session
+	);
 
 /** 503 while maps cannot be taken: they need both storages. */
 export function assertMapsOpen(): void {
@@ -117,15 +139,19 @@ export async function assertMapNameFree(map: string): Promise<void> {
 	}
 }
 
-/** Refuses a name another open upload has. */
+/**
+ * Refuses a name another open upload has. Not one an owner before this one left
+ * on this server: staff cannot approve it any more, and the list does not show it.
+ */
 export async function assertNotUploadedYet(
 	map: string,
-	serverId: string,
+	{ server, startedAt }: Pick<SponsoredAccess, "server" | "startedAt">,
 	ownId?: string
 ): Promise<void> {
 	const other = await SponsoredMapUploadModel.findOne({
 		...openUploads(),
 		...(ownId ? { _id: { $ne: ownId } } : {}),
+		$nor: [{ createdAt: { $lt: startedAt }, serverId: server._id }],
 		map,
 	})
 		.select({ serverId: 1 })
@@ -133,7 +159,7 @@ export async function assertNotUploadedYet(
 	if (other) {
 		throw refusal(
 			MAP_NAME_TAKEN,
-			String(other.serverId) === serverId
+			String(other.serverId) === String(server._id)
 				? `${map} is in your list already. Go on with that one, or delete it first.`
 				: `Somebody else is adding a map called ${map}. Give this file another name.`
 		);

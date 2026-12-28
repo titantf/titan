@@ -11,7 +11,8 @@ import {
 
 import { profiledReads, readsOn } from "../../testing/plan-checks";
 import { clearCache } from "./cache";
-import { missionId, missionTimesList, nameFromFile } from "./mission-records";
+import { nameFromFile } from "./mission-names";
+import { missionId, missionTimesList } from "./mission-records";
 import {
 	bestPerTeam,
 	type MissionRun,

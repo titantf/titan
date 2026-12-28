@@ -220,7 +220,7 @@ describe("where a kept weapon dropped (#1652)", () => {
 				"Taken from a Giant Soldier on Coal Town, mission Crash Course, wave 4, on MvM #1."
 			);
 			expect(html).toContain('href="/maps/mvm_coaltown"');
-			expect(html).toContain('href="/leaderboards/missions/mvm_coaltown"');
+			expect(html).toContain('href="/missions/mvm_coaltown"');
 			expect(html).toContain("data-map-picture");
 			expect(html).not.toContain("From a giant robot");
 		});

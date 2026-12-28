@@ -1574,14 +1574,14 @@ population
 			WaitBetweenSpawns	10
 			Support	1
 			Where	spawnbot
-			BehaviorModifiers	Mobber
-			Attributes	"Aggressive"
-			Attributes  "IgnoreFlag"
 			Squad
 			{
 				TFBot
 				{
 					Template	T_TFBot_Demo_Kamikaze_Badpipes
+					BehaviorModifiers	Mobber
+					Attributes	"Aggressive"
+					Attributes  "IgnoreFlag"
 				}
 			}
 		}
@@ -3275,9 +3275,6 @@ population
 			WaitBeforeStarting	26
 			WaitBetweenSpawns	0
 			Where	spawnbot
-			BehaviorModifiers	Mobber
-			Attributes	"Aggressive"
-			Attributes  "IgnoreFlag"
 			FirstSpawnWarningSound  "mvmthemes/WeirdMachine_Summon.wav"
 			TFBot
 			{
@@ -3288,6 +3285,9 @@ population
 				Skill	Expert
 				Name	"Weird Machine"
 				Class	Demoman
+				BehaviorModifiers	Mobber
+				Attributes	"Aggressive"
+				Attributes  "IgnoreFlag"
 				Attributes "MiniBoss"
 				Attributes "UseBossHealthBar"
 				ItemAttributes

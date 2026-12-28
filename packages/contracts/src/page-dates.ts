@@ -33,7 +33,7 @@ export const PAGE_DATES = {
 		"/hire",
 		"/insights",
 		"/leaderboards/couples",
-		"/leaderboards/missions",
+		"/missions",
 		"/workshop/balance",
 	],
 	"2026-12-24": [
@@ -69,5 +69,5 @@ export const PAGE_DATES = {
 	],
 	"2026-12-26": ["/pets/breeding", "/pets/leaderboards"],
 	"2026-12-27": ["/pets"],
-	"2026-12-28": ["/pets/expeditions", "/pets/stadiums"],
+	"2026-12-28": ["/deathrun", "/pets/expeditions", "/pets/stadiums"],
 } as const satisfies Record<string, readonly string[]>;

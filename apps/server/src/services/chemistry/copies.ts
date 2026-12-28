@@ -1,27 +1,28 @@
 // Which copies of a target a set may take. Plain copies are rows of the base
 // definition that are not favourited, minus the copies the loadout wears
 // (#4089). Favourites and those kept copies are "protected": taken only when the
-// player picked them (`includeProtected`). An Unusual (#1449) or Shiny copy
-// (#313) is a stack of its own and never one of these (#1724), and rarity variants are other
-// definitions: neither is counted or taken.
+// player picked them (`includeProtected`). A copy with something of its own is
+// never one of these: an effect (#1724), being Shiny (#313), paint, a name, a
+// kill count, a style (#4269). Rarity variants are other definitions. None of
+// them is counted or taken.
 import { InventoryItemModel, LoadoutSlotModel } from "@hype/db";
 
 import type { ClientSession, Id, Owner } from "../inventory/items";
 import { oid } from "../inventory/queries";
 import { sameStack } from "../inventory/unusual-stacks";
-import { NOT_WRAPPED } from "../inventory/wrapped";
+import { PLAIN_COPY } from "../inventory/upgrade-rules";
+
+// Every copy of a kept weapon has its own values: a set may name one, so they
+// do not count against a copy here.
+const { weapon: _weapon, ...NOTHING_OF_ITS_OWN } = PLAIN_COPY;
 
 /**
- * One row is one copy; stacked rows (quantity above 1) are not copies. A
- * wrapped present (#1351), an Unusual (#1724) or Shiny copy (#313) and a pet
- * (#1608) are never poured in: not counted, never picked.
+ * One row is one copy; stacked rows (quantity above 1) are not copies. A set
+ * uses its copies up, so it takes the same plain ones as the item upgrades: a
+ * wrapped present (#1351), a pet (#1608) or a copy with paint, a name or a kill
+ * count (#4269) is never poured in: not counted, never picked.
  */
-const SINGLE_COPY = {
-	pet: null,
-	quantity: { $in: [1, null] },
-	...sameStack(null),
-	...NOT_WRAPPED,
-};
+const SINGLE_COPY = { ...NOTHING_OF_ITS_OWN, ...sameStack(null) };
 
 /** "Add all" never takes a favourite. */
 const NOT_FAVOURITE = { favourite: { $ne: true } };

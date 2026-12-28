@@ -993,7 +993,6 @@ WaveSchedule
 			WaitBeforeStarting 3								// Amount of time to wait before spawning the first bot.
 			WaitBetweenSpawns 15									// Amount of time to wait between spawning each group (defined by the spawncount) of bots.
 
-			Attributes "AlwaysFireWeapon"
 			
 			TotalCurrency 40									// Amount of money dropped by all of the bots in the WaveSpawn. Money is divided equally between each bot.
 				
@@ -1001,6 +1000,7 @@ WaveSchedule
 				{
 					Template IDG_TowerDefense_Creep								// Type of bot to spawn.
 					Skill Normal 								// Skill level of bot. options are Easy, Normal, Hard, Expert in ascending difficulty.
+					Attributes "AlwaysFireWeapon"
 				}
 		}
 		WaveSpawn

@@ -111,6 +111,7 @@ public void OnPluginStart()
 	s_hCost = new Profiler();
 	Nav_Init();
 	Trial_Init();
+	HookEvent("player_spawn", Event_Spawn);
 	CreateTimer(1.0, Timer_Watch, _, TIMER_REPEAT);
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -192,6 +193,16 @@ public void Titan_OnClientBack(int client)
 {
 	s_flAwayAt[client] = 0.0;
 	Autoplay_Stop(client, "back");
+}
+
+/** A new life starts in the spawn room, so the route and the goal of the old one are nothing to go by (#4252). */
+public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client > 0 && g_bPlaying[client])
+	{
+		Drive_Reset(client);
+	}
 }
 
 /** The player has not turned it off. While titan-api does not know the choice, nobody plays for them. */

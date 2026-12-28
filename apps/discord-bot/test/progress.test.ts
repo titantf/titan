@@ -140,6 +140,42 @@ describe("/challenge", () => {
 		});
 	});
 
+	test("Overtime: the week goes on after the goal, with the next stage", async () => {
+		const board = challenge();
+		const inOvertime = async (stage: number | null) => {
+			const { run } = bot({
+				challenge: () =>
+					Promise.resolve({
+						...board,
+						week: board.week && {
+							...board.week,
+							completedAt: "2026-12-14T20:00:00.000Z",
+							overtime: { goal: 40_000, points: 30_000, stage, stages: 5 },
+							progress: 80_000,
+							status: "completed",
+						},
+					}),
+			});
+			return (await run("challenge")).card;
+		};
+		const card = await inOvertime(2);
+		expect(card?.right).toBe("5 days left");
+		expect(card?.blocks[0]).toMatchObject({
+			note: "Goal reached. Overtime is on.",
+			share: 1,
+		});
+		expect(card?.blocks[1]).toEqual({
+			label: "Overtime",
+			note: "Stage 2 of 5 is next",
+			share: 0.75,
+			type: "progress",
+			value: "30,000 / 40,000",
+		});
+		expect((await inOvertime(null))?.blocks[1]).toMatchObject({
+			note: "All 5 stages are done. Points still count.",
+		});
+	});
+
 	test("goal reached: Completed, and a private profile stays private", async () => {
 		const done = challenge();
 		const { run } = bot({

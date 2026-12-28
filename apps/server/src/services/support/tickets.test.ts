@@ -74,6 +74,24 @@ describe("tickets", () => {
 		expect(new Set(tickets.map((t) => t.number)).size).toBe(15);
 	});
 
+	test("staff who answer their own ticket get no notice about it", async () => {
+		const mod = actor("mod", "Mod");
+		const { number } = await createUserTicket(mod, {
+			category: "General",
+			message: "my own question",
+			subject: "Mine",
+		});
+		const asStaff = { asStaff: true };
+		const reply = await replyToTicket(number, mod, "found it", asStaff);
+		expect(reply.status).toBe(TICKET_STATUS.supportReply);
+		await closeTicket(number, mod, asStaff);
+		const { ticket } = await getTicketThread(number, mod);
+		expect(ticket.status).toBe(TICKET_STATUS.closed);
+		expect(
+			await NotificationModel.countDocuments({ recipientId: mod.userId })
+		).toBe(0);
+	});
+
 	test("owner-only access, staff reply flow and statuses", async () => {
 		const owner = actor();
 		const staff = actor("mod", "Mod");

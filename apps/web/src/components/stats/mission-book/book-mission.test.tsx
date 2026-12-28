@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 
 import { expect, test } from "bun:test";
-import type { BookMine, BookMission } from "@hype/contracts/mission-book";
+import type { BookMine } from "@hype/contracts/mission-book";
+import type { MissionListItem } from "@hype/contracts/mission-list";
 
 import { server } from "@/components/servers/server-fixtures";
 import type { ServerView } from "@/components/servers/types";
@@ -10,31 +11,26 @@ import {
 	renderWithSwitches,
 } from "@/lib/testing/render-with-switches";
 
+import { missionItem } from "../mission-list/mission-list-fixtures";
 import { MissionCard } from "./book-mission";
 
-const MISSION: BookMission = {
-	id: "mvm_decoy_doom",
-	name: "Disk Deletion",
-	tier: "advanced",
-	waves: 7,
-};
 const card = (
 	mine?: Partial<BookMine>,
-	over: Partial<BookMission> = {},
-	on?: ServerView
+	over: Partial<MissionListItem> = {},
+	on?: ServerView,
+	hasPlayer = true
 ): string =>
 	renderWithSwitches(
 		<MissionCard
-			map="mvm_decoy"
-			mission={{
-				...MISSION,
+			hasPlayer={hasPlayer}
+			mission={missionItem({
 				...over,
 				...(mine
 					? {
 							mine: { finished: true, paid: [], payable: 0, stars: 0, ...mine },
 						}
 					: {}),
-			}}
+			})}
 			server={on}
 		/>,
 		allSwitches(true)
@@ -44,7 +40,7 @@ const times = (html: string, text: string): number =>
 
 test("a mission that is not finished is faded and says why", () => {
 	const none = card();
-	expect(none).toContain('data-state="missing"');
+	expect(none).toContain("data-faded");
 	expect(none).toContain("Not played yet");
 	expect(times(none, "stars, missing")).toBe(4);
 	expect(card({ finished: false })).toContain("Played, not finished yet");
@@ -67,13 +63,13 @@ test("a finished mission shows its stars, its time and its chests", () => {
 		payable: 3,
 		stars: 3,
 	});
-	expect(html).toContain('data-state="finished"');
+	expect(html).not.toContain("data-faded");
 	expect(html).toContain("3 of 5 stars");
 	expect(html).toContain("11:40");
 	expect(html).toContain("10:00 or faster");
 	expect(times(html, "stars, earned")).toBe(2);
 	expect(times(html, "stars, missing")).toBe(2);
-	expect(html).toContain("/leaderboards/missions/");
+	expect(html).toContain('href="/missions/mvm_decoy_doom');
 });
 
 test("5 stars with every chest leaves nothing to do", () => {
@@ -94,4 +90,12 @@ test("a server that plays it now can be joined", () => {
 	expect(html).toContain("Played now on MvM One");
 	expect(html).toContain('aria-label="Join MvM One"');
 	expect(card()).not.toContain("Join");
+});
+
+test("without a player a mission is not faded and has no chests", () => {
+	const html = card(undefined, {}, undefined, false);
+	expect(html).toContain("No times yet");
+	expect(html).not.toContain("data-faded");
+	expect(html).not.toContain("Not played yet");
+	expect(html).not.toContain("Star chests of");
 });

@@ -345,8 +345,8 @@ describe("site navigation", () => {
 				(page): [string, string] => [page.title, page.href]
 			);
 		// Guilds has a row of its own, and the pet boards are the Petdex's.
-		const boards = LEADERBOARD_NAV.filter((tab) =>
-			tab.href.startsWith("/leaderboards/")
+		const boards = LEADERBOARD_NAV.filter(
+			({ href }) => href !== "/guilds" && !href.startsWith("/pets/")
 		).map((tab) => [tab.title, tab.href]);
 		expect(boards.slice(0, 2)).toEqual([
 			["Seasons", "/leaderboards/seasons"],

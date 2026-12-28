@@ -253,6 +253,9 @@ void Test_HelpFits()
 	AssertEq("!hint on Machine Attacks", Help_CommandFits(HELP_SECTION_MVM, "sm_hint", true, true, false), true);
 	AssertEq("no !zombie in a zombie mode", Help_CommandFits(HELP_SECTION_FUN, "sm_zombie", false, false, true), false);
 	AssertEq("!zombie elsewhere", Help_CommandFits(HELP_SECTION_FUN, "sm_zombie", false, false, false), true);
+	AssertEq("!drrecords on Deathrun", Help_CommandFits(HELP_SECTION_SERVER, "sm_drrecords", false, false, false, true), true);
+	AssertEq("no !drrecords elsewhere", Help_CommandFits(HELP_SECTION_SERVER, "sm_drrecords", false, false, false), false);
+	AssertEq("one records line on Deathrun", Help_CommandFits(HELP_SECTION_MVM, "sm_records", false, false, false, true), false);
 }
 
 void Test_HelpMode()

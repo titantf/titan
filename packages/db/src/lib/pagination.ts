@@ -88,6 +88,8 @@ export const cursorQuerySchema = z.object({
 export type CursorQuery = z.infer<typeof cursorQuerySchema>;
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+/** The furthest a `Date` reaches from 1970. No number we sort by is larger. */
+const MAX_DATE_MS = 8.64e15;
 
 type CursorValue = string | number | Date;
 interface CursorPayload {
@@ -125,6 +127,13 @@ export function decodeCursor(
 			parsed.d === 1 && typeof parsed.v === "string"
 				? new Date(parsed.v)
 				: parsed.v;
+		// NaN (a date that is none) fails this too; Mongoose would throw on it.
+		if (
+			typeof value !== "string" &&
+			!(Math.abs(Number(value)) <= MAX_DATE_MS)
+		) {
+			return null;
+		}
 		return { id: parsed.id, value };
 	} catch {
 		return null;
@@ -137,6 +146,15 @@ export class InvalidCursorError extends DomainError {
 		super(400, "INVALID_CURSOR", "Invalid pagination cursor");
 		this.name = "InvalidCursorError";
 	}
+}
+
+/** The cursor's row. Lists sort by a date or a number; text is only an `_id`. */
+function cursorRow(cursor: string, field: string) {
+	const decoded = decodeCursor(cursor);
+	if (!decoded || (field !== "_id" && typeof decoded.value === "string")) {
+		throw new InvalidCursorError();
+	}
+	return decoded;
 }
 
 /**
@@ -153,10 +171,7 @@ export function cursorFilter(
 	if (!cursor) {
 		return {};
 	}
-	const decoded = decodeCursor(cursor);
-	if (!decoded) {
-		throw new InvalidCursorError();
-	}
+	const decoded = cursorRow(cursor, field);
 	const op = direction === -1 ? "$lt" : "$gt";
 	const id = new Types.ObjectId(decoded.id);
 	if (field === "_id") {
@@ -183,10 +198,7 @@ export function cursorRange(
 	if (!cursor) {
 		return {};
 	}
-	const decoded = decodeCursor(cursor);
-	if (!decoded) {
-		throw new InvalidCursorError();
-	}
+	const decoded = cursorRow(cursor, field);
 	return { [field]: { [direction === -1 ? "$lte" : "$gte"]: decoded.value } };
 }
 

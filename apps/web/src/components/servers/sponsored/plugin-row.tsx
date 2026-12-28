@@ -7,10 +7,13 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatBytes } from "@/lib/format";
 
-import { useWithdrawSponsoredPlugin } from "./plugin-queries";
-import { sponsoredPluginState } from "./plugin-state";
+import {
+	useRemoveSponsoredPlugin,
+	useWithdrawSponsoredPlugin,
+} from "./plugin-queries";
+import { canRemovePlugin, sponsoredPluginState } from "./plugin-state";
 
-/** One uploaded plugin: its state, and taking it back while it waits. */
+/** One uploaded plugin: its state, and taking it back or off the server. */
 export function SponsoredPluginRow({
 	item,
 	serverId,
@@ -18,6 +21,7 @@ export function SponsoredPluginRow({
 	item: SponsoredPlugin;
 	serverId: string;
 }) {
+	const remove = useRemoveSponsoredPlugin(serverId);
 	const withdraw = useWithdrawSponsoredPlugin(serverId);
 	const { label, text, tone } = sponsoredPluginState(item);
 	const { createdAt, files, name, uploadedBy, version } = item;
@@ -51,6 +55,20 @@ export function SponsoredPluginRow({
 					title={`Withdraw ${name}?`}
 				>
 					Withdraw
+				</ConfirmButton>
+			) : null}
+			{canRemovePlugin(item) ? (
+				<ConfirmButton
+					busy={remove.isPending}
+					className="h-11 px-4 md:h-9"
+					confirmLabel="Remove"
+					description="It leaves your server at the next map change. To use it again, upload it again for staff to check."
+					destructive
+					label={`Remove ${name}`}
+					onConfirm={() => remove.mutate(item)}
+					title={`Remove ${name}?`}
+				>
+					Remove
 				</ConfirmButton>
 			) : null}
 		</li>

@@ -3,6 +3,7 @@
 import type { PickOption } from "@hype/ui/components/option-select";
 
 import type { AutoRun, IdlePhase } from "./game-run";
+import { freeSeats, onlyPlusSeats } from "./home";
 import type { Server } from "./types";
 
 /** The pick that lets titan.tf name the server (#1691; `PICK` in idle/auto.rs). */
@@ -49,13 +50,36 @@ export function autoLines({ boost, reason }: AutoRun): string[] {
 export const canIdleOn = (server: Server): boolean =>
 	server.live && !server.state?.locked;
 
-/** No seat is left (`is_full` in idle.rs). */
-const isFull = ({ state }: Server): boolean =>
-	Boolean(state && state.slots > 0 && state.players >= state.slots);
+interface NoSeat {
+	/** On the server's row. */
+	label: string;
+	why: string;
+}
 
-/** TF2 that is open may be on the full server already, so that row stays. */
-const canPick = (server: Server, open: boolean): boolean =>
-	open || !isFull(server);
+const FULL: NoSeat = { label: "Full", why: "The server is full now." };
+const ONLY_PLUS: NoSeat = {
+	label: "Titan+ seats left",
+	why: "Only Titan+ seats are left there now.",
+};
+
+/**
+ * Why the player gets no seat, by Home's rule (#4289; `is_full` in
+ * idle/seats.rs), or null. `plus`: Titan+ or staff. A server that doesn't say
+ * is not full.
+ */
+function noSeat(server: Server, plus: boolean): NoSeat | null {
+	if (!server.state?.slots) {
+		return null;
+	}
+	if (freeSeats(server) <= 0) {
+		return FULL;
+	}
+	return !plus && onlyPlusSeats(server) ? ONLY_PLUS : null;
+}
+
+/** TF2 that is `open` may be on that server already, so its row stays. */
+const blocked = (server: Server, open: boolean, plus: boolean) =>
+	open ? null : noSeat(server, plus);
 
 export const idleServers = (servers: readonly Server[] | undefined): Server[] =>
 	(servers ?? []).filter(canIdleOn);
@@ -63,11 +87,21 @@ export const idleServers = (servers: readonly Server[] | undefined): Server[] =>
 const nameOf = (server: Server): string =>
 	server.state?.hostname || server.alias || server.address;
 
+/** "Upward · 18/24", then why it can't be picked. */
+function noteOf({ state }: Server, shut: NoSeat | null): string | null {
+	if (!state?.mapName) {
+		return shut?.label ?? null;
+	}
+	const note = `${state.mapName} · ${state.players}/${state.slots}`;
+	return shut ? `${note} · ${shut.label}` : note;
+}
+
 /** The picker's rows: Auto, then each server's name, its map and how full it is. */
 export const idleOptions = (
 	servers: readonly Server[],
 	signedIn: boolean,
-	open = false
+	open = false,
+	plus = true
 ): PickOption[] => [
 	{
 		disabled: !signedIn,
@@ -75,19 +109,20 @@ export const idleOptions = (
 		note: autoNote(signedIn),
 		value: AUTO,
 	},
-	...servers.map((server) => ({
-		disabled: !canPick(server, open),
-		label: nameOf(server),
-		note: server.state?.mapName
-			? `${server.state.mapName} · ${server.state.players}/${server.state.slots}`
-			: null,
-		value: server.serverId,
-	})),
+	...servers.map((server) => {
+		const shut = blocked(server, open, plus);
+		return {
+			disabled: shut !== null,
+			label: nameOf(server),
+			note: noteOf(server, shut),
+			value: server.serverId,
+		};
+	}),
 ];
 
 export interface IdleRow {
-	/** No seat is left, so it can't be picked. */
-	full: boolean;
+	/** Why it can't be picked ("Full"), or null while it can. */
+	full: string | null;
 	id: string;
 	/** The map's name, or null while the server doesn't say. */
 	map: string | null;
@@ -97,9 +132,13 @@ export interface IdleRow {
 }
 
 /** The same servers as rows of PLAY's menu, each part in its own place. */
-export const idleRows = (servers: readonly Server[], open = false): IdleRow[] =>
+export const idleRows = (
+	servers: readonly Server[],
+	open = false,
+	plus = true
+): IdleRow[] =>
 	servers.map((server) => ({
-		full: !canPick(server, open),
+		full: blocked(server, open, plus)?.label ?? null,
 		id: server.serverId,
 		map: server.state?.mapName || null,
 		name: nameOf(server),
@@ -140,7 +179,7 @@ export interface IdleDoubt {
 }
 
 /** What the server list says about a server that wasn't joined. */
-function whyNot(server: Server | undefined): string | null {
+function whyNot(server: Server | undefined, plus: boolean): string | null {
 	if (!server) {
 		return null;
 	}
@@ -150,7 +189,7 @@ function whyNot(server: Server | undefined): string | null {
 	if (server.state?.locked) {
 		return "The server has a password now.";
 	}
-	return isFull(server) ? "The server is full now." : null;
+	return noSeat(server, plus)?.why ?? null;
 }
 
 /**
@@ -160,7 +199,8 @@ function whyNot(server: Server | undefined): string | null {
 export function idleDoubt(
 	idle: IdlePhase | null,
 	canStop: boolean,
-	server?: Server
+	server?: Server,
+	plus = true
 ): IdleDoubt | null {
 	if (idle === null || !(idle in DOUBTS)) {
 		return null;
@@ -184,7 +224,7 @@ export function idleDoubt(
 			retry: false,
 		};
 	}
-	const reason = idle === "noServer" ? null : whyNot(server);
+	const reason = idle === "noServer" ? null : whyNot(server, plus);
 	return {
 		label,
 		note: reason
@@ -198,21 +238,22 @@ export function idleDoubt(
  * The server the row offers: the one picked here, else the last one Idle
  * mode started on, while it can still be joined; else none, so a start
  * never goes somewhere the player didn't choose. Auto counts as such a pick
- * while the player is signed in and a server can be joined. A full server
- * counts only for a TF2 that is `open`.
+ * while the player is signed in and a server can be joined. A server without
+ * a seat for the player counts only for a TF2 that is `open`.
  */
 export function idlePick(
 	servers: readonly Server[],
 	chosen: string | null,
 	saved: string | undefined,
 	signedIn: boolean,
-	open = false
+	open = false,
+	plus = true
 ): string | null {
 	const can = (id: string | null | undefined) =>
 		id === AUTO
 			? signedIn && servers.length > 0
 			: servers.some(
-					(server) => server.serverId === id && canPick(server, open)
+					(server) => server.serverId === id && !blocked(server, open, plus)
 				);
 	return [chosen, saved].find(can) ?? null;
 }

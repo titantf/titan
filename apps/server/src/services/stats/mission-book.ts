@@ -262,7 +262,9 @@ async function readMine(steamId: string): Promise<{
 }
 
 /** Why a mission is not part of the 100%, or undefined for one that is. */
-function extraOf(mission: MissionTimeMission): BookExtraReason | undefined {
+export function extraOf(
+	mission: MissionTimeMission
+): BookExtraReason | undefined {
 	if (countsForMapChest(mission)) {
 		return;
 	}

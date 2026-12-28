@@ -78,7 +78,11 @@ describe("worn level medal", () => {
 			`"${WORN_MEDAL_SLOT_KEY}|${WORN_MEDAL_SLOT_LABEL}|Medal"`
 		);
 		expect(read("titan-items/backpack.sp")).toContain(
-			`else if (!StrEqual(g_Menu[client].region, "${WORN_MEDAL_SLOT_KEY}"))`
+			"else if (LoadoutFind_CanBeRandom(g_Menu[client].region))"
+		);
+		const pure = read("titan-items/loadout-find-pure.sp");
+		expect(body(pure, "stock bool LoadoutFind_CanBeRandom(")).toContain(
+			`!StrEqual(family, "${WORN_MEDAL_SLOT_KEY}")`
 		);
 		expect(body(medal, "static int Medal_Chosen(")).toContain(
 			`"loadout.slots.${WORN_MEDAL_SLOT_KEY}.function"`

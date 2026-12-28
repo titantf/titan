@@ -151,6 +151,34 @@ describe("ContractContributors", () => {
 		expect(line(true)).toContain("Nobody added points");
 		expect(line(true)).not.toContain("yet");
 	});
+
+	test("somebody who left still counts, never as 5 of 4 (#4277)", () => {
+		const html = (over: boolean, contributors: number) =>
+			renderToStaticMarkup(
+				<ContractContributors
+					contract={contract({
+						contributors,
+						top: [
+							{
+								amount: 40,
+								player: {
+									avatar: "",
+									name: "Made up player",
+									steamId: "76561197960265728",
+									userId: "0123456789abcdef01234567",
+								},
+							},
+						],
+					})}
+					members={4}
+					over={over}
+				/>
+			);
+		expect(html(true, 5)).toContain("5 members added");
+		expect(html(true, 1)).toContain("1 member added");
+		expect(html(false, 3)).toContain("3 of 4 added");
+		expect(html(false, 5)).toContain("5 of 5 added");
+	});
 });
 
 describe("ContractTaskList", () => {

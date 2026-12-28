@@ -21,9 +21,11 @@ import { Effect } from "effect";
 
 import { callback, fromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
+import { NOT_BROKEN } from "../inventory/broken";
 import type { MarkRead } from "../inventory/copy-marks";
 import { historyBriefs } from "../inventory/history-briefs";
 import { copyViews, listedCopy } from "../inventory/item-copies";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 import { cached } from "../stats/cache";
 import { HAS_PRICE } from "./browse-index";
 import { topOrderByItem } from "./buy-order-views";
@@ -87,7 +89,10 @@ export const listedItem = (
 ): Promise<ItemView | null> =>
 	runPromise(listedItemEffect(listing, viewerId, session));
 
-/** What the viewer has: credits and copies of the wanted items. */
+/**
+ * What the viewer has: credits and copies of the wanted items. Only copies a
+ * trade takes: no broken one and no present (#4273).
+ */
 const viewerMeans = Effect.fnUntraced(function* (
 	viewerId: Id | null | undefined,
 	docs: ListingLean[]
@@ -103,7 +108,14 @@ const viewerMeans = Effect.fnUntraced(function* (
 			wanted.length > 0
 				? fromPromise(() =>
 						InventoryItemModel.aggregate<{ _id: ObjectId; n: number }>([
-							{ $match: { itemId: { $in: wanted }, userId } },
+							{
+								$match: {
+									...NOT_BROKEN,
+									...NOT_WRAPPED,
+									itemId: { $in: wanted },
+									userId,
+								},
+							},
 							{ $group: { _id: "$itemId", n: { $sum: 1 } } },
 						])
 					)

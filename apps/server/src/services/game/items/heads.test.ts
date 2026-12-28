@@ -4,10 +4,22 @@
 // Run: bun test src/services/game/items/heads.test.ts (test env, see BRIEF)
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
-import { FoundEntryModel, InventoryItemModel, StoreItemModel } from "@hype/db";
+import {
+	BOSS_HEADS,
+	BOSS_HEADS_PER_DAY,
+	bossHeadName,
+} from "@hype/contracts/boss-heads";
+import {
+	FoundEntryModel,
+	GamePlayerStateModel,
+	InventoryItemModel,
+	ItemDropModel,
+	StoreItemModel,
+} from "@hype/db";
 import { ROBOT_HEAD_ITEM_TYPE, type RobotHead } from "@hype/game-contract";
 
 import type { App } from "../../../app";
+import { utcDayKey } from "../economy/clock";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
 
@@ -143,5 +155,98 @@ describe("items.head.keep", () => {
 		expect(
 			await StoreItemModel.countDocuments({ weaponKey: "head:buster" })
 		).toBe(1);
+	});
+});
+
+describe("the head of a Freak Fortress boss (#4163)", () => {
+	const hale = { boss: "saxtonhale", classType: 3, size: "ff2" } as const;
+
+	async function joined() {
+		const sim = await createSimServer(app);
+		sim.connect(A);
+		await sim.flush();
+		return sim;
+	}
+
+	const heads = () => InventoryItemModel.countDocuments({ steamId: A });
+
+	const keptToday = (day: string, bossHeads: number) =>
+		GamePlayerStateModel.updateOne(
+			{ steamId: A },
+			{ $set: { "accrual.bossHeadDay": day, "accrual.bossHeads": bossHeads } },
+			{ upsert: true }
+		);
+
+	test("is an item of its own that can be traded, given and sold", async () => {
+		const res = await keep(await joined(), hale);
+		expect(res?.result).toMatchObject({
+			name: "Saxton Hale Head",
+			quality: "Mythic",
+		});
+		expect(
+			await StoreItemModel.findOne({ weaponKey: "head:ff2:saxtonhale" }).lean()
+		).toMatchObject({
+			image: "art/items/boss-head-saxtonhale.webp",
+			isGiftable: true,
+			isMarketable: true,
+			isTradable: true,
+			type: ROBOT_HEAD_ITEM_TYPE,
+		});
+		expect(
+			await ItemDropModel.findOne({
+				notable: { $in: [true, false] },
+				steamId: A,
+			}).lean()
+		).toMatchObject({
+			activity: "boss-head",
+			how: "drop",
+			quality: "Mythic",
+		});
+	});
+
+	test("every boss has its own name", () => {
+		const names = BOSS_HEADS.map(bossHeadName);
+		expect(new Set(names).size).toBe(BOSS_HEADS.length);
+		expect(names).toContain("Blitzkrieg Head");
+	});
+
+	test("a boss that is not in the table gives nothing", async () => {
+		const sim = await joined();
+		for (const head of [
+			{ ...hale, boss: "nobody" },
+			{ classType: 3, size: "ff2" } as const,
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one event after another
+			expect(await keep(sim, head)).toMatchObject({
+				code: "ITEM_NOT_FOUND",
+				status: "rejected",
+			});
+		}
+		expect(await heads()).toBe(0);
+		expect(await StoreItemModel.countDocuments({})).toBe(0);
+	});
+
+	test("a full day keeps no more, robot heads still do", async () => {
+		const sim = await joined();
+		await keptToday(utcDayKey(new Date()), BOSS_HEADS_PER_DAY - 1);
+		expect((await keep(sim, hale))?.status).toBe("applied");
+		expect(await keep(sim, hale)).toMatchObject({
+			code: "DAILY_LIMIT",
+			status: "rejected",
+		});
+		expect(await heads()).toBe(1);
+		expect((await keep(sim, { classType: 3, size: "robot" }))?.status).toBe(
+			"applied"
+		);
+	});
+
+	test("a new day starts at none", async () => {
+		const sim = await joined();
+		await keptToday("2026-01-01", BOSS_HEADS_PER_DAY);
+		expect((await keep(sim, hale))?.status).toBe("applied");
+		const state = await GamePlayerStateModel.findOne({ steamId: A }).lean<{
+			accrual?: { bossHeads?: number };
+		}>();
+		expect(state?.accrual?.bossHeads).toBe(1);
 	});
 });

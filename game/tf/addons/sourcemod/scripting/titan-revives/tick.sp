@@ -11,7 +11,14 @@ public Action Timer_ReviveTick(Handle timer)
 	Hold_TickBegin();
 	if (g_bActive)
 	{
-		Tick_Markers();
+		if (Revives_RoundOpen())
+		{
+			Tick_Markers();
+		}
+		else
+		{
+			Revives_CloseRound();
+		}
 	}
 	Hold_TickEnd();
 	Hud_End();

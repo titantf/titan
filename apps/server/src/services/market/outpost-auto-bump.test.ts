@@ -9,14 +9,22 @@ import {
 	OUTPOST_MAX_OPEN,
 	OUTPOST_MAX_OPEN_PLUS,
 } from "@hype/contracts/outpost-limits";
-import { ProfileModel, Tf2ListingModel, TradePostModel } from "@hype/db";
+import {
+	ProfileModel,
+	StoreItemModel,
+	Tf2ListingModel,
+	TradePostModel,
+} from "@hype/db";
 
 import type { Actor } from "./common";
 import { runAutoBumps } from "./outpost-auto-bump";
 import {
 	DAY,
+	giveItem,
 	input,
+	makeItem,
 	makeUser,
+	ownItem,
 	setupTradePostDatabase,
 } from "./testing/trade-posts";
 import { getPostDetail, listBoard } from "./trade-post-list";
@@ -216,5 +224,41 @@ describe("the auto-bump run", () => {
 		await tf2Listing(member, { itemsGoneAt: at(10) });
 		await tf2Listing(member, { itemsMissingAt: at(10) });
 		expect(await runAutoBumps(at(40))).toEqual({ tf2: 0, titan: 0 });
+	});
+
+	test("skips a post whose items can't be traded any more, until they can (#4301)", async () => {
+		const member = await makeMember();
+		const badge = await makeItem("Old Badge");
+		const [one, two] = [
+			String((await giveItem(member, badge._id))._id),
+			String((await giveItem(member, badge._id))._id),
+		];
+		const hat = await ownItem(member, "Fine Hat");
+		const create = async (over: Parameters<typeof input>[0]) => {
+			const { id } = await createPost(member, input(over), at(0));
+			await setAutoBump(member, id, true);
+			return id;
+		};
+		const dead = await create({ hasItems: [one] });
+		const mixed = await create({ hasItems: [one, hat.inv] });
+		const withGems = await create({ hasGems: 1, hasItems: [two] });
+		const tradable = (isTradable: boolean) =>
+			StoreItemModel.updateOne({ _id: badge._id }, { $set: { isTradable } });
+		const bumps = async (id: string) =>
+			(await TradePostModel.findById(id).lean())?.bumpCount ?? 0;
+
+		await tradable(false);
+		expect((await runAutoBumps(at(40))).titan).toBe(2);
+		expect(await bumps(dead)).toBe(0);
+		expect(await bumps(mixed)).toBe(1);
+		expect(await bumps(withGems)).toBe(1);
+		await expect(bumpPost(member, dead, at(40))).rejects.toMatchObject({
+			code: "NOT_TRADABLE",
+		});
+		expect((await TradePostModel.findById(dead).lean())?.status).toBe("open");
+
+		await tradable(true);
+		expect((await runAutoBumps(at(41))).titan).toBe(1);
+		expect(await bumps(dead)).toBe(1);
 	});
 });

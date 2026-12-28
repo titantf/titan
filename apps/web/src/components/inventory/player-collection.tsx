@@ -18,9 +18,9 @@ import type { CollectionResponse } from "./types";
 
 /**
  * The collection for metadata, the top of the tab and the 404 (one request per
- * render; the items of the book are read in the browser). `missing`: no such
- * player; `private`: a private profile or inventory; `unavailable`: any other
- * failure.
+ * render; the items of the book, and how many of each the player had, are read
+ * in the browser). `missing`: no such player; `private`: a private profile or
+ * inventory; `unavailable`: any other failure.
  */
 type CollectionRead =
 	| { data: CollectionResponse }
@@ -32,7 +32,7 @@ const read = cache(
 		try {
 			const data = await apiGet<CollectionResponse>(
 				`/api/inventory/collection/${encodeURIComponent(user)}`,
-				{ view }
+				{ counts: "0", view }
 			);
 			return { data };
 		} catch (error) {

@@ -252,6 +252,55 @@ describe("GET /challenge", () => {
 			expect(body.you).toEqual({ points: 120, private: false, rank: 2 });
 		});
 
+		test("Overtime: the points after the goal and the next stage", async () => {
+			const before = await CommunityChallengeWeekModel.findOne({
+				week: 7,
+			}).lean();
+			const play = async (progress: number) => {
+				await CommunityChallengeWeekModel.updateOne(
+					{ week: 7 },
+					{
+						$set: {
+							completedAt: new Date(),
+							overtime: {
+								from: 1000,
+								reached: 0,
+								stages: [
+									{ count: 1, share: 50, tier: "uncommon" },
+									{ count: 1, share: 100, tier: "rare" },
+								],
+								startedAt: new Date(),
+							},
+							progress,
+							status: "completed",
+						},
+					}
+				);
+				const { body } = await get<ChallengeView>("/challenge", ID.bravo);
+				expect(challengeViewSchema.parse(body)).toEqual(body);
+				return body.week?.overtime;
+			};
+			expect(await play(1700)).toEqual({
+				goal: 1000,
+				points: 700,
+				stage: 2,
+				stages: 2,
+			});
+			expect(await play(2500)).toEqual({
+				goal: 1000,
+				points: 1500,
+				stage: null,
+				stages: 2,
+			});
+			await CommunityChallengeWeekModel.updateOne(
+				{ week: 7 },
+				{
+					$set: { progress: before?.progress, status: "active" },
+					$unset: { completedAt: 1, overtime: 1 },
+				}
+			);
+		});
+
 		test("without points, or without a link", async () => {
 			const hidden = await get<ChallengeView>("/challenge", ID.hidden);
 			expect(hidden.body.you).toEqual({
