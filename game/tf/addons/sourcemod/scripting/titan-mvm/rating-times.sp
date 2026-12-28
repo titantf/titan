@@ -45,6 +45,7 @@ void RatingTimes_CreateNative()
 	CreateNative("TitanMvm_MissionXpPercent", Native_MissionXpPercent);
 	WaveAfk_CreateNative(); // who gets no XP at all
 	Fast_CreateNative(); // who gets half
+	Load_CreateNative(); // what the mission still sends
 }
 
 /** Less than 100 for a mission that is too short for rewards (100 until the website said so) or whose waves were skipped. */

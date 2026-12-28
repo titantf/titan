@@ -290,8 +290,8 @@ const SECTIONS: LegalDocSection[] = [
 				<p>
 					When a sign-in is refused because of a ban, the site shows the reason,
 					the end date and a form to appeal. Only bans you believe are mistaken
-					can be appealed. The appeal becomes a support ticket that staff
-					review.
+					can be appealed. Staff review the appeal and answer it on the same
+					page.
 				</p>
 			</>
 		),
@@ -380,7 +380,7 @@ export default function TermsPage() {
 				}
 				sections={SECTIONS}
 				title="Terms of Service"
-				updated="2026-12-25"
+				updated="2026-12-28"
 			/>
 		</>
 	);

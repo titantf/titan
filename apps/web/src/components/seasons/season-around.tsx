@@ -33,6 +33,8 @@ export function SeasonAround({
 				caption="Players ranked around you"
 				country={country}
 				highlight={viewer}
+				name="season-around"
+				noun="players around you"
 				rows={rows}
 				stat={stat}
 			/>

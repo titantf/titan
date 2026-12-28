@@ -7,6 +7,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
+import { BlockModel, GameDuelModel, ProfileModel } from "@hype/db";
 import { hashSeed, roll } from "@hype/db/lib/fair";
 import type { DuelAcceptResult, DuelCreateResult } from "@hype/game-contract";
 
@@ -100,6 +101,31 @@ describe("casino.duel", () => {
 				duelId: created.duelId,
 			})
 		).toMatchObject({ code: "DUEL_CLOSED", status: "rejected" });
+	});
+
+	test("no challenge between two players when one blocked the other (#4425)", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A, B]);
+		const idOf = async (steamId: string) =>
+			(await ProfileModel.findOne({ steamId }).lean())?.userId;
+		await BlockModel.create({
+			blockedId: await idOf(A),
+			blockerId: await idOf(B),
+		});
+		const challenge = { choice: "heads", game: "coinflip", stakeCents: 2500 };
+		expect(
+			await run(sim, "casino.duel.create", A, {
+				...challenge,
+				opponentSteamId: B,
+			})
+		).toMatchObject({ code: "BLOCKED", status: "rejected" });
+		expect(
+			await run(sim, "casino.duel.create", B, {
+				...challenge,
+				opponentSteamId: A,
+			})
+		).toMatchObject({ code: "BLOCKED", status: "rejected" });
+		expect(await GameDuelModel.countDocuments({})).toBe(0);
 	});
 
 	test("rps: sealed choices settle; a draw refunds both", async () => {

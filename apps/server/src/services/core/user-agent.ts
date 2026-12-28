@@ -53,6 +53,23 @@ export interface DeviceInfo {
 	os: string;
 }
 
+/**
+ * Titan's own apps, which sign in without a browser. The launcher names itself
+ * (apps/desktop state.rs) but not its system; the phone app sends what its system's network
+ * library does.
+ */
+const APPS: [RegExp, DeviceInfo][] = [
+	[
+		/^TitanDesktop\//,
+		{ browser: "Titan Launcher", mobile: false, os: "desktop" },
+	],
+	[/^okhttp\//i, { browser: "Titan app", mobile: true, os: "Android" }],
+	[
+		/\bCFNetwork\/.*\bDarwin\//,
+		{ browser: "Titan app", mobile: true, os: "iOS" },
+	],
+];
+
 const first = (list: [RegExp, string][], ua: string, fallback: string) =>
 	list.find(([re]) => re.test(ua))?.[1] ?? fallback;
 
@@ -60,6 +77,10 @@ export function parseUserAgent(ua: string | null | undefined): DeviceInfo {
 	const value = (ua ?? "").slice(0, 512);
 	if (!value) {
 		return { browser: "Unknown Browser", mobile: false, os: "Unknown OS" };
+	}
+	const app = APPS.find(([re]) => re.test(value))?.[1];
+	if (app) {
+		return app;
 	}
 	return {
 		browser: first(BROWSERS, value, "Unknown Browser"),

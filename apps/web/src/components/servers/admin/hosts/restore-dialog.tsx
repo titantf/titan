@@ -43,9 +43,10 @@ function RestoreForm({
 }: RestoreFormProps) {
 	const [reason, setReason] = useState("");
 	const status = useQuery(hostStatusQuery(id));
-	// Until the status is there, nobody knows who plays.
-	const players = status.data?.playersOnline ?? null;
-	const force = mayHavePlayers(players, status.data?.state ?? null);
+	// Until the status is there, or when the last read failed, nobody knows who plays.
+	const known = status.error ? undefined : status.data;
+	const players = known?.playersOnline ?? null;
+	const force = mayHavePlayers(players, known?.state ?? null);
 	const short = force && reasonTooShort(reason);
 	return (
 		<form

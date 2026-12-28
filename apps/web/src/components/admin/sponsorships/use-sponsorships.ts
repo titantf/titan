@@ -103,6 +103,10 @@ export function useSponsorshipList(filters: SponsorshipFilters) {
 
 const detailKey = (id: string) => [...SPONSORSHIPS_KEY, "one", id] as const;
 
+/** What the approve panel shows (../../support/sponsorship-review.tsx). */
+export const sponsorshipReviewKey = (ticketNumber: number) =>
+	["support", "sponsorship", ticketNumber] as const;
+
 /** One sponsorship; `initial` is the copy the page loaded on the server. */
 export function useSponsorship(id: string, initial?: SponsorshipDetail) {
 	return useQuery({
@@ -154,6 +158,12 @@ export function useUpdateSponsorship(id: string, onDone: () => void) {
 			}),
 		(saved: SponsorshipDetail) => {
 			client.setQueryData(detailKey(id), saved);
+			if (saved.ticketNumber !== null) {
+				// Approving starts from the handle the panel shows: never an old one.
+				client.invalidateQueries({
+					queryKey: sponsorshipReviewKey(saved.ticketNumber),
+				});
+			}
 			onDone();
 		}
 	);

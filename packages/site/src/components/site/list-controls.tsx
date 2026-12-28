@@ -29,6 +29,7 @@ function ParamSelect({
 	clearValue,
 	allLabel,
 	clears = [],
+	needed = [],
 }: {
 	label: string;
 	param: string;
@@ -40,6 +41,8 @@ function ParamSelect({
 	allLabel?: string;
 	/** Params that a new choice takes out: they belong to the old one. */
 	clears?: readonly string[];
+	/** Params that say nothing without a choice here. */
+	needed?: readonly string[];
 }) {
 	const { pending, update } = useListUrl();
 	const id = useId();
@@ -59,12 +62,14 @@ function ParamSelect({
 				className={stacked ? "w-full" : "min-w-32"}
 				id={id}
 				name={param}
-				onValueChange={(next) =>
+				onValueChange={(next) => {
+					const isCleared = next === clearValue;
+					const gone = isCleared ? [...clears, ...needed] : clears;
 					update({
-						...Object.fromEntries(clears.map((key) => [key, null])),
-						[param]: next === clearValue ? null : next,
-					})
-				}
+						...Object.fromEntries(gone.map((key) => [key, null])),
+						[param]: isCleared ? null : next,
+					});
+				}}
 				options={[
 					...(allLabel ? [{ label: allLabel, value: "" }] : []),
 					...options,
@@ -106,6 +111,7 @@ export function ListFilter<V extends string>({
 	value,
 	allLabel,
 	clears,
+	needed,
 }: {
 	label: string;
 	param: string;
@@ -115,6 +121,8 @@ export function ListFilter<V extends string>({
 	allLabel: string;
 	/** Params that a new choice takes out, such as the mission of the old map. */
 	clears?: readonly string[];
+	/** Params that go with this one, such as an order only a mission has. */
+	needed?: readonly string[];
 }) {
 	return (
 		<ParamSelect
@@ -122,6 +130,7 @@ export function ListFilter<V extends string>({
 			clears={clears}
 			clearValue=""
 			label={label}
+			needed={needed}
 			options={options}
 			param={param}
 			value={value}

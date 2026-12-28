@@ -87,8 +87,10 @@ export function CancelServerButton({
 						Cancel sponsored server #{number}?
 					</AlertDialogTitle>
 					<AlertDialogDescription>
-						The server will be removed when its next invoice expires unpaid. You
-						can undo this until then.
+						Your sponsor perks stop now: the server's panel closes, and the
+						plugins you uploaded leave the server for good. The server itself is
+						removed when its next invoice expires unpaid. You can undo this
+						until then, but you have to upload your plugins again.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>

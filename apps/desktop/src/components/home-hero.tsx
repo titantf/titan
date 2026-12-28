@@ -43,9 +43,11 @@ function GameLine({
 				aria-hidden="true"
 				className={cn(
 					"size-2 rounded-full",
+					// The hero's picture is dark in both themes, so the dot is too bright
+					// for a page on purpose and never follows the theme.
 					!known && "bg-white/50",
-					known && found && "bg-success",
-					known && !found && "bg-destructive"
+					known && found && "bg-[oklch(0.72_0.17_150)]",
+					known && !found && "bg-[oklch(0.704_0.191_22.216)]"
 				)}
 			/>
 			{text}

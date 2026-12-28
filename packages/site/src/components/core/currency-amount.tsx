@@ -9,7 +9,13 @@ import {
 	splitCurrency,
 } from "@/components/core/currency-words";
 
-/** The icon and the number; the words are for the tooltip and screen readers. */
+/**
+ * The icon and the number; the words are for the tooltip and screen readers.
+ * A flex box stands on the line of its first item, which would be the icon: the
+ * empty space before it (it takes back the gap) puts the number on the
+ * same line as the words around it. The line of an `<s>` does not go into a
+ * flex box either, so the number of an old price draws its own.
+ */
 function Marked({
 	bare = false,
 	children,
@@ -28,7 +34,7 @@ function Marked({
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center gap-[0.3em] whitespace-nowrap align-middle tabular-nums",
+				"inline-flex items-center gap-[0.3em] whitespace-nowrap align-baseline tabular-nums before:-me-[0.3em] before:w-0 before:whitespace-pre before:content-['_'] [s_&>span]:line-through",
 				className
 			)}
 			title={words}

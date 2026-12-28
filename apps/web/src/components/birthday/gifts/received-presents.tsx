@@ -10,14 +10,14 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryError } from "@/components/site/query-state";
 
 import { PresentCard } from "./present-card";
 import { PresentUnwrap } from "./present-unwrap";
-import { PRESENTS_TITLE, shownPresents } from "./presents-shown";
+import { mustReadOn, PRESENTS_TITLE, shownPresents } from "./presents-shown";
 import { giftsOf, useOpenGift, useReceivedGifts } from "./use-birthday-gifts";
 
 /**
@@ -25,7 +25,8 @@ import { giftsOf, useOpenGift, useReceivedGifts } from "./use-birthday-gifts";
  * birthday banner's `presents` slot or, on other days, a section of its own
  * while presents are still wrapped (they never expire). Unwrap opens the
  * present in a dialog; `presentId` (`?present=` from a notification) opens
- * that one at once. Renders nothing while there is nothing to show.
+ * that one at once. Reads older pages until it finds one of them, and renders
+ * nothing while there is nothing to show.
  * The profile loads this module on demand through received-presents-slot.tsx
  * (webperf first-load budget): import the slot there, not this file.
  */
@@ -48,6 +49,16 @@ export function ReceivedPresents({
 	const listed = shownPresents(gifts, standalone);
 	const target =
 		shown ?? (openId ? (gifts.find((g) => g.id === openId) ?? null) : null);
+	// One page at a time; a page that failed waits for the next refresh.
+	const { fetchNextPage } = list;
+	const readOn =
+		!(list.isFetching || list.isError) &&
+		mustReadOn(gifts, list.hasNextPage, standalone, openId ?? undefined);
+	useEffect(() => {
+		if (readOn) {
+			fetchNextPage();
+		}
+	}, [fetchNextPage, readOn]);
 
 	const close = () => {
 		setOpenId(null);

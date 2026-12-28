@@ -1,6 +1,7 @@
 // Staff events list (GET /api/events/admin): single events and series roots by
 // review state and time, with what one row of the staff console needs. A
-// series is one row: it counts as upcoming while any of its dates is ahead.
+// series is one row: it waits, is upcoming or is removed by all of its dates,
+// not by the first one, which may be cancelled alone (#4319).
 
 import {
 	STAFF_EVENT_DEFAULT_SORT,
@@ -29,6 +30,7 @@ import {
 	profilesFor,
 } from "./access";
 import { DAY_MS, effectiveEnd, isAllDay, isLive } from "./schedule";
+import { rootsWithDates, waitingFilter } from "./series-review";
 import type { ObjectIdT } from "./types";
 
 /** `auto`: the review queue when it has events, otherwise what is coming up. */
@@ -47,27 +49,27 @@ const notEnded = (now: Date): Filter[] => [
 	},
 ];
 
-/** Roots of series that still have a date ahead (the root itself may be over). */
-async function rootsWithDatesAhead(now: Date): Promise<ObjectIdT[]> {
-	const ids = await EventModel.distinct("parentId", {
-		$or: notEnded(now),
-		deleted: false,
-		parentId: { $ne: null },
-	});
-	return ids.filter(Boolean) as unknown as ObjectIdT[];
-}
-
-function statusFilters(
-	now: Date,
-	ahead: ObjectIdT[]
-): Record<StaffEventStatus, Filter> {
-	const current = [...notEnded(now), { _id: { $in: ahead } }];
+/** The roots of each status, by every date of a series that still stands. */
+async function statusFilters(
+	now: Date
+): Promise<Record<StaffEventStatus, Filter>> {
+	const [standingRoots, aheadRoots, waiting] = await Promise.all([
+		rootsWithDates(),
+		rootsWithDates({ $or: notEnded(now) }),
+		waitingFilter(),
+	]);
+	const standing = {
+		$or: [{ deleted: false }, { _id: { $in: standingRoots } }],
+	};
+	const ahead = {
+		$or: [{ $or: notEnded(now), deleted: false }, { _id: { $in: aheadRoots } }],
+	};
 	return {
 		all: {},
-		deleted: { deleted: true },
-		past: { $nor: current, deleted: false, pending: false },
-		pending: { deleted: false, pending: true },
-		upcoming: { $or: current, deleted: false, pending: false },
+		deleted: { $nor: [standing] },
+		past: { $and: [standing], $nor: [waiting, ahead] },
+		pending: waiting,
+		upcoming: { $and: [standing, ahead], $nor: [waiting] },
 	};
 }
 
@@ -114,6 +116,9 @@ interface SeriesInfo {
 	/** Children that have not ended and are not removed. */
 	childrenAhead: number;
 	firstChildAhead: NextDate | null;
+	/** Children that are not removed, and those of them that wait for review. */
+	standing: number;
+	waiting: number;
 }
 
 async function seriesInfo(
@@ -128,9 +133,25 @@ async function seriesInfo(
 		return info;
 	}
 	const [totals, ahead] = await Promise.all([
-		EventModel.aggregate<{ _id: ObjectIdT; n: number }>([
+		EventModel.aggregate<{
+			_id: ObjectIdT;
+			n: number;
+			standing: number;
+			waiting: number;
+		}>([
 			{ $match: { parentId: { $in: rootIds } } },
-			{ $group: { _id: "$parentId", n: { $sum: 1 } } },
+			{
+				$group: {
+					_id: "$parentId",
+					n: { $sum: 1 },
+					standing: { $sum: { $cond: ["$deleted", 0, 1] } },
+					waiting: {
+						$sum: {
+							$cond: [{ $and: ["$pending", { $not: ["$deleted"] }] }, 1, 0],
+						},
+					},
+				},
+			},
 		]),
 		EventModel.aggregate<{
 			_id: ObjectIdT;
@@ -163,12 +184,16 @@ async function seriesInfo(
 			children: 0,
 			childrenAhead: 0,
 			firstChildAhead: null,
+			standing: 0,
+			waiting: 0,
 		});
 	}
 	for (const t of totals) {
 		const entry = info.get(String(t._id));
 		if (entry) {
 			entry.children = t.n;
+			entry.standing = t.standing;
+			entry.waiting = t.waiting;
 		}
 	}
 	for (const a of ahead) {
@@ -185,19 +210,30 @@ async function seriesInfo(
 	return info;
 }
 
+/** Whether the event is removed or waits for review, by every date of a series. */
+function reviewOf(e: EventLean, info: SeriesInfo | undefined) {
+	const deleted = e.deleted && !info?.standing;
+	const waits = (e.pending && !e.deleted) || !!info?.waiting;
+	return { deleted, pending: deleted ? e.pending : waits };
+}
+
 function stateOf(
 	e: EventLean,
+	{ deleted, pending }: { deleted: boolean; pending: boolean },
 	next: NextDate | null,
 	now: Date
 ): StaffEventState {
-	if (e.deleted) {
+	if (deleted) {
 		return "removed";
 	}
-	if (e.pending) {
+	if (pending) {
 		return "pending";
 	}
 	// For a series the date that matters is the next one that has not ended.
 	const current = next ?? e;
+	if (!next && e.deleted) {
+		return "past";
+	}
 	if (isLive(current, now)) {
 		return "live";
 	}
@@ -213,12 +249,13 @@ function seriesOf(
 	if (!info || e.repeatInterval === "none") {
 		return { next: null, series: null };
 	}
-	const rootAhead = effectiveEnd(e).getTime() >= now.getTime();
+	const rootAhead = !e.deleted && effectiveEnd(e).getTime() >= now.getTime();
 	const next = rootAhead ? e : info.firstChildAhead;
 	return {
 		next,
 		series: {
 			dates: info.children + 1,
+			firstCancelled: e.deleted,
 			interval: e.repeatInterval,
 			next: next
 				? {
@@ -227,7 +264,7 @@ function seriesOf(
 						startAt: next.startAt.toISOString(),
 					}
 				: null,
-			upcoming: info.childrenAhead + (rootAhead && !e.deleted ? 1 : 0),
+			upcoming: info.childrenAhead + (rootAhead ? 1 : 0),
 		},
 	};
 }
@@ -257,7 +294,9 @@ function toRow(
 	}
 ): StaffEventRow {
 	const { now, profiles, roles, viewer } = ctx;
-	const { next, series } = seriesOf(e, ctx.series.get(String(e._id)), now);
+	const info = ctx.series.get(String(e._id));
+	const { next, series } = seriesOf(e, info, now);
+	const review = reviewOf(e, info);
 	const hostId = e.hostId ? String(e.hostId) : null;
 	const reviewerId = e.reviewedBy ? String(e.reviewedBy) : null;
 	return {
@@ -265,7 +304,7 @@ function toRow(
 		banner: e.banner,
 		canEdit: canEdit(viewer, e),
 		canRemove:
-			!e.deleted &&
+			!review.deleted &&
 			(isHost(viewer, e) ||
 				canRemoveAsStaff(viewer, hostId ? { role: roles.get(hostId) } : null)),
 		counts: {
@@ -274,11 +313,11 @@ function toRow(
 			yes: e.rsvpCounts.yes,
 		},
 		createdAt: createdIsoOf(e),
-		deleted: e.deleted,
+		deleted: review.deleted,
 		endAt: e.endAt ? e.endAt.toISOString() : null,
 		host: hostId ? hostOf(e, hostId, profiles.get(hostId)) : null,
 		id: String(e._id),
-		pending: e.pending,
+		pending: review.pending,
 		remarks: e.remarks,
 		reviewedAt: e.reviewedAt ? e.reviewedAt.toISOString() : null,
 		reviewedBy: reviewerId
@@ -289,7 +328,7 @@ function toRow(
 			: null,
 		series,
 		startAt: e.startAt.toISOString(),
-		state: stateOf(e, series ? next : null, now),
+		state: stateOf(e, review, next, now),
 		title: e.title,
 	};
 }
@@ -328,7 +367,7 @@ export async function staffEvents(
 		...(seriesOnly ? { repeatInterval: { $ne: "none" } } : {}),
 		...(host ? { hostId: host } : {}),
 	};
-	const filters = statusFilters(now, await rootsWithDatesAhead(now));
+	const filters = await statusFilters(now);
 	const count = (which: StaffEventStatus) =>
 		EventModel.countDocuments({ ...base, ...filters[which] });
 	const [all, deleted, past, pending, upcoming] = await Promise.all([

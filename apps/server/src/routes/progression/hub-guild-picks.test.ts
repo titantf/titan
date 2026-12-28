@@ -13,7 +13,11 @@ import {
 } from "bun:test";
 
 import { HubTakeResultSchema } from "@hype/contracts/contracts-hub";
-import { weekStart } from "@hype/contracts/guilds-week";
+import {
+	GUILD_CONTRACT_TAKES_MAX,
+	GUILD_TAKES_FULL,
+} from "@hype/contracts/guild-picks-rules";
+import { WEEK_MS, weekStart } from "@hype/contracts/guilds-week";
 import {
 	ContractModel,
 	ContractOfferModel,
@@ -147,6 +151,115 @@ describe("guild picks on the hub", () => {
 		expect(await ContractOfferModel.countDocuments()).toBe(1);
 		expect((await take(pick.contractId, other.userId)).status).toBe(200);
 		expect(await ContractOfferModel.countDocuments()).toBe(0);
+	});
+});
+
+describe("a guild pick can be taken a few times a week (#4303)", () => {
+	type Status = "abandoned" | "expired" | "overdue" | "rewarded";
+
+	/** Runs of the contract the player is done with, taken at `at`. */
+	const ran = (
+		user: Awaited<ReturnType<typeof player>>,
+		contractId: mongoose.Types.ObjectId,
+		statuses: readonly Status[],
+		at = new Date()
+	) =>
+		ContractRunModel.insertMany(
+			statuses.map((status) => ({
+				acceptedAt: at,
+				category: "job",
+				contractId,
+				status,
+				steamId: user.steamId,
+				userId: user.userId,
+			}))
+		);
+	const full = Array.from(
+		{ length: GUILD_CONTRACT_TAKES_MAX },
+		(): Status => "rewarded"
+	);
+
+	/** A refused take: the limit's code with its words, and no new run. */
+	async function refused(
+		contractId: mongoose.Types.ObjectId,
+		userId: mongoose.Types.ObjectId
+	) {
+		const before = await ContractRunModel.countDocuments({ userId });
+		const res = await take(contractId, userId);
+		expect(res.status).toBe(409);
+		const { error } = (await res.json()) as {
+			error: { code: string; message: string };
+		};
+		expect(error).toMatchObject({
+			code: "GUILD_LIMIT",
+			message: GUILD_TAKES_FULL,
+		});
+		expect(await ContractRunModel.countDocuments({ userId })).toBe(before);
+	}
+
+	test("the last take of the week goes through, the next one is refused", async () => {
+		const me = await player(0);
+		const pick = await seedContract("Guild Job", {}, 1);
+		await guildPicked(me.userId, pick.contractId);
+		await ran(me, pick.contractId, full.slice(1));
+
+		const last = await take(pick.contractId, me.userId);
+		expect(last.status).toBe(200);
+		const { runId } = HubTakeResultSchema.parse(await last.json());
+		await ContractRunModel.updateOne(
+			{ _id: runId },
+			{ $set: { status: "rewarded" } }
+		);
+
+		const { contracts } = await hubOf(await send("GET", "/hub", me.userId));
+		expect(card(contracts, String(pick.contractId))).toMatchObject({
+			lockedReason: GUILD_TAKES_FULL,
+			status: "locked",
+		});
+		await refused(pick.contractId, me.userId);
+		// The board's copy is no way round it, and stays there for others.
+		expect(await ContractOfferModel.countDocuments()).toBe(1);
+	});
+
+	test("runs given up or out of time do not use a take; last week's do not count", async () => {
+		const me = await player(0);
+		const pick = await seedContract("Guild Job", {}, 0);
+		await guildPicked(me.userId, pick.contractId);
+		await ran(me, pick.contractId, ["abandoned", "expired", "overdue"]);
+		await ran(me, pick.contractId, full, new Date(weekStart(Date.now()) - 1));
+		expect((await take(pick.contractId, me.userId)).status).toBe(200);
+	});
+
+	test("a change of guild does not start the count again", async () => {
+		const me = await player(0);
+		const pick = await seedContract("Guild Job", {}, 0);
+		await guildPicked(me.userId, pick.contractId);
+		await ran(me, pick.contractId, full);
+		await GuildMemberModel.deleteMany({ userId: me.userId });
+		await guildPicked(me.userId, pick.contractId);
+		await refused(pick.contractId, me.userId);
+		// Another player of that week is not held back by it.
+		const other = await player(0);
+		await guildPicked(other.userId, pick.contractId);
+		expect((await take(pick.contractId, other.userId)).status).toBe(200);
+	});
+
+	test("two takes at once cannot both have the last one", async () => {
+		const me = await player(0);
+		const pick = await seedContract("Guild Job", {}, 0);
+		await guildPicked(me.userId, pick.contractId);
+		await ran(me, pick.contractId, full.slice(1));
+		const answers = await Promise.all([
+			take(pick.contractId, me.userId),
+			take(pick.contractId, me.userId),
+		]);
+		expect(answers.filter((res) => res.status === 200)).toHaveLength(1);
+		expect(
+			await ContractRunModel.countDocuments({
+				acceptedAt: { $gte: new Date(weekStart(Date.now()) - WEEK_MS) },
+				userId: me.userId,
+			})
+		).toBe(GUILD_CONTRACT_TAKES_MAX);
 	});
 });
 

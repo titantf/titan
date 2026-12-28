@@ -125,6 +125,7 @@ export async function moveSeries(
 				legacyId: undefined,
 				parentId: root._id,
 				remarks: deleted ? root.remarks : "",
+				removedAt: deleted ? root.removedAt : undefined,
 				rsvpCounts: { maybe: 0, no: 0, yes: 0 },
 				updatedAt: undefined,
 				views: 0,

@@ -5,8 +5,8 @@
 // tick where the robot was free: a giant in the wall from its first tick is never removed, and
 // the wave never ends. A charged robot (charge.sp) grows the same way.
 //
-// While a wave runs on an mvm_ map (not Machine Attacks or the other special maps, which script
-// their own robots), every WALLS_CHECK seconds each living robot's hull is tested against the
+// While a wave runs on an mvm_ map (not Machine Attacks or mvm_l6f, which script their own
+// robots; Adventure of 30 Wave does not), every WALLS_CHECK seconds each living robot's hull is tested against the
 // map. One inside it for WALLS_MOVE_AFTER seconds moves to the nearest spot it fits in, in sight
 // of its middle (never through the wall), at most WALLS_MOVES times; one still inside after
 // WALLS_REMOVE_AFTER seconds is removed so the wave can end. One log line each.
@@ -62,7 +62,7 @@ static void Walls_Forget(int client)
 /** A wave runs on a map where stuck robots are helped (stuck.sp asks too). */
 bool Walls_Watch()
 {
-	return Walls_Running() && !Mvm_IsSpecial();
+	return Walls_Running() && (!Mvm_IsSpecial() || Mvm_MapContains("mvm_adventure_of_30wave"));
 }
 
 /** The same on every mvm_ map, Machine Attacks too (tank-stuck.sp). */
@@ -94,7 +94,7 @@ public Action Timer_Walls(Handle timer)
 			g_iWallsMoves[client]++;
 			Walls_Free(client);
 		}
-		else if (stuckFor >= WALLS_REMOVE_AFTER)
+		else if (stuckFor >= WALLS_REMOVE_AFTER && !Stuck_Keeps(client))
 		{
 			float at[3];
 			GetClientAbsOrigin(client, at);

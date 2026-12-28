@@ -1,5 +1,6 @@
 // Exchange staff tools: delivery queue (orders.php / update_order.php /
-// external/admin/_order_update.php) and stock. Grants: ./exchange-grants.
+// external/admin/_order_update.php). Stock: ./stock-admin, grants:
+// ./exchange-grants.
 import type { ExchangeOrderItem } from "@hype/contracts/item-withdrawals";
 import type {
 	MetalLookup,
@@ -10,8 +11,6 @@ import {
 	type ExchangeOrderStatus,
 	type ExchangeOrderType,
 	ProfileModel,
-	StockModel,
-	type StockType,
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -31,7 +30,7 @@ import {
 	steamChecksOf,
 } from "../tradebot/payout-review";
 import { CommerceError } from "./errors";
-import { type ExchangeOrderLean, getStock, serializeOrder } from "./exchange";
+import { type ExchangeOrderLean, serializeOrder } from "./exchange";
 import { isItemOrder, serializeOrderItems } from "./item-order";
 import {
 	type AdminOrderAction,
@@ -53,33 +52,6 @@ import {
 } from "./withdrawal-delivery";
 
 type Id = string | ObjectId;
-
-export async function setStock(
-	type: StockType,
-	patch: { priceCents?: number; quantity?: number },
-	actor?: StaffActor
-) {
-	await withTransaction(async (session) => {
-		const before = await StockModel.findOneAndUpdate(
-			{ type },
-			{ $set: patch, $setOnInsert: { type } },
-			{ session, upsert: true }
-		).lean<{ priceCents?: number; quantity?: number } | null>();
-		if (actor) {
-			const changes = (["priceCents", "quantity"] as const)
-				.filter((k) => patch[k] !== undefined)
-				.map((k) => `${k} ${before?.[k] ?? "unset"} → ${patch[k]}`);
-			await logStaffAction(
-				actor,
-				`set ${type} stock: ${changes.join(", ") || "no change"}`,
-				{ session }
-			);
-		}
-	});
-	return getStock();
-}
-
-/* --------------------------------- admin ---------------------------------- */
 
 export const QUEUE_TYPES: ExchangeOrderType[] = [
 	"Withdraw Gems",
@@ -138,11 +110,11 @@ export async function adminQueue() {
 				amount: { $sum: "$amount" },
 				count: { $sum: 1 },
 				date: { $min: "$date" },
-				// "failed" > "pending" alphabetically → $min gives pending when any is pending.
-				status: { $min: "$status" },
+				// "pending" comes after "failed", so $max gives pending when any is.
+				status: { $max: "$status" },
 			},
 		},
-		{ $sort: sortBy(["amount", -1], ["status", -1]) },
+		{ $sort: sortBy(["status", -1], ["amount", -1]) },
 		{ $limit: 500 },
 	]);
 	const profiles = await ProfileModel.find(
@@ -161,47 +133,39 @@ export async function adminQueue() {
 		await ExchangeOrderModel.find(withdrawals).lean<ExchangeOrderLean[]>();
 	const checks = await unmetByPlayer(open, new Date());
 	const queued = itemsByPlayer(open);
-	return rows
-		.map((r) => {
-			const p = byUser.get(String(r._id.userId));
-			const isWithdrawalRow = r._id.type === "Withdraw Gems";
-			const picked = isWithdrawalRow
-				? queued.get(String(r._id.userId))
-				: undefined;
-			return {
-				/** Metal or keys only: picked items are in `items`. */
-				amount: Math.max(0, r.amount - (picked?.scrap ?? 0)),
-				count: r.count,
-				date: r.date.toISOString(),
-				/** The picked TF2 items this player waits for. */
-				items: picked?.items ?? [],
-				status: r.status,
-				/** When Steam last answered about bans of the account (withdrawals). */
-				steamCheckedAt: isWithdrawalRow
-					? isoOrNull(checks.steamCheckedAt.get(p?.steamId ?? ""))
-					: null,
-				type: r._id.type,
-				/** Withdrawal requirements this player does not meet now. */
-				unmet: isWithdrawalRow
-					? (checks.unmet.get(String(r._id.userId)) ?? [])
-					: [],
-				user: {
-					avatar: p?.avatar ?? "",
-					gems: p?.gems ?? 0,
-					id: String(r._id.userId),
-					name: p?.name ?? "Unknown",
-					steamId: p?.steamId ?? "",
-					tradeUrl: p?.tradeUrl ?? "",
-				},
-			};
-		})
-		.sort((a, b) => {
-			// The rows come largest first, and the sort keeps that.
-			if (a.status === b.status) {
-				return 0;
-			}
-			return a.status === "pending" ? -1 : 1;
-		});
+	return rows.map((r) => {
+		const p = byUser.get(String(r._id.userId));
+		const isWithdrawalRow = r._id.type === "Withdraw Gems";
+		const picked = isWithdrawalRow
+			? queued.get(String(r._id.userId))
+			: undefined;
+		return {
+			/** Metal or keys only: picked items are in `items`. */
+			amount: Math.max(0, r.amount - (picked?.scrap ?? 0)),
+			count: r.count,
+			date: r.date.toISOString(),
+			/** The picked TF2 items this player waits for. */
+			items: picked?.items ?? [],
+			status: r.status,
+			/** When Steam last answered about bans of the account (withdrawals). */
+			steamCheckedAt: isWithdrawalRow
+				? isoOrNull(checks.steamCheckedAt.get(p?.steamId ?? ""))
+				: null,
+			type: r._id.type,
+			/** Withdrawal requirements this player does not meet now. */
+			unmet: isWithdrawalRow
+				? (checks.unmet.get(String(r._id.userId)) ?? [])
+				: [],
+			user: {
+				avatar: p?.avatar ?? "",
+				gems: p?.gems ?? 0,
+				id: String(r._id.userId),
+				name: p?.name ?? "Unknown",
+				steamId: p?.steamId ?? "",
+				tradeUrl: p?.tradeUrl ?? "",
+			},
+		};
+	});
 }
 
 /** orders.php per-user view: all delivery orders of one user + their gems balance. */
@@ -258,6 +222,8 @@ export interface OrderTarget extends MetalLookup {
 	/** Staff saw on Steam that no offer of the bot is open or accepted. */
 	checkedOnSteam?: boolean;
 	orderId?: string;
+	/** Every order the confirm dialog showed: the call changes these or none. */
+	seenOrderIds?: string[];
 	/** The unmet requirements staff saw, by order, and deliver in spite of. */
 	seenRequirements?: SeenRequirements;
 	/** Only this queue type (the queue row's type); omit for every type. */
@@ -270,9 +236,7 @@ async function steamBansFor(action: AdminOrderAction, target: OrderTarget) {
 	if (action !== "deliver") {
 		return new Map<string, SteamBanState>();
 	}
-	const orders = await ExchangeOrderModel.find(orderFilter(action, target))
-		.select("type userId")
-		.lean<ExchangeOrderLean[]>();
+	const orders = await matchingOrders(action, target);
 	return await askSteamBans(orders.filter(isWithdrawal).map((o) => o.userId));
 }
 
@@ -317,7 +281,7 @@ export async function processOrders(
 }
 
 /**
- * Count and gem refund of what an action would touch, the withdrawals to look
+ * The orders and gem refund of what an action would touch, the withdrawals to look
  * up on Steam first, the requirements their players do not meet and the metal
  * trades that staff confirmed by hand (confirm dialog).
  */
@@ -325,9 +289,7 @@ export async function previewOrders(
 	action: AdminOrderAction,
 	target: OrderTarget
 ) {
-	const orders = await ExchangeOrderModel.find(orderFilter(action, target))
-		.limit(500)
-		.lean<ExchangeOrderLean[]>();
+	const orders = await matchingOrders(action, target);
 	const withdrawals = action === "deliver" ? orders.filter(isWithdrawal) : [];
 	const now = new Date();
 	const metalTrades = uniqueTrades(
@@ -339,6 +301,8 @@ export async function previewOrders(
 		/** Steam can still take one of `metalTrades` back: not to be delivered. */
 		lookupTooEarly: isLookupTooEarly(metalTrades, now),
 		metalTrades,
+		/** Sent back as `seenOrderIds` when staff confirm. */
+		orderIds: orders.map((o) => String(o._id)),
 		refundGems:
 			action === "refund" ? orders.reduce((n, o) => n + refundGemsOf(o), 0) : 0,
 		steamCheck: steamChecksOf(orders),
@@ -376,6 +340,42 @@ function orderFilter(
 	return filter;
 }
 
+/** The orders an action changes, the same ones for its preview and itself. */
+const matchingOrders = (
+	action: AdminOrderAction,
+	target: OrderTarget,
+	session?: ClientSession
+) =>
+	ExchangeOrderModel.find(
+		orderFilter(action, target),
+		null,
+		session ? { session } : {}
+	)
+		.sort({ _id: 1 })
+		.limit(500)
+		.lean<ExchangeOrderLean[]>();
+
+/** Staff confirmed exactly these orders, or nothing changes (#4258). */
+function assertSameOrders(
+	orders: readonly ExchangeOrderLean[],
+	seen: readonly string[] | undefined
+): void {
+	if (!seen) {
+		return;
+	}
+	const shown = new Set(seen);
+	if (
+		orders.length !== shown.size ||
+		orders.some((o) => !shown.has(String(o._id)))
+	) {
+		throw new CommerceError(
+			409,
+			"ORDERS_CHANGED",
+			"The orders changed since you opened this. Nothing was done. Look at the new list and confirm again."
+		);
+	}
+}
+
 /** Conditionally move each matching order to the action's target status. */
 async function transitionOrders(
 	action: AdminOrderAction,
@@ -389,10 +389,8 @@ async function transitionOrders(
 	lookedUp: string;
 	unmet: UnmetWithdrawal[];
 }> {
-	const filter = orderFilter(action, target);
-	const candidates = await ExchangeOrderModel.find(filter, null, {
-		session,
-	}).lean<ExchangeOrderLean[]>();
+	const candidates = await matchingOrders(action, target, session);
+	assertSameOrders(candidates, target.seenOrderIds);
 	const withdrawals =
 		action === "deliver" ? candidates.filter(isWithdrawal) : [];
 	const now = new Date();

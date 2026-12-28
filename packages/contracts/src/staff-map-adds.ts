@@ -142,10 +142,12 @@ export interface MapAdd extends MapAddPlaces {
 }
 
 export interface MapAddList {
-	/** Newest first. */
+	/** Newest first: every one that is not through, and the newest others. */
 	items: MapAdd[];
 	/** False while the API server has no key for the download storage. */
 	storageReady: boolean;
+	/** How many there are; `items` leaves out old ones that are through. */
+	total: number;
 	/** False while there is no private bucket for uploaded parts. */
 	uploadsReady: boolean;
 }

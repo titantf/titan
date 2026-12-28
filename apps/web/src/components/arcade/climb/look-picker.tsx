@@ -40,15 +40,19 @@ export function LookPicker({
 					<button
 						aria-pressed={look.team === t}
 						className={cn(
-							"h-11 min-w-11 rounded-xl px-3 font-display font-extrabold text-xs uppercase tracking-wider transition-opacity",
+							"h-11 min-w-11 rounded-xl px-3 font-display font-extrabold text-xs uppercase tracking-wider transition-colors",
 							RING,
 							look.team === t
-								? "opacity-100 ring-2 ring-white"
-								: "opacity-55 hover:opacity-80"
+								? "text-white ring-2 ring-white"
+								: "bg-black/35 text-white/80 hover:bg-black/50 hover:text-white"
 						)}
 						key={t}
 						onClick={() => onPick({ team: t })}
-						style={{ backgroundColor: CLIMB_TEAM_COLOR[t] }}
+						style={
+							look.team === t
+								? { backgroundColor: CLIMB_TEAM_COLOR[t] }
+								: undefined
+						}
 						type="button"
 					>
 						{t}

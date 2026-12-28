@@ -182,6 +182,17 @@ describe("titan plus", () => {
 		).rejects.toMatchObject({ code: "ALREADY_CLAIMED" });
 	});
 
+	test("free trial: lifetime Titan+ is refused and keeps the trial (#4323)", async () => {
+		const u = await makeUser({}, { plusUntil: PLUS_LIFETIME });
+		const claim = () => claimFreeTrial(u, () => Promise.resolve(true));
+		await expect(claim()).rejects.toMatchObject({ code: "PLUS_LIFETIME" });
+		expect(await PromotionClaimModel.countDocuments({ userId: u })).toBe(0);
+		// The lifetime ended (a staff role that was over): the trial is there.
+		await ProfileModel.updateOne({ userId: u }, { plusUntil: new Date() });
+		await claim();
+		expect(await PromotionClaimModel.countDocuments({ userId: u })).toBe(1);
+	});
+
 	test("staff grant records the donation in cents", async () => {
 		const u = await makeUser();
 		const target = await getProfileByUserId(u);

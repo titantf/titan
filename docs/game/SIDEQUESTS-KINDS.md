@@ -93,6 +93,15 @@ vote, a boss fight, setup or another contract.
 3. The contract's `SIDEQUEST_KINDS`, `TEAM_CONTRACT_KINDS` and `TEAM_CONTRACT_NAMES` in
    `packages/contracts/src/team-contracts.ts`, the model's `kind` enum and the docs (gen).
 
+## Goals on MvM
+
+A random goal contract that asks for giants, tanks or Sentry Busters is only drawn when the waves
+still to come have enough of them for a full team (`titan-missions/goal-fit.sp`, #4444). `titan-mvm`
+reads them from the mission file and counts the waves that fit into the contract's 25 minutes, not
+the wave that runs. When the file can not be read, and on Machine Attacks, these goals are left out.
+The server log says why: `Goal contract "Eliminate Giant Robots" (...) left out: the waves still to
+come have 4 giants, a full team needs 17.` Staff can still start any goal.
+
 ## Open items
 
 - **Civilian model** (decided 19 Dec 2026, #865): the Titan content pack's Civilian, offered

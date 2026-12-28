@@ -7,7 +7,12 @@ import { Flag } from "@/components/core/flag";
 import { PlayerRole } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { PodiumConfetti } from "./podium-confetti";
-import { PODIUM_METAL, type PodiumEntry, podiumOrdinal } from "./podium-model";
+import {
+	PODIUM_METAL,
+	type PodiumEntry,
+	type PodiumRank,
+	podiumOrdinal,
+} from "./podium-model";
 import { PodiumStandee } from "./podium-standee";
 import "@/podium.css";
 
@@ -46,9 +51,8 @@ export function LeaderboardPodium({
 	accent?: string;
 	className?: string;
 }) {
-	const places = [...entries]
-		.filter((e, i, all) => all.findIndex((o) => o.rank === e.rank) === i)
-		.sort((a, b) => a.rank - b.rank);
+	// Tied players share a rank, each on a plinth of their own.
+	const places = entries.toSorted((a, b) => a.rank - b.rank);
 	if (places.length === 0) {
 		return null;
 	}
@@ -64,15 +68,21 @@ export function LeaderboardPodium({
 					Top three <span>by {metricLabel}</span>
 				</p>
 				<ol aria-label={`Top three by ${metricLabel}`} className="podium-stage">
-					{places.map((entry) => (
-						<Place entry={entry} key={entry.rank} />
-					))}
+					{PLINTHS.map((plinth) => {
+						const entry = places[plinth - 1];
+						return entry ? (
+							<Place entry={entry} key={plinth} plinth={plinth} />
+						) : null;
+					})}
 				</ol>
 				<span aria-hidden="true" className="podium-floor" />
 			</div>
 		</div>
 	);
 }
+
+/** The plinths, tallest first. */
+const PLINTHS: readonly PodiumRank[] = [1, 2, 3];
 
 /** The plaque name: a player opens their hover card, others just link. */
 function PlaceName({
@@ -106,17 +116,18 @@ function PlaceName({
 	return <span className="podium-name">{name}</span>;
 }
 
-function Place({ entry }: { entry: PodiumEntry }) {
+/** `plinth` is where they stand; `rank` what they hold, shared by a tie. */
+function Place({ entry, plinth }: { entry: PodiumEntry; plinth: PodiumRank }) {
 	const { rank, name, href, value, badge, steamId } = entry;
 	const figure = <Figure entry={entry} />;
 	return (
 		<li
 			className="podium-place"
 			data-metal={PODIUM_METAL[rank]}
-			data-rank={rank}
+			data-rank={plinth}
 			data-team={entry.team ?? undefined}
 		>
-			{rank === 1 ? (
+			{plinth === 1 ? (
 				<span aria-hidden="true" className="podium-banner">
 					<span className="podium-banner-shade" />
 					<span className="podium-banner-cloth" />
@@ -140,7 +151,7 @@ function Place({ entry }: { entry: PodiumEntry }) {
 							figure
 						)}
 					</div>
-					{rank === 1 ? <PodiumConfetti /> : null}
+					{plinth === 1 ? <PodiumConfetti /> : null}
 				</div>
 				<div className="podium-block">
 					<span aria-hidden="true" className="podium-face-top">

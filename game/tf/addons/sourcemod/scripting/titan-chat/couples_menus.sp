@@ -160,13 +160,17 @@ void CouplesMenus_After(int client, int after)
 static void Couples_AnswerByName(int client, bool accept)
 {
 	int found = -1, count = 0;
+	bool exact = false; // a name typed in full wins over names that contain it (#4254)
 	for (int i = 0; i < g_Couple[client].incoming; i++)
 	{
-		if (StrContains(g_sCoupleInName[client][i], g_sCouplePattern[client], false) != -1)
+		bool same = StrEqual(g_sCoupleInName[client][i], g_sCouplePattern[client], false);
+		if (!same && (exact || StrContains(g_sCoupleInName[client][i], g_sCouplePattern[client], false) == -1))
 		{
-			found = i;
-			count++;
+			continue;
 		}
+		count = same && !exact ? 1 : count + 1;
+		exact = exact || same;
+		found = i;
 	}
 	if (count != 1)
 	{

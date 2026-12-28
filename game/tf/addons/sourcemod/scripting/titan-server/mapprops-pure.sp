@@ -25,6 +25,15 @@ static const char MAPPROPS_SKIES[][][] =
 	{ "slender_egyptmansion_a3", "sky_nightfall_01" },
 };
 
+/**
+ * Map, a point that its teleporters send players to and that it does not have, where it goes, and the way players look
+ * there: "slender_atomics_b5" gets the exit of its arena at a spawn point of its waiting area (#4344).
+ */
+static const char MAPPROPS_POINTS[][][] =
+{
+	{ "slender_atomics_b5", "minigames_exit_tp", "496 -256 40", "0 180 0" },
+};
+
 /** Map, and a file that it names and does not pack. They are on FastDL only: the server itself does not need them. */
 static const char MAPPROPS_FILES[][][] =
 {
@@ -66,8 +75,27 @@ bool MapProps_Listed(const char[] map)
 			return true;
 		}
 	}
-	char sky[64];
-	return MapProps_Sky(map, sky, sizeof(sky));
+	char sky[64], name[64], origin[64], angles[64];
+	int at = 0;
+	return MapProps_Sky(map, sky, sizeof(sky))
+		|| MapProps_NextPoint(map, at, name, sizeof(name), origin, sizeof(origin), angles, sizeof(angles));
+}
+
+/** The next point that this map lacks, from `at` on; `at` then points behind it. */
+bool MapProps_NextPoint(const char[] map, int &at, char[] name, int nameLen, char[] origin, int originLen, char[] angles, int anglesLen)
+{
+	while (at < sizeof(MAPPROPS_POINTS))
+	{
+		int i = at++;
+		if (StrEqual(map, MAPPROPS_POINTS[i][0], false))
+		{
+			strcopy(name, nameLen, MAPPROPS_POINTS[i][1]);
+			strcopy(origin, originLen, MAPPROPS_POINTS[i][2]);
+			strcopy(angles, anglesLen, MAPPROPS_POINTS[i][3]);
+			return true;
+		}
+	}
+	return false;
 }
 
 /** True for a map whose own sky does not exist; `sky` is the one it gets. */

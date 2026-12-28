@@ -9,6 +9,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
+import { BLOCKED_TEXT, BLOCKING_TEXT } from "@hype/contracts/blocks";
 import type { FollowCounts } from "@hype/contracts/follows";
 import type {
 	FriendListPage,
@@ -37,6 +38,7 @@ const { blockRoutes } = await import("./blocks");
 const { followRoutes } = await import("./follows");
 const { friendRoutes } = await import("./friends");
 const { areFriends } = await import("../../services/social/friends");
+const { blockRefusal } = await import("../../services/social/block-checks");
 const { player } = await import("../../services/farm/test-helpers");
 
 setDefaultTimeout(60_000);
@@ -351,6 +353,12 @@ describe("blocks", () => {
 			"BLOCKED",
 			"BLOCKED",
 		]);
+		// Each is told whose block it is, their own first (#4422).
+		expect(await blockRefusal(ben.userId, ana.userId)).toBe(BLOCKED_TEXT);
+		expect(await blockRefusal(ana.userId, ben.userId)).toBe(BLOCKING_TEXT);
+		await block(ben, ana);
+		expect(await blockRefusal(ben.userId, ana.userId)).toBe(BLOCKING_TEXT);
+		await block(ben, ana, false);
 		// Unblocking brings nothing back.
 		await block(ana, ben, false);
 		expect(await stateOf(ana, ben)).toBe("none");

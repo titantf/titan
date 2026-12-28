@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	GUILD_CONTRACT_TAKES_MAX,
 	GUILD_RUN_POINTS,
 	GUILD_WEEK_PICKS_MAX,
 	pickedGoal,
@@ -28,6 +29,11 @@ describe("picked weekly contracts", () => {
 		const goal = pickedGoal(10);
 		expect(contractProgress([GUILD_RUN_POINTS * 50], goal)).toBe(capFor(goal));
 		expect(medalFor(capFor(goal), goal)).toBeNull();
+	});
+
+	test("the takes of a week are just enough for the cap of the largest guild", () => {
+		const cap = capFor(pickedGoal(1000));
+		expect(GUILD_CONTRACT_TAKES_MAX * GUILD_RUN_POINTS).toBe(cap);
 	});
 
 	test("three picks a week", () => {

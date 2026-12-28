@@ -123,6 +123,21 @@ describe("inviting", () => {
 		expect(await invite(red, blu)).toBeString();
 	});
 
+	test("a private inventory refuses the invite as it refuses an offer (#4411)", async () => {
+		const red = await onlineUser("red");
+		const blu = await onlineUser("blu");
+		await ProfileModel.updateOne(
+			{ userId: blu.userId },
+			{ $set: { "settings.privateInventory": true } }
+		);
+		expect(await codeOf(invite(red, blu))).toBe("PRIVATE_INVENTORY");
+		expect(await LiveTradeModel.countDocuments({ redId: red.userId })).toBe(0);
+		// The player with the private inventory may ask, and be asked again.
+		const id = await openTable(blu, red);
+		await actAtTable(red, id, { type: "cancel" });
+		expect(await invite(red, blu)).toBeString();
+	});
+
 	test("one table per player, and at most three unanswered invites", async () => {
 		const [red, blu, third] = [
 			await onlineUser("red"),

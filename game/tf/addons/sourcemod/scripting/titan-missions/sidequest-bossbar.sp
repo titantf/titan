@@ -9,7 +9,8 @@
 // while a Tank, MONOCULUS, Horsemann or Merasmus is alive, or something else
 // (a titan legend, #1082) shows a value, the side quest leaves it alone and
 // keeps only its text line. The bar goes to 0 when the quest ends (won,
-// failed, round end, map end). At 25% the quest team gets one warning.
+// failed, round end, map end). At 25% the quest team gets one warning,
+// unless the bar is a target it has to destroy.
 
 static int s_iSqBarResource = INVALID_ENT_REFERENCE;
 static int s_iSqBarWritten; // the byte the side quest wrote last, 0 = none
@@ -173,6 +174,12 @@ static void SideQuestBar_Warn(int health, int most, const char[] name)
 	LogMessage("Team contract %s: objective low (%d/%d)", g_sSqKindIds[g_iSqKind], health, most);
 }
 
+/** The bar shows something the team keeps safe: not a target it destroys, nor the capture point, which rises from 0. */
+static bool SideQuestBar_Guards(int kind)
+{
+	return kind != SQ_KIND_CAPTURE && kind != SQ_KIND_GIANT && kind != SQ_KIND_BUSTER && kind != SQ_KIND_TANK && kind != SQ_KIND_SNIPER;
+}
+
 /** Every tick: the bar follows the objective's health while the quest may drive it. */
 void SideQuestBar_Tick()
 {
@@ -183,7 +190,7 @@ void SideQuestBar_Tick()
 	{
 		return;
 	}
-	if (g_iSqKind != SQ_KIND_CAPTURE) // it rises from 0, nothing to warn about
+	if (SideQuestBar_Guards(g_iSqKind))
 	{
 		SideQuestBar_Warn(health, most, name);
 	}

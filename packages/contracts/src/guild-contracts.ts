@@ -67,6 +67,11 @@ export const guildContractRunSchema = z.object({
 	scoreGoal: z.number().int().min(0),
 	/** Null: the viewer has not taken it since the pick (progress is 0). */
 	status: z.enum(["active", "complete", "rewarded"]).nullable(),
+	/**
+	 * How often the viewer took it this week, of GUILD_CONTRACT_TAKES_MAX; a run
+	 * given up or out of time is not counted.
+	 */
+	taken: z.number().int().min(0).optional(),
 	/** Display order. Score contracts: `goal` is the score one hit adds. */
 	tasks: z.array(HubTaskSchema),
 });

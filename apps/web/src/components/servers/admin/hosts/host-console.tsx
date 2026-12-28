@@ -18,6 +18,7 @@ import { CommandInput } from "../rcon/command-input";
 import { useRconConfirm } from "../rcon/use-rcon-confirm";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { hostApi, hostConsoleQuery, useRefreshHost } from "./host-queries";
+import { StaleNote } from "./stale-note";
 
 const COMMAND_ID = "host-command";
 /** Stopping the server has its own buttons, so it is not suggested here. */
@@ -119,6 +120,7 @@ export function HostConsole({ id, canSend }: { id: string; canSend: boolean }) {
 	return (
 		<Panel aria-label="Console" className="space-y-3">
 			<PanelTitle hint="Read again every few seconds." title="Console" />
+			{lines ? <StaleNote read={tail} /> : null}
 			{body}
 			{canSend ? <CommandForm id={id} /> : null}
 		</Panel>

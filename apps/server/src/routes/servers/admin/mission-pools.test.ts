@@ -259,6 +259,44 @@ describe("where a pool plays", () => {
 		);
 	});
 
+	test("a server or template that is gone never blocks a pool", async () => {
+		const gone = await addServer("203.0.113.7:27015");
+		const kept = await addServer("203.0.113.8:27015");
+		const template = await addTemplate("MvM", []);
+		const pool = await createPool("A");
+		const seen = { serverIds: [gone, kept], templateIds: [template] };
+		expect((await place(pool.id, seen)).status).toBe(200);
+		// As older deletes left them: the pool still names both.
+		await GameServerModel.deleteOne({ _id: gone });
+		await ServerTemplateModel.deleteOne({ _id: template });
+
+		const unknown = await place(pool.id, { serverIds: [kept, someId] });
+		expect(unknown.status).toBe(400);
+		const same = await place(pool.id, { ...seen, was: places(seen) });
+		expect(same.status).toBe(200);
+		const now = await MissionPoolModel.findById(pool.id).lean();
+		expect(now?.serverIds.map(String)).toEqual([kept]);
+		expect(now?.templateIds).toEqual([]);
+
+		await GameServerModel.deleteOne({ _id: kept });
+		const removed = await send(admin, "DELETE", `${BASE}/${pool.id}`);
+		expect(removed.status).toBe(200);
+	});
+
+	test("a deleted template is taken off its pool", async () => {
+		const server = await addServer("203.0.113.7:27015");
+		const template = await addTemplate("MvM", [server]);
+		const pool = await createPool("A");
+		await place(pool.id, { templateIds: [template] });
+		const remove = () => send(admin, "DELETE", `/admin/templates/${template}`);
+		expect((await remove()).status).toBe(409);
+		// Its only server left the registry before that took it off the template.
+		await GameServerModel.deleteOne({ _id: server });
+		expect((await remove()).status).toBe(200);
+		const now = await MissionPoolModel.findById(pool.id).lean();
+		expect(now?.templateIds).toEqual([]);
+	});
+
 	test("a save from an old page takes nothing off the pool", async () => {
 		const [first, second, third] = [
 			await addTemplate("One", []),

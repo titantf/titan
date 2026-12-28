@@ -23,6 +23,7 @@ void Music_Silence(int client)
 {
 	Dispenser_Silence(client);
 	Rem_Silence(client);
+	UberMusic_Silence(client);
 }
 
 /** Apply at once and write the synced setting. */

@@ -215,6 +215,9 @@ const COMMANDS = new Set([
 	"writeip",
 ]);
 
+/** What the game servers never take from here (titan-server/template.sp). */
+const REFUSED_RE = /^(?:sv_cheats$|rcon|sv_rcon)/i;
+
 /** A plugin name as it is stored: no `.smx`, forward slashes. */
 export const cleanPlugin = (name: string): string =>
 	name.trim().replaceAll("\\", "/").replace(SMX_RE, "");
@@ -238,6 +241,9 @@ export function settingNameProblem(name: string): string | null {
 	}
 	if (isSecretSetting(name)) {
 		return `${name} holds a secret. Keep it in the server's own file`;
+	}
+	if (REFUSED_RE.test(name)) {
+		return `${name} cannot be set here. The game servers refuse it`;
 	}
 	return null;
 }

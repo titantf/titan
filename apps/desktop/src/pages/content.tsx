@@ -330,8 +330,12 @@ export function ContentPage({
 	const brandKit = matchesSearch(BRAND_KIT, search);
 	const tools = matchesTools(search);
 	const builder = matchesHudBuilder(search);
+	// Without a list there is nothing to look in: it loads, or didn't (#4242).
 	const nothing =
-		search.trim() && found.length === 0 && !(brandKit || builder || tools);
+		packs.length > 0 &&
+		search.trim() &&
+		found.length === 0 &&
+		!(brandKit || builder || tools);
 	const hudBuilder = (
 		<HudBuilderItem
 			onOpen={() => onGo("huds/builder")}

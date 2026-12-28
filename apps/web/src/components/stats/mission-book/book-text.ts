@@ -55,11 +55,12 @@ export function bestLine({ best }: Pick<BookMine, "best">): string | null {
 export function nextLine({
 	best,
 	next,
-}: Pick<BookMine, "best" | "next">): string | null {
+	stars: held,
+}: Pick<BookMine, "best" | "next" | "stars">): string | null {
 	if (!next) {
 		return null;
 	}
-	if (!best) {
+	if (!best && held === 0) {
 		return "Finish a ranked run to get stars.";
 	}
 	const { at, stars } = next;
@@ -67,6 +68,10 @@ export function nextLine({
 		return "This mission has no star times yet.";
 	}
 	const goal = `${countLabel(stars, "star")}: ${missionTime(at.seconds)} or faster${inBrackets(playedWith(at))}`;
+	if (!best) {
+		// Stars from before, and no time of a ranked run to compare with.
+		return `${goal}.`;
+	}
 	return at.gap > 0
 		? `${goal}, ${missionTime(Math.ceil(at.gap))} to go.`
 		: `${goal}. The best time is fast enough now, so finish it once more.`;

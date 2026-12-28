@@ -40,7 +40,7 @@
 // (#1982). wave-afk, -pure: AFK time per player (#1985). versions, -pure: what it was played with (#1845). timer,
 // -pure: clock, best times and stars on screen (#1653). guide, -file, -show, -pure: help when stuck on Machine Attacks,
 // !hint (#1603). rating, -pure: stars, credit grade, bonus XP (#1483); rating-rewards: paid records (#1980);
-// rating-load, -pure, -times: star times in the mission file. records, -*: !records (#1913). buffs, -*: !buffs (#2006). wave-team: team size (#1443).
+// rating-load, -pure, -times: star times in the mission file; rating-left: what it still sends (#4444). records, -*: !records (#1913). buffs, -*: !buffs (#2006). wave-team: team size (#1443).
 // commands: what a player's game sends with values, at the station and for spells.
 #pragma semicolon 1
 #pragma newdecls required
@@ -194,6 +194,7 @@
 #include "titan-mvm/rating-rewards.sp"
 #include "titan-mvm/timer.sp"
 #include "titan-mvm/rating-load-pure.sp"
+#include "titan-mvm/rating-left.sp"
 #include "titan-mvm/rating-load.sp"
 #include "titan-mvm/rating-times.sp"
 #include "titan-mvm/episode.sp"
@@ -314,6 +315,11 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bApi = false;
 	}
+}
+
+public void OnMapInit(const char[] mapName)
+{
+	NavFix_OnMapInit(mapName);
 }
 
 public void OnMapStart()

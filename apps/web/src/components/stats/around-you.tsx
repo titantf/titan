@@ -136,6 +136,7 @@ export function PlaytimeAroundYou({
 			<PlaytimeTable
 				caption="Players around you on the Time played board"
 				empty=""
+				name="playtime-around"
 				rows={items}
 			/>
 		</AroundSection>

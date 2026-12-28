@@ -27,11 +27,9 @@ import {
 	CreatorTagOrigin,
 } from "@/components/admin/creator-tag-summary";
 import { formatDate } from "@/components/admin/shared";
+import { sponsorshipReviewKey } from "@/components/admin/sponsorships/use-sponsorships";
 import { errorMessage, useSubmit } from "@/components/support/use-submit";
 import { ApiError, api } from "@/lib/api-client";
-
-export const sponsorshipReviewKey = (n: number) =>
-	["support", "sponsorship", n] as const;
 
 function ApproveDialog({
 	number,

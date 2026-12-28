@@ -55,6 +55,8 @@ export type AppVariables = EvlogVariables["Variables"] & {
 	user: AuthUser | null;
 	session: AuthSession | null;
 	profile: ProfileDoc | null;
+	/** The action may have happened: `idempotent()` stores this failure too. */
+	keepAnswer?: boolean;
 	/** This request passed the check of a critical action (lib/staff-gate.ts). */
 	staffConfirmed?: boolean;
 	/** Two-step standing of a staff account; null for players. */

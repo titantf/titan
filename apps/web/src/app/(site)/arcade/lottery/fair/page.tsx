@@ -10,8 +10,8 @@ import type { Metadata } from "next";
 
 import { padTicket } from "@/components/casino/format";
 import { FairRow, ProvablyFairCard } from "@/components/casino/provably-fair";
+import { RoundPlayer } from "@/components/casino/round-player";
 import type { LotteryVerify } from "@/components/casino/types";
-import { UserChip } from "@/components/casino/user-chip";
 import { VerifyForm } from "@/components/casino/verify-form";
 import { Credits, Num } from "@/components/core/num";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -83,7 +83,7 @@ function Result({ result }: { result: LotteryVerify | null }) {
 					value={
 						result.winner ? (
 							<span className="font-sans text-sm">
-								<UserChip user={result.winner} />
+								<RoundPlayer player={result.winner} />
 							</span>
 						) : (
 							"—"

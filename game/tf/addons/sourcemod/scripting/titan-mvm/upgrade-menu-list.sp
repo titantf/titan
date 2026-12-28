@@ -26,6 +26,12 @@ void UpgradeMenu_ReadPool()
 	}
 }
 
+/** What TF2 asks this player for it, which can be half the list's price (autoupgrade-lists.sp). */
+int UpgradeMenu_Price(int client, UpgradeEntry entry, int slot)
+{
+	return AutoLists_Price(entry.attr, entry.cost, slot, view_as<int>(TF2_GetPlayerClass(client)));
+}
+
 /** As TF2 reads a block: an entry without all five keys ends the block. */
 void UpgradeMenu_ParseBlock(KeyValues kv, const char[] block, int group)
 {

@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { qualityName } from "@hype/contracts/quality-name";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -78,7 +79,7 @@ export function useQuickAction(mode: InventoryMode) {
 	const favourite = useFavourite();
 	const leave = useMutation({
 		mutationFn: async (row: InventoryRow) => {
-			const item = `${row.quality} ${plainText(row.name)}`;
+			const item = qualityName(row.quality, plainText(row.name));
 			if (mode === "sell") {
 				const res = await api.post<{ payout: number }>(
 					`/api/inventory/items/${row.id}/sell`

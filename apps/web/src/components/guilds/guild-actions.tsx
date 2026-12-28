@@ -18,7 +18,11 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
-import { joinState, joinsAtOnce } from "@/components/guilds-hq/join/join-state";
+import {
+	joinState,
+	joinsAtOnce,
+	leaveText,
+} from "@/components/guilds-hq/join/join-state";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { api } from "@/lib/api-client";
 
@@ -201,7 +205,7 @@ export function GuildActions({ detail }: { detail: Detail }) {
 		buttons.push(
 			<Confirm
 				action="Leave"
-				description="You can only come back if the guild lets you in again."
+				description={leaveText(guild.joinMode)}
 				key="leave"
 				onConfirm={() => leave.mutate()}
 				title={`Leave [${tag}]?`}

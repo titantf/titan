@@ -97,10 +97,11 @@ export function HomeRail({
 					/>
 					{online.length > 0 ? (
 						<div className="mt-5">
-							<p className="mb-2 text-muted-foreground text-xs">
+							<p className="mb-4 text-muted-foreground text-xs">
 								<Num value={home.online.count} /> on the website right now
 							</p>
-							<div className="flex flex-wrap gap-1.5">
+							{/* Room for the hats and flames that stand out of a picture. */}
+							<div className="flex flex-wrap gap-x-2.5 gap-y-3.5">
 								{online.slice(0, 18).map((u) => (
 									<PlayerLink
 										aria-label={u.name}

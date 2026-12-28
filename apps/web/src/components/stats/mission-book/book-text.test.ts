@@ -21,19 +21,26 @@ describe("times", () => {
 	test("what the next star asks for", () => {
 		const best = { ...PLAIN, seconds: 700 };
 		const at = { ...PLAIN, seconds: 600, teamSize: 2 };
-		expect(nextLine({ best })).toBeNull();
-		expect(nextLine({ next: { stars: 1 } })).toBe(
+		expect(nextLine({ best, stars: 5 })).toBeNull();
+		expect(nextLine({ next: { stars: 1 }, stars: 0 })).toBe(
 			"Finish a ranked run to get stars."
 		);
-		expect(nextLine({ best, next: { stars: 3 } })).toBe(
+		expect(nextLine({ best, next: { stars: 3 }, stars: 2 })).toBe(
 			"This mission has no star times yet."
 		);
 		expect(
-			nextLine({ best, next: { at: { ...at, gap: 99.2 }, stars: 3 } })
+			nextLine({ best, next: { at: { ...at, gap: 99.2 }, stars: 3 }, stars: 2 })
 		).toBe("3 stars: 10:00 or faster (2 players), 1:40 to go.");
 		expect(
-			nextLine({ best, next: { at: { ...at, gap: 0 }, stars: 3 } })
+			nextLine({ best, next: { at: { ...at, gap: 0 }, stars: 3 }, stars: 2 })
 		).toEndWith("fast enough now, so finish it once more.");
+	});
+
+	test("stars without a time still say what the next one asks for", () => {
+		const at = { ...PLAIN, gap: 0, seconds: 600, teamSize: 2 };
+		expect(nextLine({ next: { at, stars: 3 }, stars: 2 })).toBe(
+			"3 stars: 10:00 or faster (2 players)."
+		);
 	});
 });
 

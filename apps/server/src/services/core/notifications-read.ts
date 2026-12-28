@@ -1,6 +1,6 @@
 // Marking notifications read or unread: the website's inbox and the in-game
 // one (#1933) share this, so both also clear what a browser still shows.
-import { NotificationModel } from "@hype/db";
+import { type mongoose, NotificationModel } from "@hype/db";
 
 import { errorMessage } from "../../lib/errors";
 import { logEvent } from "../../lib/request-log";
@@ -38,4 +38,24 @@ export async function markNotifications(
 		);
 	}
 	return result.modifiedCount;
+}
+
+/**
+ * Marks the unread rows of `recipientId` that match as read: what they tell
+ * was seen elsewhere on the site, such as the chat of a message (#4369).
+ */
+export async function markSeenElsewhere(
+	recipientId: mongoose.Types.ObjectId,
+	filter: Record<string, unknown>
+): Promise<void> {
+	const rows = await NotificationModel.find(
+		{ ...filter, read: false, recipientId },
+		{ _id: 1 }
+	).lean<{ _id: mongoose.Types.ObjectId }[]>();
+	if (rows.length > 0) {
+		await markNotifications(
+			{ sessionId: null, userId: String(recipientId) },
+			rows.map((row) => String(row._id))
+		);
+	}
 }

@@ -41,9 +41,15 @@ public Action Command_TradeRequest(int client, int args)
 	if (Items_IsHuman(client))
 	{
 		float startedAt = GetEngineTime();
-		g_Menu[client].storeTrade = false;
 		char name[TITAN_SEARCH_LEN];
-		if (Items_TypedText(args, name, sizeof(name)))
+		bool typed = Items_TypedText(args, name, sizeof(name));
+		if (typed && StrEqual(name, "from:sm_offers"))
+		{
+			Trade_Menu(client); // Back from Trade Offers: Back to the store stays (#4253)
+			return Plugin_Handled;
+		}
+		g_Menu[client].storeTrade = false;
+		if (typed)
 		{
 			Trade_Find(client, name);
 		}

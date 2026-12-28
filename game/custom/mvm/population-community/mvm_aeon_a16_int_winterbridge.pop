@@ -2502,8 +2502,9 @@ WaveSchedule
 			WaitBeforeStarting	14
 			FirstSpawnOutput
 			{
-				Target	botattributes1_relay
-				Action	Trigger
+				Target	pop_interface
+				Action	ChangeBotAttributes
+				Param	BotAttributes1
 			}
 			TFBot
 			{
@@ -2580,8 +2581,9 @@ WaveSchedule
 			FirstSpawnWarningSound	"vo/mvm/mght/soldier_mvm_m_laughlong01.mp3"
 			FirstSpawnOutput
 			{
-				Target	botattributes2_relay
-				Action	Trigger
+				Target	pop_interface
+				Action	ChangeBotAttributes
+				Param	BotAttributes2
 			}
 			TFBot
 			{
@@ -2630,8 +2632,9 @@ WaveSchedule
 			FirstSpawnWarningSound	"vo/mvm/mght/taunts/soldier_mvm_m_taunts05.mp3"
 			FirstSpawnOutput
 			{
-				Target	botattributes3_relay
-				Action	Trigger
+				Target	pop_interface
+				Action	ChangeBotAttributes
+				Param	BotAttributes3
 			}
 			RandomChoice
 			{

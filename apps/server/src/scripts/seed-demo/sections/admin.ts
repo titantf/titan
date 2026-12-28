@@ -61,14 +61,19 @@ export async function seedAdmin(s: Seeder): Promise<void> {
 	}
 
 	// Gem exchange: stock, sell gems for credits.
+	const stock = await s.attempt<
+		Record<"key" | "refined", { quantity: number }>
+	>(root, "GET", "/commerce/admin/stock");
 	await s.attempt(root, "PUT", "/commerce/admin/stock", {
 		priceCents: 6,
 		quantity: 40,
+		seenQuantity: stock?.refined.quantity ?? 0,
 		type: "refined",
 	});
 	await s.attempt(root, "PUT", "/commerce/admin/stock", {
 		priceCents: 180,
 		quantity: 12,
+		seenQuantity: stock?.key.quantity ?? 0,
 		type: "key",
 	});
 	await s.attempt(s.user("u07"), "POST", "/commerce/exchange/sell", {

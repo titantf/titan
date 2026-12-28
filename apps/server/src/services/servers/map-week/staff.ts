@@ -29,6 +29,12 @@ export const MAP_WEEK_LIST_CHANGED = {
 	status: 409,
 };
 
+export const MAP_WEEK_CHANGED = {
+	code: "MAP_WEEK_CHANGED",
+	description: "The map of the week is not the one in `was` any more",
+	status: 409,
+};
+
 /** Names written out in a staff log row or a message. */
 const NAMES_SHOWN = 10;
 
@@ -122,9 +128,29 @@ async function choiceFor(week: string, map: string | null, now: Date) {
 	return { by: "list" as const, map: next };
 }
 
-/** Staff pick the map of a week; `map: null` leaves the week to the list. */
+type Choice = Awaited<ReturnType<typeof choiceFor>>;
+
+/** Whether the week has this pick already. One the week made itself stays. */
+function samePick(
+	before: MapWeekRow | null,
+	choice: Choice,
+	map: string | null
+): boolean {
+	if (!choice) {
+		return !before;
+	}
+	return (
+		before?.by === choice.by && (map === null || before.map === choice.map)
+	);
+}
+
+/**
+ * Staff pick the map of a week; `map: null` leaves the week to the list. `was`
+ * is the map the page showed for it, null for none, and left out by a page from
+ * before it was sent.
+ */
 export async function setWeekMap(
-	{ map, week }: { map: string | null; week: string },
+	{ map, was, week }: { map: string | null; was?: string | null; week: string },
 	log: LogSave,
 	now = new Date()
 ): Promise<StaffMapWeek> {
@@ -136,11 +162,15 @@ export async function setWeekMap(
 		const before = await MapWeekModel.findById(week)
 			.session(session)
 			.lean<MapWeekRow>();
-		const same = choice
-			? before?.by === choice.by && (map === null || before.map === choice.map)
-			: !before;
-		if (same) {
+		if (samePick(before, choice, map)) {
 			return;
+		}
+		if (was !== undefined && (before?.map ?? null) !== was) {
+			throw new HttpError(
+				409,
+				MAP_WEEK_CHANGED.code,
+				"This week has another map since you opened the page. Look again and save once more."
+			);
 		}
 		if (choice) {
 			const other = before?.map !== choice.map;
@@ -156,11 +186,11 @@ export async function setWeekMap(
 		} else {
 			await MapWeekModel.deleteOne({ _id: week }, { session });
 		}
-		const was = before ? ` (was ${before.map})` : "";
+		const old = before ? ` (was ${before.map})` : "";
 		await log(
 			map === null
-				? `left the map of the week of ${week} to the list${was}`
-				: `set the map of the week of ${week} to ${choice?.map ?? map}${was}`,
+				? `left the map of the week of ${week} to the list${old}`
+				: `set the map of the week of ${week} to ${choice?.map ?? map}${old}`,
 			session
 		);
 	});

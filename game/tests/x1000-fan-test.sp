@@ -22,6 +22,7 @@
 #define TARGET_HEALTH 5000000
 #define TRACK_SECONDS 10.0
 #define SELF_AT -1       // the shot of a jump: RED in the air, looking down, nobody hit
+#define SELF_UP 300.0    // how high RED is for it
 
 #define At(%1,%2) CreateTimer(%1, %2, _, TIMER_FLAG_NO_MAPCHANGE)
 
@@ -225,6 +226,18 @@ bool Floor(const float at[3], float out[3])
 	return true;
 }
 
+/** Whether nothing is between this floor and the shot of a jump: RED would stand on it, and only a shot in the air pushes. Looks down, as a trace from below does not see all of it. */
+bool Headroom(const float floor[3])
+{
+	float from[3], to[3];
+	from = floor;
+	from[2] += SELF_UP;
+	to = floor;
+	to[2] += 1.0;
+	TR_TraceHullFilter(from, to, { -24.0, -24.0, 0.0 }, { 24.0, 24.0, 82.0 }, MASK_PLAYERSOLID, World);
+	return !TR_DidHit();
+}
+
 /** An open lane of 1,000 units on even ground. */
 bool Lane()
 {
@@ -236,7 +249,7 @@ bool Lane()
 		at[0] = middle[0] + GetRandomFloat(-2500.0, 2500.0);
 		at[1] = middle[1] + GetRandomFloat(-2500.0, 2500.0);
 		at[2] = middle[2] + GetRandomFloat(-300.0, 300.0);
-		if (!Floor(at, g_vRed)) continue;
+		if (!Floor(at, g_vRed) || !Headroom(g_vRed)) continue;
 		g_flYaw = GetRandomFloat(-180.0, 180.0);
 		bool good = true;
 		eye = g_vRed;
@@ -318,7 +331,7 @@ void NextShot()
 	g_vBlu[1] += Sine(DegToRad(g_flYaw)) * apart;
 	Floor(g_vBlu, g_vBlu);
 	g_vBlu[2] += 1.0;
-	red2[2] += far == SELF_AT ? 300.0 : 1.0;
+	red2[2] += far == SELF_AT ? SELF_UP : 1.0;
 	g_vEyes[0] = far == SELF_AT ? 89.0 : RadToDeg(ArcTangent2(red2[2] + 65.0 - g_vBlu[2] - 41.0, apart));
 	TeleportEntity(red, red2, g_vEyes, { 0.0, 0.0, 0.0 });
 	TeleportEntity(blu, g_vBlu, NULL_VECTOR, { 0.0, 0.0, 0.0 });

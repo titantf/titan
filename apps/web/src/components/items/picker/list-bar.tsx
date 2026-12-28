@@ -102,6 +102,31 @@ export function ListSearchBox({ max, min, remote, ...search }: ListSearch) {
 }
 
 /**
+ * A search with buttons beside it. The search keeps the room its hint needs:
+ * where they do not all fit (a phone), the last buttons go to the next line.
+ */
+export function SearchRow({
+	children,
+	className,
+	search,
+}: {
+	children?: ReactNode;
+	className?: string;
+	search?: ListSearch;
+}) {
+	return (
+		<div className={cn("flex flex-wrap items-center gap-2", className)}>
+			{search ? (
+				<div className="flex min-w-52 flex-1">
+					<ListSearchBox {...search} />
+				</div>
+			) : null}
+			{children}
+		</div>
+	);
+}
+
+/**
  * Search, then sort and filters. On a phone the sort and filters open in a
  * bottom drawer from the Filters button by the search.
  */
@@ -139,8 +164,7 @@ export function ListBar({
 	const any = Boolean(extra || filters.length || pills.length || sort);
 	return (
 		<div className={cn("flex flex-col gap-2", className)}>
-			<div className={cn("flex items-center gap-2", !search && "md:hidden")}>
-				{search ? <ListSearchBox {...search} /> : null}
+			<SearchRow className={search ? undefined : "md:hidden"} search={search}>
 				{any ? (
 					<Button
 						aria-haspopup="dialog"
@@ -160,7 +184,7 @@ export function ListBar({
 					</Button>
 				) : null}
 				{action}
-			</div>
+			</SearchRow>
 			{any ? (
 				<div className="hidden flex-wrap items-center gap-2 md:flex">
 					<ListControls {...choices} />

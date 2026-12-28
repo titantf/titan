@@ -2,6 +2,7 @@
 // the chat line of an opening that ran by itself (#2281).
 import type { BulkDrop } from "./bulk-jobs";
 import { plainText } from "./colour-codes";
+import { qualityName } from "./quality-name";
 import { shinyName } from "./shiny";
 import { unusualName } from "./unusual-effects";
 
@@ -13,6 +14,6 @@ export const bulkDropName = (
 		drop.shiny,
 		unusualName(
 			drop.unusual,
-			`${drop.item.quality} ${plainText(drop.item.name)}`.trim()
+			qualityName(drop.item.quality, plainText(drop.item.name).trim())
 		)
 	);

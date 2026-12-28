@@ -390,7 +390,7 @@ function CartLineRow({
 				<ItemTile className="shrink-0" item={line.item} size="sm" />
 			</PictureOrBlock>
 			<div className="min-w-0 flex-1">
-				<p className="truncate font-medium text-sm">
+				<p className="break-words font-medium text-sm">
 					<ColouredText text={shownName(line.item)} />
 				</p>
 				<QualityTag quality={line.item.quality} />

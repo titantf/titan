@@ -10,6 +10,15 @@ import { goalSize } from "./guilds-rules";
 export const GUILD_WEEK_PICKS_MAX = 3;
 /** What one run adds to the bar once it is done; a part-done run adds its share. */
 export const GUILD_RUN_POINTS = 100;
+/**
+ * How often one player may take the same picked contract in one guild week
+ * (#4303), also after a change of guild: the runs a member of the largest
+ * guild needs to reach the cap (20% of 1,500 points). A run that was given up
+ * or ran out of time is not counted.
+ */
+export const GUILD_CONTRACT_TAKES_MAX = 3;
+/** Why a picked contract cannot be taken again this week. */
+export const GUILD_TAKES_FULL = `You have taken this guild contract ${GUILD_CONTRACT_TAKES_MAX} times this week. The count starts again on Monday at 00:00 UTC.`;
 /** Best contributors listed on a contract and in last week's results. */
 export const GUILD_TOP_CONTRIBUTORS = 3;
 

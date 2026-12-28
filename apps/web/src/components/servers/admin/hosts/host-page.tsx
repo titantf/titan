@@ -23,6 +23,7 @@ import { HOSTS_HREF, type HostPart, hostPartHref } from "./host-links";
 import { hostListQuery, hostStatusQuery } from "./host-queries";
 import { HostStatusPanel } from "./host-status";
 import { hostState } from "./hosts-view";
+import { StaleNote } from "./stale-note";
 
 /** What the address of the page says. */
 interface HostView {
@@ -53,7 +54,12 @@ function BackToHosts() {
 function StatusArea({ canAdmin, id }: { canAdmin: boolean; id: string }) {
 	const status = useQuery(hostStatusQuery(id));
 	if (status.data) {
-		return <HostStatusPanel canPower={canAdmin} status={status.data} />;
+		return (
+			<>
+				<StaleNote read={status} />
+				<HostStatusPanel canPower={canAdmin} status={status.data} />
+			</>
+		);
 	}
 	return status.error ? (
 		<LoadError

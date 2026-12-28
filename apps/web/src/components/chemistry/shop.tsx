@@ -52,6 +52,19 @@ async function searchTargets(q: string) {
 const ownedLine = (t: ChemistryTarget) =>
 	t.owned > 0 ? `You own ${formatNumber(t.owned)}` : "You own none yet";
 
+/**
+ * What the picker is for, with the price. One element: the label it goes in
+ * puts a gap between its parts, which left "5,000 :" with a hole in it.
+ */
+export function SetLabel() {
+	return (
+		<span className="leading-snug">
+			Buy a {rarity} set for <CurrencyAmount amount={gems} currency="gems" />:
+			pick the item it names
+		</span>
+	);
+}
+
 /** Buy the shop set (Holy) for an item you pick: one or several at once. */
 export function BuySet() {
 	const { data: me } = useMe();
@@ -78,13 +91,7 @@ export function BuySet() {
 			<CatalogPick
 				description="Search by name. Copies you own can go into the set."
 				id="chem-target"
-				label={
-					<>
-						Buy a {rarity} set for{" "}
-						<CurrencyAmount amount={gems} currency="gems" />: pick the item it
-						names
-					</>
-				}
+				label={<SetLabel />}
 				meta={ownedLine}
 				minSearch={2}
 				onPick={setPicked}

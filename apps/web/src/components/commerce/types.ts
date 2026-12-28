@@ -133,6 +133,8 @@ export interface PlusStatus {
 	 */
 	loyalty: { months: number };
 	plusUntil: string | null;
+	/** Pays by card every month: the page offers no second subscription. */
+	renewing: boolean;
 	trialClaimed: boolean;
 }
 

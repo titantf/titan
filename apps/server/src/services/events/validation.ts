@@ -112,6 +112,8 @@ export type EventInput = z.infer<typeof eventInputSchema>;
 export const reasonSchema = z.object({
 	all: z.boolean().default(false),
 	reason: z.string().trim().max(1000).default(""),
+	/** Staff reject an event that waits for review: refused when it no longer does. */
+	waiting: z.boolean().optional(),
 });
 
 export const rsvpSchema = z.object({

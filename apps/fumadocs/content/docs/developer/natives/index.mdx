@@ -28,6 +28,7 @@ Natives and forwards that the Titan plugins share with other SourceMod plugins, 
 | [`titan/law`](/docs/developer/natives/law) | `titan-law` | 4 | 1 | 0 | titan-law interface (docs/game/ARCHITECTURE.md §10.3). |
 | [`titan/legends`](/docs/developer/natives/legends) | `titan-legends` | 13 | 2 | 0 | Natives of titan-legends (Defeat the 7 Legends, docs/game/LEGENDS.md). |
 | [`titan/letgo`](/docs/developer/natives/letgo) |  | 1 | 0 | 16 | Letting go of a weapon found in the fight (titantf/titan#1468): the parts titan-robotweapons (letgo.sp) and titan-legends (weapon-letgo.sp) share. |
+| [`titan/mission-left`](/docs/developer/natives/mission-left) |  | 1 | 0 | 2 | What the MvM mission still sends (titantf/titan#4444): titan-mvm reads it from the mission file (titan-mvm/rating-load.sp), titan-missions asks before it draws a goal contract. |
 | [`titan/modes`](/docs/developer/natives/modes) | `titan-modes` | 5 | 1 | 1 | titan-modes interface (titantf/titan#669): which game mode runs on this map, and a way for a mode's plugin to report a contract objective itself. |
 | [`titan/mvm-upgrades`](/docs/developer/natives/mvm-upgrades) | `titan-mvm` | 1 | 1 | 1 | MvM upgrades on a weapon that takes the place of a player's own (titantf/titan#1647): a robot's, a giant's, a Legend's or one from their Titan loadout. |
 | [`titan/own-weapon`](/docs/developer/natives/own-weapon) |  | 3 | 0 | 3 | "Use my own TF2 weapon" (titantf/titan#1851): per class and weapon slot a player switches off every weapon Titan puts there. |

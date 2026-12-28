@@ -97,11 +97,18 @@ describe("streak helpers (legacy collect_dailypost.php)", () => {
 		expect(nextStreak(6)).toBe(7);
 		expect(nextStreak(7)).toBe(1);
 	});
-	test("pearl widget matches legacy layout", () => {
-		expect(streakPearls(1).map((p) => [p.day, p.done])).toEqual([
-			[1, true],
-			[2, false],
-			[3, false],
+	test("the first open pearl is what the next post pays", () => {
+		for (const streak of [0, 1, 2, 3, 4, 5, 6, 7]) {
+			const next = streakPearls(streak).find((p) => !p.done);
+			expect(next?.gems).toBe(streakGems(streak));
+		}
+	});
+	test("pearl widget shows three days around the streak", () => {
+		// The post that starts a round does not pay day 1: the next one does.
+		expect(streakPearls(1).map((p) => [p.day, p.done, p.gems])).toEqual([
+			[1, false, 10],
+			[2, false, 20],
+			[3, false, 30],
 		]);
 		// The first post ever starts the streak and pays nothing.
 		expect(streakPearls(0).map((p) => [p.day, p.done, p.gems])).toEqual([

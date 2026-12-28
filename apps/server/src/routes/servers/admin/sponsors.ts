@@ -7,6 +7,7 @@ import {
 	makeSponsoredSchema,
 	registrySponsorSchema,
 	removeSponsorResultSchema,
+	sponsorNoteSchema,
 } from "@hype/contracts/staff-sponsored-servers";
 import { Hono } from "hono";
 
@@ -18,6 +19,7 @@ import { logStaffAction } from "../../../services/admin/logs";
 import { serverLabel } from "../../../services/servers/live";
 import {
 	adoptSponsoredServer,
+	noteServerSponsor,
 	removeServerSponsor,
 } from "../../../services/servers/sponsored/admin";
 import { idParam } from "./shared";
@@ -46,6 +48,29 @@ export const sponsorRoutes = new Hono<AppEnv>()
 			await logStaffAction(
 				staffActorOf(c),
 				`made game server ${serverLabel(server)} (${String(server._id)}) sponsored by ${owner.name || "a player"} (${owner.steamId ?? ""}), plan ${body.plan}, paid until ${dayOf(body.paidUntil)}`
+			);
+			return c.json(sponsor);
+		}
+	)
+	/** PATCH /registry/:id/sponsor: only the note; a paid order stays linked. */
+	.patch(
+		"/registry/:id/sponsor",
+		describe({
+			response: registrySponsorSchema,
+			summary: "Change the staff note of a server's sponsor",
+		}),
+		requireRole("root"),
+		idempotent(),
+		validate("param", idParam),
+		validate("json", sponsorNoteSchema),
+		async (c) => {
+			const { server, sponsor } = await noteServerSponsor(
+				c.req.valid("param").id,
+				c.req.valid("json")
+			);
+			await logStaffAction(
+				staffActorOf(c),
+				`changed the note on the sponsor (${sponsor.ownerSteamId || sponsor.ownerId}) of game server ${serverLabel(server)} (${String(server._id)})`
 			);
 			return c.json(sponsor);
 		}

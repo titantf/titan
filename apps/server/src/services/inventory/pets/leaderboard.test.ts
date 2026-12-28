@@ -163,6 +163,26 @@ describe("the pet boards", () => {
 		expect((await refreshPetBoards(later)).refreshed).toBe(true);
 		expect((await readPetBoards(later)).level).toHaveLength(2);
 	});
+
+	test("a player who hides after the job leaves the stored boards at once", async () => {
+		const now = new Date("2027-01-02T15:00:00.000Z");
+		const ann = await makePlayer("ann");
+		const bob = await makePlayer("bob");
+		await givePet(ann, { xp: 900 });
+		await givePet(bob, { xp: 100 });
+		await refreshPetBoards(now);
+		expect(names((await readPetBoards(now)).level)).toEqual(["ann", "bob"]);
+
+		await ProfileModel.updateOne(
+			{ userId: ann.userId },
+			{ $set: { "settings.privateInventory": true } }
+		);
+		const { level, rarest, species } = await readPetBoards(now);
+		for (const board of [level, rarest, species]) {
+			expect(names(board)).toEqual(["bob"]);
+			expect(board[0]?.rank).toBe(1);
+		}
+	});
 });
 
 test("the odds of a pet", () => {

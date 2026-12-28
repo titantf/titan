@@ -13,6 +13,7 @@ import {
 	type SitePromoKey,
 	SitePromoModel,
 } from "@hype/db";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { renderMarkdown } from "../../lib/sanitize";
 import { AdminError } from "./errors";
@@ -165,19 +166,52 @@ export function normaliseAlert(
 	};
 }
 
-/** Save an alert (bumps `version` so users who dismissed it see it again). */
+/** The stored alert is still the one with version `seen` (never saved: epoch). */
+function versionFilter(seen: Date | null) {
+	if (!seen) {
+		return {};
+	}
+	return { version: seen.getTime() === 0 ? { $in: [null, seen] } : seen };
+}
+
+/**
+ * Save an alert (bumps `version` so users who dismissed it see it again).
+ * With `loadedVersion`, the version the form was opened with, it saves only
+ * when nobody saved since; else 409 ALERT_CHANGED with the alert as it is now.
+ */
 export async function updateAlert(
 	key: SiteAlertKey,
 	input: SiteAlertInput,
-	updatedBy: string | mongoose.Types.ObjectId
+	updatedBy: string | mongoose.Types.ObjectId,
+	loadedVersion?: string
 ): Promise<SiteAlertView> {
 	const data = normaliseAlert(key, input);
+	const seen = loadedVersion ? new Date(loadedVersion) : null;
+	// Always later than the one it replaces, also within one millisecond.
+	const version = new Date(Math.max(Date.now(), (seen?.getTime() ?? 0) + 1));
 	const doc = await SiteAlertModel.findOneAndUpdate(
-		{ key },
-		{ $set: { ...data, updatedBy, version: new Date() } },
-		{ returnDocument: "after", upsert: true }
-	).lean<AlertDoc>();
+		{ key, ...versionFilter(seen) },
+		{ $set: { ...data, updatedBy, version } },
+		{ returnDocument: "after", upsert: !seen || seen.getTime() === 0 }
+	)
+		.lean<AlertDoc>()
+		.catch((error: unknown) => {
+			// The upsert found no alert of that version, but there is one.
+			if (seen && isDuplicateKeyError(error)) {
+				return null;
+			}
+			throw error;
+		});
 	clearAlertsCache();
+	if (!doc) {
+		const now = await SiteAlertModel.findOne({ key }).lean<AlertDoc>();
+		throw new AdminError(
+			409,
+			"ALERT_CHANGED",
+			"This alert was saved again after you opened it. Your text was not saved.",
+			{ details: { alert: toView(key, now) } }
+		);
+	}
 	return toView(key, doc);
 }
 

@@ -17,6 +17,10 @@ import {
 	tierFor,
 	timeLeft,
 } from "@/components/seasons/season-look";
+import {
+	type SeasonState,
+	seasonState,
+} from "@/components/seasons/season-state";
 import { seasonTheme } from "@/components/seasons/season-theme";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { formatNumber, formatNumberFull } from "@/lib/format";
@@ -69,6 +73,12 @@ export function titleFit(name: string): string {
 	return `calc((100cqi - var(--crest-room, 100px)) / ${ems})`;
 }
 
+/** In place of the time left, here and on the home page's card. */
+export const OVER_TEXT = {
+	counting: "Counting the final results",
+	final: "Final standings",
+} as const;
+
 /** The time left until `iso`, ticking every 30 s; null once it has passed. */
 export function useTimeLeft(iso: string): string | null {
 	const [now, setNow] = useState(() => Date.now());
@@ -102,7 +112,8 @@ export function SeasonHero({
 	className?: string;
 }) {
 	const left = useTimeLeft(season.endsAt);
-	const frozen = season.status === "frozen" || left === null;
+	const state = seasonState(season);
+	const over = state !== "running";
 	const theme = seasonTheme(season);
 	const xmas = theme.motif === "xmas";
 	return (
@@ -140,15 +151,15 @@ export function SeasonHero({
 					suppressHydrationWarning
 				>
 					<ClockIcon aria-hidden="true" className="size-4" />
-					{frozen ? "Final standings" : `Ends in ${left}`}
+					{over ? OVER_TEXT[state] : `Ends in ${left}`}
 				</div>
 			</div>
 
 			<div className="relative z-10 mt-7 sm:mt-9">
 				{standing ? (
-					<Standing frozen={frozen} standing={standing} />
+					<Standing over={over} standing={standing} />
 				) : (
-					<NoStanding frozen={frozen} signedIn={signedIn} />
+					<NoStanding signedIn={signedIn} state={state} />
 				)}
 			</div>
 
@@ -177,13 +188,21 @@ export function SeasonHero({
 	);
 }
 
+/** What a signed-out visitor gets for signing in. */
+const SIGN_IN_TEXT: Readonly<Record<SeasonState, string>> = {
+	counting: "Sign in to see your level and rank.",
+	final: "Sign in to see the level and rank you finished on.",
+	running:
+		"Every bit of XP earned this season counts. Sign in to see your level and rank.",
+};
+
 /** In place of the standing: no season XP, or nobody signed in. */
 function NoStanding({
-	frozen,
 	signedIn,
+	state,
 }: {
-	frozen: boolean;
 	signedIn: boolean;
+	state: SeasonState;
 }) {
 	if (!signedIn) {
 		return (
@@ -193,14 +212,12 @@ function NoStanding({
 					size="default"
 				/>
 				<p className="max-w-sm text-[15px] text-white/80">
-					{frozen
-						? "Sign in to see the level and rank you finished on."
-						: "Every bit of XP earned this season counts. Sign in to see your level and rank."}
+					{SIGN_IN_TEXT[state]}
 				</p>
 			</div>
 		);
 	}
-	if (frozen) {
+	if (state !== "running") {
 		return (
 			<p className="max-w-md text-[15px] text-white/80">
 				You earned no XP in this season.
@@ -222,10 +239,10 @@ function NoStanding({
 
 function Standing({
 	standing,
-	frozen,
+	over,
 }: {
 	standing: SeasonHeroStanding;
-	frozen: boolean;
+	over: boolean;
 }) {
 	const tier = tierFor(standing.level);
 	const next = nextTier(standing.level);
@@ -264,11 +281,11 @@ function Standing({
 				/>
 				<p className="text-[13px] text-white/70">
 					<CurrencyText>
-						{frozen
+						{over
 							? `${formatXp(standing.xp)} XP this season`
 							: `${formatXp(toGo)} XP to level ${formatNumberFull(standing.level + 1)}`}
 					</CurrencyText>
-					{!frozen && next
+					{!over && next
 						? `. ${next.name} from level ${formatNumberFull(next.from)}`
 						: ""}
 				</p>

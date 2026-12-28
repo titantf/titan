@@ -175,6 +175,11 @@ void Sig_Finish()
 
 void Sig_Step(Challenge c, const char[] sig, int activator)
 {
+	if (c.skip[0] != '\0' && Sig_Glob(c.skip, sig))
+	{
+		c.failed = true;
+		return;
+	}
 	if (Sig_ListIndex(c.fail, sig) != -1 && ++c.fails > c.lives)
 	{
 		c.failed = true;

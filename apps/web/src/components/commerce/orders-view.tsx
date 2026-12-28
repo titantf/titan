@@ -39,6 +39,7 @@ import { EXCHANGE_ORDERS_KEY, KEY_ORDER_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
 import { SAMPLE_ORDER_HISTORY } from "./commerce-sample";
+import { emptyWords } from "./order-empty";
 import { OrderList } from "./order-list";
 import type { OrderHistory } from "./types";
 
@@ -75,21 +76,6 @@ function OpenTrade({ order }: { order: KeyOrder }) {
 			</Button>
 		</div>
 	);
-}
-
-function emptyWords(view: "history" | "pending", trading: boolean) {
-	if (view === "history") {
-		return {
-			text: "You haven't used the Bank before.",
-			title: "No history",
-		};
-	}
-	return trading
-		? { text: "Only your Steam trade is open.", title: "No other orders" }
-		: {
-				text: "All of your orders were delivered, great!",
-				title: "Delivered",
-			};
 }
 
 /**
@@ -175,7 +161,7 @@ export function OrdersView({ query = "" }: { query?: string }) {
 				<div className="mb-4 max-w-xl space-y-2">
 					<ListSearch
 						label="Search your orders"
-						placeholder="Search orders by type, status or number"
+						placeholder="Search type, status or number"
 					/>
 					<SearchSummary
 						clearHref="/orders"

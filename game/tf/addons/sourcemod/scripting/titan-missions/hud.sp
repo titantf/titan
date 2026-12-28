@@ -88,7 +88,8 @@ void Hud_ShowStartPanel()
 	panel.DrawItem("Continue", ITEMDRAW_CONTROL);
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (QL_IsHuman(client) && g_bMissions[client])
+		// Who has a menu open keeps it (#4290): the objectives are on the side too.
+		if (QL_IsHuman(client) && g_bMissions[client] && GetClientMenu(client) == MenuSource_None)
 		{
 			panel.Send(client, Hud_PanelHandler, 15);
 		}

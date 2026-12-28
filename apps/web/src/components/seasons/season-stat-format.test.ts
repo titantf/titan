@@ -45,4 +45,21 @@ describe("season board values", () => {
 			"No season XP yet. Play on any server to get on the board."
 		);
 	});
+
+	test("an empty board of a country, or of a season that is over", () => {
+		const country = true;
+		const over = true;
+		expect(seasonEmptyLine("xp", { country })).toBe(
+			"No one from this country has season XP yet."
+		);
+		expect(seasonEmptyLine("kills", { country })).toBe(
+			"No one from this country has kills this season yet."
+		);
+		expect(seasonEmptyLine("xp", { over })).toBe(
+			"No one earned season XP in this season."
+		);
+		expect(seasonEmptyLine("kills", { country, over })).toBe(
+			"No one from this country had kills in this season."
+		);
+	});
 });

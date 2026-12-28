@@ -19,6 +19,7 @@ import {
 	errorCode,
 	ITEMS,
 	savedOf,
+	seedItem,
 	setUpCast,
 	staffLogFor,
 	tearDown,
@@ -277,6 +278,50 @@ describe("PUT /items/from-submission/:submissionId", () => {
 		expect(await resultOf(id)).toBe("accepted");
 		expect(await acceptedNotices(id)).toBe(1);
 		await expect(settleByVote(id)).rejects.toThrow("No open staff vote");
+	});
+
+	test("values staff set do not put a Supply Store item in the Shop", async () => {
+		const id = await submission({ title: "Supply Only" });
+		await db.WorkshopPlacementModel.create({
+			currency: "credits",
+			destination: "supply",
+			price: 450,
+			submissionId: id,
+		});
+		const set = await setValues(id, { description: "Glows a little." });
+		expect(set.status).toBe(200);
+		const { itemId } = await settleByVote(id);
+		expect(await db.StoreItemModel.findById(itemId).lean()).toMatchObject({
+			description: "Glows a little.",
+			price: 0,
+			quality: "Rare",
+		});
+		const offers = await db.SupplyOfferModel.find({
+			"items.itemId": itemId,
+		}).lean();
+		expect(offers.map(({ price }) => price)).toEqual([450]);
+	});
+
+	test("an item for a chest keeps the chest's rarity, at the price staff set", async () => {
+		const chest = await seedItem({
+			function: "Chest",
+			name: "Chest",
+			quality: "Epic",
+			type: "Chest",
+		});
+		const id = await submission({ title: "Chest Drop" });
+		await db.WorkshopPlacementModel.create({
+			currency: "credits",
+			destination: `chest:${chest}`,
+			price: 450,
+			submissionId: id,
+		});
+		expect((await setValues(id, { price: 700 })).status).toBe(200);
+		const { itemId } = await settleByVote(id);
+		expect(await db.StoreItemModel.findById(itemId).lean()).toMatchObject({
+			price: 700,
+			quality: "Epic",
+		});
 	});
 
 	test("bad values and a submission that is closed are refused", async () => {

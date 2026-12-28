@@ -40,37 +40,14 @@ import {
 import { GemsIcon } from "@/components/core/currency-icon";
 import { toast } from "@/lib/toast";
 
+import {
+	type Draft,
+	draftOf,
+	EMPTY,
+	editsOf,
+	gemsOf,
+} from "./sponsorship-draft";
 import { useCreateSponsorship, useUpdateSponsorship } from "./use-sponsorships";
-
-interface Draft {
-	description: string;
-	link: string;
-	rewardGems: string;
-	server: string;
-	status: "pending" | "rejected";
-	youtubeHandle: string;
-}
-
-const EMPTY: Draft = {
-	description: "",
-	link: "",
-	rewardGems: "",
-	server: "",
-	status: "pending",
-	youtubeHandle: "",
-};
-
-const draftOf = (s: SponsorshipDetail): Draft => ({
-	description: s.description,
-	link: s.link,
-	rewardGems: s.rewardGems === null ? "" : String(s.rewardGems),
-	server: s.server,
-	status: s.status === "rejected" ? "rejected" : "pending",
-	youtubeHandle: s.youtubeHandle,
-});
-
-const gemsOf = (text: string): number | null =>
-	text.trim() === "" ? null : Number(text);
 
 const STATUS_OPTIONS = [
 	{ label: "Pending", value: "pending" },
@@ -287,6 +264,8 @@ export function EditSponsorshipButton({
 }) {
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState(() => draftOf(sponsorship));
+	/** As the form opened: only what is typed over it is sent. */
+	const [start, setStart] = useState(draft);
 	const update = useUpdateSponsorship(sponsorship.id, () => {
 		setOpen(false);
 		toast.success("Sponsorship saved.");
@@ -297,7 +276,9 @@ export function EditSponsorshipButton({
 		<>
 			<Button
 				onClick={() => {
-					setDraft(draftOf(sponsorship));
+					const now = draftOf(sponsorship);
+					setStart(now);
+					setDraft(now);
 					setOpen(true);
 				}}
 				variant="secondary"
@@ -309,14 +290,12 @@ export function EditSponsorshipButton({
 				description="Changes are logged in the staff log."
 				onOpenChange={setOpen}
 				onSubmit={() =>
-					update.mutate({
-						description: draft.description,
-						link: draft.link,
-						rewardGems: gemsOf(draft.rewardGems),
-						server: draft.server,
-						youtubeHandle: draft.youtubeHandle,
-						...(approved ? {} : { status: draft.status }),
-					})
+					update.mutate(
+						editsOf(
+							start,
+							approved ? { ...draft, status: start.status } : draft
+						)
+					)
 				}
 				open={open}
 				submitLabel={update.isPending ? "Saving…" : "Save"}

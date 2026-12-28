@@ -14,11 +14,14 @@ import { PhoneFilters } from "./phone-filters";
  */
 export function ListFilters({
 	params: keys,
+	needed = [],
 	showLabel,
 	children,
 }: {
 	/** The URL params the filters set, e.g. ["mode", "voice"]. */
 	params: readonly string[];
+	/** Params that "Clear filters" takes out too: they need one of these. */
+	needed?: readonly string[];
 	/** The sheet's close button, e.g. "Show parties". */
 	showLabel: string;
 	children: ReactNode;
@@ -29,7 +32,9 @@ export function ListFilters({
 		<>
 			<PhoneFilters
 				active={active}
-				onClear={() => update(Object.fromEntries(keys.map((k) => [k, null])))}
+				onClear={() =>
+					update(Object.fromEntries([...keys, ...needed].map((k) => [k, null])))
+				}
 				showLabel={showLabel}
 			>
 				<StackedFields.Provider value>{children}</StackedFields.Provider>

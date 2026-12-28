@@ -4,10 +4,11 @@
 // list, its cards, the unwrap dialog with the item reveal, the wrap art and
 // both gift stylesheets are one chunk of their own (next/dynamic), out of the
 // profile's first load (webperf, scripts/webperf/bundle-budget.ts). It loads
-// only when the server's first page has a present to show, or when one
-// arrives while the profile is open (the live topic `birthday-gifts`
-// refreshes the watch query below). With no present this slot renders
-// nothing, on the server and in the browser.
+// only when the server's first page has a present to show or older pages may
+// have one (the list reads on by itself), or when one arrives while the
+// profile is open (the live topic `birthday-gifts` refreshes the watch query
+// below). With no present this slot renders nothing, on the server and in the
+// browser.
 
 import type {
 	BirthdayGift,
@@ -25,6 +26,7 @@ import { BIRTHDAY_PRESENTS_WATCH_KEY } from "@/lib/live/query-keys";
 
 import {
 	hasPresentsToShow,
+	mustReadOn,
 	PRESENTS_TITLE,
 	shownPresents,
 } from "./presents-shown";
@@ -51,17 +53,26 @@ interface SlotProps {
 	standalone?: boolean;
 }
 
+/** This first page has a present to show, or an older page may have it. */
+const needsList = (
+	page: BirthdayGiftList | undefined,
+	standalone: boolean,
+	presentId?: string
+): boolean => {
+	const gifts = page?.items ?? [];
+	return (
+		hasPresentsToShow(gifts, standalone, presentId) ||
+		mustReadOn(gifts, Boolean(page?.nextCursor), standalone, presentId)
+	);
+};
+
 /** Owner only: the presents from friends, loaded once there is one to show. */
 export function ReceivedPresentsSlot({
 	initial,
 	presentId,
 	standalone = false,
 }: SlotProps) {
-	const initialShows = hasPresentsToShow(
-		initial?.items ?? [],
-		standalone,
-		presentId
-	);
+	const initialShows = needsList(initial, standalone, presentId);
 	// Only while nothing shows: a live hint refetches it, and a present in the
 	// answer loads the list. The list keeps its own query from then on.
 	const watch = useQuery({
@@ -74,7 +85,7 @@ export function ReceivedPresentsSlot({
 	const page = initialShows ? initial : watch.data;
 	const gifts = page?.items ?? [];
 	// Once loaded the list stays: it hides itself when every present is gone.
-	const loaded = useOpenedOnce(hasPresentsToShow(gifts, standalone, presentId));
+	const loaded = useOpenedOnce(needsList(page, standalone, presentId));
 	if (!loaded) {
 		return null;
 	}

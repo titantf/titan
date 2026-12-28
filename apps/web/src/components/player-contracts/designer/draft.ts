@@ -355,11 +355,10 @@ type Offered = Pick<
 	"gamemodes" | "maps" | "modules" | "servers"
 >;
 
-/** A copy of a saved task with only what the designer still offers. */
-export function offeredTask(t: SavedTask, options: Offered): TaskDraft | null {
+/** A task with only what is still offered; null when its objective is gone. */
+function stillOffered(draft: TaskDraft, options: Offered): TaskDraft | null {
 	const has = (list: readonly string[]) => (v: string) => list.includes(v);
-	const draft = taskDraft(t);
-	if (!(draft && options.modules.some((m) => m.code === draft.code))) {
+	if (!options.modules.some((m) => m.code === draft.code)) {
 		return null;
 	}
 	return {
@@ -369,6 +368,23 @@ export function offeredTask(t: SavedTask, options: Offered): TaskDraft | null {
 		servers: draft.servers.filter(has(options.servers.map((s) => s.id))),
 	};
 }
+
+/** A copy of a saved task with only what the designer still offers. */
+export function offeredTask(t: SavedTask, options: Offered): TaskDraft | null {
+	const draft = taskDraft(t);
+	return draft && stillOffered(draft, options);
+}
+
+/**
+ * A draft kept while the page was closed, with only what the designer still
+ * offers. The first task has none to wait for.
+ */
+export const keptDraft = (draft: Draft, options: Offered): Draft => ({
+	...draft,
+	tasks: draft.tasks
+		.flatMap((t) => stillOffered(t, options) ?? [])
+		.map((t, i) => (i === 0 ? { ...t, after: false } : t)),
+});
 
 /**
  * A draft that starts from an existing contract (Duplicate): its text, reward,

@@ -21,7 +21,11 @@
 //
 // Players who keep their profile or their inventory private are left out.
 // Profile has no {credits} index: the credits side is one top-k sort.
-import type { RichestLeaderboard, RichestRow } from "@hype/contracts/stats";
+import type {
+	PlayerRef,
+	RichestLeaderboard,
+	RichestRow,
+} from "@hype/contracts/stats";
 import {
 	InventoryItemModel,
 	mongoose,
@@ -48,7 +52,10 @@ export const RICHEST_SNAPSHOT_KEY = "leaderboard-richest";
 export const CANDIDATES = 500;
 /** Rows on the board. */
 export const RICHEST_ROWS = 25;
-/** Best candidates priced exactly with `netWorth()` (some slack for ties). */
+/**
+ * Best candidates priced exactly with `netWorth()`, and all of them stored: a
+ * player who hides after the job ran leaves the board, and the next moves up.
+ */
 const PRICED = RICHEST_ROWS * 2;
 
 /** Players who show nothing to others: private profile or private inventory. */
@@ -56,6 +63,41 @@ export const PUBLIC_WEALTH = {
 	"settings.privateInventory": { $ne: true },
 	"settings.privateProfile": { $ne: true },
 } as const;
+
+/** A row of a board that is worked out by a job and stored. */
+interface StoredRow {
+	player: PlayerRef;
+	rank: number;
+}
+
+/**
+ * Which players of these stored rows show their wealth now. The board is up to
+ * an hour old, and a player who hides must not wait for the next one (#4345).
+ */
+export async function publicNow(
+	rows: readonly StoredRow[]
+): Promise<Set<string>> {
+	const steamIds = [...new Set(rows.map(({ player }) => player.steamId))];
+	if (steamIds.length === 0) {
+		return new Set();
+	}
+	const profiles = await ProfileModel.find(
+		{ ...PUBLIC_WEALTH, steamId: { $in: steamIds } },
+		{ _id: 0, steamId: 1 }
+	).lean<{ steamId: string }[]>();
+	return new Set(profiles.map(({ steamId }) => steamId));
+}
+
+/** The first `count` rows of players in `shown`, numbered without a gap. */
+export const shownRows = <T extends StoredRow>(
+	rows: readonly T[],
+	shown: ReadonlySet<string>,
+	count: number
+): T[] =>
+	rows
+		.filter(({ player }) => shown.has(player.steamId))
+		.slice(0, count)
+		.map((row, i) => ({ ...row, rank: i + 1 }));
 
 type UserId = mongoose.Types.ObjectId;
 
@@ -184,7 +226,10 @@ async function candidates(signal?: AbortSignal): Promise<Candidate[]> {
 	}));
 }
 
-/** Works the board out (uncached; the `richest-board` job runs it). */
+/**
+ * Works the board out with its spare rows (uncached; the `richest-board` job
+ * runs it).
+ */
 export async function computeRichest(
 	now = new Date(),
 	signal?: AbortSignal
@@ -217,14 +262,12 @@ export async function computeRichest(
 			});
 		}
 	}
-	const top = rows
-		.sort((a, b) =>
-			byNetWorth(
-				{ steamId: a.profile.steamId, totalCents: a.row.totalCents },
-				{ steamId: b.profile.steamId, totalCents: b.row.totalCents }
-			)
+	const top = rows.sort((a, b) =>
+		byNetWorth(
+			{ steamId: a.profile.steamId, totalCents: a.row.totalCents },
+			{ steamId: b.profile.steamId, totalCents: b.row.totalCents }
 		)
-		.slice(0, RICHEST_ROWS);
+	);
 	top.forEach((r, i) => {
 		r.row.rank = i + 1;
 	});
@@ -265,8 +308,9 @@ export async function refreshRichest(
 }
 
 /**
- * The stored board. Before the job's first run it is empty (the job runs at
- * each API start when nothing is stored, so only for a few minutes, once).
+ * The stored board, without the players who hide their profile or inventory
+ * since. Before the job's first run it is empty (the job runs at each API
+ * start when nothing is stored, so only for a few minutes, once).
  */
 export async function readRichest(
 	now = new Date()
@@ -275,7 +319,12 @@ export async function readRichest(
 		{ key: RICHEST_SNAPSHOT_KEY },
 		{ data: 1 }
 	).lean();
-	return held
-		? (held.data as RichestLeaderboard)
-		: { computedAt: now.toISOString(), items: [] };
+	if (!held) {
+		return { computedAt: now.toISOString(), items: [] };
+	}
+	const { computedAt, items } = held.data as RichestLeaderboard;
+	return {
+		computedAt,
+		items: shownRows(items, await publicNow(items), RICHEST_ROWS),
+	};
 }

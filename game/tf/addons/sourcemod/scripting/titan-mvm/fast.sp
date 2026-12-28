@@ -414,7 +414,7 @@ static bool Fast_ShowNative(int client, const int[] voters, int count)
 
 static bool Fast_ShowMenu(const int[] voters, int count)
 {
-	Menu vote = new Menu(Fast_OnMenu, MenuAction_VoteEnd | MenuAction_End);
+	Menu vote = new Menu(Fast_OnMenu, MenuAction_VoteCancel | MenuAction_VoteEnd | MenuAction_End);
 	Titan_MenuTitle(vote, g_bFastVoteOn ? "Turn Fast mode on?\n(30,000 cash, auto ready, half mission XP)" : "Turn Fast mode off?");
 	vote.AddItem("yes", "Yes");
 	vote.AddItem("no", "No");
@@ -441,6 +441,7 @@ public int Fast_OnNative(Handle vote, MenuAction action, int param1, int param2)
 	else if (action == MenuAction_VoteCancel)
 	{
 		NativeVotes_DisplayFail(vote, param1 == VoteCancel_NoVotes ? NATIVEVOTES_FAIL_VOTES : NATIVEVOTES_FAIL_GENERIC);
+		Fast_Result(false);
 	}
 	else if (action == MenuAction_VoteEnd)
 	{
@@ -464,9 +465,9 @@ public int Fast_OnMenu(Menu menu, MenuAction action, int param1, int param2)
 	{
 		delete menu;
 	}
-	else if (action == MenuAction_VoteEnd)
+	else if (action == MenuAction_VoteCancel || action == MenuAction_VoteEnd)
 	{
-		Fast_Result(Fast_VotePassed(param1, param2));
+		Fast_Result(action == MenuAction_VoteEnd && Fast_VotePassed(param1, param2));
 	}
 	return 0;
 }

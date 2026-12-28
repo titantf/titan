@@ -10,30 +10,32 @@ import {
 } from "@hype/ui/components/card";
 import { Input } from "@hype/ui/components/input";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LabeledField } from "@/components/core/labeled-field";
 import { QueryError } from "@/components/site/query-state";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { formatUsd } from "../format";
 import type { StockInfo } from "../types";
 import { toastError } from "../use-api-error";
-import { parseCents, parseWhole } from "./staff-fields";
+import {
+	type StockDraft,
+	type StockPatch,
+	stockFields,
+	stockPatch,
+	typeStock,
+} from "./stock-draft";
 
 const STOCK_KEY = ["commerce", "admin", "stock"] as const;
 const TYPES = ["key", "refined"] as const;
 type StockType = (typeof TYPES)[number];
 
-/** The two inputs of each stock type, as typed. */
+/** The two inputs of each stock type. */
 const INPUTS = [
 	{ label: "Price (USD)", name: "price" },
 	{ label: "Quantity", name: "qty" },
 ] as const;
-type StockForm = Record<
-	StockType,
-	Record<(typeof INPUTS)[number]["name"], string>
->;
 
 /** TF2 key and refined price and quantity (card purchases and gem withdrawals). */
 export function StockEditor() {
@@ -42,43 +44,40 @@ export function StockEditor() {
 		queryFn: () => api.get<StockInfo>("/api/commerce/admin/stock"),
 		queryKey: STOCK_KEY,
 	});
-	const [form, setForm] = useState<StockForm>({
-		key: { price: "", qty: "" },
-		refined: { price: "", qty: "" },
+	const [drafts, setDrafts] = useState<Record<StockType, StockDraft>>({
+		key: {},
+		refined: {},
 	});
-	useEffect(() => {
-		if (data) {
-			setForm({
-				key: {
-					price: String(data.key.priceCents / 100),
-					qty: String(data.key.quantity),
-				},
-				refined: {
-					price: String(data.refined.priceCents / 100),
-					qty: String(data.refined.quantity),
-				},
-			});
-		}
-	}, [data]);
+	const change = (type: StockType, next: (draft: StockDraft) => StockDraft) =>
+		setDrafts((all) => ({ ...all, [type]: next(all[type]) }));
 	const save = useMutation({
-		mutationFn: (type: StockType) => {
-			const priceCents = parseCents(form[type].price);
-			const quantity = parseWhole(form[type].qty);
-			if (priceCents === undefined || quantity === undefined) {
-				throw new Error("Enter a valid price and a whole quantity");
+		mutationFn: ({ patch, type }: { patch: StockPatch; type: StockType }) =>
+			api.put<StockInfo>("/api/commerce/admin/stock", { ...patch, type }),
+		onError: (e, { type }) => {
+			toastError(e);
+			if (e instanceof ApiError && e.code === "STOCK_CHANGED") {
+				// Show the new number; a typed price stays.
+				change(type, ({ price }) => ({ price }));
+				queryClient.invalidateQueries({ queryKey: STOCK_KEY });
 			}
-			return api.put<StockInfo>("/api/commerce/admin/stock", {
-				priceCents,
-				quantity,
-				type,
-			});
 		},
-		onError: (e) => toastError(e),
-		onSuccess: (res) => {
+		onSuccess: (res, { type }) => {
 			queryClient.setQueryData(STOCK_KEY, res);
+			change(type, () => ({}));
 			toast.success("Stock updated");
 		},
 	});
+	const submit = (type: StockType) => {
+		if (!data) {
+			return;
+		}
+		const result = stockPatch(drafts[type], data[type]);
+		if ("problem" in result) {
+			toast.error(result.problem);
+		} else {
+			save.mutate({ patch: result.patch, type });
+		}
+	};
 	return (
 		<Card>
 			<CardHeader>
@@ -104,15 +103,18 @@ export function StockEditor() {
 							<LabeledField key={name} label={label}>
 								{(id) => (
 									<Input
+										disabled={!data || save.isPending}
 										id={id}
-										onChange={(e) =>
-											setForm((f) => ({
-												...f,
-												[type]: { ...f[type], [name]: e.target.value },
-											}))
-										}
+										onChange={(e) => {
+											const text = e.target.value;
+											if (data) {
+												change(type, (draft) =>
+													typeStock(draft, name, text, data[type])
+												);
+											}
+										}}
 										type="number"
-										value={form[type][name]}
+										value={stockFields(drafts[type], data?.[type])[name]}
 									/>
 								)}
 							</LabeledField>
@@ -123,7 +125,8 @@ export function StockEditor() {
 							</span>
 							<Button
 								busy={save.isPending}
-								onClick={() => save.mutate(type)}
+								disabled={!data}
+								onClick={() => submit(type)}
 								size="sm"
 							>
 								Save

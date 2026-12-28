@@ -60,7 +60,7 @@ export async function settleUser(
 		await notify(
 			{
 				message:
-					"Your gems exchange order has been delivered. If you did not receive it, please read https://titan.tf/docs/economy/gems#delivered-but-nothing-arrived or open a support ticket.",
+					"Your exchange order has been delivered. If you did not receive it, please read https://titan.tf/docs/economy/gems#delivered-but-nothing-arrived or open a support ticket.",
 				payload,
 				recipientId: uid,
 				title: "Order Delivered",
@@ -74,7 +74,7 @@ export async function settleUser(
 		await notify(
 			{
 				message:
-					"Your gems exchange order could not be delivered. Please read https://titan.tf/docs/economy/gems#when-an-order-failed for more information.",
+					"Your exchange order could not be delivered. Please read https://titan.tf/docs/economy/gems#when-an-order-failed for more information.",
 				payload,
 				recipientId: uid,
 				title: "Order Failed",

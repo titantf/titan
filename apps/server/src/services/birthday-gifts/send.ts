@@ -10,13 +10,12 @@ import {
 	type BirthdayGift,
 	type BirthdayWrap,
 } from "@hype/contracts/birthday-gifts";
-import { BLOCKED_TEXT } from "@hype/contracts/blocks";
 import { BirthdayGiftModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { cleanNote } from "../../lib/sanitize";
-import { eitherBlocked } from "../social/block-checks";
+import { blockRefusal } from "../social/block-checks";
 import {
 	alreadySentError,
 	type GiftActor,
@@ -64,8 +63,9 @@ export async function sendGift(
 			);
 			const senderId = new mongoose.Types.ObjectId(String(actor.userId));
 			// No gifts across a block, either way (#216).
-			if (await eitherBlocked(senderId, receiver.userId)) {
-				throw giftError(403, "BLOCKED", BLOCKED_TEXT);
+			const blocked = await blockRefusal(senderId, receiver.userId);
+			if (blocked) {
+				throw giftError(403, "BLOCKED", blocked);
 			}
 			// The trade transfer check, both accounts, in this transaction.
 			await assertGiftTransfer({

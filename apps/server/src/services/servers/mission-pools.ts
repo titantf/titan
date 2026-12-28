@@ -14,9 +14,11 @@ import {
 	missionKey,
 } from "@hype/contracts/staff-mission-pools";
 import {
+	GameServerModel,
 	MissionPoolModel,
 	MissionPoolVersionModel,
 	type mongoose,
+	ServerTemplateModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -276,6 +278,16 @@ export async function restoreMissionPool(
 	);
 }
 
+/** Does it play on a place that still exists? */
+const stillPlays = async (doc: MissionPoolDoc, session: Session) =>
+	doc.forAll ||
+	(await ServerTemplateModel.exists({ _id: { $in: doc.templateIds } }).session(
+		session
+	)) !== null ||
+	(await GameServerModel.exists({ _id: { $in: doc.serverIds } }).session(
+		session
+	)) !== null;
+
 export const deleteMissionPool = (id: string, log: LogSave): Promise<void> =>
 	withTransaction(async (session) => {
 		const doc = await MissionPoolModel.findById(id)
@@ -284,7 +296,7 @@ export const deleteMissionPool = (id: string, log: LogSave): Promise<void> =>
 		if (!doc) {
 			throw missionPoolGone();
 		}
-		if (doc.forAll || doc.serverIds.length > 0 || doc.templateIds.length > 0) {
+		if (await stillPlays(doc, session)) {
 			throw new HttpError(
 				409,
 				MISSION_POOL_IN_USE.code,

@@ -2,12 +2,10 @@
 
 import type { CollectionSort } from "@hype/contracts/workshop-social";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import type { Route } from "next";
-import { usePathname, useRouter } from "next/navigation";
-import { useTransition } from "react";
 
 import { RememberedReset } from "@/components/site/remembered-list";
 import { SearchField, useTypedSearch } from "@/components/site/search-field";
+import { changedHref, useWantedUrl } from "@/components/site/wanted-url";
 
 export const COLLECTION_SORT_OPTIONS: {
 	label: string;
@@ -24,31 +22,11 @@ export const COLLECTION_SORT_OPTIONS: {
  * needs a Suspense boundary that React reveals late above the grid).
  */
 export function CollectionsToolbar({ query }: { query: string }) {
-	const router = useRouter();
-	const pathname = usePathname();
+	const { go, pending } = useWantedUrl();
 	const params = new URLSearchParams(query);
-	const [pending, startTransition] = useTransition();
-	const go = (mutate: (next: URLSearchParams) => void) => {
-		const next = new URLSearchParams(params.toString());
-		mutate(next);
-		next.delete("page");
-		const qs = next.toString();
-		return `${pathname}${qs ? `?${qs}` : ""}` as Route;
-	};
-	const typed = useTypedSearch(params.get("search") ?? "", (text) =>
-		startTransition(() => {
-			// The search follows the typing, so it does not fill the history.
-			router.replace(
-				go((next) => {
-					if (text) {
-						next.set("search", text);
-					} else {
-						next.delete("search");
-					}
-				}),
-				{ scroll: false }
-			);
-		})
+	// The search follows the typing, so it does not fill the history.
+	const typed = useTypedSearch(params.get("search") ?? "", (search) =>
+		go((wanted) => changedHref(wanted, { search }))
 	);
 	return (
 		<div className="flex flex-wrap items-center gap-2">
@@ -64,12 +42,9 @@ export function CollectionsToolbar({ query }: { query: string }) {
 				aria-label="Sort"
 				className="w-44"
 				onValueChange={(sort) =>
-					startTransition(() => {
-						router.push(
-							go((next) => {
-								next.set("sort", sort);
-							})
-						);
+					go((wanted) => changedHref(wanted, { sort }), {
+						push: true,
+						scroll: true,
 					})
 				}
 				options={COLLECTION_SORT_OPTIONS}

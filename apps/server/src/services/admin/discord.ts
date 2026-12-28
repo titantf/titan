@@ -62,7 +62,13 @@ export function buildEmbed(input: DiscordEmbedInput) {
 	};
 }
 
-/** POST an embed to the configured webhook of `channel`. */
+/** Nobody knows if Discord took the post: sending it again may double it. */
+export const DISCORD_UNCLEAR = "DISCORD_UNCLEAR";
+
+/**
+ * POST an embed to the configured webhook of `channel`. Without an answer from
+ * Discord it throws 503 DISCORD_UNCLEAR: the post may be out (#4267).
+ */
 export async function postAnnouncement(
 	channel: DiscordChannel,
 	input: DiscordEmbedInput,
@@ -84,6 +90,13 @@ export async function postAnnouncement(
 		headers: { "content-type": "application/json" },
 		method: "POST",
 		signal: AbortSignal.timeout(10_000),
+	}).catch((cause: unknown) => {
+		throw new AdminError(
+			503,
+			DISCORD_UNCLEAR,
+			`Discord did not answer. The post may already be out: look in #${channel} before you post it again.`,
+			{ cause }
+		);
 	});
 	if (!res.ok) {
 		throw new AdminError(

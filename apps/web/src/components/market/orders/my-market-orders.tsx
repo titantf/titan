@@ -1,13 +1,11 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import { compactNumber } from "@hype/contracts/number-format";
 import type { NewsSection } from "@hype/contracts/whats-new";
 import { buttonVariants } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -15,14 +13,12 @@ import { Coin3D } from "@/components/core/coin/coin-3d";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits, Num } from "@/components/core/num";
-import { ItemTile } from "@/components/items/item-tile";
 import { BlockError } from "@/components/market/item-market/block-state";
 import type {
 	BuyOrder,
 	MyOrdersSummary,
 	MySale,
 } from "@/components/market/item-market/types";
-import type { MarketItem } from "@/components/market/types";
 import { LoadMore, useCursorList } from "@/components/market/use-cursor-list";
 import {
 	MARKET_KEY,
@@ -37,6 +33,7 @@ import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
 import { formatCredits, formatNumber } from "@/lib/format";
 
+import { OrderItemCell } from "./order-item-cell";
 import { ORDER_VIEW_LIST, ORDER_VIEWS, type OrdersView } from "./views";
 
 const KEY = [...MARKET_KEY, "my-orders"] as const;
@@ -115,38 +112,6 @@ function HeldBand() {
 				</>
 			)}
 		</section>
-	);
-}
-
-function ItemCell({
-	item,
-	note,
-}: {
-	item: MarketItem | null;
-	note: ReactNode;
-}) {
-	const t = useT();
-	const name = item
-		? `${item.quality} ${plainText(item.name)}`
-		: t("Unknown item");
-	return (
-		<div className="flex min-w-0 flex-1 items-center gap-3">
-			<ItemTile item={item} size={44} />
-			<div className="min-w-0">
-				{item ? (
-					<Link
-						className="block truncate font-medium text-sm hover:underline"
-						href={`/market/${item.id}` as Route}
-						prefetch={false}
-					>
-						{name}
-					</Link>
-				) : (
-					<p className="truncate font-medium text-sm">{name}</p>
-				)}
-				<p className="text-muted-foreground text-xs">{note}</p>
-			</div>
-		</div>
 	);
 }
 
@@ -250,7 +215,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 		>
 			{newFirst(items, (order) => newIds.has(order.id)).map((order) => (
 				<li className={ROW} key={order.id}>
-					<ItemCell
+					<OrderItemCell
 						item={order.item}
 						note={
 							order.status === "open" ? (
@@ -375,7 +340,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 				}
 				return (
 					<li className={ROW} key={sale.id}>
-						<ItemCell
+						<OrderItemCell
 							item={sale.item}
 							note={
 								<>

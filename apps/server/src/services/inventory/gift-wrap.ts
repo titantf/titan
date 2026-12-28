@@ -121,7 +121,8 @@ export async function wrapItem(
 			{ _id: 1 },
 			{ session }
 		)
-			.sort({ _id: 1 })
+			// A favourited Gift Wrap goes last: only when there is no plain one.
+			.sort({ favourite: 1, _id: 1 })
 			.lean<{ _id: ObjectId }>();
 		if (!paper) {
 			throw new InventoryError(

@@ -125,7 +125,7 @@ static void Guild_Keep(int client, JSONObject body)
 	Guild_KeepMates(client, body);
 }
 
-/** "Name  340/1000" for each picked contract of this week. */
+/** "Name: 340/1000, took 2/3" for each picked contract of this week. */
 static void Guild_KeepContracts(int client, JSONObject body)
 {
 	JSONArray list = view_as<JSONArray>(body.Get("contracts"));
@@ -143,6 +143,12 @@ static void Guild_KeepContracts(int client, JSONObject body)
 		else
 		{
 			FormatEx(progress, sizeof(progress), "%d/%d", item.GetInt("progress"), item.GetInt("goal"));
+		}
+		// How often the player took it, of the times one week allows (#4303).
+		int taken = item.HasKey("taken") ? item.GetInt("taken") : 0;
+		if (taken > 0)
+		{
+			Format(progress, sizeof(progress), "%s, took %d/%d", progress, taken, item.GetInt("takesMax"));
 		}
 		delete item;
 		TitanMenu_Fit(shown, sizeof(shown), name, GUILD_TEXT_WIDTH - 4 - strlen(progress));

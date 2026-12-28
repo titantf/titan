@@ -3,16 +3,16 @@
 // product, price, metadata and return URL, disables discount codes and
 // trials, and records a CheckoutIntent keyed by the Polar checkout id.
 // Fulfilment (./polar) trusts the intent, never client-supplied metadata.
-import { BLOCKED_TEXT } from "@hype/contracts/blocks";
 import type { CheckoutSlug } from "@hype/contracts/commerce";
 import { CheckoutIntentModel } from "@hype/db";
 import { logEvent } from "../../lib/request-log";
 import { assertMayTrade } from "../core/trade-bans";
-import { eitherBlocked } from "../social/block-checks";
+import { blockRefusal } from "../social/block-checks";
 import { CommerceError } from "./errors";
 import { dropUnstartedOrder } from "./exchange-tf2";
 import { isLifetime } from "./plus";
 import type { PolarProductIds } from "./polar";
+import { hasRenewingPlus } from "./staff-perk";
 import type { ObjectId } from "./types";
 import { getProfileByUserId, getRecipient } from "./users";
 
@@ -113,8 +113,9 @@ export async function startCheckout(
 		const recipient = await getRecipient(input.recipientId);
 		if (String(recipient.userId) !== input.userId) {
 			// Before anything is paid: the rules of a gift in the shop.
-			if (await eitherBlocked(input.userId, recipient.userId)) {
-				throw new CommerceError(403, "BLOCKED", BLOCKED_TEXT);
+			const blocked = await blockRefusal(input.userId, recipient.userId);
+			if (blocked) {
+				throw new CommerceError(403, "BLOCKED", blocked);
 			}
 			await assertMayTrade(
 				{ userId: input.userId },
@@ -130,6 +131,13 @@ export async function startCheckout(
 			409,
 			"PLUS_LIFETIME",
 			"You already have lifetime Titan+, so there is nothing to pay for."
+		);
+	}
+	if (input.slug === "titan-plus" && (await hasRenewingPlus(input.userId))) {
+		throw new CommerceError(
+			409,
+			"PLUS_SUBSCRIBED",
+			"You already pay for Titan+ by card every month. See it in Billing."
 		);
 	}
 	return createWithIntent(

@@ -65,6 +65,8 @@ export interface EventLean {
 	parentId?: ObjectIdT | null;
 	pending: boolean;
 	remarks: string;
+	/** When it was removed; dates that went together have the same time. */
+	removedAt?: Date | null;
 	repeatEnd?: Date | null;
 	repeatInterval: EventRepeatInterval;
 	reviewedAt?: Date | null;

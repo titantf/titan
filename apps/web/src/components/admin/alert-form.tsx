@@ -10,6 +10,8 @@ import { useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { ActionNotice } from "./action-notice";
+import { alertPayload, newerAlert } from "./alert-draft";
 import { StaffTime } from "./kit/staff-time";
 import { errorMessage, Section } from "./shared";
 import { SimpleSelect } from "./simple-select";
@@ -65,16 +67,15 @@ export function AlertForm({
 
 	const save = useMutation({
 		mutationFn: () =>
-			api.put<SiteAlert>(`/api/admin/alerts/${initial.key}`, {
-				background: form.background.trim(),
-				color: form.color,
-				icon: form.icon.trim(),
-				message: form.message,
-				title: form.title,
-				videoLink: form.videoLink.trim(),
-				videoType: form.videoType,
-			}),
-		onError: (e) => toast.error(errorMessage(e)),
+			api.put<SiteAlert>(
+				`/api/admin/alerts/${initial.key}`,
+				alertPayload(form)
+			),
+		onError: (e) => {
+			if (!newerAlert(e)) {
+				toast.error(errorMessage(e));
+			}
+		},
 		onSuccess: (saved) => {
 			setForm(saved);
 			toast.success(
@@ -85,6 +86,7 @@ export function AlertForm({
 		},
 	});
 
+	const newer = newerAlert(save.error);
 	const active = form.title.trim() !== "" && form.message.trim() !== "";
 	const previewAlert: SiteAlert = {
 		...form,
@@ -191,6 +193,19 @@ export function AlertForm({
 						/>
 					</Field>
 				</div>
+				{newer ? (
+					<ActionNotice
+						action="Load the new version"
+						onAction={() => {
+							setForm(newer);
+							save.reset();
+						}}
+						title="This alert was saved again"
+					>
+						Somebody saved it after you opened this page, so your text is not
+						saved. Copy what you want to keep, then load the new version.
+					</ActionNotice>
+				) : null}
 				<div className="flex justify-end">
 					<Button busy={save.isPending} onClick={() => save.mutate()}>
 						Update

@@ -13,8 +13,10 @@ import {
 	featuredView,
 	isPrivateStat,
 } from "@hype/contracts/featured-stats";
+import { dateDayNumber, playStreak } from "@hype/contracts/play-streak";
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import { seasonLevelShown } from "@hype/contracts/season-level";
+import type { ProfileActivity } from "@hype/contracts/social";
 import { type mongoose, ProfileModel } from "@hype/db";
 
 import { careerLevel, SHOWN_LEVEL_FIELDS } from "../core/shown-level";
@@ -28,8 +30,8 @@ import {
 } from "./activity-score";
 import { socialNotFound } from "./errors";
 import { checkFeaturedPick } from "./featured-stats-pick";
-import { playStreaks } from "./play-streaks";
 import { playerLevelsFor } from "./player-levels";
+import { profileActivity } from "./profile-activity";
 import { playtimeOf } from "./profile-analysis";
 import { casinoStats } from "./profile-extras";
 import { canViewProfile } from "./profiles";
@@ -154,6 +156,18 @@ export const levelValues = (levels: PlayerLevelsResponse): Values => ({
 	season: seasonLevelShown(levels) ? levels.season : null,
 });
 
+/**
+ * The streak today, from the same days as the activity graph on the profile
+ * (graph-model.ts of the website): the two always say the same (#4355).
+ */
+export const streakToday = ({ days, from, to }: ProfileActivity): number =>
+	playStreak(
+		days
+			.filter(({ date, seconds }) => seconds > 0 && date >= from)
+			.map(({ date }) => dateDayNumber(date)),
+		dateDayNumber(to)
+	).current;
+
 async function sourceValues(
 	source: Source,
 	profile: FeaturedProfile,
@@ -180,9 +194,7 @@ async function sourceValues(
 			};
 		}
 		case "streak":
-			return {
-				streak: (await playStreaks()).streaks[profile.steamId] ?? 0,
-			};
+			return { streak: streakToday(await profileActivity(profile.steamId)) };
 		case "levels": {
 			const { body } = await playerLevelsFor(profile.steamId, viewer);
 			return levelValues(body);

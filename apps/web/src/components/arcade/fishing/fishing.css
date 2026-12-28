@@ -40,6 +40,15 @@
 	--op-rare: #9cc4ff;
 	--op-legendary: #ffcf5c;
 }
+/*
+ * On a phone the page keeps room for the menu bar under its last part. The
+ * scene's lowest colour runs on behind the bar, so no strip of page shows.
+ */
+@media (width < 48rem) {
+	[data-page-flush] > .op-scene:last-child {
+		box-shadow: 0 calc(5rem + env(safe-area-inset-bottom)) 0 var(--op-paper-low);
+	}
+}
 .op-grid {
 	display: grid;
 	grid-template: minmax(0, 1.2fr) minmax(0, 1fr) / minmax(0, 1fr);

@@ -23,7 +23,11 @@ import {
 	type ProfileLean,
 	playerRef,
 } from "../../stats/player-ref";
-import { PUBLIC_WEALTH } from "../../stats/richest-leaderboard";
+import {
+	PUBLIC_WEALTH,
+	publicNow,
+	shownRows,
+} from "../../stats/richest-leaderboard";
 import { findsBySpecies } from "./finds";
 import { type PetKind, petKinds } from "./pet-def";
 import { livePets } from "./worn";
@@ -36,6 +40,8 @@ export const PETS_BOARD_REFRESH_MS = 60 * 60_000;
 export const PETS_BOARD_SNAPSHOT_KEY = "leaderboard-pets";
 /** Rows on each board. */
 const ROWS = 25;
+/** Rows stored of each: the spare ones move up when a player hides (#4345). */
+const STORED_ROWS = ROWS * 2;
 /** The best players read for each board: the private ones drop out after. */
 const CANDIDATES = 500;
 
@@ -157,10 +163,13 @@ async function topPublic<T>(
 			const profile = byUser.get(userId);
 			return profile ? [{ profile, value }] : [];
 		})
-		.slice(0, ROWS);
+		.slice(0, STORED_ROWS);
 }
 
-/** Works the boards out (uncached; the `pets-board` job runs it). */
+/**
+ * Works the boards out with their spare rows (uncached; the `pets-board` job
+ * runs it).
+ */
 export async function computePetBoards(
 	now = new Date(),
 	signal?: AbortSignal
@@ -239,7 +248,10 @@ export async function refreshPetBoards(
 	return { durationMs, refreshed: true, rows };
 }
 
-/** The stored boards; empty until the job has run once. */
+/**
+ * The stored boards, without the players who hide their profile or inventory
+ * since; empty until the job has run once.
+ */
 export async function readPetBoards(
 	now = new Date()
 ): Promise<PetsLeaderboard> {
@@ -247,13 +259,21 @@ export async function readPetBoards(
 		{ key: PETS_BOARD_SNAPSHOT_KEY },
 		{ data: 1 }
 	).lean();
-	return held
-		? (held.data as PetsLeaderboard)
-		: {
-				computedAt: now.toISOString(),
-				level: [],
-				rarest: [],
-				species: [],
-				speciesTotal: EGG_SPECIES.length,
-			};
+	if (!held) {
+		return {
+			computedAt: now.toISOString(),
+			level: [],
+			rarest: [],
+			species: [],
+			speciesTotal: EGG_SPECIES.length,
+		};
+	}
+	const { level, rarest, species, ...rest } = held.data as PetsLeaderboard;
+	const shown = await publicNow([...level, ...rarest, ...species]);
+	return {
+		...rest,
+		level: shownRows(level, shown, ROWS),
+		rarest: shownRows(rarest, shown, ROWS),
+		species: shownRows(species, shown, ROWS),
+	};
 }

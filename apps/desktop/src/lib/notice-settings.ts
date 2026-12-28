@@ -35,7 +35,11 @@ export type NoticePatch = Partial<
 /** Part of `Commands` in types.ts. */
 export interface NoticeCommands {
 	get_notice_settings: { args: undefined; result: NoticeSettings };
-	get_notifications: { args: undefined; result: NotificationItem[] };
+	/** The 20 newest, or the 20 newest unread ones. */
+	get_notifications: {
+		args: { unread: boolean };
+		result: NotificationItem[];
+	};
 	mark_notifications_read: {
 		args: { all?: boolean; ids?: string[] };
 		result: number;

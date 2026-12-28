@@ -77,6 +77,10 @@ describe("names", () => {
 		]) {
 			expect(settingNameProblem(name)).toContain("holds a secret");
 		}
+		// The game servers skip these, so a save would say yes to nothing.
+		for (const name of ["sv_cheats", "SV_Cheats", "rcon_x", "sv_rcon_log"]) {
+			expect(settingNameProblem(name)).toContain("cannot be set here");
+		}
 		expect(settingNameProblem("mp time")).toContain("is not a setting name");
 	});
 

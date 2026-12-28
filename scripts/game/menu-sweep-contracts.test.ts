@@ -68,9 +68,32 @@ describe("contracts", () => {
 	});
 });
 
+describe("team contracts", () => {
+	test("a menu the player has open stays (#4290)", () => {
+		const hud = fn(read("titan-missions/hud.sp"), "Hud_ShowStartPanel");
+		expect(hud).toContain("GetClientMenu(client) == MenuSource_None");
+		const ask = read("titan-missions/sidequest-ask.sp");
+		expect(fn(ask, "SideQuestAsk_OnSay")).toContain(
+			"if (s_bSqAskPanel[client] || s_bSqAskMenu[client])"
+		);
+	});
+});
+
 describe("daily contracts", () => {
 	const menu = read("titan-quests/menu.sp");
 	const report = read("titan-quests/report.sp");
+
+	test("a row stands for its contract, not for its place in the list (#4291)", () => {
+		expect(fn(menu, "Menu_DrawQuests")).toContain(
+			"menu.AddItem(g_Quest[index].id, text);"
+		);
+		for (const [source, handler] of [
+			[menu, "Menu_QuestsHandler"],
+			[read("titan-quests/search.sp"), "Search_Handler"],
+		] as const) {
+			expect(fn(source, handler)).toContain("Menu_OpenQuest(client, info);");
+		}
+	});
 
 	test("one question replaces a contract", () => {
 		expect(menu).not.toContain("Menu_ShowReplaceGamemode");

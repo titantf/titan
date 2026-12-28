@@ -112,7 +112,7 @@ static int Search_FitRow(int client, int row, const char[] typed)
 
 static void Search_Draw(int client, const int[] hits, int count)
 {
-	char typed[80], path[112], subtitle[32], text[128], info[8];
+	char typed[80], path[112], subtitle[32], text[128], info[QUEST_ID_LEN];
 	TitanMenu_Fit(typed, sizeof(typed), s_sTyped[client], 18);
 	FormatEx(path, sizeof(path), "Contracts -> %s", typed);
 	FormatEx(subtitle, sizeof(subtitle), "%d contract%s", count, count == 1 ? "" : "s");
@@ -122,13 +122,15 @@ static void Search_Draw(int client, const int[] hits, int count)
 	{
 		if (hits[i] < QUESTS_MAX)
 		{
-			Menu_QuestLine(Quest_Index(client, hits[i]), text, sizeof(text));
+			int index = Quest_Index(client, hits[i]);
+			Menu_QuestLine(index, text, sizeof(text));
+			strcopy(info, sizeof(info), g_Quest[index].id); // not its slot: they move up (#4291)
 		}
 		else
 		{
 			GroupMenu_Line(client, hits[i] - QUESTS_MAX, text, sizeof(text));
+			FormatEx(info, sizeof(info), "#%d", hits[i] - QUESTS_MAX);
 		}
-		IntToString(hits[i], info, sizeof(info));
 		menu.AddItem(info, text);
 	}
 	menu.ExitBackButton = true;
@@ -156,9 +158,16 @@ public int Search_Handler(Menu menu, MenuAction action, int client, int item)
 	else if (action == MenuAction_Select)
 	{
 		s_iHitsFirst[client] = menu.Selection;
-		char info[8];
+		char info[QUEST_ID_LEN];
 		menu.GetItem(item, info, sizeof(info));
-		Search_OpenRow(client, StringToInt(info));
+		if (info[0] == '#')
+		{
+			GroupMenu_Open(client, StringToInt(info[1]));
+		}
+		else
+		{
+			Menu_OpenQuest(client, info);
+		}
 	}
 	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
 	{

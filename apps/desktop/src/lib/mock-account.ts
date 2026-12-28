@@ -7,7 +7,8 @@ import type { ChatAuthor, ChatMessage } from "@hype/contracts/chat";
 import type { SessionItem } from "@hype/contracts/core";
 
 import { mockEmoteItems } from "./mock-emotes";
-import type { Account, Commands, NotificationItem } from "./types";
+import { mockNotifications, notificationPage } from "./mock-notifications";
+import type { Account, Commands } from "./types";
 
 type Names =
 	| "cancel_sign_in"
@@ -204,36 +205,7 @@ export function createAccountMock(
 	const PAGE = 14;
 	let sendFailed = false;
 
-	let notifications: NotificationItem[] = [
-		{
-			category: "items",
-			createdAt: ago(10 * MINUTE),
-			href: "/wallet",
-			id: oid(901),
-			message: "You received 500 credits from a giveaway.",
-			read: false,
-			title: "Giveaway won",
-		},
-		{
-			category: "activity",
-			createdAt: ago(120 * MINUTE),
-			href: "/forum",
-			id: oid(902),
-			message: "kiwi.mock liked your post.",
-			read: false,
-			title: "New like",
-		},
-		{
-			category: "system",
-			createdAt: ago(1440 * MINUTE),
-			href: null,
-			id: oid(903),
-			message: "Titan EU #3 is now online.",
-			read: false,
-			title: "Server update",
-		},
-	];
-
+	let notifications = mockNotifications(scenarios, ago, oid);
 	let sessions: SessionItem[] = [
 		["Titan Launcher", "Windows", false, true, 1],
 		["Chrome", "Windows", false, false, 45],
@@ -421,7 +393,7 @@ export function createAccountMock(
 			}, 1500);
 			return { emotes: EMOTES, item };
 		},
-		get_notifications: () => {
+		get_notifications: ({ unread }) => {
 			requireSession();
 			if (scenarios.has("notifications-error")) {
 				throw fail(
@@ -429,7 +401,7 @@ export function createAccountMock(
 					"The launcher got data it couldn't read. Try again."
 				);
 			}
-			return notifications;
+			return notificationPage(notifications, unread);
 		},
 		list_sessions: () => {
 			requireSession();

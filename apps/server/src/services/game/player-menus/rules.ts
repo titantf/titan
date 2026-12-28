@@ -54,7 +54,7 @@ export const RULES: readonly RuleSection[] = [
 		id: "chat",
 		texts: [
 			"Chat on Titan has limits that the software applies by itself:",
-			"In game, if you keep sending the same line, the third repeat is blocked with a warning and the fifth repeat gags you. A chat line can be up to 255 characters.",
+			"In game, if you keep sending the same line within 10 seconds of the last one, the fourth and fifth repeats are blocked with a warning and the sixth gags you for 20 seconds. A chat line can be up to 255 characters.",
 			"On the website, a chat message can be up to 500 characters, and you can send up to 8 messages in 10 seconds.",
 			"Moderators can delete chat messages on the website.",
 			"On game servers, players can vote to mute someone, and staff can mute or gag players.",
@@ -136,7 +136,7 @@ export const RULES: readonly RuleSection[] = [
 		id: "enforcement",
 		texts: [
 			"Staff enforce these rules with bans, mutes and gags. How bans work is set out in the Terms of Service: website bans can be for a number of days or permanent, and bans issued in game last up to 7 days.",
-			"Only bans you believe are mistaken can be appealed. When a sign-in is refused because of a ban, the site shows the reason, the end date and an appeal form; the appeal becomes a support ticket. A banned player who joins a game server is pointed to titan.tf/support.",
+			"Only bans you believe are mistaken can be appealed. When a sign-in is refused because of a ban, the site shows the reason, the end date and an appeal form; staff answer the appeal on that page. A banned player who joins a game server is pointed to titan.tf/support.",
 		],
 		title: "Enforcement and appeals",
 	},

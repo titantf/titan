@@ -352,10 +352,14 @@ export async function restoreVersion(
 
 export function deletePool(id: string, log: LogSave): Promise<void> {
 	return withTransaction(async (session) => {
-		const used = await MapPoolServerModel.countDocuments({
-			poolId: id,
+		const links = await MapPoolServerModel.find({ poolId: id })
+			.select("serverId")
+			.session(session)
+			.lean();
+		const used = await GameServerModel.exists({
+			_id: { $in: links.map(({ serverId }) => serverId) },
 		}).session(session);
-		if (used > 0) {
+		if (used) {
 			throw new HttpError(
 				409,
 				POOL_IN_USE.code,
@@ -374,6 +378,8 @@ export function deletePool(id: string, log: LogSave): Promise<void> {
 			throw poolGone();
 		}
 		await MapPoolVersionModel.deleteMany({ poolId: doc._id }, { session });
+		// Left over from servers that were deleted.
+		await MapPoolServerModel.deleteMany({ poolId: doc._id }, { session });
 		await log(
 			`deleted map pool ${doc.name} with ${doc.maps.length} map(s) (${id})`,
 			session

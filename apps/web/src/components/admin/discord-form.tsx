@@ -10,8 +10,10 @@ import { useMutation } from "@tanstack/react-query";
 import { SendIcon, ShuffleIcon } from "lucide-react";
 import { useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
-import { api } from "@/lib/api-client";
+import { api, newIdempotencyKey } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { ActionNotice } from "./action-notice";
+import { unclearPost } from "./discord-post";
 import { errorMessage } from "./shared";
 import { SimpleSelect } from "./simple-select";
 
@@ -47,16 +49,25 @@ export function DiscordForm({
 		selected?.configured === true;
 
 	const post = useMutation({
-		mutationFn: () =>
-			api.post("/api/admin/discord/announce", {
-				channel,
-				color,
-				message: message.trim(),
-				thumbnail: thumbnail.trim() || undefined,
-				title: title.trim(),
-				url: url.trim() || undefined,
-			}),
-		onError: (e) => toast.error(errorMessage(e)),
+		// Only `again` posts a text once more that may already be out.
+		mutationFn: ({ again }: { again: boolean }) =>
+			api.post(
+				"/api/admin/discord/announce",
+				{
+					channel,
+					color,
+					message: message.trim(),
+					thumbnail: thumbnail.trim() || undefined,
+					title: title.trim(),
+					url: url.trim() || undefined,
+				},
+				again ? { idempotencyKey: newIdempotencyKey() } : {}
+			),
+		onError: (e) => {
+			if (!unclearPost(e)) {
+				toast.error(errorMessage(e));
+			}
+		},
 		onSuccess: () => {
 			toast.success(`Posted to ${selected?.label ?? channel}`);
 			setTitle("");
@@ -65,6 +76,8 @@ export function DiscordForm({
 			setThumbnail("");
 		},
 	});
+
+	const unclear = unclearPost(post.error);
 
 	return (
 		<div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -149,11 +162,20 @@ export function DiscordForm({
 						/>
 					</Field>
 				</div>
+				{unclear ? (
+					<ActionNotice
+						action="Post it again"
+						onAction={() => post.mutate({ again: true })}
+						title="The post may already be out"
+					>
+						{unclear}
+					</ActionNotice>
+				) : null}
 				<div className="flex justify-end">
 					<Button
 						busy={post.isPending}
 						disabled={!valid}
-						onClick={() => post.mutate()}
+						onClick={() => post.mutate({ again: false })}
 					>
 						<SendIcon />
 						Post

@@ -241,6 +241,11 @@ Action Look(Handle timer)
 			Say("kind survival %d boxing %d raid %d proxy %d renevant %d slaughter %d", SF2_IsSurvivalMap(), SF2_IsBoxingMap(),
 				SF2_IsRaidMap(), SF2_IsProxyMap(), SF2_IsRenevantMap(), SF2_IsSlaughterRunMap());
 			SayStuck("start", false);
+			char own[64], usual[64];
+			ConVar mainBoss = FindConVar("sf2_boss_main");
+			mainBoss.GetString(own, sizeof(own));
+			mainBoss.GetDefault(usual, sizeof(usual));
+			if (!StrEqual(own, usual, false)) Say("own boss %s", own);
 			Say("bosses %d", FindBosses(true));
 			Next(Step_Boss);
 		}

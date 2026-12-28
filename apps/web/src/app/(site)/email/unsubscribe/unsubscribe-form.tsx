@@ -8,7 +8,8 @@ import { Button, buttonVariants } from "@hype/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { errorMessage } from "@/components/core/use-settings";
-import { api } from "@/lib/api-client";
+import { QueryError } from "@/components/site/query-state";
+import { ApiError, api } from "@/lib/api-client";
 
 type Target = EmailUnsubscribeTarget;
 
@@ -43,7 +44,9 @@ export function UnsubscribeForm({ token }: { token: string }) {
 		</Link>
 	);
 
-	if (token === "" || link.isError) {
+	// Only the server knows a bad link; any other fault says nothing about it.
+	const refused = link.error instanceof ApiError && link.error.status === 400;
+	if (token === "" || refused) {
 		return (
 			<div className="space-y-4 text-sm">
 				<p>
@@ -52,6 +55,15 @@ export function UnsubscribeForm({ token }: { token: string }) {
 				</p>
 				{settings}
 			</div>
+		);
+	}
+	if (link.isError) {
+		return (
+			<QueryError
+				error={link.error}
+				onRetry={() => link.refetch()}
+				title="Couldn't check your link"
+			/>
 		);
 	}
 	if (!link.data) {

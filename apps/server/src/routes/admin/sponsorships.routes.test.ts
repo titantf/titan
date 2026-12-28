@@ -15,6 +15,7 @@ import {
 	SupportTicketModel,
 } from "@hype/db";
 
+import { MAX_TEXT } from "../../services/support/constants";
 import type { SessionUser } from "../../testing/session-users";
 import { loadParityAdminSuite } from "./parity-admin.fixtures";
 
@@ -105,6 +106,32 @@ describe("permissions", () => {
 			message: new RegExp(`sponsorship ${row.id}`),
 		}).lean();
 		expect(logs.length).toBe(3);
+	});
+
+	test("a request with the longest description a player can send is still edited", async () => {
+		const sponsor = await makeUser("user");
+		const description = "d".repeat(MAX_TEXT);
+		const sent = await call("POST", "/api/support/sponsorships/youtube", {
+			body: {
+				description,
+				link: "https://www.youtube.com/watch?v=longwords01",
+				youtubeHandle: "@RouteClips",
+			},
+			user: sponsor,
+		});
+		expect(sent.status).toBe(201);
+		const { number } = await json<{ number: number }>(sent);
+		const { id } = await json<SponsorshipReview>(
+			await call("GET", `/api/support/admin/tickets/${number}/sponsorship`, {
+				user: staff.mod,
+			})
+		);
+		const edit = await call("PATCH", `/api/admin/sponsorships/${id}`, {
+			body: { description: `${description.slice(1)}!`, rewardGems: 500 },
+			user: staff.mod,
+		});
+		expect(edit.status).toBe(200);
+		expect((await json<SponsorshipDetail>(edit)).rewardGems).toBe(500);
 	});
 
 	test("approving cannot be done by an edit", async () => {

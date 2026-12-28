@@ -18,9 +18,10 @@
 // Machine Attacks maps script their own robots, so nothing is moved there. But they count a boss
 // as beaten only once no robot is left in its arena, so a plain robot stuck in there hangs the
 // mission (#1873). In a boss step of the guide such a robot is removed (Stuck_BossDecide).
-// The Adventure of 30 Wave maps are left alone for the same reason, but their Elf Scouts are 8% of
-// a player's size and halt at every point of their path, so the last one held up the wave for
-// minutes. There a stuck plain robot is removed in every wave, by the same rule.
+// The Adventure of 30 Wave maps count nothing in an arena, their waves end like any other, so their
+// robots are moved too (#4188). A giant or boss is never removed there, only moved again. Their
+// Elf Scouts (8% of a player's size) halt at every point of their path (#2810), so the moves of a
+// robot that small count for its whole life.
 //
 // titan-mvm.sp calls Stuck_Init, Stuck_OnMapStart and Stuck_OnDisconnect.
 
@@ -33,6 +34,7 @@
 #define STUCK_TOUCH 12.0       // what is this close beside the robot blocks it
 #define STUCK_KNOWN_MAX 16     // spots of this map where the map held a robot
 #define STUCK_KNOWN_UP 128.0   // giants hang at different heights there
+#define STUCK_TINY_SCALE 0.1   // up to this size it halts all the way to the hatch
 
 static float g_fStuckAnchor[MAXPLAYERS + 1][3];
 static float g_fStuckMovedTo[MAXPLAYERS + 1][3];
@@ -59,19 +61,19 @@ void Stuck_OnMapStart()
 	g_iStuckKnown = 0;
 	if (Mvm_MapContains("mvm_skullcove"))
 	{
-		Stuck_Remember(view_as<float>({ 691.0, 3768.0, 360.0 })); // its giants spawn too close to a wall
+		Stuck_Remember(view_as<float>({ 691.0, 3768.0, 360.0 })); // the corner of the ledge at its right spawn (navfix.sp closes it, #4173)
 	}
-	if (Mvm_MapContains("mvm_") && !Mvm_IsSpecial())
+	if (Mvm_MapContains("mvm_adventure_of_30wave"))
+	{
+		LogMessage("titan-mvm: stuck robot watch loaded: moved after %d s, removed after %d moves, giants only moved", STUCK_AFTER, STUCK_MOVES);
+	}
+	else if (Mvm_MapContains("mvm_") && !Mvm_IsSpecial())
 	{
 		LogMessage("titan-mvm: stuck robot watch loaded: moved after %d s, removed after %d moves (#1543)", STUCK_AFTER, STUCK_MOVES);
 	}
 	else if (Mvm_MapContains("mvm_ma_"))
 	{
 		LogMessage("titan-mvm: stuck robot watch loaded: in boss fights a plain robot stuck for %d s is removed (#1873)", STUCK_WORKER_AFTER);
-	}
-	else if (Mvm_MapContains("mvm_adventure_of_30wave"))
-	{
-		LogMessage("titan-mvm: stuck robot watch loaded: a plain robot stuck for %d s is removed, giants stay", STUCK_WORKER_AFTER);
 	}
 }
 
@@ -117,8 +119,7 @@ static void Stuck_Remember(const float at[3])
 public Action Timer_Stuck(Handle timer)
 {
 	bool watch = Walls_Watch();
-	bool scripted = !watch && Walls_Running()
-		&& (Mvm_MapContains("mvm_adventure_of_30wave") || (Mvm_MapContains("mvm_ma_") && Guide_BossFight()));
+	bool scripted = !watch && Walls_Running() && Mvm_MapContains("mvm_ma_") && Guide_BossFight();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (scripted && Walls_IsRobot(client) && IsPlayerAlive(client))
@@ -136,13 +137,25 @@ public Action Timer_Stuck(Handle timer)
 	return Plugin_Continue;
 }
 
-/** A boss fight of a Machine Attacks map (#1873) or a wave of Adventure of 30 Wave: a plain robot that is stuck goes, so it can end. */
+/** A giant, a boss or a helper of the mission's story. */
+static bool Stuck_IsBoss(int client)
+{
+	// Its own m_iMaxHealth prop has only the health of its class, not what the mission gives it (#3442).
+	return GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0 || Extras_MaxHealth(client) >= STUCK_KEEP_HEALTH;
+}
+
+/** Never removed, also not by walls.sp: a giant or boss of Adventure of 30 Wave. */
+bool Stuck_Keeps(int client)
+{
+	return Mvm_MapContains("mvm_adventure_of_30wave") && Stuck_IsBoss(client);
+}
+
+/** A boss fight of a Machine Attacks map (#1873): a plain robot that is stuck goes, so it can end. */
 static void Stuck_CheckBoss(int client)
 {
 	float at[3], botSeconds;
 	GetClientAbsOrigin(client, at);
-	// Its own m_iMaxHealth prop has only the health of its class, not what the mission gives it (#3442).
-	bool keep = GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0 || Extras_MaxHealth(client) >= STUCK_KEEP_HEALTH;
+	bool keep = Stuck_IsBoss(client);
 	if (keep || Stuck_OnPurpose(client, at) || !TitanSpots_BotStuck(client, botSeconds))
 	{
 		return;
@@ -165,7 +178,8 @@ static void Stuck_Check(int client)
 {
 	float at[3];
 	GetClientAbsOrigin(client, at);
-	bool away = GetVectorDistance(at, g_fStuckMovedTo[client]) > STUCK_FREE_UNITS;
+	bool away = GetVectorDistance(at, g_fStuckMovedTo[client]) > STUCK_FREE_UNITS
+		&& GetEntPropFloat(client, Prop_Send, "m_flModelScale") > STUCK_TINY_SCALE;
 	g_iStuckMoves[client] = Stuck_Moves(g_iStuckMoves[client], Stuck_TimesAt(client, at), away);
 	if (GetVectorDistance(at, g_fStuckAnchor[client]) > STUCK_STILL_UNITS || Walls_Handles(client) || Stuck_OnPurpose(client, at))
 	{
@@ -197,7 +211,17 @@ static void Stuck_Check(int client)
 	switch (Stuck_Decide(g_iStuckStill[client], g_iStuckReports[client], g_iStuckMoves[client], worker, patient))
 	{
 		case STUCK_MOVE: Stuck_Move(client, at, blocker);
-		case STUCK_REMOVE: Stuck_Remove(client, at, blocker);
+		case STUCK_REMOVE:
+		{
+			if (Stuck_Keeps(client))
+			{
+				Stuck_Move(client, at, blocker);
+			}
+			else
+			{
+				Stuck_Remove(client, at, blocker);
+			}
+		}
 	}
 }
 

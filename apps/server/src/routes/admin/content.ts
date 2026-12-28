@@ -9,7 +9,8 @@ import {
 	SITE_ALERT_KEY_VALUES,
 	SITE_PROMO_KEY_VALUES,
 } from "@hype/contracts/admin";
-import { Hono } from "hono";
+import { isDomainError } from "@hype/contracts/errors";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 
 import { ENV } from "../../env.server";
@@ -28,11 +29,33 @@ import { idempotent } from "../../lib/idempotency";
 import { describe, documentAuth } from "../../lib/route-meta";
 import { renderMarkdown } from "../../lib/sanitize";
 import { getAlerts, setPromo, updateAlert } from "../../services/admin/alerts";
-import { listChannels, postAnnouncement } from "../../services/admin/discord";
+import {
+	DISCORD_UNCLEAR,
+	type DiscordChannel,
+	type DiscordEmbedInput,
+	listChannels,
+	postAnnouncement,
+} from "../../services/admin/discord";
 import { logStaffAction } from "../../services/admin/logs";
 import { actorOf } from "./shared";
 
 const okResponse = z.object({ ok: z.literal(true) });
+
+/** Posts to Discord. One that may be out is never sent again with its key. */
+async function announce(
+	c: Context<AppEnv>,
+	channel: DiscordChannel,
+	embed: DiscordEmbedInput
+): Promise<void> {
+	try {
+		await postAnnouncement(channel, embed);
+	} catch (error) {
+		if (isDomainError(error) && error.code === DISCORD_UNCLEAR) {
+			c.set("keepAnswer", true);
+		}
+		throw error;
+	}
+}
 
 const promoResponse = z.object({
 	enabled: z.boolean(),
@@ -62,8 +85,8 @@ export const contentRoutes = new Hono<AppEnv>()
 		validate("json", alertInputSchema),
 		async (c) => {
 			const { key } = c.req.valid("param");
-			const body = c.req.valid("json");
-			const alert = await updateAlert(key, body, currentUser(c).id);
+			const { version, ...input } = c.req.valid("json");
+			const alert = await updateAlert(key, input, currentUser(c).id, version);
 			await logStaffAction(
 				actorOf(c),
 				`updated the ${key} alert${alert.active ? ` "${alert.title}"` : " (cleared)"}`
@@ -147,15 +170,21 @@ export const contentRoutes = new Hono<AppEnv>()
 		validate("json", discordAnnounceSchema),
 		async (c) => {
 			const { channel, ...embed } = c.req.valid("json");
-			await postAnnouncement(channel, {
+			await announce(c, channel, {
 				...embed,
 				thumbnail: embed.thumbnail || undefined,
 				url: embed.url || undefined,
 			});
-			await logStaffAction(
-				actorOf(c),
-				`posted "${embed.title}" to Discord #${channel}`
-			);
+			const action = `posted "${embed.title}" to Discord #${channel}`;
+			try {
+				await logStaffAction(actorOf(c), action);
+			} catch (error) {
+				// The post is out: an error here would make staff post it twice.
+				c.get("log")?.error(error as Error, {
+					action: "staff.audit_failed",
+					staff: { action },
+				});
+			}
 			return c.json({ ok: true });
 		}
 	)
@@ -192,7 +221,7 @@ export const contentRoutes = new Hono<AppEnv>()
 		validate("json", discordEmbedSchema.omit({ url: true })),
 		async (c) => {
 			const body = c.req.valid("json");
-			await postAnnouncement("updates", {
+			await announce(c, "updates", {
 				...body,
 				thumbnail: body.thumbnail || undefined,
 			});

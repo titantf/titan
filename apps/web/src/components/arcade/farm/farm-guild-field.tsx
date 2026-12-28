@@ -298,7 +298,7 @@ export function GuildLandField({
 		<section aria-labelledby="guild-land-title" className="space-y-5">
 			<div className="space-y-1">
 				<h2
-					className="font-display font-extrabold text-2xl"
+					className="font-display font-extrabold text-2xl uppercase leading-none"
 					id="guild-land-title"
 				>
 					{mine.guild?.name}, plot {land.number}

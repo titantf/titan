@@ -86,7 +86,7 @@ public Action Command_RespawnEffects(int client, int args)
 	}
 	char typed[SEARCH_TYPED_LEN];
 	int count = 0;
-	if (Search_Argument(typed, sizeof(typed)))
+	if (Search_MenuArgument(client, typed, sizeof(typed)))
 	{
 		count = Respawn_Search(client, typed);
 		if (count == 0)
@@ -130,7 +130,7 @@ void Respawn_Menu(int client, int position)
 	{
 		Respawn_AddRow(menu, client, row);
 	}
-	menu.ExitBackButton = false;
+	menu.ExitBackButton = Search_FromPlus(client);
 	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
 }
 
@@ -158,6 +158,10 @@ public int Menu_RespawnEffects(Menu menu, MenuAction action, int client, int ite
 	if (action == MenuAction_End)
 	{
 		delete menu;
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
+	{
+		FakeClientCommandEx(client, "sm_plus back");
 	}
 	else if (action == MenuAction_Select)
 	{

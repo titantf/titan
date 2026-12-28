@@ -245,7 +245,7 @@ function ItemBody({
 		<>
 			<DialogHeader>
 				<DialogTitle
-					className="outline-none"
+					className="outline-none md:pr-8"
 					style={{ color: qualityTextColor(item.quality) }}
 					{...ITEM_TITLE}
 				>

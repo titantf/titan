@@ -303,6 +303,34 @@ describe("retry", () => {
 	});
 });
 
+describe("the list", () => {
+	test("keeps an old one that failed, and says how many there are", async () => {
+		const DONE = 55;
+		const day = (n: number) => new Date(Date.UTC(2026, 0, 1 + n));
+		const steps = (state: string) =>
+			Object.fromEntries(MAP_ADD_STEPS.map((step) => [step, { state }]));
+		const row = (n: number, over: object = {}) => ({
+			actor: { id: "a", name: "Ana" },
+			createdAt: day(n),
+			map: `koth_map${n}_b1`,
+			requestedAt: day(n),
+			source: "workshop",
+			steps: steps("done"),
+			...over,
+		});
+		await MapAddModel.insertMany([
+			row(0, { steps: { ...steps("done"), servers: { state: "failed" } } }),
+			...Array.from({ length: DONE }, (_, n) => row(n + 1)),
+		]);
+		const res = await send(mod, "GET", ADDS);
+		const { items, total } = (await res.json()) as MapAddList;
+		expect(total).toBe(DONE + 1);
+		expect(items).toHaveLength(51);
+		expect(items[0]?.map).toBe(`koth_map${DONE}_b1`);
+		expect(items.at(-1)?.map).toBe("koth_map0_b1");
+	});
+});
+
 describe("remove", () => {
 	test("deletes the add and its parts, and is in the staff log", async () => {
 		const { id } = await add();

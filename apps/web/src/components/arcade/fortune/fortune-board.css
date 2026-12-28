@@ -389,18 +389,33 @@ button.ff-tag:disabled {
 	box-shadow: 0 0 0 7px #1c120d;
 }
 
-/* Small boards (a phone, a list): the pin drops the name and the cost word. */
+/*
+ * Small boards (a phone, a list): the name takes two lines, and the cost word
+ * is only read out, the coin and the price say it to the eye.
+ */
 @container ff-board (max-width: 34rem) {
 	.ff-pin {
-		font-size: clamp(0.52rem, 2.4cqw, 0.72rem);
+		font-size: clamp(0.62rem, 2.9cqw, 0.75rem);
 	}
 	.ff-tag {
 		min-width: 0;
-		padding: 0.35em 0.4em 0.4em;
+		padding: 0.4em 0.5em 0.45em;
 	}
-	.ff-tag-name,
+	.ff-tag-name {
+		max-width: 9.5em;
+		font-size: 1em;
+		text-wrap: balance;
+		white-space: normal;
+	}
+	.ff-cost {
+		font-size: 1.1em;
+	}
 	.ff-cost-word {
-		display: none;
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 }
 

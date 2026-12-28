@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { joinState, joinsAtOnce } from "./join-state";
+import { joinState, joinsAtOnce, leaveText, removeText } from "./join-state";
 
 describe("what the join button does", () => {
 	test("an invited player is let in, whatever the guild takes", () => {
@@ -21,5 +21,16 @@ describe("what the join button does", () => {
 		expect(joinState("request", null)).toBe("ask");
 		expect(joinState("invite", null)).toBe("closed");
 		expect(joinsAtOnce("ask")).toBe(false);
+	});
+});
+
+describe("what leaving and removing mean (#4318)", () => {
+	test("a guild that anyone may join says that they can come back", () => {
+		for (const text of [leaveText, removeText]) {
+			expect(text("open")).toContain("Anyone may join");
+			expect(text("open")).not.toContain("only come back");
+			expect(text("request")).toContain("only come back");
+			expect(text("invite")).toContain("only come back");
+		}
 	});
 });

@@ -40,6 +40,7 @@ const PARITY_ADMIN_ENV = {
 	DISCORD_ANNOUNCEMENTS_ROLE_ID: ANNOUNCE_ROLE_ID,
 	DISCORD_ANNOUNCEMENTS_WEBHOOK_URL:
 		"https://discord.com/api/webhooks/1/announce",
+	DISCORD_WEBHOOK_NEWS: "https://discord.com/api/webhooks/4/news",
 	GAME_ADMIN_DISCORD_WEBHOOK: "https://discord.com/api/webhooks/3/game-admin",
 };
 

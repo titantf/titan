@@ -13,7 +13,6 @@ import type {
 import {
 	ConversationModel,
 	type mongoose,
-	NotificationModel,
 	PrivateMessageModel,
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
@@ -22,6 +21,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { resolveEmotes } from "../../chat/emotes";
 import { shownMentions } from "../../chat/mention-people";
 import type { StoredMention } from "../../chat/mentions";
+import { markSeenElsewhere } from "../../core/notifications-read";
 import { type AuthorSummary, loadAuthors } from "../authors";
 import { blockedEitherWay } from "../block-checks";
 import { SocialError } from "../errors";
@@ -253,15 +253,10 @@ export async function markConversationRead(
 		return left;
 	});
 	if (unread === 0) {
-		await NotificationModel.updateMany(
-			{
-				read: false,
-				recipientId: viewerId,
-				senderId: partner.userId,
-				type: MESSAGE_NOTICE,
-			},
-			{ $set: { read: true, viewed: true } }
-		);
+		await markSeenElsewhere(viewerId, {
+			senderId: partner.userId,
+			type: MESSAGE_NOTICE,
+		});
 	}
 	return { unread };
 }

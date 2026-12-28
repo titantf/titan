@@ -316,6 +316,22 @@ describe("settings & misc helpers", () => {
 		expect(iphone.mobile).toBe(true);
 	});
 
+	test("the launcher and the phone app go by their own names", () => {
+		expect(parseUserAgent("TitanDesktop/1.4.0")).toEqual({
+			browser: "Titan Launcher",
+			mobile: false,
+			os: "desktop",
+		});
+		expect(parseUserAgent("okhttp/4.12.0")).toEqual({
+			browser: "Titan app",
+			mobile: true,
+			os: "Android",
+		});
+		expect(
+			parseUserAgent("Titan/1 CFNetwork/1568.300.101 Darwin/24.2.0")
+		).toEqual({ browser: "Titan app", mobile: true, os: "iOS" });
+	});
+
 	test("rich text escapes HTML and renders legacy tags", () => {
 		const html = renderRichTextSync(
 			"<img src=x onerror=alert(1)> **b** [spoiler]s[/spoiler] [color: red]r[/color]\n\n[center]c[/center]\n[video]https://youtu.be/dQw4w9WgXcQ[/video]"

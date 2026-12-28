@@ -65,7 +65,7 @@ function StaffRemove({
 	return (
 		<ReasonDialog
 			confirmLabel="Remove boost"
-			description={`This takes the boost of ${name} off ${server}. The reason is kept in the staff log.`}
+			description={`This takes the boost of ${name} off ${server}. The player sees the reason, and it is kept in the staff log.`}
 			destructive
 			onConfirm={(reason) => remove.mutate(reason)}
 			title="Remove this boost?"

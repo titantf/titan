@@ -4,7 +4,6 @@
 
 import {
 	GameServerModel,
-	RconCommandModel,
 	SERVERS_CONFIG_KEY,
 	ServersConfigModel,
 } from "@hype/db";
@@ -28,6 +27,7 @@ import {
 	assertServersWithinScope,
 	staffServerScope,
 } from "../../../services/admin/server-scope";
+import { assertRulesUnchanged } from "../../../services/servers/config-rules";
 import { assertDevTrustAllowed } from "../../../services/servers/dev-trust";
 import {
 	getServersConfig,
@@ -44,6 +44,7 @@ import {
 import { serverLabel } from "../../../services/servers/live";
 import { toLiveStatusDto } from "../../../services/servers/live-state/admin";
 import { loadLive } from "../../../services/servers/live-state/store";
+import { removeServer } from "../../../services/servers/remove-server";
 import { registrySponsors } from "../../../services/servers/sponsored/admin";
 import {
 	configSchema,
@@ -208,19 +209,7 @@ export const registryRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("param", idParam),
 		async (c) => {
-			const doc = await GameServerModel.findOneAndDelete({
-				_id: c.req.valid("param").id,
-			}).lean();
-			if (!doc) {
-				throw notFound("Server not found");
-			}
-			forgetServerTokens(doc._id);
-			// Nobody will ever claim them (#826).
-			await RconCommandModel.deleteMany({ issued: false, serverId: doc._id });
-			await logStaffAction(
-				staffActorOf(c),
-				`deleted game server ${serverLabel(doc)} (${doc.address}, ${String(doc._id)})`
-			);
+			await removeServer(c.req.valid("param").id, staffActorOf(c));
 			return c.json({ ok: true });
 		}
 	)
@@ -286,7 +275,7 @@ export const registryRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("json", configSchema),
 		async (c) => {
-			const body = c.req.valid("json");
+			const { was, ...body } = c.req.valid("json");
 			for (const key of [
 				"seedWebhookUrl",
 				"mapRequestWebhookUrl",
@@ -297,6 +286,7 @@ export const registryRoutes = new Hono<AppEnv>()
 					throw badRequest(`${key} must be a Discord webhook URL`);
 				}
 			}
+			await assertRulesUnchanged(was);
 			const before = await ServersConfigModel.findOneAndUpdate(
 				{ key: SERVERS_CONFIG_KEY },
 				{ $set: body },

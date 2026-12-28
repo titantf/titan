@@ -171,7 +171,7 @@ export function BoardFilterBar({
 			search={{
 				label: "Search by item name",
 				onChange: (q) => set({ q }),
-				placeholder: "An item someone has or wants",
+				placeholder: "Item name",
 				value: filters.q,
 			}}
 			sort={{

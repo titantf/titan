@@ -39,6 +39,14 @@ export const makeSponsoredSchema = z.object({
 });
 export type MakeSponsoredInput = z.input<typeof makeSponsoredSchema>;
 
+/** PATCH /api/servers/admin/registry/:id/sponsor: only the staff note. */
+export const sponsorNoteSchema = z.object({
+	note: z.string().trim().max(SPONSOR_NOTE_MAX),
+	/** The sponsor the note is about, so it never lands on the next one. */
+	ownerId: objectIdString,
+});
+export type SponsorNoteInput = z.input<typeof sponsorNoteSchema>;
+
 /** The active sponsor of a registry server, as staff see it. */
 export const registrySponsorSchema = z.object({
 	note: z.string(),

@@ -9,7 +9,7 @@ import {
 	sendSubmission,
 } from "./submit-attempt";
 
-const DYE = { dyeBlu: "5885a2", dyeRed: "b8383b", kind: "name-dye" };
+const TRY = "try-1";
 const refused = (status: number, code: string, details?: unknown) =>
 	new ApiError(status, code, code, details);
 
@@ -39,7 +39,7 @@ describe("sendSubmission", () => {
 	test("a retry after a network error is the same request", async () => {
 		const store = keys();
 		const { post, sent } = server(new TypeError("fetch failed"), { id: "a" });
-		const send = () => sendSubmission(store, DYE, { title: "One" }, post);
+		const send = () => sendSubmission(store, TRY, { title: "One" }, post);
 		await expect(send()).rejects.toThrow("fetch failed");
 		expect(await send()).toEqual({ already: false, id: "a" });
 		expect(sent[1]).toEqual(sent[0] as (typeof sent)[number]);
@@ -52,9 +52,9 @@ describe("sendSubmission", () => {
 			refused(409, "ALREADY_SUBMITTED", { id: "a" })
 		);
 		await expect(
-			sendSubmission(store, DYE, { title: "One" }, post)
+			sendSubmission(store, TRY, { title: "One" }, post)
 		).rejects.toThrow("fetch failed");
-		expect(await sendSubmission(store, DYE, { title: "Two" }, post)).toEqual({
+		expect(await sendSubmission(store, TRY, { title: "Two" }, post)).toEqual({
 			already: true,
 			id: "a",
 		});
@@ -67,7 +67,7 @@ describe("sendSubmission", () => {
 		const { post, sent } = server(refused(422, "VALIDATION_ERROR"), {
 			id: "a",
 		});
-		const send = () => sendSubmission(store, DYE, { title: "One" }, post);
+		const send = () => sendSubmission(store, TRY, { title: "One" }, post);
 		await expect(send()).rejects.toThrow("VALIDATION_ERROR");
 		await send();
 		expect(sent[1]?.attemptId).toBe(sent[0]?.attemptId as string);
@@ -79,25 +79,24 @@ describe("sendSubmission", () => {
 			refused(409, "IDEMPOTENT_REPLAY_UNAVAILABLE"),
 			refused(409, "ALREADY_SUBMITTED", { id: "a" })
 		);
-		expect(await sendSubmission(keys(), DYE, { title: "One" }, post)).toEqual({
+		expect(await sendSubmission(keys(), TRY, { title: "One" }, post)).toEqual({
 			already: true,
 			id: "a",
 		});
 		expect(sent).toHaveLength(2);
 	});
 
-	test("another design, or the same one after a success, is a new attempt", async () => {
-		const store = keys();
+	test("after a refresh the kept attempt finds the first try", async () => {
 		const { post, sent } = server(
 			new TypeError("fetch failed"),
-			{ id: "a" },
-			{ id: "b" }
+			refused(409, "ALREADY_SUBMITTED", { id: "a" })
 		);
-		const other = { ...DYE, dyeRed: "ffffff" };
-		await expect(sendSubmission(store, DYE, {}, post)).rejects.toThrow();
-		await sendSubmission(store, other, {}, post);
-		await sendSubmission(store, other, {}, post);
-		expect(new Set(sent.map((one) => one.attemptId)).size).toBe(3);
+		await expect(sendSubmission(keys(), TRY, {}, post)).rejects.toThrow();
+		expect(await sendSubmission(keys(), TRY, {}, post)).toEqual({
+			already: true,
+			id: "a",
+		});
+		expect(sent.map((one) => one.attemptId)).toEqual([TRY, TRY]);
 	});
 });
 

@@ -8,7 +8,7 @@ import type { Tone } from "@/components/admin/kit/status-pill";
 
 /** What SourceMod and the game print when a reload did not work. */
 const TROUBLE_RE =
-	/not loaded|fail|error|could not|couldn't|unable|unknown command|does(?:n't| not) exist|not find/i;
+	/not loaded|fail|error|could not|couldn't|unable|unknown command|does(?:n't| not) exist|not f(?:i|ou)nd/i;
 
 export const answerLooksBad = (answer: string): boolean =>
 	TROUBLE_RE.test(answer);

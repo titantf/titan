@@ -45,14 +45,16 @@ export function registerIpBanEvents(): void {
 				"An IP ban reaches every server; this actor's role is limited to some"
 			);
 		}
-		await assertActorEstablished(ctx, actor.id);
+		await assertActorEstablished(ctx, actor);
 		const ip = publicIp(p.ip);
 		if (!ip) {
 			return ctx.reject("BAD_IP", "Only public addresses can be banned");
 		}
+		// IP bans the actor set on the website do not count.
 		const recent = await IpBanModel.countDocuments({
 			bannedById: actor.id,
 			createdAt: { $gte: new Date(ctx.occurredAt.getTime() - HOUR_MS) },
+			source: "game",
 		}).session(session);
 		if (recent >= ADMIN_BANS_PER_ACTOR_PER_HOUR) {
 			ctx.reject("RATE_LIMITED", "Too many IP bans by this actor");

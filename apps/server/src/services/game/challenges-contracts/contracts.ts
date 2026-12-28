@@ -32,7 +32,7 @@ import { unix } from "./caps";
 import { contractPlaces } from "./config";
 import { chargeEntryFee, checkEntryFee } from "./contract-entry-fee";
 import { dropFeeCents } from "./contract-fees";
-import { checkAcceptGates } from "./contract-gates";
+import { checkAcceptGates, checkGuildTakes } from "./contract-gates";
 import {
 	contractInfos,
 	contractRewards,
@@ -76,11 +76,8 @@ export async function applyAccept(
 		ctx.reject("ALREADY_ACTIVE", placesTaken(places));
 	}
 	// A contract the player's guild picked this week needs no board offer (#797).
-	const pick = payload.contractId
-		? (await guildPicksOf(userId, ctx.occurredAt, ctx.session)).find(
-				(p) => String(p.contractId) === payload.contractId
-			)
-		: undefined;
+	const picks = await guildPicksOf(userId, ctx.occurredAt, ctx.session);
+	const pick = picks.find((p) => String(p.contractId) === payload.contractId);
 	const offer = pick ? null : await takeOffer(ctx, payload);
 	const contractId = pick?.contractId ?? offer?.contractId;
 	if (!contractId) {
@@ -91,6 +88,10 @@ export async function applyAccept(
 			"ALREADY_HELD",
 			"You already have this contract. Finish and claim it, or drop it, to take it again."
 		);
+	}
+	// Also for a pick that was asked for by its board offer alone.
+	if (picks.some((p) => String(p.contractId) === String(contractId))) {
+		await checkGuildTakes(ctx, userId, contractId);
 	}
 	const info = (await contractInfos([contractId], ctx.session, true)).get(
 		String(contractId)

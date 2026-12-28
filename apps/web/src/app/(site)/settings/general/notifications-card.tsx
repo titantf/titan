@@ -24,12 +24,12 @@ const CATEGORY_TEXT: Record<PushCategory, string> = {
 	activity: "Comments, likes and mentions.",
 	casino: "Results of coinflips, the jackpot and the lottery.",
 	forum: "Replies to your threads and posts.",
-	items: "Items and rewards that reach you.",
+	items: "Items, rewards and your tournament results.",
 	market: "Sold items, filled buy orders and ended listings.",
 	store: "Purchases, deliveries and Titan+.",
 	support: "Replies to your support tickets.",
 	system: "Account, invoice and security notices.",
-	team: "Party, guild and faction invites.",
+	team: "Messages, friend requests, and party, guild and faction invites.",
 	trading: "Trade offers sent to you and their results.",
 };
 

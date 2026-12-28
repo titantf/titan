@@ -8,6 +8,7 @@ import { z } from "zod";
 import {
 	type AppEnv,
 	currentUser,
+	MOTD_SCOPE,
 	notFound,
 	objectId,
 	requireUser,
@@ -15,15 +16,30 @@ import {
 	validate,
 } from "../../lib/http";
 import { cleanText } from "../../lib/sanitize";
-import { parseUserAgent } from "../../services/core/user-agent";
+import {
+	type DeviceInfo,
+	parseUserAgent,
+} from "../../services/core/user-agent";
 
 interface SessionRow {
 	_id: mongoose.Types.ObjectId;
 	createdAt: Date;
 	expiresAt: Date;
 	ipAddress?: string | null;
+	scope?: string | null;
 	updatedAt: Date;
 	userAgent?: string | null;
+}
+
+/**
+ * The device of a session. The game's own browser says it is Chrome, so its
+ * sessions go by their scope.
+ */
+function deviceOf(session: SessionRow): DeviceInfo {
+	const info = parseUserAgent(session.userAgent);
+	return session.scope === MOTD_SCOPE
+		? { ...info, browser: "Steam MOTD" }
+		: info;
 }
 
 /**
@@ -38,7 +54,7 @@ async function ensureDevice(
 	steamId: string | undefined,
 	country: string
 ) {
-	const info = parseUserAgent(session.userAgent);
+	const info = deviceOf(session);
 	await DeviceSessionModel.updateOne(
 		{ sessionId: session._id },
 		{
@@ -80,6 +96,7 @@ export const sessionsRoutes = new Hono<AppEnv>()
 				createdAt: 1,
 				expiresAt: 1,
 				ipAddress: 1,
+				scope: 1,
 				updatedAt: 1,
 				userAgent: 1,
 			})
@@ -103,9 +120,9 @@ export const sessionsRoutes = new Hono<AppEnv>()
 		return c.json({
 			items: sessions.map((s) => {
 				const device = byId.get(String(s._id));
-				const parsed = parseUserAgent(s.userAgent);
+				const info = deviceOf(s);
 				return {
-					browser: device?.browser ?? parsed.browser,
+					browser: info.browser,
 					country: device?.country ?? "",
 					createdAt: s.createdAt,
 					current: String(s._id) === current?.id,
@@ -113,9 +130,9 @@ export const sessionsRoutes = new Hono<AppEnv>()
 					id: String(s._id),
 					ip: s.ipAddress ?? device?.ip ?? "",
 					lastActiveAt: s.updatedAt,
-					mobile: device?.mobile ?? parsed.mobile,
+					mobile: info.mobile,
 					name: device?.name ?? "",
-					os: device?.os ?? parsed.os,
+					os: info.os,
 				};
 			}),
 			// Legacy advice: ideally fewer than 5 sessions.
@@ -136,6 +153,7 @@ export const sessionsRoutes = new Hono<AppEnv>()
 					createdAt: 1,
 					expiresAt: 1,
 					ipAddress: 1,
+					scope: 1,
 					updatedAt: 1,
 					userAgent: 1,
 				})

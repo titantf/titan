@@ -33,11 +33,14 @@ interface MyRun {
 	status: (typeof COUNTED_STATUSES)[number];
 }
 
-/** The viewer's run to show per picked contract: contract id -> run. */
+/**
+ * The viewer's run to show per picked contract (contract id -> run), and how
+ * often they took each this week (./guild-picks `guildTakes`, #4303).
+ */
 async function myRuns(
 	week: WeekLean,
 	viewerId: string
-): Promise<Map<string, MyRun>> {
+): Promise<{ runs: Map<string, MyRun>; taken: Map<string, number> }> {
 	const pickedAt = new Map(
 		week.picks.map((p) => [String(p.contractId), p.pickedAt.getTime()])
 	);
@@ -45,7 +48,7 @@ async function myRuns(
 	const runs = await ContractRunModel.find(
 		{
 			$or: [
-				{ acceptedAt: { $gte: since } },
+				{ acceptedAt: { $gte: week.weekStart } },
 				{ status: "active" },
 				{ completedAt: { $gte: since } },
 			],
@@ -58,8 +61,12 @@ async function myRuns(
 		.sort({ acceptedAt: -1 })
 		.lean<MyRun[]>();
 	const out = new Map<string, MyRun>();
+	const taken = new Map<string, number>();
 	for (const run of runs) {
 		const id = String(run.contractId);
+		if (run.acceptedAt >= week.weekStart) {
+			taken.set(id, (taken.get(id) ?? 0) + 1);
+		}
 		if (!openAtPick(run, pickedAt.get(id) ?? Number.POSITIVE_INFINITY)) {
 			continue;
 		}
@@ -68,7 +75,7 @@ async function myRuns(
 			out.set(id, run);
 		}
 	}
-	return out;
+	return { runs: out, taken };
 }
 
 /** The contract's own tasks as a run shows them: at 0, or full once done. */
@@ -90,18 +97,16 @@ export async function viewerRuns(
 	content: Promise<PickContent>
 ): Promise<Map<string, GuildContractRun>> {
 	const mineOf = async () => {
-		const runs = await myRuns(week, viewerId);
+		const { runs, taken } = await myRuns(week, viewerId);
 		const runIds = [...runs.values()].map((r) => r._id);
 		const mine =
 			runIds.length > 0
 				? await tasksByOwner({ runId: { $in: runIds } })
 				: new Map<string, TaskRow[]>();
-		return { mine, runs };
+		return { mine, runs, taken };
 	};
-	const [{ infos, tasks: templates }, { mine, runs }] = await Promise.all([
-		content,
-		mineOf(),
-	]);
+	const [{ infos, tasks: templates }, { mine, runs, taken }] =
+		await Promise.all([content, mineOf()]);
 	const rules = await taskRules([
 		...[...templates.values()].flat(),
 		...[...mine.values()].flat(),
@@ -117,6 +122,7 @@ export async function viewerRuns(
 					score: Math.max(0, Math.floor(run?.score ?? 0)),
 					scoreGoal: infos.get(id)?.scoreGoal ?? 0,
 					status: run?.status ?? null,
+					taken: taken.get(id) ?? 0,
 					tasks:
 						rows.length > 0
 							? rows.map((row) => hubTaskOf(row, rules))

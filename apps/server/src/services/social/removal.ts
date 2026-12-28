@@ -5,6 +5,7 @@ import type { StaffContentKind } from "@hype/contracts/staff-content";
 import {
 	DELETED,
 	mongoose,
+	NotificationModel,
 	PostModel,
 	ProfileModel,
 	WITH_GUESTBOOK,
@@ -57,6 +58,28 @@ export function deletedFields(
 			? { deletedReason: options.reason }
 			: {}),
 	};
+}
+
+/**
+ * Takes the notifications of a deleted post, or of one comment on it, out of
+ * every inbox (#4427): their link is dead and they quote what is gone. An award
+ * stays, it is what the player got.
+ */
+export async function dropNotices(
+	{ commentId, postId }: { commentId?: unknown; postId: unknown },
+	session: mongoose.ClientSession
+) {
+	const id = String(commentId);
+	await NotificationModel.deleteMany(
+		{
+			"payload.postId": String(postId),
+			type: { $ne: "social.award" },
+			...(commentId
+				? { $or: [{ "payload.commentId": id }, { "payload.targetId": id }] }
+				: {}),
+		},
+		{ session }
+	);
 }
 
 /**
@@ -163,15 +186,19 @@ export async function deletePost(
 			},
 			{ session }
 		);
-		if (res.modifiedCount === 1 && state === DELETED.admin) {
-			await logStaffDelete(viewer, what, options, {
-				content,
-				id: String(post._id),
-				session,
-			});
-			return true;
+		if (res.modifiedCount !== 1) {
+			return false;
 		}
-		return false;
+		await dropNotices({ postId: post._id }, session);
+		if (state !== DELETED.admin) {
+			return false;
+		}
+		await logStaffDelete(viewer, what, options, {
+			content,
+			id: String(post._id),
+			session,
+		});
+		return true;
 	});
 	if (removed) {
 		await removalXp(viewer, content, post._id, post);

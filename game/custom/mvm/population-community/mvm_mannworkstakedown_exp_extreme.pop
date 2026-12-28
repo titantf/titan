@@ -19,12 +19,12 @@ population
 		Checkpoint	Yes
 		StartWaveOutput
 		{
-			Target	wave_start_relay
+			Target	bombpath_arrows_clear_relay
 			Action	Trigger
 		}
 		DoneOutput
 		{
-			Target	wave_finished_relay
+			Target	bombpath_wavefinished
 			Action	Trigger
 		}
 		WaveSpawn
@@ -277,12 +277,12 @@ population
 		Checkpoint	Yes
 		StartWaveOutput
 		{
-			Target	wave_start_relay
+			Target	bombpath_arrows_clear_relay
 			Action	Trigger
 		}
 		DoneOutput
 		{
-			Target	wave_finished_relay
+			Target	bombpath_wavefinished
 			Action	Trigger
 		}
 		WaveSpawn
@@ -628,12 +628,12 @@ population
 		Checkpoint	Yes
 		StartWaveOutput
 		{
-			Target	wave_start_relay
+			Target	bombpath_arrows_clear_relay
 			Action	Trigger
 		}
 		DoneOutput
 		{
-			Target	wave_finished_relay
+			Target	bombpath_wavefinished
 			Action	Trigger
 		}
 		WaveSpawn
@@ -796,12 +796,12 @@ population
 		Checkpoint	Yes
 		StartWaveOutput
 		{
-			Target	wave_start_relay
+			Target	bombpath_arrows_clear_relay
 			Action	Trigger
 		}
 		DoneOutput
 		{
-			Target	wave_finished_relay
+			Target	bombpath_wavefinished
 			Action	Trigger
 		}
 		WaveSpawn
@@ -1025,12 +1025,12 @@ population
 		Checkpoint	Yes
 		StartWaveOutput
 		{
-			Target	wave_start_relay
+			Target	bombpath_arrows_clear_relay
 			Action	Trigger
 		}
 		DoneOutput
 		{
-			Target	wave_finished_relay
+			Target	bombpath_wavefinished
 			Action	Trigger
 		}
 		WaveSpawn

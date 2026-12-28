@@ -55,7 +55,7 @@ function TapeEntries({
 								tooltip={false}
 							/>
 						</span>
-						<span className="max-w-40 truncate">
+						<span className="whitespace-nowrap">
 							<ColouredText text={shownCopyName(sale.item)} />
 						</span>
 						<span className="inline-flex items-center gap-1 font-semibold tabular-nums">

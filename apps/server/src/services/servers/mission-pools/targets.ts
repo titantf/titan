@@ -102,6 +102,16 @@ const placesOf = (pool: MissionPoolDoc): MissionPoolPlaces => ({
 const objectIds = (list: readonly string[]) =>
 	[...new Set(list)].map((id) => new mongoose.Types.ObjectId(id));
 
+/** The templates and servers among some targets, as a pool keeps them. */
+const idsIn = (targets: readonly MissionTarget[]) => ({
+	serverIds: objectIds(
+		targets.flatMap((t) => (t.scope === "server" ? [t.serverId] : []))
+	),
+	templateIds: objectIds(
+		targets.flatMap((t) => (t.scope === "template" ? [t.templateId] : []))
+	),
+});
+
 /** Every existing target by key: its name, and the servers it reaches. */
 async function knownTargets(session: Session) {
 	const templateOf = await serversWithTemplate(session);
@@ -138,6 +148,36 @@ async function knownTargets(session: Session) {
 const keysOf = (places: MissionPoolPlaces) =>
 	new Set(targetsOf(places).map(missionTargetKey));
 
+type Known = Awaited<ReturnType<typeof knownTargets>>;
+
+const existing = (keys: ReadonlySet<string>, known: Known) =>
+	new Set([...keys].filter((key) => known.has(key)));
+
+/**
+ * The places a save asks for. One the pool has whose server or template was
+ * deleted falls out without a word; any other unknown one is refused.
+ */
+function wantedPlaces(
+	places: MissionPoolPlaces,
+	stored: ReadonlySet<string>,
+	known: Known
+): Map<string, MissionTarget> {
+	const wanted = new Map<string, MissionTarget>();
+	for (const target of targetsOf(places)) {
+		const key = missionTargetKey(target);
+		if (known.has(key)) {
+			wanted.set(key, target);
+		} else if (!stored.has(key)) {
+			throw badRequest(
+				target.scope === "template"
+					? "One of these server templates no longer exists"
+					: "One of these servers is no longer in the registry"
+			);
+		}
+	}
+	return wanted;
+}
+
 /**
  * Set where a pool plays, as a whole. `mayChange` gets the servers whose
  * missions this changes and throws to refuse (staff limited to some servers).
@@ -154,26 +194,16 @@ export const setMissionPoolTargets = (
 		if (!pool) {
 			throw missionPoolGone();
 		}
-		const had = keysOf(placesOf(pool));
+		const known = await knownTargets(session);
+		const stored = keysOf(placesOf(pool));
+		const had = existing(stored, known);
 		assertSeen(
 			had,
-			places.was && keysOf(places.was),
+			places.was && existing(keysOf(places.was), known),
 			MISSION_POOL_PLACES_CHANGED,
 			"Somebody changed where this pool plays. Look again and save once more."
 		);
-		const known = await knownTargets(session);
-		const wanted = new Map(
-			targetsOf(places).map((t) => [missionTargetKey(t), t])
-		);
-		for (const [key, target] of wanted) {
-			if (!known.has(key)) {
-				throw badRequest(
-					target.scope === "template"
-						? "One of these server templates no longer exists"
-						: "One of these servers is no longer in the registry"
-				);
-			}
-		}
+		const wanted = wantedPlaces(places, stored, known);
 		const on = [...wanted.values()].filter(
 			(target) => !had.has(missionTargetKey(target))
 		);
@@ -192,13 +222,7 @@ export const setMissionPoolTargets = (
 		await takeOff(id, on, session);
 		await MissionPoolModel.updateOne(
 			{ _id: pool._id },
-			{
-				$set: {
-					forAll: places.forAll,
-					serverIds: objectIds(places.serverIds),
-					templateIds: objectIds(places.templateIds),
-				},
-			},
+			{ $set: { forAll: places.forAll, ...idsIn([...wanted.values()]) } },
 			{ session }
 		);
 		const nameOf = (key: string) => known.get(key)?.name;
@@ -228,12 +252,7 @@ async function takeOff(
 	session: Session
 ): Promise<void> {
 	const _id = { $ne: new mongoose.Types.ObjectId(id) };
-	const templateIds = objectIds(
-		targets.flatMap((t) => (t.scope === "template" ? [t.templateId] : []))
-	);
-	const serverIds = objectIds(
-		targets.flatMap((t) => (t.scope === "server" ? [t.serverId] : []))
-	);
+	const { serverIds, templateIds } = idsIn(targets);
 	if (targets.some((target) => target.scope === "global")) {
 		await MissionPoolModel.updateMany(
 			{ _id, forAll: true },

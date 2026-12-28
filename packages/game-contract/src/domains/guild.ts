@@ -17,6 +17,10 @@ export const GameGuildContract = z.object({
 	/** The officers marked it as the one to work on. */
 	pinned: z.boolean(),
 	progress: z.number().int(),
+	/** How often the player took it this week, at most `takesMax`. */
+	taken: z.number().int(),
+	/** How often a player may take one in a week (`GUILD_LIMIT`). */
+	takesMax: z.number().int(),
 });
 export type GameGuildContract = z.infer<typeof GameGuildContract>;
 

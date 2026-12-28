@@ -126,6 +126,7 @@ export function MissionItems({
 			<div className="space-y-3">
 				{maps.map((map) => (
 					<MapSection
+						hasPlayer={Boolean(first?.own)}
 						key={map.map}
 						live={live}
 						map={map}

@@ -21,6 +21,8 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   Without a voted pack a map plays the `core` pack only (`sf2_boss_profile_pack_default ""`): a new player waits for each boss file (#3447). `titan-server` runs after the map's config, so it must not set this one.
   Rock the vote waits until that vote is over (#3124).
   A map with a boss pack of its own keeps that pack, also when another one won the vote; the chat says so when its first round starts (#3035). Dr. Trager is in `core` too, so his ticket works on every map (#2435), except on a boxing map: those have their own bosses, so it is refused and kept there (#4302).
+  Every round has another boss, drawn from the loaded packs (`sf2_newbossround_interval 1`). A map made for one boss
+  (`sf2_boss_main` in the map or its config) starts with him (#4343).
 - Fog: a map keeps its own, whatever theme or weather is on (New Year, Christmas week, a Weather Machine, `sm_theme`,
   `sm_weather`). The plugin takes how far a boss sees a player, and a player a boss, from the end of the fog that
   player has. Sky, light, colours and what falls still change (`Fog_MapKeeps` in `titan-seasonal/weather_fog.sp`).
@@ -48,6 +50,7 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   (Fright Yard's gets the copy the map packs) and offers the texture (release `content-20261228-slender-pink`, #3709).
   Five maps name seven more materials that nobody ever shipped (small text files by titan.tf that point to textures of the
   game or of the map, release `content-20261228-slender-maps`), and Egypt Mansion names a sky that does not exist (#4200).
+  Atomics has no target for the exit pads of its arena; `mapprops.sp` adds it (#4344).
 
 ## Credits
 

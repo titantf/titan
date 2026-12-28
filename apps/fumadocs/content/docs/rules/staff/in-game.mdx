@@ -1,6 +1,6 @@
 ---
 title: In game
-description: The admin menu, moderation commands, player calls and cheaters on titan.tf servers. Player numbers, chat and server commands and permanent cheat bans.
+description: The admin menu, moderation commands, player calls and cheaters on titan.tf servers. Player numbers, chat and server commands and how to ban a cheater for good.
 ---
 
 Your staff role on the website gives you your admin rights on every Titan server as soon as
@@ -32,7 +32,7 @@ Use the player's number instead of their name:
 | `!slap <player> [damage]` | Slaps a player. |
 | `!respawn <player>` | Respawns a player. |
 | `!setclass <player> <class>` | Changes a player's class. |
-| `!move <player> <2, 3 or 4>` | Moves a player to spectator (2), BLU (3) or RED (4). `!switch` does the same. |
+| `!move <player> <2, 3 or 4>` | Moves a player to spectator (2), BLU (3) or RED (4). `!switch` does the same. On MvM servers only as many players go to spectator as there is room for, and you see how many were not moved. |
 | `!goto <player>` | Teleports you to a player. |
 | `!bring <player>` | Teleports a player to you. |
 | `!fly` | Turns noclip on or off for yourself. Not on idle or sandbox servers. |
@@ -85,9 +85,16 @@ the player. Abusing `!call` again is a [strike](/docs/rules/staff/punishments).
 
 ## Cheaters
 
-A player you find cheating, such as with an aimbot, wallhack or spinbot, gets a **permanent
-ban** at once: `!ban <player> 0 "Cheating"`. No warning and no second chance. The same goes
-for a player who claims to cheat, as the [rules](/docs/rules) count that as cheating.
+A player you find cheating, such as with an aimbot, wallhack or spinbot, is banned at
+once and for good. No warning and no second chance:
+
+1. Ban the player in game: `!ban <player> 0 "Cheating"`. This lasts **7 days**, the most a ban
+   given in game can last.
+2. Before the 7 days are over, open the player in
+   <SiteLink href="/admin/users">Users</SiteLink>, choose **Ban** and make it permanent.
+
+The same goes for a player who claims to cheat, as the [rules](/docs/rules) count that as
+cheating.
 
 ## Gamemodes
 

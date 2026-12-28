@@ -78,6 +78,36 @@ describe("who may", () => {
 		);
 		await sent(maker, slug);
 	});
+
+	test("not with too many in review when two are sent at the same moment", async () => {
+		const maker = await makeMaker();
+		const slugs = [
+			await save(maker, { name: "First" }),
+			await save(maker, { name: "Second" }),
+		];
+		await Promise.all(
+			Array.from({ length: MISSION_SUBMISSIONS_OPEN_MAX - 1 }, () =>
+				WorkshopSubmissionModel.create({
+					mission: {
+						missionId: new db.mongoose.Types.ObjectId(),
+						submittedAt: new Date(),
+						version: 1,
+					},
+					result: "pending",
+					title: "Other",
+					type: "Mission",
+					userId: maker.id,
+				})
+			)
+		);
+		const answers = await Promise.all(slugs.map((slug) => submit(maker, slug)));
+		expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
+		const refused = answers.find(({ status }) => status === 409);
+		await refusal(refused as Response, 409, "TOO_MANY_OPEN");
+		expect(
+			await WorkshopSubmissionModel.countDocuments({ userId: maker.id })
+		).toBe(MISSION_SUBMISSIONS_OPEN_MAX);
+	});
 });
 
 describe("what the form must have", () => {

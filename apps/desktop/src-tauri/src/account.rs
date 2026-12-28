@@ -47,11 +47,22 @@ struct NotificationPage {
     items: Vec<Notification>,
 }
 
-/// The latest notifications, read and unread; the last known while offline.
+/// The 20 newest, or the 20 newest unread ones however old they are (#4241).
+const fn notifications_path(unread: bool) -> &'static str {
+    if unread {
+        "/core/notifications?limit=20&unread=1"
+    } else {
+        "/core/notifications?limit=20"
+    }
+}
+
+/// The latest notifications, or only the unread ones; the last known while
+/// offline.
 #[tauri::command]
-pub async fn get_notifications(state: State<'_, AppState>) -> AppResult<Vec<Notification>> {
+pub async fn get_notifications(state: State<'_, AppState>, unread: Option<bool>) -> AppResult<Vec<Notification>> {
     require_session(&state).await?;
-    let kept = api::get_kept(&state, "/core/notifications?limit=20", api::MAX_JSON_BYTES, Keep::Account).await?;
+    let path = notifications_path(unread.unwrap_or(false));
+    let kept = api::get_kept(&state, path, api::MAX_JSON_BYTES, Keep::Account).await?;
     let page: NotificationPage = kept.value;
     Ok(page.items)
 }
@@ -183,6 +194,12 @@ mod tests {
         // Legacy `_id` bodies still parse.
         let legacy: Notification = serde_json::from_str(r#"{"_id":"a","title":"t","createdAt":"x"}"#).expect("legacy");
         assert_eq!(legacy.id, "a");
+    }
+
+    #[test]
+    fn the_unread_ones_are_asked_for_by_themselves() {
+        assert_eq!(notifications_path(true), "/core/notifications?limit=20&unread=1");
+        assert_eq!(notifications_path(false), "/core/notifications?limit=20");
     }
 
     #[test]

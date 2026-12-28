@@ -31,13 +31,10 @@ import { ActivityGraph } from "@/components/social/activity-graph/activity-graph
 import { buildGraph } from "@/components/social/activity-graph/graph-model";
 import { CollectorWindowHost } from "@/components/social/collector-window-host";
 import { PROFILE_READ } from "@/components/social/feed-posts";
-import { ProfileDeathrun } from "@/components/social/profile-deathrun";
 import type { ProfileFirst } from "@/components/social/profile-first";
 import { inTheme, ProfileFrame } from "@/components/social/profile-frame";
 import { ProfileHeader } from "@/components/social/profile-header";
-import { ProfileLegends } from "@/components/social/profile-legends";
 import { maniacTitlesOf } from "@/components/social/profile-maniac";
-import { ProfileMissions } from "@/components/social/profile-missions";
 import {
 	deathrunOf,
 	featuredStatsOf,
@@ -48,7 +45,8 @@ import {
 } from "@/components/social/profile-reads";
 import { ProfileSidebar } from "@/components/social/profile-sidebar";
 import { ProfileSponsoredSlot } from "@/components/social/profile-sponsored-slot";
-import { ProfileStats } from "@/components/social/profile-stats";
+import type { ProfileRecords } from "@/components/social/profile-statistics";
+import { ProfileStatisticsLazy } from "@/components/social/profile-statistics-lazy";
 import { ProfileTabs } from "@/components/social/profile-tabs";
 import type { FeedPage, ProfileActivity } from "@/components/social/types";
 import { StaffViewLazy } from "@/components/staff-profile/staff-view-lazy";
@@ -270,7 +268,10 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 					`/api/social/profiles/${steamId}/card`
 				).catch(() => null)
 			: null,
-		STEAMID64_RE.test(steamId) ? legendStatsOf(steamId) : null,
+		// Only the Statistics tab shows these; opened later, it asks itself.
+		place === "statistics" && STEAMID64_RE.test(steamId)
+			? legendStatsOf(steamId)
+			: null,
 		featuredStatsOf(steamId),
 		sponsoredOf(steamId),
 		// Who they are married to (#764): the couples board's row.
@@ -294,12 +295,16 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 					`/api/social/profiles/${steamId}/missions`
 				).catch(() => null)
 			: null,
-		deathrunOf(steamId),
+		place === "statistics" ? deathrunOf(steamId) : null,
 		STEAMID64_RE.test(steamId) ? maniacTitlesOf(steamId) : null,
 		// The chips that wrapped the header onto new rows when they came late.
 		STEAMID64_RE.test(steamId) ? profileLateOf(steamId) : undefined,
 	]);
 }
+
+/** The records for the Statistics tab, when the page opens on it. */
+const openedWith = (place: ProfilePlace, records: ProfileRecords) =>
+	place === "statistics" ? records : undefined;
 
 /**
  * A public player profile (legacy profiles.php), open on one of its tabs or on
@@ -473,14 +478,8 @@ export async function ProfilePage({
 							name={data.user.name}
 							runs={missions?.runs ?? null}
 							statistics={
-								<ProfileStats
-									deathrun={
-										<ProfileDeathrun data={deathrun} steamId={steamId} />
-									}
-									legends={<ProfileLegends data={legends} />}
-									missions={
-										<ProfileMissions data={missions} steamId={steamId} />
-									}
+								<ProfileStatisticsLazy
+									first={openedWith(place, { deathrun, legends, missions })}
 									profile={data}
 								/>
 							}

@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { qualityName } from "@hype/contracts/quality-name";
 import { shinyName } from "@hype/contracts/shiny";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
@@ -134,7 +135,10 @@ export function ListingRow({
 	const label = item
 		? shinyName(
 				item.shiny,
-				unusualName(item.unusual, `${item.quality} ${plainText(item.name)}`)
+				unusualName(
+					item.unusual,
+					qualityName(item.quality, plainText(item.name))
+				)
 			)
 		: t("this item");
 	return (

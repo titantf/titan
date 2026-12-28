@@ -205,7 +205,7 @@ static void PMenu_Back(int client)
 	}
 	else
 	{
-		Pages_ShowGroup(client, s_iFrom[client], 0);
+		Pages_Back(client);
 	}
 }
 

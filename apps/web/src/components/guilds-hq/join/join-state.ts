@@ -30,3 +30,15 @@ export function joinState(
 /** True when a press makes the player a member at once. */
 export const joinsAtOnce = (state: JoinState): boolean =>
 	state === "accept" || state === "join";
+
+/** What the Leave question says about coming back. */
+export const leaveText = (joinMode: BoardRow["joinMode"]): string =>
+	joinMode === "open"
+		? "Anyone may join this guild, so you can come back while it has a free seat."
+		: "You can only come back if the guild lets you in again.";
+
+/** What the question before removing a member says will happen. */
+export const removeText = (joinMode: BoardRow["joinMode"]): string =>
+	joinMode === "open"
+		? "They are told they were removed. Anyone may join this guild, so they can join again."
+		: "They are told they were removed and can only come back if the guild lets them in again.";

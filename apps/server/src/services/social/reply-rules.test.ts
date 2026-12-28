@@ -1,6 +1,6 @@
 // Post options (#788): who may reply to a post, replies held for the
 // author's approval, and the author changing both later.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import {
 	FollowModel,
 	mongoose,
@@ -162,6 +162,46 @@ describe("review and approve replies", () => {
 		expect(await seenBy(other)).toEqual(["wait for me"]);
 		expect((await PostModel.findById(postId).lean())?.commentCount).toBe(1);
 		expect(await PendingReplyModel.countDocuments()).toBe(0);
+	});
+
+	test("an approval that fails leaves the reply waiting (#4314)", async () => {
+		const author = await viewer("retry-op");
+		const writer = await viewer("retry-writer");
+		const { postId } = await createPost(author, "reviewed", undefined, {
+			approveReplies: true,
+		});
+		const { comment } = await addComment(writer, postId, "do not lose me");
+		const broken = spyOn(ReplyModel, "create").mockImplementationOnce((() =>
+			Promise.reject(new Error("no connection"))) as never);
+		try {
+			await expect(approveReply(author, comment.id)).rejects.toThrow(
+				"no connection"
+			);
+		} finally {
+			broken.mockRestore();
+		}
+		expect(await PendingReplyModel.countDocuments({ postId })).toBe(1);
+		expect(await ReplyModel.countDocuments({ postId })).toBe(0);
+
+		const approved = await approveReply(author, comment.id);
+		expect(approved.message).toBe("do not lose me");
+		expect(await PendingReplyModel.countDocuments({ postId })).toBe(0);
+	});
+
+	test("two approvals at once make one comment (#4314)", async () => {
+		const author = await viewer("twice-op");
+		const writer = await viewer("twice-writer");
+		const { postId } = await createPost(author, "reviewed", undefined, {
+			approveReplies: true,
+		});
+		const { comment } = await addComment(writer, postId, "only once");
+		const results = await Promise.allSettled([
+			approveReply(author, comment.id),
+			approveReply(author, comment.id),
+		]);
+		expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+		expect(await ReplyModel.countDocuments({ postId })).toBe(1);
+		expect((await PostModel.findById(postId).lean())?.commentCount).toBe(1);
 	});
 
 	test("an approved reply lands under the reply it answers, at its depth (#1416)", async () => {

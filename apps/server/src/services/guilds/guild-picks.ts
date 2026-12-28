@@ -5,10 +5,13 @@
 // taken this way leaves the board's stock alone for other players.
 import { WEEK_MS, weekStart } from "@hype/contracts/guilds-week";
 import {
+	ContractRunModel,
 	GuildContractWeekModel,
 	GuildMemberModel,
 	type mongoose,
 } from "@hype/db";
+
+import { COUNTED_STATUSES } from "./contract-bars";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -41,6 +44,56 @@ export async function guildPicksOf(
 	).lean<{ picks?: { contractId: Id }[] }>();
 	const endsAt = new Date(start + WEEK_MS);
 	return (week?.picks ?? []).map((p) => ({ contractId: p.contractId, endsAt }));
+}
+
+/**
+ * How often the player took each of these contracts in the guild week of `at`
+ * (#4303), whichever guild they were in. A run given up or out of time paid
+ * nothing and is not counted.
+ */
+export async function guildTakes(
+	userId: Id,
+	contractIds: readonly Id[],
+	at: Date,
+	session?: Session
+): Promise<Map<string, number>> {
+	const taken = new Map<string, number>();
+	if (contractIds.length === 0) {
+		return taken;
+	}
+	const start = weekStart(at.getTime());
+	const runs = await ContractRunModel.find(
+		{
+			acceptedAt: { $gte: new Date(start), $lt: new Date(start + WEEK_MS) },
+			contractId: { $in: [...contractIds] },
+			status: { $in: [...COUNTED_STATUSES] },
+			userId,
+		},
+		{ contractId: 1 },
+		{ session }
+	).lean<{ contractId: Id }[]>();
+	for (const run of runs) {
+		const id = String(run.contractId);
+		taken.set(id, (taken.get(id) ?? 0) + 1);
+	}
+	return taken;
+}
+
+/** The player's guild picks with how often they took each this week. */
+export async function guildPicksTaken(
+	userId: Id,
+	at: Date
+): Promise<(GuildPick & { taken: number })[]> {
+	const picks = await guildPicksOf(userId, at);
+	const taken = await guildTakes(
+		userId,
+		picks.map((p) => p.contractId),
+		at
+	);
+	return picks.map((pick) => ({
+		...pick,
+		taken: taken.get(String(pick.contractId)) ?? 0,
+	}));
 }
 
 /** Whether the player's guild picked `contractId` for the week of `at`. */

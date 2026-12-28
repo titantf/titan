@@ -23,10 +23,10 @@ export const mapWeekQuery = queryOptions({
 
 /** A change of the page: `path` is "list", "live" or "weeks/<Monday>". */
 export interface MapWeekChange {
-	/** `was` is the list the change started from. */
+	/** `was` is the map or the list the change started from. */
 	body:
 		| { live: boolean }
-		| { map: string | null }
+		| { map: string | null; was: string | null }
 		| { maps: string[]; was: readonly string[] };
 	/** What the toast says once it is saved. */
 	done: string;
@@ -36,6 +36,10 @@ export interface MapWeekChange {
 /** Somebody else saved the list after this page read it. */
 export const isListChanged = (error: unknown): boolean =>
 	error instanceof ApiError && error.code === "MAP_WEEK_LIST_CHANGED";
+
+/** The week got another map after this page read it. */
+const isWeekChanged = (error: unknown): boolean =>
+	error instanceof ApiError && error.code === "MAP_WEEK_CHANGED";
 
 /** Saves one change and shows the answer on the whole page. */
 export function useMapWeekChange(onSaved?: (saved: StaffMapWeek) => void) {
@@ -48,6 +52,9 @@ export function useMapWeekChange(onSaved?: (saved: StaffMapWeek) => void) {
 				// The panel of the list says so; Discard there loads the new one.
 				queryClient.invalidateQueries({ queryKey: mapWeekQuery.queryKey });
 				return;
+			}
+			if (isWeekChanged(error)) {
+				queryClient.invalidateQueries({ queryKey: mapWeekQuery.queryKey });
 			}
 			toast.error(errorMessage(error, "Could not save this"));
 		},

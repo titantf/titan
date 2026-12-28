@@ -33,6 +33,7 @@ import { MoreHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { removeText } from "@/components/guilds-hq/join/join-state";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
 import { PlayerBadges } from "@/components/player/row-badges";
@@ -158,10 +159,12 @@ function MemberMenu({
 }
 
 function MemberConfirm({
+	joinMode,
 	onClose,
 	pending,
 	tag,
 }: {
+	joinMode: GuildDetail["guild"]["joinMode"];
 	onClose: () => void;
 	pending: Pending;
 	tag: string;
@@ -193,7 +196,7 @@ function MemberConfirm({
 					</AlertDialogTitle>
 					<AlertDialogDescription>
 						{isKick
-							? "They are told they were removed and can only come back if the guild lets them in again."
+							? removeText(joinMode)
 							: `They become the ${RANK_LABELS.owner} and you become an ${RANK_LABELS.officer}. Only the new ${RANK_LABELS.owner} can undo this.`}
 					</AlertDialogDescription>
 				</AlertDialogHeader>
@@ -369,6 +372,7 @@ export function GuildMembers({ detail }: { detail: GuildDetail }) {
 				</ul>
 			</section>
 			<MemberConfirm
+				joinMode={guild.joinMode}
 				onClose={() => setAsk(null)}
 				pending={ask}
 				tag={guild.tag}

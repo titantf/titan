@@ -279,7 +279,7 @@ public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBro
 		SideQuestDuel_OnDeath(event); // PvP races of the one-team kinds (#1274)
 		return;
 	}
-	if (g_iSqKind == SQ_KIND_ESCORT || g_iSqKind == SQ_KIND_PROTECT)
+	if (g_iSqKind == SQ_KIND_ESCORT || g_iSqKind == SQ_KIND_PROTECT || g_iSqKind == SQ_KIND_MEDIC)
 	{
 		SideQuestNpc_OnDeath(GetClientOfUserId(event.GetInt("userid")), event.GetInt("death_flags"));
 	}

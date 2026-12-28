@@ -167,6 +167,22 @@ describe("the pick", () => {
 		expect((await put(`weeks/${old}`, { map: LIBRARY[0] })).status).toBe(400);
 	});
 
+	test("a pick from an old page is refused", async () => {
+		const [first = "", second = ""] = LIBRARY;
+		const pick = (map: string | null, was: string | null) =>
+			put(`weeks/${NEXT_WEEK}`, { map, was });
+		expect((await pick(first, null)).status).toBe(200);
+		// The second admin still sees no map for that week.
+		const late = await pick(second, null);
+		expect(late.status).toBe(409);
+		expect(JSON.stringify(late.body)).toContain("MAP_WEEK_CHANGED");
+		expect((await pick(null, second)).status).toBe(409);
+		expect(await logMessages()).toHaveLength(1);
+		// The same pick twice changes nothing, so it is no clash.
+		expect((await pick(first, null)).status).toBe(200);
+		expect((await pick(second, first)).status).toBe(200);
+	});
+
 	test("a save from an old list is refused, whatever the order", async () => {
 		const [first = "", second = "", third = ""] = LIBRARY;
 		const mine = { maps: [first, second], was: [] };

@@ -25,7 +25,15 @@ const { rotateServerToken, serverFromToken } = await import(
 	"../../../services/servers/game"
 );
 
-const { GameServerModel } = db;
+const {
+	GameServerModel,
+	MapPoolModel,
+	MapPoolServerModel,
+	MissionPoolModel,
+	PluginUploadModel,
+	RconCommandModel,
+	ServerTemplateModel,
+} = db;
 const admin = buildApp("admin");
 let id = "";
 
@@ -89,6 +97,50 @@ describe("an edit", () => {
 		const named = (await logMessages()).filter((text) => text === row);
 		expect(named).toHaveLength(1);
 		expect((await stored()).updatedAt).toEqual(before);
+	});
+});
+
+describe("a deleted server", () => {
+	test("leaves every list that names it, and the others stay", async () => {
+		const other = await GameServerModel.create({
+			address: "10.0.0.6:27015",
+			region: "SEA",
+		});
+		const both = [id, String(other._id)];
+		const pool = await MapPoolModel.create({ name: "MvM" });
+		await MapPoolServerModel.create(
+			both.map((serverId) => ({ poolId: pool._id, serverId }))
+		);
+		const template = await ServerTemplateModel.create({
+			name: "MvM",
+			serverIds: both,
+		});
+		const missions = await MissionPoolModel.create({
+			name: "MvM",
+			serverIds: both,
+		});
+		const upload = await PluginUploadModel.create({
+			current: 1,
+			name: "Rocket",
+			serverIds: both,
+		});
+		await RconCommandModel.create({ command: "say hi", serverId: id });
+
+		const remove = () =>
+			send(buildApp("root"), "DELETE", `/admin/registry/${id}`);
+		expect((await remove()).status).toBe(200);
+		const left = [
+			await ServerTemplateModel.findById(template._id).lean(),
+			await MissionPoolModel.findById(missions._id).lean(),
+			await PluginUploadModel.findById(upload._id).lean(),
+			await MapPoolServerModel.find().lean(),
+		];
+		expect(JSON.stringify(left)).toContain(String(other._id));
+		expect(JSON.stringify(left)).not.toContain(id);
+		// Nothing is newer for the servers that stay.
+		expect(left[2]).toMatchObject({ updatedAt: upload.updatedAt });
+		expect(await RconCommandModel.countDocuments({})).toBe(0);
+		expect((await remove()).status).toBe(404);
 	});
 });
 

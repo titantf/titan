@@ -115,7 +115,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		
@@ -242,7 +242,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		
@@ -304,7 +304,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		
@@ -407,7 +407,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		
@@ -481,7 +481,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		
@@ -555,7 +555,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		
@@ -618,7 +618,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		

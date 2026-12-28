@@ -18,6 +18,7 @@ import {
 const {
 	GameServerModel,
 	mongoose,
+	NotificationModel,
 	ProfileModel,
 	ServerBoostModel,
 	ServerLiveModel,
@@ -373,5 +374,31 @@ describe("staff", () => {
 		// It is gone now, and the member still waits the 7 days.
 		expect((await remove(mod, "Event server")).status).toBe(404);
 		expect((await put(user, 1, server)).status).toBe(409);
+
+		// One message with the reason, though the removal was sent twice.
+		const told = await NotificationModel.find({
+			recipientId: user.id,
+			type: "boost.removed",
+		}).lean();
+		expect(told).toHaveLength(1);
+		expect(told[0]?.message).toContain("Event server");
+		expect(told[0]?.payload).toMatchObject({ href: "/servers/boosts" });
+	});
+
+	test("who take their own boost off get no message about it", async () => {
+		const mod = await makeMember("mod");
+		await mine(put(mod, 1, await makeServer()));
+		const id = (await list())[0]?.boosts[0]?.id;
+		const res = await call("POST", `/servers/boosts/${id}/remove`, {
+			body: { reason: "Wrong server" },
+			user: mod,
+		});
+		expect(res.status).toBe(200);
+		expect(
+			await NotificationModel.countDocuments({
+				recipientId: mod.id,
+				type: "boost.removed",
+			})
+		).toBe(0);
 	});
 });

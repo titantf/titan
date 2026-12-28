@@ -14,6 +14,7 @@ type Player = Parameters<typeof playerActions>[0];
 
 function player({
 	accountMove = null as AdminUserDetail["accountMove"],
+	banExpires = null as string | null,
 	banned = false,
 	plusLifetime = false,
 	plusUntil = null as string | null,
@@ -25,7 +26,7 @@ function player({
 		profile: { plusLifetime, plusUntil },
 		serverBan,
 		staff: null,
-		user: { banned, id: "player", role },
+		user: { banExpires, banned, id: "player", role },
 	} as unknown as Player;
 }
 
@@ -120,6 +121,14 @@ describe("actions on a player's staff page (#1702)", () => {
 			"unban",
 			"ban",
 		]);
+	});
+
+	test("a timed ban, such as one given in game, can be made longer (#4394)", () => {
+		const timed = player({ banExpires: until(7), banned: true });
+		expect(playerActions(timed, as("mod"))).toEqual(["unban", "ban"]);
+		expect(playerActions(timed, as("root"))).not.toContain("move");
+		const staff = player({ banExpires: until(7), banned: true, role: "admin" });
+		expect(playerActions(staff, as("mod"))).toEqual([]);
 	});
 
 	test("only an owner moves a player to another Steam account (#246)", () => {

@@ -11,6 +11,7 @@
 import { z } from "zod";
 
 import { itemCopySchema } from "./item-copy";
+import type { HistoryPlayer } from "./item-history";
 
 export interface CasinoUser {
 	avatar: string;
@@ -256,9 +257,12 @@ export interface BuyTicketsResult {
 
 export interface LotteryHistoryItem extends LotteryInfo {
 	items: CasinoItem[];
+	/** The viewer won it. */
+	mine: boolean;
 	rolledOver: boolean;
 	serverSeed: string | null;
-	winner: CasinoUser | null;
+	/** "A private player" without a link when the viewer may not see who. */
+	winner: HistoryPlayer | null;
 	winningTicket: number | null;
 }
 
@@ -272,7 +276,7 @@ export interface LotteryVerify {
 	serverSeedHash?: string;
 	ticketCount?: number;
 	valid?: boolean;
-	winner?: CasinoUser | null;
+	winner?: HistoryPlayer | null;
 	winningIndex?: number | null;
 	winningTicket?: number | null;
 }

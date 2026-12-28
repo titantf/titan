@@ -138,6 +138,32 @@ describe("a present from one player to another", () => {
 	});
 });
 
+describe("which Gift Wrap is spent (#4322)", () => {
+	test("a plain one first, a favourited one only when it is the last", async () => {
+		const dana = await makePlayer("Dana");
+		const { hat, id, paper } = await hatAndWraps(dana, 3);
+		const wraps = () =>
+			InventoryItemModel.find({ itemId: paper._id }).sort({ _id: 1 }).lean();
+		const [first, second] = await wraps();
+		// The oldest is the favourite; the next one had a star that was removed.
+		await InventoryItemModel.updateOne(
+			{ _id: first?._id },
+			{ $set: { favourite: true } }
+		);
+		await InventoryItemModel.updateOne(
+			{ _id: second?._id },
+			{ $set: { favourite: false } }
+		);
+		await wrapItem(dana, id);
+		await wrapItem(dana, (await giveCopy(dana, hat._id)).id);
+		expect((await wraps()).map((w) => String(w._id))).toEqual([
+			String(first?._id),
+		]);
+		await wrapItem(dana, (await giveCopy(dana, hat._id)).id);
+		expect(await wraps()).toHaveLength(0);
+	});
+});
+
 describe("in the game's backpack", () => {
 	test("a present hides what is inside, and shows who gave it once opened", async () => {
 		const dana = await makePlayer("Dana");

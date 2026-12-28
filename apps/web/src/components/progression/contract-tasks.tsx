@@ -17,12 +17,13 @@ import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { ActionNotice } from "@/components/admin/action-notice";
 import { QueryView } from "@/components/site/query-state";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { ContractAcceptSound } from "./contract-sound";
+import { useOpenForm } from "./open-form";
 import { isTrackable, taskModes } from "./task-modes";
 
 const BASE = "/api/progression/admin";
@@ -43,6 +44,8 @@ interface Templates {
 		id: string;
 		lawModuleId: string | null;
 	})[];
+	/** Sent back with a save, which is refused when the tasks changed. */
+	tasksVersion: string;
 }
 
 interface LawModules {
@@ -63,8 +66,23 @@ const SAMPLE_TASKS: { modules: LawModules; templates: Templates } = {
 			map: "pl_",
 			parameters: "robot!ENEMY,alive",
 		})),
+		tasksVersion: "sample",
 	},
 };
+
+const rowsOf = ({ tasks }: Templates): TaskRow[] =>
+	tasks.map((t) => ({
+		description: t.description,
+		gamemode: t.gamemode,
+		goal: t.goal,
+		key: t.id,
+		lawModuleId: t.lawModuleId ?? "",
+		map: t.map,
+		parameters: t.parameters,
+	}));
+
+const tasksChanged = (error: unknown) =>
+	error instanceof ApiError && error.code === "TASKS_CHANGED";
 
 let rowSeq = 0;
 const newKey = () => {
@@ -105,35 +123,41 @@ function ModeHint({
 function TaskEditor({
 	contractId,
 	initial,
+	loadAgain,
+	loading,
 	modules,
 	onDone,
 }: {
 	contractId: string;
 	initial: Templates;
+	/** Reads the saved tasks again; true when that worked. */
+	loadAgain: () => Promise<boolean>;
+	loading: boolean;
 	modules: LawModules["items"];
 	onDone: () => void;
 }) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const [rows, setRows] = useState<TaskRow[]>(() =>
-		initial.tasks.map((t) => ({
-			description: t.description,
-			gamemode: t.gamemode,
-			goal: t.goal,
-			key: t.id,
-			lawModuleId: t.lawModuleId ?? "",
-			map: t.map,
-			parameters: t.parameters,
-		}))
-	);
+	const {
+		base,
+		change: setRows,
+		reset,
+		value: rows,
+	} = useOpenForm(initial, rowsOf);
 	const save = useMutation({
 		mutationFn: (tasks: TaskRow[]) =>
 			api.put(`${BASE}/contracts/${contractId}/tasks`, {
 				tasks: tasks.map(({ key: _key, ...task }) => task),
+				version: base.tasksVersion,
 			}),
 		meta: { silent: true },
-		onError: (error) =>
-			toast.error(error instanceof ApiError ? error.message : "Request failed"),
+		onError: (error) => {
+			if (!tasksChanged(error)) {
+				toast.error(
+					error instanceof ApiError ? error.message : "Request failed"
+				);
+			}
+		},
 		onSuccess: () => {
 			toast.success("Contract tasks saved");
 			queryClient.invalidateQueries({
@@ -147,6 +171,15 @@ function TaskEditor({
 		setRows((list) =>
 			list.map((r) => (r.key === key ? { ...r, ...patch } : r))
 		);
+
+	const loadNew = async () => {
+		if (await loadAgain()) {
+			reset();
+			save.reset();
+		} else {
+			toast.error("The new tasks could not be loaded. Try again.");
+		}
+	};
 
 	return (
 		<form
@@ -267,6 +300,17 @@ function TaskEditor({
 						.join(", ")}
 				</p>
 			) : null}
+			{tasksChanged(save.error) ? (
+				<ActionNotice
+					action="Load the new tasks"
+					busy={loading}
+					onAction={loadNew}
+					title="These tasks were saved again"
+				>
+					Somebody saved them after you opened this window, so your changes are
+					not saved. Copy what you want to keep, then load the new tasks.
+				</ActionNotice>
+			) : null}
 			<div className="flex gap-2">
 				<Button
 					disabled={rows.length >= 10}
@@ -352,7 +396,9 @@ export function ContractTasksDialog({
 						<TaskEditor
 							contractId={contractId}
 							initial={data.templates}
-							key={isSample ? "sample" : templates.dataUpdatedAt}
+							key={isSample ? "sample" : contractId}
+							loadAgain={async () => (await templates.refetch()).isSuccess}
+							loading={templates.isFetching}
 							modules={data.modules.items}
 							onDone={() => onOpenChange(false)}
 						/>

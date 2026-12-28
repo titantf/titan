@@ -134,7 +134,7 @@ population
 			SpawnCount	1
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	0
-			Where	spawnbot_b_window
+			Where	spawnbot_a
 			
 			TFBot
 			{

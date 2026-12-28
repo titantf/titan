@@ -1,16 +1,24 @@
 // Taking a published item out again (#679), after its submission was closed
 // or deleted. Only what the row says this job made is removed: its own pack
 // entry, its own list entry, the files that carry its name. The store item
-// is retired, not deleted: copies players own stay theirs. Every step finds
-// nothing to do when it runs again.
-import { GameContentFileModel, StoreItemModel } from "@hype/db";
+// is retired, not deleted: copies players own stay theirs. Its own Supply
+// Store offer ends; orders players paid for are still delivered. Every step
+// finds nothing to do when it runs again.
+import {
+	GameContentFileModel,
+	StoreItemModel,
+	SupplyOfferModel,
+	WorkshopPlacementModel,
+} from "@hype/db";
 
+import { endOffer } from "../../commerce/supply/offer-admin";
 import { packFiles, patchPack } from "../../content/patch";
 import { setStaffItemRetired } from "../../inventory/staff-items/lifecycle";
 import { rowFiles } from "./row-files";
 import {
 	done,
 	ownerOf,
+	type PublishRun,
 	type PublishStep,
 	packTarget,
 	publishActor,
@@ -19,7 +27,41 @@ import { bucketFor, fastdlKey, LAUNCHER_PACK } from "./targets";
 
 const RETIRE_REASON = "Its Workshop submission was removed";
 
+/**
+ * Ends the Supply Store offer the accept made. It was made with the item, so
+ * it is the item's first; offers staff made with the item later stay theirs.
+ */
+async function endOwnOffer(run: PublishRun): Promise<void> {
+	const { itemId, submissionId } = run.row;
+	const placed = await WorkshopPlacementModel.exists({
+		destination: "supply",
+		placedAt: { $ne: null },
+		submissionId,
+	});
+	if (!placed) {
+		return;
+	}
+	const offer = await SupplyOfferModel.findOne(
+		{ "items.itemId": itemId },
+		{ endsAt: 1 }
+	)
+		.sort({ _id: 1 })
+		.lean();
+	if (!offer || (offer.endsAt && offer.endsAt <= new Date())) {
+		return;
+	}
+	await run.save({
+		endedOffer: { endsAt: offer.endsAt ?? null, offerId: offer._id },
+	});
+	await endOffer(
+		{ actor: await publishActor(), isRoot: true },
+		String(offer._id),
+		RETIRE_REASON
+	);
+}
+
 export const undoShop: PublishStep = async (run) => {
+	await endOwnOffer(run);
 	const { itemId } = run.row;
 	const item = await StoreItemModel.findById(itemId, {
 		retiredAt: 1,

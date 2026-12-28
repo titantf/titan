@@ -1,7 +1,6 @@
 // Sending a trade offer (legacy trade_offer / trade_item: send_offer.php).
 // Nothing is held: the partner accepts later (./trades.ts), and the swap
 // checks ownership and balances again inside its transaction.
-import { BLOCKED_TEXT } from "@hype/contracts/blocks";
 import { isDomainError } from "@hype/contracts/errors";
 import { TRADE_MAX_ITEMS_PER_SIDE } from "@hype/contracts/market";
 import {
@@ -18,7 +17,7 @@ import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
 import { emailTradeOffer } from "../email/triggers";
 import { brokenMessage, ITEM_BROKEN, isBroken } from "../inventory/broken";
-import { eitherBlocked } from "../social/block-checks";
+import { blockRefusal } from "../social/block-checks";
 
 import {
 	type Actor,
@@ -32,7 +31,7 @@ import { assertCopiesMayLeave } from "./item-hold";
 import type { ItemMove } from "./tradable";
 import { AGREED_FIELDS, type AgreedRead, agreedOn } from "./trade-agreed";
 import { notifyTrade } from "./trade-notify";
-import { resolveOfferPartner } from "./trade-post-offers";
+import { assertPostOfferRoom, resolveOfferPartner } from "./trade-post-offers";
 import { tradeTaxPercent } from "./trade-tax";
 import { transferAllowedEffect } from "./transfer-guard";
 
@@ -186,8 +185,9 @@ const createOffer = Effect.fnUntraced(function* (
 	const partnerId = check.profile.userId;
 	const senderId = toObjectId(actor.userId);
 	// No offers across a block, either way (#216).
-	if (yield* fromPromise(() => eitherBlocked(senderId, partnerId))) {
-		return yield* marketFail(403, "BLOCKED", BLOCKED_TEXT);
+	const blocked = yield* fromPromise(() => blockRefusal(senderId, partnerId));
+	if (blocked) {
+		return yield* marketFail(403, "BLOCKED", blocked);
 	}
 	const myItems = [...new Set(input.myItems)];
 	const theirItems = [...new Set(input.theirItems)];
@@ -236,6 +236,13 @@ const createOffer = Effect.fnUntraced(function* (
 				receivers: [{ steamId: check.profile.steamId, userId: partnerId }],
 				session,
 			});
+			const { postId } = input;
+			if (postId) {
+				yield* tryFromPromise(
+					() => assertPostOfferRoom(postId, senderId, requestId, session),
+					isMarketError
+				);
+			}
 			// The offer keeps this percent. A sender who asks for credits or gems
 			// pays it, so they must have seen the same number.
 			const taxPercent = yield* fromPromise(() => tradeTaxPercent(session));

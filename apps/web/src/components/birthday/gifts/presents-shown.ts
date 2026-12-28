@@ -35,3 +35,22 @@ export function hasPresentsToShow(
 		(presentId !== undefined && gifts.some((g) => g.id === presentId))
 	);
 }
+
+/**
+ * True when the next page must be read before anyone can tell what to show:
+ * nothing on the pages read so far is in the list, or the present a
+ * notification links to is not among them. A present stays wrapped until it is
+ * opened, however many newer ones came after it (#4321).
+ */
+export function mustReadOn(
+	gifts: readonly BirthdayGift[],
+	hasNextPage: boolean,
+	standalone: boolean,
+	presentId?: string
+): boolean {
+	return (
+		hasNextPage &&
+		(shownPresents(gifts, standalone).length === 0 ||
+			(presentId !== undefined && !gifts.some((g) => g.id === presentId)))
+	);
+}

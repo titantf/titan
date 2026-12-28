@@ -23,6 +23,7 @@ const main = read("titan-mvm.sp");
 const pure = read("titan-mvm/stuck-pure.sp");
 const stuck = read("titan-mvm/stuck.sp");
 const spot = read("titan-mvm/stuck-spot.sp");
+const walls = read("titan-mvm/walls.sp");
 const charge = read("titan-mvm/charge.sp");
 const chargePure = read("titan-mvm/charge-pure.sp");
 const navfix = read("titan-mvm/navfix.sp");
@@ -126,26 +127,48 @@ describe("stuck MvM robots (#1543)", () => {
 		expect(boss(29, false, true)).toBe(LEAVE);
 		expect(boss(30, false, true)).toBe(REMOVE);
 		expect(boss(600, true, false)).toBe(LEAVE);
-		const check = body(stuck, "static void Stuck_CheckBoss(");
+		expect(body(stuck, "static void Stuck_CheckBoss(")).toContain(
+			"bool keep = Stuck_IsBoss(client);"
+		);
+		const check = body(stuck, "static bool Stuck_IsBoss(");
 		expect(check).toContain('"m_bIsMiniBoss"');
 		// The health a mission gives a robot is not in its own prop (#3442).
 		expect(check).toContain("Extras_MaxHealth(client) >= STUCK_KEEP_HEALTH");
 		expect(check).not.toContain("Prop_Data");
 		expect(body(stuck, "public Action Timer_Stuck(")).toContain(
-			"Guide_BossFight()"
+			'Mvm_MapContains("mvm_ma_") && Guide_BossFight()'
 		);
 		expect(body(guide, "bool Guide_BossFight()")).toContain("step.boss");
 	});
 
-	test("Adventure of 30 Wave removes a stuck plain robot in every wave and moves none", () => {
-		const timer = body(stuck, "public Action Timer_Stuck(");
-		expect(timer).toContain(
-			'(Mvm_MapContains("mvm_adventure_of_30wave") || (Mvm_MapContains("mvm_ma_") && Guide_BossFight()))'
+	test("Adventure of 30 Wave moves a stuck robot like every other map and removes no giant", () => {
+		expect(body(walls, "bool Walls_Watch()")).toContain(
+			'(!Mvm_IsSpecial() || Mvm_MapContains("mvm_adventure_of_30wave"))'
 		);
-		expect(timer).toContain("if (scripted && Walls_IsRobot(client)");
-		expect(
-			body(read("titan-mvm/globals.sp"), "bool Mvm_IsSpecial()")
-		).toContain('"mvm_adventure_of_30wave"');
+		expect(body(stuck, "public Action Timer_Stuck(")).not.toContain(
+			"mvm_adventure_of_30wave"
+		);
+		expect(body(stuck, "bool Stuck_Keeps(")).toContain(
+			'Mvm_MapContains("mvm_adventure_of_30wave") && Stuck_IsBoss(client)'
+		);
+		const remove = body(stuck, "static void Stuck_Check(")
+			.split("case STUCK_REMOVE:")
+			.at(-1);
+		expect(remove?.replaceAll(/\s+/g, " ")).toStartWith(
+			" { if (Stuck_Keeps(client)) { Stuck_Move("
+		);
+		expect(body(walls, "public Action Timer_Walls(")).toContain(
+			"stuckFor >= WALLS_REMOVE_AFTER && !Stuck_Keeps(client)"
+		);
+	});
+
+	test("an Elf that halts all along its path is removed after two moves (#2810)", () => {
+		expect(stuck).toContain("#define STUCK_TINY_SCALE 0.1 ");
+		expect(body(stuck, "static void Stuck_Check(")).toContain(
+			'&& GetEntPropFloat(client, Prop_Send, "m_flModelScale") > STUCK_TINY_SCALE;'
+		);
+		// Never "away", so the moves add up wherever it halts next.
+		expect(decide(10, 7, moves(2, 0, false), false, false)).toBe(REMOVE);
 	});
 
 	test("a robot that the mission gave no speed stays where it is", () => {
@@ -204,5 +227,67 @@ describe("stuck MvM robots (#1543)", () => {
 		}
 		expect(navfix).toContain('Mvm_MapContains("mvm_estate")');
 		expect(navfix).toContain("a.Disconnect(corner)");
+	});
+
+	test("Skullcove's robots are not sent into the corner of the ledge at the right spawn (#4173)", () => {
+		expect(navfix).toContain('Mvm_MapContains("mvm_skullcove")');
+		expect(navfix).toContain(
+			"foreach (w in [[ledge, corner], [ledge, below], [middle, side]])"
+		);
+		expect(navfix).toContain("w[0].Disconnect(w[1])");
+		// Only where the way in the middle is there to take instead.
+		expect(navfix).toContain("ledge.IsConnected(middle, 4)");
+	});
+
+	test("Hellburg's giants are not sent through the window of the tower (#4182)", () => {
+		expect(navfix).toContain('Mvm_MapContains("mvm_hellburg")');
+		expect(navfix).toContain("tower.Disconnect(window)");
+		// Only where the tower has its other ways out.
+		expect(navfix).toContain("tower.IsConnected(inside, 4)");
+	});
+
+	test("Rottenburg's giants are not sent down the corner of the ledge at the side spawn (#4212)", () => {
+		expect(navfix).toContain('Mvm_MapContains("mvm_rottenburg")');
+		expect(navfix).toContain("corner.Disconnect(below)");
+		// Only where the wide drop beside it is there to take instead.
+		expect(navfix).toContain("ledge.IsConnected(under, 4)");
+	});
+
+	test("robot Spies do not hide in RED's spawn where the map misspells the door filter (#4211)", () => {
+		expect(body(main, "public void OnMapInit(")).toContain(
+			"NavFix_OnMapInit(mapName);"
+		);
+		expect(navfix).toContain('NAVFIX_WRONG_FILTER "filter_red_team"');
+		expect(navfix).toContain('NAVFIX_RIGHT_FILTER "filter_redteam"');
+		const init = body(navfix, "void NavFix_OnMapInit(");
+		// A map that has the filter it asks for stays as it is.
+		expect(init).toContain("NavFix_HasName(NAVFIX_WRONG_FILTER)");
+		expect(init).toContain("!NavFix_HasName(NAVFIX_RIGHT_FILTER)");
+		expect(init).toContain(
+			"entry.Update(key, NULL_STRING, NAVFIX_RIGHT_FILTER);"
+		);
+	});
+
+	test("Powerplant's biggest giants are not sent under the lintel of the doorway (#4225)", () => {
+		expect(navfix).toContain('Mvm_MapContains("mvm_powerplant")');
+		expect(navfix).toContain(
+			"foreach (w in [[north, door], [south, door], [east, door], [yard, corner], [corner, yard]])"
+		);
+		// Only where the wide opening beside the door is there to take instead.
+		for (const way of [
+			"north.IsConnected(beside, 4)",
+			"beside.IsConnected(yard, 4)",
+			"yard.IsConnected(wide, 4)",
+			"wide.IsConnected(corner, 4)",
+			"corner.IsConnected(south, 4)",
+		]) {
+			expect(navfix).toContain(way);
+		}
+	});
+
+	test("Copper's robots are not sent to the barred window (#4226)", () => {
+		expect(navfix).toContain('Mvm_MapContains("mvm_copper")');
+		expect(navfix).toContain("a.Disconnect(sill)");
+		expect(navfix).toContain("sill.GetSizeX() <= 30");
 	});
 });

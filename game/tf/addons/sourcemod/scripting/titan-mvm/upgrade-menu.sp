@@ -301,7 +301,7 @@ static void UpgradeMenu_ShowUpgrades(int client, int first)
 		name[0] = CharToUpper(name[0]);
 		bool refused = UpgradeMenu_IsRefused(client, slot, i);
 		// A greyed one says so in place of its price: with both it ran off the screen (#2853).
-		FormatEx(rest, sizeof(rest), refused ? "%s - can't buy" : "%s ($%d)", step, entry.cost);
+		FormatEx(rest, sizeof(rest), refused ? "%s - can't buy" : "%s ($%d)", step, UpgradeMenu_Price(client, entry, slot));
 		MenuRow_Text(name, rest, text, sizeof(text));
 		menu.AddItem(info, text, refused ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
@@ -389,10 +389,10 @@ static void UpgradeMenu_Buy(int client, int index)
 		Titan_PrintToChat(client, "Stand in an upgrade station to buy.");
 		return;
 	}
-	int cash = UpgradeMenu_Cash(client);
-	if (cash < entry.cost)
+	int cash = UpgradeMenu_Cash(client), cost = UpgradeMenu_Price(client, entry, slot);
+	if (cash < cost)
 	{
-		Titan_PrintToChat(client, "That costs $%d and you have $%d.", entry.cost, cash);
+		Titan_PrintToChat(client, "That costs $%d and you have $%d.", cost, cash);
 		return;
 	}
 	if (!UpExt_FitsNow(client, index, slot))
@@ -423,7 +423,7 @@ static void UpgradeMenu_Buy(int client, int index)
 	delete kv;
 	UpLists_OwnCommand(false);
 	int spent = cash - UpgradeMenu_Cash(client);
-	if (spent <= 0 && entry.cost > 0)
+	if (spent <= 0 && cost > 0)
 	{
 		UpgradeMenu_SetRefused(client, slot, index);
 		Titan_PrintToChat(client, "The station turned that down: it does not fit this item, or it is maxed.");

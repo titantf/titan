@@ -18,6 +18,7 @@ import { logStaffAction } from "../../../services/admin/logs";
 import { assertEveryServerScope } from "../../../services/admin/server-scope";
 import type { LogSave } from "../../../services/servers/map-pools";
 import {
+	MAP_WEEK_CHANGED,
 	MAP_WEEK_LIST_CHANGED,
 	setWeekList,
 	setWeekLive,
@@ -74,18 +75,26 @@ export const mapWeekRoutes = new Hono<AppEnv>()
 	.put(
 		"/map-week/weeks/:week",
 		describe({
+			errors: [MAP_WEEK_CHANGED],
 			response,
 			summary: "Pick the map of a week (null: the list picks)",
 		}),
 		requireRole("admin"),
 		idempotent(),
 		validate("param", z.object({ week: z.iso.date() })),
-		validate("json", z.object({ map: mapName.nullable() })),
+		validate(
+			"json",
+			z.object({
+				map: mapName.nullable(),
+				// The map this change started from, as it is stored.
+				was: z.string().max(MAP_NAME_MAX).nullable().optional(),
+			})
+		),
 		async (c) => {
 			await assertEveryServerScope(staffActorOf(c));
 			const { week } = c.req.valid("param");
-			const { map } = c.req.valid("json");
-			return c.json(await setWeekMap({ map, week }, logAs(c)));
+			const change = { ...c.req.valid("json"), week };
+			return c.json(await setWeekMap(change, logAs(c)));
 		}
 	)
 	.put(

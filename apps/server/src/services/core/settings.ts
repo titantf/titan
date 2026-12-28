@@ -15,6 +15,16 @@ export const usernameSchema = z
 	.max(32)
 	.regex(/^[a-z0-9]*$/i, "Letters and numbers only");
 
+/** What a profile's address already means: a player's ids, and yourself. */
+const RESERVED_ADDRESS = /^(?:\d+|[0-9a-f]{24}|me)$/i;
+
+/**
+ * True for a custom address that a profile link reads as an id first
+ * (resolveProfile): it would open another player's profile, or none (#4348).
+ */
+export const isReservedAddress = (address: string): boolean =>
+	RESERVED_ADDRESS.test(address);
+
 let timezones: Set<string> | null = null;
 export function isTimezone(value: string): boolean {
 	if (!timezones) {

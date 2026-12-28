@@ -72,11 +72,14 @@ function MapProgress({
 }
 
 export function MapSection({
+	hasPlayer,
 	live,
 	map: { chest, map, totals },
 	missions,
 	name,
 }: {
+	/** The list knows whose progress it shows. */
+	hasPlayer: boolean;
 	live: ReadonlyMap<string, ServerView>;
 	map: MissionListMap;
 	missions: readonly MissionListItem[];
@@ -112,7 +115,7 @@ export function MapSection({
 				{missions.map((mission) => (
 					<li className="flex min-w-0" key={mission.id}>
 						<MissionCard
-							hasPlayer={totals !== undefined}
+							hasPlayer={hasPlayer}
 							mission={mission}
 							server={live.get(mission.id)}
 						/>

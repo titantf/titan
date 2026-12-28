@@ -16,13 +16,15 @@ const OFFER = { category: "trading", type: "trade.received" };
 const WIN = { category: "casino", type: "casino.win" };
 
 describe("notification switches", () => {
-	test("likes obey the Activity switch, party invites the Team switch", () => {
+	test("likes obey the Activity switch, invites and messages the Team switch", () => {
 		const switchOf = (category: string, type: string) =>
 			switchCategoryOf({ category, type });
 		expect(switchOf("forum", "forum.reaction")).toBe("activity");
 		expect(switchOf("forum", "forum.award")).toBe("activity");
 		expect(switchOf("activity", "social.award")).toBe("activity");
 		expect(switchOf("activity", "party.invite")).toBe("team");
+		expect(switchOf("activity", "social.message")).toBe("team");
+		expect(switchOf("activity", "tournament.won")).toBe("items");
 		expect(switchOf("trading", "trade.received")).toBe("trading");
 		expect(switchOf("nope", "x")).toBe("system");
 	});
@@ -38,6 +40,26 @@ describe("notification switches", () => {
 		expect(allowed("activity", "medal.earned")).toBe(true);
 		expect(allowed("activity", "season.reward")).toBe(true);
 		expect(allowed("activity", "title.awarded")).toBe(true);
+	});
+
+	test("with every default, what a player waits for arrives (#4367, #4368)", () => {
+		for (const type of [
+			"event.tug_reward",
+			"social.friend_accept",
+			"social.friend_request",
+			"social.group_invite",
+			"social.group_mention",
+			"social.group_message",
+			"social.message",
+			"tournament.advanced",
+			"tournament.cancelled",
+			"tournament.out",
+			"tournament.reward",
+			"tournament.won",
+		]) {
+			const row = { category: "activity", type };
+			expect(deliveryDecision(null, row, NOON)).toEqual({ allowed: true });
+		}
 	});
 
 	test("what a player asked for one by one has its own switch", () => {

@@ -112,7 +112,8 @@ describe("GET /exchange/orders?q", () => {
 	test("without q every order of the view is listed as before", async () => {
 		const body = await orders({ view: "all" });
 		expect(body.total).toBe(5);
-		expect(body.pendingCount).toBe(1);
+		// The one that waits for its card payment counts too (#4329).
+		expect(body.pendingCount).toBe(2);
 	});
 
 	test("matches the type and the words of what moves, only own orders", async () => {
@@ -151,7 +152,7 @@ describe("GET /exchange/orders?q", () => {
 			1042,
 		]);
 		// The tab badge counts every pending order, whatever the search.
-		expect((await orders({ q: "sell", view: "history" })).pendingCount).toBe(1);
+		expect((await orders({ q: "sell", view: "history" })).pendingCount).toBe(2);
 	});
 
 	test("pages through the matches", async () => {

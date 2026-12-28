@@ -1,0 +1,45 @@
+// titan-missions: which goal contracts need something that only some MvM missions have (#4444).
+// Pure text, no game state: included by titan-missions.sp and by tests/test-titan-missions-goalfit.sp.
+
+#define GOALFIT_ANY -1   // nothing special
+
+/** What a goal needs of the mission (TITAN_LEFT_*), from its law code and its rule as JSON. */
+int GoalFit_Needs(const char[] code, const char[] filter)
+{
+	if (StrEqual(code, "destroy_tank"))
+	{
+		return TITAN_LEFT_TANKS;
+	}
+	if (StrEqual(code, "damage_tank"))
+	{
+		return TITAN_LEFT_TANK_HEALTH;
+	}
+	if (!StrEqual(code, "kill"))
+	{
+		return GOALFIT_ANY;
+	}
+	if (StrContains(filter, "Sentry Buster", false) != -1)
+	{
+		return TITAN_LEFT_BUSTERS;
+	}
+	bool giant = StrContains(filter, "\"giant\":true") != -1 || StrContains(filter, "\"giant\": true") != -1;
+	return giant ? TITAN_LEFT_GIANTS : GOALFIT_ANY;
+}
+
+/** Can a mission with `left` of it give `goal`? */
+bool GoalFit_Enough(int left, int goal)
+{
+	return left != TITAN_LEFT_UNKNOWN && left >= goal;
+}
+
+/** Why it can't, for the server log. */
+void GoalFit_Why(int what, int left, int goal, char[] out, int maxlen)
+{
+	static const char names[][] = { "giants", "tanks", "tank health", "Sentry Busters" }; // TITAN_LEFT_*
+	if (left == TITAN_LEFT_UNKNOWN)
+	{
+		FormatEx(out, maxlen, "the waves of this mission can not be read, so nobody knows its %s", names[what]);
+		return;
+	}
+	FormatEx(out, maxlen, "the waves still to come have %d %s, a full team needs %d", left, names[what], goal);
+}

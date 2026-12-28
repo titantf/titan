@@ -36,7 +36,10 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { memberLeavesStadiums } from "../inventory/pets/stadium-exits";
-import { guildChatMemberChanged } from "../social/groups/guild-hooks";
+import {
+	guildChatMemberChanged,
+	guildChatMemberLeft,
+} from "../social/groups/guild-hooks";
 import { shareGuildMoment } from "../social/moment-events";
 import type { GuildLean, MemberLean } from "./dto";
 import {
@@ -345,7 +348,7 @@ export async function removeMember(
 		{ $inc: { memberCount: -1 } },
 		opts(session)
 	);
-	await guildChatMemberChanged(guild._id, member.userId, session);
+	await guildChatMemberLeft(guild._id, member.userId, session);
 	await memberLeavesStadiums(guild._id, member.userId, session);
 }
 

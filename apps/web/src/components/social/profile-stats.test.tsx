@@ -6,9 +6,11 @@
 // profile as GET /api/social/profiles/:id answers it (JSON, numbers only) and
 // fail on any raw object, undefined or NaN.
 import { describe, expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { ProfileView } from "@/components/social/types";
+import { type ProfileRecords, ProfileStatistics } from "./profile-statistics";
 import { ProfileStats } from "./profile-stats";
 
 type Stats = ProfileView["stats"];
@@ -179,5 +181,46 @@ describe("ProfileStats", () => {
 		expect(html).not.toContain(">Events<");
 		expect(html).not.toContain(">Dodgeball<");
 		expect(html).toContain(">Arcade<");
+	});
+});
+
+describe("ProfileStatistics", () => {
+	const opened = (first?: ProfileRecords) =>
+		renderToStaticMarkup(
+			<QueryClientProvider client={new QueryClient()}>
+				<ProfileStatistics first={first} profile={apiProfile()} />
+			</QueryClientProvider>
+		);
+
+	test("shows the profile's numbers while the records load", () => {
+		const html = opened();
+		expect(tile(html, "Tour of Destruction")).toBe("Level 12");
+		expect(html).toContain("Loading the records");
+	});
+
+	test("shows the records the server read, with nothing left to load", () => {
+		const html = opened({
+			deathrun: null,
+			legends: null,
+			missions: {
+				invalid: [],
+				items: [
+					{
+						completedAt: "2026-12-01T12:00:00.000Z",
+						extended: false,
+						id: "mvm_decoy_adv_ambush",
+						map: "mvm_decoy",
+						name: "Ambush",
+						record: false,
+						seconds: 600,
+						x1000: false,
+					},
+				],
+				runs: { bestRank: null, missions: 1, records: 0, runs: 1, stars: 0 },
+				total: 1,
+			},
+		});
+		expect(html).toContain("Ambush");
+		expect(html).not.toContain("Loading the records");
 	});
 });

@@ -28,7 +28,8 @@ export type SponsorshipAmountFilter =
 	(typeof SPONSORSHIP_AMOUNT_FILTERS)[number];
 
 export const SPONSORSHIP_LIMITS = {
-	descriptionMax: 2000,
+	/** As long as the sponsor's own form takes, so staff can save every request. */
+	descriptionMax: 8000,
 	/** Gems; a video's reward is views × 1 to 3 gems. */
 	rewardMax: 100_000_000,
 	serverMax: 80,

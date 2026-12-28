@@ -263,7 +263,7 @@ public int ConTracker_MainHandler(Menu menu, MenuAction action, int client, int 
 void ConTracker_Guild(int client)
 {
 	Menu menu = new Menu(ConTracker_GuildHandler);
-	TitanMenu_SetTitle(menu, "Contracts -> Guild contracts", "Picked weekly by guild officers.\nYour runs fill the guild bar.");
+	TitanMenu_SetTitle(menu, "Contracts -> Guild contracts", "Picked weekly by guild officers.\nYour runs fill the guild bar.\nYou can take each 3 times a week.");
 	EmitSoundToClient(client, SND_CYOA_OPEN);
 	menu.AddItem("web", "Open on titan.tf");
 	menu.ExitBackButton = true;

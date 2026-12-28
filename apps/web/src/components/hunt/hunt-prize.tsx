@@ -59,7 +59,7 @@ export function HuntPrize({ prize: { gems, prize, title } }: { prize: Prize }) {
 					<li>
 						<CurrencyAmount
 							amount={gems}
-							className="gap-2"
+							className="gap-2 before:-me-2"
 							currency="gems"
 							iconClassName="size-5 scale-100"
 						/>

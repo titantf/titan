@@ -56,12 +56,8 @@ import { secureHeaders } from "hono/secure-headers";
 import { ENV } from "./env.server";
 import { ageGate } from "./lib/age-gate";
 import { withRetryAfter } from "./lib/auth-rate-limit";
-import {
-	banAllowsAuth,
-	banGate,
-	banLockoutOf,
-	bannedError,
-} from "./lib/ban-gate";
+import { authRefusal } from "./lib/auth-refusal";
+import { banGate } from "./lib/ban-gate";
 import { connectErrorPage } from "./lib/connect-error";
 import { type DeployEnv, productionConfigErrors } from "./lib/deploy-config";
 import { healthRoutes } from "./lib/health";
@@ -78,7 +74,6 @@ import {
 	noStoreByDefault,
 	onError,
 	onNotFound,
-	scopeAllowsAuth,
 	sessionMiddleware,
 	trustedOrigins,
 } from "./lib/http";
@@ -215,25 +210,6 @@ const EMAIL_PICTURE_PATHS = [
 const AVATAR_PORTRAIT_PATH = "/api/core/avatar/class/";
 
 /** Build the Hono app (no side effects besides logger init). */
-/**
- * Why a signed-in session may not use this auth route, or null: a ban locks
- * the account out of linking and every other auth action but signing in or
- * out (#835, lib/ban-gate.ts); an in-game MOTD session may not link or change anything.
- */
-async function authRefusal(
-	path: string,
-	user: Parameters<typeof banLockoutOf>[0],
-	scope: string | null | undefined
-): Promise<{ code: string; message: string } | null> {
-	if (!banAllowsAuth(path) && (await banLockoutOf(user))) {
-		return bannedError();
-	}
-	if (scope === MOTD_SCOPE && !scopeAllowsAuth(path)) {
-		return { code: "SCOPE", message: "Sign in with Steam for full access" };
-	}
-	return null;
-}
-
 export function createApp() {
 	assertProductionConfig(ENV);
 	logDrain ??= createLogDrain(ENV);
@@ -384,9 +360,9 @@ export function createApp() {
 					return c.json(inGameSessionView(result));
 				}
 			}
-			const refusal = await authRefusal(c.req.path, result?.user, scope);
-			if (refusal) {
-				return c.json(errorBody(refusal.code, refusal.message), 403);
+			const refused = await authRefusal(c, result?.user, scope);
+			if (refused) {
+				return refused;
 			}
 		}
 		// A Discord/GitHub link approved in another browser (Titan Desktop opens

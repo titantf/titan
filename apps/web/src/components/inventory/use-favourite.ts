@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { qualityName } from "@hype/contracts/quality-name";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import {
@@ -22,7 +23,7 @@ interface Favourite {
 }
 
 const nameOf = ({ name, quality }: InventoryRow) =>
-	`${quality} ${plainText(name)}`;
+	qualityName(quality, plainText(name));
 
 /**
  * Favourites an item, or lets it go: the mark changes on the tap, in every

@@ -137,17 +137,17 @@ function Panel({ onDone, unread }: { onDone: () => void; unread: number }) {
 		saveChoice(SHOW_KEY, next);
 	};
 	const notifications = useQuery({
-		queryFn: () => call("get_notifications"),
-		queryKey: keys.notifications,
+		// An unread one can be older than the newest 20 (#4241).
+		queryFn: () => call("get_notifications", { unread: show === "unread" }),
+		queryKey: [...keys.notifications, show],
 	});
 	const markRead = useCommand("mark_notifications_read", [
 		keys.notifications,
 		keys.account,
 	]);
 
-	const all = notifications.data ?? [];
-	const items = show === "unread" ? all.filter((n) => !n.read) : all;
-	const loaded = notifications.data !== undefined;
+	const items = notifications.data ?? [];
+	const empty = notifications.data?.length === 0;
 
 	const onOpen = (item: NotificationItem) => {
 		if (!item.read) {
@@ -226,10 +226,10 @@ function Panel({ onDone, unread }: { onDone: () => void; unread: number }) {
 						</Button>
 					</li>
 				) : null}
-				{loaded && all.length === 0 ? (
+				{empty && show === "all" ? (
 					<Empty title="No notifications yet" />
 				) : null}
-				{loaded && all.length > 0 && items.length === 0 ? (
+				{empty && show === "unread" ? (
 					<Empty title="You're all caught up">
 						<Button
 							className="rounded-full"

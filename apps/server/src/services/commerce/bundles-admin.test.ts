@@ -149,6 +149,33 @@ describe("changing one", () => {
 		expect(off?.active).toBe(false);
 	});
 
+	test("a bundle that is off takes other items, checked and logged (#4262)", async () => {
+		const [old, key] = [await makeItem(), await makeItem({ name: "Key" })];
+		const items = [{ itemId: old, quantity: 2 }];
+		const [made] = await createBundle(actor, input(items, { active: false }));
+		const id = made?.id ?? "";
+		const contents = async () =>
+			(await listAdminBundles())[0]?.items.map((i) => [i.id, i.quantity]);
+		const logged = async () =>
+			(await ServerLogModel.findOne({}).sort({ _id: -1 }).lean())?.message;
+
+		const others = [{ itemId: key, quantity: 3 }];
+		await updateBundle(actor, id, input(others, { active: false }));
+		expect(await contents()).toEqual([[key, 3]]);
+		expect(await logged()).toEndWith("3× Key");
+
+		// Another item that the shop does not sell is refused, and changes nothing.
+		const locked = await makeItem({ price: 0 });
+		await expect(
+			updateBundle(
+				actor,
+				id,
+				input([{ itemId: locked, quantity: 1 }], { active: false })
+			)
+		).rejects.toMatchObject({ code: "NOT_PURCHASABLE" });
+		expect(await contents()).toEqual([[key, 3]]);
+	});
+
 	test("a theme's bundle takes a new price, never other items", async () => {
 		await ensureSiteItems();
 		await ensureThemeBundles();

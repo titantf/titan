@@ -356,12 +356,49 @@ public Action Admin_ChangeTeam(int client, int args)
 	}
 	int targets[MAXPLAYERS];
 	int count = AdminCommands_Targets(client, pattern, 0, targets, sizeof(targets));
+	int room = team == 1 ? AdminCommands_SpectatorRoom() : -1;
+	int left = 0;
 	for (int i = 0; i < count; i++)
 	{
+		if (room >= 0 && !IsFakeClient(targets[i]) && GetClientTeam(targets[i]) > 1)
+		{
+			if (room == 0)
+			{
+				left++;
+				continue;
+			}
+			room--;
+		}
 		ChangeClientTeam(targets[i], team);
 		LogAction(client, targets[i], "\"%L\" moved \"%L\" to Team %s", client, targets[i], teamName);
 	}
+	if (left > 0)
+	{
+		ReplyToCommand(client, "%sNot moved: %d. This MvM server has no room for more spectators and would kick them.", TITAN_TAG_PLAIN, left);
+	}
 	return Plugin_Handled;
+}
+
+/**
+ * How many more players fit in spectator, -1 for no limit. In MvM sigsegv puts every spectator above
+ * sig_mvm_spectator_max_players back on RED and kicks who does not fit there (titantf/titan#4330).
+ */
+static int AdminCommands_SpectatorRoom()
+{
+	ConVar limit = FindConVar("sig_mvm_spectator_max_players");
+	if (limit == null || limit.IntValue < 0 || !Titan_IsMvM())
+	{
+		return -1;
+	}
+	int room = limit.IntValue;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && !IsFakeClient(i) && GetClientTeam(i) <= 1)
+		{
+			room--;
+		}
+	}
+	return room > 0 ? room : 0;
 }
 
 public Action Admin_Fly(int client, int args)

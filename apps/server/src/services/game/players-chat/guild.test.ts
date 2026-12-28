@@ -180,6 +180,8 @@ test("this week's contracts come with their progress", async () => {
 			name: "Guild job",
 			pinned: false,
 			progress: 0,
+			taken: 0,
+			takesMax: 3,
 		},
 	]);
 });

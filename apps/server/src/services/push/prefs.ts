@@ -49,24 +49,43 @@ const LIKE_TYPES: ReadonlySet<string> = new Set([
 	"social.like",
 	"social.repost",
 ]);
-/** From their party: with the Team switch, next to guild and faction invites. */
-const PARTY_TYPES: ReadonlySet<string> = new Set([
+/**
+ * From one player to another, who waits for an answer: with the Team switch,
+ * next to guild and faction invites. Messages and friend requests are stored
+ * as activity, which is off by default (#4367).
+ */
+const PEOPLE_TYPES: ReadonlySet<string> = new Set([
 	"lfg.invite",
 	"party.accept",
 	"party.invite",
 	"party.request",
 	"servers.challenge",
+	"social.friend_accept",
+	"social.friend_request",
+	"social.group_invite",
+	"social.group_mention",
+	"social.group_message",
+	"social.message",
 ]);
-/** Rewards are stored as activity but belong to the Items switch. */
+/**
+ * Rewards and the results of the player's own tournaments (#4368): stored as
+ * activity, but they belong to the Items switch.
+ */
 const REWARD_TYPES: ReadonlySet<string> = new Set([
 	"achievement.tier",
 	"boost.start",
 	"boost.welcome",
+	"event.tug_reward",
 	"flair.season-reward",
 	"medal.earned",
 	"season.reward",
 	"title.awarded",
 	"title.granted",
+	"tournament.advanced",
+	"tournament.cancelled",
+	"tournament.out",
+	"tournament.reward",
+	"tournament.won",
 ]);
 /**
  * Asked for one by one (the event and Storm reminder switches, a server's own
@@ -90,7 +109,7 @@ export function switchCategoryOf(row: NotificationKind): PushCategory {
 	if (LIKE_TYPES.has(row.type)) {
 		return "activity";
 	}
-	if (PARTY_TYPES.has(row.type)) {
+	if (PEOPLE_TYPES.has(row.type)) {
 		return "team";
 	}
 	if (REWARD_TYPES.has(row.type)) {

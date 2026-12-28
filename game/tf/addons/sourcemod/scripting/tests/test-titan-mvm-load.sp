@@ -29,6 +29,8 @@ public void OnPluginStart()
 	Tests_Run("Load_Readable", Test_Readable);
 	Tests_Run("Load_Known", Test_Known);
 	Tests_Run("Load_Whole", Test_Whole);
+	Tests_Run("Load_Busters", Test_Busters);
+	Tests_Run("Load_Left", Test_Left);
 	Tests_End();
 }
 
@@ -156,6 +158,50 @@ void Test_Known()
 	seconds = -1;
 	AssertFalse("groups that wait for each other", Load_Known(sum, seconds));
 	AssertEq("never a time below 0", seconds, 0);
+}
+
+void Test_Busters()
+{
+	AssertEq("two minutes", Load_Busters(1, 1, 0, 30.0, 45.0, 120), 3);
+	AssertEq("a sentry has to earn it", Load_Busters(1, 1, 0, 0.0, 1.0, 60), 3);
+	AssertEq("over before the first", Load_Busters(1, 1, 0, 90.0, 30.0, 60), 0);
+	AssertEq("not yet", Load_Busters(2, 3, 2, 0.0, 30.0, 60), 0);
+	AssertEq("its first wave", Load_Busters(3, 3, 2, 0.0, 30.0, 20), 1);
+	AssertEq("no longer", Load_Busters(5, 3, 2, 0.0, 30.0, 60), 0);
+	AssertEq("length not known", Load_Busters(1, 1, 0, 0.0, 30.0, 0), 0);
+}
+
+/** Adds a wave with `giants` giants and one tank of 20,000 health. */
+static void Hold(ArrayList waves, int seconds, float giants, int busters, bool known = true)
+{
+	LoadLeft wave;
+	wave.known = known;
+	wave.seconds = seconds;
+	wave.giants = giants;
+	wave.tanks = 1.0;
+	wave.tankHealth = 20000.0;
+	wave.busters = busters;
+	waves.PushArray(wave);
+}
+
+void Test_Left()
+{
+	ArrayList waves = new ArrayList(sizeof(LoadLeft));
+	AssertEq("no waves", Load_Whole(Load_Left(waves, 1, TITAN_LEFT_GIANTS, 1500)), 0);
+	Hold(waves, 300, 4.0, 2);
+	Hold(waves, 600, 6.0, 3);
+	Hold(waves, 600, 9.0, 1);
+	AssertEq("two waves fit into 25 minutes", Load_Whole(Load_Left(waves, 1, TITAN_LEFT_GIANTS, 1500)), 10);
+	AssertEq("all fit", Load_Whole(Load_Left(waves, 1, TITAN_LEFT_GIANTS, 1560)), 19);
+	AssertEq("from the second on", Load_Whole(Load_Left(waves, 2, TITAN_LEFT_GIANTS, 1500)), 15);
+	AssertEq("tanks", Load_Whole(Load_Left(waves, 2, TITAN_LEFT_TANKS, 1500)), 2);
+	AssertEq("their health", Load_Whole(Load_Left(waves, 2, TITAN_LEFT_TANK_HEALTH, 1500)), 40000);
+	AssertEq("Sentry Busters", Load_Whole(Load_Left(waves, 2, TITAN_LEFT_BUSTERS, 1500)), 4);
+	AssertEq("after the last wave", Load_Whole(Load_Left(waves, 4, TITAN_LEFT_GIANTS, 1500)), 0);
+	Hold(waves, 0, 0.0, 0, false);
+	Hold(waves, 60, 5.0, 0);
+	AssertEq("nothing after a wave of a script", Load_Whole(Load_Left(waves, 3, TITAN_LEFT_GIANTS, 1500)), 9);
+	delete waves;
 }
 
 void Test_Whole()

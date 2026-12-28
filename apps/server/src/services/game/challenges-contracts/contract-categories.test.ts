@@ -17,6 +17,8 @@ import {
 	CONTRACT_CATEGORIES,
 	CONTRACT_GRACE_SECONDS,
 } from "@hype/contracts/contract-time";
+import { GUILD_CONTRACT_TAKES_MAX } from "@hype/contracts/guild-picks-rules";
+import { weekStart } from "@hype/contracts/guilds-week";
 import {
 	CONTRACTS_CONFIG_KEY,
 	ContractModel,
@@ -25,9 +27,11 @@ import {
 	ContractsConfigModel,
 	ContractTaskModel,
 	GameContractMetaModel,
+	GuildContractWeekModel,
+	GuildMemberModel,
 	LawModuleModel,
 	LedgerEntryModel,
-	type mongoose,
+	mongoose,
 	NotificationModel,
 	ProfileModel,
 } from "@hype/db";
@@ -169,6 +173,45 @@ describe("accept gates", () => {
 		).toBe(0);
 		const second = await emit("contracts.accept", { offerId: offerIds[1] });
 		expect(second.code).toBe("SIDE_LIMIT");
+	});
+});
+
+describe("a contract the player's guild picked (#4303)", () => {
+	test("in game it stops at the takes of one week, by its offer as well", async () => {
+		const userId = await join(A);
+		const { contractId, offerIds } = await seed({ category: "job" });
+		const guildId = new mongoose.Types.ObjectId();
+		await GuildMemberModel.create({ guildId, steamId: A, userId });
+		await GuildContractWeekModel.create({
+			guildId,
+			members: 1,
+			picks: [{ contractId, pickedAt: new Date(), pickedById: userId }],
+			weekStart: new Date(weekStart(Date.now())),
+		});
+		await ContractRunModel.insertMany(
+			Array.from({ length: GUILD_CONTRACT_TAKES_MAX }, () => ({
+				acceptedAt: new Date(),
+				category: "job",
+				contractId,
+				status: "rewarded",
+				steamId: A,
+				userId,
+			}))
+		);
+		const [offerId] = offerIds;
+		for (const payload of [
+			{ contractId: String(contractId), offerId },
+			{ offerId },
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one accept after the other
+			const res = await emit("contracts.accept", payload);
+			expect(res.status).toBe("rejected");
+			expect(res.code).toBe("GUILD_LIMIT");
+		}
+		expect(await ContractOfferModel.countDocuments()).toBe(3);
+		expect(await ContractRunModel.countDocuments()).toBe(
+			GUILD_CONTRACT_TAKES_MAX
+		);
 	});
 });
 

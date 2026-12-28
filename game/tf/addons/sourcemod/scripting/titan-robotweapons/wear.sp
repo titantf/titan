@@ -124,7 +124,7 @@ static void Wear_Mend(int client, RobotWeaponItem item)
 static void Wear_Use(int client, int which)
 {
 	float now = GetGameTime();
-	if (now - s_fLastUse[client] >= ROBOTHOLD_USE_GAP)
+	if (now < s_fLastUse[client] || now - s_fLastUse[client] >= ROBOTHOLD_USE_GAP) // a new map starts at 0 again
 	{
 		s_fLastUse[client] = now;
 		Wear_Count(client, which, true);

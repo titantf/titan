@@ -20,6 +20,14 @@ import { commandRoutes } from "./commands";
 import { mapRequestRoutes } from "./map-requests";
 import { mapRoutes } from "./maps";
 
+/** What the staff log says about the New Patch message. */
+function announceNote(asked: boolean, posted: boolean): string {
+	if (!asked) {
+		return "";
+	}
+	return posted ? " (announced)" : " (Discord did not get the message)";
+}
+
 export const contentRoutes = new Hono<AppEnv>()
 	.route("/", commandRoutes)
 	.route("/", mapRoutes)
@@ -48,13 +56,11 @@ export const contentRoutes = new Hono<AppEnv>()
 			const { announce, required } = c.req.valid("json");
 			const before = await getGameVersion();
 			const version = await setPublishedBuildRequired(required, user.id);
+			const announced = announce && (await announcePatch(version));
 			await logStaffAction(
 				staffActorOf(c),
-				`set build ${version.version} to ${required ? "required" : "optional"} (was ${before.required ? "required" : "optional"})${announce ? " (announced)" : ""}`
+				`set build ${version.version} to ${required ? "required" : "optional"} (was ${before.required ? "required" : "optional"})${announceNote(announce, announced)}`
 			);
-			if (announce) {
-				await announcePatch(version);
-			}
-			return c.json(version);
+			return c.json({ ...version, announced });
 		}
 	);

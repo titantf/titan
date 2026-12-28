@@ -179,7 +179,7 @@ describe("ticket rules", () => {
 		expect(
 			(doc?.expiresAt.getTime() ?? 0) - (doc?.createdAt?.getTime() ?? 0)
 		).toBe(60_000);
-		const res = await land(path);
+		const res = await land(path, { "user-agent": "Valve Source Client/0" });
 		expect(res.status).toBe(302);
 		expect(res.headers.get("location")).toBe(
 			"http://localhost:3001/welcome?ingame=1"
@@ -191,6 +191,8 @@ describe("ticket rules", () => {
 			scope: "game-motd",
 		});
 		expect(String(session?.userId)).toBe(String(user?._id));
+		// The player's device list tells it from their other sign-ins.
+		expect(session?.userAgent).toBe("Valve Source Client/0");
 	});
 
 	test("single use: the second landing goes to the page and signs nobody in", async () => {

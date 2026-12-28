@@ -7,13 +7,13 @@ import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
-import { type ReactNode, useState, useTransition } from "react";
+import { type ReactNode, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { RememberedReset } from "@/components/site/remembered-list";
 import { SearchField, useTypedSearch } from "@/components/site/search-field";
 import { SectionCount } from "@/components/site/section-count";
+import { useWantedUrl } from "@/components/site/wanted-url";
 import { useMe } from "@/hooks/use-me";
 import { countLabel } from "@/lib/format";
 
@@ -30,7 +30,7 @@ import {
 	WORKSHOP_TYPES,
 	type WorkshopFilters,
 } from "./types";
-import { workshopHref } from "./workshop-href";
+import { workshopFiltersOf, workshopHref } from "./workshop-href";
 
 /* The phone's filter sheet is a chunk of its own, loaded on first open. */
 const FilterSheet = dynamic(
@@ -52,6 +52,9 @@ const LIST_KEYS = [
 ] as const;
 type ListKey = (typeof LIST_KEYS)[number];
 
+const picked = (params: URLSearchParams, key: ListKey) =>
+	(params.get(key) ?? "").split(",").filter(Boolean);
+
 /**
  * Filter state lives in the URL ("By Me" in its path). The page passes its parsed query string
  * (`query`) instead of the components reading `useSearchParams()`: that hook
@@ -59,38 +62,31 @@ type ListKey = (typeof LIST_KEYS)[number];
  * stream, which pushed the grid down after first paint (CLS).
  */
 function useUrlState(query: string) {
-	const router = useRouter();
+	const { go, pending } = useWantedUrl();
 	const params = new URLSearchParams(query);
-	const [pending, startTransition] = useTransition();
-	const list = (key: ListKey) =>
-		(params.get(key) ?? "").split(",").filter(Boolean);
-	const go = (mutate: (p: URLSearchParams) => void) => {
-		const next = new URLSearchParams(params.toString());
+	const list = (key: ListKey) => picked(params, key);
+	const hrefAfter = (mutate: (p: URLSearchParams) => void) => (wanted: URL) => {
+		const next = workshopFiltersOf(wanted);
 		mutate(next);
 		next.delete("page");
 		return workshopHref(next);
 	};
 	const push = (mutate: (p: URLSearchParams) => void) =>
-		startTransition(() => {
-			router.push(go(mutate));
-		});
+		go(hrefAfter(mutate), { push: true, scroll: true });
 	/** The search follows the typing, so it does not fill the history. */
 	const find = (text: string) =>
-		startTransition(() => {
-			router.replace(
-				go((p) => {
-					if (text) {
-						p.set("search", text);
-					} else {
-						p.delete("search");
-					}
-				}),
-				{ scroll: false }
-			);
-		});
+		go(
+			hrefAfter((p) => {
+				if (text) {
+					p.set("search", text);
+				} else {
+					p.delete("search");
+				}
+			})
+		);
 	const toggle = (key: ListKey, value: string) =>
 		push((p) => {
-			const updated = toggled(list(key), value, key === "rafmod");
+			const updated = toggled(picked(p, key), value, key === "rafmod");
 			if (updated.length) {
 				p.set(key, updated.join(","));
 			} else {

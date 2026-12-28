@@ -6,7 +6,6 @@
 // shared with the page. This file gives it what only the server knows: who
 // presses, the clock, the inventories and the balances. Nothing on the table
 // is held, so before every press the table is compared with the database.
-import { BLOCKED_TEXT } from "@hype/contracts/blocks";
 import { applyTrade } from "@hype/contracts/live-trade-machine";
 import {
 	isLive,
@@ -29,7 +28,7 @@ import { fromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { now } from "../../lib/effect/services";
 import { cleanText } from "../../lib/sanitize";
-import { eitherBlocked } from "../social/block-checks";
+import { blockRefusal } from "../social/block-checks";
 
 import {
 	type Actor,
@@ -89,9 +88,12 @@ const mayPutDown = (itemId: string, owner: ObjectId) =>
 	);
 
 /** Neither blocked the other since they sat down. */
-const stillTalking = Effect.fnUntraced(function* (row: TableRow) {
-	if (yield* fromPromise(() => eitherBlocked(row.redId, row.bluId))) {
-		return yield* marketFail(403, "BLOCKED", BLOCKED_TEXT);
+const stillTalking = Effect.fnUntraced(function* (row: TableRow, seat: Seat) {
+	const blocked = yield* fromPromise(() =>
+		blockRefusal(seatId(row, seat), seatId(row, otherSeat(seat)))
+	);
+	if (blocked) {
+		return yield* marketFail(403, "BLOCKED", blocked);
 	}
 });
 
@@ -103,7 +105,7 @@ const mayTrade = Effect.fnUntraced(function* (
 	seat: Seat,
 	at: Date
 ) {
-	yield* stillTalking(row);
+	yield* stillTalking(row, seat);
 	const actorId = toObjectId(actor.userId);
 	for (const side of [seat, otherSeat(seat)]) {
 		yield* ownedItems(
@@ -239,7 +241,7 @@ export const sayAtTableEffect = Effect.fn("market.liveTradeMessage")(function* (
 			if (!seat) {
 				return yield* tableNotFound;
 			}
-			yield* stillTalking(row);
+			yield* stillTalking(row, seat);
 			const at = yield* now;
 			const time = at.getTime();
 			const table = yield* fromPromise(() => settleNow(row, time));

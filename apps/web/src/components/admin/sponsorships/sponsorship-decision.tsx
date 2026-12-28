@@ -3,13 +3,9 @@
 // Approve or reject a creator video, on its card and its page (#2002).
 import type { SponsorshipDetail } from "@hype/contracts/admin-sponsorships";
 import { Button } from "@hype/ui/components/button";
-import { useQueryClient } from "@tanstack/react-query";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import {
-	SponsorshipReviewPanel,
-	sponsorshipReviewKey,
-} from "@/components/support/sponsorship-review";
+import { SponsorshipReviewPanel } from "@/components/support/sponsorship-review";
 import { toast } from "@/lib/toast";
 
 import { useUpdateSponsorship } from "./use-sponsorships";
@@ -39,15 +35,9 @@ export function SponsorshipDecision({ onDecided, sponsorship }: DecisionProps) {
 }
 
 function RejectButton({ onDecided, sponsorship }: DecisionProps) {
-	const { id, sponsor, ticketNumber } = sponsorship;
-	const client = useQueryClient();
+	const { id, sponsor } = sponsorship;
 	const reject = useUpdateSponsorship(id, () => {
 		toast.success("Rejected.");
-		if (ticketNumber !== null) {
-			client.invalidateQueries({
-				queryKey: sponsorshipReviewKey(ticketNumber),
-			});
-		}
 		onDecided();
 	});
 	return (

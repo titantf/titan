@@ -7,6 +7,8 @@ import { defineList, type ListMemory, word } from "@hype/ui/lib/list-memory";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { changedHref, wantedUrl } from "./wanted-url";
+
 type Texts = Record<string, string>;
 
 /** Params that point at a place in the old list: a new order starts over. */
@@ -24,10 +26,10 @@ export const addressList = (
 	name: string,
 	defaults: Readonly<Texts>,
 	linkedBy: readonly string[],
-	/** Params for this visit only: never saved. */
+	/** For this visit only, never saved: a param, or one value of it (`a=b`). */
 	notKept: readonly string[] = []
-): ListMemory<Texts> =>
-	defineList<Texts>(
+): ListMemory<Texts> => {
+	const list = defineList<Texts>(
 		name,
 		Object.fromEntries(
 			Object.entries(defaults).map(([key, fallback]) => [
@@ -37,6 +39,18 @@ export const addressList = (
 		),
 		{ linkedBy: [...linkedBy, ...POSITION_PARAMS], notKept }
 	);
+	const kept = (values: Partial<Texts>): Partial<Texts> =>
+		Object.fromEntries(
+			Object.entries(values).filter(
+				([key, value]) => !notKept.includes(`${key}=${value}`)
+			)
+		);
+	return {
+		...list,
+		read: (store) => kept(list.read(store)),
+		save: (change, store) => list.save(kept(change), store),
+	};
+};
 
 /** Every choice of the list: `chosen`, and the default for the rest. */
 const withDefaults = (
@@ -53,21 +67,8 @@ const withDefaults = (
 };
 
 /** The address of this page with some params changed (null drops one). */
-function hrefWith(changes: Readonly<Record<string, string | null>>) {
-	const query = new URLSearchParams(window.location.search);
-	for (const [key, value] of Object.entries(changes)) {
-		if (value === null) {
-			query.delete(key);
-		} else {
-			query.set(key, value);
-		}
-	}
-	for (const key of POSITION_PARAMS) {
-		query.delete(key);
-	}
-	const qs = query.toString();
-	return `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
-}
+const hrefWith = (changes: Readonly<Record<string, string | null>>) =>
+	`${changedHref(wantedUrl(), changes)}${window.location.hash}`;
 
 /**
  * Restores and saves `list`. The first address is a link when it names any of

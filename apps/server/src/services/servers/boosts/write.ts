@@ -14,6 +14,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { HttpError, notFound } from "../../../lib/http";
 import { logStaffAction, type StaffActor } from "../../admin/logs";
 import { isPlusActive } from "../../core/badges";
+import { notify } from "../../core/notifications";
 import { forgetServerBoosts } from "../../game/economy/boosts";
 import { clearCache } from "../../stats/cache";
 import { cleanHostname } from "../format";
@@ -138,7 +139,10 @@ export async function setServerBoost(
 	forgetBoosted(changed);
 }
 
-/** Staff take a boost off a server; the staff log line is written with it. */
+/**
+ * Staff take a boost off a server; the staff log line and the message to the
+ * member are written with it.
+ */
 export async function removeServerBoost({
 	actor,
 	id,
@@ -173,6 +177,20 @@ export async function removeServerBoost({
 			`removed the server boost of ${owner?.name || "Unknown"} <${owner?.steamId ?? String(row.userId)}> from ${where}: ${reason}`,
 			{ on: { target: `server-boost:${id}` }, session }
 		);
+		// Staff who remove their own boost know it already.
+		if (String(row.userId) !== String(actor.id)) {
+			await notify(
+				{
+					category: "system",
+					href: "/servers/boosts",
+					message: `Staff took your boost off ${server ? where : "its server"}: "${reason}". The 7 days still count from when you placed it.`,
+					recipientId: row.userId,
+					title: "Server boost removed",
+					type: "boost.removed",
+				},
+				session
+			);
+		}
 		return [row.serverId];
 	});
 	forgetBoosted(changed);

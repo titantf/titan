@@ -133,22 +133,37 @@ export const finishedUnpaid = (
 	c.deadline !== null &&
 	Date.parse(c.completedAt) > Date.parse(c.deadline);
 
-/** What dropping costs, said before the player confirms. */
+/**
+ * What dropping costs, said before the player confirms. `late`: the time limit
+ * is over, so the fee is a fixed one (`contractAbandonFeeCents`).
+ * `instead`: what a player who cannot pay it can do.
+ */
 export function dropWords(
 	c: HubContract,
-	credits: number
-): { canPay: boolean; description: string } {
+	credits: number,
+	late: boolean
+): { canPay: boolean; description: string; instead: string } {
 	const fee = c.dropFeeCents ?? 0;
+	const trend = late
+		? "The time limit is over, so the fee is fixed now and no longer gets smaller."
+		: "The fee gets smaller as the timer runs down, but goes up once the time limit is over.";
+	const finish =
+		late && c.lateUnpaid
+			? "You can also finish the contract: then no late fee is charged, but a Workshop contract finished late pays nothing."
+			: "You can also finish the contract: it pays out when you claim it.";
+	const instead = `${trend} ${finish}`;
 	if (fee <= 0) {
 		return {
 			canPay: true,
 			description:
 				"Dropping is free. Your progress on this contract is lost and it does not pay out.",
+			instead,
 		};
 	}
 	return {
 		canPay: credits >= fee,
-		description: `Dropping takes ${formatCredits(fee, { unit: true })} from your balance now. Your progress on this contract is lost and it does not pay out. The fee gets smaller as the timer runs down.`,
+		description: `Dropping takes ${formatCredits(fee, { unit: true })} from your balance now. Your progress on this contract is lost and it does not pay out. ${trend}`,
+		instead,
 	};
 }
 

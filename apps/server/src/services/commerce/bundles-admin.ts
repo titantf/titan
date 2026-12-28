@@ -209,7 +209,24 @@ export async function createBundle(
 	return await listAdminBundles();
 }
 
-/** PUT /admin/bundles/:id. The address stays, whatever the new name. */
+/** Staff sent the items the bundle has already, as the editor lists them. */
+const sameItems = (
+	input: BundleInput["items"],
+	{ items }: LoadedBundle
+): boolean =>
+	input.length === items.length &&
+	items.every(({ item, quantity }, i) => {
+		const sent = input[i];
+		return (
+			sent?.quantity === quantity &&
+			[String(item._id), String(item.legacyId)].includes(String(sent.itemId))
+		);
+	});
+
+/**
+ * PUT /admin/bundles/:id. The address stays, whatever the new name. Items that
+ * change are always checked and stored, also when the bundle is off.
+ */
 export async function updateBundle(
 	actor: StaffActor,
 	id: string,
@@ -221,7 +238,8 @@ export async function updateBundle(
 	}
 	const { row } = before;
 	// Switching off must work even when an item in it can no longer be sold.
-	const keep = Boolean(row.theme) || !input.active;
+	const keep =
+		Boolean(row.theme) || (!input.active && sameItems(input.items, before));
 	const items = keep ? before.items : await checkedItems(input.items);
 	if (input.active) {
 		assertSaves(input.price, items);

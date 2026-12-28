@@ -42,10 +42,13 @@ const minePlaytime =
 export function PlaytimeTable({
 	caption,
 	empty,
+	name = "playtime",
 	rows,
 }: {
 	caption: string;
 	empty: string;
+	/** Its own name when it is not the board: its order is saved under it. */
+	name?: string;
 	rows: PlaytimeRow[];
 }) {
 	const me = useMySteamId();
@@ -82,7 +85,7 @@ export function PlaytimeTable({
 			columns={columns}
 			defaultSort={{ desc: false, id: "rank" }}
 			empty={empty}
-			name="playtime"
+			name={name}
 			pageSize={25}
 			rowClassName={minePlaytime(me)}
 			rowKey={(r) => r.steamId}

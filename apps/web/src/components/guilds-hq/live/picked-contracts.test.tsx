@@ -105,6 +105,21 @@ describe("PickedContractCard", () => {
 		expect(card()).not.toContain('href="/contracts/guild"');
 	});
 
+	test("it says how often the week lets you take it, and why not again", () => {
+		const taken = (count: number, status: GuildContractRun["status"]) =>
+			card({ run: run({ status, taken: count }) });
+		expect(taken(2, "rewarded")).toContain("2 of 3 taken this week");
+		expect(taken(2, "rewarded")).toContain("Take it on the Contracts page");
+		const full = taken(3, "rewarded");
+		expect(full).toContain("3 of 3 taken this week");
+		expect(full).toContain("The count starts again on Monday at 00:00 UTC.");
+		expect(full).not.toContain('href="/contracts/guild"');
+		// The last one can still be claimed; more from before the limit read as full.
+		expect(taken(3, "complete")).toContain("Claim it on the Contracts page");
+		expect(taken(8, "rewarded")).toContain("3 of 3 taken this week");
+		expect(card()).not.toContain("taken this week");
+	});
+
 	test("on the Guild tab the viewer's own buttons take the link's place", () => {
 		const html = renderToStaticMarkup(
 			<PickedContractCard
@@ -153,14 +168,14 @@ describe("ContractContributors", () => {
 	});
 
 	test("somebody who left still counts, never as 5 of 4 (#4277)", () => {
-		const html = (over: boolean, contributors: number) =>
+		const html = (over: boolean, contributors: number, points = 40) =>
 			renderToStaticMarkup(
 				<ContractContributors
 					contract={contract({
 						contributors,
 						top: [
 							{
-								amount: 40,
+								amount: points,
 								player: {
 									avatar: "",
 									name: "Made up player",
@@ -178,6 +193,9 @@ describe("ContractContributors", () => {
 		expect(html(true, 1)).toContain("1 member added");
 		expect(html(false, 3)).toContain("3 of 4 added");
 		expect(html(false, 5)).toContain("5 of 5 added");
+		// The number stands right after the player's level, so it says what it is.
+		expect(html(false, 1)).toContain(">40 points<");
+		expect(html(false, 1, 1)).toContain(">1 point<");
 	});
 });
 

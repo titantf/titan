@@ -14,6 +14,7 @@ import {
 import { AccountExportModel, mongoose } from "@hype/db";
 import type { z } from "zod";
 
+import { EXPORT_HIDDEN } from "./export-rules";
 import {
 	accountPlans,
 	type CollectionPlan,
@@ -33,6 +34,7 @@ const CONCURRENCY = 8;
 export const EXPORT_NOTES = [
 	"This file holds the rows the site keeps about you, by collection, as stored.",
 	"Other players are shown as 'another player'. Passwords, session tokens, game seeds and other secrets are left out.",
+	"What staff wrote for each other, such as notes on an appeal or a ticket, is left out too.",
 	"A collection with more rows than rowLimit is cut there and marked truncated. Ask staff for the rest through a support ticket.",
 	"Collections under 'failed' could not be read in time. Try again later or ask staff through a support ticket.",
 	"Data from the old site that was never moved to the new database is not in this file.",
@@ -77,7 +79,8 @@ async function readCollection(
 	if (!filter) {
 		return null;
 	}
-	const projection = Object.fromEntries(plan.hidden.map((p) => [p, 0]));
+	const hidden = [...plan.hidden, ...(EXPORT_HIDDEN[plan.collection] ?? [])];
+	const projection = Object.fromEntries(hidden.map((p) => [p, 0]));
 	const docs = (await plan.model.collection
 		.find(filter, { maxTimeMS: QUERY_MS, projection })
 		.sort({ _id: 1 })

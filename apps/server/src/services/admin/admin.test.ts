@@ -328,14 +328,14 @@ describe("follow-up workflow", () => {
 			actorId: mod.id,
 			createdAt: new Date(Date.now() - 30 * 86_400_000),
 			message: "an old kick",
-			status: "rejected",
+			status: "accepted",
 		});
 		const id = String(log._id);
 		const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
 
-		expect(ids((await listMyActivity(mod.id)).actionRequired)).toEqual([]);
+		expect(ids((await listMyActivity(mod.id)).past)).toEqual([]);
 		const mine = await listMyActivity(mod.id, id);
-		expect(ids(mine.actionRequired)).toEqual([id]);
+		expect(ids(mine.past)).toEqual([id]);
 		expect(ids((await listTeamActivity()).past)).not.toContain(id);
 		expect(ids((await listTeamActivity(id)).past)).toContain(id);
 		// Another staff member learns nothing about it.

@@ -126,12 +126,14 @@ static bool Run_CompileRule(MissionDef def, int slot)
 /**
  * Pick `count` distinct pool entries (scoring mode: only those with a score)
  * whose code can happen on this map: never the bomb on a payload map (#776),
- * also when the pool was fetched before the map's objective was known.
+ * also when the pool was fetched before the map's objective was known. On MvM only
+ * what the rest of the mission can give (goal-fit.sp, #4444).
  */
 static int Run_Draw(int count, bool scoring)
 {
 	ArrayList candidates = new ArrayList();
 	MissionDef def;
+	char why[128];
 	for (int i = 0; i < g_hPool.Length; i++)
 	{
 		g_hPool.GetArray(i, def);
@@ -142,6 +144,11 @@ static int Run_Draw(int count, bool scoring)
 		if (!Run_FitsMap(def.code))
 		{
 			LogMessage("Goal contract \"%s\" (%s, %s) left out: it can't be done on this map.", def.name, def.key, def.code);
+			continue;
+		}
+		if (!GoalFit_Mission(def, scoring, why, sizeof(why)))
+		{
+			LogMessage("Goal contract \"%s\" (%s, %s) left out: %s.", def.name, def.key, def.code, why);
 			continue;
 		}
 		candidates.Push(i);

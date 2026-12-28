@@ -13,7 +13,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@hype/ui/components/radio-group";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -82,6 +82,7 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 			setVisibility(kept.visibility);
 		}
 	);
+	const queryClient = useQueryClient();
 	const save = useMutation({
 		mutationFn: (body: CollectionBody) =>
 			editing
@@ -100,6 +101,8 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 			attempt.reset();
 			clearDraft();
 			toast.success(editing ? "Collection saved." : "Collection created.");
+			// The page would show the copy it kept from before the edit.
+			queryClient.removeQueries({ queryKey: ["workshop", "collection", id] });
 			router.push(`/workshop/collections/${id}` as Route);
 			router.refresh();
 		},

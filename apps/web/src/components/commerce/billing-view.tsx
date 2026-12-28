@@ -36,6 +36,7 @@ import { BillingCardPayments } from "./billing-card-payments";
 import { BillingSection, billingDate } from "./billing-section";
 import { SAMPLE_BILLING } from "./commerce-sample";
 import { billingAction, formatUsd, subscriptionText } from "./format";
+import { OrderStatusBadge } from "./item-visuals";
 import type { BillingHistory } from "./types";
 
 /** external/accounts payments.php: payment history across all sources. */
@@ -162,7 +163,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 										<TableRow>
 											<TableHead>#</TableHead>
 											<TableHead>Bill for</TableHead>
-											<TableHead>Paid on</TableHead>
+											<TableHead>Date</TableHead>
 											<TableHead className="text-right">Gems</TableHead>
 											<TableHead className="text-right">Status</TableHead>
 										</TableRow>
@@ -179,7 +180,11 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 													<CurrencyAmount amount={o.amount} currency="gems" />
 												</TableCell>
 												<TableCell className="text-right">
-													<Badge>Paid</Badge>
+													{o.status === "delivered" ? (
+														<Badge>Paid</Badge>
+													) : (
+														<OrderStatusBadge status={o.status} />
+													)}
 												</TableCell>
 											</TableRow>
 										))}

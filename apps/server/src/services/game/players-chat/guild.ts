@@ -3,6 +3,7 @@
 // servers now. A member with a private profile is left out, so nobody sees
 // where they play. The route has already checked that the player is on the
 // calling server.
+import { GUILD_CONTRACT_TAKES_MAX } from "@hype/contracts/guild-picks-rules";
 import { GuildMemberModel, ProfileModel } from "@hype/db";
 import type {
 	GameGuildContract,
@@ -96,12 +97,14 @@ async function contractsOf(
 ): Promise<GameGuildContract[]> {
 	const { contracts } = await guildContractWeek(tag, userId, now.getTime());
 	return contracts
-		.map(({ completed, goal, name, pinned, progress }) => ({
+		.map(({ completed, goal, name, pinned, progress, run }) => ({
 			completed,
 			goal,
 			name: stripGameMarkup(name, NAME_MAX),
 			pinned,
 			progress,
+			taken: Math.min(run?.taken ?? 0, GUILD_CONTRACT_TAKES_MAX),
+			takesMax: GUILD_CONTRACT_TAKES_MAX,
 		}))
 		.sort((a, b) => Number(b.pinned) - Number(a.pinned));
 }

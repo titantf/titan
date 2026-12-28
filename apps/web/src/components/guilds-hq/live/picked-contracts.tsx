@@ -4,6 +4,10 @@ import type {
 	GuildContractWeek,
 	GuildPickedContract,
 } from "@hype/contracts/guild-contracts";
+import {
+	GUILD_CONTRACT_TAKES_MAX,
+	GUILD_TAKES_FULL,
+} from "@hype/contracts/guild-picks-rules";
 import { nextMedal } from "@hype/contracts/guilds-rules";
 import { formatLeft, weekNumber } from "@hype/contracts/guilds-week";
 import { Button, buttonVariants } from "@hype/ui/components/button";
@@ -142,7 +146,7 @@ export function ContractContributors({
 						</PlayerLink>
 						<PlayerBadges marks="contributor" steamId={player.steamId} />
 						<span className="text-muted-foreground tabular-nums">
-							{amount(points)}
+							{`${amount(points)} ${points === 1 ? "point" : "points"}`}
 						</span>
 					</li>
 				))}
@@ -156,11 +160,30 @@ export function ContractContributors({
 	);
 }
 
+/** How often the viewer took it this week, of the takes one week allows. */
+function TakesLine({ contract }: { contract: GuildPickedContract }) {
+	const taken = contract.run?.taken;
+	// An API from before the takes were counted.
+	if (taken === undefined) {
+		return null;
+	}
+	return (
+		<p className="text-muted-foreground text-xs tabular-nums">
+			{Math.min(taken, GUILD_CONTRACT_TAKES_MAX)} of {GUILD_CONTRACT_TAKES_MAX}{" "}
+			taken this week
+		</p>
+	);
+}
+
 /** Without a button of its own yet: the tab where it is taken and claimed. */
 function OnContractsPage({ contract }: { contract: GuildPickedContract }) {
 	const status = contract.run?.status;
 	if (!contract.run || status === "active") {
 		return null;
+	}
+	const taken = contract.run.taken ?? 0;
+	if (status !== "complete" && taken >= GUILD_CONTRACT_TAKES_MAX) {
+		return <p className="text-muted-foreground text-sm">{GUILD_TAKES_FULL}</p>;
 	}
 	return (
 		<Link
@@ -234,6 +257,7 @@ export function PickedContractCard({
 				</div>
 				<CardTasks contract={contract} onOpen={() => setOpen(true)} />
 				{action ?? <OnContractsPage contract={contract} />}
+				<TakesLine contract={contract} />
 			</div>
 			<div className="mt-auto flex min-w-0 flex-col gap-3.5">
 				<div>

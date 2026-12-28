@@ -43,7 +43,7 @@ public Action Command_Skins(int client, int args)
 		Cosmetics_Reply(client, "This gamemode does not support skins as boss. Skins will not appear while playing as BOSS in this gamemode.");
 	}
 	char typed[SEARCH_TYPED_LEN];
-	if (Search_Argument(typed, sizeof(typed)) && Skin_Search(client, typed))
+	if (Search_MenuArgument(client, typed, sizeof(typed)) && Skin_Search(client, typed))
 	{
 		return Plugin_Handled;
 	}
@@ -186,6 +186,7 @@ void Skin_Menu(int client, int position)
 		RoleMenu_Label(label, sizeof(label), "Skin Covers Weapons", GROUP_PLUS, false);
 	}
 	menu.AddItem(SKIN_WEAPONS_ROW, label, g_Cos[client].plus ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	menu.ExitBackButton = Search_FromPlus(client);
 	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
 }
 
@@ -194,6 +195,10 @@ public int Menu_Skins(Menu menu, MenuAction action, int client, int item)
 	if (action == MenuAction_End)
 	{
 		delete menu;
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
+	{
+		FakeClientCommandEx(client, "sm_plus back");
 	}
 	else if (action == MenuAction_Select)
 	{

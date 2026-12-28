@@ -12,6 +12,16 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
+# What the real API sends with every start and batch answer; titan-api reads each of these.
+TUNING = {
+    "counterFlushMs": 15000,
+    "flushIntervalMs": 5000,
+    "maxBatch": 100,
+    "pressLane": True,
+    "revPollMs": 20000,
+}
+
+
 class Api(BaseHTTPRequestHandler):
     def answer(self, status, body):
         with open(sys.argv[2], "a", encoding="utf-8") as log:
@@ -28,7 +38,8 @@ class Api(BaseHTTPRequestHandler):
         if path == "/ping":
             self.answer(200, {"serverTime": now})
         elif path == "/bootstrap":
-            self.answer(200, {"api": {"events": {}}, "flat": {}, "sections": {}, "serverTime": now})
+            self.answer(200, {"api": {"events": {}, "tuning": TUNING}, "flat": {}, "sections": {},
+                "serverTime": now})
         elif path == "/legends":
             self.answer(200, {"legends": [], "roster": []})
         else:
@@ -36,11 +47,15 @@ class Api(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-        if self.path.split("?")[0] != "/events:batch":
+        path, now = self.path.split("?")[0], int(time.time())
+        if path == "/players:revs":
+            self.answer(200, {"serverTime": now, "revs": {}})
+            return
+        if path != "/events:batch":
             self.answer(404, {"error": "not in this test"})
             return
         events = json.loads(body).get("events", [])
-        self.answer(200, {"serverTime": int(time.time()), "notices": [], "hot": {},
+        self.answer(200, {"serverTime": now, "notices": [], "hot": {}, "revs": {}, "config": TUNING,
             "results": [{"id": event.get("id"), "status": "applied"} for event in events]})
 
     def log_message(self, format, *args):

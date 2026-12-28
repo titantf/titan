@@ -20,6 +20,9 @@ describe("answerLooksBad", () => {
 		expect(answerLooksBad("")).toBe(false);
 		expect(answerLooksBad("[SM] Plugin rocket is not loaded.")).toBe(true);
 		expect(answerLooksBad('Unknown command "sm_execcfg"')).toBe(true);
+		expect(
+			answerLooksBad('[SM] Config file "sourcemod/rocket.cfg" not found.')
+		).toBe(true);
 	});
 });
 

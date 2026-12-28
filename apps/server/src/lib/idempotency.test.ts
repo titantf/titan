@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
-import { errorBody, isDomainError } from "@hype/contracts/errors";
+import { DomainError, errorBody, isDomainError } from "@hype/contracts/errors";
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
 import { IdempotencyRecordModel, mongoose } from "@hype/db";
 import {
@@ -43,6 +43,11 @@ function buildApp() {
 		}
 		if (body.fail === "500") {
 			return c.json(errorBody("UPSTREAM", "Down"), 503);
+		}
+		if (body.fail === "unclear") {
+			executions += 1;
+			c.set("keepAnswer", true);
+			throw new DomainError(503, "UNCLEAR", "It may have happened");
 		}
 		executions += 1;
 		return c.json({ execution: executions, id: c.req.param("id") }, 201);
@@ -232,6 +237,18 @@ describe("idempotent()", () => {
 			(await post("/things/a", { fail: "500" }, { key: key2 })).status
 		).toBe(503);
 		expect(await IdempotencyRecordModel.countDocuments({ key: key2 })).toBe(0);
+	});
+
+	test("a failure that may have happened is stored: the same key never runs it again", async () => {
+		const key = crypto.randomUUID();
+		const before = executions;
+		const first = await post("/things/a", { fail: "unclear" }, { key });
+		expect(first.status).toBe(503);
+		const retry = await post("/things/a", { fail: "unclear" }, { key });
+		expect(retry.status).toBe(503);
+		expect(retry.headers.get(IDEMPOTENT_REPLAY_HEADER)).toBe("true");
+		expect((await read(retry)).error.code).toBe("UNCLEAR");
+		expect(executions).toBe(before + 1);
 	});
 
 	test("a success too large to store is never re-run: a retry gets 409 IDEMPOTENT_REPLAY_UNAVAILABLE", async () => {

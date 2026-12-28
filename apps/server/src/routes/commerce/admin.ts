@@ -43,13 +43,13 @@ import {
 	previewOrders,
 	processOrders,
 	QUEUE_TYPES,
-	setStock,
 } from "../../services/commerce/exchange-admin";
 import {
 	adminAddCredits,
 	adminAddGems,
 } from "../../services/commerce/exchange-grants";
 import { grantPlus, isLifetime } from "../../services/commerce/plus";
+import { setStock } from "../../services/commerce/stock-admin";
 import { getProfileBySteamInput } from "../../services/commerce/users";
 import { couponAdminRoutes } from "./admin-coupons";
 import { metalAdminRoutes } from "./admin-metal";
@@ -58,6 +58,8 @@ import { subscriberRoutes } from "./subscribers";
 
 const steamInput = z.string().trim().min(1).max(64);
 const objectIdStr = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
+/** The orders that the confirm dialog showed. */
+const seenOrderIds = z.array(objectIdStr).max(500).optional();
 /** Structured coupon reward in minor units: gems, months of Plus, credits in cents. */
 const rewardSchema = z.union([
 	z.object({
@@ -66,6 +68,14 @@ const rewardSchema = z.union([
 	}),
 	z.object({ amount: centsSchema, type: z.literal("credits") }),
 ]);
+
+/** A page from before a release does not send what staff saw (#4258, #4259). */
+const oldPage = () =>
+	new CommerceError(
+		409,
+		"PAGE_OUTDATED",
+		"This page is out of date. Nothing was saved. Reload the page and try again."
+	);
 
 export const commerceAdminRoutes = new Hono<AppEnv>()
 	/**
@@ -256,7 +266,11 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 	)
 	/* ---------------------------- stock (admin) --------------------------- */
 	.get("/stock", requireRole("admin"), async (c) => c.json(await getStock()))
-	/** PUT /admin/stock { type, priceCents?, quantity? } */
+	/**
+	 * PUT /admin/stock { type, priceCents?, quantity?, seenQuantity? }: only what
+	 * changes. A quantity needs the one the page showed as `seenQuantity` (409
+	 * PAGE_OUTDATED without it, 409 STOCK_CHANGED when it is another by now).
+	 */
 	.put(
 		"/stock",
 		requireRole("admin"),
@@ -266,12 +280,16 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 			z.object({
 				priceCents: z.number().int().min(0).max(1_000_000).optional(),
 				quantity: z.number().int().min(0).max(10_000_000).optional(),
+				seenQuantity: z.number().int().min(0).optional(),
 				type: z.enum(["key", "refined"]),
 			})
 		),
 		async (c) => {
-			const { type, ...patch } = c.req.valid("json");
-			return c.json(await setStock(type, patch, staffActorOf(c)));
+			const { seenQuantity, type, ...patch } = c.req.valid("json");
+			if (patch.quantity !== undefined && seenQuantity === undefined) {
+				throw oldPage();
+			}
+			return c.json(await setStock(type, patch, staffActorOf(c), seenQuantity));
 		}
 	)
 	/* ------------------------ order queue (admin) ------------------------- */
@@ -288,7 +306,7 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 	)
 	/**
 	 * GET /admin/orders/preview?action&userId&type | orderId — what an order
-	 * action would touch (count, gems refunded) for the confirm dialog.
+	 * action would touch (orders, gems refunded) for the confirm dialog.
 	 */
 	.get(
 		"/orders/preview",
@@ -313,6 +331,8 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 	 * POST /admin/orders/:action { userId, type? } | { orderId } — deliver /
 	 * fail / refund. A queue row sends its `type`, so only that row's orders
 	 * change (without it: every queued order of the user, legacy behaviour).
+	 * It also sends every order of the preview as `seenOrderIds` (409
+	 * PAGE_OUTDATED without them, 409 ORDERS_CHANGED when it is another list now).
 	 * A withdrawal the bot may have made an offer for needs `checkedOnSteam`
 	 * (409 STEAM_CHECK_REQUIRED with the offers known).
 	 * Delivering one whose player does not meet the requirements needs
@@ -337,11 +357,13 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 					checkedOnSteam: z.boolean().optional(),
 					...metalLookupSchema.shape,
 					orderId: objectIdStr,
+					seenOrderIds,
 					seenRequirements: seenRequirementsSchema.optional(),
 				}),
 				z.object({
 					checkedOnSteam: z.boolean().optional(),
 					...metalLookupSchema.shape,
+					seenOrderIds,
 					seenRequirements: seenRequirementsSchema.optional(),
 					type: z
 						.enum(QUEUE_TYPES as [ExchangeOrderType, ...ExchangeOrderType[]])
@@ -350,14 +372,19 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 				}),
 			])
 		),
-		async (c) =>
-			c.json(
+		async (c) => {
+			const target = c.req.valid("json");
+			if (!("orderId" in target || target.seenOrderIds)) {
+				throw oldPage();
+			}
+			return c.json(
 				await processOrders(
 					c.req.valid("param").action,
-					c.req.valid("json"),
+					target,
 					staffActorOf(c)
 				)
-			)
+			);
+		}
 	)
 	/* ------------------- Titan Plus subscribers (admin) ------------------- */
 	.route("/", subscriberRoutes);

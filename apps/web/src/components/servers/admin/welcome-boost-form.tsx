@@ -17,12 +17,11 @@ import {
 } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Switch } from "@hype/ui/components/switch";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
+import { useRulesSave } from "./use-rules-save";
 
-type NumberKey = Exclude<keyof WelcomeBoostRules, "creditsOn" | "enabled">;
+type FlagKey = "creditsOn" | "enabled";
+type NumberKey = Exclude<keyof WelcomeBoostRules, FlagKey>;
 
 const NUMBERS: readonly (readonly [NumberKey, string, string])[] = [
 	["newPercent", "New player: extra XP (%)", "Added to the other boosts."],
@@ -67,9 +66,12 @@ export function WelcomeBoostForm({
 	queryKey: readonly string[];
 	rules: WelcomeBoostRules;
 }) {
-	const queryClient = useQueryClient();
-	const [enabled, setEnabled] = useState(rules.enabled);
-	const [creditsOn, setCreditsOn] = useState(rules.creditsOn);
+	// What staff touched; the rest follows the stored values.
+	const [flags, setFlags] = useState<Partial<Record<FlagKey, boolean>>>({});
+	const enabled = flags.enabled ?? rules.enabled;
+	const creditsOn = flags.creditsOn ?? rules.creditsOn;
+	const turn = (key: FlagKey) => (on: boolean) =>
+		setFlags((f) => ({ ...f, [key]: on === rules[key] ? undefined : on }));
 	const [patch, setPatch] = useState<Partial<Record<NumberKey, string>>>({});
 	const text = (key: NumberKey) => patch[key] ?? String(rules[key]);
 	const parsed = welcomeBoostRulesSchema.safeParse({
@@ -83,15 +85,14 @@ export function WelcomeBoostForm({
 		),
 	});
 	const wrong = new Set(parsed.error?.issues.map((issue) => issue.path[0]));
-	const save = useMutation({
-		mutationFn: (welcomeBoost: WelcomeBoostRules) =>
-			api.put("/api/servers/admin/config", { welcomeBoost }),
-		onError: (e) => toast.error(e instanceof ApiError ? e.message : "Error"),
-		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey });
+	const save = useRulesSave({
+		block: "welcomeBoost",
+		onSaved: () => {
+			setFlags({});
 			setPatch({});
-			toast.success("Saved");
 		},
+		queryKey,
+		rules,
 	});
 	return (
 		<Card>
@@ -115,7 +116,7 @@ export function WelcomeBoostForm({
 								<Switch
 									checked={enabled}
 									id="cfg-welcomeBoost-enabled"
-									onCheckedChange={setEnabled}
+									onCheckedChange={turn("enabled")}
 								/>
 								<FieldLabel htmlFor="cfg-welcomeBoost-enabled">
 									Give the boost
@@ -125,7 +126,7 @@ export function WelcomeBoostForm({
 								<Switch
 									checked={creditsOn}
 									id="cfg-welcomeBoost-creditsOn"
-									onCheckedChange={setCreditsOn}
+									onCheckedChange={turn("creditsOn")}
 								/>
 								<FieldLabel htmlFor="cfg-welcomeBoost-creditsOn">
 									Give new players credits too

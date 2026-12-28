@@ -1,6 +1,5 @@
 "use client";
 
-import type { HistoryPlayer } from "@hype/contracts/item-history";
 import type {
 	LotteryParticipant,
 	LotteryParticipants,
@@ -13,14 +12,13 @@ import { TrophyIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useRef } from "react";
 import { Credits, Num } from "@/components/core/num";
-import { HistoryPlayerChip } from "@/components/items/history/history-parts";
 import { QueryError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { countLabel, padTicket } from "./format";
-import { avatarUrl } from "./user-chip";
+import { RoundPlayer } from "./round-player";
 
 /** The address keeps the round whose players are open (`?players=<id>`). */
 const PARAM = "players";
@@ -77,11 +75,6 @@ export function useLotteryParticipants(lotteryId: string | null | undefined) {
 	});
 }
 
-const shownPlayer = (player: HistoryPlayer): HistoryPlayer => ({
-	...player,
-	avatar: avatarUrl(player.avatar) ?? player.avatar,
-});
-
 /** A drawn round's result: winner, winning ticket and prize. */
 function RoundResult({ data }: { data: LotteryParticipants }) {
 	const { lottery, winner } = data;
@@ -97,7 +90,7 @@ function RoundResult({ data }: { data: LotteryParticipants }) {
 			{winner ? (
 				<>
 					<span className="text-muted-foreground">Won by</span>
-					<HistoryPlayerChip player={shownPlayer(winner)} />
+					<RoundPlayer player={winner} />
 					{lottery.winningTicket ? (
 						<Badge className="tabular-nums" variant="outline">
 							Ticket {padTicket(lottery.winningTicket)}
@@ -139,7 +132,7 @@ function ParticipantRow({
 				{p.rank}
 			</span>
 			<span className="flex min-w-0 flex-wrap items-center gap-1.5">
-				<HistoryPlayerChip player={shownPlayer(p.player)} />
+				<RoundPlayer player={p.player} />
 				{p.winner ? (
 					<Badge className="gap-1" variant="secondary">
 						<TrophyIcon aria-hidden="true" className="size-3" />

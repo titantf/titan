@@ -51,6 +51,9 @@ def judge(lines):
     boss = find(lines, r"boss \d+ (\S+)")
     if boss:
         facts.append(boss[0])
+    own = find(lines, r"own boss (\S+)")
+    if own and boss and own[0].lower() != boss[0].lower() and "boxing" not in facts:
+        faults.append(f"the map's own boss {own[0]} does not have the first round")
     itself = find(lines, r"boss on the map after (\d+) seconds, by itself (\d)")
     if itself and itself[1] == "0":
         notes.append("the boss did not come by itself in 30 seconds, also with the players at a page")

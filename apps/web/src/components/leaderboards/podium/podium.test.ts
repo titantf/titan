@@ -99,6 +99,22 @@ describe("toPodiumEntries", () => {
 		]);
 	});
 
+	test("tied rows share their rank, each on a place of its own", () => {
+		const tied = (...ranks: number[]) =>
+			toPodiumEntries(
+				ranks.map((rank, i) => ({ ...row(i), rank })),
+				(r, place) => ({ ...map(r), value: `place ${place}` }),
+				(r) => r.rank
+			).map((e) => [e.rank, e.value]);
+		expect(tied(1, 1, 3)).toEqual([
+			[1, "place 1"],
+			[1, "place 2"],
+			[3, "place 3"],
+		]);
+		expect(tied(1, 2, 2).map(([rank]) => rank)).toEqual([1, 2, 2]);
+		expect(tied(1, 1, 1).map(([rank]) => rank)).toEqual([1, 1, 1]);
+	});
+
 	test("a player's name loses its chat colour codes, other names stay", () => {
 		const players = toPodiumEntries(
 			[{ ...row(0), name: "<#ef8141>Poot Man" }, row(1)],
@@ -155,6 +171,23 @@ describe("LeaderboardPodium markup", () => {
 			]).match(/<li /g)
 		).toHaveLength(2);
 		expect(render([])).toBe("");
+	});
+
+	test("tied players all stand on the podium, and read the same place", () => {
+		const html = render([
+			{ name: "Tied A", rank: 1, value: "9 score" },
+			{ name: "Tied B", rank: 1, value: "9 score" },
+			{ name: "Third C", rank: 3, value: "3 score" },
+		]);
+		const said = text(html);
+		expect(said).toContain("1st place, Tied A, 9 score");
+		expect(said).toContain("1st place, Tied B, 9 score");
+		expect(said).toContain("3rd place, Third C, 3 score");
+		expect(html.match(/data-metal="gold"/g)).toHaveLength(2);
+		for (const plinth of [1, 2, 3]) {
+			expect(html).toContain(`data-rank="${plinth}"`);
+		}
+		expect(html.match(/class="podium-banner"/g)).toHaveLength(1);
 	});
 
 	test("a figure stands as given; a flag code shows a flag, not a person", () => {

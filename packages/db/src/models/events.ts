@@ -72,6 +72,8 @@ const eventSchema = new Schema(
 		parentId: { ref: "Event", type: ObjectId }, // parent_id (0 → unset = root/standalone)
 		pending: { default: false, type: Boolean }, // pending (awaiting moderator approval)
 		remarks: { default: "", type: String }, // remarks (moderator / deletion reason)
+		/** (new, #4319) When it was removed; dates removed together share it. */
+		removedAt: { type: Date },
 		repeatEnd: { type: Date }, // repeat_end (0 → unset)
 		repeatInterval: {
 			default: "none",

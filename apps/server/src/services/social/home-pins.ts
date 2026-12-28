@@ -1,7 +1,8 @@
 // Staff pins on the home feed (#811). Staff (mod and up) pin any activity
 // post that everyone may read; the pinned posts lead the first page of the
 // home feed's For You, Trending and Recent tabs, for every reader signed in
-// or not, newest pin first, above the usual order. The guild page keeps its
+// or not, newest pin first, above the usual order; only a player who blocked
+// the author does not see the pin (#4315). The guild page keeps its
 // own pin (one post per guild, set by officers: ../guilds/posts.ts); a post
 // says which of the two it has (`homePinned`, `guild.pinned`). Every pin and
 // unpin writes a line in the staff log. Deleting a post unpins it
@@ -13,6 +14,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { withFeedGuildRights } from "../guilds/posts";
+import { blockedIdsOf, notByBlocked } from "./block-checks";
 import { SocialError, socialNotFound } from "./errors";
 import { kindClauses } from "./feed-filter";
 import { isObjectIdString } from "./ids";
@@ -67,8 +69,13 @@ export async function listHomePins(
 	choice: FeedChoice = NO_FILTER
 ): Promise<FeedPost[]> {
 	const kinds = kindClauses(choice);
+	const blocked = await blockedIdsOf(viewer?.id);
 	const docs = await PostModel.find(
-		{ ...pinnedFilter(), ...(kinds.length > 0 ? { $and: kinds } : {}) },
+		{
+			...pinnedFilter(),
+			...notByBlocked("authorId", blocked),
+			...(kinds.length > 0 ? { $and: kinds } : {}),
+		},
 		POST_FIELDS
 	)
 		.sort("-homePinnedAt -_id")

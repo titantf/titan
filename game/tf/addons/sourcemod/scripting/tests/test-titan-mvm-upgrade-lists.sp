@@ -1,6 +1,7 @@
 // Tests of each player's own upgrade list on Machine Attacks (titan-mvm/upgrade-lists-pure.sp, #1675): which list a
 // sign is for, the place in the combined list, what a class sees, and the wait while the station's screen is open.
-// Also the rules of the extended station on the other maps (titan-mvm/upgrade-extended-pure.sp, #1640).
+// Also the rules of the extended station on the other maps (titan-mvm/upgrade-extended-pure.sp, #1640), and what TF2
+// asks for an upgrade (AutoLists_Price of titan-mvm/autoupgrade-lists.sp).
 // Run by `bun run game:test:sm`. The same on a real server: game/tests/upgrade-lists.sh.
 #pragma semicolon 1
 #pragma newdecls required
@@ -40,7 +41,29 @@ public void OnPluginStart()
 	Tests_Run("extended: who can buy it", Test_Names);
 	Tests_Run("extended: what the player carries", Test_Carries);
 	Tests_Run("extended: what works on a weapon", Test_Works);
+	Tests_Run("what TF2 asks", Test_Price);
 	Tests_End();
+}
+
+/** As CTFGameRules::GetCostForUpgrade: seven upgrades cost half on a class's lesser weapons. */
+void Test_Price()
+{
+	AssertEq("Soldier's launcher", AutoLists_Price("fire rate bonus", 400, 0, 3), 400);
+	AssertEq("Soldier's shotgun", AutoLists_Price("fire rate bonus", 400, 1, 3), 200);
+	AssertEq("Soldier's shovel", AutoLists_Price("fire rate bonus", 400, 2, 3), 200);
+	AssertEq("Demoman's launcher", AutoLists_Price("fire rate bonus", 400, 0, 4), 400);
+	AssertEq("Demoman's stickies", AutoLists_Price("clip size bonus upgrade", 400, 1, 4), 400);
+	AssertEq("Demoman's sword", AutoLists_Price("heal on kill", 200, 2, 4), 100);
+	AssertEq("Engineer's shotgun", AutoLists_Price("fire rate bonus", 400, 0, 9), 200);
+	AssertEq("Engineer's pistol", AutoLists_Price("maxammo secondary increased", 250, 1, 9), 125);
+	AssertEq("Engineer's wrench", AutoLists_Price("fire rate bonus", 400, 2, 9), 400);
+	AssertEq("Spy's revolver", AutoLists_Price("projectile penetration", 400, 1, 8), 200);
+	AssertEq("Spy's knife", AutoLists_Price("fire rate bonus", 400, 2, 8), 400);
+	AssertEq("Heavy's minigun", AutoLists_Price("projectile penetration heavy", 400, 0, 6), 400);
+	AssertEq("any case", AutoLists_Price("Clip Size Bonus", 400, 1, 3), 200);
+	AssertEq("another upgrade", AutoLists_Price("damage bonus", 400, 1, 3), 400);
+	AssertEq("on the player", AutoLists_Price("heal on kill", 200, -1, 3), 200);
+	AssertEq("a canteen", AutoLists_Price("critboost", 100, 9, 5), 100);
 }
 
 /** A map with NORMAL, PREMIUM, Scout, Soldier and SUPPORT. "damage" is in three of them, once in the pool. */

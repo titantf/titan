@@ -7,6 +7,7 @@
 #define SNDCHAN_UPGRADEMUSIC (SNDCHAN_USER_BASE + 16)
 #define SNDCHAN_ROUNDMUSIC (SNDCHAN_USER_BASE + 17)
 #define SNDCHAN_ROUNDSTART (SNDCHAN_USER_BASE + 18)
+#define SNDCHAN_UBERMUSIC (SNDCHAN_USER_BASE + 19)
 
 /** Last voice line per speaker, stopped before the next one (legacy g_sSpeakVoice_Path). */
 char g_sVoicePath[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
@@ -66,7 +67,7 @@ void Sound_Voice(const char[] sound, int speaker, const char[] fallback = "")
 	}
 }
 
-/** Taunt and Ubercharge Music, attached to `entity`, for everyone with Server Music on. */
+/** Taunt Music, attached to `entity`, for everyone with Server Music on. */
 void Sound_Body(const char[] sound, int entity, const char[] fallback = "")
 {
 	Worn_UsedSound(sound);

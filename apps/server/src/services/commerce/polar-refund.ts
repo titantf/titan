@@ -5,7 +5,8 @@
 // left the buyer's hands cannot simply be deleted, so it is recorded on the
 // PaymentOrder (`unrecovered`) and staff are notified:
 //   - a gift card code that was already redeemed: the redeemer's credits are
-//     debited when they still have them, otherwise the account is flagged;
+//     debited when they still have them, otherwise the account is flagged
+//     (./gift-card-refund, which also tells the friend who got the card);
 //   - EXP packs that were used, sold or traded (inventory rows gone);
 //   - gems that were already spent (./gem-pack);
 //   - TF2 items already delivered by staff.
@@ -14,8 +15,6 @@
 import { adminRoleQuery } from "@hype/auth";
 import type { PolarOrder } from "@hype/auth/lib/polar-hooks";
 import {
-	CouponClaimModel,
-	CouponModel,
 	DonationModel,
 	ExchangeOrderModel,
 	PaymentOrderModel,
@@ -24,8 +23,8 @@ import {
 	UserModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import { debit, InsufficientFunds } from "@hype/db/lib/wallet";
 import { revertGemPack } from "./gem-pack";
+import { revertGiftCard } from "./gift-card-refund";
 import { linkCheckout } from "./payment-outcome";
 import { shortenPlus } from "./plus";
 import { type Fulfilled, type PolarSlug, userIdOf } from "./polar";
@@ -84,59 +83,6 @@ async function notifyStaff(
 			session
 		);
 	}
-}
-
-/** Gift card: void an unused code, or claw the credits back from the redeemer. */
-async function revertGiftCard(
-	payment: RefundedPayment,
-	session: ClientSession
-): Promise<Unrecovered | null> {
-	const voided = await CouponModel.findOneAndUpdate(
-		{ paymentOrderId: payment._id, usesRemaining: { $gt: 0 } },
-		{ $set: { usesRemaining: 0 } },
-		{ session }
-	);
-	if (voided) {
-		return null;
-	}
-	const coupon = await CouponModel.findOne(
-		{ paymentOrderId: payment._id },
-		{ _id: 1, rewardAmount: 1 },
-		{ session }
-	).lean<{ _id: ObjectId; rewardAmount: number }>();
-	if (!coupon) {
-		return null;
-	}
-	const claim = await CouponClaimModel.findOne(
-		{ couponId: coupon._id },
-		{ userId: 1 },
-		{ session }
-	).lean<{ userId: ObjectId }>();
-	if (!claim) {
-		return null;
-	}
-	let clawedBack = false;
-	try {
-		if (coupon.rewardAmount > 0) {
-			await debit(claim.userId, "credits", coupon.rewardAmount, {
-				reason: "giftcard.refund-clawback",
-				ref: { id: payment._id, type: "PaymentOrder" },
-				session,
-			});
-			clawedBack = true;
-		}
-	} catch (error) {
-		if (!(error instanceof InsufficientFunds)) {
-			throw error;
-		}
-	}
-	return {
-		clawedBack,
-		couponId: String(coupon._id),
-		creditsCents: coupon.rewardAmount,
-		redeemerId: String(claim.userId),
-		type: "giftcard.redeemed",
-	};
 }
 
 /** EXP packs: delete the copies that still exist, report the rest. */

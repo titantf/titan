@@ -66,28 +66,10 @@ static int AutoUpgrade_Canteen(int client)
 	return -1;
 }
 
-/**
- * What TF2 asks: half the list's price for these upgrades on a class's lesser weapons, as its
- * GetCostForUpgrade does. The canteen discount of a Medic's Canteen Specialist is left out.
- */
+/** What TF2 asks for it, which can be half the list's price (autoupgrade-lists.sp). */
 int AutoUpgrade_Price(AutoEntry entry, int slot, int class)
 {
-	static const char halved[][] =
-	{
-		"clip size bonus", "fire rate bonus", "maxammo secondary increased", "heal on kill",
-		"projectile penetration", "clip size bonus upgrade", "projectile penetration heavy"
-	};
-	TFClassType type = view_as<TFClassType>(class);
-	bool lesser = (slot == 0 && type == TFClass_Engineer) || (slot == 1 && type != TFClass_DemoMan)
-		|| (slot == 2 && type != TFClass_Spy && type != TFClass_Engineer);
-	for (int i = 0; lesser && i < sizeof(halved); i++)
-	{
-		if (StrEqual(entry.attr, halved[i], false))
-		{
-			return entry.cost / 2;
-		}
-	}
-	return entry.cost;
+	return AutoLists_Price(entry.attr, entry.cost, slot, class);
 }
 
 /**

@@ -8,6 +8,7 @@ import {
 } from "@/components/pets/pet-board-switch";
 import { PetBoardTable } from "@/components/pets/pet-boards";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { apiGetPublic } from "@/lib/api";
 import { orNotFound } from "@/lib/page-read";
 import { type PageSearchParams, paramOf } from "@/lib/search-query";
@@ -47,8 +48,10 @@ export default async function PetLeaderboardsPage({ searchParams }: Props) {
 				description={`${ABOUT[board]} Top 25. Players with a private profile or inventory are not listed. Updated every hour.`}
 				title="Pets"
 			/>
-			<PetBoardSwitch board={board} />
-			<PetBoardTable board={board} data={data} />
+			<RememberedList choices="board" name="board-pets">
+				<PetBoardSwitch board={board} />
+				<PetBoardTable board={board} data={data} />
+			</RememberedList>
 		</PageContainer>
 	);
 }

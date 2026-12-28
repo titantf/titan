@@ -1,5 +1,6 @@
 // titan-mvm auto-upgrade: whose list the station has now, and which leftover buys do something
-// (titantf/titan#1596). Used by autoupgrade-data.sp, autoupgrade-spend.sp and autoupgrade-rest.sp.
+// (titantf/titan#1596). Used by autoupgrade-data.sp, autoupgrade-spend.sp and autoupgrade-rest.sp. Also what TF2 asks
+// for an upgrade (autoupgrade-items.sp, upgrade-menu-list.sp).
 // Pure rules, so tests/test-titan-mvm-autoupgrade.sp includes this file on its own. Needs <sourcemod>.
 //
 // Machine Attacks maps have a row of signs at the station. Shooting one switches the station to another
@@ -85,6 +86,29 @@ bool AutoLists_Holds(int list, int class)
 bool AutoLists_PaidFirst(const char[] attr)
 {
 	return AutoLists_Is(attr, "generate rage on heal");
+}
+
+/**
+ * What TF2 asks: half the list's price for these upgrades on a class's lesser weapons, as its
+ * GetCostForUpgrade does. The canteen discount of a Medic's Canteen Specialist is left out.
+ */
+int AutoLists_Price(const char[] attr, int cost, int slot, int class)
+{
+	static const char halved[][] =
+	{
+		"clip size bonus", "fire rate bonus", "maxammo secondary increased", "heal on kill",
+		"projectile penetration", "clip size bonus upgrade", "projectile penetration heavy"
+	};
+	// The numbers are TFClassType's: 4 Demoman, 8 Spy, 9 Engineer.
+	bool lesser = (slot == 0 && class == 9) || (slot == 1 && class != 4) || (slot == 2 && class != 8 && class != 9);
+	for (int i = 0; lesser && i < sizeof(halved); i++)
+	{
+		if (AutoLists_Is(attr, halved[i]))
+		{
+			return cost / 2;
+		}
+	}
+	return cost;
 }
 
 /**

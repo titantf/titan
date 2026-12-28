@@ -92,6 +92,15 @@ describe("CurrencyAmount", () => {
 		expect(html).toContain("12.3K");
 		expect(html).toContain('title="+12,345 gems"');
 	});
+
+	test("an old price in an <s> has a line through it", () => {
+		const html = renderToStaticMarkup(
+			<s>
+				<CurrencyAmount amount={9999} currency="credits" />
+			</s>
+		);
+		expect(html).toContain("[s_&amp;&gt;span]:line-through");
+	});
 });
 
 describe("CurrencyText", () => {

@@ -44,6 +44,7 @@ import { useLook } from "@/hooks/use-look";
 import { useI18n, useT } from "@/i18n/provider";
 import { ACCENTS, parseAccent } from "@/lib/accent";
 import { leaveSignedOut } from "@/lib/leave-signed-out";
+import { endSession } from "@/lib/sign-out";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
 import { CustomiseRow } from "./account-links";
@@ -76,10 +77,7 @@ const GAP = "mx-2 my-1 bg-transparent";
 
 /** `failed` is what to say when the player is still signed in. */
 async function signOut(failed: string) {
-	// Loaded on demand: keeps better-auth out of the shell's first-load JS.
-	const { authClient } = await import("@/lib/auth-client");
-	const { error } = await authClient.signOut();
-	if (error) {
+	if (!(await endSession())) {
 		// Still signed in: say so instead of leaving as if signed out.
 		toast.error(failed);
 		return;

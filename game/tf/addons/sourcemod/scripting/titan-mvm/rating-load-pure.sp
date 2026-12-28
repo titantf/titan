@@ -1,6 +1,9 @@
 // titan-mvm: the pure parts of the mission reader (#1483): what a group of robots (a WaveSpawn of
 // the mission file) holds, when the last one of it can be out, and the sums of a wave. Included by
 // titan-mvm.sp and by tests/test-titan-mvm-load.sp on its own. Needs <sourcemod>.
+// Also what the waves still to come hold, for the goal contracts of titan-missions (#4444).
+
+#include <titan/mission-left>
 
 // Above these a wave is not one of robots to shoot but of a script: nothing says how long it takes.
 #define LOAD_SECONDS_MAX 3600
@@ -9,6 +12,8 @@
 #define LOAD_HEALTH_MAX 2000000000.0
 #define LOAD_ROBOT_HEALTH 200      // a robot without health and class
 #define LOAD_TANK_HEALTH 20000.0
+#define LOAD_WAVE_BREAK 30         // seconds between two waves, at least
+#define LOAD_BUSTER_REST 30.0      // and between two Sentry Busters: a sentry has to earn the next one
 
 /** What spawns together: robots, giants and tanks with their health, "RandomChoice" as its average. */
 enum struct LoadUnits
@@ -58,6 +63,28 @@ enum struct LoadSpawn
 	float between;          // WaitBetweenSpawns
 	bool support;           // comes until the wave ends: never counted
 	LoadUnits units;        // one of each that spawns together
+}
+
+/** What a wave holds that a goal contract can ask for. */
+enum struct LoadLeft
+{
+	bool known;             // Load_Known
+	int seconds;            // Load_WaveSeconds
+	float giants;
+	float tanks;
+	float tankHealth;
+	int busters;
+
+	float Of(int what)
+	{
+		switch (what)
+		{
+			case TITAN_LEFT_GIANTS: return this.giants;
+			case TITAN_LEFT_TANKS: return this.tanks;
+			case TITAN_LEFT_TANK_HEALTH: return this.tankHealth;
+		}
+		return float(this.busters);
+	}
 }
 
 /** The health of a robot that has none of its own, by its class ("Heavyweapons"). */
@@ -167,6 +194,43 @@ bool Load_Known(LoadUnits sum, int &seconds)
 	sum.Clear();
 	seconds = 0;
 	return false;
+}
+
+/**
+ * Sentry Busters that can come in a wave of `seconds`, from a "Mission" section of the file: from wave
+ * `begin` on for `waves` waves (0 all), the first after `initial` seconds, the next `cooldown` later.
+ */
+int Load_Busters(int wave, int begin, int waves, float initial, float cooldown, int seconds)
+{
+	if (wave < begin || (waves > 0 && wave >= begin + waves) || seconds <= 0 || float(seconds) < initial)
+	{
+		return 0;
+	}
+	float rest = cooldown < LOAD_BUSTER_REST ? LOAD_BUSTER_REST : cooldown;
+	return 1 + RoundToFloor((float(seconds) - initial) / rest);
+}
+
+/**
+ * How many of `what` (TITAN_LEFT_*) the waves (LoadLeft) from wave `from` on hold, as far as all their
+ * robots can be out within `seconds`. A wave whose length is not known ends the count.
+ */
+float Load_Left(ArrayList waves, int from, int what, int seconds)
+{
+	LoadLeft wave;
+	float sum = 0.0;
+	int used = 0;
+	for (int i = from < 1 ? 0 : from - 1; i < waves.Length; i++)
+	{
+		waves.GetArray(i, wave);
+		used += wave.seconds;
+		if (!wave.known || used > seconds)
+		{
+			break;
+		}
+		sum += wave.Of(what);
+		used += LOAD_WAVE_BREAK;
+	}
+	return sum;
 }
 
 /** A sum as a whole number that fits a cell. */

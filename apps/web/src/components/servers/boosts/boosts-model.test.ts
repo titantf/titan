@@ -113,9 +113,15 @@ describe("a member's boost", () => {
 	test("the confirm steps say the numbers", () => {
 		expect(PLACE_TEXT).toContain("+20% XP for 48 hours");
 		expect(PLACE_TEXT).toContain("7 days");
-		expect(takeOffText(slot({ freeAt: inHours(25), server }), NOW)).toContain(
+		expect(takeOffText(slot({ freeAt: inHours(25), server }), plus)).toContain(
 			"again in 1 d 1 h."
 		);
-		expect(takeOffText(slot({ server }), NOW)).toContain("at any time");
+		expect(takeOffText(slot({ server }), plus)).toContain("at any time");
+		// Without Titan+ it cannot be placed, whatever is left of the 7 days.
+		for (const freeAt of [null, inHours(25)]) {
+			expect(
+				takeOffText(slot({ freeAt, server }), { now: NOW, plus: false })
+			).toBe("You need Titan+ to place the boost again.");
+		}
 	});
 });

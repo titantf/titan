@@ -143,11 +143,15 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 					return api.post(`${base}/delete`, {
 						all: action.all,
 						reason: action.reason,
+						waiting: event.pending,
 					});
 			}
 		},
-		onError: (error) =>
-			toast.error(error instanceof ApiError ? error.message : "Action failed"),
+		onError: (error) => {
+			toast.error(error instanceof ApiError ? error.message : "Action failed");
+			// Somebody else may have decided on the event meanwhile.
+			router.refresh();
+		},
 		onSuccess: (_res, action) => {
 			toast.success(SUCCESS[action.kind]);
 			router.refresh();

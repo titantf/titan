@@ -182,8 +182,18 @@ describe("a rejected event", () => {
 		const log = await ServerLogModel.findOne({}).sort({ _id: -1 }).lean();
 		expect(log?.message).toContain("100 gems refunded");
 
-		// Rejected again, also after it was restored, edited and reviewed anew.
-		await reject(mod, event._id);
+		// A page from before the refund can neither approve nor reject it (#4261).
+		const gone = { code: "INVALID_STATE", status: 409 };
+		await expect(approveEvent(mod, String(event._id))).rejects.toMatchObject(
+			gone
+		);
+		await expect(reject(mod, event._id)).rejects.toMatchObject(gone);
+		expect((await EventModel.findById(event._id).lean())?.deleted).toBe(true);
+		expect(
+			await NotificationModel.countDocuments({ recipientId: host.userId })
+		).toBe(1);
+
+		// Rejected again after it was restored, edited and reviewed anew.
 		await restoreEvent(mod, String(event._id), { all: true });
 		await updateEvent(host, String(event._id), input());
 		await reject(mod, event._id);
@@ -223,7 +233,9 @@ describe("no refund", () => {
 			// biome-ignore lint/performance/noAwaitInLoops: one case after another
 			await deleteEvent(host, String(event._id), { all: true, reason: "" });
 			// Staff cannot undo that choice by rejecting it afterwards.
-			await reject(mod, event._id);
+			await expect(reject(mod, event._id)).rejects.toMatchObject({
+				code: "INVALID_STATE",
+			});
 		}
 		expect(await gemsOf(host)).toBe(0);
 	});

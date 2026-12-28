@@ -48,3 +48,28 @@ describe("SeasonHero: nothing jumps while its HTML comes in (#1459)", () => {
 		}
 	});
 });
+
+describe("SeasonHero: a season that is over (#4346)", () => {
+	const hero = (status: "active" | "frozen", signedIn: boolean) =>
+		renderToStaticMarkup(
+			createElement(SeasonHero, {
+				season: {
+					endsAt: "2026-01-31T00:00:00.000Z",
+					name: "",
+					number: 1,
+					startsAt: "2026-01-01T00:00:00.000Z",
+					status,
+				},
+				signedIn,
+				standing: null,
+			})
+		);
+
+	test("nothing is final until the standings are frozen", () => {
+		expect(hero("active", false)).toContain("Counting the final results");
+		expect(hero("active", false)).not.toContain("finished on");
+		expect(hero("active", true)).toContain("You earned no XP in this season.");
+		expect(hero("frozen", false)).toContain("Final standings");
+		expect(hero("frozen", false)).toContain("rank you finished on");
+	});
+});

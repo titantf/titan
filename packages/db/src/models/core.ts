@@ -301,6 +301,11 @@ notificationSchema.index({ recipientId: 1, category: 1, createdAt: -1 });
 notificationSchema.index({ recipientId: 1, _id: -1 });
 // Retention sweep (apps/server services/retention): oldest first, up to its cutoff.
 notificationSchema.index({ createdAt: 1, _id: 1 });
+// The notifications of a post and its comments, which go when it is deleted.
+notificationSchema.index(
+	{ "payload.postId": 1 },
+	{ partialFilterExpression: { "payload.postId": { $exists: true } } }
+);
 // Push outbox: only rows still waiting for the dispatcher are indexed.
 notificationSchema.index(
 	{ createdAt: 1 },

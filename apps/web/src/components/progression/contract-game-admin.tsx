@@ -39,6 +39,7 @@ import { QueryView } from "@/components/site/query-state";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { useOpenForm } from "./open-form";
 import { Section } from "./section";
 
 const BASE = "/api/progression/admin/contracts";
@@ -259,6 +260,8 @@ function EntryFeeFields({
 	);
 }
 
+const asLoaded = (meta: ContractMeta) => meta;
+
 function MetaForm({
 	contractId,
 	initial,
@@ -269,10 +272,10 @@ function MetaForm({
 	onDone: () => void;
 }) {
 	const queryClient = useQueryClient();
-	const [meta, setMeta] = useState(initial);
+	const { base, change, value: meta } = useOpenForm(initial, asLoaded);
 	const [reason, setReason] = useState("");
 	const set = (patch: Partial<ContractMeta>) =>
-		setMeta((m) => ({ ...m, ...patch }));
+		change((m) => ({ ...m, ...patch }));
 	const save = useMutation({
 		mutationFn: () =>
 			api.put<ContractMeta>(`${BASE}/${contractId}/meta`, { meta, reason }),
@@ -378,6 +381,8 @@ function MetaForm({
 			</Field>
 			<EntryFeeFields
 				fee={meta.entryFee ?? null}
+				// Its own text starts again only with other saved settings.
+				key={JSON.stringify(base.entryFee ?? null)}
 				onChange={(entryFee) => set({ entryFee })}
 			/>
 			<Field id="meta-reason" label="Reason">
@@ -433,7 +438,7 @@ export function ContractMetaDialog({
 						<MetaForm
 							contractId={contractId}
 							initial={meta}
-							key={isSample ? "sample" : query.dataUpdatedAt}
+							key={isSample ? "sample" : contractId}
 							onDone={() => onOpenChange(false)}
 						/>
 					)}

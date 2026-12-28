@@ -9,8 +9,6 @@ import {
 import { ApiError } from "@/lib/api-client";
 import type { AttemptKeys } from "@/lib/attempt-keys";
 
-/** The design being submitted: another design is another attempt. */
-const DESIGN = "design";
 /** The exact body sent: an exact retry gets the first answer back. */
 const REQUEST = "request";
 
@@ -36,18 +34,18 @@ const answerLost = (error: unknown) =>
 	error instanceof ApiError && error.code === "IDEMPOTENT_REPLAY_UNAVAILABLE";
 
 /**
- * Submits `body` for `design`. The attempt stays the same until it is known
- * to be saved: a refusal saved nothing, and an earlier try may still have.
+ * Submits `body` as the attempt `attemptId`. It stays the same until it is
+ * known to be saved: a refusal saved nothing, and an earlier try may still
+ * have.
  */
 export async function sendSubmission(
 	keys: AttemptKeys,
-	design: unknown,
+	attemptId: string,
 	body: Record<string, unknown>,
 	post: (body: unknown, idempotencyKey: string) => Promise<{ id: string }>
 ): Promise<Submitted> {
-	const sent = { ...body, attemptId: keys.keyFor(DESIGN, design) };
+	const sent = { ...body, attemptId };
 	const finish = (id: string, already: boolean): Submitted => {
-		keys.done(DESIGN);
 		keys.done(REQUEST);
 		return { already, id };
 	};

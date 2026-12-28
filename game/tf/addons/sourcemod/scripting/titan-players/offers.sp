@@ -243,7 +243,7 @@ static void Offers_Return(int client)
 	switch (s_Offers[client].from)
 	{
 		case OffersFrom_Pages: FakeClientCommandEx(client, "sm_pages back");
-		case OffersFrom_Trade: FakeClientCommandEx(client, "sm_to");
+		case OffersFrom_Trade: FakeClientCommandEx(client, "sm_to from:sm_offers");
 		default: Today_Show(client);
 	}
 }

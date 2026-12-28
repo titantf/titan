@@ -68,7 +68,10 @@ export const EMAIL_TOPIC_LABELS: Record<
 	store: { description: "Purchases, gifts and rewards", label: "Store" },
 	support: { description: "Replies to your support tickets", label: "Support" },
 	system: { description: "Account and security notices", label: "System" },
-	team: { description: "Staff and team messages", label: "Team" },
+	team: {
+		description: "Messages, friend requests and invites",
+		label: "Team",
+	},
 	trading: {
 		description: "Trade offers sent to you and their results",
 		label: "Trading",

@@ -86,6 +86,36 @@ async function serverOr404(id: string) {
 	return server;
 }
 
+/** The active sponsor of a server that was just written. */
+async function writtenSponsor(serverId: Types.ObjectId) {
+	const sponsor = (await registrySponsors([serverId])).get(String(serverId));
+	if (!sponsor) {
+		throw new Error("sponsored server: row not written");
+	}
+	return sponsor;
+}
+
+/**
+ * Change only the staff note of the active sponsor. A sponsor who pays by
+ * order keeps the order, so the next payment still moves the end date
+ * (./sync); a new owner, plan or date goes through `adoptSponsoredServer`.
+ */
+export async function noteServerSponsor(
+	serverId: string,
+	input: { note: string; ownerId: string }
+) {
+	const server = await serverOr404(serverId);
+	const edited = await SponsoredServerModel.updateOne(
+		{ active: true, gameServerId: server._id, userId: input.ownerId },
+		{ $set: { note: input.note } },
+		{ runValidators: true }
+	);
+	if (edited.matchedCount === 0) {
+		throw notFound("This player is not the sponsor of this server any more");
+	}
+	return { server, sponsor: await writtenSponsor(server._id) };
+}
+
 /**
  * Make a server sponsored by `ownerId` (adopted by staff). Replaces any row
  * of the server. Its co-admins stay only while the owner stays the same: they
@@ -138,13 +168,7 @@ export async function adoptSponsoredServer(
 	// The Sponsor title follows (#945); a replaced owner loses it with the
 	// 15-minute role title job.
 	syncRoleTitlesSoon(owner.userId);
-	const sponsor = (await registrySponsors([server._id])).get(
-		String(server._id)
-	);
-	if (!sponsor) {
-		throw new Error("adoptSponsoredServer: row not written");
-	}
-	return { owner, server, sponsor };
+	return { owner, server, sponsor: await writtenSponsor(server._id) };
 }
 
 /** Remove the active sponsor of a server; the row stays as history. */

@@ -2,7 +2,7 @@
 // The Richest board (#107): the `!networth` figure (credits plus the store
 // value of the items owned), most first, private players left out.
 import { describe, expect, spyOn, test } from "bun:test";
-import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import { InventoryItemModel, ProfileModel, StoreItemModel } from "@hype/db";
 
 import { netWorth } from "../game/economy/reads";
 import {
@@ -10,6 +10,7 @@ import {
 	byNetWorth,
 	computeRichest,
 	RICHEST_REFRESH_MS,
+	RICHEST_ROWS,
 	readRichest,
 	refreshRichest,
 } from "./richest-leaderboard";
@@ -186,5 +187,32 @@ describe("richest", () => {
 		expect((await refreshRichest(later)).refreshed).toBe(true);
 		const names = (await readRichest(later)).items.map((r) => r.player.name);
 		expect(names).toEqual(["late", "saver"]);
+	});
+
+	test("a player who hides after the job leaves the stored board at once", async () => {
+		await seedStore();
+		const now = new Date("2026-12-20T15:00:00.000Z");
+		const players: Awaited<ReturnType<typeof makeProfile>>[] = [];
+		for (let i = 0; i < RICHEST_ROWS + 2; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one player at a time
+			const player = await makeProfile({ credits: 9000 - i, name: `p${i}` });
+			players.push(player);
+		}
+		await refreshRichest(now);
+		expect((await readRichest(now)).items).toHaveLength(RICHEST_ROWS);
+
+		await ProfileModel.updateOne(
+			{ userId: players[0]?.userId },
+			{ $set: { "settings.privateInventory": true } }
+		);
+		await ProfileModel.updateOne(
+			{ userId: players[2]?.userId },
+			{ $set: { "settings.privateProfile": true } }
+		);
+		const { items } = await readRichest(now);
+		// The spare rows move up, and the places have no gap.
+		expect(items).toHaveLength(RICHEST_ROWS);
+		expect(items.slice(0, 2).map((r) => r.player.name)).toEqual(["p1", "p3"]);
+		expect(items.map((r) => r.rank)).toEqual(items.map((_, i) => i + 1));
 	});
 });

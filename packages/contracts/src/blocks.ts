@@ -53,5 +53,8 @@ export interface BlockListPage<Player> {
 	nextCursor: string | null;
 }
 
-/** The message every refused interaction shows. */
+/** A refused interaction, when the block is your own (#4422). */
+export const BLOCKING_TEXT = "You blocked this player. Unblock them first.";
+
+/** A refused interaction, when the other player blocked you. */
 export const BLOCKED_TEXT = "You can't do that: this player has blocked you.";

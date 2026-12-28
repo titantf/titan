@@ -43,7 +43,9 @@ public Action Command_PlusMenu(int client, int args)
 {
 	if (Plus_IsHuman(client))
 	{
-		PlusMenu_Show(client);
+		char arg[8];
+		GetCmdArgString(arg, sizeof(arg));
+		PlusMenu_Show(client, StrEqual(arg, "back") ? s_iPlusFirst[client] : 0); // "back": from a menu of another plugin
 	}
 	return Plugin_Handled;
 }
@@ -209,7 +211,7 @@ public int Menu_Plus(Menu menu, MenuAction action, int client, int item)
 		}
 		else
 		{
-			FakeClientCommand(client, "%s", info);
+			FakeClientCommand(client, "%s from:sm_plus", info); // returns with "sm_plus back" (#4253)
 		}
 	}
 	return 0;

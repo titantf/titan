@@ -13,8 +13,6 @@ import {
 } from "@hype/contracts/progression-season-stats";
 import { SEASON_REWARD_TOP } from "@hype/contracts/season-rewards";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
-import type { Route } from "next";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { SimpleSelect } from "@/components/admin/simple-select";
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
@@ -26,6 +24,8 @@ import {
 	formatHours,
 	seasonEmptyLine,
 } from "@/components/seasons/season-stat-format";
+import { seasonState } from "@/components/seasons/season-state";
+import { changedHref, useWantedUrl } from "@/components/site/wanted-url";
 import {
 	type Column,
 	DataTable,
@@ -38,24 +38,13 @@ import { PlayerCell } from "@/components/stats/player-cell";
  * (server-rendered board), staying where the page is scrolled.
  */
 export function useQueryNav() {
-	const router = useRouter();
-	const pathname = usePathname();
-	const params = useSearchParams();
-	return (changes: Record<string, string | null>) => {
-		const q = new URLSearchParams(params);
-		for (const [key, value] of Object.entries(changes)) {
-			if (value === null) {
-				q.delete(key);
-			} else {
-				q.set(key, value);
-			}
-		}
-		const qs = q.toString();
-		router.push((qs ? `${pathname}?${qs}` : pathname) as Route, {
-			scroll: false,
-		});
-	};
+	const { go } = useWantedUrl();
+	return (changes: Record<string, string | null>) =>
+		go((wanted) => changedHref(wanted, changes), { push: true });
 }
+
+/** What the picker says after a season that is not final yet. */
+const STATE_MARK = { counting: " (counting)", final: "", running: " (live)" };
 
 /** Past seasons selector (newest first). */
 export function SeasonPicker({
@@ -75,7 +64,7 @@ export function SeasonPicker({
 				go({ country: null, season: Number(v) === latest ? null : v })
 			}
 			options={seasons.map((s) => ({
-				label: s.status === "active" ? `${s.name} (live)` : s.name,
+				label: `${s.name}${STATE_MARK[seasonState(s)]}`,
 				value: String(s.number),
 			}))}
 			size="sm"
@@ -188,6 +177,9 @@ export function SeasonTable({
 	stat = SEASON_XP_BOARD,
 	badges = null,
 	caption = "Season leaderboard",
+	name = "season",
+	noun = "players below the podium",
+	over = false,
 }: {
 	rows: SeasonLeaderboardRow[];
 	/** The viewer's SteamID64 (row highlighted). */
@@ -199,6 +191,12 @@ export function SeasonTable({
 	badges?: SeasonDto | null;
 	/** What the table lists, for screen readers. */
 	caption?: string;
+	/** Its own name when it is not the board: its order is saved under it. */
+	name?: string;
+	/** What its rows are ("That's all 97 players below the podium."). */
+	noun?: string;
+	/** The season is over. */
+	over?: boolean;
 }) {
 	const columns: Column<SeasonLeaderboardRow>[] = [
 		{
@@ -298,9 +296,9 @@ export function SeasonTable({
 			caption={caption}
 			columns={columns}
 			defaultSort={{ id: "rank" }}
-			empty={seasonEmptyLine(stat)}
-			name="season"
-			noun="players below the podium"
+			empty={seasonEmptyLine(stat, { country, over })}
+			name={name}
+			noun={noun}
 			pageSize={ROWS_AT_ONCE}
 			rowClassName={(r) =>
 				r.player.steamId === highlight ? "bg-muted/60" : undefined

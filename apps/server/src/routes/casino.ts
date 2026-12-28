@@ -106,7 +106,7 @@ const stakeSearch = z.object({ search: z.string().max(100).optional() });
 
 const viewerOf = (c: AppContext) => {
 	const u = c.get("user");
-	return u ? { id: u.id } : null;
+	return u ? { id: u.id, role: u.role } : null;
 };
 const actor = (c: AppContext) => {
 	const u = currentUser(c);
@@ -261,11 +261,11 @@ export const casinoRoutes = new Hono<AppEnv>()
 	 * lotteries (CursorPage; `total` while searching; who=won needs sign-in).
 	 */
 	.get("/lottery/history", validate("query", lotteryHistorySchema), async (c) =>
-		c.json(await lotteryHistory(c.req.valid("query"), viewerOf(c)?.id ?? null))
+		c.json(await lotteryHistory(c.req.valid("query"), viewerOf(c)))
 	)
 	/** GET /api/casino/lottery/verify?hash= */
 	.get("/lottery/verify", validate("query", hashSchema), async (c) =>
-		c.json(await verifyLottery(c.req.valid("query").hash))
+		c.json(await verifyLottery(c.req.valid("query").hash, viewerOf(c)))
 	)
 	/** GET /api/casino/lottery/:id/tickets?from=&to= — taken numbers in a range (poll). */
 	.get(

@@ -11,7 +11,7 @@ import {
 } from "@hype/contracts/featured-stats";
 
 import { DomainError } from "../../lib/errors";
-import { levelValues } from "./featured-stats";
+import { levelValues, streakToday } from "./featured-stats";
 import { checkFeaturedPick } from "./featured-stats-pick";
 
 const PUBLIC = { privateInventory: false };
@@ -155,6 +155,29 @@ describe("season level (#1323)", () => {
 
 	test("shown once the player has a past season", () => {
 		expect(levelValues({ ...LEVELS, pastSeason: true }).season).toBe(120);
+	});
+});
+
+describe("play streak (#4355)", () => {
+	const played = (date: string, seconds = 600) => ({
+		date,
+		seconds,
+		sessions: 1,
+	});
+
+	test("the streak of the profile's activity graph", () => {
+		const days = [
+			played("2026-12-22"),
+			played("2026-12-23"),
+			// Only XP that day: no play.
+			played("2026-12-24", 0),
+			played("2026-12-25"),
+		];
+		const from = "2025-12-23";
+		// Two days, one off for the 24th, one more; today is no miss yet.
+		expect(streakToday({ days, from, to: "2026-12-26" })).toBe(2);
+		expect(streakToday({ days, from, to: "2026-12-27" })).toBe(1);
+		expect(streakToday({ days: [], from, to: "2026-12-26" })).toBe(0);
 	});
 });
 

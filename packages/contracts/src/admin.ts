@@ -101,6 +101,8 @@ export const alertInputSchema = z.object({
 		.default(""),
 	message: z.string().max(5000).default(""),
 	title: z.string().max(200).default(""),
+	/** `version` of the alert the form was opened with: an older one is refused. */
+	version: z.iso.datetime().optional(),
 	videoLink: z.string().trim().max(64).default(""),
 	videoType: z.enum(SITE_ALERT_VIDEO_VALUES).default("none"),
 });

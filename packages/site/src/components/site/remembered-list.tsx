@@ -2,11 +2,10 @@
 
 import { ListReset } from "@hype/ui/components/list-reset";
 import { LIST_MEMORY_ATTRIBUTE } from "@hype/ui/lib/list-memory";
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 
 import { addressList, useAddressMemory } from "./address-memory";
+import { useWantedUrl } from "./wanted-url";
 
 const Memory = createContext<{ changed: boolean; reset: () => void } | null>(
 	null
@@ -40,7 +39,10 @@ export function RememberedList({
 	choices: string;
 	/** Params that are not kept but make an address a link to one view. */
 	linkedBy?: string;
-	/** Those of `choices` that Reset clears too but no visit starts with. */
+	/**
+	 * Those of `choices` that Reset clears too but no visit starts with; "sort=x"
+	 * for one value of it.
+	 */
 	notKept?: string;
 	/** The list's path, when the page shows other sections under other paths. */
 	at?: string;
@@ -50,7 +52,7 @@ export function RememberedList({
 	className?: string;
 	children: ReactNode;
 }) {
-	const router = useRouter();
+	const { go: goTo } = useWantedUrl();
 	const list = useMemo(
 		() =>
 			addressList(
@@ -63,7 +65,7 @@ export function RememberedList({
 	);
 	const { changed, reset, state } = useAddressMemory(
 		list,
-		go ?? ((href) => router.replace(href as Route, { scroll: false })),
+		go ?? ((href) => goTo(() => href)),
 		at
 	);
 	return (

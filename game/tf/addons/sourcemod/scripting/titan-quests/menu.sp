@@ -207,7 +207,6 @@ static void Menu_DrawQuests(int client, any data)
 	TitanMenu_SetTitle(menu, MENU_PATH, subtitle);
 
 	char text[128];
-	char info[8];
 	// Pinned contracts first, marked ★ like on the side panel.
 	for (int pass = 0; pass < 2; pass++)
 	{
@@ -219,8 +218,7 @@ static void Menu_DrawQuests(int client, any data)
 				continue;
 			}
 			Menu_QuestLine(index, text, sizeof(text));
-			IntToString(slot, info, sizeof(info));
-			menu.AddItem(info, text);
+			menu.AddItem(g_Quest[index].id, text); // not its slot: they move up while the list is open (#4291)
 		}
 	}
 
@@ -255,7 +253,7 @@ public int Menu_QuestsHandler(Menu menu, MenuAction action, int client, int item
 	else if (action == MenuAction_Select)
 	{
 		s_iFirst[client] = menu.Selection;
-		char info[16];
+		char info[QUEST_ID_LEN];
 		menu.GetItem(item, info, sizeof(info));
 		if (StrEqual(info, "web"))
 		{
@@ -273,7 +271,7 @@ public int Menu_QuestsHandler(Menu menu, MenuAction action, int client, int item
 		}
 		else if (info[0] != '\0')
 		{
-			Menu_ShowActions(client, StringToInt(info));
+			Menu_OpenQuest(client, info);
 		}
 	}
 	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
@@ -281,6 +279,19 @@ public int Menu_QuestsHandler(Menu menu, MenuAction action, int client, int item
 		Menu_Back(client);
 	}
 	return 0;
+}
+
+/** The page of the contract a row of a list stands for; the list again when it is gone. */
+void Menu_OpenQuest(int client, const char[] id)
+{
+	strcopy(s_sOpen[client], sizeof(s_sOpen[]), id);
+	int slot = Menu_OpenSlot(client);
+	if (slot == -1)
+	{
+		Menu_BackToList(client);
+		return;
+	}
+	Menu_ShowActions(client, slot);
 }
 
 /** One contract's page: the whole description, progress, reward, time left and actions. */

@@ -125,6 +125,10 @@ static void Actions_AcceptRefused(int client, const char[] code)
 	{
 		Titan_PrintToChat(client, "You have used all of today's side contracts. The count starts again at %s.", reset);
 	}
+	else if (StrEqual(code, "GUILD_LIMIT"))
+	{
+		Titan_PrintToChat(client, "You have taken this guild contract as often as one week allows. The count starts again on Monday at 00:00 UTC.");
+	}
 	else if (StrEqual(code, "INSUFFICIENT_FUNDS"))
 	{
 		Titan_PrintToChat(client, "You do not have enough for the entry fee of this contract. Nothing was charged.");
@@ -395,7 +399,7 @@ void Actions_OnAbandonResult(const char[] steamId64, TitanEventStatus status, co
 		cents = result.GetInt("chargedCents");
 	}
 	Titan_FormatCredits(cents, charge, sizeof(charge));
-	PrintHintText(client, "You have cancelled the contract and was charged %s.", charge);
+	PrintHintText(client, "You have cancelled the contract and were charged %s.", charge);
 	Objective_ChatName(client, who, sizeof(who));
 	Titan_PrintNamed(0, "%s has cancelled their '%s %s' contract from %s and was charged %s", who, name, stars, author, charge);
 	EmitSoundToClient(client, Objective_IsHalloween() ? SND_CANCEL_HALLOWEEN : SND_CANCEL);

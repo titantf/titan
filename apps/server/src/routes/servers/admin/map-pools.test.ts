@@ -30,7 +30,13 @@ import {
 	send,
 } from "./maps-commands.testing";
 
-const { GameServerModel, MapPoolModel, MapPoolVersionModel, NewMapModel } = db;
+const {
+	GameServerModel,
+	MapPoolModel,
+	MapPoolServerModel,
+	MapPoolVersionModel,
+	NewMapModel,
+} = db;
 const admin = buildApp("admin");
 const mod = buildApp("mod");
 const BASE = "/admin/map-pools";
@@ -333,6 +339,17 @@ describe("servers", () => {
 		expect(await MapPoolVersionModel.countDocuments({ poolId: a.id })).toBe(0);
 		expect((await logMessages()).at(-1)).toContain("deleted map pool A");
 		expect((await send(admin, "DELETE", `${BASE}/${a.id}`)).status).toBe(404);
+	});
+
+	test("a server that is gone does not keep its pool", async () => {
+		const server = await addServer("203.0.113.7:27015");
+		const pool = await createPool("A");
+		const path = `${BASE}/${pool.id}`;
+		await send(admin, "PUT", `${path}/servers`, { serverIds: [server] });
+		expect((await send(admin, "DELETE", path)).status).toBe(409);
+		await GameServerModel.deleteOne({ _id: server });
+		expect((await send(admin, "DELETE", path)).status).toBe(200);
+		expect(await MapPoolServerModel.countDocuments({})).toBe(0);
 	});
 
 	test("a save from an old page takes no server off the pool", async () => {

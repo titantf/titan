@@ -33,6 +33,7 @@ void Hooks_OnMapLoaded()
 		Hooks_Pattern(c.start);
 		Hooks_List(c.goal);
 		Hooks_List(c.fail);
+		Hooks_Pattern(c.skip);
 		Hooks_List(c.need);
 	}
 	Hooks_List(g_sFinish);

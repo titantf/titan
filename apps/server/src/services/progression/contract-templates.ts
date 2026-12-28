@@ -3,6 +3,7 @@
 // and its rewards (`GameContractReward`, legacy `job_reward`). Legacy staff
 // edited both in MySQL; without them `restockContracts` never offers a
 // contract (legacy dailyjobs.php skips contracts without tasks).
+import { createHash } from "node:crypto";
 import { DomainError } from "@hype/contracts/errors";
 import { gamemodesWithoutServer } from "@hype/contracts/game-modes";
 import {
@@ -10,6 +11,7 @@ import {
 	ContractTaskModel,
 	GameContractRewardModel,
 	LawModuleModel,
+	type mongoose,
 	STAFF_CONTRACT_FILTER,
 	StoreItemModel,
 } from "@hype/db";
@@ -42,6 +44,8 @@ export type ContractTaskInput = z.infer<typeof contractTaskInput>;
 
 export const contractTasksInput = z.object({
 	tasks: z.array(contractTaskInput).max(CONTRACT_MAX_TASKS),
+	/** `tasksVersion` the form was opened with: other saved tasks are refused. */
+	version: z.string().max(64).optional(),
 });
 
 export const contractRewardsInput = z.object({
@@ -79,6 +83,8 @@ export interface ContractRewardDto {
 export interface ContractTemplatesDto {
 	rewards: ContractRewardDto[];
 	tasks: ContractTaskTemplateDto[];
+	/** Changes with every save of the tasks; sent back with the next one. */
+	tasksVersion: string;
 }
 
 /**
@@ -119,12 +125,42 @@ export async function contractTaskCounts(
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 
+/** The task templates of a contract, in the order staff gave them. */
+async function readTasks(
+	contractId: string,
+	session?: mongoose.ClientSession
+): Promise<ContractTaskTemplateDto[]> {
+	const rows = await ContractTaskModel.find(
+		{ contractId, runId: null },
+		null,
+		session ? { session } : {}
+	)
+		.sort({ _id: 1 })
+		.lean();
+	return rows.map((t) => {
+		const data = (t.data ?? {}) as Record<string, unknown>;
+		return {
+			description: t.description ?? "",
+			filter: (t.filter as LawFilter | undefined) ?? null,
+			gamemode: str(data.gamemode),
+			goal: t.goal ?? 0,
+			id: String(t._id),
+			lawModuleId: t.lawModuleId ? String(t.lawModuleId) : null,
+			map: str(data.map),
+			parameters: str(data.parameters),
+		};
+	});
+}
+
+const versionOf = (tasks: ContractTaskTemplateDto[]) =>
+	createHash("sha256").update(JSON.stringify(tasks)).digest("hex");
+
 export async function contractTemplates(
 	contractId: string
 ): Promise<ContractTemplatesDto> {
 	await requireContract(contractId);
 	const [tasks, rewards] = await Promise.all([
-		ContractTaskModel.find({ contractId, runId: null }).sort({ _id: 1 }).lean(),
+		readTasks(contractId),
 		GameContractRewardModel.find({ contractId }).sort({ _id: 1 }).lean(),
 	]);
 	const items = await StoreItemModel.find(
@@ -139,19 +175,8 @@ export async function contractTemplates(
 			name: names.get(String(r.itemId)) ?? "",
 			quantity: r.quantity ?? 1,
 		})),
-		tasks: tasks.map((t) => {
-			const data = (t.data ?? {}) as Record<string, unknown>;
-			return {
-				description: t.description ?? "",
-				filter: (t.filter as LawFilter | undefined) ?? null,
-				gamemode: str(data.gamemode),
-				goal: t.goal ?? 0,
-				id: String(t._id),
-				lawModuleId: t.lawModuleId ? String(t.lawModuleId) : null,
-				map: str(data.map),
-				parameters: str(data.parameters),
-			};
-		}),
+		tasks,
+		tasksVersion: versionOf(tasks),
 	};
 }
 
@@ -204,13 +229,39 @@ function playedFilter(task: ContractTaskInput): LawFilter {
 }
 
 /**
+ * Throws 409 TASKS_CHANGED when the saved tasks are not those of `version`.
+ * It writes the contract first: of two saves at once the second waits for the
+ * first (a write conflict is retried) and then finds its tasks (#4264).
+ */
+async function assertTasksVersion(
+	contractId: string,
+	version: string,
+	session: mongoose.ClientSession
+): Promise<void> {
+	await ContractModel.updateOne(
+		{ _id: contractId },
+		{ $inc: { __v: 1 } },
+		{ session }
+	);
+	if (versionOf(await readTasks(contractId, session)) !== version) {
+		throw new DomainError(
+			409,
+			"TASKS_CHANGED",
+			"The tasks were saved again after you opened them. Your changes were not saved."
+		);
+	}
+}
+
+/**
  * Replaces the contract's task templates. Runs already accepted keep their own
  * copies (rows with a `runId`), so editing never changes a run in progress.
+ * With `version`, only when the tasks are still those of that version.
  */
 export async function replaceContractTasks(
 	contractId: string,
 	tasks: ContractTaskInput[],
-	actor?: StaffActor
+	actor?: StaffActor,
+	version?: string
 ): Promise<ContractTemplatesDto> {
 	const label = await requireContract(contractId);
 	const filters = tasks.map(playedFilter);
@@ -222,6 +273,9 @@ export async function replaceContractTasks(
 		throw new DomainError(400, "UNKNOWN_LAW_MODULE", "Unknown LAW module");
 	}
 	await withTransaction(async (session) => {
+		if (version !== undefined) {
+			await assertTasksVersion(contractId, version, session);
+		}
 		const removed = await ContractTaskModel.deleteMany(
 			{ contractId, runId: null },
 			{ session }

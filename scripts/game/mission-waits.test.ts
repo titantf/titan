@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { relaysNotOnMap, waitsForNobody } from "./mission-waits";
+import {
+	missionsWithoutSpawn,
+	relaysNotOnMap,
+	waitsForNobody,
+	wavesStartingWithout,
+} from "./mission-waits";
 
 const MVM = join(import.meta.dir, "..", "..", "game", "custom", "mvm");
 const FOLDERS = [
@@ -149,5 +154,40 @@ describe("names that lead nowhere", () => {
 			relaysNotOnMap(file, text).map((relay) => `${file}: ${relay}`)
 		);
 		expect(faults).toEqual([]);
+	});
+
+	test("finds a Mission block without a spawn", () => {
+		const mission = `W { Mission { Objective Spy BeginAtWave 4 TFBot { } }
+			Mission { Objective Sniper Where spawnbot BeginAtWave 2 } }`;
+		expect(missionsWithoutSpawn(mission)).toEqual([4]);
+	});
+
+	test("every Mission block of ours names a spawn", () => {
+		const faults = popfiles.flatMap(({ file, text }) =>
+			missionsWithoutSpawn(text).map((wave) => `${file}: from wave ${wave}`)
+		);
+		expect(faults).toEqual([]);
+	});
+
+	test("finds a wave whose start does not call an entity", () => {
+		const start = (target: string) =>
+			`StartWaveOutput { Target ${target} Action Enable }`;
+		const mission = `W { Wave { ${start("Bomb")} } Wave { }
+			Wave { ${start("bomb")} ${start("other")} } }`;
+		expect(wavesStartingWithout(mission, "bomb", "enable")).toEqual([2, 3]);
+	});
+
+	// The map turns its bomb off after every won wave and never on again.
+	test("every wave on Condemned turns the bomb on", () => {
+		const missions = popfiles.filter(({ file }) =>
+			file.startsWith("mvm_condemned_b4a_")
+		);
+		expect(missions.length).toBeGreaterThan(0);
+		for (const { file, text } of missions) {
+			expect([
+				file,
+				wavesStartingWithout(text, "flag1_bomb", "enable"),
+			]).toEqual([file, []]);
+		}
 	});
 });

@@ -76,7 +76,10 @@ async function checkLink(
 }
 
 /** The scoped session of a claimed link, or null when the account just moved. */
-async function openMotdSession(claimed: MotdLink): Promise<string | null> {
+async function openMotdSession(
+	claimed: MotdLink,
+	userAgent: string
+): Promise<string | null> {
 	const { internalAdapter } = await auth.$context;
 	const session = await internalAdapter.createSession(
 		String(claimed.userId),
@@ -84,6 +87,8 @@ async function openMotdSession(claimed: MotdLink): Promise<string | null> {
 		{
 			expiresAt: new Date(Date.now() + MOTD_SESSION_SECONDS * 1000),
 			scope: MOTD_SCOPE,
+			// Better Auth reads this from its own requests only, and this is not one.
+			userAgent,
 		},
 		true
 	);
@@ -199,7 +204,10 @@ export const motdPublicRoutes = new Hono<AppEnv>().get(
 				302
 			);
 		}
-		const sessionToken = await openMotdSession(claimed);
+		const sessionToken = await openMotdSession(
+			claimed,
+			(c.req.header("user-agent") ?? "").slice(0, 512)
+		);
 		if (!sessionToken) {
 			return c.redirect(expired, 302);
 		}

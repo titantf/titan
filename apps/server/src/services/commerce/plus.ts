@@ -20,6 +20,7 @@ import { PROMOTION_FREE_TRIAL } from "./constants";
 import { CommerceError, isDuplicateKey, wrapError } from "./errors";
 import { plusLoyalty } from "./plus-loyalty";
 import { sortBy } from "./sort";
+import { hasRenewingPlus } from "./staff-perk";
 import type { ClientSession, ObjectId } from "./types";
 import { type CommerceProfile, getProfileByUserId, notify } from "./users";
 
@@ -244,13 +245,14 @@ export async function monthlyGoal(
 export async function plusStatus(userId: Id) {
 	const profile = await getProfileByUserId(userId);
 	const until = profile.plusUntil ?? null;
-	const [hadPlus, trial, loyalty] = await Promise.all([
+	const [hadPlus, trial, loyalty, renewing] = await Promise.all([
 		hasHadPlus(profile),
 		PromotionClaimModel.exists({
 			promotionId: PROMOTION_FREE_TRIAL,
 			userId,
 		}),
 		plusLoyalty(profile.userId, until),
+		hasRenewingPlus(userId),
 	]);
 	return {
 		// The subscription itself: staff do not count (services/core/badges).
@@ -260,6 +262,8 @@ export async function plusStatus(userId: Id) {
 		/** Whole months with Titan+ (./plus-loyalty.ts). */
 		loyalty,
 		plusUntil: until ? until.toISOString() : null,
+		/** Pays by card every month: a second subscription is refused (./checkout.ts). */
+		renewing,
 		trialClaimed: Boolean(trial),
 	};
 }
@@ -287,6 +291,14 @@ export async function claimFreeTrial(
 			409,
 			"ALREADY_CLAIMED",
 			"You have already claimed this offer."
+		);
+	}
+	// It would add no time and still use up the one trial of the account.
+	if (isLifetime(profile.plusUntil)) {
+		throw new CommerceError(
+			409,
+			"PLUS_LIFETIME",
+			"You already have lifetime Titan+, so the free trial adds nothing."
 		);
 	}
 	if (!(await isGroupMember(profile.steamId))) {

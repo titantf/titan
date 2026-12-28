@@ -3,7 +3,6 @@
 // Picking numbers and putting items in the pot stay on the website.
 import { LOTTERY_BATCH_MAX } from "@hype/contracts/casino";
 import { formatLeft } from "@hype/contracts/guilds-week";
-import { PRIVATE_PLAYER_NAME } from "@hype/contracts/item-history";
 import { fullCents, fullNumber } from "@hype/contracts/number-format";
 import { LOTTERY_RULES, ProfileModel } from "@hype/db";
 import { PLAYER_MENU_ROWS_MAX } from "@hype/game-contract";
@@ -18,7 +17,6 @@ import {
 	myTickets,
 } from "../../casino/lottery-reads";
 import { affordableUnits } from "../../core/batch-action";
-import { loadHistoryPlayers } from "../../inventory/history-players";
 import { MENU_WIDTH } from "./screen";
 import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
 
@@ -210,23 +208,13 @@ async function minePage({ actor }: MenuPlayer): Promise<MenuScreen> {
 }
 
 async function winnersPage({ actor }: MenuPlayer): Promise<MenuScreen> {
-	const { items } = await lotteryHistory({ limit: WINNERS }, actor.id);
-	// A private profile stays private here, as in the website's players list.
-	const players = await loadHistoryPlayers(
-		items.map(({ winner }) => winner?.id),
-		null
-	);
-	const nameOf = ({ id, name }: { id: string; name: string }) => {
-		if (id === actor.id) {
-			return "you";
-		}
-		return players.isPrivate(id) ? PRIVATE_PLAYER_NAME : name;
-	};
+	// Without a role: a private winner has no name here, for moderators too.
+	const { items } = await lotteryHistory({ limit: WINNERS }, { id: actor.id });
 	return {
-		rows: items.map(({ pot, rolledOver, winner }) => {
+		rows: items.map(({ mine, pot, rolledOver, winner }) => {
 			const won = fullCents(pot);
 			if (winner) {
-				return infoRow(`${won} to ${nameOf(winner)}`);
+				return infoRow(`${won} to ${mine ? "you" : winner.name}`);
 			}
 			return infoRow(`${won}, ${rolledOver ? "rolled over" : "no winner"}`);
 		}),

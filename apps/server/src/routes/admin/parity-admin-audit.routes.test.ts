@@ -125,11 +125,19 @@ describe("order queue actions (admin-04)", () => {
 				`/api/commerce/admin/orders/preview?action=refund&userId=${player.id}&type=${encodeURIComponent("Withdraw Gems")}`,
 				{ user: staff.admin }
 			)
-		).json()) as { count: number; refundGems: number };
+		).json()) as { count: number; orderIds: string[]; refundGems: number };
 		expect(preview).toMatchObject({ count: 1, refundGems: 1000 });
 
+		const row = { type: "Withdraw Gems", userId: player.id };
+		// A page from before the release did not send the orders it showed (#4258).
+		const old = await call("POST", "/api/commerce/admin/orders/refund", {
+			body: row,
+			user: staff.admin,
+		});
+		expect(old.status).toBe(409);
+		expect(await old.text()).toContain("Reload the page");
 		const res = await call("POST", "/api/commerce/admin/orders/refund", {
-			body: { type: "Withdraw Gems", userId: player.id },
+			body: { ...row, seenOrderIds: preview.orderIds },
 			user: staff.admin,
 		});
 		expect(res.status).toBe(200);
@@ -152,8 +160,15 @@ describe("order queue actions (admin-04)", () => {
 describe("specific audit entries (admin-05) and read-only preview (admin-06)", () => {
 	test("stock changes log old → new", async () => {
 		await StockModel.create({ priceCents: 200, quantity: 5, type: "key" });
-		const res = await call("PUT", "/api/commerce/admin/stock", {
+		// A page from before the release did not send the quantity it showed.
+		const old = await call("PUT", "/api/commerce/admin/stock", {
 			body: { quantity: 9, type: "key" },
+			user: staff.admin,
+		});
+		expect(old.status).toBe(409);
+		expect(await old.text()).toContain("Reload the page");
+		const res = await call("PUT", "/api/commerce/admin/stock", {
+			body: { quantity: 9, seenQuantity: 5, type: "key" },
 			user: staff.admin,
 		});
 		expect(res.status).toBe(200);

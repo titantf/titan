@@ -25,6 +25,8 @@
 	--tf-panel-lip: rgb(14 8 5 / 0.55);
 	--tf-water: #6cbde6;
 	--tf-water-deep: #2f7fb4;
+	/* The ground at the scene's lower edge (farm-land.css). */
+	--tf-low: #4d2e17;
 	position: relative;
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr) auto;
@@ -38,7 +40,18 @@
 	isolation: isolate;
 }
 :is(.tf-scene[data-theme="night"], .dark .tf-scene:not([data-theme])) {
+	--tf-low: #1a1730;
 	background: #0c1626;
+}
+
+/*
+ * On a phone the page keeps room for the menu bar under its last part. The
+ * scene's lowest colour runs on behind the bar, so no strip of page shows.
+ */
+@media (width < 48rem) {
+	[data-page-flush] > .tf-scene:last-child {
+		box-shadow: 0 calc(5rem + env(safe-area-inset-bottom)) 0 var(--tf-low);
+	}
 }
 
 /* The play area: the bed stands on the ground, the stake sign beside it. */

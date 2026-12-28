@@ -4,12 +4,7 @@
 //                       `banReviews` and `workshopReviews` count the viewer's
 //                       own outstanding votes
 import type { StaffQueues } from "@hype/contracts/staff-queues";
-import {
-	EventModel,
-	PlayerReportModel,
-	SupportTicketModel,
-	TICKET_STATUS,
-} from "@hype/db";
+import { PlayerReportModel, SupportTicketModel, TICKET_STATUS } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -20,6 +15,7 @@ import { countMyOpenReviews } from "../../services/admin/ban-review-views";
 import { countOpenTradeBanAppeals } from "../../services/admin/trade-ban-views";
 import { countPassedSuggestions } from "../../services/balance/suggestion-decisions";
 import { countWaitingEmotes } from "../../services/chat/emote-approval";
+import { countWaitingEvents } from "../../services/events/series-review";
 import { countPendingSubmissions } from "../../services/gallery/submissions-admin";
 import { countWaitingMapRequests } from "../../services/servers/map-request-thread";
 import { countWaitingMissions } from "../../services/servers/mission-submissions/admin";
@@ -80,11 +76,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		countMyOpenReviews(viewerId),
 		countPendingVotes(),
 		countWaitingEmotes(),
-		EventModel.countDocuments({
-			deleted: false,
-			parentId: null,
-			pending: true,
-		}),
+		countWaitingEvents(),
 		countPendingSubmissions(),
 		countWaitingMapRequests(),
 		countWaitingMissions(),

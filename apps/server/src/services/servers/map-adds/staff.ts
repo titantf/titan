@@ -44,7 +44,10 @@ import {
 import { isStuck, toView } from "./view";
 import { mapNameOfFile, type WorkshopItem } from "./workshop";
 
-const LIST_MAX = 50;
+/** Adds that are through, in the list. */
+const DONE_SHOWN = 50;
+/** Adds that are not: all of them, unless something is very wrong. */
+const OPEN_SHOWN = 200;
 const DAY_MS = 86_400_000;
 /** How long staff wait for the file's name; the title has to do after that. */
 const FILE_NAME_WAIT_MS = 8000;
@@ -109,18 +112,41 @@ async function rowOf(id: string): Promise<MapAddRow> {
 	return row;
 }
 
-/** GET /map-adds. An upload nobody finished goes with its parts. */
+/** The job works on it, or a step or a server still needs somebody. */
+const NOT_THROUGH: Record<string, unknown>[] = [
+	{ open: true },
+	{ "servers.state": { $in: ["failed", "waiting"] } },
+	...MAP_ADD_STEPS.map((step) => ({
+		[`steps.${step}.state`]: { $nin: ["done", "skipped"] },
+	})),
+];
+
+/**
+ * GET /map-adds. An upload nobody finished goes with its parts. One that is not
+ * through stays in the list however many newer ones there are: Retry is there.
+ */
 export async function listMapAdds(viewer: StaffActor): Promise<MapAddList> {
 	const kept = new Date(Date.now() - MAP_PARTS_KEPT_DAYS * DAY_MS);
-	const rows = await MapAddModel.find({
+	const listed = {
 		$or: [{ requestedAt: { $ne: null } }, { createdAt: { $gt: kept } }],
-	})
-		.sort({ createdAt: -1 })
-		.limit(LIST_MAX)
-		.lean<MapAddRow[]>();
+	};
+	const newest = (part: Record<string, unknown>, max: number) =>
+		MapAddModel.find({ $and: [listed, part] })
+			.sort({ createdAt: -1 })
+			.limit(max)
+			.lean<MapAddRow[]>();
+	const [open, done, total] = await Promise.all([
+		newest({ $or: NOT_THROUGH }, OPEN_SHOWN),
+		newest({ $nor: NOT_THROUGH }, DONE_SHOWN),
+		MapAddModel.countDocuments(listed),
+	]);
+	const rows = [...open, ...done].sort(
+		(a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+	);
 	return {
 		items: rows.map((row) => toView(row, viewer)),
 		storageReady: storageReady(),
+		total,
 		uploadsReady: uploadsReady(),
 	};
 }

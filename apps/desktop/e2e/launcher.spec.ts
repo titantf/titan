@@ -351,6 +351,18 @@ test.describe("account", () => {
 		).toHaveCount(0);
 	});
 
+	test("Unread shows the unread ones that are older than the newest 20", async ({
+		page,
+	}) => {
+		await open(page, "account", ["signed-in", "notifications-old"]);
+		await page.getByRole("button", { name: "Notifications, 3 unread" }).click();
+		await expect(page.getByText("Giveaway won")).toBeVisible();
+		await expect(page.getByText("You're all caught up")).toHaveCount(0);
+		await page.getByRole("button", { exact: true, name: "All" }).click();
+		await expect(page.getByText("Restart 20 is done")).toBeVisible();
+		await expect(page.getByText("Giveaway won")).toHaveCount(0);
+	});
+
 	test("devices: sign out one, then everywhere else after confirming", async ({
 		page,
 	}) => {

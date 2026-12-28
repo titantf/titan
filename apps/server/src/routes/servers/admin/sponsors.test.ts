@@ -163,6 +163,67 @@ describe("make sponsored", () => {
 	});
 });
 
+describe("the staff note", () => {
+	/** A sponsor who pays by order, as the sync job writes it. */
+	const paidServer = async () => {
+		const server = await newServer();
+		const orderId = new db.mongoose.Types.ObjectId();
+		await SponsoredServerModel.create({
+			active: true,
+			gameServerId: server._id,
+			orderId,
+			paidUntil: new Date("2027-03-01T12:34:56.000Z"),
+			plan: "Monthly",
+			source: "order",
+			startedAt: new Date("2026-11-01T00:00:00.000Z"),
+			steamId: PLAYER_STEAM,
+			userId: PLAYER_ID,
+		});
+		const row = () =>
+			SponsoredServerModel.findOne({ gameServerId: server._id }).lean();
+		return { orderId, row, server };
+	};
+
+	test("a new note keeps the paid order, its date and its start", async () => {
+		const { orderId, row, server } = await paidServer();
+		const body = { note: " Asked for a map vote ", ownerId: String(PLAYER_ID) };
+		expect((await send(admin, "PATCH", path(server._id), body)).status).toBe(
+			403
+		);
+		const res = await send(root, "PATCH", path(server._id), body);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({
+			note: "Asked for a map vote",
+			paidUntil: "2027-03-01T12:34:56.000Z",
+			source: "order",
+			startedAt: "2026-11-01T00:00:00.000Z",
+		});
+		expect(String((await row())?.orderId)).toBe(String(orderId));
+		const logs = await logMessages();
+		expect(logs.some((m) => m.includes("changed the note"))).toBe(true);
+	});
+
+	test("a note for somebody who is not the sponsor changes nothing", async () => {
+		const { row, server } = await paidServer();
+		const res = await send(root, "PATCH", path(server._id), {
+			note: "For the last owner",
+			ownerId: String(STAFF_ID),
+		});
+		expect(res.status).toBe(404);
+		expect((await row())?.note ?? "").toBe("");
+	});
+
+	test("a new date is staff's own: the order lets go", async () => {
+		const { row, server } = await paidServer();
+		const res = await send(root, "PUT", path(server._id), {
+			ownerId: String(PLAYER_ID),
+			paidUntil: "2027-06-01T00:00:00.000Z",
+		});
+		expect(await res.json()).toMatchObject({ source: "adopted" });
+		expect((await row())?.orderId ?? null).toBeNull();
+	});
+});
+
 describe("remove sponsor", () => {
 	test("sets active false, keeps the row, logs; a second remove → 404", async () => {
 		const server = await newServer();

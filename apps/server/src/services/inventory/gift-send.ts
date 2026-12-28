@@ -7,7 +7,6 @@
 // names both players) and the receiver gets a notification, or neither. The
 // guarded move finds the present once, so a second try sends nothing. After
 // the commit the receiver's gift email is queued (../email/triggers.ts).
-import { BLOCKED_TEXT } from "@hype/contracts/blocks";
 import { isDomainError } from "@hype/contracts/errors";
 import type { GiftSendCheck, GiftWrapResult } from "@hype/contracts/gift-wrap";
 import { mongoose, NotificationModel, ProfileModel } from "@hype/db";
@@ -22,7 +21,7 @@ import {
 	NOT_FAVOURITE,
 } from "../market/tradable";
 import { assertTransferAllowed } from "../market/transfer-guard";
-import { eitherBlocked } from "../social/block-checks";
+import { blockRefusal } from "../social/block-checks";
 import { friendsSince } from "../social/follows";
 import { InventoryError } from "./errors";
 import { handOver } from "./item-gateway";
@@ -76,8 +75,9 @@ async function receiverFor(
 			"You cannot send a gift to yourself."
 		);
 	}
-	if (await eitherBlocked(owner.userId, to.userId)) {
-		throw new InventoryError(403, "BLOCKED", BLOCKED_TEXT);
+	const blocked = await blockRefusal(owner.userId, to.userId);
+	if (blocked) {
+		throw new InventoryError(403, "BLOCKED", blocked);
 	}
 	await assertTransferAllowed({
 		actor: { steamId: owner.steamId, userId: owner.userId },

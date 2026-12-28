@@ -128,6 +128,7 @@ const mapAddResponse = z.object({
 const listResponse = z.object({
 	items: z.array(mapAddResponse),
 	storageReady: z.boolean(),
+	total: z.number().int(),
 	uploadsReady: z.boolean(),
 });
 const workshopResponse = z.object({

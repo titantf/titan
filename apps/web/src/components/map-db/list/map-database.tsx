@@ -1,10 +1,10 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useCallback, useTransition } from "react";
 
+import { useWantedUrl } from "@/components/site/wanted-url";
 import { SectionTitle } from "@/components/supply/section-title";
 
 import { resultsLabel } from "./filters";
@@ -19,6 +19,7 @@ import {
 	listHref,
 	listQuery,
 	type MapListState,
+	parseListState,
 } from "./url-state";
 
 /** Pictures in the first row of cards, which load at once. */
@@ -37,20 +38,17 @@ export function MapDatabase({
 	state: MapListState;
 }) {
 	const router = useRouter();
-	const [pending, startTransition] = useTransition();
+	const [retrying, startTransition] = useTransition();
+	const { go, pending } = useWantedUrl();
 
 	const navigate = useCallback<ListNavigate>(
-		(patch, { replace = false } = {}) => {
-			const href = listHref(state, patch) as Route;
-			startTransition(() => {
-				if (replace) {
-					router.replace(href, { scroll: false });
-				} else {
-					router.push(href, { scroll: false });
-				}
-			});
-		},
-		[router, state]
+		(patch, { replace = false } = {}) =>
+			go(
+				({ searchParams }) =>
+					listHref(parseListState(Object.fromEntries(searchParams)), patch),
+				{ push: !replace }
+			),
+		[go]
 	);
 
 	if (!data.ok) {
@@ -58,7 +56,7 @@ export function MapDatabase({
 			<MapListError
 				message={data.message}
 				onRetry={() => startTransition(() => router.refresh())}
-				retrying={pending}
+				retrying={retrying}
 			/>
 		);
 	}

@@ -11,11 +11,14 @@
 #define EPISODE_EARLY 4   // waves of the mission are left
 
 // "<episode> <class> <name> <output>": what fires when players take a map's secret ending. From the
-// entity data of the maps in the rotation.
+// entity data of the maps in the rotation. An entity without a name has "#<hammer id>" instead.
 static const char s_sEpisodeSecrets[][] =
 {
 	"1 trigger_multiple secret_multiple OnStartTouch",
 	"2 trigger_multiple secret_multiple OnStartTouch",
+	"3 trigger_multiple #1657240 OnStartTouch",
+	"4 trigger_multiple #4374588 OnStartTouch",
+	"10 trigger_multiple #1314413 OnTrigger",
 	"10b trigger_multiple trigger_secret OnStartTouch",
 	"12 func_button secret_button OnDamaged",
 	"12b1 math_counter secret_count OnHitMax",

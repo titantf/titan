@@ -20,7 +20,6 @@ import { isAllServers, type ScopedServer } from "@hype/db/lib/server-scope";
 import {
 	ADMIN_ACTOR_MIN_SESSION_SECONDS,
 	ADMIN_BAN_TARGET_WINDOW_SECONDS,
-	ADMIN_BANS_PER_ACTOR_PER_HOUR,
 	ADMIN_INGAME_BAN_MAX_MINUTES,
 	adminBan,
 	adminUnban,
@@ -38,6 +37,7 @@ import { emailBanNotice } from "../../email/triggers";
 import { banCleanupNote, closeTradingOnBan } from "../../market/ban-cleanup";
 import type { EventCtx } from "../core/registry";
 import { registerEvent, storePayloadAs } from "../core/registry";
+import { assertUnderBanLimit } from "./ban-limit";
 import { banStaffJoinIp, hideIps, hidePayloadIps } from "./ip-bans";
 import { refuseMovedAccount } from "./moved-account";
 import { notifyActor, postAdminDiscord } from "./notify";
@@ -114,11 +114,11 @@ export async function assertTargetWasHere(
  * Presence alone does not prove a staff actor (any token can emit
  * `session.start`): the actor's session on this server must already be
  * established (not opened in the same breath as the ban), and one actor may
- * only issue a few in-game bans per hour.
+ * only issue a few in-game bans per hour (./ban-limit.ts).
  */
 export async function assertActorEstablished(
 	ctx: EventCtx,
-	actorId: mongoose.Types.ObjectId
+	actor: Pick<Actor, "steamId">
 ): Promise<void> {
 	const at = ctx.occurredAt.getTime();
 	const established = await GamePresenceModel.exists({
@@ -135,13 +135,7 @@ export async function assertActorEstablished(
 			"Staff actions need the actor connected for a few minutes"
 		);
 	}
-	const recent = await BanModel.countDocuments({
-		bannedById: actorId,
-		createdAt: { $gte: new Date(at - 3_600_000) },
-	}).session(ctx.session);
-	if (recent >= ADMIN_BANS_PER_ACTOR_PER_HOUR) {
-		ctx.reject("RATE_LIMITED", "Too many in-game bans by this actor");
-	}
+	await assertUnderBanLimit(ctx, actor.steamId);
 }
 
 function lengthText(minutes: number): string {
@@ -216,7 +210,7 @@ export async function assertMayBan(
 		ctx.reject("TARGET_IMMUNE", "The target is immune to this actor");
 	}
 	await assertTargetWasHere(ctx, targetSteamId);
-	await assertActorEstablished(ctx, actor.id as mongoose.Types.ObjectId);
+	await assertActorEstablished(ctx, actor);
 	return { rights, targetUserId: targetUser?._id };
 }
 

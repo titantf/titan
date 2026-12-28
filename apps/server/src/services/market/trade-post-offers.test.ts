@@ -139,6 +139,29 @@ describe("offers made from a post", () => {
 		expect(await TradeOfferModel.countDocuments({})).toBe(1);
 	});
 
+	test("two offers sent at the same moment: one goes, the other is refused", async () => {
+		const { onPost, post, sender } = await setup();
+		const results = await Promise.allSettled(
+			[100, 200].map((myCredits) =>
+				offerFrom(sender, post.id, { myCredits, theirItems: [onPost.inv] })
+			)
+		);
+		expect(results.map(({ status }) => status).sort()).toEqual([
+			"fulfilled",
+			"rejected",
+		]);
+		const refused = results.find(({ status }) => status === "rejected");
+		expect((refused as PromiseRejectedResult).reason).toMatchObject({
+			code: "OFFER_PENDING",
+		});
+		expect(
+			await TradeOfferModel.countDocuments({
+				senderId: sender.userId,
+				status: "pending",
+			})
+		).toBe(1);
+	});
+
 	test("an item that was switched off is marked and takes no offers (#2019)", async () => {
 		const poster = await makeUser("poster");
 		const sender = await makeUser("sender", { credits: 5000 });

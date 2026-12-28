@@ -53,6 +53,7 @@ import {
 	authorLabel,
 	type DeleteOptions,
 	deletedFields,
+	dropNotices,
 	isStaffRemoval,
 	logStaffDelete,
 	removalXp,
@@ -205,6 +206,8 @@ export async function publishComment(
 	at: {
 		/** Who let a held reply in: they read it already. */
 		approvedBy?: string;
+		/** Runs in the comment's transaction: when it throws, nothing is written. */
+		claim?: (session: mongoose.ClientSession) => Promise<void>;
 		createdAt?: Date;
 		target?: ReplyTarget | null;
 	} = {}
@@ -214,6 +217,7 @@ export async function publishComment(
 	const target = at.target ?? null;
 	const authorId = new ObjectId(viewer.id);
 	const comment = await withTransaction(async (session) => {
+		await at.claim?.(session);
 		const [created] = await ReplyModel.create(
 			[
 				{
@@ -378,6 +382,7 @@ export async function deleteComment(
 		if (res.modifiedCount !== 1) {
 			return false;
 		}
+		await dropNotices({ commentId, postId: comment.postId }, session);
 		await PostModel.updateOne(
 			{ _id: comment.postId, commentCount: { $gt: 0 } },
 			{ $inc: { commentCount: -1 } },

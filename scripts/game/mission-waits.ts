@@ -8,9 +8,23 @@ const WAITS = new Set(["waitforallspawned", "waitforalldead"]);
 /** Relays of other maps that missions of these maps have called. The right name is in the comment. */
 const NOT_ON_MAP: [RegExp, string][] = [
 	// wave_finished_relay
-	[/^mvm_(?:processingv1|pitchfork_v3)_/u, "bombpath_wavefinished"],
+	[
+		/^mvm_(?:processingv1|pitchfork_v3|sleet_a1|totalwar)_/u,
+		"bombpath_wavefinished",
+	],
+	// bombpath_wavefinished
+	[/^mvm_mannworkstakedown_/u, "wave_finished_relay"],
+	// bombpath_arrows_clear_relay
+	[/^mvm_mannworkstakedown_/u, "wave_start_relay"],
 	// wave_start_relay
 	[/^mvm_(?:winter_b5|decoyinvasion)_/u, "wave_start_relay_boss"],
+	[/^mvm_teien_rc6_/u, "bosswave_start_relay"],
+	// bombpath_arrows_clear_relay_ironman
+	[/^mvm_blizzardworks_b5_/u, "ironman_mode_intel"],
+	// pop_interface, ChangeBotAttributes: these relays are Winterbridge's own
+	[/^mvm_aeon_a16_/u, "botattributes1_relay"],
+	[/^mvm_aeon_a16_/u, "botattributes2_relay"],
+	[/^mvm_aeon_a16_/u, "botattributes3_relay"],
 ];
 
 const blocks = (nodes: PopNode[], key: string): PopNode[][] =>
@@ -45,6 +59,16 @@ export function waitsForNobody(text: string): { name: string; wave: number }[] {
 	);
 }
 
+/** The first waves of the Mission blocks that name no spawn: TF2 never sends their robots. */
+export function missionsWithoutSpawn(text: string): number[] {
+	const value = (block: PopNode[], key: string) =>
+		block.find((node) => node.key.toLowerCase() === key)?.value;
+	return parsePopfile(text)
+		.flatMap((mission) => blocks(mission.children ?? [], "mission"))
+		.filter((block) => !value(block, "where"))
+		.map((block) => Number(value(block, "beginatwave") ?? 1));
+}
+
 /** The relays a popfile calls that its map is known not to have. */
 export function relaysNotOnMap(file: string, text: string): string[] {
 	const targets = new Set<string>();
@@ -61,4 +85,24 @@ export function relaysNotOnMap(file: string, text: string): string[] {
 	return NOT_ON_MAP.filter(
 		([map, relay]) => map.test(file.toLowerCase()) && targets.has(relay)
 	).map(([, relay]) => relay);
+}
+
+/** The waves of a popfile, from 1, whose start does not send this input to this entity of the map. */
+export function wavesStartingWithout(
+	text: string,
+	target: string,
+	action: string
+): number[] {
+	// TF2 keeps the last output block of a wave and the last line of each kind in it.
+	const last = (nodes: PopNode[], key: string) =>
+		nodes.findLast((node) => node.key.toLowerCase() === key);
+	return parsePopfile(text)
+		.flatMap((mission) => blocks(mission.children ?? [], "wave"))
+		.flatMap((wave, index) => {
+			const output = last(wave, "startwaveoutput")?.children ?? [];
+			const sent =
+				last(output, "target")?.value?.toLowerCase() === target &&
+				last(output, "action")?.value?.toLowerCase() === action;
+			return sent ? [] : [index + 1];
+		});
 }

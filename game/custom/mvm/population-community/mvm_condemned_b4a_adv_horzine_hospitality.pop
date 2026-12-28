@@ -983,8 +983,8 @@ WaveSchedule
 	{
 		StartWaveOutput											// Output which occurs at moment the wave begins.
 		{
-			Target wave_start_relay								// Name of the entity in the map to target.
-			Action Trigger										// Input to give the targeted entity.
+			Target flag1_bomb								// Name of the entity in the map to target.
+			Action Enable										// Input to give the targeted entity.
 		}
 		DoneOutput												// Output which occurrs at moment the wave is completed.
 		{
@@ -1264,8 +1264,8 @@ WaveSchedule
 	{
 		StartWaveOutput											// Output which occurs at moment the wave begins.
 		{
-			Target wave_start_relay								// Name of the entity in the map to target.
-			Action Trigger										// Input to give the targeted entity.
+			Target flag1_bomb								// Name of the entity in the map to target.
+			Action Enable										// Input to give the targeted entity.
 		}
 		DoneOutput												// Output which occurrs at moment the wave is completed.
 		{
@@ -1656,8 +1656,8 @@ WaveSchedule
 	{
 		StartWaveOutput											// Output which occurs at moment the wave begins.
 		{
-			Target wave_start_relay								// Name of the entity in the map to target.
-			Action Trigger										// Input to give the targeted entity.
+			Target flag1_bomb								// Name of the entity in the map to target.
+			Action Enable										// Input to give the targeted entity.
 		}
 		DoneOutput												// Output which occurrs at moment the wave is completed.
 		{
@@ -2091,8 +2091,8 @@ WaveSchedule
 	{
 		StartWaveOutput											// Output which occurs at moment the wave begins.
 		{
-			Target wave_start_relay								// Name of the entity in the map to target.
-			Action Trigger										// Input to give the targeted entity.
+			Target flag1_bomb								// Name of the entity in the map to target.
+			Action Enable										// Input to give the targeted entity.
 		}
 		DoneOutput												// Output which occurrs at moment the wave is completed.
 		{

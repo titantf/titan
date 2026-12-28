@@ -4,7 +4,9 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { emptyTargets } from "@hype/contracts/staff-plugin-uploads";
 import {
+	GameServerModel,
 	mongoose,
+	PluginUploadModel,
 	PluginUploadServerModel,
 	ServerConfigModel,
 	ServerLogModel,
@@ -18,6 +20,7 @@ import {
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../../game/testing/setup";
 import { createSimServer, type SimServer } from "../../game/testing/sim";
+import { deletePack } from "../configs";
 import { recordPluginReport } from "../plugins";
 import { readUpload } from "./read";
 import { fakeSmx } from "./smx-fixture.testing";
@@ -285,6 +288,30 @@ describe("the result", () => {
 		expect(await wentBackRows()).toHaveLength(1);
 	});
 
+	test.each(["all", "server"] as const)(
+		"a plugin the list for %s turns on again says nothing before the next map",
+		async (kind) => {
+			const sim = await createSimServer(app);
+			const key = kind === "all" ? "all" : `server-${sim.serverId}`;
+			await ServerConfigModel.create({
+				key,
+				kind,
+				plugins: [{ name: "rocket", on: false }],
+			});
+			const id = await upload("1.0", { serverIds: [sim.serverId] });
+			await report(sim, "running", "nextmap.smx");
+			await say(sim, id, 1);
+			expect(await wentBackRows()).toEqual([]);
+			await ServerConfigModel.updateOne({ key }, { plugins: [] });
+			await say(sim, id, 1);
+			expect(await wentBackRows()).toEqual([]);
+			// The next map start should have loaded it.
+			await report(sim, "running", "nextmap.smx");
+			await say(sim, id, 1);
+			expect(await wentBackRows()).toHaveLength(1);
+		}
+	);
+
 	test("a game mode added during its map says nothing before the next map", async () => {
 		const sim = await createSimServer(app);
 		const packs = await Promise.all(
@@ -316,6 +343,43 @@ describe("the result", () => {
 		await report(sim, "running", "nextmap.smx");
 		await say(sim, id, 1);
 		expect(await wentBackRows()).toHaveLength(1);
+	});
+
+	test("a place that is gone falls out of the next save", async () => {
+		const gone = await createSimServer(app);
+		const kept = await createSimServer(app);
+		const packId = new mongoose.Types.ObjectId();
+		const key = `pack-${packId}`;
+		await ServerConfigModel.create({
+			_id: packId,
+			key,
+			kind: "pack",
+			matches: ["cp_*"],
+			name: "Control points",
+		});
+		const serverIds = [gone.serverId, kept.serverId];
+		const id = await upload("1.0", { packIds: [String(packId)], serverIds });
+		await deletePack(key, noLog);
+		const stored = () => PluginUploadModel.findById(id).lean();
+		expect((await stored())?.packIds).toEqual([]);
+
+		await GameServerModel.deleteOne({ _id: gone.serverId });
+		const save = async (ids: string[]) =>
+			setTargets(
+				id,
+				{
+					revision: (await readUpload(id)).revision,
+					targets: { packIds: [], serverIds: ids, templateIds: [] },
+				},
+				noLog,
+				anyServer
+			);
+		await save(serverIds);
+		expect((await stored())?.serverIds.map(String)).toEqual([kept.serverId]);
+		// One it never had is still a mistake.
+		await expect(save([String(new mongoose.Types.ObjectId())])).rejects.toThrow(
+			"no longer exists"
+		);
 	});
 
 	test("a first version that fails is taken off", async () => {

@@ -178,7 +178,9 @@ export function SleighGame() {
 				<div className="sleigh-layer grid place-items-center">
 					<div className="sleigh-panel w-full max-w-xs space-y-3 p-4">
 						<div className="flex items-center justify-between gap-3">
-							<h2 className="font-display font-extrabold text-2xl">Paused</h2>
+							<h2 className="font-display font-extrabold text-2xl uppercase leading-none">
+								Paused
+							</h2>
 							<SfxToggle className="size-10 text-white hover:bg-white/15 hover:text-white" />
 						</div>
 						<div className="grid gap-2">

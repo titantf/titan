@@ -11,7 +11,9 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { LotteryModel, mongoose, SafeModel } = await import("@hype/db");
+const { LotteryModel, mongoose, ProfileModel, SafeModel } = await import(
+	"@hype/db"
+);
 const { routeHarness } = await import("../testing/route-harness");
 const { get, makeUser } = await routeHarness();
 
@@ -166,5 +168,70 @@ describe("GET /api/casino/lottery/history", () => {
 		expect(numbers(res.body)).toEqual([12, 11, 10]);
 		const odd = await get<HistoryPage>(`${LOTTERIES}?who=lost&sort=x`);
 		expect(numbers(odd.body)).toEqual([12, 11, 10]);
+	});
+});
+
+describe("a private lottery winner (#4410)", () => {
+	interface Winner {
+		mine?: boolean;
+		winner: { name: string; private: boolean; steamId: string | null } | null;
+	}
+	const VERIFY = `/api/casino/lottery/verify?hash=${"13".padStart(64, "b")}`;
+	let hidden: Player;
+	let mod: Player;
+
+	beforeAll(async () => {
+		hidden = await makeUser("Hidden Heavy");
+		mod = await makeUser("Some Moderator", "mod");
+		await ProfileModel.updateOne(
+			{ steamId: hidden.steamId },
+			{ $set: { "settings.privateInventory": true } }
+		);
+		await lottery(13, hidden);
+	});
+
+	const newest = async (viewer?: Player) =>
+		(await get<{ items: Winner[] }>(`${LOTTERIES}?limit=1`, viewer)).body
+			.items[0];
+
+	test("has no name and no link, in the history and in the check of a draw", async () => {
+		const rows = await Promise.all([
+			newest(),
+			newest(medic),
+			get<Winner>(VERIFY).then(({ body }) => body),
+		]);
+		for (const row of rows) {
+			expect(row?.winner).toMatchObject({
+				name: "A private player",
+				private: true,
+				steamId: null,
+			});
+			expect(JSON.stringify(row)).not.toContain(hidden.id);
+		}
+	});
+
+	test("the winner and moderators see who it is", async () => {
+		expect(await newest(hidden)).toMatchObject({
+			mine: true,
+			winner: { name: "Hidden Heavy", steamId: hidden.steamId },
+		});
+		expect(await newest(mod)).toMatchObject({
+			mine: false,
+			winner: { name: "Hidden Heavy", private: true },
+		});
+		expect((await get<Winner>(VERIFY, mod)).body.winner?.name).toBe(
+			"Hidden Heavy"
+		);
+	});
+
+	test("a search finds them only for who may see the name", async () => {
+		const found = async (q: string, viewer?: Player) =>
+			numbers((await get<HistoryPage>(`${LOTTERIES}?q=${q}`, viewer)).body);
+		expect(await found("heavy")).toEqual([]);
+		expect(await found(hidden.steamId, medic)).toEqual([]);
+		expect(await found("heavy", hidden)).toEqual([13]);
+		expect(await found("heavy", mod)).toEqual([13]);
+		// The number of the round is no secret.
+		expect(await found("%2313")).toEqual([13]);
 	});
 });

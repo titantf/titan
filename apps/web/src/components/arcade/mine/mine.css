@@ -36,6 +36,15 @@
 	--mn-ground: #7d5a3c;
 	--mn-sun: rgb(150 180 230 / 0.16);
 }
+/*
+ * On a phone the page keeps room for the menu bar under its last part. The
+ * scene's lowest colour runs on behind the bar, so no strip of page shows.
+ */
+@media (width < 48rem) {
+	[data-page-flush] > .mn-scene:last-child {
+		box-shadow: 0 calc(5rem + env(safe-area-inset-bottom)) 0 #24150d;
+	}
+}
 .mn-grid {
 	display: grid;
 	grid-template: minmax(0, 1.1fr) minmax(0, 1fr) / minmax(0, 1fr);

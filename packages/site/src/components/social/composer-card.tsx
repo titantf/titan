@@ -96,7 +96,7 @@ export function ComposerCard({
 	id,
 	keepOpen,
 	locked,
-	placeholder = "What's happening? Type @ to mention a player or a page",
+	placeholder = "What's happening? @ to mention",
 	quoted,
 	stage,
 	under,

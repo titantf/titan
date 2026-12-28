@@ -22,7 +22,7 @@ import { BookUpIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useBulkStart } from "@/components/bulk-jobs/use-bulk-jobs";
 import { ItemGrid, ItemTile } from "@/components/items/item-tile";
-import { ListSearchBox, NoMatch } from "@/components/items/picker/list-bar";
+import { NoMatch, SearchRow } from "@/components/items/picker/list-bar";
 import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
 import { formatNumber } from "@/lib/format";
@@ -194,15 +194,14 @@ function Picker({
 					)}
 				</DialogDescription>
 			</DialogHeader>
-			<div className="flex items-center gap-2">
-				<div className="min-w-0 flex-1">
-					<ListSearchBox
-						label={t("Search items in your book")}
-						onChange={setSearch}
-						placeholder={t("Search name or rarity")}
-						value={search}
-					/>
-				</div>
+			<SearchRow
+				search={{
+					label: t("Search items in your book"),
+					onChange: setSearch,
+					placeholder: t("Search name or rarity"),
+					value: search,
+				}}
+			>
 				<Button
 					disabled={takeOut.isPending}
 					onClick={() => toggle(everything, !all)}
@@ -210,7 +209,7 @@ function Picker({
 				>
 					{all ? t("Clear all") : t("Choose everything")}
 				</Button>
-			</div>
+			</SearchRow>
 			<div className="space-y-4 p-1 sm:max-h-[45vh] sm:overflow-y-auto">
 				{groups.map((group) => (
 					<Group

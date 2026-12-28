@@ -99,22 +99,29 @@ function SponsorForm({
 }) {
 	const id = useId();
 	const queryClient = useQueryClient();
-	const [owner, setOwner] = useState<PickedPlayer | null>(
-		pickedOf(server.sponsor)
-	);
+	// The sponsor this form started from; the list behind it may move on.
+	const [before] = useState(server.sponsor);
+	const [owner, setOwner] = useState<PickedPlayer | null>(pickedOf(before));
 	const [plan, setPlan] = useState<SponsoredServerPlan>(
-		server.sponsor?.plan ?? "Monthly"
+		before?.plan ?? "Monthly"
 	);
-	const [day, setDay] = useState(localDay(server.sponsor?.paidUntil ?? null));
-	const [note, setNote] = useState(server.sponsor?.note ?? "");
+	const firstDay = localDay(before?.paidUntil ?? null);
+	const [day, setDay] = useState(firstDay);
+	const [note, setNote] = useState(before?.note ?? "");
 	const save = useMutation({
-		mutationFn: (ownerId: string) =>
-			api.put<RegistrySponsor>(sponsorPath(server.id), {
-				note,
-				ownerId,
-				plan,
-				...(day ? { paidUntil: endOfDay(day) } : {}),
-			}),
+		mutationFn: (ownerId: string) => {
+			// A new note alone must not end the link with a paid order.
+			const noteOnly =
+				before?.ownerId === ownerId && before.plan === plan && firstDay === day;
+			return noteOnly
+				? api.patch<RegistrySponsor>(sponsorPath(server.id), { note, ownerId })
+				: api.put<RegistrySponsor>(sponsorPath(server.id), {
+						note,
+						ownerId,
+						plan,
+						...(day ? { paidUntil: endOfDay(day) } : {}),
+					});
+		},
 		onError: (e: Error) => toast.error(errorMessage(e, "Couldn't save")),
 		onSuccess: () => {
 			toast.success("Sponsor saved");

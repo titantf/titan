@@ -15,7 +15,9 @@ import {
 import {
 	GameServerModel,
 	MapPoolModel,
+	MissionPoolModel,
 	mongoose,
+	PluginUploadModel,
 	ServerConfigModel,
 	ServerPluginsModel,
 	ServerTemplateModel,
@@ -266,7 +268,10 @@ export function deleteTemplate(id: string, log: LogSave): Promise<void> {
 		if (!doc) {
 			throw templateGone();
 		}
-		if (doc.serverIds.length > 0) {
+		const used = await GameServerModel.exists({
+			_id: { $in: doc.serverIds },
+		}).session(session);
+		if (used) {
 			throw new HttpError(
 				409,
 				TEMPLATE_IN_USE.code,
@@ -278,6 +283,11 @@ export function deleteTemplate(id: string, log: LogSave): Promise<void> {
 			{ templateId: doc._id },
 			{ session }
 		);
+		// Nothing keeps a place that is gone; what plays or runs stays the same.
+		const gone = { templateIds: doc._id };
+		const quiet = { session, timestamps: false };
+		await MissionPoolModel.updateMany(gone, { $pull: gone }, quiet);
+		await PluginUploadModel.updateMany(gone, { $pull: gone }, quiet);
 		await log(`deleted server template ${doc.name} (${id})`, session);
 	});
 }

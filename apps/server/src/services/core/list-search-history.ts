@@ -29,7 +29,18 @@ const ROUND_NUMBER_RE = /^#?(\d{1,10})$/;
 export async function historySearchFilter(
 	source: DistinctSource,
 	words: readonly string[],
-	{ players, number }: { players: readonly string[]; number: string }
+	{
+		players,
+		number,
+		findable,
+	}: {
+		/** Keeps the players a search may find; without it, all of them. */
+		findable?: (
+			ids: mongoose.Types.ObjectId[]
+		) => Promise<mongoose.Types.ObjectId[]>;
+		number: string;
+		players: readonly string[];
+	}
 ): Promise<Record<string, unknown>> {
 	if (words.length === 0) {
 		return {};
@@ -43,7 +54,11 @@ export async function historySearchFilter(
 	)
 		.flat()
 		.filter((id) => id instanceof mongoose.Types.ObjectId);
-	const people = await peopleByWord(words, ids, "userId");
+	const people = await peopleByWord(
+		words,
+		findable ? await findable(ids) : ids,
+		"userId"
+	);
 	return {
 		$and: words.map((word, i) => {
 			const byPlayer = rowWordsFilter([word], {

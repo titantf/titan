@@ -16,6 +16,7 @@ import { listComments, readReplyThread } from "./comment-list";
 import { addComment, deleteComment, setCommentLike } from "./comments";
 import { setPostLike, setPostSubscription } from "./post-reactions";
 import { createPost } from "./posts";
+import { deletePost } from "./removal";
 
 setupTestDb("comment-replies");
 beforeEach(clearTestDatabase);
@@ -187,6 +188,36 @@ describe("who hears about a reply", () => {
 		expect(await titles(fan)).toEqual(["New Reply"]);
 		expect(await titles(author)).toEqual(["New Comment"]);
 		expect(await titles(other)).toEqual([]);
+	});
+
+	test("a deleted comment or post leaves nobody's inbox a dead link (#4427)", async () => {
+		const author = await viewer("gone-op");
+		const fan = await viewer("gone-fan");
+		const { postId } = await createPost(author, "gone");
+		const { postId: other } = await createPost(author, "stays");
+		const { comment: top } = await addComment(fan, postId, "top");
+		await addComment(fan, other, "elsewhere");
+		await NotificationModel.deleteMany({ recipientId: author.id });
+		const { comment: kept } = await addComment(author, postId, "one", top.id);
+		const { comment } = await addComment(author, postId, "two", top.id);
+		await setCommentLike(fan, comment.id, true);
+		await setPostLike(fan, other, true);
+		const left = async (who: Player) =>
+			(
+				await NotificationModel.find({
+					"payload.postId": { $exists: true },
+					recipientId: who.id,
+				}).lean()
+			).map((n) => n.payload.commentId ?? n.payload.targetId);
+		expect((await left(fan)).toSorted()).toEqual(
+			[comment.id, kept.id].toSorted()
+		);
+		await deleteComment(author, comment.id);
+		expect(await left(fan)).toEqual([kept.id]);
+		expect(await left(author)).toEqual([other]);
+		await deletePost(author, postId);
+		expect(await left(fan)).toEqual([]);
+		expect(await left(author)).toEqual([other]);
 	});
 
 	test("nobody hears of a comment or a like by a player they blocked", async () => {

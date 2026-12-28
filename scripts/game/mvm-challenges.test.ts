@@ -17,8 +17,8 @@ import { PLUGIN_SECTIONS } from "./plugin-sections";
 const STAR_IN_CLASS = /^[^:]*\*[^:]*:/u;
 const NAMED_BREAKABLE = /^func_breakable:[^*#][^#]*#.*\.OnBreak$/u;
 const AREA_BOX = /^-?\d+(?: -?\d+){5}$/u;
-/** A row of s_sEpisodeSecrets: `"<episode> <class> <name> <output>"`. */
-const SECRET_ENDING = /^\t"(\w+) (\w+) (\w+) (On\w+)",?$/gmu;
+/** A row of s_sEpisodeSecrets: `"<episode> <class> <name or #hammer id> <output>"`. */
+const SECRET_ENDING = /^\t"(\w+) (\w+) (#?\w+) (On\w+)",?$/gmu;
 const SPOT_WORDS = /^(?:-?\d+ ){3}.{1,63}$/u;
 
 const GAME = join(import.meta.dir, "..", "..", "game");
@@ -169,8 +169,8 @@ describe("titan-mvm-challenges (#934, #950, #1856)", () => {
 		for (const c of configs) {
 			for (const [id, block] of c.challenges) {
 				const where = `${c.file}: ${id}`;
-				const signals = ["start", "goal", "fail", "need"].flatMap((key) =>
-					String(block[key] ?? "").split("|")
+				const signals = ["start", "goal", "fail", "skip", "need"].flatMap(
+					(key) => String(block[key] ?? "").split("|")
 				);
 				for (const signal of signals) {
 					// The plugin hooks outputs by class.
@@ -197,12 +197,15 @@ describe("titan-mvm-challenges (#934, #950, #1856)", () => {
 	test("a secret ending wins no hard goal for finishing the map (#1789)", () => {
 		const table = read(`${SCRIPTING}/titan-mvm/episode-pure.sp`);
 		const secrets = [...table.matchAll(SECRET_ENDING)];
-		expect(secrets).toHaveLength(12);
+		expect(secrets).toHaveLength(15);
 		for (const [, episode, cls, name, output] of secrets) {
 			const config = configs.find((c) =>
 				c.file.startsWith(`mvm_ma_ep${episode}_`)
 			);
 			expect(config, `episode ${episode}`).toBeDefined();
+			const entity = name?.startsWith("#")
+				? `${cls}:*${name}.`
+				: `${cls}:${name}#`;
 			for (const [id, block] of config?.challenges ?? []) {
 				if (block.goal !== "finish" || block.normal === "1") {
 					continue;
@@ -211,8 +214,7 @@ describe("titan-mvm-challenges (#934, #950, #1856)", () => {
 				expect(
 					fails.some(
 						(signal) =>
-							signal.startsWith(`${cls}:${name}#`) &&
-							signal.endsWith(`.${output}`)
+							signal.startsWith(entity) && signal.endsWith(`.${output}`)
 					),
 					`${config?.file}: ${id}`
 				).toBe(true);

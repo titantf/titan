@@ -103,13 +103,25 @@ describe("debit / credit", () => {
 
 	test("concurrent debits spend each cent at most once", async () => {
 		const userId = await makeProfile({ credits: 500 });
+		// One slow commit holds the profile for seconds on a busy machine. The
+		// others then run out of the usual 5 retries, which a client answers by
+		// asking again (503 TRANSACTION_CONFLICT). Here they keep asking.
 		const results = await Promise.allSettled(
 			Array.from({ length: 10 }, () =>
-				debit(userId, "credits", 100, { reason: "race" })
+				withTransaction(
+					(session) =>
+						debit(userId, "credits", 100, { reason: "race", session }),
+					{ maxRetries: 40 }
+				)
 			)
 		);
-		const ok = results.filter((r) => r.status === "fulfilled").length;
-		expect(ok).toBe(5);
+		const refused = results.flatMap((r) =>
+			r.status === "rejected" ? [r.reason] : []
+		);
+		for (const error of refused) {
+			expect(error).toBeInstanceOf(InsufficientFunds);
+		}
+		expect(refused).toHaveLength(5);
 		expect((await getBalances(userId))?.credits).toBe(0);
 		expect(await LedgerEntryModel.countDocuments({ userId })).toBe(5);
 	}, 30_000);

@@ -62,7 +62,10 @@ describe("the first page", () => {
 			roundsWon: 8,
 		});
 		const profile = await ProfileModel.findOne({ steamId: A }).lean();
-		await CoinflipModel.collection.insertOne({ winnerId: profile?.userId });
+		await CoinflipModel.collection.insertOne({
+			ended: true,
+			winnerId: profile?.userId,
+		});
 
 		const screen = await read();
 		expect(screen).toMatchObject({

@@ -177,8 +177,9 @@ export interface StreakPearl {
 }
 
 /**
- * The 3 "pearls" the legacy widget shows for a given (post-claim) streak. The
- * very first post only starts the streak, so it shows no gems.
+ * The 3 "pearls" the widget shows for a given (post-claim) streak. The first
+ * open one is what the next post pays (`streakGems`). The very first post only
+ * starts the streak, so it shows no gems and day 1 is still open after it.
  */
 export function streakPearls(streak: number): StreakPearl[] {
 	const day = (d: number): StreakPearl => ({
@@ -191,7 +192,7 @@ export function streakPearls(streak: number): StreakPearl[] {
 		return [{ ...day(1), gems: 0 }, day(2), day(3)];
 	}
 	if (streak === 1) {
-		return [{ ...day(1), done: true }, day(2), day(3)];
+		return [day(1), day(2), day(3)];
 	}
 	if (streak === 2) {
 		return [{ ...day(1), done: true }, day(2), day(3)];

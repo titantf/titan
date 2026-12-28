@@ -3947,7 +3947,7 @@ WaveSchedule
 
         WaveSpawn
 		{
-			TotalCurrency 100
+			TotalCurrency 500 // 100, and the 400 of the tank group below that never comes in (titan.tf)
 			
 			Where spawnbot
 			TotalCount 62
@@ -4152,7 +4152,7 @@ WaveSchedule
 		}
         WaveSpawn
 		{
-			TotalCurrency 400
+			TotalCurrency 0 // was 400: no Where, so the tanks never come in and it never dropped (titan.tf)
 			TotalCount 8
             SpawnCount 1
 			WaitBeforeStarting 10

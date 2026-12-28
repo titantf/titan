@@ -380,7 +380,7 @@ export const DESIGNER_KINDS: readonly DesignerKind[] = [
 	},
 	{
 		art: "sound",
-		blurb: "Plays from you and your patient when you pop an ÜberCharge.",
+		blurb: "Plays from you when you pop an ÜberCharge.",
 		game: "The function is the sound's file name. Played from the Medic and the patient when the charge is deployed.",
 		id: "ubercharge-reaction",
 		itemType: "Ubercharge Reaction",

@@ -177,6 +177,23 @@ describe("ban lockout", () => {
 		expect(await errorCode(link)).toBe("BANNED");
 	});
 
+	test("an auth address opened as a page leads to the ban page", async () => {
+		const player = await makeUser("user");
+		await banRow(player.steamId);
+		forgetBanLockouts(player.steamId);
+
+		for (const path of [
+			"/api/auth/oauth2/authorize?client_id=any&response_type=code",
+			"/api/auth/callback/discord?code=any&state=any",
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
+			const res = await call(player.cookie, "GET", path);
+			expect(`${path} ${res.status}`).toBe(`${path} 302`);
+			expect(res.headers.get("location")).toBe("/banned");
+			expect(res.headers.get("cache-control")).toBe("no-store");
+		}
+	});
+
 	test("the Better Auth mirror alone locks the account too", async () => {
 		const player = await makeUser("user");
 		await UserModel.updateOne(

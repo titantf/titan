@@ -78,29 +78,45 @@ const NO_TARGETS: StoredTargets = {
 	templateIds: [],
 };
 
-/** Every id must exist: a removed template must not leave a choice that does nothing. */
+/**
+ * Every id must exist: a removed template must not leave a choice that does
+ * nothing. One the upload already `had` and that was deleted since falls out;
+ * it would otherwise refuse every later save.
+ */
 export function storedTargets(
 	targets: PluginUploadTargets,
-	ground: Ground
+	ground: Ground,
+	had: StoredTargets
 ): StoredTargets {
-	const known = (rows: readonly { _id: unknown }[]) =>
-		new Set(rows.map(({ _id }) => String(_id)));
-	const lists = [
-		[targets.serverIds, known(ground.servers), "servers"],
-		[targets.templateIds, known(ground.templates), "templates"],
-		[targets.packIds, known(ground.packs), "game modes"],
-	] as const;
-	for (const [ids, have, what] of lists) {
-		if (ids.some((id) => !have.has(id))) {
+	const keep = (
+		ids: readonly string[],
+		rows: readonly { _id: unknown }[],
+		before: readonly unknown[],
+		what: string
+	) => {
+		const have = new Set(rows.map(({ _id }) => String(_id)));
+		const old = new Set(before.map(String));
+		if (ids.some((id) => !(have.has(id) || old.has(id)))) {
 			throw badRequest(
 				`One of these ${what} no longer exists. Reload the page and pick again.`
 			);
 		}
-	}
+		return toIds(ids.filter((id) => have.has(id)));
+	};
 	return {
-		packIds: toIds(targets.packIds),
-		serverIds: toIds(targets.serverIds),
-		templateIds: toIds(targets.templateIds),
+		packIds: keep(targets.packIds, ground.packs, had.packIds, "game modes"),
+		serverIds: keep(
+			targets.serverIds,
+			ground.servers,
+			had.serverIds,
+			"servers"
+		),
+		templateIds: keep(
+			targets.templateIds,
+			ground.templates,
+			had.templateIds,
+			"templates"
+		),
 	};
 }
 
@@ -277,8 +293,9 @@ export async function saveUpload(
 			refuseBad(check);
 			refuseUnseen(existing, seen);
 			const ground = await loadGround();
-			const next = { ...storedTargets(targets, ground), sponsor };
-			await mayTouch(touched(ground, existing ?? NO_TARGETS, next));
+			const had = existing ?? NO_TARGETS;
+			const next = { ...storedTargets(targets, ground, had), sponsor };
+			await mayTouch(touched(ground, had, next));
 			const version = nextVersion(inspected, { check, existing, kept });
 			refuseTooMuch(version.files);
 			const versions = [...(existing?.versions ?? []), version].slice(
@@ -357,7 +374,7 @@ export async function setTargets(
 			);
 		}
 		const ground = await loadGround();
-		const next = storedTargets(targets, ground);
+		const next = storedTargets(targets, ground, upload);
 		await mayTouch(touched(ground, upload, next));
 		await changeUpload(upload, next, session);
 		await log(

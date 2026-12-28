@@ -39,6 +39,7 @@ void Load_OnMapStart()
 {
 	s_sLoadFile[0] = '\0';
 	delete s_hLoadWaves;
+	delete g_hLoadLeft;
 }
 
 /** Adds "load" to a request or an event: the mission, and the scaling for `team` defenders. */
@@ -103,7 +104,7 @@ int Load_ModBits()
 }
 
 /** Reads the loaded mission's file, once. */
-static void Load_Read()
+void Load_Read()
 {
 	char path[PLATFORM_MAX_PATH];
 	Mvm_PopPath(path, sizeof(path));
@@ -113,6 +114,7 @@ static void Load_Read()
 	}
 	strcopy(s_sLoadFile, sizeof(s_sLoadFile), path);
 	delete s_hLoadWaves;
+	delete g_hLoadLeft;
 	KeyValues kv = new KeyValues("Population");
 	if (!kv.ImportFromFile(path))
 	{
@@ -180,6 +182,7 @@ static void Load_Waves(KeyValues kv, const char[] path)
 		return;
 	}
 	JSONArray waves = new JSONArray();
+	ArrayList left = new ArrayList(sizeof(LoadLeft));
 	LoadUnits all;
 	int seconds, unknown;
 	do
@@ -213,7 +216,14 @@ static void Load_Waves(KeyValues kv, const char[] path)
 		Load_WaveUnits(spawns, sum);
 		int last = Load_WaveSeconds(spawns);
 		delete spawns;
-		if (!Load_Known(sum, last))
+		LoadLeft hold;
+		hold.known = Load_Known(sum, last);
+		hold.seconds = last;
+		hold.giants = sum.giants;
+		hold.tanks = sum.tanks;
+		hold.tankHealth = sum.tankHealth;
+		left.PushArray(hold);
+		if (!hold.known)
 		{
 			unknown++;
 			Format(missing, sizeof(missing), "%s%s%d", missing, missing[0] == '\0' ? "" : ", ", waves.Length + 1);
@@ -233,6 +243,12 @@ static void Load_Waves(KeyValues kv, const char[] path)
 	}
 	while (kv.GotoNextKey());
 	kv.GoBack();
+	Load_BusterMissions(kv, left);
+	if (Mvm_MapContains("mvm_ma_"))
+	{
+		delete left; // robots come as the team moves on
+	}
+	g_hLoadLeft = left;
 	int count = waves.Length;
 	LogMessage("rating: read %s: %d waves, %d robots, %d giants, %d tanks, %d health, %d s to spawn", path, count, Load_Whole(all.robots),
 		Load_Whole(all.giants), Load_Whole(all.tanks), Load_Whole(all.health + all.giantHealth + all.tankHealth), seconds);

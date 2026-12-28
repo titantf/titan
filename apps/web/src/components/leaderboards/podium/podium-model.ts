@@ -39,24 +39,28 @@ const RANKS: readonly PodiumRank[] = [1, 2, 3];
 /**
  * The podium of a board: its first three rows (the board comes best first),
  * mapped to entries. A board of one or two rows gives one or two entries;
- * an empty board gives none.
+ * an empty board gives none. `rankOf` is for a board whose tied rows share a
+ * rank (1, 1, 3): the entry gets that rank, and `map` the place it stands on.
  */
 export function toPodiumEntries<T>(
 	rows: readonly T[],
-	map: (row: T, rank: PodiumRank) => Omit<PodiumEntry, "rank">
+	map: (row: T, place: PodiumRank) => Omit<PodiumEntry, "rank">,
+	rankOf?: (row: T) => number
 ): PodiumEntry[] {
 	const entries: PodiumEntry[] = [];
-	for (const rank of RANKS) {
-		const row = rows[rank - 1];
+	for (const place of RANKS) {
+		const row = rows[place - 1];
 		if (row === undefined) {
 			break;
 		}
-		const entry = map(row, rank);
+		const entry = map(row, place);
 		// A player's Steam name can carry chat colour codes ("<#ef8141>Name"):
 		// the plaque shows it as `PlayerName` does in the table under it.
 		const name = entry.steamId
 			? plainPlayerName(entry.name) || entry.name
 			: entry.name;
+		const shared = rankOf?.(row);
+		const rank = RANKS.find((r) => r === shared) ?? place;
 		entries.push({ ...entry, name, rank });
 	}
 	return entries;

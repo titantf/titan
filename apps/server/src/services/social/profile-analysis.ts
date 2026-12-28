@@ -166,6 +166,32 @@ export const sessionServer = (
 		? serverLabel(undefined, stored)
 		: nameOf(names, ip, stored);
 
+/**
+ * One row per name, most sessions first. A server that moved has a row for each
+ * of its addresses, and the page shows only the name (#4412).
+ */
+export function mergedServers(
+	rows: readonly AnalysisServer[]
+): AnalysisServer[] {
+	const byName = new Map<string, AnalysisServer>();
+	for (const row of rows) {
+		const same = byName.get(row.server);
+		byName.set(
+			row.server,
+			same
+				? {
+						...same,
+						seconds: same.seconds + row.seconds,
+						sessions: same.sessions + row.sessions,
+					}
+				: row
+		);
+	}
+	return [...byName.values()]
+		.sort((a, b) => b.sessions - a.sessions)
+		.slice(0, SERVER_LIMIT);
+}
+
 async function servers(steamId: string): Promise<AnalysisServer[]> {
 	const [names, connects, disconnects] = await Promise.all([
 		chatServerNames(),
@@ -183,7 +209,6 @@ async function servers(steamId: string): Promise<AnalysisServer[]> {
 				},
 			},
 			{ $sort: { sessions: -1 } },
-			{ $limit: SERVER_LIMIT },
 		]),
 		ServerDisconnectModel.aggregate<{ _id: string; seconds: number }>([
 			{ $match: { steamId } },
@@ -191,12 +216,14 @@ async function servers(steamId: string): Promise<AnalysisServer[]> {
 		]),
 	]);
 	const secondsByIp = new Map(disconnects.map((d) => [d._id, d.seconds]));
-	return connects.map((c) => ({
-		ip: c._id ?? "",
-		seconds: secondsByIp.get(c._id) ?? 0,
-		server: nameOf(names, c._id, c.server),
-		sessions: c.sessions,
-	}));
+	return mergedServers(
+		connects.map((c) => ({
+			ip: c._id ?? "",
+			seconds: secondsByIp.get(c._id) ?? 0,
+			server: nameOf(names, c._id, c.server),
+			sessions: c.sessions,
+		}))
+	);
 }
 
 /** GET /profiles/:steamId/analysis — sessions + playtime per bucket, favourite servers, team playtime. */

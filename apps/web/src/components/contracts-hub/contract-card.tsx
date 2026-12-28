@@ -189,6 +189,7 @@ export function MainAction({
 				<DropAction
 					contract={contract}
 					credits={viewer.credits}
+					late={state === "late"}
 					onDrop={actions.onDrop}
 					title={title}
 				/>

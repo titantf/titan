@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { bucketLabels, bucketOf, sessionServer } from "./profile-analysis";
+import {
+	bucketLabels,
+	bucketOf,
+	mergedServers,
+	sessionServer,
+} from "./profile-analysis";
 
 describe("profile analysis buckets follow the viewer's zone", () => {
 	// 20:30 on Monday in London, already Tuesday 04:30 in Singapore.
@@ -21,6 +26,27 @@ describe("profile analysis buckets follow the viewer's zone", () => {
 		expect(days).toHaveLength(7);
 		expect(days[0]).toBe("2026-12-16");
 		expect(days.at(-1)).toBe("2026-12-22");
+	});
+});
+
+describe("favourite servers", () => {
+	test("a server that changed address is one row", () => {
+		const row = (ip: string, server: string, sessions: number) => ({
+			ip,
+			seconds: sessions * 60,
+			server,
+			sessions,
+		});
+		expect(
+			mergedServers([
+				row("a:1", "[SG] MvM", 200),
+				row("b:1", "[SG] Orange", 198),
+				row("b:2", "[SG] Orange", 155),
+			])
+		).toEqual([
+			{ ip: "b:1", seconds: 21_180, server: "[SG] Orange", sessions: 353 },
+			row("a:1", "[SG] MvM", 200),
+		]);
 	});
 });
 

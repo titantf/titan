@@ -340,7 +340,9 @@ describe("access that ended", () => {
 		const res = await site.app.request(`/api/auth/oauth2/authorize?${query}`, {
 			headers: { cookie: player.cookie },
 		});
-		expect(res.status).toBe(403);
+		// The browser is on this address: it goes to the ban page.
+		expect(res.status).toBe(302);
+		expect(res.headers.get("location")).toBe("/banned");
 	});
 
 	test("a deleted player's code and token give nothing", async () => {

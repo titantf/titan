@@ -4,7 +4,6 @@ import { TRADE_MESSAGE_MAX } from "@hype/contracts/market-limits";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
-import { ArrowLeftRightIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -26,6 +25,7 @@ import {
 } from "./offer-draft";
 import { OfferInventory } from "./offer-inventory";
 import { OfferSidePanel } from "./offer-side-panel";
+import { OfferSides } from "./offer-sides";
 import { SendOfferButton } from "./send-offer-button";
 import { useOfferDraft } from "./use-offer-draft";
 import { useOfferInventories } from "./use-offer-inventories";
@@ -97,31 +97,34 @@ export function OfferBuilder({
 
 	return (
 		<div className="space-y-4">
-			<div className="flex flex-col items-stretch gap-3 md:flex-row md:items-center">
-				<OfferSidePanel
-					entries={entriesOf("mine")}
-					onClearCredits={() => setAmount("mine", "credits", "")}
-					onClearGems={() => setAmount("mine", "gems", "")}
-					onRemove={(id) => remove("mine", id)}
-					side={draft.mine}
-					taxPercent={taxPercent}
-					title={t("You")}
-					unlisted={unlistedItems(draft.mine.items, myInv.data?.items)}
-					user={null}
-				/>
-				<ArrowLeftRightIcon className="mx-auto size-5 shrink-0 text-muted-foreground" />
-				<OfferSidePanel
-					entries={entriesOf("theirs")}
-					onClearCredits={() => setAmount("theirs", "credits", "")}
-					onClearGems={() => setAmount("theirs", "gems", "")}
-					onRemove={(id) => remove("theirs", id)}
-					side={draft.theirs}
-					taxPercent={taxPercent}
-					title={partner.name}
-					unlisted={unlistedItems(draft.theirs.items, theirInv.data?.items)}
-					user={partner}
-				/>
-			</div>
+			<OfferSides
+				mine={
+					<OfferSidePanel
+						entries={entriesOf("mine")}
+						onClearCredits={() => setAmount("mine", "credits", "")}
+						onClearGems={() => setAmount("mine", "gems", "")}
+						onRemove={(id) => remove("mine", id)}
+						side={draft.mine}
+						taxPercent={taxPercent}
+						title={t("You")}
+						unlisted={unlistedItems(draft.mine.items, myInv.data?.items)}
+						user={null}
+					/>
+				}
+				theirs={
+					<OfferSidePanel
+						entries={entriesOf("theirs")}
+						onClearCredits={() => setAmount("theirs", "credits", "")}
+						onClearGems={() => setAmount("theirs", "gems", "")}
+						onRemove={(id) => remove("theirs", id)}
+						side={draft.theirs}
+						taxPercent={taxPercent}
+						title={partner.name}
+						unlisted={unlistedItems(draft.theirs.items, theirInv.data?.items)}
+						user={partner}
+					/>
+				}
+			/>
 			<div className="flex flex-col gap-2 sm:flex-row sm:items-end">
 				<div className="flex-1 space-y-1">
 					<Label htmlFor="trade-message">{t("Message")}</Label>

@@ -30,6 +30,7 @@ void Episode_Init()
 	HookEvent("teamplay_round_start", Episode_OnRoundStart, EventHookMode_PostNoCopy);
 	HookEvent("mvm_mission_complete", Episode_OnMissionComplete, EventHookMode_Pre);
 	HookEntityOutput("trigger_multiple", "OnStartTouch", Episode_OnOutput);
+	HookEntityOutput("trigger_multiple", "OnTrigger", Episode_OnOutput);
 	HookEntityOutput("func_button", "OnDamaged", Episode_OnOutput);
 	HookEntityOutput("math_counter", "OnHitMax", Episode_OnOutput);
 }
@@ -96,6 +97,10 @@ public void Episode_OnOutput(const char[] output, int caller, int activator, flo
 	char class[64], name[64];
 	GetEntityClassname(caller, class, sizeof(class));
 	GetEntPropString(caller, Prop_Data, "m_iName", name, sizeof(name));
+	if (name[0] == '\0')
+	{
+		FormatEx(name, sizeof(name), "#%d", GetEntProp(caller, Prop_Data, "m_iHammerID"));
+	}
 	if (Episode_IsSecret(s_sEpisodeId, class, name, output))
 	{
 		s_bEpisodeSecret = true;

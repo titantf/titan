@@ -9,7 +9,6 @@ import {
 	type UseInfiniteQueryResult,
 	useInfiniteQuery,
 } from "@tanstack/react-query";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useTransition } from "react";
 
@@ -18,6 +17,7 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
+import { useWantedUrl } from "@/components/site/wanted-url";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
@@ -32,6 +32,7 @@ import {
 	catalogQuery,
 	DEFAULT_LIST_STATE,
 	isFiltered,
+	parseCatalogState,
 } from "./url-state";
 
 /**
@@ -85,25 +86,26 @@ export function CatalogBrowser({
 	state: CatalogListState;
 }) {
 	const router = useRouter();
-	const [pending, startTransition] = useTransition();
+	const [retrying, startTransition] = useTransition();
+	const { go, pending } = useWantedUrl();
 	const list = useCatalogList(state, data.ok ? data.page : undefined);
 
 	const navigate = useCallback<CatalogNavigate>(
 		(patch, { replace = false } = {}) => {
 			if (patch.type === PET_ITEM_TYPE) {
-				startTransition(() => router.push(PETDEX_PATH as Route));
+				go(() => PETDEX_PATH, { push: true, scroll: true });
 				return;
 			}
-			const href = catalogListHref(state, patch) as Route;
-			startTransition(() => {
-				if (replace) {
-					router.replace(href, { scroll: false });
-				} else {
-					router.push(href, { scroll: false });
-				}
-			});
+			go(
+				({ searchParams }) =>
+					catalogListHref(
+						parseCatalogState(Object.fromEntries(searchParams)),
+						patch
+					),
+				{ push: !replace }
+			);
 		},
-		[router, state]
+		[go]
 	);
 
 	if (!data.ok) {
@@ -111,7 +113,7 @@ export function CatalogBrowser({
 			<CatalogError
 				message={data.message}
 				onRetry={() => startTransition(() => router.refresh())}
-				retrying={pending}
+				retrying={retrying}
 			/>
 		);
 	}

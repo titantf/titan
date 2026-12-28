@@ -2,7 +2,7 @@
 // settings. What a block hides and refuses lives in ./block-checks.ts.
 // Blocking removes the follows between the two players, both ways, so the
 // blocked player leaves the blocker's Following feed and followers list, and
-// ends the party invites between them.
+// ends the party and guild invites between them.
 import {
 	BLOCK_MAX,
 	type BlockListPage,
@@ -21,6 +21,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { log } from "evlog";
 
+import { endGuildInvites } from "../guilds/blocked";
 import { endPartyAsks } from "../servers/party/blocked";
 import { type AuthorSummary, loadAuthors } from "./authors";
 import { SocialError } from "./errors";
@@ -84,7 +85,10 @@ async function addBlock(blockerId: ObjectId, blockedId: ObjectId) {
 	).lean();
 	await FollowModel.deleteMany(between);
 	await countUnfollows(follows);
-	await endPartyAsks(blockerId, blockedId);
+	await Promise.all([
+		endPartyAsks(blockerId, blockedId),
+		endGuildInvites(blockerId, blockedId),
+	]);
 }
 
 /**

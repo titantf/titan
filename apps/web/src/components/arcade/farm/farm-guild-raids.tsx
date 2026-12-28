@@ -190,7 +190,7 @@ export function RaidWeek({ raids }: { raids: FarmRaids }) {
 		<section aria-labelledby="raid-week-title" className="space-y-3">
 			<div className="max-w-prose space-y-1">
 				<h2
-					className="font-display font-extrabold text-2xl"
+					className="font-display font-extrabold text-2xl uppercase leading-none"
 					id="raid-week-title"
 				>
 					Best defenders this week

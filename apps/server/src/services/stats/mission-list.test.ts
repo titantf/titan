@@ -4,7 +4,11 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { shownTier } from "@hype/contracts/mission-difficulty";
 import type { MissionListItem } from "@hype/contracts/mission-list";
-import { NovusMissionCompletionModel, NovusStarRewardModel } from "@hype/db";
+import {
+	NovusMissionCompletionModel,
+	NovusStarRewardModel,
+	NovusStarTimesModel,
+} from "@hype/db";
 
 import { seedLive } from "../servers/live-state/testing";
 import { clearCache } from "./cache";
@@ -342,6 +346,17 @@ describe("with a player", () => {
 		);
 		expect(ranks.slice(0, 3)).toEqual([1, 1, 2]);
 		expect(ranks[3]).toBeUndefined();
+	});
+
+	test("the closest next star first, without a time last", async () => {
+		await saveRun({ map: DECOY, popfile: AMBUSH, stars: 2, time: 210 });
+		const times = { clears: 50, day: "2026-01-01", teamSize: 1, x1000: false };
+		// 4 stars on Coal Town are 20 seconds away, 3 on Ambush 10.
+		await NovusStarTimesModel.create([
+			{ ...times, map: COAL, popfile: "", times: [300, 380, 500, 600] },
+			{ ...times, map: DECOY, popfile: AMBUSH, times: [100, 150, 200, 300] },
+		]);
+		expect(await timed({ sort: "next" }, ADA)).toEqual([AMBUSH, COAL, DECOY]);
 	});
 
 	test("without a player their filter says nothing", async () => {

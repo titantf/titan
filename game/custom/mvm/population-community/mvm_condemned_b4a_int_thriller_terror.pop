@@ -617,8 +617,8 @@ population
 		Checkpoint	Yes
 		StartWaveOutput
 		{
-			Target	wave_start_relay
-			Action	Trigger
+			Target	flag1_bomb
+			Action	Enable
 		}
 		DoneOutput
 		{
@@ -819,8 +819,8 @@ population
 		Checkpoint	Yes
 		StartWaveOutput
 		{
-			Target	wave_start_relay
-			Action	Trigger
+			Target	flag1_bomb
+			Action	Enable
 		}
 		DoneOutput
 		{
@@ -1090,8 +1090,8 @@ population
 		Checkpoint	Yes
 		StartWaveOutput
 		{
-			Target	wave_start_relay
-			Action	Trigger
+			Target	flag1_bomb
+			Action	Enable
 		}
 		DoneOutput
 		{
@@ -1369,8 +1369,8 @@ population
 		Checkpoint	Yes
 		StartWaveOutput
 		{
-			Target	wave_start_relay
-			Action	Trigger
+			Target	flag1_bomb
+			Action	Enable
 		}
 		DoneOutput
 		{
@@ -1679,8 +1679,8 @@ population
 		Checkpoint	Yes
 		StartWaveOutput
 		{
-			Target	wave_start_relay
-			Action	Trigger
+			Target	flag1_bomb
+			Action	Enable
 		}
 		DoneOutput
 		{

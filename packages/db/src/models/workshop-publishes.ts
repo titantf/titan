@@ -41,11 +41,20 @@ export interface WorkshopPublishTexture {
 	sha256: string;
 }
 
+/** The item's own Supply Store offer, ended by the removal. */
+export interface WorkshopPublishEndedOffer {
+	/** The end it had before; null = none. */
+	endsAt: Date | null;
+	offerId: Types.ObjectId;
+}
+
 /** One row, as `.lean<WorkshopPublishRow>()` reads it. */
 export interface WorkshopPublishRow {
 	_id: Types.ObjectId;
 	attempts: number;
 	checkedAt: Date | null;
+	/** Unset on rows from before it was kept. */
+	endedOffer?: WorkshopPublishEndedOffer | null;
 	fastdlAt: Date | null;
 	/** Credits when unset: rows from before gem prices. */
 	heldCurrency?: ShopCurrency;
@@ -95,12 +104,22 @@ const textureSchema = new Schema(
 	{ _id: false }
 );
 
+const endedOfferSchema = new Schema(
+	{
+		endsAt: { default: null, type: Date },
+		offerId: { ref: "SupplyOffer", required: true, type: ObjectId },
+	},
+	{ _id: false }
+);
+
 const workshopPublishSchema = new Schema(
 	{
 		/** Runs since the last request in which a step failed. */
 		attempts: { default: 0, min: 0, type: Number },
 		/** Last run (the job takes the longest untouched first). */
 		checkedAt: { default: null, type: Date },
+		/** The removal ended this offer (another accept opens it again). */
+		endedOffer: { default: null, type: endedOfferSchema },
 		/** Set before the first write to FastDL: there may be a file to undo. */
 		fastdlAt: { default: null, type: Date },
 		/** What the price kept back is in (#233). */

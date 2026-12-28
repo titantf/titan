@@ -10,7 +10,7 @@ import {
 } from "@hype/db";
 
 import { getStock, orderHistory, sellGems, withdrawGems } from "./exchange";
-import { processOrders, setStock } from "./exchange-admin";
+import { processOrders } from "./exchange-admin";
 import { adminAddCredits, adminAddGems } from "./exchange-grants";
 import { createTf2Order, expireUnpaidOrders } from "./exchange-tf2";
 import {
@@ -145,10 +145,15 @@ describe("withdraw gems", () => {
 		await processOrders("deliver", { orderId: a.order.id }, admin);
 		await processOrders("fail", { orderId: b.order.id }, admin);
 		expect((await profileOf(userId))?.gems).toBe(1000);
-		const types = (
-			await NotificationModel.find({ recipientId: userId }).lean()
-		).map((n) => n.type);
-		expect(types.sort()).toEqual(["exchange.delivered", "exchange.failed"]);
+		const notes = await NotificationModel.find({ recipientId: userId }).lean();
+		expect(notes.map((n) => n.type).sort()).toEqual([
+			"exchange.delivered",
+			"exchange.failed",
+		]);
+		// The same words go to buyers of keys and metal (#4325).
+		for (const note of notes) {
+			expect(note.message).toStartWith("Your exchange order ");
+		}
 	});
 });
 
@@ -231,17 +236,6 @@ describe("staff grants", () => {
 		const replay = await adminAddGems(target, 500, true, admin, gemsId);
 		expect(replay.balance).toBe(500);
 		expect((await profileOf(userId))?.gems).toBe(500);
-	});
-
-	test("setStock upserts price and quantity", async () => {
-		expect(await setStock("key", { priceCents: 250, quantity: 4 })).toEqual({
-			key: { priceCents: 250, quantity: 4 },
-			refined: { priceCents: 0, quantity: 0 },
-		});
-		expect((await setStock("key", { quantity: 1 })).key).toEqual({
-			priceCents: 250,
-			quantity: 1,
-		});
 	});
 });
 

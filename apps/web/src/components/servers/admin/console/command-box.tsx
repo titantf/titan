@@ -154,6 +154,12 @@ export function CommandBox({
 						Send
 					</Button>
 				</div>
+				{target.online ? null : (
+					<p className="text-sm text-warning" role="status">
+						{target.name} is offline. A command you send now waits, and runs
+						when the server is back, up to 30 days later.
+					</p>
+				)}
 				<p
 					className={
 						advice.warn

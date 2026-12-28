@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 
 import { defaultSantaSchedule } from "@hype/contracts/secret-santa";
 import {
+	BlockModel,
 	mongoose,
 	NotificationModel,
 	ProfileModel,
@@ -14,7 +15,7 @@ import {
 
 import type { SantaActor } from "./common";
 import { openParcel } from "./delivery";
-import { finalMatch, matchWaiting } from "./matching";
+import { cycleApart, finalMatch, matchWaiting } from "./matching";
 import { reviveLegacyEvent } from "./revive";
 import { stageOf } from "./schedule";
 import {
@@ -114,6 +115,64 @@ describe("rolling matching", () => {
 		const early = new Date(Date.UTC(2026, 10, 30, 23, 59));
 		expect(await matchWaiting(event._id, early)).toBe(0);
 		expect((await recipients()).size).toBe(0);
+	});
+});
+
+describe("players kept apart by a block (#4424)", () => {
+	const block = (by: SantaActor, blocked: SantaActor) =>
+		BlockModel.create({
+			blockedId: new mongoose.Types.ObjectId(blocked.userId),
+			blockerId: new mongoose.Types.ObjectId(by.userId),
+		});
+
+	test("a cycle never puts the two next to each other", () => {
+		const apart = new Map([
+			["a", new Set(["b"])],
+			["b", new Set(["a"])],
+		]);
+		expect(cycleApart(["a", "b"], 2026, apart)).toEqual([]);
+		// Three players are all next to each other: one of the two waits.
+		const three = cycleApart(["a", "b", "c"], 2026, apart);
+		expect(three).toHaveLength(2);
+		expect(three).toContain("c");
+		for (const _ of upTo(20)) {
+			const order = cycleApart(["a", "b", "c", "d"], 2026, apart);
+			expect(order).toHaveLength(4);
+			expect(Math.abs(order.indexOf("a") - order.indexOf("b"))).toBe(2);
+		}
+	});
+
+	test("two of them wait, and at the end both gifts go back", async () => {
+		const { event, players } = await openEvent(2);
+		const [a, b] = players as [SantaActor, SantaActor];
+		await block(a, b);
+		await inOrder(players, (p) => wrapOne(p));
+		expect(await matchWaiting(event._id, dec(5, 1))).toBe(0);
+		expect((await entryOf(b))?.state).toBe("waiting");
+		const back = { inserted: 0, matched: 0, returned: 1 };
+		expect(await finalMatch(event._id, dec(24, 23))).toEqual(back);
+		expect(await finalMatch(event._id, dec(24, 23, 1))).toEqual(back);
+		expect(await inventoryOf(a)).toHaveLength(1);
+		expect(await inventoryOf(b)).toHaveLength(1);
+	});
+
+	test("the last one gets no place next to a player they blocked", async () => {
+		const { event, players } = await openEvent(5);
+		const [a, b, c, d, late] = players as [
+			SantaActor,
+			SantaActor,
+			SantaActor,
+			SantaActor,
+			SantaActor,
+		];
+		await inOrder([a, b, c, d], (p) => wrapOne(p));
+		expect(await matchWaiting(event._id, dec(5))).toBe(4);
+		await block(late, a);
+		await wrapOne(late, 1, dec(24, 22));
+		expect((await finalMatch(event._id, dec(24, 23)))?.inserted).toBe(1);
+		const next = await expectCycles(5);
+		expect(next.get(late.userId)).not.toBe(a.userId);
+		expect(next.get(a.userId)).not.toBe(late.userId);
 	});
 });
 

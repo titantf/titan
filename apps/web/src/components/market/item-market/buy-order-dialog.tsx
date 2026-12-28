@@ -6,6 +6,7 @@ import {
 	BUY_ORDER_TTL_DAYS,
 } from "@hype/contracts/market-exchange-limits";
 import { dollarInputToCents } from "@hype/contracts/money";
+import { qualityBefore } from "@hype/contracts/quality-name";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -134,8 +135,9 @@ export function BuyOrderDialog({
 				>
 					<div className="flex items-center gap-3">
 						<ItemTile item={item} preview={false} size={48} tooltip={false} />
-						<p className="min-w-0 truncate font-medium text-sm">
-							{item.quality} <ColouredText text={shownName(item)} />
+						<p className="min-w-0 break-words font-medium text-sm">
+							{qualityBefore(item.quality, item.name)}{" "}
+							<ColouredText text={shownName(item)} />
 						</p>
 					</div>
 					<div className="grid gap-3 sm:grid-cols-2">

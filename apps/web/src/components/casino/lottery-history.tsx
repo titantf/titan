@@ -19,9 +19,9 @@ import {
 } from "./history-controls";
 import { RoundPlayersToggle } from "./lottery-players";
 import { RoundComments } from "./round-comments";
+import { RoundPlayer } from "./round-player";
 import { priceLine } from "./stake-price";
 import type { LotteryHistoryItem } from "./types";
-import { UserChip } from "./user-chip";
 
 const PATH = "/arcade/lottery/history";
 
@@ -44,7 +44,7 @@ function LotteryOutcome({ lottery }: { lottery: LotteryHistoryItem }) {
 	}
 	return (
 		<span className="ml-auto flex items-center gap-2 text-sm max-sm:order-2">
-			<UserChip user={lottery.winner} />
+			<RoundPlayer player={lottery.winner} />
 			{lottery.winningTicket ? (
 				<Badge className="tabular-nums" variant="outline">
 					{padTicket(lottery.winningTicket)}

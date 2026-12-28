@@ -16,7 +16,7 @@ export const CATEGORY_LABELS: Record<
 	},
 	forum: { description: "Replies to your threads and posts", label: "Forum" },
 	items: {
-		description: "Items and rewards that reach you",
+		description: "Items, rewards and your tournament results",
 		label: "Items",
 	},
 	market: { description: "Sales and purchases on the market", label: "Market" },
@@ -26,7 +26,11 @@ export const CATEGORY_LABELS: Record<
 		description: "Account, invoice and security notices",
 		label: "Titan",
 	},
-	team: { description: "Party, guild and faction invites", label: "Team" },
+	team: {
+		description:
+			"Messages, friend requests, and party, guild and faction invites",
+		label: "Team",
+	},
 	trading: {
 		description: "Trade offers sent to you and their results",
 		label: "Trading",

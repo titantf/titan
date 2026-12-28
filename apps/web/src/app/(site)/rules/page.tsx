@@ -74,9 +74,10 @@ const SECTIONS: LegalDocSection[] = [
 				<p>Chat on Titan has limits that the software applies by itself:</p>
 				<ul>
 					<li>
-						In game, if you keep sending the same line, the third repeat is
-						blocked with a warning and the fifth repeat gags you. A chat line
-						can be up to 255 characters.
+						In game, if you keep sending the same line within 10 seconds of the
+						last one, the fourth and fifth repeats are blocked with a warning
+						and the sixth gags you for 20 seconds. A chat line can be up to 255
+						characters.
 					</li>
 					<li>
 						On the website, a chat message can be up to 500 characters, and you
@@ -280,7 +281,7 @@ const SECTIONS: LegalDocSection[] = [
 				<p>
 					Only bans you believe are mistaken can be appealed. When a sign-in is
 					refused because of a ban, the site shows the reason, the end date and
-					an appeal form; the appeal becomes a support ticket. A banned player
+					an appeal form; staff answer the appeal on that page. A banned player
 					who joins a game server is pointed to titan.tf/support.
 				</p>
 			</>
@@ -311,7 +312,7 @@ export default function RulesPage() {
 				}
 				sections={SECTIONS}
 				title="Rules"
-				updated="2026-12-21"
+				updated="2026-12-28"
 			/>
 		</>
 	);

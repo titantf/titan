@@ -130,6 +130,11 @@ export const hubRoutes = new Hono<AppEnv>()
 				[409, "LEVEL_REQUIRED", "The contract needs a higher level"],
 				[409, "RANK_LOCKED", "The class rank is not unlocked yet"],
 				[409, "SIDE_LIMIT", "The side contracts of today are used up"],
+				[
+					409,
+					"GUILD_LIMIT",
+					"A guild contract was taken as often as one week allows",
+				],
 				[409, "NO_TASKS", "The contract has no tasks"],
 				[409, "FEE_UNCONFIRMED", "It has an entry fee and none was sent"],
 				[409, "FEE_CHANGED", "The entry fee sent is not the fee now"],

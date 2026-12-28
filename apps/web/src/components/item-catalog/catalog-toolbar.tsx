@@ -140,7 +140,7 @@ export function CatalogToolbar({
 			search={{
 				max: SEARCH_MAX,
 				onChange: search,
-				placeholder: "Search by name, type or rarity",
+				placeholder: "Name, type or rarity",
 				remote: true,
 				value: state.q,
 			}}

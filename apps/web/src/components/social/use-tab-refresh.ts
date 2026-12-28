@@ -7,8 +7,8 @@ import type { ProfileTab } from "@/config/profile-pages";
 
 /**
  * The name of each tab's list in its query key, `["social", <name>, steamId]`.
- * Achievements and Statistics come with the page and have none; the items and
- * the books are the inventory's own (`itemKeys`).
+ * Achievements and Statistics draw the profile the page came with and have
+ * none; the items and the books are the inventory's own (`itemKeys`).
  */
 const TAB_LIST: Partial<Record<ProfileTab, string>> = {
 	activity: "feed",

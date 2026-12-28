@@ -136,6 +136,7 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 							<SubscribeCard
 								available
 								plan={data?.cardPlan}
+								renewing={Boolean(status?.renewing)}
 								tradeUrl={tradeUrl}
 							/>
 						</TabsContent>
@@ -147,6 +148,7 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 						<TrialCard
 							claimed={Boolean(status?.trialClaimed)}
 							groupUrl={data?.steamGroupUrl ?? ""}
+							lifetime={Boolean(status?.lifetime)}
 						/>
 					</TabsContent>
 					<TabsContent className="pt-3" value="gift">

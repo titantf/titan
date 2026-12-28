@@ -23,8 +23,7 @@ import type {
 	CoreNotification,
 	NotificationSummary,
 } from "@/components/core/types";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { useInvalidateMe } from "@/hooks/use-me";
+import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { instantView } from "@/lib/instant-save";
 import { NOTIFICATIONS_KEY } from "@/lib/live/query-keys";
@@ -90,6 +89,7 @@ export function NotificationCenter({
 	initialSummary?: NotificationSummary;
 }) {
 	const invalidateMe = useInvalidateMe();
+	const { data: me } = useMe();
 	const router = useRouter();
 	const pathname = usePathname();
 
@@ -165,6 +165,9 @@ export function NotificationCenter({
 		(acc, c) => ({ total: acc.total + c.total, unread: acc.unread + c.unread }),
 		{ total: 0, unread: 0 }
 	);
+	// The counts follow the filters, but the button marks every one (#4373).
+	const nothingUnread =
+		allCounts.unread === 0 && (me?.unreadNotifications ?? 0) === 0;
 	const years = summary.data?.years ?? [];
 	const anyFilter = Boolean(
 		view.category || view.unread || view.year || view.q
@@ -197,7 +200,7 @@ export function NotificationCenter({
 				</nav>
 				<Button
 					className="mt-4 w-full"
-					disabled={allCounts.unread === 0}
+					disabled={nothingUnread}
 					onClick={() => mark.mutate(ALL_READ)}
 					size="sm"
 					variant="secondary"
@@ -247,7 +250,7 @@ export function NotificationCenter({
 						) : null}
 						<Button
 							className="md:hidden"
-							disabled={allCounts.unread === 0}
+							disabled={nothingUnread}
 							onClick={() => mark.mutate(ALL_READ)}
 							size="xs"
 							variant="ghost"
@@ -303,7 +306,8 @@ function useLoadMoreOnView({
 
 /**
  * The search text: local while typing, sent to the URL after a pause, and
- * refilled when the URL changes from outside (back/forward, a link).
+ * refilled when the URL changes from outside (back/forward, a link, "Clear
+ * filters"), which also drops what was typed but not sent yet (#4371).
  */
 function useSearchBox(
 	committed: string | undefined,
@@ -311,20 +315,29 @@ function useSearchBox(
 ) {
 	const current = committed ?? "";
 	const [search, setSearch] = useState(current);
-	const debounced = useDebouncedValue(search.trim(), 350);
 	const commitRef = useRef(commit);
 	commitRef.current = commit;
-	const debouncedRef = useRef(debounced);
-	debouncedRef.current = debounced;
+	// The search the URL has, or gets with the change just sent.
+	const sent = useRef(current);
+	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	useEffect(() => {
-		if (debounced !== current) {
-			commitRef.current(debounced || undefined);
-		}
-	}, [debounced, current]);
-	useEffect(() => {
-		if (current !== debouncedRef.current) {
+		if (current !== sent.current) {
+			clearTimeout(timer.current);
+			sent.current = current;
 			setSearch(current);
 		}
 	}, [current]);
-	return [search, setSearch] as const;
+	useEffect(() => () => clearTimeout(timer.current), []);
+	const type = (text: string) => {
+		setSearch(text);
+		clearTimeout(timer.current);
+		timer.current = setTimeout(() => {
+			const q = text.trim();
+			if (q !== sent.current) {
+				sent.current = q;
+				commitRef.current(q || undefined);
+			}
+		}, 350);
+	};
+	return [search, type] as const;
 }

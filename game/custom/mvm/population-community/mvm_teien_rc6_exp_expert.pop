@@ -1960,11 +1960,6 @@ WaveSchedule
 				Target wave_start_relay
 				Action Trigger
 			}
-		StartWaveOutput
-			{
-				Target bosswave_start_relay
-				Action Trigger
-			}
 		DoneOutput					
 			{
 				Target wave_finished_relay

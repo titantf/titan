@@ -302,10 +302,11 @@ export const eventsRoutes = new Hono<AppEnv>()
 	)
 
 	/**
-	 * POST /api/events/:id/delete { reason, all }: the host deletes their own
+	 * POST /api/events/:id/delete { reason, all, waiting? }: the host deletes their own
 	 * event (no reason needed); staff reject or remove someone else's with a
 	 * reason of 3+ characters (400 REASON_REQUIRED), only below their own role
-	 * unless root, and the service writes the staff log row.
+	 * unless root, and the service writes the staff log row. A reject sends
+	 * `waiting` (409 INVALID_STATE when the event no longer waits for review).
 	 */
 	.post(
 		"/:id/delete",
@@ -338,7 +339,10 @@ export const eventsRoutes = new Hono<AppEnv>()
 		}
 	)
 
-	/** POST /api/events/:id/approve (staff) — approves the whole series, notifies host. */
+	/**
+	 * POST /api/events/:id/approve (staff): approves the whole series, notifies
+	 * the host. 409 INVALID_STATE when it no longer waits for review.
+	 */
 	.post(
 		"/:id/approve",
 		requireRole("mod"),

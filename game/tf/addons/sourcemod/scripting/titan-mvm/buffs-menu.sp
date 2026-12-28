@@ -12,6 +12,7 @@
 static int s_iPotItem = -1;                 // the team buff that collects, -1 for none
 static float s_fPotEnds;
 static int s_iPotPut[MAXPLAYERS + 1];       // what each player promised
+static bool s_bPayFromTeam[MAXPLAYERS + 1]; // the page of a team buff was opened from the list of them: Back goes there (#4295)
 
 void BuffsMenu_Init()
 {
@@ -248,6 +249,7 @@ static void BuffsMenu_Note(char[] out, int maxlen)
 
 static Menu BuffsMenu_New(int client, const char[] title)
 {
+	s_bPayFromTeam[client] = false;
 	char cash[16], note[64];
 	Titan_FormatNumber(Buffs_Cash(client), cash, sizeof(cash));
 	BuffsMenu_Note(note, sizeof(note));
@@ -371,6 +373,12 @@ public int BuffsMenu_OnPick(Menu menu, MenuAction action, int client, int choice
 	}
 	else if (action == MenuAction_Cancel && choice == MenuCancel_ExitBack)
 	{
+		char why[BUFFS_WHY_LEN];
+		if (s_bPayFromTeam[client] && !Buffs_Closed(client, why, sizeof(why)))
+		{
+			BuffsMenu_ShowList(client, true);
+			return 0;
+		}
 		BuffsMenu_Show(client);
 	}
 	else if (action == MenuAction_Select)
@@ -416,6 +424,7 @@ static void BuffsMenu_Picked(int client, const char[] info)
 	if (StrEqual(parts[0], "pay"))
 	{
 		BuffsMenu_ShowPay(client, item);
+		s_bPayFromTeam[client] = true;
 		return;
 	}
 	if (StringToInt(parts[2]) != Buffs_PriceNow(client, item))

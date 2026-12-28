@@ -135,12 +135,39 @@ describe("dropWords", () => {
 		if (!night) {
 			throw new Error("no sample contract");
 		}
-		const words = dropWords(night, 12_000);
+		const words = dropWords(night, 12_000, false);
 		expect(words.canPay).toBe(true);
 		expect(words.description).toContain("$110.88 credits");
-		expect(dropWords(night, 11_087).canPay).toBe(false);
-		expect(dropWords({ ...night, dropFeeCents: 0 }, 0)).toMatchObject({
+		expect(dropWords(night, 11_087, false).canPay).toBe(false);
+		expect(dropWords({ ...night, dropFeeCents: 0 }, 0, false)).toMatchObject({
 			canPay: true,
 		});
+	});
+
+	test("once the time limit is over the fee does not get smaller", () => {
+		if (!night) {
+			throw new Error("no sample contract");
+		}
+		const running = dropWords(night, 12_000, false);
+		const late = dropWords({ ...night, dropFeeCents: 19_500 }, 0, true);
+		for (const text of [running.description, running.instead]) {
+			expect(text).toContain("gets smaller as the timer runs down");
+			expect(text).toContain("goes up once the time limit is over");
+		}
+		for (const text of [late.description, late.instead]) {
+			expect(text).toContain("no longer gets smaller");
+			expect(text).not.toContain("as the timer runs down");
+		}
+	});
+
+	test("only a late Workshop contract is not promised to pay out", () => {
+		if (!night) {
+			throw new Error("no sample contract");
+		}
+		const workshop = { ...night, lateUnpaid: true };
+		expect(dropWords(workshop, 0, true).instead).toContain("pays nothing");
+		expect(dropWords(workshop, 0, true).instead).not.toContain("pays out");
+		expect(dropWords(workshop, 0, false).instead).toContain("pays out");
+		expect(dropWords(night, 0, true).instead).toContain("pays out");
 	});
 });

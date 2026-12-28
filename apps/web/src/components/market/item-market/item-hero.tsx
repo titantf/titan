@@ -22,7 +22,6 @@ import { useT } from "@/i18n/provider";
 import { formatCredits } from "@/lib/format";
 import {
 	ITEM_DESCRIPTION_CLASS,
-	itemDescriptionClamp,
 	itemDescriptionText,
 } from "@/lib/item-description";
 import { qualityColor } from "@/lib/items";
@@ -210,7 +209,7 @@ export function ItemHero({
 		>
 			{item.description ? (
 				<p
-					className={`${itemDescriptionClamp(item.description, 3)} ${ITEM_DESCRIPTION_CLASS} max-w-prose text-muted-foreground text-sm`}
+					className={`${ITEM_DESCRIPTION_CLASS} max-w-prose text-muted-foreground text-sm`}
 				>
 					{itemDescriptionText(item.description)}
 				</p>

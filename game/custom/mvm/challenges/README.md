@@ -35,6 +35,7 @@ Every other block is a challenge.
 | `count` | Goal hits needed (default 1) |
 | `within` | Seconds from arming. 0: no limit |
 | `fail`, `lives` | `\|` list that fails the window once it fires more than `lives` times |
+| `skip` | The signal of the map's secret way past the goal: fails the window at once, whatever `lives` says |
 | `need` | `\|` list. Each must fire inside the window before the goal counts |
 | `wave` | With goal `wave_start`: the wave number to reach |
 | `streak` | Clean waves (no RED death) in a row, instead of a goal. A wave vote starts the count again |

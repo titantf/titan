@@ -104,11 +104,13 @@ export function AddToCollectionDialog({
 		queryFn: () => api.get<MyCollections>(MINE, { submission: submissionId }),
 		queryKey,
 	});
-	// "In N collections" on the submission page follows these changes.
+	// "In N collections" on the submission page follows these changes, and so do
+	// the pages of the collections that were open before.
 	const changed = () => {
 		queryClient.invalidateQueries({
 			queryKey: ["workshop", "submission", submissionId],
 		});
+		queryClient.invalidateQueries({ queryKey: ["workshop", "collection"] });
 	};
 	const toggle = useInstantSave<Tick, CollectionItemsResult>({
 		failed: () => "The collection was not changed",

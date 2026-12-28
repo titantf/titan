@@ -190,6 +190,23 @@ describe("threads by blocked players", () => {
 		expect((await listUserThreads(author, page)).total).toBe(3);
 	});
 
+	test("a pinned thread stays on its author's Forum tab (#4356)", async () => {
+		const author = oid(blockedPlayer.id);
+		const pin = (pinned: boolean) =>
+			ForumThreadModel.updateOne(
+				{ _id: oid(byBlocked[0] ?? "") },
+				{ $set: { pinned } }
+			);
+		await pin(true);
+		const { items, total } = await listUserThreads(author, {
+			limit: 10,
+			page: 1,
+		});
+		expect(total).toBe(3);
+		expect(ids(items)).toContain(byBlocked[0] ?? "");
+		await pin(false);
+	});
+
 	test("stay in the staff list of a moderator who blocked them", async () => {
 		const mod = await makeUser("admin");
 		await block(mod, blockedPlayer);

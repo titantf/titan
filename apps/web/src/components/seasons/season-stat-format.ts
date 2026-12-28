@@ -56,8 +56,24 @@ export function seasonStatPhrase(stat: SeasonStatKey): string {
 export const seasonMetricLabel = (stat: SeasonBoardStat): string =>
 	stat === SEASON_XP_BOARD ? "season XP" : seasonStatPhrase(stat);
 
-/** The empty table's line. */
-export const seasonEmptyLine = (stat: SeasonBoardStat): string =>
-	stat === SEASON_XP_BOARD
-		? "No season XP yet. Play on any server to get on the board."
-		: `No one has ${seasonStatPhrase(stat)} this season yet.`;
+/**
+ * The empty table's line. A country's board is about that country, and a
+ * season that is over has nothing left to play for.
+ */
+export function seasonEmptyLine(
+	stat: SeasonBoardStat,
+	{ country = false, over = false }: { country?: boolean; over?: boolean } = {}
+): string {
+	const xp = stat === SEASON_XP_BOARD;
+	const what = xp ? "season XP" : seasonStatPhrase(stat);
+	const who = country ? "No one from this country" : "No one";
+	if (over) {
+		return `${who} ${xp ? "earned" : "had"} ${what} in this season.`;
+	}
+	if (xp) {
+		return country
+			? `${who} has season XP yet.`
+			: "No season XP yet. Play on any server to get on the board.";
+	}
+	return `${who} has ${what} this season yet.`;
+}

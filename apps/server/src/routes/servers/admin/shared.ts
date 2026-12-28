@@ -104,6 +104,13 @@ export const configSchema = z.object({
 	seedRoleId: z.string().trim().regex(/^\d*$/).max(32).optional(),
 	seedWebhookUrl: z.string().trim().max(300).optional(),
 	siteUrl: z.url({ protocol: /^https?$/ }).optional(),
+	/** The numbers the page started from; without them nothing is checked. */
+	was: z
+		.object({
+			autoSeed: autoSeedRulesSchema.optional(),
+			welcomeBoost: welcomeBoostRulesSchema.optional(),
+		})
+		.optional(),
 	/** Sure item drops a week for a player who plays (#157); 0 = off. */
 	weeklyDrops: weeklyDropsGoalSchema.optional(),
 	/** Welcome boost numbers (#1716), always sent whole. */

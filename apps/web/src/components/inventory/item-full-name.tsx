@@ -1,5 +1,6 @@
 import { shownName } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
+import { qualityBefore } from "@hype/contracts/quality-name";
 import { SHINY_LABEL } from "@hype/contracts/shiny";
 import { strangePrefix } from "@hype/contracts/strange";
 import { unusualName } from "@hype/contracts/unusual-effects";
@@ -28,7 +29,10 @@ export function ItemFullName({ item }: { item: Named }) {
 		<>
 			{item.shiny ? `${SHINY_LABEL} ` : null}
 			{strangePrefix(item.strange, item.customName)}
-			{unusualName(item.unusual, item.customName ? "" : (item.quality ?? ""))}{" "}
+			{unusualName(
+				item.unusual,
+				item.customName ? "" : qualityBefore(item.quality, item.name)
+			)}{" "}
 			<ColouredText
 				text={styledName(shownName(item), item.styles, item.customName)}
 			/>

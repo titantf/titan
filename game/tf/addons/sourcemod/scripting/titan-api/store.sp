@@ -154,10 +154,28 @@ DBStatement Store_Prepare(const char[] sql)
 	return stmt;
 }
 
+/** A call to the local database this long with players on is logged (#2834). */
+#define STORE_SLOW_MS 50
+
+/**
+ * Every call here runs in a game frame, so a busy disk holds up all players.
+ * The time of the line fits the "Freeze:" line of titan-server.
+ */
+static void Store_LogSlow(const char[] what, float start)
+{
+	int ms = RoundToNearest((GetEngineTime() - start) * 1000.0);
+	if (ms >= STORE_SLOW_MS && Wal_HumansOn())
+	{
+		LogMessage("%s the game waited %d ms for the local database: %.60s", PLUGIN_TAG, ms, what);
+	}
+}
+
 bool Store_Exec(DBStatement stmt)
 {
+	float start = GetEngineTime();
 	if (SQL_Execute(stmt))
 	{
+		Store_LogSlow("a prepared statement", start);
 		return true;
 	}
 	char error[256];
@@ -168,8 +186,10 @@ bool Store_Exec(DBStatement stmt)
 
 bool Store_Fast(const char[] sql)
 {
+	float start = GetEngineTime();
 	if (SQL_FastQuery(g_DB, sql))
 	{
+		Store_LogSlow(sql, start);
 		return true;
 	}
 	char error[256];

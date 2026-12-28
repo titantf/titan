@@ -42,14 +42,42 @@ const takesKeys = (
 		? !config.ordersPaused
 		: Boolean(tradeUrl && config?.mode !== "paused");
 
+/** In place of the offer: a second subscription would be paid next to it. */
+function SubscribedCard() {
+	return (
+		<Card size="sm">
+			<CardHeader>
+				<CardTitle>You subscribe with card</CardTitle>
+				<CardDescription>
+					Titan+ renews every month until you cancel. See your next payment, or
+					cancel, in Billing.
+				</CardDescription>
+			</CardHeader>
+			<CardFooter>
+				<Button
+					nativeButton={false}
+					render={<Link href="/billing" />}
+					variant="plus"
+				>
+					<CreditCardIcon />
+					Open Billing
+				</Button>
+			</CardFooter>
+		</Card>
+	);
+}
+
 export function SubscribeCard({
 	available,
 	plan,
+	renewing,
 	tradeUrl,
 }: {
 	available: boolean;
 	/** Missing when Polar did not tell the price: the payment page shows it. */
 	plan?: CardPlan | null;
+	/** Pays by card already. */
+	renewing: boolean;
 	tradeUrl: string | null;
 }) {
 	const { data: me } = useMe();
@@ -58,6 +86,9 @@ export function SubscribeCard({
 	const minor = useIsMinor();
 	const keys = takesKeys(useBotConfig().data, tradeUrl);
 	const checkout = useCheckout();
+	if (renewing) {
+		return <SubscribedCard />;
+	}
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -195,12 +226,22 @@ export function KeysCard({ tradeUrl }: { tradeUrl: string | null }) {
 	);
 }
 
+/** The claim button: lifetime Titan+ has nothing to gain, the server refuses it. */
+function trialLabel(taken: boolean, lifetime: boolean): string {
+	if (taken) {
+		return "Already claimed";
+	}
+	return lifetime ? "You have lifetime Titan+" : "Claim free trial";
+}
+
 export function TrialCard({
 	claimed,
 	groupUrl,
+	lifetime,
 }: {
 	claimed: boolean;
 	groupUrl: string;
+	lifetime: boolean;
 }) {
 	const { data: me } = useMe();
 	const invalidate = useInvalidateCommerce();
@@ -248,14 +289,14 @@ export function TrialCard({
 				{me ? (
 					<Button
 						busy={claim.isPending}
-						disabled={taken}
+						disabled={taken || lifetime}
 						onClick={(e) => {
 							claimButton.current = e.currentTarget;
 							claim.mutate();
 						}}
 						variant="plus"
 					>
-						{taken ? "Already claimed" : "Claim free trial"}
+						{trialLabel(taken, lifetime)}
 					</Button>
 				) : (
 					<Button

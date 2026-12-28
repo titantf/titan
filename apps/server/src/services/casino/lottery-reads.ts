@@ -18,7 +18,12 @@ import {
 } from "../core/list-search";
 import { historyOrder, historySearchFilter } from "../core/list-search-history";
 import { searchedRows } from "../core/list-search-total";
-import { groupedItemViews, summaryOf, userSummaries } from "./common";
+import {
+	type HistoryViewer,
+	isHistoryStaff,
+	loadHistoryPlayers,
+} from "../inventory/history-players";
+import { groupedItemViews } from "./common";
 import {
 	ensureOpenLottery,
 	type LotteryDoc,
@@ -149,27 +154,41 @@ export interface LotteryHistoryQuery {
 	/** Words naming the winner (name or SteamID) or the lottery number. */
 	q?: string;
 	sort?: HistorySort;
-	/** "won": only lotteries `viewerId` won (ignored when signed out). */
+	/** "won": only lotteries the viewer won (ignored when signed out). */
 	who?: WonWho;
 }
 
+/** The winners whose name `viewer` may see, so a search finds no other. */
+const findableBy =
+	(viewer: HistoryViewer | null) => async (ids: ObjectId[]) => {
+		if (isHistoryStaff(viewer)) {
+			return ids;
+		}
+		const players = await loadHistoryPlayers(ids, viewer);
+		return ids.filter(
+			(id) => String(id) === viewer?.id || !players.isPrivate(id)
+		);
+	};
+
 /**
  * Drawn lotteries (load_lottery_history.php), cursor-paginated. A search adds
- * `total`, the number of matching lotteries.
+ * `total`, the number of matching lotteries. A winner is shown as in the list
+ * of the round's players: a private one has no name to others (#4410).
  */
 export async function lotteryHistory(
 	opts: LotteryHistoryQuery,
-	viewerId: string | null = null
+	viewer: HistoryViewer | null = null
 ) {
 	const words = searchWords(opts.q);
 	const order = historyOrder(opts.sort ?? "newest", opts.cursor);
 	const { docs, total } = await underSearchCap(words, async () => {
 		const match = allOf(
 			{ status: "drawn" },
-			opts.who === "won" && viewerId
-				? { winnerId: new mongoose.Types.ObjectId(viewerId) }
+			opts.who === "won" && viewer
+				? { winnerId: new mongoose.Types.ObjectId(viewer.id) }
 				: {},
 			await historySearchFilter(LotteryModel, words, {
+				findable: findableBy(viewer),
 				number: "number",
 				players: ["winnerId"],
 			})
@@ -187,17 +206,21 @@ export async function lotteryHistory(
 		});
 	});
 	const page = order.page(docs, opts.limit, (l) => l.number);
-	const [users, items] = await Promise.all([
-		userSummaries(page.items.map((r) => r.winnerId)),
+	const [players, items] = await Promise.all([
+		loadHistoryPlayers(
+			page.items.map((r) => r.winnerId),
+			viewer
+		),
 		lotteryItemsFor(page.items.map((r) => r._id)),
 	]);
 	return {
 		items: page.items.map((l) => ({
 			...publicLottery(l),
 			items: items.get(String(l._id)) ?? [],
+			mine: Boolean(l.winnerId) && String(l.winnerId) === viewer?.id,
 			rolledOver: Boolean(l.rolledOverTo),
 			serverSeed: l.legacyId === undefined ? l.serverSeed : null,
-			winner: summaryOf(users, l.winnerId),
+			winner: players.get(l.winnerId),
 			winningTicket: l.winningTicket ?? null,
 		})),
 		nextCursor: page.nextCursor,
@@ -206,7 +229,10 @@ export async function lotteryHistory(
 }
 
 /** Provably-fair verification of a drawn lottery by its server seed hash. */
-export async function verifyLottery(hash: string) {
+export async function verifyLottery(
+	hash: string,
+	viewer: HistoryViewer | null = null
+) {
 	const l = await LotteryModel.findOne({ serverSeedHash: hash.toLowerCase() })
 		.select("+serverSeed")
 		.lean<LotteryDoc>();
@@ -216,7 +242,7 @@ export async function verifyLottery(hash: string) {
 	if (l.status !== "drawn") {
 		return { ended: false as const, found: true as const, number: l.number };
 	}
-	const users = await userSummaries([l.winnerId]);
+	const players = await loadHistoryPlayers([l.winnerId], viewer);
 	const index =
 		l.ticketCount > 0
 			? lotteryWinningIndex(l.serverSeed, l.clientSeed, l.number, l.ticketCount)
@@ -231,7 +257,7 @@ export async function verifyLottery(hash: string) {
 		serverSeedHash: l.serverSeedHash,
 		ticketCount: l.ticketCount,
 		valid: verifySeed(l.serverSeed, l.serverSeedHash),
-		winner: summaryOf(users, l.winnerId),
+		winner: players.get(l.winnerId),
 		winningIndex: index,
 		winningTicket: l.winningTicket ?? null,
 	};

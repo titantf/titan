@@ -11,6 +11,7 @@ import Link from "next/link";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 
 import { HostStatusPanel } from "../admin/hosts/host-status";
+import { StaleNote } from "../admin/hosts/stale-note";
 import { LoadError, SkeletonRows } from "../admin/staff-list-parts";
 import {
 	sponsoredApi,
@@ -69,42 +70,45 @@ export function SponsoredMachinePanel({
 		return <MachineNote connection={connection} />;
 	}
 	return (
-		<HostStatusPanel
-			actions={SPONSORED_POWER_ACTIONS}
-			canPower={canPower}
-			hint={
-				canPower
-					? ""
-					: "Starting and stopping is not switched on for this server yet. Open a ticket and staff do it."
-			}
-			power={{
-				api: sponsoredApi(server.id, "/power"),
-				note: "You, your co-admins and Titan staff can read it.",
-				onSent: () => {
-					for (const { queryKey } of [
-						sponsoredMachineQuery(server.id),
-						sponsoredPanelQuery(server.id),
-					]) {
-						queryClient.invalidateQueries({ queryKey });
-					}
-				},
-			}}
-			status={{
-				host: {
-					address: server.address,
-					countryId: server.countryId,
-					flagId: server.flagId,
-					id: server.id,
-					kind: null,
-					name: server.name,
-					problem: null,
-					region: server.region,
-					writes: canPower,
-				},
-				playersOnline,
-				state,
-				stats,
-			}}
-		/>
+		<>
+			<StaleNote read={machine} />
+			<HostStatusPanel
+				actions={SPONSORED_POWER_ACTIONS}
+				canPower={canPower}
+				hint={
+					canPower
+						? ""
+						: "Starting and stopping is not switched on for this server yet. Open a ticket and staff do it."
+				}
+				power={{
+					api: sponsoredApi(server.id, "/power"),
+					note: "You, your co-admins and Titan staff can read it.",
+					onSent: () => {
+						for (const { queryKey } of [
+							sponsoredMachineQuery(server.id),
+							sponsoredPanelQuery(server.id),
+						]) {
+							queryClient.invalidateQueries({ queryKey });
+						}
+					},
+				}}
+				status={{
+					host: {
+						address: server.address,
+						countryId: server.countryId,
+						flagId: server.flagId,
+						id: server.id,
+						kind: null,
+						name: server.name,
+						problem: null,
+						region: server.region,
+						writes: canPower,
+					},
+					playersOnline,
+					state,
+					stats,
+				}}
+			/>
+		</>
 	);
 }

@@ -97,12 +97,13 @@ export function playerActions(player: Player, viewer: Viewer): PlayerAction[] {
 	if (moderate && admin) {
 		allowed.push("sign-out");
 	}
-	// A game-only ban (chosen servers) leaves the website open: Unban lifts
-	// it, Ban can still widen it to every server.
+	// Unban lifts every ban. Ban stays while there is something to add: a
+	// game-only ban (chosen servers) can be widened to every server, a timed one
+	// (in game: 7 days at most) made longer or permanent. The longest counts.
 	if (moderate && (user.banned || player.serverBan)) {
 		allowed.push("unban");
 	}
-	if (moderate && !user.banned) {
+	if (moderate && !(user.banned && user.banExpires === null)) {
 		allowed.push("ban");
 	}
 	// Staff have to lose their role first, a banned player their ban.

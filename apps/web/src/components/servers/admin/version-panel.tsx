@@ -45,17 +45,24 @@ export function VersionPanel() {
 		}
 	}, [data]);
 	const save = useMutation({
-		mutationFn: () =>
-			api.put<GameVersion>("/api/servers/admin/version", {
-				announce,
-				required,
-			}),
+		mutationFn: (sent: { announce: boolean; required: boolean }) =>
+			api.put<GameVersion & { announced: boolean }>(
+				"/api/servers/admin/version",
+				sent
+			),
 		onError: (e) =>
 			toast.error(e instanceof ApiError ? e.message : "Could not save"),
-		onSuccess: (v) => {
+		onSuccess: ({ announced, ...v }, sent) => {
 			toast.success(
 				`Build ${v.version} is ${v.required ? "required" : "optional"}`
 			);
+			if (sent.announce && !announced) {
+				toast.error(
+					"Discord did not get the New Patch message. Check the patch announcement webhook in the servers' settings."
+				);
+			}
+			// One save, one message: the next save must not post it again.
+			setAnnounce(false);
 			queryClient.setQueryData(KEY, v);
 		},
 	});
@@ -91,7 +98,7 @@ export function VersionPanel() {
 					className="space-y-4"
 					onSubmit={(e) => {
 						e.preventDefault();
-						save.mutate();
+						save.mutate({ announce, required });
 					}}
 				>
 					<dl className="grid gap-3 text-sm sm:grid-cols-3">

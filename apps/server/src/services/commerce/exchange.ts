@@ -426,7 +426,11 @@ export async function orderHistory(
 	limit: number,
 	q = ""
 ) {
-	const open = ["pending", "awaiting_payment", "awaiting_trade"];
+	const open: ExchangeOrderStatus[] = [
+		"pending",
+		"awaiting_payment",
+		"awaiting_trade",
+	];
 	const words = searchWords(q);
 	const filter: Record<string, unknown> = {
 		userId,
@@ -449,7 +453,7 @@ export async function orderHistory(
 				LIST_SEARCH_MAX_TIME_MS
 			),
 			ExchangeOrderModel.countDocuments({
-				status: { $in: ["pending", "awaiting_trade"] },
+				status: { $in: open },
 				userId,
 			}),
 		])

@@ -30,9 +30,6 @@ import { RejectEventDialog } from "./reject-dialog";
 
 export const EVENTS_KEY = ["admin", "events"] as const;
 
-const fail = (fallback: string) => (error: unknown) =>
-	toast.error(error instanceof ApiError ? error.message : fallback);
-
 /**
  * What staff can do with one event: approve, reject or remove (with a
  * reason), restore, edit, open. Everything is in the row menu; the decision a
@@ -43,8 +40,15 @@ export function EventActions({ row }: { row: StaffEventRow }) {
 	const queryClient = useQueryClient();
 	const [rejecting, setRejecting] = useState(false);
 	const refresh = () => queryClient.invalidateQueries({ queryKey: EVENTS_KEY });
+	/** The list may be old: somebody else may have decided on the event. */
+	const fail = (fallback: string) => (error: unknown) => {
+		toast.error(error instanceof ApiError ? error.message : fallback);
+		refresh();
+	};
 	const base = `/api/events/${row.id}`;
 	const dates = row.series?.dates ?? 1;
+	/** Then there is no first date to remove alone: the rest goes together. */
+	const firstCancelled = row.series?.firstCancelled ?? false;
 	const told = row.host ? " The host was told why." : "";
 
 	const approve = useMutation({
@@ -57,7 +61,10 @@ export function EventActions({ row }: { row: StaffEventRow }) {
 	});
 	const reject = useMutation({
 		mutationFn: (input: { all: boolean; reason: string }) =>
-			api.post<ModerationResult>(`${base}/delete`, input),
+			api.post<ModerationResult>(`${base}/delete`, {
+				...input,
+				waiting: row.pending,
+			}),
 		onError: fail("Could not remove the event"),
 		onSuccess: (res) => {
 			const done = row.pending ? "rejected" : "removed";
@@ -136,7 +143,9 @@ export function EventActions({ row }: { row: StaffEventRow }) {
 					{canApprove ? (
 						<DropdownMenuItem onClick={() => approve.mutate()}>
 							<CheckIcon aria-hidden />
-							{dates > 1 ? `Approve all ${dates} dates` : "Approve"}
+							{dates > 1 && !firstCancelled
+								? `Approve all ${dates} dates`
+								: "Approve"}
 						</DropdownMenuItem>
 					) : null}
 					{row.deleted ? (
@@ -178,8 +187,10 @@ export function EventActions({ row }: { row: StaffEventRow }) {
 				</DropdownMenuContent>
 			</DropdownMenu>
 			<RejectEventDialog
-				dates={dates}
-				onConfirm={(reason, all) => reject.mutate({ all, reason })}
+				dates={firstCancelled ? 1 : dates}
+				onConfirm={(reason, all) =>
+					reject.mutate({ all: all || firstCancelled, reason })
+				}
 				onOpenChange={setRejecting}
 				open={rejecting}
 				pending={row.pending}

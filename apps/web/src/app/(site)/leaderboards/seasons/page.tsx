@@ -34,9 +34,15 @@ import {
 	seasonValueLabel,
 } from "@/components/seasons/season-stat-format";
 import { SeasonStatPicker } from "@/components/seasons/season-stat-picker";
+import { seasonState } from "@/components/seasons/season-state";
 import { seasonTheme } from "@/components/seasons/season-theme";
 import { PageHeader } from "@/components/site/page-header";
+import {
+	RememberedList,
+	RememberedReset,
+} from "@/components/site/remembered-list";
 import { BoardLoading } from "@/components/stats/board-loading";
+import { SEASONS_HREF } from "@/config/leaderboard-pages";
 import { apiGetOrNull, apiGetPublic, apiGetPublicOrNull } from "@/lib/api";
 import type { Query } from "@/lib/api-client";
 import { pageMetadata } from "@/lib/seo";
@@ -170,13 +176,14 @@ async function SeasonBoard({
 		myCountry && countryItems.some((c) => c.code === myCountry)
 			? myCountry
 			: null;
+	const state = seasonState(season);
 
 	return (
 		<>
 			<section aria-labelledby="season-board" className="min-w-0 space-y-4">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<h2 className="font-bold text-lg" id="season-board">
-						{season.status === "frozen" ? "Final standings" : "Leaderboard"}
+						{state === "final" ? "Final standings" : "Leaderboard"}
 					</h2>
 					<div className="flex flex-wrap items-center gap-2">
 						<SeasonStatPicker value={stat} />
@@ -188,6 +195,7 @@ async function SeasonBoard({
 						{seasons.length > 1 ? (
 							<SeasonPicker seasons={seasons} value={season.number} />
 						) : null}
+						<RememberedReset />
 					</div>
 				</div>
 				{me?.user.steamId ? (
@@ -211,6 +219,7 @@ async function SeasonBoard({
 						badges={historyBadges(season, country, stat)}
 						country={country !== null}
 						highlight={me?.user.steamId ?? null}
+						over={state !== "running"}
 						rows={rows.slice(PODIUM_PLACES)}
 						stat={stat}
 					/>
@@ -275,29 +284,40 @@ export default async function SeasonsPage({
 				signedIn={me !== null}
 				standing={mine?.standing ?? null}
 			/>
-			{me?.user.steamId && mine?.standing && season.status !== "frozen" ? (
+			{me?.user.steamId &&
+			mine?.standing &&
+			seasonState(season) === "running" ? (
 				<LevelUpWatch
 					level={mine.standing.level}
 					player={me.user.steamId}
 					season={season.number}
 				/>
 			) : null}
-			<Suspense
-				fallback={
-					<BoardLoading id="seasons-board">
-						<SeasonBoardLoading />
-					</BoardLoading>
-				}
+			{/* A link to a season stays as it is; the season is not remembered. */}
+			<RememberedList
+				at={SEASONS_HREF}
+				choices="stat country"
+				className="space-y-10"
+				linkedBy="season"
+				name="board-seasons"
 			>
-				<SeasonBoard
-					country={country}
-					me={me}
-					mine={mine}
-					season={season}
-					seasons={overview.items}
-					stat={stat}
-				/>
-			</Suspense>
+				<Suspense
+					fallback={
+						<BoardLoading id="seasons-board">
+							<SeasonBoardLoading />
+						</BoardLoading>
+					}
+				>
+					<SeasonBoard
+						country={country}
+						me={me}
+						mine={mine}
+						season={season}
+						seasons={overview.items}
+						stat={stat}
+					/>
+				</Suspense>
+			</RememberedList>
 		</div>
 	);
 }

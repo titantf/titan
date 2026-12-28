@@ -93,7 +93,9 @@ function DialogContent({
 			<DialogPrimitive.Popup
 				className={cn(
 					// One column that never grows past the window, whatever is in it.
-					"motion-modal fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-popover-foreground text-sm outline-none sm:max-w-sm",
+					// The width leaves a margin at the sides: a wider `sm:max-w-*` of a
+					// caller replaces the one in max-w.
+					"motion-modal fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-popover-foreground text-sm outline-none sm:max-w-sm md:w-[calc(100%-2rem)]",
 					// The phone drawer scrolls by drawer-phone.css, not by a class,
 					// so it opts in to the scroll fade (its edges are set there).
 					drawer && "drawer-on-phone scroll-fade",

@@ -43,16 +43,22 @@ export function MissionRunFilters({
 }: Pick<MissionRunList, "maps" | "missions" | "servers" | "teams"> & {
 	view: MissionRunsView;
 }) {
+	// Only the runs of one mission have a fastest: without it the order goes.
+	const needsMission = view.sort === "fastest" ? ["sort"] : [];
 	return (
 		<ListToolbar
 			search={
 				<ListSearch label="Search runs" placeholder="Player, mission or map" />
 			}
 		>
-			<ListFilters params={RUN_FILTERS} showLabel="Show runs">
+			<ListFilters
+				needed={needsMission}
+				params={RUN_FILTERS}
+				showLabel="Show runs"
+			>
 				<ListFilter
 					allLabel="All maps"
-					clears={["mission"]}
+					clears={["mission", ...needsMission]}
 					label="Map"
 					options={withPicked(mapOptions(maps), view.map, prettyMap(view.map))}
 					param="map"
@@ -62,6 +68,7 @@ export function MissionRunFilters({
 					<ListFilter
 						allLabel="All missions"
 						label="Mission"
+						needed={needsMission}
 						options={withPicked(
 							missions.map(({ id, name }) => ({ label: name, value: id })),
 							view.mission,

@@ -197,6 +197,36 @@ describe("/api/core/sessions", () => {
 		expect((await countries(phone, "NL")).get(phone.sessionId)).toBe("FR");
 	});
 
+	test("the game's browser and the launcher go by their own names", async () => {
+		const a = await makeUser();
+		const ctx = await auth.$context;
+		const open = async (fields: Record<string, unknown>) =>
+			String(
+				(await ctx.internalAdapter.createSession(a.id, true, fields, true)).id
+			);
+		const inGame = await open({
+			expiresAt: new Date(Date.now() + 2 * 3600 * 1000),
+			scope: "game-motd",
+			userAgent:
+				"Mozilla/5.0 (Windows; U; Windows NT 10.0; en-US; Valve Source Client/0; ) AppleWebKit/537.36 Chrome/126.0.6478.183 Safari/537.36",
+		});
+		const launcher = await open({ userAgent: "TitanDesktop/1.4.0" });
+		// A row from before the launcher had a name.
+		await DeviceSessionModel.create({
+			browser: "Unknown Browser",
+			os: "Unknown OS",
+			sessionId: launcher,
+			userId: a.id,
+		});
+		const res = await call("GET", "/api/core/sessions", a);
+		const { items } = (await res.json()) as {
+			items: { browser: string; id: string; os: string }[];
+		};
+		const named = new Map(items.map((s) => [s.id, `${s.browser}|${s.os}`]));
+		expect(named.get(inGame)).toBe("Steam MOTD|Windows 10");
+		expect(named.get(launcher)).toBe("Titan Launcher|desktop");
+	});
+
 	test("revoking my own session signs that device out", async () => {
 		const a = await makeUser();
 		const phone = await login(a.id);
@@ -287,6 +317,18 @@ describe("/api/core/settings", () => {
 		expect(await shown(untouched)).toBe(false);
 	});
 
+	test("the trade link has the saved key, also after an empty one (#4370)", async () => {
+		const user = await makeUser({ secretKey: "" });
+		const res = await call("GET", "/api/core/settings", user);
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as { privacy: { tradeSecret: string } };
+		const saved = await ProfileModel.findOne({ userId: user.id })
+			.select("+secretKey")
+			.lean<{ secretKey?: string }>();
+		expect(body.privacy.tradeSecret).toHaveLength(8);
+		expect(saved?.secretKey).toBe(body.privacy.tradeSecret);
+	});
+
 	test("PATCH /plus without Titan+ → 403 and nothing written", async () => {
 		const a = await makeUser();
 		const expired = await makeUser({ plusUntil: new Date(Date.now() - 1000) });
@@ -354,6 +396,20 @@ describe("/api/core/settings", () => {
 			(await call("PATCH", "/api/core/settings/plus", b, { customUrl: url }))
 				.status
 		).toBe(200);
+	});
+
+	test("a customUrl that reads as an id → 400, one saved before stays (#4348)", async () => {
+		const a = await makeUser({ plusUntil: plusUntil() });
+		const save = async (customUrl: string) =>
+			(await call("PATCH", "/api/core/settings/plus", a, { customUrl })).status;
+		for (const url of ["123", a.steamId, a.id, "me", "ME"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one save at a time
+			expect(await save(url)).toBe(400);
+		}
+		expect((await profileOf(a.id))?.customUrl ?? null).toBeNull();
+		await ProfileModel.updateOne({ userId: a.id }, { customUrl: "4242" });
+		expect(await save("4242")).toBe(200);
+		expect(await save(`4242x${seq}`)).toBe(200);
 	});
 
 	test("PATCH /privacy writes only the given flags; a bad trade URL → 400", async () => {

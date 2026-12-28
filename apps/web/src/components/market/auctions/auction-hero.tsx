@@ -17,7 +17,6 @@ import { PetBrief } from "@/components/pets/pet-brief";
 import { formatCredits } from "@/lib/format";
 import {
 	ITEM_DESCRIPTION_CLASS,
-	itemDescriptionClamp,
 	itemDescriptionText,
 } from "@/lib/item-description";
 import { qualityColor } from "@/lib/items";
@@ -83,7 +82,7 @@ export function AuctionHero({
 						</h1>
 						{item.description ? (
 							<p
-								className={`${itemDescriptionClamp(item.description)} ${ITEM_DESCRIPTION_CLASS} max-w-prose text-muted-foreground text-sm`}
+								className={`${ITEM_DESCRIPTION_CLASS} max-w-prose text-muted-foreground text-sm`}
 							>
 								{itemDescriptionText(item.description)}
 							</p>

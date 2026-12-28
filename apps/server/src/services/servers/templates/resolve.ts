@@ -147,9 +147,21 @@ const staysOff = (
 	off?.from === "flag" || (off?.from === "server" && level === "pack");
 
 /**
+ * Is this one the server reads per map? What a game mode or a map line says is,
+ * and so is an exception that turns on a plugin from `plugins/disabled/`: the
+ * list of GET /plugins/wanted only takes plugins off.
+ */
+const isPerMap = ({ from, name, value }: ResolvedValue): boolean =>
+	from === "pack" ||
+	from === "map" ||
+	(from === "server" &&
+		value === "on" &&
+		name.toLowerCase().startsWith("disabled/"));
+
+/**
  * GET /configs/current from the resolved config of a server and map: every
- * setting, and only the plugins a game mode or a map line decides (what holds
- * for the whole server is in GET /plugins/wanted). A server loads a plugin that
+ * setting, and only the plugins of `isPerMap` (what else holds for the whole
+ * server is in GET /plugins/wanted). A server loads a plugin that
  * is on here from `plugins/disabled/` when it is in `off`, what is off on the
  * whole server. Never a core plugin off.
  */
@@ -161,7 +173,7 @@ export function currentConfigs(
 	const offOf = new Map(off.map((entry) => [pluginBase(entry.file), entry]));
 	return {
 		plugins: resolved.plugins
-			.filter((entry) => entry.from === "pack" || entry.from === "map")
+			.filter(isPerMap)
 			.filter(
 				({ from, name, value }) =>
 					value !== "on" ||

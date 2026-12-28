@@ -138,6 +138,11 @@ public Action Command_GuideHint(int client, int args)
 		Titan_PrintToChat(client, "Type !hint for a hint, or !hint on or !hint off.");
 		return Plugin_Handled;
 	}
+	if (!Guide_Plays(client))
+	{
+		Titan_PrintToChat(client, "Only players on the team can ask for a hint.");
+		return Plugin_Handled;
+	}
 	float now = GetGameTime();
 	if (now < s_fGuideAskOwn[client] && s_fGuideAskOwn[client] - now <= GUIDE_ASK_OWN)
 	{

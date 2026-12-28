@@ -357,7 +357,7 @@ async function persist(
 
 /**
  * Store the handler's response, or release the key when it is retryable and
- * nothing was committed. Never throws: the response the handler produced is
+ * nothing was committed (never with `keepAnswer` set). Never throws: the response the handler produced is
  * what the client gets.
  */
 async function settle(
@@ -382,10 +382,11 @@ async function settle(
 		return;
 	}
 	if (
-		c.error ||
-		c.get("twoStepRefused") ||
-		res.status >= 500 ||
-		RETRYABLE.has(res.status)
+		!c.get("keepAnswer") &&
+		(c.error ||
+			c.get("twoStepRefused") ||
+			res.status >= 500 ||
+			RETRYABLE.has(res.status))
 	) {
 		if (hook.committed) {
 			// Something committed before the failure: the key must never run

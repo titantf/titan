@@ -209,6 +209,18 @@ test.describe("downloads", () => {
 		await expect(page.getByText('Nothing here is called "zzz".')).toBeVisible();
 	});
 
+	test("search doesn't say a pack is missing without a list", async ({
+		page,
+	}) => {
+		await open(page, "content", ["no-auto-update", "no-packs"]);
+		await expect(page.locator(".dl-empty")).toHaveCount(1);
+		const search = page.getByRole("searchbox", { name: "Search packs" });
+		await search.fill("zzz");
+		await expect(search).toHaveValue("zzz");
+		await expect(page.locator(".dl-empty")).toHaveCount(1);
+		await expect(page.getByText(/Nothing here is called/u)).toHaveCount(0);
+	});
+
 	test("a pack's page shows its pictures, figures and actions, and Back returns to the same place", async ({
 		page,
 	}) => {

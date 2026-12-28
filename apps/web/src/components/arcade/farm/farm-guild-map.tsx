@@ -104,7 +104,7 @@ export function GuildLandPlots({
 		<section aria-labelledby="guild-plots-title" className="space-y-3">
 			<div className="space-y-1">
 				<h2
-					className="font-display font-extrabold text-2xl"
+					className="font-display font-extrabold text-2xl uppercase leading-none"
 					id="guild-plots-title"
 				>
 					All plots

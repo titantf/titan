@@ -218,16 +218,15 @@ function OfferHeading({
 				) : null}
 				{main ? <QualityTag quality={main.quality} /> : null}
 			</div>
-			{/* A long player-chosen name ("Name Tag: SLAAAA…") breaks inside the
-			    word and stops at two lines; the order dialog shows it whole. */}
+			{/* The whole name, however long: "Oneshot OST - ..." says nothing. A
+			    player-chosen one ("Name Tag: SLAAAA…") breaks inside the word. */}
 			<h3
 				className={cn(
 					NAME_WRAP,
-					"line-clamp-2 text-balance font-display font-extrabold uppercase leading-[1.05]",
-					compact ? "text-lg" : "text-2xl",
+					"text-balance font-display font-extrabold uppercase leading-[1.05]",
+					compact ? "text-base sm:text-lg" : "text-2xl",
 					quiet && "text-muted-foreground"
 				)}
-				title={offer.title}
 			>
 				{offer.title}
 			</h3>

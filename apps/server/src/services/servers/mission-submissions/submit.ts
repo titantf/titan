@@ -16,6 +16,7 @@ import {
 import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
 import type { MissionCreation } from "@hype/contracts/tf2-creations/mission";
 import {
+	CheatCodeLockModel,
 	type mongoose,
 	ProfileModel,
 	WorkshopChangelogModel,
@@ -107,23 +108,6 @@ async function assertEnoughGems(userId: Id): Promise<void> {
 	}
 }
 
-/** Refuses one more mission in review; `mine` does not count itself. */
-async function assertRoom(userId: Id, mine: Id | null): Promise<void> {
-	const others = await WorkshopSubmissionModel.countDocuments({
-		...sentMissions(),
-		...(mine ? { _id: { $ne: mine } } : {}),
-		result: { $in: ["pending", "changes"] },
-		userId,
-	});
-	if (others >= MISSION_SUBMISSIONS_OPEN_MAX) {
-		throw new HttpError(
-			409,
-			CODES.tooManyOpen,
-			`You can have ${MISSION_SUBMISSIONS_OPEN_MAX} missions in review at a time. Wait for one to be decided, or take one back.`
-		);
-	}
-}
-
 interface Sending {
 	entry: MissionEntry;
 	frozen: FrozenMission;
@@ -133,6 +117,38 @@ interface Sending {
 	now: Date;
 	slug: string;
 	userId: Id;
+}
+
+/**
+ * Refuses one more mission in review; the one being sent does not count. Two
+ * sends of one maker write the same lock row first, so one of them retries
+ * (WriteConflict) and counts the other's mission.
+ */
+async function assertRoom(
+	{ missionId, userId }: Sending,
+	session: Session
+): Promise<void> {
+	await CheatCodeLockModel.updateOne(
+		{ key: `missions-in-review:${String(userId)}` },
+		{ $inc: { n: 1 } },
+		{ session, upsert: true }
+	);
+	const others = await WorkshopSubmissionModel.countDocuments(
+		{
+			...sentMissions(),
+			"mission.missionId": { $exists: true, $ne: missionId },
+			result: { $in: ["pending", "changes"] },
+			userId,
+		},
+		{ session }
+	);
+	if (others >= MISSION_SUBMISSIONS_OPEN_MAX) {
+		throw new HttpError(
+			409,
+			CODES.tooManyOpen,
+			`You can have ${MISSION_SUBMISSIONS_OPEN_MAX} missions in review at a time. Wait for one to be decided, or take one back.`
+		);
+	}
 }
 
 /** The Workshop fields a new version replaces. */
@@ -182,6 +198,7 @@ async function sendNew(sending: Sending): Promise<SubmissionRow> {
 	const { maker, missionId, userId } = sending;
 	try {
 		return await withTransaction(async (session) => {
+			await assertRoom(sending, session);
 			const [doc] = await WorkshopSubmissionModel.create(
 				[
 					{
@@ -239,6 +256,7 @@ async function sendAgain(
 			? { "mission.approvedName": before.missionName }
 			: {};
 	return await withTransaction(async (session) => {
+		await assertRoom(sending, session);
 		const doc = await WorkshopSubmissionModel.findOneAndUpdate(
 			{
 				...sentMissions(),
@@ -309,7 +327,6 @@ export async function submitMission(
 	) {
 		throw nameTaken(missionName);
 	}
-	await assertRoom(record.userId, before?._id ?? null);
 	const sending: Sending = {
 		entry,
 		frozen: { ...frozen, missionName },

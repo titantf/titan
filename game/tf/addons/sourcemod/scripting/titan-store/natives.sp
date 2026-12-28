@@ -58,6 +58,7 @@ public any Native_InspectItem(Handle plugin, int numParams)
 	{
 		return false;
 	}
+	g_sCategory[client][0] = '\0'; // Back: the main menu, not the list of an earlier visit (#4295)
 	Inspect_Show(client, id);
 	return true;
 }

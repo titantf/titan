@@ -5,13 +5,17 @@
 // - no robot spawn: an active wave (mvm_begin_wave until it is won, lost or
 //   the mission ends) with no robot spawned and none alive (no tank either)
 //   for STALL_SECONDS;
-// - wave at 0: the wave counter at 0 for STALL_SECONDS (not during a run,
-//   whose endless batches have no wave count).
+// - wave at 0: the wave counter at 0 for STALL_SECONDS while somebody is
+//   ready to play. The game reads the mission at the first round, which waits
+//   for a player with a class: until then 0 is right, however long the only
+//   player on the server looks at the class menu.
 // Each incident is reported once: a line in the server log and
 // a staff alert `mvmStalled` with the map and mission (titan/staff-alert.inc,
 // #3159), which opens the server's alert on the staff game API page and is
 // posted in the staff Discord channel. A robot spawn, a new wave or a map
 // change ends it.
+
+#include "stall-pure.sp"
 
 #define STALL_SECONDS 180.0
 #define STALL_CHECK 15.0
@@ -21,7 +25,7 @@
 static bool g_bStallWave;
 /** Last time robots were seen (spawn, alive or tank) in the active wave. */
 static float g_fStallSeen = -1.0;
-/** Since when the wave counter is 0 with a human on the server. */
+/** Since when the wave counter is 0 with a player ready to play. */
 static float g_fStallZeroSince = -1.0;
 static bool g_bStallReported[2];
 
@@ -117,21 +121,15 @@ static void Stall_Check(float now)
 		}
 		return;
 	}
-	if (Mvm_CurrentWave() == 0)
+	int wave = Mvm_CurrentWave();
+	g_fStallZeroSince = Stall_ZeroSince(g_fStallZeroSince, now, wave, Stall_Ready());
+	if (wave != 0)
 	{
-		if (g_fStallZeroSince < 0.0)
-		{
-			g_fStallZeroSince = now;
-		}
-		else if (now - g_fStallZeroSince >= STALL_SECONDS)
-		{
-			Stall_Report(STALL_WAVE_ZERO, humans, now - g_fStallZeroSince);
-		}
-	}
-	else
-	{
-		g_fStallZeroSince = -1.0;
 		g_bStallReported[STALL_WAVE_ZERO] = false;
+	}
+	else if (g_fStallZeroSince >= 0.0 && now - g_fStallZeroSince >= STALL_SECONDS)
+	{
+		Stall_Report(STALL_WAVE_ZERO, humans, now - g_fStallZeroSince);
 	}
 	if (!g_bStallWave || GameRules_GetRoundState() != RoundState_RoundRunning)
 	{
@@ -153,6 +151,20 @@ static int Stall_Humans()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Mvm_IsHuman(client))
+		{
+			count++;
+		}
+	}
+	return count;
+}
+
+/** Players the first round of the map does not wait for any more. */
+static int Stall_Ready()
+{
+	int count = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Mvm_IsHuman(client) && Stall_ReadyToPlay(GetClientTeam(client), GetEntProp(client, Prop_Send, "m_iDesiredPlayerClass")))
 		{
 			count++;
 		}

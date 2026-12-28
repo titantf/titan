@@ -23,7 +23,12 @@ import {
 } from "./submission";
 import { giveCreatorCopy } from "./workshop-creator-copy";
 import { holdForFiles, requestItemPublish } from "./workshop-hold";
-import { placeItem, planPlacement, type WorkshopPlan } from "./workshop-place";
+import {
+	fixedByPlace,
+	placeItem,
+	planPlacement,
+	type WorkshopPlan,
+} from "./workshop-place";
 
 type Session = mongoose.ClientSession;
 
@@ -53,7 +58,8 @@ export interface WorkshopListingPlan {
  * The store item an accept makes, and where it goes (#1352). Without values
  * from staff it is the submission's own, and one that can't be sold as it is
  * is refused (409): an accepted item is always in the shop (#1330). Staff's
- * values never bring the Workshop thumbnail back as the picture (#1364).
+ * values never bring the Workshop thumbnail back as the picture (#1364), nor
+ * put an item in the Shop that goes somewhere it is not sold.
  */
 export async function planWorkshopItem(
 	doc: SubmissionDoc,
@@ -75,9 +81,10 @@ export async function planWorkshopItem(
 				`This item cannot go in the shop as it is. ${problem} Root can set its picture in the Item Editor.`
 			);
 		}
+		const plan = await planPlacement(doc, { ...after, image });
 		return {
-			input: { ...fromStaff, image },
-			plan: await planPlacement(doc, { ...after, image }),
+			input: { ...fromStaff, ...fixedByPlace(plan), image },
+			plan,
 			submitted: listing.values,
 		};
 	}

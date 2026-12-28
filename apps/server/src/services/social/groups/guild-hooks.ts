@@ -9,8 +9,10 @@ import {
 	GroupMessageModel,
 	GroupReadModel,
 	type mongoose,
+	NotificationModel,
 } from "@hype/db";
 
+import { chatBells } from "./bell-kinds";
 import { signalChanged, signalMembers } from "./signals";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -28,13 +30,44 @@ export async function deleteChatRows(
 	await GroupChatModel.deleteOne({ _id: chatId }, { session });
 }
 
-/** A player joined, left, was kicked or changed rank. */
+/**
+ * The bells of the chat are read for players who are no longer in it. All
+ * guild chats have one address, so an old bell would keep the first message
+ * in the next guild's chat from ringing (#4316).
+ */
+async function endBells(
+	guildId: ObjectId,
+	userIds: readonly ObjectId[],
+	session: Session
+): Promise<void> {
+	await NotificationModel.updateMany(
+		{
+			...chatBells({ _id: guildId, kind: "guild" }),
+			read: false,
+			recipientId: { $in: [...userIds] },
+		},
+		{ $set: { read: true, viewed: true } },
+		{ session }
+	);
+}
+
+/** A player joined or changed rank. */
 export const guildChatMemberChanged = (
 	guildId: ObjectId,
 	userId: ObjectId,
 	session: Session
 ): Promise<void> =>
 	signalMembers({ _id: guildId, kind: "guild" }, session, [userId]);
+
+/** A player left or was kicked. */
+export async function guildChatMemberLeft(
+	guildId: ObjectId,
+	userId: ObjectId,
+	session: Session
+): Promise<void> {
+	await endBells(guildId, [userId], session);
+	await guildChatMemberChanged(guildId, userId, session);
+}
 
 /** The guild is gone: so is its chat, and everybody who was in hears it. */
 export async function guildChatDeleted(
@@ -43,5 +76,6 @@ export async function guildChatDeleted(
 	session: Session
 ): Promise<void> {
 	await deleteChatRows(guildId, session);
+	await endBells(guildId, members, session);
 	await signalChanged(guildId, members, session);
 }

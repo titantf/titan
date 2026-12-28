@@ -5,24 +5,27 @@ import { type mongoose, NotificationModel, ProfileModel } from "@hype/db";
 
 import { logEvent } from "../../../lib/request-log";
 import type { StoredMention } from "../../chat/mentions";
+import { markSeenElsewhere } from "../../core/notifications-read";
 import { blockersAmong } from "../block-checks";
 import { notify, type SocialNotification } from "../notify";
 import type { OpenChat } from "./access";
+import {
+	chatBells,
+	chatHref,
+	GROUP_MENTION_NOTICE,
+	GROUP_MESSAGE_NOTICE,
+} from "./bell-kinds";
 import { chatCard } from "./shown";
 import { partiesOf } from "./ticks";
 
 type ObjectId = mongoose.Types.ObjectId;
 
-export const GROUP_MESSAGE_NOTICE = "social.group_message";
-export const GROUP_MENTION_NOTICE = "social.group_mention";
 export const GROUP_INVITE_NOTICE = "social.group_invite";
 
 /** A player who read the chat this lately has it open: no bell. */
 const READING_MS = 60_000;
 
 const INVITES_HREF = "/messages";
-const hrefOf = (chat: Pick<OpenChat, "_id" | "kind">) =>
-	chat.kind === "guild" ? "/messages/guild" : `/messages/group/${chat._id}`;
 
 async function bestEffort(run: () => Promise<void>): Promise<void> {
 	try {
@@ -98,7 +101,7 @@ export const ringForMessage = (
 		]);
 		const mentioned = new Set(named.map((row) => String(row.userId)));
 		const heard = others.filter((party) => !blockers.has(String(party.userId)));
-		const href = hrefOf(chat);
+		const href = chatHref(chat);
 		const { name } = chatCard(chat);
 		const justNow = Date.now() - READING_MS;
 		await ringOnce(
@@ -161,29 +164,18 @@ export const ringForInvites = (
 		);
 	});
 
-const markSeen = (filter: Record<string, unknown>) =>
-	bestEffort(async () => {
-		await NotificationModel.updateMany(
-			{ ...filter, read: false },
-			{ $set: { read: true, viewed: true } }
-		);
-	});
+const markSeen = (recipientId: ObjectId, filter: Record<string, unknown>) =>
+	bestEffort(() => markSeenElsewhere(recipientId, filter));
 
 /** The player read the chat to its end, or is no longer in it. */
 export const clearChatBells = (
 	chat: Pick<OpenChat, "_id" | "kind">,
 	recipientId: ObjectId
-) =>
-	markSeen({
-		"payload.href": hrefOf(chat),
-		recipientId,
-		type: { $in: [GROUP_MENTION_NOTICE, GROUP_MESSAGE_NOTICE] },
-	});
+) => markSeen(recipientId, chatBells(chat));
 
 /** The invite was answered. */
 export const clearInviteBell = (chatId: ObjectId, recipientId: ObjectId) =>
-	markSeen({
+	markSeen(recipientId, {
 		"payload.chatId": String(chatId),
-		recipientId,
 		type: GROUP_INVITE_NOTICE,
 	});

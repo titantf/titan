@@ -47,6 +47,20 @@ export const RENEWING_SUBSCRIPTION = {
 	status: "active",
 } as const;
 
+/**
+ * A Titan+ card subscription that renews by itself: a second one would be paid
+ * next to it every month. One set to end, or past its paid period, does not
+ * count, so a player is never locked out of subscribing again.
+ */
+export async function hasRenewingPlus(userId: Id): Promise<boolean> {
+	const found = await PlusSubscriptionModel.exists({
+		...RENEWING_SUBSCRIPTION,
+		currentPeriodEnd: { $gt: new Date() },
+		userId,
+	});
+	return found !== null;
+}
+
 /** Players with a live Polar subscription that is not set to cancel. */
 export async function renewingUserIds(userIds: Id[]): Promise<Set<string>> {
 	if (userIds.length === 0) {

@@ -1,22 +1,26 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
-import type { SeasonDto } from "@hype/contracts/progression";
 import { placeMark } from "./reward-place";
 
-type Season = Pick<SeasonDto, "rewardsPaidAt" | "status">;
+type Season = Parameters<typeof placeMark>[0];
 
-const running: Season = { rewardsPaidAt: null, status: "active" };
-const over: Season = { rewardsPaidAt: null, status: "frozen" };
+const running: Season = { rewardsPaidAt: null, state: "running" };
+const counting: Season = { rewardsPaidAt: null, state: "counting" };
+const over: Season = { rewardsPaidAt: null, state: "final" };
 const paidOut: Season = {
 	rewardsPaidAt: "2027-02-28T00:05:00.000Z",
-	status: "frozen",
+	state: "final",
 };
 
 describe("placeMark", () => {
 	test("a running season marks the place held now, never as paid", () => {
 		expect(placeMark(running, { rank: 23 }, null)?.mark).toBe("now");
 		expect(placeMark(running, { rank: 23 }, null)?.tier.from).toBe(11);
+	});
+
+	test("a season that is over but not frozen promises no final place", () => {
+		expect(placeMark(counting, { rank: 23 }, null)?.mark).toBe("counting");
 	});
 
 	test("an ended season marks the final place until it is paid", () => {

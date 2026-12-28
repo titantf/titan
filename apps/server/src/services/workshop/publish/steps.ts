@@ -8,11 +8,13 @@ import {
 	GameContentFileModel,
 	mongoose,
 	StoreItemModel,
+	SupplyOfferModel,
 	type WorkshopPublishRow,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { otherCurrencyOf } from "../../commerce/items";
+import { updateOffer } from "../../commerce/supply/offer-admin";
 import { type ContentFileInput, contentUrl } from "../../content/manifest";
 import {
 	fileAt,
@@ -341,6 +343,30 @@ async function setHeldPrice(
 	});
 }
 
+/**
+ * Opens the Supply Store offer the removal ended (./undo), with the end it
+ * had. One that staff opened again meanwhile stays as they set it.
+ */
+async function reopenOffer(run: PublishRun): Promise<void> {
+	const { endedOffer } = run.row;
+	if (!endedOffer) {
+		return;
+	}
+	const { endsAt, offerId } = endedOffer;
+	const ended = await SupplyOfferModel.exists({
+		_id: offerId,
+		endsAt: { $lte: new Date() },
+	});
+	if (ended) {
+		await updateOffer(
+			{ actor: await publishActor(), isRoot: true },
+			String(offerId),
+			{ endsAt }
+		);
+	}
+	await run.save({ endedOffer: null });
+}
+
 export const shopStep: PublishStep = async (run) => {
 	const { row } = run;
 	const itemId = String(row.itemId);
@@ -356,6 +382,7 @@ export const shopStep: PublishStep = async (run) => {
 		}
 		await run.save({ retired: false });
 	}
+	await reopenOffer(run);
 	if (row.heldPrice !== null) {
 		await setHeldPrice(row, item);
 		await run.save({ heldPrice: null });

@@ -14,7 +14,9 @@ import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
 import { moveFocus } from "@/lib/a11y";
+import type { KeptAttempt } from "@/lib/kept-attempt";
 import { mediaUploadStatusQuery } from "@/lib/media-upload";
 import { TagsInput } from "../client";
 import {
@@ -28,6 +30,7 @@ import {
 	descriptionProblem,
 	SUBMISSION_LIMITS,
 } from "../submission-form-state";
+import { designDraftKey } from "./design-draft";
 import { type DesignState, EDITOR_ID, itemNameOf } from "./designer-state";
 import { DrawnPicture, type DrawnPictureHandle } from "./drawn-picture";
 import type { SoundHandle } from "./sound-editor";
@@ -52,6 +55,7 @@ export function SubmitStep({
 	hasSound,
 	kind,
 	onDescription,
+	onSubmitted,
 	problem,
 	sound,
 	state,
@@ -62,6 +66,8 @@ export function SubmitStep({
 	hasSound: boolean;
 	kind: DesignerKind;
 	onDescription: (text: string) => void;
+	/** It is sent: the page need not keep the design any more. */
+	onSubmitted: () => void;
 	/** What is still missing in the design, or null. */
 	problem: string | null;
 	sound: RefObject<SoundHandle | null>;
@@ -76,6 +82,19 @@ export function SubmitStep({
 	const [placement, setPlacement] = useState<PlacementDraft>(
 		DEFAULT_PLACEMENT_DRAFT
 	);
+	// Kept too, so submitting again after a refresh is the same submission.
+	const [sent, setSent] = useState<KeptAttempt | null>(null);
+	const clearDraft = useKeptDraft(
+		designDraftKey(me?.user.id, "submit"),
+		{ placement, sent, tags, thumbnail, title },
+		(kept) => {
+			setPlacement(kept.placement);
+			setSent(kept.sent);
+			setTags(kept.tags);
+			setThumbnail(kept.thumbnail);
+			setTitle(kept.title);
+		}
+	);
 	const destinations = useQuery(destinationsQuery).data?.destinations;
 	const drawn = useRef<DrawnPictureHandle | null>(null);
 	// The drawn picture is uploaded like any other, so only where uploads work.
@@ -87,6 +106,12 @@ export function SubmitStep({
 	const { pending, stage, submit } = useDesignSubmit({
 		drawn,
 		kind,
+		onSending: setSent,
+		onSubmitted: () => {
+			clearDraft();
+			onSubmitted();
+		},
+		sent,
 		sound,
 		state,
 	});

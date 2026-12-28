@@ -11,6 +11,7 @@ import {
 	type PlayerContractLawCode,
 } from "@hype/contracts/player-contract-rules";
 import type {
+	PlayerContractCreateInput,
 	PlayerContractCreateResult,
 	PlayerContractDetail,
 	PlayerContractOptions,
@@ -22,8 +23,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleAlertIcon } from "lucide-react";
 import { useState } from "react";
 
-import { ApiError, api } from "@/lib/api-client";
-import { useAttemptKey } from "@/lib/attempt-keys";
+import { useKeptDraft } from "@/hooks/use-session-draft";
+import { ApiError, api, attemptFinished } from "@/lib/api-client";
+import { draftKey } from "@/lib/form-draft";
+import { attemptFor, type KeptAttempt } from "@/lib/kept-attempt";
 import { toast } from "@/lib/toast";
 import { receipt } from "./cost";
 import {
@@ -31,6 +34,7 @@ import {
 	draftProblems,
 	EMPTY_DRAFT,
 	fromContract,
+	keptDraft,
 	newTask,
 	previewTasks,
 	toInput,
@@ -80,7 +84,16 @@ export function ContractDesigner({
 		};
 	});
 	const [view, setView] = useState<"design" | "preview">("design");
-	const attempt = useAttemptKey();
+	// Kept with the draft, so paying again after a refresh is the same payment.
+	const [sent, setSent] = useState<KeptAttempt | null>(null);
+	const clearDraft = useKeptDraft(
+		draftKey("contract-draft", author.steamId, from?.id ?? ""),
+		{ ...draft, sent },
+		({ sent: attempt, ...kept }) => {
+			setDraft(keptDraft(kept, options));
+			setSent(attempt);
+		}
+	);
 	// A template brings its text and tasks; the money and the days stay.
 	const startFrom = ({ draft: start, name }: ContractTemplate) => {
 		const before = draft;
@@ -108,23 +121,26 @@ export function ContractDesigner({
 	}
 	const gates = options.eligibility?.reasons ?? [];
 	const create = useMutation({
-		mutationFn: () => {
-			const body = toInput(draft);
-			return api.post<PlayerContractCreateResult>(
-				"/api/player-contracts",
-				body,
-				{
-					idempotencyKey: attempt.keyFor(body),
-				}
-			);
-		},
+		mutationFn: ({
+			body,
+			idempotencyKey,
+		}: {
+			body: PlayerContractCreateInput;
+			idempotencyKey: string;
+		}) =>
+			api.post<PlayerContractCreateResult>("/api/player-contracts", body, {
+				idempotencyKey,
+			}),
 		onError: (error) => {
-			attempt.settle(error);
+			// The same key can never succeed any more.
+			if (attemptFinished(error)) {
+				setSent(null);
+			}
 			// The reason may be an item that is gone: count them again.
 			queryClient.invalidateQueries({ queryKey: REWARD_ITEMS_KEY });
 		},
 		onSuccess: () => {
-			attempt.reset();
+			clearDraft();
 			queryClient.invalidateQueries({ queryKey: REWARD_ITEMS_KEY });
 		},
 	});
@@ -132,6 +148,11 @@ export function ContractDesigner({
 		return <Submitted result={create.data} />;
 	}
 	const input = toInput(draft);
+	const post = () => {
+		const attempt = attemptFor(sent, input);
+		setSent(attempt);
+		create.mutate({ body: input, idempotencyKey: attempt.key });
+	};
 	const preview = (
 		<Preview
 			job={{
@@ -166,7 +187,7 @@ export function ContractDesigner({
 				busy={create.isPending}
 				className="w-full"
 				disabled={blocked || create.isSuccess}
-				onClick={() => create.mutate()}
+				onClick={post}
 				size="lg"
 			>
 				{create.isPending

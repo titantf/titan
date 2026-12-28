@@ -174,7 +174,7 @@ function Slot({
 							busy={set.isPending}
 							className={BUTTON}
 							confirmLabel="Take it off"
-							description={takeOffText(boost, now)}
+							description={takeOffText(boost, { now, plus: mine.plus })}
 							onConfirm={() => set.mutate({ serverId: null, slot: boost.slot })}
 							title={`Take your boost off ${boost.server.name}?`}
 							variant="secondary"

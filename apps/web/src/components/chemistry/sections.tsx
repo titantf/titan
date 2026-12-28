@@ -27,27 +27,30 @@ export function UnopenedSets({ sets }: { sets: ChemistrySetView[] }) {
 		<ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{sets.map((s) => (
 				<li
-					className="flex items-center gap-3 rounded-lg bg-muted/50 p-3"
+					className="flex items-start gap-3 rounded-lg bg-muted/50 p-3"
 					key={s.inventoryId}
 				>
 					<ItemTile item={s.target} size="sm" tooltip={false} />
-					<div className="min-w-0 flex-1 space-y-1">
-						<p className="truncate font-medium text-sm">
-							<span style={{ color: qualityTextColor(s.rarity) }}>
-								{s.rarity}
-							</span>{" "}
-							Chemistry Set: <ColouredText text={s.target.name} />
-						</p>
-						<p className="text-muted-foreground text-xs">{setNote(s)}</p>
+					{/* The button is under the words: beside them it cut the name. */}
+					<div className="min-w-0 flex-1 space-y-2">
+						<div className="space-y-1">
+							<p className="break-words font-medium text-sm">
+								<span style={{ color: qualityTextColor(s.rarity) }}>
+									{s.rarity}
+								</span>{" "}
+								Chemistry Set: <ColouredText text={s.target.name} />
+							</p>
+							<p className="text-muted-foreground text-xs">{setNote(s)}</p>
+						</div>
+						<Button
+							busy={start.isPending}
+							disabled={Boolean(s.blocked)}
+							onClick={() => start.mutate(s.inventoryId)}
+							size="sm"
+						>
+							Start this set
+						</Button>
 					</div>
-					<Button
-						busy={start.isPending}
-						disabled={Boolean(s.blocked)}
-						onClick={() => start.mutate(s.inventoryId)}
-						size="sm"
-					>
-						Start this set
-					</Button>
 				</li>
 			))}
 		</ul>

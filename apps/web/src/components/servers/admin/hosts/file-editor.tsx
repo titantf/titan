@@ -23,9 +23,7 @@ import { toast } from "@/lib/toast";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { hostPartHref } from "./host-links";
 import { hostApi, hostFileQuery, useRefreshHost } from "./host-queries";
-
-/** Windows line ends: a text box only knows `\n`, so a save puts them back. */
-const CRLF = "\r\n";
+import { boxText, withLineEnds } from "./line-ends";
 
 function editorHint(canSave: boolean, tooBig: boolean): string {
 	if (tooBig) {
@@ -103,7 +101,7 @@ function ChangedNote({
 }
 
 /**
- * The text as it was opened and as it is now. A later read of the file never
+ * The file as it was opened and the text as it is now. A later read of the file never
  * touches what staff typed: only `onReload` starts over.
  */
 function EditorForm({
@@ -119,20 +117,20 @@ function EditorForm({
 }) {
 	const { path } = file;
 	const refresh = useRefreshHost(id);
-	const windows = file.content.includes(CRLF);
 	const [base, setBase] = useState(() => ({
-		text: file.content.replaceAll(CRLF, "\n"),
+		content: file.content,
+		text: boxText(file.content),
 		version: file.version,
 	}));
 	const [text, setText] = useState(base.text);
-	const content = windows ? text.replaceAll("\n", CRLF) : text;
+	const content = withLineEnds(text, base.content);
 	const tooBig = new TextEncoder().encode(content).length > HOST_EDIT_MAX_BYTES;
 	const changed = text !== base.text;
 	const guard = useUnsavedGuard(canSave && changed);
 	const save = useMutation({
-		mutationFn: (_sent: string) =>
+		mutationFn: (sent: { content: string; text: string }) =>
 			api.put<HostFileSaved>(hostApi(id, "/files/content"), {
-				content,
+				content: sent.content,
 				path,
 				version: base.version,
 			}),
@@ -140,7 +138,7 @@ function EditorForm({
 			toast.error(errorMessage(error, "The file was not saved")),
 		onSuccess: (saved, sent) => {
 			toast.success(`Saved ${path}`);
-			setBase({ text: sent, version: saved.version });
+			setBase({ ...sent, version: saved.version });
 			refresh("files");
 		},
 	});
@@ -155,7 +153,7 @@ function EditorForm({
 					<Button
 						busy={save.isPending}
 						disabled={!changed || tooBig}
-						onClick={() => save.mutate(text)}
+						onClick={() => save.mutate({ content, text })}
 						size="sm"
 					>
 						{save.isPending ? (

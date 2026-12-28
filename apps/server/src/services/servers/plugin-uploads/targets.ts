@@ -146,7 +146,11 @@ export function onModeMap(
 	return pack !== null && has(targets.packIds, String(pack._id));
 }
 
-/** Did staff save the upload, the server's template or this map's game mode after its report? */
+/**
+ * Did staff save something after its report that says what loads: the upload,
+ * the plugins of all servers, the server's exceptions, its template or this
+ * map's game mode?
+ */
 export function changedSinceReport(
 	upload: Pick<PluginUploadRow, "updatedAt">,
 	serverId: string,
@@ -156,6 +160,7 @@ export function changedSinceReport(
 	const reportedAt = ground.reports.get(serverId)?.reportedAt;
 	const saves = [
 		upload.updatedAt,
+		...ground.lists.changedAt(serverId),
 		ground.templateOf.get(serverId)?.updatedAt,
 		packForMap(packsOf(ground, serverId), map)?.updatedAt,
 	];

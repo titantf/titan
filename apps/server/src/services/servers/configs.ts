@@ -24,6 +24,7 @@ import {
 import {
 	GameServerModel,
 	mongoose,
+	PluginUploadModel,
 	ServerConfigModel,
 	ServerConfigVersionModel,
 	ServerTemplateModel,
@@ -381,6 +382,11 @@ export function deletePack(key: string, log: LogSave): Promise<void> {
 		}
 		await ServerConfigModel.deleteOne({ key }, { session });
 		await ServerConfigVersionModel.deleteMany({ configKey: key }, { session });
+		await PluginUploadModel.updateMany(
+			{ packIds: doc._id },
+			{ $pull: { packIds: doc._id } },
+			{ session, timestamps: false }
+		);
 		await log(`deleted game mode ${doc.name} (${key})`, session);
 	});
 }

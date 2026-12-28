@@ -9,7 +9,7 @@ import {
 } from "@hype/contracts/withdrawal-limits";
 import type { MetalLookup } from "@hype/contracts/withdrawal-requirements";
 import { Button } from "@hype/ui/components/button";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, Undo2Icon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
@@ -22,6 +22,7 @@ import { toast } from "@/lib/toast";
 import { formatRefined, SCRAP_PER_REFINED } from "./format";
 import { MetalTradesField, openTrades } from "./metal-trades";
 import { MustConfirm } from "./must-confirm";
+import { previewReady } from "./order-preview";
 import type { OrderStatus, OrderType } from "./types";
 import { toastError } from "./use-api-error";
 
@@ -56,6 +57,7 @@ interface OrdersPreview {
 	/** Steam can still take one of the metal trades back. */
 	lookupTooEarly: boolean;
 	metalTrades: BotMetalTrade[];
+	orderIds: string[];
 	refundGems: number;
 	steamCheck: SteamCheck[];
 	types: string[];
@@ -65,6 +67,8 @@ interface OrdersPreview {
 /** What the staff member confirmed in the dialog, for the server to check. */
 export interface OrderConfirmations extends MetalLookup {
 	checkedOnSteam: boolean;
+	/** The orders the dialog counted: the server changes these or nothing. */
+	seenOrderIds: string[];
 	/** What was not met, by order, when staff ticked "Deliver it anyway". */
 	seenRequirements: (Pick<WithdrawalRequirementFacts, "key" | "state"> & {
 		orderId: string;
@@ -72,6 +76,7 @@ export interface OrderConfirmations extends MetalLookup {
 }
 
 export function useOrderAction(onDone: () => void) {
+	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: ({
 			action,
@@ -86,7 +91,11 @@ export function useOrderAction(onDone: () => void) {
 				`/api/commerce/admin/orders/${action}`,
 				{ ...target, ...confirmed }
 			),
-		onError: (e) => toastError(e),
+		onError: (e) => {
+			toastError(e);
+			// The refusal may be about a list that is out of date.
+			queryClient.invalidateQueries({ queryKey: ADMIN_ORDERS_KEY });
+		},
 		onSuccess: (res) => {
 			toast.success(
 				`${res.updated} order(s) updated${res.refundedGems ? `, ${formatNumber(res.refundedGems)} gems refunded` : ""}`
@@ -116,10 +125,11 @@ function previewText(
 	data: OrdersPreview | undefined,
 	failed: boolean
 ): ReactNode {
+	if (failed) {
+		return "Could not load the affected orders. Close this and try again.";
+	}
 	if (!data) {
-		return failed
-			? "Could not load the affected orders."
-			: "Counting the affected orders…";
+		return "Counting the affected orders…";
 	}
 	return (
 		<>
@@ -234,7 +244,7 @@ function OrderActionButton({
 	const [note, setNote] = useState("");
 	/** The metal orders staff ticked, the same way. */
 	const [metalTicked, setMetalTicked] = useState<string | null>(null);
-	const { data, error } = useQuery({
+	const { data, error, isFetching } = useQuery({
 		enabled: open,
 		queryFn: () =>
 			api.get<OrdersPreview>("/api/commerce/admin/orders/preview", {
@@ -288,7 +298,10 @@ function OrderActionButton({
 					) : null}
 				</div>
 			}
-			confirmDisabled={unconfirmed}
+			confirmDisabled={
+				unconfirmed ||
+				!previewReady({ data, failed: Boolean(error), loading: isFetching })
+			}
 			confirmLabel={ACTION_VERB[action]}
 			description={previewText(action, data, Boolean(error))}
 			destructive={action !== "deliver"}
@@ -298,6 +311,7 @@ function OrderActionButton({
 					...(toLookUp.length > 0
 						? { lookupNote: note.trim(), metalStillThere: toLookUp }
 						: {}),
+					seenOrderIds: data?.orderIds ?? [],
 					seenRequirements: override ? requirementsShown(unmet) : [],
 				})
 			}

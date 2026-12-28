@@ -28,6 +28,7 @@ import { chargeEventFee } from "./fee";
 import { raidTagPolicy } from "./raid-tag";
 import { generateOccurrences } from "./schedule";
 import { moveSeries } from "./series";
+import { dateInReview } from "./series-review";
 import { logCreatedForHost, logStaffEdit } from "./staff-log";
 import type { ObjectIdT, Session } from "./types";
 import type { BoostInput, EventInput } from "./validation";
@@ -354,6 +355,7 @@ export async function updateEvent(
 			privileged.challengeSetId,
 			session
 		);
+		const removed = (await dateInReview(root, session)).deleted;
 		const shared = {
 			banner: input.banner,
 			canRegister: input.canRegister,
@@ -370,7 +372,7 @@ export async function updateEvent(
 			tags: normalizeTags(raidTagPolicy(input.tags, staff, root.tags)),
 			title: input.title,
 			// Players' edits go back through review (legacy skipped re-review).
-			...(staff || root.deleted ? {} : { pending: true }),
+			...(staff || removed ? {} : { pending: true }),
 		};
 
 		const scheduleChanged = !sameSchedule(root, {

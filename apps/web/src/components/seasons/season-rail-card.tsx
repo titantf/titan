@@ -21,13 +21,17 @@ import {
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
 import { LevelNum, Num } from "@/components/core/num";
 import { formatXp, seasonAt, tierFor } from "@/components/seasons/season-look";
+import {
+	type SeasonState,
+	seasonState,
+} from "@/components/seasons/season-state";
 import { seasonTheme } from "@/components/seasons/season-theme";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 import { LevelBadge } from "./level-badge";
 import { SeasonCrest } from "./season-crest";
-import { type SeasonHeroStanding, useTimeLeft } from "./season-hero";
+import { OVER_TEXT, type SeasonHeroStanding, useTimeLeft } from "./season-hero";
 import { XmasSnow } from "./xmas-motif";
 import "@/seasons.css";
 import "@/xmas-season.css";
@@ -103,16 +107,16 @@ function MyStanding({
  */
 function MyRank({
 	error,
-	frozen,
 	loaded,
 	signedIn,
 	standing,
+	state,
 }: {
 	error: boolean;
-	frozen: boolean;
 	loaded: boolean;
 	signedIn: boolean;
 	standing: SeasonHeroStanding | null;
+	state: SeasonState;
 }) {
 	if (!signedIn) {
 		return (
@@ -139,7 +143,7 @@ function MyRank({
 	if (standing) {
 		return (
 			<p className="font-semibold text-sm">
-				{frozen ? "Your final rank" : "Your rank"}{" "}
+				{state === "final" ? "Your final rank" : "Your rank"}{" "}
 				<b className="font-display font-extrabold text-lg tabular-nums">
 					#<Num value={standing.rank} />
 				</b>
@@ -152,9 +156,9 @@ function MyRank({
 	}
 	return (
 		<p className="text-[13px] text-white/80">
-			{frozen
-				? "You had no XP this season."
-				: "No rank yet. Every bit of XP you earn this season counts: play on any Titan server to start climbing."}
+			{state === "running"
+				? "No rank yet. Every bit of XP you earn this season counts: play on any Titan server to start climbing."
+				: "You had no XP this season."}
 		</p>
 	);
 }
@@ -238,7 +242,8 @@ export function SeasonRailCard({
 	if (!season) {
 		return null;
 	}
-	const frozen = season.status === "frozen" || left === null;
+	const state = seasonState(season);
+	const over = state !== "running";
 	const standing = mine.data?.standing ?? null;
 	return (
 		<section
@@ -248,24 +253,25 @@ export function SeasonRailCard({
 			<SeasonStage
 				compact={compact}
 				headingId={headingId}
-				left={frozen ? null : left}
+				left={left}
 				season={season}
+				state={state}
 			>
 				<div className="relative z-10 mt-4 space-y-3">
 					<MyRank
 						error={mine.isError}
-						frozen={frozen}
 						loaded={mine.isSuccess}
 						signedIn={signedIn}
 						standing={standing}
+						state={state}
 					/>
-					{standing ? <MyStanding frozen={frozen} standing={standing} /> : null}
+					{standing ? <MyStanding frozen={over} standing={standing} /> : null}
 				</div>
 			</SeasonStage>
 			<div className={compact ? "p-3" : "p-4"}>
 				<div className="mb-2.5 flex items-baseline justify-between gap-3">
 					<h3 className="font-bold text-sm">
-						{frozen ? "Final standings" : "Leaders"}
+						{state === "final" ? OVER_TEXT.final : "Leaders"}
 					</h3>
 					<Link
 						className="flex shrink-0 items-center gap-1 font-semibold text-brand-text text-xs hover:underline"
@@ -303,8 +309,8 @@ function LeadersBody({
 /**
  * The season's night stage, small: the Seasons hero's glow (or the
  * Christmas Season's candle glow and snow), its banner, number, name and
- * the time left in big type (days and hours), or "Final standings" once it
- * ended (`left` null). `children` is the viewer's standing under it.
+ * the time left in big type (days and hours), or a word on its results once
+ * it is over. `children` is the viewer's standing under it.
  */
 function SeasonStage({
 	children,
@@ -312,12 +318,14 @@ function SeasonStage({
 	headingId,
 	left,
 	season,
+	state,
 }: {
 	children: ReactNode;
 	compact: boolean;
 	headingId: string;
 	left: string | null;
 	season: SeasonDto;
+	state: SeasonState;
 }) {
 	const theme = seasonTheme(season);
 	const xmas = theme.motif === "xmas";
@@ -366,7 +374,7 @@ function SeasonStage({
 				>
 					{theme.name}
 				</h2>
-				{left ? (
+				{state === "running" ? (
 					<p className="pt-1">
 						<span
 							className={cn(
@@ -385,7 +393,7 @@ function SeasonStage({
 				) : (
 					<p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-semibold text-xs backdrop-blur-sm">
 						<ClockIcon aria-hidden="true" className="size-3.5" />
-						Final standings
+						{OVER_TEXT[state]}
 					</p>
 				)}
 			</div>

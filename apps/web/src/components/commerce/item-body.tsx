@@ -132,7 +132,9 @@ function ItemHeading({
 	}
 	return (
 		<DialogHeader>
-			<DialogTitle className="flex items-center gap-2">{name}</DialogTitle>
+			<DialogTitle className="flex items-center gap-2 md:pr-8">
+				{name}
+			</DialogTitle>
 			<DialogDescription render={<div />}>{facts}</DialogDescription>
 		</DialogHeader>
 	);

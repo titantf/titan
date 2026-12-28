@@ -9,8 +9,8 @@ import {
 	AccordionTrigger,
 } from "@hype/ui/components/accordion";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { Textarea } from "@hype/ui/components/textarea";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
@@ -244,11 +244,13 @@ export function TradeUrlCard() {
 				/>
 			) : null}
 			{data ? (
-				<div className="flex gap-2">
-					<Input
+				<div className="flex flex-wrap gap-2">
+					{/* Wraps, so the whole link shows; on phones on its own row. */}
+					<Textarea
 						aria-label={t("Your trade URL")}
-						className="font-mono text-xs"
+						className="min-h-8 min-w-0 flex-1 basis-80 resize-none break-all py-1 text-sm"
 						readOnly
+						rows={2}
 						value={url}
 					/>
 					<CopyButton

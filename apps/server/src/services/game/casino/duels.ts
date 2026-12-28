@@ -21,6 +21,7 @@ import {
 	rpsOutcome,
 } from "@hype/game-contract";
 
+import { blockRefusal } from "../../social/block-checks";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import {
@@ -94,6 +95,10 @@ export async function applyDuelCreate(
 		ctx.reject("CANNOT_TARGET_SELF", "You cannot duel yourself");
 	}
 	const opponent = await playerBySteamId(ctx, p.opponentSteamId);
+	const refusal = await blockRefusal(me.userId, opponent.userId);
+	if (refusal) {
+		ctx.reject("BLOCKED", refusal);
+	}
 	await cancelStaleDuels(ctx, [me.userId, opponent.userId]);
 	if (await isBusy(ctx, me.userId)) {
 		ctx.reject("ALREADY_IN_DUEL", "You are already in an ongoing duel");

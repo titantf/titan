@@ -158,8 +158,14 @@ export async function wantedPlugins(
 			{ upsert: true }
 		);
 	}
+	// The server finds a plugin by its exact file name, whatever case staff typed.
+	const ownName = new Map(
+		doc?.plugins.map(({ file }) => [file.toLowerCase(), file])
+	);
 	return {
-		off: switchesOf(serverId, doc, template, lists).off.map(({ file }) => file),
+		off: switchesOf(serverId, doc, template, lists).off.map(
+			({ file }) => ownName.get(file.toLowerCase()) ?? file
+		),
 		revision,
 		template: template ? templateRef(template) : null,
 	};

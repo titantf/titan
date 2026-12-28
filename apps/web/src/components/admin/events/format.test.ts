@@ -38,7 +38,13 @@ const row = (over: Partial<StaffEventRow> = {}): StaffEventRow => ({
 
 describe("staff events list wording", () => {
 	test("series note names the rhythm and the number of dates", () => {
-		const series = { dates: 6, interval: "week", next: null, upcoming: 0 };
+		const series = {
+			dates: 6,
+			firstCancelled: false,
+			interval: "week",
+			next: null,
+			upcoming: 0,
+		};
 		expect(seriesNote({ ...series, interval: "week" })).toBe(
 			"Repeats weekly, 6 dates"
 		);
@@ -86,7 +92,13 @@ describe("staff events list wording", () => {
 			id: "b".repeat(24),
 			startAt: "2026-12-08T03:00:00.000Z",
 		};
-		const series = { dates: 4, interval: "week" as const, next, upcoming: 2 };
+		const series = {
+			dates: 4,
+			firstCancelled: false,
+			interval: "week" as const,
+			next,
+			upcoming: 2,
+		};
 		expect(shownDate(row({ series }))).toEqual({
 			allDay: false,
 			endAt: next.endAt,

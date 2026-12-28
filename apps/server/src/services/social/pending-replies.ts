@@ -19,12 +19,14 @@ import type { Viewer } from "./viewer";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
+const alreadyHandled = () => socialNotFound("This reply was already handled");
+
 const findHeld = async (heldId: string): Promise<HeldReply> => {
 	const held = isObjectIdString(heldId)
 		? await PendingReplyModel.findById(heldId).lean<HeldReply>()
 		: null;
 	if (!held) {
-		throw socialNotFound("This reply was already handled");
+		throw alreadyHandled();
 	}
 	return held;
 };
@@ -39,14 +41,7 @@ export async function approveReply(
 	if (String(post.authorId) !== viewer.id) {
 		throw socialForbidden("Only the author of the post can approve replies");
 	}
-	// One approval wins: a second press finds the row gone.
-	const claimed = await PendingReplyModel.findOneAndDelete({
-		_id: held._id,
-	}).lean<HeldReply>();
-	if (!claimed) {
-		throw socialNotFound("This reply was already handled");
-	}
-	const writer = await UserModel.findById(claimed.authorId, "name").lean<{
+	const writer = await UserModel.findById(held.authorId, "name").lean<{
 		_id: ObjectIdT;
 		name?: string;
 	}>();
@@ -54,27 +49,42 @@ export async function approveReply(
 	// comment, and without that one it stands alone.
 	const target = await findReplyTarget(
 		post._id,
-		[claimed.inReplyToId, claimed.replyToId].flatMap((id) => (id ? [id] : []))
+		[held.inReplyToId, held.replyToId].flatMap((id) => (id ? [id] : []))
 	);
 	const { comment } = await publishComment(
 		{
-			id: String(claimed.authorId),
+			id: String(held.authorId),
 			name: writer?.name ?? "A player",
 			role: null,
-			steamId: claimed.authorSteamId ?? "",
+			steamId: held.authorSteamId ?? "",
 		},
 		post,
-		claimed.message,
-		{ approvedBy: viewer.id, createdAt: claimed.createdAt, target }
+		held.message,
+		{
+			approvedBy: viewer.id,
+			// One approval wins: a second press finds the row gone. It goes with
+			// the comment's write, so a write that fails leaves it waiting (#4314).
+			claim: async (session) => {
+				const { deletedCount } = await PendingReplyModel.deleteOne(
+					{ _id: held._id },
+					{ session }
+				);
+				if (deletedCount === 0) {
+					throw alreadyHandled();
+				}
+			},
+			createdAt: held.createdAt,
+			target,
+		}
 	);
 	await notify([
 		{
-			message: `${viewer.name} approved your reply: "${snippet(claimed.message)}"`,
+			message: `${viewer.name} approved your reply: "${snippet(held.message)}"`,
 			payload: {
 				href: `/activity/${String(post._id)}#comment-${String(comment._id)}`,
 				postId: String(post._id),
 			},
-			recipientId: claimed.authorId,
+			recipientId: held.authorId,
 			senderId: post.authorId ?? undefined,
 			title: "Reply approved",
 			type: "social.comment",
@@ -94,7 +104,7 @@ export async function dropReply(viewer: Viewer, heldId: string): Promise<void> {
 	const mayDrop =
 		String(post.authorId) === viewer.id || String(held.authorId) === viewer.id;
 	if (!mayDrop) {
-		throw socialNotFound("This reply was already handled");
+		throw alreadyHandled();
 	}
 	await PendingReplyModel.deleteOne({ _id: held._id });
 }

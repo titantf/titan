@@ -91,10 +91,12 @@ function StorageNotice({ list }: { list: MapAddList }) {
 function AddedMaps({
 	canEdit,
 	items,
+	total,
 	upload,
 }: {
 	canEdit: boolean;
 	items: readonly MapAdd[];
+	total: number;
 	upload: MapUpload;
 }) {
 	const names = useNames();
@@ -119,7 +121,14 @@ function AddedMaps({
 	}
 	return (
 		<section aria-label="Added maps" className="space-y-3">
-			<PanelTitle title={`${countLabel(items.length, "map")} added`} />
+			<PanelTitle
+				hint={
+					items.length < total
+						? `The list has ${items.length} of them: the newest, and every one that is not done.`
+						: undefined
+				}
+				title={`${countLabel(total, "map")} added`}
+			/>
 			<ListTools
 				label="Search added maps"
 				placeholder="Map or who added it"
@@ -167,7 +176,12 @@ export function MapAddsView({ canEdit }: { canEdit: boolean }) {
 				<AddMapPanel upload={upload} uploadsReady={data.uploadsReady} />
 			) : null}
 			<SponsoredMapsReview canEdit={canEdit} />
-			<AddedMaps canEdit={canEdit} items={data.items} upload={upload} />
+			<AddedMaps
+				canEdit={canEdit}
+				items={data.items}
+				total={data.total}
+				upload={upload}
+			/>
 		</div>
 	);
 }

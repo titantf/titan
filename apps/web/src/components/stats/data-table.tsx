@@ -165,6 +165,8 @@ export function DataTable<T>({
 		{ enabled: rows.length > pageSize, id: `table-${name}` }
 	);
 
+	const emptyLine = rows.length > 0 ? "Nothing matches that search." : empty;
+
 	return (
 		// A container: the columns go by its width, and so does the empty line.
 		<div className="@container space-y-2" {...pending}>
@@ -176,7 +178,7 @@ export function DataTable<T>({
 			>
 				{search ? (
 					<SearchField
-						className="min-w-40 flex-1 @sm:max-w-xs"
+						className="min-w-40 @sm:max-w-xs flex-1"
 						label={searchPlaceholder}
 						onChange={setQuery}
 						placeholder={searchPlaceholder}
@@ -249,7 +251,7 @@ export function DataTable<T>({
 									    in the part on screen and wraps there, instead of being
 									    centred across every column and cut off at the edge. */}
 									<div className="sticky left-0 w-[100cqw] max-w-full whitespace-normal text-balance px-4 py-8 text-center">
-										{empty}
+										{emptyLine}
 									</div>
 								</TableCell>
 							</TableRow>

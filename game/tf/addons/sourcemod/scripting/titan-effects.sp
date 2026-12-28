@@ -74,6 +74,8 @@
 #include "titan-effects/battlecall.sp"
 #include "titan-effects/mediccry.sp"
 #include "titan-effects/mentionsound.sp"
+#include "titan-effects/ubermusic_pure.sp"
+#include "titan-effects/ubermusic.sp"
 #include "titan-effects/reactions.sp"
 #include "titan-effects/deathcry.sp"
 #include "titan-effects/rem.sp"
@@ -194,6 +196,7 @@ public void OnPluginEnd()
 	SpawnMusic_StopAll();
 	RoundStart_StopAll();
 	RoundMusic_StopAll();
+	UberMusic_StopAll();
 	Worn_Save();
 }
 
@@ -224,6 +227,7 @@ public void OnConfigsExecuted()
 public void OnMapEnd()
 {
 	BattleCall_OnMapEnd();
+	UberMusic_OnMapEnd();
 	Worn_OnMapEnd();
 }
 
@@ -261,6 +265,7 @@ public void OnClientDisconnect(int client)
 	RoundStart_Reset(client);
 	RoundMusic_Stop(client);
 	RoundMusic_Reset(client);
+	UberMusic_OnClientDisconnect(client);
 	Cache_Reset(client);
 }
 

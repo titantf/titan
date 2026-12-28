@@ -328,14 +328,17 @@ export const progressionAdminRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("param", idParam),
 		validate("json", contractTasksInput),
-		async (c) =>
-			c.json(
+		async (c) => {
+			const { tasks, version } = c.req.valid("json");
+			return c.json(
 				await replaceContractTasks(
 					c.req.valid("param").id,
-					c.req.valid("json").tasks,
-					staffActorOf(c)
+					tasks,
+					staffActorOf(c),
+					version
 				)
-			)
+			);
+		}
 	)
 	/** Replace the rewards granted when a run is completed. */
 	.put(

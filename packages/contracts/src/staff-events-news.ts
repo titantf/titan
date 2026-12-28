@@ -37,6 +37,8 @@ export interface StaffEventHost {
 export interface StaffEventSeries {
 	/** All dates of the series, the first one included. */
 	dates: number;
+	/** The first date is cancelled; the others may still stand. */
+	firstCancelled: boolean;
 	interval: Exclude<RepeatInterval, "none">;
 	/** The next date that has not ended (and is not removed), if any. */
 	next: { endAt: string | null; id: string; startAt: string } | null;
@@ -66,7 +68,7 @@ export interface StaffEventRow {
 	host: StaffEventHost | null;
 	id: string;
 	pending: boolean;
-	/** Why it was removed or rejected; empty when no reason was given. */
+	/** Why it (for a series: its first date) was removed or rejected; empty when no reason was given. */
 	remarks: string;
 	reviewedAt: string | null;
 	/** Staff member who last approved, rejected or restored it. */

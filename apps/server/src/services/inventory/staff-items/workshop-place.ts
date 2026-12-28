@@ -40,6 +40,10 @@ export interface WorkshopPlan {
 	values: StaffItemValues;
 }
 
+/** Whether the Shop sells what goes there. */
+const soldInShop = ({ destination }: ResolvedDestination): boolean =>
+	destination.kind === "shop" || destination.kind === "chest";
+
 /**
  * Where a submission goes and the store item it becomes there. A
  * destination that is gone (a retired chest, an ended season) refuses the
@@ -67,14 +71,13 @@ export async function planPlacement(
 			{ fields: ["currency", "currencyPrice"] }
 		);
 	}
-	const sold = kind === "shop" || kind === "chest";
 	const price = placement.price > 0 ? placement.price : WORKSHOP_DEFAULT_PRICE;
 	return {
 		placement,
 		resolved,
 		values: {
 			...values,
-			price: sold ? price : 0,
+			price: soldInShop(resolved) ? price : 0,
 			quality:
 				kind === "chest" && resolved.chestQuality
 					? resolved.chestQuality
@@ -82,6 +85,19 @@ export async function planPlacement(
 		},
 	};
 }
+
+/**
+ * What the destination decides over the values staff set too: a chest drops
+ * its own rarity only, and a Supply Store item or a battle pass reward has no
+ * price in the Shop. Where the Shop sells it, staff's price stays.
+ */
+export const fixedByPlace = ({
+	resolved,
+	values,
+}: WorkshopPlan): Partial<StaffItemValues> => ({
+	quality: values.quality,
+	...(soldInShop(resolved) ? {} : { currencyPrice: 0, price: 0 }),
+});
 
 /** The store item made from the submission, in this transaction. */
 export async function itemOf(

@@ -388,7 +388,7 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 			{data?.view === "team" ? (
 				<>
 					<Section
-						description="Follow ups requested or awaiting review (last 7 days)"
+						description="Follow ups requested or awaiting review, however old"
 						title="Asked for or sent in"
 					>
 						<LogTable

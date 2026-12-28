@@ -3,7 +3,6 @@
 // player-tracking), with a name, progress and rewards for every item. Every
 // change runs through the game's own handlers in a site action, so the game
 // gets it at once through the `tracking` section.
-import type { HubContract } from "@hype/contracts/contracts-hub";
 import type {
 	PlayerTracking,
 	TrackedItem,
@@ -25,24 +24,10 @@ import {
 } from "../game/challenges-contracts/player-tracking";
 import { runSiteAction } from "../game/core/site-ctx";
 import { buildHub } from "./hub/hub";
+import { trackedCard } from "./tracked-card";
 
 type Id = mongoose.Types.ObjectId;
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
-const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
-
-/** Progress and goal of a hub card: score, or the tasks added up. */
-function cardProgress(card: HubContract): { goal: number; progress: number } {
-	if (card.mode === "score") {
-		return { goal: card.scoreGoal, progress: card.score };
-	}
-	return card.tasks.reduce(
-		(sum, t) => ({
-			goal: sum.goal + t.goal,
-			progress: sum.progress + Math.min(t.progress, t.goal),
-		}),
-		{ goal: 0, progress: 0 }
-	);
-}
 
 async function challengeItems(
 	ids: string[]
@@ -107,19 +92,7 @@ export async function trackingOf(userId: string): Promise<PlayerTracking> {
 			ref.kind === "quest"
 				? cards.get(`quest:${ref.id}`)
 				: hub.contracts.find((c) => c.id === ref.id && c.kind !== "quest");
-		if (!card) {
-			return [];
-		}
-		return [
-			{
-				...ref,
-				...cardProgress(card),
-				expiresAt: ms(card.deadline),
-				href: `/contracts?q=${encodeURIComponent(card.name)}`,
-				name: card.name,
-				rewards: card.rewards,
-			},
-		];
+		return card ? [trackedCard(ref, card)] : [];
 	});
 	return { autoTrack: t.autoTrack, items, max: TRACK_MAX };
 }

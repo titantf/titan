@@ -17,10 +17,8 @@ import {
 } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Switch } from "@hype/ui/components/switch";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ApiError, api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
+import { useRulesSave } from "./use-rules-save";
 
 type NumberKey = Exclude<keyof AutoSeedRules, "enabled">;
 
@@ -63,8 +61,9 @@ export function AutoSeedForm({
 	queryKey: readonly string[];
 	rules: AutoSeedRules;
 }) {
-	const queryClient = useQueryClient();
-	const [enabled, setEnabled] = useState(rules.enabled);
+	// What staff touched; the rest follows the stored value.
+	const [flag, setFlag] = useState<boolean>();
+	const enabled = flag ?? rules.enabled;
 	const [patch, setPatch] = useState<Partial<Record<NumberKey, string>>>({});
 	const text = (key: NumberKey) => patch[key] ?? String(rules[key]);
 	const parsed = autoSeedRulesSchema.safeParse({
@@ -77,15 +76,14 @@ export function AutoSeedForm({
 		),
 	});
 	const wrong = new Set(parsed.error?.issues.map((issue) => issue.path[0]));
-	const save = useMutation({
-		mutationFn: (autoSeed: AutoSeedRules) =>
-			api.put("/api/servers/admin/config", { autoSeed }),
-		onError: (e) => toast.error(e instanceof ApiError ? e.message : "Error"),
-		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey });
+	const save = useRulesSave({
+		block: "autoSeed",
+		onSaved: () => {
+			setFlag(undefined);
 			setPatch({});
-			toast.success("Saved");
 		},
+		queryKey,
+		rules,
 	});
 	return (
 		<Card>
@@ -109,7 +107,9 @@ export function AutoSeedForm({
 								<Switch
 									checked={enabled}
 									id="cfg-autoSeed-enabled"
-									onCheckedChange={setEnabled}
+									onCheckedChange={(on) =>
+										setFlag(on === rules.enabled ? undefined : on)
+									}
 								/>
 								<FieldLabel htmlFor="cfg-autoSeed-enabled">
 									Move players and pay the boost

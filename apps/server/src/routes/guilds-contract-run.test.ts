@@ -32,6 +32,7 @@ registerGuildTestDb();
 
 interface RunBody {
 	status: string | null;
+	taken?: number;
 	tasks: { goal: number; label: string | null; progress: number }[];
 }
 
@@ -49,6 +50,47 @@ const seen = (run: RunBody | undefined): string[] =>
 		: [];
 
 describe("the tasks of a picked contract", () => {
+	test("it says how often the viewer took it this week (#4303)", async () => {
+		const { guild, member, officer } = await crew();
+		const contract = await ContractModel.create({
+			enabled: true,
+			name: "Again",
+		});
+		const id = String(contract._id);
+		await ContractTaskModel.create({
+			contractId: id,
+			description: "Kills",
+			goal: 10,
+		});
+		const start = weekStart(Date.now());
+		// Picked an hour into the week: a take from before it counts too.
+		await pickGuildContract(officer, guild.tag, id, start + 3_600_000);
+		const took = (status: "abandoned" | "rewarded", at: number) => ({
+			acceptedAt: new Date(at),
+			completedAt: new Date(at + 1),
+			contractId: id,
+			status,
+			steamId: member.steamId,
+			userId: member.id,
+		});
+		await ContractRunModel.create([
+			took("rewarded", start - 1),
+			took("rewarded", start),
+			took("abandoned", start + 3_600_001),
+			took("rewarded", start + 3_600_002),
+		]);
+		const takenBy = async (user: TestUser) => {
+			const week = await guildContractWeek(
+				guild.tag,
+				user.id,
+				start + 7_200_000
+			);
+			return week.contracts[0]?.run?.taken;
+		};
+		expect(await takenBy(member)).toBe(2);
+		expect(await takenBy(officer)).toBe(0);
+	});
+
 	test("the tasks carry the viewer's own progress (#1655)", async () => {
 		const { guild, member, officer, owner } = await crew();
 		const contract = await ContractModel.create({

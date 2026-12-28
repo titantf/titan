@@ -6,11 +6,13 @@
 //   row keyed by that server's `_id` (upsert, so a second run changes
 //   nothing). The address must match "host:port" exactly; a bare host
 //   matches only when one server has that host. Orders that match no server
-//   are counted as `unmatched`, never stored.
+//   are counted as `unmatched`. They get no new row, but keep the server they
+//   have: staff may change its address, or add a second server on its host.
 // - Rows adopted by staff win over an order; a row staff removed stays off
 //   while the same order lasts.
-// - Order rows whose order is no longer active end (`active: false`), as do
-//   adopted rows whose paid time is over. Rows are never deleted.
+// - Order rows whose order is no longer active, or moved to another server,
+//   end (`active: false`), as do adopted rows whose paid time is over. Rows
+//   are never deleted.
 import {
 	GameServerModel,
 	ProfileModel,
@@ -41,6 +43,7 @@ interface ActiveOrder {
 
 interface Row {
 	active: boolean;
+	endedAt?: Date | null;
 	orderId?: Types.ObjectId | null;
 	paidUntil?: Date | null;
 	plan: string;
@@ -80,7 +83,10 @@ async function loadActiveOrders(): Promise<ActiveOrder[]> {
 	}));
 }
 
-/** GameServer id of an order's IP, or null when none (or several) match. */
+/**
+ * `match`: GameServer id of an order's IP, or null when none (or several)
+ * match. `exists`: a server with this id is in the registry.
+ */
 async function serverMatcher() {
 	const servers = await GameServerModel.find({}).select({ address: 1 }).lean();
 	const byAddress = new Map(servers.map((s) => [s.address, String(s._id)]));
@@ -89,17 +95,41 @@ async function serverMatcher() {
 		const host = hostOf(s.address);
 		byHost.set(host, [...(byHost.get(host) ?? []), String(s._id)]);
 	}
-	return (ip: string): string | null => {
-		const exact = byAddress.get(ip);
-		if (exact) {
-			return exact;
-		}
-		const sameHost = ip.includes(":") ? [] : (byHost.get(ip) ?? []);
-		return sameHost.length === 1 ? (sameHost[0] ?? null) : null;
+	const ids = new Set(servers.map((s) => String(s._id)));
+	return {
+		exists: (serverId: string) => ids.has(serverId),
+		match: (ip: string): string | null => {
+			const exact = byAddress.get(ip);
+			if (exact) {
+				return exact;
+			}
+			const sameHost = ip.includes(":") ? [] : (byHost.get(ip) ?? []);
+			return sameHost.length === 1 ? (sameHost[0] ?? null) : null;
+		},
 	};
 }
 
-/** The newest active order of each matched server. */
+/** The active order rows of these orders, as [server id, order]. */
+async function serversHeldBy(orders: ActiveOrder[]) {
+	const rows = await SponsoredServerModel.find({
+		active: true,
+		orderId: { $in: orders.map((o) => o._id) },
+		source: "order",
+	})
+		.select({ gameServerId: 1, orderId: 1 })
+		.lean();
+	const byId = new Map(orders.map((o) => [String(o._id), o]));
+	return rows.flatMap((row): [string, ActiveOrder][] => {
+		const order = byId.get(String(row.orderId));
+		return order ? [[String(row.gameServerId), order]] : [];
+	});
+}
+
+/**
+ * The newest active order of each matched server. An order whose address
+ * matches no server stays with the server it has, unless that one is gone or
+ * another order matched it. Without an address it has no server.
+ */
 async function matchOrders(orders: ActiveOrder[]) {
 	const matched = new Map<string, ActiveOrder>();
 	let unmatched = 0;
@@ -107,14 +137,24 @@ async function matchOrders(orders: ActiveOrder[]) {
 	if (orders.length === 0) {
 		return { matched, skipped, unmatched };
 	}
-	const match = await serverMatcher();
+	const { exists, match } = await serverMatcher();
+	const lost: ActiveOrder[] = [];
 	for (const order of orders) {
 		const serverId = order.ip ? match(order.ip) : null;
 		if (!serverId) {
 			unmatched += 1;
+			if (order.ip) {
+				lost.push(order);
+			}
 		} else if (matched.has(serverId)) {
 			skipped += 1;
 		} else {
+			matched.set(serverId, order);
+		}
+	}
+	const held = lost.length > 0 ? await serversHeldBy(lost) : [];
+	for (const [serverId, order] of held) {
+		if (exists(serverId) && !matched.has(serverId)) {
 			matched.set(serverId, order);
 		}
 	}
@@ -154,12 +194,26 @@ function actionFor(row: Row | undefined, order: ActiveOrder): Action {
 	return sameOrderFields(row, order) ? "none" : "update";
 }
 
-async function writeOrderRows(matched: Map<string, ActiveOrder>) {
+/**
+ * When the owner's time on this server began. An order can be older than the
+ * end of the last owner's time; what that owner did stays theirs
+ * (./map-uploads, ./map-review, ./changes).
+ */
+function ownerSince(row: Row | undefined, order: ActiveOrder, now: Date): Date {
+	if (!row || String(row.userId) === String(order.userId)) {
+		return order.startedAt;
+	}
+	const lastEnd = row.active ? now : (row.endedAt ?? now);
+	return lastEnd > order.startedAt ? lastEnd : order.startedAt;
+}
+
+async function writeOrderRows(matched: Map<string, ActiveOrder>, now: Date) {
 	const existing = await SponsoredServerModel.find({
 		gameServerId: { $in: [...matched.keys()] },
 	})
 		.select({
 			active: 1,
+			endedAt: 1,
 			gameServerId: 1,
 			orderId: 1,
 			paidUntil: 1,
@@ -196,7 +250,7 @@ async function writeOrderRows(matched: Map<string, ActiveOrder>) {
 							note: "",
 							removedById: null,
 							source: "order",
-							startedAt: order.startedAt,
+							startedAt: ownerSince(rows.get(serverId), order, now),
 						}
 					: {};
 			// The last owner's co-admins do not run a new owner's server.
@@ -223,12 +277,15 @@ async function writeOrderRows(matched: Map<string, ActiveOrder>) {
 	return counts;
 }
 
-/** End order rows without an active matched order and lapsed adopted rows. */
-async function endStaleRows(orderIds: Types.ObjectId[], now: Date) {
+/**
+ * End lapsed adopted rows, and the order rows of every server that has no
+ * order now: also the old one of an order that moved to another server.
+ */
+async function endStaleRows(serverIds: string[], now: Date) {
 	const end = { $set: { active: false, endedAt: now } };
 	const [orders, adopted] = await Promise.all([
 		SponsoredServerModel.updateMany(
-			{ active: true, orderId: { $nin: orderIds }, source: "order" },
+			{ active: true, gameServerId: { $nin: serverIds }, source: "order" },
 			end
 		),
 		SponsoredServerModel.updateMany(
@@ -247,12 +304,9 @@ export async function syncSponsoredServers(
 	const { matched, skipped, unmatched } = await matchOrders(orders);
 	const written =
 		matched.size > 0
-			? await writeOrderRows(matched)
+			? await writeOrderRows(matched, now)
 			: { created: 0, skipped: 0, updated: 0 };
-	const ended = await endStaleRows(
-		[...matched.values()].map((o) => o._id),
-		now
-	);
+	const ended = await endStaleRows([...matched.keys()], now);
 	return {
 		created: written.created,
 		ended,

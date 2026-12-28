@@ -42,35 +42,39 @@ export function SeasonPodium<Row extends PodiumRow>({
 		<LeaderboardPodium
 			accent={accent}
 			className={className}
-			entries={toPodiumEntries(rows, (row, rank) => ({
-				avatarUrl: row.player.avatar,
-				badge: (
-					<BadgeTrigger
-						className="inline-flex"
-						request={{
-							family: "season",
-							name: row.player.name,
-							season: row.level,
-							steamId: row.player.steamId,
-						}}
-					>
-						<LevelBadge level={row.level} size="xs" />
-					</BadgeTrigger>
-				),
-				figure: (
-					<PodiumMerc
-						avatarUrl={row.player.avatar}
-						href={profileHref(row.player.steamId)}
-						name={row.player.name}
-						rank={rank}
-						steamId={row.player.steamId}
-					/>
-				),
-				href: profileHref(row.player.steamId),
-				name: row.player.name,
-				steamId: row.player.steamId,
-				value: valueLabel(row),
-			}))}
+			entries={toPodiumEntries(
+				rows,
+				(row, rank) => ({
+					avatarUrl: row.player.avatar,
+					badge: (
+						<BadgeTrigger
+							className="inline-flex"
+							request={{
+								family: "season",
+								name: row.player.name,
+								season: row.level,
+								steamId: row.player.steamId,
+							}}
+						>
+							<LevelBadge level={row.level} size="xs" />
+						</BadgeTrigger>
+					),
+					figure: (
+						<PodiumMerc
+							avatarUrl={row.player.avatar}
+							href={profileHref(row.player.steamId)}
+							name={row.player.name}
+							rank={rank}
+							steamId={row.player.steamId}
+						/>
+					),
+					href: profileHref(row.player.steamId),
+					name: row.player.name,
+					steamId: row.player.steamId,
+					value: valueLabel(row),
+				}),
+				(row) => row.rank
+			)}
 			metricLabel={metricLabel}
 		/>
 	);

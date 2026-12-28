@@ -13,6 +13,7 @@ import {
 import { InspectBody } from "./inspect-dialog";
 import type { InspectResult, InventoryRow } from "./types";
 
+const TITLE = /<h2[^>]*data-slot="dialog-title"[^>]*>/;
 const FOOTER_CLASS = /class="([^"]*)" data-slot="dialog-footer"/;
 
 const ITEM: InventoryRow = {
@@ -69,6 +70,11 @@ const render = (actions: InspectResult["actions"], item = ITEM) =>
 		</Dialog>,
 		allSwitches(true)
 	);
+
+// A long name ran under the close button in the corner.
+test("the item's name stays clear of the close button", () => {
+	expect(render(OWNER).match(TITLE)?.[0]).toContain("md:pr-8");
+});
 
 describe("the inspect window's buttons", () => {
 	test("an item that stays with its owner has no market button", () => {

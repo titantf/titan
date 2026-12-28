@@ -3,6 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { namedOr } from "@hype/contracts/item-tags";
+import { qualityName } from "@hype/contracts/quality-name";
 import { SHINY_LABEL, shinyName } from "@hype/contracts/shiny";
 import { strangePrefix } from "@hype/contracts/strange";
 import { unusualName } from "@hype/contracts/unusual-effects";
@@ -165,7 +166,14 @@ function PickerTile<T extends PickerItem>({
 						shown.shiny,
 						unusualName(
 							shown.unusual,
-							`${shown.quality} ${styledName(plainText(shown.name), shown.styles, shown.customName)}`
+							qualityName(
+								shown.quality,
+								styledName(
+									plainText(shown.name),
+									shown.styles,
+									shown.customName
+								)
+							)
 						)
 					)}
 					className={cn("p-1.5", brokenArt(shown.wear))}

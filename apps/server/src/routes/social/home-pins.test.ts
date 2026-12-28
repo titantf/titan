@@ -28,7 +28,7 @@ import {
 	tearDown,
 } from "../../testing/staff-content-harness";
 
-const { DELETED, PostModel } = db;
+const { BlockModel, DELETED, PostModel } = db;
 
 let admin: TestUser;
 let alice: TestUser;
@@ -152,6 +152,31 @@ describe("where pins show", () => {
 		expect(await pinnedIds("scope=all&hide=casino", bob)).toEqual([id]);
 		expect(await pinnedIds("scope=all&hide=posts", bob)).toEqual([]);
 		expect(await pinnedIds("scope=all&from=following", bob)).toEqual([]);
+	});
+
+	test("not for a player who blocked the author (#4315)", async () => {
+		const byAlice = await makePost(alice);
+		const byMod = await makePost(mod);
+		await pin(mod, byAlice);
+		await sleep(5); // two pins in one millisecond would tie
+		await pin(mod, byMod);
+		await BlockModel.create({
+			blockedId: oid(alice.id),
+			blockerId: oid(bob.id),
+		});
+		try {
+			for (const scope of ["all", "trending", "foryou"]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one read per case
+				expect(await pinnedIds(`scope=${scope}`, bob)).toEqual([byMod]);
+			}
+			// A block is one way, and nobody else's.
+			for (const user of [null, alice, admin]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one read per case
+				expect(await pinnedIds("scope=all", user)).toEqual([byMod, byAlice]);
+			}
+		} finally {
+			await BlockModel.deleteMany({ blockerId: oid(bob.id) });
+		}
 	});
 
 	test("unpinned, it is back in its own place only", async () => {

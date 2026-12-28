@@ -7,6 +7,7 @@ import type {
 import type { Metadata } from "next";
 import { PlaytimePodium } from "@/components/leaderboards/podium/board-podiums";
 import { PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { PlaytimeAroundYou } from "@/components/stats/around-you";
 import { playtimePeriodOf } from "@/components/stats/period";
 import { PeriodSwitch } from "@/components/stats/period-switch";
@@ -78,18 +79,20 @@ export default async function PlaytimeLeaderboardPage({ searchParams }: Props) {
 				description={`Top 25 players by hours on Titan servers, ${when}. This week is the last 7 days (UTC), today included. In game: !toptime.`}
 				title="Time played"
 			/>
-			<PeriodSwitch basePath={BASE} period={period} />
-			<PlaytimePodium rows={data.items} />
-			<PlaytimeAroundYou initial={around} period={period} />
-			<PlaytimeTable
-				caption={`Time played, ${when}`}
-				empty={
-					period === "week"
-						? "Nobody has played this week yet."
-						: "Nobody has played yet."
-				}
-				rows={data.items}
-			/>
+			<RememberedList choices="period" name="board-playtime">
+				<PeriodSwitch basePath={BASE} period={period} />
+				<PlaytimePodium rows={data.items} />
+				<PlaytimeAroundYou initial={around} period={period} />
+				<PlaytimeTable
+					caption={`Time played, ${when}`}
+					empty={
+						period === "week"
+							? "Nobody has played this week yet."
+							: "Nobody has played yet."
+					}
+					rows={data.items}
+				/>
+			</RememberedList>
 		</>
 	);
 }

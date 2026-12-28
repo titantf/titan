@@ -77,6 +77,7 @@
 #include <titan/tracking>
 #include <titan/lawextra>
 #include <titan/modes>
+#include <titan/mission-left>
 #include <titan/spots>
 #include <titan/slender>
 #include <titan/weapon-rarity>
@@ -98,6 +99,8 @@
 #include "titan-missions/panel-pure.sp"
 #include "titan-missions/panel.sp"
 #include "titan-missions/hud.sp"
+#include "titan-missions/goal-fit-pure.sp"
+#include "titan-missions/goal-fit.sp"
 #include "titan-missions/run.sp"
 #include "titan-missions/run-staff.sp"
 #include "titan-missions/scale.sp"
@@ -200,6 +203,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("NativeVotes_IsVoteInProgress"); // sidequest-simon.sp
 	TitanSlender_MarkOptional();
 	Titan_MarkAotOptional(); // the side the players are on (QL_SingleTeam)
+	Titan_MarkMissionLeftOptional(); // goal-fit.sp
 	return APLRes_Success;
 }
 

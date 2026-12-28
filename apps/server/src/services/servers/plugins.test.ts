@@ -167,6 +167,16 @@ describe("GET /plugins/wanted", () => {
 		expect(await back.json()).toEqual({ off: [], revision: 2, template: null });
 	});
 
+	test("names a plugin as the server does, whatever case staff typed", async () => {
+		const sim = await createSimServer(app);
+		await sim.request("POST", REPORT, { plugins: [plugin("FunCommands.smx")] });
+		await setException(sim.serverId, "funcommands", false);
+		const res = await sim.request("GET", WANTED);
+		expect(PluginWantedResponse.parse(await res.json()).off).toEqual([
+			"FunCommands.smx",
+		]);
+	});
+
 	test("never hands out a core plugin, even one stored by hand", async () => {
 		const sim = await createSimServer(app);
 		const serverId = new mongoose.Types.ObjectId(sim.serverId);

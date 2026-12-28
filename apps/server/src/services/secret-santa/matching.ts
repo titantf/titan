@@ -4,10 +4,10 @@
 // once made, never changes, except in the final run when joining closes:
 // a lone player still waiting is slotted into an existing cycle (A gave to B,
 // now A gives to them and they give to B), or gets their gift back when
-// there is no cycle at all.
+// there is no place in one.
 //
-// Titan has no block or mute list between players today, so there is nothing
-// to avoid when matching; if one is added, filter the cycle here.
+// Two players of whom one blocked the other never give to each other (#4424):
+// who fits nowhere in a new cycle keeps waiting for the next one.
 import {
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
@@ -16,6 +16,7 @@ import {
 import { generateServerSeed, rollInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { blockedEitherWay, blocksAmong } from "../social/block-checks";
 import {
 	type EntryDoc,
 	type EventDoc,
@@ -60,6 +61,41 @@ export function cyclePairs(order: string[]): Pair[] {
 		recipient: order[(i + 1) % order.length] as string,
 		santa,
 	}));
+}
+
+/** For each player with a block, whom they may not give to or get from. */
+export type Apart = ReadonlyMap<string, ReadonlySet<string>>;
+
+/** Shuffles tried before a player is left out; few blocks need one or two. */
+const SHUFFLES = 200;
+
+/**
+ * A cycle in which nobody is next to a player they are kept apart from. When
+ * no shuffle gives one, the player with the most blocks stays out and the
+ * others are tried again. Empty when no two players fit.
+ */
+export function cycleApart(
+	userIds: string[],
+	year: number,
+	apart: Apart
+): string[] {
+	let ids = userIds;
+	while (ids.length > 1) {
+		for (let i = 0; i < SHUFFLES; i += 1) {
+			const order = buildCycle(ids, generateServerSeed(), year);
+			const fits = cyclePairs(order).every(
+				({ recipient, santa }) => !apart.get(santa)?.has(recipient)
+			);
+			if (fits) {
+				return order;
+			}
+		}
+		const blocks = (id: string) =>
+			ids.filter((other) => apart.get(id)?.has(other)).length;
+		const out = ids.reduce((a, b) => (blocks(b) > blocks(a) ? b : a));
+		ids = ids.filter((id) => id !== out);
+	}
+	return [];
 }
 
 type Waiting = Pick<EntryDoc, "_id" | "rev" | "userId">;
@@ -133,7 +169,7 @@ async function writeLinks(
 	);
 }
 
-/** Pair every waiting giver into one new cycle. Returns the number matched. */
+/** Pair the waiting givers into one new cycle. Returns the number matched. */
 async function matchIntoCycle(
 	event: EventDoc,
 	waiting: Waiting[],
@@ -141,11 +177,11 @@ async function matchIntoCycle(
 	session: Session
 ): Promise<number> {
 	const byUser = new Map(waiting.map((e) => [String(e.userId), e]));
-	const order = buildCycle(
-		[...byUser.keys()],
-		generateServerSeed(),
-		event.year
-	);
+	const ids = [...byUser.keys()];
+	const order = cycleApart(ids, event.year, await blocksAmong(ids));
+	if (order.length === 0) {
+		return 0;
+	}
 	const pairs = cyclePairs(order);
 	const santaOf = new Map(pairs.map((p) => [p.recipient, p.santa]));
 	await writeLinks(
@@ -208,7 +244,8 @@ export interface FinalResult {
 
 /**
  * Slot `lone` between a random giver A and their recipient B. Not where B
- * deleted their account: that entry is gone, so the link cannot be moved.
+ * deleted their account: that entry is gone, so the link cannot be moved. Nor
+ * next to a player with a block between them (#4424).
  */
 async function insertIntoCycle(
 	event: EventDoc,
@@ -224,7 +261,16 @@ async function insertIntoCycle(
 		.sort({ _id: 1 })
 		.lean<(Waiting & Pick<EntryDoc, "recipientId">)[]>();
 	const here = new Set(entries.map(({ userId }) => String(userId)));
-	const matched = entries.filter((e) => here.has(String(e.recipientId)));
+	const apart = await blockedEitherWay(
+		lone.userId,
+		entries.map(({ userId }) => userId)
+	);
+	const matched = entries.filter(
+		(e) =>
+			here.has(String(e.recipientId)) &&
+			!apart.has(String(e.userId)) &&
+			!apart.has(String(e.recipientId))
+	);
 	if (matched.length === 0) {
 		return false;
 	}
@@ -281,7 +327,8 @@ async function insertIntoCycle(
 /**
  * The last match, once joining has closed. Sets `finalizedAt` (opening
  * waits for it) and pairs whoever is still waiting. Runs every minute after
- * the close so a gift that landed at the last second is not left behind.
+ * the close so a gift that landed at the last second is not left behind, and
+ * so players kept apart by a block get their place or their gift one by one.
  */
 export function finalMatch(
 	eventId: ObjectId,
@@ -306,7 +353,9 @@ export function finalMatch(
 		const waiting = await waitingGivers(event._id, session);
 		if (waiting.length >= 2) {
 			result.matched = await matchIntoCycle(event, waiting, now, session);
-			return result;
+			if (result.matched > 0) {
+				return result;
+			}
 		}
 		const [lone] = waiting;
 		if (!lone) {
@@ -332,7 +381,7 @@ export function finalMatch(
 		await santaNotify(
 			[
 				{
-					message: `Nobody else joined Secret Santa ${event.year}, so your gift is back in your inventory.`,
+					message: `Nobody was left to match you with in Secret Santa ${event.year}, so your gift is back in your inventory.`,
 					recipientId: lone.userId,
 					title: "Secret Santa: your gift came back",
 					type: "santa.solo",

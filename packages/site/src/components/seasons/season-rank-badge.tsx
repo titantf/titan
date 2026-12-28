@@ -145,6 +145,8 @@ export interface SeasonRankBadgeProps {
 	className?: string;
 	/** The final place, 1 to 100 (ties share a place). */
 	rank: number;
+	/** The id of a `SeasonRosette` on the page, for many badges of one season. */
+	rosette?: string;
 	season: Pick<SeasonLook, "name" | "number" | "startsAt">;
 	size?: SeasonRankBadgeSize;
 }
@@ -159,8 +161,23 @@ export function seasonRankLabel(
 	return `#${rank} in Season ${season.number}, ${title}${year && !title.includes(year) ? ` ${year}` : ""}`;
 }
 
+/**
+ * A season's engraving, 10 KB of curves, drawn once for all the badges of that
+ * season on a page: they take its `id` as their `rosette`. It shows nothing.
+ */
+export function SeasonRosette({ id, season }: { id: string; season: number }) {
+	return (
+		<svg aria-hidden="true" className="absolute" height="0" width="0">
+			<defs>
+				<path d={seasonRosette(season)} id={id} />
+			</defs>
+		</svg>
+	);
+}
+
 export function SeasonRankBadge({
 	rank,
+	rosette,
 	season,
 	size = "md",
 	className,
@@ -186,6 +203,11 @@ export function SeasonRankBadge({
 	// The top arc reads left to right over the face; the bottom one under it.
 	const topArc = `M${polar(50, 196).join(" ")}A50 50 0 0 1 ${polar(50, 344).join(" ")}`;
 	const bottomArc = `M${polar(58, 160).join(" ")}A58 58 0 0 0 ${polar(58, 20).join(" ")}`;
+	const engraving = rosette ? (
+		<use href={`#${rosette}`} />
+	) : (
+		<path d={seasonRosette(season.number)} />
+	);
 	const ringText = {
 		fill: "#ffffff",
 		fontFamily: "var(--font-display)",
@@ -306,14 +328,15 @@ export function SeasonRankBadge({
 				strokeWidth={2.5}
 			/>
 			{small ? null : (
-				<path
+				<g
 					clipPath={ref("faceclip")}
-					d={seasonRosette(season.number)}
 					fill="none"
 					stroke={metal.ink}
 					strokeOpacity={0.2}
 					strokeWidth={0.6}
-				/>
+				>
+					{engraving}
+				</g>
 			)}
 			{/* The light on the top of the face. */}
 			<path

@@ -1,15 +1,15 @@
 "use client";
 
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
-import { useCallback, useTransition } from "react";
+import { useCallback } from "react";
+
+import { useWantedUrl } from "@/components/site/wanted-url";
 
 import { BookTotals } from "../mission-book/book-totals";
 import { MISSIONS_PATH } from "../mission-path";
 import type { MissionListData } from "./load-missions";
 import { MissionListView, NoMissionList, useMissionList } from "./mission-list";
 import type { MissionNavigate } from "./mission-toolbar";
-import { missionListHref } from "./url-state";
+import { missionListHref, parseMissionList } from "./url-state";
 
 /**
  * /missions: every MvM mission with its record, and with your own progress when
@@ -21,17 +21,21 @@ export function MissionsBrowser({
 }: {
 	data: MissionListData;
 }) {
-	const router = useRouter();
-	const [pending, startTransition] = useTransition();
+	const { go, pending } = useWantedUrl();
+	const hasPlayer = user !== null;
 	const query = useMissionList(user, state, first);
 	const navigate = useCallback<MissionNavigate>(
-		(patch, { replace = false } = {}) => {
-			const href = missionListHref(MISSIONS_PATH, state, patch) as Route;
-			startTransition(() =>
-				router[replace ? "replace" : "push"](href, { scroll: false })
-			);
-		},
-		[router, state]
+		(patch, { replace = false } = {}) =>
+			go(
+				({ searchParams }) =>
+					missionListHref(
+						MISSIONS_PATH,
+						parseMissionList(Object.fromEntries(searchParams), hasPlayer),
+						patch
+					),
+				{ push: !replace }
+			),
+		[go, hasPlayer]
 	);
 	const [page = first, ...more] = query.data?.pages ?? [];
 	if (!page) {

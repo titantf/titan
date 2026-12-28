@@ -25,7 +25,7 @@ export function ProductAmount({
 	}
 	return (
 		<span
-			className="inline-flex items-center gap-[0.3em] whitespace-nowrap align-middle tabular-nums"
+			className="inline-flex items-center gap-[0.3em] whitespace-nowrap align-baseline tabular-nums before:-me-[0.3em] before:w-0 before:whitespace-pre before:content-['_']"
 			title={words}
 		>
 			<CurrencyIcon className="size-[1em] scale-110" currency={product} />

@@ -20,6 +20,7 @@ static bool s_bSqAskDone[MAXPLAYERS + 1];
 static char s_sSqAskTitle[400];
 static bool s_bSqAskPanel[MAXPLAYERS + 1];   // the panel is on this player's screen
 static bool s_bSqAskAnswers[MAXPLAYERS + 1]; // pressed 7: from now on the menu itself
+static bool s_bSqAskMenu[MAXPLAYERS + 1];    // that menu is on this player's screen
 
 /** Closes the menu for everyone and forgets the question. */
 void SideQuestAsk_Clear()
@@ -42,7 +43,7 @@ static void SideQuestAsk_Show(int client, int seconds)
 {
 	if (s_bSqAskAnswers[client])
 	{
-		s_hSqAsk.Display(client, seconds);
+		s_bSqAskMenu[client] = s_hSqAsk.Display(client, seconds);
 		return;
 	}
 	Panel panel = new Panel();
@@ -166,6 +167,7 @@ void SideQuestAsk_OnClientDisconnect(int client)
 	s_bSqAskDone[client] = false;
 	s_bSqAskPanel[client] = false;
 	s_bSqAskAnswers[client] = false;
+	s_bSqAskMenu[client] = false;
 }
 
 /** The one answer of `client`. */
@@ -197,7 +199,7 @@ void SideQuestAsk_OnSay(int client, const char[] text)
 		if (SideQuest_SameAnswer(text, s_sSqAsk[i]))
 		{
 			SideQuestAsk_Answer(client, i == 0);
-			if (GetClientMenu(client) != MenuSource_None)
+			if (s_bSqAskPanel[client] || s_bSqAskMenu[client]) // another menu stays open (#4290)
 			{
 				CancelClientMenu(client);
 			}
@@ -208,6 +210,10 @@ void SideQuestAsk_OnSay(int client, const char[] text)
 
 public int SideQuestAsk_Handler(Menu menu, MenuAction action, int client, int item)
 {
+	if (action == MenuAction_Select || action == MenuAction_Cancel)
+	{
+		s_bSqAskMenu[client] = false;
+	}
 	// `item` is the reason here. Any other one (another menu came, no room for it) keeps the chance.
 	if (action == MenuAction_Cancel && (item == MenuCancel_Exit || item == MenuCancel_Timeout))
 	{

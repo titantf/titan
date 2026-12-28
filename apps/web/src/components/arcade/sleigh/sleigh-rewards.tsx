@@ -17,7 +17,7 @@ export function SleighRewards({ year }: { year: number }) {
 			</span>
 			<div className="min-w-0 flex-1 basis-60 space-y-1">
 				<h2
-					className="font-display font-extrabold text-xl leading-tight"
+					className="font-display font-extrabold text-xl uppercase leading-none"
 					id="sleigh-rewards-title"
 				>
 					Earn the Sleigh Pilot Cap {year}

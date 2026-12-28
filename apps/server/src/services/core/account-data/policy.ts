@@ -17,6 +17,8 @@
 import { mongoose } from "@hype/db";
 import type { Model, Schema, SchemaType, Types } from "mongoose";
 
+import { EXPORT_OWN_ROWS } from "./export-rules";
+
 export type PlanMode = "anonymise" | "core" | "delete" | "keep";
 
 export interface CollectionPlan {
@@ -200,6 +202,9 @@ export const EXPORT_SKIP = new Set<string>([
 	"shadow_bans",
 	// Staff only (#2911): it tells a cheater what gave them away.
 	"anticheat_detections",
+	// How staff judged a ban or a map, with their votes and notes (#4366).
+	"ban_reviews",
+	"workshop_reviews",
 	// Live updates of chats, gone after a minute (#1964).
 	"group_chat_signals",
 	"idempotency_records",
@@ -233,21 +238,6 @@ export const EXTRA_OWNER: Record<string, string[]> = {
 	social_posts: ["guestbookOfId"],
 	tf2_trade_posts: ["ownerId"],
 	workshop_uploads: ["ownerId"],
-};
-
-/**
- * Collections where an export reads only the rows found by these user ids. In
- * a private conversation the other player's side says when they read it, and a
- * message between two others may mention the player (#249).
- */
-export const EXPORT_OWN_ROWS: Record<string, string[]> = {
-	group_chat_invites: ["userId"],
-	group_chat_members: ["userId"],
-	group_chat_messages: ["senderId"],
-	group_chat_reads: ["userId"],
-	group_chats: ["ownerId"],
-	social_conversations: ["userId"],
-	social_messages: ["senderId", "recipientId"],
 };
 
 /**

@@ -150,6 +150,7 @@ const UNDO_FIELDS = {
 	undoneBy: 1,
 } as const;
 
+/** Rows of one list: what waits and what is done each have their own limit. */
 const MAX_ROWS = 500;
 
 interface ServerLogDoc {
@@ -190,6 +191,51 @@ export function toServerLogDto(r: ServerLogDoc): ServerLogRow {
 	};
 }
 
+/** What the team list calls waiting: asked for, or sent in and not reviewed. */
+const REVIEW_WAITING: ServerLogStatus[] = ["required", "submitted"];
+
+/** A follow-up the staff member still has to write, or write again. */
+export const ACTION_REQUIRED: ServerLogStatus[] = [
+	"required",
+	"rejected",
+	"not_accepted",
+];
+
+/**
+ * The logs in a `waiting` status, however old, and the others of the last
+ * 7 days. Two queries: a busy week never hides what waits (#4263). `openOnly`
+ * narrows the waiting ones further.
+ */
+async function activityRows(
+	filter: Record<string, unknown>,
+	waiting: readonly ServerLogStatus[],
+	now: Date,
+	openOnly: Record<string, unknown> = {}
+) {
+	const [open, past] = await Promise.all([
+		ServerLogModel.find(
+			{ ...filter, ...openOnly, status: { $in: [...waiting] } },
+			LIST_FIELDS
+		)
+			.sort({ _id: -1 })
+			.limit(MAX_ROWS)
+			.lean(),
+		ServerLogModel.find(
+			{
+				...filter,
+				createdAt: { $gte: since(now) },
+				status: { $nin: [...waiting] },
+			},
+			LIST_FIELDS
+		)
+			.sort({ createdAt: -1 })
+			.limit(MAX_ROWS)
+			.lean(),
+	]);
+	open.sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+	return [...open, ...past];
+}
+
 /**
  * The entry a link names (#3323), when the list does not reach it: it is older
  * than the window or past the last row. Only one of `actorId`, when given.
@@ -210,61 +256,33 @@ function missingEntry(
 }
 
 /**
- * Root ("Team Activity") view: every log of the last 7 days split into the
- * follow-up queue (required/submitted, excluding map ratings) and the rest.
+ * Root ("Team Activity") view: the follow-up queue (required/submitted of any
+ * age, excluding map ratings) and every other log of the last 7 days.
  * `entry` is in it however old it is.
  */
 export async function listTeamActivity(entry?: string, now = new Date()) {
-	const rows = await ServerLogModel.find(
-		{ createdAt: { $gte: since(now) } },
-		LIST_FIELDS
-	)
-		.sort({ createdAt: -1 })
-		.limit(MAX_ROWS)
-		.lean();
+	const rows = await activityRows({}, REVIEW_WAITING, now, {
+		message: { $not: RATED_LOG },
+	});
 	rows.push(...(await missingEntry(rows, entry)));
-	const queue = rows.filter(
-		(r) =>
-			(r.status === "required" || r.status === "submitted") &&
-			!RATED_LOG.test(r.message)
-	);
-	const past = rows.filter(
-		(r) => r.status !== "required" && r.status !== "submitted"
-	);
+	const waits = (r: { status?: string | null }) =>
+		REVIEW_WAITING.includes(r.status as ServerLogStatus);
+	const queue = rows.filter((r) => waits(r) && !RATED_LOG.test(r.message));
+	const past = rows.filter((r) => !waits(r));
 	return { past: past.map(toServerLogDto), queue: queue.map(toServerLogDto) };
 }
 
-/** A follow-up the staff member still has to write, or write again. */
-export const ACTION_REQUIRED: ServerLogStatus[] = [
-	"required",
-	"rejected",
-	"not_accepted",
-];
-
 /**
- * Staff ("My Activity") view: own logs from the last 7 days plus any older
- * log still marked required / not accepted. Split into "action required"
- * (required, rejected, not accepted) and "past" (everything else). `entry`, when
- * it is their own, is in it however old it is.
+ * Staff ("My Activity") view: "action required" (own logs marked required,
+ * rejected or not accepted, of any age) and "past" (every other own log of the
+ * last 7 days). `entry`, when it is their own, is in it however old it is.
  */
 export async function listMyActivity(
 	actorId: Id,
 	entry?: string,
 	now = new Date()
 ) {
-	const rows = await ServerLogModel.find(
-		{
-			$or: [
-				{ createdAt: { $gte: since(now) } },
-				{ status: { $in: ["required", "not_accepted"] } },
-			],
-			actorId,
-		},
-		LIST_FIELDS
-	)
-		.sort({ createdAt: -1 })
-		.limit(MAX_ROWS)
-		.lean();
+	const rows = await activityRows({ actorId }, ACTION_REQUIRED, now);
 	rows.push(...(await missingEntry(rows, entry, actorId)));
 	return {
 		actionRequired: rows

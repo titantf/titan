@@ -6,6 +6,7 @@ import type {
 	GuildPickedContract,
 } from "@hype/contracts/guild-contracts";
 import {
+	GUILD_CONTRACT_TAKES_MAX,
 	GUILD_RUN_POINTS,
 	taskPoints,
 } from "@hype/contracts/guild-picks-rules";
@@ -196,7 +197,8 @@ export function ContractDetails({
 				<ContractTaskList contract={contract} />
 				<p className="text-muted-foreground text-xs">
 					A finished run adds {GUILD_RUN_POINTS} points to the guild's bar. Each
-					member can add up to {amount(contract.cap)} this week.
+					member can take it {GUILD_CONTRACT_TAKES_MAX} times a week and add up
+					to {amount(contract.cap)}.
 				</p>
 			</DialogContent>
 		</Dialog>

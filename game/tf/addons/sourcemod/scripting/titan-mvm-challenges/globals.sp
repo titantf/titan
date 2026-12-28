@@ -20,6 +20,7 @@ enum struct Challenge
 	char start[MVMC_SIG];     // arms (and re-arms) the window; empty = armed from map load
 	char goal[MVMC_LIST];     // '|' list: the signals that count; empty with a robot filter = the kill itself
 	char fail[MVMC_LIST];     // '|' list: fails the window once more than `lives` fire
+	char skip[MVMC_SIG];      // the map's secret way past the goal: fails the window at once, whatever `lives` says
 	char need[MVMC_LIST];     // '|' list: each must fire inside the window before the goal counts
 	char popfile[64];         // glob the running popfile must match (30-wave missions, Hellburg)
 	int count;                // goal hits needed (default 1)

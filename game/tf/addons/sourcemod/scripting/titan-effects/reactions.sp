@@ -102,10 +102,5 @@ public void Event_UberchargeReaction(Event event, const char[] name, bool dontBr
 	}
 	char sound[PLATFORM_MAX_PATH];
 	Format(sound, sizeof(sound), UBER_DIR_FORMAT, g_sUbercharge[client]);
-	Sound_Body(sound, client);
-	int patient = Titan_GetHealingTarget(client);
-	if (patient > 0)
-	{
-		Sound_Body(sound, patient);
-	}
+	UberMusic_Play(sound, client);
 }

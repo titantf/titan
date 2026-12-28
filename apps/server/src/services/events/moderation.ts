@@ -18,6 +18,7 @@ import {
 } from "./access";
 import { syncEventPack } from "./campaign-dates";
 import { refundEventFee } from "./fee";
+import { dateInReview, datesOf, lastRemoved } from "./series-review";
 import type { ObjectIdT, Session } from "./types";
 
 const { ObjectId } = mongoose.Types;
@@ -98,15 +99,32 @@ async function assertStaffOutranksHost(
 	}
 }
 
-/** The gems given back: only for a whole event that still waited for review. */
+/** Refuses a decision on an event that no longer waits for review. */
+function assertWaiting(event: LoadedEvent): void {
+	if (event.deleted) {
+		throw new EventError(
+			"INVALID_STATE",
+			"This event was already rejected or deleted. It no longer waits for review."
+		);
+	}
+	if (!event.pending) {
+		throw new EventError(
+			"INVALID_STATE",
+			"This event was already approved. It no longer waits for review."
+		);
+	}
+}
+
+/** The gems given back for rejected dates: only when no date of the event is left. */
 async function refundRejected(
 	root: LoadedEvent,
-	whole: boolean,
 	session: Session
 ): Promise<number> {
-	return whole && root.pending && !root.deleted
-		? await refundEventFee(root, session)
-		: 0;
+	const left = await EventModel.exists({
+		...datesOf(root._id),
+		deleted: false,
+	}).session(session);
+	return left ? 0 : await refundEventFee(root, session);
 }
 
 /** The host's notice and the staff log row of a removal by staff. */
@@ -114,7 +132,11 @@ async function reportStaffRemoval(
 	actor: Actor,
 	event: LoadedEvent,
 	why: string,
-	{ modifiedCount, refunded }: { modifiedCount: number; refunded: number },
+	{
+		modifiedCount,
+		refunded,
+		waited,
+	}: { modifiedCount: number; refunded: number; waited: boolean },
 	session: Session
 ) {
 	const gems = `${refunded} ${refunded === 1 ? "gem" : "gems"}`;
@@ -126,18 +148,48 @@ async function reportStaffRemoval(
 		event._id,
 		session
 	);
-	const before = visibility(event);
 	await logStaffAction(
 		staffActor(actor),
-		`${before === "pending" ? "rejected" : "removed"} ${label(event)} (${before} -> removed${dates(modifiedCount)}${refunded > 0 ? `; ${gems} refunded` : ""}) reason: ${why}`,
+		`${waited ? "rejected" : "removed"} ${label(event)} (${waited ? "pending" : "public"} -> removed${dates(modifiedCount)}${refunded > 0 ? `; ${gems} refunded` : ""}) reason: ${why}`,
 		{ session }
 	);
+}
+
+/** What must hold before staff remove an event of somebody else. */
+async function assertStaffMayRemove(
+	actor: Actor,
+	{ event, root }: { event: LoadedEvent; root: LoadedEvent },
+	{ all, waiting, why }: { all: boolean; waiting: boolean; why: string },
+	session: Session
+): Promise<void> {
+	if (!isStaff(actor)) {
+		throw new EventError("FORBIDDEN", "You cannot delete this event");
+	}
+	await assertStaffOutranksHost(actor, root, session);
+	if (why.length < STAFF_REASON_MIN) {
+		throw new EventError(
+			"REASON_REQUIRED",
+			`Give a reason of at least ${STAFF_REASON_MIN} characters. The host is told why.`
+		);
+	}
+	if (waiting) {
+		// The first date stands for its series, also when it was cancelled.
+		const series = all || !event.parentId;
+		assertWaiting(series ? await dateInReview(event, session) : event);
+	}
+}
+
+interface Removal {
+	all: boolean;
+	reason: string;
+	/** Staff reject an event that waited for review on their page. */
+	waiting?: boolean;
 }
 
 export async function deleteEvent(
 	actor: Actor,
 	id: string,
-	{ reason, all }: { reason: string; all: boolean }
+	{ all, reason, waiting = false }: Removal
 ) {
 	return await withTransaction(async (session) => {
 		const event = await mustLoad(id, session);
@@ -145,43 +197,49 @@ export async function deleteEvent(
 			? await mustLoad(String(event.parentId), session)
 			: event;
 		const owner = isHost(actor, root);
-		if (!(owner || isStaff(actor))) {
-			throw new EventError("FORBIDDEN", "You cannot delete this event");
-		}
-		if (!owner) {
-			await assertStaffOutranksHost(actor, root, session);
-		}
 		const why = reason.trim();
-		if (!owner && why.length < STAFF_REASON_MIN) {
-			throw new EventError(
-				"REASON_REQUIRED",
-				`Give a reason of at least ${STAFF_REASON_MIN} characters. The host is told why.`
+		if (!owner) {
+			await assertStaffMayRemove(
+				actor,
+				{ event, root },
+				{ all, waiting, why },
+				session
 			);
 		}
-		const filter = all
-			? { $or: [{ _id: root._id }, { parentId: root._id }] }
-			: { _id: event._id };
+		const filter = {
+			...(all ? datesOf(root._id) : { _id: event._id }),
+			// What is gone already keeps its reason, its time and who removed it.
+			deleted: false,
+		};
+		const waited = await EventModel.exists({
+			...filter,
+			pending: true,
+		}).session(session);
 		const res = await EventModel.updateMany(
 			filter,
 			{
 				$set: {
 					deleted: true,
 					remarks: why,
+					removedAt: new Date(),
 					...(owner ? {} : reviewed(actor)),
 				},
 			},
 			{ session }
 		);
+		if (!owner && res.matchedCount === 0) {
+			throw new EventError("INVALID_STATE", "This event was already removed.");
+		}
 		await syncEventPack(root._id, { session });
 		if (!owner) {
-			const whole = all || !event.parentId;
 			await reportStaffRemoval(
 				actor,
 				event,
 				why,
 				{
 					modifiedCount: res.modifiedCount,
-					refunded: await refundRejected(root, whole, session),
+					refunded: waited ? await refundRejected(root, session) : 0,
+					waited: waited !== null,
 				},
 				session
 			);
@@ -190,7 +248,10 @@ export async function deleteEvent(
 	});
 }
 
-/** Staff: undelete (and un-pend) an event, or its whole series with `all`. */
+/**
+ * Staff: undelete (and un-pend) an event. `all` undoes the last removal of its
+ * series: dates that were cancelled before it stay cancelled.
+ */
 export async function restoreEvent(
 	actor: Actor,
 	id: string,
@@ -202,11 +263,8 @@ export async function restoreEvent(
 	return await withTransaction(async (session) => {
 		const event = await mustLoad(id, session);
 		const rootId = event.parentId ?? event._id;
-		const filter = all
-			? { $or: [{ _id: rootId }, { parentId: rootId }] }
-			: { _id: event._id };
 		const res = await EventModel.updateMany(
-			filter,
+			all ? await lastRemoved(rootId, session) : { _id: event._id },
 			{
 				$set: {
 					deleted: false,
@@ -214,9 +272,24 @@ export async function restoreEvent(
 					remarks: "",
 					...reviewed(actor),
 				},
+				$unset: { removedAt: 1 },
 			},
 			{ session }
 		);
+		if (all) {
+			if (res.matchedCount === 0) {
+				throw new EventError(
+					"INVALID_STATE",
+					"No date of this event is removed."
+				);
+			}
+			// New dates copy the first one, which may still be cancelled.
+			await EventModel.updateMany(
+				datesOf(rootId),
+				{ $set: { pending: false } },
+				{ session }
+			);
+		}
 		await syncEventPack(rootId, { session });
 		await logStaffAction(
 			staffActor(actor),
@@ -227,17 +300,27 @@ export async function restoreEvent(
 	});
 }
 
-/** Staff: approve a pending event and its series, notifying the host. */
+/**
+ * Staff: approve a pending event and its series, notifying the host. Dates
+ * that were cancelled stay cancelled: `restoreEvent` brings one back.
+ */
 export async function approveEvent(actor: Actor, id: string) {
 	if (!isStaff(actor)) {
 		throw new EventError("FORBIDDEN");
 	}
 	return await withTransaction(async (session) => {
 		const event = await mustLoad(id, session);
+		assertWaiting(await dateInReview(event, session));
 		const rootId = event.parentId ?? event._id;
 		const res = await EventModel.updateMany(
-			{ $or: [{ _id: rootId }, { parentId: rootId }] },
-			{ $set: { deleted: false, pending: false, ...reviewed(actor) } },
+			{ ...datesOf(rootId), deleted: false, pending: true },
+			{ $set: { pending: false, ...reviewed(actor) } },
+			{ session }
+		);
+		// New dates copy the first one, which may be a cancelled one.
+		await EventModel.updateMany(
+			{ ...datesOf(rootId), deleted: true },
+			{ $set: { pending: false } },
 			{ session }
 		);
 		await syncEventPack(rootId, { session });
@@ -251,7 +334,7 @@ export async function approveEvent(actor: Actor, id: string) {
 		);
 		await logStaffAction(
 			staffActor(actor),
-			`approved ${label(event)} (${visibility(event)} -> public${dates(res.modifiedCount)})`,
+			`approved ${label(event)} (pending -> public${dates(res.modifiedCount)})`,
 			{ session }
 		);
 		return { updated: res.modifiedCount };

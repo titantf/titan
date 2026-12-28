@@ -71,10 +71,12 @@ export const templateRef = (doc: TemplateDoc): TemplateRef => ({
 /**
  * The plugin lists that hold on every map of a server: the ones of all
  * servers, the server's exceptions and the plugins of features that are off.
- * `serverId` left out: of every server.
+ * `serverId` left out: of every server. `changedAt`: when staff last saved the
+ * first two for a server.
  */
 export async function pluginLists(serverId?: Id | string): Promise<{
 	all: readonly ConfigPlugin[];
+	changedAt: (id: Id | string) => (Date | undefined)[];
 	flags: readonly string[];
 	serverOf: (id: Id | string) => readonly ConfigPlugin[];
 }> {
@@ -84,15 +86,19 @@ export async function pluginLists(serverId?: Id | string): Promise<{
 				? { kind: { $in: ["all", "server"] } }
 				: { key: { $in: [ALL_SERVERS_KEY, serverKey(String(serverId))] } }
 		)
-			.select("key plugins")
-			.lean<{ key: string; plugins: ConfigPlugin[] }[]>(),
+			.select("key plugins updatedAt")
+			.lean<{ key: string; plugins: ConfigPlugin[]; updatedAt?: Date }[]>(),
 		getFlags(),
 	]);
-	const byKey = new Map(docs.map((doc) => [doc.key, doc.plugins]));
+	const byKey = new Map(docs.map((doc) => [doc.key, doc]));
 	return {
-		all: byKey.get(ALL_SERVERS_KEY) ?? [],
+		all: byKey.get(ALL_SERVERS_KEY)?.plugins ?? [],
+		changedAt: (id) =>
+			[ALL_SERVERS_KEY, serverKey(String(id))].map(
+				(key) => byKey.get(key)?.updatedAt
+			),
 		flags: pluginsOffByFlags(flags),
-		serverOf: (id) => byKey.get(serverKey(String(id))) ?? [],
+		serverOf: (id) => byKey.get(serverKey(String(id)))?.plugins ?? [],
 	};
 }
 

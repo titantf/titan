@@ -10,8 +10,9 @@
 //     is held, the poster must accept, `executeOffer` re-checks ownership and
 //     balances inside its transaction.
 //
-// `./trades.ts` calls two functions from here: `resolveOfferPartner` (who the
-// offer goes to) and `markPostTraded` (inside the accept transaction).
+// `./trade-send.ts` calls two functions from here: `resolveOfferPartner` (who
+// the offer goes to) and `assertPostOfferRoom` (inside the send transaction).
+// `./trades.ts` calls `markPostTraded` (inside the accept transaction).
 
 import {
 	TRADE_POST_MAX_PENDING_OFFERS,
@@ -20,6 +21,7 @@ import {
 	type TradePostOfferState,
 } from "@hype/contracts/trade-posts";
 import {
+	CheatCodeLockModel,
 	InventoryItemModel,
 	ProfileModel,
 	TradeItemModel,
@@ -200,6 +202,38 @@ export async function resolveOfferPartner(
 		);
 	}
 	return { profile };
+}
+
+/**
+ * Inside the send transaction: the sender's pending offers on the post again.
+ * Two sends of one player write the same lock row first, so one of them
+ * retries (WriteConflict) and sees the other's offer. An offer with the same
+ * `requestId` is this one sent twice: the insert finds that.
+ */
+export async function assertPostOfferRoom(
+	postId: string,
+	senderId: ObjectId,
+	requestId: string | undefined,
+	session: Session
+): Promise<void> {
+	await CheatCodeLockModel.updateOne(
+		{ key: `post-offer:${postId}:${String(senderId)}` },
+		{ $inc: { n: 1 } },
+		{ session, upsert: true }
+	);
+	const pending = await TradeOfferModel.countDocuments(
+		{
+			postId: toObjectId(postId),
+			...(requestId ? { requestId: { $ne: requestId } } : {}),
+			senderId,
+			status: "pending",
+		},
+		{ session }
+	);
+	if (pending >= TRADE_POST_MAX_PENDING_OFFERS) {
+		const [status, code, message] = STATE_ERRORS.pending;
+		throw new MarketError(status, code, message);
+	}
 }
 
 type AcceptedOffer = Pick<

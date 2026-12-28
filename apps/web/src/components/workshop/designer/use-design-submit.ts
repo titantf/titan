@@ -16,6 +16,7 @@ import { useLeaveWarning } from "@/hooks/use-leave-warning";
 import { ApiError, api, parseApiResponse } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
 import type { RenderedCut } from "@/lib/audio/render";
+import { attemptFor, type KeptAttempt } from "@/lib/kept-attempt";
 import { toast } from "@/lib/toast";
 import { errorMessage } from "../client";
 import { type DesignState, designInput, itemNameOf } from "./designer-state";
@@ -78,16 +79,23 @@ export interface SubmitText {
  * Submits the design: cuts and uploads its sound, uploads the drawn card
  * picture when the player chose none, then sends it all. Pressing Submit
  * again after a failure is the same attempt: files that are up already are
- * not sent again, and an item that was saved after all is opened.
+ * not sent again, and an item that was saved after all is opened. `sent` is
+ * the last attempt, which the form keeps with its draft.
  */
 export function useDesignSubmit({
 	drawn,
 	kind,
+	onSending,
+	onSubmitted,
+	sent,
 	sound,
 	state,
 }: {
 	drawn: RefObject<DrawnPictureHandle | null>;
 	kind: DesignerKind;
+	onSending: (attempt: KeptAttempt) => void;
+	onSubmitted: () => void;
+	sent: KeptAttempt | null;
 	sound: RefObject<SoundHandle | null>;
 	state: DesignState;
 }) {
@@ -128,9 +136,12 @@ export function useDesignSubmit({
 			setStage("submit");
 			const design = designInput(state, made?.uploadId ?? null);
 			const itemName = itemNameOf(state, kind);
+			// Another design is another attempt.
+			const attempt = attemptFor(sent, [design, itemName]);
+			onSending(attempt);
 			return sendSubmission(
 				keys,
-				[design, itemName],
+				attempt.key,
 				{
 					...rest,
 					creator: true,
@@ -160,6 +171,7 @@ export function useDesignSubmit({
 			setStage("idle");
 		},
 		onSuccess: ({ already, id }) => {
+			onSubmitted();
 			toast.success(
 				already
 					? "This was already submitted. Your first try went through."

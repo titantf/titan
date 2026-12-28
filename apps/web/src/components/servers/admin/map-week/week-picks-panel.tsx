@@ -56,7 +56,7 @@ function ChoiceRow({
 					busy={change.isPending}
 					onClick={() =>
 						change.mutate({
-							body: { map: null },
+							body: { map: null, was: choice.map },
 							done:
 								choice.week === current
 									? "The list picked a map for this week"
@@ -74,13 +74,20 @@ function ChoiceRow({
 	);
 }
 
-function PickForm({ current }: { current: string }) {
+function PickForm({
+	choices,
+	current,
+}: {
+	choices: readonly MapWeekChoice[];
+	current: string;
+}) {
 	const [map, setMap] = useState("");
 	const [week, setWeek] = useState(current);
 	const library = useQuery(poolCatalogQuery).data?.library ?? [];
 	const form = useFormErrors();
 	const change = useMapWeekChange(() => setMap(""));
 	const name = map.trim();
+	const was = choices.find((choice) => choice.week === week)?.map ?? null;
 	return (
 		<form
 			className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
@@ -88,7 +95,7 @@ function PickForm({ current }: { current: string }) {
 			onSubmit={form.onSubmit(
 				() =>
 					change.mutate({
-						body: { map: name },
+						body: { map: name, was },
 						done: `${name} is the map of the week of ${weekLabel(week)}`,
 						path: `weeks/${week}`,
 					}),
@@ -166,7 +173,9 @@ export function WeekPicksPanel({
 					))}
 				</ul>
 			) : null}
-			{canEdit ? <PickForm current={week} key={week} /> : null}
+			{canEdit ? (
+				<PickForm choices={choices} current={week} key={week} />
+			) : null}
 		</Panel>
 	);
 }

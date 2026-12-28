@@ -208,6 +208,18 @@ describe("currentConfigs", () => {
 		expect(names("map", "flag")).toEqual([]);
 	});
 
+	test("an exception that turns on a plugin from disabled/ reaches the server", () => {
+		const plugins = [
+			value("server", "disabled/rtd", "on"),
+			value("server", "disabled/goomba", "off"),
+			value("server", "funcommands", "on"),
+		];
+		const resolved = { plugins, settings: [] };
+		expect(currentConfigs(resolved, REF, []).plugins).toEqual([
+			{ name: "disabled/rtd", on: true },
+		]);
+	});
+
 	test("nothing set and no template", () => {
 		expect(currentConfigs({ plugins: [], settings: [] }, null)).toEqual({
 			plugins: [],

@@ -22,6 +22,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { blockersAmong } from "../social/block-checks";
 import { clearCache } from "../stats/cache";
 import type { GuildLean, PendingLean } from "./dto";
 import {
@@ -253,9 +254,12 @@ async function fileRequest(
 		],
 		opts(session)
 	);
+	// An officer who blocked the player is not told (#216).
 	const officers = await officerIds(guild, session);
+	const blockers = await blockersAmong(actor.id, officers);
+	const told = officers.filter((id) => !blockers.has(String(id)));
 	await notifyAll(
-		officers.map((recipientId) => ({
+		told.map((recipientId) => ({
 			message: `${actor.name} asked to join [${guild.tag}] ${guild.name}.`,
 			recipientId,
 			senderId: actor.id,

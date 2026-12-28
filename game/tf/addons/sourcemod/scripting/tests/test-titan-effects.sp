@@ -13,6 +13,7 @@
 #include "../titan-effects/emote_pure.sp"
 #include "../titan-effects/voice.sp"
 #include "../titan-effects/worn_pure.sp"
+#include "../titan-effects/ubermusic_pure.sp"
 
 public Plugin myinfo =
 {
@@ -49,6 +50,7 @@ public void OnPluginStart()
 	Tests_Run("Voice_IsDiscoTaunt", Test_VoiceDiscoTaunt);
 	Tests_Run("Voice_DayVariant", Test_VoiceDayVariant);
 	Tests_Run("Voice_Resolve plays only what is offered today", Test_VoiceToday);
+	Tests_Run("UberMusic_Takes: the newest charge a listener can hear", Test_UberMusicTakes);
 	Tests_End();
 }
 
@@ -383,4 +385,16 @@ void Test_VoiceToday()
 			}
 		}
 	}
+}
+
+// #4326: one Ubercharge Music at a time, the newest charge replaces the old one.
+void Test_UberMusicTakes()
+{
+	AssertTrue("nothing playing, near", UberMusic_Takes(false, -1.0, 300.0));
+	AssertTrue("nothing playing, far: as before", UberMusic_Takes(false, -1.0, 9000.0));
+	AssertTrue("the same Medic's next Vaccinator charge", UberMusic_Takes(true, 2.5, 300.0));
+	AssertTrue("the same Medic, far away", UberMusic_Takes(true, 2.5, 9000.0));
+	AssertTrue("another Medic next to them", UberMusic_Takes(false, 2.5, 300.0));
+	AssertFalse("another Medic out of hearing cuts nothing off", UberMusic_Takes(false, 2.5, UBERMUSIC_RANGE + 1.0));
+	AssertTrue("the old track is over", UberMusic_Takes(false, UBERMUSIC_LENGTH, 9000.0));
 }

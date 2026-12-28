@@ -104,10 +104,12 @@ void Config_Challenge(KeyValues kv, const char[] id, const char[] pack, const ch
 	kv.GetString("start", c.start, sizeof(c.start));
 	kv.GetString("goal", c.goal, sizeof(c.goal));
 	kv.GetString("fail", c.fail, sizeof(c.fail));
+	kv.GetString("skip", c.skip, sizeof(c.skip));
 	kv.GetString("need", c.need, sizeof(c.need));
 	Config_Norm(c.start, sizeof(c.start));
 	Config_NormList(c.goal, sizeof(c.goal));
 	Config_NormList(c.fail, sizeof(c.fail));
+	Config_Norm(c.skip, sizeof(c.skip));
 	Config_NormList(c.need, sizeof(c.need));
 	c.count = kv.GetNum("count", 1);
 	c.within = kv.GetFloat("within");

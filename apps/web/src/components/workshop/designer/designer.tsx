@@ -52,6 +52,7 @@ import {
 import { KindPicker } from "./kind-picker";
 import type { SoundHandle } from "./sound-editor";
 import { TagEditor } from "./tag-editor";
+import { useDesignDraft } from "./use-design-draft";
 import { WriteForMe } from "./write-for-me";
 
 // The sound cutter (waveform, sliders, audio decoding) is only for sound
@@ -168,6 +169,14 @@ export function ItemDesigner({
 			update({ kindId: asked });
 		}
 	}, [asked, update]);
+	const clearDraft = useDesignDraft(
+		{ description, design: state },
+		asked,
+		(kept) => {
+			setDescription(kept.description);
+			setState(kept.design);
+		}
+	);
 	const pickKind = (kindId: DesignerKindId) => {
 		update({ kindId });
 		window.history.replaceState(null, "", `?kind=${kindId}`);
@@ -325,6 +334,7 @@ export function ItemDesigner({
 					hasSound={hasSound}
 					kind={kind}
 					onDescription={setDescription}
+					onSubmitted={clearDraft}
 					problem={problem}
 					sound={sound}
 					state={state}

@@ -6,6 +6,10 @@
 import type { HubContract } from "@hype/contracts/contracts-hub";
 import type { ContractsSettings } from "@hype/contracts/contracts-hub-staff";
 import {
+	GUILD_CONTRACT_TAKES_MAX,
+	GUILD_TAKES_FULL,
+} from "@hype/contracts/guild-picks-rules";
+import {
 	CONTRACT_RUN_STATUSES,
 	ContractRunModel,
 	type mongoose,
@@ -33,7 +37,7 @@ import {
 	rankRules,
 } from "../../game/challenges-contracts/ranks";
 import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
-import { guildPicksOf } from "../../guilds/guild-picks";
+import { guildPicksOf, guildPicksTaken } from "../../guilds/guild-picks";
 import { boardJobLocks } from "../../player-contracts/board";
 import { cardData, type Lookups } from "./hub-card-data";
 import { dropFeesOf, entryFeeParts, lateFeeOf } from "./hub-fees";
@@ -343,7 +347,7 @@ export const boardReads = (userId: Id | null, now: Date) =>
 		liveOfferGroups(now),
 		contractsConfig(),
 		userId ? sideStartedToday(userId, now) : Promise.resolve(0),
-		userId ? guildPicksOf(userId, now) : Promise.resolve([]),
+		userId ? guildPicksTaken(userId, now) : Promise.resolve([]),
 	]);
 
 /**
@@ -371,6 +375,11 @@ export async function boardContracts(
 			});
 		}
 	}
+	const usedUp = new Set(
+		picks
+			.filter((p) => p.taken >= GUILD_CONTRACT_TAKES_MAX)
+			.map((p) => String(p.contractId))
+	);
 	const side = { perDay: config.sidePerDay, today };
 	const ids = [...groups.values()].map((g) => g.contractId);
 	const read = contractInfos(ids, undefined, true);
@@ -387,7 +396,10 @@ export async function boardContracts(
 		if (!info || rows.length === 0 || jobLock === undefined) {
 			return [];
 		}
-		const lockedReason = jobLock ?? lockOf(info, viewer, side, rank);
+		const lockedReason =
+			jobLock ??
+			(usedUp.has(String(info.id)) ? GUILD_TAKES_FULL : null) ??
+			lockOf(info, viewer, side, rank);
 		return [
 			{
 				...fromInfo(info, rows, look),

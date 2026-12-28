@@ -24,6 +24,7 @@ static char s_sSearchText[MAXPLAYERS + 1][SEARCH_SHOWN * 4 + 4];
 static int s_iSearchHits[MAXPLAYERS + 1][COS_SEARCH_MAX];
 static int s_iSearchCount[MAXPLAYERS + 1];
 static bool s_bSearchMore[MAXPLAYERS + 1];
+static bool s_bFromPlus[MAXPLAYERS + 1];
 
 void Search_Reset(int client)
 {
@@ -31,6 +32,7 @@ void Search_Reset(int client)
 	s_sSearchText[client][0] = '\0';
 	s_iSearchCount[client] = 0;
 	s_bSearchMore[client] = false;
+	s_bFromPlus[client] = false;
 }
 
 /** The text after the running command; false when there is none. */
@@ -47,6 +49,20 @@ bool Search_Argument(char[] typed, int maxlen)
 		}
 	}
 	return typed[0] != '\0';
+}
+
+/** As Search_Argument, for a menu that is also a row of !plus: that row sends "from:sm_plus", which is no name. */
+bool Search_MenuArgument(int client, char[] typed, int maxlen)
+{
+	bool found = Search_Argument(typed, maxlen);
+	s_bFromPlus[client] = StrEqual(typed, "from:sm_plus");
+	return found && !s_bFromPlus[client];
+}
+
+/** The menu was opened in !plus: its Back goes there (#4253). */
+bool Search_FromPlus(int client)
+{
+	return s_bFromPlus[client];
 }
 
 /** Keep the hits of the search that just ran; returns how many. */

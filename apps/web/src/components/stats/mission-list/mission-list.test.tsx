@@ -58,6 +58,14 @@ describe("signed in", () => {
 		expect(html).toContain("data-faded");
 	});
 
+	test("a map outside the 100% still shows your progress on its missions", () => {
+		const list = missionList({ own: true });
+		const maps = list.maps.map(({ totals: _, ...map }) => map);
+		const html = items({ ...list, maps });
+		expect(html).toContain("3 of 5 stars");
+		expect(html).toContain("Not played yet");
+	});
+
 	test("the bar has the filter on progress, and the totals are on top", () => {
 		expect(toolbar(true)).toContain("Progress");
 		const { own } = missionList({ own: true });

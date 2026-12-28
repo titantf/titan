@@ -35,15 +35,18 @@ export function DropAction({
 	contract,
 	title,
 	credits,
+	late,
 	onDrop,
 }: {
 	contract: HubContract;
 	title: string;
 	credits: number;
+	/** The time limit is over. */
+	late: boolean;
 	onDrop: HubActions["onDrop"];
 }) {
 	const [open, setOpen] = useState(false);
-	const words = dropWords(contract, credits);
+	const words = dropWords(contract, credits, late);
 	// Back from getting credits: the window opens again (#2057).
 	const place = `drop:${contract.id}`;
 	useKeptChoices(place, true, () => setOpen(true));
@@ -79,9 +82,8 @@ export function DropAction({
 									currency="credits"
 								/>{" "}
 								and you have{" "}
-								<CurrencyAmount amount={credits} currency="credits" />. The fee
-								gets smaller as the timer runs down. You can also finish the
-								contract: it pays out when you claim it.
+								<CurrencyAmount amount={credits} currency="credits" />.{" "}
+								{words.instead}
 							</DialogDescription>
 						</DialogHeader>
 						<DialogFooter>

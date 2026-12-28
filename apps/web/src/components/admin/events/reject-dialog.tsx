@@ -114,7 +114,7 @@ export function RejectEventDialog({
 								<span className="block text-muted-foreground text-xs">
 									{all
 										? `All ${dates} dates are removed.`
-										: `Only the first date is removed. The other ${dates - 1} stay as they are.`}
+										: `Only the first date is removed. The other ${dates - 1} stay as they are${pending ? ", and gems paid for the event come back only when no date is left" : ""}.`}
 								</span>
 							</span>
 						</Label>

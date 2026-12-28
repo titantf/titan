@@ -110,8 +110,15 @@ export function boostSlotState(
 /** The confirm step says what it gives and that the boost then has to wait. */
 export const PLACE_TEXT = `${BOOST_RULE} The boost then waits ${SERVER_BOOST_WAIT_DAYS} days before you can place it again, even if you take it off sooner.`;
 
-/** What taking a boost off means now. */
-export function takeOffText(boost: MyServerBoost, now: number): string {
+/** What taking a boost off means now. `plus`: Titan+ is active. */
+export function takeOffText(
+	boost: MyServerBoost,
+	{ now, plus }: { now: number; plus: boolean }
+): string {
+	if (!plus) {
+		// It sleeps: it gives no XP that could stop.
+		return "You need Titan+ to place the boost again.";
+	}
 	const wait = leftUntil(boost.freeAt, now);
 	return `Extra XP the server has from this boost stops now. ${
 		wait

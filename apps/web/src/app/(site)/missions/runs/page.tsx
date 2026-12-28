@@ -47,7 +47,7 @@ export default async function MissionRunsPage({
 			<RememberedList
 				choices="sort map mission tier mode team server class invalid"
 				name="board-mission-runs"
-				notKept="mission"
+				notKept="mission sort=fastest"
 			>
 				<div className="mb-4 space-y-2">
 					<MissionRunFilters

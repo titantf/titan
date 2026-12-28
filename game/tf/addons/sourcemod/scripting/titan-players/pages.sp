@@ -96,7 +96,7 @@ static const char g_sPageMenus[][][] =
 
 static StringMap g_PageByCommand;
 static bool g_bPagesFromSettings[MAXPLAYERS + 1]; // the menu was opened in !settings: Back goes there (#1915)
-static int g_iPagesGroup[MAXPLAYERS + 1]; // the list and its page that such a row was picked on
+static int g_iPagesGroup[MAXPLAYERS + 1]; // the list and its page that a row with an in-game menu was picked on
 static int g_iPagesRow[MAXPLAYERS + 1];
 
 void Pages_Init()
@@ -147,11 +147,17 @@ public Action Command_Pages(int client, int args)
 	GetCmdArgString(arg, sizeof(arg));
 	if (StrEqual(arg, "back") && Players_IsHuman(client) && g_iPagesGroup[client] != PageGroup_Season)
 	{
-		Pages_ShowGroup(client, g_iPagesGroup[client], g_iPagesRow[client]); // back from a menu of g_sPageMenus
+		Pages_Back(client); // from a menu of g_sPageMenus
 		return Plugin_Handled;
 	}
 	Pages_ShowFrom(client, false);
 	return Plugin_Handled;
+}
+
+/** The list a menu was opened from, on the page where it was left (#4253). */
+void Pages_Back(int client)
+{
+	Pages_ShowGroup(client, g_iPagesGroup[client], g_iPagesRow[client]);
 }
 
 /** Opens a page of the table. */
@@ -302,6 +308,8 @@ public int Menu_Pages(Menu menu, MenuAction action, int client, int item)
 			int own = PlayerMenus_Find(g_SitePages[page].path);
 			if (own != -1 && (!Pages_IsArcade(page) || TitanArcade_State(client) == TitanArcade_Allowed))
 			{
+				g_iPagesGroup[client] = group;
+				g_iPagesRow[client] = menu.Selection;
 				PlayerMenus_Open(client, own, group);
 				return 0;
 			}

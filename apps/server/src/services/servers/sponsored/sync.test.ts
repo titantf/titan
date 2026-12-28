@@ -1,7 +1,7 @@
 // Sponsored servers by GameServer id (#672 S2) against the real database:
 // the sync job backfills rows from active Startup orders (idempotent, no
-// rows for unmatched orders), ends rows whose order is over, leaves staff
-// choices alone; the sponsor lookup uses the row and falls back to the old
+// rows for unmatched orders), ends rows whose order is over or moved, leaves
+// staff choices alone; the sponsor lookup uses the row and falls back to the old
 // IP match only while a server has no row.
 import {
 	afterAll,
@@ -171,6 +171,103 @@ describe("syncSponsoredServers", () => {
 			userId: OWNER,
 		});
 		expect(await syncSponsoredServers()).toMatchObject({ ended: 1 });
+	});
+
+	test("an active order keeps its server when its address matches none", async () => {
+		const renamed = await server("203.0.113.41:27015");
+		const shared = await server("203.0.113.42:27015");
+		const deleted = await server("203.0.113.43:27015");
+		const a = await order("203.0.113.41:27015");
+		await order("203.0.113.42");
+		await order("203.0.113.43:27015");
+		expect(await syncSponsoredServers()).toMatchObject({ created: 3 });
+
+		await GameServerModel.updateOne(
+			{ _id: renamed._id },
+			{ $set: { address: "203.0.113.44:27015" } }
+		);
+		await server("203.0.113.42:27016"); // the bare host is ambiguous now
+		await GameServerModel.deleteOne({ _id: deleted._id });
+		// The order is paid for another month meanwhile.
+		const paidUntil = new Date(Date.now() + 40 * DAY);
+		await StartupOrderModel.updateOne(
+			{ _id: a._id },
+			{ $set: { nextPaymentAt: paidUntil } }
+		);
+
+		// Only the row of the deleted server ends.
+		expect(await syncSponsoredServers()).toMatchObject({
+			created: 0,
+			ended: 1,
+			unmatched: 3,
+			updated: 1,
+		});
+		const active = await SponsoredServerModel.find({ active: true }).lean();
+		expect(active.map((r) => String(r.gameServerId)).sort()).toEqual(
+			[renamed, shared].map((s) => String(s._id)).sort()
+		);
+		expect(
+			active.find((r) => String(r.gameServerId) === String(renamed._id))
+				?.paidUntil
+		).toEqual(paidUntil);
+	});
+
+	test("an order that moves to another server leaves the old one", async () => {
+		const from = await server("203.0.113.45:27015");
+		const to = await server("203.0.113.46:27015");
+		const o = await order("203.0.113.45:27015");
+		await syncSponsoredServers();
+		await StartupOrderModel.updateOne(
+			{ _id: o._id },
+			{ $set: { ip: "203.0.113.46:27015" } }
+		);
+		expect(await syncSponsoredServers()).toMatchObject({
+			created: 1,
+			ended: 1,
+		});
+		expect(await findServerSponsor(from)).toBeNull();
+		expect(await findServerSponsor(to)).toMatchObject({
+			userId: String(OWNER),
+		});
+	});
+
+	test("a new owner's time begins after the last owner's, the same owner's with the order", async () => {
+		const other = new mongoose.Types.ObjectId();
+		const now = new Date();
+		const ended = new Date(now.getTime() - DAY);
+		const ordered = new Date(now.getTime() - 3 * DAY);
+		const rowOf = async (
+			address: string,
+			fields: Record<string, unknown>
+		): Promise<string> => {
+			const s = await server(address);
+			await SponsoredServerModel.create({
+				gameServerId: s._id,
+				orderId: new mongoose.Types.ObjectId(),
+				source: "order",
+				startedAt: new Date(now.getTime() - 30 * DAY),
+				...fields,
+			});
+			await order(address, { startedAt: ordered });
+			return String(s._id);
+		};
+		const over = { active: false, endedAt: ended };
+		const afterOther = await rowOf("203.0.113.47:27015", {
+			...over,
+			userId: other,
+		});
+		// The last owner's row did not end yet: it does in this run.
+		const fromOther = await rowOf("203.0.113.48:27015", { userId: other });
+		const again = await rowOf("203.0.113.49:27015", { ...over, userId: OWNER });
+
+		expect(await syncSponsoredServers(now)).toMatchObject({ updated: 3 });
+		const rows = await SponsoredServerModel.find({ userId: OWNER }).lean();
+		const since = new Map(
+			rows.map((r) => [String(r.gameServerId), r.startedAt])
+		);
+		expect(since.get(afterOther)).toEqual(ended);
+		expect(since.get(fromOther)).toEqual(now);
+		expect(since.get(again)).toEqual(ordered);
 	});
 });
 

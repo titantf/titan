@@ -6,6 +6,7 @@
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { qualityName } from "@hype/contracts/quality-name";
 import { shinyName } from "@hype/contracts/shiny";
 import { strangePrefix } from "@hype/contracts/strange";
 import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
@@ -31,12 +32,10 @@ export const insideName = (item: SiteItem): string =>
 		item.shiny,
 		`${strangePrefix(item.strange, item.customName)}${unusualName(
 			item.unusual,
-			[
+			qualityName(
 				item.quality,
-				styledName(plainText(shownName(item)), item.styles, item.customName),
-			]
-				.filter(Boolean)
-				.join(" ")
+				styledName(plainText(shownName(item)), item.styles, item.customName)
+			)
 		)}`
 	);
 

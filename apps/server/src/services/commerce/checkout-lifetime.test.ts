@@ -1,9 +1,16 @@
 // A member with lifetime Titan+ cannot start a card subscription: it would
-// renew every month and add nothing. Every other card checkout stays open.
+// renew every month and add nothing. Nor can one whose card subscription
+// already renews: they would pay twice. Every other card checkout stays open.
 import { describe, expect, test } from "bun:test";
-import { CheckoutIntentModel, mongoose, PLUS_LIFETIME } from "@hype/db";
+import {
+	CheckoutIntentModel,
+	mongoose,
+	PLUS_LIFETIME,
+	PlusSubscriptionModel,
+} from "@hype/db";
 
 import { type PolarCheckoutParams, startCheckout } from "./checkout";
+import { plusStatus } from "./plus";
 import { makeUser, type Oid, setupTestDb } from "./test-helpers";
 
 setupTestDb("checkout_lifetime");
@@ -53,5 +60,51 @@ describe("card checkout with lifetime Titan+", () => {
 			)
 		);
 		expect(polar.calls).toHaveLength(2);
+	});
+});
+
+describe("card checkout with a card subscription (#4320)", () => {
+	/** A player whose card subscription looks like `fields`. */
+	const subscriber = async (fields: Record<string, unknown> = {}) => {
+		const userId = await makeUser();
+		await PlusSubscriptionModel.create({
+			currentPeriodEnd: new Date(Date.now() + DAY_MS),
+			polarSubscriptionId: `sub_${String(userId)}`,
+			status: "active",
+			userId,
+			...fields,
+		});
+		return String(userId);
+	};
+
+	test("a second one is refused before Polar is asked; gems still work", async () => {
+		const userId = await subscriber();
+		const polar = fakePolar();
+		await expect(
+			startCheckout({ slug: "titan-plus", userId }, IDS, polar.create)
+		).rejects.toMatchObject({ code: "PLUS_SUBSCRIBED", status: 409 });
+		expect(polar.calls).toHaveLength(0);
+		expect(await CheckoutIntentModel.countDocuments({ userId })).toBe(0);
+		// The Titan+ page reads this and offers no second one.
+		expect((await plusStatus(userId)).renewing).toBe(true);
+		await startCheckout({ slug: "gem-pack", userId }, IDS, polar.create);
+		expect(polar.calls).toHaveLength(1);
+	});
+
+	test("one that is set to end, taken back or over does not stand in the way", async () => {
+		const players = [
+			await subscriber({ cancelAtPeriodEnd: true }),
+			await subscriber({ revokedAt: new Date(), status: "revoked" }),
+			await subscriber({ currentPeriodEnd: new Date(Date.now() - DAY_MS) }),
+		];
+		const polar = fakePolar();
+		await Promise.all(
+			players.map((userId) =>
+				startCheckout({ slug: "titan-plus", userId }, IDS, polar.create)
+			)
+		);
+		expect(polar.calls).toHaveLength(3);
+		const states = await Promise.all(players.map((id) => plusStatus(id)));
+		expect(states.some((state) => state.renewing)).toBe(false);
 	});
 });

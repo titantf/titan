@@ -190,13 +190,18 @@ export function TitleHolderLine({ row }: { row: TitleHoldersRow }) {
 			<TitleMark row={row} />
 			<span className="flex min-w-0 flex-1 flex-col gap-1">
 				<TitleName className="block text-sm leading-tight" row={row} />
-				<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
+				<span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-muted-foreground text-xs">
 					{first ? <Holder entry={first} /> : <UnnamedHolders count={more} />}
-					{first && more > 0 ? (
-						<span className="shrink-0 tabular-nums">+{more}</span>
-					) : null}
-					<span aria-hidden="true">·</span>
-					<Since iso={first?.since ?? row.since} />
+					{/* Goes to a second line before a long name is cut. */}
+					<span className="flex shrink-0 items-center gap-1.5">
+						{first && more > 0 ? (
+							<>
+								<span className="tabular-nums">+{more}</span>
+								<span aria-hidden="true">·</span>
+							</>
+						) : null}
+						<Since iso={first?.since ?? row.since} />
+					</span>
 				</span>
 			</span>
 		</li>
