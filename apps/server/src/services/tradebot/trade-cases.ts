@@ -10,6 +10,7 @@
 //   failed    orders that closed without a payment, with the Steam reason
 import { KeyPaymentModel, KeyPaymentOrderModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import { notify } from "../commerce/users";
 import { declineMessage } from "./messages";
@@ -178,50 +179,55 @@ export interface EscrowReport {
 /**
  * The bot accepted the order's offer and Steam put it InEscrow: nothing is
  * paid until the trade is Complete. The order and its offer record stay
- * claimed/accepted (the bot fulfils it then); the player is told once, and
- * staff see it under "held".
+ * claimed/accepted (the bot fulfils it then); the player is told once, in the
+ * same commit, and staff see it under "held".
  */
 export async function recordEscrow(
 	input: EscrowReport,
 	now = new Date()
 ): Promise<{ marked: boolean }> {
 	const days = Math.max(0, Math.round(input.days ?? 0));
-	const order = await KeyPaymentOrderModel.findOneAndUpdate(
-		{
-			_id: input.orderId,
-			"lastDecline.reason": { $ne: "IN_ESCROW" },
-			status: { $in: ["accepted", "held"] },
-			tradeOfferId: input.tradeOfferId,
-		},
-		{
-			$set: {
-				lastDecline: {
-					at: now,
-					kind: "held",
-					reason: "IN_ESCROW",
-					tradeOfferId: input.tradeOfferId,
-				},
-				tradeHold: {
-					checkedAt: now,
-					days,
-					...(days > 0
-						? { endsAt: new Date(now.getTime() + days * DAY_MS) }
-						: {}),
-					status: "held",
+	return await withTransaction(async (session) => {
+		const order = await KeyPaymentOrderModel.findOneAndUpdate(
+			{
+				_id: input.orderId,
+				"lastDecline.reason": { $ne: "IN_ESCROW" },
+				status: { $in: ["accepted", "held"] },
+				tradeOfferId: input.tradeOfferId,
+			},
+			{
+				$set: {
+					lastDecline: {
+						at: now,
+						kind: "held",
+						reason: "IN_ESCROW",
+						tradeOfferId: input.tradeOfferId,
+					},
+					tradeHold: {
+						checkedAt: now,
+						days,
+						...(days > 0
+							? { endsAt: new Date(now.getTime() + days * DAY_MS) }
+							: {}),
+						status: "held",
+					},
 				},
 			},
-		},
-		{ returnDocument: "after" }
-	).lean<OrderLean>();
-	if (!order) {
-		return { marked: false };
-	}
-	await notify({
-		message: declineMessage("IN_ESCROW"),
-		payload: { href: "/bank", orderId: String(order._id) },
-		recipientId: order.userId,
-		title: "Trade on hold at Steam",
-		type: "tradebot.escrow",
+			{ returnDocument: "after", session }
+		).lean<OrderLean>();
+		if (!order) {
+			return { marked: false };
+		}
+		await notify(
+			{
+				message: declineMessage("IN_ESCROW"),
+				payload: { href: "/bank", orderId: String(order._id) },
+				recipientId: order.userId,
+				title: "Trade on hold at Steam",
+				type: "tradebot.escrow",
+			},
+			session
+		);
+		return { marked: true };
 	});
-	return { marked: true };
 }

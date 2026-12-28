@@ -273,7 +273,7 @@ export const mapRows = (
 			return {
 				recorded,
 				rows: MAP_ROWS.map((row) => ({
-					items: mapRowItems(maps, row),
+					items: mapRowItems(maps, row, now),
 					row,
 				})).filter(({ items }) => items.length >= MAP_ROW_MIN),
 			};

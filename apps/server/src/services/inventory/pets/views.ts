@@ -8,6 +8,7 @@ import type {
 	PetTitleView,
 	PetView,
 } from "@hype/contracts/pets/api";
+import { petBattleStats } from "@hype/contracts/pets/battle-stats";
 import { petHunger, shownPetFood } from "@hype/contracts/pets/care";
 import { earnedPetTitles } from "@hype/contracts/pets/earned-titles";
 import { petGender } from "@hype/contracts/pets/gender";
@@ -98,6 +99,7 @@ export function petView(
 		skin: petSkin(pet.genes, species),
 		species: species.id,
 		speciesName: species.name,
+		stats: petBattleStats(pet),
 		title,
 		unusual,
 		xp: pet.xp,

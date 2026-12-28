@@ -1012,7 +1012,7 @@ population
 		WaveSpawn
 		{
 			Name	fanburnbow
-			WaitForAllSpawned	buffconchbackup
+			WaitForAllSpawned	buffconchackup
 			TotalCurrency	100
 			TotalCount	72
 			MaxActive	18
@@ -1457,7 +1457,7 @@ population
 		WaveSpawn
 		{
 			Name	overclockedsoldiercrit
-			WaitForAllDead	giantcleaver
+			WaitForAllDead	cleaver
 			TotalCurrency	200
 			TotalCount	6
 			MaxActive	3

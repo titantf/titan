@@ -8,6 +8,7 @@ import type { ShopBundle } from "@hype/contracts/shop-bundles";
 import { bundlePath } from "@hype/contracts/shop-paths";
 import { Button } from "@hype/ui/components/button";
 import { CheckIcon, ShoppingCartIcon } from "lucide-react";
+import Link from "next/link";
 
 import { Credits } from "@/components/core/num";
 import { FlairPreview } from "@/components/flair/flair-preview";
@@ -17,6 +18,7 @@ import { WearSetButton } from "@/components/flair/wear-button";
 import { ItemActButton } from "@/components/inventory/item-act-button";
 import { ItemName } from "@/components/items/item-name";
 import { ItemTile } from "@/components/items/item-tile";
+import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { useMe } from "@/hooks/use-me";
 import { countLabel } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
@@ -26,8 +28,10 @@ import { QualityTag } from "../item-visuals";
 import { SaleRuleBadges } from "../sale-rules";
 import { GetCurrencyButton, MissingNote } from "../swap/get-currency-button";
 import { useItemDialog } from "../use-item-dialog";
+import { SALE_BLOCK_TEXT } from "../use-sale-block";
 import {
 	type BundleDeal,
+	bundleBlock,
 	bundleDeal,
 	dealPrice,
 	hasWholeBundle,
@@ -111,6 +115,7 @@ function BundleItem({
 						<span className="sr-only">, {item.quantity} of them</span>
 					) : null}
 					<QualityTag quality={item.quality} />
+					<MvmOnlyBadge className="h-4 px-1.5 text-[10px]" item={item} />
 					<SaleRuleBadges rules={item.saleRules} small />
 				</span>
 				{owned ? (
@@ -155,11 +160,11 @@ function DealLines({ deal }: { deal: BundleDeal }) {
 
 function BuyButton({
 	bundle,
-	price,
+	deal,
 	ready,
 }: {
 	bundle: ShopBundle;
-	price: number;
+	deal: BundleDeal;
 	/** The player's own price is known. */
 	ready: boolean;
 }) {
@@ -176,6 +181,24 @@ function BuyButton({
 			</Button>
 		);
 	}
+	const block = ready
+		? bundleBlock(bundle, deal, me?.profile?.plusUntil)
+		: null;
+	if (block === "plus") {
+		return (
+			<Button nativeButton={false} render={<Link href="/plus" />} size="lg">
+				Get Titan+ to buy
+			</Button>
+		);
+	}
+	if (block) {
+		return (
+			<Button disabled size="lg" variant="outline">
+				{SALE_BLOCK_TEXT[block]}
+			</Button>
+		);
+	}
+	const { price } = deal;
 	const missing = price - (me?.balances.credits ?? 0);
 	if (me && ready && missing > 0) {
 		return (
@@ -227,11 +250,7 @@ export function BundleView({ initial }: { initial: ShopBundle }) {
 				)}
 				<div className="flex flex-col gap-2">
 					{complete ? null : (
-						<BuyButton
-							bundle={bundle}
-							price={deal.price}
-							ready={!mine.isPending}
-						/>
+						<BuyButton bundle={bundle} deal={deal} ready={!mine.isPending} />
 					)}
 					{complete && theme ? (
 						<WearSetButton ids={themeSetIds(theme)} size="lg" />

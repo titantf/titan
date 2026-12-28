@@ -7,7 +7,8 @@
 // durability (pure.sp, #1843). A switch to one writes its name with
 // the durability left (#1661, titan/weapon-name); chat warns at 25% and 10%. At
 // zero it breaks. A repair on titan.tf counts in their hands too (#1658). A
-// Legend's weapon from the loadout (maxDurability 0) never wears.
+// Legend's weapon from the loadout (maxDurability 0) never wears, and nothing
+// wears while a bot plays for the AFK player (#1417).
 
 #define ROBOTHOLD_USE_GAP         0.25
 /** The server log gets a player's switch to a custom weapon at most this often. */
@@ -38,9 +39,9 @@ static void Wear_Count(int client, int which, bool use)
 /** One use or second more for the weapon: when that costs durability it wears, and it breaks at zero. */
 static void Wear_Item(int client, RobotWeaponItem item, bool use)
 {
-	if (item.maxDurability <= 0 || item.durability <= 0)
+	if (item.maxDurability <= 0 || item.durability <= 0 || TitanAutoplay_Is(client))
 	{
-		return; // it never wears, or it breaks in the next frame
+		return; // it never wears, it breaks in the next frame, or a bot shoots with it
 	}
 	int cost = use ? RobotWeapon_CountUse(item) : RobotWeapon_CountSecond(item);
 	if (cost == 0)

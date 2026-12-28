@@ -9,7 +9,6 @@
 
 import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 import type { MercSpec } from "@hype/tf-stage";
-import dynamic from "next/dynamic";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { ClassIcon } from "@/components/core/class-icon";
 import { Num } from "@/components/core/num";
@@ -18,6 +17,7 @@ import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { LoadingBox } from "@/components/site/skullet";
 import { classTitle } from "@/components/tf2/classes";
 import { BACKDROP } from "@/components/tf2/merc-poster";
+import { MercStageView } from "@/components/tf2/merc-stage-late";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useCatalog } from "@/components/tf2/use-catalog";
 import { useStill3d } from "@/hooks/use-lite";
@@ -30,11 +30,6 @@ import {
 	signatureTiming,
 	signatureWarning,
 } from "./legends-signature";
-
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
 
 const TEAM_COLOUR = {
 	blu: "var(--tf2-blu)",

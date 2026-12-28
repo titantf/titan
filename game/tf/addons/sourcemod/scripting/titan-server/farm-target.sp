@@ -148,7 +148,7 @@ void FarmTarget_Tick(int players)
 	}
 	FarmTarget_Ask();
 	int now = GetTime(), left = MaxClients - GetClientCount(false);
-	bool room = FarmTarget_HasRoom(s_bTargetStays, left, Reserved_Slots());
+	bool room = FarmTarget_HasRoom(s_bTargetStays, left, Reserved_Kept());
 	bool stays = FarmTarget_MayStay(s_bTargetWanted, s_iTargetAnswered == 0 ? -1 : now - s_iTargetAnswered, now - s_iTargetJoined);
 	if (!room || !stays)
 	{

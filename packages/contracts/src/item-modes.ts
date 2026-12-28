@@ -16,7 +16,7 @@ const LEGACY_IDS = new Set<number>(MVM_ONLY_ITEMS.map((i) => i.legacyId));
 /** Whether an item works on MvM servers only (by function or legacy id). */
 export function isMvmOnlyItem(item: {
 	function?: string | null;
-	legacyId?: number | null;
+	legacyId?: number | string | null;
 }): boolean {
 	return (
 		(typeof item.function === "string" && FUNCTIONS.has(item.function)) ||

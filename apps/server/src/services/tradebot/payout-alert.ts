@@ -22,6 +22,10 @@ const ALERT_COLOR = 0xff_9d_00;
 const STALE_MS = 60 * 60_000;
 
 const ALERTS = {
+	"payout-reversed": {
+		text: "Steam took back a trade that had delivered a withdrawal. The bot paid no gems back and sends nothing again by itself. Look on Steam which items came back, then decide what the player gets.",
+		title: "A delivered withdrawal was reversed",
+	},
 	"payouts-line-stuck": {
 		text: "The trade bot has taken no withdrawal for an hour or more, and approved ones wait. Check that the bot runs and can read its items, or take one back and deliver it by hand.",
 		title: "Approved withdrawals wait",

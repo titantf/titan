@@ -5,7 +5,12 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { fullNumber } from "@hype/contracts/number-format";
 import { compareStepNames, readsInOrder } from "@hype/contracts/step-order";
 
-import { type StepState, stepStates } from "@/components/steps/step-model";
+import {
+	STATE_WORDS,
+	type StepState,
+	stepStates,
+	stepsLeft,
+} from "@/components/steps/step-model";
 
 import { isIn, startsAt, waitsForEvent } from "../hub-search";
 import type {
@@ -144,6 +149,10 @@ export function waitWords(set: HubSet): string {
 		: "";
 }
 
+/** No step of an ended campaign is counting now, whatever its progress. */
+const stateIn = (set: HubSet, state: StepState): StepState =>
+	set.expired && state === "current" ? "next" : state;
+
 export function campaignOf(
 	category: HubCategory,
 	set: HubSet,
@@ -172,7 +181,7 @@ export function campaignOf(
 		challenge: s.challenge,
 		goal: s.goal,
 		progress: s.progress,
-		state: states[i] ?? "next",
+		state: stateIn(set, states[i] ?? "next"),
 	}));
 	const done = steps.filter((s) => s.state === "done").length;
 	const bonus = set.bonusAvailable ?? set.bonusMine;
@@ -193,6 +202,20 @@ export const hasBonus = (c: Campaign): boolean =>
 
 export const bonusEarned = (c: Campaign): boolean =>
 	c.steps.length > 0 && c.done >= c.bonusTarget;
+
+/** What is left to do, in words. Nothing is once the campaign has ended. */
+export function leftWords(c: Campaign): string {
+	const bonus = hasBonus(c);
+	const left = stepsLeft(c.done, bonus ? c.bonusTarget : c.steps.length);
+	if (left) {
+		return c.set.expired ? "Not finished" : left;
+	}
+	return bonus ? "Bonus earned" : "All steps done";
+}
+
+/** A step's state in words: "in progress", or "not finished" after the end. */
+export const stateWords = (set: HubSet, state: StepState): string =>
+	set.expired && state !== "done" ? "not finished" : STATE_WORDS[state];
 
 /** "Finish all 8 steps", "Finish 5 of 8 steps". */
 export function bonusGoal(c: Campaign): string {

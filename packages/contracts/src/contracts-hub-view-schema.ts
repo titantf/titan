@@ -15,6 +15,7 @@ import {
 	HUB_TIERS,
 	HUB_TIMES,
 	HUB_TRACK,
+	type HubFacet,
 	MAX_NAME,
 	MAX_NAMES,
 	MAX_Q,
@@ -40,6 +41,48 @@ export const HubViewSchema = z.object({
 	track: z.array(z.enum(HUB_TRACK)),
 });
 export type HubView = z.infer<typeof HubViewSchema>;
+
+const commaList = (what: string, values: readonly string[]) =>
+	z
+		.string()
+		.optional()
+		.describe(`${what}. A comma list of: ${values.join(", ")}`);
+const nameQuery = (what: string) =>
+	z
+		.string()
+		.optional()
+		.describe(`${what}. A comma list of at most ${MAX_NAMES} names, or ${ANY}`);
+
+/**
+ * The query fields of `GET /api/progression/hub`, for the API reference only:
+ * `viewFromQuery` reads them, and there an unknown value drops out instead of
+ * failing.
+ */
+export const HubQuerySchema = z.object({
+	cls: commaList("Class", [...HUB_CLASSES, ANY]),
+	kind: commaList("Kind of contract", HUB_KINDS),
+	layout: z
+		.enum(HUB_LAYOUTS)
+		.optional()
+		.describe("How the page draws the cards. It filters nothing"),
+	level: commaList("Difficulty", HUB_LEVELS),
+	map: nameQuery("Map"),
+	mode: nameQuery("Game mode"),
+	q: z.string().max(MAX_Q).optional().describe("Search in the text"),
+	reward: commaList("Reward", HUB_REWARDS),
+	sort: z.enum(HUB_SORTS).optional().describe("Order, board without it"),
+	status: commaList("Status, new,active,ready without it", [
+		...HUB_STATUSES,
+		`${ANY} (alone, for all)`,
+	]),
+	tier: commaList("Rank", HUB_TIERS),
+	time: commaList("Time limit", HUB_TIMES),
+	track: commaList("Tracked or not", HUB_TRACK),
+	use: z
+		.enum(["saved"])
+		.optional()
+		.describe("The view saved with PUT /view, instead of the other fields"),
+} satisfies Record<HubFacet | "layout" | "q" | "sort" | "use", z.ZodType>);
 
 /** One value of a facet and how many contracts it would show. */
 export const HubFacetValueSchema = z.object({

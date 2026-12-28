@@ -1,11 +1,11 @@
 // titan-bounty: placing a bounty (legacy Command_PlaceBounty + Command_SetBounty).
-// Pick a target on the server, pick an amount ($0.10 – $100,000), confirm:
+// Pick a target on the server, pick an amount ($0.10 – $10,000), confirm:
 // `casino.bounty.place` escrows the amount (the target must still be present).
 // `!setbounty <amount>` skips the amount menu, before or after the target is
 // picked (#2029). Every way ends at the confirm, and that checks the 18+ gate.
 
 #define BOUNTY_MIN_CENTS 10
-#define BOUNTY_MAX_CENTS 10000000
+#define BOUNTY_MAX_CENTS 1000000 // what one player may lose to others in a day
 
 /** With the last amount on top these fill one menu page. */
 static const int s_Presets[] = { 10, 100, 500, 1000, 10000, 100000 };
@@ -242,7 +242,7 @@ public Action Command_SetBounty(int client, int args)
 	}
 	else if (!Casino_ParseCents(amount, cents) || cents < BOUNTY_MIN_CENTS || cents > BOUNTY_MAX_CENTS)
 	{
-		Casino_Reply(client, "You have entered an invalid amount. Please only enter numerals within $0.10 to $100,000. (eg. !setbounty 99)");
+		Casino_Reply(client, "You have entered an invalid amount. Please only enter numerals within $0.10 to $10,000. (eg. !setbounty 99)");
 	}
 	else if (cents > Casino_Credits(client))
 	{

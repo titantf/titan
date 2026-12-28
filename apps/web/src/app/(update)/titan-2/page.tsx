@@ -290,7 +290,7 @@ export default function Titan2Page() {
 				</div>
 			</Part>
 
-			<TitleCard n={4}>Strike system · Sheriffs</TitleCard>
+			<TitleCard n={4}>Strike system and sheriffs</TitleCard>
 
 			{/* ---------- 6. Law ---------- */}
 			<Part

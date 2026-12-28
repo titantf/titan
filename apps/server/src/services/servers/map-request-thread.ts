@@ -19,9 +19,10 @@ import { type CaseSummary, casesById, storeOfId } from "../support/cases";
 import { mapRequestCategory } from "../support/categories";
 import {
 	type Actor,
-	closeTicket,
+	type AfterCommit,
 	openTicket,
-	replyToTicket,
+	storeTicketClose,
+	storeTicketReply,
 } from "../support/tickets";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -99,41 +100,62 @@ const CLOSES: ReadonlySet<string> = new Set<MapRequestStatus>([
 	"rejected",
 ]);
 
-async function setThreadStatus(ticketId: ObjectId, status: TicketStatus) {
-	const { records } = await storeOfId(ticketId);
-	await records.updateOne({ _id: ticketId }, { $set: { status } });
-}
-
 /**
  * Tells the player staff's decision in the conversation: the note is a staff
  * reply, "rejected" and "done" close it, reopening the request reopens it. The
- * same decision saved twice is told once.
+ * same decision saved twice is told once. Stored in the transaction of the
+ * decision; the caller runs the answer, if any, once that is committed.
  */
 export async function postMapDecision(
-	actor: Actor,
-	ticketId: ObjectId | null | undefined,
-	before: Decision,
-	after: Decision
-): Promise<void> {
+	{
+		actor,
+		after,
+		before,
+		ticketId,
+	}: {
+		actor: Actor;
+		after: Decision;
+		before: Decision;
+		ticketId: ObjectId | null | undefined;
+	},
+	session: mongoose.ClientSession
+): Promise<AfterCommit | null> {
 	const note = after.reviewNote ?? "";
 	const changed = before.status !== after.status;
-	if (!(changed || note !== (before.reviewNote ?? ""))) {
-		return;
+	if (!(ticketId && (changed || note !== (before.reviewNote ?? "")))) {
+		return null;
 	}
-	const thread = (await mapRequestThreads([{ ticketId }])).get(
-		String(ticketId)
-	);
+	const { records } = await storeOfId(ticketId, session);
+	const thread = await records
+		.findOne({ _id: ticketId }, { number: 1 })
+		.session(session)
+		.lean<{ number: number }>();
 	if (!thread) {
-		return;
+		return null;
 	}
+	const setStatus = (status: TicketStatus) =>
+		records.updateOne({ _id: ticketId }, { $set: { status } }, { session });
 	const close = CLOSES.has(after.status);
 	if (after.status === "open") {
-		await setThreadStatus(thread._id, TICKET_STATUS.open);
-	} else if (note) {
-		await replyToTicket(thread.number, actor, note, { asStaff: true, close });
-	} else if (close) {
-		await closeTicket(thread.number, actor, { asStaff: true });
-	} else if (changed) {
-		await setThreadStatus(thread._id, TICKET_STATUS.supportReply);
+		await setStatus(TICKET_STATUS.open);
+		return null;
 	}
+	if (note) {
+		const reply = await storeTicketReply(thread.number, actor, note, {
+			asStaff: true,
+			close,
+			session,
+		});
+		return reply.after;
+	}
+	if (close) {
+		return await storeTicketClose(thread.number, actor, {
+			asStaff: true,
+			session,
+		});
+	}
+	if (changed) {
+		await setStatus(TICKET_STATUS.supportReply);
+	}
+	return null;
 }

@@ -8,6 +8,7 @@ import {
 import { ServerTableLazy } from "@/components/servers/server-table-lazy";
 import type { BrowserResponse } from "@/components/servers/types";
 import { apiGet } from "@/lib/api";
+import { optionalRead } from "@/lib/optional-read";
 
 import { MissionHeading } from "./mission-heading";
 
@@ -17,8 +18,8 @@ import { MissionHeading } from "./mission-heading";
  */
 export async function MissionServers({ map }: { map: string }) {
 	const [browser, rotations] = await Promise.all([
-		apiGet<BrowserResponse>("/api/servers").catch(() => null),
-		apiGet<ServerRotations>("/api/servers/rotations").catch(() => null),
+		optionalRead(apiGet<BrowserResponse>("/api/servers")),
+		optionalRead(apiGet<ServerRotations>("/api/servers/rotations")),
 	]);
 	const all = mvmServers(browser?.servers ?? [], map);
 	const servers = [

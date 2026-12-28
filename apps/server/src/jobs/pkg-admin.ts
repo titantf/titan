@@ -49,12 +49,14 @@ export const workshopReviewSweep = defineJob({
  */
 export const strikeBanSweep = defineJob({
 	name: "admin-strike-bans",
+	partFailed:
+		"Some bans that a strike ordered went wrong, so those players may not be banned yet. It tries again every 5 minutes.",
 	async run(ctx) {
-		const written = await sweepStrikeBans();
-		if (written > 0) {
-			ctx.log("wrote bans of strikes", { written });
+		const result = await sweepStrikeBans();
+		if (result.written > 0 || result.failed > 0) {
+			ctx.log("wrote bans of strikes", { ...result });
 		}
-		return { written };
+		return result;
 	},
 	schedule: "*/5 * * * *",
 });

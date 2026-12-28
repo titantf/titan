@@ -8,6 +8,7 @@ import type { ResolvedValue } from "@hype/contracts/staff-server-configs";
 
 import {
 	currentConfigs,
+	type OffPlugin,
 	type PluginLevels,
 	pluginSwitches,
 	poolOf,
@@ -189,6 +190,22 @@ describe("currentConfigs", () => {
 			],
 			template: REF,
 		});
+	});
+
+	test("a plugin that is off on the server loads for a map that has it on", () => {
+		const names = (from: ResolvedValue["from"], off: OffPlugin["from"]) =>
+			currentConfigs(
+				{ plugins: [value(from, "rtd", "on")], settings: [] },
+				REF,
+				[{ file: "RTD.smx", from: off }]
+			).plugins.map(({ name }) => name);
+		expect(names("pack", "template")).toEqual(["rtd"]);
+		expect(names("pack", "all")).toEqual(["rtd"]);
+		expect(names("map", "server")).toEqual(["rtd"]);
+		// The exceptions come after the game mode; a flag comes after everything.
+		expect(names("pack", "server")).toEqual([]);
+		expect(names("pack", "flag")).toEqual([]);
+		expect(names("map", "flag")).toEqual([]);
 	});
 
 	test("nothing set and no template", () => {

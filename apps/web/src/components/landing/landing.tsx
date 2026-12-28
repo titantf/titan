@@ -108,7 +108,7 @@ function Play({
 			<div
 				className={cn(
 					PAPER,
-					"tl-settle mt-8 grid @4xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-center gap-x-8 gap-y-3"
+					"tl-settle mt-8 grid grid-cols-1 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-center gap-x-8 gap-y-3"
 				)}
 			>
 				<LandingPhoto name="servers" sizes="(min-width: 1024px) 40vw, 92vw" />
@@ -327,7 +327,7 @@ function Belong({
 				/>
 				<Print
 					alt="Two mercenaries at a desk with a chessboard, a calculator and a megaphone."
-					caption="Meanwhile at Titan HQ. SFM by Sarah."
+					caption="Meanwhile at Titan HQ. SFM by AstralFaif."
 					className="rotate-[-1deg]"
 					src="/landing/headquarters.webp"
 				/>
@@ -460,7 +460,7 @@ export async function Landing({
 			/>
 			{legends ? (
 				<LegendsBanner
-					className="@max-2xl:mx-3 @2xl:mt-5 mt-3"
+					className="@2xl:mx-5 mx-3 @2xl:mt-5 mt-3"
 					hunt={legends}
 					nowMs={nowMs}
 				/>

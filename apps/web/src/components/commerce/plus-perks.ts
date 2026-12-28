@@ -121,7 +121,7 @@ export const GAME_PERKS: Perk[] = [
 	{
 		art: "/art/tf2/tour-of-duty-ticket.webp",
 		description:
-			"The last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else.",
+			"The last free slots of every server are kept for Titan+ members and staff, so you can often join when it is full for everyone else. Members and staff who are already playing there fill these slots first.",
 		rarity: "legendary",
 		title: "Reserved slots",
 	},

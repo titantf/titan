@@ -20,7 +20,11 @@ import {
 	ItemGridSkeleton,
 	ItemTile,
 } from "@/components/items/item-tile";
-import { QueryState } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryError,
+	QueryState,
+} from "@/components/site/query-state";
 import { useT } from "@/i18n/provider";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -57,6 +61,7 @@ export function ChestOpener({
 		items.find(
 			(row) => !(isSealedCopy(row) || (itemId && row.itemId !== itemId))
 		)?.id;
+	const moreFailed = chests.isFetchNextPageError && !chests.isFetchingNextPage;
 	const { busy, layer, open } = useChestOpening({
 		next: (opened) => {
 			const chest = items.find(
@@ -149,7 +154,7 @@ export function ChestOpener({
 						</EmptyHeader>
 					</Empty>
 				}
-				error={chests.error}
+				error={firstLoadError(chests)}
 				errorTitle={t("Couldn't load your chests")}
 				isEmpty={items.length === 0}
 				loading={chests.isPending}
@@ -170,7 +175,14 @@ export function ChestOpener({
 				</ItemGrid>
 			</QueryState>
 
-			{chests.hasNextPage ? (
+			{moreFailed ? (
+				<QueryError
+					error={chests.error}
+					onRetry={() => chests.fetchNextPage()}
+					title="Couldn't load more chests"
+				/>
+			) : null}
+			{chests.hasNextPage && !moreFailed ? (
 				<div className="flex flex-col items-center gap-2">
 					<p className="text-muted-foreground text-sm">
 						Showing <Num value={items.length} /> of <Num value={total} />{" "}

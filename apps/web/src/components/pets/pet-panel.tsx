@@ -20,6 +20,8 @@ interface PetPanelProps {
 	item: InventoryRow;
 	onDone: () => void;
 	owned: boolean;
+	/** This copy can't be traded: adopted before pets were items, or on hold. */
+	stays?: boolean;
 }
 
 /** An egg you own. Players under 18 cannot hatch one, as with a chest. */
@@ -53,9 +55,9 @@ function EggCard({ item, onDone }: PetPanelProps) {
 
 /** What the owner of a pet, an egg, a food or a pet title can do with it. */
 export function PetActions(props: PetPanelProps) {
-	const { item, onDone } = props;
+	const { item, onDone, stays = false } = props;
 	if (item.pet) {
-		return <PetCare item={item} pet={item.pet} />;
+		return <PetCare item={item} pet={item.pet} stays={stays} />;
 	}
 	if (item.type === PET_EGG_ITEM_TYPE) {
 		return <EggCard {...props} />;

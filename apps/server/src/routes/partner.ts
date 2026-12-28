@@ -44,7 +44,7 @@ export const partnerRoutes = new Hono<AppEnv>()
 			summary: "Partner server XP report",
 			tags: ["partner"],
 		}),
-		documentAuth({ role: "partner-server", schemes: [] }),
+		documentAuth({ role: "partner-server", schemes: ["partner"] }),
 		// Before the signature check, so guesses are limited too.
 		rateLimit({
 			by: "ip",
@@ -98,7 +98,7 @@ export const partnerRoutes = new Hono<AppEnv>()
 			summary: "Titan staff for a partner server",
 			tags: ["partner"],
 		}),
-		documentAuth({ role: "partner-server", schemes: [] }),
+		documentAuth({ role: "partner-server", schemes: ["partner"] }),
 		rateLimit({
 			by: "ip",
 			key: "partner.staff",

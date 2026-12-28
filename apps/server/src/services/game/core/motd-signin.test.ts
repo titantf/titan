@@ -421,9 +421,13 @@ describe("ticket rules", () => {
 		});
 	}
 
-	test("a lifted ban and an expired staff grant do not block the player", async () => {
+	test("a lifted or ended ban and an expired staff grant do not block the player", async () => {
 		const sim = await present();
 		const past = new Date(Date.now() - DAY_MS);
+		await UserModel.updateOne(
+			{ steamId: A },
+			{ $set: { banExpires: past, banned: true } }
+		);
 		await BanModel.create({ permanent: true, revokedAt: past, steamId: A });
 		await RoleGrantModel.create({ expiresAt: past, flags: "b", steamId: A });
 		const path = await mintPath(sim);

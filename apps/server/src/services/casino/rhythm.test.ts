@@ -299,7 +299,11 @@ describe("what the pages show", () => {
 		expect(running?.elapsed).toBeGreaterThanOrEqual(3000);
 		expect(running?.notes.length).toBeGreaterThan(50);
 		expect(paying).toBe(RHYTHM_PAYING_ROUNDS);
-		expect(await getRhythm(null)).toEqual({ open: null, paying: 0 });
+		// A visitor sees what a player starts the day with.
+		expect(await getRhythm(null)).toEqual({
+			open: null,
+			paying: RHYTHM_PAYING_ROUNDS,
+		});
 	});
 
 	test("the hit list of a round, for its player and for staff", async () => {

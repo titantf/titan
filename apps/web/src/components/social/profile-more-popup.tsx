@@ -35,6 +35,7 @@ import {
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { useViewerSteamId } from "@/components/social/follow-queries";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
+import { profileTabHref } from "@/config/profile-pages";
 import { reportPlayerHref } from "@/config/report-pages";
 import { useInviteTag } from "@/hooks/use-my-guild";
 import { steamConnectUrl } from "@/lib/steam-connect";
@@ -122,13 +123,13 @@ export function ProfileMorePopup({
 			},
 		}),
 		{
-			href: `/inventory/${steamId}`,
+			href: profileTabHref(steamId, "inventory"),
 			icon: <BackpackIcon />,
 			id: "inventory",
 			label: "Inventory",
 		},
 		{
-			href: `/collection/${steamId}`,
+			href: profileTabHref(steamId, "collection"),
 			icon: <LibraryIcon />,
 			id: "collection",
 			label: "Collection",

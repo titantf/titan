@@ -39,14 +39,25 @@ export function cleanServerName(hostname: string): string {
 }
 
 /**
+ * A hostname as its place code ("" when it has none) and the server's own
+ * name: "titan.tf HK | x1000" is "HK" and "x1000".
+ */
+export function serverNameParts(hostname: string): {
+	name: string;
+	place: string;
+} {
+	const name = cleanServerName(hostname);
+	const place = PLACE_RE.exec(hostname)?.[1] ?? "";
+	const known = name !== hostname.trim() && place === place.toUpperCase();
+	return { name, place: known ? place : "" };
+}
+
+/**
  * The name with the place in front, as the server list and Global write it:
  * "titan.tf HK | x1000" is "[HK] x1000". For a hostname that was saved with
  * something else; a name without the network's own in front stays as it is.
  */
 export function placedServerName(hostname: string): string {
-	const name = cleanServerName(hostname);
-	const place = PLACE_RE.exec(hostname)?.[1] ?? "";
-	return name !== hostname.trim() && place && place === place.toUpperCase()
-		? `[${place}] ${name}`
-		: name;
+	const { name, place } = serverNameParts(hostname);
+	return place ? `[${place}] ${name}` : name;
 }

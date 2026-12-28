@@ -7,13 +7,15 @@ import type { ProfileTab } from "@/config/profile-pages";
 
 /**
  * The name of each tab's list in its query key, `["social", <name>, steamId]`.
- * Achievements and Statistics come with the page and have none.
+ * Achievements and Statistics come with the page and have none; the items and
+ * the books are the inventory's own (`itemKeys`).
  */
 const TAB_LIST: Partial<Record<ProfileTab, string>> = {
 	activity: "feed",
 	analysis: "profile-analysis",
 	chat: "profile-chat",
 	comments: "wall",
+	contracts: "profile-contracts",
 	forum: "profile-threads",
 	replies: "profile-replies",
 	runs: "profile-runs",
@@ -36,6 +38,36 @@ async function outpostKeys(steamId: string): Promise<QueryKey[]> {
 	];
 }
 
+/** The lists of the Inventory and Collection tabs, from those tabs' chunks. */
+async function itemKeys(
+	steamId: string,
+	tab: "collection" | "inventory"
+): Promise<QueryKey[]> {
+	const [{ INVENTORY_KEY }, { PETS_KEY }] = await Promise.all([
+		import("@/components/inventory/hooks"),
+		import("@/components/pets/pet-api"),
+	]);
+	return tab === "inventory"
+		? [[...INVENTORY_KEY, "items", steamId]]
+		: [
+				[...INVENTORY_KEY, "collection", steamId],
+				[...PETS_KEY, "book", steamId],
+			];
+}
+
+/** Everything the open tab lists; empty for a tab that came with the page. */
+async function keysOf(steamId: string, tab: ProfileTab): Promise<QueryKey[]> {
+	if (tab === "inventory" || tab === "collection") {
+		return itemKeys(steamId, tab);
+	}
+	const list = TAB_LIST[tab];
+	const keys: QueryKey[] = list ? [["social", list, steamId]] : [];
+	if (tab === "trades") {
+		keys.push(...(await outpostKeys(steamId)));
+	}
+	return keys;
+}
+
 /**
  * Loads the open tab of a profile again (#1638): its tab pressed once more,
  * or the page pulled down on a phone. Only what is on screen is read; what
@@ -44,16 +76,9 @@ async function outpostKeys(steamId: string): Promise<QueryKey[]> {
 export function useTabRefresh(steamId: string, tab: ProfileTab) {
 	const queryClient = useQueryClient();
 	const [refreshing, setRefreshing] = useState(false);
-	const list = TAB_LIST[tab];
 
 	const reload = async () => {
-		if (!list) {
-			return;
-		}
-		const keys: QueryKey[] = [["social", list, steamId]];
-		if (tab === "trades") {
-			keys.push(...(await outpostKeys(steamId)));
-		}
+		const keys = await keysOf(steamId, tab);
 		await Promise.all(
 			keys.map((queryKey) =>
 				queryClient.refetchQueries({ queryKey, type: "active" })
@@ -62,7 +87,7 @@ export function useTabRefresh(steamId: string, tab: ProfileTab) {
 	};
 
 	const press = () => {
-		if (refreshing || !list) {
+		if (refreshing || tab === "achievements" || tab === "statistics") {
 			return;
 		}
 		setRefreshing(true);

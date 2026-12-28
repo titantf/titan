@@ -12,7 +12,8 @@
 //
 // `s_hHolds` keeps what changed on this server, so it counts at once and also
 // while the API is down. When the website has answered, its section decides,
-// so an ungag on another server works here too.
+// so an ungag on another server works here too. It is also in a file: each
+// plugin update loads this plugin anew at the next map change (hold-file.inc).
 
 #define BASECOMM_LIBRARY "basecomm"
 #define COMMS_SECTION "comms"
@@ -32,18 +33,22 @@
 #define COMMS_TELL_SECONDS 8.0
 /** s_iChange: lifted in this frame (a positive value is the minutes of a new one). */
 #define COMMS_LIFTED -1
+/** The file of s_hHolds. */
+#define COMMS_HOLD_FILE "comms"
 
 /** A change made on this server. `on` false: lifted, whatever the section still says. */
 enum struct CommsHold
 {
 	bool on;
-	int end;   // unix seconds
-	int sent;  // when the website accepted it, 0 = not (yet)
+	int end;    // unix seconds
+	int sent;   // when the website accepted it, 0 = not (yet)
+	bool asked; // the website was told and has not answered yet
 }
 
 bool g_bBaseComm;
 
 static StringMap s_hHolds;                             // "<kind>:<SteamID64>" → CommsHold
+static bool s_bUnsaved;                                // s_hHolds is newer than its file
 static bool s_bApplying;                               // the change comes from here, not from staff
 static bool s_bFrame;                                  // Comms_OnFrame is on its way
 static int s_iMinutes;                                 // length typed in the command that runs now
@@ -56,10 +61,41 @@ static int s_iStaff[MAXPLAYERS + 1];                   // userid of the staff me
 void Comms_Init()
 {
 	s_hHolds = new StringMap();
+	Comms_LoadHolds();
 	AddCommandListener(Comms_OnCommand, "sm_mute");
 	AddCommandListener(Comms_OnCommand, "sm_gag");
 	AddCommandListener(Comms_OnCommand, "sm_silence");
 	CreateTimer(COMMS_CHECK_SECONDS, Timer_CommsCheck, _, TIMER_REPEAT);
+}
+
+/** What was given before a plugin update still counts. */
+static void Comms_LoadHolds()
+{
+	HoldFile_Load(s_hHolds, COMMS_HOLD_FILE, sizeof(CommsHold), CommsHold::end);
+	StringMapSnapshot keys = s_hHolds.Snapshot();
+	char key[48];
+	CommsHold hold;
+	for (int i = 0; i < keys.Length; i++)
+	{
+		keys.GetKey(i, key, sizeof(key));
+		if (s_hHolds.GetArray(key, hold, sizeof(hold)) && hold.asked)
+		{
+			// Its answer went to the plugin before this one; titan-api still sends the event.
+			hold.asked = false;
+			hold.sent = GetTime();
+			s_hHolds.SetArray(key, hold, sizeof(hold));
+		}
+	}
+	delete keys;
+}
+
+void Comms_SaveHolds()
+{
+	if (s_bUnsaved)
+	{
+		s_bUnsaved = false;
+		HoldFile_Save(s_hHolds, COMMS_HOLD_FILE, sizeof(CommsHold), CommsHold::end);
+	}
 }
 
 void Comms_Reset(int client)
@@ -102,7 +138,9 @@ static void Comms_Hold(const char[] key, bool on, int end)
 	hold.on = on;
 	hold.end = end;
 	hold.sent = 0;
+	hold.asked = false;
 	s_hHolds.SetArray(key, hold, sizeof(hold));
+	s_bUnsaved = true;
 }
 
 /** Whether the player is muted or gagged now, and until when. */
@@ -119,6 +157,7 @@ static bool Comms_Wanted(int client, int kind, const char[] key, int &end)
 			return hold.on;
 		}
 		s_hHolds.Remove(key);
+		s_bUnsaved = true;
 	}
 	return g_bApi && TitanAPI_GetInt(client, kind == COMMS_GAG ? "comms.gagUntil" : "comms.muteUntil", end) && end > now;
 }
@@ -215,6 +254,7 @@ public Action Timer_CommsTell(Handle timer, any userId)
 public Action Timer_CommsCheck(Handle timer)
 {
 	Comms_SyncAll();
+	Comms_SaveHolds();
 	return Plugin_Continue;
 }
 
@@ -367,8 +407,12 @@ static bool Comms_Emit(int client, int kind, int minutes)
 	if (!queued)
 	{
 		delete pack;
+		return false;
 	}
-	return queued;
+	hold.asked = true;
+	s_hHolds.SetArray(key, hold, sizeof(hold));
+	s_bUnsaved = true;
+	return true;
 }
 
 /** Accepted: the section decides soon. Anything else: the change stays on this server. */
@@ -387,10 +431,14 @@ public void Comms_OnResult(TitanEventStatus status, const char[] eventId, const 
 	delete pack;
 	CommsHold hold;
 	// A later change of the same player waits for its own answer.
-	if ((status == TitanEvent_Applied || status == TitanEvent_Duplicate)
-		&& s_hHolds.GetArray(key, hold, sizeof(hold)) && hold.on == on && hold.end == end)
+	if (s_hHolds.GetArray(key, hold, sizeof(hold)) && hold.on == on && hold.end == end)
 	{
-		hold.sent = Comms_Now();
+		hold.asked = false;
+		if (status == TitanEvent_Applied || status == TitanEvent_Duplicate)
+		{
+			hold.sent = Comms_Now();
+		}
+		s_bUnsaved = true;
 		s_hHolds.SetArray(key, hold, sizeof(hold));
 	}
 }

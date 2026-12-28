@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { prettyMapName } from "../format";
-import { workshopMapName } from "./workshop-names";
+import { workshopMapName, workshopVoteName } from "./workshop-names";
 
 describe("workshopMapName", () => {
 	test("a Workshop id becomes the map's name, in both spellings", () => {
@@ -15,6 +15,28 @@ describe("workshopMapName", () => {
 		expect(workshopMapName("workshop/gg_x.ugc3239201271")).toBe(
 			"workshop/gg_x.ugc3239201271"
 		);
+	});
+});
+
+describe("workshopVoteName", () => {
+	test("the file name of an older version becomes the name now (#3886)", () => {
+		expect(workshopVoteName("workshop_2703770791", "arena_carfall")).toBe(
+			"car_fall"
+		);
+		expect(
+			workshopVoteName(
+				"workshop_3854437318",
+				"br_bigcity_royale_v5 (Battle Royale)"
+			)
+		).toBe("br_bigcity_royale_v7 (Battle Royale)");
+	});
+
+	test("words that staff wrote, unknown ids and other maps stay", () => {
+		expect(workshopVoteName("workshop_2703770791", "Car Fall")).toBe(
+			"Car Fall"
+		);
+		expect(workshopVoteName("workshop_1", "arena_old")).toBe("arena_old");
+		expect(workshopVoteName("pl_upward", "pl_old")).toBe("pl_old");
 	});
 });
 

@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("strengths", Test_Strengths);
 	Tests_Run("chipping in", Test_Pledge);
 	Tests_Run("time left", Test_Left);
+	Tests_Run("a canteen ends first", Test_Keep);
 	Tests_End();
 }
 
@@ -89,4 +90,16 @@ void Test_Left()
 	AssertEq("rounded up", Buffs_Left(10.5, 2.0), 9);
 	AssertEq("over", Buffs_Left(10.0, 10.0), 0);
 	AssertEq("long over", Buffs_Left(0.0, 500.0), 0);
+}
+
+void Test_Keep()
+{
+	AssertTrue("the first one", Buffs_KeepUntil(0.0, 100.0, 8.0) == 108.0);
+	AssertTrue("a longer one counts", Buffs_KeepUntil(103.0, 100.0, 8.0) == 108.0);
+	AssertTrue("a shorter one does not add up", Buffs_KeepUntil(108.0, 102.0, 5.0) == 108.0);
+	AssertTrue("the rest", Buffs_KeepLeft(108.0, 102.0) == 6.0);
+	AssertTrue("it ran out by itself", Buffs_KeepLeft(108.0, 108.0) == 0.0);
+	AssertTrue("a moment before", Buffs_KeepLeft(108.0, 107.95) == 0.0);
+	AssertTrue("long over", Buffs_KeepLeft(108.0, 500.0) == 0.0);
+	AssertTrue("never had one", Buffs_KeepLeft(0.0, 500.0) == 0.0);
 }

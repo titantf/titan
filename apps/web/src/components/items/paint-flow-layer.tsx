@@ -1,8 +1,6 @@
 import type { TitleGradient } from "@hype/contracts/title-gradient-spec";
 import { type CSSProperties, type ReactNode, useId } from "react";
 
-import "./paint-flow.css";
-
 /**
  * One grey paint layer of a drawn prop (generated-art.tsx) painted with a
  * moving gradient instead of one colour (#1357): the layer itself, then a

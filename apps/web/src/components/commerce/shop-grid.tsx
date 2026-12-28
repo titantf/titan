@@ -1,15 +1,10 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
 import { cn } from "@hype/ui/lib/utils";
 import { ShoppingCartIcon } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
 	EquipButton,
 	type EquipItem,
@@ -34,16 +29,6 @@ import { useSaleBlock } from "./use-sale-block";
  * preloaded pictures held the phone's first paint back by seconds.
  */
 const FIRST_ROW = 2;
-
-/** What the empty grid says. */
-function emptyText(favouritesOnly: boolean, siteMatches: boolean) {
-	if (favouritesOnly) {
-		return "Tap the heart on any shop item to keep it here.";
-	}
-	return siteMatches
-		? "No other shop item matches your search."
-		: "No items found of this item type.";
-}
 
 /** A tile's buttons: Equip on an item you own, and add to the cart. */
 export function TileFooter({
@@ -98,8 +83,7 @@ export function TileFooter({
 /** The catalogue grid (or the favourites), with its loading and empty states. */
 export function ShopGrid({
 	state,
-	favouritesOnly,
-	siteMatches,
+	empty,
 	faded,
 	below,
 	newIds,
@@ -111,9 +95,8 @@ export function ShopGrid({
 		loading: boolean;
 		retry: () => void;
 	};
-	favouritesOnly: boolean;
-	/** Site look items matched the search above the grid. */
-	siteMatches: boolean;
+	/** Shown when the list has nothing (`ShopEmpty`). */
+	empty: ReactNode;
 	/** The previous page shows while the next one loads. */
 	faded: boolean;
 	/** Under the front page's shelves: no picture loads ahead of theirs. */
@@ -126,18 +109,7 @@ export function ShopGrid({
 	return (
 		<QueryView
 			data={state.data}
-			empty={
-				<Empty className="border border-dashed">
-					<EmptyHeader>
-						<EmptyTitle>
-							{favouritesOnly ? "No favourites yet" : "No items found"}
-						</EmptyTitle>
-						<EmptyDescription>
-							{emptyText(favouritesOnly, siteMatches)}
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
-			}
+			empty={empty}
 			error={state.error}
 			errorTitle="Couldn't load the shop"
 			isEmpty={(shown) => shown.length === 0}

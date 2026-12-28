@@ -7,6 +7,7 @@ import { DELETED, type mongoose, PostModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
+import { Failures } from "../../lib/failures";
 import { notify } from "./notify";
 
 export const LOVE_GEMS_PER_LIKE = 5;
@@ -51,15 +52,70 @@ export interface LoveRunResult {
 	likes: number;
 }
 
+interface AuthorPosts {
+	_id: mongoose.Types.ObjectId;
+	likes: number;
+	postIds: mongoose.Types.ObjectId[];
+}
+
+/** Pay one author for the posts that were not paid yet; null when none is left. */
+function payAuthor(
+	group: AuthorPosts,
+	now: Date
+): Promise<{ gems: number; likes: number } | null> {
+	return withTransaction(async (session) => {
+		const posts = await PostModel.find({
+			_id: { $in: group.postIds },
+			loveRewardedAt: { $exists: false },
+		})
+			.session(session)
+			.select("likeCount")
+			.lean();
+		const likes = posts.reduce((sum, p) => sum + (p.likeCount ?? 0), 0);
+		if (likes <= 0) {
+			return null;
+		}
+		const claimed = await PostModel.updateMany(
+			{
+				_id: { $in: posts.map((p) => p._id) },
+				loveRewardedAt: { $exists: false },
+			},
+			{ $set: { loveRewardedAt: now } },
+			{ session }
+		);
+		if (claimed.modifiedCount !== posts.length) {
+			throw new Error("Concurrent temperature-of-love run");
+		}
+		const gems = likes * LOVE_GEMS_PER_LIKE;
+		await credit(group._id, "gems", gems, {
+			meta: { posts: posts.length },
+			reason: "social.temperature_of_love",
+			session,
+		});
+		await notify(
+			[
+				{
+					message: `You have received ${gems} gems for ${likes} post likes. Spread the love and give a heart on posts that other users have created as well!`,
+					recipientId: group._id,
+					title: "Temperature of Love Rewards",
+					type: "social.temperature_of_love",
+				},
+			],
+			session
+		);
+		return { gems, likes };
+	});
+}
+
+/**
+ * Pays every author with likes in the window. One who fails does not stop the
+ * others; the call throws after them, so the next run reads these days again.
+ */
 export async function rewardTemperatureOfLove(
 	now = new Date(),
 	{ from, to }: LoveWindow = { from: new Date(now.getTime() - LOVE_WINDOW_MS) }
 ): Promise<LoveRunResult> {
-	const groups = await PostModel.aggregate<{
-		_id: mongoose.Types.ObjectId;
-		likes: number;
-		postIds: mongoose.Types.ObjectId[];
-	}>([
+	const groups = await PostModel.aggregate<AuthorPosts>([
 		{
 			$match: {
 				authorId: { $exists: true, $ne: null },
@@ -79,56 +135,20 @@ export async function rewardTemperatureOfLove(
 			},
 		},
 	]);
+	const failures = new Failures();
 	const result: LoveRunResult = { authors: 0, gems: 0, likes: 0 };
 	for (const group of groups) {
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction per author keeps failures isolated
-		const paid = await withTransaction(async (session) => {
-			const posts = await PostModel.find({
-				_id: { $in: group.postIds },
-				loveRewardedAt: { $exists: false },
-			})
-				.session(session)
-				.select("likeCount")
-				.lean();
-			const likes = posts.reduce((sum, p) => sum + (p.likeCount ?? 0), 0);
-			if (likes <= 0) {
-				return null;
-			}
-			const claimed = await PostModel.updateMany(
-				{
-					_id: { $in: posts.map((p) => p._id) },
-					loveRewardedAt: { $exists: false },
-				},
-				{ $set: { loveRewardedAt: now } },
-				{ session }
-			);
-			if (claimed.modifiedCount !== posts.length) {
-				throw new Error("Concurrent temperature-of-love run");
-			}
-			const gems = likes * LOVE_GEMS_PER_LIKE;
-			await credit(group._id, "gems", gems, {
-				meta: { posts: posts.length },
-				reason: "social.temperature_of_love",
-				session,
-			});
-			await notify(
-				[
-					{
-						message: `You have received ${gems} gems for ${likes} post likes. Spread the love and give a heart on posts that other users have created as well!`,
-						recipientId: group._id,
-						title: "Temperature of Love Rewards",
-						type: "social.temperature_of_love",
-					},
-				],
-				session
-			);
-			return { gems, likes };
-		});
+		const paid = await failures.run(
+			{ action: "social.love_reward_failed", userId: String(group._id) },
+			() => payAuthor(group, now)
+		);
 		if (paid) {
 			result.authors += 1;
 			result.gems += paid.gems;
 			result.likes += paid.likes;
 		}
 	}
+	failures.throwIfAny("authors did not get their gems");
 	return result;
 }

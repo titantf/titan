@@ -70,8 +70,9 @@ void StaffCall_Send(int client, int target, const char[] reason)
 	pack.WriteString(text);
 
 	char steamId[32], targetSteamId[32], map[PLATFORM_MAX_PATH];
-	// Only official servers may post it (Admin_CanEmit).
-	if (Admin_CanEmit() && GetFeatureStatus(FeatureType_Native, "TitanAPI_Post") == FeatureStatus_Available
+	// The website takes it from every official server, with or without the `admin`
+	// capability (#3159), and answers 403 to any other.
+	if (g_bApi && GetFeatureStatus(FeatureType_Native, "TitanAPI_Post") == FeatureStatus_Available
 		&& TitanAPI_GetSteamId64(client, steamId, sizeof(steamId))
 		&& TitanAPI_GetSteamId64(target, targetSteamId, sizeof(targetSteamId)))
 	{
@@ -176,7 +177,7 @@ static void StaffCall_Finish(DataPack pack, const char[] result, int report, int
 	{
 		if (here)
 		{
-			PrintToChat(client, "%sYou just called staff. You can call again in %d seconds.", TITAN_CHAT_TAG, wait);
+			PrintToChat(client, "%sYou just called staff. You can call again in %d %s.", TITAN_CHAT_TAG, wait, wait == 1 ? "second" : "seconds");
 		}
 		return;
 	}

@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { type ChangeEvent, useState } from "react";
 import type { PickedPlayer } from "@/components/admin/pickers/player-field";
 import { PictureField } from "@/components/core/picture-field";
+import { SendError } from "@/components/core/send-error";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -23,7 +24,6 @@ import { toViewerInput } from "@/lib/utc";
 import { viewerZone, zonePlace } from "@/lib/zone";
 import { EventBoostsEditor } from "./event-boosts-editor";
 import {
-	type CampaignDraft,
 	campaignDraft,
 	campaignHours,
 	campaignInput,
@@ -49,6 +49,7 @@ import {
 	MAX_EVENT_TAGS,
 	newEventValues,
 	REPEAT_OPTIONS,
+	saveErrorMessage,
 	withDiscordEvent,
 } from "./event-form-values";
 import { EventHostField, pickedFromProfile } from "./event-host-field";
@@ -60,6 +61,7 @@ import type {
 	PublicProfile,
 	RepeatInterval,
 } from "./types";
+import { type EventChoices, useEventDraft } from "./use-event-draft";
 import { useEventFee } from "./use-event-fee";
 import { useEventTimes } from "./use-event-times";
 import { useSaveEvent } from "./use-save-event";
@@ -73,13 +75,6 @@ type TextKey = {
 		: never;
 }[keyof EventFormValues];
 
-/** A new event, kept while the player gets the gems it costs (#2057). */
-interface EventChoices {
-	campaign: CampaignDraft | null;
-	coHosts: PublicProfile[];
-	hostPick: PickedPlayer | null;
-	values: EventFormValues;
-}
 const NEW_EVENT_PLACE = "event-new";
 
 /** The most of one reward item this role can give: staff only, root the most. */
@@ -142,6 +137,16 @@ export function EventForm({
 	) => setValues((v) => ({ ...v, [key]: value }));
 	const allDay = isAllDay(values);
 	const times = useEventTimes(values, setValues, zone);
+	const clearDraft = useEventDraft(
+		eventId,
+		{ campaign, coHosts, hostPick, values },
+		(kept) => {
+			times.replace({ ...values, ...kept.values });
+			setCampaign(kept.campaign);
+			setCoHosts(kept.coHosts);
+			setHostPick(kept.hostPick);
+		}
+	);
 	useKeptChoices<EventChoices>(
 		eventId ? null : NEW_EVENT_PLACE,
 		hydrated,
@@ -200,10 +205,13 @@ export function EventForm({
 			noValidate
 			onSubmit={form.onSubmit(
 				() =>
-					save.mutate({
-						...values,
-						campaign: campaignInput(campaign, savedCampaign, values.title),
-					}),
+					save.mutate(
+						{
+							...values,
+							campaign: campaignInput(campaign, savedCampaign, values.title),
+						},
+						{ onSuccess: clearDraft }
+					),
 				() => ({
 					[CAMPAIGN_FIELD_ID]: campaignProblem(campaign, {
 						hours,
@@ -449,8 +457,16 @@ export function EventForm({
 				}}
 			/>
 
+			<SendError error={save.error} say={saveErrorMessage} />
 			<div className="flex justify-end gap-2">
-				<Button onClick={() => router.back()} type="button" variant="ghost">
+				<Button
+					onClick={() => {
+						clearDraft();
+						router.back();
+					}}
+					type="button"
+					variant="ghost"
+				>
 					Cancel
 				</Button>
 				<Button

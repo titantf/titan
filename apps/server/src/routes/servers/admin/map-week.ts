@@ -18,6 +18,7 @@ import { logStaffAction } from "../../../services/admin/logs";
 import { assertEveryServerScope } from "../../../services/admin/server-scope";
 import type { LogSave } from "../../../services/servers/map-pools";
 import {
+	MAP_WEEK_LIST_CHANGED,
 	setWeekList,
 	setWeekLive,
 	setWeekMap,
@@ -90,6 +91,7 @@ export const mapWeekRoutes = new Hono<AppEnv>()
 	.put(
 		"/map-week/list",
 		describe({
+			errors: [MAP_WEEK_LIST_CHANGED],
 			response,
 			summary: "Save the maps the weeks go through, in order",
 		}),
@@ -97,11 +99,18 @@ export const mapWeekRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate(
 			"json",
-			z.object({ maps: z.array(mapName).max(MAP_WEEK_LIST_MAX) })
+			z.object({
+				maps: z.array(mapName).max(MAP_WEEK_LIST_MAX),
+				// The list this change started from, as it is stored.
+				was: z
+					.array(z.string().max(MAP_NAME_MAX))
+					.max(MAP_WEEK_LIST_MAX)
+					.optional(),
+			})
 		),
 		async (c) => {
 			await assertEveryServerScope(staffActorOf(c));
-			return c.json(await setWeekList(c.req.valid("json").maps, logAs(c)));
+			return c.json(await setWeekList(c.req.valid("json"), logAs(c)));
 		}
 	)
 	.put(

@@ -5,7 +5,6 @@
 import { WAVEFORM_BARS } from "@/lib/audio/item-sound-player";
 
 import { type ScrubOptions, useScrub } from "./use-scrub";
-import "@/item-sound.css";
 
 export function SoundScrubber({
 	accent,

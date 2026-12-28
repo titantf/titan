@@ -127,6 +127,6 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	}
 	else if (StrEqual(type, TITAN_EV_CASINO_BOUNTY_CLAIM))
 	{
-		Claim_OnResult(Casino_ClientOf(steamId64), status, result);
+		Claim_OnResult(Casino_ClientOf(steamId64), eventId, status, result);
 	}
 }

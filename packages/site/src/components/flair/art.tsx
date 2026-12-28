@@ -6,6 +6,7 @@ import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import type { CSSProperties, ReactNode } from "react";
+import { optionalPart } from "@/lib/optional-part";
 
 import {
 	flairSlug,
@@ -35,9 +36,12 @@ export const OWN_SIZE = "flair-size-own";
  * The nameplates and frames players design (#1630) are such a chunk too. They
  * lie around the avatar and behind the name (absolute), so nothing moves.
  */
-const PieceArt = dynamic(() => import("./piece-art").then((m) => m.PieceArt), {
-	loading: () => null,
-});
+const PieceArt = dynamic(
+	() => optionalPart(import("./piece-art").then((m) => m.PieceArt)),
+	{
+		loading: () => null,
+	}
+);
 
 /* ------------------------------- backdrops ------------------------------- */
 

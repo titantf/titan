@@ -222,7 +222,10 @@ describe("collector levels match the client's maths", () => {
 			owned: s.count,
 			total: s.total,
 		}));
-		expect(await collectionSetCounts(p.userId)).toEqual(clientSets);
+		expect(await collectionSetCounts(p.userId)).toEqual({
+			sets: clientSets,
+			unique: book.count,
+		});
 
 		const client = collectorProgress("items", clientSets);
 		// 6 unique + 2 finished sections × 25 = 56 points: level 5.
@@ -236,6 +239,24 @@ describe("collector levels match the client's maths", () => {
 			unique: 6,
 		});
 		expect(body.items?.level).toBe(5);
+	});
+
+	test("items: one in two sections is a point in each, and one item", async () => {
+		// A trail of Summer Wars 2017, and one that is only a trail.
+		const both = await item({ legacyId: 1000, price: 5, type: "Trail" });
+		await item({ price: 5, type: "Trail" });
+		invalidateStoreCatalog();
+		const p = await makePlayer();
+		await slot(p, [both._id]);
+		const book = await collectionBook(p.userId, "book", false);
+		expect(book).toMatchObject({ count: 1, percent: 50, total: 2 });
+		expect(book.sections.reduce((n, s) => n + s.count, 0)).toBe(2);
+		// 1 of 2 trails, and the whole of Summer Wars: 1 + 1 + 25.
+		expect((await levels(p.steamId)).body.items).toMatchObject({
+			points: 27,
+			setsDone: 1,
+			unique: 1,
+		});
 	});
 
 	test("items: a whole book is complete", async () => {

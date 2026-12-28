@@ -49,6 +49,8 @@ export const submissionMission = {
 	mission: {
 		/** Players may open a copy of it in the Mission Maker. */
 		allowCopy: { type: Boolean },
+		/** Its `missionName`; written when the maker sends in a version after it. */
+		approvedName: { maxlength: 63, type: String },
 		/** The newest version that staff approved. */
 		approvedVersion: { type: Number },
 		/** What the checks said that staff should read (warnings). */
@@ -89,6 +91,7 @@ export const submissionMission = {
 /** The stored `mission`, for `lean` reads. */
 export interface StoredWorkshopMission {
 	allowCopy: boolean;
+	approvedName?: string | null;
 	approvedVersion?: number | null;
 	checks: { level: (typeof CHECK_LEVELS)[number]; message: string }[];
 	credits: number;

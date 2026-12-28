@@ -165,6 +165,26 @@ const still = (wide: string, phone: string): Vars => ({
 	"--night-phone": phone,
 });
 
+/**
+ * The picture a computer shows for a scene, by night: what the page can ask
+ * for early (theme-scene.tsx). None for colours, or for a scene in layers.
+ */
+export function scenePicture(scene: ThemeScene): string | undefined {
+	switch (scene.kind) {
+		case "blend":
+		case "drawn":
+			return;
+		case "picture":
+			return siteArt(scene.url);
+		case "ready": {
+			const ready = READY_SCENES.find(({ id }) => id === scene.id);
+			return ready && siteArt(readyScenePath(ready));
+		}
+		default:
+			return siteArt(`/themes/${flairSlug(scene.theme)}/night.webp`);
+	}
+}
+
 /** The pictures of a scene, by day, by night and on a phone. */
 export function sceneVars(scene: ThemeScene): CSSProperties {
 	switch (scene.kind) {

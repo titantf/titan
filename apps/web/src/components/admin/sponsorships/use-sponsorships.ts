@@ -3,17 +3,19 @@
 // Data of /admin/sponsorships (#1363): the list's address-bar filters, its
 // endless query, one sponsorship, and the staff writes. The markup lives in
 // ./sponsorship-list.tsx and ./sponsorship-detail.tsx.
+import type {
+	SponsorshipCreateInput,
+	SponsorshipDetail,
+	SponsorshipListResponse,
+	SponsorshipUpdateInput,
+} from "@hype/contracts/admin-sponsorships";
 import {
 	SPONSORSHIP_AMOUNT_FILTERS,
 	SPONSORSHIP_PERIOD_RE,
 	SPONSORSHIP_STATUS_FILTERS,
 	type SponsorshipAmountFilter,
-	type SponsorshipCreateInput,
-	type SponsorshipDetail,
-	type SponsorshipListResponse,
 	type SponsorshipStatusFilter,
-	type SponsorshipUpdateInput,
-} from "@hype/contracts/admin-sponsorships";
+} from "@hype/contracts/sponsorship-text";
 import {
 	keepPreviousData,
 	useInfiniteQuery,

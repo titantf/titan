@@ -9,7 +9,9 @@
 // auto-upgrade then buys the new class's plan at the respawn.
 // Refused (not spent) while dead, off RED/BLU, while a Space Warp is under way,
 // and outside normal servers and MvM (boss modes, Dodgeball, Jailbreak, Prop
-// Hunt and Deathrun keep their own class rules: Slots_ModeAllows).
+// Hunt, Deathrun and Super Zombie Fortress (#3734) keep their own class rules: Slots_ModeAllows), and in
+// modes that pick the class themselves (#3740): the respawn would give the old class back. The same for the
+// Hidden in The Hidden, where nobody else can pick Spy (#3847).
 //
 // One menu (#1700): a vote or another menu that opens over the class menu closes
 // it, so the class menu comes back when that one is gone. A key press right after
@@ -53,13 +55,26 @@ static TFClassType ClassSwap_Parse(const char[] choice)
 bool ClassSwap_CheckUsable(int client)
 {
 	int team = GetClientTeam(client);
-	if (!IsPlayerAlive(client))
+	if (Gamemode_PicksClass())
+	{
+		Titan_PrintPlain(client, "\x07FF4040This game mode picks your class. The item was not consumed.");
+	}
+	else if (Gamemode_RefusesClass(client))
+	{
+		Titan_PrintPlain(client, "\x07FF4040The Hidden cannot change class. The item was not consumed.");
+	}
+	else if (!IsPlayerAlive(client))
 	{
 		Titan_PrintPlain(client, "\x07FF4040You can change class for free while dead. The item was not consumed.");
 	}
 	else if (team != view_as<int>(TFTeam_Red) && team != view_as<int>(TFTeam_Blue))
 	{
 		Titan_PrintPlain(client, "\x07FF4040Join a team first. The item was not consumed.");
+	}
+	else if (Gamemode_IsMvM() && Titan_HumansOnBlu())
+	{
+		// TitanMvm_RefundUpgrades and auto-upgrade work on RED only: the upgrades of the old class would stay.
+		Titan_PrintPlain(client, "\x07FF4040Change Class does not work yet while the players are on BLU. The item was not consumed.");
 	}
 	else if (Gamemode_IsMvM() && team != view_as<int>(TFTeam_Red))
 	{
@@ -85,7 +100,7 @@ void ClassSwap_Choose(int client, int slot, float wait = CLASSSWAP_KEY_WAIT)
 	char info[32];
 	for (int i = 1; i < sizeof(s_sClassNames); i++)
 	{
-		if (i != current)
+		if (i != current && !Gamemode_RefusesClass(client, view_as<TFClassType>(i)))
 		{
 			Format(info, sizeof(info), "%d|%s", slot, s_sClassNames[i]);
 			menu.AddItem(info, s_sClassTitles[i]);

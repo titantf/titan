@@ -57,8 +57,10 @@ static void Tick_Markers()
 			Prompt_Stop(owner);
 			Beam_Stop(record);
 			float expires = view_as<float>(g_Markers.Get(record, Rec_Expires));
-			// Lifetime ends only while nobody is reviving.
-			if (expires > 0.0 && now >= expires && Markers_IsOwn(marker))
+			// Lifetime ends only while nobody is reviving, a Medic from further away included (#3878).
+			int medics[MAXPLAYERS];
+			if (expires > 0.0 && now >= expires && Markers_IsOwn(marker)
+				&& Tick_Paid(owner, marker, helpers, 0, medics) == 0)
 			{
 				Markers_Remove(record);
 			}

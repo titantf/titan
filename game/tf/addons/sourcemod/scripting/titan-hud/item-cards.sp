@@ -84,13 +84,12 @@ void Cards_DrawTitle(int client, int target)
 	ShowSyncHudText(client, g_hTitleHud[client], "%s", g_sTitle[target]);
 }
 
-/** player_death: show the victim's Death Card to the killer. */
+/** player_death: show the victim's Death Card to the killer, also for a Dead Ringer feign: a missing one gives the Spy away (#3909). */
 void Cards_OnDeath(Event event)
 {
 	int victim = GetClientOfUserId(event.GetInt("userid"));
 	int killer = GetClientOfUserId(event.GetInt("attacker"));
-	if (victim == killer || !Hud_IsHuman(victim) || !Hud_IsHuman(killer) || g_sCard[victim][0] == '\0'
-		|| (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+	if (victim == killer || !Hud_IsHuman(victim) || !Hud_IsHuman(killer) || g_sCard[victim][0] == '\0')
 	{
 		return;
 	}

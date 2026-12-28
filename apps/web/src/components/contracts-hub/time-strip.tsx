@@ -76,14 +76,15 @@ function Lead({
 	);
 }
 
-/** "About 3 h of play left at your pace · On pace". */
-function PaceRow({
-	contract,
-	nowMs,
-}: {
+interface ClockProps {
 	contract: HubContract;
 	nowMs: number;
-}) {
+	/** On a profile, for everyone: nothing about what to claim or to pay. */
+	publicView: boolean;
+}
+
+/** "About 3 h of play left at your pace · On pace". */
+function PaceRow({ contract, nowMs, publicView }: ClockProps) {
 	const line = paceLine(
 		estimatePace({
 			deadlineMs: ms(contract.deadline),
@@ -92,7 +93,8 @@ function PaceRow({
 			nowMs,
 			playedSeconds: contract.playedSeconds,
 			startedAtMs: ms(contract.startedAt),
-		})
+		}),
+		publicView ? "this" : undefined
 	);
 	if (!line) {
 		return null;
@@ -116,23 +118,20 @@ function PaceRow({
 	);
 }
 
-function Running({
-	contract,
-	nowMs,
-}: {
-	contract: HubContract;
-	nowMs: number;
-}) {
+function Running({ contract, nowMs, publicView }: ClockProps) {
 	const end = ms(contract.deadline);
 	// A campaign has no start time to measure a pace from.
 	const pack = contract.kind === "challenge";
 	if (end === null) {
 		return pack ? (
 			<p className="text-muted-foreground text-xs">
-				No end date. Every contract in it counts while you play on Titan.
+				No end date.
+				{publicView
+					? null
+					: " Every contract in it counts while you play on Titan."}
 			</p>
 		) : (
-			<PaceRow contract={contract} nowMs={nowMs} />
+			<PaceRow contract={contract} nowMs={nowMs} publicView={publicView} />
 		);
 	}
 	const share = shareLeft(ms(contract.startedAt), end, nowMs);
@@ -149,12 +148,14 @@ function Running({
 				{spanText(end - nowMs)} left
 			</Lead>
 			<Fuse share={share} tone={share < 0.15 ? "bg-warning" : "bg-(--kind)"} />
-			{pack ? null : <PaceRow contract={contract} nowMs={nowMs} />}
+			{pack ? null : (
+				<PaceRow contract={contract} nowMs={nowMs} publicView={publicView} />
+			)}
 		</>
 	);
 }
 
-function Late({ contract, nowMs }: { contract: HubContract; nowMs: number }) {
+function Late({ contract, nowMs, publicView }: ClockProps) {
 	const deadline = ms(contract.deadline) ?? nowMs;
 	const graceEnd = ms(contract.graceEndsAt) ?? nowMs;
 	return (
@@ -169,20 +170,39 @@ function Late({ contract, nowMs }: { contract: HubContract; nowMs: number }) {
 				share={shareLeft(deadline, graceEnd, nowMs)}
 				tone="bg-destructive"
 			/>
-			<p className="text-muted-foreground text-xs">
-				Finish within {spanText(graceEnd - nowMs)}. After that a late fee of{" "}
-				<Credits cents={contract.lateFeeCents} /> is charged and the contract
-				ends. Once finished it is never charged
-				{contract.lateUnpaid
-					? ", but a Workshop contract finished late pays nothing."
-					: "."}
-			</p>
+			{publicView ? (
+				<p className="text-muted-foreground text-xs">
+					{spanText(graceEnd - nowMs)} left to finish it before it ends.
+				</p>
+			) : (
+				<p className="text-muted-foreground text-xs">
+					Finish within {spanText(graceEnd - nowMs)}. After that a late fee of{" "}
+					<Credits cents={contract.lateFeeCents} /> is charged and the contract
+					ends. Once finished it is never charged
+					{contract.lateUnpaid
+						? ", but a Workshop contract finished late pays nothing."
+						: "."}
+				</p>
+			)}
 		</>
 	);
 }
 
-function Ready({ contract }: { contract: HubContract }) {
+/** What a finished contract still needs, or why it pays nothing. */
+function readyLine(unpaid: boolean, publicView: boolean): string | null {
+	if (publicView) {
+		return unpaid
+			? "Finished after the time limit, so this Workshop contract pays nothing."
+			: null;
+	}
+	return unpaid
+		? "Finished after the time limit, so this Workshop contract pays nothing. Claiming only closes it. No late fee is charged."
+		: "Claim it here or in game with !contracts. A finished contract is never charged a late fee.";
+}
+
+function Ready({ contract, publicView }: Omit<ClockProps, "nowMs">) {
 	const unpaid = finishedUnpaid(contract);
+	const line = readyLine(unpaid, publicView);
 	return (
 		<>
 			<Lead
@@ -201,11 +221,7 @@ function Ready({ contract }: { contract: HubContract }) {
 					"Finished"
 				)}
 			</Lead>
-			<p className="text-muted-foreground text-xs">
-				{unpaid
-					? "Finished after the time limit, so this Workshop contract pays nothing. Claiming only closes it. No late fee is charged."
-					: "Claim it here or in game with !contracts. A finished contract is never charged a late fee."}
-			</p>
+			{line ? <p className="text-muted-foreground text-xs">{line}</p> : null}
 		</>
 	);
 }
@@ -267,18 +283,23 @@ export function TimeStrip({
 	contract,
 	state,
 	nowMs,
+	publicView = false,
 }: {
 	contract: HubContract;
 	state: DisplayState;
 	nowMs: number;
+	/** On a profile, for everyone: nothing about what to claim or to pay. */
+	publicView?: boolean;
 }) {
 	let body: ReactNode;
 	if (state === "active") {
-		body = <Running contract={contract} nowMs={nowMs} />;
+		body = (
+			<Running contract={contract} nowMs={nowMs} publicView={publicView} />
+		);
 	} else if (state === "late") {
-		body = <Late contract={contract} nowMs={nowMs} />;
+		body = <Late contract={contract} nowMs={nowMs} publicView={publicView} />;
 	} else if (state === "ready") {
-		body = <Ready contract={contract} />;
+		body = <Ready contract={contract} publicView={publicView} />;
 	} else if (state === "claimed" && finishedUnpaid(contract)) {
 		body = (
 			<p className="text-muted-foreground text-xs">

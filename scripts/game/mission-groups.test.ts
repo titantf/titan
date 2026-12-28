@@ -39,6 +39,20 @@ describe("groups that can never come", () => {
 		).toEqual(["wave 1, red: no Where, so it has no place to come in"]);
 	});
 
+	test("finds a group that loses robots", () => {
+		const start = "Where spawnbot TotalCount 4 SpawnCount 2";
+		const two = "TFBot { Class Scout } TFBot { Class Pyro }";
+		expect(groupsThatNeverCome(wave(`${start} ${two}`))).toEqual([
+			"wave 1, red: names 2 robots without Squad or RandomChoice, so only the last one comes",
+		]);
+		expect(groupsThatNeverCome(wave(`${start} Squad { ${two} }`))).toEqual([]);
+		expect(
+			groupsThatNeverCome(
+				wave(`${start} TFBot { Class Scout } TFBot { Class Scout }`)
+			)
+		).toEqual([]);
+	});
+
 	test("lets a lone tank and picture groups through", () => {
 		expect(
 			groupsThatNeverCome(wave("TotalCount 1 TotalCurrency 100 Tank { }"))

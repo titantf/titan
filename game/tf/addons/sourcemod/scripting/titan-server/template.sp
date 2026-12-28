@@ -6,8 +6,9 @@
 // revision, or null). This file keeps that name for the log, the report and a chat
 // line, and applies what is per map: `GET /configs/current?map=<map>` after the map
 // configs ran gives the settings (cvars) and the plugins of the template's packs and
-// map lines for this map. They are undone at the map end, so the next map starts
-// from the server's own configs again.
+// map lines for this map. The plugins go first: a setting may belong to one of them,
+// and its own config file runs when it loads. They are undone at the map end, so the
+// next map starts from the server's own configs again.
 //
 // Changes to a template apply at the next map change, never during a round. A
 // website without templates (no `template` key) changes nothing here.
@@ -16,6 +17,7 @@
 #define TEMPLATE_NAME_LEN 64
 #define TEMPLATE_VALUE_LEN 256
 #define TEMPLATE_CACHE_SECONDS 86400
+#define TEMPLATE_SETTINGS_AFTER 1.0  // the loaded plugins and their config files have run by then
 
 static char s_TemplateId[TEMPLATE_ID_LEN];       // the template the website names now ("" = none)
 static char s_TemplateName[TEMPLATE_NAME_LEN];
@@ -26,12 +28,14 @@ static int s_AppliedRevision = -1;
 static bool s_bAppliedKnown;
 static int s_WarnedRevision = -1;                // the revision the chat line was for
 static char s_WarnedId[TEMPLATE_ID_LEN];
+static ArrayList s_TemplateSettings;             // this map's settings: a name, then its value
 static StringMap s_TemplateOld;                  // cvar -> its value before this map's settings
 static ArrayList s_TemplateLoaded;               // plugin files loaded for this map only
 static ArrayList s_TemplateUnloaded;             // plugin files unloaded for this map only
 
 void Template_Init()
 {
+	s_TemplateSettings = new ArrayList(ByteCountToCells(TEMPLATE_VALUE_LEN));
 	s_TemplateOld = new StringMap();
 	s_TemplateLoaded = new ArrayList(ByteCountToCells(PLUGINS_FILE_LEN));
 	s_TemplateUnloaded = new ArrayList(ByteCountToCells(PLUGINS_FILE_LEN));
@@ -152,16 +156,16 @@ public void Template_OnConfigs(int httpStatus, JSON body, const char[] error, an
 		return;
 	}
 	Template_Seen(root);
-	int settings = 0, plugins = 0;
+	s_TemplateSettings.Clear();
 	if (root.HasKey("settings") && !root.IsNull("settings"))
 	{
 		JSONArray list = view_as<JSONArray>(root.Get("settings"));
 		for (int i = 0; list != null && i < list.Length; i++)
 		{
 			JSONObject entry = view_as<JSONObject>(list.Get(i));
-			if (entry != null && Template_ApplySetting(entry))
+			if (entry != null)
 			{
-				settings++;
+				Template_KeepSetting(entry);
 			}
 			delete entry;
 		}
@@ -174,14 +178,43 @@ public void Template_OnConfigs(int httpStatus, JSON body, const char[] error, an
 		for (int i = 0; list != null && i < 2 * list.Length; i++)
 		{
 			JSONObject entry = view_as<JSONObject>(list.Get(i % list.Length));
-			if (entry != null && Template_ApplyPlugin(entry, i < list.Length))
+			if (entry != null)
 			{
-				plugins++;
+				Template_ApplyPlugin(entry, i < list.Length);
 			}
 			delete entry;
 		}
 		delete list;
 	}
+	if (s_TemplateLoaded.Length > 0 && s_TemplateSettings.Length > 0)
+	{
+		CreateTimer(TEMPLATE_SETTINGS_AFTER, Timer_TemplateSettings, _, TIMER_FLAG_NO_MAPCHANGE);
+		return;
+	}
+	Template_ApplySettings();
+}
+
+public Action Timer_TemplateSettings(Handle timer)
+{
+	Template_ApplySettings();
+	return Plugin_Stop;
+}
+
+static void Template_ApplySettings()
+{
+	char name[96], value[TEMPLATE_VALUE_LEN];
+	int settings = 0;
+	for (int i = 0; i + 1 < s_TemplateSettings.Length; i += 2)
+	{
+		s_TemplateSettings.GetString(i, name, sizeof(name));
+		s_TemplateSettings.GetString(i + 1, value, sizeof(value));
+		if (Template_ApplySetting(name, value))
+		{
+			settings++;
+		}
+	}
+	s_TemplateSettings.Clear();
+	int plugins = s_TemplateLoaded.Length + s_TemplateUnloaded.Length;
 	if (settings > 0 || plugins > 0)
 	{
 		LogMessage("Template: %d settings and %d plugin changes for this map", settings, plugins);
@@ -195,13 +228,20 @@ static bool Template_SettingAllowed(const char[] name)
 		&& StrContains(name, "sv_rcon", false) != 0;
 }
 
-static bool Template_ApplySetting(JSONObject entry)
+/** One setting of the answer, for Template_ApplySettings. */
+static void Template_KeepSetting(JSONObject entry)
 {
-	char name[96], value[TEMPLATE_VALUE_LEN], old[TEMPLATE_VALUE_LEN];
-	if (!entry.GetString("name", name, sizeof(name)) || !entry.GetString("value", value, sizeof(value)) || name[0] == '\0')
+	char name[96], value[TEMPLATE_VALUE_LEN];
+	if (entry.GetString("name", name, sizeof(name)) && entry.GetString("value", value, sizeof(value)) && name[0] != '\0')
 	{
-		return false;
+		s_TemplateSettings.PushString(name);
+		s_TemplateSettings.PushString(value);
 	}
+}
+
+static bool Template_ApplySetting(const char[] name, const char[] value)
+{
+	char old[TEMPLATE_VALUE_LEN];
 	if (!Template_SettingAllowed(name))
 	{
 		LogError("titan-server: the template setting %s is never applied", name);
@@ -227,38 +267,40 @@ static bool Template_ApplySetting(JSONObject entry)
 }
 
 /** One plugin of the answer, in its turn: `first` for the ones that go before others. */
-static bool Template_ApplyPlugin(JSONObject entry, bool first)
+static void Template_ApplyPlugin(JSONObject entry, bool first)
 {
 	char name[PLUGINS_FILE_LEN], file[PLUGINS_FILE_LEN];
 	if (!entry.GetString("name", name, sizeof(name)) || name[0] == '\0')
 	{
-		return false;
+		return;
 	}
 	bool on = entry.GetBool("on");
 	FormatEx(file, sizeof(file), "%s.smx", name);
 	if ((on == Rules_IsNeeded(file)) != first)
 	{
-		return false;
+		return;
 	}
 	if (!Plugins_ValidFile(file) || (!on && Plugins_IsCore(file)))
 	{
 		LogError("titan-server: the template plugin %s is not switched here", name);
-		return false;
+		return;
 	}
 	bool loaded = FindPluginByFile(file) != null;
 	if (on && !loaded)
 	{
-		char path[PLATFORM_MAX_PATH];
-		BuildPath(Path_SM, path, sizeof(path), "plugins/%s", file);
-		if (!FileExists(path))
+		if (!Template_FindFile(file, sizeof(file)))
 		{
 			LogMessage("Template: %s is not on this server; not loaded", file);
-			return false;
+			return;
+		}
+		if (FindPluginByFile(file) != null)
+		{
+			return; // a map config loaded it from disabled/
 		}
 		ServerCommand("sm plugins load %s", file);
 		s_TemplateLoaded.PushString(file);
 		LogMessage("Template: %s loaded for this map", file);
-		return true;
+		return;
 	}
 	if (!on && loaded)
 	{
@@ -269,14 +311,34 @@ static bool Template_ApplyPlugin(JSONObject entry, bool first)
 		if (needed)
 		{
 			LogMessage("Template: %s stays loaded, %s needs it", file, name);
-			return false;
+			return;
 		}
 		ServerCommand("sm plugins unload %s", file);
 		s_TemplateUnloaded.PushString(file);
 		LogMessage("Template: %s unloaded for this map", file);
+	}
+}
+
+/**
+ * Where a plugin's file is: in plugins/, or in plugins/disabled/ when it is off for the
+ * whole server (plugins.sp keeps it there). `file` gets that place; false when in neither.
+ */
+static bool Template_FindFile(char[] file, int maxlen)
+{
+	char path[PLATFORM_MAX_PATH], away[PLUGINS_FILE_LEN];
+	BuildPath(Path_SM, path, sizeof(path), "plugins/%s", file);
+	if (FileExists(path))
+	{
 		return true;
 	}
-	return false;
+	FormatEx(away, sizeof(away), "disabled/%s", file);
+	BuildPath(Path_SM, path, sizeof(path), "plugins/%s", away);
+	if (!Plugins_ValidFile(away) || !FileExists(path))
+	{
+		return false;
+	}
+	strcopy(file, maxlen, away);
+	return true;
 }
 
 /** The map ends: this map's settings and plugins are undone; a newer template is in effect next map. */
@@ -295,6 +357,7 @@ void Template_OnMapEnd()
 	}
 	delete names;
 	s_TemplateOld.Clear();
+	s_TemplateSettings.Clear();
 	// Backwards: a plugin others need goes after them and comes back before them.
 	for (int i = s_TemplateLoaded.Length - 1; i >= 0; i--)
 	{

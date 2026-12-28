@@ -55,7 +55,6 @@ import {
 } from "./stage-control";
 import { Tf2Stage } from "./tf2-stage";
 import { wireZoom } from "./zoom-gestures";
-import "@/tf2-scene.css";
 
 /** One press of a zoom button. */
 const STEP = 1.4;

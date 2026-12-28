@@ -1,6 +1,7 @@
 import {
 	TICKET_SOURCE_LABELS,
 	type TicketListItem,
+	ticketCategoryLabel,
 } from "@hype/contracts/support";
 import { TICKET_PRIORITY_LABELS } from "@hype/contracts/support-bulk";
 import { Badge } from "@hype/ui/components/badge";
@@ -72,16 +73,17 @@ function SubjectCell({
 			? ` · ${TICKET_SOURCE_LABELS[t.source]}`
 			: "";
 	return (
-		<TableCell className="w-full max-w-0">
-			{/* On a phone the subject gets a second line before it is cut. */}
+		<TableCell className="relative w-full max-w-0">
+			{/* On a phone or tablet the subject gets a second line before it is
+			    cut, and on a phone the whole cell opens the ticket. */}
 			<Link
-				className="block truncate font-medium hover:underline max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words"
+				className="block truncate font-medium hover:underline max-lg:line-clamp-2 max-lg:whitespace-normal max-lg:break-words max-sm:after:absolute max-sm:after:inset-0"
 				href={hrefFor(t.number, t) as Route}
 			>
 				<Highlight text={t.subject} words={words} />
 			</Link>
 			<span className="block truncate text-muted-foreground text-xs">
-				<Highlight text={t.category} words={words} />
+				<Highlight text={ticketCategoryLabel(t.category)} words={words} />
 				{source}
 				{t.replyCount > 0 ? ` · ${t.replyCount} replies` : ""}
 				{selection && t.assignee ? (

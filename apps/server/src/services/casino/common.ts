@@ -8,6 +8,7 @@ import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { tagColourCode } from "@hype/contracts/name-tags";
 import { titleColourCode } from "@hype/contracts/player-titles";
 import { publicEffectFunction } from "@hype/contracts/public-item-function";
+import { utcDay } from "@hype/contracts/utc-day";
 import {
 	ActivityModel,
 	BankItemModel,
@@ -348,6 +349,27 @@ export function recordActivity(
 	);
 }
 
+/**
+ * The feed line of a daily report, once per UTC day of `at`: a run that was cut
+ * off or comes late starts over. Its job's lock keeps two runs apart. Returns
+ * the key of the day for `announce`, so Discord gets it once as well.
+ */
+export async function recordDailyReport(
+	at: Date,
+	input: Parameters<typeof recordActivity>[0]
+): Promise<string> {
+	const day = utcDay(at);
+	const told = await ActivityModel.exists({
+		createdAt: { $gte: new Date(`${day}T00:00:00.000Z`) },
+		"payload.day": day,
+		type: input.type,
+	});
+	if (!told) {
+		await recordActivity({ ...input, payload: { ...input.payload, day } });
+	}
+	return `${input.type}:${day}`;
+}
+
 export interface DiscordEmbed {
 	color: number;
 	description: string;
@@ -360,14 +382,17 @@ export const siteUrl = (path: string) => absoluteSiteUrl(path);
 /**
  * Fire-and-forget Discord embed in the "casino" feed: the titan.tf bot, else
  * `CASINO_DISCORD_WEBHOOK_URL` (discord-feeds/webhooks.ts); never throws. Call
- * AFTER the transaction committed so retries do not double-post.
+ * AFTER the transaction committed so retries do not double-post. Every call is
+ * one new thing that happened, unless it has a `key`: that is posted once.
  */
-export function announce(embed: DiscordEmbed): void {
+export function announce(
+	embed: DiscordEmbed,
+	key: string = randomUUID()
+): void {
 	if (ENV.NODE_ENV === "test") {
 		return;
 	}
-	// Every call is one new thing that happened.
-	postInBackground("casino", randomUUID(), {
+	postInBackground("casino", key, {
 		allowed_mentions: { parse: [] },
 		embeds: [embed],
 	});

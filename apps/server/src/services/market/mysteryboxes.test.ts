@@ -17,6 +17,7 @@ import type { Actor } from "./common";
 import {
 	balanceOf,
 	giveStakeItems,
+	giveWeapon,
 	makeItem,
 	makeTrader,
 	setupMarketDatabase,
@@ -151,6 +152,40 @@ describe("bundles", () => {
 		expect(await BankItemModel.countDocuments({})).toBe(0);
 		expect(await MysteryboxModel.countDocuments({})).toBe(0);
 		expect(await MysteryboxItemModel.countDocuments({})).toBe(0);
+	});
+
+	test("a favourite or a broken weapon: the seller reads why, nothing is taken", async () => {
+		const seller = await makeTrader("seller");
+		const item = await makeItem(1000);
+		const [plain = "", favourite = ""] = await giveStakeItems(
+			seller,
+			item._id,
+			2
+		);
+		await InventoryItemModel.updateOne(
+			{ _id: favourite },
+			{ $set: { favourite: true } }
+		);
+		const broken = await giveWeapon(seller, item._id, { broken: true });
+		const pack = (id: string) =>
+			createMysterybox(seller, {
+				itemIds: [plain, id],
+				message: "",
+				name: "Box",
+				priceCents: 500,
+			});
+		await expect(pack(favourite)).rejects.toMatchObject({
+			code: "FAVOURITE",
+			status: 409,
+		});
+		await expect(pack(String(broken._id))).rejects.toMatchObject({
+			code: "ITEM_BROKEN",
+			status: 409,
+		});
+		expect(
+			await InventoryItemModel.countDocuments({ userId: seller.userId })
+		).toBe(3);
+		expect(await MysteryboxModel.countDocuments({})).toBe(0);
 	});
 
 	test("the last equipped copy is unequipped when it goes into a box", async () => {

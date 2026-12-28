@@ -12,8 +12,9 @@
 // AFK starts at the last input, once there was none for WAVE_AFK_AFTER seconds. Input is a key that
 // goes down or up, the view that moves, a Medic who holds the beam, and buying upgrades. The time a
 // bot plays for a player (#1417) and the time after !afk are AFK at once. Breaks, dead time and the
-// first seconds after joining do not count. Who leaves and comes back in the same wave keeps the
-// seconds and classes they had in it (wave-afk-back-pure.sp, #3185).
+// first seconds after joining do not count. Watching the fight from the spectators is AFK time too, or
+// who joins the team as a wave ends would get all of it (#3585). Who leaves and comes back in the same wave keeps the
+// seconds, classes (wave-afk-back-pure.sp, #3185) and stats (wave-stats-pure.sp, #3587) they had in it.
 //
 // Log lines (grep "afk:"):
 //   afk: <SteamID64> was away <n> of <n> s of wave <n>
@@ -31,6 +32,7 @@ static bool s_bAwayAlive[MAXPLAYERS + 1]; // a second ago: a spawn turns the vie
 
 static StringMap s_AwayRun;                 // SteamID64 -> { AFK, alive, classes }: the seconds of the run's waves so far, and a bit per class
 static StringMap s_AwayLeft;                // SteamID64 -> { AFK, alive, classes }: of this wave, of who left in it
+static StringMap s_StatsLeft;               // SteamID64 -> WaveStats: of this wave, of who left in it
 static bool s_bAwayInRun[MAXPLAYERS + 1];   // the ones of this wave are in it
 static bool s_bAwayLost;                    // the robots won: the fight of this wave is over
 
@@ -44,6 +46,7 @@ void WaveAfk_Init()
 {
 	s_AwayRun = new StringMap();
 	s_AwayLeft = new StringMap();
+	s_StatsLeft = new StringMap();
 	CreateTimer(1.0, Timer_WaveAfk, _, TIMER_REPEAT);
 	HookEvent("teamplay_round_win", WaveAfk_OnRoundWin);
 }
@@ -57,7 +60,7 @@ public void WaveAfk_OnRoundWin(Event event, const char[] name, bool dontBroadcas
 	}
 }
 
-/** From Novus_OnDisconnect, before it empties g_Stats. The seconds and classes of a wave that still runs wait for them. */
+/** From Novus_OnDisconnect, before it empties g_Stats. The seconds, classes and stats of a wave that still runs wait for them. */
 void WaveAfk_Forget(int client)
 {
 	char steamId[24];
@@ -67,6 +70,7 @@ void WaveAfk_Forget(int client)
 		&& GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId)))
 	{
 		WaveAway_Leaves(s_AwayLeft, steamId, s_WaveAway[client], classes);
+		WaveStats_Leaves(s_StatsLeft, steamId, g_Stats[client], Novus_Score(client));
 	}
 	WaveAway fresh;
 	s_WaveAway[client] = fresh;
@@ -75,13 +79,14 @@ void WaveAfk_Forget(int client)
 	s_bAwayInRun[client] = false;
 }
 
-/** They are on RED again in the wave they left. */
+/** They fight again in the wave they left. */
 static void WaveAfk_Back(int client)
 {
 	char steamId[24];
 	if (g_bWaveActive && s_AwayLeft.Size > 0 && GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId))
 		&& WaveAway_ComesBack(s_AwayLeft, steamId, s_WaveAway[client], g_Stats[client].classes))
 	{
+		WaveStats_ComesBack(s_StatsLeft, steamId, g_Stats[client]);
 		LogMessage("afk: %s is back in the wave, with %d of %d s away before", steamId, s_WaveAway[client].afk, s_WaveAway[client].alive);
 	}
 }
@@ -94,6 +99,7 @@ void WaveAfk_OnWaveStart(bool newRun)
 		s_AwayRun.Clear();
 	}
 	s_AwayLeft.Clear();
+	s_StatsLeft.Clear();
 	s_bAwayLost = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -117,7 +123,7 @@ public Action Timer_WaveAfk(Handle timer)
 	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (Mvm_IsHuman(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+		if (Mvm_IsDefender(client))
 		{
 			WaveAfk_Back(client);
 			bool alive = IsPlayerAlive(client);
@@ -125,6 +131,14 @@ public Action Timer_WaveAfk(Handle timer)
 			bool away = WaveAfk_Away(client);
 			s_WaveAway[client].Second(alive && g_bWaveActive && !s_bAwayLost, input, away);
 		}
+		else if (g_bWaveActive && !s_bAwayLost && Mvm_IsHuman(client) && GetClientTeam(client) == view_as<int>(TFTeam_Spectator))
+		{
+			s_WaveAway[client].Watch();
+		}
+	}
+	if (g_bWaveActive && !s_bAwayLost)
+	{
+		WaveTeam_Second();
 	}
 	return Plugin_Continue;
 }
@@ -252,7 +266,7 @@ void WaveAfk_Tell(JSONObject result, int wave, bool late)
 		{
 			Times_Clock(afk, away, sizeof(away));
 			Times_Clock(alive, total, sizeof(total));
-			Titan_PrintToChat(client, "You were AFK for %s of %s, so %s gives you no XP, stars, records or rewards.", away, total, what);
+			Titan_PrintToChat(client, "You were AFK or watching for %s of %s, so %s gives you no XP, stars, records or rewards.", away, total, what);
 		}
 	}
 	delete rows;

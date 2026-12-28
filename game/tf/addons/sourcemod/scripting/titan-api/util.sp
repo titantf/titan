@@ -69,6 +69,14 @@ void Clock_Sync(int serverTime)
 	}
 }
 
+static int s_iClockAlive;
+
+/** When the plugin last saved its clock before this load: the last moment the run before it is known to have been alive (at most 5 s early). */
+int Clock_LastAlive()
+{
+	return s_iClockAlive;
+}
+
 void Clock_Load()
 {
 	char value[32];
@@ -88,6 +96,7 @@ void Clock_Load()
 		LogError("%s persisted clock_last was %d s ahead: ignored", PLUGIN_TAG, g_iClockLast - wall);
 		g_iClockLast = wall;
 	}
+	s_iClockAlive = g_iClockLast;
 }
 
 static bool s_bClockSaved;

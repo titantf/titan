@@ -4,6 +4,8 @@
  * the profile itself (`/u/<steamId>`), every other tab the page below it.
  * "comments" is the Guestbook (posts on the profile itself), "replies" the
  * player's replies on other people's posts (#965); Chat is for staff only.
+ * The checklist and the pets are pages below Collection
+ * (collection-views.ts, #3638).
  */
 export const PROFILE_PAGES = [
 	{
@@ -11,6 +13,24 @@ export const PROFILE_PAGES = [
 			`Posts, events and matches of ${name} on titan.tf, newest first.`,
 		id: "activity",
 		title: "Activity",
+	},
+	{
+		about: (name: string) =>
+			`The items ${name} owns on titan.tf, with search, sort and filters.`,
+		id: "inventory",
+		title: "Inventory",
+	},
+	{
+		about: (name: string) =>
+			`${name}'s collection book on titan.tf: every set, the checklist and the pets.`,
+		id: "collection",
+		title: "Collection",
+	},
+	{
+		about: (name: string) =>
+			`The contracts ${name} works on at titan.tf servers, how far they are and the ones they finished.`,
+		id: "contracts",
+		title: "Contracts",
 	},
 	{
 		about: (name: string) =>
@@ -88,20 +108,26 @@ export const isProfileTab = (value: unknown): value is ProfileTab =>
 export const profileHref = (steamId: string, place: ProfilePlace): string =>
 	place === "activity" ? `/u/${steamId}` : `/u/${steamId}/${place}`;
 
+/**
+ * A tab as the place to go to: the page opens with the tabs in view, not at
+ * the profile's header, which can be taller than the screen.
+ */
+export const profileTabHref = (steamId: string, tab: ProfileTab): string =>
+	`${profileHref(steamId, tab)}#${PROFILE_TABS_ID}`;
+
 /** The tab a profile's address is on; Activity for the profile itself. */
 export function profileTabOf(pathname: string): ProfileTab {
 	const [, , , tab] = pathname.split("/");
 	return isProfileTab(tab) ? tab : "activity";
 }
 
+/** What a tab is called; "Staff" for the Staff view. */
+export const placeTitle = (place: ProfilePlace): string =>
+	PROFILE_PAGES.find(({ id }) => id === place)?.title ?? "Staff";
+
 /** The page title of a tab, as the page and the tabs themselves set it. */
-export function profileTitle(name: string, place: ProfilePlace): string {
-	if (place === "activity") {
-		return `${name} · Profiles`;
-	}
-	const page = PROFILE_PAGES.find(({ id }) => id === place);
-	return `${name} · ${page?.title ?? "Staff"}`;
-}
+export const profileTitle = (name: string, place: ProfilePlace): string =>
+	`${name} · ${place === "activity" ? "Profiles" : placeTitle(place)}`;
 
 export const profileAbout = (name: string, place: ProfilePlace): string =>
 	PROFILE_PAGES.find(({ id }) => id === place)?.about(name) ??

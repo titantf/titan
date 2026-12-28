@@ -4,11 +4,11 @@
 // (ma-intel.sp, #987). Other maps have no such flags, so here the plugin brings the briefcase.
 //
 // While a wave runs, every titan_mvm_ma_bonus_every seconds a red briefcase with an outline lies
-// at a free spot near the defenders, for titan_mvm_ma_bonus_stay seconds. The first living RED
-// human to walk over it takes it, and its buff runs for titan_mvm_ma_bonus_seconds:
+// at a free spot near the defenders, for titan_mvm_ma_bonus_stay seconds. The first living
+// defender to walk over it takes it, and its buff runs for titan_mvm_ma_bonus_seconds:
 //   self   the taker: crits
-//   aura   RED humans near the taker: mini-crits and speed
-//   guard  RED humans near the taker: less damage taken and healing
+//   aura   defenders near the taker: mini-crits and speed
+//   guard  defenders near the taker: less damage taken and healing
 // Off on Machine Attacks maps and with titan_mvm_ma_bonus 0. One briefcase at a time: none comes
 // while the supply side quest's is out, and ours goes when that quest starts. It is removed when
 // the wave ends, when the round stops without a wave event and when the plugin unloads.
@@ -155,10 +155,10 @@ public Action MaBonus_Tick(Handle timer)
 
 static bool MaBonus_Defender(int client)
 {
-	return Mvm_IsHuman(client) && IsPlayerAlive(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red);
+	return Mvm_IsDefender(client) && IsPlayerAlive(client);
 }
 
-/** The living RED human standing on the briefcase, 0 none. */
+/** The living defender standing on the briefcase, 0 none. */
 static int MaBonus_Taker(int box)
 {
 	float at[3], pos[3];
@@ -200,7 +200,7 @@ static void MaBonus_Give(int taker)
 		{
 			case MaBonus_Self:
 			{
-				TF2_AddCondition(client, TFCond_CritCanteen, seconds, taker);
+				BuffsKeep_Give(client, TFCond_CritCanteen, seconds, taker);
 			}
 			case MaBonus_Aura:
 			{

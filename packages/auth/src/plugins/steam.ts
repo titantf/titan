@@ -5,7 +5,8 @@
  *  1. GET  /api/auth/steam/sign-in?callbackURL=/x   → 302 to Steam
  *     POST /api/auth/sign-in/steam {callbackURL}    → { url, redirect: true } (used by `authClient.signIn.steam`)
  *     A random `state` is stored in the verification table (with the callback
- *     URLs) and in a signed, httpOnly cookie that binds it to this browser.
+ *     URLs) and in a signed, httpOnly cookie that binds it to this browser
+ *     (steam-state-cookie.ts).
  *     Started on another hostname than BETTER_AUTH_URL's, it first redirects
  *     there, where Steam returns (steam-canonical.ts).
  *  2. Steam redirects to GET /api/auth/steam/callback?state=…&openid.*
@@ -47,7 +48,7 @@ import {
 	createAuthEndpoint,
 	createAuthMiddleware,
 } from "better-auth/api";
-import { expireCookie, setSessionCookie } from "better-auth/cookies";
+import { setSessionCookie } from "better-auth/cookies";
 import { generateRandomString, makeSignature } from "better-auth/crypto";
 import { z } from "zod";
 
@@ -84,6 +85,11 @@ import {
 	signInFailedRedirect,
 } from "./steam-state";
 import {
+	rememberState,
+	STATE_TTL_SECONDS,
+	takeState,
+} from "./steam-state-cookie";
+import {
 	fetchPlayerSummary,
 	findOrCreateSteamUser,
 	type SteamUser,
@@ -93,9 +99,6 @@ export { pkceChallenge, verifyPkce } from "./steam-code";
 export { STEAM_OPENID_ENDPOINT } from "./steam-openid";
 
 const IDENTIFIER_SELECT = "http://specs.openid.net/auth/2.0/identifier_select";
-const STATE_RE = /^[A-Za-z0-9]{32}$/;
-const STATE_TTL_SECONDS = 600;
-const STATE_COOKIE = "steam_state";
 const EXCHANGE_PATH = "/steam/exchange";
 const DESKTOP_EXCHANGE_PATH = "/steam/desktop/exchange";
 /** RFC 7636: S256(verifier) as base64url without padding. */
@@ -208,15 +211,7 @@ export const steam = (options: SteamPluginOptions = {}) => {
 			identifier: `${STATE_PREFIX}${state}`,
 			value: JSON.stringify(stored),
 		});
-		const cookie = ctx.context.createAuthCookie(STATE_COOKIE, {
-			maxAge: STATE_TTL_SECONDS,
-		});
-		await ctx.setSignedCookie(
-			cookie.name,
-			state,
-			ctx.context.secret,
-			cookie.attributes
-		);
+		await rememberState(ctx, state);
 		await rememberReturn(ctx, {
 			errorPage: errorCallbackURL,
 			page: callbackURL,
@@ -239,14 +234,7 @@ export const steam = (options: SteamPluginOptions = {}) => {
 	const complete = async (ctx: Ctx, requestUrl: string) => {
 		const params = new URL(requestUrl).searchParams;
 		const state = params.get("state") ?? "";
-		const cookie = ctx.context.createAuthCookie(STATE_COOKIE);
-		const cookieState = await ctx.getSignedCookie(
-			cookie.name,
-			ctx.context.secret
-		);
-		expireCookie(ctx, cookie);
-
-		if (!(STATE_RE.test(state) && cookieState === state)) {
+		if (!(await takeState(ctx, state))) {
 			return lateReturn(ctx, defaultErrorURL, "steam_state_mismatch");
 		}
 		const stored = await consumeState(ctx, state);
@@ -268,6 +256,9 @@ export const steam = (options: SteamPluginOptions = {}) => {
 		if (
 			!(openId.ok && steamId && (await checkWithSteam(openId.fields, doFetch)))
 		) {
+			ctx.context.logger.warn(
+				"steam callback refused: steam_verification_failed"
+			);
 			return errorRedirect(
 				ctx,
 				stored.errorCallbackURL,

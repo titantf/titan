@@ -131,11 +131,15 @@ void SnapRows_Replace(const char[] steamid, const char[] section, StringMap want
 	delete ins;
 }
 
-/** Takes the rows that are already right out of `want`; returns the paths that `section` no longer has. */
+/**
+ * Takes the rows that are already right out of `want`; returns the paths that
+ * `section` no longer has. SQLite goes straight to the section's rows ('/' is
+ * the sign after '.'): it read all rows of the player for each section (#2834).
+ */
 static ArrayList SnapRows_Compare(const char[] steamid, const char[] section, StringMap want)
 {
 	ArrayList gone = new ArrayList(ByteCountToCells(PATH_LEN));
-	DBStatement stmt = Store_Prepare("SELECT path, value FROM snapshot_values WHERE steamid = ? AND substr(path, 1, length(?) + 1) = ? || '.'");
+	DBStatement stmt = Store_Prepare("SELECT path, value FROM snapshot_values WHERE steamid = ? AND path >= ? || '.' AND path < ? || '/'");
 	if (stmt == null)
 	{
 		return gone;

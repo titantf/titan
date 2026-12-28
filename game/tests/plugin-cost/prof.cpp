@@ -10,7 +10,8 @@
 // plugin function was running then. The game's own line for a slow one, `SCRIPT PERF WARNING --- "main" ran long`, names
 // neither.
 //
-// `sm exts load titan_cost` starts it. It measures PLUGIN_COST_SECONDS, writes PLUGIN_COST_OUT and turns itself off.
+// `sm exts load titan_cost` starts it. It measures PLUGIN_COST_SECONDS, writes PLUGIN_COST_OUT and turns itself off. A file
+// with that name and ".go" at the end starts it again (the scenes of one server).
 #include "smsdk_ext.h"
 
 #include <ctype.h>
@@ -145,6 +146,15 @@ public:
 	}
 
 	void Begin(double seconds, const char *file) {
+		// Nothing of a recording before this one stays. Its functions do, in memory: a call may still be on the stack.
+		plugins.clear();
+		scopes.clear();
+		frames.clear();
+		slow.clear();
+		by_address.clear();
+		functions.clear();
+		full.clear();
+		scripts.clear();
 		out = file;
 		until = seconds;
 		// How many ticks a millisecond has: taken over the whole time in the end, 20 ms are enough for slow_from.
@@ -412,27 +422,44 @@ void Off() {
 	}
 }
 
+bool Start(const char *&error) {
+	const char *seconds = getenv("PLUGIN_COST_SECONDS"), *out = getenv("PLUGIN_COST_OUT");
+	g_engine = Engine();
+	if (!seconds || !out || !g_engine) {
+		error = g_engine ? "no PLUGIN_COST_SECONDS or PLUGIN_COST_OUT" : "SourcePawn is not found";
+		g_engine = nullptr;
+		return false;
+	}
+	g_cost.no_scripts = HookScripts();
+	g_cost.Begin(atof(seconds), out);
+	g_engine->SetProfilingTool(&g_cost);
+	g_engine->EnableProfiling();
+	return true;
+}
+
+std::string g_go;  // the file that starts it again
+
 void OnFrame(bool) {
-	if (g_engine && !g_cost.Frame()) {
-		Off();
-		g_cost.Write();
+	const char *error = "";
+	if (g_engine) {
+		if (!g_cost.Frame()) {
+			Off();
+			g_cost.Write();
+		}
+	} else if (!unlink(g_go.c_str()) && !Start(error)) {
+		fprintf(stderr, "titan_cost: %s\n", error);
 	}
 }
 
 class Extension final : public SDKExtension {
 	bool SDK_OnLoad(char *error, size_t length, bool) override {
-		const char *seconds = getenv("PLUGIN_COST_SECONDS"), *out = getenv("PLUGIN_COST_OUT");
-		g_engine = Engine();
-		if (!seconds || !out || !g_engine) {
-			snprintf(error, length, "%s", g_engine ? "no PLUGIN_COST_SECONDS or PLUGIN_COST_OUT" : "SourcePawn is not found");
-			g_engine = nullptr;
+		const char *why = "";
+		if (!Start(why)) {
+			snprintf(error, length, "%s", why);
 			return false;
 		}
+		g_go = std::string(getenv("PLUGIN_COST_OUT")) + ".go";
 		g_pSM->AddGameFrameHook(OnFrame);
-		g_cost.no_scripts = HookScripts();
-		g_cost.Begin(atof(seconds), out);
-		g_engine->SetProfilingTool(&g_cost);
-		g_engine->EnableProfiling();
 		return true;
 	}
 

@@ -45,7 +45,6 @@ export function Part({
 		<section
 			aria-labelledby={`${id}-title`}
 			className="t2-part"
-			data-promise={c.promise}
 			data-world={c.world}
 			id={id}
 		>

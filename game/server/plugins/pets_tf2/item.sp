@@ -31,6 +31,9 @@ enum struct PetItem
 	char effect[NAME_LEN];
 	int mood;       // MOOD_*
 	int level;
+	int attack;     // what it fights other pets with (#3611), 0 = the website did not say
+	int defence;
+	int health;
 	int hunger;     // HUNGER_*
 	char rarity[RARITY_LEN];
 	char perks[PERKS_LEN]; // for the log line and the menu
@@ -170,6 +173,9 @@ static void ReadSlot(int client, PetItem item)
 	if (TitanAPI_GetString(client, ITEM_PET ... "hunger", text, sizeof text))
 		item.hunger = WordIndex(text, g_HungerWord, sizeof g_HungerWord);
 	item.level = TitanAPI_GetInt(client, ITEM_PET ... "level", value) && value > 0 ? value : 1;
+	item.attack = TitanAPI_GetInt(client, ITEM_PET ... "stats.attack", value) && value > 0 ? value : 0;
+	item.defence = TitanAPI_GetInt(client, ITEM_PET ... "stats.defence", value) && value > 0 ? value : 0;
+	item.health = TitanAPI_GetInt(client, ITEM_PET ... "stats.health", value) && value > 0 ? value : 0;
 	ReadPerks(client, item);
 	ReadExtras(client, item);
 }
@@ -210,7 +216,7 @@ static int WordIndex(const char[] text, const char[][] words, int count)
 }
 
 /** Text from the website: no colour codes, no half characters. */
-static void ItemText(char[] text, int maxlength)
+void ItemText(char[] text, int maxlength)
 {
 	TitanAPI_SanitizeRemoteText(text, maxlength);
 	Titan_Utf8Clean(text);
@@ -218,7 +224,7 @@ static void ItemText(char[] text, int maxlength)
 }
 
 /** "RRGGBB" to its three numbers; false for anything else. */
-static bool ReadColour(const char[] text, int rgb[3])
+bool ReadColour(const char[] text, int rgb[3])
 {
 	int value;
 	if (strlen(text) != 6 || StringToIntEx(text, value, 16) != 6 || value < 0)
@@ -229,7 +235,7 @@ static bool ReadColour(const char[] text, int rgb[3])
 	return true;
 }
 
-static bool IsEffectName(const char[] text)
+bool IsEffectName(const char[] text)
 {
 	for (int i = 0; text[i] != '\0'; i++)
 	{

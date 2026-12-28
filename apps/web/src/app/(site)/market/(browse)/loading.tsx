@@ -35,11 +35,7 @@ export default function MarketLoading() {
 			<MarketMerchantWaiting />
 			<PageContainer>
 				<MarketLoadingTop />
-				<SampleSkeleton
-					id="market-lists"
-					label="Loading the marketplace"
-					wholePage
-				>
+				<SampleSkeleton id="market-lists" label="Loading the Market" wholePage>
 					<MarketBrowser
 						initialPage={LOADING_PAGE}
 						initialPulse={LOADING_PULSE}

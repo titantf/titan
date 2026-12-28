@@ -18,7 +18,7 @@ import { groupContracts } from "./hub-groups";
 import { nextRestockAt } from "./hub-parts";
 import { lockedPlusQuests } from "./hub-plus-quests";
 import { heldQuests } from "./hub-quests";
-import { boardContracts, heldContracts } from "./hub-runs";
+import { boardContracts, boardReads, heldContracts } from "./hub-runs";
 
 interface ViewerProfile {
 	credits?: number | null;
@@ -30,6 +30,10 @@ interface ViewerProfile {
 
 /** The profile, and the parts that need its level, SteamID or Titan+. */
 async function profileParts(id: mongoose.Types.ObjectId | null, now: Date) {
+	// The board starts with the id and needs the level only at its end (#3182).
+	const early = id ? boardReads(id, now) : undefined;
+	// Nobody waits for it when the profile cannot be read.
+	early?.catch(() => undefined);
 	const profile = id
 		? await ProfileModel.findOne(
 				{ userId: id },
@@ -46,7 +50,7 @@ async function profileParts(id: mongoose.Types.ObjectId | null, now: Date) {
 	const owner =
 		id && profile?.steamId ? { steamId: profile.steamId, userId: id } : null;
 	const [board, quests, plusQuests, groups] = await Promise.all([
-		timedPart("board", boardContracts(viewer, now)),
+		timedPart("board", boardContracts(viewer, now, viewer ? early : undefined)),
 		owner
 			? timedPart(
 					"quests",

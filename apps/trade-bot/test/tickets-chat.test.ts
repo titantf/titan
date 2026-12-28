@@ -97,6 +97,29 @@ describe("a ticket from Steam chat", () => {
 		expect(said[0]).not.toContain("nothing was sent");
 	});
 
+	test("a banned player is told where to appeal", async () => {
+		const { requests, said, write } = setup([
+			Response.json({ skipped: [], status: "banned", ticket: null }),
+		]);
+		await write("!ticket Unban me");
+		expect(requests).toHaveLength(1);
+		expect(said).toEqual([
+			expect.stringContaining("https://api.hype.example.com/banned"),
+		]);
+	});
+
+	test("commands sent too fast: told once that nothing was sent, then silence", async () => {
+		const { requests, said, write } = setup([]);
+		await write("!bug");
+		await write("!bug The map did not load");
+		await write("!bug The map did not load");
+		expect(requests).toHaveLength(0);
+		expect(said).toEqual([
+			expect.stringContaining("Write what went wrong"),
+			expect.stringContaining("was not sent"),
+		]);
+	});
+
 	test("a refusal is not tried again", async () => {
 		const { requests, write } = setup([new Response("no", { status: 400 })]);
 		await write("!bug x");

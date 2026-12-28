@@ -37,8 +37,8 @@ import {
 } from "../../../services/admin/server-scope";
 import { staffPlaceShape } from "../../../services/servers/format";
 import {
-	changeBackup,
 	createBackup,
+	deleteBackup,
 	HOST_NOT_CONNECTED,
 	HOST_READ_ONLY,
 	hostConsole,
@@ -47,6 +47,7 @@ import {
 	listBackups,
 	listHosts,
 	PLAYERS_ONLINE,
+	restoreBackup,
 	sendCommand,
 	setPower,
 } from "../../../services/servers/hosts";
@@ -141,6 +142,12 @@ const backupParam = z.object({
 	id: objectId,
 });
 
+/** Needed while players are on, or while their number is not known. */
+const forceShape = {
+	force: z.boolean().default(false),
+	reason: text(POWER_REASON_MAX).default(""),
+};
+
 export const hostRoutes = new Hono<AppEnv>()
 	.get(
 		"/hosts",
@@ -223,7 +230,7 @@ export const hostRoutes = new Hono<AppEnv>()
 			errors: [...WRITE_ERRORS, PLAYERS_ONLINE],
 			response: changeResponse,
 			summary:
-				"Start, restart, stop or force stop a server. Refused while players are on unless forced with a reason.",
+				"Start, restart, stop or force stop a server. Refused while players are on, or while their number is not known, unless forced with a reason.",
 		}),
 		requireRole(ROLE.power),
 		requireHostScope,
@@ -233,9 +240,8 @@ export const hostRoutes = new Hono<AppEnv>()
 		validate(
 			"json",
 			z.object({
+				...forceShape,
 				action: z.enum(POWER_ACTIONS),
-				force: z.boolean().default(false),
-				reason: text(POWER_REASON_MAX).default(""),
 			})
 		),
 		async (c) => {
@@ -289,17 +295,21 @@ export const hostRoutes = new Hono<AppEnv>()
 	.post(
 		"/hosts/:id/backups/:backupId/restore",
 		describe({
-			errors: WRITE_ERRORS,
+			errors: [...WRITE_ERRORS, PLAYERS_ONLINE],
 			response: changeResponse,
-			summary: "Put a backup's files back on the server (replaces its files)",
+			summary:
+				"Put a backup's files back on the server (replaces its files). Refused while players are on, or while their number is not known, unless forced with a reason.",
 		}),
 		requireRole(ROLE.backupRestore),
 		requireHostScope,
 		idempotent(),
 		validate("param", backupParam),
+		validate("json", z.object(forceShape)),
 		async (c) => {
 			const { backupId, id } = c.req.valid("param");
-			return c.json(await changeBackup(id, backupId, "restore", logAs(c)));
+			return c.json(
+				await restoreBackup(id, backupId, c.req.valid("json"), logAs(c))
+			);
 		}
 	)
 	.delete(
@@ -315,6 +325,6 @@ export const hostRoutes = new Hono<AppEnv>()
 		validate("param", backupParam),
 		async (c) => {
 			const { backupId, id } = c.req.valid("param");
-			return c.json(await changeBackup(id, backupId, "delete", logAs(c)));
+			return c.json(await deleteBackup(id, backupId, logAs(c)));
 		}
 	);

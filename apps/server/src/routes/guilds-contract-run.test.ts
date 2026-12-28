@@ -105,6 +105,49 @@ describe("the tasks of a picked contract", () => {
 		expect(await read(member, "contracts/last-week")).toEqual([]);
 	});
 
+	test("a week closed late counts runs as they were at its end (#4069)", async () => {
+		const { guild, member, officer, owner } = await crew();
+		const contract = await ContractModel.create({
+			enabled: true,
+			name: "Over the weekend",
+		});
+		const id = String(contract._id);
+		const task = { contractId: id, description: "Kills", goal: 10 };
+		await ContractTaskModel.create(task);
+		const start = weekStart(Date.now()) - WEEK_MS;
+		const end = start + WEEK_MS;
+		await GuildMemberModel.updateMany(
+			{ guildId: guild.id },
+			{ $set: { joinedAt: new Date(start - WEEK_MS) } }
+		);
+		await pickGuildContract(officer, guild.tag, id, start);
+		const runOf = async (user: TestUser, fields: object) => {
+			const run = await ContractRunModel.create({
+				acceptedAt: new Date(start),
+				contractId: id,
+				steamId: user.steamId,
+				userId: user.id,
+				...fields,
+			});
+			await ContractTaskModel.create({ ...task, progress: 5, runId: run._id });
+		};
+		// Finished in the new week: 30 points when the old one ended.
+		await runOf(member, {
+			completedAt: new Date(end + 3_600_000),
+			status: "complete",
+			weekMark: { points: 30, weekStart: new Date(end) },
+		});
+		// Dropped in the new week, half done.
+		await runOf(owner, { status: "abandoned" });
+		const week = await weekRow(oid(guild.id), start);
+		if (!week) {
+			throw new Error("the pick made no week");
+		}
+		const raw = (await pointsOf(week, end)).get(id);
+		expect(raw?.get(member.id)).toBe(30);
+		expect(raw?.get(owner.id)).toBe(50);
+	});
+
 	test("shared reads give the same answer as separate ones (#1459)", async () => {
 		const { guild, member, officer } = await crew();
 		const contract = await ContractModel.create({

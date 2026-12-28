@@ -43,6 +43,8 @@ pub struct PendingSignIn {
     pub verifier: String,
     /// Site origin the sign-in was started against.
     pub origin: String,
+    /// The page opened in the browser.
+    pub url: url::Url,
     pub started: Instant,
 }
 
@@ -136,6 +138,9 @@ impl AppState {
             .connect_timeout(Duration::from_secs(15))
             .read_timeout(Duration::from_secs(60))
             .redirect(download_redirect_policy())
+            // A connection per file. Over a shared HTTP/2 one, downloads on a
+            // slow PC stalled for minutes with a core busy all along (#3472).
+            .http1_only()
             // Files as they are: a range of a compressed one is no use for
             // going on with a download (#2480).
             .no_gzip()

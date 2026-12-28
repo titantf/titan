@@ -8,6 +8,7 @@ import {
 	mapRuleNow,
 	missionNamesBefore,
 	missionNow,
+	missionSavedAs,
 	missionsNow,
 } from "./renames";
 
@@ -42,6 +43,27 @@ describe("renamed missions", () => {
 			"mvm_alps_solo_one_mann_army",
 		]);
 		expect(missionNamesBefore("mvm_alps_int_siege_of_the_week")).toEqual([]);
+	});
+
+	test("every name the rows of a mission can have, from any of them", () => {
+		const map = "mvm_alps";
+		const names = [
+			"mvm_alps_int_solo_one_mann_army",
+			"mvm_alps_solo_one_mann_army",
+		];
+		for (const popfile of names) {
+			expect(missionSavedAs({ map, popfile }).sort()).toEqual(names);
+		}
+		const other = "mvm_alps_int_siege_of_the_week";
+		expect(missionSavedAs({ map, popfile: other })).toEqual([other]);
+	});
+
+	test("a map's own mission is also saved without a name", () => {
+		const map = "mvm_airdrop_rc3";
+		const names = ["", map, `${map}_int_default`];
+		for (const popfile of names) {
+			expect(missionSavedAs({ map, popfile }).sort()).toEqual(names);
+		}
 	});
 
 	test("stored names as they are now, each once", () => {

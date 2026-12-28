@@ -181,6 +181,9 @@ fn scan_dir(dir: &Path, enabled: bool) -> Vec<Scanned> {
             let is_dir = e.path().is_dir();
             (e.file_name().to_string_lossy().into_owned(), is_dir)
         })
+        // A pack or mod that waits for its update to end or be undone: turned
+        // on by this name, TF2 would load the last version (#3781).
+        .filter(|(name, _)| enabled || !name.starts_with(".titan-old-"))
         .collect();
     names.sort_by_key(|a| a.0.to_ascii_lowercase());
     let files: Vec<String> = names.iter().filter(|(_, d)| !d).map(|(n, _)| n.clone()).collect();
@@ -286,13 +289,17 @@ pub async fn list_custom_entries(state: State<'_, AppState>) -> AppResult<Custom
 /// Moves an entry between `custom/` and `custom_disabled/`.
 #[tauri::command]
 pub async fn set_custom_entry_enabled(state: State<'_, AppState>, name: String, enabled: bool) -> AppResult<()> {
-    gamebanana::check_entry(&name, running::tf2_running)?;
+    turn(&state, name, enabled, running::tf2_running).await
+}
+
+async fn turn(state: &AppState, name: String, enabled: bool, running: Running) -> AppResult<()> {
+    gamebanana::check_entry(&name, running)?;
     let tf2 = state.tf2().await?;
     let _guard = state.begin_job(&entry_job_key(&name))?;
     // Currently in the opposite state.
     let (from, to) = dirs_for(&tf2, !enabled);
     tokio::task::spawn_blocking(move || -> AppResult<()> {
-        huds::check_closed(&from, &name, running::tf2_running)?;
+        huds::check_closed(&from, &name, running)?;
         if enabled {
             payload_bar::check_turn_on(&tf2, &name)?;
         }

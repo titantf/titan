@@ -30,6 +30,22 @@ static int s_iMedicAmmoWeapon[MAXPLAYERS + 1]; // the weapon of s_bMedicAmmoClip
 static bool s_bMedicAmmoClip[MAXPLAYERS + 1];  // TF2 shows its clip, not its ammo pool
 static int s_iMedicAmmoFake[MAXPLAYERS + 1];   // the disguise weapon whose fake count was checked (reference)
 
+// Where TF2 keeps the fields below, the same for every player, weapon and pair of hands. They are read for
+// each player in each tick, and a look up by name costs more than all the rest (#3971).
+static int s_iNetHands;       // player: m_hViewModel, two handles
+static int s_iNetRate;        // hands: m_flPlaybackRate
+static int s_iNetPitch;       // player: m_angEyeAngles[0]
+static int s_iNetEyes;        // player: m_vecViewOffset[2]
+static int s_iNetWeapon;      // player: m_hActiveWeapon
+static int s_iNetCond;        // player: m_nPlayerCond, the first 32 conditions
+static int s_iNetCondBits;    // player: _condition_bits, the same 32 again: TF2 uses both
+static int s_iNetAmmo;        // player: m_iAmmo, one number for each kind of ammo
+static int s_iNetAmmoKinds;
+static int s_iNetSent;        // player: m_nActiveWpnClip
+static int s_iNetTick;        // player: m_nTickBase
+static int s_iNetClip;        // weapon: m_iClip1
+static int s_iNetAmmoKind;    // weapon: m_iPrimaryAmmoType
+
 void NetLimits_Init()
 {
 	for (int client = 1; client <= MaxClients; client++)
@@ -39,6 +55,39 @@ void NetLimits_Init()
 			NetLimits_OnClientPutInServer(client);
 		}
 	}
+}
+
+/** Looks the fields up with the first player. False: TF2 changed, and nothing here may touch a player. */
+static bool NetLimits_Ready(int client)
+{
+	static bool looked, found;
+	if (looked)
+	{
+		return found;
+	}
+	looked = true;
+	s_iNetHands = FindDataMapInfo(client, "m_hViewModel");
+	s_iNetAmmo = FindDataMapInfo(client, "m_iAmmo");
+	s_iNetRate = FindSendPropInfo("CTFViewModel", "m_flPlaybackRate");
+	s_iNetPitch = FindSendPropInfo("CTFPlayer", "m_angEyeAngles[0]");
+	s_iNetEyes = FindSendPropInfo("CTFPlayer", "m_vecViewOffset[2]");
+	s_iNetWeapon = FindSendPropInfo("CTFPlayer", "m_hActiveWeapon");
+	s_iNetCond = FindSendPropInfo("CTFPlayer", "m_nPlayerCond");
+	s_iNetCondBits = FindSendPropInfo("CTFPlayer", "_condition_bits");
+	s_iNetSent = FindSendPropInfo("CTFPlayer", "m_nActiveWpnClip");
+	s_iNetTick = FindSendPropInfo("CTFPlayer", "m_nTickBase");   // only a netprop, not in the data map
+	found = s_iNetHands > 0 && s_iNetAmmo > 0 && s_iNetRate > 0 && s_iNetPitch > 0 && s_iNetEyes > 0 && s_iNetWeapon > 0
+		&& s_iNetCond > 0 && s_iNetCondBits > 0 && s_iNetSent > 0 && s_iNetTick > 0;
+	if (found)
+	{
+		s_iNetAmmoKinds = GetEntPropArraySize(client, Prop_Data, "m_iAmmo");
+	}
+	else
+	{
+		LogError("Net limits are off, TF2 has no such field: hands %d, ammo %d, rate %d, pitch %d, eyes %d, weapon %d, conditions %d %d, sent %d, tick %d",
+			s_iNetHands, s_iNetAmmo, s_iNetRate, s_iNetPitch, s_iNetEyes, s_iNetWeapon, s_iNetCond, s_iNetCondBits, s_iNetSent, s_iNetTick);
+	}
+	return found;
 }
 
 void NetLimits_OnClientPutInServer(int client)
@@ -81,16 +130,20 @@ public Action NetLimits_OnProjectileTransmit(int entity, int client)
 /** After the player's weapons ran this tick, before the snapshot. */
 public void NetLimits_OnPostThinkPost(int client)
 {
+	if (!NetLimits_Ready(client))
+	{
+		return;
+	}
 	NetLimits_FitHands(client);
 
-	float pitch = GetEntPropFloat(client, Prop_Send, "m_angEyeAngles[0]");
+	float pitch = GetEntDataFloat(client, s_iNetPitch);
 	float fitted = NetLimits_FitPitch(pitch);
 	if (fitted != pitch)
 	{
 		SetEntPropFloat(client, Prop_Send, "m_angEyeAngles[0]", fitted);
 	}
 
-	bool giant = GetEntPropFloat(client, Prop_Send, "m_vecViewOffset[2]") > NETLIMIT_EYE_HEIGHT;
+	bool giant = GetEntDataFloat(client, s_iNetEyes) > NETLIMIT_EYE_HEIGHT;
 	if (giant == s_bNetEyeHooked[client])
 	{
 		return;
@@ -110,12 +163,12 @@ static void NetLimits_FitHands(int client)
 {
 	for (int i = 0; i < 2; i++)
 	{
-		int hands = GetEntPropEnt(client, Prop_Data, "m_hViewModel", i);
+		int hands = GetEntDataEnt2(client, s_iNetHands + i * 4);
 		if (hands == -1)
 		{
 			continue;
 		}
-		float rate = GetEntPropFloat(hands, Prop_Send, "m_flPlaybackRate");
+		float rate = GetEntDataFloat(hands, s_iNetRate);
 		float fitted = NetLimits_FitRate(rate);
 		if (fitted != rate)
 		{
@@ -139,19 +192,14 @@ static void NetLimits_FitHands(int client)
  */
 void NetLimits_OnPlayerRunCmd(int client, int select)
 {
-	static int offset, tickOffset;
-	if (offset == 0)
-	{
-		offset = FindSendPropInfo("CTFPlayer", "m_nActiveWpnClip");
-		tickOffset = FindSendPropInfo("CTFPlayer", "m_nTickBase");   // only a netprop, not in the data map
-	}
-	if (offset <= 0 || tickOffset <= 0 || !IsPlayerAlive(client))
+	if (!NetLimits_Ready(client) || !IsPlayerAlive(client))
 	{
 		s_bMedicAmmoHeld[client] = false;
 		return;
 	}
 	bool high;
-	if (TF2_IsPlayerInCondition(client, TFCond_Disguised))
+	int conditions = GetEntData(client, s_iNetCond) | GetEntData(client, s_iNetCondBits);
+	if (conditions & (1 << view_as<int>(TFCond_Disguised)))
 	{
 		NetLimits_FitDisguise(client);
 	}
@@ -165,25 +213,25 @@ void NetLimits_OnPlayerRunCmd(int client, int select)
 	}
 	s_bMedicAmmoHeld[client] = high;
 	// The clock of the player's command, which the think uses.
-	float now = GetEntData(client, tickOffset) * GetTickInterval();
+	float now = GetEntData(client, s_iNetTick) * GetTickInterval();
 	if (!high)
 	{
-		SetEntDataFloat(client, offset + 4, now);   // the Medic gets the new number at once
+		SetEntDataFloat(client, s_iNetSent + 4, now);   // the Medic gets the new number at once
 		return;
 	}
-	if ((GetEntData(client, offset, 2) & 0xFFFF) != NETLIMIT_AMMO)
+	if ((GetEntData(client, s_iNetSent, 2) & 0xFFFF) != NETLIMIT_AMMO)
 	{
-		SetEntData(client, offset, NETLIMIT_AMMO, 2, true);
+		SetEntData(client, s_iNetSent, NETLIMIT_AMMO, 2, true);
 	}
-	SetEntData(client, offset + 2, NETLIMIT_AMMO, 2);
-	SetEntDataFloat(client, offset + 4, now + NETLIMIT_AMMO_HOLD);
+	SetEntData(client, s_iNetSent + 2, NETLIMIT_AMMO, 2);
+	SetEntDataFloat(client, s_iNetSent + 4, now + NETLIMIT_AMMO_HOLD);
 }
 
 /** Is the number TF2 reads for the weapon in the hands more than a Medic can be shown? */
 static bool NetLimits_MedicAmmoHigh(int client, int select)
 {
 	int weapon = select > MaxClients && IsValidEntity(select) && HasEntProp(select, Prop_Data, "m_iClip1")
-		? select : GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+		? select : GetEntDataEnt2(client, s_iNetWeapon);
 	if (weapon == -1)
 	{
 		return false;
@@ -244,10 +292,20 @@ static void NetLimits_FitDisguise(int client)
 
 static void NetLimits_ReadAmmo(int client, int weapon, int &clip, int &pool)
 {
-	// Prop_Data: the netprops are too narrow for counts like these.
-	clip = GetEntProp(weapon, Prop_Data, "m_iClip1");
-	int ammoType = GetEntProp(weapon, Prop_Data, "m_iPrimaryAmmoType");
-	pool = ammoType >= 0 && ammoType < GetEntPropArraySize(client, Prop_Data, "m_iAmmo") ? GetEntProp(client, Prop_Data, "m_iAmmo", _, ammoType) : 0;
+	// The data map, not the netprops: those are too narrow for counts like these.
+	if (s_iNetClip <= 0 || s_iNetAmmoKind <= 0)
+	{
+		s_iNetClip = FindDataMapInfo(weapon, "m_iClip1");
+		s_iNetAmmoKind = FindDataMapInfo(weapon, "m_iPrimaryAmmoType");
+		if (s_iNetClip <= 0 || s_iNetAmmoKind <= 0)
+		{
+			clip = pool = 0;
+			return;
+		}
+	}
+	clip = GetEntData(weapon, s_iNetClip);
+	int kind = GetEntData(weapon, s_iNetAmmoKind);
+	pool = kind >= 0 && kind < s_iNetAmmoKinds ? GetEntData(client, s_iNetAmmo + kind * 4) : 0;
 }
 
 /** Called for each player who gets this giant in the snapshot; the first call swaps. */

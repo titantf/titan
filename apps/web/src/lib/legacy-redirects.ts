@@ -159,6 +159,11 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/couple", "/leaderboards/couples"],
 	["/couples", "/leaderboards/couples"],
 	["/couples/:path*", "/leaderboards/couples"],
+	// The pet book, breeding and the pet boards are the Petdex now (#3608). The
+	// query (?pet=, ?board=) goes along.
+	["/collection/pets", "/pets"],
+	["/inventory/breeding", "/pets/breeding"],
+	["/leaderboards/pets", "/pets/leaderboards"],
 	["/server", "/servers"],
 	// The page is called Play everywhere on the site (#2138).
 	["/play", "/servers"],

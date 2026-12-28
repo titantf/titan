@@ -5,14 +5,30 @@
 T=/srv/tf2 SRV=/srv/tf2/server TF=/srv/tf2/server/tf
 as_tf2() { runuser -u tf2 -- env HOME=$T "$@"; }
 
+# Installs packages. The mirror of GitHub's runners is slow at times and now and then stands still (#3631), so the download
+# has three short tries: what one try got stays for the next, and from the second try on the packages come from Ubuntu's
+# own server. The install starts when all is there, so no time limit cuts it off half way.
+tf2_apt() { # packages
+	local try limits=(150 240) apt=(apt-get -o DPkg::Lock::Timeout=120 -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -q)
+	export DEBIAN_FRONTEND=noninteractive
+	for try in 1 2 3; do
+		if timeout -k 15 ${limits[0]} "${apt[@]}" update >/tmp/apt.log 2>&1 &&
+			timeout -k 15 ${limits[1]} "${apt[@]}" install -y --download-only "$@" >>/tmp/apt.log 2>&1; then
+			timeout -k 15 600 "${apt[@]}" install -y "$@" >/tmp/apt.log 2>&1 && return 0
+			tail -n 30 /tmp/apt.log; die "the packages do not install"
+		fi
+		echo "try $try of the package download did not finish: $(tail -n 3 /tmp/apt.log)"
+		sed -i 's#http://azure\.archive\.ubuntu\.com#http://archive.ubuntu.com#' $(ls /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null)
+		limits=(240 420)
+	done
+	tail -n 30 /tmp/apt.log; die "no packages"
+}
+
 tf2_server() { # more packages
 	say "packages"
-	export DEBIAN_FRONTEND=noninteractive
 	rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL  # room for the game
 	dpkg --add-architecture i386
-	timeout -k 15 600 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 update -qq
-	timeout -k 15 600 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 install -y -qq lib32gcc-s1 lib32stdc++6 libcurl4-gnutls-dev:i386 \
-		libtinfo5:i386 libncurses5:i386 libsdl2-2.0-0:i386 jq unzip "$@" >/dev/null
+	tf2_apt lib32gcc-s1 lib32stdc++6 libcurl4-gnutls-dev:i386 libtinfo5:i386 libncurses5:i386 libsdl2-2.0-0:i386 jq unzip "$@"
 	useradd -m -d $T -s /bin/bash tf2
 	as_tf2 mkdir -p $T/steamcmd $T/.steam/sdk32
 	say "TF2 (app 232250)"

@@ -3,6 +3,10 @@
 import { COMMUNITY_BONUS_LIMITS } from "@hype/contracts/community-bonus";
 import { EventBoostModel, EventModel } from "@hype/db";
 
+import { DAY_MS } from "../../events/schedule";
+import { hostOf } from "../../servers/sponsored/lookup";
+import { eventAddressesOf } from "../server-admin/event-hosts";
+
 const XP_BOOST_RE = /\b(xp|exp|experience)\b/i;
 const GEM_BOOST_RE = /\bgems?\b/i;
 /** Extra gems a drop of an event without a strength of its own (legacy). */
@@ -21,20 +25,39 @@ const stronger = (
 	next: EventBoostInForce
 ): EventBoostInForce => (next.strength > best.strength ? next : best);
 
+/** The events on this server: `serverIp` may leave out the port, see eventAddressesOf. */
+async function onServer<T extends { serverIp?: string | null }>(
+	events: readonly T[],
+	address: string
+): Promise<T[]> {
+	const host = hostOf(address);
+	const names = events.some((e) => e.serverIp === host)
+		? await eventAddressesOf({ address })
+		: [address];
+	return events.filter((e) => !e.serverIp || names.includes(e.serverIp));
+}
+
 export async function activeEventBoosts(
 	address: string,
 	now: Date
 ): Promise<{ gems: EventBoostInForce; xp: EventBoostInForce }> {
 	const events = await EventModel.find({
+		$or: [
+			{ endAt: { $gte: now } },
+			// An all-day event (endAt == startAt) runs 24 h from its start.
+			{
+				$expr: { $eq: ["$endAt", "$startAt"] },
+				startAt: { $gt: new Date(now.getTime() - DAY_MS) },
+			},
+		],
 		deleted: false,
-		endAt: { $gte: now },
 		pending: false,
 		startAt: { $lte: now },
 	})
 		.select("_id parentId serverIp title")
 		.limit(50)
 		.lean();
-	const relevant = events.filter((e) => !e.serverIp || e.serverIp === address);
+	const relevant = await onServer(events, address);
 	if (relevant.length === 0) {
 		return { gems: NONE, xp: NONE };
 	}

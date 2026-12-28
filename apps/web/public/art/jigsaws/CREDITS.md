@@ -6,7 +6,7 @@ The pieces and the framed pictures in `../items/art-*.webp` and
 `apps/web/scripts/item-art/cut-art-pieces.ts`; the wood edge, the light on the
 cut and the gold frame are drawn by that script.
 
-All three are SFM art by Sarah, made for Titan. No AI made any of them.
+All three are SFM art by AstralFaif, made for Titan. No AI made any of them.
 
 - `halloween.webp`: the Halloween picture from the public picture wall
   (`gallery/weare/orig/8a18e43f6285.png`, 1920 x 1080). It plays in the "This is

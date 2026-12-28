@@ -24,6 +24,7 @@ const { findJob, jobs, runJob, scheduleIntervalMs, stopJobs } = await import(
 	"./index"
 );
 const { catchUpMissed } = await import("./catch-up");
+const { undoDrainForTests } = await import("./runner");
 const { defineJob } = await import("./types");
 const { weekStamp } = await import(
 	"../services/game/players-chat/weekly-claim"
@@ -71,6 +72,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+	undoDrainForTests();
 	await clearTestDatabase();
 	await mongoose.disconnect();
 });
@@ -154,17 +156,21 @@ describe("catchUpMissed", () => {
 });
 
 describe("jobs that are made up for", () => {
-	test("the daily and weekly jobs that pay or reset opt in", () => {
+	test("the daily and weekly jobs that pay, reset or post for a day opt in", () => {
 		const names = jobs.filter((job) => job.catchUp).map((job) => job.name);
 		expect(names).toEqual(
 			expect.arrayContaining([
+				"casino-lottery-report",
+				"casino-safe-report",
 				"commerce-creator-credits",
+				"event-report-daily",
 				"medals-catch-up",
 				"reset-weekly-rewards",
 				"restock-contracts",
 				"temperature-of-love",
 				"titles-award",
 				"titles-maniac",
+				"wedding-anniversaries",
 			])
 		);
 		for (const job of jobs.filter((j) => j.catchUp)) {

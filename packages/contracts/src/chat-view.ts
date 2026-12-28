@@ -4,6 +4,7 @@
 import type { ChatChannel, ChatMention } from "./chat";
 import { CHAT_PREVIEW_MAX, GLOBAL_CHANNEL } from "./chat-limits";
 import { splitMentions } from "./chat-mentions";
+import { playedMapName } from "./map-names";
 
 /**
  * A channel known only by its id (a `?channel=` link, Start chatting) until
@@ -106,7 +107,9 @@ export const channelName = (channel: ChatChannel): string =>
 
 /** The line under the name: the map, or what Global is. */
 export const channelSubline = (channel: ChatChannel): string =>
-	channel.kind === "global" ? "Every server" : channel.map || "Map unknown";
+	channel.kind === "global"
+		? "Every server"
+		: playedMapName(channel.map) || "Map unknown";
 
 /**
  * A message as one line of the channel list: the players it mentions by their
@@ -237,15 +240,18 @@ export function unnamedLabel(viewers: {
 /** The dropdown shows its own search field when it lists more channels than this. */
 export const PICKER_SEARCH_ABOVE = 8;
 
-/** Client-side search of the dropdown: name, map or country code. */
+/** Client-side search of the dropdown: name, map (also its file) or country code. */
 export function matchesChannel(channel: ChatChannel, query: string): boolean {
 	const q = query.trim().toLowerCase();
 	if (!q) {
 		return true;
 	}
-	return [channel.name, channel.map, channel.countryId].some((field) =>
-		field.toLowerCase().includes(q)
-	);
+	return [
+		channel.name,
+		channel.map,
+		playedMapName(channel.map),
+		channel.countryId,
+	].some((field) => field.toLowerCase().includes(q));
 }
 
 /**

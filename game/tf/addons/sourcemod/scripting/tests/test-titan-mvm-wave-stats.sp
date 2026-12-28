@@ -1,0 +1,103 @@
+// Tests of titan-mvm/wave-stats-pure.sp (#3587): who leaves in a wave and comes back in it keeps the
+// kills, damage and healing from before, once, and nobody else gets them.
+// Run by `bun run game:test:sm`.
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+
+#include "harness.sp"
+#include "../titan-mvm/wave-stats-pure.sp"
+
+#define ONE "76561190000000001"
+#define TWO "76561190000000002"
+
+public Plugin myinfo =
+{
+	name = "Titan tests: titan-mvm stats of a wave",
+	author = "Titan",
+	description = "SourceMod tests of titan-mvm/wave-stats-pure.sp",
+	version = "1.0.0",
+	url = "https://titan.tf"
+};
+
+public void OnPluginStart()
+{
+	Tests_Begin("titan-mvm-wave-stats");
+	Tests_Run("the stats from before the return count", Test_Back);
+	Tests_Run("the score counts on", Test_Score);
+	Tests_Run("two breaks in one wave, one of them before the stats were given back", Test_Twice);
+	Tests_Run("they are given back once, to the same player", Test_Once);
+	Tests_End();
+}
+
+void Test_Back()
+{
+	StringMap left = new StringMap();
+	WaveStats before, after;
+	before.kills = 1;
+	before.assists = 2;
+	before.deaths = 3;
+	before.damage = 4;
+	before.giantDamage = 5;
+	before.giantKills = 6;
+	before.tankDamage = 7;
+	before.healing = 8;
+	before.cash = 9;
+	before.canteens = 10;
+	WaveStats_Leaves(left, ONE, before, 0);
+	after.kills = 100;
+	WaveStats_ComesBack(left, ONE, after);
+	AssertEq("kills", after.kills, 101);
+	AssertEq("assists", after.assists, 2);
+	AssertEq("deaths", after.deaths, 3);
+	AssertEq("damage", after.damage, 4);
+	AssertEq("giant damage", after.giantDamage, 5);
+	AssertEq("giant kills", after.giantKills, 6);
+	AssertEq("tank damage", after.tankDamage, 7);
+	AssertEq("healing", after.healing, 8);
+	AssertEq("cash", after.cash, 9);
+	AssertEq("canteens", after.canteens, 10);
+	delete left;
+}
+
+void Test_Score()
+{
+	StringMap left = new StringMap();
+	WaveStats before, after;
+	before.scoreStart = 50;
+	WaveStats_Leaves(left, ONE, before, 80);
+	WaveStats_ComesBack(left, ONE, after);
+	// 30 points before, 5 after.
+	AssertEq("points of the wave", 5 - after.scoreStart, 35);
+	delete left;
+}
+
+void Test_Twice()
+{
+	StringMap left = new StringMap();
+	WaveStats first, second, third;
+	first.damage = 100;
+	WaveStats_Leaves(left, ONE, first, 10);
+	second.damage = 20;
+	WaveStats_Leaves(left, ONE, second, 2);
+	WaveStats_ComesBack(left, ONE, third);
+	AssertEq("damage", third.damage, 120);
+	AssertEq("points of the wave", 0 - third.scoreStart, 12);
+	delete left;
+}
+
+void Test_Once()
+{
+	StringMap left = new StringMap();
+	WaveStats before, other, after, again;
+	before.healing = 300;
+	WaveStats_Leaves(left, ONE, before, 0);
+	WaveStats_ComesBack(left, TWO, other);
+	AssertEq("another player", other.healing, 0);
+	WaveStats_ComesBack(left, ONE, after);
+	AssertEq("the player", after.healing, 300);
+	WaveStats_ComesBack(left, ONE, again);
+	AssertEq("a second time", again.healing, 0);
+	delete left;
+}

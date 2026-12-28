@@ -6,6 +6,7 @@ import { FEATURED_ITEM_TYPES } from "@hype/contracts/featured-items";
 import {
 	cleanItemName,
 	InventoryItemModel,
+	mongoose,
 	ProfileModel,
 	StoreItemModel,
 	UserModel,
@@ -17,7 +18,9 @@ import { type ShownLevelSource, shownXp } from "../core/shown-level";
 import { hours } from "../guilds/dto";
 import { guildTagOfUser } from "../guilds/tags";
 import { itemImageUrl } from "../inventory/catalog";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 import { isUndercover } from "../social/badge-choices";
+import { featuredItems } from "../social/featured-items";
 import { playtimeOf } from "../social/profile-analysis";
 import { findPlayer, linkedPlayer } from "./data";
 import type { ProfileLookup } from "./game-schemas";
@@ -25,7 +28,42 @@ import type { ProfileLookup } from "./game-schemas";
 /** Badges the card has room for. */
 const BADGES_SHOWN = 4;
 
-async function badgesOf(userId: string) {
+interface BadgeSettings {
+	featuredItems?: string[] | null;
+	privateInventory?: boolean | null;
+}
+
+/**
+ * The badges others may know of. A present does not say what is in it (#1351).
+ * Of a private inventory only what the Featured Items card shows visitors
+ * counts, whoever asks: the answer may be posted where others read it.
+ */
+async function shownBadgeIds(
+	userId: string,
+	badges: readonly mongoose.Types.ObjectId[],
+	settings: BadgeSettings | null | undefined
+): Promise<Set<string>> {
+	if (settings?.privateInventory) {
+		const card = await featuredItems(
+			new mongoose.Types.ObjectId(userId),
+			settings.featuredItems,
+			false
+		);
+		return new Set(card.map((item) => item.id));
+	}
+	const owned = await InventoryItemModel.distinct("itemId", {
+		itemId: { $in: [...badges] },
+		quantity: { $gt: 0 },
+		userId,
+		...NOT_WRAPPED,
+	});
+	return new Set(owned.map(String));
+}
+
+async function badgesOf(
+	userId: string,
+	settings: BadgeSettings | null | undefined
+) {
 	// A small, indexed set: only the player's rows of these items are read.
 	const badges = await StoreItemModel.find({
 		type: { $in: [...FEATURED_ITEM_TYPES] },
@@ -33,16 +71,12 @@ async function badgesOf(userId: string) {
 		.select("name image")
 		.sort({ _id: -1 })
 		.lean();
-	const owned = new Set(
-		(
-			await InventoryItemModel.distinct("itemId", {
-				itemId: { $in: badges.map((b) => b._id) },
-				quantity: { $gt: 0 },
-				userId,
-			})
-		).map(String)
+	const known = await shownBadgeIds(
+		userId,
+		badges.map((b) => b._id),
+		settings
 	);
-	const mine = badges.filter((b) => owned.has(String(b._id)));
+	const mine = badges.filter((b) => known.has(String(b._id)));
 	return {
 		shown: mine.slice(0, BADGES_SHOWN).map((b) => ({
 			image: itemImageUrl(b.image) || null,
@@ -72,18 +106,20 @@ export async function profileLookup(of: ProfileOf): Promise<ProfileLookup> {
 			.select("role")
 			.lean<{ _id: unknown; role?: string | null } | null>(),
 		ProfileModel.findOne({ steamId })
-			.select("plusUntil rebirth score settings.undercover")
+			.select(
+				"plusUntil rebirth score settings.featuredItems settings.privateInventory settings.undercover"
+			)
 			.lean<
 				| (ShownLevelSource & {
 						plusUntil?: Date | null;
-						settings?: { undercover?: boolean | null } | null;
+						settings?: (BadgeSettings & { undercover?: boolean | null }) | null;
 				  })
 				| null
 			>(),
 	]);
 	const userId = user ? String(user._id) : null;
 	const [badges, guild, playtime] = await Promise.all([
-		userId ? badgesOf(userId) : { shown: [], total: 0 },
+		userId ? badgesOf(userId, owner?.settings) : { shown: [], total: 0 },
 		userId ? guildTagOfUser(userId) : null,
 		playtimeOf(steamId),
 	]);

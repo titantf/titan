@@ -256,27 +256,30 @@ WaveSchedule
 			WaitBetweenSpawns 10
 			TotalCurrency 200
 			
-				TFBot
-					{
-						Class soldier
-						Name "Soldier"
-						Skill Easy
-						WeaponRestrictions PrimaryOnly
-					}
-				TFBot
-					{
-						Class Soldier
-						Skill Easy
-						WeaponRestrictions PrimaryOnly
-					}
-				TFBot
-					{
-						Template T_TFBot_Scout_Wrap_Assassin
-					}
-				TFBot
-					{
-						Template T_TFBot_Scout_Wrap_Assassin
-					}
+				Squad
+				{
+					TFBot
+						{
+							Class soldier
+							Name "Soldier"
+							Skill Easy
+							WeaponRestrictions PrimaryOnly
+						}
+					TFBot
+						{
+							Class Soldier
+							Skill Easy
+							WeaponRestrictions PrimaryOnly
+						}
+					TFBot
+						{
+							Template T_TFBot_Scout_Wrap_Assassin
+						}
+					TFBot
+						{
+							Template T_TFBot_Scout_Wrap_Assassin
+						}
+				}
 		}
 		
 		WaveSpawn //
@@ -394,18 +397,21 @@ WaveSchedule
 			WaitBetweenSpawns 7
 			TotalCurrency 100
 			
-				TFBot
-					{
-						Template T_TFBot_Scout_Scattergun_SlowFire
-					}
-				TFBot
-					{
-						Template T_TFBot_Scout_Fish
-					}
-				TFBot
-					{
-						Template T_TFBot_Scout_Fish
-					}
+				Squad
+				{
+					TFBot
+						{
+							Template T_TFBot_Scout_Scattergun_SlowFire
+						}
+					TFBot
+						{
+							Template T_TFBot_Scout_Fish
+						}
+					TFBot
+						{
+							Template T_TFBot_Scout_Fish
+						}
+				}
 		}
 		
 		WaveSpawn //
@@ -435,30 +441,33 @@ WaveSchedule
 			WaitBetweenSpawns 12
 			TotalCurrency 100
 			
-				TFBot
-					{
-						Class Pyro
-						Skill Easy
-						WeaponRestrictions PrimaryOnly
-						tag flankbot
-					}
-				TFBot
-					{
-						Class Pyro
-						Skill Easy
-						WeaponRestrictions PrimaryOnly
-						tag flankbot
-					}
-				TFBot
-					{
-						Template T_TFBot_Heavyweapons_Eviction
-						tag flankbot
-					}
-				TFBot
-					{
-						Template T_TFBot_Heavyweapons_Eviction
-						tag flankbot
-					}
+				Squad
+				{
+					TFBot
+						{
+							Class Pyro
+							Skill Easy
+							WeaponRestrictions PrimaryOnly
+							tag flankbot
+						}
+					TFBot
+						{
+							Class Pyro
+							Skill Easy
+							WeaponRestrictions PrimaryOnly
+							tag flankbot
+						}
+					TFBot
+						{
+							Template T_TFBot_Heavyweapons_Eviction
+							tag flankbot
+						}
+					TFBot
+						{
+							Template T_TFBot_Heavyweapons_Eviction
+							tag flankbot
+						}
+				}
 		}
 	}
 
@@ -905,23 +914,26 @@ WaveSchedule
 			MaxActive 12
 			TotalCurrency 50
 
-				TFBot
-					{
-						Class Demoman
-						Skill Easy
-						WeaponRestrictions PrimaryOnly
-						tag flankbot
-					}
-				TFBot
-					{
-						Template T_TFBot_Demoman_Knight
-						tag flankbot
-					}
-				TFBot
-					{
-						Template T_TFBot_Demoman_Knight
-						tag flankbot
-					}
+				Squad
+				{
+					TFBot
+						{
+							Class Demoman
+							Skill Easy
+							WeaponRestrictions PrimaryOnly
+							tag flankbot
+						}
+					TFBot
+						{
+							Template T_TFBot_Demoman_Knight
+							tag flankbot
+						}
+					TFBot
+						{
+							Template T_TFBot_Demoman_Knight
+							tag flankbot
+						}
+				}
 		}
 		
 		WaveSpawn //

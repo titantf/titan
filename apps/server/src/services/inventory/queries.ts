@@ -40,10 +40,12 @@ import { cmpId, compareDefs, idDirection } from "./grid-order";
 import type { HistoryViewer } from "./history-players";
 import { type DetailsCopy, itemDetails, type OwnState } from "./item-details";
 import { BOOK_REF } from "./item-gateway-book";
+import { STADIUM_REF, TRIP_REF } from "./item-gateway-trip";
 import { oid } from "./owned-counts";
 import { type OwnedDef, ownedStacks } from "./owned-defs";
 import { type PageFilters, pageDefs } from "./page-filters";
 import { hiddenPresents, hidesItem, presentView } from "./present-view";
+import { type StrongestPets, strongestPets } from "./strongest-pets";
 import { isWorn } from "./worn-now";
 import { insideLevel, listedCopies, wrappedRow } from "./wrapped-stacks";
 
@@ -89,45 +91,53 @@ interface PageQuery {
 }
 
 /**
- * The presents `ids` on top of a page, newest first, as rows with what is
- * inside (hidden later), and the part of the page left for the rest.
+ * The copies `ids` on top of a page, in that order, as rows (what is inside a
+ * present is hidden later), and the part of the page left for the rest.
  */
-async function presentRows(
+async function topRows(
 	ids: ObjectId[],
 	q: PageQuery
 ): Promise<{ rest: PageQuery; rows: PageRow[] }> {
 	const skip = Math.max(0, q.skip - ids.length);
 	const end = Math.max(0, q.skip + q.take - ids.length);
 	const rest = { ...q, skip, take: end - skip };
-	if (q.skip >= ids.length) {
+	const wanted = ids.slice(q.skip, q.skip + q.take);
+	if (wanted.length === 0) {
 		return { rest, rows: [] };
 	}
 	const copies = await classCopies(
-		{ _id: { $in: ids }, userId: q.match.userId },
+		{ _id: { $in: wanted }, userId: q.match.userId },
 		null,
 		-1,
-		q.skip,
-		q.take
+		0,
+		wanted.length
 	);
+	const place = new Map(wanted.map((id, at) => [String(id), at]));
 	const catalog = await storeCatalog(
 		copies.map(({ itemId }) => String(itemId))
 	);
-	return { rest, rows: copyRows(copies, catalog) };
+	const rows = copyRows(copies, catalog).sort(
+		(a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0)
+	);
+	return { rest, rows };
 }
 
 /**
  * Grouped mode: one row per definition, Unusual effect and Shiny mark, and one for the
  * presents with that inside, identified by its oldest copy. `q.match` finds
- * the plain copies.
+ * the plain copies; `best` puts the items with the strongest pets first.
  */
 async function groupedPage(
 	defs: OwnedDef[],
+	best: StrongestPets["best"],
 	q: PageQuery
 ): Promise<{ rows: PageRow[]; total: number }> {
 	const dir = idDirection(q.order);
 	defs.sort(
 		(a, b) =>
-			compareDefs(q.order, a.item, b.item) || cmpId(a.firstId, b.firstId) * dir
+			(best.get(b.item.id) ?? 0) - (best.get(a.item.id) ?? 0) ||
+			compareDefs(q.order, a.item, b.item) ||
+			cmpId(a.firstId, b.firstId) * dir
 	);
 	const page = defs.slice(q.skip, q.skip + q.take);
 	const plain = page.filter((d) => d.favourite === undefined);
@@ -265,22 +275,30 @@ export async function listInventory(
 	const grouped = input.mode === "group";
 	const readPage = async () => {
 		const defs = pageDefs(owned, input);
-		const { rest, rows: top } = await presentRows(presents.onTop, {
-			match: grouped ? plain : listedCopies(match, input, stacks, found.own),
+		const copies = grouped
+			? match
+			: listedCopies(match, input, stacks, found.own);
+		const pets = await strongestPets(defs, copies, input.order, grouped);
+		const onTop = [
+			...presents.onTop.toSorted((a, b) => cmpId(String(b), String(a))),
+			...pets.ids,
+		];
+		const { rest, rows: top } = await topRows(onTop, {
+			match: grouped ? plain : copies,
 			order: input.order,
 			skip: (input.page - 1) * input.limit,
 			take: input.limit,
 		});
 		const page = grouped
-			? await groupedPage(defs, rest)
-			: await copiesPage(defs, {
+			? await groupedPage(pets.rest, pets.best, rest)
+			: await copiesPage(pets.rest, {
 					...rest,
-					filtered: found.orphans || defs.length < owned.length,
+					filtered: found.orphans || pets.rest.length < owned.length,
 				});
 		const rows = [...top, ...page.rows];
 		const styled = { items: rows.map((row) => row.item), ownerId: owner };
 		const marks = await copyMarks(rows, viewer, grouped ? null : styled);
-		return { marks, rows, total: presents.onTop.length + page.total };
+		return { marks, rows, total: onTop.length + page.total };
 	};
 	const [{ marks, rows, total }, counted] = await Promise.all([
 		readPage(),
@@ -320,7 +338,7 @@ export async function inventorySummary(userId: Id) {
 		BankItemModel.countDocuments({
 			deleted: false,
 			locked: true,
-			"lockRef.refType": { $ne: BOOK_REF },
+			"lockRef.refType": { $nin: [BOOK_REF, STADIUM_REF, TRIP_REF] },
 			userId,
 		}),
 	]);

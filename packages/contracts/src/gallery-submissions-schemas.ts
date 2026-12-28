@@ -12,6 +12,7 @@ import {
 	GALLERY_REJECT_NOTE_MAX,
 	GALLERY_REJECT_REASON_IDS,
 	GALLERY_SUBMISSION_STATUSES,
+	galleryLastYear,
 	GALLERY_SUBMISSION_LIMITS as LIMITS,
 } from "./gallery-submissions";
 import { MAP_NAME_RE } from "./maps-limits";
@@ -42,7 +43,7 @@ const YEAR_MESSAGE = "Pick the year it was taken";
 const FOUR_DIGITS = /^\d{4}$/;
 
 const isPostYear = (year: number) =>
-	year >= GALLERY_FIRST_YEAR && year <= new Date().getUTCFullYear();
+	year >= GALLERY_FIRST_YEAR && year <= galleryLastYear();
 
 const yearNumber = z.number().int().refine(isPostYear, YEAR_MESSAGE);
 

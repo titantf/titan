@@ -164,12 +164,13 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 	const mapCfg = readdirSync(join(GAME, "custom/mvm/map-cfg")).filter((name) =>
 		name.endsWith(".cfg")
 	);
-	// mvm_.cfg only names the mode of the stock MvM maps (#612), the others are
-	// the configs of one map: hamn's (#643) and a script guard (#905).
+	// mvm_.cfg names the mode of Valve's maps (#612), the others are for one map.
 	const NOT_A_MODE = new Set([
 		"mvm_.cfg",
 		"mvm_ma_ep13_3_v3.cfg",
 		"koth_trainsawlaser.cfg",
+		"mvm_decoyinvasion.cfg",
+		"mvm_open_v2.cfg",
 	]);
 	const prefixes = mapCfg
 		.filter((name) => !(name.includes("load_") || NOT_A_MODE.has(name)))
@@ -312,6 +313,46 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 				expect(source).toContain(`RegConsoleCmd("${name}",`);
 			}
 		}
+	});
+
+	// NativeVotes picks the winner of a tie at random.
+	test("a tie fails in the /wave and /voterestart votes, and no other vote may run", () => {
+		for (const plugin of ["mvm_jumptowave", "mvm_restart_wave"]) {
+			const source = read(`server/plugins/${plugin}.sp`);
+			expect(source).toContain("GetMenuVoteInfo(param2, votes, total);");
+			expect(source).toContain(
+				"param1 == NATIVEVOTES_VOTE_YES && ReadyVote_Passed(votes, total)"
+			);
+			expect(source).toContain(
+				"if (NativeVotes_IsVoteInProgress() || IsVoteInProgress())"
+			);
+		}
+	});
+
+	test("/voterestart restarts only the wave that it was called in", () => {
+		const source = read("server/plugins/mvm_restart_wave.sp");
+		expect(source).toContain('HookEvent("mvm_begin_wave", Event_WaveBegin,');
+		const passed = body(source, "public int NativeVotes_RestartWave(");
+		expect(
+			passed.indexOf("if (g_iWavesBegun != g_iVoteBegun)")
+		).toBeGreaterThan(-1);
+		expect(passed.indexOf("if (g_iWavesBegun != g_iVoteBegun)")).toBeLessThan(
+			passed.indexOf("ForceWaveRestart();")
+		);
+	});
+
+	// The ready states of Fast mode and of a passed /ready vote do not show that an AFK player is there.
+	test("titan-mvm knows a ready that the player did not give", () => {
+		expect(read("server/plugins/mvm_speedmode.sp")).toContain(
+			'FakeClientCommand(client, "tournament_player_readystate 1 auto");'
+		);
+		const ready = read("tf/addons/sourcemod/scripting/titan-mvm/ready.sp");
+		expect(body(ready, "public Action Command_ReadyState(")).toContain(
+			'g_bReadyAuto[client] = StrEqual(by, "auto");'
+		);
+		expect(body(ready, "static void Ready_All()")).toContain(
+			"g_bReadyAuto[client] = Ready_IsReady(client);"
+		);
 	});
 
 	// titantf/titan#593: headshots and the Machine Attacks subtitles of the old MvM servers.

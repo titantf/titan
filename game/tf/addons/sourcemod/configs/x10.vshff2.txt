@@ -650,6 +650,14 @@
 		"apply z velocity on damage" "50" //Vertical Swing
 		"melee attack rate bonus" "0.7" //+30% Faster Swing Speed
 	}
+	"999" //Festive Holy Mackerel
+	{
+		"damage bonus" "1.1" //10% Damage Bonus
+		"hit self on miss" "1" //Hit yourself if you Miss
+		"apply look velocity on damage" "200" //Horizontal Swing
+		"apply z velocity on damage" "50" //Vertical Swing
+		"melee attack rate bonus" "0.7" //+30% Faster Swing Speed
+	}
 	"572" //Unarmed Combat
 	{
 		"damage bonus" "1.1" //10% Damage Bonus
@@ -1413,6 +1421,14 @@
 		"maxammo primary increased" "2.5" //+500% max ammo
 		"damage bonus vs burning" "3.5"
 	}
+	"832" //Huo Long Heatmaker
+	{
+		"damage penalty" "0.5"
+		"uses ammo while aiming" "30" //30 Ammo for fire
+		"weapon burn dmg increased" "5" //10x Afterburn damage	
+		"maxammo primary increased" "2.5" //+500% max ammo
+		"damage bonus vs burning" "3.5"
+	}
 	"812" //Flying Guillotine
 	{
 		"crit vs stunned players" "65536" //Crit vs Stunned Players
@@ -1420,7 +1436,21 @@
 		"fire rate bonus" "0.1"
 		"damage bonus penalty" "0.6" // -40% damage decrease
 	}
+	"833" //Flying Guillotine
+	{
+		"crit vs stunned players" "65536" //Crit vs Stunned Players
+		"effect bar recharge rate increased" "0.05" //10x Faster recharge speed
+		"fire rate bonus" "0.1"
+	}
 	"813" //Neon Annihilator
+	{
+		"damage penalty" "0.4" //-70% damage
+		"dmg penalty vs players" "1"
+		"fire rate bonus" "0.3"
+		"max health additive penalty" "-75" //-50 Health
+		"move speed bonus" "1.4"	//140% more run speed
+	}
+	"834" //Neon Annihilator
 	{
 		"damage penalty" "0.4" //-70% damage
 		"dmg penalty vs players" "1"

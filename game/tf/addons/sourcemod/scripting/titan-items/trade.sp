@@ -202,6 +202,7 @@ static void Trade_Request(int partner, int requester)
 	Titan_MenuTitle(menu, "%s", title);
 	char info[32];
 	Format(info, sizeof(info), "yes,%d", GetClientUserId(requester));
+	Titan_MenuOffWeapons(menu);
 	menu.AddItem(info, "Yes");
 	Format(info, sizeof(info), "no,%d", GetClientUserId(requester));
 	menu.AddItem(info, "No");
@@ -246,8 +247,46 @@ public int Trade_RequestHandler(Menu menu, MenuAction action, int partner, int i
 	char requesterName[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(requester, requesterName, sizeof(requesterName), C_GREEN2);
 	Titan_PrintNamed(partner, "%sYou accepted %s%s's trade request. Your trade offer links have been shared with them.", C_GREEN2, requesterName, C_GREEN2);
-	Trade_AcceptedMenu(requester, partner);
+	Trade_AcceptedAsk(requester, partner);
 	EmitSoundToClient(requester, SOUND_TRADE_ALERT);
+	return 0;
+}
+
+#define TRADE_KEY_CHOOSE 7
+
+/** The user id of the player who accepted this one's request. */
+static int s_iTradeAccepted[MAXPLAYERS + 1];
+
+/** Opens by itself for the player who asked: 7 and 0, because 1 to 6 are weapon keys. */
+static void Trade_AcceptedAsk(int requester, int partner)
+{
+	s_iTradeAccepted[requester] = GetClientUserId(partner);
+	char title[192];
+	Format(title, sizeof(title), "%N has accepted your trade request.", partner);
+	Titan_WrapText(title, title, sizeof(title));
+	Panel panel = new Panel();
+	Titan_PanelTitle(panel, title);
+	panel.DrawText(" ");
+	panel.CurrentKey = TRADE_KEY_CHOOSE;
+	panel.DrawItem("Choose how to trade");
+	TitanMenu_PageEnd(panel, false, false);
+	panel.Send(requester, Trade_AcceptedAskHandler, MENU_TIME_FOREVER);
+	delete panel;
+}
+
+public int Trade_AcceptedAskHandler(Menu menu, MenuAction action, int client, int key)
+{
+	if (action != MenuAction_Select || key != TRADE_KEY_CHOOSE || !Items_IsHuman(client))
+	{
+		return 0;
+	}
+	int partner = GetClientOfUserId(s_iTradeAccepted[client]);
+	if (!Items_IsHuman(partner))
+	{
+		PrintToChat(client, "%s The trade partner has left the server and is no longer valid.", CHAT_TAG);
+		return 0;
+	}
+	Trade_AcceptedMenu(client, partner);
 	return 0;
 }
 

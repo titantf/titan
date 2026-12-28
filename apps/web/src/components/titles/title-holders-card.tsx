@@ -7,12 +7,14 @@ import {
 } from "@hype/contracts/title-holders";
 import { useQuery } from "@tanstack/react-query";
 import { CrownIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import {
 	WidgetCard,
 	WidgetEmpty,
 	WidgetLink,
 } from "@/components/home-widgets/widget-card";
+import { WidgetFailed } from "@/components/home-widgets/widget-failed";
 import { SkeletonOf } from "@/components/site/skullet";
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
@@ -73,19 +75,26 @@ export function TitleHoldersCard() {
 		staleTime: STALE_MS,
 	});
 	const { data, isError } = query;
-	const empty = isError || data?.rows.length === 0;
+	let instead: ReactNode = null;
+	if (isError && !data) {
+		instead = (
+			<WidgetFailed icon={CrownIcon} queries={[query]}>
+				Title holders could not be loaded.
+			</WidgetFailed>
+		);
+	} else if (data?.rows.length === 0) {
+		instead = (
+			<WidgetEmpty icon={CrownIcon}>
+				Nobody holds a title right now.
+			</WidgetEmpty>
+		);
+	}
 	return (
 		<WidgetCard
 			action={<WidgetLink href={TITLE_HOLDERS_HREF}>See all</WidgetLink>}
 			title={HOME_WIDGET_TITLES.titles}
 		>
-			{empty ? (
-				<WidgetEmpty icon={CrownIcon}>
-					{isError
-						? "Title holders could not be loaded."
-						: "Nobody holds a title right now."}
-				</WidgetEmpty>
-			) : (
+			{instead ?? (
 				<SkeletonOf
 					data={data}
 					label="Loading the title holders"

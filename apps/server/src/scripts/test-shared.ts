@@ -21,6 +21,9 @@ const TEST_PATH = /^(?:\.\/)?(.+\.test\.tsx?)$/;
 const FAIL_LINE = /^\(fail\)/gm;
 /** On GitHub, bun prints the output of each test file under this line. */
 const FILE_GROUP = /^##\[group\](?:\.\/)?(.+\.test\.tsx?):$/gm;
+const GROUP_LINE = /^##\[(?:group\](?:\.\/)?(.+\.test\.tsx?):|endgroup\])$/;
+/** The last line of a run that got to its end. */
+const RUN_END = /^Ran \d+ tests? across \d+ files?\./m;
 const TEST = ["bun", "src/scripts/test-run.ts", "bun", "test"];
 
 /** The test files in a report of `bun test --reporter=junit`, or only those with a failure. */
@@ -40,9 +43,37 @@ export function failedFiles(report: string): string[] {
 	return [...reportedFiles(report, true)].sort();
 }
 
-/** The test files named in `args` that the report does not have: none of their tests ran. */
-export function lostFiles(report: string, args: readonly string[]): string[] {
-	const ran = reportedFiles(report, false);
+/**
+ * The test files that `output` shows, or only those with a failed test: after an
+ * error outside a test bun may leave no report. None for a run that was cut off.
+ */
+function printedFiles(output: string, onlyFailed: boolean): Set<string> {
+	const files = new Set<string>();
+	if (!RUN_END.test(output)) {
+		return files;
+	}
+	let path: string | undefined;
+	for (const line of output.split("\n")) {
+		const header = GROUP_LINE.exec(line);
+		if (header) {
+			[, path] = header;
+		} else if (path && (!onlyFailed || line.startsWith("(fail)"))) {
+			files.add(path);
+		}
+	}
+	return files;
+}
+
+/**
+ * The test files named in `args` that neither the report nor the output has: none
+ * of their tests ran.
+ */
+export function lostFiles(
+	report: string,
+	args: readonly string[],
+	output = ""
+): string[] {
+	const ran = reportedFiles(report, false).union(printedFiles(output, false));
 	const named = args.flatMap((arg) => TEST_PATH.exec(arg)?.[1] ?? []);
 	return [...new Set(named)].filter((path) => !ran.has(path)).sort();
 }
@@ -75,11 +106,16 @@ export function secondRun(
 	if (code === 0) {
 		return null;
 	}
-	const lost = lostFiles(report, args);
+	const lost = lostFiles(report, args, output);
 	const loose = filesWithLooseError(output);
 	// An error outside a test that no named file accounts for: any file may have it.
 	const unnamed = loose === null && lost.length === 0;
-	const named = [...failedFiles(report), ...lost, ...(loose ?? [])];
+	const named = [
+		...failedFiles(report),
+		...printedFiles(output, true),
+		...lost,
+		...(loose ?? []),
+	];
 	const files = code === 1 && !unnamed ? [...new Set(named)].sort() : [];
 	return files.length > 0 ? files.map((f) => `./${f}`) : [...args];
 }
@@ -89,36 +125,48 @@ const IGNORE = "--path-ignore-patterns=";
 /** Seconds of a file that is not in SLOW: a clean database and a few short tests. */
 const USUAL = 1;
 /**
- * Seconds of the slow files on CI (27 December 2026). Only the balance depends on
+ * Seconds of the slow files on CI (green runs of 27 December 2026). Only the balance depends on
  * it: an old number or a missing file makes one shard longer, no test is left out.
  */
 const SLOW: Readonly<Record<string, number>> = {
-	"src/jobs/jobs-smoke.test.ts": 24,
-	"src/jobs/live.test.ts": 15,
-	"src/routes/admin/account-moves.routes.test.ts": 13,
-	"src/routes/flair-season.test.ts": 9,
+	"src/jobs/jobs-smoke.test.ts": 23,
+	"src/jobs/live.test.ts": 12,
+	"src/lib/indexes.test.ts": 6,
+	"src/routes/admin/access.routes.test.ts": 10,
+	"src/routes/admin/account-moves.routes.test.ts": 9,
+	"src/routes/casino.test.ts": 6,
+	"src/routes/gallery-submissions-admin.routes.test.ts": 6,
 	"src/routes/game/long-poll.routes.test.ts": 16,
-	"src/routes/inventory/red-packet.routes.test.ts": 31,
-	"src/routes/progression/hub-packs.test.ts": 10,
-	"src/security/security.routes.test.ts": 16,
+	"src/routes/guilds-rival-cups.test.ts": 10,
+	"src/routes/live.routes.test.ts": 6,
+	"src/routes/progression/hub-packs.test.ts": 5,
 	"src/server-process.test.ts": 15,
-	"src/services/admin/account-moves/sweep.test.ts": 12,
-	"src/services/casino/giveaway.test.ts": 10,
-	"src/services/challenges/santa-hat-to-pack.test.ts": 11,
-	"src/services/game/casino/expire-queue.test.ts": 20,
-	"src/services/game/challenges-contracts/mvm-packs.test.ts": 12,
-	"src/services/game/challenges-contracts/new-year-run.test.ts": 40,
-	"src/services/game/challenges-contracts/pet-week-run.test.ts": 62,
-	"src/services/game/challenges-contracts/reward-limit.test.ts": 9,
+	"src/services/admin/account-moves/sweep.test.ts": 10,
+	"src/services/casino/giveaway.test.ts": 11,
+	"src/services/challenges/community-payout.test.ts": 6,
+	"src/services/challenges/santa-hat-to-pack.test.ts": 9,
+	"src/services/game/challenges-contracts/challenges-contracts.test.ts": 7,
+	"src/services/game/challenges-contracts/mvm-packs.test.ts": 9,
+	"src/services/game/challenges-contracts/new-year-run.test.ts": 8,
+	"src/services/game/challenges-contracts/pet-week-edges.test.ts": 11,
+	"src/services/game/challenges-contracts/pet-week-run.test.ts": 5,
 	"src/services/game/core/motd-revoke.test.ts": 11,
-	"src/services/game/player-menus/cards.test.ts": 12,
+	"src/services/game/core/motd-signin.test.ts": 9,
+	"src/services/game/player-menus/cards.test.ts": 6,
+	"src/services/game/player-menus/crafting.test.ts": 7,
+	"src/services/game/player-menus/santa.test.ts": 6,
+	"src/services/game/presentation-gamemodes/mvm-record-rewards.test.ts": 13,
 	"src/services/game/presentation-gamemodes/mvm-short-missions.test.ts": 16,
-	"src/services/game/presentation-gamemodes/mvm-star-times.test.ts": 9,
+	"src/services/game/quests-law/missions-scale.test.ts": 6,
+	"src/services/game/quests-law/team-contract-runs.test.ts": 7,
+	"src/services/game/server-admin/staff-call.test.ts": 5,
+	"src/services/game/win-run/win-run.test.ts": 7,
+	"src/services/hunt/take-back.test.ts": 5,
+	"src/services/inventory/list-inventory.test.ts": 8,
 	"src/services/maps/stills/sources.test.ts": 9,
-	"src/services/market/buy-orders.conservation.test.ts": 10,
-	"src/services/player-contracts/bonus-credits.test.ts": 10,
-	"src/services/player-contracts/game-flow.test.ts": 9,
-	"src/services/retention/sweep-run.test.ts": 19,
+	"src/services/player-contracts/bonus-credits.test.ts": 8,
+	"src/services/retention/sweep-run.test.ts": 11,
+	"src/services/secret-santa/secret-santa-gifts.test.ts": 6,
 };
 
 /** The files of shard `index` (from 1) of `count`; each file is in exactly one shard. */

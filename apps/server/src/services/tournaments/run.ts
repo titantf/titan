@@ -5,6 +5,7 @@
 // repeated run changes nothing.
 import { TournamentModel, TournamentPlayerModel } from "@hype/db";
 
+import { Failures } from "../../lib/failures";
 import { currentRoundOf, type TournamentDoc, tournamentOf } from "./common";
 import { cutRound, isCountable } from "./cut";
 import { fillRound, isDue, openRound } from "./open";
@@ -94,6 +95,10 @@ async function release(signal?: AbortSignal): Promise<number> {
 	return told;
 }
 
+/**
+ * A tournament that fails does not hold up the rounds and rewards of the
+ * others; the call throws after them, and the next run goes on with it.
+ */
 export async function runTournaments(
 	now = new Date(),
 	signal?: AbortSignal
@@ -113,19 +118,37 @@ export async function runTournaments(
 			{ "rounds.0.startsAt": { $lte: now }, status: "scheduled" },
 		],
 	}).lean<TournamentDoc[]>();
+	const failures = new Failures();
 	for (const tournament of live) {
 		// biome-ignore lint/performance/noAwaitInLoops: one tournament at a time
-		await step(tournament, now, result, signal);
+		await failures.run(
+			{
+				action: "tournaments.step_failed",
+				tournamentId: String(tournament._id),
+			},
+			() => step(tournament, now, result, signal)
+		);
 	}
-	result.cancelled = await release(signal);
+	const told = await failures.run(
+		{ action: "tournaments.release_failed" },
+		() => release(signal)
+	);
+	result.cancelled = told ?? 0;
 	const ended = await TournamentModel.find({
 		rewardsPaidAt: null,
 		status: "ended",
 	}).lean<TournamentDoc[]>();
 	for (const tournament of ended) {
 		// biome-ignore lint/performance/noAwaitInLoops: one tournament at a time
-		const { paid } = await payTournament(tournament, now, signal);
-		result.paid += paid;
+		const payout = await failures.run(
+			{
+				action: "tournaments.payout_failed",
+				tournamentId: String(tournament._id),
+			},
+			() => payTournament(tournament, now, signal)
+		);
+		result.paid += payout?.paid ?? 0;
 	}
+	failures.throwIfAny("steps of the tournaments failed");
 	return result;
 }

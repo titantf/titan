@@ -3,6 +3,7 @@ import { createDb, mongoose } from "@hype/db";
 import { log } from "evlog";
 
 import { ENV } from "./env.server";
+import { authRateLimitStorage } from "./lib/auth-rate-limit";
 import { logEvent } from "./lib/request-log";
 import { welcomeNewPlayer } from "./services/core/welcome";
 import { emailSendingEnabled } from "./services/email/config";
@@ -83,6 +84,7 @@ export const auth = createAuth(ENV, db, [], {
 	onFirstSignIn: async ({ user }) => {
 		await welcomeNewPlayer(user.id);
 	},
+	rateLimitStorage: authRateLimitStorage,
 });
 
 function summarize(value: unknown): unknown {

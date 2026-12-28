@@ -12,7 +12,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { useMe } from "@/hooks/use-me";
-import { ApiError, api, type Query } from "@/lib/api-client";
+import { api, type Query } from "@/lib/api-client";
+import { retryLostConnection } from "@/lib/query-policy";
 
 import { OverallAroundTable } from "./leaderboard-tables";
 import { PlaytimeTable } from "./time-and-wealth-tables";
@@ -33,7 +34,7 @@ function useAround<Row>(
 		initialData: initial ?? undefined,
 		queryFn: () => api.get<AroundYou<Row>>(path, query),
 		queryKey: ["stats", "around", path, query],
-		retry: (count, error) => !(error instanceof ApiError) && count < 2,
+		retry: retryLostConnection,
 		staleTime: 60_000,
 	});
 	return { around, signedIn };

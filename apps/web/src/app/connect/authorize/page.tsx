@@ -2,12 +2,13 @@ import type { OauthConsentInfo } from "@hype/contracts/oauth-apps";
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
 
+import { AuthShell } from "@/components/site/auth-shell";
 import { apiGetOrNull } from "@/lib/api";
 import { connectLoginPath } from "@/lib/connect-login";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-import { BrokenRequest, ConnectShell } from "../connect-shell";
+import { BrokenRequest } from "../connect-shell";
 import { ConsentForm } from "./consent-form";
 
 export const metadata: Metadata = {
@@ -67,13 +68,13 @@ export default async function ConnectAuthorizePage({
 		);
 	}
 	return (
-		<ConnectShell>
+		<AuthShell>
 			<ConsentForm
 				info={info}
 				redirectHost={redirectHost}
 				sharesProfile={one(search.scope).split(" ").includes("profile")}
 				websiteHost={hostOf(info.app.website)}
 			/>
-		</ConnectShell>
+		</AuthShell>
 	);
 }

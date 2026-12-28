@@ -111,6 +111,19 @@ describe("closing a listing whose items are gone", () => {
 		expect((await read(listing)).status).toBe("open");
 	});
 
+	test("a missing item is noted until all are back (#3965)", async () => {
+		const listing = await postPair(await makeUser());
+		const missingAt = async () =>
+			(await db.Tf2ListingModel.findById(listing.id).lean())?.itemsMissingAt;
+		const all = assetsOf(listing);
+		await sweep(at(0), (now) => holding(all, now));
+		expect(await missingAt()).toBeUndefined();
+		await sweep(at(40), (now) => holding(all.slice(0, 1), now));
+		expect(await missingAt()).toEqual(at(40));
+		await sweep(at(80), (now) => holding(all, now));
+		expect(await missingAt()).toBeUndefined();
+	});
+
 	test("a listing changed since the first look needs two new ones", async () => {
 		const listing = await postListing(await makeUser());
 		await sweep(at(0), (now) => holding([], now));

@@ -1,5 +1,5 @@
 // Tests of the pure rules of titan-mvm's last-robot callouts (titan-mvm/last-pure.sp, #883):
-// when the outlines go on, how many robots get one, the !spot wait, the nearest robots and the
+// when the outlines go on, how many robots get one and which first, the !spot wait, the nearest robots and the
 // marker text. Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -23,6 +23,8 @@ public void OnPluginStart()
 	Tests_Begin("titan-mvm-last");
 	Tests_Run("Last_ShouldMark", Test_ShouldMark);
 	Tests_Run("Last_MarkCount", Test_MarkCount);
+	Tests_Run("Last_Rank", Test_Rank);
+	Tests_Run("Last_Pick", Test_Pick);
 	Tests_Run("Last_SpotWait", Test_SpotWait);
 	Tests_Run("Last_Nearest", Test_Nearest);
 	Tests_Run("Last_Label", Test_Label);
@@ -46,6 +48,31 @@ void Test_MarkCount()
 	AssertEq("never over 12", Last_MarkCount(30, 40), LAST_MARK_MAX);
 	AssertEq("none", Last_MarkCount(0, 6), 0);
 	AssertEq("bad input", Last_MarkCount(-2, 6), 0);
+}
+
+void Test_Rank()
+{
+	AssertEq("a robot of the wave", Last_Rank(true, false), LAST_RANK_WAVE);
+	AssertEq("a support or mission robot", Last_Rank(false, true), LAST_RANK_NONE);
+	AssertEq("one icon for both", Last_Rank(true, true), LAST_RANK_MAYBE);
+	AssertEq("not on the wave bar", Last_Rank(false, false), LAST_RANK_MAYBE);
+}
+
+void Test_Pick()
+{
+	// Seven robots that may be support robots are in the slots before the wave's last one.
+	int ranks[10] = { 0, 1, 1, 1, 1, 1, 1, 1, 0, 2 };
+	bool picked[10];
+	AssertEq("at most 6", Last_Pick(ranks, picked, 10, 6), 6);
+	AssertTrue("the wave's last robot", picked[9]);
+	AssertTrue("then the others in slot order", picked[1] && picked[5]);
+	AssertFalse("no room left", picked[6]);
+	AssertFalse("a support robot", picked[8]);
+	bool none[10];
+	AssertEq("no outlines", Last_Pick(ranks, none, 10, 0), 0);
+	AssertFalse("nobody", none[9]);
+	int support[3] = { 0, 0, 0 };
+	AssertEq("only support robots", Last_Pick(support, none, 3, 6), 0);
 }
 
 void Test_SpotWait()

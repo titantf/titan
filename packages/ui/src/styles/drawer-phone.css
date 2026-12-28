@@ -37,6 +37,9 @@
 			overflow-x: hidden !important;
 			overflow-y: auto !important;
 			overscroll-behavior: contain;
+			/* The field that Tab or the keyboard's Next goes to stops clear of
+			   the pinned header, and of the footer below. */
+			scroll-padding-top: 8rem;
 			border-radius: var(--sheet-radius) !important;
 			opacity: 1 !important;
 			scale: 1 !important;
@@ -155,13 +158,6 @@
 			background-color: transparent;
 			box-shadow: none;
 		}
-		/* A phone on its side: half the screen is about 195px, so the header
-		   scrolls away with the content instead of keeping most of it. */
-		@media (max-height: 500px) {
-			:is(.drawer-on-phone, .drawer-on-phone > form) > [data-slot$="-header"] {
-				position: static;
-			}
-		}
 		/* The footer (the action buttons) is pinned to the bottom edge, under
 		   the rounded corners, on a solid colour (the footer's own tint is
 		   see-through, which would show the content passing under it). */
@@ -171,6 +167,7 @@
 			[data-drawer-footer]
 		) {
 			padding-bottom: 0 !important;
+			scroll-padding-bottom: 6rem;
 		}
 		:is(.drawer-on-phone, .drawer-on-phone > form) > [data-slot$="-footer"] {
 			position: sticky;
@@ -203,6 +200,52 @@
 			[data-drawer-footer]
 		) {
 			--sf-on-b: 0 !important;
+		}
+		/* A phone on its side: half the screen is about 180px, and a header
+		   and a footer take most of it. So the whole drawer scrolls as one:
+		   the header goes with the content, and a list that scrolls on its
+		   own takes its full height. Between a pinned header and footer it
+		   had none: the Filters drawer showed no filters. */
+		@media (max-height: 500px) {
+			:is(.drawer-on-phone, .drawer-on-phone > form) > [data-slot$="-header"] {
+				position: static;
+			}
+			:is(.drawer-on-phone, .motion-sheet[data-side="bottom"]) {
+				scroll-padding-top: 2rem;
+			}
+			:is(.drawer-on-phone, .motion-sheet[data-side="bottom"])
+				> .overflow-y-auto {
+				flex: none !important;
+				max-height: none !important;
+				overflow: visible !important;
+			}
+			/* One row of buttons (Clear and Show under the filters) stays in
+			   reach. A taller footer, as a campaign step's, comes last. */
+			.motion-sheet[data-side="bottom"] {
+				scroll-padding-bottom: 4.5rem;
+			}
+			.motion-sheet[data-side="bottom"]:not([data-keyboard])
+				> .flex-row[data-slot="sheet-footer"] {
+				position: sticky;
+				bottom: 0;
+				z-index: 1;
+				background-color: inherit;
+			}
+			/* The sheet's content passes under its handle, as in a dialog. */
+			.motion-sheet[data-side="bottom"][data-scrolled] > .drawer-grip {
+				align-self: stretch !important;
+				width: auto !important;
+				background-color: inherit;
+			}
+			/* With the keyboard up about 110px is left: a pinned footer lay
+			   over the field being typed in. */
+			.drawer-on-phone[data-keyboard] > [data-slot$="-footer"],
+			.drawer-on-phone[data-keyboard] > form > [data-slot$="-footer"] {
+				position: static;
+			}
+			.drawer-on-phone[data-keyboard] {
+				scroll-padding-bottom: 1rem !important;
+			}
 		}
 	}
 	/* From 768px up the dialog scrolls by its own overflow class. One that

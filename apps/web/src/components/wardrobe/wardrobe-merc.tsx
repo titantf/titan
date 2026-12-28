@@ -1,16 +1,11 @@
 "use client";
 
 import type { MercSpec } from "@hype/tf-stage";
-import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
+import { MercStageView } from "@/components/tf2/merc-stage-late";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useStill3d } from "@/hooks/use-lite";
-
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
 
 /** The merc of a Wardrobe item; the picture until he is in, and when he
  * cannot be drawn. Low performance mode keeps the picture until asked. */

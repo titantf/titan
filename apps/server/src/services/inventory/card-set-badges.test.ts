@@ -67,4 +67,25 @@ describe("card set badges (#207)", () => {
 		await craftSet(owner, 2);
 		expect(await ownSets()).toEqual([{ crafted: 2, series: 2 }]);
 	});
+
+	test("a set crafted before its series got more cards still counts (#4057)", async () => {
+		await ensureCardSeries();
+		// Series 4 had only these five cards at first.
+		const cards = await StoreItemModel.find({
+			legacyId: { $gte: 3881, $lte: 3885 },
+		}).lean();
+		expect(cards).toHaveLength(5);
+		await Promise.all(cards.map((card) => grantItems(owner, card._id)));
+		await withTransaction(async (session) => {
+			for (const card of cards) {
+				// biome-ignore lint/performance/noAwaitInLoops: one session does one thing at a time
+				await endCopy(
+					{ itemId: card._id, userId: owner.userId },
+					{ event: "used", via: "craft" },
+					session
+				);
+			}
+		});
+		expect(await ownSets()).toEqual([{ crafted: 1, series: 4 }]);
+	});
 });

@@ -108,6 +108,10 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"settings.inverseNavbar",
 		"settingsUpdatedAt.navbarInverse"
 	),
+	privateContracts: at(
+		"settings.privateContracts",
+		"settingsUpdatedAt.privateContracts"
+	),
 	privateInventory: at(
 		"settings.privateInventory",
 		"settingsUpdatedAt.privateInventory"

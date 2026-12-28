@@ -46,14 +46,20 @@ export function WantLine({
  */
 export function WantBlock({
 	className,
+	initial,
 	look = "page",
 	target,
 }: {
 	className?: string;
+	/** The answer the page read for the first paint; without it, a skeleton. */
+	initial?: InterestedState | undefined;
 	look?: WantLook;
 	target: InterestedTarget;
 }) {
-	const { data: state, isPending } = useInterested(interestedKey(target));
+	const { data: state, isPending } = useInterested(
+		interestedKey(target),
+		initial
+	);
 	if (isPending) {
 		return (
 			<WantLoading

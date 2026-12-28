@@ -41,11 +41,15 @@ import { ItemDetailsBlock, WeaponStats } from "@/components/items/item-details";
 import { OwnershipLine } from "@/components/items/ownership-line";
 import { ItemPlaceLinks } from "@/components/items/places/item-place-links";
 import { asKnown } from "@/components/items/present";
-import { WindowItemPreview } from "@/components/items/preview/lazy-item-preview";
+import {
+	bringIntoView,
+	WindowItemPreview,
+} from "@/components/items/preview/lazy-item-preview";
 import {
 	CopyCommandButton,
 	PreviewToggle,
 } from "@/components/items/preview/preview-actions";
+import { previewDescription } from "@/components/items/preview/preview-data";
 import { fromItemDef } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
@@ -67,7 +71,7 @@ import { previewCommand } from "./constants";
 import { EquipAction } from "./equip-action";
 import { EquipPanel } from "./equip-panel";
 import { GiftWrapPanel } from "./gift-wrap";
-import { toastError, useInvalidateWithout } from "./hooks";
+import { useActionError, useInvalidateWithout } from "./hooks";
 import { InspectBadges } from "./inspect-badges";
 import { InspectPending } from "./inspect-pending";
 import { InspectPicture } from "./inspect-picture";
@@ -76,12 +80,14 @@ import { ItemFullName } from "./item-full-name";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ListOnMarket } from "./list-on-market";
 import { medalInspect } from "./medal-inspect-lazy";
+import { isOldList } from "./old-list";
 import { PresentBody } from "./present-body";
 import { PrimaryAction } from "./primary-action";
 import { redeemReveal } from "./redeem-reveal";
 import { SiteLookButton } from "./site-look-link";
 import type { InspectResult, InventoryRow } from "./types";
 import { CraftPanels } from "./upgrade-panel";
+import { useCloseShown } from "./use-close-shown";
 import { useFavourite } from "./use-favourite";
 import { useInspect } from "./use-inspect";
 import { useKindOpening } from "./use-kind-opening";
@@ -90,8 +96,12 @@ import { ITEM_TITLE, type PresentControls, usePresent } from "./use-present";
 /**
  * The buttons sit side by side and wrap, on phones too: one below the other
  * (the footer's own phone layout) they covered most of the window (#1473).
+ * They stay in view while a long window scrolls, as in a phone's drawer.
+ * -bottom-4: sticky counts from inside the window's padding. In the window's
+ * own colour: they cannot reach under its scrollbar, where that one shows.
  */
-const ACTION_ROWS = "flex-row flex-wrap justify-start gap-2 sm:justify-start";
+const ACTION_ROWS =
+	"flex-row flex-wrap justify-start gap-2 sm:justify-start md:sticky md:-bottom-4 md:z-10 md:bg-popover";
 
 type Actions = NonNullable<InspectResult["actions"]>;
 
@@ -119,6 +129,7 @@ export function InspectDialog({
 	}
 	const { data, error, refetch } = useInspect(id ?? last, id !== null);
 	const close = () => onOpenChange(false);
+	const closeShown = useCloseShown(id, close);
 	// Both live here, not in the dialog body, so they outlast it closing.
 	const brandReveal = useBrandReveal();
 	const chests = useKindOpening(close);
@@ -132,14 +143,14 @@ export function InspectDialog({
 				open={Boolean(id)}
 			>
 				<DialogContent className="sm:max-w-lg">
-					{data ? (
+					{data && !isOldList(error) ? (
 						<InspectBody
 							actions={data.actions}
 							chests={chests}
 							details={data.details}
 							item={asKnown(data.item)}
 							key={data.item.id}
-							onDone={close}
+							onDone={() => closeShown(id)}
 							onRedeemed={brandReveal.reveal}
 							owner={data.owner}
 							ownership={data.ownership}
@@ -219,6 +230,7 @@ function ItemBody({
 	const preview = useItemPreview(
 		fromItemDef({ ...item, function: ownText.fn })
 	);
+	const description = previewDescription(preview.item);
 	const shown = previewing && preview.kind !== "none";
 	const previewToggle =
 		preview.kind === "none" ? null : (
@@ -255,9 +267,9 @@ function ItemBody({
 			<ItemDetailsBlock details={details} place="window" wear={item.wear} />
 			{item.head ? <HeadFacts head={item.head} /> : null}
 			{item.pet ? <PetFacts pet={item.pet} /> : null}
-			{item.description ? (
+			{description ? (
 				<p className="whitespace-pre-line text-muted-foreground text-sm">
-					{item.description}
+					{description}
 				</p>
 			) : null}
 			<SoundPackNote item={preview.item} />
@@ -276,18 +288,20 @@ function ItemBody({
 			{actions ? <CraftPanels item={item} /> : null}
 			{actions ? <ArtPieceLink item={item} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
-			<ToolPanels item={item} onDone={onDone} owned={Boolean(actions)} />
+			<ToolPanels actions={actions} item={item} onDone={onDone} />
 			<StylePicker item={item} owned={Boolean(actions)} />
 			{actions ? (
 				<GiftWrapPanel item={item} onDone={onDone} present={present} />
 			) : null}
 			{actions && equipping ? (
-				<EquipPanel
-					copy={item}
-					framed
-					onDone={onDone}
-					slots={actions.equipSlots}
-				/>
+				<div className="shrink-0 scroll-mb-28" ref={bringIntoView}>
+					<EquipPanel
+						copy={item}
+						framed
+						onDone={onDone}
+						slots={actions.equipSlots}
+					/>
+				</div>
 			) : null}
 			{openable ? (
 				<OpenManyPanel
@@ -364,8 +378,9 @@ function ActionBar({
 	const favourite = useFavourite();
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const action = useMutation({
-		mutationFn: (kind: ActionKind) => runAction(kind, item, t),
-		onError: toastError,
+		mutationFn: (kind: ActionKind) =>
+			runAction(kind, item, t, actions.sellPrice),
+		onError: useActionError(),
 		onSuccess: ({ credits, message }, kind) => {
 			const reveal = kind === "use" ? redeemReveal(item, message) : null;
 			if (reveal && onRedeemed) {

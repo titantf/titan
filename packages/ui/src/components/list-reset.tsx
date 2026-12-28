@@ -1,5 +1,6 @@
 import { RotateCcwIcon } from "lucide-react";
 
+import { keepFocusNear } from "../lib/focus-near";
 import { Button } from "./button";
 
 /**
@@ -18,7 +19,10 @@ export function ListReset({
 	return changed ? (
 		<Button
 			className={className}
-			onClick={onReset}
+			onClick={(event) => {
+				keepFocusNear(event);
+				onReset();
+			}}
 			size="sm"
 			type="button"
 			variant="ghost"

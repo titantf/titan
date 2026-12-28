@@ -49,7 +49,7 @@ const RULES: readonly AddressRule[] = [
 ];
 
 /**
- * Where an old address leads now (path and query), or null when it is not an
+ * Where an old address leads now (path, query and anchor), or null when it is not an
  * old one.
  */
 export function cleanAddress(pathname: string, search: string): string | null {
@@ -60,8 +60,11 @@ export function cleanAddress(pathname: string, search: string): string | null {
 			for (const key of rule.keys) {
 				query.delete(key);
 			}
-			const rest = query.toString();
-			return rest ? `${path}${path.includes("?") ? "&" : "?"}${rest}` : path;
+			const next = new URL(path, "https://titan.tf");
+			for (const [key, value] of query) {
+				next.searchParams.append(key, value);
+			}
+			return `${next.pathname}${next.search}${next.hash}`;
 		}
 	}
 	return null;

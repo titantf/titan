@@ -18,6 +18,17 @@ bool Extras_WaveRunning()
 	return resource != -1 && GetEntProp(resource, Prop_Send, "m_bMannVsMachineBetweenWaves") == 0;
 }
 
+/** A reload in the middle of a mission loses its run, votes and perks: the players are told (#3339). */
+void Extras_TellReloaded()
+{
+	if (!g_bLate || FindEntityByClassname(-1, "tf_gamerules") == -1 || !Mvm_Playing()
+		|| (Mvm_CurrentWave() <= 1 && !Extras_WaveRunning()))
+	{
+		return;
+	}
+	Titan_PrintToChatAll("The MvM extras restarted: modifiers, perks and Chaos are off, and this mission does not count for the records.");
+}
+
 /** Max health with upgrades, attributes and perks (the player resource), else the player's own. */
 int Extras_MaxHealth(int client)
 {
@@ -33,13 +44,14 @@ int Extras_MaxHealth(int client)
 	return HasEntProp(client, Prop_Data, "m_iMaxHealth") ? GetEntProp(client, Prop_Data, "m_iMaxHealth") : 0;
 }
 
+/** A Sentry Buster, also one with a mission's own class icon: TF2 gives each its stock model (#3267). */
 bool Extras_IsBuster(int client)
 {
 	if (HasEntProp(client, Prop_Send, "m_iszClassIcon"))
 	{
 		char icon[64];
 		GetEntPropString(client, Prop_Send, "m_iszClassIcon", icon, sizeof(icon));
-		if (StrEqual(icon, "sentry_buster", false))
+		if (Titan_IsBusterIcon(icon))
 		{
 			return true;
 		}

@@ -141,6 +141,42 @@ describe("ban lockout", () => {
 		expect(await errorCode(list)).toBe("BANNED");
 	});
 
+	test("the Steam sign-in still opens for the launcher and the phone app", async () => {
+		const player = await makeUser("user");
+		await banRow(player.steamId);
+		forgetBanLockouts(player.steamId);
+
+		// The apps open this as a page, so it must lead to Steam (#3649).
+		const start = await call(
+			player.cookie,
+			"GET",
+			`/api/auth/steam/sign-in?${new URLSearchParams({
+				callbackURL: "hype://auth",
+				codeChallenge: "a".repeat(43),
+				codeChallengeMethod: "S256",
+			})}`
+		);
+		expect(start.status).toBe(302);
+		expect(new URL(start.headers.get("location") ?? "").hostname).toBe(
+			"steamcommunity.com"
+		);
+		// The way back is the plugin's own answer, not the lockout's.
+		const back = await call(
+			player.cookie,
+			"GET",
+			`/api/auth/steam/callback?state=${"x".repeat(32)}`
+		);
+		expect(back.status).toBe(302);
+
+		// Linking stays closed.
+		const link = await call(player.cookie, "POST", "/api/auth/oauth2/link", {
+			callbackURL: "/",
+			providerId: "discord",
+		});
+		expect(link.status).toBe(403);
+		expect(await errorCode(link)).toBe("BANNED");
+	});
+
 	test("the Better Auth mirror alone locks the account too", async () => {
 		const player = await makeUser("user");
 		await UserModel.updateOne(

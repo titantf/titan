@@ -102,11 +102,23 @@ export function QueryError({
 }
 
 /**
+ * A query's error while it has nothing to show, for `QueryState`'s `error`.
+ * TanStack Query keeps what it read when a quiet refresh or a further page
+ * fails, and sets `error` beside it: with `query.error` itself, one failed
+ * request replaced the whole list on screen by the error. The end of the list
+ * (`InfiniteEnd`) says that a further page failed.
+ */
+export const firstLoadError = (query: {
+	data?: unknown;
+	error: unknown;
+}): unknown => (query.data === undefined ? query.error : null);
+
+/**
  * Standard query rendering: loading → skeleton, error → retryable error,
  * empty → empty state, otherwise children. Pass the TanStack Query result's
- * `isPending`, `error` and `refetch`.
+ * `isPending` and `refetch`, and its error through `firstLoadError`.
  * @example
- * <QueryState loading={q.isPending} error={q.error} onRetry={q.refetch}
+ * <QueryState loading={q.isPending} error={firstLoadError(q)} onRetry={q.refetch}
  *   isEmpty={!q.data?.items.length} skeleton={<SkeletonList count={5} className="h-12" />}
  *   empty={<Empty…/>}>{…}</QueryState>
  */

@@ -48,6 +48,8 @@ const mapDaySchema = new Schema(
 		trackedSeconds: { default: 0, type: Number },
 		/** MapPlayerDay rows of the day (recomputed by the rollup). */
 		uniquePlayers: { default: 0, type: Number },
+		/** Rounds that ended without a known length: not in the mean round. */
+		untimedRounds: { default: 0, type: Number },
 		// Nested paths, not a subdocument: an upsert's `$inc: { "wins.red": 1 }`
 		// must not meet a `$setOnInsert` of the whole object.
 		wins: {

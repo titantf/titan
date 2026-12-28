@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { keys } from "./keys";
-import { movedNote } from "./moved-packs";
+import { editsNote, movedNote } from "./moved-packs";
 import { useEvent } from "./queries";
 import { call, errorMessage } from "./tauri";
 import type { InstallReport, ProgressEvent } from "./types";
@@ -31,6 +31,7 @@ export interface QueueOutcome {
 	message: string | null;
 	moved: InstallReport["moved"];
 	ok: boolean;
+	savedEdits?: number;
 }
 
 export interface QueueCommands {
@@ -62,7 +63,10 @@ const QUIET = new Set(["BUSY", "CANCELLED"]);
 
 /** The toast for one result. */
 export function tellOutcome(outcome: QueueOutcome) {
-	const note = movedNote(outcome.moved);
+	const note =
+		[editsNote(outcome.savedEdits), movedNote(outcome.moved)]
+			.filter(Boolean)
+			.join(" ") || undefined;
 	// Auto-update tries again: a pack's newest result replaces the one before.
 	const id = `pack-${outcome.key}`;
 	if (outcome.ok) {

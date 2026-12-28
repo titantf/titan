@@ -1,6 +1,5 @@
 import { ART_PATH } from "@hype/contracts/art-path";
 
-import { petBookHref } from "./collection-views";
 import { INVENTORY_PAGES } from "./inventory-pages";
 import { LEDGER_PAGES } from "./ledger-pages";
 import { navGroups } from "./nav-groups";
@@ -10,7 +9,7 @@ import { SUPPLY_PAGES } from "./supply-pages";
 import { TRADING_PAGES } from "./trading-pages";
 
 /** The main items whose pages have the section's tabs over their title. */
-const SECTION_HREFS = [OUTPOST_HREF, "/inventory", "/bank", "/shop"];
+const SECTION_HREFS = [OUTPOST_HREF, "/inventory", "/pets", "/bank", "/shop"];
 
 const pathsOf = (pages: Record<string, { path: string }>) =>
 	Object.values(pages).map((page) => page.path);
@@ -18,7 +17,7 @@ const pathsOf = (pages: Record<string, { path: string }>) =>
 /** Views of a page that have an address of their own, below its tab. */
 const VIEWS: Record<string, readonly string[]> = {
 	"/bank/history": pathsOf(LEDGER_PAGES),
-	"/collection": ["/collection/checklist", petBookHref(), ART_PATH],
+	"/collection": ["/collection/checklist", ART_PATH],
 	"/inventory": pathsOf(INVENTORY_PAGES),
 	"/supply": pathsOf(SUPPLY_PAGES),
 	"/trading": pathsOf(TRADING_PAGES),

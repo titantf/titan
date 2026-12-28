@@ -127,6 +127,12 @@ export const goesIn = (entry: string): PlanCheck => ({
 	tone: "ok",
 });
 
+/** Said once a HUD is on: TF2 uses one, so the others were turned off. */
+export const hudIsOn = (name: string, others: readonly string[]): string =>
+	others.length > 0
+		? `${name} is on. Turned off: ${others.join(", ")}.`
+		: `${name} is on.`;
+
 /** The ones that make room, by name. */
 export function makesRoom(
 	names: readonly string[],

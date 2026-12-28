@@ -51,6 +51,8 @@ export interface OfferLean {
 export interface OrderLine {
 	image?: string | null;
 	itemId: ObjectId;
+	/** Its copies came out of the item's `shopLimit`. */
+	limited?: boolean | null;
 	name?: string | null;
 	quality?: string | null;
 	quantity: number;
@@ -115,7 +117,7 @@ export async function loadLineItems(
 	}
 	const items = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		"name quality image type function price sale saleEndsAt saleStartsAt"
+		"legacyId name quality image type function price sale saleEndsAt saleStartsAt"
 	).lean<StoreItemLean[]>();
 	return new Map(items.map((i) => [String(i._id), i]));
 }
@@ -126,6 +128,7 @@ export const toLine = (
 ): SupplyItemLine => ({
 	id: String(line.itemId),
 	image: item?.image ?? "",
+	...(typeof item?.legacyId === "number" ? { legacyId: item.legacyId } : {}),
 	name: item ? cleanItemName(item.name) : "Unknown item",
 	quality: item?.quality ?? "Common",
 	quantity: line.quantity,

@@ -8,7 +8,9 @@
 
 import dynamic from "next/dynamic";
 
+import { optionalPart } from "@/lib/optional-part";
+
 export const SeasonalMusic = dynamic(
-	() => import("./seasonal-music").then((m) => m.SeasonalMusic),
+	() => optionalPart(import("./seasonal-music").then((m) => m.SeasonalMusic)),
 	{ ssr: false }
 );

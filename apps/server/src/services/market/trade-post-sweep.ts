@@ -12,56 +12,82 @@ import { closeUpdate } from "./trade-post-write";
 
 const postHref = (post: Pick<PostLean, "code">) => `/market/posts/${post.code}`;
 
+/** Close one post that is due. False when it is closed or bumped already. */
+const expirePost = (_id: PostLean["_id"], now: Date): Promise<boolean> =>
+	withTransaction(async (session) => {
+		const post = await TradePostModel.findOneAndUpdate(
+			{ _id, expiresAt: { $lte: now }, status: "open" },
+			closeUpdate("expired", now),
+			{ returnDocument: "after", session }
+		).lean<PostLean>();
+		if (!post) {
+			return false;
+		}
+		await notify(
+			[
+				{
+					category: "market",
+					message: `Your trade post closed after ${TRADE_POST_EXPIRY_DAYS} days without a bump. You can post it again from your trade posts.`,
+					payload: { href: postHref(post), postId: String(post._id) },
+					recipientId: post.userId,
+					title: "Trade post expired",
+					type: "market.post.expired",
+				},
+			],
+			session
+		);
+		return true;
+	});
+
+export interface ExpireResult {
+	expired: number;
+	/** Posts that could not be closed; the next run tries them again. */
+	failed: { error: string; id: string }[];
+}
+
 /**
  * Close open posts whose `expiresAt` (last bump + 14 days) has passed and
  * tell each poster once: the conditional update inside the transaction lets
- * exactly one run close a post, and the notification commits with it.
+ * exactly one run close a post, and the notification commits with it. Posts
+ * are walked in `_id` order; one that fails does not hold up the others.
  */
-export async function expirePosts(now = new Date(), batch = 200) {
-	let expired = 0;
+export async function expirePosts(
+	now = new Date(),
+	batch = 200
+): Promise<ExpireResult> {
+	const result: ExpireResult = { expired: 0, failed: [] };
+	let after: PostLean["_id"] | null = null;
 	for (;;) {
 		// biome-ignore lint/performance/noAwaitInLoops: batched sweep
-		const due = await TradePostModel.find(
-			{ expiresAt: { $lte: now }, status: "open" },
+		const due: Pick<PostLean, "_id">[] = await TradePostModel.find(
+			{
+				expiresAt: { $lte: now },
+				status: "open",
+				...(after ? { _id: { $gt: after } } : {}),
+			},
 			{ _id: 1 }
 		)
+			.sort({ _id: 1 })
 			.limit(batch)
-			.lean();
-		if (due.length === 0) {
-			break;
-		}
+			.lean<Pick<PostLean, "_id">[]>();
 		for (const { _id } of due) {
-			// biome-ignore lint/performance/noAwaitInLoops: one small transaction per post keeps the sweep idempotent
-			await withTransaction(async (session) => {
-				const post = await TradePostModel.findOneAndUpdate(
-					{ _id, expiresAt: { $lte: now }, status: "open" },
-					closeUpdate("expired", now),
-					{ returnDocument: "after", session }
-				).lean<PostLean>();
-				if (!post) {
-					return;
+			try {
+				// biome-ignore lint/performance/noAwaitInLoops: one small transaction per post keeps the sweep idempotent
+				if (await expirePost(_id, now)) {
+					result.expired += 1;
 				}
-				expired += 1;
-				await notify(
-					[
-						{
-							category: "market",
-							message: `Your trade post closed after ${TRADE_POST_EXPIRY_DAYS} days without a bump. You can post it again from your trade posts.`,
-							payload: { href: postHref(post), postId: String(post._id) },
-							recipientId: post.userId,
-							title: "Trade post expired",
-							type: "market.post.expired",
-						},
-					],
-					session
-				);
-			});
+			} catch (error) {
+				result.failed.push({
+					error: error instanceof Error ? error.message : String(error),
+					id: String(_id),
+				});
+			}
 		}
 		if (due.length < batch) {
-			break;
+			return result;
 		}
+		after = due.at(-1)?._id ?? null;
 	}
-	return { expired };
 }
 
 /**
@@ -88,9 +114,28 @@ export async function closeEmptyPosts(now = new Date(), batch = 200) {
 		const gone = await goneItems(posts);
 		const empty = posts.filter((p) => everyItemGone(p, gone));
 		if (empty.length > 0) {
-			const res = await TradePostModel.updateMany(
-				{ _id: { $in: empty.map((p) => p._id) }, status: "open" },
-				closeUpdate("items_gone", now)
+			// Only while the post still offers nothing but the items found gone:
+			// its owner may have put other items (or only credits) in meanwhile.
+			const res = await TradePostModel.bulkWrite(
+				empty.map((p) => ({
+					updateOne: {
+						filter: {
+							_id: p._id,
+							has: {
+								$not: {
+									$elemMatch: {
+										inventoryItemId: {
+											$nin: p.has.map((h) => h.inventoryItemId),
+										},
+									},
+								},
+							},
+							"has.0": { $exists: true },
+							status: "open",
+						},
+						update: closeUpdate("items_gone", now),
+					},
+				}))
 			);
 			closed += res.modifiedCount;
 		}

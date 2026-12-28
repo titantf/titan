@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { DomainError } from "@hype/contracts/errors";
 import { GameInstallModel } from "@hype/db";
 import {
+	type BatchLane,
 	type BatchRequestShell,
 	BatchRequestShellSchema,
 	type BatchResponse,
@@ -130,28 +131,38 @@ export const batchTuning: { singleFlight: boolean; timeBudgetMs: number } = {
 };
 
 /**
- * Lease of the one batch in flight per install. Longer than any bounded batch
+ * Lease of the one batch in flight per install and lane. Longer than any bounded batch
  * (budget + one event transaction's grace + the after-batch writes); a
  * crashed request's lease simply expires.
  */
 export const BATCH_LEASE_MS = 30_000;
 
+/** Where the lease of each lane is kept on the install. */
+const LEASE_FIELDS = {
+	main: { id: "batchLeaseId", until: "batchLeaseUntil" },
+	press: { id: "pressLeaseId", until: "pressLeaseUntil" },
+} as const satisfies Record<BatchLane, { id: string; until: string }>;
+
 /** The lease token ("" when single-flight is off for tests), null when another request holds it. */
-async function acquireBatchLease(installId: string): Promise<string | null> {
+async function acquireBatchLease(
+	installId: string,
+	lane: BatchLane
+): Promise<string | null> {
 	if (!batchTuning.singleFlight) {
 		return "";
 	}
 	const token = randomUUID();
 	const now = new Date();
+	const { id, until } = LEASE_FIELDS[lane];
 	const res = await GameInstallModel.updateOne(
 		{
-			$or: [{ batchLeaseUntil: null }, { batchLeaseUntil: { $lt: now } }],
+			$or: [{ [until]: null }, { [until]: { $lt: now } }],
 			installId,
 		},
 		{
 			$set: {
-				batchLeaseId: token,
-				batchLeaseUntil: new Date(now.getTime() + BATCH_LEASE_MS),
+				[id]: token,
+				[until]: new Date(now.getTime() + BATCH_LEASE_MS),
 			},
 		},
 		shortLivedWrite()
@@ -159,10 +170,15 @@ async function acquireBatchLease(installId: string): Promise<string | null> {
 	return res.modifiedCount === 1 ? token : null;
 }
 
-async function releaseBatchLease(installId: string, token: string) {
+async function releaseBatchLease(
+	installId: string,
+	lane: BatchLane,
+	token: string
+) {
+	const { id, until } = LEASE_FIELDS[lane];
 	await GameInstallModel.updateOne(
-		{ batchLeaseId: token, installId },
-		{ $set: { batchLeaseId: null, batchLeaseUntil: null } },
+		{ [id]: token, installId },
+		{ $set: { [id]: null, [until]: null } },
 		shortLivedWrite()
 	);
 }
@@ -238,10 +254,11 @@ export async function processBatch(
 		throw new InvalidBatch("Malformed batch", shell.error.issues.slice(0, 5));
 	}
 	const install = await bindInstall(server, shell.data.server, receivedAt);
-	// One batch in flight per install: an overlapping copy (a re-send after a
+	// One batch in flight per install and lane: an overlapping copy (a re-send after a
 	// client timeout while the first is still running, a duplicated delivery)
 	// applies nothing and is not metered.
-	const lease = await acquireBatchLease(install.installId);
+	const { lane } = shell.data;
+	const lease = await acquireBatchLease(install.installId, lane);
 	if (lease === null) {
 		return retryAll(
 			shell.data.events,
@@ -255,8 +272,12 @@ export async function processBatch(
 		return await applyBatch(server, shell.data, install, receivedAt, options);
 	} finally {
 		if (lease) {
-			await releaseBatchLease(install.installId, lease).catch((err: unknown) =>
-				(options.log ?? logGameError)("[game] batch lease release failed", err)
+			await releaseBatchLease(install.installId, lane, lease).catch(
+				(err: unknown) =>
+					(options.log ?? logGameError)(
+						"[game] batch lease release failed",
+						err
+					)
 			);
 		}
 	}
@@ -283,7 +304,8 @@ async function applyBatch(
 	const seqs = sentSeqs(shell.data.events);
 	// Already-stored events of this batch (duplicates, re-sends) and their
 	// chain predecessors, in one read next to the meter (#1459). The lease is
-	// held, so no other batch of this install adds a row meanwhile; a batch
+	// held and the other lane has other players' events, so no batch adds one
+	// of these rows meanwhile (a late copy meets the unique index); a batch
 	// over the limit still stops here, before anything is stored.
 	const [stored] = await Promise.all([
 		loadStoredRows(install.installId, seqs),

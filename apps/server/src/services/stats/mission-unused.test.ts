@@ -48,7 +48,9 @@ test("a stored mission is listed while a pool in use has it on", async () => {
 	).rejects.toMatchObject({ status: 404 });
 
 	await MissionPoolModel.updateOne({ _id }, { serverIds: [new ObjectId()] });
-	expect(await listed()).toMatchObject({ name: "Review Test", runs: 0 });
+	const played = await listed();
+	expect(played).toMatchObject({ name: "Review Test", runs: 0 });
+	expect(played).not.toHaveProperty("unused");
 
 	await MissionPoolModel.updateOne({ _id }, { entries: [] });
 	expect(await listed()).toBeUndefined();
@@ -65,5 +67,9 @@ test("a stored mission is listed while a pool in use has it on", async () => {
 		unranked: "",
 		x1000: false,
 	});
-	expect(await listed()).toMatchObject({ name: "Review Test", runs: 1 });
+	expect(await listed()).toMatchObject({
+		name: "Review Test",
+		runs: 1,
+		unused: true,
+	});
 });

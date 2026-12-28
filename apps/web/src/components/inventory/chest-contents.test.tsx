@@ -2,11 +2,17 @@
 // The weapons with random stats on a chest's odds page (#1838): the chance,
 // the tiers with their real chance per opening, and the possible stats.
 import { describe, expect, test } from "bun:test";
-import type { ChestRandomWeapon } from "@hype/contracts/chest-contents";
+import type {
+	ChestEggOdds,
+	ChestRandomWeapon,
+} from "@hype/contracts/chest-contents";
 import { renderToStaticMarkup } from "react-dom/server";
+
+import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 
 import {
 	ChestRule,
+	EggOdds,
 	goodStatsText,
 	PaintedOdds,
 	RandomWeaponOdds,
@@ -74,6 +80,36 @@ describe("PaintedOdds", () => {
 		expect(html).toContain("name tag, title, trail or backbling");
 		expect(html).toContain("5% chance");
 		expect(html).toContain("The Shop never sells a painted item.");
+	});
+});
+
+describe("EggOdds", () => {
+	test("shows each egg with its chance, and which chests have none (#3609)", () => {
+		const egg = {
+			description: "",
+			function: "PetEgg_common",
+			image: null,
+			itemId: "e1",
+			name: "Common Pet Egg",
+			price: 0,
+			quality: "Common",
+			type: "Pet Egg",
+		} as unknown as ChestEggOdds["eggs"][number]["item"];
+		const html = renderWithSwitches(
+			<EggOdds
+				odds={{
+					chancePct: 0.5,
+					eggs: [{ chancePct: 0.31, item: egg }],
+					since: "2026-12-29T00:00:00.000Z",
+				}}
+			/>,
+			null
+		);
+		expect(html).toContain("0.5% chance of a Pet Egg");
+		expect(html).toContain("Common Pet Egg");
+		expect(html).toContain("0.31%");
+		expect(html).toContain("give no egg and keep their old chances.");
+		expect(html).toContain("2026");
 	});
 });
 

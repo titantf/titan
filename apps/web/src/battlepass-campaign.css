@@ -183,6 +183,9 @@
 		width: min(13rem, 56vw);
 		height: min(13rem, 56vw);
 		filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.55));
+	}
+	/* Only what the player picked pops in, not the page's first picture. */
+	.bpc-stage-art[data-pop] {
 		animation: bpc-pop 520ms var(--micro-spring) both;
 	}
 	@keyframes bpc-pop {

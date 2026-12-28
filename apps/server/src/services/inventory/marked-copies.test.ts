@@ -142,6 +142,6 @@ test("a game server's item list reads only the presents, and leaves them out", a
 
 	const section = await load();
 	expect(section.used).toBe(all);
-	expect(section.byType).toEqual({ Passive: all });
+	expect(section.byType).toEqual({ Passive: all - 1 });
 	expect(Object.values(section.passives)).toEqual([all - 1]);
 });

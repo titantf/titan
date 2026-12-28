@@ -7,8 +7,11 @@
 // `/contracts?kind=...` links are sent to their tab by next.config.ts; the few
 // it cannot match (a mix of kinds, only a sort) are sent on here.
 import type { Metadata, Route } from "next";
+import { headers } from "next/headers";
 import { permanentRedirect } from "next/navigation";
+import { Suspense } from "react";
 
+import { HubLoading } from "@/components/contracts-hub/hub-loading";
 import { HubTab } from "@/components/contracts-hub/hub-route";
 import { legacyContractsHref } from "@/components/contracts-hub/hub-tabs";
 import type { PageSearchParams } from "@/lib/search-query";
@@ -21,6 +24,12 @@ export const metadata: Metadata = pageMetadata({
 	title: "Contracts",
 });
 
+/**
+ * No `loading.tsx` here: with one, the first HTML holds only the sample board,
+ * and a slow phone measured and drew that before it could swap the real page
+ * in (#1459). A click inside the site (a `fetch`) still gets it while the
+ * board is read. Drawn as Market, the tab a bare /contracts opens.
+ */
 export default async function ContractsPage({
 	searchParams,
 }: {
@@ -31,5 +40,11 @@ export default async function ContractsPage({
 	if (legacy) {
 		permanentRedirect(legacy as Route);
 	}
-	return <HubTab params={params} tab="saved" />;
+	const board = <HubTab params={params} tab="saved" />;
+	const inSite = (await headers()).get("sec-fetch-dest") === "empty";
+	return inSite ? (
+		<Suspense fallback={<HubLoading tab="market" />}>{board}</Suspense>
+	) : (
+		board
+	);
 }

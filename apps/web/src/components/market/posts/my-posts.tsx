@@ -14,7 +14,11 @@ import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import Link from "next/link";
 
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 
 import { LoadMore, useCursorList } from "../use-cursor-list";
 import { PostAutoBump } from "./auto-bump";
@@ -96,7 +100,7 @@ export function MyPosts({ initial }: { initial?: TradePostPage }) {
 						</EmptyContent>
 					</Empty>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				errorTitle="Couldn't load your trade posts"
 				isEmpty={items.length === 0}
 				loading={query.isPending}
@@ -138,7 +142,7 @@ export function MyPosts({ initial }: { initial?: TradePostPage }) {
 					))}
 				</ul>
 				<div className="pt-1">
-					<LoadMore query={query} restoreId="my-posts" />
+					<LoadMore noun="posts" query={query} restoreId="my-posts" />
 				</div>
 			</QueryState>
 		</div>

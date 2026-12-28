@@ -8,7 +8,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { api } from "@/lib/api-client";
-import { livePoll } from "@/lib/query-policy";
+import { livePoll, retryUpTo } from "@/lib/query-policy";
 
 import { fightFeed, healPreventedText } from "./legends-fight-heal";
 import {
@@ -40,12 +40,12 @@ export function FightNews({
 	/** The legend on the stage, for its healing prevented total. */
 	slot?: number;
 }) {
-	const { data, isError, isFetched, refetch } = useQuery({
+	const { data, isError, isPending, refetch } = useQuery({
 		queryFn: async () => legendsNewsFrom(await api.get(LEGENDS_NEWS_PATH)),
 		queryKey: ["legends", "news", LEGENDS_NEWS_PATH],
 		refetchInterval: livePoll(REFRESH_MS),
 		refetchIntervalInBackground: false,
-		retry: 1,
+		retry: retryUpTo(1),
 	});
 	// The boss stats' read (same key as legends-boss-stats.tsx, one fetch).
 	const statsPath = `/api/legends/stats/${slot ?? 0}`;
@@ -55,7 +55,7 @@ export function FightNews({
 		queryKey: ["legends", "stats", slot ?? 0],
 		refetchInterval: livePoll(REFRESH_MS),
 		refetchIntervalInBackground: false,
-		retry: 1,
+		retry: retryUpTo(1),
 	});
 	const prevented = healPreventedText(stats.data?.totals);
 	const lines = fightFeed(data ?? [], heals);
@@ -68,7 +68,7 @@ export function FightNews({
 	);
 	if (isError && lines.length === 0) {
 		body = <LegendsLoadFailed onRetry={refetch} what="news" />;
-	} else if (isFetched && lines.length === 0) {
+	} else if (!isPending && lines.length === 0) {
 		body = (
 			<p className="rotl-board-empty">
 				No news yet. Phase changes, filled orders, heals and the final blow show

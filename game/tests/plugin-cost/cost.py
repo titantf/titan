@@ -5,6 +5,7 @@ cost.py offset <library> <symbol>...           where the function is in the file
 cost.py measure <pid> <seconds> <json>         processor time of the server
 cost.py finish <name> <dir>                    one json for a session, out of its trace, console and profile
 cost.py report <dir> <case> <seconds> <source folder>...
+cost.py rounds <dir> <seconds>                 the frames in which a round starts, before and after a change
 """
 import collections
 import glob
@@ -77,21 +78,27 @@ def measure(pid, seconds, out):
 
 def frames(trace):
     """Time in each traced function between its in and its out."""
-    open_at, took = {}, collections.defaultdict(list)
+    open_at, took, starts, start = {}, collections.defaultdict(list), [], False
     for line in open(trace, errors="replace"):
         found = re.search(r"\s(\d+\.\d+): (\w+)_(in|out):", line)
         if not found:
+            start = start or ": round: " in line  # CTFGameRules::RoundRespawn ran in this frame
             continue
         at, name = float(found[1]), found[2]
         if found[3] == "in":
             open_at[name] = at
         elif name in open_at:
             took[name].append((at - open_at.pop(name)) * 1000)
+            if name == "frame" and start:
+                starts.append(took[name][-1])
+                start = False
     ms, result = sorted(took["frame"]), {}
     if len(ms) > 100:
         result = {"frame": st.mean(ms), "p50": ms[len(ms) // 2], "p95": ms[int(len(ms) * 0.95)], "p99": ms[int(len(ms) * 0.99)], "worst": ms[-1],
             "over": 100 * sum(x > BUDGET for x in ms) / len(ms)}
     result["syncs"], result["sync_ms"], result["sync_worst"] = len(took["sync"]), sum(took["sync"]), max(took["sync"], default=0)
+    if starts:
+        result["starts"] = starts
     return result
 
 
@@ -283,6 +290,40 @@ def report(out, case, window, folders):
         sys.exit(1)
 
 
+def rounds(out, window):
+    rows = []
+    for name, mode, number in (line.split() for line in open(f"{out}/order.txt")):
+        if os.path.exists(f"{out}/{name}.json"):
+            rows.append({**json.load(open(f"{out}/{name}.json")), "name": name, "mode": mode, "round": number})
+    rows = [row for row in rows if row.get("starts")]
+    print(f"## The frame in which a Slender Fortress round starts, before and after a change\n\n{len(rows)} sessions of {window} s on one machine, each a new server. No call is timed and nothing is sampled. A server frame is 15 ms, the goal is under 30 ms (#2632).\n")
+    if os.path.exists(f"{out}/change.txt"):
+        print(f"```\n{open(f'{out}/change.txt').read().strip() or 'no change: both sides are the same code'}\n```\n")
+    print("| side | round starts | median, ms | mean, ms | shortest, ms | worst, ms | 30 ms and more |\n| --- | --- | --- | --- | --- | --- | --- |")
+    for side in ("before", "after"):
+        some = [ms for row in rows if row["mode"] == side for ms in row["starts"]]
+        if some:
+            print(f"| {side} | {len(some)} | **{st.median(some):.1f}** | {st.mean(some):.1f} | {min(some):.1f} | **{max(some):.1f}** | {sum(ms >= 30 for ms in some)} |")
+    both = [(a, b) for a in rows for b in rows if a["mode"] == "before" and b["mode"] == "after" and a["round"] == b["round"]]
+    if len(both) > 1:
+        print("\n| in each round of two sessions | after minus before, ms | 95% interval |\n| --- | --- | --- |")
+        for what, of in (("median round start", lambda row: st.median(row["starts"])), ("worst round start", lambda row: max(row["starts"])), ("mean of all frames", lambda row: row.get("frame", 0))):
+            diff = [of(b) - of(a) for a, b in both]
+            half = T95[min(len(diff), len(T95)) - 1] * st.stdev(diff) / math.sqrt(len(diff))
+            print(f"| {what} | **{st.mean(diff):+.2f}** | {st.mean(diff) - half:+.2f} to {st.mean(diff) + half:+.2f} |")
+        print("\nAn interval with 0 in it shows no difference.")
+    print("\n| session | each round start, ms | mean frame, ms | fewest players | stolen % |\n| --- | --- | --- | --- | --- |")
+    for row in rows:
+        print(f"| {row['name']} | {', '.join(f'{ms:.1f}' for ms in row['starts'])} | {row.get('frame', 0):.2f} | {row.get('players', 0)} | {row.get('steal', 0):.2f} |")
+    for file in ("crashes.txt", "errors.txt"):
+        if os.path.exists(f"{out}/{file}") and os.path.getsize(f"{out}/{file}"):
+            print(f"\n<details><summary>{file}</summary>\n\n```\n{open(f'{out}/{file}', errors='replace').read()[:6000]}\n```\n</details>")
+    model = next((line.split(":", 1)[1].strip() for line in open("/proc/cpuinfo") if line.startswith("model name")), "?")
+    print(f"\nThe machine: {model}. Only bots play.")
+    if not both:
+        sys.exit("no round of two sessions has round starts on both sides")
+
+
 if __name__ == "__main__":
     do, args = sys.argv[1], sys.argv[2:]
     if do == "offset":
@@ -293,3 +334,5 @@ if __name__ == "__main__":
         finish(*args)
     elif do == "report":
         report(args[0], args[1], args[2], args[3:])
+    elif do == "rounds":
+        rounds(*args)

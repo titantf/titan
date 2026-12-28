@@ -16,6 +16,7 @@ void PartyItems_Init()
 	Conga_Init();
 	Balloon_Init();
 	Zombies_Init();
+	Pinata_Init();
 }
 
 void PartyItems_OnMapEnd()

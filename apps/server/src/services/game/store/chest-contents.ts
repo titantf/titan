@@ -6,6 +6,7 @@ import { cleanItemName, StoreItemModel } from "@hype/db";
 import type { ChestContentsPage } from "@hype/game-contract";
 
 import { chestContents } from "../../inventory/chest-contents";
+import { chestEggDay } from "../../inventory/chest-eggs";
 import { InventoryError } from "../../inventory/errors";
 import { itemRefFilter } from "./items";
 
@@ -32,6 +33,7 @@ export async function chestContentsPage(
 	}
 	const {
 		chest: view,
+		eggs,
 		paintedChancePct,
 		pools,
 		randomWeapon,
@@ -51,7 +53,14 @@ export async function chestContentsPage(
 		n: "Weapon with random stats",
 		q: view.quality,
 	};
-	const rows = weapon ? [weapon, ...items] : items;
+	// Then the Pet Eggs (#3609), which chests made before their day do not give.
+	const eggRows = (eggs?.eggs ?? []).map(({ chancePct, item }) => ({
+		c: `${CHANCE.format(chancePct)}%`,
+		n: `${cleanItemName(item.name)} (chests since ${chestEggDay(true)})`,
+		q: item.quality,
+	}));
+	const extra = weapon ? [weapon, ...eggRows] : eggRows;
+	const rows = [...extra, ...items];
 	const start = query.page * query.limit;
 	return {
 		items: rows.slice(start, start + query.limit),
@@ -61,7 +70,7 @@ export async function chestContentsPage(
 		...(paintedChancePct
 			? { painted: `${CHANCE.format(paintedChancePct)}%` }
 			: {}),
-		total: pools.reduce((sum, pool) => sum + pool.total, weapon ? 1 : 0),
+		total: pools.reduce((sum, pool) => sum + pool.total, extra.length),
 		...(unusual ? { unusual: `${CHANCE.format(unusual.chancePct)}%` } : {}),
 	};
 }

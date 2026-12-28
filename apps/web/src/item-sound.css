@@ -2,8 +2,8 @@
  * The sound player of a sound item (sound-preview.tsx), the play button on its
  * tile (item-sound-chip.tsx) and the volume of every sound preview, a Workshop
  * sound's too (sound-volume.tsx). The player is drawn on the game's dark panel
- * in both site themes. Imported by the components that draw it. The game's font
- * is in item-preview.css, which every page has.
+ * in both site themes. On every page (index.css), as is item-preview.css with
+ * the game's font.
  */
 
 @layer components {

@@ -19,7 +19,7 @@
 // of a Loot Radar, #281), delivery (the supply drop of a Royal Delivery, #285),
 // physics, rate (how often supplies come, faster during a supply event, #381),
 // supplydrop, supplychest, faucet, vault, containers (trash bags and cardboard
-// boxes to search, #339, #179), oddity, halloween, runes, looting ([RELOAD] looting, loot
+// boxes to search, #339, #179), oddity, oddity_timer (two every few minutes, #3711), halloween, runes, looting ([RELOAD] looting, loot
 // panel) with looting_camera (M2+M3 camera), commands, panel (titan-hud side panel: April Fools bomb, supply
 // faucets).
 #pragma semicolon 1
@@ -56,6 +56,7 @@
 #include <titan/spots>
 #include <titan/items>
 #include <titan/autoplay>
+#include <titan/slender>
 #include <titan/nopay>
 #include <titan/seasonal>
 #include <idlesystem>
@@ -80,6 +81,7 @@
 #include "titan-supply/containers.sp"
 #include "titan-supply/rate.sp"
 #include "titan-supply/oddity.sp"
+#include "titan-supply/oddity_timer.sp"
 #include "titan-supply/halloween.sp"
 #include "titan-supply/runes.sp"
 #include "titan-supply/looting_camera.sp"
@@ -108,6 +110,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanSupply_DropDuck", Native_DropDuck); // Duck Rain of titan-consumables (#935)
 	CreateNative("TitanSupply_SpillChestLoot", Native_SpillChestLoot); // Piñata of titan-consumables (#935)
 	CreateNative("TitanSupply_SpawnCrumpkins", Native_SpawnCrumpkins); // Crumpkin Patch of titan-consumables (#891)
+	TitanSlender_MarkOptional(); // looting.sp
 	RegPluginLibrary(TITAN_SUPPLY_LIBRARY);
 	return APLRes_Success;
 }
@@ -208,6 +211,7 @@ public void OnMapStart()
 	Rate_Schedule();
 	Faucet_Schedule();
 	Halloween_Schedule(HALLOWEEN_FIRST);
+	OddityTimer_Schedule(ODDITY_FIRST);
 	CreateTimer(1200.0, Timer_DropItems, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(GetRandomFloat(30.0, 40.0), Timer_SavePositions, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	for (int client = 1; client <= MaxClients; client++)
@@ -223,12 +227,17 @@ public void OnMapEnd()
 	Supply_RemoveAll();
 }
 
+public void OnClientPutInServer(int client)
+{
+	Oddity_RestorePicked(client);
+}
+
 public void OnClientDisconnect(int client)
 {
 	Looting_Reset(client);
 	Loot_ResetClient(client);
 	Radar_ResetClient(client);
-	Oddity_ClearPicked(client);
+	g_hOddityPicked[client].Clear();
 	g_bInSpawn[client] = false;
 	g_bThirdPerson[client] = false;
 }
@@ -254,6 +263,7 @@ void Supply_CacheSettings(int client)
 
 public void Event_SupplyRoundStart(Event event, const char[] name, bool dontBroadcast)
 {
+	Oddity_ForgetPicked();
 	Oddity_LoadMapSpawns();
 }
 
@@ -264,10 +274,6 @@ public void Event_SupplyRoundEnd(Event event, const char[] name, bool dontBroadc
 	// The round restart removes them anyway; gone now, they leave nothing behind (#1042).
 	SupplyDrop_RemoveAll();
 	Containers_RemoveAll();
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		Oddity_ClearPicked(client);
-	}
 }
 
 /** The saved spawn points belong to one map. */

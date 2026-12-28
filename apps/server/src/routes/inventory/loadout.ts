@@ -48,6 +48,7 @@ import {
 	setActivePreset,
 	unequipSlot,
 } from "../../services/inventory";
+import { takeOffEverywhere } from "../../services/inventory/loadout";
 import { ownedWearables } from "../../services/inventory/loadout-owned";
 import {
 	serverPresetsOf,
@@ -60,7 +61,7 @@ import {
 import { clearLayer } from "../../services/inventory/presets/edit";
 import { readPresets } from "../../services/inventory/presets/list";
 import { refreshGameTitles } from "../../services/titles/game-tag";
-import { loadoutLimit, me, slotParams } from "./shared";
+import { idParam, loadoutLimit, me, slotParams } from "./shared";
 
 /** Re-send the player's game tag after a possible change of the worn title. */
 const titleChanged = (owner: Owner) => refreshGameTitles([owner.steamId]);
@@ -229,6 +230,31 @@ export const loadoutRoutes = new Hono<AppEnv>()
 			const saved = await setServerPreset(owner, serverId, preset);
 			await titleChanged(owner);
 			return c.json(saved);
+		}
+	)
+
+	/** One item off in every preset; before `/loadout/:preset/:slot`, which would take its path. */
+	.delete(
+		"/loadout/items/:id",
+		describe({
+			description:
+				"Take one of your items off in every loadout preset and class at once. An item that is worn nowhere stays as it is.",
+			errors: [{ code: "ITEM_NOT_FOUND", status: 404 }],
+			response: z.object({
+				/** How many slots it was in. */
+				cleared: z.number().int().min(0),
+			}),
+			summary: "Unequip an item everywhere",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		loadoutLimit,
+		validate("param", idParam),
+		async (c) => {
+			const owner = me(c);
+			const res = await takeOffEverywhere(owner, c.req.valid("param").id);
+			await titleChanged(owner);
+			return c.json(res);
 		}
 	)
 

@@ -1687,8 +1687,8 @@
 		"medigun bullet resist deployed"	"76"	//7500% Selected uber damage type resist
 		"medigun blast resist passive"	"11" //1000% selected passive resistance
 		"medigun blast resist deployed"	"76"	//7500% Selected uber damage type resist
-		"medigun fire resist passive"	"76"	//7500% Selected uber damage type resist
-		"medigun fire resist deployed"	"11" //1000% selected passive resistance
+		"medigun fire resist passive"	"11" //1000% selected passive resistance
+		"medigun fire resist deployed"	"76"	//7500% Selected uber damage type resist
 		"uber duration bonus" "30"
 	}
 	"1000" //Festive Axtinguisher

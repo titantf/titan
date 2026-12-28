@@ -11,6 +11,7 @@
 //   rating: star times of <map> (<popfile>) for <n> players: <times>, from <n> clears[, too short for rewards]
 
 #include "mission-share.sp"
+#include "wave-team.sp"
 
 #define RATING_RETRY 60.0       // seconds until failed star times are asked for again
 #define RATING_ANSWER_WAIT 10.0 // seconds a wave's line waits for an answer that is on its way
@@ -34,7 +35,6 @@ static bool s_bWaiting;                         // it has no answer yet
 static bool s_bAskAgain;
 static float s_flAsked;
 static float s_flRetry;                         // GetEngineTime() to ask again after a failure
-static int s_iTeam;                             // most defenders in a won wave of this run
 static int s_iToldWave;                         // wave whose times were in chat, 0 none
 static int s_iToldLimit;                        // its 5-star time then
 static float s_flTold;
@@ -61,7 +61,7 @@ void RatingTimes_Init()
 
 void RatingTimes_OnMapStart()
 {
-	s_iTeam = 0;
+	WaveTeam_OnMapStart();
 	s_sAsked[0] = '\0';
 	s_sSeen[0] = '\0';
 	s_bWaiting = false;
@@ -97,49 +97,16 @@ static void RatingTimes_Forget(const char[] mission)
 	}
 }
 
-void RatingTimes_OnWaveStart(int wave)
+void RatingTimes_OnWaveStart(int wave, bool newRun)
 {
 	s_iToldWave = 0; // told again when this try is lost
-	if (wave <= 1)
-	{
-		s_iTeam = 0;
-	}
-}
-
-void RatingTimes_OnWaveEnd()
-{
-	int team = Rating_Defenders();
-	if (team > s_iTeam)
-	{
-		s_iTeam = team;
-	}
+	WaveTeam_OnWaveStart(wave, newRun);
 }
 
 /** A time was stored: the best ones may be others now. */
 void RatingTimes_OnStored()
 {
 	s_bAskAgain = true;
-}
-
-/** Defenders as the website counts them: the players mvm.wave lists. */
-static int Rating_Defenders()
-{
-	int count;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (Novus_Participant(client))
-		{
-			count++;
-		}
-	}
-	return count;
-}
-
-/** The team a run counts for: the largest one of its waves. */
-int Rating_Team()
-{
-	int team = Rating_Defenders();
-	return team > s_iTeam ? team : s_iTeam;
 }
 
 /** Asks when the mission, the team, x1000 or a modifier changed and then stayed for 5 s. */

@@ -20,6 +20,7 @@ import {
 	qualityHex,
 } from "@hype/contracts/items";
 import { PET_FOODS } from "@hype/contracts/pets/care";
+import { CHEST_EGG_ONE_IN } from "@hype/contracts/pets/chest-eggs";
 import {
 	EGG_DROPS,
 	EGG_PLAY_MINUTES,
@@ -130,6 +131,9 @@ describe("where to get it: from play on a server", () => {
 		] as const) {
 			expect(chance(way)).toBe(oneIn(EGG_DROPS[source].oneIn));
 		}
+		expect(chance("rarity chest")).toStartWith(
+			`${oneIn(CHEST_EGG_ONE_IN)}, in place of the item`
+		);
 		expect(chance("defeated Legend")).toStartWith(
 			`${oneIn(EGG_DROPS.legendDefeat.oneIn)}. Up to ${PET_EGGS_PER_DAY} eggs a day`
 		);
@@ -166,8 +170,8 @@ describe("where to get it: weapons and heads", () => {
 	test("the weapon rows say the same as the Robot weapons page", () => {
 		for (const [robot, way] of [
 			["Normal robot", "Destroy a robot in MvM"],
-			["Overclocked", "an Overclocked robot"],
-			["Australium", "an Australium robot"],
+			["Overclocked", "an Overclocked robot in MvM"],
+			["Australium", "an Australium robot in MvM"],
 		] as const) {
 			const rates = new RegExp(
 				`^\\| ${robot} \\| (\\S+%) \\| (\\S+%) \\|$`,
@@ -178,7 +182,7 @@ describe("where to get it: weapons and heads", () => {
 			expect(chanceOf("Weapon", way)).toBe(`${normal}, a giant ${giant}`);
 		}
 		expect(robots).toContain("| Cursed | 100% | 100% |");
-		expect(chanceOf("Weapon", "a Cursed robot")).toBe("Always");
+		expect(chanceOf("Weapon", "a Cursed robot in MvM")).toBe("Always");
 		const { chests, finds } = RANDOM_WEAPON_DEFAULTS;
 		expect(chanceOf("Weapon", "Play actively")).toBe(
 			`${finds.chancePct}% every ${finds.blockSeconds / 60} minutes, up to ${finds.perDay} a day`
@@ -196,8 +200,10 @@ describe("where to get it: weapons and heads", () => {
 		expect(boss).toBe(100);
 		const most = HEADS_MOST.exec(read("titan-mvm/heads.sp"))?.[1];
 		expect(chanceOf("Robot head", "Destroy a robot")).toBe(
-			`${robot}%, a giant ${giant}%, a Sentry Buster ${buster}%, a boss always. Charged robots more often. Up to ${most} per mission`
+			`${robot}%, a giant ${giant}%, a Sentry Buster ${buster}%, a boss always. Charged robots more often. Up to ${most} per mission, or per map on normal servers`
 		);
+		// The special robots of normal servers (`guest`) leave heads too.
+		expect(read("titan-mvm/heads.sp")).toContain("(guest || (Extras_MapOk()");
 	});
 });
 

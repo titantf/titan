@@ -63,6 +63,10 @@ const SHADOWS: Record<string, string> = {
 		"one list of updates (#1962); updates/[slug] would 404 on it",
 	"/updates/events":
 		"one list of updates (#1962); updates/[slug] would 404 on it",
+	"/collection/pets":
+		"the pet book is the Petdex (#3608); collection/[user] would 404 on it",
+	"/inventory/breeding":
+		"a tab of the Petdex (#3608); inventory/[user] would 404 on it",
 };
 
 /** Top-level URL segments the app serves (route groups flattened). */

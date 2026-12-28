@@ -12,6 +12,8 @@
 //   - File length on the pushed files as committed (pure git).
 //   - The lists made from the game plugins are up to date, when the push can
 //     change them (generated.ts, #2132).
+//   - A new API route or field comes with its line in the API list
+//     (api-list.ts, #3495).
 //   - These are not run again for changes that already passed
 //     (passed.ts): a push that lost the race to another one retries fast.
 //   - Type check of the touched packages, only with PRECHECK_TYPES=1 (off by
@@ -33,6 +35,7 @@ import {
 import { dirname, join, posix } from "node:path";
 import { text as readAll } from "node:stream/consumers";
 import { spawn, spawnSync } from "bun";
+import { API_LIST, apiListMessage, touchesApi } from "./api-list";
 import { listsCheck, touchesLists } from "./generated";
 import { changeKey, hasPassed, rememberPass } from "./passed";
 import { parseChanges, undoMessage, undoneByPush } from "./undo";
@@ -57,6 +60,7 @@ const PASSED = join(ROOT, "tmp", "precheck-passed");
 /** A change to one of these makes every earlier pass void. */
 const RULES = [
 	"biome.json",
+	"scripts/ci/api-list.ts",
 	"scripts/ci/generated.ts",
 	"scripts/ci/precheck.ts",
 	"scripts/file-lines/config.ts",
@@ -247,6 +251,25 @@ async function gameLists(span: { from: string; to: string }) {
 	return done("Lists made from the game plugins", ok, started);
 }
 
+function apiList({ from, to }: { from: string; to: string }, paths: string[]) {
+	const started = performance.now();
+	const before = filesAt(from, paths);
+	const after = filesAt(to, [...paths, API_LIST]);
+	const message = apiListMessage(
+		paths.map((path) => ({
+			after: after.get(path)?.toString() ?? "",
+			before: before.get(path)?.toString() ?? "",
+			path,
+		})),
+		after.get(API_LIST)?.toString() ?? "",
+		git(["log", "--format=%B", `${from}..${to}`])
+	);
+	if (message !== "") {
+		console.error(message);
+	}
+	return done("API list", message === "", started);
+}
+
 function typeCheck(span: { from: string; to: string }, files: Set<string>) {
 	const started = performance.now();
 	const label = "Type check of the touched packages";
@@ -336,7 +359,10 @@ const results: boolean[] = [];
 if (key !== "" && hasPassed(PASSED, key)) {
 	console.log("ok: everything here passed before for these same changes");
 } else {
-	const [lint, length, lists] = await Promise.all([
+	// Also when a push only takes a file away.
+	const touched = parseChanges(raw).map(({ path }) => path);
+	const api = touched.includes(API_LIST) ? [] : touched.filter(touchesApi);
+	const [lint, length, lists, listed] = await Promise.all([
 		linted.length > 0 ? lintPushed(range.to, linted) : [],
 		step("File length", [
 			"bun",
@@ -345,12 +371,10 @@ if (key !== "" && hasPassed(PASSED, key)) {
 			range.from,
 			range.to,
 		]),
-		// Also when a push only takes a file away.
-		touchesLists(parseChanges(raw).map(({ path }) => path))
-			? gameLists(range)
-			: true,
+		touchesLists(touched) ? gameLists(range) : true,
+		api.length > 0 ? apiList(range, api) : true,
 	]);
-	results.push(...lint, length, lists);
+	results.push(...lint, length, lists, listed);
 	if (key !== "" && !results.includes(false)) {
 		rememberPass(PASSED, key);
 	}

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageHeader } from "@/components/site/page-header";
 import { RememberedList } from "@/components/site/remembered-list";
+import { activityAbout } from "@/components/stats/activity-about";
 import { BoardScopeBar } from "@/components/stats/board-scope-bar";
 import { ActivityTable } from "@/components/stats/leaderboard-tables";
 import {
@@ -27,7 +28,7 @@ export async function generateMetadata({
 	);
 	const seo = pageMetadata({
 		description:
-			"The most active members of the Titan community: the top 25 by posts, threads, comments, subscriptions and likes, with the full scoring formula. By region too.",
+			"The most active members of the Titan community: the top 25 by posts, threads, comments, subscriptions and likes, and how many points each one gives. By region too.",
 		path: "/leaderboards/activity",
 		title: "Activity Leaderboards",
 	});
@@ -50,7 +51,7 @@ export default async function ActivityLeaderboardPage({ searchParams }: Props) {
 				])}
 			/>
 			<PageHeader
-				description={`Top 25${where} by posts + threads. Score = posts×10 + comments + subscriptions×0.2 + likes received×5/2.5 + likes given×2/1 + threads×20 + thread comments + threads subscribed×2 + reactions given×0.4 + thread-comment likes given×2 + reactions received×0.2 + thread-comment likes received×0.1.`}
+				description={activityAbout(where)}
 				title="Activity Leaderboards"
 			/>
 			<RememberedList choices="region country" name="board-activity">

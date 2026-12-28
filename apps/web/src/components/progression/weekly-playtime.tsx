@@ -13,7 +13,7 @@ type TierKey = DailiesState["weekly"][number]["key"];
 /**
  * The weekly 10/25/50 h rewards with the in-game hours so far (#1206). Only
  * time on titan game servers counts. A tier the hours reach is granted in
- * game at once; one that was not (e.g. after the Monday reset) has a Claim
+ * game at once; one that was not (e.g. open again on Monday) has a Claim
  * button here, so nobody has to join a server for it.
  */
 export function WeeklyPlaytime({
@@ -35,7 +35,7 @@ export function WeeklyPlaytime({
 					{weeklyHours} h
 				</span>
 			}
-			description="Hours played on titan.tf game servers in the last 7 days. A reward reached while you play is added at once; one that is waiting can be claimed here, no need to join a server. Resets every Monday."
+			description="Hours played on titan.tf game servers in the last 7 days. A reward reached while you play is added at once; one that is waiting can be claimed here, no need to join a server. You can get each reward once a week: it opens again every Monday."
 			title="Weekly playtime"
 		>
 			<ul className="divide-y">
@@ -46,7 +46,7 @@ export function WeeklyPlaytime({
 							<div className="flex items-start justify-between gap-3">
 								<span className="flex min-w-0 flex-col">
 									<span>
-										Play {tier.hours} hours this week
+										Play {tier.hours} hours in 7 days
 										<TodoMark
 											className="ml-1.5 align-middle"
 											id={tier.key}
@@ -77,7 +77,7 @@ export function WeeklyPlaytime({
 							</div>
 							<div className="flex items-center gap-2">
 								<Progress
-									aria-label={`Play ${tier.hours} hours this week`}
+									aria-label={`Play ${tier.hours} hours in 7 days`}
 									className="flex-1"
 									value={progress.percent}
 								/>

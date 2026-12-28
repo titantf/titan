@@ -2,6 +2,8 @@
 // attributes, the weapons, and the damage it takes. The state is in
 // playerboss_state.sp; playerboss.sp calls everything here only for the boss.
 
+#include "rearm.sp"
+
 #define PLAYERBOSS_DRESS 0.3      // after TF2 and the loadout plugins gave their weapons
 #define PLAYERBOSS_HIT_CAP 150.0  // one hit, the limit of the eggs' bosses
 #define PLAYERBOSS_BACKSTAB 0.1   // a backstab may take this part of the full health

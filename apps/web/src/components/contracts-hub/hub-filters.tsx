@@ -12,6 +12,7 @@ import {
 } from "@hype/contracts/contracts-hub-view";
 import { Button } from "@hype/ui/components/button";
 import { OptionSelect } from "@hype/ui/components/option-select";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import { cn } from "@hype/ui/lib/utils";
 import { SlidersHorizontalIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -164,7 +165,7 @@ function SearchBox({
 			className="w-full min-w-0 sm:w-auto sm:grow sm:basis-64 xl:max-w-sm"
 			label="Search contracts"
 			maxLength={100}
-			placeholder="Search by name, task, map or mode"
+			placeholder="Search by name, task or map"
 		/>
 	);
 }
@@ -219,10 +220,15 @@ export function HubFilters({
 	const kinds = chipValues(facets, "kind", view);
 	const statuses = board ? [] : (facets.status ?? []);
 	const sheet = SHEET.filter((facet) => !(board && facet === "status"));
+	const shownLabel = shown === 1 ? "1 contract" : `${shown} contracts`;
 	const allKinds = kinds.reduce((n, f) => n + f.count, 0);
 
 	return (
 		<div className="flex flex-col gap-3">
+			{/* The cards change without a word: say how many are left. */}
+			<p className="sr-only" role="status">
+				{shownLabel}
+			</p>
 			<div className="flex flex-wrap items-center gap-2">
 				<SearchBox onSearch={(q) => onChange({ ...view, q })} q={view.q} />
 				<div className="flex min-w-0 items-center gap-2 max-md:w-full">
@@ -341,7 +347,14 @@ export function HubFilters({
 			{anyOn ? (
 				<div className="flex flex-wrap items-center gap-2">
 					<PickedChips picked={pickedOf(view, onChange)} />
-					<Button onClick={clear} size="sm" variant="ghost">
+					<Button
+						onClick={(event) => {
+							keepFocusNear(event);
+							clear();
+						}}
+						size="sm"
+						variant="ghost"
+					>
 						Clear filters
 					</Button>
 				</div>
@@ -360,9 +373,7 @@ export function HubFilters({
 					}
 					onOpenChange={setSheetOpen}
 					open={sheetOpen}
-					showLabel={
-						shown === 1 ? "Show 1 contract" : `Show ${shown} contracts`
-					}
+					showLabel={`Show ${shownLabel}`}
 				>
 					<div className="space-y-5 pb-2">
 						{sheet.map((facet) => (

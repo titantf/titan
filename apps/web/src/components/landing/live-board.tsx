@@ -62,7 +62,7 @@ export function LiveBoard({ servers }: { servers: BrowserResponse | null }) {
 										style={{ width: `${fill}%` }}
 									/>
 								</span>
-								<span className="w-14 shrink-0 text-right font-bold font-mono text-sm">
+								<span className="w-14 shrink-0 text-right font-bold text-sm tabular-nums">
 									{players}
 									<span className="font-normal text-muted-foreground">
 										/{slots}

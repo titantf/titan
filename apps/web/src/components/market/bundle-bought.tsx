@@ -42,7 +42,7 @@ export function BundleBought({
 								})}
 							</DialogDescription>
 						</DialogHeader>
-						<div className="-mx-1 max-h-[min(55dvh,32rem)] overflow-y-auto px-1">
+						<div className="-mx-1 max-h-[min(55dvh,32rem)] overflow-y-auto px-1 max-md:max-h-none max-md:shrink-0 max-md:overflow-visible">
 							<BundleItems contents={result.items} />
 						</div>
 						<DialogFooter>

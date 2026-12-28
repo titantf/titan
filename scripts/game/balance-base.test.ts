@@ -2,6 +2,7 @@
 // servers read (#1706).
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { SUBTITLES } from "../../packages/contracts/src/balance/base/ma-subtitles";
 import {
@@ -13,6 +14,7 @@ import {
 	byEpisode,
 	plainName,
 	plainNumber,
+	readWeapons,
 	subtitleFile,
 	subtitleLines,
 	subtitleMaps,
@@ -53,6 +55,25 @@ test("subtitles: no header, real line breaks, the maps in story order", () => {
 		"mvm_ma_ep10_3_v4.cfg",
 		"mvm_ma_ep10b_3_v3.cfg",
 	]);
+});
+
+test("a Festive or Genuine copy has the stats of its weapon on Freak Fortress maps", () => {
+	const text = readFileSync(
+		join(import.meta.dir, "../../game/tf/addons/sourcemod/configs", BASES.ff2),
+		"utf8"
+	);
+	const stats = new Map(
+		readWeapons(text).map(({ attributes, key }) => [key, attributes])
+	);
+	for (const [weapon, copy] of [
+		["221", "999"],
+		["811", "832"],
+		["812", "833"],
+		["813", "834"],
+	] as const) {
+		expect(stats.get(weapon)?.length).toBeGreaterThan(0);
+		expect(stats.get(copy)).toEqual(stats.get(weapon));
+	}
 });
 
 test("skins with the same stats are one weapon, others keep their name", () => {

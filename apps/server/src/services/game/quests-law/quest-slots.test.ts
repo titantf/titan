@@ -17,6 +17,7 @@ import { QUESTS, QuestsSectionSchema } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { buildHub } from "../../progression/hub/hub";
+import { PAUSED_GAMEMODE } from "../challenges-contracts/game-fit";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
 import { questLimit } from "./quest-rows";
@@ -203,5 +204,48 @@ describe("daily contract slots (#1548)", () => {
 		);
 		await check(sim);
 		expect(await heldCount()).toBe(5);
+	});
+});
+
+describe("a daily contract whose rule is on hold (#776)", () => {
+	const onHold = { gamemodes: { any: [PAUSED_GAMEMODE] }, v: 1 };
+	const setRule = (filter: unknown, ids: readonly unknown[]) =>
+		QuestModel.updateMany({ _id: { $in: ids } }, { $set: { filter } });
+	const questOf = async (id: string | undefined) =>
+		(await PlayerQuestModel.findById(id).lean())?.questId;
+
+	test("takes no slot, is not shown, and goes on when the rule is back", async () => {
+		const { ids, sim } = await holding(5);
+		const [held, ...others] = ids;
+		await PlayerQuestModel.updateOne({ _id: held }, { $set: { progress: 3 } });
+		const questId = await questOf(held);
+		await setRule(onHold, [questId]);
+		expect((await section(sim)).items.map((i) => i.id)).toEqual(others);
+		expect((await hub()).held).toBe(4);
+
+		await checks(sim, 2);
+		const shown = (await section(sim)).items.map((i) => i.id);
+		expect(shown).toHaveLength(5);
+		expect(shown).not.toContain(held);
+		expect(await PlayerQuestModel.findById(held).lean()).toMatchObject({
+			progress: 3,
+			status: 0,
+		});
+
+		await setRule(null, [questId]);
+		const back = (await section(sim)).items.find((i) => i.id === held);
+		expect(back?.progress).toBe(3);
+	});
+
+	test("is never handed out", async () => {
+		const { ids, sim } = await holding(3);
+		const have = await Promise.all(ids.map(questOf));
+		const rest = await QuestModel.find({ _id: { $nin: have } }).lean();
+		await setRule(
+			onHold,
+			rest.map((q) => q._id)
+		);
+		await checks(sim, 2);
+		expect(await heldCount()).toBe(3);
 	});
 });

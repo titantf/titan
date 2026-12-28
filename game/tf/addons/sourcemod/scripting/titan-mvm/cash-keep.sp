@@ -8,6 +8,12 @@
 //   native bool TitanMvm_GiveCash(int client, int amount, bool pack = false);
 //     // below 0 takes cash; false: nothing was done; pack: an unused one carries over (cash-carry.sp)
 //     // and the run is not ranked. Without it the run is invalid: a command did it (#1831)
+//   native bool TitanMvm_CashComes(int client);
+//     // Fast mode's bonus is not in their cash yet (fast.sp): a count below 0 is right until then
+//   native bool TitanMvm_CashOverTime(int client, int amount);
+//     // the server's own cash over time (cash.sp, #3537): in TF2's count too, so a rejoin, a refund and the spectators
+//     // do not take it. Not remembered: a lost wave takes back what came in it. No log line, the run stays valid.
+//     // Also for a player on BLU (Attack on Teufort). false: nothing was done
 //
 // The amount goes in as spending below 0, so it is in TF2's count (an upgrade refund keeps it), and is
 // remembered per account until the next checkpoint has it. When the wave is lost first, the same amount
@@ -16,7 +22,8 @@
 //
 // Forgotten at a won wave and a jump to another wave (the checkpoint has it), a mission restart or change,
 // and a map change. What is owed stays owed after a jump.
-// Who is away or not on RED when the cash comes back gets it at their next spawn.
+// Who is away or not on the players' side (RED, or BLU on Attack on Teufort) when the cash comes back gets it
+// at their next spawn.
 //
 // Log lines (grep "cash:"):
 //   cash: gave <n> to <player>, <before> -> <after>
@@ -30,6 +37,8 @@ static bool s_bKeepWaiting;     // a wave was lost, TF2 has not set the cash bac
 void CashKeep_CreateNative()
 {
 	CreateNative("TitanMvm_GiveCash", Native_GiveCash);
+	CreateNative("TitanMvm_CashComes", Native_CashComes);
+	CreateNative("TitanMvm_CashOverTime", Native_CashOverTime);
 }
 
 void CashKeep_Init()
@@ -96,7 +105,7 @@ public void CashKeep_OnFailed(Event event, const char[] name, bool dontBroadcast
 	s_hKeepNew.Clear();
 }
 
-/** TF2 sets the cash of everyone on RED at this event: a second later it is done. */
+/** TF2 sets everyone's cash at this event (on BLU Attack on Teufort does, a frame later): a second later it is done. */
 public void CashKeep_OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 {
 	if (s_bKeepWaiting)
@@ -152,12 +161,17 @@ static void CashKeep_Pay(int client)
 
 bool CashKeep_Can(int client)
 {
-	return Mvm_IsHuman(client) && Mvm_Playing() && GetSteamAccountID(client) != 0
-		&& GetClientTeam(client) == view_as<int>(TFTeam_Red);
+	return CashKeep_Counts(client) && GetClientTeam(client) == Mvm_HumanTeam();
 }
 
-/** Adds the cash in TF2's own count and remembers it. Returns what fitted: never below 0 or above KEEP_MOST. */
-int CashKeep_Give(int client, const char[] key, int amount)
+/** TF2 keeps a count of what this player spends. */
+static bool CashKeep_Counts(int client)
+{
+	return Mvm_IsHuman(client) && Mvm_Playing() && GetSteamAccountID(client) != 0;
+}
+
+/** Adds the cash in TF2's own count, as spending below 0. Returns what fitted: never below 0 or above KEEP_MOST. */
+static int CashKeep_Add(int client, int amount)
 {
 	int before = GetEntProp(client, Prop_Send, "m_nCurrency");
 	amount = Cash_Fits(before, amount);
@@ -173,10 +187,38 @@ int CashKeep_Give(int client, const char[] key, int amount)
 	{
 		SetEntProp(client, Prop_Send, "m_nCurrency", before + amount);
 	}
+	return amount;
+}
+
+/** Adds the cash and remembers it until the next checkpoint. Returns what fitted. */
+int CashKeep_Give(int client, const char[] key, int amount)
+{
+	amount = CashKeep_Add(client, amount);
+	if (amount == 0)
+	{
+		return 0;
+	}
 	int given;
 	s_hKeepNew.GetValue(key, given);
 	s_hKeepNew.SetValue(key, Cash_Sum(given, amount));
 	return amount;
+}
+
+public any Native_CashComes(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	return client >= 1 && client <= MaxClients && Fast_BonusDue(client);
+}
+
+public any Native_CashOverTime(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	if (client < 1 || client > MaxClients || !CashKeep_Counts(client) || GetClientTeam(client) < view_as<int>(TFTeam_Red))
+	{
+		return false; // TF2 sets a spectator's cash when they join a team
+	}
+	CashKeep_Add(client, GetNativeCell(2));
+	return true;
 }
 
 public any Native_GiveCash(Handle plugin, int numParams)

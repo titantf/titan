@@ -367,7 +367,10 @@ describe("combining", () => {
 			painted = "",
 			named = "",
 			shiny = "",
-		] = await give(ann, item._id, 6);
+			worn = "",
+		] = await give(ann, item._id, 7);
+		// A pet title that a pet wears.
+		await change(worn, { onPet: new mongoose.Types.ObjectId() });
 		await change(shiny, { shiny: true });
 		await change(favourite, { favourite: true });
 		await change(painted, {
@@ -382,15 +385,14 @@ describe("combining", () => {
 		expect(
 			json.combine.duplicates.map((copy: { id: string }) => copy.id)
 		).toEqual([good]);
-		for (const bad of [favourite, painted, named, shiny, bobs, wrong, id]) {
+		const kept = [favourite, painted, named, shiny, worn, bobs, wrong, id];
+		for (const bad of kept) {
 			// biome-ignore lint/performance/noAwaitInLoops: one try after the other
 			const tried = await combine(ann, id, [good, bad]);
 			expect(tried.status).toBe(409);
 			expect(tried.json.error.code).toBe("UPGRADE_CHANGED");
 		}
-		expect(
-			await left([id, good, favourite, painted, named, shiny, bobs, wrong])
-		).toBe(8);
+		expect(await left([good, ...kept])).toBe(9);
 		const after = await InventoryItemModel.findById(id).orFail().lean();
 		expect(after.level).toBe(before.level);
 	});

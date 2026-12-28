@@ -124,6 +124,9 @@ export function SubmissionSocialPanel({ detail }: { detail: WorkshopDetail }) {
 	const { data: me } = useMe();
 	const { submission } = detail;
 	const own = me?.user.id === submission.author.id;
+	// Staff have decided on the others; a vote on those still counts.
+	const isOpen =
+		submission.result === "pending" || submission.result === "changes";
 	const { cast, state } = useVote(submission.id, {
 		downvotes: detail.downvotes,
 		myVote: detail.myVote,
@@ -136,7 +139,9 @@ export function SubmissionSocialPanel({ detail }: { detail: WorkshopDetail }) {
 			className="space-y-4 rounded-xl bg-card p-4"
 		>
 			<h2 className="font-medium text-sm" id="submission-vote-title">
-				Should this be accepted into titan.tf?
+				{isOpen
+					? "Should this be accepted into titan.tf?"
+					: "Do you like this submission?"}
 			</h2>
 			<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
 				<p

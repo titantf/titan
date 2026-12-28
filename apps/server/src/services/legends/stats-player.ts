@@ -12,7 +12,7 @@ import {
 } from "@hype/contracts/legends-stats";
 import { LegendBossModel, LegendLedgerModel, LegendLootModel } from "@hype/db";
 
-import { hidesItems } from "../inventory/history-players";
+import { type HistoryViewer, hidesItems } from "../inventory/history-players";
 import { legendBadgesOf } from "./badges";
 import { LEGEND_LOOT_TOPUP } from "./loot-grant";
 import { latestHunt } from "./roster";
@@ -33,7 +33,6 @@ import {
 	hidesProfile,
 	type Id,
 	int,
-	isOwn,
 	legendFor,
 	pipeline,
 	playerView,
@@ -41,6 +40,7 @@ import {
 	rankedBoardOf,
 	refOf,
 	type StatsBoss,
+	seesHidden,
 	serversOf,
 	TALLY,
 	type Tally,
@@ -371,7 +371,7 @@ async function loadPlayerBody(
 export async function legendPlayerStats(
 	steamId: string,
 	q: LegendPlayerStatsQuery,
-	viewerId: string | null
+	viewer: HistoryViewer | null
 ): Promise<LegendPlayerStats | null> {
 	const [scope, profiles] = await Promise.all([
 		scopeOf(q),
@@ -382,11 +382,11 @@ export async function legendPlayerStats(
 	}
 	const profile = profiles.get(steamId);
 	const view = {
-		player: playerView(steamId, profile, viewerId),
+		player: playerView(steamId, profile, viewer),
 		scope: { season: scope.season, slot: scope.slot },
 		steamId,
 	};
-	if (hidesProfile(profile, viewerId)) {
+	if (hidesProfile(profile, viewer)) {
 		return { ...view, hidden: true, stats: null };
 	}
 	const stats = await loadPlayerBody(
@@ -394,7 +394,7 @@ export async function legendPlayerStats(
 		scope.bosses ? scope.bosses.map((b) => b._id) : null,
 		scope.season,
 		q.unit ?? (scope.slot ? "hour" : "day"),
-		!hidesItems(profile?.settings) || isOwn(profile, viewerId)
+		!hidesItems(profile?.settings) || seesHidden(profile, viewer)
 	);
 	return { ...view, hidden: false, stats };
 }

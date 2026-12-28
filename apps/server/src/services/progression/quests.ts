@@ -22,6 +22,7 @@ import {
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
+import { isStepOnHold } from "../game/challenges-contracts/game-fit";
 import { notOver } from "../game/quests-law/quest-expiry";
 import {
 	type HeldTerms,
@@ -79,7 +80,8 @@ export const toQuestSummary = (q: QuestLean): QuestSummary => ({
 /**
  * Active quests (status 0) of a player, matched by user id or SteamID64, with
  * the same text as in the game: it says who counts (titantf/titan#1607). One
- * that staff changed since keeps what the player got (#1699).
+ * that staff changed since keeps what the player got (#1699). One whose rule is
+ * on hold is left out, as in the game.
  */
 export async function activeQuests(
 	userId: string | mongoose.Types.ObjectId,
@@ -96,7 +98,7 @@ export async function activeQuests(
 		.populate<{ questId: QuestLean | null }>("questId")
 		.lean();
 	const quests = rows.flatMap((row) =>
-		row.questId
+		row.questId && !isStepOnHold((row.held ?? row.questId).filter)
 			? [
 					{
 						held: row.held as HeldTerms | null | undefined,

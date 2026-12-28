@@ -172,7 +172,7 @@ export function DropsRiver({
 					title="Could not load older drops"
 				/>
 			) : (
-				<LoadMore query={query} />
+				<LoadMore noun="drops" query={query} />
 			)}
 			{feed.pollError ? (
 				<p className="text-center text-muted-foreground text-xs" role="status">

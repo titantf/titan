@@ -180,6 +180,14 @@ export const joinLine = (e: { startAt: string }, now = Date.now()): string =>
 		? "No sign-up needed. Join when it starts."
 		: "No sign-up needed. Join now.";
 
+/**
+ * Whether a live event runs on every server: titan.tf's own (a season, an XP
+ * bonus) with no server, link or sign-up. Any server is the way to join it.
+ */
+export const onEveryServer = (
+	e: Pick<EventItem, "canRegister" | "host" | "link" | "live" | "serverIp">
+): boolean => e.live && !(e.canRegister || e.host || e.link || e.serverIp);
+
 export const RSVP_LABELS: Record<RsvpResponse, string> = {
 	maybe: "Interested",
 	no: "Can't go",
@@ -187,6 +195,9 @@ export const RSVP_LABELS: Record<RsvpResponse, string> = {
 };
 
 export { steamConnectUrl } from "@/lib/steam-connect";
+
+/** What an event without a banner of its own shows: the landing page's line-up. */
+export const EVENT_PICTURE = "/landing/scenes/line-up.webp";
 
 /** Hues of the cover of an event without a banner: Titan blue, teal, green, amber, red. */
 const COVER_HUES = [245, 200, 160, 75, 28] as const;
@@ -243,6 +254,16 @@ export function onDay(e: EventItem, day: Date): boolean {
 	}
 	return start < to && (end > from || start >= from);
 }
+
+/**
+ * Whether the list of a week that starts on `from` names an event under `day`:
+ * once, on the first of its days in that week. An event that runs for a month
+ * is not on every day again.
+ */
+export const listedOn = (e: EventItem, day: Date, from: Date): boolean =>
+	onDay(e, day) &&
+	(day.getTime() <= from.getTime() ||
+		new Date(e.startAt).getTime() >= day.getTime());
 
 export const QUARTERS = [
 	{ id: "Q1", label: "Q1", months: "Jan – Mar", start: 0 },

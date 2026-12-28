@@ -4,7 +4,8 @@
  * refetches the queries it covered (their poll timers still run at the slow
  * safety interval; a fetch re-arms them at the fallback interval). A hidden
  * tab only marks queries stale and refetches them when it is shown again,
- * as polling did (TanStack does not poll hidden tabs). Used by the website's
+ * as polling did (TanStack does not poll hidden tabs). A poll that was due
+ * while the tab was hidden is made up for then too. Used by the website's
  * tabs and by Titan Desktop for the pages it shares with the website.
  */
 import type { LiveHint } from "@hype/contracts/live";
@@ -16,7 +17,10 @@ export interface LiveCacheSync {
 	hints: (hints: LiveHint[]) => void;
 	/** Hints may have been missed: refresh every live query. */
 	resync: () => void;
-	/** The tab was shown again: fetch what hints marked stale meanwhile. */
+	/**
+	 * The tab was shown again: fetch what hints marked stale meanwhile, and
+	 * what a poll would have read if the tab had been on screen.
+	 */
 	shown: () => void;
 	/**
 	 * The page's first stream is open and hints cover everything since the page
@@ -30,6 +34,24 @@ export interface LiveCacheSync {
 }
 
 const ignore = () => undefined;
+
+/** Whether a view of `query` polls it and its data is older than one turn. */
+const missedPoll = (query: Query): boolean => {
+	const age = Date.now() - query.state.dataUpdatedAt;
+	return query.observers.some(({ options }) => {
+		const { enabled, refetchInterval } = options;
+		const every =
+			typeof refetchInterval === "function"
+				? refetchInterval(query)
+				: refetchInterval;
+		return (
+			enabled !== false &&
+			typeof every === "number" &&
+			every > 0 &&
+			age >= every
+		);
+	});
+};
 
 export function createLiveCacheSync(
 	client: QueryClient,
@@ -78,11 +100,17 @@ export function createLiveCacheSync(
 				.catch(ignore);
 		},
 		shown() {
+			const stale = (query: Query) => live(query) && query.state.isInvalidated;
+			client.refetchQueries({ predicate: stale, type: "active" }).catch(ignore);
 			client
-				.refetchQueries({
-					predicate: (query) => live(query) && query.state.isInvalidated,
-					type: "active",
-				})
+				.refetchQueries(
+					{
+						predicate: (query) =>
+							!(isLivePaused(query) || stale(query)) && missedPoll(query),
+						type: "active",
+					},
+					{ cancelRefetch: false }
+				)
 				.catch(ignore);
 		},
 		started() {

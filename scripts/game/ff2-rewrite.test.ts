@@ -9,6 +9,10 @@ const WEAPON_CFG = /loadout\.cfg"|weapons_\w+\.cfg"/u;
 const CFG_EXT = /\.cfg$/u;
 const REWRITE_ABILITIES = /"plugin_name"\s+"ff2r_default_abilities"/u;
 const OLD_ABILITIES = /ff2_dynamic_defaults|ffbat_defaults/u;
+const LINE_COMMENT = /\/\/.*/gu;
+const SLOW_MOTION = /"rage_(?:matrix_attack|dodge_hitscan)|"timescale"/iu;
+const OWN_ABILITY =
+	/^\t"(?<ability>\w+)"\s*\n\t\{[^}]*"plugin_name"\s+"titan-ff2-abilities"/gmu;
 const TEN_LIVES = /"lives"\s+"10"/u;
 
 const GAME = join(import.meta.dir, "..", "..", "game");
@@ -212,7 +216,41 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 		}
 		const saxton = read(`${SM}/configs/freak_fortress_2/saxtonhale.cfg`);
 		expect(saxton).toMatch(TEN_LIVES);
-		expect(saxton).toContain('"rage_matrix_attack"');
+		expect(saxton).toContain('"titan_strike"');
+	});
+
+	test("no boss has slow motion: it turned achievements off for every player (#3580)", () => {
+		const own = read("server/plugins/titan-ff2-abilities.sp");
+		const code = own.replaceAll(LINE_COMMENT, "");
+		expect(code).not.toContain("host_timescale");
+		expect(code).not.toContain("sv_cheats");
+		const users: string[] = [];
+		for (const boss of [...TITAN_BOSSES, ...PACK_BOSSES]) {
+			const cfg = read(`${SM}/configs/freak_fortress_2/${boss}.cfg`).replaceAll(
+				LINE_COMMENT,
+				""
+			);
+			// FF2's abilities go by the start of the name, so rage_matrix_attack_2 is one too
+			expect(cfg).not.toMatch(SLOW_MOTION);
+			for (const match of cfg.matchAll(OWN_ABILITY)) {
+				const name = match.groups?.ability ?? "";
+				expect(code).toContain(`StrEqual(ability, "${name}", false)`);
+				users.push(`${boss} ${name}`);
+			}
+		}
+		expect(users.sort()).toEqual([
+			"epicscout titan_dodge",
+			"ninjaspy titan_strike",
+			"saxtonhale titan_strike",
+		]);
+		const name = "disabled/freakfortress/titan-ff2-abilities";
+		expect(loads.indexOf(name)).toBeGreaterThan(
+			loads.indexOf("disabled/freakfortress/freak_fortress_2")
+		);
+		expect(read("custom/hub/map-cfg/unload_gamemodes.cfg")).toContain(
+			`sm plugins unload ${name}\n`
+		);
+		expect(addons).toContain("for x in vshbots_move titan-ff2-abilities; do");
 	});
 
 	test("the map config loads FF2, its abilities and the bots, and every map unloads them", () => {
@@ -258,9 +296,10 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 		expect(move).toContain("#pragma newdecls required");
 		expect(move).not.toContain("FindPluginByFile");
 		expect(move).toContain("GetPluginIterator()");
-		expect(addons).toContain('"$G/server/plugins/vshbots_move.sp"');
+		expect(addons).toContain('"$G/server/plugins/$x.sp"');
+		expect(addons).toContain('tf2_install "$f/$x.smx" "$d/freakfortress/"');
 		expect(addons).toContain(
-			'"$d/freakfortress/"; tf2_install "$f/vshbots_move.smx" "$d/deathrun/"'
+			'tf2_install "$f/vshbots_move.smx" "$d/deathrun/"'
 		);
 	});
 

@@ -5,6 +5,7 @@ import { createApp, flushLogDrain, MAX_REQUEST_BODY_BYTES } from "./app";
 import { ENV } from "./env.server";
 import { overdueJobs, startScheduler, stopJobs } from "./jobs";
 import { listenHost } from "./lib/deploy-config";
+import { postsDone } from "./lib/discord-work";
 import { lastAnswer } from "./lib/drain";
 import { disposeAppRuntime, startAppRuntime } from "./lib/effect/runtime";
 import {
@@ -16,6 +17,7 @@ import {
 import { assertCriticalIndexes } from "./lib/indexes";
 import { createShutdown } from "./lib/shutdown";
 import { warmStart } from "./lib/warm-start";
+import { closeChatStreams } from "./routes/chat/stream";
 import { startAchievementSync } from "./services/achievements/sync-soon";
 import { startEmailPipeline } from "./services/email";
 import { logGameError } from "./services/game/core/log";
@@ -138,11 +140,13 @@ if (!registry.__hypeShutdownRegistered) {
 		// The current runtime (a hot reload may have replaced the first one).
 		disposeRuntime: disposeAppRuntime,
 		exit: (code) => process.exit(code),
+		finishPosts: postsDone,
 		server,
 		// Background work that is not a job: the game rev watcher's change
-		// stream, and the live layer. Ending the live streams here lets
+		// stream, the live layer and the chat streams. Ending the streams here lets
 		// `server.stop` finish: a stream is a request that never ends by itself.
 		stopBackground: async () => {
+			closeChatStreams();
 			await Promise.all([stopRevWatcher(), stopLive()]);
 		},
 		// Every scheduled job, the game API's (`jobs/pkg-game.ts`) included.

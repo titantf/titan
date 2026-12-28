@@ -17,6 +17,7 @@
 static bool g_bSpecial[MAXPLAYERS + 1];      // staff brought it in or gave it its tier
 static bool g_bSpecialIn[MAXPLAYERS + 1];    // brought in: not one of the wave's
 static float g_fSpecialEnds[MAXPLAYERS + 1];
+static int g_iSpecialGive[MAXPLAYERS + 1];   // the last Special_Give of this bot: an older one is dropped (#3375)
 static bool g_bSpecialRaising;               // Special_Raise spawns a bot in this frame
 
 void Special_CreateNatives()
@@ -185,6 +186,7 @@ void Special_Give(int robot, int tier)
 	CreateDataTimer(charged ? SPECIAL_AGAIN_DELAY : SPECIAL_DELAY, Timer_SpecialGive, pack, TIMER_FLAG_NO_MAPCHANGE);
 	pack.WriteCell(GetClientUserId(robot));
 	pack.WriteCell(tier);
+	pack.WriteCell(++g_iSpecialGive[robot]);
 }
 
 public Action Timer_SpecialGive(Handle timer, DataPack pack)
@@ -192,6 +194,10 @@ public Action Timer_SpecialGive(Handle timer, DataPack pack)
 	pack.Reset();
 	int robot = GetClientOfUserId(pack.ReadCell());
 	int tier = pack.ReadCell();
+	if (robot > 0 && pack.ReadCell() != g_iSpecialGive[robot])
+	{
+		return Plugin_Stop; // staff gave it a tier again: the health would count twice
+	}
 	if (!Special_IsForced(robot) || !Mods_IsRobot(robot) || !IsPlayerAlive(robot) || !g_cvCharge.BoolValue || Charge_IsExempt(robot))
 	{
 		LogMessage("Special robot: the %s one of staff is gone or became a boss before it got its tier", g_sChargeNames[tier]);

@@ -12,6 +12,7 @@ titan port (titantf/titan#593, Dec 2026): runs without SteamTools (it only set t
 description) and without the Updater plugin. EquipWearable comes from gamedata/tf2.titan.txt: the randomizer
 gamedata it used had offset 431, today's TF2 has 440. Built by game/server/setup.sh with TITAN_GAMEMODES=1.
 Changes accepted on titan.tf (Balance Workshop, titantf/titan#1706) go over both lists: tf2x1000/balance.sp.
+In Freak Fortress Snipers climb walls with their melee weapon (titantf/titan#3475): tf2x10/climb.sp.
 */
 
 #pragma semicolon 1
@@ -83,6 +84,7 @@ bool hasManmelter[MAXPLAYERS + 1];
 bool hasBazooka[MAXPLAYERS + 1];
 bool takesHeads[MAXPLAYERS + 1];
 bool chargingClassic[MAXPLAYERS + 1];
+bool hasDied[MAXPLAYERS + 1]; // since the last time the player got their items
 
 float chargeBegin[MAXPLAYERS + 1];
 
@@ -110,6 +112,9 @@ ConVar cvarFeignDeathDuration;
 #define BALANCE_TOP      "ff2"
 #define BALANCE_TOP_FILE "vshff2"
 #include "tf2x1000/balance.sp"
+#include "tf2x1000/limits-pure.sp"
+#include "tf2x1000/clips.sp"
+#include "tf2x10/climb.sp"
 
 /** The default list is under every other one; the Freak Fortress list plays on its maps. */
 bool Balance_Plays(int slot)
@@ -211,6 +216,7 @@ public void OnPluginStart()
 	HookEvent("teamplay_restart_round", OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_win_panel", OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("round_end", OnRoundEnd, EventHookMode_PostNoCopy);
+	HookEvent("arena_round_start", OnArenaRoundStart, EventHookMode_PostNoCopy);
 	HookEvent("object_deflected", OnObjectDeflected, EventHookMode_Post);
 	HookEvent("mvm_pickup_currency", OnPickupMVMCurrency, EventHookMode_Pre);
 
@@ -686,6 +692,7 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnMapStart()
 {
+	Climb_MapStart();
 	if (cvarEnabled.BoolValue)
 	{
 		if (aprilFools)
@@ -739,6 +746,12 @@ public void OnClientDisconnect(int client)
 		SDKUnhook(client, SDKHook_PreThink, OnPreThink);
 		SDKUnhook(client, SDKHook_WeaponSwitch, OnWeaponSwitch);
 	}
+}
+
+// Freak Fortress says now that it is on, and the log gets its line before somebody climbs.
+public void OnArenaRoundStart(Event event, const char[] name, bool dontBroadcast)
+{
+	IsFF2Running();
 }
 
 public Action OnRoundEnd(Handle event, const char[] name, bool dontBroadcast)
@@ -1198,7 +1211,8 @@ public Action OnObjectBuilt(Event event, const char[] name, bool dontBroadcast)
 
 		int client = GetClientOfUserId(event.GetInt("userid"));
 		TFObjectType building = view_as<TFObjectType>(event.GetInt("object"));
-		if (building == TFObject_Teleporter && GetEntProp(GetPlayerWeaponSlot(client, TFWeaponSlot_Melee), Prop_Send, "m_iItemDefinitionIndex") == 589) // Eureka Effect
+		int melee = client ? GetPlayerWeaponSlot(client, TFWeaponSlot_Melee) : -1; // -1: no melee weapon right now
+		if (building == TFObject_Teleporter && melee != -1 && GetEntProp(melee, Prop_Send, "m_iItemDefinitionIndex") == 589) // Eureka Effect
 		{
 			SetEntProp(client, Prop_Data, "m_iAmmo", 200, 4, 3); // Building teleporters gives you max metal again!
 		}
@@ -1432,6 +1446,7 @@ public Action OnPlayerDeath(Handle event, const char[] name, bool dontBroadcast)
 	}
 
 	int client = GetClientOfUserId(GetEventInt(event, "userid"));
+	hasDied[client] = true;
 	int attacker = GetClientOfUserId(GetEventInt(event, "attacker"));
 	int inflictor_entindex = GetEventInt(event, "inflictor_entindex");
 	int activewep = IsValidClient(attacker) ? GetEntPropEnt(attacker, Prop_Send, "m_hActiveWeapon") : -1;
@@ -1860,6 +1875,10 @@ public Action Timer_EnableBuilding(Handle timer, any buildingRef)
 public Action OnWeaponSwitch(int client, int weapon)
 {
 	int activeWeapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if (weapon == activeWeapon)  //TF2's bots do this in every frame: nothing is put away, so a katana costs nothing (#3970)
+	{
+		return Plugin_Continue;
+	}
 	if (cvarEnabled.BoolValue && IsValidClient(client) && IsValidEntity(activeWeapon))
 	{
 		char classname[64];
@@ -1914,7 +1933,20 @@ bool IsFF2Running()
 		ff2Running = FF2_IsFF2Enabled();
 	}
 	#endif
+	if (ff2Running)
+	{
+		Climb_Running();
+	}
 	return ff2Running;
+}
+
+public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] weaponname, bool &result)
+{
+	if (cvarEnabled.BoolValue && IsFF2Running() && !ShouldDisableWeapons(client))
+	{
+		Climb_OnSwing(client, weapon, weaponname);
+	}
+	return Plugin_Continue;
 }
 
 void CheckHealthCaps(int client)
@@ -1975,13 +2007,21 @@ Gameplay: Player & Item Spawn
 
 ******************************************************************/
 
+// A weapon of the player's own backpack has an id; one that a plugin or the server made has none.
+bool IsOwnItem(int entity)
+{
+	int high = GetEntProp(entity, Prop_Send, "m_iItemIDHigh");
+	int low = GetEntProp(entity, Prop_Send, "m_iItemIDLow");
+	return (high != 0 || low != 0) && (high != -1 || low != -1);
+}
+
 public int TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int itemDefinitionIndex, int itemLevel, int itemQuality, int entityIndex)
 {
 	if (!cvarEnabled.BoolValue
 		 || (!cvarIncludeBots.BoolValue && IsFakeClient(client))
 		 || ShouldDisableWeapons(client)
 		 || !isCompatibleItem(classname, itemDefinitionIndex)
-		 || (itemQuality == 5 && itemDefinitionIndex != 266)
+		 || (itemQuality == 5 && itemDefinitionIndex != 266 && !IsOwnItem(entityIndex)) // the player's own Unusual weapon counts
 		 || itemQuality == 8 || itemQuality == 10)
 	{
 		return;
@@ -1989,7 +2029,7 @@ public int TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int itemD
 
 	int size = 0;
 
-	char attribName[64];
+	char attribName[64], listedName[64];
 	char attribValue[8];
 	char modToUse[16];
 	char tmpID[64];
@@ -2028,6 +2068,9 @@ public int TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int itemD
 		strcopy(modToUse, sizeof(modToUse), selectedMod);
 	}
 
+	bool hasClip = HasEntProp(entityIndex, Prop_Data, "m_iClip1");
+	float clipFactor = hasClip ? Clips_Factor(entityIndex) : 1.0;
+
 	for (int i; i < size; i++)
 	{
 		Format(tmpID, sizeof(tmpID), "%s__%i_%i_name", modToUse, itemDefinitionIndex, i);
@@ -2063,12 +2106,17 @@ public int TF2Items_OnGiveNamedItem_Post(int client, char[] classname, int itemD
 			}
 		}
 
-		//Engineer has the Panic Attack in the primary slot
-		if (itemDefinitionIndex == 1153 && TF2_GetPlayerClass(client) == TFClass_Engineer && StrEqual(attribName, "maxammo secondary increased"))
+		// A shotgun is an Engineer's primary and a secondary of the others; a list has one of the two (#4028)
+		if (Limits_ShotgunAmmo(classname, TF2_GetPlayerClass(client) == TFClass_Engineer, attribName, listedName, sizeof(listedName)))
 		{
-			TF2Attrib_RemoveByName(entityIndex, "maxammo secondary increased");
-			TF2Attrib_SetByName(entityIndex, "maxammo primary increased", StringToFloat(attribValue));
+			TF2Attrib_RemoveByName(entityIndex, listedName);
+			TF2Attrib_SetByName(entityIndex, attribName, StringToFloat(attribValue));
 		}
+	}
+
+	if (hasClip)
+	{
+		Clips_Fit(entityIndex, clipFactor);
 	}
 }
 
@@ -2105,10 +2153,10 @@ public Action OnPostInventoryApplication(Handle event, const char[] name, bool d
 		delay = 0.1;
 	}
 
-	// Vita-Saw organ collection * 10
+	// Vita-Saw organ collection * 10: only the charge kept over a death, not at a resupply locker
 	int client = GetClientOfUserId(userid);
 	int medigun = GetPlayerWeaponSlot(client, TFWeaponSlot_Secondary);
-	if (IsValidEntity(medigun) && HasEntProp(medigun, Prop_Send, "m_flChargeLevel"))
+	if (hasDied[client] && IsValidEntity(medigun) && HasEntProp(medigun, Prop_Send, "m_flChargeLevel"))
 	{
 		float uber = GetEntPropFloat(medigun, Prop_Send, "m_flChargeLevel");
 		if (uber * 10 < 1.0)
@@ -2120,6 +2168,7 @@ public Action OnPostInventoryApplication(Handle event, const char[] name, bool d
 			SetEntPropFloat(medigun, Prop_Send, "m_flChargeLevel", 1.0);
 		}
 	}
+	hasDied[client] = false;
 
 	UpdateVariables(GetClientOfUserId(userid));
 	CreateTimer(delay, Timer_FixClips, userid, TIMER_FLAG_NO_MAPCHANGE);
@@ -2143,7 +2192,8 @@ public Action Timer_FixClips(Handle hTimer, any userid)
 
 		if (IsValidEntity(weapon))
 		{
-			CheckClips(weapon);
+			// TF2 filled the clip for the stats it has: this only empties one that is loaded while firing
+			Clips_Fit(weapon, Clips_Factor(weapon));
 
 			if (FindConVar("tf2items_rnd_enabled") && FindConVar("tf2items_rnd_enabled").BoolValue)
 			{
@@ -2169,26 +2219,6 @@ public Action Timer_FixClips(Handle hTimer, any userid)
 	}
 
 	return Plugin_Continue;
-}
-
-void CheckClips(int entityIndex)
-{
-	Address attribAddress;
-
-	if ((attribAddress = TF2Attrib_GetByName(entityIndex, "clip size penalty")) != Address_Null ||
-		(attribAddress = TF2Attrib_GetByName(entityIndex, "clip size bonus")) != Address_Null ||
-		(attribAddress = TF2Attrib_GetByName(entityIndex, "clip size penalty HIDDEN")) != Address_Null)
-	{
-		int ammoCount = GetEntProp(entityIndex, Prop_Data, "m_iClip1");
-		float clipSize = TF2Attrib_GetValue(attribAddress);
-		ammoCount = (TF2Attrib_GetByName(entityIndex, "can overload") != Address_Null) ? 0 : RoundToCeil(ammoCount * clipSize);
-
-		SetEntProp(entityIndex, Prop_Send, "m_iClip1", ammoCount);
-	}
-	else if ((attribAddress = TF2Attrib_GetByName(entityIndex, "mod max primary clip override")) != Address_Null)
-	{
-		SetEntProp(entityIndex, Prop_Send, "m_iClip1", RoundToNearest(TF2Attrib_GetValue(attribAddress)));
-	}
 }
 
 void Randomizer_CheckAmmo(int client, int entityIndex)

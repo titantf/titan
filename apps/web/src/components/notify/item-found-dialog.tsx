@@ -403,8 +403,9 @@ export function ItemFoundDialog({
 						total={groups.length}
 					/>
 				)}
-				{/* -bottom-4: sticky counts from inside the window's padding. */}
-				<DialogFooter className="max-md:flex-row max-md:*:flex-1 md:sticky md:-bottom-4 md:z-10 md:bg-muted">
+				{/* -bottom-4: sticky counts from inside the window's padding. The
+				    window's own colour: that one shows beside it at a scrollbar. */}
+				<DialogFooter className="max-md:flex-row max-md:*:flex-1 md:sticky md:-bottom-4 md:z-10 md:bg-popover">
 					<FoundAct
 						item={grid ? null : group.item}
 						onClose={close}

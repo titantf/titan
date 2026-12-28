@@ -94,6 +94,7 @@ void Duels_OnAcceptResult(int actor, TitanEventStatus status, const char[] code,
 			else
 			{
 				Casino_ReplyFailure(actor, status, code);
+				Duels_OnAnswerRefused(actor);
 			}
 		}
 		return;

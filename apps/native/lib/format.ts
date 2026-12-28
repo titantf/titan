@@ -56,10 +56,53 @@ const BR_RE = /<br\s*\/?>/gi;
 const TAG_RE = /<[^>]*>/g;
 const ENTITY_RE = /&(#x?[0-9a-f]+|[a-z]+);/gi;
 const BLANK_LINES_RE = /\n{3,}/g;
+const IMAGE_RE = /<img\b([^>]*)>/gi;
+const ALT_RE = /\balt="([^"]+)"/i;
+const VIDEO_RE = /<iframe\b[^>]*>/gi;
+const SPOILER_RE =
+	/<(?:span|div)\b[^>]*\bclass="(?:[^"]* )?(?:fm-)?spoiler[ "]/i;
+const HOLDER_TAG_RE = /<(\/?)(span|div)\b[^>]*>/gi;
 
-/** Sanitized server HTML → readable plain text (React Native has no HTML view). */
-export function htmlToText(html: string): string {
-	return html
+/** The text has a part that its writer hid. */
+export const hasSpoiler = (html: string): boolean => SPOILER_RE.test(html);
+
+/** Every spoiler as "(spoiler)", with all that is inside it left out. */
+function maskSpoilers(html: string): string {
+	let text = "";
+	let from = 0;
+	/** The element of the open spoiler, and how many of it are open inside. */
+	let holder = "";
+	let depth = 0;
+	for (const match of html.matchAll(HOLDER_TAG_RE)) {
+		const [tag, slash, name = ""] = match;
+		if (depth === 0) {
+			if (hasSpoiler(tag)) {
+				text += `${html.slice(from, match.index)}(spoiler)`;
+				holder = name;
+				depth = 1;
+			}
+		} else if (name === holder) {
+			depth += slash ? -1 : 1;
+			if (depth === 0) {
+				// The end tag stays: a block still ends its line.
+				from = match.index;
+			}
+		}
+	}
+	return depth === 0 ? text + html.slice(from) : text;
+}
+
+/**
+ * Sanitized server HTML → readable plain text (React Native has no HTML view).
+ * A spoiler stays hidden, unless the reader asked for it (`spoilers`).
+ */
+export function htmlToText(html: string, { spoilers = false } = {}): string {
+	return (spoilers ? html : maskSpoilers(html))
+		.replace(
+			IMAGE_RE,
+			(_tag, attributes: string) => ALT_RE.exec(attributes)?.[1] ?? "(picture)"
+		)
+		.replace(VIDEO_RE, "(video)")
 		.replace(BR_RE, "\n")
 		.replace(BLOCK_END_RE, "\n\n")
 		.replace(TAG_RE, "")
@@ -128,7 +171,7 @@ export function formatCountdown(
 	return minutes > 0 ? `${minutes}m` : `${seconds}s`;
 }
 
-/** Short local date + time: "Mon, Oct 21, 18:30". */
+/** Short local date + time: "Mon, Oct 21, 18:30". Midnight is 00:00, not 24:00. */
 export function formatDateTime(date: string | number | Date): string {
 	const d = new Date(date);
 	if (Number.isNaN(d.getTime())) {
@@ -137,7 +180,7 @@ export function formatDateTime(date: string | number | Date): string {
 	return d.toLocaleString("en-US", {
 		day: "numeric",
 		hour: "2-digit",
-		hour12: false,
+		hourCycle: "h23",
 		minute: "2-digit",
 		month: "short",
 		weekday: "short",

@@ -8,6 +8,9 @@ import {
 	legendNextTier,
 	legendOrderCodes,
 	legendOrderDay,
+	legendOrderDayEnd,
+	legendOrderEndText,
+	legendOrderIsLate,
 	legendPhaseAt,
 	legendPlayDamage,
 	legendTierOf,
@@ -77,6 +80,18 @@ describe("orders", () => {
 		expect(legendOrderDay(launch, new Date("2026-12-18T11:00:00Z"))).toBe(0);
 		expect(legendOrderDay(launch, new Date("2026-12-19T11:59:59Z"))).toBe(0);
 		expect(legendOrderDay(launch, new Date("2026-12-19T12:00:00Z"))).toBe(1);
+	});
+
+	test("an order made over 6 hours into its day is late; the day's end is told in UTC", () => {
+		const launch = new Date("2026-12-20T00:00:00.000Z");
+		const endsAt = legendOrderDayEnd(launch, 1);
+		expect(legendOrderEndText(endsAt)).toBe("00:00 UTC");
+		expect(legendOrderEndText(endsAt.toISOString())).toBe("00:00 UTC");
+		const late = (time: string) =>
+			legendOrderIsLate(new Date(`2026-12-21T${time}Z`), endsAt);
+		expect(late("00:00:00")).toBe(false);
+		expect(late("06:00:00")).toBe(false);
+		expect(late("06:00:01")).toBe(true);
 	});
 });
 

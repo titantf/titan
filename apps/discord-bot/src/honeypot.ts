@@ -7,7 +7,8 @@
 // Staff are the server's owner and members with a role that may ban, kick,
 // time out, manage messages, manage the server or is an administrator, read
 // from the server's roles (kept 10 minutes). When the roles cannot be read,
-// nothing is done. Log lines never hold a user id or the message.
+// nothing is done. A ban that fails is tried again at their next message there.
+// Log lines never hold a user id or the message.
 import type { DiscordSend } from "./discord-queue";
 import { field, snowflake } from "./dm-reply";
 import { Color, type Post, userName } from "./guild-logs";
@@ -29,7 +30,7 @@ export const STAFF_PERMISSIONS: readonly bigint[] = [
 	1_099_511_627_776n, // MODERATE_MEMBERS (1 << 40)
 ];
 
-const hasPermission = (permissions: bigint, bit: bigint) =>
+export const hasPermission = (permissions: bigint, bit: bigint) =>
 	(permissions / bit) % 2n === 1n;
 
 const toBigInt = (value: unknown): bigint => {
@@ -60,6 +61,8 @@ interface GuildInfo {
 export function createHoneypot(deps: HoneypotDeps) {
 	const now = deps.now ?? Date.now;
 	const handled = new Set<string>();
+	/** Members whose ban failed: told once, tried at each message. */
+	const failed = new Set<string>();
 	let guild: GuildInfo | null = null;
 	const pending = new Set<Promise<void>>();
 
@@ -113,6 +116,16 @@ export function createHoneypot(deps: HoneypotDeps) {
 		);
 	}
 
+	function note(set: Set<string>, userId: string) {
+		set.add(userId);
+		if (set.size > MAX_HANDLED) {
+			const oldest = set.values().next().value;
+			if (oldest !== undefined) {
+				set.delete(oldest);
+			}
+		}
+	}
+
 	async function handle(data: unknown, userId: string, messageId: string) {
 		const remove = () =>
 			deps.send({
@@ -128,13 +141,8 @@ export function createHoneypot(deps: HoneypotDeps) {
 		if (staff !== false) {
 			return;
 		}
-		handled.add(userId);
-		if (handled.size > MAX_HANDLED) {
-			const oldest = handled.values().next().value;
-			if (oldest !== undefined) {
-				handled.delete(oldest);
-			}
-		}
+		// Before the ban, so that a burst of messages asks for it once.
+		note(handled, userId);
 		await remove();
 		const ban = await deps.send({
 			body: { delete_message_seconds: DELETE_SECONDS },
@@ -148,7 +156,14 @@ export function createHoneypot(deps: HoneypotDeps) {
 				? "presence: honeypot: banned a member"
 				: `presence: warning: honeypot: Discord answered ${ban.status || "nothing"} on the ban (the bot needs Ban Members and a role above theirs)`
 		);
-		if (!deps.logChannelId) {
+		const told = failed.has(userId);
+		if (banned) {
+			failed.delete(userId);
+		} else {
+			handled.delete(userId);
+			note(failed, userId);
+		}
+		if (!deps.logChannelId || (told && !banned)) {
 			return;
 		}
 		await deps.post("honeypot", deps.logChannelId, {

@@ -8,7 +8,8 @@
 # The server's clock (sm_time_adjustment) and that of the stand-in for the website (newyear-show-api.py) stand on the next
 # 31 December, so the first two of the 27 midnights come by themselves:
 #   UTC+14  on an MvM map: a player on RED, one in spectator and one without the contract. The notice, the countdown, the
-#           fireworks, and one point for each of the two who have the contract.
+#           fireworks, and one point for each of the two who have the contract. The countdown's line on the screen makes
+#           way for a new wave's or a level-up's text at the same place (#3254).
 #   UTC+13  the map changes from MvM to a map with the name of a Slender one while the countdown runs. There nobody sees
 #           the fireworks that are close to somebody else, as they would show who hides where (#2859). Who comes back and who comes in within
 #           four minutes gets the point, who comes later does not, and who has it already gets no other.
@@ -185,6 +186,9 @@ clock_to $((FIRST - 303))
 check "five minutes ahead three players are told, two of them of their contract" 'New Year: notice UTC\+14, 5 min ahead, told 3 players, 2 with the contract' 30
 clock_to $((FIRST - 70))
 check "a minute ahead it says so" "New Year: heads-up UTC\+14 .*: midnight into $YEAR in [0-9]+ s" 30
+send nys_news
+check "its line on the screen makes way for other news, only for who has it, and comes back" \
+	'NYS news: 0 lines of the countdown for who had the news, [1-9][0-9]* for Person 2, [1-9][0-9]* after it' 20
 check "the countdown ends" 'New Year: countdown UTC\+14: 1$' 80
 steps=$(new | grep -aoE 'countdown UTC\+14: [0-9]+$' | grep -oE '[0-9]+$' | xargs)
 [[ $steps == "10 9 8 7 6 5 4 3 2 1" ]] && ok "it counts from ten to one" || fail "it counts $steps"

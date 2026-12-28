@@ -14,7 +14,6 @@ export const searchRoutes = new Hono<AppEnv>()
 	.get(
 		"/",
 		rateLimit({
-			by: "ip",
 			key: "core.search",
 			// The site asks while somebody types.
 			max: 120,
@@ -39,7 +38,6 @@ export const searchRoutes = new Hono<AppEnv>()
 	.get(
 		"/users",
 		rateLimit({
-			by: "ip",
 			key: "core.search-users",
 			max: 120,
 			store: "memory",

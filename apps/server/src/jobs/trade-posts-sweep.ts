@@ -15,10 +15,17 @@ export const tradePostsSweepJob = defineJob({
 	name: "trade-posts-sweep",
 	async run(ctx) {
 		const now = new Date();
-		const { expired } = await expirePosts(now);
+		const { expired, failed } = await expirePosts(now);
 		const { closed } = await closeEmptyPosts(now);
-		const result = { expired, itemsGone: closed };
+		const result = { expired, failed: failed.length, itemsGone: closed };
 		ctx.log("swept trade posts", result);
+		if (failed.length > 0) {
+			await ctx.alert(
+				"trade-posts-expire-failed",
+				`${failed.length} trade posts could not be closed. The next run tries them again.`,
+				{ failed: failed.slice(0, 20) }
+			);
+		}
 		return result;
 	},
 	schedule: "*/5 * * * *",

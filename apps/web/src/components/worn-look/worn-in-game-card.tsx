@@ -30,6 +30,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { LoadingBox } from "@/components/site/skullet";
 import { classTitle } from "@/components/tf2/classes";
+import { MercStageView } from "@/components/tf2/merc-stage-late";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { MercStill } from "@/components/tf2/merc-still";
 import { useCatalog } from "@/components/tf2/use-catalog";
@@ -40,10 +41,6 @@ import { useInstantSave } from "@/lib/instant-save";
 import { useReached } from "./use-reached";
 import { wornNames, wornSpec } from "./worn-spec";
 
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
 const BackdropPicker = dynamic(
 	() => import("./backdrop-picker").then((m) => m.BackdropPicker),
 	{ ssr: false }

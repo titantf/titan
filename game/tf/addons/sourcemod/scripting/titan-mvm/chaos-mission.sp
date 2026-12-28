@@ -12,6 +12,32 @@ static bool g_bChaosRead;
 static char g_sChaosReadPopfile[PLATFORM_MAX_PATH];
 static char g_sChaosMissionLabel[64];
 static char g_sChaosMissionTier[16];      // "" when not known
+static bool g_bChaosRestarted;            // the mission started over while Chaos is on (ChaosMission_NewRun)
+
+void ChaosMission_Init()
+{
+	HookEventEx("mvm_reset_stats", Event_ChaosReset, EventHookMode_PostNoCopy);
+}
+
+/** The same mission from the start keeps its name, so only this tells it (#3256). A jump to another wave is the same run. */
+public void Event_ChaosReset(Event event, const char[] name, bool dontBroadcast)
+{
+	if (g_bChaosOn && !CashCarry_Jumping())
+	{
+		g_bChaosRestarted = true;
+	}
+}
+
+/** The run is another one than at the last call: a mission other than `last`, or the same one from the start. `last` gets the mission of now. */
+bool ChaosMission_NewRun(char[] last, int maxlen)
+{
+	char popfile[PLATFORM_MAX_PATH];
+	Mvm_Popfile(popfile, sizeof(popfile));
+	bool another = g_bChaosRestarted || !StrEqual(popfile, last, false);
+	g_bChaosRestarted = false;
+	strcopy(last, maxlen, popfile);
+	return another;
+}
 
 void ChaosMission_OnMapStart()
 {

@@ -339,6 +339,25 @@ describe("chat create paths", () => {
 		).toBe(1);
 	});
 
+	test("a ban blocks posting until it ends, without a new sign-in (#3647)", async () => {
+		const user = await makeUser("mod");
+		const post = () =>
+			call("POST", "/api/chat/messages", {
+				body: { channel: "global", message: "hello again" },
+				key: randomUUID(),
+				user,
+			});
+		const banUntil = (banExpires: Date) =>
+			db.UserModel.updateOne(
+				{ _id: user.id },
+				{ $set: { banExpires, banned: true } }
+			);
+		await banUntil(new Date(Date.now() + 60_000));
+		expect((await post()).status).toBe(403);
+		await banUntil(new Date(Date.now() - 1000));
+		expect((await post()).status).toBe(201);
+	});
+
 	test("posting requires sign-in", async () => {
 		const res = await call("POST", "/api/chat/messages", {
 			body: { channel: "global", message: "hi" },

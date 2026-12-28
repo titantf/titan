@@ -3,14 +3,20 @@
 //   Same RTD              every living player gets the same random RTD perk
 //   Necro Smash Everyone  RTD's Necro Mash on every living player (friend or
 //                         foe caught in a smash dies too, the user included)
-// RTD 2.5.5 delivers them through its console command
-// `sm_forcertd #userid <token>` (the Pocket RTD's bridge), so they work only
+// RTD 2.5.5 delivers them through its native RTD2_Force, which tells whether the
+// player rolled: someone already in a roll keeps theirs. When nobody rolled the
+// item is refunded. Without the native its console command
+// `sm_forcertd #userid <token>` does it, unchecked. They work only
 // where RTD runs (Slots_ModeAllows) and never in boss modes. The perks come from
 // RTD's own perk list (configs/rtd2_perks.default.cfg) without the perks of
 // `sm_rtd2_disabled` and the Wasted Roll; a random pick only uses perks made
 // for every class and weapon (Chaos also takes the player's class-only perks).
 // The three and the Grand Finale (finale.sp) share one server cooldown (titan_consumables_rtdall_cooldown, from
 // the last use), and each use is called out to the whole server.
+
+// From RTD 2.5.5 scripting/include/rtd2.inc, without the include (optional: gamemode.sp).
+native int RTD2_Force(int client, const char[] sQuery, int iTime = -1, int iInitiator = 0);
+#define RTDALL_FORCE_SUCCESS 0 // RTDForce_Success
 
 #define RTDALL_NECRO_TOKEN "necromash"
 #define RTDALL_PERKS_FILE "configs/rtd2_perks.default.cfg"
@@ -255,10 +261,29 @@ bool RtdAll_CheckUsable(int client, const char[] fn)
 	return false;
 }
 
-/** Force `token` on `target` from the server console (RTD logs each force). */
-void RtdAll_Force(int target, const char[] token)
+/** Force `token` ("" = a random perk) on `target`. False when RTD refused: already in a roll, or dead. */
+bool RtdAll_Force(int target, const char[] token)
 {
+	if (GetFeatureStatus(FeatureType_Native, "RTD2_Force") == FeatureStatus_Available)
+	{
+		return RTD2_Force(target, token) == RTDALL_FORCE_SUCCESS;
+	}
 	ServerCommand("sm_forcertd #%d %s", GetClientUserId(target), token);
+	return true;
+}
+
+/** Force one perk on all of `targets`. How many rolled it. */
+static int RtdAll_ForceEach(const int[] targets, int count, const char[] token)
+{
+	int rolled = 0;
+	for (int i = 0; i < count; i++)
+	{
+		if (RtdAll_Force(targets[i], token))
+		{
+			rolled++;
+		}
+	}
+	return rolled;
 }
 
 /** Applied consume: the perks go out to every living player. False = refund. */
@@ -274,18 +299,20 @@ bool RtdAll_Apply(int client, const char[] fn)
 	RtdAll_ItemName(fn, item, sizeof(item));
 	TitanChat_StyledName(client, name, sizeof(name));
 	RtdPerk perk;
+	int rolled = 0;
 	if (StrEqual(fn, RTDALL_NECRO))
 	{
 		if (!RtdAll_FindPerk(RTDALL_NECRO_TOKEN, perk))
 		{
 			return false;
 		}
-		for (int i = 0; i < count; i++)
+		rolled = RtdAll_ForceEach(targets, count, perk.token);
+		if (rolled == 0)
 		{
-			RtdAll_Force(targets[i], perk.token);
+			return false; // everyone was already in a roll: refunded, no cooldown
 		}
-		Titan_PrintPlainAll("%s used \x07FF2D2DNecro Smash Everyone\x01: the Necro Hammer comes down on all %d players!", name, count);
-		Format(log, sizeof(log), "%s on %d players", perk.token, count);
+		Titan_PrintPlainAll("%s used \x07FF2D2DNecro Smash Everyone\x01: the Necro Hammer comes down on %d player%s!", name, rolled, rolled == 1 ? "" : "s");
+		Format(log, sizeof(log), "%s on %d of %d players", perk.token, rolled, count);
 	}
 	else if (StrEqual(fn, RTDALL_SAME))
 	{
@@ -297,12 +324,13 @@ bool RtdAll_Apply(int client, const char[] fn)
 		}
 		pool.GetArray(0, perk);
 		delete pool;
-		for (int i = 0; i < count; i++)
+		rolled = RtdAll_ForceEach(targets, count, perk.token);
+		if (rolled == 0)
 		{
-			RtdAll_Force(targets[i], perk.token);
+			return false;
 		}
-		Titan_PrintPlainAll("%s used a \x07FFD700Same RTD\x01: all %d players rolled \x07FFD700%s\x01!", name, count, perk.name);
-		Format(log, sizeof(log), "%s on %d players", perk.token, count);
+		Titan_PrintPlainAll("%s used a \x07FFD700Same RTD\x01: %d player%s rolled \x07FFD700%s\x01!", name, rolled, rolled == 1 ? "" : "s", perk.name);
+		Format(log, sizeof(log), "%s on %d of %d players", perk.token, rolled, count);
 	}
 	else
 	{
@@ -336,13 +364,28 @@ bool RtdAll_Apply(int client, const char[] fn)
 				continue;
 			}
 			pool.GetArray(pick, perk);
+			if (!RtdAll_Force(targets[i], perk.token))
+			{
+				continue;
+			}
 			used.Push(pick);
-			RtdAll_Force(targets[i], perk.token);
-			Format(log, sizeof(log), "%s%s#%d=%s", log, i == 0 ? "" : " ", GetClientUserId(targets[i]), perk.token);
+			Format(log, sizeof(log), "%s%s#%d=%s", log, rolled == 0 ? "" : " ", GetClientUserId(targets[i]), perk.token);
+			rolled++;
 		}
 		delete used;
 		delete pool;
-		Titan_PrintPlainAll("%s used a \x07FF00FFChaos RTD\x01: all %d players rolled a different perk!", name, count);
+		if (rolled == 0)
+		{
+			return false;
+		}
+		if (rolled == 1)
+		{
+			Titan_PrintPlainAll("%s used a \x07FF00FFChaos RTD\x01: 1 player rolled a random perk!", name);
+		}
+		else
+		{
+			Titan_PrintPlainAll("%s used a \x07FF00FFChaos RTD\x01: %d players rolled a different perk!", name, rolled);
+		}
 	}
 	s_iRtdAllAt = GetTime();
 	EmitSoundToAll(RTDALL_SOUND);

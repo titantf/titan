@@ -37,7 +37,7 @@ public any Native_RevealLoot(Handle plugin, int numParams)
 		Radar_ResetClient(client);
 		return true;
 	}
-	if (!IsClientInGame(client) || !IsPlayerAlive(client) || !Util_IsRoundActive())
+	if (!IsClientInGame(client) || !IsPlayerAlive(client) || !Util_IsLootTime())
 	{
 		return false;
 	}

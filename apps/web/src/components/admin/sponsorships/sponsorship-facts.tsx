@@ -6,7 +6,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 
-import { Fact } from "@/components/admin/bug-reports/bug-report-detail";
+import { Fact } from "@/components/admin/kit/fact";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { RelativeTime } from "@/components/site/relative-time";
 
@@ -63,7 +63,7 @@ export function SponsorshipFacts({
 			<Fact label="YouTube channel">
 				{s.youtubeHandle ? `@${s.youtubeHandle}` : "Not given"}
 			</Fact>
-			<Fact label="Description">
+			<Fact label="Description" long>
 				{s.description || <span className="text-muted-foreground">None</span>}
 			</Fact>
 			<Fact label="Requested">

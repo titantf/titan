@@ -38,7 +38,9 @@ bool Bridge_Command(const char[] fn, char[] command, int maxlen)
 	command[0] = '\0';
 	if (StrEqual(fn, "Item_QueueCutter"))
 	{
-		strcopy(command, maxlen, Gamemode_IsFF2() ? "ff2_addpoints" : Gamemode_IsVSH() ? "hale_addpoints" : "");
+		// The Saxton Hale plugin, which also picks Death on Deathrun maps, has its command only with the sm_
+		// in front: without it the item was refused there as if no such plugin ran.
+		strcopy(command, maxlen, Gamemode_IsFF2() ? "ff2_addpoints" : Gamemode_IsVSHPlugin() ? "sm_hale_addpoints" : "");
 	}
 	else if (StrEqual(fn, "Item_SSfSS"))
 	{
@@ -156,6 +158,10 @@ bool Bridge_Apply(int client, const char[] fn)
 	if (!Bridge_Available(fn) || !Bridge_Command(fn, command, sizeof(command)))
 	{
 		return false;
+	}
+	if (StrEqual(fn, "Item_PocketRTD"))
+	{
+		return RtdAll_Force(client, ""); // refused (already in a roll, dead): refunded
 	}
 	int userid = GetClientUserId(client);
 	if (StrEqual(fn, "Item_JuggernautDisc") || StrEqual(fn, "Item_SSfSS"))

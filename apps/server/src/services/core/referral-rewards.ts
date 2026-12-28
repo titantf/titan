@@ -7,14 +7,11 @@
 // row from "waiting" to "paid" (a conditional update). Whoever loses the race
 // for that flip (job against page visit, two visits) finds no waiting row and
 // does nothing. Rows without a `status` were paid before the gate existed and
-// are never touched.
+// are never touched. What the players see of it is in ./referral-view.
 
 import type {
 	ReferralCheckResult,
-	ReferralItem,
 	ReferralProgress,
-	ReferralState,
-	ReferralsOverview,
 } from "@hype/contracts/referrals";
 import {
 	GamePlaytimeDayModel,
@@ -25,11 +22,10 @@ import {
 	type ReferralStatus,
 	UserModel,
 } from "@hype/db";
-import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
-import { UNUSUAL_PROFILE_FIELD } from "../flair/ref";
+import { Failures } from "../../lib/failures";
 import { calculateLevel } from "./level";
 import { notify } from "./notifications";
 import {
@@ -38,11 +34,8 @@ import {
 	REFERRAL_MAX_PAID_TOTAL,
 	REFERRAL_MIN_LEVEL,
 	REFERRAL_MIN_PLAY_SECONDS,
-	REFERRAL_QUALIFY_DAYS,
 	referralDeadline,
 } from "./referral-rules";
-import { referralRules } from "./referral-window";
-import { toUserHit } from "./search";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -61,16 +54,12 @@ export interface ReferralRow {
 	status?: ReferralStatus | null;
 }
 
-/** A row without a status was paid when it was created (before the gate). */
-export const referralStateOf = (row: Pick<ReferralRow, "status">) =>
-	(row.status ?? "paid") as ReferralState;
-
 /** Rows that count as paid: status "paid", or no status at all (old rows). */
 const PAID: { $in: (ReferralStatus | null)[] } = { $in: ["paid", null] };
 
 /* -------------------------------- progress -------------------------------- */
 
-interface Standing extends ReferralProgress {
+export interface Standing extends ReferralProgress {
 	/** Either account is banned: nothing is paid while that is so. */
 	blocked: boolean;
 }
@@ -138,7 +127,7 @@ const reachedBar = (s: Standing) =>
 /* --------------------------------- settle --------------------------------- */
 
 /** Paid referrals of a referrer (old rows included), in total and since `since`. */
-async function paidCounts(
+export async function paidCounts(
 	referrerSteamId: string,
 	since: Date,
 	session?: Session
@@ -202,6 +191,18 @@ async function payOrCap(
 				{ _id: claimed._id },
 				{ $set: { closedAt: now, status: "capped" }, $unset: { paidAt: "" } },
 				{ session }
+			);
+			await notify(
+				{
+					category: "support",
+					href: "/referrals",
+					message: `You reached level ${REFERRAL_MIN_LEVEL} and ${REFERRAL_MIN_PLAY_SECONDS / 3600} hours of play, but the player who invited you already had ${REFERRAL_MAX_PAID_PER_30_DAYS} paid referrals in 30 days or ${REFERRAL_MAX_PAID_TOTAL} in total, so this one was recorded without a reward.`,
+					recipientId: referredId,
+					senderId: referrerId,
+					title: "Referral not counted",
+					type: "referral.capped",
+				},
+				session
 			);
 			await notify(
 				{
@@ -284,9 +285,11 @@ async function settleRow(
 	return "waiting";
 }
 
+/** A row that fails is logged in `failures` and stays waiting; the rest go on. */
 async function settleRows(
 	rows: ReferralRow[],
 	now: Date,
+	failures: Failures,
 	signal?: AbortSignal
 ): Promise<ReferralCheckResult> {
 	const result: ReferralCheckResult = { checked: 0, closed: 0, paid: 0 };
@@ -299,7 +302,10 @@ async function settleRows(
 			break;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: one small transaction per referral, in order
-		const outcome = await settleRow(row, standings.get(String(row._id)), now);
+		const outcome = await failures.run(
+			{ action: "referrals.settle_failed", referralId: String(row._id) },
+			() => settleRow(row, standings.get(String(row._id)), now)
+		);
 		result.checked += 1;
 		if (outcome === "paid") {
 			result.paid += 1;
@@ -322,15 +328,19 @@ export async function checkReferralsOf(
 		.sort({ createdAt: 1, _id: 1 })
 		.limit(100)
 		.lean<ReferralRow[]>();
-	return await settleRows(rows, now);
+	return await settleRows(rows, now, new Failures());
 }
 
-/** Every waiting referral, oldest first (the `core-referral-rewards` job). */
+/**
+ * Every waiting referral, oldest first (the `core-referral-rewards` job).
+ * `failed`: the ones that could not be settled, for the next run.
+ */
 export async function sweepReferrals(
 	now = new Date(),
 	{ batch = 200, signal }: { batch?: number; signal?: AbortSignal } = {}
-): Promise<ReferralCheckResult> {
+): Promise<ReferralCheckResult & { failed: number }> {
 	const totals: ReferralCheckResult = { checked: 0, closed: 0, paid: 0 };
+	const failures = new Failures();
 	let after: { createdAt: Date; id: ObjectId } | null = null;
 	for (;;) {
 		const page: Record<string, unknown> = after
@@ -346,149 +356,14 @@ export async function sweepReferrals(
 			.sort({ createdAt: 1, _id: 1 })
 			.limit(batch)
 			.lean<ReferralRow[]>();
-		const part = await settleRows(rows, now, signal);
+		const part = await settleRows(rows, now, failures, signal);
 		totals.checked += part.checked;
 		totals.closed += part.closed;
 		totals.paid += part.paid;
 		const last = rows.at(-1);
 		if (!last || rows.length < batch || signal?.aborted) {
-			return totals;
+			return { ...totals, failed: failures.count };
 		}
 		after = { createdAt: last.createdAt, id: last._id };
 	}
-}
-
-/* ---------------------------------- views --------------------------------- */
-
-const NOTES: Partial<Record<ReferralState, string>> = {
-	capped: `Not counted: you already had ${REFERRAL_MAX_PAID_PER_30_DAYS} paid referrals in 30 days or ${REFERRAL_MAX_PAID_TOTAL} in total.`,
-	expired: `Not counted: level ${REFERRAL_MIN_LEVEL} and ${REFERRAL_MIN_PLAY_SECONDS / 3600} hours of play were not reached within ${REFERRAL_QUALIFY_DAYS} days.`,
-};
-
-type UserHit = ReturnType<typeof toUserHit>;
-
-function toItem(
-	row: ReferralRow,
-	user: UserHit | null,
-	standing: Standing | undefined
-): ReferralItem {
-	const state = referralStateOf(row);
-	const paidAt = row.paidAt ?? (row.status ? null : row.createdAt);
-	return {
-		createdAt: createdIsoOf(row),
-		deadline:
-			state === "waiting"
-				? referralDeadline(row.createdAt).toISOString()
-				: null,
-		id: String(row._id),
-		legacyId: typeof row.legacyId === "number" ? row.legacyId : null,
-		note: NOTES[state] ?? null,
-		paidAt: state === "paid" && paidAt ? paidAt.toISOString() : null,
-		progress:
-			state === "waiting" && standing
-				? {
-						level: standing.level,
-						minLevel: standing.minLevel,
-						minPlaySeconds: standing.minPlaySeconds,
-						playSeconds: standing.playSeconds,
-					}
-				: null,
-		rewardGems: row.rewardGems ?? REFERRAL_REWARD_GEMS,
-		state,
-		user,
-	};
-}
-
-const USER_FIELDS = {
-	avatar: 1,
-	flair: 1,
-	legacyId: 1,
-	name: 1,
-	nameColor: 1,
-	plusUntil: 1,
-	score: 1,
-	steamId: 1,
-	[UNUSUAL_PROFILE_FIELD]: 1,
-	userId: 1,
-	username: 1,
-} as const;
-
-/** GET /api/core/referrals: the caller's referrals with their state and totals. */
-export async function referralsOverview(
-	viewer: { code: string; steamId: string },
-	now = new Date()
-): Promise<ReferralsOverview> {
-	const since = new Date(now.getTime() - REFERRAL_CAP_WINDOW_MS);
-	const [rows, invitedBy, byState, counts, rules] = await Promise.all([
-		ReferralModel.find({ referrerSteamId: viewer.steamId })
-			.sort({ createdAt: -1 })
-			.limit(500)
-			.lean<ReferralRow[]>(),
-		ReferralModel.findOne({
-			referredSteamId: viewer.steamId,
-		}).lean<ReferralRow>(),
-		ReferralModel.aggregate<{
-			_id: ReferralState;
-			count: number;
-			gems: number;
-		}>([
-			{ $match: { referrerSteamId: viewer.steamId } },
-			{
-				$group: {
-					_id: { $ifNull: ["$status", "paid"] },
-					count: { $sum: 1 },
-					gems: { $sum: { $ifNull: ["$rewardGems", REFERRAL_REWARD_GEMS] } },
-				},
-			},
-		]),
-		paidCounts(viewer.steamId, since),
-		referralRules(),
-	]);
-	const waiting = [...rows, ...(invitedBy ? [invitedBy] : [])].filter(
-		(r) => r.status === "waiting"
-	);
-	const [standings, users] = await Promise.all([
-		loadStandings(waiting),
-		ProfileModel.find(
-			{
-				steamId: {
-					$in: [
-						...rows.map((r) => r.referredSteamId),
-						...(invitedBy ? [invitedBy.referrerSteamId] : []),
-					],
-				},
-			},
-			USER_FIELDS
-		).lean(),
-	]);
-	const bySteam = new Map(users.map((u) => [u.steamId, toUserHit(u)]));
-	const of = (state: ReferralState) =>
-		byState.find((s) => s._id === state) ?? { count: 0, gems: 0 };
-	return {
-		claimWindowMs: rules.claimWindowMs,
-		code: viewer.code,
-		invitedBy: invitedBy
-			? toItem(
-					invitedBy,
-					bySteam.get(invitedBy.referrerSteamId) ?? null,
-					standings.get(String(invitedBy._id))
-				)
-			: null,
-		items: rows.map((r) =>
-			toItem(
-				r,
-				bySteam.get(r.referredSteamId) ?? null,
-				standings.get(String(r._id))
-			)
-		),
-		rewardGems: rules.rewardGems,
-		rules,
-		totals: {
-			gemsEarned: of("paid").gems,
-			notCounted: of("capped").count + of("expired").count,
-			paid: of("paid").count,
-			paidLast30Days: counts.recent,
-			waiting: of("waiting").count,
-		},
-	};
 }

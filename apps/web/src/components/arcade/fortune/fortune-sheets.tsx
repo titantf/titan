@@ -357,6 +357,7 @@ export function FortunePaysSheet({
 	mapIndex: number;
 }) {
 	const coins = (base: number) => ffShort(fortuneCoins(base, mapIndex, bet));
+	const minutes = FORTUNE_RULES.pendingMs / 60_000;
 	const rows: { faces: (FortuneSymbol | null)[]; pays: string }[] = [
 		{
 			faces: ["australium", "australium", "australium"],
@@ -368,9 +369,12 @@ export function FortunePaysSheet({
 		},
 		{
 			faces: ["rocket", "rocket", "rocket"],
-			pays: "Attack a player's landmark",
+			pays: `Attack a player's landmark. Pick it within ${minutes} minutes: after that, or when nothing is left to hit, you get ${coins(FORTUNE_RULES.attackBlockedCoins)} coins instead`,
 		},
-		{ faces: ["knife", "knife", "knife"], pays: "Raid a player's coins" },
+		{
+			faces: ["knife", "knife", "knife"],
+			pays: `Raid a player's coins. After ${minutes} minutes the raid ends with the crates you opened`,
+		},
 		{
 			faces: ["uber", "uber", "uber"],
 			pays: `An Uber, which blocks one attack (${FORTUNE_RULES.shieldCap} at most)`,

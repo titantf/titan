@@ -15,8 +15,13 @@ import type { PickerItem } from "../picker/item-picker";
 const NONE: readonly string[] = [];
 
 const searchCatalog = async (search: string): Promise<readonly CatalogRow[]> =>
-	(await api.get<CatalogPage>("/api/items/catalog", { order: "name", search }))
-		.items;
+	(
+		await api.get<CatalogPage>("/api/items/catalog", {
+			order: "name",
+			pets: "yes",
+			search,
+		})
+	).items;
 
 const toItem = (item: CatalogRow): PickerItem => ({
 	function: item.effect,

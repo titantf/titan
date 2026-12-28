@@ -8,8 +8,9 @@
 // - Counted time granted: every recorded grant of Titan+ with a duration.
 //   Payments by card or keys and staff grants (Donation.months, imported rows
 //   included), Titan+ coupons and gift cards (CouponClaim of a `plus`
-//   coupon), advent doors (AdventClaim parts of kind `plus`), ticket
-//   redemptions (ledger entries `redeem.plus`) and challenge pack bonuses
+//   coupon), Titan+ passes used from the inventory (ItemHistory), advent
+//   doors (AdventClaim parts of kind `plus`), ticket redemptions (ledger
+//   entries `redeem.plus`) and challenge pack bonuses
 //   (ChallengeUserState.plusSetIds -> ChallengeSet.plusMonths). A refunded
 //   payment has no Donation any more, so it does not count.
 // - Not counted: the free trial and other promotions, and a staff role's
@@ -43,7 +44,7 @@ import {
 	RoleGrantModel,
 } from "@hype/db";
 
-import { plusCouponClaims, staffPerkUntil } from "./staff-perk";
+import { plusCouponClaims, plusPassUses, staffPerkUntil } from "./staff-perk";
 import type { ObjectId } from "./types";
 
 const DAY_MS = 86_400_000;
@@ -142,61 +143,71 @@ export async function lifetimeStart(userId: ObjectId): Promise<number> {
 	return at ? at.getTime() : LEGACY_UNDATED_BEFORE.getTime();
 }
 
-/** Reads the records `loyaltyMonths` needs for one player (seven or eight small queries). */
+/** Reads the records `loyaltyMonths` needs for one player (up to ten small queries). */
 export async function loadLoyaltyRecords(
 	userId: string | ObjectId,
 	plusUntil: Date | null,
 	now = new Date()
 ): Promise<LoyaltyRecords> {
 	const uid = new mongoose.Types.ObjectId(String(userId));
-	const [donations, coupons, advent, tickets, challengeState, revoked, perk] =
-		await Promise.all([
-			DonationModel.aggregate<{
-				first: Date | null;
-				months: number;
-				undated: number;
-			}>([
-				{ $match: { months: { $gt: 0 }, userId: uid } },
-				{
-					$group: {
-						_id: null,
-						first: { $min: "$date" },
-						months: { $sum: "$months" },
-						undated: { $sum: { $cond: [UNDATED, 1, 0] } },
-					},
+	const [
+		donations,
+		coupons,
+		passes,
+		advent,
+		tickets,
+		challengeState,
+		revoked,
+		perk,
+	] = await Promise.all([
+		DonationModel.aggregate<{
+			first: Date | null;
+			months: number;
+			undated: number;
+		}>([
+			{ $match: { months: { $gt: 0 }, userId: uid } },
+			{
+				$group: {
+					_id: null,
+					first: { $min: "$date" },
+					months: { $sum: "$months" },
+					undated: { $sum: { $cond: [UNDATED, 1, 0] } },
 				},
-			]),
-			plusCouponClaims([uid]),
-			AdventClaimModel.find(
-				{ "paid.kind": "plus", userId: uid },
-				{ openedAt: 1, paid: 1 }
-			).lean<
-				{ openedAt?: Date; paid: { amount?: number; kind: string }[] }[]
-			>(),
-			LedgerEntryModel.find(
-				{ currency: "tickets", reason: "redeem.plus", userId: uid },
-				{ createdAt: 1, meta: 1 }
-			).lean<{ createdAt?: Date; meta?: { days?: unknown } | null }[]>(),
-			ChallengeUserStateModel.findOne({ userId: uid }, { plusSetIds: 1 }).lean<{
-				plusSetIds?: ObjectId[];
-			}>(),
-			PlusSubscriptionModel.find(
-				{ revokedAt: { $ne: null }, userId: uid },
-				{ currentPeriodEnd: 1, revokedAt: 1, takenMs: 1 }
-			).lean<
-				{
-					currentPeriodEnd?: Date | null;
-					revokedAt: Date;
-					takenMs?: number;
-				}[]
-			>(),
-			staffPerkUntil(uid, now),
-		]);
+			},
+		]),
+		plusCouponClaims([uid]),
+		plusPassUses([uid]),
+		AdventClaimModel.find(
+			{ "paid.kind": "plus", userId: uid },
+			{ openedAt: 1, paid: 1 }
+		).lean<{ openedAt?: Date; paid: { amount?: number; kind: string }[] }[]>(),
+		LedgerEntryModel.find(
+			{ currency: "tickets", reason: "redeem.plus", userId: uid },
+			{ createdAt: 1, meta: 1 }
+		).lean<{ createdAt?: Date; meta?: { days?: unknown } | null }[]>(),
+		ChallengeUserStateModel.findOne({ userId: uid }, { plusSetIds: 1 }).lean<{
+			plusSetIds?: ObjectId[];
+		}>(),
+		PlusSubscriptionModel.find(
+			{ revokedAt: { $ne: null }, userId: uid },
+			{ currentPeriodEnd: 1, revokedAt: 1, takenMs: 1 }
+		).lean<
+			{
+				currentPeriodEnd?: Date | null;
+				revokedAt: Date;
+				takenMs?: number;
+			}[]
+		>(),
+		staffPerkUntil(uid, now),
+	]);
 
 	const [d] = donations;
 	const grants: Grant[] = [
 		...(d ? [{ at: d.first, ms: d.months * PLUS_MONTH_MS }] : []),
-		...coupons.map((c) => ({ at: c.at, ms: c.months * PLUS_MONTH_MS })),
+		...[...coupons, ...passes].map((c) => ({
+			at: c.at,
+			ms: c.months * PLUS_MONTH_MS,
+		})),
 		...advent.flatMap((claim) =>
 			claim.paid
 				.filter((part) => part.kind === "plus")

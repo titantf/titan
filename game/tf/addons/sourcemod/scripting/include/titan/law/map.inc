@@ -7,6 +7,7 @@
 // rules (m_nGameType, m_bPlayingKoth, m_bPlayingMannVsMachine) and the map's
 // logic entities. Names as AOT_Objective: bomb, flag, payload, points, hill,
 // players, none. 5CP and attack/defend come from the control points' owners.
+// A Jump map is "none": its control points are the ends of courses.
 //
 // Mode prefixes in map rules ("*pl_", "koth_", "*cp_") are this mode, so a map
 // counts what it really plays; any other rule names maps. Codes that need an
@@ -16,6 +17,8 @@
  #endinput
 #endif
 #define _titan_law_map_included
+
+#include <titan/common/mapname>
 
 enum LawMapMode
 {
@@ -191,6 +194,12 @@ stock static LawMapMode Law_ModeOfGameRules()
 /** Reads the map now. `objective` is "" while it is not known (no game rules, AOT not ready). */
 stock LawMapMode Law_ReadMapMode(char[] objective, int maxlen)
 {
+	if (Titan_MapStarts("jump_"))
+	{
+		// The points are the ends of a course: nobody captures, defends or blocks one (jse_core).
+		strcopy(objective, maxlen, "none");
+		return LawMapMode_Unknown;
+	}
 	objective[0] = '\0';
 	if (!Law_HasEntity("tf_gamerules"))
 	{

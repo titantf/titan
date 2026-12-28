@@ -56,6 +56,23 @@ describe("mutes and gags hold until they end", () => {
 		);
 	});
 
+	test("a plugin update keeps them, and a vote kick, in a file", () => {
+		expect(fn(comms, "void Comms_Init(")).toContain("Comms_LoadHolds();");
+		expect(fn(comms, "public Action Timer_CommsCheck(")).toContain(
+			"Comms_SaveHolds();"
+		);
+		expect(fn(main, "public void OnPluginEnd(")).toContain(
+			"Comms_SaveHolds();"
+		);
+		for (const plugin of ["gamevoting", "votemute"]) {
+			const source = repoFile(`game/server/plugins/${plugin}.sp`);
+			expect(fn(source, "public void OnPluginStart(")).toContain(
+				"HoldFile_Load("
+			);
+			expect(source).toContain("HoldFile_Save(");
+		}
+	});
+
 	test("only staff give one for every server; a vote or the console stays here", () => {
 		expect(fn(comms, "static bool Comms_Send(")).toContain(
 			"change == COMMS_LIFTED || (change > 0 && staff)"

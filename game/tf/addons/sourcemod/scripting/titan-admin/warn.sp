@@ -9,6 +9,21 @@ void Warn_Init()
 	RegAdminCmd("sm_warn", Admin_Warn, ADMFLAG_GENERIC, "sm_warn <target> <reason> - warn a player");
 }
 
+/**
+ * "<player> <reason>" of the command that runs now. From the whole line, not its arguments: TF2 splits those at ' : ( ) { }
+ * too, so "don't" came out as "don ' t".
+ */
+void Admin_ReadReason(char[] pattern, int patternLen, char[] reason, int reasonLen)
+{
+	char line[MAX_NAME_LENGTH + 256];
+	GetCmdArgString(line, sizeof(line));
+	TrimString(line);
+	int rest = BreakString(line, pattern, patternLen);
+	strcopy(reason, reasonLen, line[rest == -1 ? strlen(line) : rest]);
+	StripQuotes(reason);
+	TrimString(reason);
+}
+
 public Action Admin_Warn(int client, int args)
 {
 	if (args < 2)
@@ -16,17 +31,8 @@ public Action Admin_Warn(int client, int args)
 		ReplyToCommand(client, "%sUsage: !warn <userid|name> <reason>", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
-	char pattern[MAX_NAME_LENGTH], reason[128], arg[128];
-	GetCmdArg(1, pattern, sizeof(pattern));
-	for (int i = 2; i <= args; i++)
-	{
-		GetCmdArg(i, arg, sizeof(arg));
-		if (i > 2)
-		{
-			StrCat(reason, sizeof(reason), " ");
-		}
-		StrCat(reason, sizeof(reason), arg);
-	}
+	char pattern[MAX_NAME_LENGTH], reason[128];
+	Admin_ReadReason(pattern, sizeof(pattern), reason, sizeof(reason));
 	char name[MAX_TARGET_LENGTH];
 	bool ml;
 	int targets[MAXPLAYERS];

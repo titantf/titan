@@ -5,6 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { AuthHeading } from "@/components/site/auth-shell";
 import {
 	type EmailLinkResult,
 	readEmailLink,
@@ -51,15 +52,10 @@ export function LinkSignIn() {
 	const busy = state.kind !== "ready";
 	return (
 		<>
-			<div className="space-y-1">
-				<h1 className="font-semibold text-lg tracking-tight">
-					Sign in with your link
-				</h1>
-				<p className="text-muted-foreground text-sm">
-					This signs this browser in to the Titan account the email was sent
-					for. You can sign it out any time in Settings → Sessions.
-				</p>
-			</div>
+			<AuthHeading title="Sign in with your link">
+				This signs this browser in to the Titan account the email was sent for.
+				You can sign it out any time in Settings → Sessions.
+			</AuthHeading>
 			<Button
 				busy={busy}
 				className="w-full"

@@ -9,11 +9,14 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { TriangleAlertIcon } from "lucide-react";
 
-import { sendsFor } from "@/components/tradebot/panel/bot-offer-view";
+import {
+	lastOrderNotice,
+	sendsFor,
+} from "@/components/tradebot/panel/bot-offer-view";
 import { DonateCard } from "@/components/tradebot/panel/donate-card";
 import { OrderCard } from "@/components/tradebot/panel/order-card";
 import { TradeHoldNotice } from "@/components/tradebot/panel/trade-hold";
-import { closedNotice, isOpen } from "@/components/tradebot/panel/view";
+import { isOpen } from "@/components/tradebot/panel/view";
 
 import { AutoExchangeCard } from "../auto-exchange/auto-exchange-card";
 import { LastOrder, WaitingOrder } from "../exchange/metal-desk";
@@ -61,7 +64,7 @@ function OpenTrade({ swap }: { swap: Swap }) {
 /** What happened to the trade before, and what Steam would do to the next. */
 function TradeNotices({ swap: { trades } }: { swap: Swap }) {
 	const { bot, desk, terms } = trades;
-	const closed = bot.order ? closedNotice(bot.order) : null;
+	const closed = bot.order ? lastOrderNotice(bot.order) : null;
 	return (
 		<>
 			{closed ? (

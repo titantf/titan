@@ -67,6 +67,22 @@ export const withItems = (items: string[], ids: string[]): string[] => [
 	...ids.slice(0, roomFor(items.length)),
 ];
 
+/**
+ * Offered ids that the side's loaded inventory does not list: sold, listed or
+ * traded since they were added, or left out of a list that is too long. They
+ * have no tile, so the panel names them on their own. Nothing while it loads.
+ */
+export const unlistedItems = (
+	ids: string[],
+	entries: InventoryEntry[] | undefined
+): string[] => {
+	if (!entries) {
+		return [];
+	}
+	const listed = new Set(entries.map((e) => e.inventoryItemId));
+	return ids.filter((id) => !listed.has(id));
+};
+
 /** "12 / 200 items" of one side. */
 export const sideCount = (count: number, t: Translate = plainEnglish) =>
 	t("{count} / {max} items", { count, max: TRADE_MAX_ITEMS_PER_SIDE });

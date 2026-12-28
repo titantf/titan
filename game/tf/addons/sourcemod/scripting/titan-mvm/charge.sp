@@ -32,7 +32,7 @@ bool g_bChargeGiant[MAXPLAYERS + 1];
 // A guest on a normal server (charge-guest.sp): set after Charge_Apply, cleared in Charge_Forget.
 bool g_bChargeGuest[MAXPLAYERS + 1];
 static bool g_bChargeRolled[MAXPLAYERS + 1];
-static float g_fChargeBaseScale[MAXPLAYERS + 1];
+float g_fChargeBaseScale[MAXPLAYERS + 1];
 static StringMap g_hChargePaid; // account id -> base XP from charged robots on this map, also after a reconnect
 static float g_fChargeNoticeAt;
 
@@ -136,15 +136,10 @@ bool Charge_IsRobot(int client)
 /** Sentry Busters, robots with the boss bar and titan-legends' legends stay as they are. */
 bool Charge_IsExempt(int client)
 {
-	char icon[64];
-	if (HasEntProp(client, Prop_Send, "m_iszClassIcon"))
-	{
-		GetEntPropString(client, Prop_Send, "m_iszClassIcon", icon, sizeof(icon));
-	}
 	bool bossBar = HasEntProp(client, Prop_Send, "m_bUseBossHealthBar") && GetEntProp(client, Prop_Send, "m_bUseBossHealthBar") != 0;
 	char title[MAX_NAME_LENGTH];
 	GetClientName(client, title, sizeof(title));
-	return Charge_IsExemptRobot(icon, bossBar, title);
+	return Charge_IsExemptRobot(Extras_IsBuster(client), bossBar, title);
 }
 
 static void Charge_HookDamage(int client)
@@ -215,7 +210,7 @@ void Charge_Apply(int client, int tier)
 	float scale = Charge_Scale(g_fChargeBaseScale[client], tier, giant);
 	if (Charge_HasRoom(client, scale))
 	{
-		Charge_SetScale(client, scale);
+		Charge_Grow(client, scale);
 	}
 	Charge_Boost(client, tier);
 	NetStorm_CountRobot(client);
@@ -241,10 +236,10 @@ void Charge_Clear(int client, bool alive)
 	if (tier != CHARGE_NONE && IsClientInGame(client))
 	{
 		SDKUnhook(client, SDKHook_GetMaxHealth, Charge_OnGetMaxHealth);
-		Charge_Unboost(client, tier);
+		Charge_Unboost(client);
 		if (alive && IsPlayerAlive(client))
 		{
-			Charge_SetScale(client, g_fChargeBaseScale[client]);
+			Charge_Ungrow(client);
 		}
 	}
 	Charge_Forget(client);
@@ -266,22 +261,14 @@ static void Charge_Forget(int client)
 /** The robot's max health before the charge: the popfile, defender scaling and x1000 included. */
 static int Charge_BaseMaxHealth(int client)
 {
-	int base = GetClientHealth(client);
-	int own = GetEntProp(client, Prop_Data, "m_iMaxHealth");
-	if (own > base)
-	{
-		base = own;
-	}
+	int most = GetEntProp(client, Prop_Data, "m_iMaxHealth");
 	int resource = GetPlayerResourceEntity();
 	if (resource > 0 && IsValidEntity(resource))
 	{
 		int shown = GetEntProp(resource, Prop_Send, "m_iMaxHealth", _, client);
-		if (shown > base)
-		{
-			base = shown;
-		}
+		most = shown > most ? shown : most;
 	}
-	return base;
+	return Charge_BaseHealth(GetClientHealth(client), most, Visitor_Arriving());
 }
 
 public Action Charge_OnGetMaxHealth(int entity, int &maxhealth)
@@ -414,6 +401,8 @@ public Action Timer_ChargeTick(Handle timer)
 			}
 			continue;
 		}
+		Charge_Boost(client, g_iChargeTier[client]); // a mission can change a living robot (#3373)
+		Charge_KeepSize(client);
 		Trait_Tick(client, now);
 		Look_Refresh(client);
 	}
@@ -456,39 +445,4 @@ void Charge_ClassName(int client, char[] out, int maxlen)
 	}
 	bool giant = g_bChargeGiant[client] || GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0;
 	FormatEx(out, maxlen, "%s%s", giant ? "Giant " : "", g_sChargeClassNames[index]);
-}
-
-/**
- * The bigger robot fits where it stands. Next to a wall, a prop or the teleporter it spawned on it
- * would grow into it and never walk again (#1543); it keeps its size there.
- */
-static bool Charge_HasRoom(int client, float scale)
-{
-	float at[3], mins[3], maxs[3];
-	GetClientAbsOrigin(client, at);
-	Walls_Hull(client, mins, maxs);
-	float now = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
-	if (now > 0.0)
-	{
-		ScaleVector(mins, scale / now);
-		ScaleVector(maxs, scale / now);
-	}
-	return Stuck_HullClear(at, mins, maxs);
-}
-
-/** A stuck robot (stuck.sp, #1543) goes back to the size its mission gave it; the charge stays. */
-void Charge_Shrink(int client)
-{
-	if (g_iChargeTier[client] != CHARGE_NONE)
-	{
-		Charge_SetScale(client, g_fChargeBaseScale[client]);
-	}
-}
-
-static void Charge_SetScale(int client, float scale)
-{
-	char value[24];
-	FormatEx(value, sizeof(value), "%.3f 0", scale > 0.0 ? scale : 1.0);
-	SetVariantString(value);
-	AcceptEntityInput(client, "SetModelScale");
 }

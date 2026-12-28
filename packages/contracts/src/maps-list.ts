@@ -9,7 +9,14 @@ import type {
 	MapSort,
 	MapSummary,
 } from "./maps";
-import { MAP_RATED_MIN, MAP_ROW_SIZE, type MapRow } from "./maps-limits";
+import {
+	MAP_MODE_LABEL,
+	MAP_MODES,
+	MAP_RATED_MIN,
+	MAP_ROW_SIZE,
+	MAP_UPDATED_DAYS,
+	type MapRow,
+} from "./maps-limits";
 import { splitMapVersion } from "./maps-versions";
 
 /**
@@ -28,18 +35,48 @@ export function titleFromBsp(name: string): string {
 /** Lower-case words of a search ("Dust  Bowl" -> ["dust", "bowl"]). */
 const searchWords = (q: string) => q.toLowerCase().split(" ").filter(Boolean);
 
+/** What players also call a mode, next to its label. */
+const MODE_ALIASES: Partial<Record<MapMode, readonly string[]>> = {
+	mvm: ["mann versus machine"],
+	slender: ["sf2", "slender"],
+	vsh: [
+		"ff2",
+		"freak fortress",
+		"freak fortress 2",
+		"saxton hale",
+		"vs saxton hale",
+	],
+};
+
+/** A mode's name as it is typed: "Mann vs. Machine" -> "mann vs machine". */
+const typedName = (text: string) =>
+	searchWords(text.replaceAll(".", "")).join(" ");
+
+/** The mode of every label and alias. */
+const MODE_BY_NAME: ReadonlyMap<string, MapMode> = new Map(
+	MAP_MODES.flatMap((mode) =>
+		[MAP_MODE_LABEL[mode], ...(MODE_ALIASES[mode] ?? [])].map(
+			(name): [string, MapMode] => [typedName(name), mode]
+		)
+	)
+);
+
 /** A map, with its other versions where the list has them. */
-type Searchable = Pick<MapSummary, "creators" | "name" | "title"> & {
+type Searchable = Pick<MapSummary, "creators" | "mode" | "name" | "title"> & {
 	versions?: readonly { name: string }[];
 };
 
 /**
  * True when every word of `q` is in the map's BSP name, the name of one of
- * its versions, its title or a creator.
+ * its versions, its title or a creator, or when `q` is the name of its mode
+ * ("freak fortress", but not "hill" alone).
  */
 export function matchesMapSearch(map: Searchable, q: string): boolean {
 	const terms = searchWords(q);
 	if (terms.length === 0) {
+		return true;
+	}
+	if (MODE_BY_NAME.get(typedName(q)) === map.mode) {
 		return true;
 	}
 	const haystack = [
@@ -73,6 +110,8 @@ type Sortable = MapSummary &
 
 const time = (iso: string | null | undefined) =>
 	iso ? Date.parse(iso) || 0 : 0;
+
+const DAY_MS = 86_400_000;
 
 const byPlay = (a: Sortable, b: Sortable) =>
 	b.last30.secondsPlayed - a.last30.secondsPlayed ||
@@ -110,20 +149,26 @@ export function sortMapList<T extends Sortable>(
 }
 
 /** Which maps a row may show: the ones its sort says something about. */
-const IN_ROW: Record<MapRow, (map: Sortable) => boolean> = {
+const IN_ROW: Record<MapRow, (map: Sortable, now: Date) => boolean> = {
 	alltime: (map) => (map.allTimeSeconds ?? 0) > 0,
 	newest: (map) => map.addedAt !== null,
 	players: (map) => map.playersNow > 0,
 	rating: (map) => map.rating.count >= MAP_RATED_MIN,
-	updated: (map) => Boolean(map.updatedAt),
+	updated: (map, now) =>
+		time(map.updatedAt) > now.getTime() - MAP_UPDATED_DAYS * DAY_MS,
 	week: (map) => (map.weekSeconds ?? 0) > 0,
 };
 
 /** The maps of a row: the first ones of the list in the row's sort. */
 export const mapRowItems = <T extends Sortable>(
 	maps: readonly T[],
-	row: MapRow
-): T[] => sortMapList(maps.filter(IN_ROW[row]), row).slice(0, MAP_ROW_SIZE);
+	row: MapRow,
+	now: Date
+): T[] =>
+	sortMapList(
+		maps.filter((map) => IN_ROW[row](map, now)),
+		row
+	).slice(0, MAP_ROW_SIZE);
 
 /** Sorted maps with the ones whose whole title was typed before the rest. */
 export function typedTitleFirst<T extends Pick<MapSummary, "title">>(

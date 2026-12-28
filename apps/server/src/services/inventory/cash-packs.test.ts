@@ -8,6 +8,7 @@ import { StoreItemModel } from "@hype/db";
 import { SERVER_SIDE_CONSUMABLES } from "@hype/game-contract";
 import {
 	BIG_CASH_PACKS,
+	cashPackText,
 	fixCashPackPictures,
 	fixCashPackText,
 	OLD_CASH_PACK_TEXT,
@@ -42,6 +43,7 @@ describe("MvM Cash Packs (#1437)", () => {
 		];
 		for (const [i, pack] of packs.entries()) {
 			expect(pack.description).toContain(texts[i] ?? "missing");
+			expect(pack.description).toContain("unranked for the whole team");
 		}
 	});
 
@@ -65,6 +67,31 @@ describe("MvM Cash Packs (#1437)", () => {
 		expect(await fixCashPackText()).toBe(1);
 		expect(await description(old._id)).toBe(MVM_CASH_PACK.description);
 		expect(await description(edited._id)).toBe("Staff text.");
+		expect(await fixCashPackText()).toBe(0);
+	});
+
+	test("every listed pack learns that it makes the run unranked (#3763)", async () => {
+		const packs = [
+			[MVM_CASH_PACK, cashPackText("a quarter of", 500, "")],
+			[BIG_CASH_PACKS[0], cashPackText("half of", 3000, "")],
+			[BIG_CASH_PACKS[1], cashPackText("all of", 10_000, "")],
+			[BIG_CASH_PACKS[2], cashPackText("twice", 30_000, "")],
+		] as const;
+		const rows = await Promise.all(
+			packs.map(([pack, old]) =>
+				makeItem({
+					description: old,
+					function: pack?.function,
+					type: "Consumable",
+				})
+			)
+		);
+		expect(packs[0][1]).not.toContain("unranked");
+		expect(await fixCashPackText()).toBe(4);
+		for (const [i, row] of rows.entries()) {
+			// biome-ignore lint/performance/noAwaitInLoops: four rows
+			expect(await description(row._id)).toBe(packs[i]?.[0]?.description);
+		}
 		expect(await fixCashPackText()).toBe(0);
 	});
 

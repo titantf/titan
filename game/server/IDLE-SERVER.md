@@ -9,6 +9,7 @@ on the 32-bit `srcds_run` like every other server (the 64-bit one crashed it and
 - respawns a dead player at once (0.1 seconds, no death animation or freeze cam);
 - fills the match to 8 with bots, split over both teams (see Bots below);
 - takes away the time limit and the team limit, and keeps all talk off;
+- turns the grappling hook on and sets the air control of the x1000 servers (titantf/titan#3577);
 - names the server `titan.tf <place> | Idle` and its gamemode `Idle`.
 
 Players damage each other as on any server. An AFK player gets no protection in the spawn room, on an idle
@@ -30,6 +31,7 @@ changes by itself: there is no time limit, and an empty server, the daily restar
 | `ach_idle_superbox_v1` | with its mesh on FastDL | [GameBanana 72396](https://gamebanana.com/mods/72396) by Flusak1235, CC BY-NC-ND 4.0; the page says to ask before sharing it on other sites |
 | `trade_what_fix` | no | [GameBanana 73857](https://gamebanana.com/mods/73857) by Conne, CC BY-NC-ND 4.0 |
 | `trade_houseofchaos2` | no | [GameBanana 73720](https://gamebanana.com/mods/73720) by Conne, CC BY-NC-ND 4.0 |
+| `dm_mariokart2_b3`, `dm_mariokart3_v1` | no | from the x1000 servers, on FastDL since before titan#3577 |
 
 - `bowl_alley_rc1` has the bowling game: `setup-addons.sh` installs the [Bowling](https://github.com/titantf/Bowling)
   plugin in `plugins/`, and `server.cfg` sets `bowling_shared 1`. The plugin does nothing on the other maps.
@@ -139,6 +141,17 @@ so on an idle server without that file `titan-cosmetics/glow.sp` draws it. The l
 site's own switch for withdrawals is on; a change takes up to 5 minutes. A player who turned **Tips** off in
 `!settings` sees none. The log shows `Idle tip shown: ...` the first time each is sent on a map.
 
+## Hook, bunny hop, hats on buildings and dances
+
+From titantf/titan#3577, all as on the x1000 servers:
+
+- **Grappling hook:** `titan_idle 1` sets `tf_grapplinghook_enable 1`. Players put the hook in their Action slot.
+- **Bunny hop:** `fc.smx`, with `sv_airaccelerate 150`. `!bhop` turns it off or on for the player, kept on the account.
+- **Building hats:** `buildinghats.smx`, `!buildinghats` and `!rerollhat`.
+- **Dances:** `!smug` and `!defaultdance`. A player downloads them at the next map change after somebody asks for one.
+- `setup-addons.sh` (`addons_idle`) adds `fc` and `buildinghats` with `TITAN_IDLE=1`, also when the settings file is older. `buildinghats` goes with `pets_tf2` on the other servers too.
+- **`sm_fly`** is for staff only (admin flag `b`), as everywhere: flying through walls is not for players.
+
 ## What pays
 
 Play pays nothing on an idle server (titantf/titan#1728): no kill, assist, objective or round win gives XP,
@@ -233,7 +246,7 @@ so nobody is the target and `!farmshop` says that there is none.
    TITAN_MODE=
    TITAN_GAMEMODES=0
    TITAN_IDLE=1
-   TITAN_HUB_PLUGINS="unrestricted_fov killstreak sheens pets_tf2 EdictLimiter votemute voicepitch spec list_disconnections adminsmite tf2spafixer workshopbrowserstrip dynamic_motd trails-chroma stuck idlesystem default-dance smugdance supersprayhandler preventnsfwsprays tf_tauntem"
+   TITAN_HUB_PLUGINS="unrestricted_fov killstreak sheens pets_tf2 EdictLimiter votemute voicepitch spec list_disconnections adminsmite tf2spafixer workshopbrowserstrip dynamic_motd trails-chroma stuck idlesystem default-dance smugdance supersprayhandler preventnsfwsprays tf_tauntem fc buildinghats"
    ```
 
 3. `sudo cp /srv/titan/src/game/server/rotations/idle.txt /etc/titan/mapcycle.txt`. Setup fetches these maps from

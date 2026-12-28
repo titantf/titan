@@ -44,6 +44,7 @@ export async function loadHistoryItems(
 			return [
 				String(def._id),
 				{
+					...(view.colouredName && { colouredName: view.colouredName }),
 					description: view.description,
 					effect: publicEffectFunction(view),
 					id: String(def._id),

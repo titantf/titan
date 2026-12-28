@@ -179,6 +179,7 @@ void Signature_Start(int slot)
 		s_iSig[slot] = Sig_Barrage; // the old key `barrage`
 	}
 	s_iSigCasts[slot] = 0;
+	Sig_ResetNukes(slot);
 	s_iSigNextTick[slot] = SIG_FIRST_TICK;
 	s_iSigSteps[slot] = 0;
 	g_iSigTargetCount[slot] = 0;

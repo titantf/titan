@@ -26,7 +26,7 @@
 // player whose game has no copy of the map what to do (#1584). idle.sp makes this
 // an idle server (#1530) and idle-bots.sp keeps its bots off AFK players;
 // idle-name.sp gives one of them the name of the titan Steam bot while that is idle (#1332). dropwatch.sp
-// logs the moment a player's game goes silent before a "timed out" (#1453).
+// logs the moment a player's game goes silent before a "timed out" (#1453), dropgroup.sp the scene when three or more do together.
 // reserved.sp keeps the last free slots for Titan+ members and staff (#1479).
 // door.sp lets only signed-up players in for the first minutes of an event (#385).
 // netlimits.sp keeps values in the range TF2 can send, so the console stays readable (#1580).
@@ -35,10 +35,13 @@
 // botstuck.sp sends a bot that is wedged on a normal map back to its spawn (#2301).
 // trains.sp kills a player who is stuck in a train of the map, or in the ground behind it (#2913).
 // navmarker.sp keeps the route searches of TF2's bots and CBaseNPC apart, else a server can freeze for good (#2465).
+// robotitems.sp gives robots their items without a search through all of TF2's items, else a big wave stops the server (#3473).
+// navlookouts.sp spreads a slow step of TF2's navigation data over many frames, else each door can freeze the server (#3443).
 // hookkeep.sp keeps hooks on weapons in place between rounds, else each round start freezes the server (#2632).
 // freezes.sp logs each frame of 100 ms or more while people play (#2505).
 // hitloop.sp stops hits that cause each other without end, which fill the stack and crash the server (#2837).
 // mapslots.sp keeps the "force melee" zones of maps from closing menus (#2585).
+// mapprops.sp mends props, pickups and skies of maps that nobody ever shipped, and offers files that are missing (#3709, #3887, #4200).
 // voicechat.sp switches voice chat between players (#1919).
 // voicelines.sp precaches a listed voice line when it first plays (#1579).
 //
@@ -49,6 +52,7 @@
 
 #include <sourcemod>
 #undef REQUIRE_PLUGIN
+#include <basecomm>
 #define TITAN_FARMTARGET_OWNER
 #include <titan/farmtarget>
 #include <titan/chat>
@@ -76,6 +80,7 @@
 #include <titan/site>
 #include <titan/common/number>
 #include <titan/common/string>
+#include <titan/common/aot-side>
 #include <titan/common/time>
 #include <titan/common/used-lately>
 #include <titan/menu>
@@ -115,11 +120,14 @@
 #include "titan-server/fixes.sp"
 #include "titan-server/broadcast.sp"
 #include "titan-server/sponsor.sp"
+#include "titan-server/join-pure.sp"
 #include "titan-server/join.sp"
 #include "titan-server/contentoff.sp"
 #include "titan-server/packwarn.sp"
 #include "titan-server/joinhelp.sp"
 #include "titan-server/launcherlog.sp"
+#include "titan-server/dropgroup-pure.sp"
+#include "titan-server/dropgroup.sp"
 #include "titan-server/dropwatch.sp"
 #include "titan-server/gameevents.sp"
 #include "titan-server/mappool.sp"
@@ -138,15 +146,20 @@
 #include "titan-server/botstuck.sp"
 #include "titan-server/trains.sp"
 #include "titan-server/navmarker.sp"
+#include "titan-server/robotitems.sp"
+#include "titan-server/navlookouts.sp"
 #include "titan-server/hookkeep.sp"
 #include "titan-server/mapslots-pure.sp"
 #include "titan-server/mapslots.sp"
+#include "titan-server/mapprops-pure.sp"
+#include "titan-server/mapprops.sp"
 #include "titan-server/freezes-pure.sp"
 #include "titan-server/freezes.sp"
 #include "titan-server/hitloop-pure.sp"
 #include "titan-server/hitloop.sp"
 #include "titan-server/afkvotes.sp"
 #include "titan-server/votetally.sp"
+#include "titan-server/reserved-pure.sp"
 #include "titan-server/reserved.sp"
 #include "titan-server/door.sp"
 #include "titan-server/netlimits.sp"
@@ -166,6 +179,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	MarkNativeAsOptional("SteamWorks_SetGameDescription");
 	AfkVotes_MarkOptional();
+	Titan_MarkAotOptional(); // links.sp: the side the players are on
+	NavLookouts_MarkOptional();
 	IdleName_RegisterNatives();
 	FarmTarget_RegisterNatives();
 	// Newer than some titan-api builds: version.sp checks it before the call.
@@ -214,6 +229,8 @@ public void OnPluginStart()
 	BotStuck_Init();
 	Trains_Init();
 	NavMarker_Separate();
+	RobotItems_Init();
+	NavLookouts_Init();
 	HookKeep_Init();
 	Freezes_Init();
 	HitLoop_Init();
@@ -264,12 +281,14 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapInit(const char[] mapName)
 {
 	MapSlots_OnMapInit(mapName);
+	MapProps_OnMapInit(mapName);
 }
 
 public void OnMapStart()
 {
 	VoiceLines_OnMapStart();
 	Content_OnMapStart();
+	MapProps_OnMapStart();
 	Cvars_OnMapStart();
 	Status_OnMapStart();
 	Heartbeat_OnMapStart();
@@ -311,6 +330,7 @@ public void OnMapEnd()
 	BotRed_OnMapEnd();
 	BotStuck_OnMapEnd();
 	Trains_OnMapEnd();
+	NavLookouts_OnMapEnd();
 	Freezes_OnMapEnd();
 }
 
@@ -319,6 +339,7 @@ public void OnGameFrame()
 	NetLimits_RestoreEyes();
 	Freezes_OnGameFrame();
 	HitLoop_OnGameFrame();
+	NavLookouts_OnGameFrame();
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
@@ -421,5 +442,9 @@ public void TitanAPI_OnStateChanged(TitanApiState oldState, TitanApiState newSta
 	{
 		Content_OnBootstrap();
 		Rcon_OnApiOnline();
+	}
+	if (newState == TitanApi_Online && oldState == TitanApi_Degraded)
+	{
+		Heartbeat_OnApiBack();
 	}
 }

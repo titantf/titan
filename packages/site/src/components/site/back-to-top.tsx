@@ -66,6 +66,7 @@ export function BackToTop() {
 		<Button
 			aria-label="Back to top"
 			className="corner-float fixed right-[1.375rem] z-30 mb-(--corner-lift) rounded-full shadow-lg"
+			data-not-new=""
 			onClick={() => {
 				window.scrollTo({ behavior: scrollBehavior(), top: 0 });
 				// Keyboard focus goes back to the top too.

@@ -89,7 +89,9 @@ async function serverOr404(id: string) {
 /**
  * Make a server sponsored by `ownerId` (adopted by staff). Replaces any row
  * of the server. Its co-admins stay only while the owner stays the same: they
- * can run the server (./access), and the last owner picked them.
+ * can run the server (./access), and the last owner picked them. So does the
+ * start of the owner's time: their maps and changes from before it count as
+ * the last owner's (./map-uploads, ./map-review, ./changes).
  */
 export async function adoptSponsoredServer(
 	serverId: string,
@@ -107,25 +109,30 @@ export async function adoptSponsoredServer(
 		{ gameServerId: server._id, userId: { $ne: owner.userId } },
 		{ $set: { coAdminSteamIds: [] } }
 	);
-	await SponsoredServerModel.updateOne(
-		{ gameServerId: server._id },
-		{
-			$set: {
-				active: true,
-				endedAt: null,
-				note: input.note,
-				orderId: null,
-				paidUntil: input.paidUntil ?? null,
-				plan: input.plan,
-				removedById: null,
-				source: "adopted",
-				startedAt: now,
-				steamId: owner.steamId ?? "",
-				userId: owner.userId,
-			},
-		},
-		{ runValidators: true, upsert: true }
+	const fields = {
+		active: true,
+		endedAt: null,
+		note: input.note,
+		orderId: null,
+		paidUntil: input.paidUntil ?? null,
+		plan: input.plan,
+		removedById: null,
+		source: "adopted" as const,
+		steamId: owner.steamId ?? "",
+		userId: owner.userId,
+	};
+	const edited = await SponsoredServerModel.updateOne(
+		{ active: true, gameServerId: server._id, userId: owner.userId },
+		{ $set: fields },
+		{ runValidators: true }
 	);
+	if (edited.matchedCount === 0) {
+		await SponsoredServerModel.updateOne(
+			{ gameServerId: server._id },
+			{ $set: { ...fields, startedAt: now } },
+			{ runValidators: true, upsert: true }
+		);
+	}
 	// The plugins of an owner before this one leave the server.
 	await retireAfterChange(serverId);
 	// The Sponsor title follows (#945); a replaced owner loses it with the

@@ -138,8 +138,10 @@ export function OperatingCostsView({
 						<TableHeader>
 							<TableRow>
 								<TableHead>Service</TableHead>
-								<TableHead>Provider</TableHead>
-								<TableHead className="text-right">Monthly</TableHead>
+								<TableHead className="max-sm:hidden">Provider</TableHead>
+								<TableHead className="text-right max-sm:hidden">
+									Monthly
+								</TableHead>
 								<TableHead className="text-right">Monthly (SGD)</TableHead>
 								<TableHead className="text-right">Annual (SGD)</TableHead>
 							</TableRow>
@@ -147,8 +149,18 @@ export function OperatingCostsView({
 						<TableBody className="text-xs tabular-nums">
 							{rows.map((row) => (
 								<TableRow key={`${row.service}-${row.provider}`}>
-									<TableCell className="font-sans">{row.service}</TableCell>
-									<TableCell className="font-sans">
+									<TableCell className="whitespace-normal">
+										{row.service}
+										<span className="block text-muted-foreground sm:hidden">
+											{row.provider}
+										</span>
+										{row.note ? (
+											<span className="block text-muted-foreground sm:hidden">
+												{row.note}
+											</span>
+										) : null}
+									</TableCell>
+									<TableCell className="max-sm:hidden">
 										{row.provider}
 										{row.note ? (
 											<span className="block text-muted-foreground">
@@ -156,7 +168,7 @@ export function OperatingCostsView({
 											</span>
 										) : null}
 									</TableCell>
-									<TableCell className="text-right">
+									<TableCell className="text-right max-sm:hidden">
 										{amount(row, row.monthly ?? 0, row.currency)}
 									</TableCell>
 									<TableCell className="text-right">
@@ -170,7 +182,8 @@ export function OperatingCostsView({
 						</TableBody>
 						<TableFooter className="text-xs tabular-nums">
 							<TableRow>
-								<TableCell colSpan={3}>Total</TableCell>
+								<TableCell>Total</TableCell>
+								<TableCell className="max-sm:hidden" colSpan={2} />
 								<TableCell className="text-right">
 									{formatMoney(totalSgd(rows, 1), "SGD")}
 								</TableCell>

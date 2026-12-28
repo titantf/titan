@@ -1,0 +1,52 @@
+# The boss abilities of titan-ff2-abilities on a real TF2 server with the real Freak Fortress 2 (titantf/titan#3580): the
+# strike and the dodge work, and the game keeps its speed. The runner is the server: bots, no players, gone when the job
+# ends. It downloads the whole game (about 14 GB), so it runs only when these files change, or by hand.
+# Steps: game/tests/ff2-abilities.sh.
+# `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
+name: Boss abilities on a server
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - game/server/plugins/titan-ff2-abilities.sp
+      - game/tests/ff2-abilities*
+      - .github/workflows/ff2-abilities.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ff2-abilities${{ inputs.patch && github.run_id || '' }}
+
+jobs:
+  abilities:
+    # In turn with the game server tests of all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-2, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - name: The strike and the dodge
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/ff2-abilities.sh "$RUNNER_TEMP/ff2-abilities"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ff2-abilities
+          path: ${{ runner.temp }}/ff2-abilities
+          retention-days: 14

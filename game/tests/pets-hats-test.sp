@@ -9,6 +9,7 @@
 //   ph_alone <0|1>                 the Single Player round of Slender Fortress, which this plugin stands in for, is on
 //   ph_out <1-9> <0|1>             they got out of that round
 //   ph_sent                        one line with who is sent the pets, their hats and the effects of those (#2965)
+//   ph_free                        how many random hats, those without a name, are on that dispenser
 //   ph_look                        one line with every pet, hat and effect of a hat on the map
 //
 // Lines: "PH loaded <map>", "PH Person <n> is in", "PH look ...", "PH sent ...". Hats are listed from the lowest to the highest one, each
@@ -80,6 +81,7 @@ public void OnPluginStart()
 	RegServerCmd("ph_build", Command_Build);
 	RegServerCmd("ph_wreck", Command_Wreck);
 	RegServerCmd("ph_look", Command_Look);
+	RegServerCmd("ph_free", Command_Free);
 }
 
 public void OnMapStart()
@@ -293,6 +295,17 @@ bool OnPetHat(int entity)
 	}
 	int parent = GetEntPropEnt(entity, Prop_Send, "moveparent");
 	return parent > MaxClients && Named(parent, "tf2_pet_hat");
+}
+
+Action Command_Free(int args)
+{
+	int hats = 0, prop = -1, building = EntRefToEntIndex(g_Dispenser);
+	while ((prop = FindEntityByClassname(prop, "prop_dynamic*")) != -1)
+	{
+		hats += building > MaxClients && GetEntPropEnt(prop, Prop_Send, "moveparent") == building && !Named(prop, "titan_building_hat") ? 1 : 0;
+	}
+	LogMessage("PH free: %d on the dispenser", hats);
+	return Plugin_Handled;
 }
 
 Action Command_Look(int args)

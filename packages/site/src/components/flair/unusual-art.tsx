@@ -3,18 +3,19 @@
 import { type DrawnEffect, drawnEffect } from "@hype/contracts/drawn-effects";
 import { unusualEffectId } from "@hype/contracts/wardrobe-tf2";
 import dynamic from "next/dynamic";
+import { optionalPart } from "@/lib/optional-part";
 
 import { platform } from "@/lib/platform";
 import { ART } from "./art";
 import type { FlairContext } from "./flair-model";
 
 const UnusualMotion = dynamic(
-	() => import("./unusual-motion").then((m) => m.UnusualMotion),
+	() => optionalPart(import("./unusual-motion").then((m) => m.UnusualMotion)),
 	{ loading: () => null }
 );
 
 const UnusualFilm = dynamic(
-	() => import("./unusual-film").then((m) => m.UnusualFilm),
+	() => optionalPart(import("./unusual-film").then((m) => m.UnusualFilm)),
 	{ loading: () => null }
 );
 

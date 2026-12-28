@@ -1,0 +1,99 @@
+// titan-server: when do several games that go silent make one group, and which stickybombs lie together (#1453)?
+// No game calls, so tests/ can run it.
+
+/** This many players who go silent together are a group. */
+#define DROPGROUP_MIN 3
+/** "Together": the last packets are at most this many seconds apart. */
+#define DROPGROUP_WINDOW 5.0
+/** A stickybomb this close to the middle of a pile belongs to it. */
+#define DROPGROUP_PILE_RADIUS 256.0
+#define DROPGROUP_PILES 32
+
+enum DropGroupStep
+{
+	DropGroup_None, // one or two players: no group
+	DropGroup_New,  // the group is complete enough: note the scene now
+	DropGroup_Same  // one more player of the group that was noted already
+}
+
+/**
+ * Somebody went silent, with the last packet at `newest`. `silent` holds the time of each player's last packet, 0 = answers.
+ * `noted` is the newest drop of the group that was noted last, 0 = none: it moves on with the group, so one group is one line.
+ */
+DropGroupStep DropGroup_Step(const float[] silent, int count, float newest, float &noted)
+{
+	if (noted != 0.0 && newest - noted <= DROPGROUP_WINDOW)
+	{
+		noted = newest;
+		return DropGroup_Same;
+	}
+	int together = 0;
+	for (int i = 0; i < count; i++)
+	{
+		together += DropGroup_Has(silent[i], newest) ? 1 : 0;
+	}
+	if (together < DROPGROUP_MIN)
+	{
+		return DropGroup_None;
+	}
+	noted = newest;
+	return DropGroup_New;
+}
+
+/** Is a player with the last packet at `silent` (0 = answers) one of the group whose newest drop is `newest`? */
+bool DropGroup_Has(float silent, float newest)
+{
+	return silent != 0.0 && FloatAbs(newest - silent) <= DROPGROUP_WINDOW;
+}
+
+/** Puts a stickybomb in the pile it lies in, or starts a new one. Returns how many piles there are now. */
+int DropGroup_AddToPile(const float at[3], float piles[][3], int[] sizes, int count)
+{
+	float distance;
+	int pile = DropGroup_NearestPile(at, piles, count, distance);
+	if (pile == -1 || (distance > DROPGROUP_PILE_RADIUS && count < DROPGROUP_PILES))
+	{
+		for (int i = 0; i < 3; i++)
+		{
+			piles[count][i] = at[i];
+		}
+		sizes[count] = 1;
+		return count + 1;
+	}
+	sizes[pile]++;
+	for (int i = 0; i < 3; i++)
+	{
+		piles[pile][i] += (at[i] - piles[pile][i]) / float(sizes[pile]);
+	}
+	return count;
+}
+
+/** The pile whose middle is nearest, -1 without piles. */
+int DropGroup_NearestPile(const float at[3], const float piles[][3], int count, float &distance)
+{
+	int nearest = -1;
+	distance = 0.0;
+	for (int i = 0; i < count; i++)
+	{
+		float x = at[0] - piles[i][0], y = at[1] - piles[i][1], z = at[2] - piles[i][2];
+		float away = SquareRoot(x * x + y * y + z * z);
+		if (nearest == -1 || away < distance)
+		{
+			nearest = i;
+			distance = away;
+		}
+	}
+	return nearest;
+}
+
+/** Adds `part` when all of it fits and `spare` characters stay free. */
+bool DropGroup_Append(char[] line, int maxlen, const char[] part, int spare = 0)
+{
+	int length = strlen(line);
+	if (length + strlen(part) + spare >= maxlen)
+	{
+		return false;
+	}
+	strcopy(line[length], maxlen - length, part);
+	return true;
+}

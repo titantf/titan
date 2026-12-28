@@ -265,7 +265,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.bpc-stage-art {
+		.bpc-stage-art[data-pop] {
 			animation: none;
 		}
 		.bpc-card,
@@ -275,7 +275,7 @@
 			transition: none;
 		}
 	}
-	html[data-quiet] .bpc-stage-art {
+	html[data-quiet] .bpc-stage-art[data-pop] {
 		animation: none;
 	}
 	html[data-quiet] :is(.bpc-stage-tier, .bpc-fan-stub) {

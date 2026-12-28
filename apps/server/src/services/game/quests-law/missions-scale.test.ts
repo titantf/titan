@@ -232,6 +232,11 @@ describe("missions.complete goal check", () => {
 			peakHumans: 6,
 		});
 		expect(low?.code).toBe("GOAL_TOO_LOW");
+		// Staff tag them with the full name of the mode too (#3772).
+		await GameMissionDefModel.updateOne(
+			{ key: "slender-pages" },
+			{ $set: { gamemode: "Slender Fortress" } }
+		);
 		const ok = await complete(sim, {
 			goals: [missionObjectiveGoal(20, 6)],
 			objectives,

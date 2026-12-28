@@ -152,7 +152,8 @@ export const richestPodiumEntries = (rows: readonly RichestRow[]) =>
 		href: profileHref(row.player.steamId),
 		name: row.player.name,
 		steamId: row.player.steamId,
-		value: `${compactCents(row.totalCents)} credits net worth`,
+		// The kicker says "net worth": here it was cut off on phones.
+		value: `${compactCents(row.totalCents)} credits`,
 	}));
 
 /** The Richest board's podium. */

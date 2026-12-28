@@ -279,7 +279,7 @@ public void OnClientDisconnect(int client)
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
-	Cosmetics_Load(client);
+	Skin_Reload(client);
 	Choices_Update(client);
 	TauntOwned_Check(client);
 	Medal_Later(client);
@@ -294,10 +294,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 {
 	if (StrEqual(section, "cosmetics") || StrEqual(section, "profile"))
 	{
-		char before[SKIN_VALUE_MAX];
-		Skin_Current(client, before, sizeof(before));
-		Cosmetics_Load(client);
-		Skin_OnReload(client, before);
+		Skin_Reload(client);
 	}
 	else if (StrEqual(section, "settings"))
 	{
@@ -442,10 +439,11 @@ public void Event_PlayerClass(Event event, const char[] name, bool dontBroadcast
 	}
 }
 
-/** Weapons of the player's TF2 loadout came after their own (#1726): the chosen sheen goes on those too. */
+/** The player's TF2 loadout came after their own items (#1726): the sheen goes on those weapons too, a second medal comes off. */
 public void TitanTf2Loadout_OnGiven(int client)
 {
 	Killstreak_ApplySheen(client);
+	Medal_Later(client);
 }
 
 public void TF2_OnConditionAdded(int client, TFCond condition)

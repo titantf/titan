@@ -134,7 +134,12 @@ export default async function SiteLayout({
 					{/* The viewer's own design on the whole website (#1947). */}
 					<OwnSite />
 					<PageBackgroundLayer />
-					{launcher ? null : <AppSidebar keptOpen={railKeptOpen} />}
+					{launcher ? null : (
+						<>
+							<AppSidebar keptOpen={railKeptOpen} />
+							<RailBalance />
+						</>
+					)}
 					<div
 						className={cn(
 							"group/shell relative flex min-w-0 flex-1 flex-col",
@@ -175,12 +180,7 @@ export default async function SiteLayout({
 						{/* Write a post from any page (#1552). */}
 						{ingame ? null : <NewPostButton />}
 					</div>
-					{launcher ? null : (
-						<>
-							<RailBalance />
-							<BottomTabs />
-						</>
-					)}
+					{launcher ? null : <BottomTabs />}
 				</RailSidebarProvider>
 			</NavLayoutProvider>
 		</SkulletShell>

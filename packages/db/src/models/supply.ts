@@ -109,6 +109,8 @@ const supplyOrderLineSchema = new Schema(
 	{
 		image: { default: "", type: String },
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },
+		/** The copies came out of the item's own `shopLimit` (returned on cancel/refund). */
+		limited: { type: Boolean },
 		name: { default: "", type: String },
 		quality: { default: "", type: String },
 		quantity: { default: 1, min: 1, required: true, type: Number },

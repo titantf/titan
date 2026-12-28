@@ -98,7 +98,7 @@ public Action HitGuard_Check(Handle timer, int userid)
 }
 
 /** Max health as the game reports it (attributes included), 0 when unknown. */
-static int HitGuard_MaxHealth(int client)
+int HitGuard_MaxHealth(int client)
 {
 	int resource = GetPlayerResourceEntity();
 	if (resource <= MaxClients || !HasEntProp(resource, Prop_Send, "m_iMaxHealth"))

@@ -41,7 +41,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: spy-disguise
+  group: spy-disguise${{ inputs.patch && github.run_id || '' }}
 
 jobs:
   disguises:

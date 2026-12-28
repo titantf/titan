@@ -11,6 +11,7 @@ import {
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { myGame } from "../../services/core/my-game";
+import { withoutDownServer } from "../../services/social/down-server";
 
 const myGameResponse = z.object({
 	address: z
@@ -31,11 +32,13 @@ export const myGameRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		rateLimit({ key: "core.my-game", max: 60, windowMs: 60_000 }),
-		async (c) =>
-			c.json(
+		async (c) => {
+			const profile = c.get("profile");
+			return c.json(
 				await myGame(
-					c.get("profile"),
+					profile ? await withoutDownServer(profile) : null,
 					currentUser(c).steamId as string | null | undefined
 				)
-			)
+			);
+		}
 	);

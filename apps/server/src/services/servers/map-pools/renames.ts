@@ -39,6 +39,23 @@ export const mapRuleNow = (name: string): string =>
 export const missionNamesBefore = (name: string): readonly string[] =>
 	BEFORE.get(name.toLowerCase()) ?? [];
 
+/**
+ * Every popfile name the rows of a mission can be saved with: its name now, the
+ * ones before, and none at all for a map's own mission.
+ */
+export function missionSavedAs(saved: {
+	map: string;
+	popfile: string;
+}): string[] {
+	const now = missionNow(saved.popfile || saved.map);
+	const names = new Set([saved.popfile, now, ...missionNamesBefore(now)]);
+	const map = saved.map.toLowerCase();
+	if ([...names].some((name) => name.toLowerCase() === map)) {
+		names.add("");
+	}
+	return [...names];
+}
+
 /** Stored popfile names as they are now, each once. */
 export function missionsNow(names: readonly string[]): string[] {
 	const out = new Map<string, string>();

@@ -1,7 +1,7 @@
 // Oddity collectibles (legacy titan/law/oddity.sp). End-game oddities of the
 // map come from GET /supply/oddities?map= (legacy `law_spawn`, cached 1 h in
-// SQLite by titan-api) and spawn every round; random oddities are spawned by
-// admins. Collecting one awards base XP (xp:oddity 25 / xp:endgameItem 250,
+// SQLite by titan-api) and spawn every round; random oddities come on a timer
+// (oddity_timer.sp, #3711) or from staff. Collecting one awards base XP (xp:oddity 25 / xp:endgameItem 250,
 // boosted server-side) and the law codes collect_*.
 
 #define ODDITY_ENDGAME_PARTICLE "burningplayer_flyingbits"
@@ -141,7 +141,7 @@ public Action Hook_OddityTransmit(int entity, int client)
 }
 
 /** Law code of a collected oddity model (legacy model substring table). */
-static void Oddity_LawCode(const char[] model, char[] code, int maxlen)
+void Oddity_LawCode(const char[] model, char[] code, int maxlen)
 {
 	static const char needles[][] =
 	{
@@ -192,6 +192,10 @@ void Oddity_Collect(int client, int pickup)
 	else if (g_hOddityPicked[client].FindValue(ref) == -1)
 	{
 		g_hOddityPicked[client].Push(ref);
+		int taken[2];
+		taken[0] = GetSteamAccountID(client, false);
+		taken[1] = ref;
+		g_hOddityTaken.PushArray(taken);
 	}
 	if (StrContains(name, "_EndGame") == -1)
 	{
@@ -230,10 +234,30 @@ void Oddity_Collect(int client, int pickup)
 	Loot_AwardXP(client, 250000, "endgameItem");
 }
 
-void Oddity_ClearPicked(int client)
+/** A new round brings new oddities. Not at the round's end: the old ones stand until then (#3952). */
+void Oddity_ForgetPicked()
 {
-	if (g_hOddityPicked[client] != null)
+	g_hOddityTaken.Clear();
+	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_hOddityPicked[client].Clear();
+	}
+}
+
+/** Who comes back in the same round has what they collected before. */
+void Oddity_RestorePicked(int client)
+{
+	g_hOddityPicked[client].Clear();
+	int account = IsFakeClient(client) ? 0 : GetSteamAccountID(client, false);
+	if (account == 0)
+	{
+		return;
+	}
+	for (int i = 0; i < g_hOddityTaken.Length; i++)
+	{
+		if (g_hOddityTaken.Get(i, 0) == account)
+		{
+			g_hOddityPicked[client].Push(g_hOddityTaken.Get(i, 1));
+		}
 	}
 }

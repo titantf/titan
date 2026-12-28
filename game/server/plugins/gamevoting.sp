@@ -9,6 +9,7 @@
 
 #include <sourcemod>
 #include <titan/common/tag>
+#include <titan/common/hold-file>
 #undef REQUIRE_PLUGIN
 #define TITAN_AFK_WATCH
 #include <titan/afk>
@@ -30,7 +31,7 @@ ConVar g_cvOn[VOTE_KINDS];
 ConVar g_cvTime[VOTE_KINDS];
 ConVar g_cvPercent[VOTE_KINDS];
 int g_iVote[VOTE_KINDS][MAXPLAYERS + 1];   // Steam account voted against, 0 none: leaving and coming back clears nothing
-StringMap g_KickedUntil;                   // Steam ID -> unix time
+StringMap g_KickedUntil;                   // Steam ID -> { unix time }, also in a file: a plugin update must not end a kick
 
 public Plugin myinfo =
 {
@@ -59,21 +60,28 @@ public void OnPluginStart()
 	g_cvPercent[VOTE_MUTE] = CreateConVar("gamevoting_votemute_percent", "75", "Percent of active players needed for a mute", _, true, 1.0, true, 100.0);
 	AutoExecConfig(true, "gamevoting");
 	g_KickedUntil = new StringMap();
+	HoldFile_Load(g_KickedUntil, "votekick", 1, 0);
+	for (int kind = 0; kind < VOTE_KINDS; kind++)
+	{
+		char command[16];
+		Format(command, sizeof(command), "sm_vote%s", KINDS[kind]);
+		AddCommandListener(Command_StaffVote, command);
+	}
 	LogMessage("Loaded: AFK players do not count in vote ban, kick and mute.");
 }
 
 public void OnClientPostAdminCheck(int client)
 {
 	char steam[32];
-	int until;
+	int until[1];
 	if (IsFakeClient(client) || !GetClientAuthId(client, AuthId_Steam2, steam, sizeof(steam))
-		|| !g_KickedUntil.GetValue(steam, until))
+		|| !g_KickedUntil.GetArray(steam, until, sizeof(until)))
 	{
 		return;
 	}
-	if (until > GetTime())
+	if (until[0] > GetTime())
 	{
-		KickClient(client, "Kicked by a player vote (wait: %d sec)", until - GetTime());
+		KickClient(client, "Kicked by a player vote (wait: %d sec)", until[0] - GetTime());
 		return;
 	}
 	g_KickedUntil.Remove(steam);
@@ -99,7 +107,7 @@ public void TitanAfk_OnChanged(int client, bool afk)
 	Recount();
 }
 
-/** "votekick", "!votekick" or "/votekick" in chat. No console command: basevotes owns those names. */
+/** "votekick", "!votekick" or "/votekick" in chat. Its console command is a staff vote: Command_StaffVote. */
 public Action OnClientSayCommand(int client, const char[] command, const char[] sArgs)
 {
 	int start = sArgs[0] == '!' || sArgs[0] == '/' ? 1 : 0;
@@ -113,6 +121,31 @@ public Action OnClientSayCommand(int client, const char[] command, const char[] 
 		{
 			OpenVote(client, kind);
 		}
+	}
+	return Plugin_Continue;
+}
+
+/**
+ * "sm_votekick" is the staff vote of basevotes, and "!votekick" in chat runs it too: a player read that they have no
+ * access, next to the menu. They get only the menu, also with a name behind it or from the console.
+ */
+public Action Command_StaffVote(int client, const char[] command, int args)
+{
+	if (client < 1 || !IsClientInGame(client) || !g_cvEnable.BoolValue || CheckCommandAccess(client, command, ADMFLAG_VOTE))
+	{
+		return Plugin_Continue;
+	}
+	for (int kind = 0; kind < VOTE_KINDS; kind++)
+	{
+		if (!StrEqual(command[7], KINDS[kind], false) || !g_cvOn[kind].BoolValue)
+		{
+			continue;
+		}
+		if (args > 0 || GetCmdReplySource() != SM_REPLY_TO_CHAT) // the bare word in chat: OnClientSayCommand
+		{
+			OpenVote(client, kind);
+		}
+		return Plugin_Stop;
 	}
 	return Plugin_Continue;
 }
@@ -196,6 +229,11 @@ public int Menu_Target(Menu menu, MenuAction action, int client, int item)
 void CastVote(int client, int target, int kind)
 {
 	TitanAfk_Touch(client);
+	if (IsImmune(target)) // their role can be newer than the menu (#3342)
+	{
+		PrintToChat(client, "%sYou can't vote against staff.", TITAN_TAG);
+		return;
+	}
 	int account = Account(target);
 	if (account == 0)
 	{
@@ -260,7 +298,7 @@ void Recount()
 	{
 		for (int target = 1; target <= MaxClients; target++)
 		{
-			if (!IsClientInGame(target) || IsFakeClient(target) || IsClientInKickQueue(target))
+			if (!IsClientInGame(target) || IsFakeClient(target) || IsClientInKickQueue(target) || IsImmune(target))
 			{
 				continue;
 			}
@@ -299,7 +337,10 @@ void Punish(int target, int kind, int votes)
 		char steam[32];
 		if (GetClientAuthId(target, AuthId_Steam2, steam, sizeof(steam)))
 		{
-			g_KickedUntil.SetValue(steam, GetTime() + time);
+			int until[1];
+			until[0] = GetTime() + time;
+			g_KickedUntil.SetArray(steam, until, sizeof(until));
+			HoldFile_Save(g_KickedUntil, "votekick", 1, 0);
 		}
 		KickClient(target, "Kicked by a player vote (wait: %d sec)", time);
 	}

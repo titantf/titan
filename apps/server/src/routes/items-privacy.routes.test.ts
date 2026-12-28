@@ -276,13 +276,41 @@ describe("the owner of an inventory", () => {
 
 	test("says whether their profile is private", async () => {
 		const ownerOf = async (user: User) =>
-			(await get<InventoryPage>(`/api/inventory/users/${user.steamId}/items`))
-				.body.owner;
+			(
+				await get<InventoryPage>(
+					`/api/inventory/users/${user.steamId}/items`,
+					user
+				)
+			).body.owner;
 		expect(await ownerOf(hidden)).toMatchObject({
 			privateInventory: false,
 			privateProfile: true,
 		});
 		expect(await ownerOf(pub)).toMatchObject({ privateProfile: false });
+	});
+
+	test("a private profile hides their items, collection and pets", async () => {
+		const paths = [
+			`/api/inventory/users/${hidden.steamId}/items`,
+			`/api/inventory/collection/${hidden.steamId}?view=book`,
+			`/api/inventory/collection/${hidden.steamId}?view=checklist`,
+			`/api/pets/book/${hidden.steamId}`,
+		];
+		for (const path of paths) {
+			for (const viewer of [undefined, stranger]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one viewer at a time keeps failures readable
+				const { body, status } = await get<{ error?: { code?: string } }>(
+					path,
+					viewer
+				);
+				expect(status).toBe(403);
+				expect(body.error?.code).toBe("PRIVATE_PROFILE");
+			}
+			for (const viewer of [hidden, staff]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one viewer at a time keeps failures readable
+				expect((await get(path, viewer)).status).toBe(200);
+			}
+		}
 	});
 });
 
@@ -294,7 +322,9 @@ describe("a private inventory", () => {
 		const paths = [
 			[list, 403],
 			[`/api/inventory/items/${await rowIdOf(keptSerial)}`, 404],
+			[`/api/inventory/collection/${hidden.steamId}?view=book`, 403],
 			[`/api/inventory/collection/${hidden.steamId}?view=checklist`, 403],
+			[`/api/pets/book/${hidden.steamId}`, 403],
 		] as const;
 		for (const [path, refused] of paths) {
 			for (const [viewer, status] of [

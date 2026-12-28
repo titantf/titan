@@ -34,6 +34,7 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_FortSiege", Test_Siege);
 	Tests_Run("SideQuest_FortBusterHit", Test_Buster);
 	Tests_Run("SideQuest_FortHeavy", Test_Heavy);
+	Tests_Run("SideQuest_FortSetupCheck", Test_SetupCheck);
 	Tests_Run("SideQuest_FortResult", Test_Result);
 	Tests_Run("kind id and play mode", Test_Kind);
 	Tests_End();
@@ -167,6 +168,16 @@ void Test_Heavy()
 	AssertFalse("a scratch", SideQuest_FortHeavy(100, 10000, 0.1));
 	AssertTrue("a tenth", SideQuest_FortHeavy(1000, 10000, 0.1));
 	AssertFalse("nothing lost", SideQuest_FortHeavy(0, 10000, 0.1));
+}
+
+void Test_SetupCheck()
+{
+	AssertEq("PvP setup", SideQuest_FortSetupCheck(true, false, 14), 1);
+	AssertEq("PvP without setup: one look", SideQuest_FortSetupCheck(false, false, 14), -1);
+	AssertEq("MvM: the wave was just won", SideQuest_FortSetupCheck(false, true, 14), 0);
+	AssertEq("MvM: the ready-up", SideQuest_FortSetupCheck(true, true, 9), 1);
+	AssertEq("MvM: the last look finds it", SideQuest_FortSetupCheck(true, true, 0), 1);
+	AssertEq("MvM: no setup came", SideQuest_FortSetupCheck(false, true, 0), -1);
 }
 
 void Test_Result()

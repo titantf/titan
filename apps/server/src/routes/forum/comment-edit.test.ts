@@ -18,7 +18,7 @@ import {
 	tearDown,
 } from "../../testing/staff-content-harness";
 
-const { BanModel, ForumCommentModel, ForumThreadModel } = db;
+const { BanModel, ForumCommentModel, ForumThreadModel, NotificationModel } = db;
 
 let alice: TestUser;
 let bob: TestUser;
@@ -136,5 +136,49 @@ describe("editing a reply", () => {
 		await ForumCommentModel.updateOne({ _id: oid(id) }, { deleted: 1 });
 		expect((await edit(bob, id)).status).toBe(404);
 		expect((await edit(bob, newId())).status).toBe(404);
+	});
+
+	test("a name in an added quote is not told, one in the new words is", async () => {
+		const { id, threadId } = await oldReply();
+		const mentions = () =>
+			NotificationModel.countDocuments({
+				"payload.threadId": threadId,
+				recipientId: oid(alice.id),
+				type: "forum.mention",
+			});
+		const quote = `> @${alice.steamId} look\n\nI agree`;
+		expect((await edit(bob, id, quote)).status).toBe(200);
+		expect(await mentions()).toBe(0);
+		const named = `${quote}, @${alice.steamId} is right`;
+		expect((await edit(bob, id, named)).status).toBe(200);
+		expect(await mentions()).toBe(1);
+	});
+});
+
+describe("a text over the limit is refused, never cut", () => {
+	const reply = (threadId: string, content: string) =>
+		call("POST", `/api/forum/threads/${threadId}/comments`, bob, { content });
+
+	test("an edited reply keeps its old text", async () => {
+		const { id } = await oldReply();
+		const res = await edit(bob, id, "a".repeat(10_001));
+		expect(res.status).toBe(400);
+		expect(await codeOf(res)).toBe("VALIDATION_ERROR");
+		expect(await textOf(id)).toBe("old text");
+		const most = "a".repeat(10_000);
+		expect((await edit(bob, id, most)).status).toBe(200);
+		expect(await textOf(id)).toBe(most);
+	});
+
+	test("a new reply and a new thread", async () => {
+		const threadId = await makeThread(alice);
+		expect((await reply(threadId, "a".repeat(10_001))).status).toBe(400);
+		// The spaces around it are not part of it.
+		expect((await reply(threadId, `${"a".repeat(10_000)}\n`)).status).toBe(201);
+		const thread = await call("POST", "/api/forum/threads", bob, {
+			message: "a".repeat(30_001),
+			title: "A long one",
+		});
+		expect(thread.status).toBe(400);
 	});
 });

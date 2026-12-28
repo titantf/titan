@@ -41,6 +41,7 @@ public void OnPluginStart()
 	Tests_Run("Look_Fingerprint", Test_Fingerprint);
 	Tests_Run("Help_ModCredit", Test_ModCredit);
 	Tests_Run("Help_CommandAt", Test_HelpCommands);
+	Tests_Run("Help_CommandFits", Test_HelpFits);
 	Tests_Run("Help_Mode", Test_HelpMode);
 	Tests_Run("Start here, every mode", Test_HelpStart);
 	Tests_Run("help pages, every mode", Test_HelpPages);
@@ -242,6 +243,18 @@ void Test_HelpCommands()
 	HelpText("full list fits", HELP_COMMANDS_ALL_2);
 }
 
+void Test_HelpFits()
+{
+	AssertEq("!upgrades on an MvM map", Help_CommandFits(HELP_SECTION_MVM, "sm_upgrades", true, false, false), true);
+	AssertEq("no !upgrades elsewhere", Help_CommandFits(HELP_SECTION_MVM, "sm_upgrades", false, false, false), false);
+	AssertEq("!records everywhere", Help_CommandFits(HELP_SECTION_MVM, "sm_records", false, false, false), true);
+	AssertEq("!perk on a normal MvM map", Help_CommandFits(HELP_SECTION_MVM, "sm_perk", true, false, false), true);
+	AssertEq("no !perk on Machine Attacks", Help_CommandFits(HELP_SECTION_MVM, "sm_perk", true, true, false), false);
+	AssertEq("!hint on Machine Attacks", Help_CommandFits(HELP_SECTION_MVM, "sm_hint", true, true, false), true);
+	AssertEq("no !zombie in a zombie mode", Help_CommandFits(HELP_SECTION_FUN, "sm_zombie", false, false, true), false);
+	AssertEq("!zombie elsewhere", Help_CommandFits(HELP_SECTION_FUN, "sm_zombie", false, false, false), true);
+}
+
 void Test_HelpMode()
 {
 	AssertEq("MvM x1000", Help_Mode("mvm", true, "x1000"), HelpMode_Mvm);
@@ -316,6 +329,7 @@ void Test_HelpStart()
 	AssertEq("MvM starts with the upgrades", Help_Step(HelpMode_Mvm, 0), HelpStep_Upgrades);
 	AssertEq("Slender starts with the rules", Help_Step(HelpMode_Slender, 0), HelpStep_Rules);
 	AssertEq("Fast mode readies up by itself", Help_HasReadyLine(HelpMode_Mvm, true), false);
+	AssertEq("Attack on Teufort waits for F4 too", Help_HasReadyLine(HelpMode_Teufort, false), true);
 	AssertEq("no waves on x1000", Help_HasReadyLine(HelpMode_Mod, false), false);
 }
 
@@ -365,7 +379,10 @@ void Test_HelpPages()
 			}
 			else if (page == HelpPage_Upgrades)
 			{
-				Help_UpgradesText(mvm, first, second, sizeof(first));
+				Help_UpgradesText(mvm, false, first, second, sizeof(first));
+				HelpText(first, first);
+				HelpText(second, second);
+				Help_UpgradesText(mvm, true, first, second, sizeof(first));
 				bytes += HelpText(first, first) + HelpText(second, second);
 			}
 			else if (page == HelpPage_Friends)

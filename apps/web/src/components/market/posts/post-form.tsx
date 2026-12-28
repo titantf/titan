@@ -20,10 +20,13 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useId, useMemo, useState } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { SendError } from "@/components/core/send-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { draftKey, draftVersion } from "@/lib/form-draft";
 
 import type { InventoryEntry, Items } from "../types";
 import { MARKET_KEY, useMarketAction } from "../use-market-action";
@@ -111,8 +114,16 @@ export function PostForm({
 		wantOffers: `${id}-want-offers`,
 		wantSearch: `${id}-want-search`,
 	};
-	const [draft, setDraft] = useState<PostDraft>(() =>
+	const [start] = useState<PostDraft>(() =>
 		initialPost ? draftFromPost(initialPost) : EMPTY_DRAFT
+	);
+	const [typed, setDraft, clearDraft] = useSessionDraft(
+		draftKey(
+			"trade-post",
+			me?.user.id,
+			initialPost ? `${initialPost.id}:${draftVersion(start)}` : ""
+		),
+		start
 	);
 	const form = useFormErrors();
 	const patch = (next: Partial<PostDraft>) =>
@@ -127,6 +138,14 @@ export function PostForm({
 		() =>
 			new Map((inventory.data?.items ?? []).map((e) => [e.inventoryItemId, e])),
 		[inventory.data]
+	);
+	// A kept draft can name items that were traded away since.
+	const draft = useMemo<PostDraft>(
+		() =>
+			initialPost || !inventory.data
+				? typed
+				: { ...typed, hasItems: typed.hasItems.filter((key) => byId.has(key)) },
+		[byId, initialPost, inventory.data, typed]
 	);
 	// Items on the most posts allowed. The post being edited does not count against itself.
 	const blocked = useMemo(() => {
@@ -158,6 +177,7 @@ export function PostForm({
 		{
 			onSuccess: (post) => {
 				attempt.reset();
+				clearDraft();
 				if (onPosted) {
 					onPosted();
 				} else {
@@ -378,12 +398,20 @@ export function PostForm({
 					days after its last bump.
 				</p>
 				{form.summary()}
+				<SendError error={save.error} />
 				<div className="flex flex-wrap items-center gap-2">
 					<Button busy={save.isPending} type="submit">
 						{initialPost ? "Save changes" : "Post"}
 					</Button>
 					{onCancel ? (
-						<Button onClick={onCancel} type="button" variant="ghost">
+						<Button
+							onClick={() => {
+								clearDraft();
+								onCancel();
+							}}
+							type="button"
+							variant="ghost"
+						>
 							Cancel
 						</Button>
 					) : (
@@ -394,6 +422,7 @@ export function PostForm({
 									? (postHref(initialPost) as string)
 									: BOARD_HREF) as Route
 							}
+							onClick={clearDraft}
 						>
 							Cancel
 						</Link>

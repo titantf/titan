@@ -10,6 +10,7 @@ describe("map names", () => {
 			["ctf_2fort", "2Fort"],
 			["gg_SkiResort_v2", "SkiResort"],
 			["itemtest", "Itemtest"],
+			["koth_king", "Kong King"],
 			["koth_lakeside_final", "Lakeside"],
 			["MVM_DECOY", "Decoy"],
 			["mvm_30wave_of_the_dead", "30 Wave of the Dead"],
@@ -20,6 +21,7 @@ describe("map names", () => {
 			["mvm_coaltown", "Coal Town"],
 			["mvm_coastrock_rc1_1", "Coastrock"],
 			["mvm_decoyxma", "Decoy Xmas"],
+			["mvm_ghost_town_chapter_iii", "Ghost Town Chapter III"],
 			["mvm_ma_ep12b1_3_v3", "Machine Attacks Episode 12B1"],
 			["mvm_ma_ep1_3_1", "Machine Attacks Episode 1"],
 			["mvm_ma_ep6_3_v4", "Machine Attacks Episode 6"],
@@ -40,6 +42,82 @@ describe("map names", () => {
 			["slender_return_to_freddys_b3", "Return to Freddy's"],
 			["slender_scp_087_b_v3b", "SCP 087 B"],
 			["workshop/pl_frontier_final.ugc123", "Frontier"],
+		] as const;
+		for (const [map, name] of names) {
+			expect(playedMapName(map)).toBe(name);
+		}
+	});
+
+	test("a first word that is no mode is part of the name", () => {
+		const names = [
+			["bowl_alley_rc1", "Bowl Alley"],
+			["chill_cabin_final", "Chill Cabin"],
+			["crypto_forest_a2", "Crypto Forest"],
+			["manor_of_mischief", "Manor of Mischief"],
+			["mario_kart_2012_b3", "Mario Kart 2012"],
+			["my_world_x9b", "My World"],
+			["restless_plaza_b2", "Restless Plaza"],
+			["tf2ware_ultimate_fix", "TF2Ware Ultimate"],
+			["tycoon_factory", "Tycoon Factory"],
+			["xmas_party_b5", "Xmas Party"],
+		] as const;
+		for (const [map, name] of names) {
+			expect(playedMapName(map)).toBe(name);
+		}
+	});
+
+	test("a number typed onto a word stands on its own", () => {
+		const names = [
+			["dr_tf2_hotel_v2", "TF2 Hotel"],
+			["koth_corridors2_b1", "Corridors 2"],
+			["mre_highschool_a8d2", "Highschool"],
+			["mvm_5gorge_cp", "5Gorge CP"],
+			["mvm_turbine_mvm", "Turbine MvM"],
+			["ph_007facility_b1", "007facility"],
+			["surf_kitsune2_fix", "Kitsune 2"],
+			["surf_polygon_tf2", "Polygon TF2"],
+			["vsh_2fortdesk_v8", "2Fort Desk"],
+			["vsh_titantf_park_a1", "titan.tf Park"],
+		] as const;
+		for (const [map, name] of names) {
+			expect(playedMapName(map)).toBe(name);
+		}
+	});
+
+	test("the boss maps read as words, not as file names", () => {
+		const names = [
+			["vsh_jsa_b1", "JSA"],
+			["vsh_mannco_datacenter_b3", "Mann Co. Datacenter"],
+			["vsh_manncohq_v14", "Mann Co. HQ"],
+			["vsh_newyork", "New York"],
+			["vsh_skyacademy", "Sky Academy"],
+			["vsh_spacestation", "Space Station"],
+			["vsh_sunsetvalley", "Sunset Valley"],
+			["vsh_tinyrock", "Tiny Rock"],
+		] as const;
+		for (const [map, name] of names) {
+			expect(playedMapName(map)).toBe(name);
+		}
+	});
+
+	test("a Deathrun map for the Saxton Hale plugin says VSH last", () => {
+		const names = [
+			["dr_bank_v11", "Bank"],
+			["dr_bank_v11_vsh", "Bank VSH"],
+			["vsh_dr_4halls_v6", "4 Halls VSH"],
+			["vsh_dr_bank_v12a", "Bank VSH"],
+		] as const;
+		for (const [map, name] of names) {
+			expect(playedMapName(map)).toBe(name);
+		}
+	});
+
+	test("the prefix of a community mode is not part of the name", () => {
+		const names = [
+			["2koth_abbey", "Abbey"],
+			["szf_turtle_attack", "Turtle Attack"],
+			["trade_plaza", "Plaza"],
+			["VSH_Skirmish", "Skirmish"],
 		] as const;
 		for (const [map, name] of names) {
 			expect(playedMapName(map)).toBe(name);

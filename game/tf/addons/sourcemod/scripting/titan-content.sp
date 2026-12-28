@@ -8,13 +8,13 @@
 // - On every other server, at round / mission end, players who installed the
 //   pack are told whether a newer content update was released (their `mute`
 //   setting is set again when an update ships) or that they are up to date.
-//
 // Persistence only through titan-api natives; no database of its own.
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
 #include <titan/api>
+#include <titan/common/convar>
 #include <titan/version>
 #include <titan/events/players-chat>
 

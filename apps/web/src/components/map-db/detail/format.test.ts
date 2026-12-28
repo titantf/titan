@@ -8,6 +8,8 @@ import {
 	kdRatio,
 	meanPlayers,
 	recordText,
+	shownRecords,
+	tenths,
 	uploadCredit,
 	winRate,
 	winShares,
@@ -35,6 +37,13 @@ test("meanPlayers never says 0 for a map somebody played", () => {
 	expect(meanPlayers(0.14)).toBe("0.1 players");
 	expect(meanPlayers(1.04)).toBe("1 player");
 	expect(meanPlayers(18.5)).toBe("18.5 players");
+});
+
+test("tenths says 0 for nothing only", () => {
+	expect(tenths(0)).toBe("0");
+	expect(tenths(0.04)).toBe("under 0.1");
+	expect(tenths(0.1)).toBe("0.1");
+	expect(tenths(1.24)).toBe("1.2");
 });
 
 describe("ratios", () => {
@@ -112,6 +121,37 @@ describe("uploadCredit", () => {
 		expect(uploadCredit({ camera: "  ", kind: "upload" })).toBeNull();
 		expect(uploadCredit({ camera: null, kind: "upload" })).toBeNull();
 		expect(uploadCredit(null)).toBeNull();
+	});
+});
+
+describe("shownRecords", () => {
+	const record = (kind: string, value: number, at = "2026-12-14") => ({
+		at,
+		kind,
+		value,
+	});
+	const kills = record("most-kills-life", 5);
+
+	test("one round that is the fastest and the longest is one record", () => {
+		const shown = shownRecords([
+			record("fastest-round", 94),
+			record("longest-round", 94),
+			kills,
+		]);
+		expect(shown.map((r) => r.title ?? r.kind)).toEqual([
+			"Fastest and longest round",
+			"most-kills-life",
+		]);
+	});
+
+	test("two rounds stay two records", () => {
+		const two = [
+			record("fastest-round", 94),
+			record("longest-round", 300, "2026-12-15"),
+			kills,
+		];
+		expect(shownRecords(two)).toEqual(two);
+		expect(shownRecords([kills])).toEqual([kills]);
 	});
 });
 

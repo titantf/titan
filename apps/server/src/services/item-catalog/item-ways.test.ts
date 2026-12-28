@@ -63,6 +63,14 @@ describe("itemWays", () => {
 		expect(statusOf(ways)).toBe("now");
 	});
 
+	test("a pet comes from an egg or its parents, never from a chest (#3608)", () => {
+		const pet = itemWays(doc({ type: "Pet" }), NOW).ways;
+		expect(pet.map((way) => way.label)).toEqual(["Pet Eggs", "Pet breeding"]);
+		expect(pet.some((way) => way.source === "chest")).toBe(false);
+		const adopted = itemWays(doc({ isTradable: false, type: "Pet" }), NOW).ways;
+		expect(adopted.map((way) => way.label)).toEqual(["Was adopted"]);
+	});
+
 	test("a found pet egg says where it drops and how often (#2001)", () => {
 		const egg = (fn: string) =>
 			itemWays(doc({ function: fn, type: "Pet Egg" }), NOW).ways;

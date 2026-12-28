@@ -40,11 +40,14 @@ function CursorList<T>({
 	path,
 	initial,
 	empty,
+	noun,
 	children,
 }: {
 	path: string;
 	initial: CursorPage<T>;
 	empty: ReactNode;
+	/** What the list holds: "Couldn't load more {noun}". */
+	noun: string;
 	children: (items: T[]) => ReactNode;
 }) {
 	const { items, query } = useCursorList(path, initial);
@@ -59,7 +62,7 @@ function CursorList<T>({
 		>
 			<div className="space-y-3">
 				{children(items)}
-				<LoadMore query={query} />
+				<LoadMore noun={noun} query={query} />
 			</div>
 		</QueryState>
 	);
@@ -83,6 +86,7 @@ export function SubmissionList({
 				</p>
 			}
 			initial={initial}
+			noun={path === "/api/support/reports" ? "reports" : "sponsorships"}
 			path={path}
 		>
 			{(items) => <SubmissionTable empty={empty} items={items} />}
@@ -112,6 +116,7 @@ export function MyInvoiceList({
 				</Empty>
 			}
 			initial={initial}
+			noun="invoices"
 			path="/api/support/startups/invoices"
 		>
 			{(items) => (

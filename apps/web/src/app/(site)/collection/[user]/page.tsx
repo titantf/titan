@@ -1,21 +1,15 @@
-import type { Metadata } from "next";
-
-import {
-	PlayerCollection,
-	playerCollectionMetadata,
-} from "@/components/inventory/player-collection";
+import { type OldPlayerSearch, toPlayerTab } from "@/lib/player-tab-redirect";
 
 interface Props {
 	params: Promise<{ user: string }>;
+	searchParams: OldPlayerSearch;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+/** The old address of a tab of the player's profile (#3638). */
+export default async function OldCollectionPage({
+	params,
+	searchParams,
+}: Props) {
 	const { user } = await params;
-	return playerCollectionMetadata(decodeURIComponent(user), "book");
-}
-
-/** collection/{id}: a player's collection book. */
-export default async function UserCollectionPage({ params }: Props) {
-	const { user } = await params;
-	return <PlayerCollection user={decodeURIComponent(user)} view="book" />;
+	return toPlayerTab(decodeURIComponent(user), "collection", searchParams);
 }

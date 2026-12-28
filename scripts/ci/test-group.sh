@@ -13,10 +13,10 @@
 #        loads the app once for all its files, and runs every file that failed again
 #        on its own: only that second run can fail the job (apps/server
 #        src/scripts/test-shared.ts, #966). ALONE=1 runs every file on its own.
-# CLIENT_ONLY=1 (trials of a change to the website, the apps for players or their
-# packages, scripts/ci/trial-lines.ts) makes group 0 the other packages' tests and the
-# server tests that name one of those folders, such as those that look for a picture
-# in apps/web/public.
+# NO_SERVER=1 (trials of a change without server code, scripts/ci/trial-lines.ts) makes
+# group 0 the other packages' tests, the server tests that read other folders, such as
+# those that look for a picture in apps/web/public or a line in the docs, and the
+# server tests in the change itself.
 # First waits for the MongoDB replica set ci.yml starts in the background
 # ($RUNNER_TEMP/mongo.rc). Each part's output is one log group; each failed
 # part is an ::error:: line, and the job fails when any part failed. A server
@@ -87,23 +87,31 @@ finish() { # waits for all of them, each one's output in the log
   done
 }
 
-if [ "$group" = 0 ] && [ "${CLIENT_ONLY:-}" = 1 ]; then
-  # The folder as a path or as one part of it: "../web/public", join("..", "web").
+if [ "$group" = 0 ] && [ "${NO_SERVER:-}" = 1 ]; then
+  # A client folder as a path or as one part of it: "../web/public", join("..", "web").
   names_client="[\"'\`./](web|native|desktop|extension)[\"'/]|packages/(site|ui|tf-stage)"
-  mapfile -t readers < <(cd apps/server && grep -rlE --include='*.test.ts' "$names_client" src | grep -vxF "$ROUTE_ACCESS" | sort)
-  if [ "${#readers[@]}" = 0 ]; then
-    echo "::error::No server test names a client folder: the search in test-group.sh is wrong"
+  # Files read by the test, or by a helper it imports (docs, API list, map pictures, game modes).
+  reads_files="node:fs|from \"bun\"|import\.meta\.|process\.cwd|(\.\./){4,}|/(docs|openapi-snapshot|mode-build|renders|store|targets)\""
+  mapfile -t readers < <(
+    {
+      (cd apps/server && grep -rlE --include='*.test.ts' --include='*.test.tsx' "$names_client|$reads_files" src) | grep -vxF "$ROUTE_ACCESS"
+      git diff --cached --name-only --diff-filter=d -- apps/server | sed -nE 's#^apps/server/(.*\.test\.tsx?)$#\1#p'
+    } | sort -u
+  )
+  if [ "${#readers[@]}" -lt 50 ]; then
+    echo "::error::Only ${#readers[@]} server tests read other folders: the search in test-group.sh is wrong"
     exit 1
   fi
-  start "Server tests that read client folders (${#readers[@]} files)" "$script" "${readers[@]/#/./}"
+  start "Server tests that read other folders (${#readers[@]} files)" "$script" "${readers[@]/#/./}"
   part "Tests (other packages)" bunx turbo run test --filter=!server
 elif [ "$group" = 0 ]; then
   start "Route access (every route as every kind of user)" test "$ROUTE_ACCESS"
   start "Server tests: shop and trades ($COMMERCE)" "$script" "$COMMERCE"
   part "Query plans" bun run test:query-plans
   part "Security regressions" bun run test:security
+  # Before the other packages, not after them: at the end it held this job up on its own (#991).
+  start "Server tests: bulk openings ($BULK_JOBS)" "$script" "$BULK_JOBS"
   part "Tests (other packages)" bunx turbo run test --filter=!server
-  start "Server tests: bulk openings ($BULK_JOBS)" test "$BULK_JOBS"
 else
   apart=()
   for path in "${APART[@]}"; do

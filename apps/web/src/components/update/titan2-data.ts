@@ -184,7 +184,7 @@ export const CHAPTERS: readonly Chapter[] = [
 export const NUMBERS: readonly (readonly [string, string, string])[] = [
 	["6", "Promises", "from the 2017 trailer"],
 	["64", "Coins", "16 achievements, 4 metals each"],
-	["12", "Seasons", "a year, one a month"],
+	[String(SEASONS.length), "Seasons", "up to the end of 2027"],
 	[String(GUILD_BASE_SEATS), "Mercs", "at most in a guild"],
 	["3", "Strikes", "and you're out"],
 	["5", "Season metals", "from Tin to Australium"],
@@ -241,6 +241,14 @@ export const CHANGES: readonly {
 			["Season XP from everything you already earn XP for", "live"],
 			["Season levels, with badges at 5, 15, 30 and 50", "live"],
 			["World and country boards, with a podium for the top three", "live"],
+		],
+	},
+	{
+		group: "Pets and the launcher",
+		items: [
+			["Pets: hatch them from eggs, breed them and look them up", "live"],
+			["Pet expeditions: send your pets out and see what they bring", "live"],
+			["The Titan Launcher for your PC", "live"],
 		],
 	},
 	{

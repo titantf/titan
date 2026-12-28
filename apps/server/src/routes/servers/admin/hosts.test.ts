@@ -247,7 +247,7 @@ describe("roles", () => {
 		connectPanel(true);
 		const path = `${base()}/backups/b1/restore`;
 		expect((await send(admin, "POST", path)).status).toBe(403);
-		expect((await send(root, "POST", path)).status).toBe(200);
+		expect((await send(root, "POST", path, {})).status).toBe(200);
 		expect((await send(root, "DELETE", `${base()}/backups/b1`)).status).toBe(
 			200
 		);
@@ -304,6 +304,7 @@ describe("power and console", () => {
 		for (const command of [
 			"rcon_password hunter2",
 			"quit",
+			"say a; quit",
 			"say a\nquit",
 			"",
 		]) {

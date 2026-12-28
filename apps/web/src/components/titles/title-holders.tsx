@@ -142,7 +142,6 @@ export function Holder({
 			<AuthorAvatar
 				author={{ ...player, plus: false }}
 				className={large ? "size-6" : "size-4"}
-				size="sm"
 			/>
 			<PlayerName
 				className="min-w-0 truncate font-medium text-foreground"
@@ -189,7 +188,7 @@ export function TitleHolderLine({ row }: { row: TitleHoldersRow }) {
 	return (
 		<li className="flex items-center gap-3 py-1.5">
 			<TitleMark row={row} />
-			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+			<span className="flex min-w-0 flex-1 flex-col gap-1">
 				<TitleName className="block text-sm leading-tight" row={row} />
 				<span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
 					{first ? <Holder entry={first} /> : <UnnamedHolders count={more} />}

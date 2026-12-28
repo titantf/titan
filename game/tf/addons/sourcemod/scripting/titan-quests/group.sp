@@ -52,7 +52,7 @@ GroupPart g_GroupPart[(MAXPLAYERS + 1) * GROUP_MAX];
 
 static int s_iCount;
 static int s_iDay;                               // UTC day of the totals
-static int s_iPartyEndsAt[MAXPLAYERS + 1];       // 0 = in no party
+static bool s_bInParty[MAXPLAYERS + 1];
 
 int Group_Count()
 {
@@ -66,16 +66,13 @@ int Group_Part(int client, int slot)
 
 bool Group_InParty(int client)
 {
-	return s_iPartyEndsAt[client] > Quest_Now();
+	return s_bInParty[client];
 }
 
-/** Seconds until the contract starts again from zero: 00:00 UTC, or the end of the party. */
-int Group_SecondsLeft(int client, int slot)
+/** Seconds until every contract starts again from zero, at 00:00 UTC. */
+int Group_SecondsLeft()
 {
-	int now = Quest_Now();
-	return g_Group[slot].scope == GroupScope_Party
-		? s_iPartyEndsAt[client] - now
-		: GROUP_DAY_SECONDS - now % GROUP_DAY_SECONDS;
+	return GROUP_DAY_SECONDS - Quest_Now() % GROUP_DAY_SECONDS;
 }
 
 /** Points of the group the player is in: the server, their team or their party. */
@@ -237,7 +234,7 @@ void Group_LoadServer()
 
 void Group_ResetClient(int client)
 {
-	s_iPartyEndsAt[client] = 0;
+	s_bInParty[client] = false;
 	for (int slot = 0; slot < GROUP_MAX; slot++)
 	{
 		Group_ClearPart(client, slot);
@@ -279,13 +276,15 @@ static int Group_Find(const char[] id)
 /** The player's own part, reward and party, from their `groupQuests` section. */
 void Group_LoadPlayer(int client)
 {
+	Group_CheckDay();
 	Group_ResetClient(client);
 	if (!QL_IsHuman(client) || !TitanAPI_IsPlayerLoaded(client))
 	{
 		return;
 	}
 	int value;
-	s_iPartyEndsAt[client] = TitanAPI_GetInt(client, "groupQuests.partyEndsAt", value) ? value : 0;
+	// The time itself is the end of the day the section was made: a party goes on (#3789).
+	s_bInParty[client] = TitanAPI_GetInt(client, "groupQuests.partyEndsAt", value) && value > 0;
 	bool today = TitanAPI_GetInt(client, "groupQuests.day", value) && value == s_iDay;
 	char path[96];
 	char id[QUEST_ID_LEN];
@@ -322,14 +321,13 @@ static void Group_ReadPart(int client, int slot, int item, bool today)
 			+ (today ? Group_PlayerInt(client, item, "mineBlue") : 0);
 		return;
 	}
-	// A party goes on past midnight; a server starts again.
 	bool party = g_Group[slot].scope == GroupScope_Party;
 	int pending = Group_Pending(client, slot, 0);
-	g_GroupPart[part].mine = pending + (today || party ? Group_PlayerInt(client, item, "mine") : 0);
-	g_GroupPart[part].party = party ? pending + Group_PlayerInt(client, item, "party") : 0;
+	g_GroupPart[part].mine = pending + (today ? Group_PlayerInt(client, item, "mine") : 0);
+	g_GroupPart[part].party = party ? pending + (today ? Group_PlayerInt(client, item, "party") : 0) : 0;
 }
 
-/** 00:00 UTC passed: server and team contracts start again from zero. */
+/** 00:00 UTC passed: every contract starts again from zero, a party one too (#3789). */
 void Group_CheckDay()
 {
 	int day = Quest_Now() / GROUP_DAY_SECONDS;
@@ -346,11 +344,9 @@ void Group_CheckDay()
 		{
 			int part = Group_Part(client, slot);
 			g_GroupPart[part].paid = false;
-			if (g_Group[slot].scope != GroupScope_Party)
-			{
-				g_GroupPart[part].mine = 0;
-				g_GroupPart[part].mineBlue = 0;
-			}
+			g_GroupPart[part].mine = 0;
+			g_GroupPart[part].mineBlue = 0;
+			g_GroupPart[part].party = 0;
 		}
 	}
 }

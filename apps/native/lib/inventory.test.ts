@@ -20,7 +20,7 @@ describe("canList", () => {
 	});
 
 	test("an item that cannot be sold is not listable and says why (#530)", () => {
-		const market = "This item cannot be sold on the Marketplace.";
+		const market = "This item cannot be sold on the Market.";
 		expect(listRefusal({ favourite: false, refusals: { market } })).toBe(
 			market
 		);

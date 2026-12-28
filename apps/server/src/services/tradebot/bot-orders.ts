@@ -12,7 +12,7 @@ import {
 import { isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import type { ObjectId } from "../commerce/types";
+import type { ClientSession, ObjectId } from "../commerce/types";
 import { notify } from "../commerce/users";
 import { isOrderCode } from "./code";
 import { ORDER_GRACE_MS } from "./config";
@@ -284,23 +284,29 @@ export interface DeclineInput {
  * The payer's order for a declined offer: by id (matched), else by the code
  * in the message, else the partner's open order (offer without a code).
  */
-function resolveDeclineOrder(input: DeclineInput) {
+function resolveDeclineOrder(input: DeclineInput, session: ClientSession) {
 	if (input.orderId) {
-		return KeyPaymentOrderModel.findOne({
-			_id: input.orderId,
-			steamId: input.partner,
-		}).lean<OrderLean>();
+		return KeyPaymentOrderModel.findOne(
+			{ _id: input.orderId, steamId: input.partner },
+			null,
+			{ session }
+		).lean<OrderLean>();
 	}
 	if (input.code && isOrderCode(input.code)) {
-		return KeyPaymentOrderModel.findOne({
-			code: input.code,
-			steamId: input.partner,
-		}).lean<OrderLean>();
+		return KeyPaymentOrderModel.findOne(
+			{ code: input.code, steamId: input.partner },
+			null,
+			{ session }
+		).lean<OrderLean>();
 	}
 	if (input.code) {
 		return Promise.resolve(null);
 	}
-	return KeyPaymentOrderModel.findOne({ open: true, steamId: input.partner })
+	return KeyPaymentOrderModel.findOne(
+		{ open: true, steamId: input.partner },
+		null,
+		{ session }
+	)
 		.sort({ createdAt: -1 })
 		.lean<OrderLean>();
 }
@@ -309,7 +315,8 @@ function resolveDeclineOrder(input: DeclineInput) {
 async function holdOrder(
 	order: OrderLean,
 	input: DeclineInput,
-	now: Date
+	now: Date,
+	session: ClientSession
 ): Promise<boolean> {
 	if (order.status === "held" && order.tradeOfferId === input.tradeOfferId) {
 		return true;
@@ -328,7 +335,7 @@ async function holdOrder(
 				tradeOfferId: input.tradeOfferId,
 			},
 		},
-		{ returnDocument: "after" }
+		{ returnDocument: "after", session }
 	).lean<OrderLean>();
 	return Boolean(held);
 }
@@ -337,56 +344,66 @@ async function holdOrder(
  * Audit a declined (or held) offer and tell the payer why when the order is
  * known. A held offer holds its order (no second payment while staff
  * review it); when the order cannot be held the bot must decline instead.
+ * One commit: a repeated report stops at the record, so the payer's reason
+ * has to be saved with it.
  */
-export async function recordDecline(
+export function recordDecline(
 	input: DeclineInput,
 	now = new Date()
 ): Promise<{ recorded: true; state: "declined" | "held" }> {
-	const order = await resolveDeclineOrder(input);
-	const existing = await KeyTradeOfferModel.findOne({
-		tradeOfferId: input.tradeOfferId,
-	}).lean<{ reason?: string; state: KeyTradeOfferState }>();
-	if (existing?.state === "fulfilled" || existing?.state === "claimed") {
-		throw new TradebotError(
-			409,
-			"OFFER_ALREADY_PROCESSED",
-			`Offer already ${existing.state}`
+	return withTransaction(async (session) => {
+		const order = await resolveDeclineOrder(input, session);
+		const existing = await KeyTradeOfferModel.findOne(
+			{ tradeOfferId: input.tradeOfferId },
+			null,
+			{ session }
+		).lean<{ reason?: string; state: KeyTradeOfferState }>();
+		if (existing?.state === "fulfilled" || existing?.state === "claimed") {
+			throw new TradebotError(
+				409,
+				"OFFER_ALREADY_PROCESSED",
+				`Offer already ${existing.state}`
+			);
+		}
+		if (existing) {
+			// duplicate report (bot retry): keep the first decision
+			return {
+				recorded: true,
+				state: existing.state === "held" ? "held" : "declined",
+			};
+		}
+		const { reason, state } = await decideHold(order, input, now, session);
+		await upsertOfferRecord(
+			{
+				itemsToGive: input.itemsToGive,
+				itemsToReceive: input.itemsToReceive,
+				orderId: order?._id ?? null,
+				partner: input.partner,
+				reason,
+				state,
+				tradeOfferId: input.tradeOfferId,
+				userId: order?.userId ?? null,
+			},
+			session
 		);
-	}
-	if (existing) {
-		// duplicate report (bot retry): keep the first decision
-		return {
-			recorded: true,
-			state: existing.state === "held" ? "held" : "declined",
-		};
-	}
-	const { reason, state } = await decideHold(order, input, now);
-	await upsertOfferRecord({
-		itemsToGive: input.itemsToGive,
-		itemsToReceive: input.itemsToReceive,
-		orderId: order?._id ?? null,
-		partner: input.partner,
-		reason,
-		state,
-		tradeOfferId: input.tradeOfferId,
-		userId: order?.userId ?? null,
+		if (order) {
+			await tellPayer(order, state, reason, input.tradeOfferId, now, session);
+		}
+		return { recorded: true, state };
 	});
-	if (order) {
-		await tellPayer(order, state, reason, input.tradeOfferId, now);
-	}
-	return { recorded: true, state };
 }
 
 /** A requested hold becomes a decline when the order cannot be held for the offer. */
 async function decideHold(
 	order: OrderLean | null,
 	input: DeclineInput,
-	now: Date
+	now: Date,
+	session: ClientSession
 ): Promise<{ reason: string; state: "declined" | "held" }> {
 	if (input.state !== "held") {
 		return { reason: input.reason, state: "declined" };
 	}
-	if (order && (await holdOrder(order, input, now))) {
+	if (order && (await holdOrder(order, input, now, session))) {
 		return { reason: input.reason, state: "held" };
 	}
 	return {
@@ -401,7 +418,8 @@ async function tellPayer(
 	state: "declined" | "held",
 	reason: string,
 	tradeOfferId: string,
-	now: Date
+	now: Date,
+	session: ClientSession
 ): Promise<void> {
 	const held = state === "held";
 	if (!held && order.status !== "fulfilled") {
@@ -411,18 +429,22 @@ async function tellPayer(
 				$set: {
 					lastDecline: { at: now, kind: "declined", reason, tradeOfferId },
 				},
-			}
+			},
+			{ session }
 		);
 	}
-	await notify({
-		message: held
-			? `Your trade offer is on hold for manual review: ${declineMessage(reason)} Do not send another offer.`
-			: `Your trade offer was declined: ${declineMessage(reason)}`,
-		payload: { href: "/bank", orderId: String(order._id), reason },
-		recipientId: order.userId,
-		title: held ? "Trade offer on hold" : "Trade offer declined",
-		type: "tradebot.declined",
-	});
+	await notify(
+		{
+			message: held
+				? `Your trade offer is on hold for manual review: ${declineMessage(reason)} Do not send another offer.`
+				: `Your trade offer was declined: ${declineMessage(reason)}`,
+			payload: { href: "/bank", orderId: String(order._id), reason },
+			recipientId: order.userId,
+			title: held ? "Trade offer on hold" : "Trade offer declined",
+			type: "tradebot.declined",
+		},
+		session
+	);
 }
 
 export async function getOfferRecord(tradeOfferId: string) {

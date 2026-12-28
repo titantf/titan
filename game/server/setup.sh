@@ -252,7 +252,7 @@ fi
 # RTD 2.5.5 and WarioWare v6 (game/server/setup-addons.sh): downloads here, builds and installs in step 4. Default Titan content (setup-defaults.sh, #53).
 # shellcheck source=game/server/setup-addons.sh
 . "$G/server/setup-addons.sh"; . "$G/server/setup-defaults.sh"
-addons_supply; addons_loadout; addons_hire; addons_hunt; addons_merchants; addons_autoplay; addons_fetch; defaults_fetch; defaults_install
+addons_supply; addons_loadout; addons_hire; addons_idle; addons_hunt; addons_merchants; addons_autoplay; addons_fetch; defaults_fetch; defaults_install
 
 # ------------------------------------------------------------------ 4. plugins
 BUILD=$R/build
@@ -271,9 +271,9 @@ own=(titan-mapfetch titan-chattag); own+=(brofist sm_dev_cmds); [[ ${TITAN_LOCK:
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(map-downloads)   # per-map downloads of the Memes vs Machines missions (#962, setup-potato-memes.sh)
 # cash: Set Cash 1.2.0 (#829, #1327), the archive has 1.1.0, which errors when a player leaves right after spawning.
 # buildinghats, tf2attributes: the archive's builds error on a removed building and on unload (#885). customvotes to votemute: tag and names in chat (#1729).
-for p in unrestricted_fov addcond pets_tf2 cash buildinghats tf2attributes default-dance smugdance customvotes extendmap pose preventnsfwsprays tradechat votemute engipads TF2_DrivableVehicles; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done   # the last two: fixed for players who left (#593)
+for p in unrestricted_fov addcond pets_tf2 cash buildinghats tf2attributes default-dance smugdance customvotes extendmap pose preventnsfwsprays tradechat votemute engipads TF2_DrivableVehicles workshopbrowserstrip; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done   # engipads, TF2_DrivableVehicles: fixed for players who left (#593)
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
-[[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater)   # TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970)
+[[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater sandbox-limits qswf)   # qswf: floating dropped weapons, unload_gamemodes.cfg loads it (#3969); TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970); Sandbox's prop limits (#3500)
 # Amplifier (#818): x1000 maps (map-cfg/load_base.cfg), FF2, trade_ and gm_ on the hub; every MvM map.
 [[ $TITAN_GAMEMODES == 1 || $TITAN_GAMEMODES == mvm ]] && own+=(Amplifier)
 for p in "${own[@]}"; do
@@ -309,9 +309,9 @@ for f in "$BUILD"/plugins/*.smx; do
 	# TITAN_GAMEMODES=1: x1000 is one game mode among the others, as on the old Hub. map-cfg/load_base.cfg
 	# (exec'd by the x1000/ map configs) loads plugins/disabled/tf2x1000 and unload_gamemodes.cfg unloads
 	# it on every other map. In plugins/ it would load on every map, game modes included.
-	# tf2x10 too: freakfortress/vsh_.cfg loads it. sandbox-noupdater: sandbox/gm_.cfg, before TF2Sandbox-AIO.
+	# tf2x10 too: freakfortress/vsh_.cfg loads it. sandbox-noupdater, sandbox-limits: sandbox/gm_.cfg.
 	# Amplifier: map configs load it on both kinds of server (#818).
-	if [[ $TITAN_GAMEMODES == 1 && $(basename "$f") =~ ^(tf2x10(00)?|sandbox-noupdater)\.smx$ || $(basename "$f") == Amplifier.smx ]]; then
+	if [[ $TITAN_GAMEMODES == 1 && $(basename "$f") =~ ^(tf2x10(00)?|sandbox-(noupdater|limits)|qswf)\.smx$ || $(basename "$f") == Amplifier.smx ]]; then
 		as_tf2 rm -f "$SM/plugins/$(basename "$f")"; tf2_install "$f" "$SM/plugins/disabled/"; continue
 	fi
 	tf2_install "$f" "$SM/plugins/"; want+="$(basename "$f") "
@@ -361,12 +361,12 @@ as_tf2 rm -f "$SM/configs/titan-mvm-autoupgrade.txt"   # the auto-upgrade plans 
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/translations/." "$SM/translations/" 2>/dev/null || true
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/configs/." "$SM/configs/" 2>/dev/null || true   # stock defaults only where missing
 # SourceMod's gamedata updater stays off, forced on every run: it put git7265 gamedata on the git7255 x1000
-# server on 13 Dec 2026 and the teleporter detour crashed it (docs/game/VENDOR.md).
+# server on 13 Dec 2026 and the teleporter detour crashed it (docs/game/VENDOR.md). JITMetadata none: the game's main loop writes no /tmp/perf-<pid>.map (#2834).
 CORE=$SM/configs/core.cfg
 if ! as_tf2 grep -Eq '^[[:space:]]*"DisableAutoUpdate"[[:space:]]+"yes"' "$CORE"; then
 	as_tf2 grep -Eq '^[[:space:]]*"DisableAutoUpdate"' "$CORE" || { say "STOP: no DisableAutoUpdate key in $CORE"; exit 3; }
 	as_tf2 sed -E 's/^([[:space:]]*"DisableAutoUpdate"[[:space:]]+)"[^"]*"/\1"yes"/' "$CORE" | tf2_write "$CORE" 644; say "SourceMod gamedata auto-update turned off in $CORE"
-fi
+fi; if as_tf2 grep -Eq '^[[:space:]]*"JITMetadata"[[:space:]]+"default"' "$CORE"; then as_tf2 sed -E 's/^([[:space:]]*"JITMetadata"[[:space:]]+)"[^"]*"/\1"none"/' "$CORE" | tf2_write "$CORE" 644; say "SourceMod's perf map turned off in $CORE"; fi
 as_tf2 cp -rn "$BUILD/sm/cfg/sourcemod" "$TF/cfg/" 2>/dev/null || true
 # TITAN_GAMEMODES=1: the Hub's per-map configs (game/custom/hub/map-cfg); mvm: game/custom/mvm/map-cfg
 # and its cfg/ (cash regen), map script guards (setup-mvm-vscripts.sh, #905), subtitles, talk timing (setup-ma-talk.sh, #715), challenges (setup-mvm-challenges.sh, #934). map-cfg is replaced as a whole.
@@ -390,7 +390,7 @@ as_tf2 mkdir -p "$TF"/{custom,scripts/{population,ma_pu,titan_upgrades}}; as_tf2
 [[ -z $(find "$TF/custom" -maxdepth 3 -ipath '*/scripts/ma_pu' -print -quit) ]] || say "WARNING: tf/custom still has a scripts/ma_pu folder: the game reads it instead of this version's upgrade files"
 . "$G/server/setup-mission-renames.sh"   # #1151: old mission names on the server take the mvm_<map>_<difficulty>_<mission> name first
 tf2_install "$G"/custom/mvm/population/*.pop "$TF/scripts/population/"
-tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"; tf2_install "$G/custom/mvm/missions-pulled.txt" "$SM/configs/"; . "$G/server/setup-potato-memes.sh"   # #708: missions titan-mvm never picks or offers; #962
+tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"; as_tf2 mkdir -p "$TF/scripts/vscripts"; tf2_install "$G"/custom/mvm/mission-vscripts/*.nut "$TF/scripts/vscripts/"; tf2_install "$G/custom/mvm/missions-pulled.txt" "$SM/configs/"; . "$G/server/setup-potato-memes.sh"   # #708: missions titan-mvm never picks or offers; #962
 tf2_install "$G"/custom/mvm/scripts/ma_pu/*.txt "$TF/scripts/ma_pu/"; tf2_install "$G"/custom/mvm/scripts/titan_upgrades/*.txt "$TF/scripts/titan_upgrades/"   # #1640
 tf2_install "$G"/custom/mvm/scripts/soundscapes_*.txt "$TF/scripts/"; . "$G/server/setup-ma-latest.sh"   # #791: older MA versions go
 [[ $TITAN_GAMEMODES == 1 || $TITAN_GAMEMODES == mvm ]] && . "$G/server/setup-amplifier.sh"   # #1345: the Amplifier model where Amplifier runs

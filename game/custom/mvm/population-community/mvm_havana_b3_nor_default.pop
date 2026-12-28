@@ -673,7 +673,7 @@ WaveSchedule
 			Name "wave7b_sniper"
 			
 			Where spawnbot
-			WaitForAllSpawned "wave6a_pyros"
+			WaitForAllSpawned "wave7a_pyros"
 			TotalCount 24
 			MaxActive 12
 			SpawnCount 6

@@ -5,15 +5,13 @@ import { CalendarClockIcon } from "lucide-react";
 
 import { Countdown } from "@/components/casino/countdown";
 import { apiGetPublic } from "@/lib/api";
+import { optionalRead } from "@/lib/optional-read";
 
 export async function NextUpdateBand() {
-	let next: MapNextUpdate | null = null;
-	try {
-		next = await apiGetPublic<MapNextUpdate>("/api/maps/next-update");
-	} catch {
-		// A missing countdown is fine; the list still shows.
-		return null;
-	}
+	// A missing countdown is fine; the list still shows.
+	const next = await optionalRead(
+		apiGetPublic<MapNextUpdate>("/api/maps/next-update")
+	);
 	if (!next?.at) {
 		return null;
 	}

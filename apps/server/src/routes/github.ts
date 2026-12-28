@@ -58,7 +58,7 @@ export const githubRoutes = new Hono<AppEnv>().post(
 		summary: "GitHub webhook of the Contributor badge",
 		tags: ["github"],
 	}),
-	documentAuth({ role: "github-webhook", schemes: [] }),
+	documentAuth({ role: "github-webhook", schemes: ["github"] }),
 	// Before the signature check, so guesses are limited too.
 	rateLimit({
 		by: "ip",

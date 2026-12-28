@@ -12,6 +12,7 @@ import {
 	isHiddenHostPath,
 	isSecretHostPath,
 	isStoppingAction,
+	mayHavePlayers,
 	parentPath,
 } from "./staff-server-hosts";
 
@@ -187,6 +188,21 @@ describe("hostCommandProblem", () => {
 		expect(hostCommandProblem("quit")).not.toBeNull();
 		expect(hostCommandProblem("_restart")).not.toBeNull();
 	});
+
+	test("refuses a stop command anywhere in the line, as the live console does", () => {
+		for (const command of [
+			"say hi; quit",
+			"status;_restart",
+			'"quit"',
+			'say hi; "exit"',
+			"sm_rcon quit",
+			"rcon killserver",
+		]) {
+			expect(hostCommandProblem(command), command).toContain("power buttons");
+		}
+		expect(hostCommandProblem('say "brb; quit"')).toBeNull();
+		expect(hostCommandProblem("say restart soon")).toBeNull();
+	});
 });
 
 test("only start skips the player check", () => {
@@ -194,6 +210,16 @@ test("only start skips the player check", () => {
 	expect(isStoppingAction("restart")).toBe(true);
 	expect(isStoppingAction("stop")).toBe(true);
 	expect(isStoppingAction("kill")).toBe(true);
+});
+
+test("an unknown player count is not an empty server", () => {
+	expect(mayHavePlayers(0, "running")).toBe(false);
+	expect(mayHavePlayers(1, "running")).toBe(true);
+	expect(mayHavePlayers(null, "running")).toBe(true);
+	expect(mayHavePlayers(null, "starting")).toBe(true);
+	expect(mayHavePlayers(null, null)).toBe(true);
+	expect(mayHavePlayers(null, "stopped")).toBe(false);
+	expect(mayHavePlayers(null, "crashed")).toBe(false);
 });
 
 test("formatBytes", () => {

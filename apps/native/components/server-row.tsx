@@ -8,11 +8,20 @@ import { useConnect } from "@/hooks/use-connect";
 export interface ServerRowData {
 	address: string;
 	connectUrl: string;
+	dailyRaid?: boolean;
+	/** What it is without a count; "unknown" may still be joined. */
+	down?: "offline" | "unknown";
 	live: boolean;
+	/** Asks for a password. */
+	locked?: boolean;
 	map: string;
 	name: string;
+	/** Under the count: "Full", "Last 2 for Titan+". */
+	note?: string;
 	players: number | null;
 	region?: string;
+	/** Mission, wave and round. */
+	run?: string;
 	seeding?: boolean;
 	serverId: string;
 	slots: number | null;
@@ -31,12 +40,18 @@ export function ServerRow({
 	const foreground = useThemeColor("foreground");
 	const muted = useThemeColor("muted");
 	const connector = useConnect();
-	const full =
-		server.players !== null &&
-		server.slots !== null &&
-		server.players >= server.slots;
 	const count =
-		server.players === null ? "offline" : `${server.players}/${server.slots}`;
+		server.players === null
+			? (server.down ?? "offline")
+			: `${server.players}/${server.slots}`;
+	const joinable = server.live || server.down === "unknown";
+	const { note, run } = server;
+	const full = note === "Full";
+	const extras = [
+		server.locked ? "Password" : "",
+		server.dailyRaid ? "Daily raid 2X" : "",
+		server.seeding ? "Seeding +50% XP" : "",
+	].filter(Boolean);
 	return (
 		<View className="flex-row items-center border-border border-b">
 			{onToggleFavorite ? (
@@ -59,7 +74,16 @@ export function ServerRow({
 			) : null}
 			<Pressable
 				accessibilityHint="Shows players and server details"
-				accessibilityLabel={`${server.name}, ${server.map || "unknown map"}, ${count}${server.seeding ? ", seeding" : ""}`}
+				accessibilityLabel={[
+					server.name,
+					server.map || "unknown map",
+					count,
+					note,
+					run,
+					...extras,
+				]
+					.filter(Boolean)
+					.join(", ")}
 				accessibilityRole="button"
 				className="flex-1 flex-row items-center gap-3 py-3 pl-3 active:opacity-60"
 				onPress={() =>
@@ -80,35 +104,38 @@ export function ServerRow({
 						{server.name}
 					</Text>
 					<Text className="text-muted text-xs" numberOfLines={1}>
-						{[
-							server.seeding ? "Seeding" : null,
-							server.map,
-							server.region,
-							server.address,
-						]
+						{[...extras, server.map, server.region, server.address]
 							.filter(Boolean)
 							.join(" · ")}
 					</Text>
+					{run ? (
+						<Text className="text-muted text-xs" numberOfLines={1}>
+							{run}
+						</Text>
+					) : null}
 				</View>
-				<Text
-					className={`text-sm tabular-nums ${full ? "text-muted" : "text-foreground"}`}
-				>
-					{count}
-				</Text>
+				<View className="items-end">
+					<Text
+						className={`text-sm tabular-nums ${full ? "text-muted" : "text-foreground"}`}
+					>
+						{count}
+					</Text>
+					{note ? <Text className="text-muted text-xs">{note}</Text> : null}
+				</View>
 			</Pressable>
 			<Pressable
 				accessibilityHint="Opens Steam and connects, or shows the address to copy"
 				accessibilityLabel={`Connect to ${server.name}`}
 				accessibilityRole="button"
 				className="px-4 py-3 active:opacity-60"
-				disabled={!server.live}
+				disabled={!joinable}
 				hitSlop={6}
 				onPress={() => {
 					connector.connect(server.connectUrl).catch(() => undefined);
 				}}
 			>
 				<Ionicons
-					color={server.live ? foreground : muted}
+					color={joinable ? foreground : muted}
 					name="play-circle-outline"
 					size={22}
 				/>

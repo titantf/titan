@@ -44,6 +44,18 @@ export function toggleTag(ids: readonly string[], id: string): string[] {
 	return ids.length < FORUM_MAX_TAGS ? [...ids, id] : [...ids];
 }
 
+/** The feed with the pinned threads on top, each once; empty while it loads. */
+export function pinnedFirst<T extends { id: string }>(
+	pinned: readonly T[] | undefined,
+	feed: readonly T[]
+): T[] {
+	if (feed.length === 0) {
+		return [];
+	}
+	const ids = new Set(pinned?.map(({ id }) => id));
+	return [...(pinned ?? []), ...feed.filter(({ id }) => !ids.has(id))];
+}
+
 /** One comment on the thread screen, with how deep it is nested. */
 export interface ForumRow {
 	comment: ForumComment;

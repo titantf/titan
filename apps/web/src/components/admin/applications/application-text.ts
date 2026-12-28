@@ -9,12 +9,12 @@ import type {
 	ApplicationStatus,
 	ApplicationStatusFilter,
 } from "@hype/contracts/admin-applications";
+import type { EligibilityCheck } from "@hype/contracts/staff-eligibility";
 import {
 	STAFF_POSITION_TITLES,
 	STAFF_POSITIONS,
 	type StaffPosition,
-} from "@hype/contracts/staff-applications";
-import type { EligibilityCheck } from "@hype/contracts/staff-eligibility";
+} from "@hype/contracts/staff-positions";
 
 import type { Tone } from "@/components/admin/kit/status-pill";
 

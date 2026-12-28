@@ -50,7 +50,7 @@ import { AutoCraftButton, useAutoCraft } from "./auto-craft";
 import { CardArtTrigger, CardArtViewer } from "./card-art-viewer";
 import { CardSetBadge } from "./card-set-badge";
 import { CardSetReward } from "./card-set-reward";
-import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
+import { INVENTORY_KEY, useActionError, useInvalidateInventory } from "./hooks";
 
 import type { CardBaseView, CardSeries, CraftReward } from "./types";
 
@@ -125,7 +125,7 @@ export function TradingCards({ query }: { query: string }) {
 					init
 				)
 			),
-		onError: toastError,
+		onError: useActionError(),
 		onSuccess: (res) => {
 			setRevealed(new Set());
 			setRewards(res.rewards);
@@ -147,7 +147,8 @@ export function TradingCards({ query }: { query: string }) {
 		);
 	}
 	const series = cardsQuery.data?.series ?? [];
-	if (!series.some((s) => s.owned > 0)) {
+	// A craft with the last cards leaves none: its rewards are still to be seen.
+	if (!(rewards || series.some((s) => s.owned > 0))) {
 		return (
 			<Empty className="border border-dashed">
 				<EmptyHeader>
@@ -244,12 +245,12 @@ export function TradingCards({ query }: { query: string }) {
 											/>
 										</CardArtTrigger>
 									) : (
+										// No art to open: a press shows how to get the card.
 										<ItemTile
 											count={card.count}
 											item={card}
 											missing={card.count === 0}
 											size="fill"
-											tooltip={false}
 										/>
 									)}
 									{card.base ? <SfmBaseChip base={card.base} /> : null}

@@ -28,6 +28,8 @@ const serverCostMachineSchema = new Schema(
 		publicIps: { default: [], type: [String] },
 		/** Game servers (GameServer ids) whose address points at this machine. */
 		serverIds: { default: [], type: [String] },
+		/** VM size and disk the price is for: another one is priced again. */
+		spec: { default: "", type: String },
 	},
 	{ _id: false }
 );

@@ -120,7 +120,8 @@ export function ScopeBarView({
 				<RememberedReset className="self-start sm:self-auto" />
 			</nav>
 			<p className="max-w-prose text-[13px] text-muted-foreground">
-				<span className="font-medium text-foreground">
+				{/* Said out loud when a region or a country is chosen. */}
+				<span className="font-medium text-foreground" role="status">
 					{scopeName(scope)}: {countLabel(scope.players, "player")}.
 				</span>{" "}
 				{scope.kind === "country" && scope.region ? (

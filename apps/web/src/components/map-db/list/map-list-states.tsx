@@ -7,6 +7,7 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import { CloudOffIcon, MapIcon, SearchXIcon } from "lucide-react";
 
 import { MODE_LABEL } from "../mode-meta";
@@ -87,7 +88,13 @@ export function NoResults({
 				<EmptyDescription>{text}</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
-				<Button onClick={onClear} variant="secondary">
+				<Button
+					onClick={(event) => {
+						keepFocusNear(event);
+						onClear();
+					}}
+					variant="secondary"
+				>
 					Clear filters
 				</Button>
 			</EmptyContent>

@@ -336,6 +336,11 @@ public void OnClientPutInServer(int client)
 	WeaponNames_OnPutInServer(client);
 }
 
+public void OnClientPostAdminCheck(int client)
+{
+	FightLog_GiveBack(client);
+}
+
 public void Titan_OnLaw(int client, const char[] code, int amount, int client2, int extra)
 {
 	Fight_OnLaw(client, code, amount, client2);

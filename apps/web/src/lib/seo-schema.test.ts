@@ -189,6 +189,18 @@ describe("productNode", () => {
 				.description
 		).toBeUndefined();
 	});
+	test("a site look names the still it is made of, or no picture", () => {
+		const imageOf = (id: string) =>
+			productNode({
+				image: `/site-look/${id}`,
+				name: "Look",
+				path: "/items/1-look",
+			}).image;
+		expect(imageOf("theme-badlands")).toBe(
+			absoluteUrl("/themes/badlands/day.webp")
+		);
+		expect(imageOf("effect-confetti")).toBeUndefined();
+	});
 	test("has no offers for a price that is not in a real currency", () => {
 		const node = productNode({
 			description: "A hat",

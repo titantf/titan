@@ -13,6 +13,8 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { fieldChanges } from "../admin/log-changes";
+import { logStaffAction } from "../admin/logs";
+import { endMissionTest } from "../servers/mission-pools/end-test";
 import { shareThings, withdrawThing } from "../social/moment-events-site";
 import {
 	changeWorkshopReview,
@@ -193,6 +195,10 @@ async function takeBack(_id: ObjectId, reason: string) {
 				"Staff just accepted this one."
 			);
 		}
+		await endMissionTest(
+			{ submissionId: String(_id), why: "its maker took it back" },
+			session
+		);
 		await voidWorkshopReview(
 			_id,
 			"The creator took it back.",
@@ -379,6 +385,20 @@ export async function deleteSubmission(
 		await reverseWorkshopTickets(actor, doc, reason, session);
 		await requestRemoval(session, doc._id);
 		await withdrawPost(doc, session);
+		// Nobody can decide on it any more, so nothing else ends a test of it.
+		const staff = {
+			id: actor.id,
+			name: actor.name || "Staff",
+			steamId: actor.steamId,
+		};
+		await endMissionTest(
+			{
+				log: (text, s) => logStaffAction(staff, text, { session: s }),
+				submissionId: String(doc._id),
+				why: "staff removed it",
+			},
+			session
+		);
 		await voidWorkshopReview(
 			doc._id,
 			"The submission was removed.",

@@ -130,9 +130,10 @@ those kinds.
   robot, from the robot loot rows of #863 (a robot life that dropped no loot row is not seen).
 - **Weapons** are the item index the plugin sends, as text. Servers show as `#<number> (<region>)`.
 - **Privacy**: a private profile shows as "A private player" (no SteamID or avatar) on the board,
-  the ledger and the stats, except to its owner; their player stats are `hidden` with `stats`
-  null, and a ledger filtered to them is empty. `loot` is null when their profile or items are
-  private, except to them.
+  the ledger and the stats; their player stats are `hidden` with `stats` null, and a ledger
+  filtered to them is empty. `loot` is null when their profile or items are private. The player
+  and moderators see all of it, except on the board and the legend stats, which are the same for
+  everybody.
 - **Caching**: a legend's board (one `$group` per player over its ledger) is kept in memory for
   30 s, 10 minutes once it is beaten. The leaderboard, the stats' top 10 and every rank and
   percentile read it. The legend stats are cached the same way. The ledger and player stats

@@ -47,6 +47,7 @@
 	line-height: 1;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
+	text-wrap: balance;
 }
 @keyframes t2-flicker {
 	0%,

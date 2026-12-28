@@ -2,6 +2,7 @@
 // the game box): twilight hours, Friday, weekend and Monday boosts. The game
 // boxes ran in their region's time zone, so the server evaluates the rules in
 // the calling server's region zone at the event's `occurredAt`.
+import { zoneOffsetMinutes } from "../core/zone";
 
 const REGION_TIME_ZONES: Readonly<Record<string, string>> = {
 	AU: "Australia/Sydney",
@@ -63,6 +64,16 @@ export function localTime(at: Date, region: string): LocalTime {
 		timeZone,
 		weekday: get("weekday") as Weekday,
 	};
+}
+
+/**
+ * The region's clock for the game's menus. The machines run in UTC, so the
+ * plugin adds `offsetSeconds` to the time it is (titantf/titan#4039).
+ */
+export function regionClock(at: Date, region: string) {
+	const { hour, timeZone, weekday } = localTime(at, region);
+	const offsetSeconds = zoneOffsetMinutes(timeZone, at.getTime()) * 60;
+	return { hour, offsetSeconds, timeZone, weekday };
 }
 
 /** Legacy twilight hours: `%H` between 00 and 08 inclusive. */

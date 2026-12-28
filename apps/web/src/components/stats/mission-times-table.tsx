@@ -50,7 +50,7 @@ function RunWaves({
 	const files = versions ? filesText(versions) : "";
 	return (
 		<details className="mt-1">
-			<summary className="w-fit cursor-pointer rounded-sm py-1 text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+			<summary className="w-fit cursor-pointer rounded-sm py-1 pointer-coarse:py-3.5 text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
 				{countLabel(waves.length, "wave")}
 			</summary>
 			<ol className="mt-1 mb-2 grid max-w-xl grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
@@ -185,7 +185,7 @@ export function MissionTimesTable({
 	x1000,
 }: {
 	caption: string;
-	empty: string;
+	empty: ReactNode;
 	invalid?: MissionInvalidRun[];
 	rows: MissionTimeRow[];
 	x1000: boolean;

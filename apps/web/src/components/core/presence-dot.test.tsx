@@ -21,8 +21,11 @@ const AWAY: Presence = { ...PLAYING, away: true };
 
 describe("presence (#200)", () => {
 	test("AFK in game reads away, and playing again without the mark", () => {
-		expect(presenceLabel(AWAY)).toBe("Away on MvM x1000");
-		expect(presenceLabel(PLAYING)).toBe("Playing on MvM x1000");
+		expect(presenceLabel(AWAY)).toBe("Away on [HK] MvM x1000");
+		expect(presenceLabel(PLAYING)).toBe("Playing on [HK] MvM x1000");
+		expect(presenceLabel({ ...PLAYING, country: "" })).toBe(
+			"Playing on MvM x1000"
+		);
 		expect(presenceLabel({ ...AWAY, server: "" })).toBe("Away");
 		expect(renderToStaticMarkup(<PresenceDot presence={AWAY} />)).toContain(
 			"bg-amber-500"

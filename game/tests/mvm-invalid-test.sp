@@ -5,8 +5,10 @@
 //   inv_wave              the next wave starts
 //   inv_kill <0 | 1>      robots die as they come, so the wave is won
 //   inv_type <command>    the Scout types a command, as a player does
+//   inv_count             TF2 sets the Scout's cash from its own count, as at a rejoin: a full refund of the upgrades
+//   inv_lose              the wave is lost
 //
-// Lines: "INV loaded", "INV bots in", "INV wave runs", "INV typed <command>".
+// Lines: "INV loaded", "INV bots in", "INV wave runs", "INV typed <command>", "INV cash <n>".
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -35,6 +37,8 @@ public void OnPluginStart()
 	RegServerCmd("inv_wave", Command_Wave);
 	RegServerCmd("inv_kill", Command_Kill);
 	RegServerCmd("inv_type", Command_Type);
+	RegServerCmd("inv_count", Command_Count);
+	RegServerCmd("inv_lose", Command_Lose);
 }
 
 public void OnMapStart()
@@ -102,6 +106,29 @@ Action Command_Type(int args)
 	StripQuotes(command);
 	FakeClientCommand(g_iScout, "%s", command);
 	LogMessage("INV typed %s", command);
+	return Plugin_Handled;
+}
+
+Action Command_Count(int args)
+{
+	if (!Here(g_iScout))
+	{
+		LogMessage("INV the Scout is not in the game");
+		return Plugin_Handled;
+	}
+	SetVariantString("self.GrantOrRemoveAllUpgrades(true, true)");
+	AcceptEntityInput(g_iScout, "RunScriptCode", g_iScout, g_iScout);
+	LogMessage("INV cash %d", GetEntProp(g_iScout, Prop_Send, "m_nCurrency"));
+	return Plugin_Handled;
+}
+
+Action Command_Lose(int args)
+{
+	int win = CreateEntityByName("game_round_win");
+	DispatchKeyValue(win, "TeamNum", "3");
+	DispatchKeyValue(win, "force_map_reset", "1");
+	DispatchSpawn(win);
+	AcceptEntityInput(win, "RoundWin");
 	return Plugin_Handled;
 }
 

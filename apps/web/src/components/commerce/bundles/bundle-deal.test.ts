@@ -3,7 +3,12 @@ import { describe, expect, test } from "bun:test";
 
 import type { ShopBundle } from "@hype/contracts/shop-bundles";
 
-import { bundleDeal, dealPrice, hasWholeBundle } from "./bundle-deal";
+import {
+	bundleBlock,
+	bundleDeal,
+	dealPrice,
+	hasWholeBundle,
+} from "./bundle-deal";
 
 const item = (id: string, salePrice: number, quantity = 1) =>
 	({ id, quantity, salePrice }) as ShopBundle["items"][number];
@@ -12,6 +17,41 @@ const BUNDLE = {
 	items: [item("theme", 60_000), item("frame", 60_000), item("crate", 100, 3)],
 	price: 90_000,
 };
+
+describe("a bundle with an item that cannot be bought", () => {
+	const rules = {
+		endsAt: null,
+		left: null,
+		limit: null,
+		plusOnly: false,
+		startsAt: null,
+	};
+	const limited = (left: number) => ({ ...rules, left, limit: 5 });
+	const pack = { ...item("pack", 100, 3), saleRules: limited(3) };
+	const plus = {
+		...item("plus", 100),
+		saleRules: { ...rules, plusOnly: true },
+	};
+	const none = { owned: new Set<string>() };
+	const later = new Date(Date.now() + 86_400_000).toISOString();
+
+	test("sold out counts the copies the bundle needs", () => {
+		expect(bundleBlock(BUNDLE, none, null)).toBeNull();
+		expect(bundleBlock({ items: [pack] }, none, null)).toBeNull();
+		const short = { ...pack, saleRules: limited(2) };
+		expect(bundleBlock({ items: [short] }, none, null)).toBe("soldOut");
+		// Titan+ would not help here.
+		expect(bundleBlock({ items: [plus, short] }, none, null)).toBe("soldOut");
+	});
+
+	test("Titan+ only, unless the player has Titan+ or the item", () => {
+		const items = [pack, plus];
+		expect(bundleBlock({ items }, none, null)).toBe("plus");
+		expect(bundleBlock({ items }, none, later)).toBeNull();
+		const owned = new Set(["plus"]);
+		expect(bundleBlock({ items }, { owned }, null)).toBeNull();
+	});
+});
 
 describe("a bundle's price on the page (#1850)", () => {
 	test("full price, price and saving for a player without any of it", () => {

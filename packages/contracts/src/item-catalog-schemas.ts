@@ -29,6 +29,8 @@ export const catalogQuerySchema = z.object({
 		.default(CATALOG_PAGE_SIZE),
 	order: z.enum(CATALOG_ORDER_VALUES).default(DEFAULT_CATALOG_ORDER),
 	page: z.coerce.number().int().min(1).max(10_000).default(1),
+	/** "yes" lists the pets too; they are left out else (the Petdex, #3608). */
+	pets: z.enum(["yes"]).optional(),
 	quality: z.string().max(40).default(""),
 	search: z.string().max(100).default(""),
 	season: z.string().max(60).default(""),

@@ -30,6 +30,16 @@
 @import "./rail.css";
 @import "./coin.css";
 @import "./components/streaks/streak-fire.css";
+/*
+ * The item card and the trade window start with every page and use these four.
+ * As sheets of their own they came in after the page was drawn, and each one
+ * made the browser work out the styles of the whole page again (#1459,
+ * lib/start-sheets.test.ts).
+ */
+@import "./components/items/paint-flow.css";
+@import "./item-sound.css";
+@import "./live-trade.css";
+@import "./tf2-scene.css";
 
 /*
  * The site's own sheets, after the feature sheets above, in the order they
@@ -52,6 +62,7 @@
 @import "./large-text.css";
 @import "./video-link-card.css";
 @import "./mention.css";
+@import "./components/site/judged.css";
 @import "./components/site/rest-off-screen.css";
 /* Low performance mode (#1646), last: it calms everything above. */
 @import "./lite.css";

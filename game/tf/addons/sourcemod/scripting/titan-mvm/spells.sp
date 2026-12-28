@@ -129,8 +129,11 @@ public void Event_SpellsDeath(Event event, const char[] name, bool dontBroadcast
 	{
 		return;
 	}
-	g_fSpellsNext = now + g_cvSpellsInterval.FloatValue;
-	Spells_DropBook(robot, now);
+	// A book that could not lie here leaves the turn to the next robot.
+	if (Spells_DropBook(robot, now))
+	{
+		g_fSpellsNext = now + g_cvSpellsInterval.FloatValue;
+	}
 }
 
 static int Spells_CountBooks()
@@ -146,7 +149,8 @@ static int Spells_CountBooks()
 	return count;
 }
 
-static void Spells_DropBook(int robot, float now)
+/** Drops a book where the robot died; false when none could be made there. */
+static bool Spells_DropBook(int robot, float now)
 {
 	int slot = 0;
 	while (slot < SPELLS_MAX_LIVE && g_iSpellRef[slot] != INVALID_ENT_REFERENCE)
@@ -155,28 +159,36 @@ static void Spells_DropBook(int robot, float now)
 	}
 	if (slot >= SPELLS_MAX_LIVE || !Titan_CanSpawnEntity())
 	{
-		return;
+		return false;
 	}
 	int book = CreateEntityByName("tf_spell_pickup");
 	if (!Titan_IsValidEnt(book))
 	{
-		return;
+		return false;
 	}
 	int spell = Spells_Roll(GetRandomInt(0, 99), GetRandomInt(0, 9999));
 	float origin[3];
 	GetClientAbsOrigin(robot, origin);
 	origin[2] += 50.0;
 	DispatchKeyValue(book, "tier", Spells_IsRare(spell) ? "1" : "0");
+	// The place comes first: TF2 looks for the floor while the book spawns, and deletes a book
+	// without one ("fell out of level"). At 0,0,0 many maps have no floor.
+	DispatchKeyValueVector(book, "origin", origin);
 	if (!DispatchSpawn(book))
 	{
 		RemoveEntity(book);
-		return;
+		return false;
+	}
+	if ((GetEntProp(book, Prop_Data, "m_iEFlags") & (1 << 0)) != 0) // EFL_KILLME: deleted while it spawned
+	{
+		return false;
 	}
 	TeleportEntity(book, origin, NULL_VECTOR, NULL_VECTOR);
 	SDKHook(book, SDKHook_Touch, Spells_OnTouch);
 	g_iSpellRef[slot] = EntIndexToEntRef(book);
 	g_iSpellKind[slot] = spell;
 	g_fSpellEnds[slot] = now + g_cvSpellsSeconds.FloatValue;
+	return true;
 }
 
 /** The book is ours: TF2 never gives a spellbook charge for it. */

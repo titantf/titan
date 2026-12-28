@@ -1,7 +1,8 @@
 // The sweep for pending actions nobody came back to. Every call plays out a
 // player's own expired action first; this job does it for players who left,
 // so a raid's pot goes back to its target on time. Each board in its own
-// transaction, the same code path as a player's call.
+// transaction, the same code path as a player's call. A board that fails does
+// not hold up the ones after it: the run goes on and reports it at the end.
 import { FortuneBoardModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -47,6 +48,7 @@ export async function expireFortunePending(
 		.limit(BATCH)
 		.lean<{ _id: ObjectId }[]>();
 	const result: FortuneExpireResult = { expired: 0, skipped: 0 };
+	const errors: unknown[] = [];
 	for (const { _id } of due) {
 		if (options.signal?.aborted) {
 			break;
@@ -64,8 +66,11 @@ export async function expireFortunePending(
 				result.skipped += 1;
 				continue;
 			}
-			throw error;
+			errors.push(error);
 		}
+	}
+	if (errors.length > 0) {
+		throw errors[0];
 	}
 	return result;
 }

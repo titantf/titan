@@ -52,7 +52,6 @@ const lookLimit = rateLimit({
 	windowMs: 60_000,
 });
 const boardLimit = rateLimit({
-	by: "ip",
 	key: "climb.leaderboard",
 	max: 120,
 	store: "memory",

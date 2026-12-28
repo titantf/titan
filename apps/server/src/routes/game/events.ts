@@ -41,6 +41,7 @@ async function handleBatch(c: Context<GameEnv>) {
 			server?: { installId?: unknown; pluginVersion?: unknown };
 		} | null
 	)?.server;
+	const { lane } = (body ?? {}) as { lane?: unknown };
 	const installId = sender?.installId;
 	if (typeof sender?.pluginVersion === "string") {
 		followReportedBuild(sender.pluginVersion);
@@ -48,6 +49,7 @@ async function handleBatch(c: Context<GameEnv>) {
 	log.set({
 		game: {
 			batch: tallyResults(res.results),
+			...(lane === "press" ? { lane } : {}),
 			...(typeof installId === "string"
 				? { installId: installId.slice(0, 64) }
 				: {}),
@@ -59,7 +61,7 @@ async function handleBatch(c: Context<GameEnv>) {
 	return c.json(res);
 }
 
-const limit = perServerLimit("game.batch", 120);
+const limit = perServerLimit("game.batch", LIMITS.batchRequestsPerMinute);
 
 const batchDoc = describe({
 	// The body is read by `readJsonBody` (byte limit before parsing) and each

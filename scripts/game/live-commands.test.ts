@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { chatCommands } from "./commands-site";
+import { allCommands } from "./docs-gen";
 import { liveOnlyCommands, parseLiveCommands } from "./live-commands";
 
 const HEAD = [
@@ -23,6 +25,19 @@ describe("commands of the live servers on the commands page", () => {
 			["sm_rtv", "sm_rockthevote"],
 		]);
 		expect(commands[0]?.admin).toBeNull();
+	});
+
+	// "!em" is the command em (the emote menu), never sm_em (the backpack).
+	test("a chat name another command answers is not listed", () => {
+		const listed = chatCommands(allCommands()).filter((c) => c.admin === null);
+		expect(listed.filter((c) => c.names.length === 0)).toEqual([]);
+		const owner = (name: string) => listed.find((c) => c.names.includes(name));
+		expect(owner("em")?.plugin).toBe("titan-effects");
+		expect(owner("sm_em")).toBeUndefined();
+		expect(owner("sm_emote")).toBeUndefined();
+		expect(owner("sm_emotes")?.plugin).toBe("titan-items");
+		// One command with both names keeps both.
+		expect(owner("sm_tp")).toBe(owner("tp"));
 	});
 
 	// The guides and !help tell players to type these, so the page must know

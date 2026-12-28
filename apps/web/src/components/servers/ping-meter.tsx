@@ -1,10 +1,5 @@
 "use client";
 
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
 import { InfoIcon } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -17,6 +12,7 @@ import {
 } from "@/lib/ping/grade";
 
 import type { RowPing } from "./browser-model";
+import { TapHint } from "./tap-hint";
 
 const BAR_INDEXES = [0, 1, 2, 3] as const;
 
@@ -197,7 +193,7 @@ export function PingOutageNote({ kind }: { kind: "blocked" | "failed" }) {
 }
 
 /**
- * A server's ping from this browser: bars and milliseconds. The tooltip says
+ * A server's ping from this browser: bars and milliseconds. The hint says
  * how the number was made, because the old site's number was not the
  * player's own.
  */
@@ -213,70 +209,57 @@ export function PingMeter({
 }) {
 	if (ping.state === "none") {
 		return (
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<span
-							className={cn(
-								"inline-flex items-center gap-2 text-muted-foreground text-sm",
-								className
-							)}
-						/>
-					}
-				>
-					<PingBars ping={ping} />
-					<NoNumber ping={ping} />
-					<span className="sr-only">{pingSentence(ping)}</span>
-				</TooltipTrigger>
-				<TooltipContent className="max-w-64 text-left leading-snug">
-					Neither this server nor its region has a ping point, so your browser
-					has nothing to time. No number is shown rather than a guess.
-				</TooltipContent>
-			</Tooltip>
+			<TapHint
+				className={cn(
+					"shrink items-center gap-2 text-muted-foreground text-sm",
+					className
+				)}
+				tip="Neither this server nor its region has a ping point, so your browser has nothing to time. No number is shown rather than a guess."
+				tipClassName="max-w-64 text-left leading-snug"
+			>
+				<PingBars ping={ping} />
+				<NoNumber ping={ping} />
+				<span className="sr-only">{pingSentence(ping)}</span>
+			</TapHint>
 		);
 	}
 	const region = regionOf(ping);
 	return (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					<span
-						className={cn(
-							"inline-flex items-center gap-2 text-sm tabular-nums",
-							className
-						)}
-					/>
-				}
-			>
-				<PingBars ping={ping} />
-				{ping.state === "ok" ? (
-					<span className="whitespace-nowrap">
-						{region ? (
-							<span aria-hidden="true" className="text-muted-foreground">
-								~
-							</span>
-						) : null}
-						<span className="font-semibold">{ping.ms}</span>
-						<span className="text-muted-foreground"> ms</span>
-					</span>
-				) : null}
-				{ping.state === "measuring" ? (
-					<span aria-hidden="true" className="text-muted-foreground">
-						…
-					</span>
-				) : null}
-				{!quiet && (ping.state === "failed" || ping.state === "blocked") ? (
-					<NoNumber ping={ping} />
-				) : null}
-				<span className="sr-only">{pingSentence(ping)}</span>
-			</TooltipTrigger>
-			<TooltipContent className="max-w-64 space-y-1 text-left leading-snug">
-				{ping.state === "ok" ? (
+		<TapHint
+			className={cn(
+				"shrink items-center gap-2 text-sm tabular-nums",
+				className
+			)}
+			tip={
+				ping.state === "ok" ? (
 					<OkNote ping={ping} />
 				) : (
 					<NoReadingNote ping={ping} region={region} />
-				)}
-			</TooltipContent>
-		</Tooltip>
+				)
+			}
+			tipClassName="max-w-64 text-left leading-snug [&>p+p]:mt-1"
+		>
+			<PingBars ping={ping} />
+			{ping.state === "ok" ? (
+				<span className="whitespace-nowrap">
+					{region ? (
+						<span aria-hidden="true" className="text-muted-foreground">
+							~
+						</span>
+					) : null}
+					<span className="font-semibold">{ping.ms}</span>
+					<span className="text-muted-foreground"> ms</span>
+				</span>
+			) : null}
+			{ping.state === "measuring" ? (
+				<span aria-hidden="true" className="text-muted-foreground">
+					…
+				</span>
+			) : null}
+			{!quiet && (ping.state === "failed" || ping.state === "blocked") ? (
+				<NoNumber ping={ping} />
+			) : null}
+			<span className="sr-only">{pingSentence(ping)}</span>
+		</TapHint>
 	);
 }

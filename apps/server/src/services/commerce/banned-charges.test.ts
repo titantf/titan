@@ -125,6 +125,9 @@ describe("order.paid", () => {
 		const notes = await staffNotes();
 		expect(notes).toHaveLength(1);
 		expect(String(notes[0]?.recipientId)).toBe(String(staffId));
+		expect(notes[0]?.payload).toMatchObject({
+			href: `/admin/users/${String(userId)}/economy`,
+		});
 		expect(notes[0]?.message).toContain(`refund order ${order.id}`);
 		expect(notes[0]?.message).toContain(
 			`cancel subscription sub_${String(userId)}`

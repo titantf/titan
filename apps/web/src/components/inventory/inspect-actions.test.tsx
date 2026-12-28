@@ -112,4 +112,17 @@ describe("the inspect window's buttons", () => {
 		expect(classes).toContain("flex-wrap");
 		expect(classes).not.toContain("flex-col-reverse");
 	});
+
+	test("stay in view while a long window scrolls", () => {
+		for (const actions of [OWNER, null]) {
+			const html = render(actions, MEDAL);
+			const classes = html.match(FOOTER_CLASS)?.[1]?.split(" ") ?? [];
+			expect(classes).toContain("md:sticky");
+			expect(classes).toContain("md:-bottom-4");
+			// Solid, as the text of the item scrolls behind it, and the window's
+			// own colour, as a strip of that stays beside it at the scrollbar.
+			expect(classes).toContain("md:bg-popover");
+			expect(classes).not.toContain("md:bg-muted");
+		}
+	});
 });

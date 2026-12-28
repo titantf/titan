@@ -44,7 +44,7 @@ enum struct DmState
 	char partnerName[DM_NAME_LEN];
 	bool open;                     // the player did not leave it yet
 	DmMode mode;
-	float stopped;                 // when a conversation stopped taking lines by itself
+	float stopped;                 // when a conversation stopped taking lines by itself; -1: the map change stopped it
 	char pending[DM_TEXT_LEN];     // the message of a menu that asks who is meant
 	char query[DM_NAME_LEN];       // the name looked for without a message
 	char held[DM_TEXT_LEN];        // the "dm Bob hi" line held back last
@@ -82,10 +82,26 @@ void Dm_Own(int client)
 
 void Dm_OnDisconnect(int client)
 {
+	bool writing = g_Dm[client].mode == DmMode_Write || Dm_JustStopped(client);
 	g_Dm[client].mode = DmMode_None;
 	g_Dm[client].open = false;
-	g_Dm[client].stopped = 0.0;
+	g_Dm[client].stopped = writing ? -1.0 : 0.0;
 	DmMenu_OnDisconnect(client);
+}
+
+/** Back after a map change that closed a conversation: the next line was most likely meant for it. */
+void Dm_OnPutInServer(int client)
+{
+	if (IsFakeClient(client))
+	{
+		return;
+	}
+	Dm_Own(client);
+	if (g_Dm[client].stopped < 0.0)
+	{
+		// Loading and choosing a team take a while: as long as an open conversation waits.
+		g_Dm[client].stopped = GetEngineTime() + DM_WRITE_SECONDS - DM_GRACE_SECONDS;
+	}
 }
 
 /** The highest message of `partner` the player saw in this game: answering counts it as read. */
@@ -113,7 +129,7 @@ void Dm_SetSeen(int client, const char[] partner, int seq)
 
 /* ------------------------------ typed lines -------------------------------- */
 
-/** The line `client` typed in this tick stays private. */
+/** Nobody else sees the line `client` typed in this tick: it is private, or blocked. */
 void Dm_SetHidden(int client)
 {
 	s_iDmHidden[client] = GetGameTickCount();

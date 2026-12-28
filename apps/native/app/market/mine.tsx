@@ -24,6 +24,8 @@ import {
 } from "@/lib/cache";
 import { showAlert } from "@/lib/dialog";
 import { timeAgo } from "@/lib/format";
+import { copyMarks, copyName } from "@/lib/item-copy";
+import { wantsLine } from "@/lib/listings";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -58,6 +60,49 @@ function useRemoveListing() {
 		}),
 		successMessage: (result) => result.label || "Listing removed",
 	});
+}
+
+/** What the player sells, for how much or for which items, and since when. */
+function MyListing({
+	listing,
+	name,
+	now,
+}: {
+	listing: Listing;
+	name: string;
+	now: number;
+}) {
+	const { forItems, item, price, stopped } = listing;
+	const notes = [
+		...(item ? copyMarks(item) : []),
+		wantsLine(listing),
+		stopped,
+	].filter((note): note is string => Boolean(note));
+	return (
+		<View className="flex-1">
+			<Text className="font-medium text-foreground text-sm" numberOfLines={1}>
+				{name}
+			</Text>
+			<View className="flex-row items-center gap-1">
+				{forItems ? (
+					<Text className="text-muted text-xs">
+						{price > 0 ? "Items +" : "For items"}
+					</Text>
+				) : null}
+				{forItems && price <= 0 ? null : (
+					<CurrencyAmount amount={price} currency="credits" />
+				)}
+				<Text className="shrink text-muted text-xs" numberOfLines={1}>
+					· listed {timeAgo(listing.createdAt, now)}
+				</Text>
+			</View>
+			{notes.map((note) => (
+				<Text className="text-muted text-xs" key={note}>
+					{note}
+				</Text>
+			))}
+		</View>
+	);
 }
 
 export default function MyListingsScreen() {
@@ -105,46 +150,36 @@ export default function MyListingsScreen() {
 			refreshControl={
 				<Refresh onRefresh={list.refresh} refreshing={list.refreshing} />
 			}
-			renderItem={({ item: listing }) => (
-				<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
-					<ItemThumb item={listing.item} />
-					<View className="flex-1">
-						<Text
-							className="font-medium text-foreground text-sm"
-							numberOfLines={1}
+			renderItem={({ item: listing }) => {
+				const name = listing.item ? copyName(listing.item) : "Unknown item";
+				return (
+					<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
+						<ItemThumb item={listing.item} />
+						<MyListing listing={listing} name={name} now={now} />
+						<Button
+							accessibilityLabel={`Remove listing of ${name}`}
+							onPress={() =>
+								showAlert(
+									"Remove listing",
+									"The item goes back to your inventory.",
+									[
+										{ style: "cancel", text: "Keep" },
+										{
+											onPress: () => remove.mutate(listing),
+											style: "destructive",
+											text: "Remove",
+										},
+									]
+								)
+							}
+							size="sm"
+							variant="secondary"
 						>
-							{listing.item?.name ?? "Unknown item"}
-						</Text>
-						<View className="flex-row items-center gap-1">
-							<CurrencyAmount amount={listing.price} currency="credits" />
-							<Text className="shrink text-muted text-xs" numberOfLines={1}>
-								· listed {timeAgo(listing.createdAt, now)}
-							</Text>
-						</View>
+							<Button.Label>Remove</Button.Label>
+						</Button>
 					</View>
-					<Button
-						accessibilityLabel={`Remove listing of ${listing.item?.name ?? "item"}`}
-						onPress={() =>
-							showAlert(
-								"Remove listing",
-								"The item goes back to your inventory.",
-								[
-									{ style: "cancel", text: "Keep" },
-									{
-										onPress: () => remove.mutate(listing),
-										style: "destructive",
-										text: "Remove",
-									},
-								]
-							)
-						}
-						size="sm"
-						variant="secondary"
-					>
-						<Button.Label>Remove</Button.Label>
-					</Button>
-				</View>
-			)}
+				);
+			}}
 		/>
 	);
 }

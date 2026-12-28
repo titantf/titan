@@ -89,7 +89,7 @@ public Action Timer_HelpReady(Handle timer)
 }
 
 /** The words that fit this server, and the tag of the stat mod that runs ("" for none). */
-static int HelpGuide_Mode(char[] mod, int modLen)
+int HelpGuide_Mode(char[] mod, int modLen)
 {
 	char id[64];
 	if (GetFeatureStatus(FeatureType_Native, "TitanMode_GetId") == FeatureStatus_Available)
@@ -169,7 +169,7 @@ void HelpGuide_Page(int client, int page, int seconds = MENU_TIME_FOREVER)
 	{
 		case HelpPage_Start: HelpGuide_Start(client, panel, mode, mod);
 		case HelpPage_Server: HelpGuide_Server(panel, mode, mod);
-		case HelpPage_Upgrades: HelpGuide_Upgrades(panel, mode);
+		case HelpPage_Upgrades: HelpGuide_Upgrades(client, panel, mode);
 		case HelpPage_Earn: HelpGuide_Earn(client, panel);
 		case HelpPage_Friends: HelpGuide_Friends(panel);
 	}
@@ -226,6 +226,10 @@ static void HelpGuide_Items(int client, Panel panel, int page, int mode, const c
 		{
 			continue;
 		}
+		if (Titan_HumansOnBlu() && (StrEqual(action, "run:sm_autoupgrade") || StrEqual(action, "cmd:sm_upgradeorder")))
+		{
+			continue; // auto-upgrade buys for RED only
+		}
 		if (StrEqual(action, "discord"))
 		{
 			Discord_GetUrl(url, sizeof(url));
@@ -252,12 +256,6 @@ static void HelpGuide_Items(int client, Panel panel, int page, int mode, const c
 		}
 		HelpGuide_Item(client, panel, label, action);
 	}
-}
-
-/** MvM auto-upgrade is on unless the player turned it off (titan-mvm/autoupgrade.sp). */
-static bool HelpGuide_AutoBuy(int client)
-{
-	return Setting_Get(client, "mvmAutoUpgrade", 1) != 0;
 }
 
 /* ---------------------------- text of the pages ---------------------------- */
@@ -341,10 +339,10 @@ static void HelpGuide_Friends(Panel panel)
 	}
 }
 
-static void HelpGuide_Upgrades(Panel panel, int mode)
+static void HelpGuide_Upgrades(int client, Panel panel, int mode)
 {
 	char first[HELP_LINE_LEN], second[HELP_LINE_LEN];
-	Help_UpgradesText(Help_IsMvm(mode), first, second, sizeof(first));
+	Help_UpgradesText(Help_IsMvm(mode), HelpGuide_AutoBuy(client), first, second, sizeof(first));
 	panel.DrawText(first);
 	panel.DrawText(second);
 	panel.DrawText(" ");
@@ -379,7 +377,7 @@ static int HelpGuide_SectionItems(int client, int section, int items[HELP_SECTIO
 			continue;
 		}
 		Help_ActionCommand(action, command, sizeof(command));
-		if (CommandExists(command) && CheckCommandAccess(client, command, 0))
+		if (CommandExists(command) && CheckCommandAccess(client, command, 0) && HelpGuide_Fits(section, command))
 		{
 			items[count++] = i;
 		}

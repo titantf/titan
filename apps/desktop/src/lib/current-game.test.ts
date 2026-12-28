@@ -66,7 +66,7 @@ describe("gameLine", () => {
 	test("TF2 closed here: the game session titan.tf told about, or nothing", () => {
 		expect(gameLine(undefined, ours, mockServers)).toEqual({
 			map: "Coal Town",
-			server: ours.server,
+			server: `[SG] ${ours.server}`,
 			serverId: first?.serverId ?? "",
 		});
 		expect(gameLine(undefined, null, mockServers)).toBeNull();

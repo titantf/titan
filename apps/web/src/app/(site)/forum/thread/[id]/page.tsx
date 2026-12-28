@@ -54,8 +54,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
 	const { id } = await params;
 	const detail = ID_RE.test(id) ? await getThread(id) : null;
-	if (detail?.thread.deleted !== 0) {
-		return { title: "Forum" };
+	if (!detail) {
+		return { title: "Thread not found" };
+	}
+	if (detail.thread.deleted !== 0) {
+		return { title: "Deleted thread" };
 	}
 	const title = `${detail.thread.title} · Forum`;
 	return pageMetadata({

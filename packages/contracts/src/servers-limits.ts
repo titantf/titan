@@ -44,12 +44,20 @@ export function pingTarget(raw: string | null | undefined): string | null {
 }
 
 /**
+ * Does the server play Mann vs. Machine: on an `mvm_` map (any case), or by its
+ * tag, with Attack on Teufort on normal maps?
+ */
+export const playsMvm = (map: string, tags: readonly string[]): boolean =>
+	map.toLowerCase().startsWith("mvm_") || tags.includes("mvm");
+
+/**
  * Human players a server needs before it stops seeding (+50% XP while it has
- * fewer): 3 on Mann vs. Machine maps, 5 on everything else. The server marks
+ * fewer): 3 on Mann vs. Machine, 5 on everything else. A server tagged `mvm`
+ * plays Mann vs. Machine on normal maps too (Attack on Teufort). The server marks
  * `state.seeding` with it; the server list says how many more it takes.
  */
-export const seedingTarget = (map: string): number =>
-	map.startsWith("mvm_") ? 3 : 5;
+export const seedingTarget = (map: string, tags: readonly string[]): number =>
+	playsMvm(map, tags) ? 3 : 5;
 
 /** Highest player count an alert can be set to: a full TF2 server. */
 export const PLAYER_ALERT_MAX = 100;

@@ -1,10 +1,11 @@
-// titan-plus: who sees the lost-trail particles (legacy titan/effect.sp
-// Hook_Effects). Hidden from viewers with `hideEffects`, from their owner in
+// titan-plus: who sees the Titan+ trail and the lost-trail particles (legacy titan/effect.sp
+// Hook_Effects). The particles are hidden from viewers with `hideEffects`, from their owner in
 // first person, and while the owner is dead or hidden (titan/hidden.inc). The viewer's
 // settings are cached (no getter on the SetTransmit hot path), and so is the owner's
 // state for one tick: a full server asks for up to 32 x 6 points x 32 viewers (#1817).
 
 bool g_bHideEffects[MAXPLAYERS + 1];
+bool g_bLowPerformance[MAXPLAYERS + 1];
 static int g_iOwnerTick[MAXPLAYERS + 1] = { -1, ... };
 static bool g_bOwnerShown[MAXPLAYERS + 1];
 
@@ -16,6 +17,7 @@ void Effects_LoadSettings(int client)
 	}
 	int value = 0;
 	g_bHideEffects[client] = TitanAPI_GetSetting(client, "hideEffects", value) && value != 0;
+	g_bLowPerformance[client] = Titan_ChoseLowPerformance(client);
 }
 
 /** Legacy SetFlags: let the SetTransmit hook decide (drop FL_EDICT_ALWAYS). */
@@ -51,6 +53,16 @@ static bool Effects_OwnerShown(int owner)
 		g_bOwnerShown[owner] = IsClientInGame(owner) && !IsFakeClient(owner) && IsPlayerAlive(owner) && !Titan_IsHidden(owner);
 	}
 	return g_bOwnerShown[owner];
+}
+
+/**
+ * The Titan+ trail: not for a player in Low Performance Mode (#1646), like the item trails.
+ * Its sprites are TF2's own, so outdated Titan content does not hide it (titan/lowperf.inc).
+ */
+public Action Hook_CustomTrailTransmit(int entity, int viewer)
+{
+	Effects_SetFlags(entity);
+	return viewer > 0 && viewer <= MaxClients && g_bLowPerformance[viewer] ? Plugin_Handled : Plugin_Continue;
 }
 
 public Action Hook_EffectTransmit(int entity, int viewer)

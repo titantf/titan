@@ -6,8 +6,10 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { PetCopy } from "@hype/contracts/pets";
 import { petGrownAt } from "@hype/contracts/pets/age";
+import { withBattleGenes } from "@hype/contracts/pets/battle-stats";
 import { petBreedingPrice, petEggReadyAt } from "@hype/contracts/pets/breeding";
 import { PET_FOOD_MAX } from "@hype/contracts/pets/care";
+import { type PetGenes, petRarity } from "@hype/contracts/pets/genes";
 import { PET_LITTER_LIMIT, petRestsUntil } from "@hype/contracts/pets/rest";
 import {
 	InventoryItemModel,
@@ -242,6 +244,17 @@ describe("a trade", () => {
 });
 
 describe("a bred egg", () => {
+	test("keeps the battle rolls its parents show, also of old pets (#3611)", async () => {
+		const ids = await couple();
+		const { egg } = await breed(ids);
+		const pets = await Promise.all(ids.map((id) => copy(id)));
+		const row = await PetBreedingModel.findById(egg.id).lean();
+		expect(row?.parents.map(({ genes }) => genes)).toEqual(
+			pets.map((pet) => withBattleGenes(pet as PetCopy))
+		);
+		expect(row?.parents[0]?.genes.attack?.shown).toBeGreaterThan(0);
+	});
+
 	test("hatches when it is ready, into a baby of its parents", async () => {
 		const ids = await couple({}, { generation: 3 });
 		const serials = await Promise.all(ids.map((id) => serialOfRow(id)));
@@ -273,6 +286,30 @@ describe("a bred egg", () => {
 		expect(row).toMatchObject({ state: "hatched", young: { serial } });
 		// The next litter can be paid now, by two that are ready.
 		await breed(await couple(), PRICE, READY);
+	});
+
+	test("that hatches a first Mythic gives it its title, once (#3775)", async () => {
+		player = await makePlayer("mythics", { credits: 10 * CREDITS });
+		const genes: PetGenes = {
+			...TEST_GENES,
+			strength: { hidden: [5, 5], shown: 5 },
+		};
+		const hatch = async () => {
+			const ids = await couple({ genes });
+			const { egg } = await breed(ids, petBreedingPrice(genes, genes));
+			return await copy((await hatchBredEgg(player, egg.id, READY)).pet.id);
+		};
+		const young = [await hatch(), await hatch()];
+		// Seldom what shows is new, so one of them may be of another rarity.
+		const mythics = young.filter(
+			(pet) => petRarity(pet?.genes ?? {}) === "Mythic"
+		);
+		expect(young.flatMap((pet) => pet?.earned ?? [])).toEqual(
+			mythics.length > 0 ? ["first-mythic"] : []
+		);
+		expect(mythics[0]?.earned ?? []).toEqual(
+			mythics.length > 0 ? ["first-mythic"] : []
+		);
 	});
 
 	test("hatches once, also when it is asked four times at once", async () => {

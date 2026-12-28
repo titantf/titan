@@ -245,7 +245,7 @@ export const createListingEffect = Effect.fn("market.createListing")(function* (
 				return {
 					id: String(listingId),
 					item,
-					message: `${item.quality} ${item.name} was successfully listed on the Marketplace for ${asking}.`,
+					message: `${item.quality} ${item.name} was successfully listed on the Market for ${asking}.`,
 					price: priceCents,
 				};
 			}),
@@ -409,13 +409,13 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 				[
 					{
 						category: "market",
-						message: `Your ${copyLabel(item)} on the Marketplace has been sold to ${actor.name}. Your account has been credited ${dollars(net)}.`,
+						message: `Your ${copyLabel(item)} on the Market has been sold to ${actor.name}. Your account has been credited ${dollars(net)}.`,
 						payload: {
 							href: `/market/${String(listing.itemId)}`,
 							listingId: String(listing._id),
 						},
 						recipientId: listing.sellerId,
-						title: "Item Sold on Marketplace",
+						title: "Item Sold on the Market",
 						type: "market.listing.sold",
 					},
 				],

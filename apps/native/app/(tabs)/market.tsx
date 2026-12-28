@@ -37,7 +37,11 @@ function ListingRow({ group }: { group: BrowseGroup }) {
 			className="flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
 				router.push({
-					params: { ref: group.item.id },
+					params: {
+						// The next page can only show sellers who ask for credits.
+						forItems: String(group.forItemsCount),
+						ref: group.item.id,
+					},
 					pathname: "/market/item/[ref]",
 				})
 			}

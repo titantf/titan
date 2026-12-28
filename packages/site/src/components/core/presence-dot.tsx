@@ -18,11 +18,12 @@ const DOT: Record<PresenceKind, string> = {
 export const isAway = (presence: Presence): boolean =>
 	presence.state === "playing" && presence.away === true;
 
-/** "Playing on HK - MvM x1000", "Away on ...", "Online on the site", "Offline". */
+/** "Playing on [HK] MvM x1000", "Away on ...", "Online on the site", "Offline". */
 export function presenceLabel(presence: Presence): string {
 	if (presence.state === "playing") {
 		const doing = isAway(presence) ? "Away" : "Playing";
-		return presence.server ? `${doing} on ${presence.server}` : doing;
+		const place = presence.country ? `[${presence.country}] ` : "";
+		return presence.server ? `${doing} on ${place}${presence.server}` : doing;
 	}
 	return presence.state === "online" ? "Online on the site" : "Offline";
 }

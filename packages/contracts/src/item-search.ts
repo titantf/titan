@@ -7,6 +7,8 @@
 // and any case. The first word may sit anywhere in the text; a number after
 // it only where a number starts, so "item 1" does not find "Item 21". A type
 // name also finds the type's other name (#846: "Battle Cry", "Battle Call").
+// A letter finds its accented forms and a straight quote the curly ones, both
+// ways: "pinata" finds "Piñata", and a phone's "you’re" finds "You're".
 //
 // The rule is one pattern (`itemSearchPattern`): `itemSearchMatcher` tests it
 // in memory and `itemSearchFilter` (@hype/db) sends the same one to MongoDB,
@@ -42,6 +44,38 @@ export const itemSearchText = (
 		.join(" ")
 		.toUpperCase();
 
+/** Characters a search takes for one another, in upper case as the text is. */
+const SAME: readonly string[] = [
+	"AÀÁÂÃÄÅĀĂĄ",
+	"CÇĆĈĊČ",
+	"DĎ",
+	"EÈÉÊËĒĔĖĘĚ",
+	"GĜĞĠĢ",
+	"HĤ",
+	"IÌÍÎÏĨĪĬĮİ",
+	"JĴ",
+	"KĶ",
+	"LĹĻĽ",
+	"NÑŃŅŇ",
+	"OÒÓÔÕÖŌŎŐ",
+	"RŔŖŘ",
+	"SŚŜŞŠ",
+	"TŢŤ",
+	"UÙÚÛÜŨŪŬŮŰŲ",
+	"WŴ",
+	"YÝŶŸ",
+	"ZŹŻŽ",
+	"'’‘`´ʼ",
+	'"“”„',
+];
+const SAME_AS = new Map(
+	SAME.flatMap((all) => [...all].map((one) => [one, `[${all}]`] as const))
+);
+
+/** The pattern of one word: its own letters, with or without accents. */
+const wordPattern = (word: string): string =>
+	[...word].map((one) => SAME_AS.get(one) ?? escapeRegex(one)).join("");
+
 const wordsOf = (text: string): string[] =>
 	text.toUpperCase().split(SPACES).filter(Boolean);
 
@@ -49,8 +83,8 @@ const wordsOf = (text: string): string[] =>
 function everyWord(words: readonly string[]): string {
 	const parts = words.map((word, i) =>
 		i > 0 && STARTS_WITH_DIGIT.test(word)
-			? `(?:^|\\D)${escapeRegex(word)}`
-			: escapeRegex(word)
+			? `(?:^|\\D)${wordPattern(word)}`
+			: wordPattern(word)
 	);
 	return parts.length > 1
 		? `^${parts.map((part) => `(?=[\\s\\S]*${part})`).join("")}`

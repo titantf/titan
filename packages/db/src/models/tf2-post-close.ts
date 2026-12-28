@@ -23,6 +23,11 @@ export interface PostCloseFields {
 	 * that agrees closes the listing; one that disagrees clears this.
 	 */
 	itemsGoneAt?: Date;
+	/**
+	 * When Steam first showed some of the haves missing, but not all. Auto-bump
+	 * waits until a read shows every one again (#3965).
+	 */
+	itemsMissingAt?: Date;
 	/** The trader's answer to "Where did it sell?", when they gave one. */
 	soldVia?: SoldVia;
 	/** Their words when the answer is "other". */
@@ -35,6 +40,7 @@ export function withPostClose(schema: Schema): void {
 		closedReason: { enum: POST_CLOSE_REASONS, type: String },
 		itemsCheckedAt: { type: Date },
 		itemsGoneAt: { type: Date },
+		itemsMissingAt: { type: Date },
 		soldVia: { enum: SOLD_VIA, type: String },
 		soldViaText: { maxlength: SOLD_VIA_TEXT_MAX, type: String },
 	});

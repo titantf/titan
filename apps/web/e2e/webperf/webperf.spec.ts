@@ -90,9 +90,11 @@ const CLS_PAGES: { pattern: string; role: "signed-out" | "user" }[] = [
 	{ pattern: "/maps", role: "signed-out" },
 	{ pattern: "/shop", role: "signed-out" },
 	{ pattern: "/notifications", role: "user" },
-	{ pattern: "/inventory/[user]", role: "signed-out" },
+	{ pattern: "/u/[steamId]/inventory", role: "signed-out" },
 	{ pattern: "/forum", role: "signed-out" },
 	{ pattern: "/", role: "signed-out" },
+	{ pattern: "/servers", role: "signed-out" },
+	{ pattern: "/market/[item]", role: "user" },
 ];
 
 for (const { pattern, role } of CLS_PAGES) {
@@ -145,6 +147,18 @@ test("first data is server-rendered (shop, notifications, profile feed, inventor
 	expect(shop).toMatch(/<img[^>]*src="\/assets\//i);
 	expect(shop).not.toContain("unknown.gif");
 
+	// In the phone's order: YOU before the card is pushed off the screen by it
+	// when the page comes in parts (#3561).
+	const play = await html(signedOut, "/servers");
+	const card = play.indexOf('class="play-hero-card"');
+	expect(card).toBeGreaterThan(0);
+	expect(play.indexOf('class="play-hero-you"')).toBeGreaterThan(card);
+
+	// The viewer's own buttons, which pushed the page down later (#3563).
+	expect(await html(user, pathOf("/market/[item]"))).toContain(
+		"Place buy order"
+	);
+
 	const notifications = await html(user, "/notifications");
 	// A day's heading with its first row under it.
 	expect(notifications).toMatch(
@@ -161,7 +175,7 @@ test("first data is server-rendered (shop, notifications, profile feed, inventor
 		expect(tabs).toBeLessThan(firstDeferred);
 	}
 
-	const inventory = await html(signedOut, pathOf("/inventory/[user]"));
+	const inventory = await html(signedOut, pathOf("/u/[steamId]/inventory"));
 	expect(inventory).toMatch(/fetchPriority="high"/i);
 
 	await signedOut.close();

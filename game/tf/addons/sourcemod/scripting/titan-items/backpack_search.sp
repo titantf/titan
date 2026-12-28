@@ -1,5 +1,5 @@
 // titan-items: text typed after a backpack command (#1915): "!bp rocket",
-// "!em dance", "!chests rare", "!titles boss". The search is the one of !si: it
+// "!emotes dance", "!chests rare", "!titles boss". The search is the one of !si: it
 // is part of the list's filter (invcache_filter.sp), so the cached pages, the
 // refresh behind and the API read all serve it. One hit opens the item.
 

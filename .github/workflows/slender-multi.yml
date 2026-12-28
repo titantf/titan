@@ -1,0 +1,54 @@
+# Several bosses in one round of Slender Fortress on a real TF2 server (titantf/titan#3269, #3270): copies count for their
+# boss, and a static death is shown at the boss that did it. The runner is the server: no players, gone when the job ends.
+# It downloads the whole game (about 14 GB), so it runs only when these files change, or by hand.
+# Steps: game/tests/slender-multi.sh.
+#
+# `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
+name: Slender with several bosses on a server
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - game/tests/slender-multi*
+      - game/server/plugins/slender/fork.env
+      - .github/workflows/slender-multi.yml
+
+permissions:
+  contents: read
+
+# A test of a change that is not pushed yet has its own place in line: else the next push throws it out (#2948).
+concurrency:
+  group: slender-multi${{ inputs.patch && github.run_id || '' }}
+
+jobs:
+  slender-multi:
+    # In turn with the game server tests of all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-3, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - name: Run several bosses on a server
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/slender-multi.sh "$RUNNER_TEMP/slender-multi"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: slender-multi
+          path: ${{ runner.temp }}/slender-multi
+          retention-days: 14

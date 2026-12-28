@@ -40,7 +40,9 @@ build "$ROOT/game/tests/x1000-fan-test.sp" x1000-fan-test
 if [[ -n ${FAN_BEFORE:-} ]]; then
 	old() { git -c safe.directory='*' -C "$ROOT" show "$FAN_BEFORE:game/$1"; }
 	old server/plugins/tf2x1000.sp >/tmp/before/people.sp
-	for f in boost-pure balance; do old server/plugins/tf2x1000/$f.sp >/tmp/before/tf2x1000/$f.sp; done
+	for f in boost-pure balance limits-pure crits clips hurt; do # an old commit does not have them all
+		old server/plugins/tf2x1000/$f.sp >/tmp/before/tf2x1000/$f.sp 2>/dev/null || rm /tmp/before/tf2x1000/$f.sp
+	done
 	bots /tmp/before/people.sp /tmp/before/bots.sp
 	build /tmp/before/bots.sp before
 	old tf/addons/sourcemod/configs/x1000.pvp.txt >/tmp/before/pvp.txt

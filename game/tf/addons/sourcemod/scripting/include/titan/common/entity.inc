@@ -48,6 +48,11 @@ stock bool Titan_IsValidServerEnt(int entity)
 	return (entity > MaxClients || entity < -1) && IsValidEntity(entity);
 }
 
+/**
+ * Edicts in use besides the world and the player slots. Counted one by one (0.13 ms): the engine's own
+ * GetEntityCount() no longer agreed with this after RemoveEdict() in test-titan-server-net (#3971), and the
+ * limits that keep a server alive hang on it.
+ */
 stock int Titan_GetEntityCount()
 {
 	int count = 0;

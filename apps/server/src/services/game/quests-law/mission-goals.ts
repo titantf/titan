@@ -24,6 +24,10 @@ export interface MissionGoalDef {
 	points?: number | null;
 }
 
+/** Staff also write the tag as "Slender Fortress"; the pool takes both. */
+const isSlenderGoal = ({ gamemode }: MissionGoalDef): boolean =>
+	gamemode?.startsWith(SLENDER_TAG) ?? false;
+
 /**
  * Humans the minimum goals are based on: the plugin's reported peak or the
  * server's own session peak minus `sessionSlack` (spectators have sessions but
@@ -99,9 +103,7 @@ export async function checkMissionGoals(
 	const { sessions } = seen;
 	// Slender: most players wait on BLU and play no part in the goal, so the
 	// sessions say nothing about the players in the round (titantf/titan#1732).
-	const humans = defs.every((d) => d.gamemode === SLENDER_TAG)
-		? peakHumans
-		: seen.humans;
+	const humans = defs.every(isSlenderGoal) ? peakHumans : seen.humans;
 	const required = minimumMissionGoals(p.mode, p.objectives, defs, humans);
 	ctx.audit({
 		missionGoals: {

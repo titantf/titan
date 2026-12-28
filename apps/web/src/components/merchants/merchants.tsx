@@ -95,7 +95,7 @@ export function SupplyMerchant() {
 /** Spy, the Broker, on the Marketplace. */
 export function MarketMerchant() {
 	return (
-		<MerchantBand label="The Broker, Marketplace merchant">
+		<MerchantBand label="The Broker, Market merchant">
 			<BrokerLive />
 		</MerchantBand>
 	);
@@ -107,7 +107,7 @@ export function MarketMerchant() {
  */
 export function MarketMerchantWaiting() {
 	return (
-		<MerchantBand label="The Broker, Marketplace merchant">
+		<MerchantBand label="The Broker, Market merchant">
 			<Standing who="broker" />
 		</MerchantBand>
 	);

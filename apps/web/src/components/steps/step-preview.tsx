@@ -40,6 +40,7 @@ function StepHead({
 	heading: string;
 	place: string;
 }) {
+	const words = step.words ?? STATE_WORDS[step.state];
 	return (
 		<SheetHeader className="pr-12">
 			<p className="text-muted-foreground text-xs">
@@ -64,8 +65,8 @@ function StepHead({
 						<span className="min-w-0">{step.title}</span>
 					</SheetTitle>
 					<SheetDescription>
-						{STATE_WORDS[step.state][0]?.toUpperCase()}
-						{STATE_WORDS[step.state].slice(1)}
+						{words[0]?.toUpperCase()}
+						{words.slice(1)}
 						{step.goal > 0 && step.state !== "locked"
 							? ` · ${formatNumberFull(Math.min(step.progress, step.goal))} of ${formatNumberFull(step.goal)}`
 							: ""}

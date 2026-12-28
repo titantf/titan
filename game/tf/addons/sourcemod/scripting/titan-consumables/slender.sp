@@ -3,8 +3,9 @@
 // The Entry Ticket is for a player who waits (also dead, or as a ghost), the
 // Escape Ticket for one who is still in the round. A ghost flies about in the round
 // but is out of it: no field, dust or warp (#2742). What a respawn cannot do here is
-// in slender_pure.sp (#2743, #2744).
+// in slender_pure.sp (#2743, #2744), with the death cam (#3261) and the sizes (#3262).
 
+#include <titan/slender-map>
 #include "slender_pure.sp"
 
 #define SLENDER_ENTRY "Item_EntryTicket"
@@ -54,7 +55,17 @@ static SlenderItem Slender_ItemOf(const char[] fn)
 	{
 		return SlenderItem_Warp;
 	}
+	if (StrEqual(fn, "Item_InflatableHead") || StrEqual(fn, "Item_InflatableHands") || StrEqual(fn, "Item_InflatableTorso"))
+	{
+		return SlenderItem_Size;
+	}
 	return Aoe_IndexOf(fn) != -1 || StrEqual(fn, "Item_GlowingDust") ? SlenderItem_Place : SlenderItem_Other;
+}
+
+/** The boss has this player: the kill follows when the camera ends. */
+static bool Slender_InDeathCam(int client)
+{
+	return GetFeatureStatus(FeatureType_Native, "SF2_IsClientInDeathCam") == FeatureStatus_Available && SF2_IsClientInDeathCam(client);
 }
 
 static SlenderStop Slender_StopOf(int client, SlenderItem item)
@@ -63,7 +74,8 @@ static SlenderStop Slender_StopOf(int client, SlenderItem item)
 	{
 		return SlenderStop_None;
 	}
-	return Slender_Stops(item, SF2_IsClientInGhostMode(client), SF2_IsClientProxy(client), SF2_DidClientEscape(client));
+	return Slender_Stops(item, SF2_IsClientInGhostMode(client), SF2_IsClientProxy(client), SF2_DidClientEscape(client),
+		Slender_InDeathCam(client), !SF2_IsClientEliminated(client));
 }
 
 /** Items that would do nothing for this player, or reach into the round from outside it. */
@@ -79,13 +91,17 @@ bool Slender_CheckPlayer(int client, const char[] fn)
 			Cons_Refuse(client, fn, false, "slender_escaped", "You already escaped, and a Space Warp would only bring you back here. The item was not consumed.");
 		case SlenderStop_Caught:
 			Cons_Refuse(client, fn, false, "slender_reanimator", "A Reanimator cannot bring anybody back into a Slender round. An Entry Ticket brings you in. The item was not consumed.");
+		case SlenderStop_DeathCam:
+			Cons_Refuse(client, fn, false, "slender_deathcam", "The boss has you, so this item cannot help you now. The item was not consumed.");
+		case SlenderStop_Size:
+			Cons_Refuse(client, fn, false, "slender_size", "The Slender round gives you your normal size back at once. Use this while you wait for the next round, and not as a ghost. The item was not consumed.");
 		default:
 			return true;
 	}
 	return false;
 }
 
-/** The user of a Space Warp became a ghost or proxy, or escaped, while it charged. */
+/** The user of a Space Warp became a ghost or proxy, escaped or was caught while it charged. */
 bool Slender_StopsWarp(int client)
 {
 	return Slender_StopOf(client, SlenderItem_Warp) != SlenderStop_None;
@@ -95,6 +111,16 @@ bool Slender_StopsWarp(int client)
 bool Slender_IsGhost(int client)
 {
 	return Gamemode_IsSF2() && SF2_IsClientInGhostMode(client);
+}
+
+/** The speed of a Magic Circle. The mode sets the speed itself in each tick and only looks at the buff of an ally (#3263). */
+void Slender_SpeedUp(int client, float seconds)
+{
+	TF2_AddCondition(client, TFCond_HalloweenSpeedBoost, seconds);
+	if (Gamemode_IsSF2())
+	{
+		TF2_AddCondition(client, TFCond_SpeedBuffAlly, seconds);
+	}
 }
 
 /** The mode sets the gravity to 1.0 each time somebody presses or lets go of jump or duck. What an item holds low stays low. */
@@ -113,6 +139,20 @@ void Slender_KeepGravity(int client)
 	{
 		SetEntityGravity(client, held);
 	}
+}
+
+/** The other players who are still in the round and did not get out. */
+static int Slender_OthersInside(int client)
+{
+	int others;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (i != client && IsClientInGame(i) && IsPlayerAlive(i) && TitanSlender_InRound(i) && !SF2_DidClientEscape(i))
+		{
+			others++;
+		}
+	}
+	return others;
 }
 
 /** The tickets' own rules; the round itself is checked before. */
@@ -151,6 +191,17 @@ bool Slender_CheckTicket(int client, const char[] fn)
 	if (!IsPlayerAlive(client) || !TitanSlender_InRound(client))
 	{
 		Cons_Refuse(client, fn, false, "slender_not_in_round", "Only a player in the round can escape. The item was not consumed.");
+		return false;
+	}
+	if (Slender_InDeathCam(client))
+	{
+		Cons_Refuse(client, fn, false, "slender_deathcam", "The boss has you, so this item cannot help you now. The item was not consumed.");
+		return false;
+	}
+	int pages;
+	if (Slender_EscapeLoses(TitanSlender_MapGoals(pages), Slender_OthersInside(client)))
+	{
+		Cons_Refuse(client, fn, false, "slender_last_no_exit", "This map has no exit and you are the last one in the round: if you leave, the round is lost. The item was not consumed.");
 		return false;
 	}
 	return true;

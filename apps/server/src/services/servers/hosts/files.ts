@@ -39,7 +39,8 @@ export const FILE_CHANGED = {
 };
 export const FILE_EXISTS = {
 	code: "FILE_EXISTS",
-	description: "A file with this name is already there: send `replace`",
+	description:
+		"A file with this name is already there (an upload may send `replace`)",
 	status: 409,
 };
 
@@ -311,6 +312,7 @@ export async function renamePath(
 	const to = hostPath(input.to);
 	const { host, target } = await managed(id, true);
 	await assertMovable(target, [from]);
+	await assertFree(target, parentPath(to), [to], { self: from });
 	await runLogged(log, `moved ${from} to ${to} on ${host.name}`, () =>
 		hostCall(target, "POST", "/files/rename", { json: { from, to } })
 	);
@@ -332,17 +334,23 @@ export async function deletePaths(
 	);
 }
 
-/** Refuses names that are taken, unless `replace` names plain files. */
+/**
+ * Refuses names that are taken, unless `replace` names plain files. `self` is
+ * the file that gets the new name: it does not stand in its own way when only
+ * the letter case changes.
+ */
 async function assertFree(
 	target: HostTarget,
 	dir: string,
 	paths: readonly string[],
-	replace: boolean
+	{ replace = false, self }: { replace?: boolean; self?: string }
 ): Promise<void> {
 	const { entries } = await listOn(target, dir);
 	// Some machines do not tell `A.txt` from `a.txt`.
 	const wanted = new Set(paths.map((path) => path.toLowerCase()));
-	const taken = entries.filter((e) => wanted.has(e.path.toLowerCase()));
+	const taken = entries.filter(
+		(e) => e.path !== self && wanted.has(e.path.toLowerCase())
+	);
 	const odd = taken.find((e) => e.type !== "file");
 	if (odd) {
 		throw badRequest(`${odd.name} is a folder or a link on the server`);
@@ -393,7 +401,7 @@ export async function uploadFiles(
 		assertNoSecrets(new Uint8Array(content));
 	}
 	const { host, target } = await managed(id, true);
-	await assertFree(target, dir, paths, replace);
+	await assertFree(target, dir, paths, { replace });
 	const change = await runChange(
 		log,
 		`uploaded ${paths.join(", ")} to ${host.name}`,

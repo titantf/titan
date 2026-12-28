@@ -61,7 +61,7 @@ export const marketBrowseRoutes = new Hono<AppEnv>()
 		describe({
 			response: marketPulseSchema,
 			summary:
-				"Marketplace facts, the newest sales and the shelves (just listed, most traded, wanted)",
+				"Market facts, the newest sales and the shelves (just listed, most traded, wanted)",
 		}),
 		async (c) => {
 			const body: MarketPulse = await marketPulse();

@@ -290,6 +290,7 @@ export async function getCurrentOrder(
 	return recent ? serializeOrder(recent, config, now.getTime()) : null;
 }
 
+/** Cancelled already: the same answer, so a repeated call reads as done. */
 export async function cancelOrder(
 	userId: Id,
 	orderId: string,
@@ -310,6 +311,9 @@ export async function cancelOrder(
 	}).lean<OrderLean>();
 	if (!existing) {
 		throw new TradebotError(404, "ORDER_NOT_FOUND", "Order not found");
+	}
+	if (existing.status === "cancelled") {
+		return serializeOrder(existing, config);
 	}
 	const busy: Partial<Record<KeyPaymentOrderStatus, string>> = {
 		accepted: "Your trade is being processed and can no longer be cancelled",

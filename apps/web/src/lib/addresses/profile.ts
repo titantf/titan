@@ -1,6 +1,11 @@
 import { isFeedTab } from "@/components/social/feed-tabs";
+import { collectionHref } from "@/config/collection-views";
 import { CAREER_HREF, LEADERBOARD_CHILDREN } from "@/config/leaderboard-pages";
-import { isProfileTab } from "@/config/profile-pages";
+import {
+	isProfileTab,
+	PROFILE_TABS_ID,
+	profileTabHref,
+} from "@/config/profile-pages";
 
 import type { AddressRule } from "./rule";
 
@@ -36,6 +41,8 @@ const LEADERBOARD_TABS: AddressRule = {
 const PROFILE = /^\/u\/[^/]+$/;
 const FEED = /^\/(?:activity)?$/;
 const COLLECTION = /^\/collection(?:\/(?!checklist$)[^/]+)?$/;
+const PLAYER_INVENTORY = /^\/inventory\/\d{17}$/;
+const PLAYER_COLLECTION = /^\/collection\/\d{17}(?:\/(?:checklist|pets))?$/;
 
 /** `?tab=<tab>` and `?view=staff` of a profile are pages below it. */
 const PROFILE_TABS: AddressRule = {
@@ -50,6 +57,34 @@ const PROFILE_TABS: AddressRule = {
 			return `${pathname}/${tab}`;
 		}
 		return query.has("tab") || query.has("view") ? pathname : null;
+	},
+};
+
+/**
+ * A player's inventory and collection are tabs of their profile (#3638): the
+ * old link opens there, below the header. An
+ * old address with another kind of id is looked up by its own page
+ * (lib/player-tab-redirect.ts).
+ */
+const INVENTORY_TAB: AddressRule = {
+	from: PLAYER_INVENTORY,
+	keys: [],
+	to: (_query, pathname) =>
+		profileTabHref(pathname.split("/")[2] ?? "", "inventory"),
+};
+
+const COLLECTION_TAB: AddressRule = {
+	from: PLAYER_COLLECTION,
+	keys: ["view"],
+	to: (query, pathname) => {
+		const [, , steamId = "", below] = pathname.split("/");
+		const page = below
+			? `${collectionHref("book", steamId)}/${below}`
+			: collectionHref(
+					query.get("view") === "checklist" ? "checklist" : "book",
+					steamId
+				);
+		return `${page}#${PROFILE_TABS_ID}`;
 	},
 };
 
@@ -84,6 +119,8 @@ const FEED_TABS: AddressRule = {
 export const PROFILE_ADDRESSES: readonly AddressRule[] = [
 	LEADERBOARD_TABS,
 	PROFILE_TABS,
+	INVENTORY_TAB,
+	COLLECTION_TAB,
 	COLLECTION_VIEWS,
 	FEED_TABS,
 ];

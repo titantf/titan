@@ -27,8 +27,10 @@ const BATCH = 10;
 const COUNT_MAX_MS = 30_000;
 
 /**
- * What a first sign-in leaves behind, or what only names the Steam account:
- * none of it is worth anything, so it does not refuse a move. Rows with the
+ * What a first sign-in and a look around the site leave behind, or what only
+ * names the Steam account: none of it is worth anything, so it does not refuse
+ * a move. The new account has to sign in once, and its profile can be opened
+ * by anyone: a page that was only looked at must never count. Rows with the
  * user id stay on the locked account; rows with only the SteamID64 join the
  * player's own. Any collection that is not here refuses the move, a new one
  * included.
@@ -40,18 +42,28 @@ export const HARMLESS_COLLECTIONS = new Set<string>([
 	"blog_views",
 	"calendar_views",
 	"chat_player_lines",
+	"chat_reads",
+	"forum_reads",
+	"forum_views",
 	"game_events",
 	"game_presences",
 	"heartbeat_players",
+	"hub_views",
 	"idempotency_records",
 	"launcher_presence",
 	// Every Titan 3 player is given the same medals on their first sign-in.
 	"medal_grants",
 	"notifications",
 	"patch_views",
+	// Who came by the profile, as counts: written by the visits of others.
+	"profile_insight_days",
 	"rate_limits",
+	"section_seens",
 	"server_connects",
 	"server_disconnects",
+	// The order of a feed that was opened, kept for a day.
+	"social_feed_rankings",
+	"social_profile_viewers",
 	"steam_ban_checks",
 	"tf2_backpack_snapshots",
 	"web_push_subscriptions",

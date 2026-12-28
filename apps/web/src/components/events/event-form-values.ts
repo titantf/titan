@@ -195,7 +195,7 @@ export function changedCoHosts(
  * The toast for a failed save: the first form error, else the first field
  * error as "field: message", else the API message.
  */
-export function saveErrorMessage(error: Error): string {
+export function saveErrorMessage(error: unknown): string {
 	if (!(error instanceof ApiError)) {
 		return "Failed to save the event";
 	}

@@ -112,12 +112,12 @@ jobs:
         run: |
           cargo test --locked --lib idle:: -- --include-ignored
       # Only Windows keeps a file in place while a program has it open, and says
-      # "Access is denied" for that and for a folder without rights (#2866, #2876).
+      # "Access is denied" for that and for a folder without rights (#2866, #2876, #3896).
       - name: Files in use and folders without rights
         if: ${{ !cancelled() }}
         working-directory: apps/desktop/src-tauri
         run: |
-          cargo test --locked --lib -- content::tests:: content::damage:: content::download:: content::leave:: fsutil:: front:: uninstall::
+          cargo test --locked --lib -- content::tests:: content::damage:: content::download:: content::leave:: fsutil:: front:: settings:: uninstall::
 
   # RustSec advisories (vulnerable, unmaintained, yanked), licenses, banned
   # sources and wildcard requirements for the locked Rust tree, against

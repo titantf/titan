@@ -34,6 +34,7 @@ const copyViewOf = (pet: OwnPet): PetCopyView => ({
 	skin: pet.skin,
 	species: pet.species,
 	speciesName: pet.speciesName,
+	stats: pet.stats,
 	// A pet title is an item of its own: only an earned one is the pet's.
 	title: pet.title?.earned ? pet.title.text : "",
 });

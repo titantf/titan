@@ -11,7 +11,10 @@
 // as `admin.log {kind: banCheckSkipped, message: reason}` (queued while the
 // API is down; the API opens a `banCheckSkipped` alert for staff), and the
 // `bans` section is fetched again with backoff. A ban that shows up
-// later still kicks (update forward or retry). The one error that refuses
+// later still kicks (update forward or retry). While the API is online the
+// answer may only be late (#4174: NOT_PRESENT until the API knows the player's
+// session), so staff hear of it when BAN_ALERT_TRIES retries found none, or
+// when the API went down meanwhile. The one error that refuses
 // the join is DEV_SERVER_RESTRICTED: a dev-trust server only serves its dev
 // list, so everyone else is told this is a staff test server.
 //
@@ -31,6 +34,8 @@
 #define BAN_DEV_RESTRICTED "DEV_SERVER_RESTRICTED"
 #define BAN_RETRY_FIRST_SECONDS 15.0
 #define BAN_RETRY_MAX_TRIES 5
+/** Staff hear of a missing answer at this retry: 15 + 30 + 60 s after the join. */
+#define BAN_ALERT_TRIES 3
 
 bool g_bBanSkipLogged[MAXPLAYERS + 1];
 bool g_bBanRetrying[MAXPLAYERS + 1];
@@ -74,26 +79,6 @@ bool Bans_Check(int client, bool joining)
 		Bans_Skip(client, reason);
 	}
 	return false;
-}
-
-/**
- * Why there is no ban answer: the section's error stub when it has one,
- * else what titan-api's breaker says about the API.
- */
-static void Bans_SkipReason(const char[] error, char[] reason, int maxlen)
-{
-	if (error[0] != '\0')
-	{
-		strcopy(reason, maxlen, error);
-		return;
-	}
-	switch (TitanAPI_GetState())
-	{
-		case TitanApi_Degraded: strcopy(reason, maxlen, "API unreachable (timeout or 5xx)");
-		case TitanApi_Misconfigured: strcopy(reason, maxlen, "API refused the server (401/403)");
-		case TitanApi_Starting: strcopy(reason, maxlen, "API not answered yet");
-		default: strcopy(reason, maxlen, "section missing");
-	}
 }
 
 /** Kick for the ban in the section unless it already ran out. */
@@ -170,14 +155,16 @@ bool Bans_Restricted(int client)
 	return StrEqual(error, BAN_DEV_RESTRICTED);
 }
 
-/** Let a join without a ban answer through: log it once and retry the lookup. */
+/** Let a join without a ban answer through and retry the lookup; staff hear of it now only when the API is down. */
 static void Bans_Skip(int client, const char[] reason)
 {
-	if (!g_bBanSkipLogged[client])
+	if (TitanAPI_GetState() != TitanApi_Online)
 	{
-		g_bBanSkipLogged[client] = true;
-		LogMessage("banCheckSkipped: %L joined without a ban answer (%s); retrying", client, reason);
 		Bans_LogSkipped(client, reason);
+	}
+	else
+	{
+		LogMessage("ban check: %L joined before the ban answer (%s); asking again", client, reason);
 	}
 	if (!g_bBanRetrying[client])
 	{
@@ -199,6 +186,7 @@ public Action Timer_BansRetry(Handle timer, any userId)
 	if (Bans_Check(client, false) || Bans_Known(client))
 	{
 		g_bBanRetrying[client] = false;
+		LogMessage("ban check: the late ban answer for %L is there", client);
 		return Plugin_Stop;
 	}
 	if (++g_iBanRetries[client] > BAN_RETRY_MAX_TRIES)
@@ -207,16 +195,31 @@ public Action Timer_BansRetry(Handle timer, any userId)
 		LogMessage("banCheckSkipped: no ban answer for %L after %d tries; giving up until the next update", client, BAN_RETRY_MAX_TRIES);
 		return Plugin_Stop;
 	}
+	if (g_iBanRetries[client] >= BAN_ALERT_TRIES || TitanAPI_GetState() != TitanApi_Online)
+	{
+		char error[64], reason[64];
+		Bans_SectionError(client, error, sizeof(error));
+		Bans_SkipReason(error, reason, sizeof(reason));
+		Bans_LogSkipped(client, reason);
+	}
 	TitanAPI_RefreshPlayer(client, "bans");
 	float delay = BAN_RETRY_FIRST_SECONDS * Pow(2.0, float(g_iBanRetries[client]));
 	CreateTimer(delay, Timer_BansRetry, userId, TIMER_FLAG_NO_MAPCHANGE);
 	return Plugin_Stop;
 }
 
+/** Log the missing ban answer and tell staff, once per player. */
 static void Bans_LogSkipped(int client, const char[] reason)
 {
+	if (g_bBanSkipLogged[client])
+	{
+		return;
+	}
+	g_bBanSkipLogged[client] = true;
+	LogMessage("banCheckSkipped: %L plays without a ban answer (%s); retrying", client, reason);
 	if (!Admin_CanEmit())
 	{
+		TitanStaffAlert_Send("banCheckSkipped", reason); // needs no `admin` capability (#3159)
 		return;
 	}
 	char name[MAX_NAME_LENGTH];

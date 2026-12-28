@@ -120,24 +120,6 @@ export function SeasonHero({
 				} as CSSProperties
 			}
 		>
-			{xmas ? (
-				<>
-					<span
-						aria-hidden="true"
-						className="season-hero-glow xmas-hero-glow"
-					/>
-					<XmasSnow />
-					<XmasDrift />
-					<XmasGarland />
-				</>
-			) : (
-				<span aria-hidden="true" className="season-hero-glow season-paint" />
-			)}
-			<SeasonCrest
-				className="season-hero-crest absolute top-0 right-5 sm:right-12"
-				season={season}
-				size="lg"
-			/>
 			<div className="relative z-10 max-w-lg space-y-4 pr-28 sm:max-w-2xl sm:pr-40">
 				<p className="font-bold text-[13px] text-white/70 uppercase tracking-[0.18em]">
 					Season {season.number}
@@ -169,6 +151,28 @@ export function SeasonHero({
 					<NoStanding frozen={frozen} signedIn={signedIn} />
 				)}
 			</div>
+
+			{/* The scenery after the words, which lie over it (z-10): the browser
+			    draws the banner while its HTML still comes in, and a drift on the
+			    floor of a banner without its words jumped down with them (#1459). */}
+			{xmas ? (
+				<>
+					<span
+						aria-hidden="true"
+						className="season-hero-glow xmas-hero-glow"
+					/>
+					<XmasSnow />
+					<XmasDrift />
+					<XmasGarland />
+				</>
+			) : (
+				<span aria-hidden="true" className="season-hero-glow season-paint" />
+			)}
+			<SeasonCrest
+				className="season-hero-crest absolute top-0 right-5 sm:right-12"
+				season={season}
+				size="lg"
+			/>
 		</header>
 	);
 }

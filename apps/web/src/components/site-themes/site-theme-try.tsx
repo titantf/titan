@@ -2,10 +2,13 @@
 
 import dynamic from "next/dynamic";
 
+import { optionalPart } from "@/lib/optional-part";
+
 import { useTrial } from "./try-store";
 
 const SiteThemeTryBar = dynamic(
-	() => import("./site-theme-try-bar").then((m) => m.SiteThemeTryBar),
+	() =>
+		optionalPart(import("./site-theme-try-bar").then((m) => m.SiteThemeTryBar)),
 	{ ssr: false }
 );
 

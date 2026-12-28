@@ -20,8 +20,23 @@ function Paid() {
 	);
 }
 
-/** A step with no reward of its own: what finishing it is for. */
-function TowardBonus() {
+/**
+ * A step with no reward of its own: what finishing it is for. Only the trophy
+ * where every step is like that: the bonus under them says it once.
+ */
+function TowardBonus({ every }: { every: boolean }) {
+	if (every) {
+		return (
+			<span className="shrink-0" title="Counts toward the bonus">
+				<TrophyIcon
+					aria-hidden="true"
+					className="size-5 text-muted-foreground"
+					strokeWidth={1.8}
+				/>
+				<span className="sr-only">Counts toward the bonus</span>
+			</span>
+		);
+	}
 	return (
 		<span className="flex w-20 shrink-0 flex-col items-end gap-1 text-right sm:w-28">
 			<TrophyIcon
@@ -45,15 +60,18 @@ export function StepReward({
 	rewards,
 	paid,
 	bonus,
+	bonusOnly,
 }: {
 	rewards: RewardView[];
 	paid: boolean;
 	/** The campaign has a bonus. */
 	bonus: boolean;
+	/** No step of the campaign has a reward of its own. */
+	bonusOnly: boolean;
 }) {
 	const [first] = rewards;
 	if (!first) {
-		return bonus ? <TowardBonus /> : null;
+		return bonus ? <TowardBonus every={bonusOnly} /> : null;
 	}
 	const more = rewards.length - 1;
 	return (

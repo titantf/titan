@@ -93,13 +93,12 @@ describe("caps", () => {
 		open(signedIn(2, 998));
 	});
 
-	test("streams per address, signed in or not, with one IPv6 /64 as one address", () => {
+	test("signed-out streams per address, with one IPv6 /64 as one address", () => {
 		const ip = "203.0.113.9";
 		for (let i = 0; i < LIVE_STREAMS_PER_IP; i += 1) {
-			open(i % 2 ? owner({ ip }) : signedIn(1000 + i, 2000 + i, ip));
+			open(owner({ ip }));
 		}
 		expect(refused(owner({ ip }))).toContain("address");
-		expect(refused(signedIn(5, 5, ip))).toContain("address");
 		open(owner({ ip: "203.0.113.10" }));
 
 		for (let i = 0; i < LIVE_STREAMS_PER_IP; i += 1) {
@@ -107,6 +106,19 @@ describe("caps", () => {
 		}
 		expect(refused(owner({ ip: "2001:db8:1:2:ffff::1" }))).toContain("address");
 		open(owner({ ip: "2001:db8:1:3::1" }));
+	});
+
+	test("a school full of signed-in players fits behind one address", () => {
+		const ip = "203.0.113.20";
+		for (let i = 0; i < LIVE_STREAMS_PER_NETWORK - 1; i += 1) {
+			open(signedIn(1000 + i, 2000 + i, ip));
+		}
+		// They take no place of the signed-out visitors there.
+		open(owner({ ip }));
+		// One address still can not fill the process.
+		expect(refused(signedIn(5, 5, ip))).toContain("network");
+		expect(refused(owner({ ip }))).toContain("network");
+		open(signedIn(5, 5, "203.0.113.21"));
 	});
 
 	test("streams per IPv6 /48, however many /64s they come from", () => {

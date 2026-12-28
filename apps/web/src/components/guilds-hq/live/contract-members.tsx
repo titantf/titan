@@ -163,7 +163,7 @@ export function ContractMembersButton({
 	return (
 		<>
 			<Button
-				className="-my-1"
+				className="-my-1 -ml-2"
 				onClick={() => setOpen(true)}
 				size="sm"
 				variant="ghost"

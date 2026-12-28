@@ -58,6 +58,7 @@ const REX: PetCopyView = {
 	skin: 0,
 	species: 1,
 	speciesName: "Seal",
+	stats: { attack: 60, defence: 48, health: 52 },
 	title: "",
 };
 

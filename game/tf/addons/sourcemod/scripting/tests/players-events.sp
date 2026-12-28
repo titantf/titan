@@ -6,6 +6,7 @@ void Events_RunTests()
 {
 	Tests_Run("events: every entry has all its texts", Test_EventTexts);
 	Tests_Run("events: the Christmas page has the dates of today's weather", Test_EventChristmas);
+	Tests_Run("events: no page promises what no plugin does", Test_EventOldPromises);
 }
 
 void Test_EventTexts()
@@ -18,6 +19,18 @@ void Test_EventTexts()
 	{
 		AssertTrue(g_sEventDetailKeys[i], g_sEventDetailWhen[i][0] != '\0' && g_sEventDetailType[i][0] != '\0'
 			&& g_sEventDetailDescription[i][0] != '\0' && g_sEventDetailChanges[i][0] != '\0');
+	}
+}
+
+// No plugin changes the chat on April Fools or forces zombie skins at Halloween (!zombie is each player's choice).
+void Test_EventOldPromises()
+{
+	for (int i = 0; i < sizeof(g_sEventDetailKeys); i++)
+	{
+		AssertTrue("no UwU chat", StrContains(g_sEventDetailChanges[i], "UwU") == -1);
+		AssertTrue("no cursed chat", StrContains(g_sEventDetailChanges[i], "Cursed Chat") == -1);
+		AssertTrue("no forced zombie skins", StrContains(g_sEventDetailChanges[i], "Forced Zombie") == -1);
+		AssertTrue("lifetime Titan Plus counts", StrContains(g_sEventDetailDescription[i], "not available for you") == -1);
 	}
 }
 

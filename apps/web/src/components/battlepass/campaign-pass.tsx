@@ -39,6 +39,7 @@ export function CampaignPass({
 		openingTier(levels, reached, maxLevel, ended)
 	);
 	const [picked, setPicked] = useState<string | null>(null);
+	const [touched, setTouched] = useState(false);
 
 	// A new search can hide the picked tier: fall back to the nearest shown.
 	const level = useMemo(() => {
@@ -63,7 +64,11 @@ export function CampaignPass({
 				<CampaignShowcase
 					item={item}
 					level={level}
-					onPick={setPicked}
+					onPick={(key) => {
+						setPicked(key);
+						setTouched(true);
+					}}
+					pops={touched}
 					reached={reached}
 					state={tierState(level.level, reached, ended, started)}
 				/>
@@ -75,6 +80,7 @@ export function CampaignPass({
 				onSelect={(next, key) => {
 					setSelected(next);
 					setPicked(key);
+					setTouched(true);
 				}}
 				picked={item?.key ?? null}
 				reached={reached}

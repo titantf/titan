@@ -41,6 +41,7 @@ public void OnPluginStart()
 	Tests_Run("hats", Test_Hats);
 	Tests_Run("drops", Test_Drops);
 	Tests_Run("off", Test_Off);
+	Tests_Run("whose body", Test_FitsBody);
 	Tests_Run("changes", Test_Changes);
 	Tests_Run("asked again until the site answers", Test_AskWait);
 	Tests_Run("weapons that are off", Test_Refused);
@@ -387,6 +388,20 @@ public void Test_Off()
 	AssertTrue("melee only: hats", Tf2L_GivesIn(Tf2Slot_Cosmetic, PvpOff_Melee));
 	AssertTrue("random event: none of ours", !Tf2L_GivesIn(Tf2Slot_Primary, PvpOff_Event));
 	AssertTrue("random event: hats", Tf2L_GivesIn(Tf2Slot_Cosmetic, PvpOff_Event));
+}
+
+public void Test_FitsBody()
+{
+	char scout[] = "models/player/scout.mdl";
+	char robot[] = "models/bots/scout/bot_scout.mdl";
+	char skeleton[] = "models/bots/skeleton_sniper/skeleton_sniper.mdl";
+	char yeti[] = "models/player/items/taunts/yeti/yeti.mdl";
+	AssertTrue("own body", Tf2L_FitsBody("", scout, false, false) && Tf2L_FitsBody("", scout, false, true));
+	AssertTrue("a robot", !Tf2L_FitsBody(robot, robot, false, false) && !Tf2L_FitsBody("", robot, false, false));
+	AssertTrue("a seasonal skeleton", !Tf2L_FitsBody(skeleton, skeleton, false, false));
+	AssertTrue("the Skeleton skin", Tf2L_FitsBody(skeleton, skeleton, true, false) && Tf2L_FitsBody(skeleton, skeleton, true, true));
+	AssertTrue("a mode's own model", !Tf2L_FitsBody(yeti, yeti, false, true));
+	AssertTrue("the Yeti skin in a mode", Tf2L_FitsBody(yeti, yeti, true, true));
 }
 
 public void Test_Changes()

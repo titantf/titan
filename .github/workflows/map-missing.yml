@@ -1,0 +1,42 @@
+# What the maps of a vote ask for that no player has (titantf/titan#3707): wall materials, props, pictures and sounds
+# that are neither packed in the map nor part of the game. By hand only; it needs no game and takes a few minutes.
+# The list is on the run's page. Steps: game/tests/maps/map-missing.py.
+#   gh workflow run map-missing.yml -f vote="Freak Fortress"
+#   gh workflow run map-missing.yml -f maps="koth_a cp_b"
+name: Missing map files
+
+on:
+  workflow_dispatch:
+    inputs:
+      vote:
+        description: Group of game/custom/hub/umc_mapcycle.txt
+        default: ""
+      maps:
+        description: Maps on our FastDL, without .bsp, split by spaces
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: map-missing
+  queue: max
+
+jobs:
+  missing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the maps
+        env:
+          VOTE: ${{ inputs.vote }}
+          MAPS: ${{ inputs.maps }}
+        run: |
+          set -euo pipefail
+          read -ra maps <<< "$MAPS"
+          [[ -z $VOTE ]] || maps+=(--vote "$VOTE")
+          python3 game/tests/maps/map-missing.py "${maps[@]}" | tee "$RUNNER_TEMP/missing.md"
+          head -c 900000 "$RUNNER_TEMP/missing.md" >> "$GITHUB_STEP_SUMMARY"

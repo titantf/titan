@@ -68,15 +68,13 @@ afterAll(async () => {
 	await mongoose.disconnect();
 }, 60_000);
 
-/** Can run `fn` again, so `fn` clears the caches itself (query-plans.test.ts). */
-async function profiled(fn: () => Promise<unknown>): Promise<Op[]> {
-	const { ops } = await profileReads(fn, { op: { $in: ["query", "command"] } });
-	return (ops as Op[]).filter(
+/** The reads of the player profiles. */
+const profileReadsOf = (ops: Op[]) =>
+	ops.filter(
 		(op) =>
 			String(op.ns).endsWith(".profiles") &&
 			(op.command?.find || op.command?.aggregate || op.command?.count)
 	);
-}
 
 /** Reads that filter by the scope's countries (the board queries themselves). */
 const scoped = (ops: Op[]) =>
@@ -85,6 +83,23 @@ const scoped = (ops: Op[]) =>
 			'"country"'
 		)
 	);
+
+/**
+ * Runs `fn` again while no read that the test checks was kept: MongoDB now and
+ * then drops that entry and keeps those of other collections (#2200). So `fn`
+ * clears the caches itself (query-plans.test.ts).
+ */
+async function profiled(
+	fn: () => Promise<unknown>,
+	checked: (ops: Op[]) => Op[] = (ops) => ops
+): Promise<Op[]> {
+	const { ops } = await profileReads(
+		fn,
+		{ op: { $in: ["query", "command"] } },
+		(found) => checked(profileReadsOf(found as Op[])).length > 0
+	);
+	return profileReadsOf(ops as Op[]);
+}
 
 function expectIndexed(ops: Op[], maxDocs: number) {
 	expect(ops.length).toBeGreaterThan(0);
@@ -107,7 +122,7 @@ describe("scoped boards read from an index in sort order", () => {
 					expect(rows).toHaveLength(25);
 					expect(rows[0]?.rank).toBe(1);
 				}
-			});
+			}, scoped);
 			const board = scoped(ops);
 			expectIndexed(board, 25);
 			for (const op of board) {
@@ -137,7 +152,7 @@ describe("scoped boards read from an index in sort order", () => {
 		const ops = await profiled(async () => {
 			clearCache();
 			expect(await casinoLeaderboard(25, SEA)).toHaveLength(25);
-		});
+		}, scoped);
 		expectIndexed(scoped(ops), 25);
 	});
 
@@ -179,7 +194,7 @@ describe("scoped boards read from an index in sort order", () => {
 			const ranks = await standingRanks({ country: "Singapore", score: N - 9 });
 			expect(ranks.country).toMatchObject({ code: "SG", rank: 1 });
 			expect(ranks.region).toMatchObject({ id: "sea", rank: 2 });
-		});
+		}, scoped);
 		expectIndexed(scoped(ops), 0);
 	});
 

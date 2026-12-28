@@ -13,11 +13,12 @@
 // user id or any message text.
 import type { DiscordSend } from "./discord-queue";
 import { field, snowflake } from "./dm-reply";
+import { changedPart, fieldPieces, TEXT_MAX } from "./log-text";
 
 /** Messages kept for the message log; the oldest go first. */
 export const MAX_CACHED = 5000;
-/** Text kept per message: an embed field holds 1024 characters. */
-const TEXT_MAX = 1024;
+/** Characters kept of all of them together: whole texts, in bounded memory. */
+export const MAX_CACHED_TEXT = MAX_CACHED * TEXT_MAX;
 const DESCRIPTION_MAX = 4000;
 const MARKDOWN = /[\\*_~`|>#[\]()<@:-]/g;
 const WHITESPACE = /\s+/g;
@@ -129,15 +130,23 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 	let membersOn = Boolean(config.members);
 	let messagesOn = Boolean(config.messages);
 
-	const remember = (id: string, entry: Cached) => {
+	let cachedText = 0;
+
+	const forget = (id: string) => {
+		cachedText -= cache.get(id)?.content.length ?? 0;
 		cache.delete(id);
+	};
+
+	const remember = (id: string, entry: Cached) => {
+		forget(id);
 		cache.set(id, entry);
-		while (cache.size > MAX_CACHED) {
+		cachedText += entry.content.length;
+		while (cache.size > MAX_CACHED || cachedText > MAX_CACHED_TEXT) {
 			const oldest = cache.keys().next().value;
 			if (oldest === undefined) {
 				break;
 			}
-			cache.delete(oldest);
+			forget(oldest);
 		}
 	};
 
@@ -197,7 +206,7 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 			remember(m.id, {
 				authorId: m.authorId,
 				authorName: userName(m.author),
-				content: content.slice(0, TEXT_MAX),
+				content,
 			});
 		}
 	}
@@ -212,15 +221,16 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 			return;
 		}
 		const before = cache.get(m.id);
-		const after = content.slice(0, TEXT_MAX);
-		if (before?.content === after) {
+		if (before?.content === content) {
 			return;
 		}
 		remember(m.id, {
 			authorId: m.authorId,
 			authorName: userName(m.author),
-			content: after,
+			content,
 		});
+		const changed = changedPart(before?.content ?? "", content);
+		const [after = noText, ...rest] = fieldPieces(changed.after);
 		deps.post("message log", channel, {
 			embeds: [
 				{
@@ -229,9 +239,10 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 					fields: [
 						{
 							name: "Before",
-							value: before ? textOf(before.content) : notInMemory,
+							value: before ? textOf(changed.before) : notInMemory,
 						},
-						{ name: "After", value: textOf(after) },
+						{ name: "After", value: after },
+						...rest.map((value) => ({ name: "After, continued", value })),
 					],
 					footer: footer(m.authorId),
 					timestamp: new Date().toISOString(),
@@ -248,7 +259,7 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 		if (!(id && channelId && before) || config.exclude.has(channelId)) {
 			return;
 		}
-		cache.delete(id);
+		forget(id);
 		deps.post("message log", channel, {
 			embeds: [
 				{
@@ -274,9 +285,9 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 			const id = snowflake(raw);
 			const before = id ? cache.get(id) : undefined;
 			if (id && before) {
-				cache.delete(id);
+				forget(id);
 				lines.push(
-					`<@${before.authorId}>: ${before.content.replace(WHITESPACE, " ") || noText}`
+					`<@${before.authorId}>: ${clip(before.content.replace(WHITESPACE, " "), TEXT_MAX) || noText}`
 				);
 			}
 		}
@@ -366,6 +377,7 @@ export function createGuildLogs(config: GuildLogsConfig, deps: GuildLogsDeps) {
 			messagesOn = messagesOn && !parts.messages;
 			if (!messagesOn) {
 				cache.clear();
+				cachedText = 0;
 			}
 		},
 		onEvent(type: string, data: unknown): void {

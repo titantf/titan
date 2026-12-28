@@ -275,7 +275,7 @@ export const SECTIONS: DownloadSection[] = [
 					),
 				],
 				description:
-					"Swaps TF2's four main menu backgrounds (2Fort, Gravel Pit, Upward and Mann vs. Machine) for Titan scenes made in SFM by Sarah, ported by myst. Custom HUDs with their own main menu hide them.",
+					"Swaps TF2's four main menu backgrounds (2Fort, Gravel Pit, Upward and Mann vs. Machine) for Titan scenes made in SFM by AstralFaif, ported by myst. Custom HUDs with their own main menu hide them.",
 				links: [
 					[
 						"Download",

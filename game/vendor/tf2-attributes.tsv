@@ -17,6 +17,7 @@
 261	set item tint RGB 2
 264	melee range multiplier
 329	airblast vulnerability multiplier
+351	engy disposable sentries
 400	cannot pick up intelligence
 406	vision opt in flags
 448	player skin override

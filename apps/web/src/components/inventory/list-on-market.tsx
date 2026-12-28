@@ -48,7 +48,7 @@ export function ListOnMarket({
 	if (actions.refusals?.market) {
 		return (
 			<Button disabled size="sm" variant="outline">
-				{onHold ? t("On hold") : t("Cannot be sold on the Marketplace")}
+				{onHold ? t("On hold") : t("Cannot be sold on the Market")}
 			</Button>
 		);
 	}

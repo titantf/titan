@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 
 import type { Tf2Look } from "@/components/items/preview/tf2-lines";
 import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
+import { TapTip } from "@/components/mvm/options/tip";
 
 import { PriceNote, PriceTag, priceWords } from "./item-price";
 import { qualityColor, specNotes } from "./qualities";
@@ -39,7 +40,10 @@ const unusualLook = ({ effect, quality }: ItemSpec): Tf2Look | undefined =>
 		? { effect: "Unusual" }
 		: undefined;
 
-/** One item of a trade: its picture in its quality colour, named on hover. */
+/**
+ * One item of a trade: its picture in its quality colour, named on hover, or
+ * by a tap where the tile has nothing else to do.
+ */
 export function TradeItem({
 	className,
 	item,
@@ -58,51 +62,58 @@ export function TradeItem({
 	const { price } = item;
 	const worth = price ? [`worth ${priceWords(price, quantity)}`] : [];
 	const label = [name, ...notes, ...worth].join(", ");
-	return (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					// A button so the keyboard reaches the item's name and full
-					// price: they are only written in the tooltip.
-					<button
-						aria-label={onChange ? `Change ${label}` : label}
-						className={cn(
-							TILE,
-							"rounded-[min(16%,15px)] outline-none focus-visible:ring-3 focus-visible:ring-ring",
-							onChange ? "cursor-pointer" : "cursor-default",
-							className
-						)}
-						onClick={onChange}
-						type="button"
-					/>
-				}
+	const about = (
+		<>
+			<p
+				className="font-semibold"
+				// Mixed with the tooltip's own text colour, so it reads in every theme.
+				style={{
+					color: `color-mix(in oklab, ${tone} 60%, var(--background))`,
+				}}
 			>
-				<Tf2ItemTile
-					badge={<KindMark kind="tf2" />}
-					look={unusualLook(item.spec)}
-					paint={item.spec.paint}
-					quantity={quantity}
-					src={item.iconUrl}
-					tone={tone}
-				/>
-				{price ? <PriceTag price={price} quantity={quantity} /> : null}
-			</TooltipTrigger>
-			<TooltipContent className="max-w-64">
-				<p
-					className="font-semibold"
-					// Mixed with the tooltip's own text colour, so it reads in every theme.
-					style={{
-						color: `color-mix(in oklab, ${tone} 60%, var(--background))`,
-					}}
-				>
-					{name}
-				</p>
-				{notes.length > 0 ? (
-					<p className="text-xs opacity-80">{notes.join(" · ")}</p>
-				) : null}
-				{price ? <PriceNote price={price} quantity={quantity} /> : null}
-			</TooltipContent>
+				{name}
+			</p>
+			{notes.length > 0 ? (
+				<p className="text-xs opacity-80">{notes.join(" · ")}</p>
+			) : null}
+			{price ? <PriceNote price={price} quantity={quantity} /> : null}
+		</>
+	);
+	// A button so the keyboard reaches the item's name and full price: they are
+	// only written in the tooltip.
+	const tile = (
+		<button
+			aria-label={onChange ? `Change ${label}` : label}
+			className={cn(
+				TILE,
+				"rounded-[min(16%,15px)] outline-none focus-visible:ring-3 focus-visible:ring-ring",
+				onChange ? "cursor-pointer" : "cursor-default",
+				className
+			)}
+			onClick={onChange}
+			type="button"
+		>
+			<Tf2ItemTile
+				badge={<KindMark kind="tf2" />}
+				look={unusualLook(item.spec)}
+				paint={item.spec.paint}
+				quantity={quantity}
+				src={item.iconUrl}
+				tone={tone}
+			/>
+			{price ? <PriceTag price={price} quantity={quantity} /> : null}
+		</button>
+	);
+	// A tap that changes the item keeps doing that.
+	return onChange ? (
+		<Tooltip>
+			<TooltipTrigger render={tile} />
+			<TooltipContent className="max-w-64">{about}</TooltipContent>
 		</Tooltip>
+	) : (
+		<TapTip className="max-w-64" tip={about}>
+			{tile}
+		</TapTip>
 	);
 }
 

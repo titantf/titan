@@ -4,6 +4,7 @@
 // sends its waves) and rounds with no human on RED or BLU are not sent. At
 // round end, in order: the buffered kills, the round (with every human's
 // best life and who really played it, roundtime.sp), every human's play time; then the rating check (rating.sp).
+// A won MvM mission has no teamplay_round_win: it only runs the rating check (#3912).
 
 bool g_bRoundActive;
 float g_flRoundStart;
@@ -14,6 +15,7 @@ void Rounds_Init()
 	HookEvent("arena_round_start", Event_RoundActive);
 	HookEvent("teamplay_round_win", Event_RoundWin);
 	HookEvent("teamplay_round_stalemate", Event_RoundStalemate);
+	HookEvent("mvm_mission_complete", Event_MissionWon, EventHookMode_PostNoCopy);
 }
 
 void Rounds_OnMapStart()
@@ -39,6 +41,11 @@ public void Event_RoundWin(Event event, const char[] name, bool dontBroadcast)
 public void Event_RoundStalemate(Event event, const char[] name, bool dontBroadcast)
 {
 	Rounds_End(0);
+}
+
+public void Event_MissionWon(Event event, const char[] name, bool dontBroadcast)
+{
+	Rating_OnRoundEnd();
 }
 
 /** winner: MAPS_TEAM_RED, MAPS_TEAM_BLU or 0 (stalemate). */

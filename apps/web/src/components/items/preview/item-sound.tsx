@@ -29,7 +29,6 @@ import {
 import { isSoundItemType, itemSound, itemSoundUrls } from "@/lib/item-sounds";
 
 import { CATALOG_STALE_MS, catalogItemKey, fetchCatalogItem } from "./catalog";
-import "@/item-sound.css";
 
 /** What a place knows of a sound item. */
 export interface SoundItemRef {

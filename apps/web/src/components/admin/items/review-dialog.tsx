@@ -71,7 +71,7 @@ function describe(creating: boolean, proposal: boolean): string {
 	}
 	return creating
 		? "Check the new item. It is live for players as soon as you save, unless its price is 0."
-		: "Check what changes. It applies to the shop and the game at once.";
+		: "Check what changes. It applies to the website at once, and to the shop in the game within about 6 minutes.";
 }
 
 /**

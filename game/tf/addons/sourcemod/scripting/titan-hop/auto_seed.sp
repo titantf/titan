@@ -293,7 +293,7 @@ static void AutoSeed_Draw(int client)
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, "Auto seed\nYou go to a server that needs players:");
 	panel.DrawText(s_sSeedName[client]);
-	Format(line, sizeof(line), "In %d seconds. Move to stay here.", s_iLeft[client]);
+	Format(line, sizeof(line), "In %d %s. Move to stay here.", s_iLeft[client], s_iLeft[client] == 1 ? "second" : "seconds");
 	panel.DrawText(line);
 	panel.DrawText(" ");
 	panel.CurrentKey = HOP_SEED_KEY_OFF;

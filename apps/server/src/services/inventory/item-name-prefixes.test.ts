@@ -114,4 +114,15 @@ describe("songs of two artists (#3334)", () => {
 		expect((await read(other._id))?.name).toBe("REM: Band  Song");
 		expect(await renameSongArtists()).toBe(0);
 	});
+
+	test('one title gets its "x" back once, and still has its cover (#3363)', async () => {
+		const lost = "REM: Kiyoshi Hikawa - Genkai Toppa \u00A0Survivor";
+		const row = await makeItem({ name: lost, type: "REM" });
+		expect(await renameSongArtists()).toBe(1);
+		const name = (await read(row._id))?.name ?? "";
+		expect(name).toBe("REM: Kiyoshi Hikawa - Genkai Toppa x Survivor");
+		const cover = MUSIC_COVERS.find(({ song }) => `REM: ${song}` === name);
+		expect(cover?.cover).toBe("kiyoshi-hikawa-genkai-toppa-survivor");
+		expect(await renameSongArtists()).toBe(0);
+	});
 });

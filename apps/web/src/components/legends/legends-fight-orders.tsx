@@ -1,8 +1,10 @@
 import {
 	LEGEND_ORDER_FILL_SHARE,
+	LEGEND_ORDER_LATE_HOURS,
 	LEGEND_ORDER_MISS_SHARE,
 	type Legend,
 	type LegendOrder,
+	legendOrderEndText,
 } from "@hype/contracts/legends-hunt";
 import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 
@@ -94,14 +96,21 @@ export function FightOrders({ legend }: { legend: Legend }) {
 					{legend.status === "asleep" ? (
 						<WakeLine legend={legend} />
 					) : (
-						"New orders come with the next order day."
+						"Its orders start with its next turn as the target. Robots of it beaten before then count too."
 					)}
 				</p>
 			)}
 			<p className="rotl-board-note">
 				A filled order takes {share(LEGEND_ORDER_FILL_SHARE)} off its bar. A
-				missed one heals it {share(LEGEND_ORDER_MISS_SHARE)}.
+				missed one heals it {share(LEGEND_ORDER_MISS_SHARE)}. An order that
+				comes more than {LEGEND_ORDER_LATE_HOURS} hours into its day, or on the
+				last day of the event, does nothing when it is missed.
 			</p>
+			{endsAt && validTime(endsAt) ? (
+				<p className="rotl-board-note">
+					Progress for the day stops at {legendOrderEndText(endsAt)}.
+				</p>
+			) : null}
 		</section>
 	);
 }

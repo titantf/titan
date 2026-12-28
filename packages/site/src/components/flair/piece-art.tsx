@@ -21,7 +21,7 @@ import {
 	glowOf,
 	laurelLeaf,
 	paintId,
-	uploadUrl,
+	pieceSrc,
 } from "./piece-model";
 
 /*
@@ -113,7 +113,7 @@ function PictureFrame({
 			ref={ref}
 			style={
 				{
-					"--picture": `url("${uploadUrl(picture.upload)}")`,
+					"--picture": `url("${pieceSrc(picture.upload)}")`,
 					filter:
 						glow > 0 ? `drop-shadow(0 0 ${glow * 2}px ${tone})` : undefined,
 					height: `${picture.size}%`,
@@ -247,7 +247,7 @@ function PiecePlate({ id, piece }: { id: string; piece: NameplatePiece }) {
 				{picture ? (
 					<i
 						style={{
-							background: `url("${uploadUrl(picture.upload)}") ${picture.x}% ${picture.y}% / cover no-repeat`,
+							background: `url("${pieceSrc(picture.upload)}") ${picture.x}% ${picture.y}% / cover no-repeat`,
 							transform: `scale(${picture.zoom})`,
 							transformOrigin: `${picture.x}% ${picture.y}%`,
 						}}

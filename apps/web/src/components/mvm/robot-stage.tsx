@@ -11,11 +11,11 @@ import type { TfClass } from "@hype/contracts/tf2-creations/common";
 import type { MercFigure, MercSpec } from "@hype/tf-stage";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
-import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { keepsStill } from "@/components/inventory/keeps-still";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
+import { MercStageView } from "@/components/tf2/merc-stage-late";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { NormalSize } from "@/components/tf2/normal-size";
 import { useCatalog } from "@/components/tf2/use-catalog";
@@ -28,11 +28,6 @@ import type { RobotPreview } from "@/lib/mvm/robot-preview";
 
 import { Hint } from "./fields";
 import { TOUCH_ICON } from "./touch";
-
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
 
 /** A slider moves through many sizes; the stage gets the one it rests on. */
 const SETTLE_MS = 200;

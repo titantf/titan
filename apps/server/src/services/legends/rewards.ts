@@ -23,6 +23,7 @@ import {
 	type mongoose,
 } from "@hype/db";
 
+import { Failures } from "../../lib/failures";
 import { notify } from "../core/notifications";
 import { logGameError } from "../game/core/log";
 import { startDefeatLoot } from "./loot-grant";
@@ -234,7 +235,8 @@ async function settleHunt(huntId: Id, now: Date): Promise<number> {
  * The `legends-settle` job: banners of beaten bosses not paid yet (a payout
  * the fold could not finish), the crest of hunts whose payout was cut off
  * after the last boss's banners, and the legends' own banners of hunts whose
- * season ended.
+ * season ended. One that fails does not stop the others; the call throws after
+ * them, and the next run tries it.
  */
 export async function settleLegends(
 	now: Date = new Date()
@@ -243,9 +245,13 @@ export async function settleLegends(
 		{ bannersPaidAt: null, beatenAt: { $ne: null } },
 		{ _id: 1 }
 	).lean<{ _id: Id }[]>();
+	const failures = new Failures();
 	for (const boss of unpaid) {
 		// biome-ignore lint/performance/noAwaitInLoops: one boss at a time
-		await payBossBanners(boss._id, now);
+		await failures.run(
+			{ action: "legends.banners_failed", bossId: String(boss._id) },
+			() => payBossBanners(boss._id, now)
+		);
 	}
 	const uncrowned = await LegendHuntModel.find(
 		{ crestPaidAt: null },
@@ -254,7 +260,11 @@ export async function settleLegends(
 	let crests = 0;
 	for (const hunt of uncrowned) {
 		// biome-ignore lint/performance/noAwaitInLoops: one hunt a season
-		crests += await payCrest(hunt._id, now);
+		const paid = await failures.run(
+			{ action: "legends.crest_failed", huntId: String(hunt._id) },
+			() => payCrest(hunt._id, now)
+		);
+		crests += paid ?? 0;
 	}
 	const ended = await LegendHuntModel.find(
 		{ endsAt: { $lte: now }, settledAt: null },
@@ -263,7 +273,12 @@ export async function settleLegends(
 	let settled = 0;
 	for (const hunt of ended) {
 		// biome-ignore lint/performance/noAwaitInLoops: one hunt a season
-		settled += await settleHunt(hunt._id, now);
+		const given = await failures.run(
+			{ action: "legends.settle_failed", huntId: String(hunt._id) },
+			() => settleHunt(hunt._id, now)
+		);
+		settled += given ?? 0;
 	}
+	failures.throwIfAny("rewards of the legends could not be given");
 	return { bosses: unpaid.length, crests, settled };
 }

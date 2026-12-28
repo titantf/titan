@@ -65,6 +65,23 @@ export interface ProfileNumbers {
 	userId?: mongoose.Types.ObjectId;
 }
 
+/** The player's best level in one of these passes. */
+async function bestLevelIn(
+	userId: mongoose.Types.ObjectId,
+	passes: { _id: mongoose.Types.ObjectId }[]
+): Promise<number> {
+	if (passes.length === 0) {
+		return 0;
+	}
+	const best = await BattlepassProgressModel.findOne(
+		{ campaignId: { $in: passes.map((c) => c._id) }, userId },
+		{ level: 1 }
+	)
+		.sort({ level: -1 })
+		.lean<{ level?: number }>();
+	return whole(best?.level);
+}
+
 /** Best level in a battle pass that is running at `now` (0 when none runs). */
 export async function runningPassLevel(
 	userId: mongoose.Types.ObjectId,
@@ -74,33 +91,46 @@ export async function runningPassLevel(
 		{ enabled: true, endsAt: { $gt: now }, startsAt: { $lte: now } },
 		{ _id: 1 }
 	).lean<{ _id: mongoose.Types.ObjectId }[]>();
-	if (running.length === 0) {
-		return 0;
-	}
-	const best = await BattlepassProgressModel.findOne(
-		{ campaignId: { $in: running.map((c) => c._id) }, userId },
-		{ level: 1 }
-	)
-		.sort({ level: -1 })
-		.lean<{ level?: number }>();
-	return whole(best?.level);
+	return await bestLevelIn(userId, running);
+}
+
+/**
+ * Best level in a season's own pass that has started, also after it ended: a
+ * look earned in a season stays due until the player comes for it (#3963).
+ */
+async function seasonPassLevel(
+	userId: mongoose.Types.ObjectId,
+	now: Date
+): Promise<number> {
+	const seasons = await CampaignModel.find(
+		{ seasonNumber: { $gte: 1 }, startsAt: { $lte: now } },
+		{ _id: 1 }
+	).lean<{ _id: mongoose.Types.ObjectId }[]>();
+	return await bestLevelIn(userId, seasons);
 }
 
 /** Projection of the profile fields `flairProgress` needs. */
 export const FLAIR_PROFILE_FIELDS = { score: 1, stats: 1, userId: 1 } as const;
 
-/**
- * The player's numbers that earned items are measured against. A caller that
- * has read the profile already (with `FLAIR_PROFILE_FIELDS`) passes it, so
- * `GET /mine` reads the profile once.
- */
-export async function flairProgress(
+interface FlairNumbers {
+	/** What the goals are measured on: past season passes count too. */
+	goals: FlairProgress;
+	/** What the player is shown: the pass that is running. */
+	progress: FlairProgress;
+}
+
+const noNumbers = (): FlairNumbers => ({
+	goals: emptyFlairProgress(),
+	progress: emptyFlairProgress(),
+});
+
+async function flairNumbers(
 	steamId: string,
-	now: Date = new Date(),
+	now: Date,
 	loaded?: ProfileNumbers | null
-): Promise<FlairProgress> {
+): Promise<FlairNumbers> {
 	if (!steamId) {
-		return emptyFlairProgress();
+		return noNumbers();
 	}
 	const [profile, playtime] = await Promise.all([
 		loaded === undefined
@@ -114,17 +144,18 @@ export async function flairProgress(
 		}>(),
 	]);
 	if (!profile?.userId) {
-		return emptyFlairProgress();
+		return noNumbers();
 	}
-	const [battlepassLevel, contracts] = await Promise.all([
+	const [battlepassLevel, seasonLevel, contracts] = await Promise.all([
 		runningPassLevel(profile.userId, now),
+		seasonPassLevel(profile.userId, now),
 		ContractRunModel.countDocuments({
 			status: { $in: ["complete", "rewarded"] },
 			userId: profile.userId,
 		}),
 	]);
 	const s = profile.stats ?? {};
-	return {
+	const progress: FlairProgress = {
 		battlepassLevel,
 		contracts: whole(contracts),
 		playtimeHours: Math.floor(whole(playtime?.total) / SECONDS_PER_HOUR),
@@ -138,6 +169,26 @@ export async function flairProgress(
 			roundsWon: whole(s.roundsWon),
 		},
 	};
+	return {
+		goals: {
+			...progress,
+			battlepassLevel: Math.max(battlepassLevel, seasonLevel),
+		},
+		progress,
+	};
+}
+
+/**
+ * The player's numbers as the site shows them. A caller that has read the
+ * profile already (with `FLAIR_PROFILE_FIELDS`) passes it, so `GET /mine`
+ * reads the profile once.
+ */
+export async function flairProgress(
+	steamId: string,
+	now: Date = new Date(),
+	loaded?: ProfileNumbers | null
+): Promise<FlairProgress> {
+	return (await flairNumbers(steamId, now, loaded)).progress;
 }
 
 /** True when `progress` meets the goal of an earned source. */
@@ -211,9 +262,9 @@ export async function grantEarnedFlair(
 	now: Date = new Date(),
 	profile?: ProfileNumbers | null
 ): Promise<{ given: string[]; progress: FlairProgress }> {
-	const progress = await flairProgress(steamId, now, profile);
+	const { goals, progress } = await flairNumbers(steamId, now, profile);
 	const due = EARNED_FLAIR.filter(
-		(i) => !owned.has(i.id) && meetsGoal(i.source, progress)
+		(i) => !owned.has(i.id) && meetsGoal(i.source, goals)
 	);
 	for (const item of due) {
 		// biome-ignore lint/performance/noAwaitInLoops: a few small upserts, only on the visit that crosses a goal
@@ -235,8 +286,8 @@ export async function grantEarnedItem(
 	if (!(steamId && isEarnedFlairSource(item.source))) {
 		return false;
 	}
-	const progress = await flairProgress(steamId, now);
-	if (!meetsGoal(item.source, progress)) {
+	const { goals } = await flairNumbers(steamId, now);
+	if (!meetsGoal(item.source, goals)) {
 		return false;
 	}
 	await writeUnlock(steamId, item, now);

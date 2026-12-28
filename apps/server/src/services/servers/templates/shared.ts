@@ -41,6 +41,12 @@ export const TEMPLATE_CHANGED = {
 	description: "Somebody saved this template after `revision` was read",
 	status: 409,
 };
+/** The same code: the page loads the template again for both. */
+export const TEMPLATE_SERVERS_CHANGED = {
+	code: TEMPLATE_CHANGED.code,
+	description: "Other servers are on this template than those in `was`",
+	status: 409,
+};
 export const TEMPLATE_IN_USE = {
 	code: "TEMPLATE_IN_USE",
 	description: "A server is still on this template",

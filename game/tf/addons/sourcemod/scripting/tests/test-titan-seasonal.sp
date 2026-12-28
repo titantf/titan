@@ -14,6 +14,7 @@
 
 #include <sourcemod>
 #include <titan/common/fireworks>
+#include <titan/common/hudplace>
 
 #include "harness.sp"
 #include "../titan-seasonal/pure.sp"

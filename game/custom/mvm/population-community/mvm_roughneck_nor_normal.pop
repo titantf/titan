@@ -698,6 +698,7 @@ population
 					Health	125
 					Name	Engineer
 					Class	Engineer
+					Action	FetchFlag [$SIGSEGV]
 					Skill	Normal
 				}
 				TFBot

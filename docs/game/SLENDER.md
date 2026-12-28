@@ -18,6 +18,7 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   other map. The other files in that folder pick a map's boss pack (`sf2_boss_profile_pack`).
 - Bosses: `game/tf/addons/sourcemod/configs/sf2` (237 boss profiles, 163 different bosses, in 43 packs: Titan's old Slender
   Fortress server, and the Easter Bunny ("Bunny Man" in game) of the older wiki, `bunny` in `pack4`). A boss pack vote runs once on each `slender_` map: when a player types `rtv`, else 6 minutes before the map ends.
+  Without a voted pack a map plays the `core` pack only (`sf2_boss_profile_pack_default ""`): a new player waits for each boss file (#3447).
   Rock the vote waits until that vote is over (#3124).
   A map with a boss pack of its own keeps that pack, also when another one won the vote; the chat says so when its first round starts (#3035). Dr. Trager is in `core` too, so his ticket works on every map (#2435).
 - Fog: a map keeps its own, whatever theme or weather is on (New Year, Christmas week, a Weather Machine, `sm_theme`,
@@ -39,8 +40,14 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   have a stand-in made by titan.tf (release `content-20261226-slender-materials`): Slowerno's hammer and a
   small part of Foxy. Nine textures that materials name and nobody ever shipped (release `content-20261227-slender-textures`,
   #2897): five are copies of the same texture of a sister model (Flandre, Sawrunner, Slowerno, Argonite Magician), four are
-  plain ones made by titan.tf (Freddy Krueger's hat, Death Egg Robo, Cartoon Cat). Titan Launcher has two packs:
+  plain ones made by titan.tf (Freddy Krueger's hat, Death Egg Robo, Cartoon Cat). A player without the
+  launcher gets only what the boss file lists, so list every texture the materials name too, `shared` folders included
+  (#3710). Titan Launcher has two packs:
   `mode-sf2` holds every file the plugin and the boss profiles name, `maps-slender` the `slender_` maps.
+- Three maps have a prop whose model nobody ever shipped, two a wall texture. `titan-server/mapprops.sp` takes the prop out
+  (Fright Yard's gets the copy the map packs) and offers the texture (release `content-20261228-slender-pink`, #3709).
+  Five maps name seven more materials that nobody ever shipped (small text files by titan.tf that point to textures of the
+  game or of the map, release `content-20261228-slender-maps`), and Egypt Mansion names a sky that does not exist (#4200).
 
 ## Credits
 

@@ -158,20 +158,41 @@ export function takeBackPayout(
 	});
 }
 
-/** Open withdrawals and the latest ones the bot handled. */
+/** Steam can reverse a delivery weeks later: such a withdrawal is listed however old it is. */
+async function olderReversed(
+	latest: PayoutOrderLean[],
+	limit: number
+): Promise<PayoutOrderLean[]> {
+	const last = latest.at(-1);
+	if (!last || latest.length < limit) {
+		return [];
+	}
+	return await ExchangeOrderModel.find({
+		_id: { $lt: last._id },
+		"payout.state": "reversed",
+		"payout.tradeOfferId": { $gt: "" },
+		type: WITHDRAWAL.type,
+	})
+		.sort({ _id: -1 })
+		.limit(limit)
+		.lean<PayoutOrderLean[]>();
+}
+
+/** Open withdrawals, the latest ones the bot handled, and every reversed one. */
 export async function adminListPayouts(
 	config: TradebotConfig,
 	now = new Date(),
 	viewerId?: string,
 	limit = 100
 ): Promise<BotPayoutList> {
-	const rows = await ExchangeOrderModel.find({
+	const latest = await ExchangeOrderModel.find({
 		$or: [{ status: "pending" }, { payout: { $exists: true } }],
 		type: WITHDRAWAL.type,
 	})
 		.sort({ _id: -1 })
 		.limit(limit)
 		.lean<PayoutOrderLean[]>();
+	const rows = [...latest, ...(await olderReversed(latest, limit))];
 	const [enabled, playerOf, missingOf, tradesOf] = await Promise.all([
 		sendingAllowed(config, now),
 		payoutPlayers(rows, now),

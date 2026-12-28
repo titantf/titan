@@ -72,7 +72,6 @@ void UpRefund_Init()
 		s_hUpRefundAll = DynamicDetour.FromConf(conf, UPREFUND_ALL);
 		s_hUpRefundKit = DynamicDetour.FromConf(conf, UPREFUND_KIT);
 		s_hUpRefundReport = DynamicDetour.FromConf(conf, UPREFUND_REPORT);
-		delete conf;
 	}
 	s_hUpRefundClock = new Profiler();
 	// The kit is held back only when it can be given later.
@@ -82,6 +81,7 @@ void UpRefund_Init()
 		&& s_hUpRefundAll.Enable(Hook_Pre, UpRefund_OnStart);
 	if (!on)
 	{
+		delete conf;
 		LogError("titan-mvm: a full refund can stop the server for a moment (call %d, refund %d, kit %d; gamedata tf2.titan.txt) (#1675)",
 			s_hUpRefundCall != null, s_hUpRefundAll != null, s_hUpRefundKit != null);
 		return;
@@ -90,6 +90,11 @@ void UpRefund_Init()
 	{
 		LogError("titan-mvm: a full refund adds up all upgrades after each step, which is slow (gamedata tf2.titan.txt) (#1675)");
 	}
+	else
+	{
+		UpSum_Init(conf);
+	}
+	delete conf;
 	LogMessage("titan-mvm: a full refund gives the kit once (#1675)");
 }
 
@@ -124,12 +129,12 @@ public MRESReturn UpRefund_OnKit(int client, DHookParam params)
 	return MRES_Supercede;
 }
 
-/** The first one goes through, so TF2 has the sum; every other step would give the same. */
+/** The first one goes through, so TF2 has the sum; every other step would give the same. Outside a refund: upgrade-sum.sp. */
 public MRESReturn UpRefund_OnReport(int station, DHookParam params)
 {
 	if (s_iUpRefund == 0)
 	{
-		return MRES_Ignored;
+		return UpSum_OnReport(station, params);
 	}
 	s_iUpRefundReports++;
 	return s_iUpRefundReports == 1 ? MRES_Ignored : MRES_Supercede;

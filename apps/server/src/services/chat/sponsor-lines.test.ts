@@ -4,11 +4,13 @@
 //
 // Run: bun test src/services/chat/sponsor-lines.test.ts
 import {
+	afterAll,
 	beforeAll,
 	beforeEach,
 	describe,
 	expect,
 	setDefaultTimeout,
+	setSystemTime,
 	test,
 } from "bun:test";
 import {
@@ -57,6 +59,12 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await clearGameDb();
+	// The save itself reads the clock, so it must be the day of the booking.
+	setSystemTime(NOW);
+});
+
+afterAll(() => {
+	setSystemTime();
 });
 
 describe("sponsor lines", () => {

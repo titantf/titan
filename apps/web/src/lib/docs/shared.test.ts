@@ -18,6 +18,17 @@ describe("plainSnippet", () => {
 		).toBe("Credits: see the item shop now");
 	});
 
+	test("keeps the underscores of map, command and setting names", () => {
+		expect(plainSnippet("Maps such as `vsh_maul`, every class")).toBe(
+			"Maps such as vsh_maul, every class"
+		);
+		expect(plainSnippet("Set titan_partner_key to `tpk_`")).toBe(
+			"Set titan_partner_key to tpk_"
+		);
+		expect(plainSnippet("Type sm\\_rank \\[name]")).toBe("Type sm_rank [name]");
+		expect(plainSnippet("_One_ __two__ `**`")).toBe("One two **");
+	});
+
 	test("shows the table row that has the searched word", () => {
 		expect(plainSnippet(TABLE, "towers")).toBe(
 			"Towers, !towers, $0.10 to $500"

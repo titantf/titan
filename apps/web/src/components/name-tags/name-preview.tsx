@@ -18,6 +18,7 @@ import type {
 	NameSelf,
 	NameTags,
 } from "@/components/name-tags/types";
+import { TAP_TALL } from "@/lib/tap-area";
 import { KillFeedLine, type Team, Tf2Chat } from "./tf2-chat";
 
 const TEAMS: { dot: string; id: Team; label: string }[] = [
@@ -88,7 +89,10 @@ export function NamePreview({
 							{TEAMS.map((option) => (
 								<button
 									aria-pressed={team === option.id}
-									className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground text-xs hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground"
+									className={cn(
+										"inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground text-xs hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground",
+										TAP_TALL
+									)}
 									key={option.id}
 									onClick={() => setTeam(option.id)}
 									type="button"

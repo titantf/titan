@@ -19,7 +19,7 @@ interface ListableEntry {
 /**
  * Why a copy cannot be listed, or null: a favourite (the server answers
  * FAVOURITE), a wrapped present (ITEM_WRAPPED) or an item that cannot be sold
- * on the Marketplace (NOT_TRADABLE).
+ * on the Market (NOT_TRADABLE).
  */
 export function listRefusal(entry: ListableEntry): string | null {
 	if (entry.favourite) {

@@ -27,7 +27,7 @@ import {
 import { type FortuneCtx, shuffleWith } from "./context";
 import { fortuneError } from "./errors";
 import { cardFor, playerCard, playerCards } from "./players";
-import { switchable } from "./targets";
+import { hasAttackable, switchable } from "./targets";
 
 /** A new pending attack on a target. */
 export const newAttack = (
@@ -158,17 +158,50 @@ export async function closeRaid(
 }
 
 /**
- * Plays a pending action whose time ran out, the safe way: an attack lands
- * nowhere and pays the smaller (blocked) amount; a raid closes with the
- * crates opened so far. Returns the board after, or the same board when
- * nothing was due.
+ * True for an attack that can hit nobody any more: since the spin, the
+ * target's map came to stand empty (they finished it and moved on, or lost
+ * their last stage) and there is nobody to switch to. Waiting would only keep
+ * the attacker from spinning.
+ */
+async function nothingToHit(
+	ctx: FortuneCtx,
+	board: Board,
+	pending: StoredPending
+): Promise<boolean> {
+	if (pending.kind !== "attack") {
+		return false;
+	}
+	const target = await FortuneBoardModel.findOne(
+		{ userId: pending.targetId },
+		{},
+		{ session: ctx.session }
+	).lean<Board>();
+	if (!target) {
+		return true;
+	}
+	if (hasAttackable(coreOf(target))) {
+		return false;
+	}
+	const { eligible } = await switchable(ctx, board, pending.targetId);
+	return eligible.length === 0;
+}
+
+/**
+ * Plays a pending action whose time ran out, or an attack with nothing left
+ * to hit, the safe way: an attack lands nowhere and pays the smaller
+ * (blocked) amount; a raid closes with the crates opened so far. Returns the
+ * board after, or the same board when nothing was due.
  */
 export async function expirePending(
 	ctx: FortuneCtx,
 	board: Board
 ): Promise<Board> {
 	const { pending } = board;
-	if (!pending || pending.expiresAt.getTime() > ctx.now.getTime()) {
+	if (!pending) {
+		return board;
+	}
+	const late = pending.expiresAt.getTime() <= ctx.now.getTime();
+	if (!(late || (await nothingToHit(ctx, board, pending)))) {
 		return board;
 	}
 	const guard = { "pending.id": pending.id };

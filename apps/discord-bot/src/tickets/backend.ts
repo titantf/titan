@@ -31,7 +31,7 @@ const answerSchema = z.object({
 			reason: z.enum(["download", "size", "type"]),
 		})
 	),
-	status: z.enum(["opened", "not_linked", "rate_limited"]),
+	status: z.enum(["opened", "banned", "not_linked", "rate_limited"]),
 	ticket: z.object({ number: z.number(), url: z.url() }).nullable(),
 });
 export type TicketAnswer = z.infer<typeof answerSchema>;

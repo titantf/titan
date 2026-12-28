@@ -4,11 +4,6 @@
 // was in flight, and the spread and safety-net refreshes. What a response
 // holds is applied by snapshot_cache.sp.
 
-#include <profiler>
-
-/** Unpacking an answer happens inside one game frame; from this many ms on, the log says so (#2834). */
-#define SNAPSHOT_SLOW_MS 50
-
 /**
  * The live sections in memory (g_Sections) are one complete answer that came
  * with an ETag, so a 304 on it leaves nothing out (#1501).
@@ -19,16 +14,6 @@ static bool s_bWhole[MAXPLAYERS + 1];
 static void Players_EtagKey(const char[] steamid, char[] key, int maxlen)
 {
 	Format(key, maxlen, "etag:%s", steamid);
-}
-
-/** Append `item` to the comma-separated `list`. */
-static void Players_AppendListItem(char[] list, int maxlen, const char[] item)
-{
-	if (list[0] != '\0')
-	{
-		StrCat(list, maxlen, ",");
-	}
-	StrCat(list, maxlen, item);
 }
 
 /**
@@ -130,15 +115,14 @@ public void OnSnapshotResponse(HTTPResponse response, any value, const char[] er
 		LoadState_OnFetchFailed(client);
 		return;
 	}
-	Profiler clock = new Profiler();
-	clock.Start();
+	Slow_AnswerStart();
 	JSONObject data = view_as<JSONObject>(response.Data); // the JSON is read here, on the game's own thread
 	if (data == null)
 	{
-		delete clock;
 		LoadState_OnFetchFailed(client);
 		return;
 	}
+	Slow_AnswerRead();
 	char etag[128];
 	bool tagged = response.GetHeader("ETag", etag, sizeof(etag));
 	if (full || g_Sections[client] == null)
@@ -153,7 +137,7 @@ public void OnSnapshotResponse(HTTPResponse response, any value, const char[] er
 	}
 	LoadState_OnLive(client);
 	Players_ApplySnapshot(client, data, full);
-	Players_LogSlowSnapshot(client, clock, full);
+	Slow_AnswerTold(client, full);
 	g_iSnapshotRetries[client] = 0;
 	Players_FetchQueued(client);
 }
@@ -226,10 +210,13 @@ void Players_RefetchAfterInFlight(int client, const char[] section)
 		strcopy(g_sHotWhileFetching[client], sizeof(g_sHotWhileFetching[]), "*");
 		return;
 	}
-	Players_AppendListItem(g_sHotWhileFetching[client], sizeof(g_sHotWhileFetching[]), section);
+	ListAppend(g_sHotWhileFetching[client], sizeof(g_sHotWhileFetching[]), section);
 }
 
-/** Revs (batch response or players:revs): refetch every section whose rev is higher. */
+/**
+ * Revs (batch response or players:revs): refetch every section whose rev is
+ * higher. One that just failed to come waits for its own retry (missing.sp).
+ */
 void Players_ApplyRevs(const char[] steamid, JSONObject revs)
 {
 	int client = Players_FindBySteamId(steamid);
@@ -245,9 +232,9 @@ void Players_ApplyRevs(const char[] steamid, JSONObject revs)
 		revs.GetString(section, rev, sizeof(rev));
 		cached[0] = '\0';
 		g_Revs[client].GetString(section, cached, sizeof(cached));
-		if (strcmp(rev, cached) > 0)
+		if (strcmp(rev, cached) > 0 && !Missing_Waits(client, section))
 		{
-			Players_AppendListItem(wanted, sizeof(wanted), section);
+			ListAppend(wanted, sizeof(wanted), section);
 		}
 	}
 	delete keys;
@@ -259,7 +246,11 @@ void Players_ApplyRevs(const char[] steamid, JSONObject revs)
 
 /* -------------------------------- refreshes --------------------------------- */
 
-/** Breaker recovery: every connected player refetched at a random moment within `spread` s. */
+/**
+ * Every connected player refetched at a random moment within `spread` s: after
+ * an outage, and as the 10 min safety net. A refresh that is due sooner stays;
+ * one an outage held back (overdue) gets a new moment, so they do not start together.
+ */
 void Players_RefreshAllSpread(int spread)
 {
 	int now = GetTime();
@@ -267,17 +258,21 @@ void Players_RefreshAllSpread(int spread)
 	{
 		if (Players_HasSession(client))
 		{
-			g_iRefreshAt[client] = now + GetRandomInt(0, spread);
+			int at = now + GetRandomInt(0, spread);
+			if (g_iRefreshAt[client] <= now || at < g_iRefreshAt[client])
+			{
+				g_iRefreshAt[client] = at;
+			}
 		}
 	}
 }
 
-/** Sync tick: the spread refreshes that came due. */
+/** Sync tick, while online: the spread refreshes that came due. One waits for the GET in flight. */
 void Players_RefreshDue(int now)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (g_iRefreshAt[client] > 0 && now >= g_iRefreshAt[client])
+		if (g_iRefreshAt[client] > 0 && now >= g_iRefreshAt[client] && !g_bSnapshotInFlight[client])
 		{
 			g_iRefreshAt[client] = 0;
 			if (Players_HasSession(client))
@@ -285,30 +280,5 @@ void Players_RefreshDue(int now)
 				Players_FetchSnapshot(client, "");
 			}
 		}
-	}
-}
-
-/** Full refresh of every connected player (10 min safety net). */
-void Players_RefreshAll()
-{
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (Players_HasSession(client))
-		{
-			Players_FetchSnapshot(client, "");
-		}
-	}
-}
-
-/** Takes `clock`, which runs since the answer came. The line has no player in it: it is read next to the freeze lines. */
-static void Players_LogSlowSnapshot(int client, Profiler clock, bool full)
-{
-	clock.Stop();
-	int ms = RoundToNearest(clock.Time * 1000.0);
-	delete clock;
-	if (ms >= SNAPSHOT_SLOW_MS)
-	{
-		LogMessage("%s a player's data took %d ms to unpack (%s, %d values held)", PLUGIN_TAG, ms,
-			full ? "everything" : "some sections", g_Flat[client] == null ? 0 : g_Flat[client].Size);
 	}
 }

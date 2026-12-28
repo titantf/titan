@@ -360,6 +360,7 @@ bool g_bViewingDrop[MAXPLAYERS + 1];
 bool g_bInSpawn[MAXPLAYERS + 1];
 bool g_bThirdPerson[MAXPLAYERS + 1];
 ArrayList g_hOddityPicked[MAXPLAYERS + 1];
+ArrayList g_hOddityTaken; // {account, oddity reference} of this round, for who comes back (#3952)
 Handle g_hPickupHud;
 
 // ---- per-entity state (index → value; parents as entity references) ----
@@ -388,6 +389,7 @@ void Globals_Init()
 {
 	Supply_Tables();
 	g_hPickupHud = CreateHudSynchronizer();
+	g_hOddityTaken = new ArrayList(2);
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		g_hOddityPicked[i] = new ArrayList();

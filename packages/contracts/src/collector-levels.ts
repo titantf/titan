@@ -1,7 +1,7 @@
 /*
  * Collector levels, for items (the collection book) and trading cards. Points:
- * one per unique item or card owned, plus a bonus per finished section or
- * series. Level n needs 5 n (n - 1) / 2 points (0, 5, 15, 30, ... 225 at 10),
+ * one per item or card owned in each section or series it is in, plus a bonus
+ * per finished one. Level n needs 5 n (n - 1) / 2 points (0, 5, 15, 30, ... 225 at 10),
  * so early levels come fast and there is no cap. Every five levels is a new
  * rank; owning everything there is to own makes you a Completionist.
  *
@@ -42,6 +42,7 @@ export interface CollectorProgress {
 	points: number;
 	rank: number;
 	setsDone: number;
+	/** Different items or cards owned. */
 	unique: number;
 }
 
@@ -62,15 +63,19 @@ export function collectorLevelFromPoints(points: number): number {
 	return n;
 }
 
-/** Collector progress from what a player owns, set by set. */
+/**
+ * Collector progress from what a player owns, set by set. `unique`: how many
+ * different things that is, when one can be in more than one set.
+ */
 export function collectorProgress(
 	kind: CollectorKind,
-	sets: readonly CollectorSet[]
+	sets: readonly CollectorSet[],
+	unique?: number
 ): CollectorProgress {
 	const real = sets.filter((s) => s.total > 0);
-	const unique = real.reduce((sum, s) => sum + Math.min(s.owned, s.total), 0);
+	const placed = real.reduce((sum, s) => sum + Math.min(s.owned, s.total), 0);
 	const setsDone = real.filter((s) => s.owned >= s.total).length;
-	const points = unique + setsDone * COLLECTOR_SET_BONUS[kind];
+	const points = placed + setsDone * COLLECTOR_SET_BONUS[kind];
 	const level = collectorLevelFromPoints(points);
 	const base = collectorPointsFor(level);
 	return {
@@ -81,7 +86,7 @@ export function collectorProgress(
 		points,
 		rank: Math.min(COLLECTOR_RANKS.length - 1, Math.floor(level / 5)),
 		setsDone,
-		unique,
+		unique: unique ?? placed,
 	};
 }
 
@@ -119,9 +124,10 @@ export interface CollectorStanding extends CollectorLevel {
 /** collectorLevel with its counts; null when the player owns nothing toward it. */
 export function collectorStanding(
 	kind: CollectorKind,
-	sets: readonly CollectorSet[]
+	sets: readonly CollectorSet[],
+	unique?: number
 ): CollectorStanding | null {
-	const p = collectorProgress(kind, sets);
+	const p = collectorProgress(kind, sets, unique);
 	if (p.points <= 0) {
 		return null;
 	}

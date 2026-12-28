@@ -1,7 +1,7 @@
 // Bulk jobs whose groups fail for a reason of our own (#1721), on a real
 // database: one broken chest is skipped and kept while the rest opens, a job
-// where nothing goes through ends instead of trying for ever, and Stop does
-// not wait for the next try.
+// where nothing goes through ends instead of trying for ever, also when only
+// the XP can not be paid, and Stop does not wait for the next try.
 import {
 	afterAll,
 	afterEach,
@@ -31,6 +31,7 @@ await import("../game");
 const { dropsOf, jobRow, makeChest, mustClaim, ownedOf, pressKey } =
 	await import("../../testing/bulk-job-fixtures");
 const { grantItems } = await import("../inventory/testing");
+const playReward = await import("../arcade/play-reward");
 const { chestsHandler } = await import("./chests");
 const { workJob } = await import("./engine");
 const { startChestJob } = await import("./start");
@@ -162,6 +163,64 @@ describe("a group that keeps failing", () => {
 			done: CHESTS,
 			status: "done",
 		});
+	});
+});
+
+describe("XP that can not be paid", () => {
+	let grant: Mock<typeof playReward.grantArcadePlay> | null = null;
+
+	const breakPay = () => {
+		grant = spyOn(playReward, "grantArcadePlay").mockImplementation(() =>
+			Promise.reject(new Error("test: the XP can not be paid"))
+		);
+	};
+
+	afterEach(() => {
+		grant?.mockRestore();
+		grant = null;
+	});
+
+	test("the job ends, every chest is open and a new press may start", async () => {
+		const { chestId, id, owner } = await startOpening();
+		breakPay();
+		expect(await workToTheEnd(id)).toMatchObject({
+			done: CHESTS,
+			play: null,
+			status: "done",
+			unpaid: CHESTS,
+		});
+		expect(await ownedOf(owner.userId, [chestId])).toBe(0);
+		await grantItems(owner, chestId, CHESTS);
+		const again = await startChestJob(owner, {
+			key: pressKey(),
+			pick: { count: CHESTS },
+		});
+		expect(again.started).toBe(true);
+	});
+
+	test("a stopped job ends when a payment in the middle of it keeps failing", async () => {
+		const { id, owner } = await startOpening();
+		await BulkJobModel.updateOne({ _id: id }, { $set: { unpaid: 100 } });
+		breakPay();
+		await workJob(await mustClaim());
+		await stopBulkJob(String(owner.userId), id);
+		expect(await workToTheEnd(id)).toMatchObject({
+			done: 0,
+			status: "stopped",
+			stopping: true,
+			unpaid: 100,
+		});
+	});
+
+	test("a short failure costs nothing: the XP comes with the next try", async () => {
+		const { id } = await startOpening();
+		breakPay();
+		await workJob(await mustClaim());
+		expect((await jobRow(id)).status).toBe("running");
+		grant?.mockRestore();
+		const job = await workToTheEnd(id);
+		expect(job).toMatchObject({ done: CHESTS, status: "done", unpaid: 0 });
+		expect(job.play?.xp).toBeGreaterThan(0);
 	});
 });
 

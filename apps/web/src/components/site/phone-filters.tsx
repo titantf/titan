@@ -43,6 +43,7 @@ export function PhoneFilters({
 				active={active}
 				className={className}
 				onClick={() => setOpen(true)}
+				open={open}
 			/>
 			{mounted ? (
 				<FilterSheet

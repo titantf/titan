@@ -36,6 +36,8 @@ interface RefundOptions {
 	automatic: boolean;
 	note: string;
 	reason: "CHARGEBACK" | "STEAM_ROLLBACK";
+	/** What Steam did to the trade: the payer is told in the same commit. */
+	reversal?: string;
 	/** Take back what the payment gave: Titan+ time, gems or credits. */
 	revokePlus: boolean;
 }
@@ -147,6 +149,29 @@ async function revokePayment(
 	};
 }
 
+const REVERSED_TEXT = {
+	credits: "the credits",
+	gems: "the gems",
+	plus: "the Titan+ months",
+} as const;
+
+const tellReversed = (
+	payment: PaymentLean,
+	reversal: string,
+	{ owedAmount: owed }: Revoked,
+	session: ClientSession
+): Promise<void> =>
+	notify(
+		{
+			message: `Your trade with the bot was reversed on Steam (${reversal}), so ${REVERSED_TEXT[payment.product ?? "plus"]} you got for it were taken back.${owed > 0 ? ` ${owed} had already been spent; staff will contact you.` : ""} Contact support if this is a mistake.`,
+			payload: { href: "/bank", tradeOfferId: payment.tradeOfferId },
+			recipientId: payment.userId,
+			title: "Trade reversed",
+			type: "tradebot.reversed",
+		},
+		session
+	);
+
 /**
  * Flag a payment refunded: removes its Donation (monthly goal, top
  * supporters, billing), marks the PaymentOrder refunded and the order, and
@@ -189,18 +214,15 @@ function refundPayment(
 		if (!flagged) {
 			await markLedgersRefunded(payment, now, session);
 		}
+		if (options.reversal) {
+			await tellReversed(payment, options.reversal, revoked, session);
+		}
 		const fresh = await KeyPaymentModel.findById(payment._id, null, {
 			session,
 		}).lean<PaymentLean>();
 		return serializePayment(fresh ?? payment);
 	});
 }
-
-const REVERSED_TEXT = {
-	credits: "the credits",
-	gems: "the gems",
-	plus: "the Titan+ months",
-} as const;
 
 const toVerify = (p: PaymentLean) => ({
 	orderId: String(p.orderId) as string | null,
@@ -286,7 +308,8 @@ export async function listPaymentsToVerify(now = new Date(), limit = 50) {
  * Countered or Canceled after it was accepted) reverses the payment: refund
  * flag, what it gave taken back (what was already spent is recorded as owed
  * and staff are told), Donation removed, payer notified and blocked from
- * trading with the bot again.
+ * trading with the bot again. All in one commit: a flagged payment is never
+ * checked again. The look is noted last, so a failed reversal stays due.
  */
 export async function recordTradeVerification(
 	input: {
@@ -309,39 +332,34 @@ export async function recordTradeVerification(
 		}
 		throw new TradebotError(404, "PAYMENT_NOT_FOUND", "Payment not found");
 	}
-	await KeyPaymentModel.updateOne(
-		{ _id: payment._id },
-		{ $set: { tradeStatus: input.tradeStatus, verifiedAt: now } }
-	);
+	const noteLook = () =>
+		KeyPaymentModel.updateOne(
+			{ _id: payment._id },
+			{ $set: { tradeStatus: input.tradeStatus, verifiedAt: now } }
+		);
 	const reversal = reversalOf(input);
 	if (!reversal) {
+		await noteLook();
 		return { reversed: false };
 	}
-	let owed = payment.refund?.owedAmount ?? 0;
 	try {
-		const fresh = await refundPayment(
+		await refundPayment(
 			payment._id,
 			{
 				automatic: true,
 				note: `Steam ${reversal} (status ${input.tradeStatus}${input.offerState === undefined ? "" : `, offer state ${input.offerState}`})`,
 				reason: "STEAM_ROLLBACK",
+				reversal,
 				revokePlus: true,
 			},
 			now
 		);
-		owed = fresh.refund?.owedAmount ?? owed;
 	} catch (error) {
 		if (!(error instanceof TradebotError && error.code === "ALREADY_FLAGGED")) {
 			throw error;
 		}
 	}
-	await notify({
-		message: `Your trade with the bot was reversed on Steam (${reversal}), so ${REVERSED_TEXT[payment.product ?? "plus"]} you got for it were taken back.${owed > 0 ? ` ${owed} had already been spent; staff will contact you.` : ""} Contact support if this is a mistake.`,
-		payload: { href: "/bank", tradeOfferId: input.tradeOfferId },
-		recipientId: payment.userId,
-		title: "Trade reversed",
-		type: "tradebot.reversed",
-	});
+	await noteLook();
 	return { reversed: true };
 }
 

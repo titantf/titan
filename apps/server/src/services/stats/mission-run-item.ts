@@ -10,12 +10,13 @@ import {
 	missionRunMode,
 } from "@hype/contracts/mission-runs";
 import type { MissionTimePlayer } from "@hype/contracts/mission-times";
-import { bareMap } from "@hype/contracts/server-rotation";
 import { type mongoose, NovusMissionCompletionModel } from "@hype/db";
 import { type MvmRunReward, mvmRewardLines } from "@hype/game-contract";
 
 import { cached } from "./cache";
 import {
+	catalogue,
+	mapKey,
 	missionId,
 	missionNamed,
 	missionRecords,
@@ -81,22 +82,27 @@ const pick = ({
 
 const unlisted = async (saved: SavedAs): Promise<MissionRunMission> => ({
 	...(await missionNamed(saved)),
-	map: bareMap(saved.map).toLowerCase(),
+	map: mapKey(saved.map),
 	tier: "other",
 });
 
-/** A mission with a finished run, and every way its rows name it. */
+/** A mission with a finished run, as its rows name it. */
 export interface RunMission {
-	/** One of its runs counts; else all of them are invalid. */
+	/** One of these runs counts; else all of them are invalid. */
 	counts: boolean;
+	/** With the map of these runs: some missions are played on more than one. */
 	mission: MissionRunMission;
-	savedAs: SavedAs[];
+	saved: SavedAs;
 }
 
-/** Every mission with a finished run that has a page, ranked or not, by id. */
+/** The key of `runMissions`: a mission has one for each name it is saved by. */
+export const savedKey = ({ map, popfile }: { map: string; popfile?: string }) =>
+	`${map}/${popfile ?? ""}`;
+
+/** Every mission with a finished run that has a page, ranked or not. */
 export const runMissions = (): Promise<Map<string, RunMission>> =>
 	cached("mission-runs:missions", MISSIONS_CACHE_MS, async () => {
-		const [names, records] = await Promise.all([
+		const [names, records, listed] = await Promise.all([
 			NovusMissionCompletionModel.aggregate<{
 				_id: { map: string; popfile?: string };
 				counts: boolean;
@@ -111,28 +117,28 @@ export const runMissions = (): Promise<Map<string, RunMission>> =>
 				{ $limit: MAX_NAMES },
 			]),
 			missionRecords(),
+			catalogue(),
 		]);
 		const played = await Promise.all(
 			names.map(async ({ _id, counts }) => {
 				const saved = { map: _id.map, popfile: _id.popfile ?? "" };
-				const known = records.get(missionId(saved));
-				const mission = known
-					? pick(known)
-					: // Only unranked runs, or first played a moment ago.
-						await unlisted(saved);
-				return { counts, mission, saved };
+				const id = missionId(saved);
+				const known = records.get(id);
+				if (!known) {
+					// Only unranked runs, or first played a moment ago.
+					return { counts, mission: await unlisted(saved), saved };
+				}
+				// The servers' lists know the map, whatever version of it was saved.
+				const map = listed.has(id) ? known.map : mapKey(saved.map);
+				return { counts, mission: { ...pick(known), map }, saved };
 			})
 		);
 		const out = new Map<string, RunMission>();
 		for (const { counts, mission, saved } of played) {
-			const found = out.get(mission.id) ?? {
-				counts: false,
-				mission,
-				savedAs: [],
-			};
-			found.counts ||= counts;
-			found.savedAs.push(saved);
-			out.set(mission.id, found);
+			const key = savedKey(saved);
+			// Rows without a popfile and with an empty one are two names here.
+			const other = out.get(key)?.counts ?? false;
+			out.set(key, { counts: counts || other, mission, saved });
 		}
 		return out;
 	});
@@ -142,9 +148,10 @@ export async function missionOfRun(row: {
 	map: string;
 	popfile?: string;
 }): Promise<MissionRunMission> {
-	const saved = { map: row.map, popfile: row.popfile ?? "" };
-	const known = (await runMissions()).get(missionId(saved));
-	return known?.mission ?? unlisted(saved);
+	const known = (await runMissions()).get(savedKey(row));
+	return (
+		known?.mission ?? unlisted({ map: row.map, popfile: row.popfile ?? "" })
+	);
 }
 
 const isReason = (value: unknown): value is MissionUnrankedReason =>

@@ -24,6 +24,7 @@ import { z } from "zod";
 import { HttpError } from "../../lib/errors";
 import { type AppEnv, rateLimit, requireUser, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import { sseRetryMs } from "../../lib/sse-retry";
 import { hiddenAuthorsOf } from "../../services/chat/blocked";
 import { ensureChatFeed } from "../../services/chat/live/feed";
 import {
@@ -50,8 +51,11 @@ import { actorOf, assertNotBanned, ok } from "./context";
 const tags = ["chat"];
 const okBody = z.object({ ok: z.literal(true) });
 
-/** Open streams one user may hold (tabs, devices): many keep a dozen tabs open. */
-export const CHAT_STREAMS_PER_USER = 20;
+/**
+ * Open streams one user may hold (tabs, devices): many keep a dozen tabs open,
+ * and a chat tab has two streams, the channel's and the channel list's.
+ */
+export const CHAT_STREAMS_PER_USER = 40;
 /** Open streams of this process, all users. */
 export const CHAT_STREAMS_MAX = 2000;
 /**
@@ -72,8 +76,6 @@ export const CHAT_STREAM_MAX_AGE_MS = 30 * 60_000;
 export const CHAT_MEMBERS_REFRESH_MS = 10_000;
 /** Frames a slow client may leave unsent before the stream is dropped. */
 export const CHAT_STREAM_MAX_BACKLOG = 500;
-/** Delay the browser waits before it reconnects (SSE `retry:`). */
-const RECONNECT_MS = 3000;
 
 /** What the channel list's stream passes on of its channel's events. */
 const LIST_EVENTS: ReadonlySet<ChatStreamEventName> = new Set([
@@ -84,6 +86,8 @@ const LIST_EVENTS: ReadonlySet<ChatStreamEventName> = new Set([
 
 interface OpenStream {
 	close: () => void;
+	/** Closed while it was still opening: it ends as soon as it runs. */
+	ended: boolean;
 	userId: string;
 }
 
@@ -97,7 +101,11 @@ const openStreams = (): Set<OpenStream> => {
 /** Open streams of this process (health, tests). */
 export const chatStreamCount = (): number => openStreams().size;
 
-/** End every stream (shutdown): browsers reconnect to the next instance. */
+/**
+ * End every stream (shutdown, `stopBackground` in index.ts): a stream is a
+ * request that never ends by itself, so an open one held each release until
+ * the deadline. Browsers reconnect to the next instance.
+ */
 export function closeChatStreams(): void {
 	for (const stream of [...openStreams()]) {
 		stream.close();
@@ -116,7 +124,13 @@ function takeSlot(userId: string): OpenStream {
 	if (mine >= CHAT_STREAMS_PER_USER || streams.size >= CHAT_STREAMS_MAX) {
 		throw new HttpError(429, "RATE_LIMITED", "Too many open chat streams");
 	}
-	const slot: OpenStream = { close: () => undefined, userId };
+	const slot: OpenStream = {
+		close: () => {
+			slot.ended = true;
+		},
+		ended: false,
+		userId,
+	};
 	streams.add(slot);
 	return slot;
 }
@@ -193,6 +207,9 @@ async function runStream(
 		finish = resolve;
 	});
 	slot.close = finish;
+	if (slot.ended) {
+		finish();
+	}
 	stream.onAbort(finish);
 
 	// One write after another, in hub order.
@@ -256,7 +273,7 @@ async function runStream(
 			data: JSON.stringify({ live, resumed: missed !== null }),
 			event: "ready",
 			id: start,
-			retry: RECONNECT_MS,
+			retry: sseRetryMs(),
 		})
 	);
 	if (missed === null) {

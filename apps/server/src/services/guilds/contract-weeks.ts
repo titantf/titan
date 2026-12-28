@@ -1,7 +1,8 @@
 // Closing picked guild contract weeks: when a week ends its bars are frozen
 // into `results` (the close job in jobs/pkg-guilds.ts, or the first read of
 // last week's results), so last week's page never moves after that. The
-// same transaction stores the guild's week score (week-scores.ts). A week
+// same transaction stores the guild's week score (week-scores.ts). It stays
+// open for one minute after its end (GUILD_WEEK_GRACE_MS). A week
 // that cannot be closed is logged and tried again by the next run; the other
 // guilds go on without it.
 //
@@ -29,6 +30,12 @@ import { logGuildEvent } from "./events";
 import { loadGuildByTag, type ObjectId, requireMember } from "./guards";
 import { guildRivalResult, guildTrophies } from "./rivals";
 import { guildWeekResults, recordGuildWeekScore } from "./week-scores";
+
+/**
+ * How long an ended week stays open: game servers send the last points of the
+ * week up to 15 seconds late, and a closed week never changes.
+ */
+export const GUILD_WEEK_GRACE_MS = 60_000;
 
 /** Ended weeks closed per job run. */
 const CLOSE_BATCH = 200;
@@ -104,7 +111,9 @@ export async function closeEndedGuildContractWeeks(
 ): Promise<{ closed: number; failed: number }> {
 	const rows = await GuildContractWeekModel.find({
 		closedAt: null,
-		weekStart: { $lte: new Date(weekStart(nowMs) - WEEK_MS) },
+		weekStart: {
+			$lte: new Date(weekStart(nowMs - GUILD_WEEK_GRACE_MS) - WEEK_MS),
+		},
 	})
 		.sort({ weekStart: 1, _id: 1 })
 		.limit(CLOSE_BATCH)
@@ -148,7 +157,8 @@ async function closeRivalWeek(
 /**
  * GET /:tag/contracts/last-week: last week's frozen bars, the guild's place,
  * score and best member (week-scores.ts), and its rivalry and the trophies
- * that week won (rivals.ts), members only.
+ * that week won (rivals.ts), members only. In the first minute of the new
+ * week the bars are the running ones, and nothing is closed or decided yet.
  */
 export async function guildContractLastWeek(
 	tag: string,
@@ -158,21 +168,28 @@ export async function guildContractLastWeek(
 	const guild = await loadGuildByTag(tag);
 	await requireMember(guild, viewerId);
 	const start = weekStart(nowMs) - WEEK_MS;
+	const end = start + WEEK_MS;
+	const waiting = nowMs - end < GUILD_WEEK_GRACE_MS;
 	let week = await weekRow(guild._id, start);
-	if (week && !week.closedAt) {
-		week = await closeWeek(week, nowMs);
+	if (!waiting) {
+		if (week && !week.closedAt) {
+			week = await closeWeek(week, nowMs);
+		}
+		await closeRivalWeek(guild._id, start, nowMs);
 	}
-	await closeRivalWeek(guild._id, start, nowMs);
-	const bars = new Map<string, Bar>(
-		(week?.results ?? []).map((r) => {
-			const { contractId, ...bar } = r;
-			return [String(contractId), bar];
-		})
-	);
+	const bars =
+		week && !week.closedAt
+			? barsFrom(week, await pointsOf(week, end))
+			: new Map<string, Bar>(
+					(week?.results ?? []).map((r) => {
+						const { contractId, ...bar } = r;
+						return [String(contractId), bar];
+					})
+				);
 	const [contracts, scores, rival, trophies] = await Promise.all([
 		week ? toDtos(week, bars) : [],
 		guildWeekResults(guild._id, start, viewerId),
-		guildRivalResult(guild._id, start),
+		waiting ? null : guildRivalResult(guild._id, start),
 		guildTrophies(guild._id, start),
 	]);
 	return {
@@ -180,7 +197,7 @@ export async function guildContractLastWeek(
 		rival,
 		scores,
 		trophies,
-		weekEnd: iso(start + WEEK_MS),
+		weekEnd: iso(end),
 		weekStart: iso(start),
 	};
 }

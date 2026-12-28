@@ -60,7 +60,9 @@
 		display: flex;
 		flex-direction: column;
 		width: 100%;
-		height: var(--h);
+		/* A plaque with its marks on a second row makes the plinth taller, so the
+		   rank under it is never cut. */
+		min-height: var(--h);
 		color: #17151b;
 		background:
 			linear-gradient(
@@ -223,9 +225,8 @@
 	/* The rank, engraved into the metal. */
 	.podium-numeral {
 		display: grid;
-		flex: 1;
+		flex: 1 0 auto;
 		place-items: center;
-		min-height: 0;
 		font-family: var(--font-display);
 		font-size: var(--num);
 		font-weight: 800;

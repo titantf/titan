@@ -24,7 +24,8 @@
 // fetch), run (goal contracts: start, draw, completion, expiry), scale (goals from the humans,
 // raises), progress (Titan_OnLaw), slender (#1732: only the players in the round
 // play a goal contract in Slender Fortress), panel (the one side-panel block of every
-// contract, #1588), hud (start panel, centre text, the goal block), notices (rewards, results).
+// contract, #1588), hud (start panel, centre text, the goal block), notices (rewards, results),
+// helpers (#3340: who helped, dropped out and came back still counts).
 //
 // The other entries (#865, #670; titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md):
 // short team contracts ported from Renown (escort the Civilian, protect the
@@ -68,7 +69,7 @@
 #include <titan/common/complete>
 #include <titan/common/entity>
 #include <titan/botwalk>
-#include <titan/common/hudplace>
+#include <titan/common/hudnews>
 #include <titan/common/model>
 #include <titan/common/particle>
 #include <sdkhooks>
@@ -119,6 +120,7 @@
 #include "titan-missions/sidequest-point-sound-rules.sp"
 #include "titan-missions/sidequest-kills-pure.sp"
 #include "titan-missions/sidequest-state.sp"
+#include "titan-missions/helpers.sp"
 #include "titan-missions/sidequest-afk.sp"
 #include "titan-missions/sidequest-zones.sp"
 #include "titan-missions/sidequest-look.sp"
@@ -197,6 +199,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanMissions_SimonStart", Native_SimonStart);
 	MarkNativeAsOptional("NativeVotes_IsVoteInProgress"); // sidequest-simon.sp
 	TitanSlender_MarkOptional();
+	Titan_MarkAotOptional(); // the side the players are on (QL_SingleTeam)
 	return APLRes_Success;
 }
 
@@ -221,8 +224,15 @@ public void OnPluginStart()
 	}
 }
 
+/** A reload loses the running contract: it is called off, so the website does not show it on (#3336). */
 public void OnPluginEnd()
 {
+	if (Mission_IsActive())
+	{
+		Titan_PrintPlainAll("TEAM CONTRACT called off: the contracts restarted. It counts as a loss for nobody.");
+		Run_Fail("the plugin was unloaded", true);
+	}
+	SideQuest_Finish(SQ_RESULT_OFF, "the contracts restarted", false);
 	SideQuest_OnPluginEnd();
 }
 
@@ -245,6 +255,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Run_OnMapStart();
+	Helpers_OnMapStart();
 	Hud_OnMapStart();
 	SideQuest_OnMapStart();
 }
@@ -266,8 +277,15 @@ public void OnMapEnd()
 	SideQuest_OnMapEnd();
 }
 
+/** Back after a crash or a kick: help in the contract that still runs counts (helpers.sp). */
+public void OnClientPostAdminCheck(int client)
+{
+	Helpers_Restore(client);
+}
+
 public void OnClientDisconnect(int client)
 {
+	Helpers_Keep(client);
 	Settings_Reset(client);
 	SlenderGoal_Forget(client);
 	Titan_GoalReset(client);

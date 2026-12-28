@@ -6,7 +6,7 @@ import { formatDuration } from "@/components/casino/format";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useNow } from "@/hooks/use-now";
 
-/** TITAN 2.0 goes live with the first monthly season (#505). */
+/** The launch of TITAN 2.0 (#505). */
 export const TITAN2_LAUNCH = "2027-01-01T00:00:00Z";
 
 /** Whole seconds to the launch: 0 or less once it is out. */
@@ -47,7 +47,8 @@ export function LaunchCountdown() {
 	return (
 		<p className="t2-launch">
 			<span className="t2-launch__label">
-				{hydrated ? "Launches " : ""}Friday 1 January 2027, 00:00 UTC
+				{hydrated ? "Launches " : ""}Friday 1&nbsp;January&nbsp;2027,
+				00:00&nbsp;UTC
 			</span>
 			<time className="t2-launch__clock" dateTime={TITAN2_LAUNCH}>
 				{hydrated ? formatDuration(left) : "\u00a0"}

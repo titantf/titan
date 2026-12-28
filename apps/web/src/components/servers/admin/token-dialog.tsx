@@ -12,7 +12,7 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { toast } from "@/lib/toast";
 
-/** A new server key, shown once. */
+/** A new server key, shown once: a click beside it does not close it. */
 export function TokenDialog({
 	token,
 	onClose,
@@ -22,6 +22,7 @@ export function TokenDialog({
 }) {
 	return (
 		<Dialog
+			disablePointerDismissal
 			onOpenChange={(open) => (open ? null : onClose())}
 			open={token !== null}
 		>

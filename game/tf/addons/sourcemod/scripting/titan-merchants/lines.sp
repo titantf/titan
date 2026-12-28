@@ -45,7 +45,7 @@ stock const char g_sMerchantPage[][] =
 stock const char g_sMerchantSign[][] =
 {
 	"Supply Store",
-	"Marketplace",
+	"Market",
 	"Contracts",
 };
 

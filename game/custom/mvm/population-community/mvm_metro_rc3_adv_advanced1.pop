@@ -377,21 +377,24 @@ WaveSchedule
 			WaitBetweenSpawns 20
 			TotalCurrency 50
 			
-				TFBot
+				Squad
 				{
-					Template T_TFBot_Demoman_Knight
-				}
-				TFBot
-				{
-					Template T_TFBot_Demoman_Knight
-				}
-				TFBot
-				{
-					Template T_TFBot_Demo_Skullcutter
-				}
-				TFBot
-				{
-					Template T_TFBot_Demo_Skullcutter
+					TFBot
+					{
+						Template T_TFBot_Demoman_Knight
+					}
+					TFBot
+					{
+						Template T_TFBot_Demoman_Knight
+					}
+					TFBot
+					{
+						Template T_TFBot_Demo_Skullcutter
+					}
+					TFBot
+					{
+						Template T_TFBot_Demo_Skullcutter
+					}
 				}
 		}
 		
@@ -406,29 +409,32 @@ WaveSchedule
 			WaitBetweenSpawns 5
 			TotalCurrency 50
 			
-				TFBot
+				RandomChoice
 				{
-					Template T_TFBot_Heavyweapons_Fist
-				}
-				TFBot
-				{
-					Template T_TFBot_Heavyweapons_Heavyweight_Champ_Fast
-					Attributes AlwaysCrit
-				}
-				TFBot
-				{
-					Template T_TFBot_Heavyweapons_Heavyweight_Champ_Fast
-					Attributes AlwaysCrit
-				}
-				TFBot
-				{
-					Template T_TFBot_Heavyweapons_Heavyweight_Champ_Fast
-					Attributes AlwaysCrit
-				}
-				TFBot
-				{
-					Template T_TFBot_Heavyweapons_Heavyweight_Champ_Fast
-					Attributes AlwaysCrit
+					TFBot
+					{
+						Template T_TFBot_Heavyweapons_Fist
+					}
+					TFBot
+					{
+						Template T_TFBot_Heavyweapons_Heavyweight_Champ_Fast
+						Attributes AlwaysCrit
+					}
+					TFBot
+					{
+						Template T_TFBot_Heavyweapons_Heavyweight_Champ_Fast
+						Attributes AlwaysCrit
+					}
+					TFBot
+					{
+						Template T_TFBot_Heavyweapons_Heavyweight_Champ_Fast
+						Attributes AlwaysCrit
+					}
+					TFBot
+					{
+						Template T_TFBot_Heavyweapons_Heavyweight_Champ_Fast
+						Attributes AlwaysCrit
+					}
 				}
 		}
 
@@ -680,21 +686,24 @@ WaveSchedule
 			WaitBetweenSpawns 6
 			TotalCurrency 100
 			
-				TFBot
+				Squad
 				{
-					Template T_TFBot_Scout_Melee
-				}
-				TFBot
-				{
-					Template T_TFBot_Scout_Melee
-				}
-				TFBot
-				{
-					Template T_TFBot_Scout_Melee
-				}
-				TFBot
-				{
-					Template T_TFBot_Scout_Bonk
+					TFBot
+					{
+						Template T_TFBot_Scout_Melee
+					}
+					TFBot
+					{
+						Template T_TFBot_Scout_Melee
+					}
+					TFBot
+					{
+						Template T_TFBot_Scout_Melee
+					}
+					TFBot
+					{
+						Template T_TFBot_Scout_Bonk
+					}
 				}
 		}
 		
@@ -1499,17 +1508,20 @@ WaveSchedule
 			WaitBetweenSpawns 12
 			TotalCurrency 25
 			
-				TFBot
+				Squad
 				{
-					Template T_TFBot_Giant_Heavyweapons_Tomislav
-				}
-				TFBot
-				{
-					Template T_TFBot_Medic
-				}
-				TFBot
-				{
-					Template T_TFBot_Medic
+					TFBot
+					{
+						Template T_TFBot_Giant_Heavyweapons_Tomislav
+					}
+					TFBot
+					{
+						Template T_TFBot_Medic
+					}
+					TFBot
+					{
+						Template T_TFBot_Medic
+					}
 				}
 		}
 

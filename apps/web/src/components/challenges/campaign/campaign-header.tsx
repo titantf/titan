@@ -8,9 +8,10 @@ import {
 } from "@hype/ui/components/tooltip";
 import { CheckIcon, ClockIcon, LockIcon, TrophyIcon } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
+import { LocalTime } from "@/components/contracts-hub/hub-clock";
 import { CurrencyText } from "@/components/core/currency-amount";
-import { stepsLeft } from "@/components/steps/step-model";
 
 import { startsAt } from "../hub-search";
 import { formatDateTime } from "../utils";
@@ -22,6 +23,7 @@ import {
 	endedEarly,
 	endWords,
 	hasBonus,
+	leftWords,
 	segmentsOf,
 	startWords,
 	unlockPrice,
@@ -32,7 +34,7 @@ import { SegmentBar } from "./segment-bar";
 import { UnlockBar } from "./unlock-bar";
 
 /** When it starts or ends, with the date in the viewer's time in a tooltip. */
-function When({ at, words }: { at: string; words: string }) {
+function When({ at, words }: { at: string; words: ReactNode }) {
 	return (
 		<Tooltip>
 			<TooltipTrigger
@@ -41,7 +43,7 @@ function When({ at, words }: { at: string; words: string }) {
 				}
 			>
 				<ClockIcon aria-hidden="true" className="size-3.5" />
-				{words}
+				<span>{words}</span>
 			</TooltipTrigger>
 			<TooltipContent>{formatDateTime(at)}</TooltipContent>
 		</Tooltip>
@@ -69,12 +71,6 @@ function Glance({ campaign }: { campaign: Campaign }) {
 	const bonus = hasBonus(campaign);
 	const earned = bonusEarned(campaign);
 	const [first] = campaign.set.rewards;
-	const target = bonus ? campaign.bonusTarget : total;
-	const left = stepsLeft(campaign.done, target);
-	let words = left ?? "All steps done";
-	if (bonus && earned) {
-		words = "Bonus earned";
-	}
 	return (
 		<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 			<p className="flex items-baseline gap-1.5 font-display">
@@ -114,7 +110,7 @@ function Glance({ campaign }: { campaign: Campaign }) {
 							: "shrink-0 text-muted-foreground text-sm"
 					}
 				>
-					{words}
+					{leftWords(campaign)}
 				</span>
 			</div>
 		</div>
@@ -166,7 +162,17 @@ export function CampaignHeader({
 				</p>
 			) : null}
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-				{start ? <When at={start} words={startWords(start, nowMs)} /> : null}
+				{start ? (
+					<When
+						at={start}
+						words={
+							<>
+								{startWords(start, nowMs)},{" "}
+								<LocalTime date={start} nowMs={nowMs} />
+							</>
+						}
+					/>
+				) : null}
 				<End nowMs={nowMs} set={set} />
 				{set.event ? (
 					<Link

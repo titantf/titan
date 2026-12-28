@@ -28,6 +28,8 @@ export interface MapDayRow {
 	rounds?: number | null;
 	/** Player-seconds the first servers recorded (./play-totals.ts). */
 	sampleSeconds?: number | null;
+	/** Rounds that ended without a known length. */
+	untimedRounds?: number | null;
 	wins?: { blu?: number; red?: number; stalemate?: number } | null;
 }
 
@@ -38,6 +40,8 @@ export interface EventSums {
 	kills: number;
 	roundSeconds: number;
 	rounds: number;
+	/** Rounds without a known length, left out of the mean. */
+	untimedRounds: number;
 	wins: MapTotals["wins"];
 }
 
@@ -67,6 +71,7 @@ export function sumEvents(rows: readonly MapDayRow[], fromDay = ""): EventSums {
 		kills: 0,
 		roundSeconds: 0,
 		rounds: 0,
+		untimedRounds: 0,
 		wins: { blu: 0, red: 0, stalemate: 0 },
 	};
 	for (const row of rows) {
@@ -76,6 +81,7 @@ export function sumEvents(rows: readonly MapDayRow[], fromDay = ""): EventSums {
 			out.kills += n(row.kills);
 			out.roundSeconds += n(row.roundSeconds);
 			out.rounds += n(row.rounds);
+			out.untimedRounds += n(row.untimedRounds);
 			out.wins.blu += n(row.wins?.blu);
 			out.wins.red += n(row.wins?.red);
 			out.wins.stalemate += n(row.wins?.stalemate);
@@ -120,14 +126,15 @@ export function mapTotals(
 	samples: { peak: number; seconds: number },
 	joins: JoinTotals
 ): MapTotals {
+	const timedRounds = events.rounds - events.untimedRounds;
 	return {
 		captures: events.captures,
 		deaths: events.deaths,
 		kills: events.kills,
 		peakPlayers: samples.peak,
 		roundSecondsAvg:
-			events.rounds > 0
-				? Math.round((events.roundSeconds / events.rounds) * 10) / 10
+			timedRounds > 0
+				? Math.round((events.roundSeconds / timedRounds) * 10) / 10
 				: 0,
 		rounds: events.rounds,
 		secondsPlayed: samples.seconds,

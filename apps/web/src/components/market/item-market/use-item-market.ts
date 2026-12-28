@@ -94,6 +94,7 @@ export function useItemMarket(
 	});
 	const viewer = useQuery({
 		enabled: signedIn,
+		initialData: initial.viewer,
 		queryFn: () => api.get<ItemViewerState>(`${base}/me`),
 		queryKey: [...key, "me"],
 	});

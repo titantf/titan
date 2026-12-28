@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { levelTierRuns } from "@hype/contracts/chat-prefix-look";
 import {
 	CRAFTED_QUALITIES,
 	ITEM_QUALITIES,
@@ -37,6 +38,7 @@ const PLUGIN_TABLES = [
 const STRING_RE = /"([^"]*)"/g;
 const NAMES_RE = /(?:names\[\]\[\] = \{|g_Rarities\[\]\[\] =\s*\{)([^}]*)\}/;
 const COLORS_RE = /colors\[\]\[\] = \{([^}]*)\}/;
+const TIER_COLORS_RE = /g_sTierColors\[\d*\]\[\] = \{([^}]*)\}/;
 const RARE_RE = /rare\[\]\[\] = \{([^}]*)\}/;
 const RGB_RE = /^rgb\(\d+ \d+ \d+\)$/;
 const HEX_RE = /^[0-9A-F]{6}$/;
@@ -93,6 +95,19 @@ describe("quality lists", () => {
 			);
 		}
 	});
+
+	test.each(["titan-chat/format.sp", "titan-economy/levelup.sp"])(
+		"%s colours the level tiers, Civilian to Elite, as the site",
+		(file) => {
+			const text = read(join(SCRIPTING, file));
+			// One tier every 25 levels, from level 1.
+			const site = [1, 26, 51, 76, 101, 126].map(
+				(level) => levelTierRuns(level)[0]?.color
+			);
+			const plugin = strings(text.match(TIER_COLORS_RE)?.[1] ?? "");
+			expect(plugin.map((c) => `#${c}`)).toEqual(site as string[]);
+		}
+	);
 
 	test("titan-store speaks loot lines for the crafted rarities", () => {
 		// The reveal (Use_Reveal) moved out of use.sp into reveal.sp (b25cc683).

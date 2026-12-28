@@ -2,7 +2,13 @@
 // items and purchases.
 import { describe, expect, test } from "bun:test";
 
-import { mongoose, ShopPurchaseModel } from "@hype/db";
+import {
+	mongoose,
+	ProfileModel,
+	ShopPurchaseModel,
+	StoreItemChangeModel,
+	WorkshopSubmissionModel,
+} from "@hype/db";
 import { objectIdHexAt } from "@hype/db/testing";
 
 import { loadShopFront } from "./shop-front";
@@ -53,6 +59,30 @@ describe("the shop front", () => {
 		await Promise.all([bought(first), bought(second), bought(third)]);
 		const { popular } = await loadShopFront();
 		expect(popular.map((item) => item.id)).toEqual([first, second, third]);
+	});
+
+	test("the New shelf names the creator without colour codes", async () => {
+		const id = await makeItem({ name: "By a player", type: "Name Tag" });
+		const submissionId = new ObjectId();
+		const userId = new ObjectId();
+		await Promise.all([
+			ProfileModel.collection.insertOne({
+				name: "<#ef8141>Pumpkin",
+				steamId: "76561198000004123",
+				userId,
+			}),
+			WorkshopSubmissionModel.collection.insertOne({
+				_id: submissionId,
+				author: true,
+				userId,
+			}),
+			StoreItemChangeModel.collection.insertOne({
+				itemId: new ObjectId(id),
+				submissionId,
+			}),
+		]);
+		const { newItems } = await loadShopFront();
+		expect(newItems.find((item) => item.id === id)?.creator).toBe("Pumpkin");
 	});
 
 	test("no deals today means no deals shelf", async () => {

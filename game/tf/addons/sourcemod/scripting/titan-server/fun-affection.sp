@@ -163,41 +163,11 @@ static void Affection_Do(int client, int target, bool hug)
 	}
 	char name[MAX_NAME_LENGTH];
 	Titan_CleanClientName(target, name, sizeof(name));
-	int theirs = hug ? g_iHugTarget[target] : g_iKissTarget[target];
-	bool back = theirs != 0 && theirs == GetClientUserId(client);
+	int kind = hug ? 1 : 0;
+	bool back = g_flAffectionUntil[kind][target][client] > GetEngineTime();
 	FakeClientCommand(client, "say *%s %s%s*", hug ? "hugs" : "kisses", name, back ? " back" : "");
-	if (hug)
-	{
-		g_iHugTarget[client] = GetClientUserId(target);
-	}
-	else
-	{
-		g_iKissTarget[client] = GetClientUserId(target);
-	}
-	DataPack pack;
-	CreateDataTimer(FUN_REPLY_SECONDS, Timer_FunForget, pack, TIMER_FLAG_NO_MAPCHANGE);
-	pack.WriteCell(GetClientUserId(client));
-	pack.WriteCell(hug);
+	g_flAffectionUntil[kind][client][target] = GetEngineTime() + FUN_REPLY_SECONDS;
 	Fun_Used(client);
-}
-
-public Action Timer_FunForget(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	bool hug = view_as<bool>(pack.ReadCell());
-	if (client > 0)
-	{
-		if (hug)
-		{
-			g_iHugTarget[client] = 0;
-		}
-		else
-		{
-			g_iKissTarget[client] = 0;
-		}
-	}
-	return Plugin_Stop;
 }
 
 public Action Command_Hug(int client, int args)

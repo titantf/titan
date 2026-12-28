@@ -9,7 +9,8 @@
 // the robot's class who presses the pickup key at it takes it (pickup.sp,
 // hold.sp); walking over it does nothing (#1348). A weapon a player let go of
 // (letgo.sp, #1468) lies here the same way. A drop nobody takes vanishes
-// after titan_robotweapons_lifetime seconds; at most ROBOTWEAPON_DROPS_MAX lie
+// after titan_robotweapons_lifetime seconds, also when the robot that dropped it
+// was the last one of the mission; at most ROBOTWEAPON_DROPS_MAX lie
 // around at once (a new one replaces the weakest, but none that is rarer).
 // Root-only `sm_robotweapon` drops a copy of a player's active weapon in front
 // of them as if a robot or giant had it, for a test.
@@ -39,7 +40,6 @@ void Drop_Start()
 {
 	// Pre: the robot still holds its weapons.
 	HookEvent("player_death", Drop_OnPlayerDeath, EventHookMode_Pre);
-	HookEventEx("mvm_mission_complete", Drop_OnMissionEnd, EventHookMode_PostNoCopy);
 	RegAdminCmd("sm_robotweapon", Drop_Command, ADMFLAG_CHEATS,
 		"sm_robotweapon <player> [giant]: drop a robot copy of the player's active weapon in front of them (a test)");
 }
@@ -53,11 +53,6 @@ void Drop_Reset()
 		s_Drops[i].item.maxDurability = 0;
 	}
 	s_hTick = null;
-}
-
-public void Drop_OnMissionEnd(Event event, const char[] name, bool dontBroadcast)
-{
-	Drop_ClearAll();
 }
 
 public Action Drop_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -374,7 +369,7 @@ static void Drop_Clear(int i)
 	}
 }
 
-/** Every drop goes (mission over, plugin end). */
+/** Every drop goes (plugin end). */
 void Drop_ClearAll()
 {
 	for (int i = 0; i < ROBOTWEAPON_DROPS_MAX; i++)

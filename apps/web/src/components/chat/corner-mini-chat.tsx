@@ -4,13 +4,17 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
 import { useMe } from "@/hooks/use-me";
+import { optionalPart } from "@/lib/optional-part";
 
 import { useMiniChatDock } from "./use-mini-chat-dock";
 
 // The chat itself is its own chunk, loaded only once a player pops it out.
-const MiniChat = dynamic(() => import("./mini-chat").then((m) => m.MiniChat), {
-	ssr: false,
-});
+const MiniChat = dynamic(
+	() => optionalPart(import("./mini-chat").then((m) => m.MiniChat)),
+	{
+		ssr: false,
+	}
+);
 
 /**
  * The popped-out mini chat (#1334), in the site layout so it stays open in

@@ -84,7 +84,12 @@ export function ProfileLookup() {
 									}
 									value={values[l.id] ?? ""}
 								/>
-								<Button busy={busy} type="submit" variant="outline">
+								<Button
+									aria-label={`Go: ${l.label}`}
+									busy={busy}
+									type="submit"
+									variant="outline"
+								>
 									Go
 								</Button>
 							</div>

@@ -7,8 +7,6 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { specSolid } from "./paint-look";
 
-import "../items/paint-flow.css";
-
 /**
  * A paint's colour chip (#1357): the solid colour, or the gradient flowing
  * the way the painted title shows it (still under reduced motion and in a

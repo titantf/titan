@@ -53,15 +53,17 @@ ARG NEXT_SKIP_TYPECHECK=
 # 1 = use the build cache of `next-cache`; save = also keep the new one for the
 # stage next-cache-out (release-images.yml).
 ARG NEXT_BUILD_CACHE=
-# public/build-info.json (read by GET /api/version) and the footer's
-# NEXT_PUBLIC_BUILD_* values, inlined by the build.
+# public/build-info.json: read by GET /api/version, which the account menu asks
+# for its build line, and by the sitemap. The commit and the build time stay out of
+# next build: as values in the code they made its cache useless for every commit
+# (#991: 3 to 4 minutes of compiling instead of less than one).
 # /out/next is .next as the server needs it: moved out of the standalone folder,
 # so the image holds it once and with its owner. The standalone folder also has
 # most of public/, which is copied whole below.
 RUN --mount=type=bind,from=next-cache,target=/repo/apps/web/.next/cache,rw \
     test -n "$NEXT_PUBLIC_APP_URL" && test -n "$NEXT_PUBLIC_DOCS_URL" \
- && bun ../../scripts/build-info/write.ts web public/build-info.json --env /tmp/build-info.env \
- && . /tmp/build-info.env \
+ && bun ../../scripts/build-info/write.ts web public/build-info.json \
+ && unset HYPE_COMMIT HYPE_BUILD HYPE_SOURCE \
  && bun run env:generate \
  && NODE_ENV=production bun run build \
  && bun src/static-br/write.ts .next/static .next/cache/static-br \

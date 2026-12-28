@@ -49,6 +49,17 @@ const tradePath: To = (_match, _query, hash) => {
 	return id ? `/trades/${id}` : "/trades";
 };
 
+/**
+ * The inventory, or only what is new in it: the link of "You got X and 3 more"
+ * (FOUND_HREF in services/inventory/found/record.ts).
+ */
+const inventoryPath: To = (_match, query) =>
+	query.get("new") === "1" ? "/inventory?new=1" : "/inventory";
+
+/** The running lottery. The app has no page for an earlier one: the website's. */
+const lotteryPath: To = (_match, query) =>
+	query.has("round") ? null : "/lottery";
+
 /** The item when the link names one (`/inventory/me?inspect=<id>`: a gift). */
 const ownInventoryPath: To = (_match, query) => {
 	const id = query.get("inspect");
@@ -77,7 +88,7 @@ const RULES: Rule[] = [
 	fixed("/market/mine", "/market/mine"),
 	rule(`/market/item/(${OBJECT_ID}|${NUMBER})`, (m) => `/market/item/${m[1]}`),
 	rule(`/market/(${OBJECT_ID})`, (m) => `/market/item/${m[1]}`),
-	fixed("/inventory", "/inventory"),
+	rule("/inventory", inventoryPath),
 	rule("/inventory/me", ownInventoryPath),
 	rule(`/inventory/(?:item/)?(${OBJECT_ID})`, (m) => `/inventory/${m[1]}`),
 	// progression
@@ -99,7 +110,7 @@ const RULES: Rule[] = [
 		`/(?:(?:arcade|casino)/)?giveaways/(${OBJECT_ID}|${NUMBER})`,
 		(m) => `/giveaways/${m[1]}`
 	),
-	fixed("/(?:arcade|casino)/lottery(?:/history)?", "/lottery"),
+	rule("/(?:arcade|casino)/lottery", lotteryPath),
 	fixed("/lottery", "/lottery"),
 	// forum
 	fixed("/forum", "/forum"),

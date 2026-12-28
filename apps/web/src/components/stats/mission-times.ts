@@ -1,4 +1,4 @@
-import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
+import { BALANCE_LISTS, isBalanceList } from "@hype/contracts/balance/lists";
 import {
 	MISSION_INVALID_REASONS,
 	MISSION_TIME_GROUPS,
@@ -13,13 +13,15 @@ import {
 	type MissionTimePlayer,
 	type MissionTimeRow,
 	openingGroup,
+	UNKNOWN_VERSION,
 } from "@hype/contracts/mission-times";
 import type { Route } from "next";
 
 import { countLabel } from "@/lib/format";
-import { listHref } from "@/lib/search-query";
+import { listHref, type PageSearchParams, paramOf } from "@/lib/search-query";
 
 import { formatRaceTime } from "./format";
+import { missionWithMap } from "./mission-name";
 import { MISSIONS_PATH, missionPath } from "./mission-path";
 
 const LEADING_ZERO = /^0/;
@@ -40,6 +42,48 @@ export interface MissionChoice {
 	/** Without this and `extended` the API picks the first group with a time. */
 	x1000?: boolean;
 }
+
+const WHOLE = /^\d{1,4}$/;
+const VERSION_NUMBER = /^\d{1,10}$/;
+
+const upTo =
+	(max: number) =>
+	(text: string): boolean =>
+		WHOLE.test(text) && Number(text) >= 1 && Number(text) <= max;
+
+const isOnOff = (text: string): boolean => text === "0" || text === "1";
+
+/** "x1000:2" or "unknown". */
+function isVersion(text: string): boolean {
+	const at = text.lastIndexOf(":");
+	return (
+		text === UNKNOWN_VERSION ||
+		(at > 0 &&
+			isBalanceList(text.slice(0, at)) &&
+			VERSION_NUMBER.test(text.slice(at + 1)))
+	);
+}
+
+/** What the API takes for each choice of a board. */
+const CHOICES: Record<keyof MissionChoice, (text: string) => boolean> = {
+	extended: isOnOff,
+	invalid: isOnOff,
+	season: upTo(1000),
+	team: upTo(100),
+	version: isVersion,
+	x1000: isOnOff,
+};
+
+/** The choices of the address for the API. One that cannot be is left out. */
+export const missionChoices = (
+	params: PageSearchParams
+): Partial<Record<keyof MissionChoice, string>> =>
+	Object.fromEntries(
+		Object.entries(CHOICES)
+			.map(([key, isChoice]) => [key, paramOf(params, key), isChoice] as const)
+			.filter(([, text, isChoice]) => isChoice(text))
+			.map(([key, text]) => [key, text])
+	);
 
 /** The records of one mission. */
 export const missionTimesHref = (
@@ -87,6 +131,15 @@ export function bestTimeOf(
 export function bestTime(mission: Timed): string | null {
 	const best = bestTimeOf(mission);
 	return best?.mode ? `${best.time} (${best.mode})` : (best?.time ?? null);
+}
+
+/** The words under a link to a mission's records, and in a search. */
+export function missionDescription(mission: MissionTimeMission): string {
+	const name = missionWithMap(mission);
+	const best = bestTime(mission);
+	return best
+		? `Best time on ${name} on Titan: ${best}. See the fastest teams and the best time of each wave.`
+		: `${name} on Titan: nobody has a ranked time yet. See the rewards and where to play it.`;
 }
 
 /**

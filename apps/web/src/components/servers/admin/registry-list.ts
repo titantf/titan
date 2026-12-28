@@ -33,6 +33,8 @@ export interface RegistryServer {
 	/** The active sponsor (owner, plan, paid until), or null. */
 	sponsor: RegistrySponsor | null;
 	tags: string[];
+	/** Sent back with an edit, so it never overwrites a newer one (#3977). */
+	updatedAt: string | null;
 }
 
 export const REGISTRY_FILTERS: readonly ListFilter<RegistryServer>[] = [

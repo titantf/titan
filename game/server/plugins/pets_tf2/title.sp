@@ -37,7 +37,7 @@ static int Extra(int ref)
 	return ref == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(ref);
 }
 
-static bool Title_Allowed()
+bool Title_Allowed()
 {
 	static ConVar type; // made by titan-server
 	if (type == null)

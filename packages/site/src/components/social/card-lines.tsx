@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
+import { optionalPart } from "@/lib/optional-part";
 import { GuestbookLine } from "./guestbook-line";
 import { HighlightedLine, isHighlighted } from "./highlight-mark";
 import { HomePinnedLine } from "./home-pin";
@@ -8,7 +9,8 @@ import type { FeedPost } from "./types";
 
 /* Only a guild post gets the guild's line (#741). */
 const GuildPostStrip = dynamic(
-	() => import("./guild-post-strip").then((m) => m.GuildPostStrip),
+	() =>
+		optionalPart(import("./guild-post-strip").then((m) => m.GuildPostStrip)),
 	{ loading: () => <div aria-hidden="true" className="-mb-2 h-9" /> }
 );
 

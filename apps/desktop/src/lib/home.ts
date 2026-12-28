@@ -37,7 +37,7 @@ export function quietServers(
 		(server) =>
 			server !== mine &&
 			isJoinable(server) &&
-			players(server) < seedingTarget(server.state?.map ?? "")
+			players(server) < seedingTarget(server.state?.map ?? "", server.tags)
 	);
 }
 

@@ -18,6 +18,14 @@ export const BatchServerInfoSchema = z.object({
 export type BatchServerInfo = z.infer<typeof BatchServerInfoSchema>;
 
 /**
+ * One batch per install and lane is applied at a time. `press`: what a player
+ * just did (a reroll, an opened crate), so it does not wait for the batch with
+ * everybody's counters. The plugin never has one player's events in both.
+ */
+export const BatchLaneSchema = z.enum(["main", "press"]);
+export type BatchLane = z.infer<typeof BatchLaneSchema>;
+
+/**
  * Shell of `POST /events:batch`. Only a malformed shell is a 400; each event is
  * then validated individually against `EventEnvelopeSchema`.
  */
@@ -25,6 +33,7 @@ export const BatchRequestShellSchema = z.object({
 	events: z
 		.array(z.record(z.string(), z.unknown()))
 		.max(LIMITS.maxEventsPerBatch),
+	lane: BatchLaneSchema.default("main"),
 	server: BatchServerInfoSchema,
 });
 export type BatchRequestShell = z.infer<typeof BatchRequestShellSchema>;

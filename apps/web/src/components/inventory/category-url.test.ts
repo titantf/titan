@@ -8,10 +8,29 @@ import {
 	filtersFromParams,
 	type GridFilters,
 	inventoryCategories,
+	inventoryMemory,
 	rememberedFilters,
 	withCategory,
 	withFilters,
 } from "./category-url";
+
+describe("what the inventory keeps for the next visit", () => {
+	test("your own page keeps the sort and every filter", () => {
+		const { choices, name, notKept } = inventoryMemory(false);
+		expect(name).toBe("inventory");
+		expect(choices.split(" ")).toContain("rarity");
+		expect(notKept).toBe("");
+	});
+
+	test("a profile keeps the sort alone, apart from your own page (#3638)", () => {
+		const { choices, name, notKept } = inventoryMemory(true);
+		expect(name).not.toBe(inventoryMemory(false).name);
+		const saved = choices
+			.split(" ")
+			.filter((choice) => !notKept.split(" ").includes(choice));
+		expect(saved).toEqual(["sort"]);
+	});
+});
 
 describe("the inventory's category in the address", () => {
 	test("reads a category whatever its case, and the old links' names", () => {
@@ -202,7 +221,7 @@ describe("the inventory's search and filters in the address", () => {
 	});
 
 	test("an unknown sort is the default one", () => {
-		for (const sort of ["", "0", "9", "1.5", "name"]) {
+		for (const sort of ["", "0", "99", "1.5", "name"]) {
 			expect(filtersFromParams(new URLSearchParams({ sort })).order).toBe(1);
 		}
 	});

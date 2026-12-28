@@ -38,7 +38,7 @@ export function withHold(
 }
 
 const CANT_TRADE = "This item can't be traded any more.";
-const CANT_SELL = "This item can't be sold on the Marketplace any more.";
+const CANT_SELL = "This item can't be sold on the Market any more.";
 
 /**
  * The line of an open listing (or of an item's page) whose item was switched

@@ -7,6 +7,7 @@ import {
 	BOB,
 	CAT,
 	detail,
+	idsOf,
 	list,
 	saveRun,
 	saveTry,
@@ -42,6 +43,19 @@ describe("players who were AFK (#1985)", () => {
 			(await list({ player })).items[0]?.personalBest;
 		expect(await best(ADA)).toBeUndefined();
 		expect(await best(BOB)).toBe(true);
+	});
+
+	test("its place on the board is the others', not theirs", async () => {
+		const id = await saveRun({}, [
+			{ ...AWAY, steamId: ADA },
+			{ afkSec: 60, aliveSec: 300, steamId: BOB },
+		]);
+		const rank = async (player?: string) =>
+			(await list({ player })).items[0]?.rank;
+		expect(await rank(ADA)).toBeUndefined();
+		expect(await rank(BOB)).toBe(1);
+		expect(await rank()).toBe(1);
+		expect((await detail(id)).rank).toBe(1);
 	});
 
 	test("the page of the run says it for each wave", async () => {
@@ -92,6 +106,32 @@ describe("players without a class (#3179)", () => {
 		const { players, tries } = await detail(id);
 		expect(players.map((p) => p.steamId)).toEqual([BOB]);
 		expect(tries[0]?.players.map((p) => p.steamId)).toEqual([BOB]);
+	});
+
+	test("do not have it in their own runs", async () => {
+		const id = String(
+			await saveRun({}, [{ ...SAT_OUT, steamId: ADA }, { steamId: BOB }])
+		);
+		expect(await list({ player: ADA })).toMatchObject({
+			items: [],
+			maps: [],
+			total: 0,
+		});
+		expect(await idsOf({ q: ADA })).toEqual([]);
+		expect(await idsOf({ player: BOB })).toEqual([id]);
+	});
+
+	test("do not make the same team a second one", async () => {
+		const best = await saveRun({ time: 200 }, [{ steamId: BOB }]);
+		const again = await saveRun({ time: 250 }, [
+			{ ...SAT_OUT, steamId: ADA },
+			{ steamId: BOB },
+		]);
+		const rival = await saveRun({ time: 300 }, [{ steamId: CAT }]);
+		const ranks = await Promise.all(
+			[best, again, rival].map(async (id) => (await detail(id)).rank)
+		);
+		expect(ranks).toEqual([1, undefined, 2]);
 	});
 
 	test("who picked one later are in the waves after that", async () => {

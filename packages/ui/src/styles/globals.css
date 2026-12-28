@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "./springs.css";
 @import "./motion.css";
+@import "./details.css";
 @import "./drawer-phone.css";
 @import "./phone-fields.css";
 @import "./menu-phone.css";

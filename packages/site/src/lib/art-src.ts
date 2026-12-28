@@ -69,6 +69,11 @@ const SITE_ART =
 export const isSiteArt = (path: readonly string[]): boolean =>
 	SITE_ART.test(`/${path.join("/")}`);
 /**
+ * The version at the end of the address of a picture that was drawn again
+ * under its old name (#4165): browsers keep the old one for up to a week.
+ */
+const VERSION_MARK = /\?v=\d+$/;
+/**
  * A picture a player uploaded to a post, comment or ticket (#1459): up to
  * 2560px wide, in a column of 340 to 650px. Not a GIF, which moves.
  */
@@ -107,13 +112,28 @@ export function artPath(url: string | null | undefined): string | null {
 	return null;
 }
 
+/**
+ * What follows the width in the address of a copy of `url`, or null when it
+ * is not resizable art. A picture of the site's own keeps its version, so a
+ * picture that was drawn again gets new copies too.
+ */
+function copyPath(url: string | null | undefined): string | null {
+	const mark = VERSION_MARK.exec(url ?? "")?.[0] ?? "";
+	const plain = url?.slice(0, url.length - mark.length);
+	if (mark && !(plain && SITE_ART.test(plain))) {
+		return null;
+	}
+	const path = artPath(plain);
+	return path ? `${path}.webp${mark}` : null;
+}
+
 /** `url` resized to `width` as WebP, or null when it is not resizable art. */
 export function artSrc(
 	url: string | null | undefined,
 	width: ArtWidth
 ): string | null {
-	const path = artPath(url);
-	return path ? `/img/${ART_VERSION}/${width}/${path}.webp` : null;
+	const path = copyPath(url);
+	return path ? `/img/${ART_VERSION}/${width}/${path}` : null;
 }
 
 /** The copy of an uploaded picture that a post shows, or null for any other. */
@@ -329,12 +349,12 @@ export function artSources(
 		const tile = size <= TILE_MAX_CSS ? tileOf(thumb) : null;
 		return tile ? { src: tile } : null;
 	}
-	const path = artPath(url);
+	const path = copyPath(url);
 	if (!path) {
 		return null;
 	}
 	const px = sizes ? widestOf(sizes) * SHARP : size * 2;
-	return { src: `/img/${ART_VERSION}/${artWidthFor(px)}/${path}.webp` };
+	return { src: `/img/${ART_VERSION}/${artWidthFor(px)}/${path}` };
 }
 
 /**

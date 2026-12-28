@@ -19,7 +19,7 @@
 enum AoeEffect
 {
 	AoeEffect_HealRadius = 0,   // RadiusHealOnDamage + InHealRadius
-	AoeEffect_SpeedBoost,       // HalloweenSpeedBoost
+	AoeEffect_SpeedBoost,       // HalloweenSpeedBoost (Slender_SpeedUp)
 	AoeEffect_RobotRadiowave,   // MVMBotRadiowave on bots (MvM only)
 	AoeEffect_LowGravity,       // gravity 0.1 inside any of them, 1.0 again on the way out
 	AoeEffect_Giant,            // HalloweenGiant
@@ -358,7 +358,7 @@ public Action Timer_AoeTick(Handle timer, DataPack pack)
 			{
 				if (inside)
 				{
-					TF2_AddCondition(target, TFCond_HalloweenSpeedBoost, s_Kinds[i].rate);
+					Slender_SpeedUp(target, s_Kinds[i].rate);
 				}
 			}
 			case AoeEffect_RobotRadiowave:

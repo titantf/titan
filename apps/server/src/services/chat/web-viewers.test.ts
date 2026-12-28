@@ -20,7 +20,11 @@ import {
 
 import { makeUser, setupTestDb } from "../commerce/test-helpers";
 import { clearCache } from "../stats/cache";
-import { CHANNEL_MEMBERS_CACHE } from "./members";
+import {
+	CHANNEL_MEMBERS_CACHE,
+	channelMemberIds,
+	channelMembers,
+} from "./members";
 import { markNetworkGag } from "./network-gags";
 import { chatServerDirectory, registerChatServerDirectory } from "./servers";
 import {
@@ -76,10 +80,10 @@ async function viewer(n: number, privateProfile = false): Promise<WebViewer> {
 }
 
 /** The list as it is now, not as somebody read it a moment ago. */
-const listNow = () => {
+const listNow = (of = channel) => {
 	clearCache(CHANNEL_MEMBERS_CACHE);
 	clearCache(CHANNEL_VIEWERS_CACHE);
-	return sharedViewers(channel);
+	return sharedViewers(of);
 };
 
 const lines = () => ChatPlayerLineModel.countDocuments({});
@@ -108,12 +112,11 @@ describe("the list", () => {
 		expect(await listNow()).toEqual({ count: 1, people: [] });
 	});
 
-	test("who plays on the server is no viewer; Global has no such list", async () => {
+	test("who plays on the server is no viewer", async () => {
 		const me = await viewer(1);
 		playing = [me.steamId];
 		await viewerSeen(me);
 		expect(await listNow()).toEqual({ count: 0, people: [] });
-		expect(await sharedViewers("global")).toBeUndefined();
 	});
 
 	test("a reader does not see the people they blocked", async () => {
@@ -122,6 +125,42 @@ describe("the list", () => {
 		const seen = withoutHidden(await listNow(), new Set([idOf(1)]));
 		expect(seen).toMatchObject({ count: 1, people: [{ steamId: idOf(2) }] });
 		expect(withoutHidden(undefined, new Set([idOf(1)]))).toBeUndefined();
+	});
+});
+
+describe("Global", () => {
+	/** Person `n` with the website open. */
+	async function onTheWeb(n: number, privateProfile = false): Promise<string> {
+		const { steamId } = await viewer(n, privateProfile);
+		await ProfileModel.updateOne(
+			{ steamId },
+			{ $set: { lastSeenWebAt: new Date(), status: "Web" } }
+		);
+		return steamId;
+	}
+	const named = async () =>
+		(await channelMembers("global")).map((member) => member.steamId);
+
+	test("names who is on the website, and has no other list", async () => {
+		const open = await onTheWeb(1);
+		expect(await named()).toEqual([open]);
+		expect(await listNow("global")).toBeUndefined();
+	});
+
+	test("a private profile on the website is counted without a name", async () => {
+		const open = await onTheWeb(1);
+		const hidden = await onTheWeb(2, true);
+		expect(await named()).toEqual([open]);
+		expect(await listNow("global")).toEqual({ count: 1, people: [] });
+		// Everybody still counts in the number of people here now.
+		expect((await channelMemberIds("global")).sort()).toEqual([open, hidden]);
+	});
+
+	test("on a game server they are in its public player list", async () => {
+		const player = await onTheWeb(1, true);
+		playing = [player];
+		expect(await named()).toEqual([player]);
+		expect(await listNow("global")).toBeUndefined();
 	});
 });
 

@@ -14,6 +14,7 @@ import { sweepTestDatabases } from "@hype/db/testing";
 
 import { setAgeChecksForTests } from "./lib/age-checks";
 import { setValueStakesForTests } from "./lib/value-stakes";
+import { setChestEggsForTests } from "./services/inventory/chest-eggs";
 import { setRandomWeaponsForTests } from "./services/inventory/random-weapons/settings";
 import { setShinyRollForTests } from "./services/inventory/shiny";
 import { SERVER_TEST_DB_URL } from "./testing/db";
@@ -31,6 +32,8 @@ function startSettings() {
 	// Weapons with random stats (#1838) are off, so a chest in a suite about
 	// something else always gives an item of its own pool; their suites turn them on.
 	setRandomWeaponsForTests(false);
+	// The Pet Eggs in chests (#3609) are off for the same reason.
+	setChestEggsForTests(null);
 	// No copy comes out Shiny (#313) by chance; its own suite sets the roll.
 	setShinyRollForTests(null);
 }
@@ -70,6 +73,21 @@ process.env.SITE_TRADE_URL ||=
 // mongoose's behaviour passes `{ autoIndex: true }` to connect.
 mongoose.set("autoIndex", false);
 mongoose.set("autoCreate", false);
+
+// Mongoose takes a connection for lost when the last sign of life of the
+// database is 20 s old by `Date.now()`. It then holds every query back until the
+// next one, up to 10 s later, or fails it ("buffering timed out"). A suite that
+// moves the clock (`setSystemTime`) stood still there (#966), so tests go by
+// what the driver reports: a real loss still shows.
+Object.defineProperty(mongoose.Connection.prototype, "readyState", {
+	...Object.getOwnPropertyDescriptor(
+		Object.getPrototypeOf(mongoose.Connection.prototype),
+		"readyState"
+	),
+	get(this: { _readyState: number }) {
+		return this._readyState;
+	},
+});
 
 const { dropDatabase } = mongoose.Connection.prototype;
 mongoose.Connection.prototype.dropDatabase = function guardedDropDatabase(

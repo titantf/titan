@@ -24,6 +24,7 @@ import {
 	bookSections,
 	bookWeapons,
 	isBookFiltered,
+	PROFILE_BOOK_LISTS,
 	WEAPONS_SECTION,
 } from "./collection-filter";
 import { SectionPanel, WeaponsPanel } from "./collection-panels";
@@ -45,20 +46,28 @@ const STATE_NAMES: Record<CollectionView, Readonly<Record<string, string>>> = {
 const sum = <T,>(list: readonly T[], of: (one: T) => number): number =>
 	list.reduce((total, one) => total + of(one), 0);
 
+/** Items in these sections, each once: one item can be in several of them. */
+const countItems = (
+	sections: readonly { items: readonly CollectionItem[] }[]
+): number =>
+	new Set(sections.flatMap((one) => one.items.map((item) => item.itemId))).size;
+
 /** The choices of this page, the search, and what they leave to show. */
 function useBook({
 	canSlot,
+	inProfile,
 	sections,
 	view,
 	weapons,
 }: {
 	canSlot: boolean;
+	inProfile: boolean;
 	sections: CollectionSection[];
 	view: CollectionView;
 	weapons: CollectionItem[];
 }) {
 	const { changed, pending, reset, set, values } = useListMemory(
-		BOOK_LISTS[view],
+		(inProfile ? PROFILE_BOOK_LISTS : BOOK_LISTS)[view],
 		useSearchParams()
 	);
 	const [search, setSearch] = useState("");
@@ -81,6 +90,7 @@ function useBook({
 		() => bookWeapons(weapons, query),
 		[query, weapons]
 	);
+	const shownItems = useMemo(() => countItems(found), [found]);
 	return {
 		changed: changed || search !== "",
 		clear: () => {
@@ -99,6 +109,7 @@ function useBook({
 		set,
 		setSearch,
 		shown: sum(found, (one) => one.items.length),
+		shownItems,
 	};
 }
 
@@ -159,6 +170,7 @@ function stateFilter(
  */
 export function BookSections({
 	canSlot,
+	inProfile,
 	onAutoSlot,
 	onSlot,
 	onTakeOut,
@@ -168,6 +180,8 @@ export function BookSections({
 	weapons,
 }: {
 	canSlot: boolean;
+	/** On a profile's Collection tab. */
+	inProfile: boolean;
 	/** Opens Auto slot (#1772) with this section chosen. */
 	onAutoSlot: (section: string) => void;
 	onSlot: (item: CollectionItem) => void;
@@ -178,10 +192,13 @@ export function BookSections({
 	wanted: string | null;
 	weapons: CollectionItem[];
 }) {
-	const book = useBook({ canSlot, sections, view, weapons });
-	const { found, foundWeapons, query, set, shown } = book;
+	const book = useBook({ canSlot, inProfile, sections, view, weapons });
+	const { found, foundWeapons, query, set, shown, shownItems } = book;
 	const qualities = useMemo(() => bookQualities(sections), [sections]);
-	const total = formatNumberFull(sum(sections, (one) => one.total));
+	const total = useMemo(
+		() => formatNumberFull(countItems(sections)),
+		[sections]
+	);
 	const filtering = isBookFiltered(query);
 	const tiles = shown + foundWeapons.length;
 	const open = filtering && tiles <= OPEN_MAX;
@@ -227,7 +244,7 @@ export function BookSections({
 					action={<ListReset changed={book.changed} onReset={book.reset} />}
 					status={
 						filtering
-							? `${formatNumberFull(shown)} of ${total} items`
+							? `${formatNumberFull(shownItems)} of ${total} items`
 							: `${total} items`
 					}
 				/>

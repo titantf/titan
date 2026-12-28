@@ -168,8 +168,10 @@ describe("settings and disband", () => {
 		expect(await GuildPendingModel.countDocuments({ guildId: guild.id })).toBe(
 			0
 		);
+		// The guild's own page answers 404 from now on.
 		expect(
 			await NotificationModel.countDocuments({
+				"payload.href": "/guilds",
 				recipientId: { $in: [officer.id, member.id] },
 				type: "guild.disbanded",
 			})

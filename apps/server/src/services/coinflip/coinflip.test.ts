@@ -22,6 +22,7 @@ import {
 	setupTestDb,
 	type TestUser,
 } from "../casino/test-helpers";
+import { failOnCall } from "../market/testing/failpoint";
 import { getHistory, getLobby, verifyCoinflip } from "./coinflip-queries";
 import {
 	COINFLIP_EXPIRY_MS,
@@ -300,6 +301,29 @@ describe("cancel + expiry", () => {
 		expect(left.map((f) => f.number)).toEqual([fresh.number]);
 		expect(await coinsOf(host)).toBe(800);
 		expect((await inventoryOf(host)).map((r) => String(r._id))).toEqual(items);
+	});
+
+	test("a flip that cannot be cancelled does not keep back the coins of the next (#4030)", async () => {
+		const [first, second] = [await player(), await player()];
+		await createCoinflip(first, 1, 100);
+		await createCoinflip(second, 1, 100);
+		await CoinflipModel.updateMany(
+			{},
+			{ $set: { createdAt: new Date(Date.now() - COINFLIP_EXPIRY_MS - 1000) } }
+		);
+		const armed = failOnCall(LedgerEntryModel, "insertMany");
+		try {
+			await expect(expireOpenCoinflips()).rejects.toThrow(
+				"1 coinflips could not be cancelled"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await coinsOf(first)).toBe(900);
+		expect(await coinsOf(second)).toBe(1000);
+		expect(await expireOpenCoinflips()).toEqual({ expired: 1 });
+		expect(await coinsOf(first)).toBe(1000);
+		expect(await coinsOf(second)).toBe(1000);
 	});
 });
 

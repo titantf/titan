@@ -37,10 +37,11 @@ CALLS = ("trigger", "fireuser1", "fireuser2", "fireuser3", "fireuser4", "add", "
 SWITCH = ("enable", "disable", "toggle", "open", "close", "turnon", "turnoff", "start", "stop", "show", "hide",
           "enablecollision", "disablecollision", "lock", "unlock", "setanimation", "setdefaultanimation")
 # map: (hammer id, script entity, call, condition) of a boss's OnHealthChanged. The game clears a broken entity's
-# name before the queued call runs, so a script that looks the boss up by name found nothing on the last hit.
+# name before the queued call runs, so a script that looks the boss up by name found nothing on the last hit. The
+# entity itself stays valid until the end of the frame, so its health is what counts (#3616).
 GUARDS = {
-    "mvm_ma_ep11_3_v5": (("10823", "scripthealth", "healthshow1()", "caller&&caller.IsValid()"),
-                         ("10831", "scripthealth", "healthshow2()", "caller&&caller.IsValid()")),
+    "mvm_ma_ep11_3_v5": (("10823", "scripthealth", "healthshow1()", "caller&&caller.IsValid()&&caller.GetHealth()>0"),
+                         ("10831", "scripthealth", "healthshow2()", "caller&&caller.IsValid()&&caller.GetHealth()>0")),
     "mvm_ma_ep14_3_v5": (("2426264", "script", "healthShow1()", "caller&&caller.IsValid()&&caller.GetHealth()>0"),),
 }
 GAMEPLAY = ("robots", "bosses", "damage", "objectives", "players", "other")

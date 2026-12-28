@@ -95,15 +95,21 @@ function PinMark({
 export function ContractContributors({
 	contract,
 	members,
+	over = false,
 }: {
 	contract: GuildPickedContract;
 	members: number;
+	/** The week has ended: nobody can add any more. */
+	over?: boolean;
 }) {
 	const pick = contract.pickedBy ? ` · ${contract.pickedBy.name}'s pick` : "";
 	if (contract.top.length === 0) {
 		return (
 			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-				<p className="text-muted-foreground">Nobody has added yet{pick}</p>
+				<p className="text-muted-foreground">
+					{over ? "Nobody added points" : "Nobody has added yet"}
+					{pick}
+				</p>
 				<ContractMembersButton contract={contract} />
 			</div>
 		);

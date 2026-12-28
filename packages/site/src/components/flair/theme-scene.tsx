@@ -8,20 +8,21 @@ import type { ThemeLook } from "@hype/contracts/theme-look";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import { type CSSProperties, Suspense } from "react";
-
+import { EarlyPicture } from "@/components/site/early-picture";
 import { useOnScreen } from "@/hooks/use-on-screen";
+import { optionalPart } from "@/lib/optional-part";
 import { siteArt } from "@/lib/platform";
 
 import { ART } from "./art";
 import { flairSlug, ownerAttr, wornDesign, wornTheme } from "./flair-model";
 import { LIVING_VIEWS, LivingScene } from "./living-scene";
-import { MOTION_LAYERS, sceneVars } from "./own-theme";
+import { MOTION_LAYERS, scenePicture, sceneVars } from "./own-theme";
 
 // A design with drawn layers, a finish or effects loads its code when a page
 // has one, so it stays out of every profile's first load
 // (scripts/webperf/bundle-budget.ts). The server still draws it.
 const MadeScene = dynamic(() =>
-	import("./made-scene").then((m) => m.MadeScene)
+	optionalPart(import("./made-scene").then((m) => m.MadeScene))
 );
 
 /** A living scene of which the page and the banner have the same layers. */
@@ -266,6 +267,16 @@ export function DesignScene({ look }: { look: ThemeLook }) {
 	);
 }
 
+/** The screens with the wide picture of a scene (flair-themes.css). */
+const WIDE_SCREEN = "(min-width: 768px)";
+
+/**
+ * The scene is the largest picture of the page on a computer, and only a
+ * stylesheet names it: asked for with the HTML, by night as the banner (#1459).
+ */
+const EarlyScene = ({ src }: { src: string | undefined }) =>
+	src ? <EarlyPicture media={WIDE_SCREEN} src={src} /> : null;
+
 /** The theme's scene behind the whole page. Nothing without a theme. */
 export function ThemeScene({
 	flair,
@@ -278,6 +289,7 @@ export function ThemeScene({
 	if (design) {
 		return (
 			<div data-flair-owner={ownerAttr(steamId)}>
+				<EarlyScene src={scenePicture(design.look.scene)} />
 				<DesignScene look={design.look} />
 			</div>
 		);
@@ -290,6 +302,7 @@ export function ThemeScene({
 	const path = `/themes/${slug}/`;
 	return (
 		<div data-flair-owner={ownerAttr(steamId)}>
+			<EarlyScene src={siteArt(`${path}night.webp`)} />
 			<div
 				{...ART}
 				className="theme-scene"

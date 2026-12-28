@@ -5,8 +5,8 @@
 //   the website, a game server or an import; or the Better Auth mirror) gets
 //   403 BANNED from every route except the few the ban screen needs
 //   (`BAN_OPEN_PATHS`). Staff keep working so they can moderate.
-// - Better Auth routes (`/api/auth/*`, app.ts) allow only sign-out and
-//   get-session to a locked account (`banAllowsAuth`).
+// - Better Auth routes (`/api/auth/*`, app.ts) allow only sign-out,
+//   get-session and the Steam sign-in to a locked account (`banAllowsAuth`).
 // - `/api/core/me` and `/viewer` carry the ban (`ban`), so the web and the
 //   launcher show the ban screen in place of every page.
 // Sessions are not ended (staff's are, services/admin/ban-sessions.ts):
@@ -42,9 +42,22 @@ export const isBanOpenPath = (method: string, path: string): boolean => {
 	return BAN_OPEN_PATHS.some((open) => open.method === m && open.path === path);
 };
 
-/** Better Auth endpoints a locked account may call. */
+/**
+ * Better Auth endpoints a locked account may call. The launcher and the phone
+ * app open the Steam sign-in as a page in the player's browser, where a 403
+ * shows as raw text (#3649). Steam says who signs in, and the plugin refuses
+ * a banned account itself and shows the ban, as in a signed-out browser.
+ */
+const BAN_AUTH_ALLOW: ReadonlySet<string> = new Set([
+	"/api/auth/get-session",
+	"/api/auth/sign-in/steam",
+	"/api/auth/sign-out",
+	"/api/auth/steam/callback",
+	"/api/auth/steam/sign-in",
+]);
+
 export const banAllowsAuth = (path: string): boolean =>
-	path === "/api/auth/sign-out" || path === "/api/auth/get-session";
+	BAN_AUTH_ALLOW.has(path);
 
 export const bannedError = () =>
 	new HttpError(

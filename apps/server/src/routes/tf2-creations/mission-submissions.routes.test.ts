@@ -207,6 +207,30 @@ describe("a new version", () => {
 		});
 	});
 
+	test("remembers the file name of the version that staff approved", async () => {
+		const maker = await makeMaker();
+		const slug = await save(maker);
+		const { id } = await sent(maker, slug);
+		const names = async () => {
+			const row = await WorkshopSubmissionModel.findById(id).lean();
+			return [row?.mission?.missionName, row?.mission?.approvedName];
+		};
+		await staffDecide("accepted", { "mission.approvedVersion": 1 });
+		await ok(
+			await call("PATCH", `/${slug}`, maker, {
+				body: { name: "Late shift" },
+				kind,
+			})
+		);
+		const both = ["mvm_decoy_late_shift", "mvm_decoy_night_shift"];
+		await sent(maker, slug);
+		expect(await names()).toEqual(both);
+		// Version 2 was never approved, so its name does not take that place.
+		await staffDecide("closed_mod");
+		await sent(maker, slug);
+		expect(await names()).toEqual(both);
+	});
+
 	test("a new title keeps the file name that the servers have", async () => {
 		const maker = await makeMaker();
 		const slug = await save(maker);

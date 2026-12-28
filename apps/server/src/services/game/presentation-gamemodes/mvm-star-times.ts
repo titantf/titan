@@ -6,6 +6,7 @@
 // either a mission has no star times, and nothing shows. Runs that finished
 // before their mission had star times are rated later by ./mvm-rate-again.ts.
 import type {
+	MissionStarTimes,
 	MissionTeamStars,
 	MissionWaveTimes,
 } from "@hype/contracts/mission-stars";
@@ -155,6 +156,46 @@ export async function starPlansOf(
 	return [...out.values()].sort((a, b) => a.teamSize - b.teamSize);
 }
 
+/** The star times of a whole mission for one team size, as `field` is saved. */
+export interface FieldStarTimes {
+	field: TimeField;
+	times: MissionStarTimes;
+}
+
+/** The same for many missions at once, the one with the most clears first. */
+export async function starTimesOf(
+	fields: readonly TimeField[]
+): Promise<FieldStarTimes[]> {
+	if (fields.length === 0) {
+		return [];
+	}
+	const rows = await NovusStarTimesModel.find(
+		{ $or: fields.map(keyOf) },
+		{
+			...STORED,
+			extendedUpgrades: 1,
+			map: 1,
+			popfile: 1,
+			teamSize: 1,
+			x1000: 1,
+		}
+	)
+		.sort({ clears: -1 })
+		.limit(fields.length)
+		.lean<(Stored & TimeField)[]>();
+	return rows.flatMap((row) => {
+		const field: TimeField = {
+			extendedUpgrades: row.extendedUpgrades === true,
+			map: row.map,
+			popfile: row.popfile,
+			teamSize: row.teamSize,
+			x1000: row.x1000,
+		};
+		const plan = planFrom(field, row, {});
+		return plan ? [{ field, times: plan.times }] : [];
+	});
+}
+
 /** The stars of a won wave, and the star times they come from. */
 export async function rateWave(
 	ctx: EventCtx,
@@ -217,6 +258,35 @@ interface ClearedField {
 	clears: number[];
 }
 
+const fieldId = (field: TimeField) =>
+	JSON.stringify([
+		field.map,
+		field.popfile,
+		field.teamSize,
+		Boolean(field.x1000),
+		Boolean(field.extendedUpgrades),
+	]);
+
+/**
+ * Missions whose few clears count no more, such as a run that staff called
+ * invalid, lose the times of them (#4034). With enough clears they keep them.
+ */
+async function dropEmptied(fields: readonly ClearedField[]): Promise<number> {
+	const cleared = new Set(fields.map(({ _id }) => fieldId(_id)));
+	const rows = await NovusStarTimesModel.find(
+		{ clears: { $gt: 0, $lt: MVM_RATING.clearsNeeded } },
+		{ extendedUpgrades: 1, map: 1, popfile: 1, teamSize: 1, x1000: 1 }
+	).lean<(TimeField & { _id: mongoose.Types.ObjectId })[]>();
+	const emptied = rows.filter((row) => !cleared.has(fieldId(row)));
+	if (emptied.length > 0) {
+		await NovusStarTimesModel.updateMany(
+			{ _id: { $in: emptied.map(({ _id }) => _id) } },
+			{ $set: { clears: 0, day: "", times: [] } }
+		);
+	}
+	return emptied.length;
+}
+
 /**
  * Works out again what the recorded ranked clears ask for. A run counts once,
  * however many players it had. With enough clears the times change at most once
@@ -254,7 +324,7 @@ export async function updateStarTimes(
 			},
 		},
 	]).allowDiskUse(true);
-	let updated = 0;
+	let updated = await dropEmptied(fields);
 	for (const { _id, clears } of fields) {
 		const target = clearedStarTimes(clears);
 		if (!target) {
@@ -264,7 +334,10 @@ export async function updateStarTimes(
 		const before = await readStored(_id);
 		const known =
 			(before?.clears ?? 0) >= MVM_RATING.clearsNeeded ? asTimes(before) : null;
-		const same = before?.clears === clears.length && !known;
+		const same =
+			!known &&
+			before?.clears === clears.length &&
+			target.every((time, i) => time === before.times[i]);
 		if (same || (known && before && before.day >= day)) {
 			continue;
 		}

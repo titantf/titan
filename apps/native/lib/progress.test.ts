@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { CampaignSummary, MyContract } from "@hype/contracts/progression";
 
-import { currentPass, openContracts, passStage } from "./progress";
+import { currentPass, openContracts, passStage, questNote } from "./progress";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -109,4 +109,12 @@ describe("openContracts", () => {
 		expect(lines(old, "2026-12-27T13:00:00Z")).toEqual([null]);
 		expect(lines(claimed, "2026-12-27T13:00:00Z")).toEqual([]);
 	});
+});
+
+test("a quest says who fills it together, and that it is for Titan+", () => {
+	expect(questNote({})).toBeNull();
+	expect(questNote({ scope: "party" })).toBe("Your party fills it together");
+	expect(questNote({ plusOnly: true, scope: "server" })).toBe(
+		"The whole server fills it together · Titan+ only"
+	);
 });

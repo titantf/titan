@@ -19,11 +19,14 @@ const MODEL_KEY = /"model"\s+"([^"]+)"/g;
 const GAME_DIR = /^game\/tf\//;
 const SELBYEN = /props_selbyen\//;
 
-const PLUGIN = read("game/server/plugins/pets_tf2.sp");
+const PLUGIN = [
+	read("game/server/plugins/pets_tf2.sp"),
+	read("game/server/plugins/pets_tf2/seals.sp"),
+].join("\n");
 const CUSTOM = (() => {
 	const block = PLUGIN.match(CUSTOM_LIST);
 	if (!block?.[1]) {
-		throw new Error("g_CustomFiles not found in pets_tf2.sp");
+		throw new Error("g_CustomFiles not found in seals.sp");
 	}
 	return [...block[1].matchAll(QUOTED)].map((m) => m[1] ?? "");
 })();

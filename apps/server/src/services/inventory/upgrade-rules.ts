@@ -39,11 +39,13 @@ export const isUpgradeable = (def: UpgradeDef): boolean =>
 /**
  * Filter part: copies that are used up, so only ones with nothing of their own.
  * Paint, a name, a kill count, an effect or being Shiny would be lost with it.
+ * A pet title that is on a pet (`onPet`) is in use.
  */
 export const PLAIN_COPY = {
 	bountyHead: null,
 	customName: null,
 	customText: null,
+	onPet: null,
 	paint: null,
 	pet: null,
 	quantity: { $in: [1, null] },

@@ -26,7 +26,7 @@ static const char g_sSeasonNames[][] =
 };
 static const char g_sSeasonDates[][] =
 {
-	"21 Jan - 1 Mar", "10 - 24 Feb", "1 - 8 Apr", "8 Apr - 31 May", "1 - 31 Aug", "1 Oct - 7 Nov", "25 Nov - 5 Jan"
+	"21 Jan - end of Feb", "10 - 24 Feb", "1 - 8 Apr", "8 Apr - 31 May", "1 - 31 Aug", "1 Oct - 7 Nov", "25 Nov - 5 Jan"
 };
 
 stock void Season_Name(Season season, char[] out, int maxlen)

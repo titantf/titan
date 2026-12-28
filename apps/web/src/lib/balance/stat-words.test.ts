@@ -127,3 +127,24 @@ test("old and new count the same way once one of them is many times", () => {
 	expect(line("11", "0")).toContain("No damage");
 	expect(line("11", "1")).not.toContain("1× damage to 1×");
 });
+
+test("a value that goes the other way says so, and is good or bad for it", () => {
+	const line = (name: string, value: string) => statLine({ name, value });
+	expect(line("dmg taken increased", "0.9")).toEqual({
+		text: "-10% damage vulnerability on wearer",
+		tone: "good",
+	});
+	expect(line("dmg taken increased", "1.25").tone).toBe("bad");
+	expect(line("dmg penalty while half alive", "2")).toEqual({
+		text: "2× damage above half health",
+		tone: "good",
+	});
+	expect(line("dmg penalty while half alive", "0.75")).toEqual({
+		text: "25% decrease in damage when health >50% of max",
+		tone: "bad",
+	});
+	expect(line("charge time increased", "-0.5").tone).toBe("bad");
+	expect(line("charge time increased", "10").tone).toBe("good");
+	expect(line("dmg falloff decreased", "5").tone).toBe("bad");
+	expect(line("dmg falloff decreased", "0.5").tone).toBe("good");
+});

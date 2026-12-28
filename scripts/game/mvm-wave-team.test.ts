@@ -1,0 +1,36 @@
+// The team a run counts for (#1443): titan-mvm counts it each second and sends
+// it with both events. Source pins; the arithmetic is tested in
+// tests/test-titan-mvm-wave-team.sp. `bun run game:test`.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const MVM = join(
+	import.meta.dir,
+	"..",
+	"..",
+	"game/tf/addons/sourcemod/scripting/titan-mvm"
+);
+const read = (name: string) =>
+	readFileSync(join(MVM, `${name}.sp`), "utf8").replaceAll("\r\n", "\n");
+
+describe("the team of a run", () => {
+	test("is counted while a wave is fought", () => {
+		expect(read("wave-afk")).toContain(
+			"if (g_bWaveActive && !s_bAwayLost)\n\t{\n\t\tWaveTeam_Second();"
+		);
+		expect(read("rating")).toContain("WaveTeam_OnWaveWon();");
+	});
+
+	test("is sent with a wave and with a mission", () => {
+		const sent = read("novus").split(
+			'payload.SetInt("teamSize", Rating_Team());'
+		);
+		expect(sent).toHaveLength(3);
+	});
+
+	test("starts again with a new run, on any wave", () => {
+		expect(read("novus")).toContain("Rating_OnWaveStart(wave, newRun);");
+		expect(read("wave-team")).toContain("if (wave <= 1 || newRun)");
+	});
+});

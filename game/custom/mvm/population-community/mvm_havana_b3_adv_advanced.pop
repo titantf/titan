@@ -1060,22 +1060,25 @@ WaveSchedule
 			
 			TotalCurrency 400
 		
-			TFBot
+			Squad
 			{
-				Template T_TFBot_Giant_Scout_FAN
-				Item "Bonk Leadwear"
-			}
-			TFBot
-			{
-				Class Medic
-			}
-			TFBot
-			{
-				Class Medic
-			}
-			TFBot
-			{
-				Class Medic
+				TFBot
+				{
+					Template T_TFBot_Giant_Scout_FAN
+					Item "Bonk Leadwear"
+				}
+				TFBot
+				{
+					Class Medic
+				}
+				TFBot
+				{
+					Class Medic
+				}
+				TFBot
+				{
+					Class Medic
+				}
 			}
 		}
 

@@ -294,6 +294,15 @@ public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBro
 }
 
 /**
+ * The quest's team won the round. In MvM a lost wave is a round won for BLU, also when
+ * Attack on Teufort has the players there (#4155).
+ */
+static bool SideQuest_TeamWon(Event event)
+{
+	return event.GetInt("team") == (Titan_IsMvM() ? SQ_TEAM_RED : g_iSqTeam);
+}
+
+/**
  * A round win. The no upgrades round is won with the wave. On MvM a won wave
  * decides the money magnet, a lost one fails any quest.
  */
@@ -309,18 +318,18 @@ public void SideQuest_OnRoundWin(Event event, const char[] name, bool dontBroadc
 		SideQuest_Finish(SQ_RESULT_OFF, "the round ended", false); // #1245: nobody lost
 		return;
 	}
+	bool won = SideQuest_TeamWon(event);
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
-		bool won = event.GetInt("team") == g_iSqTeam;
 		SideQuest_Finish(won ? 1 : -1, won ? "the wave was won" : "the wave was lost", false);
 		return;
 	}
-	if (g_iSqKind == SQ_KIND_LASTSTAND && Titan_IsMvM() && event.GetInt("team") == g_iSqTeam && SideQuestLastStand_Standing())
+	if (g_iSqKind == SQ_KIND_LASTSTAND && Titan_IsMvM() && won && SideQuestLastStand_Standing())
 	{
 		SideQuest_Finish(1, "the marked teammate lived through the wave", false); // #1187: MvM wins with the robots cleared
 		return;
 	}
-	if (g_iSqKind == SQ_KIND_FORT && g_iSqSettled == 0 && (!Titan_IsMvM() || event.GetInt("team") == g_iSqTeam))
+	if (g_iSqKind == SQ_KIND_FORT && g_iSqSettled == 0 && (!Titan_IsMvM() || won))
 	{
 		// #1290: the round's end is the fort's clock: a fort that stood wins (a race: the one with more left).
 		char fortStatus[96];
@@ -334,13 +343,13 @@ public void SideQuest_OnRoundWin(Event event, const char[] name, bool dontBroadc
 		SideQuest_Finish(fortResult, fortWhy, false);
 		return;
 	}
-	if (SideQuestCoop_RoundOver(Titan_IsMvM() && event.GetInt("team") != g_iSqTeam ? "the wave was lost" : "the round ended"))
+	if (SideQuestCoop_RoundOver(Titan_IsMvM() && !won ? "the wave was lost" : "the round ended"))
 	{
 		return;
 	}
 	if (Titan_IsMvM() && g_iSqSettled == 0)
 	{
-		if (event.GetInt("team") != g_iSqTeam)
+		if (!won)
 		{
 			SideQuest_Finish(-1, "the wave was lost", false);
 			return;

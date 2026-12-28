@@ -56,12 +56,20 @@ void Weapons_Remember(int client, bool own)
 		s_iOwnRef[i] = own || (now != 0 && now == s_iGivenRef[i]) ? now : INVALID_ENT_REFERENCE;
 		if (own)
 		{
+			Charge_Keep(client, EntRefToEntIndex(s_iGivenRef[i]));
 			s_iGivenRef[i] = INVALID_ENT_REFERENCE;
 			s_bStreak[i] = false;
 			s_iStrange[i] = -1;
 			s_iPartCount[i] = 0;
 		}
 	}
+}
+
+/** The weapon in the slot is one of the loadout. */
+bool Weapons_IsOurs(int client, int slot)
+{
+	int weapon = EntRefToEntIndex(s_iGivenRef[client * TF2L_SLOTS + slot]);
+	return weapon > MaxClients && weapon == GetPlayerWeaponSlot(client, slot);
 }
 
 /** Something of the loadout still stands in one of the player's slots. */
@@ -341,7 +349,12 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	{
 		return false;
 	}
+	if (HasEntProp(weapon, Prop_Send, "m_flChargeLevel"))
+	{
+		charge = Charge_Take(client, item.defindex, charge);
+	}
 	Items_SetLook(weapon, item);
+	Wrench_Before(client, slot);
 	Weapons_ClearSlot(client, slot);
 	int i = client * TF2L_SLOTS + slot;
 	s_iGivenRef[i] = EntIndexToEntRef(weapon);
@@ -360,6 +373,7 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 		return true;
 	}
 	EquipPlayerWeapon(client, weapon);
+	Wrench_After(client, slot);
 	// TF2 may have put upgrades bought for this item number on it already (#1647): back to its own look, so
 	// TitanMvm_Carry puts each on once.
 	TF2Attrib_RemoveAll(weapon);

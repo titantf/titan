@@ -205,6 +205,19 @@ export const placementQuery = (submissionId: string, result: string) => ({
 	queryKey: ["workshop", "placement", submissionId, result],
 });
 
+/** When the item goes to its destination, in the tense of its review. */
+function placementNote(result: string, placed: boolean): string {
+	if (placed) {
+		return "It was put there when it was accepted.";
+	}
+	if (result === "accepted") {
+		return "It is accepted.";
+	}
+	return result === "closed" || result === "closed_mod"
+		? "It is closed, so it does not go there."
+		: "It goes there the moment it is accepted.";
+}
+
 /**
  * A submission's destination and price. Its creator (while pending) and
  * moderators change it here; accepting puts the item there.
@@ -257,9 +270,7 @@ export function PlacementPanel({
 						)}
 					</p>
 					<p className="text-muted-foreground text-xs">
-						{view.placedAt
-							? "It was put there when it was accepted."
-							: "It goes there the moment it is accepted."}
+						{placementNote(result, Boolean(view.placedAt))}
 					</p>
 				</div>
 				{view.canEdit && !draft ? (

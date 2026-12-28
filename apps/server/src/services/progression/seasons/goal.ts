@@ -16,7 +16,8 @@
 // Bounded and safe to retry: at most one chest per player and milestone (four a
 // season), guarded by the unique index of `season_goal_rewards`. Accounts left
 // out of the seasons do not count and are not paid; banned and deleted ones are
-// not paid.
+// not paid. A player whose chest fails is passed over (#4065): everybody else is
+// paid, and the goal stays open until the next run has paid them too.
 import type { ItemSource } from "@hype/contracts/item-source";
 import {
 	SEASON_GOAL_BOOST,
@@ -37,6 +38,8 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { Failures } from "../../../lib/failures";
+import { logEvent } from "../../../lib/request-log";
 import { startCommunityBonus } from "../../challenges/community-bonus";
 import { chestItems } from "../../challenges/community-chests";
 import { itemRefs, recordFound } from "../../inventory/found";
@@ -227,59 +230,102 @@ async function chestsOf(
 }
 
 /** Pay one milestone to these players, all in one transaction. */
-async function payBatch(
+async function payTogether(
 	goal: StoredSeasonGoal,
 	{ itemId, percent, reward }: ChestMilestone,
 	players: Player[],
 	now: Date
-): Promise<number> {
+): Promise<void> {
 	const { season } = goal;
 	const earned: ItemSource = {
 		kind: "season",
 		name: `the Season ${season} community goal`,
 	};
-	try {
-		await withTransaction(async (session) => {
-			await SeasonGoalRewardModel.insertMany(
-				players.map(({ userId }) => ({ percent, season, userId })),
-				{ session }
-			);
-			const ids = await grantItemToMany(players, itemId, session, {
-				activity: "season",
-				earned,
-				// Everyone who helped gets one: on the drops feed, but no chat lines.
-				news: false,
-				origin: "reward",
-				ref: { id: goal._id, type: "SeasonGoal" },
-			});
-			const refs = itemRefs(ids, itemId);
-			await recordFound(
-				{
-					earned,
-					method: "reward",
-					notice: () => ({
-						message: `Everyone together reached ${percent}% of the Season ${season} community goal. You helped: here is your ${reward}.`,
-						payload: { percent, season },
-						title: `Season ${season} community goal: ${percent}%`,
-						type: "season.goal",
-					}),
-					recipients: players.map(({ steamId, userId }, i) => {
-						const ref = refs[i];
-						return { refs: ref ? [ref] : [], steamId, userId };
-					}),
-				},
-				session,
-				now
-			);
+	await withTransaction(async (session) => {
+		await SeasonGoalRewardModel.insertMany(
+			players.map(({ userId }) => ({ percent, season, userId })),
+			{ session }
+		);
+		const ids = await grantItemToMany(players, itemId, session, {
+			activity: "season",
+			earned,
+			// Everyone who helped gets one: on the drops feed, but no chat lines.
+			news: false,
+			origin: "reward",
+			ref: { id: goal._id, type: "SeasonGoal" },
 		});
-		return players.length;
+		const refs = itemRefs(ids, itemId);
+		await recordFound(
+			{
+				earned,
+				method: "reward",
+				notice: () => ({
+					message: `Everyone together reached ${percent}% of the Season ${season} community goal. You helped: here is your ${reward}.`,
+					payload: { percent, season },
+					title: `Season ${season} community goal: ${percent}%`,
+					type: "season.goal",
+				}),
+				recipients: players.map(({ steamId, userId }, i) => {
+					const ref = refs[i];
+					return { refs: ref ? [ref] : [], steamId, userId };
+				}),
+			},
+			session,
+			now
+		);
+	});
+}
+
+/** Pay one player of a batch that failed. 0 when another run paid them. */
+async function payAlone(
+	goal: StoredSeasonGoal,
+	chest: ChestMilestone,
+	player: Player,
+	now: Date
+): Promise<number> {
+	try {
+		await payTogether(goal, chest, [player], now);
+		return 1;
 	} catch (error) {
-		// Another run paid some of them: the next run pays the others.
 		if (isDuplicateKeyError(error)) {
 			return 0;
 		}
 		throw error;
 	}
+}
+
+/** Pay a batch; when it fails, each player alone, so that one cannot hold back the rest. */
+async function payBatch(
+	goal: StoredSeasonGoal,
+	chest: ChestMilestone,
+	players: Player[],
+	now: Date,
+	{ failures, signal }: { failures: Failures; signal?: AbortSignal }
+): Promise<number> {
+	const { percent } = chest;
+	const { season } = goal;
+	try {
+		await payTogether(goal, chest, players, now);
+		return players.length;
+	} catch (error) {
+		logEvent(
+			"warn",
+			{ action: "seasons.goal_batch_failed", percent, season },
+			error
+		);
+	}
+	let paid = 0;
+	for (const player of players) {
+		signal?.throwIfAborted();
+		const userId = String(player.userId);
+		// biome-ignore lint/performance/noAwaitInLoops: one bounded transaction at a time
+		const one = await failures.run(
+			{ action: "seasons.goal_reward_failed", percent, season, userId },
+			() => payAlone(goal, chest, player, now)
+		);
+		paid += one ?? 0;
+	}
+	return paid;
 }
 
 /** Pay every reached chest milestone to every qualified player who lacks it. */
@@ -302,6 +348,7 @@ async function payGoal(
 		).lean<{ percent: number; userId: Id }[]>(),
 	]);
 	const done = new Set(rows.map((r) => `${r.percent}:${r.userId}`));
+	const failures = new Failures();
 	let paid = 0;
 	for (const chest of chests) {
 		const open = players.filter(
@@ -310,9 +357,15 @@ async function payGoal(
 		for (let i = 0; i < open.length; i += BATCH) {
 			signal?.throwIfAborted();
 			// biome-ignore lint/performance/noAwaitInLoops: one bounded transaction at a time
-			paid += await payBatch(goal, chest, open.slice(i, i + BATCH), now);
+			paid += await payBatch(goal, chest, open.slice(i, i + BATCH), now, {
+				failures,
+				signal,
+			});
 		}
 	}
+	failures.throwIfAny(
+		`chests of the season ${goal.season} community goal were not paid`
+	);
 	return paid;
 }
 
@@ -370,14 +423,23 @@ export async function runSeasonGoals(
 	const goals = await SeasonGoalModel.find({ closedAt: null })
 		.sort({ season: 1 })
 		.lean<StoredSeasonGoal[]>();
+	const failures = new Failures();
 	for (const goal of goals) {
+		const { season } = goal;
 		// biome-ignore lint/performance/noAwaitInLoops: at most the season that ended and the running one
-		const { chests, fresh } = await runGoal(goal, excluded, now, opts.signal);
-		run.chests += chests;
-		run.reached.push(...fresh.map((p) => `Season ${goal.season}: ${p}%`));
+		const done = await failures.run(
+			{ action: "seasons.goal_failed", season },
+			() => runGoal(goal, excluded, now, opts.signal)
+		);
+		opts.signal?.throwIfAborted();
+		run.chests += done?.chests ?? 0;
+		run.reached.push(
+			...(done?.fresh ?? []).map((p) => `Season ${season}: ${p}%`)
+		);
 	}
-	if (run.opened || run.reached.length > 0) {
+	if (run.opened || run.reached.length > 0 || failures.count > 0) {
 		clearCache("seasons:goal");
 	}
+	failures.throwIfAny("season community goals were not paid in full");
 	return run;
 }

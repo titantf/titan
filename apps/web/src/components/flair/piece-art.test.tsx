@@ -18,12 +18,11 @@ import {
 	glowOf,
 	nameVars,
 	paintId,
-	uploadUrl,
 } from "@/components/flair/piece-model";
 import { PieceName } from "@/components/flair/piece-name";
 
 const { frame, nameplate, nameStyle } = PIECE_START;
-const UPLOAD = "0123456789abcdef01234567";
+const UPLOAD = "0123456789abcdef0123456789abcdef";
 const SAFE_ID_RE = /^piece-[\w-]+$/;
 
 const draw = (piece: FlairPiece): string =>
@@ -103,8 +102,20 @@ describe("PieceArt", () => {
 
 	test("a player's own picture takes the place of the shape", () => {
 		const html = draw({ ...frame, picture: { size: 120, upload: UPLOAD } });
-		expect(html).toContain(uploadUrl(UPLOAD));
+		expect(html).toContain(`/${UPLOAD}.webp`);
 		expect(html).not.toContain("<svg");
+	});
+
+	test("a player's own picture is the small copy, not the upload (#1459)", () => {
+		const copy = `/img/v1/1024/media/uploads/${UPLOAD}.webp.webp`;
+		const pictures: FlairPiece[] = [
+			{ ...frame, picture: { size: 120, upload: UPLOAD } },
+			{ ...nameplate, picture: { upload: UPLOAD, x: 50, y: 50, zoom: 1 } },
+		];
+		for (const piece of pictures) {
+			expect(draw(piece)).toContain(copy);
+			expect(draw(piece)).not.toContain("https://media.titan.tf/uploads/");
+		}
 	});
 });
 

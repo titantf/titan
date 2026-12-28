@@ -130,7 +130,8 @@ bool Reanimate_IsHeld(int client)
 
 static bool Reanimate_CanTarget(int target)
 {
-	return Cons_IsValid(target) && !IsPlayerAlive(target) && GetClientTeam(target) >= 2 && g_iReanimatorUsed[target] == 0 && g_hReanimateTimer[target] == null;
+	return Cons_IsValid(target) && !IsPlayerAlive(target) && GetClientTeam(target) >= 2 && g_iReanimatorUsed[target] == 0 && g_hReanimateTimer[target] == null
+		&& GetEntProp(target, Prop_Send, "m_iDesiredPlayerClass") != 0; // no class yet: the game would not respawn them
 }
 
 /**
@@ -289,7 +290,7 @@ public Action Timer_Reanimate(Handle timer, int userid)
 /** Countdown HUD; cancel when the player respawned or the round ended. */
 public Action Timer_ReanimateHud(Handle timer)
 {
-	bool active = Gamemode_IsRoundActive() || Gamemode_IsDodgeball();
+	bool active = Gamemode_IsRoundActive();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!Cons_IsHuman(client) || g_flReanimateTime[client] <= 0.0)

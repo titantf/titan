@@ -213,6 +213,21 @@ void Sig_Step(Challenge c, const char[] sig, int activator)
 	Sig_Check(c);
 }
 
+/** A wave that does not follow a won one, such as after a wave vote: no waves "in a row" any more. */
+void Sig_BreakStreaks()
+{
+	Challenge c;
+	for (int i = 0; i < g_Challenges.Length; i++)
+	{
+		g_Challenges.GetArray(i, c);
+		if (c.streak > 0 && !c.done)
+		{
+			c.progress = 0;
+			g_Challenges.SetArray(i, c);
+		}
+	}
+}
+
 void Sig_Streak(Challenge c, const char[] sig)
 {
 	if (StrEqual(sig, "red_death"))

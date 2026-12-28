@@ -15,11 +15,20 @@ export function useHashPress(
 	const latest = useRef(press);
 	latest.current = press;
 	useEffect(() => {
-		if (!ready || window.location.hash !== hash) {
+		if (!ready) {
 			return;
 		}
-		const { pathname, search } = window.location;
-		window.history.replaceState(null, "", `${pathname}${search}`);
-		latest.current();
+		const look = () => {
+			if (window.location.hash !== hash) {
+				return;
+			}
+			const { pathname, search } = window.location;
+			window.history.replaceState(null, "", `${pathname}${search}`);
+			latest.current();
+		};
+		look();
+		// The link was followed while the page is open (`followOnPage`).
+		window.addEventListener("hashchange", look);
+		return () => window.removeEventListener("hashchange", look);
 	}, [hash, ready]);
 }

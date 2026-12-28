@@ -85,8 +85,8 @@ export function PlayButton({
 }
 
 /** The seeding numbers, from the one rule the game servers follow. */
-const SEED_MVM = seedingTarget("mvm_");
-const SEED_OTHER = seedingTarget("");
+const SEED_MVM = seedingTarget("", ["mvm"]);
+const SEED_OTHER = seedingTarget("", []);
 
 /**
  * Nothing online: the panel invites players to start a server instead of
@@ -111,7 +111,7 @@ export function StartServerPanel({
 			</h2>
 			<p className="mt-2 text-sm leading-relaxed opacity-90">
 				No game server is up right now. Be the first on one when it starts:
-				until it has {SEED_OTHER} players ({SEED_MVM} on Mann vs. Machine maps),
+				until it has {SEED_OTHER} players ({SEED_MVM} for Mann vs. Machine),
 				everyone on it earns 50% more XP.
 			</p>
 			{rows.length === 0 ? (

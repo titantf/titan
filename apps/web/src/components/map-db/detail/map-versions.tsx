@@ -5,7 +5,7 @@ import { HistoryIcon } from "lucide-react";
 import Link from "next/link";
 
 import { mapHref } from "../list/map-card";
-import { formatHours } from "../shared/format";
+import { formatHours, NO_PLAY_YET } from "../shared/format";
 import { RatingLine } from "../shared/stars";
 import { Panel } from "./panel";
 
@@ -76,6 +76,10 @@ export function MapVersions({
 }
 
 function VersionRow({ here, version }: { here: boolean; version: MapVersion }) {
+	const played =
+		version.secondsPlayed > 0
+			? `${formatHours(version.secondsPlayed)} played`
+			: NO_PLAY_YET;
 	return (
 		<li>
 			<Link
@@ -97,8 +101,8 @@ function VersionRow({ here, version }: { here: boolean; version: MapVersion }) {
 					</Badge>
 				</span>
 				<RatingLine className="sm:w-32" rating={version.rating} />
-				<span className="text-muted-foreground text-xs tabular-nums sm:w-28 sm:text-right">
-					{formatHours(version.secondsPlayed)} played
+				<span className="text-muted-foreground text-xs tabular-nums sm:w-32 sm:text-right">
+					{played}
 				</span>
 			</Link>
 		</li>

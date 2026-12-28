@@ -80,31 +80,21 @@ export async function debitTickets(
 	}
 }
 
-/**
- * Take back up to `amount` (> 0) tickets. A player who already spent them all
- * still gets a row, of 0 tickets, so the reversal is in the history.
- */
-export async function clawbackTickets(
+/** A row of 0 tickets, so the history shows a change that moved none. */
+export async function noteTickets(
 	userId: Id,
-	amount: number,
 	line: TicketLine,
-	session: ClientSession
+	session: ClientSession,
+	shortfall = 0
 ): Promise<void> {
-	await moveOldTickets(userId, session);
 	const held = (await getBalances(userId, session))?.tickets ?? 0;
-	const taken = Math.min(held, amount);
-	const options = optionsOf(line, session, amount - taken);
-	if (taken > 0) {
-		await debit(userId, "tickets", taken, options);
-		return;
-	}
 	await LedgerEntryModel.create(
 		[
 			{
 				balanceAfter: held,
 				currency: "tickets",
 				delta: 0,
-				meta: options.meta,
+				meta: optionsOf(line, session, shortfall).meta,
 				reason: line.reason,
 				refId: line.refId,
 				refType: line.refType,
@@ -113,4 +103,27 @@ export async function clawbackTickets(
 		],
 		{ session }
 	);
+}
+
+/**
+ * Take back up to `amount` (> 0) tickets; returns how many it took. A player
+ * who already spent them all still gets a row, of 0 tickets, so the reversal
+ * is in the history.
+ */
+export async function clawbackTickets(
+	userId: Id,
+	amount: number,
+	line: TicketLine,
+	session: ClientSession
+): Promise<number> {
+	await moveOldTickets(userId, session);
+	const held = (await getBalances(userId, session))?.tickets ?? 0;
+	const taken = Math.min(held, amount);
+	const shortfall = amount - taken;
+	if (taken > 0) {
+		await debit(userId, "tickets", taken, optionsOf(line, session, shortfall));
+	} else {
+		await noteTickets(userId, line, session, shortfall);
+	}
+	return taken;
 }

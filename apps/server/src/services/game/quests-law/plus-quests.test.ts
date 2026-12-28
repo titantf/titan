@@ -25,8 +25,12 @@ import { buildHub } from "../../progression/hub/hub";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
 import type { BattlepassStatus } from "./battlepass";
+import { legacyQuestRule } from "./legacy-quest-rules";
 import {
 	fillPlusRulesOnce,
+	fixPlusBossOnce,
+	PLUS_BOSS_ID,
+	PLUS_BOSS_QUEST_ID,
 	PLUS_DAILIES,
 	PLUS_DAILIES_ID,
 	PLUS_RULES_ID,
@@ -49,7 +53,9 @@ beforeEach(async () => {
 	await clearGameDb();
 	await mongoose.connection
 		.collection<{ _id: string }>("data_migrations")
-		.deleteMany({ _id: { $in: [PLUS_DAILIES_ID, PLUS_RULES_ID] } });
+		.deleteMany({
+			_id: { $in: [PLUS_BOSS_ID, PLUS_DAILIES_ID, PLUS_RULES_ID] },
+		});
 });
 
 type Oid = mongoose.Types.ObjectId;
@@ -365,5 +371,51 @@ describe("each has a rule the game can count (#1881)", () => {
 		const items = await inGame(sim);
 		const rules = ids.map((id) => items.find((i) => i.id === id)?.filter);
 		expect(rules).toEqual([{ v: 1 }, null]);
+	});
+});
+
+describe("the one for boss damage counts damage to the boss player (#3676)", () => {
+	const questId = new mongoose.Types.ObjectId(PLUS_BOSS_QUEST_ID);
+	const codeOf = async () =>
+		(await GameQuestDefModel.findOne({ questId }).lean())?.code;
+	/** As it was stored before the fix. */
+	const storedBefore = async () => {
+		await seedPlusDailiesOnce();
+		await GameQuestDefModel.updateOne(
+			{ questId },
+			{ $set: { code: "boss_damage" } }
+		);
+	};
+
+	test("a new one counts the same as the normal contract", async () => {
+		await seedPlusDailiesOnce();
+		// 138: the normal "Deal Damage to Bosses".
+		expect(legacyQuestRule(138)?.code).toBe("damage");
+		expect(await codeOf()).toBe("damage");
+		expect(await fixPlusBossOnce()).toEqual({ changed: 0 });
+	});
+
+	test("the stored one is corrected once, also for who holds it", async () => {
+		await storedBefore();
+		const sim = await joined();
+		await setPlus(30);
+		const id = await hold(questId);
+		const codeInGame = async () =>
+			(await inGame(sim)).find((i) => i.id === id)?.code;
+		expect(await codeInGame()).toBe("boss_damage");
+		expect(await fixPlusBossOnce()).toEqual({ changed: 1 });
+		expect(await codeOf()).toBe("damage");
+		expect(await codeInGame()).toBe("damage");
+		expect(await fixPlusBossOnce()).toBeNull();
+	});
+
+	test("one that staff made for bosses without a player stays", async () => {
+		await storedBefore();
+		await QuestModel.updateOne(
+			{ _id: questId },
+			{ $set: { filter: { v: 1 } } }
+		);
+		expect(await fixPlusBossOnce()).toEqual({ changed: 0 });
+		expect(await codeOf()).toBe("boss_damage");
 	});
 });

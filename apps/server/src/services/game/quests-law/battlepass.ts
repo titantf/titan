@@ -57,18 +57,25 @@ async function maxLevelOf(
 	return top?.level && top.level > 0 ? top.level : BATTLEPASS.defaultMaxLevel;
 }
 
-/** The running campaign at `at` (enabled, started, not ended; newest start wins). */
-export async function activeCampaign(
+async function runningCampaign(
 	at: Date,
 	session?: ClientSession
-): Promise<ActiveCampaign | null> {
-	const c = await CampaignModel.findOne(
+): Promise<Omit<ActiveCampaign, "maxLevel"> | null> {
+	return await CampaignModel.findOne(
 		{ enabled: true, endsAt: { $gt: at }, startsAt: { $lte: at } },
 		{ endsAt: 1, name: 1, seasonNumber: 1, slug: 1, startsAt: 1 },
 		{ session }
 	)
 		.sort({ startsAt: -1, _id: -1 })
 		.lean<Omit<ActiveCampaign, "maxLevel">>();
+}
+
+/** The running campaign at `at` (enabled, started, not ended; newest start wins). */
+export async function activeCampaign(
+	at: Date,
+	session?: ClientSession
+): Promise<ActiveCampaign | null> {
+	const c = await runningCampaign(at, session);
 	if (!c) {
 		return null;
 	}
@@ -86,16 +93,25 @@ export async function battlepassStatus(
 	at: Date,
 	session?: ClientSession
 ): Promise<BattlepassStatus> {
-	const campaign = await activeCampaign(at, session);
-	if (!campaign) {
+	const c = await runningCampaign(at, session);
+	if (!c) {
 		return { campaign: null, level: 0, xp: 0 };
 	}
-	const row = await BattlepassProgressModel.findOne(
-		{ campaignId: campaign._id, userId },
-		{ level: 1, xp: 1 },
-		{ session }
-	).lean<{ level?: number; xp?: number }>();
-	return { campaign, level: row?.level ?? 0, xp: row?.xp ?? 0 };
+	const progress = async () =>
+		await BattlepassProgressModel.findOne(
+			{ campaignId: c._id, userId },
+			{ level: 1, xp: 1 },
+			{ session }
+		).lean<{ level?: number; xp?: number }>();
+	// A transaction does one read at a time; without one both go at once (#3182).
+	const [maxLevel, row] = session
+		? [await maxLevelOf(c._id, session), await progress()]
+		: await Promise.all([maxLevelOf(c._id), progress()]);
+	return {
+		campaign: { ...c, maxLevel },
+		level: row?.level ?? 0,
+		xp: row?.xp ?? 0,
+	};
 }
 
 /** True while battle-pass XP still counts (an active campaign below its max level). */
@@ -130,6 +146,7 @@ export async function loadBattlepassSection(
 }
 
 export interface BattlepassGrantResult {
+	/** False when the XP counts for nothing: no pass runs, or it is full. */
 	applied: boolean;
 	campaign: string | null;
 	from: number;
@@ -253,7 +270,7 @@ export const grantBattlepassXp: RewardHandler = async (
 	}
 	ctx.touch(steamId, "battlepass");
 	return {
-		applied: true,
+		applied: from < campaign.maxLevel,
 		campaign: campaign.slug,
 		from,
 		items,

@@ -1,0 +1,55 @@
+# The numbers of x1000 that are bigger than TF2's own, on a real TF2 server with the weapon list of the normal x1000 maps:
+# earned crits, the clip after a locker and the damage in player_hurt (titantf/titan#3433, #3434, #3435). The runner is the
+# server: two bots, no players, gone when the job ends. It downloads the whole game (about 14 GB), so it runs only when
+# tf2x1000 changes, or by hand.
+# Steps: game/tests/x1000-limits.sh.
+# `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
+name: x1000 limits on a server
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - game/tests/x1000-limits*
+      - game/server/plugins/tf2x1000.sp
+      - game/server/plugins/tf2x1000/**
+      - .github/workflows/x1000-limits.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: x1000-limits
+
+jobs:
+  server:
+    name: Crits, clips and damage on a server
+    # In turn with the game server tests of all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-4, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - name: Crits, clips and damage
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/x1000-limits.sh "$RUNNER_TEMP/x1000-limits"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: x1000-limits
+          path: ${{ runner.temp }}/x1000-limits
+          retention-days: 14

@@ -93,7 +93,10 @@ export const ledBy = (party: PartyRow, { steamId, userId }: PartyPlayer) => ({
 	leaderSteamId: steamId,
 });
 
-/** The party without a member; null when nobody is left. */
+/**
+ * The party without a member and the invites they sent; null when nobody is
+ * left.
+ */
 export function withoutMember(
 	party: PartyRow,
 	userId: ObjectId
@@ -103,7 +106,11 @@ export function withoutMember(
 	if (!longest) {
 		return null;
 	}
-	const next = { ...party, members };
+	const next = {
+		...party,
+		invites: party.invites.filter((one) => !same(one.byId, userId)),
+		members,
+	};
 	return leads(party, userId) ? ledBy(next, longest) : next;
 }
 

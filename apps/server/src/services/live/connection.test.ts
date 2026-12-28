@@ -5,11 +5,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { LiveTopic } from "@hype/contracts/live";
 
 import { ANONYMOUS_VIEWER, type LiveViewer } from "./audience";
-import {
-	LIVE_MAX_IDS_PER_TOPIC,
-	LIVE_RECONNECT_MS,
-	type LiveConnection,
-} from "./connection";
+import { LIVE_MAX_IDS_PER_TOPIC, type LiveConnection } from "./connection";
 import { LiveHub } from "./hub";
 import {
 	closeLiveConnections,
@@ -32,6 +28,8 @@ const staff: LiveViewer = { admin: true, userId: oid(0xad) };
 
 /** What every cursor looks like: nothing of the position it holds. */
 const CURSOR_SHAPE = /^[A-Za-z0-9_-]{22}$/;
+/** The first lines of a stream. */
+const STARTS_WITH_RETRY = /^retry: \d{4}\nevent: ready\n/;
 
 const readyOf = (sink: RecordingSink) =>
 	sink.frames()[0] as {
@@ -45,9 +43,7 @@ describe("the first frame", () => {
 		const hub = new LiveHub();
 		hub.hint({ topic: "jackpot" });
 		const { sink } = connect(hub, ANONYMOUS_VIEWER);
-		expect(
-			sink.text().startsWith(`retry: ${LIVE_RECONNECT_MS}\nevent: ready\n`)
-		).toBe(true);
+		expect(sink.text()).toMatch(STARTS_WITH_RETRY);
 		const ready = readyOf(sink);
 		expect(ready.event).toBe("ready");
 		expect(ready.data).toEqual({
@@ -59,6 +55,15 @@ describe("the first frame", () => {
 		expect(hub.parse(ready.data.live)).toBe(hub.head());
 		expect(hub.parse(ready.id)).toBe(hub.head());
 		expect(ready.id).not.toBe(ready.data.live);
+	});
+
+	test("streams that end together are not told to return together", () => {
+		const hub = new LiveHub();
+		const waits = Array.from(
+			{ length: 50 },
+			() => connect(hub, ANONYMOUS_VIEWER).sink.text().split("\n")[0]
+		);
+		expect(new Set(waits).size).toBeGreaterThan(10);
 	});
 
 	test("scopes follow the viewer", () => {

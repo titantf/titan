@@ -156,15 +156,18 @@ export interface LiveHint {
  * - `hints`: one or more changes, coalesced per topic.
  * - `reset`: the server lost its place (change stream reopened): refetch
  *   everything live.
+ * - `ping`: nothing changed. It comes every LIVE_HEARTBEAT_MS, so a client
+ *   that hears nothing for longer knows that its connection is dead.
  */
 export interface LiveStreamEvents {
 	hints: { hints: LiveHint[] };
+	ping: Record<string, never>;
 	ready: { live: string; resumed: boolean; scopes: LiveScope[] };
 	reset: { live: string };
 }
 export type LiveStreamEventName = keyof LiveStreamEvents;
 
-/** Comment line interval that keeps every proxy hop open (Next 30 s, Cloudflare 100 s). */
+/** `ping` interval; it also keeps every proxy hop open (Next 30 s, Cloudflare 100 s). */
 export const LIVE_HEARTBEAT_MS = 15_000;
 /** Hints of one topic within this window go out as one. */
 export const LIVE_COALESCE_MS = 250;

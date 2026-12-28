@@ -4,9 +4,10 @@
  */
 import type { MissionTimesBoard } from "@hype/contracts/mission-times";
 
-import { modeCover } from "@/components/servers/modes";
+import { mapPictureUrl } from "@/components/servers/modes";
 import { prettyMap } from "@/components/servers/rotation-model";
 import { bestTimeOf } from "@/components/stats/mission-times";
+import { loadMapCovers } from "@/lib/map-covers";
 
 import type { DetailCardModel } from "./detail-card";
 import { cardRead } from "./read";
@@ -31,9 +32,7 @@ export async function loadMission(
 		return null;
 	}
 	const { map, name, runs, waves } = board.mission;
-	const info = await cardRead<{ thumbnailUrl?: string | null }>(
-		`/api/servers/maps/info/${encodeURIComponent(map)}`
-	);
+	const covers = await loadMapCovers();
 	const best = bestTimeOf(board.mission);
 	const facts: { label: string; value: string }[] = [];
 	if (best) {
@@ -52,8 +51,8 @@ export async function loadMission(
 		});
 	}
 	return {
-		alt: `The fastest teams on ${name}, a Mann vs. Machine mission on ${prettyMap(map)}, on Titan.`,
-		art: { kind: "cover", src: info?.thumbnailUrl || modeCover("mvm") },
+		alt: `${best ? "The fastest teams on " : ""}${name}, a Mann vs. Machine mission on ${prettyMap(map)}, on Titan.`,
+		art: { kind: "cover", src: mapPictureUrl(covers ?? new Map(), map, "mvm") },
 		facts,
 		kind: "MvM records",
 		text: best?.mode

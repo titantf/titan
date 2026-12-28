@@ -161,6 +161,8 @@ export interface ReplayOutcome {
 	action: string;
 	/** Server/client message on failure. */
 	error?: string;
+	/** The text it carried is back in the box it was written in. */
+	kept?: boolean;
 	/** What a used item gave, in the server's words. */
 	message?: string;
 	ok: boolean;
@@ -213,9 +215,11 @@ export function replayCopy(outcome: ReplayOutcome): string {
 		return outcome.message ? `${done} ${outcome.message}` : done;
 	}
 	if (outcome.unconfirmed) {
-		return `Couldn't confirm your ${outcome.action}. Check if it went through before you try again.`;
+		const check = `Couldn't confirm your ${outcome.action}. Check if it went through before you try again.`;
+		return outcome.kept ? `${check} Your text is saved.` : check;
 	}
-	return `Your ${outcome.action} failed: ${outcome.error ?? "Something went wrong"}`;
+	const failed = outcome.kept ? "failed and your text is saved" : "failed";
+	return `Your ${outcome.action} ${failed}: ${outcome.error ?? "Something went wrong"}`;
 }
 
 /** The server's words on what a used item gave: nothing else in the app says it. */
@@ -270,6 +274,8 @@ export interface ReplayDeps {
 	 * Null while signed out.
 	 */
 	currentUserId: () => Promise<string | null>;
+	/** Puts the text of a post that failed back in its box, when it has one. */
+	keepText?: (req: ApiRequest, userId: string) => Promise<boolean>;
 	/** Send the request with the attempt's Idempotency-Key. */
 	send: (req: ApiRequest, idempotencyKey: string) => Promise<unknown>;
 }
@@ -294,18 +300,24 @@ export function registerMutationReplay(
 			}
 			return deps.send(a.req, a.key);
 		},
-		onError: (error: Error, attempt: unknown) => {
-			const action = describeReplay((attempt as ApiAttempt | undefined)?.req);
+		onError: async (error: Error, attempt: unknown) => {
+			const made = attempt as ApiAttempt | undefined;
+			const action = describeReplay(made?.req);
 			if (isAlreadyDone(error)) {
 				emitReplay({ action, ok: true });
 				return;
 			}
-			const unconfirmed =
-				!(error instanceof ReplayDroppedError) && outcomeUncertain(error);
+			const dropped = error instanceof ReplayDroppedError;
+			const unconfirmed = !dropped && outcomeUncertain(error);
+			const kept =
+				!dropped && made?.userId
+					? await deps.keepText?.(made.req, made.userId)
+					: false;
 			emitReplay({
 				action,
 				error: error.message,
 				ok: false,
+				...(kept ? { kept } : {}),
 				...(unconfirmed ? { unconfirmed } : {}),
 			});
 		},

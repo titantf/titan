@@ -11,7 +11,8 @@ Code: website `apps/server/src/routes/admin/staff.ts`, `routes/admin/users.ts` (
 game side `services/game/server-admin/roles.ts`, `bans.ts`, `log.ts`; scope rules
 `packages/db/src/lib/server-scope.ts`; contract `packages/game-contract/src/domains/server-admin.ts`
 (generated reference: [api/server-admin.md](api/server-admin.md)); plugin
-`game/tf/addons/sourcemod/scripting/titan-admin.sp` with `titan-admin/roles.sp` and `bans.sp`.
+`game/tf/addons/sourcemod/scripting/titan-admin.sp` with `titan-admin/roles.sp`, `bans.sp` and
+`late.sp`.
 
 ## Data rules
 
@@ -200,6 +201,11 @@ and `sm_titan_partner`. Test: `apps/server/src/services/partner-xp/titan-staff.t
   logged once per player as `admin.log {kind: "rolesCheckSkipped"}`, which opens the server's
   `rolesCheckSkipped` alert (staff game API page and the staff Discord channel), the same path
   as `banCheckSkipped`.
+- A late answer is not a failure (#4174). While the API is online, a fast join can come before the
+  API knows the player's session (`NOT_PRESENT`). The server then asks again and applies the live
+  roles and bans when they come; staff are alerted when there is still no live `roles` answer after
+  120 s, or no `bans` answer at the third retry (105 s). With the API down the alert goes at once.
+  SourceMod log: `roles check: the live answer for ... came late`, `ban check: ...`.
 - Tests: `scripts/game/staff-sync.test.ts` (roles with the API down keep the cached flags, in
   real SQLite with titan-api's own statements), `apps/server/src/services/game/server-admin/staff-scope.test.ts`,
   `apps/server/src/routes/admin/staff-sync.routes.test.ts`,

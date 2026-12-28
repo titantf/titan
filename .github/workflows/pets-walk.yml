@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pets-walk
+  group: pets-walk${{ inputs.patch && github.run_id || '' }}
 
 jobs:
   walk:

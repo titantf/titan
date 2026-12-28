@@ -222,7 +222,7 @@ WaveSchedule
 		WaveSpawn
 		{
 			Name	pyro_wave_2_shotgun
-			WaitForAllSpawned	tank_path_b
+			WaitForAllSpawned	tank_path_d
 			TotalCurrency	200
 			TotalCount	20
 			MaxActive	5

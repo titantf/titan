@@ -31,6 +31,15 @@ describe("markdownSummary", () => {
 		expect(markdownSummary("Is it here? Yes!", "x")).toBe("Is it here? Yes!");
 	});
 
+	test("emote codes are left out, times and labels stay", () => {
+		expect(markdownSummary(":success: To qualify, join us.", "x")).toBe(
+			"To qualify, join us."
+		);
+		expect(markdownSummary("Note: starts at 10:30:00 today.", "x")).toBe(
+			"Note: starts at 10:30:00 today."
+		);
+	});
+
 	test("no prose: the fallback; long text is cut at a word", () => {
 		expect(markdownSummary("# Only a heading", "Patch 4.2")).toBe("Patch 4.2");
 		expect(markdownSummary(undefined, "Blog post")).toBe("Blog post");

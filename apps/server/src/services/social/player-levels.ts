@@ -60,7 +60,7 @@ async function readLevels(
 	profile: LevelsProfile,
 	now: Date
 ): Promise<PlayerLevelsResponse> {
-	const [seasons, itemSets, cardSeries, battlepass] = await Promise.all([
+	const [seasons, book, cardSeries, battlepass] = await Promise.all([
 		playerSeasons(steamId),
 		collectionSetCounts(profile.userId),
 		listCardSeries(profile.userId),
@@ -80,7 +80,7 @@ async function readLevels(
 			cardSeries.map((s) => ({ owned: s.owned, total: s.total }))
 		),
 		...careerOf(profile),
-		items: collectorStanding("items", itemSets),
+		items: collectorStanding("items", book.sets, book.unique),
 		...(past ? { pastSeason: true } : {}),
 		season: standing?.level ?? null,
 		// The season rank beside the level (#808): only with a place on the board.

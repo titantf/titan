@@ -2,6 +2,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 
+import { TAP_TALL } from "@/lib/tap-area";
+
 import type { Team } from "./lines";
 
 const TEAMS: { dot: string; id: Team; label: string }[] = [
@@ -29,7 +31,10 @@ export function TeamToggle({
 			{TEAMS.map((option) => (
 				<button
 					aria-pressed={team === option.id}
-					className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground text-xs hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground"
+					className={cn(
+						"inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground text-xs hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground",
+						TAP_TALL
+					)}
 					key={option.id}
 					onClick={() => onChange(option.id)}
 					type="button"

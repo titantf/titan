@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { TRADING_PAGES } from "@/config/trading-pages";
 
@@ -25,13 +25,18 @@ export const MAX_OFFERS_READ = 500;
 interface Pages {
 	fetchNextPage: () => unknown;
 	hasNextPage: boolean;
-	isFetchingNextPage: boolean;
-	isFetchNextPageError: boolean;
+	/** The last read failed, of the list or of its next page. */
+	isError: boolean;
+	/** The list is being read, also when an older one is shown. */
+	isFetching: boolean;
+	refetch: (options: { cancelRefetch: false }) => unknown;
 }
 
 /**
- * What to do for the linked offer now. `wait`: a page is on its way, or it
- * failed and "Load more" is there to try again.
+ * What to do for the linked offer now. `reload`: the list on screen may be
+ * older than the offer, so it is read again, once. `wait`: the list is on its
+ * way, or a read failed, which says nothing about the offer: the next read
+ * that works decides.
  */
 export function linkedOfferStep(
 	id: string,
@@ -39,12 +44,25 @@ export function linkedOfferStep(
 	{
 		answered,
 		hasNextPage,
-		isFetchingNextPage,
-		isFetchNextPageError,
-	}: Omit<Pages, "fetchNextPage"> & { answered: boolean }
-): "history" | "load" | "show" | "stop" | "wait" {
+		isError,
+		isFetching,
+		reloaded,
+	}: Omit<Pages, "fetchNextPage" | "refetch"> & {
+		answered: boolean;
+		reloaded: boolean;
+	}
+): "history" | "load" | "reload" | "show" | "stop" | "wait" {
 	if (ids.includes(id)) {
 		return "show";
+	}
+	if (isFetching) {
+		return "wait";
+	}
+	if (!reloaded) {
+		return "reload";
+	}
+	if (isError) {
+		return "wait";
 	}
 	if (!hasNextPage) {
 		return answered ? "history" : "stop";
@@ -52,49 +70,57 @@ export function linkedOfferStep(
 	if (ids.length >= MAX_OFFERS_READ) {
 		return "stop";
 	}
-	return isFetchingNextPage || isFetchNextPageError ? "wait" : "load";
+	return "load";
 }
 
 /**
  * Brings the offer of the address into view once the list is there (#2030),
  * loading page after page until it is in the list (#3322): `#trade-<id>` from
  * its notification, `?offer=<id>` from `!offers` in game, whose links cannot
- * carry a hash (#1935). With `answered`, an offer that is on no page was
- * answered meanwhile: the address moves on to the history.
+ * carry a hash (#1935). A link followed on the open page counts too. With
+ * `answered`, an offer that is on no page was answered meanwhile: the address
+ * moves on to the history.
  */
 export function useLinkedOffer(
 	ids: readonly string[],
 	{ answered, loaded }: { answered: boolean; loaded: boolean },
-	{
-		fetchNextPage,
-		hasNextPage,
-		isFetchingNextPage,
-		isFetchNextPageError,
-	}: Pages
+	{ fetchNextPage, hasNextPage, isError, isFetching, refetch }: Pages
 ) {
 	const router = useRouter();
-	const done = useRef(false);
+	const [linked, setLinked] = useState<{ id: string | null }>({ id: null });
+	const asked = useRef<object | null>(null);
+	const done = useRef<object | null>(null);
 	useEffect(() => {
-		if (!loaded || done.current) {
+		const look = () => setLinked({ id: linkedOfferId() });
+		look();
+		window.addEventListener("hashchange", look);
+		return () => window.removeEventListener("hashchange", look);
+	}, []);
+	useEffect(() => {
+		const { id } = linked;
+		if (!(id && loaded) || done.current === linked) {
 			return;
 		}
-		const id = linkedOfferId();
-		const step = id
-			? linkedOfferStep(id, ids, {
-					answered,
-					hasNextPage,
-					isFetchingNextPage,
-					isFetchNextPageError,
-				})
-			: "stop";
+		const step = linkedOfferStep(id, ids, {
+			answered,
+			hasNextPage,
+			isError,
+			isFetching,
+			reloaded: asked.current === linked,
+		});
 		if (step === "wait") {
+			return;
+		}
+		if (step === "reload") {
+			asked.current = linked;
+			refetch({ cancelRefetch: false });
 			return;
 		}
 		if (step === "load") {
 			fetchNextPage();
 			return;
 		}
-		done.current = true;
+		done.current = linked;
 		const anchor = `trade-${id}`;
 		if (step === "show") {
 			document.getElementById(anchor)?.scrollIntoView({ block: "center" });
@@ -106,9 +132,11 @@ export function useLinkedOffer(
 		fetchNextPage,
 		hasNextPage,
 		ids,
-		isFetchingNextPage,
-		isFetchNextPageError,
+		isError,
+		isFetching,
+		linked,
 		loaded,
+		refetch,
 		router,
 	]);
 }

@@ -281,9 +281,10 @@ function NotificationRow({
 				<button
 					aria-label={entry.read ? "Mark as unread" : "Mark as read"}
 					className={cn(
-						"flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-[opacity,background-color,color]",
+						"relative flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-[opacity,background-color,color] after:absolute pointer-coarse:after:-inset-1.5",
 						"hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring",
-						"md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+						// Waits for the pointer only where there is one: a finger has no hover.
+						"md:pointer-fine:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
 					)}
 					onClick={onToggleRead}
 					title={entry.read ? "Mark as unread" : "Mark as read"}

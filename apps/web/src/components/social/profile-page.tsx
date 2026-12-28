@@ -3,10 +3,6 @@ import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
 import type { BlockStatus } from "@hype/contracts/blocks";
 import type { TrophyShelf } from "@hype/contracts/bounty-head";
 import type { CoupleOfResponse } from "@hype/contracts/chat";
-import {
-	type FeaturedStatsView,
-	featuredStatsPath,
-} from "@hype/contracts/featured-stats";
 import type { FollowCounts } from "@hype/contracts/follows";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { MemberCardResponse } from "@hype/contracts/member-card";
@@ -34,27 +30,30 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { ActivityGraph } from "@/components/social/activity-graph/activity-graph";
 import { buildGraph } from "@/components/social/activity-graph/graph-model";
 import { CollectorWindowHost } from "@/components/social/collector-window-host";
+import type { ProfileFirst } from "@/components/social/profile-first";
 import { inTheme, ProfileFrame } from "@/components/social/profile-frame";
 import { ProfileHeader } from "@/components/social/profile-header";
 import { ProfileLegends } from "@/components/social/profile-legends";
 import { maniacTitlesOf } from "@/components/social/profile-maniac";
 import { ProfileMissions } from "@/components/social/profile-missions";
 import {
+	featuredStatsOf,
 	legendStatsOf,
 	profileLateOf,
+	STEAMID64_RE,
+	sponsoredOf,
 } from "@/components/social/profile-reads";
 import { ProfileSidebar } from "@/components/social/profile-sidebar";
-import {
-	ProfileSponsoredSlot,
-	type SponsoredServers,
-} from "@/components/social/profile-sponsored-slot";
+import { ProfileSponsoredSlot } from "@/components/social/profile-sponsored-slot";
 import { ProfileStats } from "@/components/social/profile-stats";
 import { ProfileTabs } from "@/components/social/profile-tabs";
 import type { FeedPage, ProfileActivity } from "@/components/social/types";
 import { StaffViewLazy } from "@/components/staff-profile/staff-view-lazy";
 import { StaffViewSwitch } from "@/components/staff-profile/staff-view-switch";
+import { MoreByButton } from "@/components/updates/more-by-button";
 import {
 	type ProfilePlace,
+	placeTitle,
 	profileAbout,
 	profileHref,
 	profileTitle,
@@ -69,8 +68,6 @@ import {
 } from "@/lib/seo-schema-social";
 import { getMe } from "@/lib/session";
 import { roleOf } from "@/lib/staff-role";
-
-const STEAMID64_RE = /^\d{17}$/u;
 
 /** Same first page the client feed asks for (`FIRST_PAGE` in social/feed.tsx). */
 const FEED_FIRST_PAGE = 25;
@@ -119,17 +116,23 @@ export async function profileMetadata(
 	});
 }
 
-/** ProfilePage (full public profiles only) and the crumbs Profiles > name. */
+/** ProfilePage (full public profiles only) and the crumbs Profiles > name > tab. */
 function ProfileJsonLd({
 	data,
 	follows,
+	place,
 }: {
 	data: ProfileRead;
 	follows: FollowCounts | null;
+	place: ProfilePlace;
 }) {
+	const { name, steamId } = data.user;
 	const crumbs = breadcrumbList([
 		{ name: "Profiles", path: "/profiles" },
-		{ name: data.user.name, path: `/u/${data.user.steamId}` },
+		{ name, path: profileHref(steamId, "activity") },
+		...(place === "activity"
+			? []
+			: [{ name: placeTitle(place), path: profileHref(steamId, place) }]),
 	]);
 	return (
 		<JsonLd
@@ -180,24 +183,6 @@ async function staffProgressOf(steamId: string): Promise<Eligibility | null> {
 	return apiGet<Eligibility>(
 		`/api/support/applications/${PROGRESS_POSITION}/eligibility`
 	).catch(() => null);
-}
-
-/** The stats the player features in the hero (#963), read live. */
-function featuredStatsOf(steamId: string): Promise<FeaturedStatsView | null> {
-	return STEAMID64_RE.test(steamId)
-		? apiGet<FeaturedStatsView>(featuredStatsPath(steamId)).catch(() => null)
-		: Promise.resolve(null);
-}
-
-/** The servers they sponsor now (#1169); null when none (no section). */
-async function sponsoredOf(steamId: string): Promise<SponsoredServers | null> {
-	if (!STEAMID64_RE.test(steamId)) {
-		return null;
-	}
-	const sponsored = await apiGet<SponsoredServers>(
-		`/api/servers/sponsored-by/${steamId}`
-	).catch(() => null);
-	return sponsored && sponsored.servers.length > 0 ? sponsored : null;
 }
 
 /** Their bans, old mutes and gags as the Ban Board has them (#433); null without an answer. */
@@ -320,11 +305,14 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
  * the Staff view: the body of every page under /u/[steamId].
  */
 export async function ProfilePage({
+	first,
 	place,
 	present,
 	steamId,
 	trying,
 }: {
+	/** What the page itself reads for its tab; it never fails. */
+	first?: Promise<ProfileFirst>;
 	place: ProfilePlace;
 	/** The present a notification asks to open. */
 	present?: string;
@@ -363,7 +351,7 @@ export async function ProfilePage({
 	if (!("stats" in data)) {
 		return (
 			<ProfileFrame data={data} trying={trying}>
-				<ProfileJsonLd data={data} follows={follows} />
+				<ProfileJsonLd data={data} follows={follows} place={place} />
 				<ProfileHeader card={card} data={data} follows={follows} late={late} />
 				<div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-6 py-14 text-center">
 					<LockIcon className="size-8 text-muted-foreground" />
@@ -410,7 +398,7 @@ export async function ProfilePage({
 		// Only the body changes: the header stays, the player sections give way.
 		return (
 			<ProfileFrame data={data} trying={trying}>
-				<ProfileJsonLd data={data} follows={follows} />
+				<ProfileJsonLd data={data} follows={follows} place={place} />
 				{header}
 				<StaffViewLazy userId={data.user.id} />
 			</ProfileFrame>
@@ -429,7 +417,7 @@ export async function ProfilePage({
 	) : null;
 	return (
 		<ProfileFrame data={data} trying={trying}>
-			<ProfileJsonLd data={data} follows={follows} />
+			<ProfileJsonLd data={data} follows={follows} place={place} />
 			{header}
 			{birthday ? (
 				<BirthdayBanner
@@ -473,21 +461,27 @@ export async function ProfilePage({
 					/>
 				</aside>
 				<div className="order-1 min-w-0 lg:order-2">
-					<ProfileTabs
-						achievements={<AchievementsBoardLazy profile={data} />}
-						initialBlocked={blocked}
-						initialFeed={feed}
-						name={data.user.name}
-						runs={missions?.runs ?? null}
-						statistics={
-							<ProfileStats
-								legends={<ProfileLegends data={legends} />}
-								missions={<ProfileMissions data={missions} steamId={steamId} />}
-								profile={data}
-							/>
-						}
-						steamId={steamId}
-					/>
+					{/* On a phone the side column is below the open tab. */}
+					<MoreByButton whenStacked>
+						<ProfileTabs
+							achievements={<AchievementsBoardLazy profile={data} />}
+							first={await first}
+							initialBlocked={blocked}
+							initialFeed={feed}
+							name={data.user.name}
+							runs={missions?.runs ?? null}
+							statistics={
+								<ProfileStats
+									legends={<ProfileLegends data={legends} />}
+									missions={
+										<ProfileMissions data={missions} steamId={steamId} />
+									}
+									profile={data}
+								/>
+							}
+							steamId={steamId}
+						/>
+					</MoreByButton>
 				</div>
 			</div>
 		</ProfileFrame>

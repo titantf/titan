@@ -61,7 +61,7 @@ void Messages_AnnounceItem(int client, const char[] method, const char[] quality
 public any Native_AnnounceItem(Handle plugin, int numParams)
 {
 	int client = GetNativeCell(1);
-	char method[64]; // "earned from playing 10 hours this week" needs more than 32
+	char method[64]; // "earned from playing 10 hours in 7 days" needs more than 32
 	char quality[32];
 	char name[ITEM_NAME_LEN];
 	GetNativeString(2, method, sizeof(method));

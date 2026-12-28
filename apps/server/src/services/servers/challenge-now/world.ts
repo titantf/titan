@@ -8,6 +8,7 @@ import { serverModes } from "../../game/challenges-contracts/game-fit";
 import { buildHopList } from "../../game/server-admin/hop";
 import { raidServerOf } from "../../legends/raid-schedule";
 import { cached } from "../../stats/cache";
+import { queuePlaces, stillComing } from "../kept-seats";
 import { getServerViews, type ServerView } from "../live";
 import { ownSteamIds } from "../live-state/read";
 import { loadLive } from "../live-state/store";
@@ -128,10 +129,11 @@ async function busyServers(
 
 /** Every listed server that is up, open to all and plays something. */
 export async function loadWorld(now: Date): Promise<World> {
-	const [{ views }, live, rotations] = await Promise.all([
+	const [{ views }, live, rotations, places] = await Promise.all([
 		getServerViews(now.getTime(), false),
 		loadLive(),
 		loadRotations(),
+		queuePlaces(now),
 	]);
 	const open = views.filter(
 		({ state, tags }) => state && !state.locked && !tags.includes("idle")
@@ -160,7 +162,10 @@ export async function loadWorld(now: Date): Promise<World> {
 		if (!(state && doc) || sponsors.get(serverId)) {
 			continue;
 		}
-		const own = ownSteamIds(doc, now);
+		const playing = new Set(ownSteamIds(doc, now).steamIds);
+		const coming = stillComing(places, serverId, playing).length;
+		const free =
+			state.slots - state.players - state.connecting - (state.reserved ?? 0);
 		const its = plays.get(serverId);
 		const pool = rotations
 			.get(serverId)
@@ -184,9 +189,11 @@ export async function loadWorld(now: Date): Promise<World> {
 			empty:
 				state.players === 0 &&
 				state.connecting === 0 &&
-				own.steamIds.length === 0,
-			free:
-				state.slots - state.players - state.connecting - (state.reserved ?? 0),
+				playing.size === 0 &&
+				coming === 0,
+			// Who loads in may be one of them: that is one seat, not two.
+			free: free - Math.max(0, coming - state.connecting),
+			full: free <= 0 && state.connecting === 0,
 			id: serverId,
 			map: state.map,
 			maps,
@@ -195,7 +202,7 @@ export async function loadWorld(now: Date): Promise<World> {
 			modesOn: (map) => modesAt(tags, map),
 			name: names.get(serverId) ?? state.hostname,
 			pingUrl,
-			playing: new Set(own.steamIds),
+			playing,
 			region,
 		});
 	}

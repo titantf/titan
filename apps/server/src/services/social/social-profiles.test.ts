@@ -302,7 +302,7 @@ describe("profile analysis", () => {
 					{ ...known, hostname: "", ip: "new.example:27015" },
 				]),
 		});
-		const names = ["[HK] Idle", "[HK] Server", "titan.tf HK | x1000"];
+		const names = ["[HK] Idle", "[HK] Server", "[HK] x1000"];
 		const { items } = await listSessions(steamId, undefined, 5);
 		expect(items.map((i) => i.server)).toEqual(names);
 		const { servers } = await profileAnalysis(steamId, "all");

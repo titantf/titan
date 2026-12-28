@@ -94,8 +94,21 @@ async function savedAt(
 	);
 }
 
-/** The versions the runs of these rows were played on, newest first. */
-export async function versionsOf(match: Record<string, unknown>): Promise<{
+/** The runs a count is of: null for any team size, or for all time. */
+interface Counted {
+	span: { $gte: Date; $lt: Date } | null;
+	team: number | null;
+}
+
+/**
+ * The versions the runs of these rows were played on, newest first. `runs` are
+ * the ones of the team size and the time that are shown: a version without any
+ * stays in the list with 0, so that it can still be picked.
+ */
+export async function versionsOf(
+	match: Record<string, unknown>,
+	{ span, team }: Counted
+): Promise<{
 	unknownVersions: number;
 	versions: MissionVersionChoice[];
 }> {
@@ -110,6 +123,7 @@ export async function versionsOf(match: Record<string, unknown>): Promise<{
 			$group: {
 				_id: "$sessionId",
 				at: { $min: "$completedAt" },
+				team: { $first: "$teamSize" },
 				versions: {
 					$first: { $ifNull: ["$listVersions", [UNKNOWN_VERSION]] },
 				},
@@ -120,7 +134,22 @@ export async function versionsOf(match: Record<string, unknown>): Promise<{
 			$group: {
 				_id: "$versions",
 				first: { $min: "$at" },
-				runs: { $sum: 1 },
+				runs: {
+					$sum: {
+						$cond: [
+							{
+								$and: [
+									...(team === null ? [] : [{ $eq: ["$team", team] }]),
+									...(span
+										? [{ $gte: ["$at", span.$gte] }, { $lt: ["$at", span.$lt] }]
+										: []),
+								],
+							},
+							1,
+							0,
+						],
+					},
+				},
 			},
 		},
 	]);

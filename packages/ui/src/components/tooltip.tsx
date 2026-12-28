@@ -4,6 +4,14 @@ import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import { cn } from "cn";
 import { FLOATING_LAYER } from "../lib/layers";
 
+/**
+ * A tip of several lines (`p`, or `div` after `div`) has them under each other;
+ * words with a key beside them stay on one line. The arrow is a `div` too, so
+ * one `div` alone counts as a line as well.
+ */
+const LINES =
+	"has-[>p,>div+div]:flex-col has-[>p,>div+div]:items-start has-[>p,>div+div]:gap-0";
+
 function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
 	return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
 }
@@ -39,6 +47,7 @@ function TooltipContent({
 				<TooltipPrimitive.Popup
 					className={cn(
 						"motion-tip z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-background text-xs has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm",
+						LINES,
 						className
 					)}
 					data-slot="tooltip-content"

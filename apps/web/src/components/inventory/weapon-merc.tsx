@@ -11,12 +11,12 @@
 import type { WeaponClass } from "@hype/contracts/weapon-loadout";
 import type { MercFigure, MercRobot, MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import { useStageControl } from "@/components/items/inspect/stage-control";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { BACKDROP } from "@/components/tf2/merc-poster";
+import { MercStageView } from "@/components/tf2/merc-stage-late";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { NormalSize } from "@/components/tf2/normal-size";
 import { useCatalog } from "@/components/tf2/use-catalog";
@@ -25,11 +25,6 @@ import { useStill3d } from "@/hooks/use-lite";
 
 import { keepsStill } from "./keeps-still";
 import { type MercWeapons, weaponMercSpec } from "./weapon-merc-spec";
-
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
 
 /** "Giant Soldier" where the weapon has the name (#2929), else "Giant robot Soldier". */
 const robotName = (

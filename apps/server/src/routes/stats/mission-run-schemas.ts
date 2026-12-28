@@ -126,6 +126,10 @@ const runFields = {
 	waves: z.number().optional().describe("Waves the mission has"),
 };
 
+const PLACE =
+	"Its place on the board of its mission and mode, 1 for the record; only the best ranked run of a team has one";
+const boardPlace = z.number().optional();
+
 export const missionRunListResponse = z.object({
 	items: z.array(
 		z.object({
@@ -137,12 +141,9 @@ export const missionRunListResponse = z.object({
 					"With `player`: their fastest ranked run of its mission and mode"
 				),
 			players: z.array(missionPlayer).describe("The team at the finish"),
-			rank: z
-				.number()
-				.optional()
-				.describe(
-					"Its place on the board of its mission and mode, 1 for the record; only the best ranked run of a team has one"
-				),
+			rank: boardPlace.describe(
+				`${PLACE}. With \`player\`: absent on a run they were AFK for too long in`
+			),
 			rewards: z
 				.array(z.string())
 				.optional()
@@ -189,6 +190,7 @@ export const missionRunResponse = z.object({
 			})
 		)
 		.describe("The team at the finish first, the most damage first"),
+	rank: boardPlace.describe(PLACE),
 	stats: z
 		.array(
 			z.enum(MISSION_RUN_STAT_KEYS as [MissionRunStat, ...MissionRunStat[]])

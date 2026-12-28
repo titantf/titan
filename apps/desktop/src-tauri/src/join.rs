@@ -72,6 +72,11 @@ impl Place {
             Self::Idle => "Idle mode",
         }
     }
+
+    /// The player clicked it, not Idle mode.
+    fn is_click(self) -> bool {
+        matches!(self, Self::Window | Self::Tray)
+    }
 }
 
 /// Number of the newest click; the log lines of one click share it.
@@ -191,7 +196,7 @@ fn with_join(options: &str, join: Option<&str>) -> String {
 pub async fn connect(app: &AppHandle, state: &AppState, address: &str, from: Place) -> AppResult<()> {
     let click = next_click();
     log::info!("join #{click} from {}: {address:?}", from.name());
-    if !matches!(from, Place::Auto | Place::Idle) {
+    if from.is_click() {
         // The player picked a server: Auto must not move them off it.
         crate::idle::auto::end();
     }
@@ -210,7 +215,7 @@ pub async fn connect(app: &AppHandle, state: &AppState, address: &str, from: Pla
 /// the join of `address`, or the start without one, goes on by itself.
 async fn updates_first(app: &AppHandle, state: &AppState, click: u32, from: Place, address: Option<&str>) -> bool {
     // Only a closed TF2 can wait: an open one has the old files anyway.
-    if !matches!(from, Place::Window | Place::Tray) || is_running().await != Some(false) {
+    if !from.is_click() || is_running().await != Some(false) {
         return false;
     }
     if let Some(address) = address {
@@ -254,7 +259,7 @@ async fn updates_first(app: &AppHandle, state: &AppState, click: u32, from: Plac
 async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32, from: Place) -> AppResult<()> {
     let address = validate_address(address)?;
     // Idle mode looks at the server itself before it asks for this.
-    let look = async { matches!(from, Place::Window | Place::Tray) && gone::is_gone(state, address).await };
+    let look = async { from.is_click() && gone::is_gone(state, address).await };
     let (is_gone, target) = tokio::join!(look, numeric(address, dns));
     if is_gone {
         return Err(AppError::invalid(gone::OFFLINE));
@@ -266,6 +271,10 @@ async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32, from
     crate::idle::borrow::before_play(state, running).await;
     open(app, state, Ask::Link(url)).await?;
     log::info!("join #{click}: handed to Steam");
+    if from.is_click() {
+        // The player plays there: that TF2 is not Idle mode's any more (#4123).
+        crate::idle::forget();
+    }
     if running == Some(false) {
         watch(app, click, Some(target));
     } else {
@@ -451,6 +460,12 @@ mod tests {
             start(&with_join("", Some("203.0.113.7:27015"))).expect("start").steam_args(),
             ["-applaunch", "440", "+connect", "203.0.113.7:27015"]
         );
+    }
+
+    #[test]
+    fn only_the_players_own_click_ends_idle_mode() {
+        assert!(Place::Window.is_click() && Place::Tray.is_click());
+        assert!(!Place::Auto.is_click() && !Place::Idle.is_click());
     }
 
     #[test]

@@ -35,10 +35,17 @@ export function readPetKey(key: string): PetKind | null {
 		: null;
 }
 
-/** Every pet item there is, by the id of the item. */
-export async function petKinds(): Promise<Map<string, PetKind>> {
+/** Every pet item there is, or those of one species, by the id of the item. */
+export async function petKinds(
+	species?: PetSpecies
+): Promise<Map<string, PetKind>> {
 	const items = await StoreItemModel.find(
-		{ petKey: { $type: "string" } },
+		{
+			petKey: {
+				$type: "string",
+				...(species && { $regex: `^${species.id}:` }),
+			},
+		},
 		{ petKey: 1 }
 	).lean();
 	return new Map(

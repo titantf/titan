@@ -7,7 +7,12 @@ import { LIVE_SAFETY_POLL_MS } from "@hype/contracts/live";
 import { READ_TIMEOUT_CODE } from "@hype/contracts/read-limits";
 import type { QueryKey } from "@tanstack/react-query";
 
-import { ApiError, isUnauthorized, outcomeUncertain } from "@/lib/api-client";
+import {
+	ApiError,
+	isUnauthorized,
+	outcomeUncertain,
+	RequestTimeoutError,
+} from "@/lib/api-client";
 import { calmer, pollsRest } from "@/lib/calm-poll";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { getLiveState } from "@/lib/live/status-store";
@@ -39,6 +44,18 @@ const TOO_MANY_REQUESTS = 429;
 const REFUSED_WAIT_MS = 10_000;
 /** Polling never backs off further than this. */
 export const MAX_POLL_BACKOFF_MS = 60_000;
+/** The site's proxy gives up on a request the API does not answer after this. */
+const PROXY_LIMIT_MS = 60_000;
+
+/**
+ * The browser gives up on an unanswered read sooner than the proxy does
+ * (#3477), so the player gets the error sooner. The next poll still waits out
+ * the rest: an API that hangs is not asked more often because of it.
+ */
+const restOfProxyLimit = (error: unknown): number =>
+	error instanceof RequestTimeoutError
+		? Math.max(PROXY_LIMIT_MS - error.timeoutMs, 0)
+		: 0;
 
 const retryAfterOf = (error: unknown): number | undefined =>
 	error instanceof ApiError ? error.retryAfterMs : undefined;
@@ -47,8 +64,9 @@ const retryAfterOf = (error: unknown): number | undefined =>
  * Reads retry network errors and 5xx twice, and a proxy's 502/504 five
  * times (a deploy). A 429 is read again after its wait, like the phone app
  * does. Every other 4xx is final, and so is any answer whose Retry-After is
- * longer than a retry would wait. A read the API gave up on (READ_TIMEOUT) has
- * taken 15 s already: the player gets the error, not two more waits.
+ * longer than a retry would wait. A read that the API (READ_TIMEOUT) or the
+ * browser gave up on has taken 15 to 20 s already: the player gets the error,
+ * not two more waits.
  */
 export function shouldRetryQuery(failureCount: number, error: unknown) {
 	const gateway =
@@ -63,11 +81,31 @@ export function shouldRetryQuery(failureCount: number, error: unknown) {
 	) {
 		return false;
 	}
-	if (error instanceof ApiError && error.code === READ_TIMEOUT_CODE) {
+	if (
+		error instanceof RequestTimeoutError ||
+		(error instanceof ApiError && error.code === READ_TIMEOUT_CODE)
+	) {
 		return false;
 	}
 	return (retryAfterOf(error) ?? 0) <= MAX_AUTO_RETRY_WAIT_MS;
 }
+
+/** {@link shouldRetryQuery} with at most `times` retries. */
+export const retryUpTo =
+	(times: number) =>
+	(failureCount: number, error: unknown): boolean =>
+		failureCount < times && shouldRetryQuery(failureCount, error);
+
+/**
+ * For a read whose every answer is final, an error too: only a lost connection
+ * is tried again, and not one the browser already waited 20 s for.
+ */
+export const retryLostConnection = (
+	failureCount: number,
+	error: unknown
+): boolean =>
+	failureCount < MAX_QUERY_RETRIES &&
+	!(error instanceof ApiError || error instanceof RequestTimeoutError);
 
 /** TanStack's back-off (1 s, 2 s, 4 s… ≤ 30 s), never sooner than Retry-After. */
 export function queryRetryDelay(attempt: number, error: unknown): number {
@@ -83,7 +121,7 @@ export function queryRetryDelay(attempt: number, error: unknown): number {
  * Interval until the next poll: `base` while the query is healthy; after
  * failures it doubles per consecutive failure (≤ 60 s, never below `base`)
  * and honours the server's Retry-After, so an outage gets fewer requests,
- * not more.
+ * not more. An unanswered read counts as if the proxy had ended it.
  */
 export function pollInterval(
 	base: number | false,
@@ -100,7 +138,10 @@ export function pollInterval(
 		base * 2 ** failures,
 		Math.max(MAX_POLL_BACKOFF_MS, base)
 	);
-	return Math.max(backoff, retryAfterOf(state.error) ?? 0);
+	return (
+		Math.max(backoff, retryAfterOf(state.error) ?? 0) +
+		restOfProxyLimit(state.error)
+	);
 }
 
 /** What TanStack passes to a `refetchInterval` function (the parts read here). */
@@ -178,9 +219,11 @@ export function livePoll<TData>(
 			return pollInterval(unseen, query.state);
 		}
 		if (liveCoversKey(getLiveState(), query.queryKey)) {
-			return Math.max(
-				calmer(LIVE_SAFETY_POLL_MS),
-				retryAfterOf(query.state.error) ?? 0
+			return (
+				Math.max(
+					calmer(LIVE_SAFETY_POLL_MS),
+					retryAfterOf(query.state.error) ?? 0
+				) + restOfProxyLimit(query.state.error)
 			);
 		}
 		const pace = paced ? interval : calmer(interval);

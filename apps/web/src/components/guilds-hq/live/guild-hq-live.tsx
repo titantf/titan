@@ -13,6 +13,7 @@ import { useMemo } from "react";
 
 import { TodoMark } from "@/components/site/section-count";
 import { SectionVisit } from "@/components/site/section-visit";
+import { MoreByButton } from "@/components/updates/more-by-button";
 
 import type { GuildLinks } from "../guilds-nav";
 import { HqView } from "../hq/hq-view";
@@ -137,7 +138,10 @@ export function GuildHqLive({
 			postsSlot={
 				posts ? (
 					<SectionVisit section={viewer.rank ? "guild-posts" : null}>
-						<GuildPosts initial={posts} tag={guild.tag} />
+						{/* The members and the log are below the posts. */}
+						<MoreByButton>
+							<GuildPosts initial={posts} tag={guild.tag} />
+						</MoreByButton>
 					</SectionVisit>
 				) : null
 			}

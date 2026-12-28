@@ -1,4 +1,5 @@
 // Shared helpers of the chat routers.
+import { userMirrorBanned } from "@hype/db/lib/bans";
 import { z } from "zod";
 
 import {
@@ -28,10 +29,10 @@ export function viewerOf(c: AppContext): ChatActor | null {
 	return c.get("user") && c.get("profile") ? actorOf(c) : null;
 }
 
-/** Banned users may read but not post, create emotes or parties. */
+/** Banned users may read but not post, create emotes or parties, until the ban ends. */
 export function assertNotBanned(c: AppContext): void {
-	const user = currentUser(c) as { banned?: boolean | null };
-	if (user.banned) {
+	const user = currentUser(c) as Parameters<typeof userMirrorBanned>[0];
+	if (userMirrorBanned(user, new Date())) {
 		throw forbidden("You are banned.");
 	}
 }

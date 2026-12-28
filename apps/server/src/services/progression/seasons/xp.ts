@@ -27,6 +27,21 @@ import {
 	seasonAtTime,
 } from "./seasons";
 
+/**
+ * How late XP may arrive and still count for the season it was earned in: half
+ * of the wait before the final standings are fixed (`FREEZE_GRACE_MS`).
+ */
+export const LATE_XP_MS = 5 * 60_000;
+
+/**
+ * The time that decides the season of XP a game server sent: when it was
+ * earned, or when it arrived if that is more than `LATE_XP_MS` later.
+ */
+export const seasonXpTime = (earnedAt: Date, receivedAt: Date): Date => {
+	const late = receivedAt.getTime() - earnedAt.getTime();
+	return late > 0 && late <= LATE_XP_MS ? earnedAt : receivedAt;
+};
+
 export interface SeasonXpInput {
 	/**
 	 * Raw `Profile.country` (legacy name or ISO2). `undefined`: read from the

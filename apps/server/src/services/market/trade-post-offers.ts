@@ -22,6 +22,7 @@ import {
 import {
 	InventoryItemModel,
 	ProfileModel,
+	TradeItemModel,
 	TradeOfferModel,
 	TradePostModel,
 } from "@hype/db";
@@ -188,13 +189,37 @@ export async function resolveOfferPartner(
 	return { profile };
 }
 
+type AcceptedOffer = Pick<
+	OfferLean,
+	"_id" | "partnerGems" | "partnerId" | "partnerMoney" | "postId"
+>;
+
+/** Matches a post that still shows all the offer asked for. */
+async function stillShows(offer: AcceptedOffer, session: Session) {
+	const asked = await TradeItemModel.find(
+		{ ownerId: offer.partnerId, tradeId: offer._id },
+		{ inventoryItemId: 1 },
+		{ session }
+	).lean<{ inventoryItemId: ObjectId }[]>();
+	const items = asked.map((row) => row.inventoryItemId);
+	return {
+		// `$all` of an empty list matches nothing.
+		...(items.length > 0 ? { "has.inventoryItemId": { $all: items } } : {}),
+		...(offer.partnerMoney > 0
+			? { hasCredits: { $gte: offer.partnerMoney } }
+			: {}),
+		...(offer.partnerGems > 0 ? { hasGems: { $gte: offer.partnerGems } } : {}),
+	};
+}
+
 /**
  * Inside the accept transaction: an accepted offer that was made from a post
  * marks that post traded (only if it is still open) and frees its slot.
- * Offers without a `postId`, and posts already closed, change nothing.
+ * Offers without a `postId`, posts already closed, and posts edited since to
+ * show something else (#3964) change nothing.
  */
 export async function markPostTraded(
-	offer: { _id: ObjectId; partnerId: ObjectId; postId?: ObjectId | null },
+	offer: AcceptedOffer,
 	session: Session
 ): Promise<void> {
 	if (!offer.postId) {
@@ -202,7 +227,12 @@ export async function markPostTraded(
 	}
 	const post = await TradePostModel.findOneAndUpdate(
 		// The poster is the offer's partner (the one who just accepted).
-		{ _id: offer.postId, status: "open", userId: offer.partnerId },
+		{
+			...(await stillShows(offer, session)),
+			_id: offer.postId,
+			status: "open",
+			userId: offer.partnerId,
+		},
 		{
 			$set: {
 				closedAt: new Date(),

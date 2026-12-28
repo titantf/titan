@@ -384,6 +384,15 @@ describe("playing together", () => {
 		expect(party?.map).toBe("cp_dustbowl");
 	});
 
+	test("the leader waits alone on the server: the party comes there", async () => {
+		const id = await makeServer([leader.steamId]);
+		await together(friend);
+		await ok("/ready", friend, { ready: true });
+		expect((await queue(leader, id)).status).toBe(200);
+		expect((await queueOf(friend)).state).toBe("matched");
+		expect((await queueOf(leader)).state).toBe("idle");
+	});
+
 	test("the queue follows the members", async () => {
 		const id = await makeServer([]);
 		const { code } = await together(friend);
@@ -439,5 +448,37 @@ describe("playing together", () => {
 		expect(theirs.state).toBe("matched");
 		expect(theirs.match?.connectUrl).toBe(match?.connectUrl ?? "missing");
 		expect((await read(friend)).party?.play).toMatchObject({ kind: "queue" });
+	});
+
+	test("Challenge now brings the party to a leader who plays it already", async () => {
+		await setFlag("challengeNow", true, new mongoose.Types.ObjectId());
+		const id = await makeServer(
+			[leader.steamId, other.steamId, ...strangers(2)],
+			"advanced2"
+		);
+		await together(friend, other);
+		await ok("/ready", friend, { ready: true });
+		await ok("/ready", other, { ready: true });
+		const res = await call("POST", "/servers/challenge", {
+			body: {
+				target: {
+					kind: "mission",
+					map: "mvm_decoy",
+					mission: "mvm_decoy_advanced2",
+				},
+				title: "Data Demolition",
+			},
+			user: leader,
+		});
+		expect(res.status).toBe(200);
+		expect(((await res.json()) as ChallengeState).state).toBe("arrived");
+		expect(await ChallengeNowModel.countDocuments()).toBe(0);
+		expect((await queueOf(friend)).state).toBe("matched");
+		const rows = await ServerQueueModel.find().lean();
+		expect(rows.map((row) => row.steamId)).toEqual([friend.steamId]);
+		expect(String(rows[0]?.serverId)).toBe(String(id));
+		expect(
+			await NotificationModel.countDocuments({ type: "servers.challenge" })
+		).toBe(1);
 	});
 });

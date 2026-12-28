@@ -58,6 +58,14 @@ public void OnMapStart()
 void Set_MapReady()
 {
 	s_MvM = GameRules_GetProp("m_bPlayingMannVsMachine") != 0;
+	LogMessage("[buildinghats] ready: %s", s_MvM ? "equipped hats only (Mann vs. Machine)" : "equipped hats, or a random one");
+}
+
+/** Mann vs. Machine: no random hats, on the buildings of robots neither. Asked each time, as a plugin can start the mode later. */
+bool Set_OnlyOwn()
+{
+	s_MvM = GameRules_GetProp("m_bPlayingMannVsMachine") != 0;
+	return s_MvM;
 }
 
 public void OnPluginEnd()

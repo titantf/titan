@@ -399,20 +399,23 @@ population
 			WaitBeforeStarting	1
 			WaitBetweenSpawns	5
 			Where	spawnbot
-			TFBot
+			Squad
 			{
-				Class	Soldier
-				Skill	Hard
-			}
-			TFBot
-			{
-				Class	Soldier
-				Skill	Normal
-			}
-			TFBot
-			{
-				Class	Soldier
-				Skill	Easy
+				TFBot
+				{
+					Class	Soldier
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	Soldier
+					Skill	Normal
+				}
+				TFBot
+				{
+					Class	Soldier
+					Skill	Easy
+				}
 			}
 		}
 		WaveSpawn
@@ -425,20 +428,23 @@ population
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	6
 			Where	spawnbot
-			TFBot
+			RandomChoice
 			{
-				Class	Scout
-				Skill	Hard
-			}
-			TFBot
-			{
-				Class	Scout
-				Skill	Hard
-			}
-			TFBot
-			{
-				Class	Scout
-				Skill	Easy 
+				TFBot
+				{
+					Class	Scout
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	Scout
+					Skill	Hard
+				}
+				TFBot
+				{
+					Class	Scout
+					Skill	Easy 
+				}
 			}
 		}
 		WaveSpawn

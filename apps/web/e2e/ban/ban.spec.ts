@@ -13,6 +13,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { BASE_URL, ROLE_USERS, SCREENSHOT_DIR } from "../env";
 import { forceTheme, routeDemoCdn } from "../fixtures";
 import { type Api, me, openSession } from "../flows/helpers";
+import { quietNetwork } from "../quiet-network";
 import { loadSeedIds } from "../routes";
 
 const SHOTS = join(SCREENSHOT_DIR, "ban");
@@ -112,6 +113,26 @@ async function appealOfSomebodyElse(staff: Api, id: string, steamId: string) {
 	return added.body.number;
 }
 
+/** Types in a box, and finds the text again after a refresh (#3394). */
+async function fillKept(page: Page, label: string, text: string) {
+	const box = page.getByLabel(label);
+	await quietNetwork(page, 6000);
+	await box.fill(text);
+	await expect
+		.poll(() =>
+			page.evaluate(
+				(part) =>
+					Object.values({ ...sessionStorage }).some((one) =>
+						one.includes(part)
+					),
+				text
+			)
+		)
+		.toBe(true);
+	await page.reload();
+	await expect(box).toHaveValue(text, { timeout: 30_000 });
+}
+
 const same = (text: string) => REFUSED.map(() => text);
 
 test.beforeAll(() => {
@@ -124,7 +145,12 @@ for (const { name, role, size, stranger } of WALKS) {
 	test(`a ban locks an open session until it is lifted (#835, ${name})`, async ({
 		browser,
 	}) => {
-		test.setTimeout(240_000);
+		test.setTimeout(300_000);
+		if (name !== WALKS[0].name) {
+			// One address may read an appeal 30 times a minute, and both walks
+			// come from the same one: the second waits for a minute of its own.
+			await new Promise((resolve) => setTimeout(resolve, 60_000));
+		}
 		// Nothing here may ever touch a real player: a local site, a seeded one.
 		expect(["127.0.0.1", "localhost"]).toContain(new URL(BASE_URL).hostname);
 		const player = personOf(ROLE_USERS[role]);
@@ -184,7 +210,7 @@ for (const { name, role, size, stranger } of WALKS) {
 
 		// 5. The appeal, written on the ban page.
 		await page.goto("/banned");
-		await page.getByLabel("Appeal this ban").fill(APPEAL);
+		await fillKept(page, "Appeal this ban", APPEAL);
 		await shoot("03-appeal-form");
 		await press(page.getByRole("button", { name: "Send appeal" }));
 		const sent = page.getByRole("heading", { name: APPEAL_TITLE });
@@ -203,7 +229,8 @@ for (const { name, role, size, stranger } of WALKS) {
 		expect(asked.status, JSON.stringify(asked.body)).toBe(201);
 		await page.goto(`/banned/${number}`);
 		await expect(page.getByText(QUESTION)).toBeVisible({ timeout: 30_000 });
-		await page.getByLabel("Reply to staff").fill(REPLY);
+		await fillKept(page, "Reply to staff", REPLY);
+		await shoot("05-reply-kept-after-a-refresh");
 		await press(page.getByRole("button", { name: "Send reply" }));
 		// The box empties, and the answer stands in the conversation.
 		const answered = page.getByRole("listitem").filter({ hasText: REPLY });

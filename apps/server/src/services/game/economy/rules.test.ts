@@ -12,7 +12,13 @@ import {
 	superchargePct,
 	xpBonusPct,
 } from "./boosts";
-import { hasNameTag, isTwilight, type LocalTime, localTime } from "./clock";
+import {
+	hasNameTag,
+	isTwilight,
+	type LocalTime,
+	localTime,
+	regionClock,
+} from "./clock";
 import { chestCounts, chestRarity, levelUpPays } from "./levelup";
 
 const state = (over: Partial<ServerBoostState> = {}): ServerBoostState => ({
@@ -32,6 +38,20 @@ const at = (weekday: LocalTime["weekday"], hour: number): LocalTime => ({
 	month: 3,
 	timeZone: "UTC",
 	weekday,
+});
+
+test("the game gets the region's clock with its offset, also in summer (#4039)", () => {
+	const winter = new Date("2026-12-28T20:00:00Z");
+	expect(regionClock(winter, "HK")).toEqual({
+		hour: 4,
+		offsetSeconds: 8 * 3600,
+		timeZone: "Asia/Hong_Kong",
+		weekday: "Tuesday",
+	});
+	expect(regionClock(winter, "EU").offsetSeconds).toBe(3600);
+	const summer = new Date("2026-07-01T12:00:00Z");
+	expect(regionClock(summer, "EU").offsetSeconds).toBe(7200);
+	expect(regionClock(summer, "US").offsetSeconds).toBe(-4 * 3600);
 });
 
 describe("XP boosts (legacy Client_AddXP, additive)", () => {

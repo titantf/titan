@@ -20,7 +20,12 @@ const { emailSendConfig } = await import("./config");
 const { sendWithUseSend } = await import("./usesend");
 const { codeHash, codeMatches, readUnsubscribeToken, unsubscribeToken } =
 	await import("./tokens");
-const { dispatchEmails, enqueueEmail, MAX_ATTEMPTS } = await import("./outbox");
+const { dispatchAndTell, dispatchEmails, enqueueEmail, MAX_ATTEMPTS } =
+	await import("./outbox");
+const { alertFailedEmails, EMAIL_FAILED_ALERT, EMAIL_SEND_JOB } = await import(
+	"./failed-alert"
+);
+const { emailSend } = await import("../../jobs/pkg-email");
 
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
@@ -339,6 +344,34 @@ describe("dispatch", () => {
 		);
 		const { impl } = fakeFetch([() => new Response("down", { status: 500 })]);
 		expect((await dispatchEmails({ config, fetchImpl: impl })).failed).toBe(1);
+	});
+
+	test("staff hear of an email refused on its first try, right after it was queued", async () => {
+		const user = await makeUser("w@example.test");
+		await verify(user.id, "w@example.test");
+		const alerts: { job: string; kind: string; staff: string }[] = [];
+		const tell = (failed: number) =>
+			alertFailedEmails(failed, (alert) => {
+				alerts.push(alert);
+				return Promise.resolve(true);
+			});
+		const send = async (key: string, status: number) => {
+			await enqueueEmail(
+				{ ...input(user.id, key), data: giftData },
+				{ config }
+			);
+			const { impl } = fakeFetch([() => new Response("{}", { status })]);
+			return await dispatchAndTell({ config, fetchImpl: impl }, tell);
+		};
+		// Tried again later: nothing to tell yet.
+		expect((await send("w-1", 503)).retried).toBe(1);
+		expect(alerts).toEqual([]);
+		expect((await send("w-2", 401)).failed).toBe(1);
+		expect(alerts).toMatchObject([
+			{ job: emailSend.name, kind: EMAIL_FAILED_ALERT },
+		]);
+		expect(emailSend.name).toBe(EMAIL_SEND_JOB);
+		expect(alerts[0]?.staff).toContain("Failed in this run: 1.");
 	});
 });
 

@@ -45,6 +45,7 @@ import {
 	TEMPLATE_IN_USE,
 	TEMPLATE_NAME_TAKEN,
 	TEMPLATE_PACKS_CLASH,
+	TEMPLATE_SERVERS_CHANGED,
 } from "../../../services/servers/templates/shared";
 import { idParam, text } from "./shared";
 import { okResponse } from "./staff-content";
@@ -224,18 +225,26 @@ export const templateRoutes = new Hono<AppEnv>()
 	.put(
 		"/templates/:id/servers",
 		describe({
+			errors: [TEMPLATE_SERVERS_CHANGED],
 			response: templateResponse,
 			summary: "Set the servers on a template; moves them off another one",
 		}),
 		requireRole("admin"),
 		idempotent(),
 		validate("param", idParam),
-		validate("json", z.object({ serverIds: z.array(objectId).max(200) })),
+		validate(
+			"json",
+			z.object({
+				serverIds: z.array(objectId).max(200),
+				// The servers this change started from.
+				was: z.array(objectId).max(200).optional(),
+			})
+		),
 		async (c) =>
 			c.json(
 				await setTemplateServers(
 					c.req.valid("param").id,
-					c.req.valid("json").serverIds,
+					c.req.valid("json"),
 					logAs(c),
 					scopeOf(c)
 				)

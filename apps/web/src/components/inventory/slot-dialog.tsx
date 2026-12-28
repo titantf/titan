@@ -20,8 +20,14 @@ import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
-import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
+import { INVENTORY_KEY, useActionError, useInvalidateInventory } from "./hooks";
 import type { CollectionItem, InventoryRow } from "./types";
+
+/** The copy that was pressed, and the item of the book it goes into. */
+interface SlotPress {
+	copyId: string;
+	into: CollectionItem;
+}
 
 /** load_available_items_for_collection.php + slot_item.php */
 export function SlotDialog({
@@ -42,11 +48,11 @@ export function SlotDialog({
 		queryKey: [...INVENTORY_KEY, "collection-available", item?.itemId],
 	});
 	const slot = useMutation({
-		mutationFn: (id: string) =>
-			api.post<{ reward: number }>(`/api/inventory/items/${id}/slot`),
-		onError: toastError,
-		onSuccess: (res) => {
-			const name = `${item?.quality} ${plainText(item?.name)}`;
+		mutationFn: ({ copyId }: SlotPress) =>
+			api.post<{ reward: number }>(`/api/inventory/items/${copyId}/slot`),
+		onError: useActionError(),
+		onSuccess: (res, { into }) => {
+			const name = `${into.quality} ${plainText(into.name)}`;
 			toast.success(
 				res.reward
 					? t("{item} was slotted into your collection book (+{xp} XP).", {
@@ -55,7 +61,10 @@ export function SlotDialog({
 						})
 					: t("{item} was slotted into your collection book.", { item: name })
 			);
-			onClose();
+			// Closed meanwhile, and maybe opened for another item: that one stays.
+			if (item?.itemId === into.itemId) {
+				onClose();
+			}
 			invalidate();
 		},
 	});
@@ -94,7 +103,9 @@ export function SlotDialog({
 								favourite={row.favourite}
 								item={row}
 								key={row.id}
-								onClick={() => slot.mutate(row.id)}
+								onClick={() =>
+									item && slot.mutate({ copyId: row.id, into: item })
+								}
 							/>
 						))}
 					</ItemGrid>

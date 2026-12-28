@@ -313,7 +313,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 					{item.retired ? (
 						<p className="text-muted-foreground text-sm">
 							Staff retired this item: it is out of the shop and the drops.
-							Copies players already own keep working.
+							Players keep the copies they own.
 						</p>
 					) : null}
 					<ItemPreview item={preview} />

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, setSystemTime, test } from "bun:test";
 import { mongoose } from "@hype/db";
 
 const REFUSED = /Refusing to drop/;
@@ -18,6 +18,24 @@ test("tests can only drop hype_test_* databases", async () => {
 	try {
 		await expect(conn.dropDatabase()).rejects.toThrow(REFUSED);
 	} finally {
+		await conn.close();
+	}
+});
+
+test("a moved clock does not make a live connection look lost", async () => {
+	const conn = mongoose.createConnection(mongoUrl("hype_test_moved_clock"), {
+		heartbeatFrequencyMS: 500,
+	});
+	await conn.asPromise();
+	try {
+		// From the first sign of life on, Mongoose looks at how old the last one is.
+		await new Promise((resolve) =>
+			conn.getClient().once("serverHeartbeatSucceeded", resolve)
+		);
+		setSystemTime(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
+		expect(conn.readyState).toBe(mongoose.ConnectionStates.connected);
+	} finally {
+		setSystemTime();
 		await conn.close();
 	}
 });

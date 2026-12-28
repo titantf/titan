@@ -39,6 +39,7 @@ import {
 	forgetServerTokens,
 	rotateServerToken,
 	TOKEN_GRACE_SECONDS,
+	TOKEN_IN_GRACE,
 } from "../../../services/servers/game";
 import { serverLabel } from "../../../services/servers/live";
 import { toLiveStatusDto } from "../../../services/servers/live-state/admin";
@@ -51,6 +52,48 @@ import {
 	serverPatchSchema,
 	serverSchema,
 } from "./shared";
+
+const SERVER_ADDRESS_TAKEN = {
+	code: "SERVER_ADDRESS_TAKEN",
+	description: "A server with this address already exists",
+	status: 409,
+};
+const SERVER_CHANGED = {
+	code: "SERVER_CHANGED",
+	description: "The server was changed after `version`",
+	status: 409,
+};
+
+/** An edit: only the changed fields, and the row the form started from. */
+const serverEditSchema = serverPatchSchema.extend({
+	/** `updatedAt` of the row the form started from; without it nothing is checked. */
+	version: z.iso.datetime().optional(),
+});
+
+/** Throws the 409 of an address that another server has. */
+async function assertAddressFree(
+	address: string,
+	ownId?: string
+): Promise<void> {
+	const taken = await GameServerModel.exists({
+		address,
+		...(ownId ? { _id: { $ne: ownId } } : {}),
+	});
+	if (taken) {
+		throw new HttpError(
+			409,
+			SERVER_ADDRESS_TAKEN.code,
+			SERVER_ADDRESS_TAKEN.description
+		);
+	}
+}
+
+const serverChanged = () =>
+	new HttpError(
+		409,
+		SERVER_CHANGED.code,
+		"Somebody changed this server since you opened it. Open it again and make your change once more."
+	);
 
 export const registryRoutes = new Hono<AppEnv>()
 	/* -------------------------------- registry ------------------------------ */
@@ -80,20 +123,19 @@ export const registryRoutes = new Hono<AppEnv>()
 	})
 	.post(
 		"/registry",
-		describe({ status: 201 }),
+		describe({
+			description:
+				"The answer has the plugin token, which is shown once: a repeat with the same key answers 409.",
+			errors: [SERVER_ADDRESS_TAKEN],
+			status: 201,
+		}),
 		requireRole("admin"),
-		idempotent(),
+		idempotent({ maxStoredBytes: 0 }),
 		validate("json", serverSchema),
 		async (c) => {
 			const body = c.req.valid("json");
 			await assertEveryServerScope(staffActorOf(c));
-			if (await GameServerModel.exists({ address: body.address })) {
-				throw new HttpError(
-					409,
-					"SERVER_ADDRESS_TAKEN",
-					"A server with this address already exists"
-				);
-			}
+			await assertAddressFree(body.address);
 			const doc = await GameServerModel.create(body);
 			const token = await rotateServerToken(doc._id);
 			await logStaffAction(
@@ -109,49 +151,53 @@ export const registryRoutes = new Hono<AppEnv>()
 	)
 	.patch(
 		"/registry/:id",
+		describe({ errors: [SERVER_ADDRESS_TAKEN, SERVER_CHANGED] }),
 		requireRole("admin"),
 		idempotent(),
 		validate("param", idParam),
-		validate("json", serverPatchSchema),
+		validate("json", serverEditSchema),
 		async (c) => {
 			const { id } = c.req.valid("param");
-			const body = c.req.valid("json");
+			const { version, ...body } = c.req.valid("json");
 			await assertServersWithinScope(staffActorOf(c), [id]);
-			if (
-				body.address &&
-				(await GameServerModel.exists({
-					_id: { $ne: id },
-					address: body.address,
-				}))
-			) {
-				throw new HttpError(
-					409,
-					"SERVER_ADDRESS_TAKEN",
-					"A server with this address already exists"
-				);
+			if (body.address) {
+				await assertAddressFree(body.address, id);
+			}
+			const current = await GameServerModel.findById(id).lean();
+			if (!current) {
+				throw notFound("Server not found");
+			}
+			const before = toGameServerDto(current);
+			const readAt = version ? new Date(version) : null;
+			if (readAt && readAt.toISOString() !== before.updatedAt) {
+				throw serverChanged();
 			}
 			if (body.address !== undefined || body.locked !== undefined) {
 				// A dev server may not move to a public address or lose its lock.
-				const current = await GameServerModel.findById(id)
-					.select("address locked trust")
-					.lean();
-				if (current) {
-					assertDevTrustAllowed({ ...current, ...body });
-				}
+				assertDevTrustAllowed({ ...current, ...body });
 			}
-			const doc = await GameServerModel.findByIdAndUpdate(
-				id,
-				{ $set: body },
+			const changed = (Object.keys(body) as (keyof typeof body)[])
+				.filter(
+					(key) => JSON.stringify(before[key]) !== JSON.stringify(body[key])
+				)
+				.sort();
+			if (changed.length === 0) {
+				return c.json(before);
+			}
+			const doc = await GameServerModel.findOneAndUpdate(
+				{ _id: id, ...(readAt ? { updatedAt: readAt } : {}) },
+				{ $set: Object.fromEntries(changed.map((key) => [key, body[key]])) },
 				{ returnDocument: "after", runValidators: true }
 			).lean();
 			if (!doc) {
-				throw notFound("Server not found");
+				// Deleted or, with a version, changed since the read above.
+				throw readAt ? serverChanged() : notFound("Server not found");
 			}
 			// Disabling or re-tiering a server must not wait for the token cache.
 			forgetServerTokens(doc._id);
 			await logStaffAction(
 				staffActorOf(c),
-				`updated game server ${serverLabel(doc)} (${String(doc._id)}): ${Object.keys(body).sort().join(", ")}`
+				`updated game server ${serverLabel(doc)} (${String(doc._id)}): ${changed.join(", ")}`
 			);
 			return c.json(toGameServerDto(doc));
 		}
@@ -179,23 +225,39 @@ export const registryRoutes = new Hono<AppEnv>()
 		}
 	)
 	/**
-	 * POST /registry/:id/token { revoke? } — rotate the plugin token (returned
-	 * once). The old token keeps working for TOKEN_GRACE_SECONDS (deploy
-	 * window) unless `revoke: true` (token compromised): then it stops at once.
+	 * POST /registry/:id/token { again?, revoke? } — rotate the plugin token
+	 * (returned once: a repeat with the same key answers 409). The old token
+	 * keeps working for TOKEN_GRACE_SECONDS (deploy window) unless
+	 * `revoke: true` (token compromised): then it stops at once. A second new
+	 * token in that window needs `again: true`, because the server may still use
+	 * the token before the last one, which then stops.
 	 */
 	.post(
 		"/registry/:id/token",
+		describe({
+			errors: [TOKEN_IN_GRACE],
+			summary: "Make a new plugin token for a game server; it is shown once",
+		}),
 		requireRole("admin"),
-		idempotent(),
+		idempotent({ maxStoredBytes: 0 }),
 		validate("param", idParam),
-		validate("json", z.object({ revoke: z.boolean().optional() })),
+		validate(
+			"json",
+			z.object({
+				/** Also while the token before the last one still works. */
+				again: z.boolean().optional(),
+				revoke: z.boolean().optional(),
+			})
+		),
 		async (c) => {
 			const { id } = c.req.valid("param");
-			const { revoke } = c.req.valid("json");
+			const { again, revoke } = c.req.valid("json");
 			await assertServersWithinScope(staffActorOf(c), [id]);
 			const token = await rotateServerToken(
 				id,
-				revoke ? 0 : TOKEN_GRACE_SECONDS
+				revoke ? 0 : TOKEN_GRACE_SECONDS,
+				new Date(),
+				{ keepGrace: !(again || revoke) }
 			);
 			if (!token) {
 				throw notFound("Server not found");

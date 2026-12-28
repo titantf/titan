@@ -14,13 +14,20 @@ import {
 	MapWeekModel,
 	type MapWeekRow,
 	MapWeekSettingsModel,
+	type mongoose,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { badRequest } from "../../../lib/errors";
+import { badRequest, HttpError } from "../../../lib/errors";
 import { allMapSummaries } from "../../maps/list";
 import type { LogSave } from "../map-pools";
 import { mapWeekSettings, pickByItself } from "./pick";
+
+export const MAP_WEEK_LIST_CHANGED = {
+	code: "MAP_WEEK_LIST_CHANGED",
+	description: "The list is not the one in `was` any more",
+	status: 409,
+};
 
 /** Names written out in a staff log row or a message. */
 const NAMES_SHOWN = 10;
@@ -160,38 +167,50 @@ export async function setWeekMap(
 	return staffMapWeek(now);
 }
 
-async function saveSettings(
+const saveSettings = (
 	set: { list: string[] } | { live: boolean },
-	text: string,
-	log: LogSave
-) {
-	await withTransaction(async (session) => {
-		await MapWeekSettingsModel.updateOne(
-			{ key: MAP_WEEK_SETTINGS_KEY },
-			{ $set: set },
-			{ session, upsert: true }
-		);
-		await log(text, session);
-	});
-}
+	session: mongoose.ClientSession
+) =>
+	MapWeekSettingsModel.updateOne(
+		{ key: MAP_WEEK_SETTINGS_KEY },
+		{ $set: set },
+		{ session, upsert: true }
+	);
 
-/** The maps the weeks go through; the running week keeps its map. */
+const sameList = (a: readonly string[], b: readonly string[]): boolean =>
+	a.join("\n") === b.join("\n");
+
+/**
+ * The maps the weeks go through; the running week keeps its map. `was` is the
+ * list the change started from: a save from an old page would undo others. A
+ * page from before it was sent has none, and its save counts.
+ */
 export async function setWeekList(
-	maps: readonly string[],
+	{ maps, was }: { maps: string[]; was?: string[] },
 	log: LogSave,
 	now = new Date()
 ): Promise<StaffMapWeek> {
 	const list = await libraryNames(maps, now);
-	const before = await mapWeekSettings();
-	if (before.list.join("\n") !== list.join("\n")) {
-		await saveSettings(
-			{ list },
+	await withTransaction(async (session) => {
+		const before = await mapWeekSettings(session);
+		if (was && !sameList(before.list, was)) {
+			throw new HttpError(
+				409,
+				MAP_WEEK_LIST_CHANGED.code,
+				"Somebody changed the list for the map of the week. Look again and save once more."
+			);
+		}
+		if (sameList(before.list, list)) {
+			return;
+		}
+		await saveSettings({ list }, session);
+		await log(
 			list.length > 0
 				? `saved the list for the map of the week with ${list.length} map(s): ${named(list)}`
 				: "emptied the list for the map of the week",
-			log
+			session
 		);
-	}
+	});
 	return staffMapWeek(now);
 }
 
@@ -202,13 +221,15 @@ export async function setWeekLive(
 	now = new Date()
 ): Promise<StaffMapWeek> {
 	if ((await mapWeekSettings()).live !== live) {
-		await saveSettings(
-			{ live },
-			live
-				? "switched on: map pools get the map of the week"
-				: "switched off: map pools no longer get the map of the week",
-			log
-		);
+		await withTransaction(async (session) => {
+			await saveSettings({ live }, session);
+			await log(
+				live
+					? "switched on: map pools get the map of the week"
+					: "switched off: map pools no longer get the map of the week",
+				session
+			);
+		});
 	}
 	return staffMapWeek(now);
 }

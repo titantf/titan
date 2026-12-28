@@ -273,6 +273,21 @@ describe("what a copy has", () => {
 		expect(pickerSorts(list)).not.toContain("worn");
 	});
 
+	test("sorts the strongest pet first, offered only with a pet (#3611)", () => {
+		const pet = (attack: number) => ({
+			pet: { stats: { attack, defence: 50, health: 50 } } as never,
+		});
+		const pets = [item("weak", pet(40)), item("none"), item("strong", pet(90))];
+		const query = { ...EMPTY_QUERY, sort: "strength" as const };
+		expect(ids(pickerResults(pets, query, new Set()))).toEqual([
+			"strong",
+			"weak",
+			"none",
+		]);
+		expect(pickerSorts(pets)).toContain("strength");
+		expect(pickerSorts(list)).not.toContain("strength");
+	});
+
 	test("Painted only, offered when some are painted and some are not", () => {
 		const query = { ...EMPTY_QUERY, paintedOnly: true };
 		expect(ids(pickerResults(list, query, new Set()))).toEqual(["high"]);

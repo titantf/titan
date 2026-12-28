@@ -12,6 +12,11 @@
 //     Runs undo.ts on every push since the last run that looked at them all,
 //     one push at a time: together, a push that undoes another one hides both.
 //
+//   bun scripts/ci/replaced.ts tested <workflow file> <step>  (tests on a game server)
+//     `tested=true`: this push needs no test of its own. These runs wait hours in line and
+//     then test the newest main, so a push that came before such a run started was in it.
+//     True only when that run's <step> passed. GitHub did not answer: the test runs (#2980).
+//
 // Needs GITHUB_TOKEN with `actions: read`. Tested by
 // scripts/hygiene/replaced-runs.test.ts.
 import { appendFileSync } from "node:fs";
@@ -21,15 +26,20 @@ import { undoMessage, undoneByPush } from "./undo";
 
 /** The step of undo-check.yml that runs once every waiting push was compared. */
 export const LOOKED_STEP = "Every waiting push was looked at";
+/** The step of a game server test that asks `tested`; runs without it tested their own push. */
+export const TESTED_STEP = "Was this change tested already";
 const SUITES = { desktop: "Desktop", game: "Game" } as const;
 /** Finished runs whose jobs are read before a suite simply runs. */
 const MAX_LOOKUPS = 40;
+/** Green runs of a game server test whose jobs are read before it simply runs. */
+const MAX_TESTED_LOOKUPS = 5;
 const TRIES = 3;
 const RETRY_MS = 2000;
 const OWN_EVENTS = new Set(["push", "workflow_dispatch"]);
 
 export interface Run {
 	conclusion: string | null;
+	created_at?: string;
 	event: string;
 	head_branch: string | null;
 	head_sha: string;
@@ -41,6 +51,7 @@ export interface Run {
 export interface Job {
 	conclusion: string | null;
 	name: string;
+	started_at?: string | null;
 	steps?: { conclusion: string | null; name: string }[];
 }
 
@@ -81,6 +92,38 @@ export async function lastPassed(runs: Run[], jobsOf: JobsOf): Promise<Passed> {
 		}
 	}
 	return found;
+}
+
+/** The run that tested main after the push of run `own`, so with its change; undefined when none did. */
+export async function testedBy(
+	{ own, runs, step }: { own: number; runs: Run[]; step: string },
+	jobsOf: JobsOf
+): Promise<Run | undefined> {
+	const pushed = runs.find(({ id }) => id === own)?.created_at;
+	if (!pushed) {
+		return;
+	}
+	const green = runs.filter(
+		(run) =>
+			run.id !== own &&
+			run.event === "push" &&
+			run.head_branch === "main" &&
+			run.conclusion === "success"
+	);
+	for (const run of green.slice(0, MAX_TESTED_LOOKUPS)) {
+		const hasChange = (await jobsOf(run)).some(({ started_at, steps }) => {
+			const passed = (name: string) =>
+				steps?.some((s) => s.name === name && s.conclusion === "success");
+			return (
+				Date.parse(started_at ?? "") > Date.parse(pushed) &&
+				passed(TESTED_STEP) &&
+				passed(step)
+			);
+		});
+		if (hasChange) {
+			return run;
+		}
+	}
 }
 
 /** A green run looked at every push up to its own; a red one says so in a step. */
@@ -176,6 +219,20 @@ async function suites() {
 	console.log(`game=${passed.game}\ndesktop=${passed.desktop}`);
 }
 
+async function tested(file: string, step: string) {
+	try {
+		const own = Number(process.env.GITHUB_RUN_ID);
+		const runs = await runsOf(file);
+		const by = await testedBy({ own, runs, step }, fetchJobs);
+		if (by) {
+			console.error(`::notice::run ${by.id} tested main with this change`);
+			console.log("tested=true");
+		}
+	} catch (error) {
+		console.error(`::warning::the test runs: ${error}`);
+	}
+}
+
 async function undo(before: string, commit: string) {
 	const log = spawnSync(["git", "rev-list", "--first-parent", commit]);
 	if (log.exitCode !== 0) {
@@ -208,10 +265,14 @@ if (import.meta.main) {
 	const [mode, before, commit] = process.argv.slice(2);
 	if (mode === "suites") {
 		await suites();
+	} else if (mode === "tested" && before && commit) {
+		await tested(before, commit);
 	} else if (mode === "undo" && before && commit) {
 		await undo(before, commit);
 	} else {
-		console.error("usage: replaced.ts suites | undo <main before> <commit>");
+		console.error(
+			"usage: replaced.ts suites | tested <workflow file> <step> | undo <main before> <commit>"
+		);
 		process.exit(2);
 	}
 }

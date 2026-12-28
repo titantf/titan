@@ -7,6 +7,7 @@ import { botTask } from "@hype/contracts/law-bots";
 import { contractWords } from "@hype/contracts/law-words";
 import type { LawFilter } from "@hype/game-contract";
 
+import { withShowHours } from "../../challenges/newyear-hours";
 import { filterOf, type LawSource } from "./law";
 
 /**
@@ -19,7 +20,10 @@ export function challengeLaw(
 	max?: number
 ): { description: string; filter: LawFilter; name: string } {
 	const name = contractWords(challenge.name);
-	const description = contractWords(challenge.description ?? "");
+	const description = withShowHours(
+		contractWords(challenge.description ?? ""),
+		module
+	);
 	const stored = filterOf(challenge);
 	const named = botTask({
 		about: description,

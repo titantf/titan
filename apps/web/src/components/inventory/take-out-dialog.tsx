@@ -19,7 +19,7 @@ import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import { toastError, useInvalidateInventory } from "./hooks";
+import { useActionError, useInvalidateInventory } from "./hooks";
 import { ItemFullName } from "./item-full-name";
 import type { CollectionItem } from "./types";
 
@@ -44,7 +44,7 @@ export function TakeOutDialog({
 	const takeOut = useMutation({
 		mutationFn: (id: string) =>
 			api.post<TakeOutResult>(`/api/inventory/collection/${id}/take-out`),
-		onError: toastError,
+		onError: useActionError(),
 		onSuccess: (res) => {
 			toast.success(
 				t("{item} is back in your backpack.", {

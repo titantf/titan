@@ -5,8 +5,9 @@
 //
 // Loaded before the server (apps/web/Dockerfile: `node --import`): a request
 // for a file that has a copy is handed to Next as a request for the copy, so
-// caching, ranges and the security headers stay Next's own. Without copies
-// (dev, a plain `next start`) nothing changes.
+// caching, ranges and the security headers stay Next's own. It also makes the
+// pages' early hints usable (plainHints). Not loaded in dev or by a plain
+// `next start`.
 
 import { existsSync, readdirSync } from "node:fs";
 import http, {
@@ -65,6 +66,33 @@ export function sendCopy(
 	res.setHeader("Content-Type", type);
 }
 
+const KEYED_HINT = /(<[^>]*>[^,<]*; as="(?:font|style)"[^,<]*); nonce="[^"]*"/g;
+
+/**
+ * A page's Link header without the nonce on its font and stylesheets.
+ * Cloudflare sends these links ahead of the page (103 Early Hints), and Chrome
+ * drops a whole link there when it has an attribute it does not know, such as
+ * `nonce`. The policy allows both from 'self' (lib/csp.ts), so they need none.
+ * A script needs its nonce and keeps it.
+ */
+export const plainHints = (link: string): string =>
+	link.replace(KEYED_HINT, "$1");
+
+/** Makes a response write its Link header through `plainHints`. */
+export function sendPlainHints(res: Pick<ServerResponse, "setHeader">): void {
+	const { setHeader } = res;
+	res.setHeader = function set(this: ServerResponse, name, value) {
+		if (name.toLowerCase() !== "link") {
+			return setHeader.call(this, name, value);
+		}
+		return setHeader.call(
+			this,
+			name,
+			Array.isArray(value) ? value.map(plainHints) : plainHints(String(value))
+		);
+	};
+}
+
 const folder = join(process.cwd(), ".next/static");
 const written = withCopies(
 	existsSync(folder)
@@ -72,19 +100,20 @@ const written = withCopies(
 		: []
 );
 
+const { createServer } = http;
+Object.assign(http, {
+	createServer(...args: unknown[]) {
+		const listener = args.at(-1);
+		if (typeof listener === "function") {
+			args[args.length - 1] = ((req, res) => {
+				sendCopy(written, req, res);
+				sendPlainHints(res);
+				listener(req, res);
+			}) satisfies RequestListener;
+		}
+		return Reflect.apply(createServer, http, args);
+	},
+});
 if (written.size > 0) {
-	const { createServer } = http;
-	Object.assign(http, {
-		createServer(...args: unknown[]) {
-			const listener = args.at(-1);
-			if (typeof listener === "function") {
-				args[args.length - 1] = ((req, res) => {
-					sendCopy(written, req, res);
-					listener(req, res);
-				}) satisfies RequestListener;
-			}
-			return Reflect.apply(createServer, http, args);
-		},
-	});
 	console.log(`${written.size} scripts and styles have a Brotli copy`);
 }

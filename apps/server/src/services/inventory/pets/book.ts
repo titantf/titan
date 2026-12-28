@@ -47,6 +47,7 @@ async function pastPets(userId: ObjectId, kinds: Map<string, PetKind>) {
 		{ serial: { $in: theirs } },
 		{
 			_id: 0,
+			at: 1,
 			event: 1,
 			holderId: 1,
 			itemId: 1,

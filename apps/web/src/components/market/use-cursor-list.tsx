@@ -70,11 +70,13 @@ export function useCursorList<T, R = CursorPage<T>>({
  * readers; nothing shows on a one-page list.
  */
 export function LoadMore({
+	noun,
 	query,
-	noun = "items",
 	inPanel = false,
 	restoreId,
 }: {
+	/** What the list holds: "Couldn't load more {noun}". */
+	noun: string;
 	query: {
 		data?: { pages: readonly unknown[] } | undefined;
 		error?: unknown;
@@ -83,8 +85,6 @@ export function LoadMore({
 		isFetchingNextPage: boolean;
 		isFetchNextPageError?: boolean;
 	};
-	/** "Load more {noun}". */
-	noun?: string;
 	/** Inside a dialog or drawer: no back-to-top button. */
 	inPanel?: boolean;
 	/**

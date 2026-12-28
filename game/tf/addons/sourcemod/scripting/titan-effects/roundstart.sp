@@ -109,7 +109,7 @@ static void RoundStart_Play(int owner)
 	TitanChat_StyledName(owner, name, sizeof(name), C_WHITE);
 	Format(message, sizeof(message), "%sPlaying %s's Round Start Music: \x07%s%s", C_WHITE, name, color, title);
 
-	SetHudTextParams(-1.0, TITAN_HUD_NEWS_Y, 10.0, 255, 255, 255, 255, 1, 1.0, 0.5, 1.0);
+	SetHudTextParams(-1.0, TITAN_HUD_MUSIC_Y, 10.0, 255, 255, 255, 255, 1, 1.0, 0.5, 1.0);
 	int listeners = 0;
 	for (int i = 1; i <= MaxClients; i++)
 	{

@@ -9,7 +9,11 @@ import type {
 	RhythmReview,
 	RhythmView,
 } from "@hype/contracts/rhythm";
-import { rhythmMatcher, scoreRhythm } from "@hype/contracts/rhythm-rules";
+import {
+	RHYTHM_PAYING_ROUNDS,
+	rhythmMatcher,
+	scoreRhythm,
+} from "@hype/contracts/rhythm-rules";
 import { mongoose, RhythmRoundModel } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
@@ -43,10 +47,14 @@ const playedView = (round: RhythmRow): RhythmPlayed => ({
 	tooExact: round.tooExact,
 });
 
-/** The round that runs and the paying rounds left. `now` is read after both. */
+/**
+ * The round that runs and the paying rounds left. `now` is read after both. A
+ * visitor has played none, so all of the day's paying rounds are left: with 0
+ * the page would show them the payouts of a player who used them up.
+ */
 export async function getRhythm(userId: string | null): Promise<RhythmView> {
 	if (!userId) {
-		return { open: null, paying: 0 };
+		return { open: null, paying: RHYTHM_PAYING_ROUNDS };
 	}
 	const id = new mongoose.Types.ObjectId(userId);
 	const [open, paying] = await Promise.all([

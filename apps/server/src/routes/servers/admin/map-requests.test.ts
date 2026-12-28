@@ -7,6 +7,7 @@ import {
 	beforeEach,
 	describe,
 	expect,
+	spyOn,
 	test,
 } from "bun:test";
 import type {
@@ -27,6 +28,7 @@ import {
 	connect,
 	db,
 	disconnect,
+	errorCode,
 	freshData,
 	logMessages,
 	PLAYER_ID,
@@ -391,6 +393,65 @@ describe("map requests: the conversation (#1629)", () => {
 		});
 		await decide(row._id, { status: "open" });
 		expect((await thread(number)).status).toBe(TICKET_STATUS.open);
+	});
+
+	test("the second of two decisions is refused and never told", async () => {
+		const { number, request: row } = await sent();
+		await decide(row._id, { status: "accepted", was: "open" });
+		// The other mod still has the page from before that.
+		const late = await send(mod, "PATCH", `/admin/map-requests/${row._id}`, {
+			note: "Too large for our servers.",
+			status: "rejected",
+			was: "open",
+		});
+		expect(late.status).toBe(409);
+		expect(await errorCode(late)).toBe("MAP_REQUEST_DECIDED");
+		expect((await MapRequestModel.findById(row._id).lean())?.status).toBe(
+			"accepted"
+		);
+		expect(await thread(number)).toEqual({
+			replies: [],
+			status: TICKET_STATUS.supportReply,
+		});
+		expect(await logMessages()).toHaveLength(1);
+		// Their own decision sent again, because its answer got lost, is fine.
+		await decide(row._id, { status: "accepted", was: "open" });
+		expect(
+			(await logMessages()).filter((m) => m.includes("accepted map request"))
+		).toHaveLength(1);
+		await decide(row._id, { status: "done", was: "accepted" });
+	});
+
+	test("a message that cannot be stored leaves the request open", async () => {
+		const { number, request: row } = await sent();
+		const body = {
+			note: "Too large for our servers.",
+			status: "rejected",
+			was: "open",
+		};
+		const create = spyOn(messages, "create").mockImplementationOnce((() =>
+			Promise.reject(new Error("no primary"))) as never);
+		const failed = await send(
+			mod,
+			"PATCH",
+			`/admin/map-requests/${row._id}`,
+			body
+		);
+		create.mockRestore();
+		expect(failed.status).toBe(500);
+		const stored = await MapRequestModel.findById(row._id).lean();
+		expect(stored?.status).toBe("open");
+		expect(stored?.reviewNote ?? "").toBe("");
+		expect(await logMessages()).toEqual([]);
+		expect((await thread(number)).status).toBe(TICKET_STATUS.open);
+
+		// The mod tries again, and the player hears it.
+		await decide(row._id, body);
+		expect(await thread(number)).toEqual({
+			replies: [{ message: "Too large for our servers.", staff: true }],
+			status: TICKET_STATUS.closed,
+		});
+		expect(await logMessages()).toHaveLength(1);
 	});
 
 	test("a decided request is open again for staff once the player answers", async () => {

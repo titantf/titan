@@ -18,10 +18,12 @@ import {
 	GameJackpotRoundModel,
 	GameTargetRoundModel,
 	GameTowerRunModel,
+	LedgerEntryModel,
 } from "@hype/db";
 import type { MapEndResult, TargetWinResult } from "@hype/game-contract";
 
 import type { App } from "../../../app";
+import { failOnCall } from "../../market/testing/failpoint";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
 import { credits, join, luckycoins, ok, run } from "./casino-test-helpers";
@@ -261,5 +263,41 @@ describe("casino escrow lifecycle", () => {
 			jackpotRounds: 0,
 			towerRuns: 0,
 		});
+	});
+
+	test("a stake that cannot be refunded does not keep back the others (#4032)", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A, B]);
+		ok(
+			await run(sim, "casino.jackpot.deposit", A, {
+				amountCents: 1100,
+				roundId: "round-ex",
+			})
+		);
+		ok(
+			await run(sim, "casino.towers.start", B, {
+				difficulty: "easy",
+				stakeCents: 400,
+			})
+		);
+		const old = { $set: { lastEventAt: new Date(Date.now() - 3 * 3_600_000) } };
+		await GameJackpotRoundModel.updateMany({}, old);
+		await GameTowerRunModel.updateMany({}, old);
+		const armed = failOnCall(LedgerEntryModel, "insertMany");
+		try {
+			await expect(expireCasinoEscrow()).rejects.toThrow(
+				"1 stakes left in game could not be refunded"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await credits(A)).toBe(98_900);
+		expect(await credits(B)).toBe(100_000);
+		expect(await expireCasinoEscrow()).toEqual({
+			duels: 0,
+			jackpotRounds: 1,
+			towerRuns: 0,
+		});
+		expect(await credits(A)).toBe(100_000);
 	});
 });

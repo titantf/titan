@@ -6,6 +6,8 @@
 #
 # Two bots win a mission of three short waves. Copies of the plugins are built for this test: in them a bot on RED is a
 # player. The rest of their code is what the servers have. What the website does with a run is not tested here.
+# At the end: cash over time (comcycle's sm_addcash for a group) stays when TF2 sets the cash from its own count, as at a
+# rejoin or a refund, and a lost wave takes back only what came in it (titantf/titan#3537).
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
@@ -157,6 +159,24 @@ fight
 check "the run starts invalid" 'time: this run starts invalid: cash'
 win; sleep 8; fight; win; sleep 8; fight; win
 check "the mission is won, and invalid" "time: mission $MAP \($MISSION\) won in $CLOCK, 3 waves, 0 lost tries, invalid: cash was set by a command"
+
+say "cash over time" # the run is invalid already, so no command asks first
+cash() { mark; send 'inv_count'; wait_new 10 'INV cash' || true; new | grep -oE 'INV cash -?[0-9]+' | tail -n 1 | grep -oE -- '-?[0-9]+$' || echo 0; }
+same() { if [[ $2 == "$3" ]]; then ok "$1: $2"; else fail "$1: $2, should be $3"; fi; } # what, cash, what it should be
+over_time() { local had; had=$(cash); mark; send 'sm_addcash @red 500'; sleep 1; same "$1" "$(cash)" $((had + 500)); }
+load
+send 'sm_setcash "Test Scout" 1000'
+check "the run is invalid from the start" 'time: run invalid, cash \(cash given\), wave 0$'
+fight
+over_time "in wave 1 it stays when TF2 counts the cash again"
+win; sleep 8
+START=$(cash)
+fight
+over_time "in wave 2 too"
+mark; send 'inv_lose'
+wait_new 40 'MvM wave result: lost wave 2/' || die "the wave is not lost"
+sleep 15
+same "a lost wave 2 takes back what came in it, and leaves that of wave 1" "$(cash)" "$START"
 
 smlog | grep -E 'time: |versions: |cash: ' | sed 's/^L [^ ]* - \([0-9:]*\): */\1 /' | tee "$OUT/lines.txt" || true
 cat $SM/logs/errors_*.log 2>/dev/null | cut -c1-220 | sort | uniq -c | head -n 30 || true

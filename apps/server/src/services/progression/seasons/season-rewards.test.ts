@@ -19,6 +19,7 @@ import {
 	XpEntryModel,
 } from "@hype/db";
 
+import { failOnCall } from "../../market/testing/failpoint";
 import { FREEZE_GRACE_MS, runSeasonRollover } from "./freeze";
 import { seasonPayouts, seasonRanksOf } from "./payouts";
 import { paySeasonRewards } from "./rewards";
@@ -270,6 +271,34 @@ describe("season rewards", () => {
 			await LedgerEntryModel.countDocuments({ userId: banned.userId })
 		).toBe(0);
 		expect(await seasonRanksOf(banned.steamId)).toEqual([]);
+	});
+
+	test("a place whose reward fails does not keep back the ones after it (#4065)", async () => {
+		const [a, b, c] = [await account(), await account(), await account()];
+		await give(a, 9000);
+		await give(b, 5000);
+		await give(c, 1000);
+		const armed = failOnCall(SeasonRewardModel, "create");
+		try {
+			await expect(runSeasonRollover(AFTER_END)).rejects.toThrow(
+				"1 players did not get their reward for season 1"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await Promise.all([a, b, c].map(gemsOf))).toEqual([0, 6000, 4000]);
+		// Not finished: no mark and no feed post without the winner.
+		const season = () => SeasonModel.findOne({ number: 1 }).lean();
+		expect((await season())?.rewardsPaidAt ?? null).toBeNull();
+		expect(await PostModel.countDocuments({ kind: "season_top" })).toBe(0);
+
+		const next = await runSeasonRollover(AFTER_END);
+		expect(next.paid).toEqual([{ paid: 1, season: 1, skipped: 0 }]);
+		expect(await Promise.all([a, b, c].map(gemsOf))).toEqual([
+			10_000, 6000, 4000,
+		]);
+		expect((await season())?.rewardsPaidAt).toEqual(AFTER_END);
+		expect(await PostModel.countDocuments({ kind: "season_top" })).toBe(1);
 	});
 
 	test("a missing chest item stops the payout before anyone is paid half", async () => {

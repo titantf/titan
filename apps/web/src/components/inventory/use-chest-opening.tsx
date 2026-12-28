@@ -25,7 +25,7 @@ import { useHoldWindows } from "@/lib/hold-windows";
 import { toast } from "@/lib/toast";
 import type { OpeningSession } from "./chest-reel/opening-dialog";
 import { useSkipRoll } from "./chest-reel/skip-roll";
-import { toastError, useInvalidateInventory } from "./hooks";
+import { useActionError, useInvalidateInventory } from "./hooks";
 import {
 	type ChestOpening,
 	openedIds,
@@ -59,6 +59,7 @@ export function useChestOpening({
 	const t = useT();
 	const queryClient = useQueryClient();
 	const invalidate = useInvalidateInventory();
+	const refused = useActionError();
 	const [session, setSession] = useState<OpeningSession | null>(null);
 	const skipRoll = useSkipRoll();
 	// The window for new items waits until the reel is closed.
@@ -88,7 +89,7 @@ export function useChestOpening({
 			}, "arcade"),
 		onError: (error) => {
 			if (!isAdultGateClosed(error)) {
-				toastError(error);
+				refused(error);
 			}
 		},
 		onSettled: lock.done,

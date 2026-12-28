@@ -111,7 +111,14 @@ export function FinishersList({
 					</li>
 				))}
 			</ol>
-			{board.hasNextPage ? (
+			{board.isFetchNextPageError ? (
+				<QueryError
+					error={board.error}
+					onRetry={() => board.fetchNextPage()}
+					title="Couldn't load more players"
+				/>
+			) : null}
+			{board.hasNextPage && !board.isFetchNextPageError ? (
 				<Button
 					busy={board.isFetchingNextPage}
 					onClick={() => board.fetchNextPage()}

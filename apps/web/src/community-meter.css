@@ -32,7 +32,7 @@
 			#17171a 3px 6px
 		);
 		--cg-amber-ink: oklch(0.56 0.15 58);
-		--cg-ok: oklch(0.6 0.16 150);
+		--cg-ok: oklch(0.48 0.13 150);
 		--cg-ease: cubic-bezier(0.33, 1, 0.68, 1);
 	}
 

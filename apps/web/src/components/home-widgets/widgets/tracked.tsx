@@ -30,6 +30,7 @@ import {
 	WidgetLoading,
 	WidgetThumb,
 } from "../widget-card";
+import { firstLoad, WidgetFailed } from "../widget-failed";
 
 /* Only a finished contract needs it: the home page loads without it. */
 const ClaimTracked = dynamic(
@@ -175,7 +176,7 @@ export function TrackedWidget() {
 	const signedIn = Boolean(me.data);
 	const hub = useContractsHub(signedIn);
 	let body: ReactNode;
-	if (me.isPending || (signedIn && hub.isPending)) {
+	if (me.isPending || (signedIn && firstLoad(hub))) {
 		body = <WidgetLoading rows={3} />;
 	} else if (!signedIn) {
 		body = (
@@ -190,9 +191,9 @@ export function TrackedWidget() {
 		body = <TrackedList hub={hub.data} />;
 	} else {
 		body = (
-			<WidgetEmpty icon={TargetIcon}>
+			<WidgetFailed icon={TargetIcon} queries={[hub]}>
 				{t("Your contracts could not be loaded.")}
-			</WidgetEmpty>
+			</WidgetFailed>
 		);
 	}
 	return (

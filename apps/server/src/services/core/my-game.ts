@@ -99,7 +99,9 @@ export async function myGame(
 	if (playing) {
 		return {
 			address: playing.address || null,
-			server: playing.server,
+			server: playing.country
+				? `[${playing.country}] ${playing.server}`
+				: playing.server,
 			state: "server",
 		};
 	}

@@ -90,6 +90,13 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		revalidate: 30,
 		sample: "/api/market/listings",
 	},
+	// The Petdex (#3608).
+	{ path: "/api/pets/dex", revalidate: 60, sample: "/api/pets/dex" },
+	{
+		path: "/api/pets/dex/:slug",
+		revalidate: 60,
+		sample: "/api/pets/dex/seal",
+	},
 	{
 		path: "/api/progression/seasons",
 		revalidate: 60,

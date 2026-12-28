@@ -109,7 +109,6 @@ const refParam = z.object({
  * market lists, and carry no per-address limit.
  */
 const searchLimit = rateLimit({
-	by: "ip",
 	key: "market.posts.catalog",
 	max: 120,
 	store: "memory",

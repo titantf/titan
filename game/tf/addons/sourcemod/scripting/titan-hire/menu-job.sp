@@ -39,6 +39,7 @@ void Menu_ShowJob(int client)
 		}
 		else
 		{
+			Titan_MenuOffWeapons(menu); // an offer opens by itself
 			Menu_AddAction(menu, "yes", job, isTarget ? "Yes, I stand as the target" : "Yes, hire this player");
 			Menu_AddAction(menu, "no", job, "No, thanks");
 		}
@@ -117,8 +118,8 @@ static void Menu_ShowStop(int client, const char[] jobId)
 	}
 	int minutes = Hire_Minutes(job);
 	Menu menu = new Menu(Menu_JobHandler);
-	Titan_MenuTitle(menu, "Farm Market -> End the job\n%d full minutes were worked.\nThe target gets %d gems,\n%d gems go back to the hirer.",
-		minutes, Hire_Payout(minutes, g_Jobs[job].price, g_Jobs[job].feePercent),
+	Titan_MenuTitle(menu, "Farm Market -> End the job\n%d full %s worked.\nThe target gets %d gems,\n%d gems go back to the hirer.",
+		minutes, minutes == 1 ? "minute was" : "minutes were", Hire_Payout(minutes, g_Jobs[job].price, g_Jobs[job].feePercent),
 		g_Jobs[job].total - minutes * g_Jobs[job].price);
 	Menu_AddAction(menu, "end", job, "End it now");
 	Menu_AddAction(menu, "look", job, "Go on");

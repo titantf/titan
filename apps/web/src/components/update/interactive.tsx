@@ -3,7 +3,7 @@
 import { GUILD_NAME_MAX, GUILD_TAG_MAX } from "@hype/contracts/guilds-limits";
 import { GUILD_BASE_SEATS } from "@hype/contracts/guilds-rules";
 import { PlainInput } from "@hype/ui/components/plain-input";
-import { type CSSProperties, useEffect, useId, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { COIN_METALS } from "@/components/achievements/catalog";
 import { AchievementCoin } from "@/components/achievements/coin";
 import { ServicePatch } from "@/components/achievements/service-patch";
@@ -13,13 +13,17 @@ import { useFlags } from "@/hooks/use-flags";
 import { PROMISES, STATUS_LABEL, statusNow } from "./titan2-data";
 import "@/achievements.css";
 
+/** Lines that come on screen together are stamped one after the other. */
+const STAMP_GAP_MS = 90;
+
 /**
  * The 2017 promise ledger under the header: one line per trailer promise.
  * Each line gets its stamp (Live now, Partly live, Coming later) the first
- * time its chapter scrolls into view, and jumps there when clicked.
+ * time the line itself is on screen, and jumps to its chapter when clicked.
  */
 export function PromiseLedger() {
 	const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+	const lines = useRef<HTMLOListElement>(null);
 	const flags = useFlags();
 	const promises = PROMISES.map((p) => ({ ...p, now: statusNow(p, flags) }));
 	useEffect(() => {
@@ -33,9 +37,9 @@ export function PromiseLedger() {
 					setSeen((old) => new Set([...old, ...hit]));
 				}
 			},
-			{ rootMargin: "0px 0px -35% 0px" }
+			{ rootMargin: "0px 0px -15% 0px" }
 		);
-		for (const el of document.querySelectorAll("[data-promise]")) {
+		for (const el of lines.current?.children ?? []) {
 			io.observe(el);
 		}
 		return () => io.disconnect();
@@ -45,12 +49,14 @@ export function PromiseLedger() {
 			<p className="t2-ledger__head">
 				<span>Promised in the 2017 trailer</span>
 				<span>
-					{seen.size} of {PROMISES.length} checked
+					{promises.filter((p) => p.now === "live").length} of {promises.length}{" "}
+					live now
 				</span>
 			</p>
-			<ol>
+			<ol ref={lines}>
 				{promises.map((p, i) => (
 					<li
+						data-promise={p.id}
 						data-seen={seen.has(p.id) ? "" : undefined}
 						data-status={p.now}
 						key={p.id}
@@ -63,7 +69,11 @@ export function PromiseLedger() {
 								<b>{p.name}</b>
 								<small>{p.line}</small>
 							</span>
-							<span className="t2-stamp" data-status={p.now}>
+							<span
+								className="t2-stamp"
+								data-status={p.now}
+								style={{ animationDelay: `${i * STAMP_GAP_MS}ms` }}
+							>
 								{STATUS_LABEL[p.now]}
 							</span>
 						</a>

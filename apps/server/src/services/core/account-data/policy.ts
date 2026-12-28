@@ -1,11 +1,8 @@
-// What the account export reads and what an account deletion does, per
-// collection, worked out from the registered Mongoose schemas so a new model
-// is covered without a change here.
-//
-// CEO decisions, 7 Dec 2026 (titan-tf placeholder note, line 29): payment
-// records and the deletion record are kept 5 years; workshop items the player
-// made stay, without their name or SteamID; a store item removed from sale
-// keeps the copies other players own; legacy MySQL data is out of scope.
+// What the account export reads and what an account deletion does, per collection,
+// worked out from the registered Mongoose schemas so a new model needs no change.
+// CEO decisions, 7 Dec 2026 (titan-tf placeholder note, line 29): payment records and
+// the deletion record are kept 5 years; workshop items the player made stay, without
+// name or SteamID; a store item removed from sale keeps the copies of others.
 //
 // Modes:
 // - keep: rows stay as they are (payments, bans, append-only histories, staff
@@ -164,6 +161,11 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	"patches",
 	// The family of pets that others own now is read from these (#3228).
 	"pet_breedings",
+	"pet_stadium_battles",
+	"pet_stadium_reigns",
+	"pet_stadiums",
+	// The Petdex shows where each species was seen as a stray (#3610).
+	"pet_strays",
 	"player_contract_payouts",
 	"player_contracts",
 	// The places of the other players in a tournament count from these (#108).

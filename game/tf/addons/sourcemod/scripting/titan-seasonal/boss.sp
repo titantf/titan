@@ -163,17 +163,18 @@ bool Boss_Spawn(const float pos[3], const char[] type, bool check = true)
 
 public Action Hook_BossDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
 {
+	bool changed = false;
 	if (damage > MAX_BOSS_DAMAGE)
 	{
-		damage = MAX_BOSS_DAMAGE;
-		return Plugin_Changed;
+		damage = MAX_BOSS_DAMAGE; // a capped hit still counts, for what it takes
+		changed = true;
 	}
 	Seasonal_Law(attacker, LAW_BOSS_DAMAGE, RoundFloat(damage));
 	if (inflictor != attacker)
 	{
 		Seasonal_Law(inflictor, LAW_BOSS_DAMAGE, RoundFloat(damage));
 	}
-	return Plugin_Continue;
+	return changed ? Plugin_Changed : Plugin_Continue;
 }
 
 /** An Orange map with enough players and not too many bosses. */

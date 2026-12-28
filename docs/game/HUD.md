@@ -18,8 +18,9 @@ one exception, below.
 | Height | Name | For |
 | --- | --- | --- |
 | 0.18 | `TITAN_HUD_TOP_Y` | what stays while you play, three lines: the Legend, the question of a Trivia Blitz. After a mission: its rating |
-| 0.30 | `TITAN_HUD_NEWS_Y` | a few seconds of news, two lines: level-ups, Team Contract, a wait for the server, a REM, the New Year countdown, a new wave |
+| 0.30 | `TITAN_HUD_NEWS_Y` | a few seconds of news, two lines: level-ups, Team Contract, a wait for the server, the New Year countdown, a new wave |
 | 0.38 | `TITAN_HUD_TANK_Y` | one line under the news: a new tank's health (Mann vs. Machine) |
+| 0.38 | `TITAN_HUD_MUSIC_Y` | two lines under the news, 10 seconds: whose REM plays at the end of a round, or whose round start music. It ends where TF2's win panel starts |
 | 0.76 | `TITAN_HUD_WEAPON_Y` | Mann vs. Machine, 2.5 seconds after every switch to a custom weapon: its name with its wear in the color of its rarity, such as "Soldier's Rocket Launcher (80%)" (#1661), above the health and the ammo. TF2's own label says the stock weapon's name: the player's game writes it, and a server cannot change it |
 | 0.62 | `TITAN_HUD_WEAPON_GOAL_Y` | the same name on every other map: flags, control points and the cart are at the bottom there |
 
@@ -30,6 +31,10 @@ one exception, below.
 - **Strange display** (Idle server only, #1754): the left edge, 0.03 from the side and 0.2 from the top, up to 11
   lines: under the level HUD and above the chat.
 - **Farm time** (Idle server only, #1754): one line above it, at 0.03 and 0.16, while a farm perk works.
+- **New Year countdown** (#3254): at the height of the news for a minute and a half around each midnight. It makes way for
+  any other centred text there, of any plugin or map, for as long as that one shows (`titan-seasonal/newyear_hud.sp`).
+- **Two plugins at the height of the news** (#3423): level-ups and the Team Contract are drawn with
+  `include/titan/common/hudnews.inc`. They wait for "Wave 3 of 7", and come back after it when it cut them short.
 - One line of HUD text is about 3.7% of the height. Count your lines before you pick a place.
 - **First steps** (side panel, #2089): a new player's current step, what it asks for with its count and what it pays,
   drawn by `titan-challenges` with an empty line between the parts. It shows by itself, without tracking, once they

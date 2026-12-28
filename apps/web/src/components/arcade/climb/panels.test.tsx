@@ -11,6 +11,7 @@ const ALL = climbClassSchema.options;
 const LOOK = { cls: "pyro", team: "blu" } as const;
 const nothing = () => undefined;
 const BUTTON = /<button[^>]*>/g;
+const LABEL = /<dt[^>]*>([^<]+)<\/dt>/g;
 
 const start = renderToStaticMarkup(
 	<ReadyPanel
@@ -24,20 +25,22 @@ const start = renderToStaticMarkup(
 		starting={null}
 	/>
 );
-const result = renderToStaticMarkup(
-	<OverPanel
-		best={{ all: 12, today: 12 }}
-		day={1}
-		hud={{ coins: 3, death: "fall", floor: 9 }}
-		loading={null}
-		look={LOOK}
-		mode="daily"
-		onLook={nothing}
-		onStart={nothing}
-		save={null}
-		starting={null}
-	/>
-);
+const over = (mode: "daily" | "free") =>
+	renderToStaticMarkup(
+		<OverPanel
+			best={{ all: 12, today: 12 }}
+			day={1}
+			hud={{ coins: 3, death: "fall", floor: 9 }}
+			loading={null}
+			look={LOOK}
+			mode={mode}
+			onLook={nothing}
+			onStart={nothing}
+			save={null}
+			starting={null}
+		/>
+	);
+const result = over("daily");
 
 /** The names of the class buttons, and of the one that is pressed. */
 function classes(html: string) {
@@ -73,5 +76,18 @@ describe("changing class between runs (#514)", () => {
 		expect(result).toContain("Go again");
 		expect(result).toContain("Free climb");
 		expect(result).toContain("Share");
+	});
+});
+
+describe("the numbers of a result", () => {
+	const labels = (html: string) =>
+		[...html.matchAll(LABEL)].map(([, label]) => label);
+
+	test("a daily climb has the best of the day and of all time", () => {
+		expect(labels(over("daily"))).toEqual(["Coins", "Best today", "All time"]);
+	});
+
+	test("a free climb shows its one best once", () => {
+		expect(labels(over("free"))).toEqual(["Coins", "Best"]);
 	});
 });

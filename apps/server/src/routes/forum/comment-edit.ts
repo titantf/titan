@@ -15,7 +15,7 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import { editComment } from "../../services/forum/comment-edit";
-import { idParam, text } from "./shared";
+import { idParam, wholeText } from "./shared";
 
 export const forumCommentEditRoutes = new Hono<AppEnv>().patch(
 	"/comments/:id",
@@ -29,7 +29,7 @@ export const forumCommentEditRoutes = new Hono<AppEnv>().patch(
 	rateLimit({ key: "forum.comment.edit", max: 20, windowMs: 60_000 }),
 	idempotent({ required: false }),
 	validate("param", idParam),
-	validate("json", z.object({ content: text(10_000) })),
+	validate("json", z.object({ content: wholeText(10_000) })),
 	async (c) => {
 		const user = currentUser(c);
 		const viewer = {

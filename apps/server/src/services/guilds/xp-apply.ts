@@ -22,6 +22,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { Failures } from "../../lib/failures";
 import { logEvent } from "../../lib/request-log";
 import { siteCtxIn } from "../game/core/site-ctx";
 import { activeCampaign } from "../game/quests-law/battlepass";
@@ -95,12 +96,16 @@ async function applyOne(
 	return level - from;
 }
 
-/** Job step 1: every guild with pending guild XP. */
+/**
+ * Job step 1: every guild with pending guild XP. A guild that fails does not
+ * stop the others; the call throws after them, and the next run tries it.
+ */
 export async function applyGuildXp(
 	now = new Date(),
 	signal?: AbortSignal
 ): Promise<{ guilds: number; levels: number }> {
 	const waiting = await GuildXpModel.distinct("guildId", { pending: true });
+	const failures = new Failures();
 	let guilds = 0;
 	let levels = 0;
 	for (const guildId of waiting) {
@@ -108,14 +113,19 @@ export async function applyGuildXp(
 			break;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: one guild at a time keeps the job's load flat
-		levels += await withTransaction((session) =>
-			applyOne(guildId, now, session)
+		const reached = await failures.run(
+			{ action: "guilds.xp_failed", guildId: String(guildId) },
+			() => withTransaction((session) => applyOne(guildId, now, session))
 		);
-		guilds += 1;
+		if (reached !== undefined) {
+			levels += reached;
+			guilds += 1;
+		}
 	}
 	if (guilds > 0) {
 		clearCache(GUILD_LIST_CACHE);
 	}
+	failures.throwIfAny("guilds did not get their guild XP");
 	return { guilds, levels };
 }
 
@@ -161,13 +171,21 @@ async function payMember(
 		{ session }
 	);
 	const amount = due.reduce((sum, l) => sum + l.passXp, 0);
-	await ctx.rewards.grant(userId, [{ amount, kind: "battlepassXp" }], {
-		reason: "guild.levelReward",
-	});
+	const { extra } = await ctx.rewards.grant(
+		userId,
+		[{ amount, kind: "battlepassXp" }],
+		{ reason: "guild.levelReward" }
+	);
+	const added = extra.some(
+		({ result }) => (result as { applied?: boolean } | null)?.applied === true
+	);
+	const got = added
+		? `You got ${amount} battle pass XP.`
+		: "Your battle pass is full, so there is no XP to add.";
 	await notifyAll(
 		[
 			{
-				message: `[${guild.tag}] ${guild.name} is now guild level ${guild.level}. You got ${amount} battle pass XP.`,
+				message: `[${guild.tag}] ${guild.name} is now guild level ${guild.level}. ${got}`,
 				recipientId: userId,
 				tag: guild.tag,
 				title: "Guild level up",

@@ -21,6 +21,8 @@ export function ContractCards({
 	list,
 	newIds,
 	nowMs,
+	onOpen,
+	publicView,
 	viewer,
 }: {
 	actions: HubActions;
@@ -35,6 +37,10 @@ export function ContractCards({
 	/** What came since the player's last visit (#1559). */
 	newIds?: ReadonlySet<string>;
 	nowMs: number;
+	/** The name of a card is a button that opens it. */
+	onOpen?: (contract: HubContract) => void;
+	/** On a profile, for everyone: nothing about what to claim or to pay. */
+	publicView?: boolean;
 	viewer: ContractsHub["viewer"];
 }) {
 	const card = (contract: HubContract) => (
@@ -44,6 +50,8 @@ export function ContractCards({
 			full={full}
 			isNew={newIds?.has(contract.id)}
 			nowMs={nowMs}
+			onOpen={onOpen}
+			publicView={publicView}
 			viewer={viewer}
 		/>
 	);

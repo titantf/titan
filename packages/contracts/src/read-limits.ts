@@ -1,7 +1,8 @@
 /**
  * How long a read may take before somebody gets a clear answer instead of a
- * page that hangs. The API stops waiting first (`READ_TIMEOUT`); the website's
- * server gives up a little later, for the case that no answer comes at all.
+ * page that hangs. The API stops waiting first (`READ_TIMEOUT`); the website (its
+ * server and the browser) gives up a little later, for the case that no answer
+ * comes at all.
  */
 export const READ_LIMIT_MS = 15_000;
 /** The website's own limit: longer, so the API's clear answer wins. */
@@ -21,3 +22,7 @@ export function isLongRead(path: string): boolean {
 	const route = path.split("?")[0] ?? "";
 	return route.startsWith(LONG_READ_PREFIX) || route.endsWith(FILE_SUFFIX);
 }
+
+/** How long the website waits for the first sign of an answer to this read. */
+export const readLimitOf = (path: string): number =>
+	isLongRead(path) ? LONG_READ_LIMIT_MS : PAGE_READ_LIMIT_MS;

@@ -11,12 +11,17 @@ SCRIPT = os.path.join(HERE, "health-check.sh")
 STUBS = {
     # `restart` and `start` are what the tests look for.
     "systemctl": """case "$*" in
+  *SubState*) cat "$T/sub-$2" 2>/dev/null || echo dead ;;
+  *Result*) cat "$T/result-$2" 2>/dev/null || echo success ;;
+  *list-units*) echo "plugin-pull@mvm.service loaded inactive dead Pull SourceMod plugin updates" ;;
   *ActiveState*) cat "$T/state" ;;
   *ExecMainStart*) cat "$T/started" ;;
   *) echo "systemctl $*" >> "$T/calls" ;;
 esac""",
     # -g = the map lines; anything else = the whole console. An echo typed into the pipe comes back when the game runs.
     "journalctl": """case "$*" in
+  *Traceback*) cat "$T/trace-$3" 2>/dev/null ;;
+  *"-n 8"*) echo "the end of the log of $3" ;;
   *" -g "*) cat "$T/map" ;;
   *) cat "$T/console"
      if [ -s "$T/typed" ]; then cat "$T/typed"; [ -e "$T/alive" ] && sed 's/^echo //; s/$/ /' "$T/typed"; fi ;;
@@ -25,7 +30,7 @@ exit 0""",
     "df": 'echo "Use%"; echo " $(cat "$T/disk")%"',
     "curl": 'echo "$*" >> "$T/looks"; exit "$(cat "$T/site_exit")"',
     "python3": """case "$*" in
-  *staff-alert.py*) echo "$*" >> "$T/told"; exit "$(cat "$T/told_exit")" ;;
+  *staff-alert.py*) echo "$*" >> "$T/told"; cat >> "$T/told_log"; exit "$(cat "$T/told_exit")" ;;
 esac
 echo q >> "$T/queries"
 [ "$(wc -l < "$T/queries")" -ge "$(cat "$T/answers_from")" ] && { echo 4; exit 0; }
@@ -154,6 +159,56 @@ class HealthCheck(unittest.TestCase):
         for _ in range(4):
             self.run_check()
         self.assertEqual(self.read("looks") + self.read("told"), "")
+
+    def test_a_helper_that_keeps_failing_is_told_once_a_day(self):
+        unit = "plugin-pull@mvm.service"
+        self.put(answers_from="1\n", **{"result-" + unit: "exit-code\n", "sub-" + unit: "failed\n"})
+        self.run_check()
+        self.run_check()
+        self.assertEqual(self.read("told"), "")     # 5 minutes: one failed download
+        for _ in range(3):
+            calls, log = self.run_check()
+        self.assertLeftAlone(calls)
+        self.assertEqual(calls, "")
+        self.assertIn("ok players=4", log)
+        self.assertEqual(self.read("told").count(" helperFailed "), 1)
+        self.assertIn("plugin updates (plugin-pull@mvm.service)", self.read("told"))
+        self.assertEqual(self.read("told_log"), "the end of the log of plugin-pull@mvm.service\n")
+        old = os.path.getmtime(self.path("titan-helper-told-" + unit)) - 86460
+        os.utime(self.path("titan-helper-told-" + unit), (old, old))
+        self.run_check()
+        self.assertEqual(self.read("told").count(" helperFailed "), 2)
+
+    def test_short_faults_of_a_helper_do_not_add_up(self):
+        unit = "plugin-pull@mvm.service"
+        self.put(answers_from="1\n")
+        for result in ("exit-code", "exit-code", "success", "exit-code", "exit-code", "success"):
+            self.put(**{"result-" + unit: result + "\n"})
+            self.run_check()
+        self.assertEqual(self.read("told"), "")
+
+    def test_a_helper_at_work_is_neither_good_nor_bad(self):
+        unit = "plugin-pull@mvm.service"
+        self.put(answers_from="1\n", **{"result-" + unit: "exit-code\n"})
+        for sub in ("failed", "failed", "start", "failed"):
+            self.put(**{"sub-" + unit: sub + "\n"})
+            self.run_check()
+        self.assertEqual(self.read("told").count(" helperFailed "), 1)
+
+    def test_a_helper_that_runs_on_with_errors_is_told(self):
+        self.put(answers_from="1\n", **{"sub-titan-mapfetch.service": "running\n",
+                                        "trace-titan-mapfetch.service": "Traceback (most recent call last):\n"})
+        for _ in range(4):
+            self.run_check()
+        self.assertEqual(self.read("told").count(" helperFailed "), 1)
+        self.assertIn("map downloads and map changes (titan-mapfetch.service)", self.read("told"))
+
+    def test_a_helper_alert_nobody_got_is_sent_again(self):
+        unit = "weapon-config-pull.service"
+        self.put(answers_from="1\n", told_exit="1\n", **{"result-" + unit: "exit-code\n"})
+        for _ in range(4):
+            self.run_check()
+        self.assertEqual(self.read("told").count(" helperFailed "), 2)
 
     def test_answers_after_five_misses(self):
         self.put(answers_from="6\n")

@@ -13,7 +13,11 @@ import {
 	missionTimeGroup,
 	openingGroup,
 } from "@hype/contracts/mission-times";
-import { NovusMissionCompletionModel, NovusStarTimesModel } from "@hype/db";
+import {
+	NovusMissionCompletionModel,
+	NovusStarRewardModel,
+	NovusStarTimesModel,
+} from "@hype/db";
 import { MVM_RATING } from "@hype/game-contract";
 
 import { notFound } from "../../lib/http";
@@ -45,7 +49,7 @@ const PAIR = {
 } as const;
 
 /** A mission with star times. */
-interface Starred {
+export interface Starred {
 	groups: Set<MissionTimeGroup>;
 	map: string;
 	/** Every way its star times name it. */
@@ -53,7 +57,7 @@ interface Starred {
 }
 
 /** Every mission with star times, by id. */
-const starredMissions = (): Promise<Map<string, Starred>> =>
+export const starredMissions = (): Promise<Map<string, Starred>> =>
 	cached(
 		"mission-stars:missions",
 		STARRED_CACHE_MS,
@@ -140,23 +144,43 @@ export async function missionStars(wanted: {
 	};
 }
 
-/** A player's best stars of each mission, of their ranked runs. */
+/** The star counts a player got a chest for, by mission as it is called now. */
+async function paidStars(steamId: string): Promise<Map<string, Set<number>>> {
+	const rows = await NovusStarRewardModel.find(
+		{ mission: { $ne: "" }, steamId },
+		{ _id: 0, map: 1, mission: 1, star: 1 }
+	)
+		.limit(MAX_PAIRS)
+		.lean<{ map: string; mission: string; star: number }[]>();
+	const out = new Map<string, Set<number>>();
+	for (const { map, mission, star } of rows) {
+		const id = missionId({ map, popfile: mission });
+		out.set(id, (out.get(id) ?? new Set()).add(star));
+	}
+	return out;
+}
+
+/**
+ * A player's best stars of each mission, of their ranked runs, and the chests
+ * they got: a run in which they played too few waves has stars but pays none.
+ */
 export const myMissionStars = (steamId: string): Promise<MyMissionStars> =>
 	cached(`mission-stars:mine:${steamId}`, CACHE_MS, async () => {
-		const rows = await NovusMissionCompletionModel.aggregate<
-			Row<{ stars: number }>
-		>([
-			{
-				$match: {
-					...RANKED,
-					...NOT_AFK,
-					map: { $gt: "" },
-					stars: { $type: "number" },
-					steamId,
+		const [rows, paid] = await Promise.all([
+			NovusMissionCompletionModel.aggregate<Row<{ stars: number }>>([
+				{
+					$match: {
+						...RANKED,
+						...NOT_AFK,
+						map: { $gt: "" },
+						stars: { $type: "number" },
+						steamId,
+					},
 				},
-			},
-			{ $group: { _id: PAIR, stars: { $max: "$stars" } } },
-			{ $limit: MAX_PAIRS },
+				{ $group: { _id: PAIR, stars: { $max: "$stars" } } },
+				{ $limit: MAX_PAIRS },
+			]),
+			paidStars(steamId),
 		]);
 		const out = new Map<string, MissionBestStars>();
 		for (const { _id, stars } of rows) {
@@ -167,8 +191,12 @@ export const myMissionStars = (steamId: string): Promise<MyMissionStars> =>
 			out.set(id, mine);
 		}
 		return {
-			items: [...out]
-				.map(([id, stars]) => ({ id, stars }))
-				.sort((a, b) => a.id.localeCompare(b.id)),
+			items: [...new Set([...out.keys(), ...paid.keys()])]
+				.sort((a, b) => a.localeCompare(b))
+				.map((id) => ({
+					id,
+					paid: [...(paid.get(id) ?? [])].sort((a, b) => a - b),
+					stars: out.get(id) ?? {},
+				})),
 		};
 	});

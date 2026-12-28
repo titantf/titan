@@ -4,7 +4,7 @@
 // (#1676), a Naming or Description Tag, a Strange tool (#1358) or a weapon kit
 // (#1658, #1844) with its Use button, and what they did to the copy shown. A
 // pet, a pet egg and pet food (#1608) have their card here too.
-import type { InventoryRow } from "@hype/contracts/inventory";
+import type { InspectResult, InventoryRow } from "@hype/contracts/inventory";
 import { itemTagKind } from "@hype/contracts/item-tags";
 import { strangeToolKind } from "@hype/contracts/strange-tools";
 import { isTitleResizer } from "@hype/contracts/title-size";
@@ -33,19 +33,25 @@ export const isToolItem = (item: InventoryRow): boolean =>
 	weaponKitKind(item.type) !== null;
 
 /** The cards of the tools; a wrapped present has none. */
-export function ToolPanels(props: {
+export function ToolPanels({
+	actions,
+	item,
+	onDone,
+}: {
+	/** What its owner can do with the copy; null for everyone else. */
+	actions: InspectResult["actions"];
 	item: InventoryRow;
 	onDone: () => void;
-	owned: boolean;
 }) {
-	return props.item.wrap ? null : (
+	const props = { item, onDone, owned: Boolean(actions) };
+	return item.wrap ? null : (
 		<>
 			<ItemTagPanel {...props} />
 			<StrangePanel {...props} />
 			<PaintPanel {...props} />
 			<TitleSizePanel {...props} />
 			<WeaponKitPanel {...props} />
-			<PetPanel {...props} />
+			<PetPanel {...props} stays={Boolean(actions?.refusals?.trade)} />
 		</>
 	);
 }

@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	chemistrySetOf,
 	type DrawableItem,
 	generatedArtKind,
 	inkOn,
@@ -119,6 +120,22 @@ describe("words", () => {
 		expect(two).toHaveLength(2);
 		expect(two[0]?.y).toBeLessThan(TAG_FACE.y);
 		expect(two[1]?.y).toBeGreaterThan(TAG_FACE.y);
+	});
+
+	test("a Chemistry Set says the words of the item it makes", () => {
+		const set = tagWords("Holy Chemistry Set: Name Tag: Heartless");
+		expect(set).toEqual(tagWords("Name Tag: Heartless"));
+		expect(songInitials("Grand Chemistry Set: REM: a-ha - Take On Me")).toBe(
+			"AH"
+		);
+	});
+
+	test("a Chemistry Set is known by its name", () => {
+		expect(chemistrySetOf("Sacred Chemistry Set: Trail: One Piece")).toEqual({
+			rarity: "Sacred",
+			target: "Trail: One Piece",
+		});
+		expect(chemistrySetOf("Trail: One Piece")).toBeNull();
 	});
 
 	test("a record shows the song's initials", () => {

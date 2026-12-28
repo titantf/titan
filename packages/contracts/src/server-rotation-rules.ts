@@ -13,6 +13,15 @@ export const bareMap = (map: string): string =>
 export const sameMap = (a: string, b: string): boolean =>
 	bareMap(a).toLowerCase() === bareMap(b).toLowerCase();
 
+/** Whether the rotation has `map`, whatever the case. */
+export const rotationHas = (
+	rotation: { groups: readonly { maps: readonly string[] }[] },
+	map: string
+): boolean =>
+	rotation.groups.some((group) =>
+		group.maps.some((name) => sameMap(name, map))
+	);
+
 /** Different maps of a rotation. */
 export const rotationMapCount = (rotation: {
 	groups: readonly { maps: readonly string[] }[];

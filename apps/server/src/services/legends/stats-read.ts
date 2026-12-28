@@ -8,7 +8,8 @@
 // for 30 s (10 min once it is beaten, when it can no longer change) and shared
 // by the leaderboard, the stats' top 10 and every rank and percentile. Shapes
 // and sorts are pure (stats-board.ts). A private profile shows as "A private
-// player" everywhere but to its owner.
+// player" to everybody but its owner and moderators; the board and the legend
+// stats are the same for everybody.
 import { legendLedgerKind } from "@hype/contracts/legends-ledger";
 import {
 	LEGEND_STATS_TOP,
@@ -24,6 +25,7 @@ import {
 import { LegendLedgerModel } from "@hype/db";
 import { cursorFilter, cursorPage, cursorRange } from "@hype/db/lib/pagination";
 
+import type { HistoryViewer } from "../inventory/history-players";
 import {
 	type BreakdownGroup,
 	breakdownOf,
@@ -321,7 +323,7 @@ function entryView(
 	d: LedgerLean,
 	profiles: Map<string, ProfileLean>,
 	servers: Map<string, ServerLean>,
-	viewerId: string | null
+	viewer: HistoryViewer | null
 ): LegendLedgerEntry {
 	return {
 		amount: cents(d.amount),
@@ -334,7 +336,7 @@ function entryView(
 		map: d.map ?? null,
 		mode: d.mode ?? null,
 		player: d.steamId
-			? playerView(d.steamId, profiles.get(d.steamId), viewerId)
+			? playerView(d.steamId, profiles.get(d.steamId), viewer)
 			: null,
 		server: d.serverId ? serverRef(String(d.serverId), servers) : null,
 		team: d.team ?? null,
@@ -346,12 +348,12 @@ function entryView(
 /**
  * `GET /stats/:slot/ledger`: the legend's statement, newest minute first,
  * by player and kind when asked. A private player's own rows are empty to
- * everyone else.
+ * everyone else but moderators.
  */
 export async function legendLedger(
 	slot: number,
 	q: LegendLedgerQuery,
-	viewerId: string | null
+	viewer: HistoryViewer | null
 ): Promise<LegendLedgerPage | null> {
 	const boss = await legendFor(slot, q.season);
 	if (!boss) {
@@ -360,7 +362,7 @@ export async function legendLedger(
 	const legend = refOf(boss);
 	if (q.steamId) {
 		const profile = (await profilesOf([q.steamId])).get(q.steamId);
-		if (hidesProfile(profile, viewerId)) {
+		if (hidesProfile(profile, viewer)) {
 			return {
 				items: [],
 				legend,
@@ -394,7 +396,7 @@ export async function legendLedger(
 		serversOf(page.items.map((d) => d.serverId)),
 	]);
 	return {
-		items: page.items.map((d) => entryView(d, profiles, servers, viewerId)),
+		items: page.items.map((d) => entryView(d, profiles, servers, viewer)),
 		legend,
 		nextCursor: page.nextCursor,
 		...(total === undefined ? {} : { total }),

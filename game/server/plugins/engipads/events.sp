@@ -158,7 +158,7 @@ public Action EurekaTeleport(int iClient, const char[] szCommand, int nArgs)
 		int i = -1;
 		while ((i = FindEntityByClassname2(i, "obj_teleporter")) != -1)
 		{
-			if (IsValidEntity(i) && g_iPadType[i] && TF2_GetObjectMode(i) == TFObjectMode_Exit)
+			if (IsValidEntity(i) && g_iPadType[i] && TF2_GetObjectMode(i) == TFObjectMode_Exit && GetEntPropEnt(i, Prop_Send, "m_hBuilder") == iClient)
 			{
 				EmitGameSoundToClient(iClient, "Player.UseDeny", iClient);
 				return Plugin_Handled;

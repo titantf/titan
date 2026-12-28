@@ -201,7 +201,7 @@ static void MapPool_Leave()
 }
 
 /** Puts the server's own copy (`<file>.own`) back when `path` is one written here. */
-static void MapPool_Restore(const char[] path)
+void MapPool_Restore(const char[] path)
 {
 	char own[PLATFORM_MAX_PATH], line[128];
 	MapPool_FirstLine(path, line, sizeof(line));

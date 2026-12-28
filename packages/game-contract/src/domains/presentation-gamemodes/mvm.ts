@@ -214,6 +214,12 @@ const Estimate = {
 	mods: MvmMods.optional(),
 };
 
+/**
+ * The team the run counts for so far (#1443), as the plugin counted it; never
+ * less than the players listed. Older plugins send none.
+ */
+const TeamSize = Clamped(1, MAX_PLAYERS).optional();
+
 export const mvmWave = defineEvent({
 	class: "progress",
 	description:
@@ -236,6 +242,7 @@ export const mvmWave = defineEvent({
 		sessionKey: SessionKey,
 		startTick: z.number().int().min(0).default(0),
 		success: z.boolean(),
+		teamSize: TeamSize,
 		unranked: Unranked,
 		versions: Versions,
 		wave: z.number().int().min(1).max(MVM_MAX_WAVES),
@@ -278,6 +285,7 @@ export const mvmMissionComplete = defineEvent({
 		players: z.array(SteamId64).min(1).max(MAX_PLAYERS),
 		popfile: MvmPopfile.default(""),
 		sessionKey: SessionKey,
+		teamSize: TeamSize,
 		unranked: Unranked,
 		versions: Versions,
 		waves: z.number().int().min(1).max(MVM_MAX_WAVES),

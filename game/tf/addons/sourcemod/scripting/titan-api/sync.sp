@@ -1,8 +1,9 @@
 // titan-api: sync worker (§4.3): the ticks and the server's answers. Sending a batch: sync_batch.sp; retry waits:
 // sync_backoff.sp; bootstrap (§7.3): sync_bootstrap.sp; circuit breaker (§4.4): breaker.sp; revs (§7.2): revs.sp.
 //
-// ONE lane, one batch in flight. Ordering is guaranteed per player by the chain
-// (prev_seq). Rows are deleted only after the server answered for them, so a crash,
+// One batch in flight per lane (lanes_pure.sp): MAIN, and PRESS for what a player just
+// did. Ordering is guaranteed per player by the chain (prev_seq).
+// Rows are deleted only after the server answered for them, so a crash,
 // a timeout or a lost response loses nothing (the server dedupes '<installId>:<seq>').
 
 /* --------------------------------- ticks ----------------------------------- */
@@ -11,11 +12,14 @@ void Sync_Tick()
 {
 	int wall = GetTime();
 	// Lost callback watchdog (should never happen with ripext, but never wedge the lane).
-	if (g_bInFlight && wall - g_iInFlightSince > g_iInFlightTimeout + 15)
+	for (int lane = 0; lane < LANES; lane++)
 	{
-		g_bInFlight = false;
-		g_iRequestSerial++;
-		Sync_Failure("request watchdog");
+		if (g_bInFlight[lane] && wall - g_iInFlightSince[lane] > g_iInFlightTimeout[lane] + 15)
+		{
+			g_bInFlight[lane] = false;
+			g_iRequestSerial[lane]++;
+			Sync_Failure("request watchdog");
+		}
 	}
 	if (g_State == TitanApi_Degraded && !g_bProbing && wall >= g_iCooldownUntil)
 	{
@@ -51,7 +55,6 @@ void Sync_Tick()
 			Players_EndStaleMapChanges();
 		}
 	}
-	Players_RefreshDue(wall);
 
 	Sync_TryFlush(false);
 
@@ -59,11 +62,14 @@ void Sync_Tick()
 	{
 		return;
 	}
+	// Only while online: what waits through an outage is spread again at its end (Sync_Success).
+	Players_RefreshDue(wall);
+	Missing_Tick(wall);
 	Revs_Tick(wall);
 	if (wall >= g_iNextRevalidate)
 	{
 		g_iNextRevalidate = wall + REVALIDATE_SECONDS;
-		Players_RefreshAll();
+		Players_RefreshAllSpread(REVALIDATE_SPREAD);
 	}
 	if (wall >= g_iNextBootstrap)
 	{
@@ -86,18 +92,19 @@ int RetryAfterSeconds(HTTPResponse response)
 	return 0;
 }
 
-public void OnBatchResponse(HTTPResponse response, any serial, const char[] error)
+public void OnBatchResponse(HTTPResponse response, any request, const char[] error)
 {
-	if (serial != g_iRequestSerial)
+	int lane = request % LANES;
+	if (request / LANES != g_iRequestSerial[lane])
 	{
 		return; // the watchdog gave up on this request; its rows are re-sent and deduplicated
 	}
 	// Clear the in-flight flag FIRST: a native error below can never wedge the lane (§4.7).
-	bool timedOut = GetTime() - g_iInFlightSince >= g_iInFlightTimeout - 1;
-	g_bInFlight = false;
+	bool timedOut = GetTime() - g_iInFlightSince[lane] >= g_iInFlightTimeout[lane] - 1;
+	g_bInFlight[lane] = false;
 	if (error[0] != '\0')
 	{
-		Sync_BackoffBatch(0);
+		Sync_BackoffBatch(lane, 0);
 		// A hang to the timeout counts more than a refused connection: two in
 		// a row open the breaker (~20 s) instead of five (~50 s).
 		Sync_Failure(error, timedOut ? BREAKER_TIMEOUT_WEIGHT : 1);
@@ -111,17 +118,17 @@ public void OnBatchResponse(HTTPResponse response, any serial, const char[] erro
 			JSONObject data = IsJsonResponse(response) ? view_as<JSONObject>(response.Data) : null;
 			if (data == null)
 			{
-				Sync_BackoffBatch(0);
+				Sync_BackoffBatch(lane, 0);
 				Sync_Failure("empty batch response");
 				return;
 			}
 			Sync_Success();
 			Sync_RecoverMaxBatch();
-			Sync_HandleBatch(data);
+			Sync_HandleBatch(lane, data);
 		}
 		case 401, 403:
 		{
-			Sync_BackoffBatch(0);
+			Sync_BackoffBatch(lane, 0);
 			if (IsAuthFailure(response, status))
 			{
 				Sync_OnAuthFailure(status);
@@ -144,7 +151,7 @@ public void OnBatchResponse(HTTPResponse response, any serial, const char[] erro
 					delete err;
 				}
 			}
-			Sync_BackoffBatch(0);
+			Sync_BackoffBatch(lane, 0);
 			char reason[96];
 			Format(reason, sizeof(reason), "install refused by the server: %s (admin action needed)", code);
 			SetApiState(TitanApi_Misconfigured, reason);
@@ -155,14 +162,14 @@ public void OnBatchResponse(HTTPResponse response, any serial, const char[] erro
 			g_iMaxBatch = g_iMaxBatch > 1 ? g_iMaxBatch / 2 : 1;
 			g_iBatchOkStreak = 0;
 			g_bMaxBatchHalved = true;
-			Sync_BackoffBatch(0);
+			Sync_BackoffBatch(lane, 0);
 			LogError("%s batch too large: max batch is now %d events", PLUGIN_TAG, g_iMaxBatch);
 		}
 		default:
 		{
 			// 400 (malformed body), 429, 5xx, proxies: back off and count a breaker failure.
 			int asked = RetryAfterSeconds(response);
-			Sync_BackoffBatch(BatchRetryAfter(status, asked));
+			Sync_BackoffBatch(lane, BatchRetryAfter(status, asked));
 			char reason[32];
 			Format(reason, sizeof(reason), "batch HTTP %d", status);
 			LogMessage("%s %s, asked to wait %d s: sending again soon", PLUGIN_TAG, reason, asked);
@@ -188,7 +195,7 @@ static void Sync_RecoverMaxBatch()
 	}
 }
 
-static void Sync_HandleBatch(JSONObject data)
+static void Sync_HandleBatch(int lane, JSONObject data)
 {
 	if (data.HasKey("serverTime"))
 	{
@@ -274,7 +281,7 @@ static void Sync_HandleBatch(JSONObject data)
 	}
 	Store_Commit();
 	delete backedOff;
-	g_InFlightSeqs.Clear();
+	g_InFlightSeqs[lane].Clear();
 
 	// Pass 2: callbacks and the persistent forward (after the commit).
 	for (int i = 0; i < count; i++)
@@ -331,6 +338,7 @@ static void Sync_HandleBatch(JSONObject data)
 	JSONObject hot = view_as<JSONObject>(data.Get("hot"));
 	if (hot != null)
 	{
+		Sync_TellOtherLane(lane, hot);
 		JSONObjectKeys keys = hot.Keys();
 		while (keys.ReadKey(steamid, sizeof(steamid)))
 		{
@@ -339,6 +347,7 @@ static void Sync_HandleBatch(JSONObject data)
 			{
 				Players_ApplyHot(steamid, values);
 				delete values;
+				Sync_CheckHot(lane, steamid);
 			}
 		}
 		delete keys;
@@ -347,6 +356,7 @@ static void Sync_HandleBatch(JSONObject data)
 	JSONObject revs = view_as<JSONObject>(data.Get("revs"));
 	if (revs != null)
 	{
+		Sync_TellOtherLane(lane, revs);
 		Revs_ApplyObject(revs);
 		delete revs;
 	}
@@ -358,13 +368,50 @@ static void Sync_HandleBatch(JSONObject data)
 		delete config;
 	}
 	// A batch cut by the size limits leaves rows waiting (next tick); else debounce.
-	if (g_bLastBatchFull)
+	if (lane == LANE_MAIN && g_bLastBatchFull)
 	{
 		g_bFlushRequested = true;
 	}
+	// An immediate row queued while this batch flew: no 1 s tick wait.
 	if (g_bUrgent)
 	{
-		RequestFrame(Frame_Flush); // an immediate row queued while this batch flew: no 1 s tick wait
+		RequestFrame(Frame_Flush);
+	}
+	else if (g_bPressLane)
+	{
+		RequestFrame(Frame_FlushPress);
+	}
+}
+
+/** The players of an answer (`hot` or `revs`): the other lane's batch in flight may have read them before. */
+static void Sync_TellOtherLane(int lane, JSONObject players)
+{
+	int other = LANES - 1 - lane;
+	if (!g_bInFlight[other])
+	{
+		return;
+	}
+	char steamid[STEAMID_LEN];
+	JSONObjectKeys keys = players.Keys();
+	while (keys.ReadKey(steamid, sizeof(steamid)))
+	{
+		g_FreshElsewhere[other].SetValue(steamid, true);
+	}
+	delete keys;
+}
+
+/** Two answers crossed: the hot values just set may be the older ones, so the next tick reads the player again. */
+static void Sync_CheckHot(int lane, const char[] steamid)
+{
+	bool fresh;
+	if (!g_FreshElsewhere[lane].GetValue(steamid, fresh))
+	{
+		return;
+	}
+	int client = Players_FindBySteamId(steamid);
+	if (client > 0)
+	{
+		g_iRefreshAt[client] = GetTime();
 	}
 }
 
@@ -393,6 +440,12 @@ void Sync_ApplyTuning(JSONObject config)
 				g_iMaxBatch = v;
 			}
 		}
+	}
+	bool pressLane = config.HasKey("pressLane") && config.GetBool("pressLane");
+	if (pressLane != g_bPressLane)
+	{
+		g_bPressLane = pressLane;
+		LogMessage("%s press lane %s", PLUGIN_TAG, pressLane ? "on: players' own actions go ahead of the rest" : "off");
 	}
 	if (config.HasKey("revPollMs"))
 	{

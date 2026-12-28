@@ -111,6 +111,12 @@ const STOCK_ROBOTS: readonly string[] = [
 	"Spy",
 ];
 
+/** Giants whose name does not say so: both are a MiniBoss in Valve's files. */
+const STOCK_GIANTS: ReadonlySet<string> = new Set([
+	"heavyweapons_heater",
+	"soldier_burstfire",
+]);
+
 interface ReadyRobot {
 	botClass: BotClass;
 	giant: boolean;
@@ -146,6 +152,11 @@ const WORDS: Readonly<Record<string, string>> = {
 	TeleIn: "Teleporter Entrance",
 };
 
+/** Whether a template's name says that it is a giant. */
+const isGiantName = (template: string): boolean =>
+	GIANT_WORD.test(template) ||
+	STOCK_GIANTS.has(template.replace(TEMPLATE_PREFIX, "").toLowerCase());
+
 /** "Giant_Soldier_RocketPush" to "Giant Soldier: Rocket Push". */
 function templateLabel(template: string): string {
 	const parts = template.replace(TEMPLATE_PREFIX, "").split("_");
@@ -157,8 +168,10 @@ function templateLabel(template: string): string {
 	if (BUSTER_WORD.test(template) || !botClass) {
 		return rest;
 	}
-	const giant = parts.some((part) => GIANT_PART.test(part)) ? "Giant " : "";
-	const name = `${giant}${classLabel(botClass)}`;
+	const giant =
+		parts.some((part) => GIANT_PART.test(part)) ||
+		STOCK_GIANTS.has(parts.join("_").toLowerCase());
+	const name = `${giant ? "Giant " : ""}${classLabel(botClass)}`;
 	return rest ? `${name}: ${rest}` : name;
 }
 
@@ -175,7 +188,7 @@ export const READY_ROBOTS: readonly ReadyRobot[] = STOCK_ROBOTS.flatMap(
 			? [
 					{
 						botClass,
-						giant: GIANT_WORD.test(name),
+						giant: isGiantName(name),
 						icon: stockPicture(name),
 						label: templateLabel(template),
 						template,
@@ -240,14 +253,41 @@ const pictureOf = (bot: Bot, templates: readonly KvNode[]) =>
 		? hudPicture(bot.classIcon)
 		: templatePicture(bot.template.trim(), templates);
 
-/** A robot this big or bigger is a giant (Valve's are 1.75). */
-const GIANT_SCALE = 1.5;
+/** Valve's biggest normal robot, the Steel Gauntlet; its giants are 1.75. */
+const NORMAL_SCALE = 1.5;
 
-const isGiant = (bot: Bot): boolean =>
+const isBig = (scale: string): boolean => (numberOf(scale) ?? 0) > NORMAL_SCALE;
+
+/**
+ * Whether a template makes a giant: by its name, or by what it or the template
+ * it is made from sets, the mission's templates first.
+ */
+function isGiantTemplate(name: string, templates: readonly KvNode[]): boolean {
+	const own = ownTemplate(name, templates);
+	if (!Array.isArray(own?.value)) {
+		return isGiantName(name);
+	}
+	return (
+		GIANT_WORD.test(name) ||
+		isBig(childText(own.value, "Scale")) ||
+		own.value.some(
+			({ key, value }) =>
+				key.toLowerCase() === "attributes" &&
+				typeof value === "string" &&
+				value.toLowerCase() === "miniboss"
+		) ||
+		isGiantTemplate(
+			childText(own.value, "Template").trim(),
+			templates.filter((node) => node !== own)
+		)
+	);
+}
+
+const isGiant = (bot: Bot, templates: readonly KvNode[] = []): boolean =>
 	bot.attributes.includes("MiniBoss") ||
-	(numberOf(bot.scale) ?? 0) >= GIANT_SCALE ||
-	GIANT_WORD.test(bot.template) ||
-	GIANT_WORD.test(bot.classIcon);
+	isBig(bot.scale) ||
+	GIANT_WORD.test(bot.classIcon) ||
+	isGiantTemplate(bot.template.trim(), templates);
 
 /** What to call a robot: its name, its template or its class. */
 export function robotLabel(bot: Bot): string {
@@ -297,7 +337,8 @@ export function faceOf(
 		BUSTER_WORD.test(spawner.template) || BUSTER_WORD.test(spawner.classIcon);
 	const known = botClass ? CLASS_IDS[botClass] : "unknown";
 	return {
-		giant: isGiant(spawner),
+		// Every Sentry Buster is a MiniBoss: its own picture says enough.
+		giant: isGiant(spawner, buster ? [] : templates),
 		icon: pictureOf(spawner, templates),
 		label: robotLabel(spawner),
 		look: buster ? "buster" : known,

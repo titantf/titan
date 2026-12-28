@@ -11,8 +11,9 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
-import { ApiError, api } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
+import { retryLostConnection } from "@/lib/query-policy";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { boardHref, scopeName, standingOnBoard } from "./board-scope";
@@ -114,7 +115,7 @@ export function YourStanding({
 		enabled: signedIn,
 		queryFn: () => api.get<PlayerStanding>("/api/stats/leaderboards/me"),
 		queryKey: ["stats", "leaderboards", "me"],
-		retry: (count, error) => !(error instanceof ApiError) && count < 2,
+		retry: retryLostConnection,
 		staleTime: 60_000,
 	});
 	const sample = useMemo(() => sampleStanding(scope), [scope]);

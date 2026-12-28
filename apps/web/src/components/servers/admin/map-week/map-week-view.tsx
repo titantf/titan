@@ -26,11 +26,7 @@ export function MapWeekView({ canEdit }: { canEdit: boolean }) {
 	return (
 		<div className="space-y-5">
 			<WeekPicksPanel canEdit={canEdit} data={data} />
-			<WeekListPanel
-				canEdit={canEdit}
-				key={data.list.join()}
-				list={data.list}
-			/>
+			<WeekListPanel canEdit={canEdit} list={data.list} />
 			<WeekPoolsPanel canEdit={canEdit} data={data} />
 		</div>
 	);

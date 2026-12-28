@@ -79,7 +79,7 @@ const ART: Record<ChapterScene, Art> = {
 		merc: FK456,
 		position: "15% 60%",
 		shot: "/legends/art/bounties.webp",
-		stamps: ["$0.10 to $100,000", "Type !bounty"],
+		stamps: ["$0.10 to $10,000", "Type !bounty"],
 		word: "Wanted",
 	},
 	taunts: {

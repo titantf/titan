@@ -3,7 +3,8 @@
 // "The Amplifier" 2.x by RainBolt Dash (plugin), Jumento M.D. (idea and model), Naris and FlaminSarge
 // (AlliedModders, GPL), the plugin titan's FF2, trade_ and gm_ maps load as plugins/disabled/Amplifier
 // (myst's "Titan.TF - The Amplifier" build). Ported to SourceMod 1.12 for MvM and x1000 (titantf/titan#818):
-//   - MvM maps: only human RED players can build one and only they get its buff, never robots.
+//   - MvM maps: only humans on the players' side (RED, or BLU on Attack on Teufort, titantf/titan#3560) can build
+//     one and only they get its buff, never robots.
 //   - Every map: it buffs its builder's team only (2.x also let disguised enemy spies use it).
 //   - MvM maps and x1000 (tf2x1000_enabled 1): amplifier_condition_x1000 (mini-crits) and the Dispenser's
 //     own health, so MvM building upgrades and x1000 health stay. Other maps keep 2.x: crits, 216 health.
@@ -21,6 +22,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <titan/common/tag>
+#include <titan/common/aot-side>
 #undef REQUIRE_PLUGIN
 #undef REQUIRE_EXTENSIONS
 #include <titan/api> // optional: the setting amplifier, who has Titan Launcher
@@ -44,6 +46,12 @@ public Plugin myinfo =
 	version     = AMP_VERSION,
 	url         = "https://titan.tf"
 };
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	Titan_MarkAotOptional();
+	return APLRes_Success;
+}
 
 char BUILDINGS[][] = {"Dispenser", "Amplifier"};
 char TELEPORTED[][] = {"teleported_red", "teleported_blue"};   // by TeamSkin
@@ -183,10 +191,10 @@ bool IsCrit(TFCond cond)
 	return false;
 }
 
-// MvM: human RED players only; robots never build or get one.
+// MvM: only humans on the players' side; robots never build or get one.
 bool MayBuild(int client)
 {
-	return !IsMvM() || (!IsFakeClient(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red));
+	return !IsMvM() || (!IsFakeClient(client) && GetClientTeam(client) == Titan_HumanTeam());
 }
 
 public void OnBuilt(Event event, const char[] name, bool dontBroadcast)

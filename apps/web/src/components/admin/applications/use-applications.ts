@@ -3,20 +3,22 @@
 // Data of /admin/applications (#1363): the list's address-bar filters, its
 // endless query, one application, and the staff writes. The markup lives in
 // ./application-list.tsx, ./application-detail.tsx and ./application-editor.tsx.
+import type {
+	ApplicationCreateInput,
+	ApplicationDetail,
+	ApplicationListResponse,
+	ApplicationUpdateInput,
+} from "@hype/contracts/admin-applications";
 import {
 	APPLICATION_DATE_FILTERS,
 	APPLICATION_ELIGIBILITY_FILTERS,
 	APPLICATION_ROLE_FILTERS,
 	APPLICATION_STATUS_FILTERS,
-	type ApplicationCreateInput,
 	type ApplicationDateFilter,
-	type ApplicationDetail,
 	type ApplicationEligibilityFilter,
-	type ApplicationListResponse,
 	type ApplicationRoleFilter,
 	type ApplicationStatusFilter,
-	type ApplicationUpdateInput,
-} from "@hype/contracts/admin-applications";
+} from "@hype/contracts/application-text";
 import {
 	keepPreviousData,
 	useInfiniteQuery,

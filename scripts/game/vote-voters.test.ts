@@ -11,7 +11,7 @@ const TITAN = "tf/addons/sourcemod/scripting";
 const PLUGINS = "server/plugins";
 const START = /(?<!native bool )\b(?:NativeVotes_Display|VoteMenu)\(/gu;
 const NO_BOTS =
-	/\b(?:IsFakeClient\((?:i|client)\)|(?:Vote_IsVoter|Admin_IsHuman|Player_IsDefender)\(i\))/u;
+	/\b(?:IsFakeClient\((?:i|client)\)|(?:Vote_IsVoter|Vote_IsDefender|Admin_IsHuman|Player_IsDefender)\(i\))/u;
 
 const read = (rel: string) =>
 	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");

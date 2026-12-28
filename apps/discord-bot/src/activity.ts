@@ -25,8 +25,13 @@ export interface ActivityDeps {
 }
 
 export interface ActivityCounter {
-	/** Sends every finished slot. Never throws; a failed one is sent again. */
-	flush: () => Promise<void>;
+	/**
+	 * Sends every finished slot, with `open` also the running one: at a stop,
+	 * when nothing is counted any more. The backend pays a member once per slot,
+	 * so what the next process counts in the same slot adds only new members.
+	 * Never throws; a failed one is sent again.
+	 */
+	flush: (open?: boolean) => Promise<void>;
 	/** Gateway dispatch events (GatewayOptions.onEvent). */
 	onEvent: (type: string, data: unknown) => void;
 }
@@ -77,14 +82,14 @@ export function createActivityCounter(deps: ActivityDeps): ActivityCounter {
 	}
 
 	return {
-		async flush() {
-			const open = current();
+		async flush(open = false) {
+			const running = current();
 			for (const [key, slot] of [...slots]) {
-				if (key >= open) {
+				if (key >= running && !open) {
 					continue;
 				}
 				try {
-					if (open - key <= MAX_SLOTS_KEPT) {
+					if (running - key <= MAX_SLOTS_KEPT) {
 						// biome-ignore lint/performance/noAwaitInLoops: oldest slot first
 						await send(key, activeIn(slot));
 						problem = "";

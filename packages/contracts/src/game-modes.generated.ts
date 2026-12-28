@@ -191,7 +191,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "kart-racing",
 		law: "",
-		maps: "tfkart_",
+		maps: "tfkart_ kart_ kr_",
 		name: "Kart Racing",
 		servertypes: "",
 		sets: "round",
@@ -355,7 +355,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "team-racing",
 		law: "",
-		maps: "balloon_race_ steamboat_race_",
+		maps: "balloon_race_ steamboat_race wacky_races_",
 		name: "Team Racing",
 		servertypes: "",
 		sets: "round",

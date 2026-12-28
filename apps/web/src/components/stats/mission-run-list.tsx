@@ -72,8 +72,27 @@ export function RunMarks({
 	);
 }
 
+/** The runs a tall screen shows at once. */
+const FIRST_RUNS = 5;
+
+/**
+ * A run further down is styled and laid out once it comes near the screen: a
+ * page of 25 teams is thousands of elements, ten seconds of work for a slow
+ * phone (#1459). The margin keeps what hangs over the card.
+ */
+const LATE_RUN =
+	"[contain-intrinsic-block-size:auto_14rem] [content-visibility:auto] [overflow-clip-margin:0.75rem]";
+
 /** With very large text (under 19rem) the picture and the time get own lines. */
-function Run({ me, run }: { me: string | null; run: MissionRunItem }) {
+function Run({
+	late,
+	me,
+	run,
+}: {
+	late: boolean;
+	me: string | null;
+	run: MissionRunItem;
+}) {
 	const { mission, mode, players, seconds, server, stars, status } = run;
 	const why = status === "invalid" ? null : unrankedText(run);
 	const map = prettyMap(mission.map);
@@ -87,8 +106,10 @@ function Run({ me, run }: { me: string | null; run: MissionRunItem }) {
 		<li
 			className={cn(
 				"relative flex gap-3 rounded-xl bg-card p-3 transition-colors hover:bg-tint-strong has-[h2_a:focus-visible]:ring-2 has-[h2_a:focus-visible]:ring-ring max-[19rem]:flex-col sm:gap-4",
-				status === "invalid" && "text-muted-foreground"
+				status === "invalid" && "text-muted-foreground",
+				late && LATE_RUN
 			)}
+			data-late-row={late ? "" : undefined}
 		>
 			<MapPicture
 				className="aspect-[16/10] h-fit w-20 shrink-0 rounded-lg sm:w-32"
@@ -96,14 +117,22 @@ function Run({ me, run }: { me: string | null; run: MissionRunItem }) {
 			/>
 			<div className="min-w-0 flex-1 space-y-1.5">
 				<div className="flex items-start justify-between gap-3 max-[19rem]:flex-wrap">
-					<h2 className="min-w-0 break-words font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
-						<Link
-							className="outline-none after:absolute after:inset-0 focus-visible:underline"
-							href={missionRunHref(run.id)}
-						>
-							{mission.name}
-						</Link>
-					</h2>
+					<div className="min-w-0 space-y-1.5">
+						<h2 className="min-w-0 break-words font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
+							<Link
+								className="outline-none after:absolute after:inset-0 focus-visible:underline"
+								href={missionRunHref(run.id)}
+							>
+								{mission.name}
+							</Link>
+						</h2>
+						<p className="text-muted-foreground text-xs">
+							{facts.join(", ")}
+							{" · "}
+							<RelativeTime date={run.completedAt} withTitle />
+							{why ? ` · ${why}` : null}
+						</p>
+					</div>
 					<span className="shrink-0 text-right text-sm">
 						{seconds === null ? null : (
 							<b className="block tabular-nums">
@@ -114,16 +143,10 @@ function Run({ me, run }: { me: string | null; run: MissionRunItem }) {
 						<RunMarks personalBest={run.personalBest} rank={run.rank} />
 					</span>
 				</div>
-				<p className="text-muted-foreground text-xs">
-					{facts.join(", ")}
-					{" · "}
-					<RelativeTime date={run.completedAt} withTitle />
-					{why ? ` · ${why}` : null}
-				</p>
 				{status === "invalid" ? <RunInvalid invalid={run.invalid} /> : null}
 				<Earned rewards={run.rewards} />
 				{/* Over the link of the whole row, so the names open their profiles. */}
-				<div className="relative z-10 w-fit max-w-full text-[13px]">
+				<div className="relative z-10 w-fit max-w-full pt-1 text-[13px]">
 					<Team me={me} players={players} waves={run.waves} />
 				</div>
 			</div>
@@ -136,8 +159,8 @@ export function MissionRunItems({ runs }: { runs: MissionRunItem[] }) {
 	const me = useMySteamId();
 	return (
 		<ul className="space-y-2">
-			{runs.map((run) => (
-				<Run key={run.id} me={me} run={run} />
+			{runs.map((run, i) => (
+				<Run key={run.id} late={i >= FIRST_RUNS} me={me} run={run} />
 			))}
 		</ul>
 	);

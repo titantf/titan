@@ -77,6 +77,19 @@ stock bool Times_IsSkip(int wave, int won, bool seen)
 	return wave > 1 && seen && wave != won + 1;
 }
 
+/**
+ * What the next start of wave 1 is marked with after TF2's mvm_reset_stats: nothing when the mission
+ * starts over. After a jump to another wave the mark stays, or it is `skipped`, as the cash stays.
+ */
+stock int Times_CarryAfterReset(int mark, bool jump, int skipped)
+{
+	if (!jump)
+	{
+		return 0;
+	}
+	return mark != 0 ? mark : skipped;
+}
+
 /** 62 is "1:02", 3725 is "1:02:05". */
 void Times_Clock(int seconds, char[] out, int maxlen)
 {

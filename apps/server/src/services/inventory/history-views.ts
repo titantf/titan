@@ -41,12 +41,19 @@ export type Entry = ItemHistoryEntry & { _id: ObjectId };
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** What holds a copy that is out of the bag, by the `via` of its entry. */
+const HELD_BY: Readonly<Record<string, ItemState>> = {
+	collection: "collected",
+	expedition: "away",
+	stadium: "away",
+};
+
 const stateOf = (last: Entry): ItemState => {
 	if (last.location === "market") {
 		return "listed";
 	}
 	if (last.location === "bank") {
-		return last.via === "collection" ? "collected" : "staked";
+		return HELD_BY[last.via ?? ""] ?? "staked";
 	}
 	if (last.location === "gone") {
 		return last.event === "used" || last.event === "revoked"

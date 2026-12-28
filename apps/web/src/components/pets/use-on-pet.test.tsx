@@ -15,7 +15,7 @@ import {
 	renderWithSwitches,
 } from "@/lib/testing/render-with-switches";
 
-import { petChoices } from "./pet-choice";
+import { missingPets, petChoices, pickedLine, withRest } from "./pet-choice";
 import { type PetUse, UseOnPetCard } from "./use-on-pet";
 
 const pet = (over: Partial<OwnPet>): OwnPet => ({
@@ -60,6 +60,7 @@ const pet = (over: Partial<OwnPet>): OwnPet => ({
 	skin: 0,
 	species: 1,
 	speciesName: "Seal",
+	stats: { attack: 60, defence: 48, health: 52 },
 	title: null,
 	unusual: null,
 	xp: 0,
@@ -140,9 +141,39 @@ describe("the pet that is offered", () => {
 
 	test("is missing for a player without a pet, who reads how to get one", () => {
 		const html = card(FEED, { pets: [], total: 0, worn: null });
-		expect(html).toContain("You have no pet yet.");
+		expect(html).toContain("You have no pet at home.");
+		// Theirs may only be away.
+		expect(html).toContain("back from an expedition or a stadium");
 		expect(html).toContain('href="/shop?q=Pet+Egg"');
 		expect(html).not.toContain("<button");
+	});
+});
+
+describe("a player with more pets than one page", () => {
+	const CARL = pet({ id: "carl", name: "Carl" });
+
+	test("picks from all pages, each pet once", () => {
+		const first = answer({ pages: 3, total: 3 });
+		const every = withRest(first, [
+			answer({ page: 2, pets: [REX, CARL] }),
+			answer({ page: 3, pets: [] }),
+		]);
+		expect(every.pets.map(({ id }) => id)).toEqual(["bob", "rex", "carl"]);
+		expect(every.worn).toEqual(REX);
+		expect(withRest(first, []).pets).toEqual(first.pets);
+	});
+
+	test("reads which pets the list lacks", () => {
+		expect(missingPets({ loading: false, pages: 1, read: 1 })).toBeNull();
+		expect(missingPets({ loading: false, pages: 3, read: 3 })).toBeNull();
+		expect(missingPets({ loading: true, pages: 3, read: 1 })).toContain(
+			"loading"
+		);
+		expect(missingPets({ loading: false, pages: 12, read: 10 })).toBe(
+			"Only your 1,000 highest level pets are in this list."
+		);
+		expect(pickedLine(2, 3, null)).toBe("2 of 3 picked");
+		expect(pickedLine(0, 3, "More.")).toBe("0 of 3 picked. More.");
 	});
 });
 

@@ -21,6 +21,7 @@ import {
 	WidgetLink,
 	WidgetLoading,
 } from "@/components/home-widgets/widget-card";
+import { WidgetFailed } from "@/components/home-widgets/widget-failed";
 import { timeLeft } from "@/components/seasons/season-look";
 import { ApiError, api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
@@ -207,9 +208,9 @@ export function CommunityWidget({ signedIn }: { signedIn: boolean }) {
 		);
 	} else if (error) {
 		body = (
-			<WidgetEmpty icon={UsersIcon}>
+			<WidgetFailed icon={UsersIcon} queries={[query]}>
 				The community contract could not be loaded.
-			</WidgetEmpty>
+			</WidgetFailed>
 		);
 	}
 	return (

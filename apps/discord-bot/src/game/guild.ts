@@ -89,17 +89,8 @@ function blocksOf({
 const noGuild = (tag: string) =>
 	`No guild has the tag "${escapeText(tag)}". The guild list is on the website.`;
 
-const REFUSED: Record<
-	Exclude<
-		GuildInviteAnswer["status"],
-		"joined" | "not_found" | "not_linked" | "refused"
-	>,
-	string
-> = {
-	banned: "A banned account cannot join a guild.",
-	no_invite:
-		"That guild has no open invite for you. An Officer can send one, or you can ask to join on its page.",
-};
+const NO_INVITE =
+	"That guild has no open invite for you. An Officer can send one, or you can ask to join on its page.";
 
 function inviteReply(
 	ctx: CommandContext,
@@ -128,8 +119,12 @@ function inviteReply(
 			return notice(escapeText(answer.message));
 		case "not_found":
 			return notice(noGuild(tag));
+		case "banned":
+			return notice(
+				`A banned account cannot join a guild. You can see the ban and appeal it at ${ctx.site("/banned")}.`
+			);
 		default:
-			return notice(REFUSED[answer.status]);
+			return notice(NO_INVITE);
 	}
 }
 

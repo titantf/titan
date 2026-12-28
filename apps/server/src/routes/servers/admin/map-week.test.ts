@@ -54,7 +54,7 @@ const put = async (path: string, body: unknown) => {
 	const res = await send(admin, "PUT", `/admin/map-week/${path}`, body);
 	return {
 		body: (await res.json()) as StaffMapWeek & {
-			error?: { message: string };
+			error?: { code: string; message: string };
 		},
 		status: res.status,
 	};
@@ -165,6 +165,24 @@ describe("the pick", () => {
 		expect(body.choices).toEqual([]);
 		const old = utcWeek(new Date(NOW.getTime() - 7 * DAY_MS));
 		expect((await put(`weeks/${old}`, { map: LIBRARY[0] })).status).toBe(400);
+	});
+
+	test("a save from an old list is refused, whatever the order", async () => {
+		const [first = "", second = "", third = ""] = LIBRARY;
+		const mine = { maps: [first, second], was: [] };
+		expect((await put("list", mine)).status).toBe(200);
+		// The second admin still has the empty list on the page.
+		const late = await put("list", { maps: [third], was: [] });
+		expect(late.status).toBe(409);
+		expect(late.body.error?.code).toBe("MAP_WEEK_LIST_CHANGED");
+		// The weeks go through it in order, so another order is another list.
+		const turned = await put("list", { maps: [third], was: [second, first] });
+		expect(turned.status).toBe(409);
+		expect(await logMessages()).toHaveLength(1);
+
+		const next = await put("list", { maps: [third], was: [first, second] });
+		expect(next.status).toBe(200);
+		expect(next.body.list).toEqual([third]);
 	});
 
 	test("refuses a map the library does not know", async () => {

@@ -74,6 +74,21 @@ describe("paceLine", () => {
 		);
 	});
 
+	test("on somebody else's contract it is this pace, not yours", () => {
+		const line = paceLine(
+			{
+				basis: "play",
+				fraction: 0.4,
+				kind: "eta",
+				measuredSeconds: 7200,
+				secondsLeft: 10_800,
+				verdict: "on-pace",
+			},
+			"this"
+		);
+		expect(line?.text).toBe("About 3 h of play left at this pace");
+	});
+
 	test("no estimate is said in words, or not at all", () => {
 		expect(paceLine({ kind: "none", reason: "early" })?.text).toBe(
 			"Too early to estimate"

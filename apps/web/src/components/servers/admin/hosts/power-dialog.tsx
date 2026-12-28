@@ -3,10 +3,10 @@
 import {
 	type HostChange,
 	isStoppingAction,
+	mayHavePlayers,
 	POWER_LABELS,
-	POWER_REASON_MAX,
-	POWER_REASON_MIN,
 	type PowerAction,
+	type PowerState,
 } from "@hype/contracts/staff-server-hosts";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -17,17 +17,15 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
-import { Input } from "@hype/ui/components/input";
 import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { api, errorMessage } from "@/lib/api-client";
-import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { hostApi, useRefreshHost } from "./host-queries";
+import { playersRefusal, reasonTooShort, StopReason } from "./stop-reason";
 
 const REASON_ID = "power-reason";
 
@@ -43,10 +41,14 @@ export interface PowerRoute {
 	api: string;
 	/** Who reads the reason. */
 	note: string;
+	/** Reads the status again. */
 	onSent: () => void;
 }
 
-/** Asks before a power action; with players on, it needs a reason. */
+/**
+ * Asks before a power action; with players on, or when nobody can say how
+ * many, it needs a reason.
+ */
 export function PowerDialog({
 	action,
 	id,
@@ -54,18 +56,31 @@ export function PowerDialog({
 	onClose,
 	players,
 	power: route,
+	state,
 }: {
 	action: PowerAction | null;
 	id: string;
 	name: string;
 	onClose: () => void;
-	players: number;
+	/** Null: unknown. */
+	players: number | null;
 	power?: PowerRoute;
+	state: PowerState | null;
 }) {
 	const refresh = useRefreshHost(id);
 	const [reason, setReason] = useState("");
-	const forced = action !== null && isStoppingAction(action) && players > 0;
-	const short = forced && reason.trim().length < POWER_REASON_MIN;
+	const forced =
+		action !== null &&
+		isStoppingAction(action) &&
+		mayHavePlayers(players, state);
+	const short = forced && reasonTooShort(reason);
+	const readStatus = () => {
+		if (route) {
+			route.onSent();
+		} else {
+			refresh("status");
+		}
+	};
 	const power = useMutation({
 		mutationFn: (next: PowerAction) =>
 			api.post<HostChange>(route?.api ?? hostApi(id, "/power"), {
@@ -73,8 +88,12 @@ export function PowerDialog({
 				force: forced,
 				reason: reason.trim(),
 			}),
-		onError: (error) =>
-			toast.error(errorMessage(error, "The server did not take it")),
+		onError: (error) => {
+			toast.error(errorMessage(error, "The server did not take it"));
+			if (playersRefusal(error)) {
+				readStatus();
+			}
+		},
 		onSuccess: ({ pending }, next) => {
 			toast.success(
 				pending
@@ -83,11 +102,7 @@ export function PowerDialog({
 			);
 			setReason("");
 			onClose();
-			if (route) {
-				route.onSent();
-			} else {
-				refresh("status");
-			}
+			readStatus();
 		},
 	});
 	return (
@@ -117,28 +132,15 @@ export function PowerDialog({
 							</DialogTitle>
 							<DialogDescription>{WHAT[action]}</DialogDescription>
 						</DialogHeader>
-						{forced ? (
-							<p className="rounded-lg bg-warning/15 p-3 text-sm">
-								{countLabel(players, "player")} on the server now. They are
-								dropped from the game.
-							</p>
-						) : null}
-						<Field>
-							<FieldLabel htmlFor={REASON_ID}>
-								{forced ? "Reason" : "Reason (optional)"}
-							</FieldLabel>
-							<Input
-								autoComplete="off"
-								id={REASON_ID}
-								maxLength={POWER_REASON_MAX}
-								onChange={(e) => setReason(e.target.value)}
-								placeholder="Plugin update"
-								value={reason}
-							/>
-							<FieldDescription>
-								{route?.note ?? "Goes in the staff log with your name."}
-							</FieldDescription>
-						</Field>
+						<StopReason
+							id={REASON_ID}
+							needed={forced}
+							note={route?.note}
+							onChange={setReason}
+							placeholder="Plugin update"
+							players={players}
+							value={reason}
+						/>
 						<DialogFooter>
 							<Button onClick={onClose} type="button" variant="outline">
 								Cancel

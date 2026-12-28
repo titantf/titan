@@ -49,7 +49,7 @@ describe("myGame", () => {
 			)
 		).toEqual({
 			address: "1.2.3.4:27015",
-			server: "Titan #1",
+			server: "[SG] Titan #1",
 			state: "server",
 		});
 	});

@@ -119,7 +119,7 @@ export function CursorList<T>({
 			{(value, isSample) => (
 				<div className="space-y-3">
 					{children(value)}
-					{isSample ? null : <LoadMore query={query} />}
+					{isSample ? null : <LoadMore noun="entries" query={query} />}
 				</div>
 			)}
 		</QueryView>

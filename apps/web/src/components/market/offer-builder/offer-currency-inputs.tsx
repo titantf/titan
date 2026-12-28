@@ -6,7 +6,7 @@ import { Input } from "@hype/ui/components/input";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { LabeledField } from "@/components/core/labeled-field";
 import { useT } from "@/i18n/provider";
-import { formatCredits } from "@/lib/format";
+import { formatCredits, formatNumber } from "@/lib/format";
 
 import type { SideDraft } from "./offer-draft";
 
@@ -84,7 +84,9 @@ export function OfferCurrencyInputs({
 							onAmount("gems", e.target.value.replace(NON_DIGITS, ""))
 						}
 						placeholder={
-							maxGems === undefined ? "0" : t("max {maxGems}", { maxGems })
+							maxGems === undefined
+								? "0"
+								: t("max {maxGems}", { maxGems: formatNumber(maxGems) })
 						}
 						value={side.gems}
 					/>

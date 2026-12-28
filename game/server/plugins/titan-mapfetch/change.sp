@@ -73,7 +73,7 @@ bool StopChange(const char[] map)
 // (once a second) counts how long no vote is on the screen.
 static bool Waiting(bool second)
 {
-	if (g_sVoted[0] != '\0' || DirectComing())
+	if (g_sVoted[0] != '\0' || DirectComing() || ChangeWaits())
 	{
 		return true;
 	}
@@ -106,7 +106,7 @@ static bool HoldChange()
 		{
 			PrintToChatAll("%sThe map changes to %s as soon as its download is done.", TITAN_TAG, g_sVoted);
 		}
-		LogMessage("map change held: %s", g_sVoted[0] != '\0' ? g_sVoted : DirectComing() ? g_sDirect : "a map vote is running");
+		LogMessage("map change held: %s", g_sVoted[0] != '\0' ? g_sVoted : DirectComing() ? g_sDirect : ChangeWaits() ? "an asked change downloads" : "a map vote is running");
 		CreateTimer(1.0, Timer_Waiting, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
 	return true;

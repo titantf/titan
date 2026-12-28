@@ -79,7 +79,7 @@ export const legendsStatsRoutes = new Hono<AppEnv>()
 			const stats = await legendPlayerStats(
 				c.req.valid("param").steamId,
 				c.req.valid("query"),
-				c.get("user")?.id ?? null
+				c.get("user")
 			);
 			if (!stats) {
 				throw legendsNotFound();
@@ -153,7 +153,7 @@ export const legendsStatsRoutes = new Hono<AppEnv>()
 			const page = await legendLedger(
 				c.req.valid("param").slot,
 				c.req.valid("query"),
-				c.get("user")?.id ?? null
+				c.get("user")
 			);
 			if (!page) {
 				throw legendsNotFound();

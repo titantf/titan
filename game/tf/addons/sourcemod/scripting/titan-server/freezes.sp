@@ -18,6 +18,10 @@ int g_iFreezeCount;           // this map
 int g_iFreezeTotal;           // ms, this map
 int g_iFreezeWorst;           // ms, this map
 int g_iFreezeMade;            // entities made since the last frame
+Profiler g_hFreezePart;       // the same, up to the parts of a round start (#2834)
+float g_flFreezePart;         // ms in this frame that g_hFreezePart has counted
+int g_iFreezeFirst = -1;      // ms from the start of the frame to its first new entity
+int g_iFreezeRound = -1;      // ms from the start of the frame to its round start event
 char g_sFreezeEvent[32];      // the last event that makes the server work
 float g_flFreezeEvent;        // GetEngineTime() of it
 int g_iFreezeSpanCount[FREEZE_SPANS]; // slow frames in the first minutes of this map
@@ -30,8 +34,9 @@ float g_flFreezeSpeed = 1.0;  // its value in the last frame
 void Freezes_Init()
 {
 	g_hFreezeClock = new Profiler();
+	g_hFreezePart = new Profiler();
 	g_cvFreezeSpeed = FindConVar("host_timescale");
-	HookEvent("teamplay_round_start", Event_FreezeRound, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_start", Event_FreezeRound, EventHookMode_Pre); // before the work of the other plugins
 	HookEvent("teamplay_round_win", Event_FreezeRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("mvm_begin_wave", Event_FreezeWave, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_complete", Event_FreezeWaveEnd, EventHookMode_PostNoCopy);
@@ -40,9 +45,24 @@ void Freezes_Init()
 	LogMessage("Freezes: each frame of %d ms or more with players on is logged", FREEZE_MS);
 }
 
-public void Event_FreezeRound(Event event, const char[] name, bool dontBroadcast)
+public Action Event_FreezeRound(Event event, const char[] name, bool dontBroadcast)
 {
 	Freezes_Note("round start");
+	g_iFreezeRound = Freezes_Part();
+	return Plugin_Continue;
+}
+
+/** ms since the start of this frame, -1 before the first one of a map. */
+static int Freezes_Part()
+{
+	if (!g_bFreezeClock)
+	{
+		return -1;
+	}
+	g_hFreezePart.Stop();
+	g_flFreezePart += g_hFreezePart.Time * 1000.0;
+	g_hFreezePart.Start();
+	return RoundToNearest(g_flFreezePart);
 }
 
 public void Event_FreezeRoundEnd(Event event, const char[] name, bool dontBroadcast)
@@ -101,7 +121,10 @@ static void Freezes_LogLoaded(int client)
 
 void Freezes_OnEntityCreated()
 {
-	g_iFreezeMade++;
+	if (g_iFreezeMade++ == 0)
+	{
+		g_iFreezeFirst = Freezes_Part();
+	}
 }
 
 void Freezes_OnMapStart()
@@ -160,7 +183,11 @@ void Freezes_OnGameFrame()
 		ms = RoundToNearest(g_hFreezeClock.Time * 1000.0);
 	}
 	g_hFreezeClock.Start();
+	g_hFreezePart.Start();
 	g_bFreezeClock = true;
+	int first = g_iFreezeFirst, round = g_iFreezeRound;
+	g_iFreezeFirst = g_iFreezeRound = -1;
+	g_flFreezePart = 0.0;
 	// The frame in which the speed goes back to normal was still a slow one.
 	float speed = g_cvFreezeSpeed == null ? 1.0 : g_cvFreezeSpeed.FloatValue;
 	ms = Freeze_Beyond(ms, GetTickInterval(), speed < g_flFreezeSpeed ? speed : g_flFreezeSpeed);
@@ -169,11 +196,11 @@ void Freezes_OnGameFrame()
 	g_iFreezeMade = 0;
 	if (ms >= FREEZE_MS)
 	{
-		Freezes_Log(ms, made);
+		Freezes_Log(ms, made, first, round);
 	}
 }
 
-static void Freezes_Log(int ms, int made)
+static void Freezes_Log(int ms, int made, int first, int round)
 {
 	int humans, bots;
 	for (int client = 1; client <= MaxClients; client++)
@@ -215,11 +242,12 @@ static void Freezes_Log(int ms, int made)
 	{
 		return;
 	}
-	char map[PLATFORM_MAX_PATH], before[64];
+	char map[PLATFORM_MAX_PATH], before[64], parts[128];
 	GetCurrentMap(map, sizeof(map));
 	// The event can be inside the slow frame itself, so the time counts from the start of that frame.
 	float ago = now - float(ms) / 1000.0 - g_flFreezeEvent;
 	Freeze_Before(g_sFreezeEvent, ago < 0.0 ? 0.0 : ago, before, sizeof(before));
-	LogMessage("Freeze: %d ms on %s, %.0f s into the map, %d players and %d bots, %d entities made in it, %d in use, %s",
-		ms, map, into, humans, bots, made, Edicts_InUse(), before);
+	Freeze_Parts(ms, first, round, parts, sizeof(parts));
+	LogMessage("Freeze: %d ms on %s, %.0f s into the map, %d players and %d bots, %d entities made in it, %d in use, %s%s",
+		ms, map, into, humans, bots, made, Edicts_InUse(), before, parts);
 }

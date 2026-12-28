@@ -160,6 +160,22 @@ describe("hats on a building", () => {
 		expect(check).toContain("Timer_ReHat");
 	});
 
+	test("are only equipped ones in Mann vs. Machine", () => {
+		const main = read("game/server/plugins/buildinghats.sp");
+		for (const name of [
+			"bool PickHat(",
+			"void ParseConfigurations(",
+			"public Action Command_RerollHats(",
+		]) {
+			expect(body(main, name)).toContain("Set_OnlyOwn()");
+		}
+	});
+
+	test("are on every server that has pets", () => {
+		const idle = read("game/server/setup-addons.sh");
+		expect(idle).toContain('TITAN_HUB_PLUGINS+=" buildinghats"');
+	});
+
 	test("hide while it is carried", () => {
 		const check = body(sets, "void Set_Check(");
 		expect(check).toContain('"m_bCarried"');

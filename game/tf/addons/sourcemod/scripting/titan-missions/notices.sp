@@ -44,7 +44,7 @@ static void Notices_Settle(JSONObject result)
 		}
 		if (!paid)
 		{
-			Titan_PrintPlain(client, "You have reached the hourly limit of team contract rewards, so this one pays nothing.");
+			Titan_PrintPlain(client, "This one pays you nothing: you reached the hourly limit of team contract rewards, or you have no titan.tf account yet.");
 		}
 	}
 	delete rewards;

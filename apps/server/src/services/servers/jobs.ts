@@ -4,12 +4,17 @@
 import {
 	GameServerModel,
 	HeartbeatSeedModel,
+	type mongoose,
 	ProfileModel,
 	ServerLiveModel,
 } from "@hype/db";
 import { toSteam3 } from "@hype/db/lib/steamid";
 
-import { postToFeed } from "../discord-feeds/post";
+import {
+	type PostClaim,
+	type PostResult,
+	postToFeed,
+} from "../discord-feeds/post";
 import { type FeedTarget, feedTarget } from "../discord-feeds/webhooks";
 import {
 	type DiscordMessage,
@@ -85,6 +90,8 @@ export function seedMessage(input: SeedMessageInput): DiscordMessage {
 
 /** A call for players that could not go out this long after it is dropped. */
 const SEED_STALE_MS = 30 * 60_000;
+const seedStaleAt = (seed: { createdAt: Date }) =>
+	new Date(seed.createdAt.getTime() + SEED_STALE_MS);
 
 interface BroadcastOptions {
 	fetchImpl?: typeof fetch;
@@ -98,21 +105,20 @@ interface BroadcastOptions {
  * Posts one seed request: as the titan.tf bot when the "seeds" feed has a
  * channel (#1339; the webhook of the servers settings then helps out when
  * Discord refuses the bot), else through that webhook. When Discord says
- * "later", the retry job sends it (jobs/discord-feeds.ts). True when it is
- * posted, or will be.
+ * "later", the retry job sends it (jobs/discord-feeds.ts).
  */
 async function postSeed(
 	seed: { _id: unknown; createdAt: Date },
 	message: DiscordMessage,
-	webhook: string,
+	{ claim, webhook }: { claim: PostClaim; webhook: string },
 	{ fetchImpl, now, target = feedTarget("seeds") }: BroadcastOptions
-): Promise<boolean> {
+): Promise<PostResult> {
 	const url = isDiscordWebhookUrl(webhook) ? webhook : null;
-	const result = await postToFeed(
+	return await postToFeed(
 		"seeds",
 		`seed:${String(seed._id)}`,
 		{ ...message },
-		{ staleAt: new Date(seed.createdAt.getTime() + SEED_STALE_MS) },
+		{ claim, staleAt: seedStaleAt(seed) },
 		{
 			fallback: url,
 			fetchImpl,
@@ -120,13 +126,27 @@ async function postSeed(
 			target: target ?? (url ? { kind: "webhook", url } : null),
 		}
 	);
-	return result === "sent" || result === "queued";
+}
+
+/** Takes a call for players. False when another run did. */
+async function claimSeed(
+	seed: { _id: mongoose.Types.ObjectId },
+	now: Date,
+	session: mongoose.ClientSession | null
+): Promise<boolean> {
+	const { modifiedCount } = await HeartbeatSeedModel.updateOne(
+		{ _id: seed._id, broadcasted: false },
+		{ $set: { broadcasted: true, broadcastedAt: now } },
+		{ session: session ?? undefined }
+	);
+	return modifiedCount > 0;
 }
 
 /**
- * Broadcast every pending seed request. Each seed is claimed atomically
- * (broadcasted: false → true) before posting, so overlapping runs never
- * announce the same request twice.
+ * Broadcast every pending seed request. Each seed is claimed (broadcasted:
+ * false → true) together with its post, so overlapping runs never announce the
+ * same request twice, and one that failed is tried by the next run while the
+ * call is fresh.
  */
 export async function broadcastSeeds(options: BroadcastOptions = {}) {
 	const config = await getServersConfig();
@@ -135,15 +155,12 @@ export async function broadcastSeeds(options: BroadcastOptions = {}) {
 	let claimed = 0;
 	for (let i = 0; i < (options.limit ?? 50); i += 1) {
 		// biome-ignore lint/performance/noAwaitInLoops: sequential atomic claims
-		const seed = await HeartbeatSeedModel.findOneAndUpdate(
-			{ broadcasted: false },
-			{ $set: { broadcasted: true, broadcastedAt: now } },
-			{ returnDocument: "after", sort: { createdAt: 1 } }
-		).lean();
+		const seed = await HeartbeatSeedModel.findOne({ broadcasted: false })
+			.sort({ createdAt: 1 })
+			.lean();
 		if (!seed) {
 			break;
 		}
-		claimed += 1;
 		const [server, ping, profile] = await Promise.all([
 			GameServerModel.findById(seed.serverId)
 				.select("address countryId flagId")
@@ -151,10 +168,11 @@ export async function broadcastSeeds(options: BroadcastOptions = {}) {
 			ServerLiveModel.findOne({ serverId: seed.serverId }).lean(),
 			ProfileModel.findOne({ steamId: seed.steamId }).select("name").lean(),
 		]);
-		if (!(server && ping)) {
+		if (!(server && ping) || seedStaleAt(seed) <= now) {
+			claimed += Number(await claimSeed(seed, now, null));
 			continue;
 		}
-		const ok = await postSeed(
+		const result = await postSeed(
 			seed,
 			seedMessage({
 				countryId: server.countryId,
@@ -166,10 +184,17 @@ export async function broadcastSeeds(options: BroadcastOptions = {}) {
 				serverAddress: server.address,
 				siteUrl: config.siteUrl,
 			}),
-			config.seedWebhookUrl,
+			{
+				claim: (session) => claimSeed(seed, now, session),
+				webhook: config.seedWebhookUrl,
+			},
 			options
 		);
-		if (ok) {
+		if (result === "duplicate") {
+			continue; // another run took it
+		}
+		claimed += 1;
+		if (result === "sent" || result === "queued") {
 			sent += 1;
 		}
 	}

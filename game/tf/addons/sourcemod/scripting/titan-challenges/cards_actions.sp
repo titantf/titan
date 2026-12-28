@@ -48,6 +48,7 @@ void CardsAction_Start(int client, const char[] cardId)
 
 void CardsAction_Stop(int client, const char[] cardId)
 {
+	TitanAPI_FlushCounters(client, true); // the server counts no points on a card that is stopped (#4001)
 	CardsAction_Ref(client, TITAN_EV_CARDS_STOP, cardId, TITAN_EV_CARDS_STOP_FLAGS, CardsAction_OnStopped);
 }
 

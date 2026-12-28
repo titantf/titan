@@ -223,6 +223,14 @@ describe("OpenAPI auth coverage", () => {
 		]);
 	});
 
+	test("the contracts hub lists the query fields it reads", () => {
+		const { parameters = [] } = op("/api/progression/hub") as {
+			parameters?: { name: string }[];
+		};
+		const names = parameters.map(({ name }) => name);
+		expect(names).toEqual(expect.arrayContaining(["kind", "sort", "status"]));
+	});
+
 	test("machine-token routes declare the bearer scheme", () => {
 		expect(spec.components.securitySchemes.bearer).toBeDefined();
 		expect(op("/api/jobs").security).toEqual([{ bearer: [] }, { session: [] }]);
@@ -240,6 +248,37 @@ describe("OpenAPI auth coverage", () => {
 			{ session: [] },
 			{ bearer: [] },
 		]);
+	});
+
+	test("a token of its own is named: apps, partner servers, GitHub", () => {
+		for (const path of ["/api/v1/servers", "/api/v1/players/{steamId}"]) {
+			expect(op(path).security).toEqual([{ app: [] }]);
+		}
+		expect(op("/api/partner/v1/staff").security).toEqual([{ partner: [] }]);
+		expect(op("/api/auth/oauth2/token", "post").security).toEqual([
+			{ appClient: [] },
+		]);
+		expect(op("/api/auth/oauth2/userinfo").security).toEqual([{ player: [] }]);
+	});
+
+	test("no route has an empty sign-in list or a scheme nobody described", () => {
+		const known = Object.keys(spec.components.securitySchemes);
+		const wrong: string[] = [];
+		for (const [path, methods] of Object.entries(spec.paths)) {
+			for (const [method, { security }] of Object.entries(methods)) {
+				if (security === undefined) {
+					continue;
+				}
+				const names = (security as Record<string, unknown>[]).flatMap((s) =>
+					Object.keys(s)
+				);
+				// `security: []` reads as "no sign-in needed".
+				if (names.length === 0 || names.some((name) => !known.includes(name))) {
+					wrong.push(`${method} ${path}`);
+				}
+			}
+		}
+		expect(wrong).toEqual([]);
 	});
 
 	test("every GET answering 401 to an anonymous caller is documented as secured", async () => {

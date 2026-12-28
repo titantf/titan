@@ -13,7 +13,7 @@
 //
 // The Titan Christmas items (#305) get their year in their name the same way,
 // and the bigger MvM Cash Packs their new names (#1625). Five songs get back
-// the "&" between their artists (#3334).
+// the "&" between their artists (#3334), and one the "x" of its title (#3363).
 import { itemSearchName, mongoose, StoreItemModel } from "@hype/db";
 
 import { invalidateItemCaches } from "./staff-items/audit";
@@ -153,10 +153,16 @@ export const SONG_ARTISTS_MIGRATION = "song-artists-3334";
 const LOST_AND =
 	/(3rd Prototype|Cenji|Gryffin|Razihel|Reeck) {2}(Fareoh|Juu|Lex Dave|Mathsen|ZOHARA)/u;
 
-/** Puts the "&" back in the names of five music items. Returns how many changed. */
+// As the character itself: the database does not know "\u00A0" in a pattern.
+const NO_BREAK_SPACE = "\u00A0";
+
+/** A song title with a no-break space for its "x" (#3363): "Genkai Toppa x Survivor". */
+const LOST_X = new RegExp(`(Genkai Toppa) ${NO_BREAK_SPACE}(Survivor)`, "u");
+
+/** Puts the lost "&" or "x" back in the names of six music items. Returns how many changed. */
 export const renameSongArtists = (): Promise<number> =>
 	renameItems(
-		LOST_AND,
-		(name) => name.replace(LOST_AND, "$1 & $2"),
+		new RegExp(`${LOST_AND.source}|${LOST_X.source}`, "u"),
+		(name) => name.replace(LOST_AND, "$1 & $2").replace(LOST_X, "$1 x $2"),
 		SONG_ARTISTS_MIGRATION
 	);

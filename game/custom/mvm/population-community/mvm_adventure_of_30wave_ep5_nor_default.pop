@@ -337,6 +337,7 @@ TFBot
                 TFBot
 		{
 			Class Engineer
+			Action FetchFlag [$SIGSEGV]
 			Name "Pusher Engineer"
                                                                  Item "The Viking Braider"
 			Skill Expert
@@ -357,6 +358,7 @@ TFBot
                      TFBot
 		{
 			Class Engineer
+			Action FetchFlag [$SIGSEGV]
 			Name "Defenser Engineer"
                                                                  Item "The Last Straw"
 			Skill Expert
@@ -378,6 +380,7 @@ TFBot
                         TFBot
 		{
 			Class Engineer
+			Action FetchFlag [$SIGSEGV]
 			Name "Faster Engineer"
                                                                  Item "Texas Ten Gallon"
 			Skill Expert
@@ -401,6 +404,7 @@ TFBot
                            TFBot
 		{
 			Class Engineer
+			Action FetchFlag [$SIGSEGV]
 			Name "Sentriper Engineer"
                                                                  Item "Industrial Festivizer"
 			Skill Expert

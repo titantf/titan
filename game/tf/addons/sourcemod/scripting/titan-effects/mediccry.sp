@@ -47,6 +47,11 @@ public Action Listener_VoiceMenu(int client, const char[] command, int args)
 	{
 		return Plugin_Continue;
 	}
+	// TF2 plays the line of the disguise to enemies: a cry over it gives the Spy away (#3876).
+	if (TF2_IsPlayerInCondition(client, TFCond_Disguised))
+	{
+		return Plugin_Continue;
+	}
 	int userid = GetClientUserId(client);
 	float now = GetEngineTime();
 	if (g_iMedicCryUser[client] == userid && now - g_flMedicCryLast[client] < MEDICCRY_COOLDOWN)

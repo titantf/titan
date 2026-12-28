@@ -6,33 +6,57 @@ import { splitMapVersion } from "./maps-versions";
 import { bareMap } from "./server-rotation-rules";
 
 const MODE_PREFIX = /^(?:arena|cp|ctf|dr|koth|mvm|pl|plr|slender)_(?=.)/i;
-/** Any mode prefix, also the ones of community modes ("gg_", "vsh_"). */
-const ANY_PREFIX = /^[^_]+_(?=.)/;
+/**
+ * What stands before the name of a map: its mode, also a community one ("gg",
+ * "vsh"), or the game it comes from ("sm64"). Any other first word is the
+ * map's own: "bowl_alley_rc1" is Bowl Alley, "xmas_party_b5" is Xmas Party.
+ */
+const PREFIXES =
+	"2koth|ach|achievement|arena|ba|bhop|boss|br|cm|cp|ctf" +
+	"|db|de|dm|dr|ff2|fw|gg|gm|hgss|jail|jb" +
+	"|jump|koth|kr|mge|mre|mvm|oot3d|pass|pd|ph|pk" +
+	"|pkmn|pl|plr|rd|rj|rp|sa2b|saxton|sb|sd|sf2" +
+	"|slender|sm64|stt|surf|szf|tc|tf|tfdb|tfkart|tow|tr" +
+	"|trade|vip|vsh|ww|ze|zf|zi|zm|zom|zs";
+const ANY_PREFIX = new RegExp(`^(?:${PREFIXES})_(?=.)`, "i");
+/**
+ * A Deathrun map for the Saxton Hale plugin. Its twin is "dr_bank_v11_vsh", so
+ * "vsh_dr_bank_v12a" reads the same: Bank VSH, next to the Bank of "dr_bank".
+ */
+const VSH_DEATHRUN = /^vsh_dr_(.+)$/i;
 /** A version in the middle of a name: "mvm_yiresa_rc1_adv", "pl_lake_b2_night". */
-const VERSION = /^(?:a|alpha|b|beta|final|rc|v)\d+[a-z]?$/;
+const VERSION = /^(?:a|alpha|b|beta|final|rc|v)\d+(?:[a-z]\d*)?$/;
 const NUMBER = /^\d+$/;
 /** The x3 of "cp_orange_x3" is its name: every Orange map is one of its own. */
 const NAME_NUMBER = /^x\d+$/;
 const EPISODE = /^ep(\d+(?:b\d?)?)$/;
 const LETTER_NUMBER = / ([A-Z]) (\d)/g;
+/** A number typed onto a word: "surf_kitsune2" is Kitsune 2. */
+const WORD_NUMBER = /^([a-z]{3,})(\d{1,2})$/i;
 const NAME_PARTS: Record<string, string> = {
 	"2fort": "2Fort",
+	"2fortdesk": "2Fort Desk",
 	"2points": "2 Points",
 	"2xhighertower": "2X Highertower",
+	"4halls": "4 Halls",
+	"4way": "4 Way",
 	"5gorge": "5Gorge",
 	"30wave": "30 Wave",
+	"3d": "3D",
+	"5cp": "5CP",
 	adv: "Advanced",
 	bananabay: "Banana Bay",
+	bigcity: "Big City",
 	bigrock: "Big Rock",
 	bigsnow: "Big Snow",
 	cactuscanyon: "Cactus Canyon",
 	citytower: "City Tower",
-	classic3: "Classic 3",
 	coaltown: "Coal Town",
 	coaltownxma: "Coal Town Xmas",
 	containmentbreach: "Containment Breach",
-	corridors2: "Corridors 2",
+	cp: "CP",
 	darkcells: "Dark Cells",
+	deadfortress: "Dead Fortress",
 	decoyinvasion: "Decoy Invasion",
 	decoyxma: "Decoy Xmas",
 	degrootkeep: "DeGroot Keep",
@@ -41,16 +65,20 @@ const NAME_PARTS: Record<string, string> = {
 	electricavenue: "Electric Avenue",
 	exp: "Expert",
 	fiveroundsatfreddys: "Five Rounds at Freddy's",
-	fortress2: "Fortress 2",
 	freddys: "Freddy's",
 	gateinvaders: "Gate Invaders",
+	goldenrodcity: "Goldenrod City",
 	goldrush: "Gold Rush",
 	gravelpit: "Gravel Pit",
+	hongkong4: "Hong Kong 4",
 	int: "Intermediate",
+	jsa: "JSA",
 	lastresort: "Last Resort",
 	lotofdamage: "Lot of Damage",
 	lz: "LZ",
 	ma: "Machine Attacks",
+	mannco: "Mann Co.",
+	manncohq: "Mann Co. HQ",
 	mannworksrainy: "Mannworks Rainy",
 	mannworkstakedown: "Mannworks Takedown",
 	mannworksxma: "Mannworks Xmas",
@@ -59,25 +87,41 @@ const NAME_PARTS: Record<string, string> = {
 	moneybin: "Money Bin",
 	mountaincomplex: "Mountain Complex",
 	mountainlab: "Mountain Lab",
+	mvm: "MvM",
 	newfnaf3: "New FNaF 3",
 	newnormandy: "New Normandy",
+	newyork: "New York",
 	noexit: "No Exit",
 	nor: "Normal",
 	oilrig: "Oil Rig",
 	piratesbeach: "Pirates Beach",
 	powerplant: "Power Plant",
 	processingv1: "Processing",
+	rocketfactory: "Rocket Factory",
 	rottenburgrainy: "Rottenburg Rainy",
 	rustvalley: "Rust Valley",
 	scp: "SCP",
 	silentsky: "Silent Sky",
+	skyacademy: "Sky Academy",
+	sootopoliscity: "Sootopolis City",
 	spacecentre: "Space Centre",
+	spacestation: "Space Station",
+	sunsetvalley: "Sunset Valley",
 	superdespacito2turbo: "Super Despacito 2 Turbo",
 	thedust: "The Dust",
+	tf2: "TF2",
+	tf2ware: "TF2Ware",
 	thundermountain: "Thunder Mountain",
+	tinyrock: "Tiny Rock",
+	titantf: "titan.tf",
 	totalwar: "Total War",
+	vsh: "VSH",
 	wip: "WIP",
 };
+/** Maps with a name that is not in their file. */
+const OWN_NAMES: Record<string, string> = { koth_king: "Kong King" };
+/** The II of "chapter_ii". A single letter is a capital already. */
+const ROMAN = /^(?:i{2,3}|iv|vi{1,3}|ix)$/;
 const SMALL_WORDS = new Set([
 	"and",
 	"at",
@@ -92,6 +136,9 @@ const SMALL_WORDS = new Set([
 /** One word of a name; the first one always has its capital. */
 export const nameWord = (word: string, first: boolean): string => {
 	const small = word.toLowerCase();
+	if (ROMAN.test(small)) {
+		return small.toUpperCase();
+	}
 	return SMALL_WORDS.has(small) && !first
 		? small
 		: word.charAt(0).toUpperCase() + word.slice(1);
@@ -102,7 +149,8 @@ function namePart(part: string, first: boolean): string {
 	const episode = EPISODE.exec(small)?.[1];
 	return episode
 		? `Episode ${episode.toUpperCase()}`
-		: (NAME_PARTS[small] ?? nameWord(part, first));
+		: (NAME_PARTS[small] ??
+				nameWord(part.replace(WORD_NUMBER, "$1 $2"), first));
 }
 
 /** A name without the version at its end, spelled as the mapper did. */
@@ -139,12 +187,23 @@ function inWords(name: string): string {
 }
 
 /** A map's own name in players' words: "mvm_decoy" is "Decoy". */
-export const mapName = (map: string): string =>
-	inWords(withoutVersion(map).replace(MODE_PREFIX, "")) || map;
+export const mapName = (map: string): string => {
+	const file = withoutVersion(map);
+	return (
+		OWN_NAMES[file.toLowerCase()] ??
+		(inWords(file.replace(MODE_PREFIX, "")) || map)
+	);
+};
 
 /** The map of a server or a run: no mode, no Workshop folder, no version. */
-export const playedMapName = (map: string): string =>
-	inWords(withoutVersion(bareMap(map)).replace(ANY_PREFIX, "")) || map;
+export const playedMapName = (map: string): string => {
+	const file = withoutVersion(bareMap(map));
+	return (
+		OWN_NAMES[file.toLowerCase()] ??
+		(inWords(file.replace(VSH_DEATHRUN, "dr_$1_vsh").replace(ANY_PREFIX, "")) ||
+			map)
+	);
+};
 
 /**
  * A mission with its map, "Expert (Decoy)": many maps have a mission called

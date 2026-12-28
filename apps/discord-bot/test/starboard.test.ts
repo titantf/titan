@@ -15,6 +15,7 @@ import {
 	HONEYPOT,
 	MOD,
 	MODERATION,
+	openServer,
 	SECRET_TEXT,
 	STARS,
 	USER,
@@ -26,13 +27,18 @@ const POST = "200000000000000099";
 function starboard(
 	stars: () => number,
 	own: unknown[] = [],
-	patchStatus = 200
+	patchStatus = 200,
+	server: (call: DiscordCall) => ReturnType<typeof openServer> = openServer
 ) {
 	const timers: (() => void)[] = [];
 	const logs: string[] = [];
 	const discord = fakeDiscord((call: DiscordCall) => {
 		if (call.method === "GET" && call.path.startsWith(`/channels/${STARS}/`)) {
 			return { json: own, status: 200 };
+		}
+		const access = server(call);
+		if (access) {
+			return access;
 		}
 		if (call.method === "GET") {
 			return {
@@ -87,6 +93,95 @@ function starboard(
 	const writes = () => discord.calls.filter((c) => c.method !== "GET");
 	return { discord, logs, react, settle, writes };
 }
+
+const THREAD_PARENT = "100000000000000016";
+const STAFF_ROLE = "500000000000000003";
+const MEMBER_ROLE = "500000000000000004";
+const MUTED_ROLE = "500000000000000005";
+const VIEW = "1024";
+
+const rule = (id: string, view: boolean, type = 0) => ({
+	allow: view ? VIEW : "0",
+	deny: view ? "0" : VIEW,
+	id,
+	type,
+});
+const staffOnly = [rule(GUILD, false), rule(STAFF_ROLE, true)];
+
+/** The starboard's posts for a starred message in CHAT on this server. */
+async function postsOn(
+	channels: Record<string, object>,
+	{ everyone = VIEW, status = 200 } = {}
+) {
+	const s = starboard(
+		() => 3,
+		[],
+		200,
+		(call) => {
+			const answer = openServer(call);
+			if (!answer) {
+				return null;
+			}
+			if (call.path.startsWith("/guilds/")) {
+				const roles = [
+					{ id: GUILD, permissions: everyone },
+					{ id: STAFF_ROLE, permissions: "0" },
+					{ id: MEMBER_ROLE, permissions: VIEW },
+					{ id: MUTED_ROLE, permissions: "0" },
+				];
+				return { json: { roles }, status };
+			}
+			const id = call.path.slice("/channels/".length);
+			return { ...answer, json: { ...answer.json, ...channels[id] } };
+		}
+	);
+	s.react();
+	await s.settle();
+	return s.writes().length;
+}
+
+describe("starboard: who can see the channel", () => {
+	test("an open channel is posted, also where members need a role to see anything", async () => {
+		expect(await postsOn({})).toBe(1);
+		expect(await postsOn({}, { everyone: "0" })).toBe(1);
+	});
+
+	test("a staff channel is not posted, unless the starboard is for the same staff", async () => {
+		const staff = { permission_overwrites: staffOnly };
+		expect(await postsOn({ [CHAT]: staff })).toBe(0);
+		expect(await postsOn({ [CHAT]: staff, [STARS]: staff })).toBe(1);
+	});
+
+	test("one role or member that sees only the starboard is enough to not post", async () => {
+		const closedTo = (id: string, type?: number) => ({
+			[CHAT]: { permission_overwrites: [rule(id, false, type)] },
+		});
+		expect(await postsOn(closedTo(MUTED_ROLE))).toBe(0);
+		expect(await postsOn(closedTo(USER, 1))).toBe(0);
+		// The bot itself does not count.
+		expect(await postsOn(closedTo(BOT, 1))).toBe(1);
+	});
+
+	test("a thread counts as its channel, a private thread is never posted", async () => {
+		const thread = { parent_id: THREAD_PARENT, type: 11 };
+		expect(await postsOn({ [CHAT]: thread })).toBe(1);
+		expect(
+			await postsOn({
+				[CHAT]: thread,
+				[THREAD_PARENT]: { permission_overwrites: staffOnly },
+			})
+		).toBe(0);
+		expect(await postsOn({ [CHAT]: { ...thread, type: 12 } })).toBe(0);
+	});
+
+	test("nothing is posted when Discord does not say who can see it", async () => {
+		expect(await postsOn({}, { status: 403 })).toBe(0);
+		expect(
+			await postsOn({ [CHAT]: { permission_overwrites: undefined } })
+		).toBe(0);
+		expect(await postsOn({ [CHAT]: { type: 11 } })).toBe(0);
+	});
+});
 
 describe("starboard", () => {
 	test("counts only the plain star", () => {
@@ -180,13 +275,24 @@ describe("starboard", () => {
 	});
 });
 
-function honeypot(guildRoles: unknown[], guildStatus = 200) {
+function honeypot(
+	guildRoles: unknown[],
+	guildStatus = 200,
+	banStatus = () => 204
+) {
 	const logs: string[] = [];
-	const discord = fakeDiscord((call) =>
-		call.method === "GET"
-			? { json: { owner_id: MOD, roles: guildRoles }, status: guildStatus }
-			: { json: { id: POST }, status: call.method === "POST" ? 200 : 204 }
-	);
+	const discord = fakeDiscord((call) => {
+		if (call.method === "GET") {
+			return {
+				json: { owner_id: MOD, roles: guildRoles },
+				status: guildStatus,
+			};
+		}
+		return {
+			json: { id: POST },
+			status: call.method === "PUT" ? banStatus() : 200,
+		};
+	});
 	const features = createGuildFeatures(
 		{
 			guildId: GUILD,
@@ -243,6 +349,23 @@ describe("honeypot", () => {
 		expect(logged).toContain("honeypot: banned a member");
 		expect(logged).not.toContain(USER);
 		expect(logged).not.toContain(SECRET_TEXT);
+	});
+
+	test("a ban that failed is tried again at the next message, and told once", async () => {
+		let status = 403;
+		const h = honeypot(roles, 200, () => status);
+		const spam = { id: USER, username: "spam" };
+		await h.write(spam);
+		await h.write(spam);
+		status = 204;
+		await h.write(spam);
+		await h.write(spam);
+		const bans = h.writes().filter((c) => c.method === "PUT");
+		expect(bans).toHaveLength(3);
+		expect(h.discord.posts().map((c) => embedOf(c).title)).toEqual([
+			"Honeypot ban failed",
+			"Honeypot ban",
+		]);
 	});
 
 	test("its own ban in the audit log is not posted twice", async () => {

@@ -11,6 +11,7 @@
 //   ESCORT_HEAL_SHARE of its robot health a second (TF2's own heals are
 //   blocked on legends, fight-rules.sp). One escort robot per legend life.
 // - Normal servers: no robot, the chat lines only.
+// - A legend from an egg has a fight of its own: no escort (#3727).
 // Chat: a line when it joins, "Legends | <name> is down!" when its robot is
 // killed or its hp reaches 0. It goes when its hp reaches 0 or the legend
 // falls (beaten, killed, gone). The SourceMod log has
@@ -126,7 +127,7 @@ static void Escort_Tick(int slot)
 		Escort_Despawn(slot, "the legend fell", false);
 		s_iOwner[slot] = 0;
 	}
-	if (legend == 0 || !IsClientInGame(legend))
+	if (legend == 0 || !IsClientInGame(legend) || !Legends_ReportsPool(slot))
 	{
 		return;
 	}
@@ -242,6 +243,7 @@ static void Escort_Spawn(int slot, int bot, int legend, int hp, int maxHp)
 	{
 		TF2Attrib_RemoveAll(bot);
 		TF2Attrib_SetByDefIndex(bot, 26, float(ESCORT_ROBOT_HEALTH - health));
+		TF2Attrib_SetByDefIndex(bot, 400, 1.0); // cannot pick up the intelligence, as its legend (#4049)
 		health = ESCORT_ROBOT_HEALTH;
 	}
 	char model[PLATFORM_MAX_PATH];

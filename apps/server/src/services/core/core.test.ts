@@ -189,6 +189,9 @@ describe("notifications", () => {
 		expect(
 			linkFor({ payload: { parameters: "77" }, title: "Coinflip #77 won" })
 		).toBe("/arcade/coinflips/77");
+		for (const title of ["Order Delivered", "Order Failed"]) {
+			expect(linkFor({ payload: { orders: [] }, title })).toBe("/orders");
+		}
 		expect(
 			linkFor({ payload: { parameters: "<script>" }, title: "x" })
 		).toBeNull();

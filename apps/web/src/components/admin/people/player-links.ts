@@ -4,6 +4,7 @@
 import { hasRole, type Role } from "@hype/auth/role-rank";
 
 import type { PlayerTab } from "@/config/player-pages";
+import { profileTabHref } from "@/config/profile-pages";
 import { playerBansHref } from "@/lib/ban-board";
 
 export interface PlayerLink {
@@ -106,7 +107,7 @@ const byId = (id: string): PlayerLink[] => [
 const bySteamId = (steamId: string): PlayerLink[] => [
 	{
 		hint: "Items they have now",
-		href: `/inventory/${steamId}`,
+		href: profileTabHref(steamId, "inventory"),
 		label: "Inventory",
 		minRole: "mod",
 		tab: "economy",

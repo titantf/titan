@@ -19,8 +19,10 @@ on:
 permissions:
   contents: read
 
+# Every run waits for its turn: without the queue, a second waiting run cancels the first.
 concurrency:
   group: nav-mesh
+  queue: max
 
 jobs:
   mesh:

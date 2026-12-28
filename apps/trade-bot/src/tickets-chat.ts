@@ -18,7 +18,7 @@ const PREFIX = "/api/tradebot/chat";
 const TIMEOUT_MS = 15_000;
 /** How often staff answers are fetched. */
 const POLL_MS = 15_000;
-/** One friend's commands closer together than this are ignored. */
+/** One friend's commands closer together than this are not carried out. */
 const COOLDOWN_MS = 3000;
 const MAX_TRACKED = 1000;
 /** The backend takes this much of a ticket's text. */
@@ -51,7 +51,7 @@ const sleep = (ms: number) =>
 	new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const ticketAnswer = z.object({
-	status: z.enum(["opened", "not_linked", "rate_limited"]),
+	status: z.enum(["opened", "banned", "not_linked", "rate_limited"]),
 	ticket: z.object({ number: z.number(), url: z.string() }).nullable(),
 });
 const relayList = z.object({
@@ -68,6 +68,9 @@ const USAGE: Record<Kind, string> = {
 	ticket:
 		"Write your question after the command, for example: !ticket My item is missing from my backpack.",
 };
+
+const TOO_FAST =
+	"That was too fast, so this message was not sent. Wait a few seconds and send it again.";
 
 export interface TicketsChatDeps {
 	config: Pick<BotConfig, "BACKEND_URL" | "BOT_API_TOKEN" | "BOT_HMAC_SECRET">;
@@ -104,7 +107,8 @@ export function startTicketsChat(deps: TicketsChatDeps): void {
 	const { BACKEND_URL, BOT_API_TOKEN, BOT_HMAC_SECRET } = config;
 	const doFetch = deps.fetch ?? fetch;
 	const backend = new URL(BACKEND_URL);
-	const lastCommand = new Map<string, number>();
+	/** Each friend's last command, and whether they were told to wait since. */
+	const lastCommand = new Map<string, { at: number; told: boolean }>();
 
 	const wait = deps.wait ?? sleep;
 
@@ -170,20 +174,26 @@ export function startTicketsChat(deps: TicketsChatDeps): void {
 		return attempt(0);
 	}
 
-	/** True when this friend's last command is long enough ago; records this one. */
-	function allow(steamId: string): boolean {
+	/**
+	 * "go" when this friend's last command is long enough ago; records this one.
+	 * Sooner, they are told once to wait: more gets no answer, so nobody can
+	 * make the bot flood the chat.
+	 */
+	function pace(steamId: string): "go" | "ignore" | "tell" {
 		const now = Date.now();
 		const last = lastCommand.get(steamId);
-		if (last !== undefined && now - last < COOLDOWN_MS) {
-			return false;
+		if (last && now - last.at < COOLDOWN_MS) {
+			const { told } = last;
+			last.told = true;
+			return told ? "ignore" : "tell";
 		}
 		lastCommand.delete(steamId);
-		lastCommand.set(steamId, now);
+		lastCommand.set(steamId, { at: now, told: false });
 		const oldest = lastCommand.keys().next().value;
 		if (lastCommand.size > MAX_TRACKED && oldest !== undefined) {
 			lastCommand.delete(oldest);
 		}
-		return true;
+		return "go";
 	}
 
 	async function answer(
@@ -198,6 +208,9 @@ export function startTicketsChat(deps: TicketsChatDeps): void {
 		if (status === "opened" && ticket) {
 			return `Thanks! ${kind === "bug" ? "Bug report" : "Ticket"} #${ticket.number} is open. Staff answers arrive here in chat, and you can follow it at ${ticket.url}`;
 		}
+		if (status === "banned") {
+			return `Your account is banned, so nothing was sent. You can see the ban and appeal it at ${backend.origin}/banned`;
+		}
 		return status === "rate_limited"
 			? "You opened several tickets in a short time. Try again in ten minutes."
 			: `Sign in with Steam at ${backend.origin} once, then send this again. Tickets need an account on the site.`;
@@ -205,12 +218,13 @@ export function startTicketsChat(deps: TicketsChatDeps): void {
 
 	steam.onFriendMessage(async (steamId, text) => {
 		const command = parseCommand(text);
-		if (!(command && allow(steamId))) {
+		const turn = command ? pace(steamId) : "ignore";
+		if (!command || turn === "ignore") {
 			return;
 		}
 		let reply: string;
 		try {
-			reply = await answer(steamId, command);
+			reply = turn === "tell" ? TOO_FAST : await answer(steamId, command);
 		} catch (err) {
 			logger.warn({ err }, "ticket from Steam chat failed");
 			// After a timeout the ticket may be open after all: say so.

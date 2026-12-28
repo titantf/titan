@@ -121,7 +121,11 @@ async function fulfilGiftCard(
 			message: valid
 				? `${profile.name ?? "Someone"} sent you a gift card worth $${(creditsCents / 100).toFixed(2)} credits. Redeem code ${code} on the Promotions page.`
 				: `Your gift card worth $${(creditsCents / 100).toFixed(2)} credits is ready. Code: ${code} — redeem it on the Promotions page or share it with a friend.`,
-			payload: { code, couponId: String(coupon?._id) },
+			payload: {
+				code,
+				couponId: String(coupon?._id),
+				href: "/promotions",
+			},
 			recipientId: recipientId ?? profile.userId,
 			senderId: valid ? profile.userId : undefined,
 			title: valid ? "New Gift" : "Gift Card Ready",
@@ -154,7 +158,7 @@ async function fulfilExpPack(
 	await notify(
 		{
 			message: `Your purchase of ${quantity}× ${item.name} has been delivered to your inventory.`,
-			payload: { itemId: String(item._id) },
+			payload: { href: "/inventory", itemId: String(item._id) },
 			recipientId: profile.userId,
 			title: "Order Delivered",
 			type: "exppack.delivered",

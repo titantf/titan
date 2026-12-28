@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { isLongRead, PAGE_READ_LIMIT_MS, READ_LIMIT_MS } from "./read-limits";
+import {
+	isLongRead,
+	LONG_READ_LIMIT_MS,
+	PAGE_READ_LIMIT_MS,
+	READ_LIMIT_MS,
+	readLimitOf,
+} from "./read-limits";
 
 describe("read limits", () => {
 	test("the API answers before the website gives up", () => {
@@ -13,5 +19,7 @@ describe("read limits", () => {
 		expect(isLongRead("/api/commerce/ledger/csv?kind=trades")).toBe(true);
 		expect(isLongRead("/api/market/listings?sort=/csv")).toBe(false);
 		expect(isLongRead("/api/servers")).toBe(false);
+		expect(readLimitOf("/api/servers?region=eu")).toBe(PAGE_READ_LIMIT_MS);
+		expect(readLimitOf("/api/commerce/ledger/csv")).toBe(LONG_READ_LIMIT_MS);
 	});
 });

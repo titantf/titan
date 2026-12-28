@@ -114,12 +114,18 @@ interface Started {
 	state: string;
 }
 
-/** Begin sign-in: returns the state cookie and the return_to Steam must echo. */
-export async function begin(callbackURL = "/after"): Promise<Started> {
+/**
+ * Begin sign-in: returns the state cookie and the return_to Steam must echo.
+ * `sent` is the cookie the browser already has.
+ */
+export async function begin(
+	callbackURL = "/after",
+	sent = ""
+): Promise<Started> {
 	const res = await auth.handler(
 		new Request(
 			`${AUTH}/steam/sign-in?callbackURL=${encodeURIComponent(callbackURL)}`,
-			{ headers: { origin: BASE } }
+			{ headers: { origin: BASE, ...(sent ? { cookie: sent } : {}) } }
 		)
 	);
 	expect(res.status).toBe(302);

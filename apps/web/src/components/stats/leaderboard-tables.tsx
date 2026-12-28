@@ -13,13 +13,14 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { Flag } from "@/components/core/flag";
 import { Credits, Num } from "@/components/core/num";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { CAREER_HREF } from "@/config/leaderboard-pages";
 import { useMe } from "@/hooks/use-me";
 import { boardHref } from "./board-scope";
 import { type Column, DataTable } from "./data-table";
-import { flagEmoji, fmt, fmt2 } from "./format";
+import { fmt, fmt2 } from "./format";
 import { PlayerCell } from "./player-cell";
 import { statNum } from "./stat-num";
 
@@ -120,7 +121,7 @@ function CountryCell({ country }: { country: OverallRow["country"] }) {
 	}
 	const label = (
 		<>
-			<span aria-hidden>{flagEmoji(country.code)}</span>
+			<Flag code={country.code} />
 			<span className="truncate">{country.name}</span>
 		</>
 	);

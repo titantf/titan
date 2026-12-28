@@ -8,7 +8,11 @@ void DriveVehicle(int client, int iVehicle, int buttons)
 
 	if (fAngle[0] >= 60.0 || fAngle[0] <= -60.0 || fAngle[2] >= 45.0 || fAngle[2] <= -45.0)
 	{
-		g_fPlayerData[client][0] = 0.0;
+		if (g_fPlayerData[client][0] != 0.0)
+		{
+			g_fPlayerData[client][0] = 0.0;
+			StopVehicleSounds(iVehicle); // the engine sound has a loop: it plays until it is stopped
+		}
 		if (buttons & IN_RELOAD)
 		{
 			fAngle[0] += fAngle[0] > 60.0 ? -1.0 : 1.0;
@@ -106,6 +110,14 @@ void DriveVehicle(int client, int iVehicle, int buttons)
 	fVelocity[1] = fSpeed * Cosine(fPitch) * Sine(fYaw);
 	fVelocity[2] = -40.0;
 	TeleportEntity(iVehicle, NULL_VECTOR, fAngle, fVelocity);
+}
+
+void StopVehicleSounds(int iVehicle)
+{
+	for (int i = 0; i < sizeof(g_strVehicleSound); i++)
+	{
+		StopSound(iVehicle, SNDCHAN_AUTO, g_strVehicleSound[i]);
+	}
 }
 
 float SpeedVolume(float fSpeed, float fScale)

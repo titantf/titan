@@ -173,7 +173,7 @@ export function PluginsView() {
 			<div className="mt-3">
 				<ListTools
 					label="Search servers"
-					placeholder="Name, address, country or template"
+					placeholder="Name, address or template"
 					tools={tools}
 				/>
 			</div>

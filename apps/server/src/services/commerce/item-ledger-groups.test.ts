@@ -35,6 +35,7 @@ const VIAS = [
 	"shop-sell",
 	"bank-retired",
 	"titlegrant",
+	"straypet",
 	"voucher",
 ];
 

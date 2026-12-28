@@ -19,10 +19,12 @@ describe("assignmentFor", () => {
 		expect(assignmentFor(list, "s1", "b")).toEqual({
 			serverIds: ["s2", "s3", "s1"],
 			templateId: "b",
+			was: ["s2", "s3"],
 		});
 		expect(assignmentFor(list, "s4", "a")).toEqual({
 			serverIds: ["s1", "s4"],
 			templateId: "a",
+			was: ["s1"],
 		});
 	});
 
@@ -30,6 +32,7 @@ describe("assignmentFor", () => {
 		expect(assignmentFor(list, "s2", null)).toEqual({
 			serverIds: ["s3"],
 			templateId: "b",
+			was: ["s2", "s3"],
 		});
 	});
 

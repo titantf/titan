@@ -496,7 +496,7 @@ WaveSchedule
 		// Boss TT Spawning //
 		WaveSpawn
 		{
-			WaitForAllDead					"wave06b"
+			WaitForAllDead					"wave6b"
 			Name							"wave06c"
 			Where							spawnbot
 			TotalCount						3

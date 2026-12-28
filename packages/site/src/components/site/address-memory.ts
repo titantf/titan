@@ -23,7 +23,9 @@ const useBeforePaint =
 export const addressList = (
 	name: string,
 	defaults: Readonly<Texts>,
-	linkedBy: readonly string[]
+	linkedBy: readonly string[],
+	/** Params for this visit only: never saved. */
+	notKept: readonly string[] = []
 ): ListMemory<Texts> =>
 	defineList<Texts>(
 		name,
@@ -33,7 +35,7 @@ export const addressList = (
 				word(undefined, fallback),
 			])
 		),
-		{ linkedBy: [...linkedBy, ...POSITION_PARAMS] }
+		{ linkedBy: [...linkedBy, ...POSITION_PARAMS], notKept }
 	);
 
 /** Every choice of the list: `chosen`, and the default for the rest. */

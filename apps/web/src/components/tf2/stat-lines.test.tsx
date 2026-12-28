@@ -33,9 +33,10 @@ test("no mark in front of a stat, a screen reader still hears its tone (#1884)",
 	expect(plain).not.toContain("rounded-full");
 });
 
-test("a card cuts a stat at the end of its line", () => {
-	expect(html({ oneLine: true, stats: stats(1) })).toContain("truncate");
-	expect(html({ stats: stats(1) })).not.toContain("truncate");
+test("a long stat goes on in a second line, it is never cut", () => {
+	const text = html({ max: 3, stats: stats(1) });
+	expect(text).toContain("break-words");
+	expect(text).not.toContain("truncate");
 });
 
 test("a long list folds on a phone and says how much is behind it", () => {

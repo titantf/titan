@@ -33,7 +33,11 @@ import {
 	templateRef,
 	templatesByServer,
 } from "./templates/lookup";
-import { type PluginSwitches, pluginSwitches } from "./templates/resolve";
+import {
+	type OffPlugin,
+	type PluginSwitches,
+	pluginSwitches,
+} from "./templates/resolve";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -121,6 +125,18 @@ export async function recordPluginReport(
 		},
 		{ upsert: true }
 	);
+}
+
+/** What is off on all maps of a server, and the level that has it off. */
+export async function offOnServer(
+	serverId: Id,
+	template: TemplateDoc | null
+): Promise<OffPlugin[]> {
+	const [doc, lists] = await Promise.all([
+		ServerPluginsModel.findOne({ serverId }).lean<PluginsDoc>(),
+		pluginLists(serverId),
+	]);
+	return switchesOf(serverId, doc, template, lists).off;
 }
 
 /** GET /api/game/v1/plugins/wanted: the files that are off on this server. */

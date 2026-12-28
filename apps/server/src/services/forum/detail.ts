@@ -4,6 +4,7 @@ import type { ThreadDetail } from "@hype/contracts/forum";
 import { FORUM_DELETED, ForumCommentModel } from "@hype/db";
 
 import { asShown } from "../../lib/staff-buttons";
+import { blockedIdsOf } from "../social/block-checks";
 import { cached } from "../stats/cache";
 import { answerOf, mayAnswer } from "./answer";
 import { isArchived } from "./archive";
@@ -33,11 +34,11 @@ export const COMMENTERS_TTL_MS = 5 * 60_000;
  * Per-author comment counts of a thread (top 50 + distinct commenters). The
  * aggregation reads every comment of the thread, so it is cached per thread
  * and keyed by `commentCount` / `lastActivityAt`, which every comment create
- * or delete bumps.
+ * or delete bumps. Players the viewer blocked are left out, as in the replies.
  */
-async function commenterStats(thread: ThreadDoc) {
+async function commenterStats(thread: ThreadDoc, viewer: Viewer | null) {
 	const threadId = thread._id;
-	const rows = await cached(
+	const everyone = cached(
 		`forum:commenters:${String(threadId)}:${thread.commentCount ?? 0}:${new Date(thread.lastActivityAt ?? 0).getTime()}`,
 		COMMENTERS_TTL_MS,
 		() =>
@@ -47,6 +48,12 @@ async function commenterStats(thread: ThreadDoc) {
 				{ $sort: { n: -1, _id: 1 } },
 			])
 	);
+	const [counts, blocked] = await Promise.all([
+		everyone,
+		blockedIdsOf(viewer?.id),
+	]);
+	const hidden = new Set(blocked.map(String));
+	const rows = counts.filter((r) => !hidden.has(String(r._id)));
 	const top = rows.slice(0, 50);
 	const authors = await loadAuthors(top.map((r) => r._id));
 	return {
@@ -106,7 +113,7 @@ async function visibleExtras(thread: ThreadDoc, viewer: Viewer | null) {
 		),
 		thread.pollId ? getPollView(thread.pollId, viewer?.id) : null,
 		threadReactions(thread._id, viewer?.id),
-		commenterStats(thread),
+		commenterStats(thread, viewer),
 		answerOf(thread, viewer),
 	]);
 	return {

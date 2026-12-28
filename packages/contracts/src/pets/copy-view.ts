@@ -6,6 +6,8 @@
 //
 // Pure data and functions, no zod: web and native import this file.
 import type { PetCopy } from "../pets";
+import type { PetBattleStats } from "./battle-bases";
+import { petBattleStats } from "./battle-stats";
 import { type PetHunger, petHunger } from "./care";
 import { wornEarnedTitle } from "./earned-titles";
 import { type PetGender, petGender } from "./gender";
@@ -62,6 +64,8 @@ export interface PetCopyView {
 	/** Its number in pets.cfg. */
 	species: number;
 	speciesName: string;
+	/** What it fights other pets with (./battle-stats). */
+	stats: PetBattleStats;
 	/**
 	 * The words of the earned title it wears (./earned-titles); "" for none. Not
 	 * those of a pet title: that is an item of its own and stays with its owner.
@@ -107,6 +111,7 @@ export function petCopyView(
 		skin: petSkin(genes, species),
 		species: species.id,
 		speciesName: species.name,
+		stats: petBattleStats(pet),
 		title: wornEarnedTitle({ ...pet, xp: pet.xp ?? 0 })?.text ?? "",
 	};
 }

@@ -13,6 +13,7 @@ own (`DEFAULT_BANNER` in `packages/site/src/components/flair/profile-banner.tsx`
 | File | What it is | Source |
 | --- | --- | --- |
 | `public/art/banners/titan-hq.webp` | The bar of the Titan headquarters cafeteria, with nobody in the room | titan.tf's own Source Filmmaker scene, built from Team Fortress 2 models and props: the background plate of the headquarters cafeteria poster (the poster with the players in it is `public/landing/cafeteria.webp`). From the titan.tf art archive, 1920 x 1080; cropped to the 1920 x 640 band that starts 215 pixels from the top and saved as WebP. No AI-generated art. |
+| `public/art/banners/titan-hq-phone.webp` | The same picture, 960 pixels wide, for phones | `titan-hq.webp` above |
 
 ## Group photo of the 2026 Gathering (`/thanks`)
 

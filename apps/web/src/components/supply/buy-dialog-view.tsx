@@ -20,6 +20,7 @@ import type { Recipient } from "@/components/commerce/types";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { NAME_WRAP } from "@/components/items/item-name";
 import { ItemTile } from "@/components/items/item-tile";
+import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -117,6 +118,7 @@ function OrderLines({ offer }: { offer: SupplyOffer }) {
 						<span className="block text-muted-foreground text-xs">
 							{line.quality} {itemTypeName(line.type)}
 						</span>
+						<MvmOnlyBadge className="h-4 px-1.5 text-[10px]" item={line} />
 						<OwnedCount className="block text-xs" itemId={line.id} />
 					</span>
 				</li>

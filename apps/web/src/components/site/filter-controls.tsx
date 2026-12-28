@@ -2,7 +2,7 @@
 
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
 /*
  * The parts of a filter bar, shared by the market and the campaign contracts
@@ -30,8 +30,12 @@ export function FilterField({
 	children: ReactNode;
 	className?: string;
 }) {
+	const id = useId();
 	return (
-		<div className={cn("min-w-0 space-y-1", className)}>
+		<div
+			className={cn("min-w-0 space-y-1", className)}
+			{...(htmlFor ? null : { "aria-labelledby": id, role: "group" })}
+		>
 			{htmlFor ? (
 				<label
 					className="block text-muted-foreground text-xs"
@@ -40,7 +44,9 @@ export function FilterField({
 					{label}
 				</label>
 			) : (
-				<p className="text-muted-foreground text-xs">{label}</p>
+				<p className="text-muted-foreground text-xs" id={id}>
+					{label}
+				</p>
 			)}
 			{children}
 		</div>

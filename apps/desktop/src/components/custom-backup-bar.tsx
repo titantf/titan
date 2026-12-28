@@ -25,7 +25,8 @@ export function BackupBar({ unavailable }: { unavailable: boolean }) {
 	const onProgress = useCallback((p: BackupProgress) => setProgress(p), []);
 	useEvent("custom://backup", onProgress);
 	const backup = useCommand("backup_custom_folder", [], {
-		success: (b) => `Backup saved: ${b.path} (${formatBytes(b.size)})`,
+		success: (b) =>
+			`Backup saved: ${b.path} (${formatBytes(b.size)}). Titan's own packs are left out, with any files you edited in them.`,
 	});
 	const restore = useCommand(
 		"restore_custom_backup",

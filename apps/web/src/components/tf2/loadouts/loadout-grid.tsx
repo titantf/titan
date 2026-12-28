@@ -9,7 +9,7 @@
 import type { ReactNode } from "react";
 
 import { LoadMore } from "@/components/market/use-cursor-list";
-import { QueryError } from "@/components/site/query-state";
+import { firstLoadError, QueryError } from "@/components/site/query-state";
 import { SkeletonOf } from "@/components/site/skullet";
 
 import type { LoadoutSummary } from "./loadout-queries";
@@ -19,10 +19,12 @@ const GRID = "grid grid-cols-2 gap-3 @xl:grid-cols-3 @4xl:grid-cols-4";
 
 /** What a list needs of its query (a TanStack infinite query has it all). */
 export interface LoadoutListQuery {
+	data?: { pages: readonly unknown[] } | undefined;
 	error: unknown;
 	fetchNextPage: () => unknown;
 	hasNextPage: boolean;
 	isFetchingNextPage: boolean;
+	isFetchNextPageError: boolean;
 	isPending: boolean;
 	refetch: () => unknown;
 }
@@ -60,7 +62,9 @@ export function LoadoutWall({
 							</li>
 						))}
 					</ul>
-					{isSample || !query ? null : <LoadMore query={query} />}
+					{isSample || !query ? null : (
+						<LoadMore noun="loadouts" query={query} />
+					)}
 				</div>
 			)}
 		</SkeletonOf>
@@ -81,11 +85,12 @@ export function LoadoutGrid({
 	query: LoadoutListQuery;
 	rows: readonly LoadoutSummary[];
 }) {
-	if (query.error) {
+	const error = firstLoadError(query);
+	if (error) {
 		return (
 			<QueryError
 				className="rounded-2xl bg-tint"
-				error={query.error}
+				error={error}
 				onRetry={() => query.refetch()}
 				title={errorTitle}
 			/>

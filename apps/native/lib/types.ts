@@ -85,12 +85,15 @@ export interface OverallRow {
 
 export interface LivePlayer {
 	avatar: string;
+	/** No sign of the player for a while. */
+	away?: boolean;
 	className: string;
 	country: string | null;
 	level: number;
 	name: string;
 	plus: boolean;
 	profileId: string | null;
+	rebirths?: number;
 	sessionMinutes: number;
 	steamId: string;
 	team: "red" | "blu" | "spectator";
@@ -101,6 +104,8 @@ export interface ServerView {
 	alias: string;
 	connectUrl: string;
 	countryId: string;
+	/** The daily raid is on this server now: 2X. */
+	dailyRaid?: boolean;
 	featured: boolean;
 	host: string;
 	id: string;
@@ -112,13 +117,22 @@ export interface ServerView {
 	state: {
 		bots: number;
 		connecting: number;
+		currentWave: number;
 		hostname: string;
 		locked: boolean;
 		map: string;
 		mapName: string;
+		mission: string;
+		missionName: string;
+		/** null until the server names one. */
+		nextMap?: string | null;
 		players: number;
+		/** Last free slots kept for Titan+ members and staff. */
+		reserved?: number;
 		seeding?: boolean;
 		slots: number;
+		status: string;
+		totalWaves: number;
 	} | null;
 	tags: string[];
 }
@@ -134,6 +148,8 @@ export interface ServerDetailResponse {
 
 export interface ServersResponse {
 	servers: ServerView[];
+	/** False while the status check stands still: no state is unknown, not down. */
+	statusKnown?: boolean;
 	updatedAt: string;
 }
 

@@ -20,7 +20,7 @@ export const CATALOG_SOURCES = [
 	{ id: "reward", label: "Rewards" },
 	{ id: "title", label: "Titles" },
 	{ id: "staff", label: "Given by staff" },
-	{ id: "market", label: "Marketplace" },
+	{ id: "market", label: "Market" },
 	{ id: "workshop", label: "Workshop" },
 ] as const;
 export type CatalogSource = (typeof CATALOG_SOURCES)[number]["id"];

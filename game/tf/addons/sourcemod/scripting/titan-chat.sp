@@ -44,6 +44,7 @@
 #include <titan/common/time>
 #include <titan/common/utf8>
 #include <titan/common/wrap>
+#include <titan/common/aot-side>
 #include <titan/common/zone>
 #include <titan/common/wrap>
 #include <titan/hidden>
@@ -119,6 +120,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Format_RegisterNatives();
 	Bots_MarkOptionalNatives();
 	Dym_AskPluginLoad();
+	Titan_MarkAotOptional(); // tips.sp: {{BLU}}
 	RegPluginLibrary("titan-chat");
 	return APLRes_Success;
 }
@@ -241,6 +243,7 @@ public void OnClientConnected(int client)
 
 public void OnClientPutInServer(int client)
 {
+	Dm_OnPutInServer(client);
 	ItemMessages_OnPutInServer(client);
 	Bubbles_OnPutInServer(client);
 	Couples_Reset(client);

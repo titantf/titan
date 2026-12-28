@@ -8,6 +8,8 @@ import type {
 } from "@hype/contracts/flair-piece";
 import type { CSSProperties } from "react";
 
+import { uploadSrc } from "@/lib/art-src";
+
 /** The colours as one CSS picture; one colour is a blend of itself. */
 export const blend = (angle: number, colours: readonly string[]): string =>
 	`linear-gradient(${angle}deg, ${(colours.length > 1 ? colours : [...colours, ...colours]).join(", ")})`;
@@ -15,6 +17,15 @@ export const blend = (angle: number, colours: readonly string[]): string =>
 /** Where the picture of an upload is (the public media bucket). */
 export const uploadUrl = (upload: string): string =>
 	`https://media.titan.tf/uploads/${upload}.webp`;
+
+/**
+ * The picture a worn nameplate or frame shows: the copy 1024 wide (#1459).
+ * What a player uploads can be 3000px square, 525 KB behind one name in a list.
+ */
+export const pieceSrc = (upload: string): string => {
+	const url = uploadUrl(upload);
+	return uploadSrc(url) ?? url;
+};
 
 /** An element id from a Flair id, the same on the server and in the browser. */
 export const paintId = (id: string): string =>

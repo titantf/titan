@@ -30,7 +30,7 @@ import {
 import type { EventItem } from "./types";
 import {
 	addDays,
-	onDay,
+	listedOn,
 	QUARTERS,
 	type QuarterId,
 	quarterRange,
@@ -63,14 +63,14 @@ function rangeFor(id: RangeId) {
 	return quarterRange(id);
 }
 
-/** Week: 7 day buckets. Quarter: one bucket per distinct start date. */
+/** Week: 7 day buckets, each event in one of them. Quarter: one bucket per distinct start date. */
 function groupEvents(id: RangeId, from: Date, events: EventItem[]): Group[] {
 	if (id === "week") {
 		return Array.from({ length: 7 }, (_, i) => {
 			const day = addDays(from, i);
 			return {
 				day,
-				events: events.filter((e) => onDay(e, day)),
+				events: events.filter((e) => listedOn(e, day, from)),
 				key: day.toISOString(),
 			};
 		});

@@ -306,7 +306,9 @@ static void MapPool_WriteUmcFile(const char[] path, const char[] marker, JSONArr
 	}
 	else if (written == 0)
 	{
-		LogError("titan-server: no entry of the map pool names a vote group; %s is not changed", path);
+		// Not the groups of the pool before this one: the server's own list (#3922).
+		LogError("titan-server: no entry of the map pool names a vote group; %s is the server's own", path);
+		MapPool_Restore(path);
 	}
 	else
 	{

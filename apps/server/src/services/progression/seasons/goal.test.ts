@@ -2,7 +2,7 @@
 // local replica set: made once from the right pace, milestones stamped once,
 // chests paid once per player, the boost of 60%, and the closing of a season.
 // Shared setup in seasons.fixtures.ts.
-import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import {
 	EventBoostModel,
 	EventModel,
@@ -177,6 +177,46 @@ describe("milestones", () => {
 		const goal = await SeasonGoalModel.findOne({ season: 1 }).lean();
 		expect(goal?.closedAt).toEqual(DEC_2026);
 	});
+});
+
+test("a player whose chest fails does not keep back the others (#4065)", async () => {
+	await withGoal();
+	const stats = { healing: 750, kills: 75, roundsWon: 8, timePlayed: 2 * HOUR };
+	const [a, broken, c] = [
+		await player(stats),
+		await player(stats),
+		await player({ kills: 1, timePlayed: 2 * HOUR }),
+	];
+	await SeasonModel.updateOne({ number: 1 }, { $set: { status: "frozen" } });
+	const insertMany = SeasonGoalRewardModel.insertMany.bind(
+		SeasonGoalRewardModel
+	) as unknown as (
+		rows: { userId: unknown }[],
+		options: unknown
+	) => Promise<unknown>;
+	const armed = spyOn(SeasonGoalRewardModel, "insertMany").mockImplementation(((
+		rows: { userId: unknown }[],
+		options: unknown
+	) =>
+		rows.some(({ userId }) => String(userId) === String(broken.userId))
+			? Promise.reject(new Error("no chest"))
+			: insertMany(rows, options)) as never);
+	const closed = async () =>
+		(await SeasonGoalModel.findOne({ season: 1 }).lean())?.closedAt ?? null;
+	try {
+		await expect(runSeasonGoals(DEC_2026)).rejects.toThrow(
+			"1 season community goals were not paid in full"
+		);
+	} finally {
+		armed.mockRestore();
+	}
+	// 50%: the Uncommon and the Rare chest.
+	expect(await Promise.all([a, broken, c].map(chestsOf))).toEqual([2, 0, 2]);
+	expect(await closed()).toBeNull();
+
+	expect((await runSeasonGoals(DEC_2026)).chests).toBe(2);
+	expect(await Promise.all([a, broken, c].map(chestsOf))).toEqual([2, 2, 2]);
+	expect(await closed()).toEqual(DEC_2026);
 });
 
 describe("the page", () => {

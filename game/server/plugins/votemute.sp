@@ -1,13 +1,14 @@
 // Vote Mute: staff start a Yes/No vote to mute (voice), gag (chat) or silence (both) one player:
 // sm_votemute, sm_votegag, sm_votesilence [player], or "Voting Commands" in the admin menu.
 // myst's Titan.TF plugin (1.0) from the old Hub, written again for #1729: its chat lines showed the names of the
-// phrases ("Vote Successful") and never the player's name, and a silence only muted. Players' own !votemute
-// is GameVoting (gamevoting.sp).
+// phrases ("Vote Successful") and no name, and a silence only muted. Players' own !votemute: gamevoting.sp.
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
 #include <titan/common/tag>
+#include <titan/common/hold-file>
+#include <titan/menu>
 #undef REQUIRE_PLUGIN
 #include <adminmenu>
 #include <basecomm>
@@ -31,7 +32,7 @@ TopMenuObject g_Items[KINDS];
 int g_iPicking[MAXPLAYERS + 1];   // the kind of vote a staff member picks a player for
 int g_iKind;                      // the running vote
 int g_iTarget;                    // Steam account: the vote still counts after a reconnect
-StringMap g_hOwed;                // Steam account -> { kind, unix time } of a vote that passed while the player was away
+StringMap g_hOwed;                // Steam account -> { kind, unix time } of a vote that passed while the player was away, also in a file
 char g_sTarget[MAX_NAME_LENGTH];
 
 public Plugin myinfo =
@@ -47,6 +48,7 @@ public void OnPluginStart()
 {
 	LoadTranslations("common.phrases");
 	g_hOwed = new StringMap();
+	HoldFile_Load(g_hOwed, "votemute", 2, 1); // a plugin update must not end them
 	g_cvLimit = CreateConVar("sm_votemute_limit", "0.30", "Share of Yes votes needed for a mute, gag or silence vote", _, true, 0.05, true, 1.0);
 	RegAdminCmd("sm_votemute", Command_Vote, ADMFLAG_GENERIC, "sm_votemute <player>");
 	RegAdminCmd("sm_votegag", Command_Vote, ADMFLAG_GENERIC, "sm_votegag <player>");
@@ -219,6 +221,7 @@ void StartVote(int client, int target, int kind)
 	Menu menu = new Menu(Menu_Vote);
 	GetClientName(target, g_sTarget, sizeof(g_sTarget));
 	menu.SetTitle("%s: %s?", TITLES[kind], g_sTarget);
+	Titan_MenuOffWeapons(menu);
 	menu.AddItem("yes", "Yes");
 	menu.AddItem("no", "No");
 	menu.ExitButton = false;
@@ -252,9 +255,10 @@ public int Menu_Vote(Menu menu, MenuAction action, int param1, int param2)
 		int votes;
 		int total;
 		GetMenuVoteInfo(param2, votes, total);
-		int yes = param1 == 0 ? votes : total - votes;
+		bool won = param1 == TITAN_MENU_OFF_KEYS; // Yes is the first item after the blank keys
+		int yes = won ? votes : total - votes;
 		float share = total > 0 ? float(yes) / float(total) : 0.0;
-		EndVote(param1 == 0 && share >= g_cvLimit.FloatValue, RoundToNearest(share * 100.0), total);
+		EndVote(won && share >= g_cvLimit.FloatValue, RoundToNearest(share * 100.0), total);
 	}
 	return 0;
 }
@@ -264,7 +268,8 @@ void EndVote(bool passed, int percent, int total)
 	if (!passed)
 	{
 		LogAction(-1, -1, "Vote to %s %s failed.", VERBS[g_iKind], g_sTarget);
-		PrintToChatAll("%sThe vote to %s %s failed: %d%% Yes of %d votes.", TITAN_TAG_NAMES, VERBS[g_iKind], g_sTarget, percent, total);
+		PrintToChatAll("%sThe vote to %s %s failed: %d%% Yes of %d %s.", TITAN_TAG_NAMES, VERBS[g_iKind], g_sTarget, percent, total,
+			total == 1 ? "vote" : "votes");
 		return;
 	}
 	int target = FindAccount(g_iTarget);
@@ -276,12 +281,13 @@ void EndVote(bool passed, int percent, int total)
 		owed[0] = g_iKind;
 		owed[1] = GetTime() + OWED_SECONDS;
 		g_hOwed.SetArray(key, owed, sizeof(owed));
+		HoldFile_Save(g_hOwed, "votemute", 2, 1);
 		LogAction(-1, -1, "Vote to %s %s passed, but the player left.", VERBS[g_iKind], g_sTarget);
 		PrintToChatAll("%sThe vote passed, but %s left the server. Back within an hour, they are %s.", TITAN_TAG, g_sTarget, DONE[g_iKind]);
 		return;
 	}
 	Punish(target, g_iKind);
-	PrintToChatAll("%s%N is %s: %d%% Yes of %d votes.", TITAN_TAG_NAMES, target, DONE[g_iKind], percent, total);
+	PrintToChatAll("%s%N is %s: %d%% Yes of %d %s.", TITAN_TAG_NAMES, target, DONE[g_iKind], percent, total, total == 1 ? "vote" : "votes");
 }
 
 /** The vote passed while they were away: leaving during a vote does not get anybody out of it. */
@@ -295,6 +301,7 @@ public void OnClientPostAdminCheck(int client)
 		return;
 	}
 	g_hOwed.Remove(key);
+	HoldFile_Save(g_hOwed, "votemute", 2, 1);
 	if (owed[1] > GetTime())
 	{
 		Punish(client, owed[0]);

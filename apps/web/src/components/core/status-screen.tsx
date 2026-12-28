@@ -32,13 +32,15 @@ export function StatusScreen({
 				<div className="text-muted-foreground [&_svg]:size-10">{icon}</div>
 			) : null}
 			{code ? (
-				<p className="font-mono font-semibold text-6xl tracking-tighter">
+				<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wide">
 					{code}
 				</p>
 			) : null}
-			<h1 className="font-semibold text-xl tracking-tight">{title}</h1>
+			<h1 className="max-w-2xl text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+				{title}
+			</h1>
 			{description ? (
-				<div className="max-w-md text-balance text-muted-foreground text-sm">
+				<div className="max-w-prose text-balance text-[15px] text-muted-foreground">
 					{description}
 				</div>
 			) : null}

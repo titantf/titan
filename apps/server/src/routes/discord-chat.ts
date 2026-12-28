@@ -23,7 +23,7 @@ export const discordChatRoutes = (auth: string) =>
 		.post(
 			"/chat/listen",
 			describe({
-				description: `${auth} Lines of global chat for the Discord channel after cursor, as Markdown-safe text. Without a cursor it answers with no lines and the cursor of now. With nothing to say the call stays open for up to 8 seconds. Lines that came from Discord are left out. A line can come twice after a restart: drop known ids.`,
+				description: `${auth} Lines of global chat for the Discord channel after cursor, as Markdown-safe text. Sending a cursor says that all lines up to it are posted; done says only that and answers at once. Without a cursor it answers at once with what came after the last cursor sent. With nothing to say the call stays open for up to 8 seconds. Lines that came from Discord are left out. A line can come twice after a restart: drop known ids.`,
 				response: z.object({
 					cursor: z.string(),
 					lines: z.array(z.object({ id: z.string(), line: z.string() })),
@@ -31,11 +31,17 @@ export const discordChatRoutes = (auth: string) =>
 				summary: "Global chat lines for Discord",
 				tags: ["discord"],
 			}),
-			validate("json", z.object({ cursor: z.string().max(100).optional() })),
+			validate(
+				"json",
+				z.object({
+					cursor: z.string().max(100).optional(),
+					done: z.boolean().optional(),
+				})
+			),
 			async (c) =>
 				c.json(
 					await listenForDiscord({
-						cursor: c.req.valid("json").cursor,
+						...c.req.valid("json"),
 						signal: c.req.raw.signal,
 					})
 				)
@@ -43,7 +49,7 @@ export const discordChatRoutes = (auth: string) =>
 		.post(
 			"/chat/post",
 			describe({
-				description: `${auth} One message of the Discord channel into global chat. name is what the member goes by there, username their Discord username: it shows beside the name of a member who does not show as their player. The same message twice is one line. result tells what happened: posted, duplicate, empty (nothing to show, or a command), late (over a minute old), limited (too many lines) or refused (the linked player is banned, gagged or muted).`,
+				description: `${auth} One message of the Discord channel into global chat. name is what the member goes by there, username their Discord username: it shows beside the name of a member who does not show as their player. The same message twice is one line. result tells what happened: posted, duplicate, empty (nothing to show, or a command), late (over two minutes old), limited (too many lines) or refused (the linked player is banned, gagged or muted).`,
 				response: z.object({ result: z.enum(DISCORD_LINE_RESULTS) }),
 				summary: "Post a Discord message to global chat",
 				tags: ["discord"],

@@ -98,7 +98,7 @@ describe("names and links", () => {
 
 	test("the line under the name", () => {
 		expect(channelSubline(channelStub("global"))).toBe("Every server");
-		expect(channelSubline(channel())).toBe("pl_upward");
+		expect(channelSubline(channel())).toBe("Upward");
 		expect(channelSubline(channel({ map: "" }))).toBe("Map unknown");
 	});
 

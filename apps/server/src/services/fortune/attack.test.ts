@@ -2,11 +2,12 @@
 // (real, active players only, never yourself, a new or idle player, a player
 // you hit within the cooldown or one just hit), what an attack does to a
 // landmark, the Uber block, revenge, switching to a friend or a revenge
-// target without a new roll, and the player cards (no private fields).
+// target without a new roll, an attack whose target has nothing left to hit,
+// and the player cards (no private fields).
 import { beforeEach, describe, expect, test } from "bun:test";
 import { FORTUNE_RULES } from "@hype/contracts/fortune-catalog";
 import { fortuneCoins } from "@hype/contracts/fortune-rules";
-import { FortuneHitModel } from "@hype/db";
+import { FortuneBoardModel, FortuneHitModel } from "@hype/db";
 
 import { setupTestDb } from "../commerce/test-helpers";
 import {
@@ -214,6 +215,58 @@ describe("attack", () => {
 		const after = await getFortune(me.id, opts(T0));
 		expect(after.hits.items[0]?.canRevenge).toBe(false);
 		expect((await hitsOn(me.userId))[0]?.revengedAt).toEqual(T0);
+	});
+});
+
+describe("a target with nothing left to hit", () => {
+	/** Their next map, as it stands right after they finished one. */
+	const nextMap = { landmarks: built(0, 0, 0, 0, 0), mapIndex: 1, mapsDone: 1 };
+
+	test("the attack ends at once with the blocked amount, paid once", async () => {
+		const target = await rival();
+		const me = await attacker(target, 2);
+		await setBoard(target, nextMap);
+		const state = await getFortune(me.id, opts(at(MIN)));
+		expect(state.pending).toBeNull();
+		const paid = fortuneCoins(FORTUNE_RULES.attackBlockedCoins, 0, 2);
+		expect(state.coins).toBe(paid);
+		expect((await getFortune(me.id, opts(at(MIN)))).coins).toBe(paid);
+		expect(await FortuneHitModel.countDocuments({})).toBe(0);
+		expect((await boardOf(target.userId))?.hitsUnread).toBe(0);
+	});
+
+	test("the next spin goes through", async () => {
+		const target = await rival();
+		const me = await attacker(target);
+		await setBoard(target, nextMap);
+		const spun = await spinFortune(me.id, 1, opts(at(MIN), rolls(BLANK)));
+		expect(spun.outcome).toEqual({ kind: "none" });
+		expect(spun.state.pending).toBeNull();
+		expect(spun.state.coins).toBe(FORTUNE_RULES.attackBlockedCoins);
+	});
+
+	test("a target without a board ends it too", async () => {
+		const target = await rival();
+		const me = await attacker(target);
+		await FortuneBoardModel.deleteOne({ userId: target.userId });
+		const state = await getFortune(me.id, opts(at(MIN)));
+		expect(state.pending).toBeNull();
+		expect(state.coins).toBe(FORTUNE_RULES.attackBlockedCoins);
+	});
+
+	test("it waits while there is a friend to switch to", async () => {
+		const target = await rival();
+		const me = await attacker(target);
+		const friend = await rival();
+		await befriend(me.userId, friend.userId, 5);
+		await setBoard(target, nextMap);
+		const { coins, pending } = await getFortune(me.id, opts(at(MIN)));
+		expect(coins).toBe(0);
+		if (pending?.kind !== "attack") {
+			throw new Error("no attack");
+		}
+		expect(pending.map.landmarks.some((l) => l.attackable)).toBe(false);
+		expect(pending.canSwitch.map((c) => c.steamId)).toEqual([friend.steamId]);
 	});
 });
 

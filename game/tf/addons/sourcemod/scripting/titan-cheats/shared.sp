@@ -213,9 +213,24 @@ void Shared_OnSpawn(int client)
 	}
 }
 
-/** Per tick: players left small by Tiny Town try to grow back. */
+/** Party Mode: the holiday calendar (titan-seasonal) sets the convar again when the server data or a map loads. */
+static void Shared_KeepParty()
+{
+	if (!g_bSharedApplied || g_iShared != Cheat_Party)
+	{
+		return;
+	}
+	ConVar birthday = FindConVar("tf_birthday");
+	if (birthday != null && !birthday.BoolValue)
+	{
+		Shared_SetConVar("tf_birthday", "1", g_Birthday);
+	}
+}
+
+/** Per tick: Party Mode stays on, and players left small by Tiny Town try to grow back. */
 void Shared_Tick()
 {
+	Shared_KeepParty();
 	if (g_bSharedApplied && g_iShared == Cheat_TinyTown)
 	{
 		return;

@@ -17,7 +17,7 @@ import {
 } from "@/lib/ping/grade";
 import type { PingReading, PingReadings } from "@/lib/ping/use-pings";
 import { launcherPing } from "./launcher-ping";
-import { plusSeats } from "./server-status";
+import { isFull, plusSeats } from "./server-status";
 import type { ServerView } from "./types";
 import { REGIONS } from "./utils";
 
@@ -162,7 +162,7 @@ function occupancyOf(s: ServerView): Occupancy {
 	if (!st) {
 		return "offline";
 	}
-	if (st.slots > 0 && st.players + st.connecting >= st.slots) {
+	if (isFull(st)) {
 		return "full";
 	}
 	return st.players > 0 || st.connecting > 0 ? "open" : "quiet";

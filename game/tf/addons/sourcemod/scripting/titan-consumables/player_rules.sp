@@ -5,7 +5,8 @@
 static bool Player_NeedsLife(const char[] fn)
 {
 	return StrEqual(fn, "Item_Nuke") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_ThanosSnap") || StrEqual(fn, "Item_MerasmusEgg")
-		|| StrEqual(fn, "Item_MonoculusEgg") || StrEqual(fn, "Item_SkeletonHordeEgg") || StrEqual(fn, "Item_GlowingDust");
+		|| StrEqual(fn, "Item_MonoculusEgg") || StrEqual(fn, "Item_SkeletonHordeEgg") || StrEqual(fn, "Item_GlowingDust")
+		|| StrEqual(fn, "Item_PocketRTD");
 }
 
 bool Player_CheckUsable(int client, const char[] fn)

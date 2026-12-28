@@ -36,6 +36,7 @@ enum struct BoardProfile
 static int g_iBoardKind[MAXPLAYERS + 1];
 static char g_sBoardRow[MAXPLAYERS + 1][BOARD_ROWS][24];
 static BoardProfile g_BoardProfile[MAXPLAYERS + 1];
+static int g_iBoardAsked[MAXPLAYERS + 1]; // number of the last request: an older answer is dropped
 
 void Board_OnDisconnect(int client)
 {
@@ -127,7 +128,8 @@ bool Board_Open(int client, int item)
 	query.SetString("sections", "profile,social,stats");
 	Titan_ShowLoading(client, "Loading the profile");
 	Titan_LoadingRetry(client, Board_Retry, item);
-	TitanAPI_Get(path, query, OnBoardProfile, GetClientUserId(client), 30);
+	g_iBoardAsked[client] = (g_iBoardAsked[client] + 1) & 0x7FFF;
+	TitanAPI_Get(path, query, OnBoardProfile, GetClientUserId(client) | (g_iBoardAsked[client] << 16), 30);
 	delete query;
 	return true;
 }
@@ -172,10 +174,11 @@ static float Board_Float(JSONObject section, const char[] key)
 	return Board_String(section, key, value, sizeof(value)) ? StringToFloat(value) : 0.0;
 }
 
-public void OnBoardProfile(int status, JSON body, const char[] error, any userid)
+public void OnBoardProfile(int status, JSON body, const char[] error, any data)
 {
-	int client = GetClientOfUserId(userid);
-	if (client == 0 || !Titan_HideLoading(client))
+	int asked = data;
+	int client = GetClientOfUserId(asked & 0xFFFF);
+	if (client == 0 || (asked >>> 16) != g_iBoardAsked[client] || !Titan_HideLoading(client))
 	{
 		return;
 	}

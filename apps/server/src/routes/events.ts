@@ -236,7 +236,6 @@ export const eventsRoutes = new Hono<AppEnv>()
 	.post(
 		"/:id/view",
 		rateLimit({
-			by: "ip",
 			key: "events.view",
 			max: 120,
 			store: "memory",

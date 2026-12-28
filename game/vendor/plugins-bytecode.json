@@ -897,26 +897,6 @@
         }
       ]
     },
-    "disabled/workshopbrowserstrip.smx": {
-      "sha256": "85e4541ff2eb008c3ae5327f670bad5022c300ab3d0eb1c87b61f80abdd6a32e",
-      "deps": [
-        {
-          "file": "SteamWorks.ext",
-          "kind": "extension",
-          "name": "SteamWorks",
-          "required": true,
-          "symbol": "__ext_SteamWorks"
-        },
-        {
-          "file": "core",
-          "kind": "extension",
-          "name": "Core",
-          "required": false,
-          "symbol": "__ext_core"
-        }
-      ],
-      "regs": []
-    },
     "gamevoting.smx": {
       "sha256": "6a6dc0c43f0feb8ca38b82427c70ee9799d57d8385e74e49de904271550a20de",
       "deps": [

@@ -881,6 +881,11 @@ XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boos
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
         },
+        "offsetSeconds": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
         "timeZone": {
           "type": "string"
         },
@@ -890,6 +895,7 @@ XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boos
       },
       "required": [
         "hour",
+        "offsetSeconds",
         "timeZone",
         "weekday"
       ]

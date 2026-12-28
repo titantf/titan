@@ -8,8 +8,8 @@
 //
 // A head lies there for titan_mvm_heads_seconds. At most titan_mvm_heads_live are on the ground,
 // a new one takes the place of the oldest, and one player keeps at most titan_mvm_heads_player
-// of them per mission. Heads left at the end of a won wave go within 10 seconds, and at once when
-// the wave is lost, the mission is won or the map ends. No head drops while titan-api is away.
+// of them per mission. Heads left at the end of a won wave go within 10 seconds, also after the last
+// one, and at once when the wave is lost or the map ends. No head drops while titan-api is away.
 //
 // The rules are in heads-pure.sp. titan-mvm.sp calls Heads_Init, Heads_OnMapStart, Heads_OnMapEnd,
 // Heads_OnPluginEnd and Heads_OnDisconnect.
@@ -38,6 +38,7 @@ static int g_iHeadsLive;                       // slots in use
 static float g_fHeadsNext[MAXPLAYERS + 1];     // the player may keep the next head then
 static bool g_bHeadsFullTold[MAXPLAYERS + 1];  // told that they have all they can keep
 static StringMap g_hHeadsKept;                 // account id -> heads kept this mission
+static char g_sHeadsMission[PLATFORM_MAX_PATH]; // the mission they count for, "" after its win
 
 void Heads_Init()
 {
@@ -125,7 +126,8 @@ public Action Event_HeadsDeath(Event event, const char[] name, bool dontBroadcas
 	{
 		return Plugin_Continue;
 	}
-	Heads_Roll(robot, Heads_Size(false, Extras_IsBoss(robot), Titan_IsGiant(robot)));
+	bool giant = g_iChargeTier[robot] == CHARGE_NONE ? Titan_IsGiant(robot) : g_bChargeGiant[robot]; // a charge draws any robot bigger
+	Heads_Roll(robot, Heads_Size(false, Extras_IsBoss(robot), giant));
 	return Plugin_Continue;
 }
 
@@ -309,7 +311,7 @@ static int Heads_Taker(int head, float now)
 	GetEntPropVector(head, Prop_Data, "m_vecAbsOrigin", at);
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (now < g_fHeadsNext[client] || !Heads_MayTake(client))
+		if (now < g_fHeadsNext[client] || !Heads_MayTake(client) || TitanAutoplay_Is(client))
 		{
 			continue;
 		}
@@ -364,7 +366,7 @@ public void Heads_OnKept(TitanEventStatus status, const char[] eventId, const ch
 	int client = GetClientOfUserId(pack.ReadCell());
 	int account = pack.ReadCell();
 	delete pack;
-	bool kept = status == TitanEvent_Applied || status == TitanEvent_Duplicate;
+	bool kept = status == TitanEvent_Applied || status == TitanEvent_Duplicate, later = StrEqual(code, TITAN_FOUND_LATER_CODE);
 	char copy[32], title[96], quality[32];
 	strcopy(title, sizeof(title), "Robot Head");
 	if (result != null)
@@ -388,8 +390,8 @@ public void Heads_OnKept(TitanEventStatus status, const char[] eventId, const ch
 	}
 	else
 	{
-		Heads_AddKept(account, -1);
-		LogMessage("titan-mvm: robot head of [U:1:%d] was not saved, status %d code %s", account, status, code[0] != '\0' ? code : "-");
+		Heads_AddKept(account, later ? 0 : -1);
+		LogMessage("titan-mvm: robot head of [U:1:%d] was %s, status %d code %s", account, later ? "held for later" : "not saved", status, code[0] != '\0' ? code : "-");
 	}
 	if (client == 0 || !IsClientInGame(client))
 	{
@@ -403,7 +405,7 @@ public void Heads_OnKept(TitanEventStatus status, const char[] eventId, const ch
 	}
 	else
 	{
-		Titan_PrintPlain(client, "The robot head could not be saved in your Titan inventory.");
+		Titan_PrintPlain(client, later ? "The robot head comes into your Titan inventory a bit later, as this server has given out all it can for now." : "The robot head could not be saved in your Titan inventory.");
 	}
 }
 
@@ -439,10 +441,9 @@ static void Heads_ForgetKept()
 /** Another mission on this map has its own count; the same one keeps it, also when it starts over. */
 public void Event_HeadsWaveBegin(Event event, const char[] name, bool dontBroadcast)
 {
-	static char last[PLATFORM_MAX_PATH];
 	char mission[PLATFORM_MAX_PATH];
 	Mvm_Popfile(mission, sizeof(mission));
-	if (Heads_NewMission(last, sizeof(last), mission))
+	if (Heads_NewMission(g_sHeadsMission, sizeof(g_sHeadsMission), mission))
 	{
 		Heads_ForgetKept();
 	}
@@ -469,8 +470,8 @@ public void Event_HeadsWaveLost(Event event, const char[] name, bool dontBroadca
 
 public void Event_HeadsMissionWon(Event event, const char[] name, bool dontBroadcast)
 {
-	Heads_Clear();
-	Heads_ForgetKept();
+	Event_HeadsWaveWon(event, name, dontBroadcast); // the robot that ended it left its head just now
+	g_sHeadsMission[0] = '\0';                      // the next wave counts from 0, also of the same mission
 }
 
 static void Heads_Remove(int slot)

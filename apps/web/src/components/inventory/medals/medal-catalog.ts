@@ -182,7 +182,7 @@ function collectorGroup(
 		"collector",
 		what,
 		of === "items"
-			? "Points for every unique item and every finished section; a new rank every 5 levels."
+			? "Points for every item in each section it is in and for every finished section; a new rank every 5 levels."
 			: "Points for every unique card and every finished series; a new rank every 5 levels.",
 		medals
 	);

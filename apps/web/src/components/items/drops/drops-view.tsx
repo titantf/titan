@@ -37,7 +37,7 @@ const SUMMARY_POLL_MS = 60_000;
  * rendered (`served`); `weekly` is the signed-in player's own count.
  * A filter change rewrites the URL in place and the list reads its own
  * first page, so the summary and the scroll position stay where they are.
- * The serial lookup below opens /item/<serial>.
+ * The serial lookup above the list opens /item/<serial>.
  */
 export function DropsView({
 	served,
@@ -80,6 +80,11 @@ export function DropsView({
 				initial={weekly}
 			/>
 			<DropsSummaryPanel summary={summary} />
+			{/* Above the list: the list goes on as it is scrolled, so nothing below
+			    it can be reached. */}
+			<section className="rounded-3xl bg-card p-4 sm:p-6">
+				<SerialLookup />
+			</section>
 			<section aria-labelledby="drops-latest-title" className="space-y-3">
 				<h2
 					className="font-display font-extrabold text-2xl uppercase leading-none"
@@ -100,9 +105,6 @@ export function DropsView({
 						onFilters={setFilters}
 					/>
 				</RememberedList>
-			</section>
-			<section className="rounded-3xl bg-card p-4 sm:p-6">
-				<SerialLookup />
 			</section>
 		</PageContainer>
 	);

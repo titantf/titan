@@ -4,7 +4,8 @@ name: Release images
 # on free GitHub-hosted runners (public repo), not on an Azure machine. Each one is kept as a workflow artifact
 # hype-<app>-<sha7> (docker save | zstd, 30 days). The titan.tf box only downloads and runs them; the deploy PC asks
 # GitHub for a short-lived download link and passes it on, so the box holds no GitHub token and nothing goes through
-# the PC. The PC autoship ships the newest main commit whose "CI OK" is green and whose three "Image ..." jobs passed.
+# the PC. The PC autoship ships the newest main commit whose "Ship OK" is green and whose two "Image ..." jobs passed
+# (it knows them by name: hype-autoship-pc.sh and titan_ask.py on the deploy PC).
 # Same build args and labels as the old Azure build (Shared/azure-build/images/hype.sh), plus NEXT_SKIP_TYPECHECK=1:
 # next build skips its own TypeScript pass, as the CI type check (part of the release gate) covers it.
 # Rollback on the box (one command): titan-ops/hype-ship.sh --rollback (fetches the previous version's artifacts
@@ -14,6 +15,10 @@ name: Release images
 # image build and the newest waiting CI run were often two different commits, and the green one had no images.
 on:
   workflow_call:
+    outputs:
+      bots:
+        description: '"failed" when the image of a bot was not built; it does not hold the release (CI OK shows it)'
+        value: ${{ jobs.image.outputs.bots }}
   # By hand, or from the deploy PC when a green commit has no images.
   workflow_dispatch:
     inputs:
@@ -44,16 +49,9 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      # On a push docs starts when server is done (about 1 minute): it still ends before web, and a test
-      # group, which the release waits for, gets the machine at the start (#991).
-      max-parallel: ${{ github.event_name == 'push' && 2 || 3 }}
       matrix:
         include:
-          - app: server
-            file: apps/server/Dockerfile
-            args: ""
           - app: web
-            file: apps/web/Dockerfile
             args: >-
               --build-arg SERVER_URL=http://api:3000
               --build-arg NEXT_PUBLIC_APP_URL=https://titan.tf
@@ -63,12 +61,11 @@ jobs:
               --build-arg TRUSTED_PROXY_HOPS=0
               --build-arg TF2_ASSETS_DIR=/srv/hype-assets/tf2
               --build-arg NEXT_SKIP_TYPECHECK=1
-          - app: docs
-            file: apps/fumadocs/Dockerfile
-            args: >-
-              --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.titan.tf
-              --build-arg NEXT_PUBLIC_SITE_URL=https://titan.tf
-              --build-arg NEXT_SKIP_TYPECHECK=1
+          # The small images one after the other on one machine, the bots last (#991): docs and the bots each waited
+          # up to 6 minutes for one of the 20 shared machines, and the next push waits until all of them end.
+          - app: server and docs
+    outputs:
+      bots: ${{ steps.bots.outputs.bots }}
     steps:
       # The files first, then the commit history without them: the build number (HYPE_BUILD) is the commit count, as
       # on the pool. With the history first the files came in a second download, which nothing tried again (#991).
@@ -88,7 +85,7 @@ jobs:
       # commit: it is well over 1 GB and the repository may keep 10 GB. Without one this build is only slower.
       - name: Which web build cache
         if: matrix.app == 'web'
-        run: echo "CACHE_KEY=web-image-first-$(date -u +%Y%m%d)-$((10#$(date -u +%H) / 3))" >> "$GITHUB_ENV"
+        run: echo "CACHE_KEY=web-image-991-$(date -u +%Y%m%d)-$((10#$(date -u +%H) / 3))" >> "$GITHUB_ENV"
       - name: Restore the web build cache
         id: web-cache
         if: matrix.app == 'web'
@@ -97,66 +94,60 @@ jobs:
         with:
           path: ${{ runner.temp }}/next-cache
           key: ${{ env.CACHE_KEY }}
-          restore-keys: web-image-first-
-      - name: Build hype-${{ matrix.app }}
+          restore-keys: web-image-991-
+      - name: Build hype-web
         id: build
+        if: matrix.app == 'web'
         env:
           SAVE_CACHE: ${{ steps.web-cache.outputs.cache-hit != 'true' }}
-          APP: ${{ matrix.app }}
-          FILE: ${{ matrix.file }}
           ARGS: ${{ matrix.args }}
         run: |
           set -euo pipefail
           SHA=$(git rev-parse HEAD)
           S7=${SHA::7}
           N=$(git rev-list --count HEAD)
-          IMG=hype-$APP:$S7
+          IMG=hype-web:$S7
           # Valve's TF2 fonts (the web Dockerfile's ADD lines from zeus.titan.tf) never go into this public build:
           # the lines are dropped here, and the titan.tf box adds the fonts after the download, checked against the
           # same sha256 pins (hype.sh). zeus.titan.tf only serves allow-listed machines anyway.
-          if [ "$APP" = web ]; then
-            sed -E '/^ADD .*https:\/\/zeus\.titan\.tf\//d; /^RUN chmod 755 \/app\/apps\/web\/public\/update$/d' "$FILE" > "$RUNNER_TEMP/Dockerfile"
-            ! grep -qE '^[^#]*zeus\.titan\.tf' "$RUNNER_TEMP/Dockerfile" || { echo "::error::a zeus.titan.tf line is still in the web Dockerfile"; exit 1; }
-            FILE=$RUNNER_TEMP/Dockerfile ARGS="$ARGS --label hype.valve-assets=box"
-            # The build that saves a cache starts without one: a cache made on top of an older one is bigger and helps
-            # less. 27 Dec: 1.8 to 2.8 minutes of compiling with a first one, 2.4 to 3.6 with one made on top of it.
-            CACHE=$RUNNER_TEMP/next-cache
-            mkdir -p "$CACHE"
-            MB=$(du -sm "$CACHE" | cut -f1)
-            echo "web build cache: $MB MB, to be saved: $SAVE_CACHE"
-            if [ "$SAVE_CACHE" = true ]; then rm -rf "$CACHE/turbopack"; KEEP=save; else KEEP=1; fi
-            ARGS="$ARGS --build-context next-cache=$CACHE --build-arg NEXT_BUILD_CACHE=$KEEP"
-          fi
+          sed -E '/^ADD .*https:\/\/zeus\.titan\.tf\//d; /^RUN chmod 755 \/app\/apps\/web\/public\/update$/d' apps/web/Dockerfile > "$RUNNER_TEMP/Dockerfile"
+          ! grep -qE '^[^#]*zeus\.titan\.tf' "$RUNNER_TEMP/Dockerfile" || { echo "::error::a zeus.titan.tf line is still in the web Dockerfile"; exit 1; }
+          ARGS="$ARGS --label hype.valve-assets=box"
+          # The build that saves a cache starts without one: a cache made on top of an older one is bigger and helps
+          # less. 27 Dec: 1.8 to 2.8 minutes of compiling with a first one, 2.4 to 3.6 with one made on top of it.
+          CACHE=$RUNNER_TEMP/next-cache
+          mkdir -p "$CACHE"
+          MB=$(du -sm "$CACHE" | cut -f1)
+          echo "web build cache: $MB MB, to be saved: $SAVE_CACHE"
+          if [ "$SAVE_CACHE" = true ]; then rm -rf "$CACHE/turbopack"; KEEP=save; else KEEP=1; fi
+          ARGS="$ARGS --build-context next-cache=$CACHE --build-arg NEXT_BUILD_CACHE=$KEEP"
           read -ra MATRIX_ARGS <<< "$ARGS"
-          COMMON=(-f "$FILE" "${MATRIX_ARGS[@]}"
+          COMMON=(-f "$RUNNER_TEMP/Dockerfile" "${MATRIX_ARGS[@]}"
             --build-arg HYPE_COMMIT="$SHA" --build-arg HYPE_BUILD="$N" --build-arg HYPE_SOURCE="$GITHUB_REPOSITORY"
             --label hype.builder=github --label hype.commit="$S7"
             --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY")
-          if [ "$APP" = web ]; then
-            docker build "${COMMON[@]}" --target runtime -t "$IMG" .
-            # What the stage next-cache-out holds is built by now; this only copies it out, and never fails the image.
-            if [ "$KEEP" = save ]; then
-              if timeout 90 docker build "${COMMON[@]}" --target next-cache-out --output "type=local,dest=$CACHE-new" . > "$RUNNER_TEMP/cache.log" 2>&1 &&
-                [ -d "$CACHE-new/turbopack" ]; then
-                rm -rf "$CACHE" && mv "$CACHE-new" "$CACHE"
-                echo "cache=new" >> "$GITHUB_OUTPUT"
-                echo "web build cache for the next builds: $(du -sm "$CACHE" | cut -f1) MB"
-              else
-                tail -20 "$RUNNER_TEMP/cache.log"
-                echo "::warning::The web build cache was not kept; the next web images build slower"
-              fi
+          docker build "${COMMON[@]}" --target runtime -t "$IMG" .
+          # What the stage next-cache-out holds is built by now; this only copies it out, and never fails the image.
+          if [ "$KEEP" = save ]; then
+            if timeout 90 docker build "${COMMON[@]}" --target next-cache-out --output "type=local,dest=$CACHE-new" . > "$RUNNER_TEMP/cache.log" 2>&1 &&
+              [ -d "$CACHE-new/turbopack" ]; then
+              rm -rf "$CACHE" && mv "$CACHE-new" "$CACHE"
+              echo "cache=new" >> "$GITHUB_OUTPUT"
+              echo "web build cache for the next builds: $(du -sm "$CACHE" | cut -f1) MB"
+            else
+              tail -20 "$RUNNER_TEMP/cache.log"
+              echo "::warning::The web build cache was not kept; the next web images build slower"
             fi
-          else
-            docker build "${COMMON[@]}" -t "$IMG" .
           fi
           mkdir -p "$RUNNER_TEMP/out"
-          docker save "$IMG" | zstd -T0 -3 -q > "$RUNNER_TEMP/out/hype-$APP.tar.zst"
+          docker save "$IMG" | zstd -T0 -3 -q > "$RUNNER_TEMP/out/hype-web.tar.zst"
           echo "S7=$S7" >> "$GITHUB_ENV"
-          echo "$IMG build $N, image $(docker image inspect -f '{{.Size}}' "$IMG" | awk '{printf "%.0f MB", $1/1048576}'), download $(du -m "$RUNNER_TEMP/out/hype-$APP.tar.zst" | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$IMG build $N, image $(docker image inspect -f '{{.Size}}' "$IMG" | awk '{printf "%.0f MB", $1/1048576}'), download $(du -m "$RUNNER_TEMP/out/hype-web.tar.zst" | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.app == 'web'
         with:
-          name: hype-${{ matrix.app }}-${{ env.S7 }}
-          path: ${{ runner.temp }}/out/hype-${{ matrix.app }}.tar.zst
+          name: hype-web-${{ env.S7 }}
+          path: ${{ runner.temp }}/out/hype-web.tar.zst
           retention-days: 30
           compression-level: 0
           if-no-files-found: error
@@ -168,58 +159,72 @@ jobs:
           path: ${{ runner.temp }}/next-cache
           key: ${{ env.CACHE_KEY }}
 
-  # The three small bot images in one job, one after the other: half a minute each, and a job of its own for each
-  # took three of the 20 shared runners from the tests (#966). The artifact names are the same as above.
-  # They start after the images of the site: a release moves the bots last, and the tests need the machine (#991).
-  bots:
-    name: Image bots
-    needs: [image]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.sha || github.sha }}
-          persist-credentials: false
-      - name: Commit history
+      # hype-server and hype-docs: the release waits for them. The function is used again for the bots.
+      - name: Build hype-server and hype-docs
+        if: matrix.app != 'web'
         run: |
-          for try in 1 2 3; do
-            git fetch -q --unshallow --filter=tree:0 origin "$(git rev-parse HEAD)" && break
-            sleep 5
-          done
-          [ "$(git rev-parse --is-shallow-repository)" = false ]
-      # discord-bot: the Discord command bot, every deploy moves it to the same commit when its files changed (#991).
-      # discord-presence: its presence service (gateway, roles, chat bridge), moved the same way (#194).
-      # trade-bot: built here only; no deploy starts it.
-      - name: Build the bots
-        run: |
-          set -uo pipefail
-          SHA=$(git rev-parse HEAD)
-          S7=${SHA::7}
-          N=$(git rev-list --count HEAD)
-          echo "S7=$S7" >> "$GITHUB_ENV"
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/build.sh" <<'END'
+          # build <app> <Dockerfile> [build args]: hype-<app>:<sha7>, kept as out/hype-<app>.tar.zst
+          SHA=$(git rev-parse HEAD) S7=$(git rev-parse HEAD | cut -c1-7) N=$(git rev-list --count HEAD)
           mkdir -p "$RUNNER_TEMP/out"
-          bad=0
           build() {
             local app=$1 file=$2 img=hype-$1:$S7 out=$RUNNER_TEMP/out/hype-$1.tar.zst
-            docker build -f "$file" \
+            shift 2
+            docker build -f "$file" "$@" \
               --build-arg HYPE_COMMIT="$SHA" --build-arg HYPE_BUILD="$N" --build-arg HYPE_SOURCE="$GITHUB_REPOSITORY" \
               --label hype.builder=github --label hype.commit="$S7" \
               --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" -t "$img" . &&
               docker save "$img" | zstd -T0 -3 -q > "$out" &&
-              echo "$img build $N, download $(du -m "$out" | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY" && return
-            # The other bots still get their image; this job ends red.
+              echo "$img build $N, image $(docker image inspect -f '{{.Size}}' "$img" | awk '{printf "%.0f MB", $1/1048576}'), download $(du -m "$out" | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY" && return
             rm -f "$out"
             echo "::error::the image of $app was not built"
-            bad=1
+            return 1
           }
-          build discord-bot apps/discord-bot/Dockerfile
-          build discord-presence apps/discord-bot/Dockerfile.presence
-          build trade-bot apps/trade-bot/Dockerfile
+          END
+          . "$RUNNER_TEMP/build.sh"
+          echo "S7=$S7" >> "$GITHUB_ENV"
+          build server apps/server/Dockerfile
+          build docs apps/fumadocs/Dockerfile --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.titan.tf \
+            --build-arg NEXT_PUBLIC_SITE_URL=https://titan.tf --build-arg NEXT_SKIP_TYPECHECK=1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.app != 'web'
+        with:
+          name: hype-server-${{ env.S7 }}
+          path: ${{ runner.temp }}/out/hype-server.tar.zst
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.app != 'web'
+        with:
+          name: hype-docs-${{ env.S7 }}
+          path: ${{ runner.temp }}/out/hype-docs.tar.zst
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+      # discord-bot: the Discord command bot, every deploy moves it to the same commit when its files changed (#991).
+      # discord-presence: its presence service (gateway, roles, chat bridge), moved the same way (#194).
+      # trade-bot: built here only; no deploy starts it.
+      # A bot that does not build never holds the release: this job stays green, the other bots still get their
+      # image, and CI OK goes red (scripts/ci/ci-ok.sh).
+      - name: Build the bots
+        id: bots
+        if: matrix.app != 'web'
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          echo "bots=failed" >> "$GITHUB_OUTPUT"
+          . "$RUNNER_TEMP/build.sh"
+          bad=0
+          build discord-bot apps/discord-bot/Dockerfile || bad=1
+          build discord-presence apps/discord-bot/Dockerfile.presence || bad=1
+          build trade-bot apps/trade-bot/Dockerfile || bad=1
+          [ $bad = 0 ] && echo "bots=built" >> "$GITHUB_OUTPUT"
           exit $bad
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: matrix.app != 'web'
+        continue-on-error: true
         with:
           name: hype-discord-bot-${{ env.S7 }}
           path: ${{ runner.temp }}/out/hype-discord-bot.tar.zst
@@ -227,7 +232,8 @@ jobs:
           compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: matrix.app != 'web'
+        continue-on-error: true
         with:
           name: hype-discord-presence-${{ env.S7 }}
           path: ${{ runner.temp }}/out/hype-discord-presence.tar.zst
@@ -235,7 +241,8 @@ jobs:
           compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: matrix.app != 'web'
+        continue-on-error: true
         with:
           name: hype-trade-bot-${{ env.S7 }}
           path: ${{ runner.temp }}/out/hype-trade-bot.tar.zst

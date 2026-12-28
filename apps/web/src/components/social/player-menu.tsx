@@ -30,6 +30,7 @@ import {
 	onPlayerMenu,
 	type PlayerMenuTarget,
 } from "@/components/social/player-menu-store";
+import { profileTabHref } from "@/config/profile-pages";
 import { reportPlayerHref } from "@/config/report-pages";
 import { toast } from "@/lib/toast";
 
@@ -97,7 +98,10 @@ export function PlayerMenu() {
 					</DropdownMenuItem>
 					<DropdownMenuItem
 						render={
-							<Link href={`/inventory/${steamId}` as Route} prefetch={false} />
+							<Link
+								href={profileTabHref(steamId, "inventory") as Route}
+								prefetch={false}
+							/>
 						}
 					>
 						<BackpackIcon /> Inventory

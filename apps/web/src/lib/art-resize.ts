@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { MAIL_ART_SIZE } from "@hype/contracts/mail-art";
 import sharp from "sharp";
 
 import { ENV } from "@/env";
@@ -93,10 +94,12 @@ function warn(message: string) {
 	console.warn(`[img] ${message}. Sending the original.`);
 }
 
-async function fromDisk(path: readonly string[]): Promise<Buffer | null> {
-	const root = isSiteArt(path)
-		? join(process.cwd(), "public")
-		: path[0] === "images" && ENV.ASSETS_DIR;
+const publicDir = () => join(process.cwd(), "public");
+
+async function fromDisk(
+	path: readonly string[],
+	root = isSiteArt(path) ? publicDir() : path[0] === "images" && ENV.ASSETS_DIR
+): Promise<Buffer | null> {
 	const hit = root ? resolveAssetPath(root, path, TYPES) : null;
 	if (!hit) {
 		return null;
@@ -180,12 +183,11 @@ async function make({ path, width }: ArtRequest): Promise<Buffer | null> {
 	}
 }
 
-/**
- * The WebP for `art`, or null when the source is missing or does not decode
- * (the caller then sends the original). Same requests share one resize.
- */
-export function resizedArt(art: ArtRequest): Promise<Buffer | null> {
-	const key = `${art.width}/${art.path.join("/")}`;
+/** The picture kept under `key`, or made now; same requests share one job. */
+function once(
+	key: string,
+	run: () => Promise<Buffer | null>
+): Promise<Buffer | null> {
 	const hit = cache.get(key);
 	if (hit) {
 		cache.delete(key);
@@ -199,7 +201,7 @@ export function resizedArt(art: ArtRequest): Promise<Buffer | null> {
 	if (running) {
 		return running;
 	}
-	const job = make(art)
+	const job = run()
 		.then((out) => {
 			if (out) {
 				remember(key, out);
@@ -212,3 +214,45 @@ export function resizedArt(art: ArtRequest): Promise<Buffer | null> {
 	inflight.set(key, job);
 	return job;
 }
+
+/**
+ * The WebP for `art`, or null when the source is missing or does not decode
+ * (the caller then sends the original).
+ */
+export const resizedArt = (art: ArtRequest): Promise<Buffer | null> =>
+	once(`${art.width}/${art.path.join("/")}`, () => make(art));
+
+/** A moving picture stands still: an email shows its first frame. */
+async function makeMailPicture(
+	path: readonly string[]
+): Promise<Buffer | null> {
+	const source = await (path[0] === "media"
+		? fromOrigin(path)
+		: fromDisk(path, publicDir()));
+	if (!source) {
+		return null;
+	}
+	try {
+		return await slot(() =>
+			sharp(source, { limitInputPixels: MAX_INPUT_PIXELS })
+				.resize({
+					background: "#0000",
+					fit: "contain",
+					height: MAIL_ART_SIZE,
+					width: MAIL_ART_SIZE,
+				})
+				.png({ compressionLevel: 9 })
+				.toBuffer()
+		);
+	} catch (error) {
+		console.warn(`[img] no email copy of ${path.join("/")}: ${String(error)}`);
+		return null;
+	}
+}
+
+/**
+ * A picture as a square PNG for emails, or null: one of the site's own or an
+ * upload (mailArtSource in packages/contracts/src/mail-art.ts says which).
+ */
+export const mailPicture = (path: readonly string[]): Promise<Buffer | null> =>
+	once(`mail/${path.join("/")}`, () => makeMailPicture(path));

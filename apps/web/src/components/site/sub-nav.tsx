@@ -5,6 +5,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+	type ComponentType,
 	type MouseEvent,
 	type ReactNode,
 	type RefObject,
@@ -13,7 +14,11 @@ import {
 	useRef,
 } from "react";
 
+import { isPlainClick } from "@/lib/plain-click";
+
 import { NewBadge } from "./new-badge";
+import { useTabsPutAway } from "./sub-nav-fit";
+import type { SubNavMore } from "./sub-nav-more";
 
 export interface SubNavItem {
 	/**
@@ -21,6 +26,8 @@ export interface SubNavItem {
 	 * switched in place, another guild's HQ). Leave it out to follow the URL.
 	 */
 	active?: boolean;
+	/** One more address that shows this tab's page (`/leaderboards`: Seasons). */
+	alsoAt?: string;
 	/** Exact match only (for index routes). */
 	exact?: boolean;
 	/**
@@ -47,6 +54,12 @@ interface SubNavProps {
 	keepQuery?: string[];
 	/** The nav landmark's name for screen readers. */
 	label?: string;
+	/**
+	 * `SubNavMore`, for a bar with more tabs than a page is wide (#3638): what
+	 * does not fit goes under its button. Given by the bars that need it, so
+	 * the others do not load its menu.
+	 */
+	more?: ComponentType<Parameters<typeof SubNavMore>[0]>;
 	/** False: loads no tab ahead (a bar that is only a picture). */
 	prefetch?: false;
 	/** False: switching tabs keeps the scroll position (no jump to the top). */
@@ -98,11 +111,6 @@ const splitHref = (href: string) => {
 			};
 };
 
-/** A plain click switches in place; a modified click opens the link itself. */
-const isPlainClick = (event: MouseEvent) =>
-	event.button === 0 &&
-	!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
-
 /**
  * The one sub-navigation of the site: tabs between the sibling pages of a
  * feature (or the URL tabs of one page), the active tab underlined by a bar
@@ -137,15 +145,17 @@ function SubNavBar({
 	scroll = true,
 	label = "Section",
 	className,
+	more: More,
 	params,
 	prefetch,
 }: SubNavProps & { params: Params }) {
 	const pathname = usePathname();
+	const barRef = useRef<HTMLDivElement>(null);
 	const navRef = useRef<HTMLElement>(null);
 	const onPath = (item: SubNavItem, path: string) =>
-		item.exact
-			? pathname === path
-			: pathname === path || pathname.startsWith(`${path}/`);
+		pathname === path ||
+		pathname === item.alsoAt ||
+		(!item.exact && pathname.startsWith(`${path}/`));
 	// A tab inside a page (href with a query) that the URL is on.
 	const queryTab = items.find((item) => {
 		const { path, query } = splitHref(item.href);
@@ -165,7 +175,8 @@ function SubNavBar({
 		const { path, query } = splitHref(item.href);
 		return query === null && onPath(item, path);
 	};
-	useLitTabInView(navRef, items.find(isActive)?.href ?? "");
+	const lit = items.find(isActive)?.href ?? "";
+	useLitTabInView(navRef, lit);
 	const carried = new URLSearchParams();
 	for (const key of keepQuery) {
 		const v = params.get(key);
@@ -180,14 +191,31 @@ function SubNavBar({
 		}
 		return `${item.href}${item.href.includes("?") ? "&" : "?"}${qs}`;
 	};
-	return (
+	const putAway = useTabsPutAway(
+		barRef,
+		items.map(hrefOf),
+		items.filter(isActive).map(hrefOf)[0] ?? "",
+		More !== undefined
+	);
+	/** Tabs that switch in place take a plain click themselves. */
+	const clickOf = ({ onSelect }: SubNavItem) =>
+		onSelect
+			? (event: MouseEvent) => {
+					if (isPlainClick(event)) {
+						event.preventDefault();
+						onSelect();
+					}
+				}
+			: undefined;
+	// The tabs' own padding hangs outside: the first name starts on the page's
+	// left edge, like the heading and the cards (#1760).
+	const place = cn("-mx-2 mb-6 text-sm", className);
+	const nav = (
 		<nav
 			aria-label={label}
 			className={cn(
-				// The tabs' own padding hangs outside: the first name starts on the
-				// page's left edge, like the heading and the cards (#1760).
-				"-mx-2 mb-6 flex gap-1 overflow-x-auto text-sm",
-				className
+				"flex gap-1 overflow-x-auto",
+				More ? "min-w-0 flex-1 md:flex-initial" : place
 			)}
 			ref={navRef}
 		>
@@ -200,20 +228,12 @@ function SubNavBar({
 							// The focus ring is drawn inside the tab: the bar scrolls
 							// sideways and cuts off all that is outside it.
 							"relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-2 text-muted-foreground -outline-offset-2 transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full hover:text-foreground focus-visible:outline-2",
-							active && "font-medium text-foreground after:bg-brand"
+							active && "font-medium text-foreground after:bg-brand",
+							putAway.has(hrefOf(item)) && "md:hidden"
 						)}
 						href={hrefOf(item) as Route}
 						key={item.href}
-						onClick={
-							item.onSelect
-								? (event) => {
-										if (isPlainClick(event)) {
-											event.preventDefault();
-											item.onSelect?.();
-										}
-									}
-								: undefined
-						}
+						onClick={clickOf(item)}
 						// A tab that switches in place never opens its page: loading that
 						// ahead built the whole profile once per tab (#1459).
 						prefetch={item.onSelect ? false : prefetch}
@@ -226,6 +246,24 @@ function SubNavBar({
 				);
 			})}
 		</nav>
+	);
+	return More ? (
+		<div className={cn("flex items-center", place)} ref={barRef}>
+			{nav}
+			<More
+				label={label}
+				scroll={scroll}
+				tabs={items.map((item) => ({
+					active: isActive(item),
+					href: hrefOf(item),
+					onClick: clickOf(item),
+					putAway: putAway.has(hrefOf(item)),
+					title: item.title,
+				}))}
+			/>
+		</div>
+	) : (
+		nav
 	);
 }
 

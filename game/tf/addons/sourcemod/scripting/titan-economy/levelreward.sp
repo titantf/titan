@@ -11,6 +11,9 @@
 // `cents` (the total). The player reads one line and one panel with all of
 // it, logged as `[level-reward]`; the highest tier passed is announced.
 
+/** "Open it now" of the level-up panel. The panel opens by itself, so it uses 7 and 0: 1 to 6 are weapon keys (#4000). */
+#define LEVELUP_KEY_OPEN 7
+
 /** The chest of the level-up panel on screen, opened by its "Open it now" (#141). */
 static char g_sLevelUpChest[MAXPLAYERS + 1][48];
 
@@ -106,14 +109,17 @@ void LevelUp_OnReward(int client, JSONObject data)
 	panel.DrawText(" ");
 	if (offer)
 	{
+		panel.CurrentKey = LEVELUP_KEY_OPEN;
 		panel.DrawItem(chests > 1 ? "Open the best one now" : "Open it now");
-		panel.DrawItem("Later");
+		panel.CurrentKey = TITAN_MENU_KEY_EXIT;
+		panel.DrawItem("Later", ITEMDRAW_CONTROL);
 		// Named after Send: the panel it replaces is cancelled inside Send and clears the name.
 		panel.Send(client, LevelUp_PanelHandler, MENU_TIME_FOREVER);
 		strcopy(g_sLevelUpChest[client], sizeof(g_sLevelUpChest[]), chestName);
 	}
 	else
 	{
+		panel.CurrentKey = TITAN_MENU_KEY_EXIT;
 		panel.DrawItem("Continue", ITEMDRAW_CONTROL);
 		panel.Send(client, Titan_MenuHandler_Close, MENU_TIME_FOREVER);
 	}
@@ -183,7 +189,7 @@ static bool LevelUp_CanOfferChest(int client, const char[] name)
 /** "Open it now" opens the chest; "Later" leaves it in the inventory. */
 public int LevelUp_PanelHandler(Menu menu, MenuAction action, int client, int key)
 {
-	if (action == MenuAction_Select && key == 1 && g_sLevelUpChest[client][0] != '\0')
+	if (action == MenuAction_Select && key == LEVELUP_KEY_OPEN && g_sLevelUpChest[client][0] != '\0')
 	{
 		if (GetFeatureStatus(FeatureType_Native, "TitanItems_OpenOfferedChest") != FeatureStatus_Available
 			|| !TitanItems_OpenOfferedChest(client, g_sLevelUpChest[client]))

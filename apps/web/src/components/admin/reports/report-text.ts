@@ -12,7 +12,10 @@ import {
 	type BugReportSort,
 	type BugReportStatus,
 } from "@hype/contracts/bug-reports";
-import type { ContentReportType } from "@hype/contracts/support";
+import {
+	type ContentReportType,
+	ticketCategoryLabel,
+} from "@hype/contracts/support";
 import type { Route } from "next";
 
 export const REPORTS_KEY = ["admin", "reports"] as const;
@@ -92,7 +95,10 @@ export function emptyReports(f: ReportFilters): {
 
 export const CATEGORY_OPTIONS = [
 	{ label: "Any category", value: "" },
-	...REPORT_CATEGORIES.map((value) => ({ label: value, value })),
+	...REPORT_CATEGORIES.map((value) => ({
+		label: ticketCategoryLabel(value),
+		value,
+	})),
 ];
 
 const ABOUT_WORDS: Record<ContentReportType, string> = {

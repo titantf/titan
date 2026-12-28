@@ -49,7 +49,7 @@ function Marks({ votes, voted }: { voted: boolean; votes: number }) {
 	) : null;
 }
 
-/** What a weapon does now. In a card the first stats, one line each. */
+/** What a weapon does now. In a card the first stats, whole. */
 export function WeaponNow({
 	inCard = false,
 	list,
@@ -81,7 +81,6 @@ export function WeaponNow({
 				className="flex-1"
 				label="Stats now"
 				max={inCard ? CARD_STATS : undefined}
-				oneLine={inCard}
 				stats={stats}
 			/>
 		);

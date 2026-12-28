@@ -6,6 +6,8 @@
 //
 // The first deploy added them without a rule, so ten of them never
 // counted in game (titantf/titan#1881). `fillPlusRulesOnce` gives them theirs.
+// The one for boss damage listened for `boss_damage`, which the servers send
+// only for bosses that are not players (titantf/titan#3676): `fixPlusBossOnce`.
 import {
 	GameQuestDefModel,
 	LawModuleModel,
@@ -16,6 +18,7 @@ import { QUESTS } from "@hype/game-contract";
 
 export const PLUS_DAILIES_ID = "plus-dailies-370";
 export const PLUS_RULES_ID = "plus-dailies-rules-1881";
+export const PLUS_BOSS_ID = "plus-dailies-boss-3676";
 
 /** The rules of the normal contracts with the same objective. */
 const ANY = { v: 1 } as const;
@@ -26,12 +29,15 @@ const TEAMMATE = {
 	target: { sameTeam: true, self: false },
 	v: 1,
 } as const;
+/** The boss is a player here, so damage to it is `damage`. */
 const BOSS = {
 	gamemodes: { any: ["*freak fortress", "*vs saxton hale"] },
 	self: { teams: ["red"] },
 	target: { ...HURT, sameTeam: false, self: false, teams: ["blue"] },
 	v: 1,
 } as const;
+
+export const PLUS_BOSS_QUEST_ID = "370000000000000000000006";
 
 /** `id` is fixed, so two replicas that run this at once add one row. */
 export const PLUS_DAILIES = [
@@ -76,12 +82,12 @@ export const PLUS_DAILIES = [
 		id: "370000000000000000000005",
 	},
 	{
-		code: "boss_damage",
+		code: "damage",
 		description: "Deal Damage to Bosses",
 		filter: BOSS,
 		goal: 50_000,
 		hard: true,
-		id: "370000000000000000000006",
+		id: PLUS_BOSS_QUEST_ID,
 	},
 	{
 		code: "kill_bomb_carrier",
@@ -230,6 +236,38 @@ export async function fillPlusRulesOnce(): Promise<{
 	const changed = results.reduce((sum, r) => sum + r.modifiedCount, 0);
 	await markers().updateOne(
 		{ _id: PLUS_RULES_ID },
+		{ $setOnInsert: { at: new Date(), changed } },
+		{ upsert: true }
+	);
+	return { changed };
+}
+
+/**
+ * Lets the boss contract that is stored already count, once. `boss_damage`
+ * never has a target player, so it stays only where staff took the target out
+ * of the rule.
+ */
+export async function fixPlusBossOnce(): Promise<{
+	changed: number;
+} | null> {
+	if (await markers().findOne({ _id: PLUS_BOSS_ID })) {
+		return null;
+	}
+	const questId = new mongoose.Types.ObjectId(PLUS_BOSS_QUEST_ID);
+	const [asksForPlayer, module] = await Promise.all([
+		QuestModel.exists({ _id: questId, "filter.target": { $ne: null } }),
+		LawModuleModel.findOne({ code: "damage" }, { _id: 1 }).lean(),
+	]);
+	let changed = 0;
+	if (asksForPlayer) {
+		const result = await GameQuestDefModel.updateOne(
+			{ code: "boss_damage", questId },
+			{ $set: { code: "damage", ...(module && { lawModuleId: module._id }) } }
+		);
+		changed = result.modifiedCount;
+	}
+	await markers().updateOne(
+		{ _id: PLUS_BOSS_ID },
 		{ $setOnInsert: { at: new Date(), changed } },
 		{ upsert: true }
 	);

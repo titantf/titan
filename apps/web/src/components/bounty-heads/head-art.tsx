@@ -11,23 +11,18 @@
 import type { HeadLook } from "@hype/contracts/bounty-head";
 import type { MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ClassIcon } from "@/components/core/class-icon";
 import { useStageControl } from "@/components/items/inspect/stage-control";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { HEAD_SIZE, portraitOf } from "@/components/tf2/loadouts/portraits";
+import { MercStageView } from "@/components/tf2/merc-stage-late";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useReached } from "@/components/worn-look/use-reached";
 
 import { useLite, useStill3d } from "@/hooks/use-lite";
 import { useHeadSpec } from "./use-head-spec";
-
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
 
 /** The faint class icon while the head is on its way. */
 function ClassWait({ look }: { look: HeadLook }) {

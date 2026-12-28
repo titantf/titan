@@ -16,7 +16,7 @@ export interface Card {
 	description?: string;
 	/** After the site's name in the last line, e.g. a source. */
 	footer?: string;
-	/** An https picture. */
+	/** A site path or an https picture. */
 	image?: string | null;
 	timestamp?: Date;
 	title: string;
@@ -24,9 +24,20 @@ export interface Card {
 	url?: string;
 }
 
+/** Discord takes no site paths. */
+const fullAddress = (address: string): string =>
+	address.startsWith("/") ? absoluteSiteUrl(address) : address;
+
+/** A picture on the site, or one on https elsewhere. Discord refuses others. */
+const pictureAddress = (image: string): string | undefined =>
+	image.startsWith("/") || image.startsWith("https://")
+		? fullAddress(image)
+		: undefined;
+
 /** A Discord message holding one card. Nobody is ever pinged by it. */
 export function cardMessage(card: Card): Record<string, unknown> {
-	const url = card.url?.startsWith("/") ? absoluteSiteUrl(card.url) : card.url;
+	const url = card.url && fullAddress(card.url);
+	const image = card.image && pictureAddress(card.image);
 	return {
 		allowed_mentions: { parse: [] },
 		embeds: [
@@ -42,9 +53,7 @@ export function cardMessage(card: Card): Record<string, unknown> {
 				...(card.description
 					? { description: card.description.slice(0, DESCRIPTION_MAX) }
 					: {}),
-				...(card.image?.startsWith("https://")
-					? { image: { url: card.image } }
-					: {}),
+				...(image ? { image: { url: image } } : {}),
 				...(card.timestamp ? { timestamp: card.timestamp.toISOString() } : {}),
 			},
 		],

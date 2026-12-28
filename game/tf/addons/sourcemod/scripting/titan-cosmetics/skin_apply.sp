@@ -52,6 +52,7 @@ enum SkinMode
 }
 
 SkinMode g_eSkinMode[MAXPLAYERS + 1];
+#include "titan-cosmetics/skin_slender.sp" // needs the mode
 int g_iSkinWearable[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 /** The skin model of this life ("Random" resolved once per spawn or pick). */
 char g_sSkinLive[MAXPLAYERS + 1][SKIN_VALUE_MAX];
@@ -74,10 +75,11 @@ bool SkinApply_LeavesStatue(int client)
 	return mode == SkinMode_Golden || mode == SkinMode_Ice || mode == SkinMode_Silver;
 }
 
-/** Skins may show on this player now: alive, on a team, a mode with skins, not a BLU boss. */
+/** Skins may show on this player now: alive, on a team, a mode with skins, not a BLU boss or a proxy of a Slender boss. */
 bool SkinApply_Allowed(int client)
 {
-	if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) < 2 || Cosmetics_NoSkinMode())
+	if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) < 2 || Cosmetics_NoSkinMode()
+		|| SkinSlender_IsProxy(client))
 	{
 		return false;
 	}
@@ -449,6 +451,10 @@ void SkinApply_OnCondition(int client, TFCond condition, bool added)
 		if (Titan_IsHidden(client))
 		{
 			SkinCopy_RemoveFor(client, SKIN_END_HIDE);
+		}
+		if (condition == TFCond_Disguised)
+		{
+			Skin_OnDisguise(client, added);
 		}
 		SkinApply_Refresh(client, false);
 	}

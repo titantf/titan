@@ -13,6 +13,7 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { cn } from "@hype/ui/lib/utils";
+import type { Route } from "next";
 import Link from "next/link";
 
 import { ViewerDate } from "@/components/core/viewer-date";
@@ -26,6 +27,7 @@ import {
 	versionText,
 } from "@/components/stats/mission-times";
 import { RunInvalid } from "@/components/stats/run-invalid";
+import { mvmBookHref } from "@/config/collection-views";
 import { countLabel } from "@/lib/format";
 
 import { ProfileInvalidRuns } from "./profile-invalid-runs";
@@ -81,6 +83,9 @@ function TimeRow({ time }: { time: PlayerInvalidRun | PlayerMissionTime }) {
 	);
 }
 
+const HEAD_LINK =
+	"rounded-sm text-muted-foreground text-xs underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+
 /** The MvM records section, or nothing without a run. */
 export function ProfileMissions({
 	data,
@@ -97,12 +102,17 @@ export function ProfileMissions({
 		<Card size="sm">
 			<CardHeader className="flex items-center justify-between gap-4">
 				<CardTitle>MvM records</CardTitle>
-				<Link
-					className="rounded-sm text-muted-foreground text-xs underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-					href={MISSION_TIMES_PATH}
+				<nav
+					aria-label="MvM records"
+					className="flex flex-wrap gap-x-3 gap-y-1"
 				>
-					All missions
-				</Link>
+					<Link className={HEAD_LINK} href={mvmBookHref(steamId) as Route}>
+						MvM Book
+					</Link>
+					<Link className={HEAD_LINK} href={MISSION_TIMES_PATH}>
+						All missions
+					</Link>
+				</nav>
 			</CardHeader>
 			<CardContent>
 				{items.length > 0 ? (

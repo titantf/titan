@@ -14,7 +14,9 @@
 // (web-speed-why.mjs). `SPEED_WITHOUT`: files to leave out, as patterns such as
 // `*.woff2`, to learn what the page gains without them. The frame rates go with
 // the machine GitHub gives (the same page: 6 fps on one, 54 on another), so its
-// processor is under the table.
+// processor is under the table. `SPEED_STYLE`: CSS to try. Each page is then
+// loaded in turns as it is and with these rules added, both on this machine: the
+// two rows show what the rules change.
 import { appendFileSync } from "node:fs";
 import { cpus } from "node:os";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
@@ -25,14 +27,27 @@ import { watchLoad, watchStyles } from "./web-speed-why.mjs";
 const WORDS = /[\s,]+/;
 const PAGE = /^(?:https:\/\/ma\.titan\.tf)?\/[\w\-/?=&.%]*$/;
 const PATTERN = /^[\w\-/.*:]+$/;
+const GIT_BASH_ROOT = /(?<!\S)[A-Z]:\/(?:Program Files\/)?Git\//g;
+const GIT_BASH_DRIVE = /(?<!\S)([A-Z]):\//g;
 const SITE = "https://titan.tf";
 const addressOf = (page) => (page.startsWith("/") ? `${SITE}${page}` : page);
 const wordsOf = (text) => (text ?? "").split(WORDS).filter(Boolean);
+/**
+ * Git Bash on Windows rewrites a path before `gh` sends it: `/shop` arrives as
+ * `C:/Program Files/Git/shop` and `/u/1` as `U:/1`. This gives the path back.
+ */
+const sitePaths = (text) =>
+	text
+		.replace(GIT_BASH_ROOT, "/")
+		.replace(GIT_BASH_DRIVE, (_, letter) => `/${letter.toLowerCase()}/`);
 
-const pages = wordsOf(process.env.SPEED_PAGES);
+const pages = wordsOf(sitePaths(process.env.SPEED_PAGES ?? ""));
 const modes = wordsOf(process.env.SPEED_MODES);
 const runs = Number(process.env.SPEED_RUNS || 3);
 const without = wordsOf(process.env.SPEED_WITHOUT);
+const style = process.env.SPEED_STYLE ?? "";
+/** What each page is loaded with, in turns: nothing, then the CSS to try. */
+const extras = style ? ["", style] : [""];
 
 if (pages.length === 0 || !pages.every((path) => PAGE.test(path))) {
 	console.error(
@@ -82,11 +97,21 @@ const WATCH_MS = 5000;
 /**
  * In the page, before its own code: the largest paint, the long tasks, the
  * layout shift (CLS: the worst burst of shifts, at most 5 s long with less
- * than 1 s between two) and the slowest answer to a key press.
+ * than 1 s between two) and the slowest answer to a key press. Shifts from the
+ * first key on (`pressAt`) count apart: Tab opens the rail and the page gives
+ * way to it, which a slow device does later than the half second after a key
+ * that the browser leaves out.
  */
 function recordPaints() {
-	const seen = { blocked: 0, lcp: 0, press: 0, shift: 0 };
-	const burst = { last: 0, start: 0, sum: 0 };
+	const seen = {
+		blocked: 0,
+		lcp: 0,
+		press: 0,
+		pressAt: Number.MAX_VALUE,
+		pressShift: 0,
+		shift: 0,
+	};
+	const burst = { last: 0, part: "shift", start: 0, sum: 0 };
 	window.__speed = seen;
 	new PerformanceObserver((list) => {
 		for (const entry of list.getEntries()) {
@@ -103,13 +128,19 @@ function recordPaints() {
 			if (hadRecentInput) {
 				continue;
 			}
-			if (startTime - burst.last >= 1000 || startTime - burst.start >= 5000) {
+			const part = startTime < seen.pressAt ? "shift" : "pressShift";
+			if (
+				part !== burst.part ||
+				startTime - burst.last >= 1000 ||
+				startTime - burst.start >= 5000
+			) {
+				burst.part = part;
 				burst.start = startTime;
 				burst.sum = 0;
 			}
 			burst.last = startTime;
 			burst.sum += value;
-			seen.shift = Math.max(seen.shift, burst.sum);
+			seen[part] = Math.max(seen[part], burst.sum);
 		}
 	}).observe({ buffered: true, type: "layout-shift" });
 	new PerformanceObserver((list) => {
@@ -210,15 +241,30 @@ async function visit(page, path) {
 async function pressKeys(page) {
 	await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 0 }));
 	await page.waitForTimeout(1500);
+	await page.evaluate(() => {
+		if (window.__speed) {
+			window.__speed.pressAt = performance.now();
+		}
+	});
 	for (let press = 0; press < PRESSES; press += 1) {
 		await page.keyboard.press("Tab");
 		await page.waitForTimeout(500);
 	}
 }
 
-const load = (browser, device, path, mode) =>
+/** In the page, before its own code: CSS rules after all of the page's own. */
+function addRules(css) {
+	const sheet = new CSSStyleSheet();
+	sheet.replaceSync(css);
+	document.adoptedStyleSheets.push(sheet);
+}
+
+const load = (browser, device, path, mode, extra) =>
 	onDevice(browser, device, mode, async (page, cdp) => {
 		await page.addInitScript(recordPaints);
+		if (extra) {
+			await page.addInitScript(addRules, extra);
+		}
 		let bytes = 0;
 		let requests = 0;
 		cdp.on("Network.loadingFinished", (event) => {
@@ -240,6 +286,7 @@ const load = (browser, device, path, mode) =>
 			lcp,
 			loaded: paints.loaded,
 			press: paints.press,
+			pressShift: paints.pressShift,
 			requests,
 			scrolled,
 			shift: paints.shift,
@@ -273,6 +320,7 @@ const COLUMNS = [
 	["Loaded", "loaded", (v) => `${(v / 1000).toFixed(1)} s`],
 	["Page blocked", "blocked", (v) => `${(v / 1000).toFixed(1)} s`],
 	["Layout shift", "shift", (v) => v.toFixed(3)],
+	["Shift after keys", "pressShift", (v) => v.toFixed(3)],
 	["Key press", "press", (v) => (v > 0 ? `${v.toFixed(0)} ms` : "< 16 ms")],
 	["Frames, still", "still", (v) => `${v.toFixed(0)} fps`],
 	["Frames, scrolling", "scrolled", (v) => `${v.toFixed(0)} fps`],
@@ -285,6 +333,7 @@ const median = (values) =>
 
 const lines = [
 	...(without.length > 0 ? [`Without: \`${without.join(" ")}\``, ""] : []),
+	...(style ? ["`+ style`: with the CSS to try.", ""] : []),
 	`| Device | Page | Low performance mode | ${COLUMNS.map(([title]) => title).join(" | ")} |`,
 	`| --- | --- | --- | ${COLUMNS.map(() => "---").join(" | ")} |`,
 ];
@@ -296,26 +345,31 @@ const chrome = await chromium.launch({
 for (const device of DEVICES) {
 	for (const path of pages) {
 		for (const mode of modes) {
-			const results = [];
+			const results = extras.map(() => []);
 			for (let run = 0; run < runs; run += 1) {
-				try {
-					results.push(await load(chrome, device, path, mode));
-				} catch (error) {
-					console.error(
-						`${device.name} ${path} ${mode}: ${String(error).slice(0, 200)}`
-					);
+				for (const [index, extra] of extras.entries()) {
+					try {
+						results[index].push(await load(chrome, device, path, mode, extra));
+					} catch (error) {
+						console.error(
+							`${device.name} ${path} ${mode}: ${String(error).slice(0, 200)}`
+						);
+					}
 				}
 			}
-			if (results.length === 0) {
-				failed += 1;
-				continue;
+			for (const [index, extra] of extras.entries()) {
+				if (results[index].length === 0) {
+					failed += 1;
+					continue;
+				}
+				const cells = COLUMNS.map(([, key, show]) =>
+					show(median(results[index].map((result) => result[key])))
+				);
+				const name = extra ? `${mode} + style` : mode;
+				const line = `| ${device.name} | \`${path}\` | ${name} | ${cells.join(" | ")} |`;
+				console.log(line);
+				lines.push(line);
 			}
-			const cells = COLUMNS.map(([, key, show]) =>
-				show(median(results.map((result) => result[key])))
-			);
-			const line = `| ${device.name} | \`${path}\` | ${mode} | ${cells.join(" | ")} |`;
-			console.log(line);
-			lines.push(line);
 			if (process.env.SPEED_WHY === "1") {
 				try {
 					reasons.push(...(await why(chrome, device, path, mode)));

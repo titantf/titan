@@ -16,11 +16,10 @@ import {
 	PostModel,
 	ProfileModel,
 } from "@hype/db";
-import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { loadProfileCards } from "../core/user-cards";
 import { cardMessage } from "../discord-feeds/card";
-import { postToFeed } from "../discord-feeds/post";
+import { type PostDeps, postToFeed } from "../discord-feeds/post";
 import { discordText } from "../discord-feeds/text";
 import { logGameError } from "../game/core/log";
 import { publishSystemPost } from "../social/system-posts";
@@ -74,25 +73,71 @@ export interface LegendNewsLine {
 	title: string;
 }
 
+/** The line in the site's feed. */
+const sitePost = (bot: Id, line: LegendNewsLine, now: Date) => ({
+	botId: bot,
+	createdAt: now,
+	kind: "news" as const,
+	payload: {
+		excerpt: line.text,
+		link: `https://titan.tf${LEGENDS_PAGE}`,
+		picture: null,
+		publishedAt: now.toISOString(),
+		title: line.title,
+	},
+	updatedAt: now,
+});
+
+/**
+ * Saves the Discord post, the feed post when `site`, and what `note` writes in
+ * one transaction, then sends the Discord post. False: told before.
+ */
+async function postLine(
+	line: LegendNewsLine,
+	now: Date,
+	deps: PostDeps,
+	note?: (session: mongoose.ClientSession) => Promise<unknown>
+): Promise<boolean> {
+	const bot = line.site ? await legendsBot() : null;
+	const result = await postToFeed(
+		"events",
+		`legends:${line.key}`,
+		cardMessage({
+			author: "Return of the Legends",
+			description: discordText(line.text, 600),
+			timestamp: now,
+			title: discordText(line.title, 256),
+			url: LEGENDS_PAGE,
+		}),
+		{
+			claim: async (session) => {
+				await note?.(session);
+				if (bot) {
+					await PostModel.create([sitePost(bot, line, now)], { session });
+				}
+				return true;
+			},
+		},
+		deps
+	);
+	return result !== "duplicate";
+}
+
 /**
  * Store a news line once (the plugin prints it) and post it to Discord and,
- * when `site`, the site's feed. False when the line was already there.
- * Feeds never fail the caller.
+ * when `site`, the site's feed. False when the line was already there. When it
+ * throws nothing was stored, so a second call tells it.
  */
 export async function postLegendNews(
 	line: LegendNewsLine,
-	now: Date = new Date()
+	now: Date = new Date(),
+	deps: PostDeps = {}
 ): Promise<boolean> {
-	try {
-		await LegendNewsModel.create({ at: now, key: line.key, text: line.text });
-	} catch (error) {
-		if (isDuplicateKeyError(error)) {
-			return false;
-		}
-		throw error;
-	}
-	await postLegendFeeds(line, now);
-	return true;
+	return await postLine(line, now, deps, (session) =>
+		LegendNewsModel.create([{ at: now, key: line.key, text: line.text }], {
+			session,
+		})
+	);
 }
 
 /**
@@ -105,38 +150,9 @@ export async function postLegendFeeds(
 	now: Date = new Date()
 ): Promise<void> {
 	try {
-		await postToFeed(
-			"events",
-			`legends:${line.key}`,
-			cardMessage({
-				author: "Return of the Legends",
-				description: discordText(line.text, 600),
-				timestamp: now,
-				title: discordText(line.title, 256),
-				url: LEGENDS_PAGE,
-			})
-		);
+		await postLine(line, now, {});
 	} catch (error) {
-		logGameError("[legends] discord news failed", error);
-	}
-	if (line.site) {
-		try {
-			await PostModel.create({
-				botId: await legendsBot(),
-				createdAt: now,
-				kind: "news",
-				payload: {
-					excerpt: line.text,
-					link: `https://titan.tf${LEGENDS_PAGE}`,
-					picture: null,
-					publishedAt: now.toISOString(),
-					title: line.title,
-				},
-				updatedAt: now,
-			});
-		} catch (error) {
-			logGameError("[legends] site news failed", error);
-		}
+		logGameError("[legends] news failed", error);
 	}
 }
 

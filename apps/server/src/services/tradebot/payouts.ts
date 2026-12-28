@@ -287,10 +287,9 @@ export function recordPayoutActive(
 		await notify(
 			{
 				message: `The titan.tf bot sent you a trade offer with ${content}. Accept it on Steam; it asks for nothing back.`,
-				payload: {
-					href: `https://steamcommunity.com/tradeoffer/${input.tradeOfferId}/`,
-					orders: [input.orderId],
-				},
+				// Our own page, which has the button to the offer on Steam: linkFor
+				// refuses an address of another site.
+				payload: { href: "/orders", orders: [input.orderId] },
 				recipientId: order.userId,
 				title: count === 0 ? "Your metal is ready" : "Your items are ready",
 				type: "exchange.offer",

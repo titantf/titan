@@ -9,6 +9,7 @@ import {
 	bookSections,
 	bookWeapons,
 	isBookFiltered,
+	PROFILE_BOOK_LISTS,
 	WEAPONS_SECTION,
 } from "./collection-filter";
 import type { CollectionItem, CollectionSection } from "./types";
@@ -109,4 +110,22 @@ test("a link to one item opens the whole book, not the kept filters", () => {
 	const link = new URLSearchParams("item=6b17c15cc0fdef37b62cd290");
 	expect(BOOK_LISTS.book.fromLink(link)).toEqual({});
 	expect(BOOK_LISTS.checklist.key).toBe("collection-checklist");
+});
+
+test("a filter of your own book does not follow you to a profile (#3638)", () => {
+	const saved = new Map<string, string>();
+	const store = {
+		getItem: (key: string) => saved.get(key) ?? null,
+		setItem: (key: string, value: string) => {
+			saved.set(key, value);
+		},
+	};
+	BOOK_LISTS.book.save({ quality: "Rare", state: "missing" }, store);
+	expect(PROFILE_BOOK_LISTS.book.read(store)).toEqual({});
+	PROFILE_BOOK_LISTS.book.save({ quality: "Rare", sort: "name" }, store);
+	expect(PROFILE_BOOK_LISTS.book.read(store)).toEqual({ sort: "name" });
+	expect(BOOK_LISTS.book.read(store)).toEqual({
+		quality: "Rare",
+		state: "missing",
+	});
 });

@@ -108,6 +108,7 @@ void LoadConfig()
 		// How it moves (#1606); a pets.cfg without these keys gives a pet that follows smoothly and nothing more.
 		kv.GetString("anim_kill", g_Pet[i].animKill, NAME_LEN);
 		kv.GetString("anim_eat", g_Pet[i].animEat, NAME_LEN);
+		kv.GetString("favourite_food", g_Pet[i].favourite, FOOD_LEN);
 		kv.GetString("idle_extra", g_Pet[i].extra, EXTRA_LEN);
 		TrimString(g_Pet[i].extra);
 		g_Pet[i].extras = 0; // counted when the names are checked (Anim_CheckAll)

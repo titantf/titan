@@ -1,13 +1,16 @@
 // Guild totals for the boards. All time: the sum of the members' total XP
 // (Profile.score) and play time (ServerPlaytime.total). This season (#1207,
 // the default board): the members' season XP (SeasonPlayer.xp) plus the
-// guild's weekly scores whose week starts in the season, at SEASON_POINT_XP
-// each (guilds-rules `seasonScoreOf`). A guild has at most GUILD_MAX_SEATS
+// guild's weekly scores whose week ends in the season (a week is scored after
+// its end, #3777), at SEASON_POINT_XP each (guilds-rules `seasonScoreOf`). A
+// week that ends as the season does counts for the next one. A guild has at
+// most GUILD_MAX_SEATS
 // members, so one refresh reads at most that many rows of each. Membership
 // changes refresh their guild at once (after commit); the `guild-stats` job
 // re-sums the stalest guilds so XP earned in game shows, and zeroes the
 // season numbers of every guild when a new season starts.
 import { seasonScoreOf } from "@hype/contracts/guilds-rules";
+import { WEEK_MS } from "@hype/contracts/guilds-week";
 import {
 	GuildMemberModel,
 	GuildModel,
@@ -73,7 +76,10 @@ export async function seasonTotals(
 			: Promise.resolve([]),
 		GuildWeekScoreModel.find({
 			guildId,
-			weekStart: { $gte: season.startsAt, $lt: season.endsAt },
+			weekStart: {
+				$gte: new Date(season.startsAt.getTime() - WEEK_MS),
+				$lt: new Date(season.endsAt.getTime() - WEEK_MS),
+			},
 		})
 			.select("score")
 			.lean<{ score?: number }[]>(),

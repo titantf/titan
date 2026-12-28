@@ -40,7 +40,7 @@ export async function generateMetadata({
 }: PageProps<"/events/[id]">): Promise<Metadata> {
 	const detail = await load((await params).id);
 	if (!detail) {
-		return { title: "Event" };
+		return { title: "Event not found" };
 	}
 	return pageMetadata({
 		description: descriptionOf(detail.event),

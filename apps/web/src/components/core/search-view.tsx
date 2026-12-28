@@ -19,7 +19,7 @@ import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { SEARCH_MAX } from "@/components/core/site-search";
 import { searchHint } from "@/lib/search-hint";
@@ -73,8 +73,19 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
 	const [value, setValue] = useState(initialQuery);
 	const { failed, groups, nothing, searching, words } = useSiteSearch(value);
 
+	// A link to other words (the search menu's "See all results", Back) while
+	// the page is open. The words this page put in the address come back too.
+	const written = useRef(initialQuery);
+	useEffect(() => {
+		if (initialQuery !== written.current) {
+			written.current = initialQuery;
+			setValue(initialQuery);
+		}
+	}, [initialQuery]);
+
 	// The address keeps the words, so a result's Back lands on the same list.
 	useEffect(() => {
+		written.current = words;
 		const qs = words ? `?q=${encodeURIComponent(words)}` : "";
 		router.replace(`${pathname}${qs}` as Route, { scroll: false });
 	}, [words, pathname, router]);

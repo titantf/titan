@@ -74,6 +74,7 @@ describe("allow-list", () => {
 			"support_replies",
 			"support_reports",
 			"support_tickets",
+			"support_topics",
 			"titanium_request_messages",
 			"titanium_requests",
 		]);

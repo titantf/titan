@@ -29,7 +29,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: x1000-fan
+  group: x1000-fan${{ inputs.patch && github.run_id || '' }}
 
 jobs:
   server:

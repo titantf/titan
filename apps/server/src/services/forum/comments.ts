@@ -27,6 +27,7 @@ import { findComment } from "./comment-likes";
 import { COMMENT_ORDER, latestReplyId } from "./comment-order";
 import { commentNotFound, ForumError } from "./errors";
 import { extractReplyToken } from "./format";
+import { settleLastActivity } from "./last-activity";
 import { type ObjectId, Types } from "./mongo";
 import {
 	type ForumNotificationInput,
@@ -212,7 +213,14 @@ async function findReplyParent(
 				threadId,
 			}).lean<CommentDoc>()
 		: null;
-	if (!parent) {
+	// Under a deleted comment nothing shows, so an answer there is lost.
+	const hidden =
+		parent?.parentId &&
+		!(await ForumCommentModel.exists({
+			_id: parent.parentId,
+			deleted: FORUM_DELETED.none,
+		}));
+	if (!parent || hidden) {
 		throw new ForumError(
 			400,
 			"INVALID_REPLY",
@@ -428,6 +436,7 @@ export async function deleteComment(
 				{ session }
 			);
 		}
+		await settleLastActivity(comment.threadId, session);
 		await dropAnswer(comment, session);
 	});
 	await removalXp(viewer, deleted, "forum_comment", comment);

@@ -167,6 +167,12 @@ stock bool SideQuest_ChanceHits(int chance, int roll)
 	return roll < chance;
 }
 
+/** TF2 waits for players: no contract starts. On MvM it keeps the flag up in every setup, so there it says nothing. */
+stock bool SideQuest_WaitsForPlayers(bool flag, bool mvm)
+{
+	return flag && !mvm;
+}
+
 /**
  * Seconds a run of `kind` lasts at least before its win is announced and sent:
  * the site pays nothing shorter (sideQuestMinSeconds in packages/game-contract,

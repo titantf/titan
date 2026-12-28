@@ -26,7 +26,6 @@ import { countLabel } from "@/lib/format";
 import { OfferRows } from "./table-items";
 import { TEAM_NAME } from "./trade-side";
 import { type LiveTradeSession, otherSeat, type Seat } from "./types";
-import "@/live-trade.css";
 
 const minutes = (ms: number) => {
 	const n = Math.round(ms / 60_000);

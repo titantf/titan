@@ -32,6 +32,7 @@ import { MarkdownEditor } from "./markdown-editor";
 import { addQuote } from "./quote";
 import { REPLY_INPUT_ID } from "./reply-input";
 import { REPLY_MAX_LENGTH } from "./reply-source";
+import { textProblem } from "./text-check";
 import {
 	type CommentItem,
 	type CreateCommentResponse,
@@ -174,7 +175,11 @@ function Composer(props: ComposerProps) {
 				onSubmit={form.onSubmit(
 					() => post.mutate(),
 					() => ({
-						[REPLY_INPUT_ID]: content.trim() ? null : "Write a reply first.",
+						[REPLY_INPUT_ID]: textProblem(
+							content,
+							REPLY_MAX_LENGTH,
+							"Write a reply first."
+						),
 					})
 				)}
 			>

@@ -3,6 +3,9 @@
 Popup with player counts, the busiest live servers, your balances and unread
 notifications; a background alarm keeps the toolbar badge in sync.
 
+The popup has the font and the colours of the website. The font is in the
+package (`assets/fonts`), its licence too (`public/fonts-license.txt`).
+
 - `bun run dev` / `bun run dev:firefox` — dev build with HMR.
 - `bun run build` / `bun run zip` — production build / store package.
 - `bun run test` — unit tests (API client, popup data loading, badge text,

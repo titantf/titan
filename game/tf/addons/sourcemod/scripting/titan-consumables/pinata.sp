@@ -5,7 +5,8 @@
 // every time for everyone nearby (titan-supply's TitanSupply_SpillChestLoot:
 // 8 gems, 6 XP badges of 200 XP, 3 gold bars for show, #1770). The server
 // counts the pieces and pays what nobody picks up to the user. Left alone
-// for PINATA_LIFETIME seconds it bursts by itself. One live piñata per server.
+// for PINATA_LIFETIME seconds it bursts by itself; the end of a round puts it
+// away, and all its loot goes to the user (#3915). One live piñata per server.
 // Refused (not spent) while dead, while one hangs, without a clear spot (wall,
 // player in the way), when titan-supply is not loaded and during the server
 // cooldown (titan_consumables_pinata_cooldown, from the last one hung).
@@ -19,6 +20,7 @@
 #define PINATA_LIFETIME 120.0
 #define PINATA_GAP 160         // least seconds between two: the pieces of the one before are gone
 #define PINATA_TOTAL "8 gems and 1,200 XP" // packages/contracts/src/pinata.ts: change both together
+#define PINATA_UNSPILLED ". Its " ... PINATA_TOTAL ... " go to the player who hung it in about 10 minutes."
 #define PINATA_ANNOTATION 9351 // show_annotation id
 #define PINATA_BREAK_SOUND "ui/itemcrate_smash_ultrarare_short.wav"
 
@@ -26,6 +28,27 @@ static int s_iPinataRef = INVALID_ENT_REFERENCE;
 static int s_iPinataAt;          // GetTime() of the last one hung (0 = never)
 static float s_flPinataHealth;
 static int s_iPinataSerial;      // bursts only the piñata its timer was made for
+
+void Pinata_Init()
+{
+	HookEvent("teamplay_round_win", Pinata_OnRoundOver, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_stalemate", Pinata_OnRoundOver, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_start", Pinata_OnRoundOver, EventHookMode_PostNoCopy); // TF2 removed the prop by now
+}
+
+/** No loot may lie on the floor after a round: the server pays it to the user (PINATA_SETTLE_SECONDS). */
+public void Pinata_OnRoundOver(Event event, const char[] name, bool dontBroadcast)
+{
+	if (s_iPinataRef == INVALID_ENT_REFERENCE)
+	{
+		return;
+	}
+	Pinata_Remove();
+	s_iPinataRef = INVALID_ENT_REFERENCE;
+	s_iPinataSerial++;
+	Titan_PrintPlainAll("The round is over before the \x07E040A0Piñata\x01 broke%s", PINATA_UNSPILLED);
+	LogMessage("Piñata: put away at the end of the round (loot goes to its user)");
+}
 
 void Pinata_Precache()
 {
@@ -246,12 +269,12 @@ static void Pinata_Break(int breaker)
 	{
 		char name[TITAN_CHAT_NAME_BYTES];
 		TitanChat_StyledName(breaker, name, sizeof(name));
-		Titan_PrintPlainAll("%s broke the \x07E040A0Piñata\x01%s", name, spilled ? ": " ... PINATA_TOTAL ... " to grab!" : "!");
+		Titan_PrintPlainAll("%s broke the \x07E040A0Piñata\x01%s", name, spilled ? ": " ... PINATA_TOTAL ... " to grab!" : PINATA_UNSPILLED);
 		LogMessage("Piñata: %L broke it (loot %s)", breaker, spilled ? "spilled" : "not spilled");
 	}
 	else
 	{
-		Titan_PrintPlainAll("The \x07E040A0Piñata\x01 burst by itself%s", spilled ? ": " ... PINATA_TOTAL ... " to grab!" : "!");
+		Titan_PrintPlainAll("The \x07E040A0Piñata\x01 burst by itself%s", spilled ? ": " ... PINATA_TOTAL ... " to grab!" : PINATA_UNSPILLED);
 		LogMessage("Piñata: burst by itself after %.0f seconds (loot %s)", PINATA_LIFETIME, spilled ? "spilled" : "not spilled");
 	}
 }

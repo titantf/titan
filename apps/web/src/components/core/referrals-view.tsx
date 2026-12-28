@@ -200,7 +200,17 @@ export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 	}, [queryClient, invalidateMe]);
 
 	const { rules, totals } = data;
-	const left = Math.max(0, rules.maxPaidPer30Days - totals.paidLast30Days);
+	const left = Math.max(
+		0,
+		Math.min(
+			rules.maxPaidPer30Days - totals.paidLast30Days,
+			rules.maxPaidTotal - totals.paid
+		)
+	);
+	const leftText =
+		totals.paid >= rules.maxPaidTotal
+			? "You got all of them."
+			: `${left} left in the current 30 days.`;
 	return (
 		<PageContainer className="space-y-5">
 			<PageHeader
@@ -231,8 +241,8 @@ export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 				<ReferralLink code={data.code} />
 				<p className="text-sm">
 					Up to {rules.maxPaidPer30Days} paid referrals in any 30 days and{" "}
-					{rules.maxPaidTotal} in total. {left} left in the current 30 days.
-					Referring your own second account gets both accounts banned.
+					{rules.maxPaidTotal} in total. {leftText} Referring your own second
+					account gets both accounts banned.
 				</p>
 			</section>
 			<ReferralSteps rules={rules} />

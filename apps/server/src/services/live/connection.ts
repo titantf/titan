@@ -12,8 +12,9 @@
 //   `stallMs` ends the stream.
 // - The SSE id of every frame is a cursor the client may resume from without
 //   missing a hint: the position before the oldest hint still pending.
-// - A comment line every `heartbeatMs` keeps every proxy hop open and moves
-//   the client's cursor on while nothing changes.
+// - A `ping` every `heartbeatMs` keeps every proxy hop open, moves the
+//   client's cursor on while nothing changes, and tells the client that the
+//   connection still works (a browser hides comment lines from its page).
 // - The stream ends after `maxAgeMs`; the client reconnects and the session
 //   is checked again.
 import {
@@ -24,6 +25,7 @@ import {
 	type LiveTopic,
 } from "@hype/contracts/live";
 
+import { sseRetryMs } from "../../lib/sse-retry";
 import { type LiveViewer, mayReceive, scopesOf } from "./audience";
 import type { LiveHub, LiveHubEntry } from "./hub";
 import { liveTopicGap } from "./pacing";
@@ -36,8 +38,6 @@ import { liveTopicGap } from "./pacing";
 export const LIVE_STREAM_MAX_AGE_MS = 30 * 60_000;
 /** A write that takes longer than this means the client does not read. */
 export const LIVE_STREAM_STALL_MS = 30_000;
-/** Delay the browser waits before it reconnects (SSE `retry:`). */
-export const LIVE_RECONNECT_MS = 3000;
 /** More pending ids of one topic than this become one hint for the topic. */
 export const LIVE_MAX_IDS_PER_TOPIC = 20;
 
@@ -106,9 +106,6 @@ interface SseFrame {
 /** One Server-Sent Event. The data is JSON on one line. */
 export const sseFrame = ({ data, event, id, retry }: SseFrame): string =>
 	`${retry === undefined ? "" : `retry: ${retry}\n`}event: ${event}\nid: ${id}\ndata: ${JSON.stringify(data)}\n\n`;
-
-/** A comment line that carries the cursor (no event is dispatched). */
-export const sseHeartbeat = (id: string): string => `id: ${id}\n: hb\n\n`;
 
 export function openLiveConnection(
 	options: LiveConnectionOptions
@@ -327,13 +324,13 @@ export function openLiveConnection(
 			data: ready,
 			event: "ready",
 			id: safeCursor(),
-			retry: LIVE_RECONNECT_MS,
+			retry: sseRetryMs(),
 		})
 	);
 
 	heartbeat = setInterval(() => {
 		if (!(ended || writing)) {
-			write(sseHeartbeat(safeCursor()));
+			write(sseFrame({ data: {}, event: "ping", id: safeCursor() }));
 		}
 	}, heartbeatMs);
 	heartbeat.unref?.();

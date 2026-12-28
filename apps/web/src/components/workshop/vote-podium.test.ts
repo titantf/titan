@@ -2,10 +2,27 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { podiumPlaces } from "./vote-podium";
+import { podiumPlaces, topOptions } from "./vote-podium";
 
 const rows = (...values: number[]) =>
 	values.map((value, i) => ({ id: `o${i}`, value }));
+
+describe("topOptions", () => {
+	const options = (count: number) =>
+		Array.from({ length: count }, (_, i) => ({ id: i, percentage: i }));
+
+	test("a short list stays whole and in its order", () => {
+		const { more, shown } = topOptions(options(8));
+		expect(more).toBe(0);
+		expect(shown.map(({ id }) => id)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+	});
+
+	test("a long list keeps the best six and counts the rest", () => {
+		const { more, shown } = topOptions(options(60));
+		expect(more).toBe(54);
+		expect(shown.map(({ id }) => id)).toEqual([59, 58, 57, 56, 55, 54]);
+	});
+});
 
 describe("podiumPlaces", () => {
 	test("the top three counts get gold, silver and bronze", () => {

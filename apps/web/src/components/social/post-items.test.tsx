@@ -170,6 +170,18 @@ describe("AnnouncementBanner", () => {
 		expect(said).not.toContain("Fancy Hat <");
 	});
 
+	test("a line that names the items gets no second count", () => {
+		const cap = { ...hat, name: "Team Captain" };
+		const old = { ...hat, count: 2, name: "Old Hat" };
+		const seven = { list: [hat, cap, old], more: 3 };
+		const line = "Fancy Hat (Atomic), Team Captain (Sunbeams) and 5 more.";
+		const html = banner("unusual_drop", event(seven, line));
+		expect(html).toContain("Show all 7");
+		expect(html).not.toContain("+6 more");
+		const best = banner("unusual_drop", event(seven, "Fancy Hat (Atomic)."));
+		expect(best).toContain("+6 more");
+	});
+
 	test("a post without items keeps its drawing", () => {
 		const html = banner("weapon_kept", event());
 		expect(html).toContain("ann-art");

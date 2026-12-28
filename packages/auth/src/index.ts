@@ -2,7 +2,7 @@ import { expo } from "@better-auth/expo";
 import type { Database } from "@hype/db";
 import { recordTitan3Activity } from "@hype/db/lib/member-numbers";
 import { polar, portal, webhooks } from "@polar-sh/better-auth";
-import { betterAuth } from "better-auth";
+import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins/admin";
@@ -169,6 +169,7 @@ export function createAuth(
 		loginWithTitan: loginWithTitanOptions,
 		onAccountLinked,
 		onFirstSignIn,
+		rateLimitStorage,
 	}: {
 		/** Sign in with a one-time link to the confirmed email (#208). */
 		emailLink?: EmailLinkOptions;
@@ -190,6 +191,14 @@ export function createAuth(
 		 * thrown: sign-in does not depend on it.
 		 */
 		onFirstSignIn?: FirstSignInHook;
+		/**
+		 * Counts the requests of `rateLimit` below. Better Auth's own database
+		 * storage starts the window again with every request it lets through, so
+		 * an address many players share never got a fresh one.
+		 */
+		rateLimitStorage?: NonNullable<
+			BetterAuthOptions["rateLimit"]
+		>["customStorage"];
 	} = {}
 ) {
 	const secure = env.BETTER_AUTH_URL.startsWith("https://");
@@ -328,8 +337,10 @@ export function createAuth(
 			},
 			enabled: isProduction,
 			max: 100,
-			// Shared across instances (collection `rateLimit`).
+			// Shared across instances. The API server brings its own counter;
+			// without one, Better Auth's (collection `rateLimit`).
 			storage: "database",
+			...(rateLimitStorage ? { customStorage: rateLimitStorage } : {}),
 			window: 60,
 		},
 		secret: env.BETTER_AUTH_SECRET,

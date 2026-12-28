@@ -74,14 +74,34 @@ fn a_session_from_the_old_site_address_moves_with_it() {
     assert!(rebind_moved(&local).is_none());
 }
 
-#[test]
-fn pending_sign_in_is_single_use_and_bound_to_state() {
-    let pending = |started: Instant| PendingSignIn {
+fn pending(started: Instant) -> PendingSignIn {
+    PendingSignIn {
         state: STATE.into(),
         verifier: "v".into(),
         origin: "https://titan.tf".into(),
+        url: url::Url::parse("https://titan.tf/api/auth/steam/sign-in").expect("url"),
         started,
-    };
+    }
+}
+
+#[test]
+fn opening_the_browser_again_keeps_the_same_sign_in() {
+    let slot = std::sync::Mutex::new(Some(pending(Instant::now())));
+    let again = waiting_url(&slot, "https://titan.tf").expect("still waits");
+    assert_eq!(again, pending(Instant::now()).url);
+    assert!(take_pending(&slot, STATE).is_some(), "the first tab still counts");
+    assert!(waiting_url(&slot, "https://titan.tf").is_none(), "used: a new one starts");
+
+    let slot = std::sync::Mutex::new(Some(pending(Instant::now())));
+    assert!(waiting_url(&slot, "http://localhost:3001").is_none(), "another site");
+    if let Some(old) = Instant::now().checked_sub(SIGN_IN_TTL / 2) {
+        let late = std::sync::Mutex::new(Some(pending(old)));
+        assert!(waiting_url(&late, "https://titan.tf").is_none(), "too little time is left");
+    }
+}
+
+#[test]
+fn pending_sign_in_is_single_use_and_bound_to_state() {
     let slot = std::sync::Mutex::new(Some(pending(Instant::now())));
     assert!(take_pending(&slot, "ffffffffffffffffffffffffffffffff").is_none(), "wrong state");
     assert!(slot.lock().expect("lock").is_some(), "a forged link doesn't cancel the sign-in");
@@ -95,6 +115,19 @@ fn pending_sign_in_is_single_use_and_bound_to_state() {
         let expired = std::sync::Mutex::new(Some(pending(old)));
         assert!(take_pending(&expired, STATE).is_none(), "expired");
     }
+}
+
+#[test]
+fn cancel_also_counts_for_a_sign_in_that_is_being_finished() {
+    let slot = std::sync::Mutex::new(Some(pending(Instant::now())));
+    assert!(take_pending(&slot, STATE).is_some(), "its link came back");
+    let before = cancels();
+    cancel(&slot);
+    assert_ne!(cancels(), before, "the exchange sees it");
+
+    let waiting = std::sync::Mutex::new(Some(pending(Instant::now())));
+    cancel(&waiting);
+    assert!(take_pending(&waiting, STATE).is_none(), "a link that comes later is ignored");
 }
 
 #[test]

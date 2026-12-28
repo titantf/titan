@@ -15,7 +15,7 @@
 // The external dodgeball plugin calls the server commands `sm_updatespeed`
 // and `sm_deathnotify` (<attacker> <victim> <speed> <deflections> <rocket>).
 //
-// Modules (titan-dodgeball/*.sp): globals, rating, speed, notify, top.
+// Modules (titan-dodgeball/*.sp): pure, globals, rating, speed, notify, top.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -35,6 +35,7 @@
 #include <titan/common/loading>
 #include <titan/events/presentation-gamemodes>
 
+#include "titan-dodgeball/pure.sp"
 #include "titan-dodgeball/globals.sp"
 #include "titan-dodgeball/rating.sp"
 #include "titan-dodgeball/speed.sp"

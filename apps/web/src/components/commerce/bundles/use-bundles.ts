@@ -22,9 +22,13 @@ const BUNDLES_API = "/api/commerce/shop/bundles";
 const BUNDLES_KEY = ["commerce", "shop", "bundles"] as const;
 const mineKey = (slug: string) => [...BUNDLES_KEY, slug, "mine"] as const;
 
-/** Every bundle on sale: staff bundles first, then the profile themes. */
-export const useBundles = () =>
+/**
+ * Every bundle on sale: staff bundles first, then the profile themes. The shop
+ * page gives the ones its front page shows (`frontBundles`) as `initial`.
+ */
+export const useBundles = (initial?: ShopBundles) =>
 	useQuery({
+		initialData: initial,
 		queryFn: () => api.get<ShopBundles>(BUNDLES_API),
 		queryKey: BUNDLES_KEY,
 		retry: false,

@@ -1,22 +1,22 @@
 // titan-api: when each player's chain may be sent again (§4.3), in `player_chain`.
 
-/** Back off every chain that had rows in the failed batch (once per chain). */
-void Sync_BackoffBatch(int retryAfter)
+/** Back off every chain that had rows in the failed batch of `lane` (once per chain). */
+void Sync_BackoffBatch(int lane, int retryAfter)
 {
-	if (g_InFlightSeqs.Length == 0)
+	if (g_InFlightSeqs[lane].Length == 0)
 	{
 		return;
 	}
 	StringMap done = new StringMap();
 	Store_Begin();
-	for (int i = 0; i < g_InFlightSeqs.Length; i++)
+	for (int i = 0; i < g_InFlightSeqs[lane].Length; i++)
 	{
 		DBStatement stmt = Store_Prepare("SELECT chain FROM outbox WHERE seq = ?");
 		if (stmt == null)
 		{
 			continue;
 		}
-		SQL_BindParamInt(stmt, 0, g_InFlightSeqs.Get(i));
+		SQL_BindParamInt(stmt, 0, g_InFlightSeqs[lane].Get(i));
 		char chain[CHAIN_LEN];
 		bool found = Store_Exec(stmt) && SQL_FetchRow(stmt);
 		if (found)
@@ -31,7 +31,7 @@ void Sync_BackoffBatch(int retryAfter)
 	}
 	Store_Commit();
 	delete done;
-	g_InFlightSeqs.Clear();
+	g_InFlightSeqs[lane].Clear();
 }
 
 void Sync_BackoffChain(const char[] steamid, int retryAfter)

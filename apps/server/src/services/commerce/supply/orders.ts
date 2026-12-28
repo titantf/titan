@@ -25,6 +25,7 @@ import {
 	purchaseFingerprint,
 	purchaseOnce,
 } from "../purchase";
+import { limitedItems } from "../sale-rules";
 import { sortBy } from "../sort";
 import { getProfileByUserId, getRecipient } from "../users";
 import {
@@ -108,6 +109,11 @@ export async function buySupplyOffer(
 					recipient,
 					session,
 				});
+				// The same transaction that took the copies: the same limits.
+				const limited = await limitedItems(
+					offer.items.map((l) => l.itemId),
+					session
+				);
 				const [order] = await SupplyOrderModel.create(
 					[
 						{
@@ -122,6 +128,7 @@ export async function buySupplyOffer(
 								return {
 									image: item?.image ?? "",
 									itemId: l.itemId,
+									limited: limited.has(String(l.itemId)),
 									name: item ? cleanItemName(item.name) : "",
 									quality: item?.quality ?? "",
 									quantity: l.quantity,

@@ -40,7 +40,7 @@ describe("tidyWays", () => {
 		expect(tidyWays(list).map((way) => way.label)).toEqual([
 			"Shop",
 			"Was tier 12 of the Old Battle Pass",
-			"Marketplace",
+			"Market",
 		]);
 	});
 

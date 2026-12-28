@@ -17,9 +17,10 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { badRequest, HttpError } from "../../../lib/errors";
+import { badRequest } from "../../../lib/errors";
 import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "../format";
 import { liveHostnames } from "../live-names";
+import { assertSeen } from "../seen-list";
 import type { LogSave, MayChange } from "../templates/shared";
 import {
 	allMissionPools,
@@ -137,18 +138,6 @@ async function knownTargets(session: Session) {
 const keysOf = (places: MissionPoolPlaces) =>
 	new Set(targetsOf(places).map(missionTargetKey));
 
-/** The save names the whole list, so one from an old page would undo others. */
-function assertSeen(had: ReadonlySet<string>, was: MissionPoolPlaces): void {
-	const seen = keysOf(was);
-	if (seen.size !== had.size || [...seen].some((key) => !had.has(key))) {
-		throw new HttpError(
-			409,
-			MISSION_POOL_PLACES_CHANGED.code,
-			"Somebody changed where this pool plays. Look again and save once more."
-		);
-	}
-}
-
 /**
  * Set where a pool plays, as a whole. `mayChange` gets the servers whose
  * missions this changes and throws to refuse (staff limited to some servers).
@@ -166,9 +155,12 @@ export const setMissionPoolTargets = (
 			throw missionPoolGone();
 		}
 		const had = keysOf(placesOf(pool));
-		if (places.was) {
-			assertSeen(had, places.was);
-		}
+		assertSeen(
+			had,
+			places.was && keysOf(places.was),
+			MISSION_POOL_PLACES_CHANGED,
+			"Somebody changed where this pool plays. Look again and save once more."
+		);
 		const known = await knownTargets(session);
 		const wanted = new Map(
 			targetsOf(places).map((t) => [missionTargetKey(t), t])

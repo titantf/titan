@@ -7,7 +7,6 @@ import { failChanceOf } from "@hype/contracts/item-fail-chance";
 import {
 	isKeepsakeItem,
 	itemLevelRange,
-	itemTypeExplanation,
 	type KeepsakeFields,
 } from "@hype/contracts/item-schema";
 import { SHOP_ITEM_TYPES } from "@hype/contracts/item-types";
@@ -16,6 +15,7 @@ import { priceOnSale } from "@hype/contracts/sale-price";
 import { cleanItemName } from "@hype/db";
 import { FRAGMENT_ROLLS, isDoubleXpFunction } from "@hype/game-contract";
 
+import { itemExplanation } from "./item-mode-lines";
 import { withoutFiller } from "./legacy-explanations";
 
 /* ------------------------------- categories ------------------------------- */
@@ -36,6 +36,7 @@ export const INVENTORY_ORDERS = {
 	6: "Lowest Price First",
 	7: "Highest Rarity First",
 	8: "Lowest Rarity First",
+	9: "Strongest Pets First",
 } as const;
 
 /** Inventory click modes (inventory.php quick modes → loader `quickmode`). */
@@ -255,6 +256,11 @@ export const DROP_EXCLUDED_FUNCTION_RE =
 /* ------------------------------ trading cards ----------------------------- */
 
 export interface CardSeries {
+	/**
+	 * The cards a set began with, when more were added later: a set crafted
+	 * before that used none of the later ones, and still counts (#4057).
+	 */
+	first?: LegacyIdSet;
 	id: number;
 	set: LegacyIdSet;
 	title: string;
@@ -269,6 +275,7 @@ export const CARD_SERIES: CardSeries[] = [
 	{ id: 2, set: { ranges: [[3801, 3808]] }, title: "Series 2: Titan Maps" },
 	{ id: 3, set: { ranges: [[3821, 3827]] }, title: "Series 3: The Legends" },
 	{
+		first: { ranges: [[3881, 3885]] },
 		id: 4,
 		set: {
 			ranges: [
@@ -381,7 +388,7 @@ export function toItemDefView(item: StoreItemLike): ItemDefView {
 		quality: item.quality ?? "Common",
 		sale: item.sale ?? 0,
 		type,
-		typeExplanation: itemTypeExplanation(type, item.function),
+		typeExplanation: itemExplanation({ ...item, type }),
 	};
 }
 

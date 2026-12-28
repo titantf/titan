@@ -63,6 +63,7 @@ void Boosts_Init()
 		strcopy(g_Boost[i].name, sizeof(BoostFlag::name), g_sBoostDefaultNames[i]);
 		g_Boost[i].pct = g_iBoostDefaultPct[i];
 	}
+	HookEvent("player_spawn", Event_BoostsSpawn);
 	RegConsoleCmd("sm_boost", Command_Boosts, "Show the XP boosts in force for you");
 	RegConsoleCmd("sm_boosts", Command_Boosts, "Show the XP boosts in force for you");
 }
@@ -184,7 +185,7 @@ static int Boosts_MvMDefenders()
 }
 
 /** Defender slots of the MvM fill (sv_visiblemaxplayers, clamped like the server). */
-static int Boosts_MvMFillSlots()
+int Boosts_MvMFillSlots()
 {
 	ConVar visibleMax = FindConVar("sv_visiblemaxplayers");
 	return Boosts_MvMSlots(visibleMax != null ? visibleMax.IntValue : 0);
@@ -454,19 +455,6 @@ void Boosts_ShowHint(int client)
 	}
 	// With more boosts than fit in one hint, the others show next.
 	Titan_HintShow(client, any ? text : "No active XP multipliers.", "XP Boosts");
-}
-
-void Boosts_ShowOnJoin(int client)
-{
-	Boosts_ShowHint(client);
-	if (Boosts_Applies(client, BOOST_MVM))
-	{
-		Titan_PrintToChat(client, "MvM XP boost: +100％ XP, rising to +300％ when all %d defender slots are taken by players. Invite your friends!", Boosts_MvMFillSlots());
-	}
-	if (g_bRaidActive)
-	{
-		Titan_PrintToChat(client, "This server is running the daily raid gamemode (%s). 2x XP and 2x gems boosts are active.", g_sRaidGamemode);
-	}
 }
 
 public Action Command_Boosts(int client, int args)

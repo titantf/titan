@@ -282,7 +282,10 @@ export const itemsTradeLink = defineEvent({
 /* -------------------------------- sections --------------------------------- */
 
 export const InventorySectionSchema = z.object({
-	/** Item count per consumable `itemRef` (read by `titan-consumables`). */
+	/**
+	 * Copies per consumable `itemRef` (read by `titan-consumables`). Wrapped
+	 * presents are left out.
+	 */
 	consumables: z.record(z.string(), z.number().int().min(0)),
 	/**
 	 * Percent of the uses that fail (#310), per owned consumable `itemRef` that
@@ -293,7 +296,7 @@ export const InventorySectionSchema = z.object({
 		.optional(),
 	/** Backpack size (`Profile.maxSlots`). */
 	maxSlots: z.number().int().min(0),
-	/** Item count per item type. */
+	/** Item count per item type. Wrapped presents are left out. */
 	byType: z.record(z.string(), z.number().int().min(0)),
 	/**
 	 * Copies per Passive item, by `itemRef` (#308): it works while it is owned,

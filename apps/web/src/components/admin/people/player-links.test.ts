@@ -28,7 +28,7 @@ describe("links from a player's staff page to their records (#1702)", () => {
 			`/admin/trade-bot?q=${STEAM_ID}`,
 			`/admin/reports?reporter=${ID}&status=all`,
 			`/bans?steamId=${STEAM_ID}`,
-			`/inventory/${STEAM_ID}`,
+			`/u/${STEAM_ID}/inventory#profile-tabs`,
 		]) {
 			expect(all).toContain(page);
 		}

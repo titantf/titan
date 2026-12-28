@@ -62,7 +62,7 @@ describe("AFK rules in the plugins", () => {
 		);
 		// A reconnect in the wave keeps them: they are read before they are emptied.
 		expect(read("titan-mvm/novus.sp")).toContain(
-			"WaveAfk_Forget(client); // keeps the classes of g_Stats\n\tWaveStats empty;"
+			"WaveAfk_Forget(client); // keeps g_Stats for a return in the wave\n\tWaveStats empty;"
 		);
 	});
 

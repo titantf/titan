@@ -7,6 +7,13 @@ import type { PetCopyView } from "./copy-view";
 import { PET_GENDERS } from "./gender";
 import { PET_MOODS, PET_PERKS, PET_RARITIES } from "./genes";
 
+/** What a pet fights other pets with (./battle-stats). */
+export const petStatsSchema = z.object({
+	attack: z.number().int(),
+	defence: z.number().int(),
+	health: z.number().int(),
+});
+
 export const petCopySchema = z.object({
 	/** ISO time it hatched. */
 	born: z.string(),
@@ -42,6 +49,7 @@ export const petCopySchema = z.object({
 	/** Its number in pets.cfg. */
 	species: z.number().int(),
 	speciesName: z.string(),
+	stats: petStatsSchema,
 	/** The words of the earned title it wears; "" for none. */
 	title: z.string(),
 }) satisfies z.ZodType<PetCopyView>;

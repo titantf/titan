@@ -43,6 +43,15 @@ describe("titan-admin strikes", () => {
 		expect(strike).toContain('category, "sm_strike", ADMFLAG_KICK)');
 	});
 
+	test("the reason comes from the whole line: TF2 splits arguments at an apostrophe", () => {
+		const reason = fn(read("titan-admin/warn.sp"), "void Admin_ReadReason(");
+		expect(reason).toContain("GetCmdArgString(line, sizeof(line));");
+		expect(command).toContain("Admin_ReadReason(");
+		expect(
+			fn(read("titan-admin/warn.sp"), "public Action Admin_Warn(")
+		).toContain("Admin_ReadReason(");
+	});
+
 	test("one player per strike, never a group or a bot", () => {
 		expect(command).toContain(
 			"COMMAND_FILTER_NO_MULTI | COMMAND_FILTER_NO_BOTS"

@@ -28,6 +28,9 @@
 ; Where Titan Launcher remembers its folder (the template's MANUPRODUCTKEY).
 !define TITAN_PRODUCTKEY "Software\titan.tf\Titan Launcher"
 
+; 1 while the app of before waits as titan-desktop.old (TITAN_MOVE_APP_ASIDE).
+Var TitanAside
+
 ; Offers the folder the app is in instead of the folder the template chose: the
 ; new default one, or the one remembered from an earlier Titan Launcher. Tauri's
 ; uninstaller keeps that remembered folder, so after an uninstall and a
@@ -111,6 +114,13 @@ Function un.TitanInstallerArtForScale
   !insertmacro TITAN_ART_FOR_SCALE "un"
 FunctionEnd
 !define MUI_CUSTOMFUNCTION_UNGUIINIT un.TitanInstallerArtForScale
+
+; Windows may refuse to make the new app's file: an antivirus, Controlled folder
+; access, no room for one more name. NSIS then offers Ignore, and a silent run
+; takes it: the install went on without an app and deleted the old one (#3529).
+; From here on, so for the template's files too, such a run stops instead and
+; .onInstFailed puts the old app back.
+AllowSkipFiles off
 
 ; The old MSI. Tauri's template removes an MSI of the same product name before
 ; it installs, and no longer finds the one called Titan Desktop. Same steps:
@@ -250,6 +260,7 @@ VIAddVersionKey "CompanyName" "titan.tf"
   Push $3
   Push $R8
   Push $R9
+  StrCpy $TitanAside 0
   StrCpy $R9 0
   ${Do}
     ; 1 till the Restart Manager says no process uses the app.
@@ -280,7 +291,11 @@ VIAddVersionKey "CompanyName" "titan.tf"
   ${If} $R8 = 0
   ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
     Delete "$INSTDIR\${MAINBINARYNAME}.old"
+    ClearErrors
     Rename "$INSTDIR\${MAINBINARYNAME}.exe" "$INSTDIR\${MAINBINARYNAME}.old"
+    ${IfNot} ${Errors}
+      StrCpy $TitanAside 1
+    ${EndIf}
   ${EndIf}
   Pop $R9
   Pop $R8
@@ -289,6 +304,48 @@ VIAddVersionKey "CompanyName" "titan.tf"
   Pop $1
   Pop $0
 !macroend
+
+; The install stopped: the drive is full, or the player gave up. The template's
+; File writes under the app's own name, so half a new app may be there, and no
+; Titan Launcher would open again. The app of before gets its name back. After
+; an update the launcher was closed for (/R) it opens again and the player is
+; told: a silent installer shows nothing. Names spelled out, as above.
+Function .onInstFailed
+  StrCpy $0 0
+  ${If} $TitanAside = 1
+  ${AndIf} ${FileExists} "$INSTDIR\titan-desktop.old"
+    ; An antivirus may be reading the new file: up to 5 seconds, as above.
+    StrCpy $1 0
+    ${Do}
+      Delete "$INSTDIR\${TITAN_OLD_EXE}"
+      ClearErrors
+      Rename "$INSTDIR\titan-desktop.old" "$INSTDIR\${TITAN_OLD_EXE}"
+      ${IfNot} ${Errors}
+        StrCpy $0 1
+        ${ExitDo}
+      ${EndIf}
+      ${If} $1 >= 50
+        ${ExitDo}
+      ${EndIf}
+      Sleep 100
+      IntOp $1 $1 + 1
+    ${Loop}
+  ${EndIf}
+  ${If} ${Silent}
+    ClearErrors
+    ${GetOptions} $CMDLINE "/R" $1
+    ${IfNot} ${Errors}
+      ClearErrors
+      ${GetOptions} $CMDLINE "/ARGS" $1
+      Exec '"$INSTDIR\${TITAN_OLD_EXE}" $1'
+      ${If} $0 = 1
+        MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST|MB_SETFOREGROUND "Titan Launcher could not be updated. You still have the version from before.$\r$\n$\r$\nThe drive may be full: make some space, then update again."
+      ${Else}
+        MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST|MB_SETFOREGROUND "Titan Launcher could not be updated.$\r$\n$\r$\nIf it does not open, get it again from titan.tf."
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
 
 ; A copy of the app takes Titan's packs out of TF2 at the very end
 ; (src/uninstall.rs), when the app itself and maybe the settings are gone.
@@ -320,7 +377,7 @@ VIAddVersionKey "CompanyName" "titan.tf"
   ${AndIf} ${FileExists} "$PLUGINSDIR\titan-clean.exe"
     Push $0
     ClearErrors
-    ${GetOptions} $InstallerArgs "/CLEANTF2" $0
+    ${GetOptions} $CMDLINE "/CLEANTF2" $0
     ${IfNot} ${Errors}
       ExecWait '"$PLUGINSDIR\titan-clean.exe" --uninstalled "$PLUGINSDIR\settings.json" --yes'
     ${ElseIfNot} ${Silent}
@@ -334,10 +391,23 @@ VIAddVersionKey "CompanyName" "titan.tf"
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  ; The old app TITAN_MOVE_APP_ASIDE renamed.
-  !insertmacro TITAN_DELETE "$INSTDIR\${MAINBINARYNAME}.old"
+  ; No new app, for whatever reason: stop while the old one can still come back.
+  ${IfNot} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    Abort
+  ${EndIf}
   Push $0
   Push $1
+  ; The new app is whole. Windows may still hold it in memory only, and a PC
+  ; that goes out now would keep an empty file, so it goes to the drive before
+  ; the old app is deleted.
+  StrCpy $TitanAside 0
+  System::Call 'kernel32::CreateFile(t "$INSTDIR\${MAINBINARYNAME}.exe", i 0x40000000, i 7, p 0, i 3, i 0, p 0) p .r0'
+  ${If} $0 <> -1
+    System::Call 'kernel32::FlushFileBuffers(p r0)'
+    System::Call 'kernel32::CloseHandle(p r0)'
+  ${EndIf}
+  ; The old app TITAN_MOVE_APP_ASIDE renamed.
+  !insertmacro TITAN_DELETE "$INSTDIR\${MAINBINARYNAME}.old"
   ; The player picked another folder: the old app goes, with its shortcuts. Its
   ; uninstaller runs in place (_?=), so the last file and the folder go here.
   ReadRegStr $0 SHCTX "${TITAN_OLD_PRODUCTKEY}" ""

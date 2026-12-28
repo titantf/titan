@@ -132,29 +132,31 @@ const LINK_RULES: LinkRule[] = [
 		(p) => (p ? `/tickets/${p}` : null),
 	],
 	[
-		// "Item Sold on Black Market" is the title of notifications written
-		// before the rename to Marketplace: old rows keep their link.
+		// "Black Market" and "Marketplace" are the page's earlier names, in the
+		// titles of notifications written then: old rows keep their link.
 		titleIs(
 			"New Item Acquired",
 			"Item Sold on Black Market",
 			"Item Sold on Marketplace",
 			"Item Traded on Marketplace",
+			"Item Sold on the Market",
+			"Item Traded on the Market",
 			"New Gift"
 		),
 		() => "/inventory",
 	],
-	[titleIs("Order Delivered", "Order Failed"), () => "/bank"],
+	[titleIs("Order Delivered", "Order Failed"), () => "/orders"],
 	[
 		(_, message) => message.includes("comment on your profile"),
 		(_, viewer) => (viewer ? `/u/${viewer}` : "/profiles"),
 	],
 	[
 		titleHas("Super Jackpot #"),
-		withParam("/arcade/jackpot", (p) => `/arcade/jackpot?round=${p}`),
+		withParam("/arcade/jackpot", (p) => `/arcade/jackpot/history#round-${p}`),
 	],
 	[
 		titleHas("Lottery #"),
-		withParam("/casino/lottery", (p) => `/casino/lottery?round=${p}`),
+		withParam("/arcade/lottery", (p) => `/arcade/lottery/history?q=%23${p}`),
 	],
 	[
 		titleHas("Coinflip #"),

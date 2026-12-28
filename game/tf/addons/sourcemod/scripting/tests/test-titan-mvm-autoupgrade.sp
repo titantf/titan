@@ -171,6 +171,12 @@ void Test_OrderText()
 	AssertTrue("added", StrEqual(text, "1BWC,305da,6WBC3751"));
 	AutoOrder_Put(text, sizeof(text), 1, "");
 	AssertTrue("taken out", StrEqual(text, "305da,6WBC3751"));
+
+	// Chosen before titan-api had the account's settings: those classes change, the others stay.
+	AutoOrder_Merge(text, sizeof(text), "3BWC3751,8CWB", 1 << 3 | 1 << 8);
+	AssertTrue("chosen early", StrEqual(text, "3BWC3751,6WBC3751,8CWB"));
+	AutoOrder_Merge(text, sizeof(text), "8CWB", 1 << 6);
+	AssertTrue("back to Titan's order early", StrEqual(text, "3BWC3751,8CWB"));
 }
 
 void Test_OrderChange()

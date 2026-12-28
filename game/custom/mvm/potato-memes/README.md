@@ -68,8 +68,11 @@ Notes:
 - Batch 2 changes: Miss.io.n's `#base squidgame.pop` and Trash's `CustomUpgradesFile "mvm_upgrades_trash2.txt"`
   are commented out, as the pack has neither file (Trash keeps the stock upgrades). Roguelikemod is the
   pack's `mvm_rottenburg_advanced2_roguelikemod.pop`, renamed to `mvm_<map>_<difficulty>_<mission>.pop`
-  (titantf/titan#1151). The scripts in `scripts/` (VScript, Lua, upgrade lists) are as released.
+  (titantf/titan#1151). The scripts in `scripts/` (VScript, Lua, upgrade lists) are as released,
+  but for the next note.
   Trash and Donacdum have the same names as older copies in `population-community/`; these win.
+- Hunting Season's scripts (`fun.nut`, `pro_demoknight.nut`, `nopey_lib/nopey_lib.nut`) no longer listen to chat: they gave
+  their author, by Steam ID, commands over every player and robot. Their list of players who die on the spot is empty.
 - The Single Soldier Robot (`mvm_coaltown_exp_single_soldier_robot`) sends its groups of 50 and 30 robots
   in groups of 10: 50 at once do not fit on a server with 32 places next to the players (titantf/titan#2195).
 - Chat texts: Petrolleum Pandemonium (`mvm_oilrig_rc5d`) no longer threatens a ban from another Discord

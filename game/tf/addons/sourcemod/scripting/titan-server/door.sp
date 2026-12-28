@@ -20,10 +20,10 @@ static int s_iLetIn[MAXPLAYERS + 1];
 
 void Door_Init()
 {
-	// Loaded while people play (plugin update): they are all in already.
+	// Loaded while people play (plugin update): they are all in already, also who still loads the map (#3949).
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (IsClientInGame(client) && !IsFakeClient(client))
+		if (IsClientConnected(client) && !IsFakeClient(client))
 		{
 			Door_LetIn(client);
 		}

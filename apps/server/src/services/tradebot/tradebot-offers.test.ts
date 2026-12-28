@@ -1,6 +1,6 @@
 // Trade bot offers: the Steam trade check, held offers, and what the payer
 // reads after a decline.
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import {
 	DonationModel,
 	KeyPaymentModel,
@@ -37,6 +37,16 @@ import {
 } from "./tradebot.fixtures";
 
 registerTradebotSuite();
+
+/** The database stops answering right when the player is told. */
+const failNextNotice = () =>
+	spyOn(NotificationModel, "create").mockImplementationOnce((() =>
+		Promise.reject(new Error("connection lost"))) as never);
+
+type UserId = Awaited<ReturnType<typeof makeUser>>["userId"];
+
+const noticesOf = (recipientId: UserId, type: string) =>
+	NotificationModel.countDocuments({ recipientId, type });
 
 describe("trade verification (offer-1, offer-2)", () => {
 	test("bot fulfil requires a Complete Steam trade and stores the trade id", async () => {
@@ -104,6 +114,41 @@ describe("trade verification (offer-1, offer-2)", () => {
 		await expect(
 			createOrder(user.userId, { months: 1 }, config)
 		).rejects.toMatchObject({ code: "KEY_PAYMENTS_BLOCKED", status: 403 });
+	});
+
+	test("a reversal whose notice fails takes nothing back yet; the next look does both, once", async () => {
+		const { order, tradeOfferId, user } = await acceptedOrder(1);
+		const { payment } = await fulfilOrder(
+			botFulfil(order.id, tradeOfferId, assets(2)),
+			config
+		);
+		const plusUntil = (await profileOf(user.userId))?.plusUntil?.getTime();
+		const report = { tradeOfferId, tradeStatus: 6 };
+		const tomorrow = new Date(Date.now() + 86_400_000 + 60_000);
+		const broken = failNextNotice();
+		try {
+			await expect(recordTradeVerification(report, tomorrow)).rejects.toThrow(
+				"connection lost"
+			);
+		} finally {
+			broken.mockRestore();
+		}
+		const untouched = await KeyPaymentModel.findById(payment.id).lean();
+		expect(untouched?.refund?.flaggedAt).toBeUndefined();
+		expect((await profileOf(user.userId))?.plusUntil?.getTime()).toBe(
+			plusUntil
+		);
+		// Still due at once, not only a day later.
+		expect(
+			(await listPaymentsToVerify(tomorrow, 1000)).map((p) => p.tradeOfferId)
+		).toContain(tradeOfferId);
+
+		expect(await recordTradeVerification(report)).toEqual({ reversed: true });
+		// The bot asks again when the answer was lost: no second notice.
+		expect(await recordTradeVerification(report)).toEqual({ reversed: true });
+		const reversed = await KeyPaymentModel.findById(payment.id).lean();
+		expect(reversed?.refund?.revokedMs).toBeGreaterThan(0);
+		expect(await noticesOf(user.userId, "tradebot.reversed")).toBe(1);
 	});
 });
 
@@ -227,6 +272,36 @@ describe("decline feedback and messages (decline-feedback, misleading-messages)"
 				type: "tradebot.declined",
 			})
 		).toBe(2);
+	});
+
+	test("a report that stops halfway is repeated and still tells the payer, once", async () => {
+		for (const state of ["declined", "held"] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential cases
+			const user = await makeUser();
+			const { order } = await createOrder(user.userId, { months: 1 }, config);
+			const report = {
+				orderId: order.id,
+				partner: user.steamId,
+				reason: "ESCROW",
+				state,
+				tradeOfferId: nextOfferId(),
+			};
+			const broken = failNextNotice();
+			try {
+				await expect(recordDecline(report)).rejects.toThrow("connection lost");
+			} finally {
+				broken.mockRestore();
+			}
+			const before = await getCurrentOrder(user.userId, config);
+			expect(before?.status).toBe("pending");
+			expect(before?.lastDecline).toBeNull();
+
+			expect(await recordDecline(report)).toEqual({ recorded: true, state });
+			expect(await recordDecline(report)).toEqual({ recorded: true, state });
+			const after = await getCurrentOrder(user.userId, config);
+			expect(after?.lastDecline?.code).toBe("ESCROW");
+			expect(await noticesOf(user.userId, "tradebot.declined")).toBe(1);
+		}
 	});
 
 	test("closed orders explain why: expired, cancelled, already paid", async () => {

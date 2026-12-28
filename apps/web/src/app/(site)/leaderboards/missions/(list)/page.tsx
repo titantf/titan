@@ -42,7 +42,7 @@ const loadList = (map: string) =>
 export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
-	const map = paramOf(await searchParams, "map");
+	const map = paramOf(await searchParams, "map").trim();
 	if (map) {
 		return pageMetadata({
 			description: `The Mann vs. Machine missions of ${prettyMap(map)} on Titan's Team Fortress 2 servers, with their best times.`,
@@ -146,6 +146,6 @@ async function Overview() {
 }
 
 export default async function MvmRecordsPage({ searchParams }: Props) {
-	const map = paramOf(await searchParams, "map");
+	const map = paramOf(await searchParams, "map").trim();
 	return map ? <MapMissions map={map} /> : <Overview />;
 }

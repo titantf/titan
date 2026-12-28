@@ -29,7 +29,7 @@ use tauri::{AppHandle, State};
 
 use self::api::Sort;
 use self::choices::Choice;
-pub use self::install::turning_on;
+pub use self::install::{put_back, turning_on};
 use self::install::{Outcome, Request};
 use self::multi::Update;
 use self::parse::{Category, ModPage, Page};
@@ -53,10 +53,16 @@ fn refused(code: &str, message: impl Into<String>) -> AppError {
     }
 }
 
+/// Whether `name` is the folder of a mod or sound from GameBanana. Those are
+/// not called `titan-<key>` like Titan's packs.
+pub fn is_own_folder(name: &str) -> bool {
+    id_of(name).is_some() || sounds::kind_of(name).is_some()
+}
+
 /// Mods and sounds from GameBanana are only moved or deleted while TF2 is
 /// closed.
 pub fn check_entry(name: &str, running: Running) -> AppResult<()> {
-    if id_of(name).is_some() || sounds::kind_of(name).is_some() {
+    if is_own_folder(name) {
         check_closed(running)
     } else {
         Ok(())

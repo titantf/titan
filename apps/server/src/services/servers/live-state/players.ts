@@ -4,7 +4,7 @@
 // removes rows it is newer than.
 import { SERVER_LIVE_MAX_PLAYERS, SERVER_LIVE_MAX_TOMBSTONES } from "@hype/db";
 
-import { isNewer } from "./state";
+import { a2sFresh, isNewer, pluginListComplete } from "./state";
 import type { LivePlayerRow, LiveState, SnapshotInput, Stamp } from "./types";
 
 export interface PlayerChange {
@@ -65,10 +65,15 @@ export function dropGonePlayers(doc: LiveState, before: Date): void {
 	doc.playerList = kept;
 }
 
-/** Plugin rows decide `players` when the event is newer than the last count. */
-function countPlayers(doc: LiveState, mark: Stamp) {
+/**
+ * Plugin rows decide `players` when the event is newer than the last count. A
+ * list that may miss somebody never lowers what A2S just counted.
+ */
+function countPlayers(doc: LiveState, mark: Stamp, now: Date) {
 	if (isNewer(doc.stamps.counts, mark)) {
-		doc.players = doc.playerList.length;
+		const counted =
+			a2sFresh(doc, now) && !pluginListComplete(doc, now) ? doc.players : 0;
+		doc.players = Math.max(counted, doc.playerList.length);
 		doc.stamps.counts = mark;
 	}
 }
@@ -85,7 +90,8 @@ function setTeam(row: LivePlayerRow, team: number, mark: Stamp) {
 export function applyPlayerChange(
 	doc: LiveState,
 	change: PlayerChange,
-	mark: Stamp
+	mark: Stamp,
+	now: Date
 ): boolean {
 	if (!takeOverFromA2s(doc, mark)) {
 		return false;
@@ -126,7 +132,7 @@ export function applyPlayerChange(
 	if (isNewer(doc.stamps.list, mark)) {
 		doc.stamps.list = mark;
 	}
-	countPlayers(doc, mark);
+	countPlayers(doc, mark, now);
 	return true;
 }
 

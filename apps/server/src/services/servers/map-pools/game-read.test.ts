@@ -120,15 +120,20 @@ describe("GET /maps/pool", () => {
 		const held = { map: "mvm_alps", reason: "it crashes the server" };
 		HELD_MAPS.push(held);
 		try {
-			expect((await poolForServer(server._id)).pool).toMatchObject({
+			const { pool: sent } = await poolForServer(server._id);
+			expect(sent).toMatchObject({
 				entries: [{ group: null, map: "cp_dustbowl", offMissions: [] }],
 				maps: ["cp_dustbowl"],
 				offMissions: [],
 			});
+			// Another id, so the game writes its files again; it keeps 31 characters.
+			expect(sent?.id).toStartWith(`${pool._id}-`);
+			expect(sent?.id).toHaveLength(31);
 		} finally {
 			HELD_MAPS.splice(HELD_MAPS.indexOf(held), 1);
 		}
 		const lifted = await poolForServer(server._id);
+		expect(lifted.pool?.id).toBe(String(pool._id));
 		expect(lifted.pool?.maps).toEqual(["mvm_alps", "cp_dustbowl"]);
 	});
 
@@ -146,6 +151,11 @@ describe("GET /maps/pool", () => {
 				{ group: "Payload", map: "pl_upward" },
 				{ group: "Payload", map: "pl_old", note: "it crashes", off: true },
 				{ group: "Payload", map: "pl_badwater" },
+				{
+					group: "Payload",
+					map: "workshop_2703770791",
+					options: [{ key: "display", value: "arena_carfall" }],
+				},
 				{ group: "Roleplay", map: "rp_a" },
 				{ map: "cp_dustbowl" },
 			],
@@ -164,6 +174,7 @@ describe("GET /maps/pool", () => {
 			'        "pl_upward" {}',
 			'        // "pl_old" {}  // it crashes',
 			'        "pl_badwater" {}',
+			'        "workshop_2703770791" { "display" "car_fall" }',
 			"    }",
 			"",
 			'    // "Roleplay"',
@@ -176,6 +187,7 @@ describe("GET /maps/pool", () => {
 		expect(before.pool?.entries.map((e) => [e.group, e.map])).toEqual([
 			["Payload", "pl_upward"],
 			["Payload", "pl_badwater"],
+			["Payload", "workshop_2703770791"],
 			[null, "cp_dustbowl"],
 		]);
 		expect(before.pool?.maps).toEqual(["cp_dustbowl"]);

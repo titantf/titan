@@ -3,7 +3,8 @@
 // Every ban (website or in game, timed or permanent) cancels the player's
 // pending trade offers in both directions: an offer sent before the ban can
 // not be accepted after it, and a live trade ends. A permanent ban also takes down what the player
-// has open (listings, auctions, buy orders, trade posts, bundles) and gives
+// has open (listings, auctions, buy orders, trade posts, bundles, and the TF2
+// listings and orders of the Outpost) and gives
 // back what those hold: listed, auctioned and boxed items return to the
 // inventory, escrowed credits to the balance. An auction the player leads is
 // called off too: nobody is paid with the credits of a banned account. A timed
@@ -18,6 +19,7 @@ import {
 } from "@hype/db";
 
 import { moveFromMarket, releaseHeldItems } from "../inventory";
+import { closePostsOfOwners } from "../tf2/trading/moderation/ban-posts";
 import { cancelAuctionsOnBan } from "./auction-close";
 import type { OrderLean } from "./buy-order-views";
 import { closeOrder } from "./buy-orders";
@@ -46,6 +48,7 @@ export interface BanCleanup {
 	liveTrades: number;
 	mysteryBoxes: number;
 	offers: number;
+	/** Trade posts, and TF2 listings and orders. */
 	posts: number;
 	/** Buy order escrow returned to the banned player's credits, in cents. */
 	refunded: number;
@@ -226,7 +229,8 @@ export async function closeTradingOnBan(
 		}),
 		{ session }
 	);
-	result.posts = posts.modifiedCount;
+	const tf2Posts = await closePostsOfOwners([userId], now, session);
+	result.posts = posts.modifiedCount + tf2Posts;
 	result.mysteryBoxes = await cancelBoxes(userId, now, session);
 	result.auctions = await cancelAuctionsOnBan(userId, now, session);
 	return result;

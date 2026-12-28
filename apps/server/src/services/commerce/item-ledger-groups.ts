@@ -28,15 +28,15 @@ const MARKET_EVENTS = ["listed", "unlisted", "sold"];
 const GONE_EVENTS = ["used", "destroyed"];
 const SHOP_GONE_VIAS = ["shop-sell", "refund"];
 const PLAYER_GONE_VIAS = [...SHOP_GONE_VIAS, "collection"];
-const HOLD_VIAS = [
-	"auction",
-	"mysterybox",
-	"giveaway",
-	"secretsanta",
-	TITLE_MOVE_VIA,
-];
-/** Into a collection book and out of it (#1821); the old bank used them too. */
+/** A giveaway, a title the site hands on (#843), a released pet (#3610). */
+const REWARD_HOLD_VIAS = ["giveaway", TITLE_MOVE_VIA, "straypet"];
+const HOLD_VIAS = ["auction", "mysterybox", "secretsanta", ...REWARD_HOLD_VIAS];
+/**
+ * Into a collection book and out of it (#1821), and a pet on an expedition
+ * (#3612) or in a stadium (#3613); the old bank used them too.
+ */
 const BOOK_EVENTS = ["banked", "unbanked"];
+const BOOK_VIAS = ["collection", "expedition", "stadium"];
 const GROUPED_EVENTS = [
 	"created",
 	...MARKET_EVENTS,
@@ -62,7 +62,7 @@ function holdGroup(via: string | null | undefined): ItemLedgerGroup {
 	if (via === "auction" || via === "mysterybox") {
 		return "market";
 	}
-	if (via === "giveaway" || via === TITLE_MOVE_VIA) {
+	if (REWARD_HOLD_VIAS.includes(via ?? "")) {
 		return "rewards";
 	}
 	return via === "secretsanta" ? "gifts" : "casino";
@@ -102,7 +102,7 @@ export function itemLedgerGroup(entry: GroupedEntry): ItemLedgerGroup {
 	if (GONE_EVENTS.includes(event)) {
 		return goneGroup(entry);
 	}
-	return BOOK_EVENTS.includes(event) && via === "collection"
+	return BOOK_EVENTS.includes(event) && BOOK_VIAS.includes(via ?? "")
 		? "rewards"
 		: "other";
 }
@@ -136,16 +136,16 @@ const FILTERS: Record<ItemLedgerGroup, Record<string, unknown>> = {
 			created({ $nin: KNOWN_ORIGINS }),
 			gone({ $nin: PLAYER_GONE_VIAS }, null),
 			{ event: { $nin: [...GROUPED_EVENTS, ...BOOK_EVENTS] } },
-			{ event: { $in: BOOK_EVENTS }, via: { $ne: "collection" } },
+			{ event: { $in: BOOK_EVENTS }, via: { $nin: BOOK_VIAS } },
 		],
 	},
 	rewards: {
 		$or: [
 			created({ $in: REWARD_ORIGINS }),
-			held({ $in: ["giveaway", TITLE_MOVE_VIA] }),
+			held({ $in: REWARD_HOLD_VIAS }),
 			{ event: "traded", via: TITLE_MOVE_VIA },
 			gone("collection"),
-			{ event: { $in: BOOK_EVENTS }, via: "collection" },
+			{ event: { $in: BOOK_EVENTS }, via: { $in: BOOK_VIAS } },
 		],
 	},
 	shop: {

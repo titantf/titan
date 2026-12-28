@@ -40,11 +40,17 @@ export type JobRunResult =
 	  };
 
 /** Aborted by `drainRuns()` (SIGTERM): running jobs see it on `ctx.signal`. */
-const shutdown = new AbortController();
+let shutdown = new AbortController();
 const running = new Set<Promise<JobRunResult>>();
 
 /** Shutdown started: no new runs. */
 export const isDraining = () => shutdown.signal.aborted;
+
+/** For a test file that drained the runner: files after it share this module. */
+export function undoDrainForTests(): void {
+	shutdown = new AbortController();
+	running.clear();
+}
 
 /** Rows of jobs whose last run was cut off by a shutdown, soon after its slot. */
 const cutOff = (now: Date) => ({
@@ -137,7 +143,9 @@ async function finishRun(
 	name: string,
 	status: "ok" | "error" | "interrupted",
 	error: string | null,
-	durationMs: number
+	durationMs: number,
+	/** What a success counts for; the end of the run when left out. */
+	successAt?: Date
 ) {
 	const now = new Date();
 	await JobRunModel.updateOne(
@@ -149,7 +157,7 @@ async function finishRun(
 				lastFinishedAt: now,
 				lastStatus: status,
 				lockedUntil: now,
-				...(status === "ok" ? { lastSuccessAt: now } : {}),
+				...(status === "ok" ? { lastSuccessAt: successAt ?? now } : {}),
 				...(status === "error" ? { lastErrorAt: now } : {}),
 			},
 			// A success re-arms the failure alert (jobs/alert.ts), same write.
@@ -173,6 +181,16 @@ export function summarizeResult(result: unknown): unknown {
 		return "[unserialisable]";
 	}
 }
+
+/**
+ * A `catchUp` run is good for the slots up to its start. One that is still
+ * busy when the next slot comes (made up late, or started by hand) did last
+ * period's work: with its end as the time of success, the new slot looked done
+ * and its day or week was left out. A tick can be a moment early, so its own
+ * slot counts too.
+ */
+const goodUntil = (startedAt: Date, slot?: Date): Date =>
+	slot && slot > startedAt ? slot : startedAt;
 
 async function execute(
 	job: Job,
@@ -218,7 +236,13 @@ async function execute(
 		}
 		await alertPartFailed(job, result, ctx.alert);
 		const durationMs = Date.now() - startedAt.getTime();
-		await finishRun(job.name, "ok", null, durationMs);
+		await finishRun(
+			job.name,
+			"ok",
+			null,
+			durationMs,
+			job.catchUp ? goodUntil(startedAt, slot) : undefined
+		);
 		incCounter("hype_job_runs_total", { job: job.name, status: "ok" });
 		// One event per successful run (failures: `job.failed` below).
 		log.info({

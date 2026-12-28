@@ -35,6 +35,7 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import { memberLeavesStadiums } from "../inventory/pets/stadium-exits";
 import { guildChatMemberChanged } from "../social/groups/guild-hooks";
 import { shareGuildMoment } from "../social/moment-events";
 import type { GuildLean, MemberLean } from "./dto";
@@ -345,6 +346,7 @@ export async function removeMember(
 		opts(session)
 	);
 	await guildChatMemberChanged(guild._id, member.userId, session);
+	await memberLeavesStadiums(guild._id, member.userId, session);
 }
 
 /** User ids of the owner and the officers (join request notifications). */

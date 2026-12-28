@@ -13,10 +13,7 @@ import {
 } from "@hype/contracts/gift-wrap";
 import { giftMarkText } from "@hype/contracts/item-origin";
 import { paintLine } from "@hype/contracts/item-paint";
-import {
-	isKeepsakeItem,
-	itemTypeExplanation,
-} from "@hype/contracts/item-schema";
+import { isKeepsakeItem } from "@hype/contracts/item-schema";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemXpLine } from "@hype/contracts/item-xp-rules";
 import { strangeLine } from "@hype/contracts/strange";
@@ -47,6 +44,7 @@ import {
 } from "../../inventory";
 import { rolledName, wrapViews } from "../../inventory/copy-marks";
 import { giftViews, type OriginRead } from "../../inventory/item-gifts";
+import { itemExplanation } from "../../inventory/item-mode-lines";
 import { shownLevelXp } from "../../inventory/item-xp";
 import {
 	isOwnRow,
@@ -443,7 +441,7 @@ export async function inventoryDetail(
 		sellPriceCents: sellPrice(item, row.paidPrice),
 		// The styles this copy offers (#1678), for the picker in !inventory.
 		...(rows.length > 0 ? { styles: rows } : {}),
-		typeExplanation: itemTypeExplanation(item.type, item.function) ?? "",
+		typeExplanation: itemExplanation(item) ?? "",
 		...namedCopy(itemFields(shown ?? item), row),
 	};
 }

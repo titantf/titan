@@ -15,7 +15,7 @@ import { NewHere } from "@/components/site/section-visit";
 import { VoteCategoryBadge, VoteStatusBadge } from "./shared";
 import type { VoteCard as VoteCardData } from "./types";
 import { useOwnBallot } from "./use-own-ballot";
-import { PlaceTrophy, placeBar, podiumPlaces } from "./vote-podium";
+import { PlaceTrophy, placeBar, podiumPlaces, topOptions } from "./vote-podium";
 
 /**
  * Segment shades off the podium (legacy cycled 15 bootstrap colours); the
@@ -41,6 +41,7 @@ export function Distribution({
 	const places = podiumPlaces(
 		segments.map((s) => ({ id: s.optionId, value: s.percentage }))
 	);
+	const { more, shown } = topOptions(segments);
 	return (
 		<div className="space-y-1">
 			<div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
@@ -57,13 +58,21 @@ export function Distribution({
 				))}
 			</div>
 			<div className="flex flex-wrap gap-x-3 gap-y-0.5 text-muted-foreground text-xs">
-				{segments.map((s) => (
-					<span className="inline-flex items-center gap-1" key={s.optionId}>
+				{shown.map((s) => (
+					<span
+						className="inline-flex min-w-0 max-w-full items-center gap-1"
+						key={s.optionId}
+					>
 						<PlaceTrophy className="size-3" place={places.get(s.optionId)} />
-						<span className="max-w-32 truncate">{s.text}</span>
+						<span className="min-w-0 truncate">{s.text}</span>
 						<span className="tabular-nums">{s.percentage}%</span>
 					</span>
 				))}
+				{more > 0 ? (
+					<span>
+						and <Num value={more} /> more
+					</span>
+				) : null}
 			</div>
 		</div>
 	);

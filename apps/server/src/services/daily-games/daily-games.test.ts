@@ -100,6 +100,12 @@ describe("the daily coin", () => {
 		});
 		const next = await claimDailyCoin(player, { now: TOMORROW });
 		expect(next.state).toMatchObject({ coins: 2, daysInRow: 2 });
+		// A skipped day ends the run before the next claim.
+		const later = new Date(TOMORROW.getTime() + 2 * 86_400_000);
+		await expect(dailyGamesState(player, later)).resolves.toMatchObject({
+			daysInRow: 0,
+			missedDays: 1,
+		});
 	});
 
 	test("eight claims at once give one coin", async () => {

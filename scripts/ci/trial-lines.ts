@@ -13,36 +13,46 @@ export const LINES = [3, 4, 5, 6, 12, 13];
 const MINUTES: [string, number][] = [
 	["Tests", 6],
 	["Build", 5],
+	["Type check and lint", 5],
 	["Type check", 4],
 	["Game plugins", 4],
-	["Lint", 3],
+	["Lint", 2],
 ];
 const LINE = /, side-(\d+)$/;
 
 /** Test groups of scripts/ci/test-group.sh: 0 to this one. */
 const LAST_GROUP = 4;
 
-// One file of a patch, with both its names in the website, the apps for players or
-// the packages that only those use. A package.json is not such a file: it can change
-// what the server gets installed.
-const CLIENT =
-	"(?:apps/(?:web|native|desktop|extension)|packages/(?:site|ui|tf-stage))/";
-const CLIENT_FILE = new RegExp(`^diff --git a/${CLIENT}\\S+ b/${CLIENT}\\S+$`);
+// One file of a patch, with both its names in a folder that no server code comes from,
+// or a server test itself. scripts/ci is not one: it runs the tests. A package.json is
+// not such a file either: it can change what the server gets installed.
+const OUTSIDE = `(?:${[
+	"apps/(?:web|native|desktop|extension|fumadocs)/\\S+",
+	"packages/(?:site|ui|tf-stage)/\\S+",
+	"(?:game|docs|\\.github)/\\S+",
+	"scripts/(?!ci/)\\S+",
+	"apps/server/\\S+\\.test\\.tsx?",
+].join("|")})`;
+const OUTSIDE_FILE = new RegExp(`^diff --git a/${OUTSIDE} b/${OUTSIDE}$`);
 
-/** True when no server test but those that read these folders can see the change. */
-export function onlyClient(diffLines: string[]): boolean {
+/**
+ * True when the change has no server code: only the server tests that read other
+ * folders, and those in the change, can see it (NO_SERVER in test-group.sh). A change of
+ * server code gets all groups: nearly every one reaches 7 to 9 of 10 server tests (#2980).
+ */
+export function noServer(diffLines: string[]): boolean {
 	return (
 		diffLines.length > 0 &&
 		diffLines.every(
-			(line) => CLIENT_FILE.test(line) && !line.endsWith("/package.json")
+			(line) => OUTSIDE_FILE.test(line) && !line.endsWith("/package.json")
 		)
 	);
 }
 
-/** The test groups that run: those asked for that exist, group 0 alone for a client change. */
-export function trialGroups(groups: number[], client: boolean): number[] {
+/** The test groups that run: those asked for that exist, group 0 alone without server code. */
+export function trialGroups(groups: number[], outside: boolean): number[] {
 	const real = groups.filter((group) => group >= 0 && group <= LAST_GROUP);
-	return client && real.includes(0) ? [0] : real;
+	return outside && real.includes(0) ? [0] : real;
 }
 
 export interface TrialJob {
@@ -78,14 +88,14 @@ export function trialJobs(parts: string, groups: number[]): [string, string][] {
 	if (parts.includes("build")) {
 		jobs.push(["build", "Build"]);
 	}
-	if (parts.includes("types")) {
-		jobs.push(["types-packages", "Type check"], ["types-web", "Type check"]);
+	const types = parts.includes("types");
+	if (types || parts.includes("lint")) {
+		const both = types && parts.includes("lint");
+		const alone = types ? "Type check" : "Lint";
+		jobs.push(["checks", both ? "Type check and lint" : alone]);
 	}
 	if (parts.includes("plugins")) {
 		jobs.push(["plugins", "Game plugins"]);
-	}
-	if (parts.includes("lint")) {
-		jobs.push(["lint", "Lint"]);
 	}
 	return jobs;
 }
@@ -168,23 +178,14 @@ if (import.meta.main) {
 		console.error(`::warning::lines chosen without the other trials: ${error}`);
 	}
 	const work = workInLines(jobs);
-	// Runs sent before 27 December 2026 have no lines in their names: they share the
-	// six lines of then. Remove this once they have ended.
-	for (const { name, status } of jobs) {
-		if (status !== "completed" && !LINE.test(name)) {
-			for (const line of LINES.slice(0, 6)) {
-				work.set(line, (work.get(line) ?? 0) + minutesOf(name) / 6);
-			}
-		}
-	}
 	const changed =
 		CHANGED && existsSync(CHANGED)
 			? readFileSync(CHANGED, "utf8").split("\n").filter(Boolean)
 			: [];
 	const asked = JSON.parse(TEST_GROUPS || "[]") as number[];
-	const client = onlyClient(changed) && asked.includes(0);
-	const groups = trialGroups(asked, client);
-	console.log("test groups:", groups, client ? "(client files only)" : "");
+	const outside = noServer(changed) && asked.includes(0);
+	const groups = trialGroups(asked, outside);
+	console.log("test groups:", groups, outside ? "(no server code)" : "");
 	console.log("minutes of work in each line:", Object.fromEntries(work));
 	const lines = JSON.stringify(
 		chooseLines(
@@ -197,7 +198,7 @@ if (import.meta.main) {
 	if (GITHUB_OUTPUT) {
 		appendFileSync(
 			GITHUB_OUTPUT,
-			`lines=${lines}\ngroups=${JSON.stringify(groups)}\nclient=${client ? 1 : ""}\n`
+			`lines=${lines}\ngroups=${JSON.stringify(groups)}\nno_server=${outside ? 1 : ""}\n`
 		);
 	}
 }

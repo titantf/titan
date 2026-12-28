@@ -26,6 +26,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { badRequest, HttpError, notFound } from "../../lib/errors";
 import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "./format";
 import { liveHostnames } from "./live-names";
+import { assertSeen, type ServerListSave } from "./seen-list";
 import { movedServers, placesNow } from "./server-moves";
 import { describeTemplateChange } from "./templates/changes";
 import { noteTemplateChange, type TemplateDoc } from "./templates/lookup";
@@ -42,6 +43,7 @@ import {
 	nameTakenAs409,
 	TEMPLATE_CHANGED,
 	TEMPLATE_IN_USE,
+	TEMPLATE_SERVERS_CHANGED,
 	templateGone,
 	toSummary,
 	toTemplate,
@@ -316,7 +318,7 @@ export function setSponsorPick(
  */
 export async function setTemplateServers(
 	id: string,
-	serverIds: readonly string[],
+	{ serverIds, was }: ServerListSave,
 	log: LogSave,
 	mayChange?: MayChange
 ): Promise<ServerTemplate> {
@@ -336,6 +338,13 @@ export async function setTemplateServers(
 			throw templateGone();
 		}
 		const had = new Set(ids(doc.serverIds));
+		assertSeen(
+			// The page does not show servers that left the registry.
+			new Set([...had].filter((server) => named.has(server))),
+			was,
+			TEMPLATE_SERVERS_CHANGED,
+			"Somebody changed which servers are on this template. Look again and save once more."
+		);
 		const on = wanted.filter((server) => !had.has(server));
 		const off = [...had].filter((server) => !wanted.includes(server));
 		await mayChange?.([...on, ...off]);

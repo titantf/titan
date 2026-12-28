@@ -1,7 +1,7 @@
 // titan-mvm: last-robot callouts (#883, ported from Renown's last_robots.inc, AGPL-3.0). On
 // mvm_ maps (not Machine Attacks or the other special maps), when a wave is down to
-// titan_mvm_last_robots robots, the living ones (at most titan_mvm_last_max, never Sentry
-// Busters) get TF2's outline, which shows through walls. A defender can also type !spot to mark
+// titan_mvm_last_robots robots, the living ones (at most titan_mvm_last_max, no support or mission
+// robots) get TF2's outline, which shows through walls. A defender can also type !spot to mark
 // the nearest robots for titan_mvm_last_spot_seconds with markers only they see, once every
 // titan_mvm_last_spot_cooldown seconds.
 //
@@ -128,17 +128,6 @@ static bool Last_IsRobot(int client)
 		&& GetClientTeam(client) == view_as<int>(TFTeam_Blue) && !IsClientSourceTV(client) && !IsClientReplay(client);
 }
 
-static bool Last_IsBuster(int client)
-{
-	if (!HasEntProp(client, Prop_Send, "m_iszClassIcon"))
-	{
-		return false;
-	}
-	char icon[64];
-	GetEntPropString(client, Prop_Send, "m_iszClassIcon", icon, sizeof(icon));
-	return StrEqual(icon, "sentry_buster", false);
-}
-
 public Action Timer_LastTick(Handle timer)
 {
 	bool on = Last_Active() && Last_WaveRunning();
@@ -161,35 +150,68 @@ public Action Timer_LastTick(Handle timer)
 	return Plugin_Continue;
 }
 
-/** Outlines on up to titan_mvm_last_max living robots when `mark`, off on the rest. */
+/** Outlines on up to titan_mvm_last_max of the wave's living robots when `mark`, off on the rest. */
 static void Last_UpdateGlows(bool mark)
 {
-	int max = mark ? Last_MarkCount(MaxClients, g_cvLastMax.IntValue) : 0;
-	int marked = 0;
+	int ranks[MAXPLAYERS + 1];
+	bool picked[MAXPLAYERS + 1];
+	if (mark)
+	{
+		Last_ReadRanks(ranks);
+		Last_Pick(ranks, picked, MaxClients + 1, Last_MarkCount(MaxClients, g_cvLastMax.IntValue));
+	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (g_bLastGlow[client])
+		if (!picked[client])
 		{
-			if (marked < max && Last_IsRobot(client))
-			{
-				marked++;
-			}
-			else
-			{
-				Last_GlowOff(client);
-			}
+			Last_GlowOff(client);
+		}
+		else if (!g_bLastGlow[client])
+		{
+			SetEntProp(client, Prop_Send, "m_bGlowEnabled", 1);
+			g_bLastGlow[client] = true;
 		}
 	}
-	for (int client = 1; client <= MaxClients && marked < max; client++)
+}
+
+/**
+ * The LAST_RANK_* of every player slot, by the robot's icon on the wave bar. Support and mission robots come back
+ * for ever, so the wave does not wait for them and they take no outline from the robots it does wait for (#3450).
+ */
+static void Last_ReadRanks(int[] ranks)
+{
+	int resource = Mvm_ObjectiveResource();
+	char icons[SCALE_SLOTS][SCALE_ICON_LEN];
+	bool waits[SCALE_SLOTS];
+	bool back[SCALE_SLOTS];
+	for (int slot = 0; resource != -1 && slot < SCALE_SLOTS; slot++)
 	{
-		if (g_bLastGlow[client] || !Last_IsRobot(client) || Last_IsBuster(client)
-			|| !HasEntProp(client, Prop_Send, "m_bGlowEnabled") || GetEntProp(client, Prop_Send, "m_bGlowEnabled") != 0)
+		int flags = Scale_SlotGet(resource, "m_nMannVsMachineWaveClassFlags", slot);
+		waits[slot] = (flags & LAST_CLASS_NORMAL) != 0 && Scale_SlotGet(resource, "m_nMannVsMachineWaveClassCounts", slot) > 0;
+		back[slot] = Scale_ComesBack(flags);
+		Scale_SlotIcon(resource, slot, icons[slot], SCALE_ICON_LEN);
+	}
+	char icon[SCALE_ICON_LEN];
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		ranks[client] = LAST_RANK_NONE;
+		if (!Last_IsRobot(client) || Extras_IsBuster(client) || !HasEntProp(client, Prop_Send, "m_bGlowEnabled")
+			|| (!g_bLastGlow[client] && GetEntProp(client, Prop_Send, "m_bGlowEnabled") != 0))
 		{
 			continue;
 		}
-		SetEntProp(client, Prop_Send, "m_bGlowEnabled", 1);
-		g_bLastGlow[client] = true;
-		marked++;
+		GetEntPropString(client, Prop_Send, "m_iszClassIcon", icon, sizeof(icon));
+		bool inWave = false;
+		bool comesBack = false;
+		for (int slot = 0; slot < SCALE_SLOTS; slot++)
+		{
+			if (icon[0] != '\0' && StrEqual(icons[slot], icon))
+			{
+				inWave = inWave || waits[slot];
+				comesBack = comesBack || back[slot];
+			}
+		}
+		ranks[client] = Last_Rank(inWave, comesBack);
 	}
 }
 
@@ -308,7 +330,7 @@ static int Last_ShowSpots(int viewer)
 	{
 		int robot = robots[order[slot]];
 		bool giant = HasEntProp(robot, Prop_Send, "m_bIsMiniBoss") && GetEntProp(robot, Prop_Send, "m_bIsMiniBoss") != 0;
-		Last_Label(giant, Last_IsBuster(robot), label, sizeof(label));
+		Last_Label(giant, Extras_IsBuster(robot), label, sizeof(label));
 		Last_Annotate(viewer, slot, robot, label);
 	}
 	Last_HideSpots(viewer, shown);

@@ -9,12 +9,6 @@ import {
 	AccordionTrigger,
 } from "@hype/ui/components/accordion";
 import { Button } from "@hype/ui/components/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -27,6 +21,7 @@ import { CopyButton } from "@/components/core/copy-button";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import {
+	firstLoadError,
 	QueryError,
 	QueryState,
 	SkeletonList,
@@ -41,17 +36,12 @@ import { api } from "@/lib/api-client";
 import { tradesKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
+import { NoOffers, type OfferBox } from "./no-offers";
 import { OfferCard } from "./offer-card";
 import type { SearchedPage, TradeOffer, TradeUrl } from "./types";
 import { LoadMore, useCursorList } from "./use-cursor-list";
 import { useLinkedOffer } from "./use-linked-offer";
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
-
-const EMPTY_TEXT: Record<OfferBox, string> = {
-	history: "You have no trade offer history at this time.",
-	received: "You have no received trade offers at this time.",
-	sent: "You have no sent trade offers at this time.",
-};
 
 const LIST_LABEL: Record<OfferBox, string> = {
 	history: "Past trade offers",
@@ -64,8 +54,6 @@ const SEARCH_LABEL: Record<OfferBox, string> = {
 	received: "Search received trade offers",
 	sent: "Search sent trade offers",
 };
-
-type OfferBox = "received" | "sent" | "history";
 
 /** The counter each box clears (#1559). */
 const BOX_SECTION: Record<OfferBox, NewsSection | null> = {
@@ -186,19 +174,12 @@ function OfferResults({
 			what="trade offers"
 		/>
 	) : (
-		<Empty className="border border-dashed">
-			<EmptyHeader>
-				<EmptyTitle>{t(EMPTY_TEXT[box])}</EmptyTitle>
-				<EmptyDescription>
-					{t("Share your trade URL so others can send you offers.")}
-				</EmptyDescription>
-			</EmptyHeader>
-		</Empty>
+		<NoOffers box={box} />
 	);
 	return (
 		<QueryState
 			empty={empty}
-			error={query.error}
+			error={firstLoadError(query)}
 			errorTitle={t("Couldn't load trade offers")}
 			isEmpty={offers.length === 0}
 			loading={query.isPending}
@@ -218,7 +199,7 @@ function OfferResults({
 				{newFirst(offers, (offer) => newIds.has(offer.id)).map((offer) => (
 					<OfferCard key={offer.id} offer={offer} words={words} />
 				))}
-				<LoadMore query={query} />
+				<LoadMore noun="offers" query={query} />
 			</section>
 		</QueryState>
 	);

@@ -14,40 +14,47 @@ import { Count, FillBar } from "./task-bar";
 import type { HubGroup } from "./types";
 
 const TEAMS = { blue: "BLU", red: "RED" } as const;
-const FILLED_BY = {
-	party: "Your party",
-	server: "Everyone on the server",
-	team: "Your team on the server",
+/** Who fills it, and the words of a part: the player's own, or on a profile. */
+const YOURS = {
+	filledBy: {
+		party: "Your party",
+		server: "Everyone on the server",
+		team: "Your team on the server",
+	},
+	paid: "Paid today. You can earn it again tomorrow.",
+	part: "Your part to get paid",
 } as const;
+const THEIRS = {
+	filledBy: {
+		party: "Their party",
+		server: "Everyone on the server",
+		team: "Their team on the server",
+	},
+	paid: "Paid today.",
+	part: "Their part to get paid",
+} as const;
+type Words = typeof THEIRS | typeof YOURS;
 
 /** Whose progress the card shows: "RED on Titan 2Fort", or who can fill it. */
-function whose({ place, scope, team }: HubGroup): string {
+function whose({ place, scope, team }: HubGroup, words: Words): string {
 	if (!place) {
-		return FILLED_BY[scope];
+		return words.filledBy[scope];
 	}
 	return team ? `${TEAMS[team]} on ${place}` : place;
 }
 
 /** The player's own part, and what it needs before the contract pays them. */
-function OwnPart({ group }: { group: HubGroup }) {
+function OwnPart({ group, words }: { group: HubGroup; words: Words }) {
 	if (group.paid) {
-		return (
-			<p className="font-semibold text-sm text-success">
-				Paid today. You can earn it again tomorrow.
-			</p>
-		);
+		return <p className="font-semibold text-sm text-success">{words.paid}</p>;
 	}
 	return (
 		<div className="space-y-1.5">
 			<div className="flex items-center justify-between gap-3 text-sm">
-				<span>Your part to get paid</span>
+				<span>{words.part}</span>
 				<Count max={group.minPart} value={group.mine} />
 			</div>
-			<FillBar
-				label="Your part to get paid"
-				max={group.minPart}
-				value={group.mine}
-			/>
+			<FillBar label={words.part} max={group.minPart} value={group.mine} />
 		</div>
 	);
 }
@@ -55,15 +62,18 @@ function OwnPart({ group }: { group: HubGroup }) {
 function GroupCard({
 	group,
 	nowMs,
+	publicView,
 	signedIn,
 }: {
 	group: HubGroup;
 	nowMs: number;
+	publicView: boolean;
 	signedIn: boolean;
 }) {
 	const words = describeRule(group.rule, group.goal);
 	const contract = useMemo(() => ({ mode: "all", tasks: [group] }), [group]);
 	const noParty = signedIn && group.scope === "party" && !group.endsAt;
+	const own = publicView ? THEIRS : YOURS;
 	return (
 		<article
 			aria-label={group.description}
@@ -75,7 +85,7 @@ function GroupCard({
 					{group.description}
 				</h3>
 				<p className="pt-1 text-muted-foreground text-xs">
-					{whose(group)}
+					{whose(group, own)}
 					{group.hard ? " · Hard" : ""}
 				</p>
 			</div>
@@ -95,7 +105,9 @@ function GroupCard({
 					</p>
 				) : null}
 			</div>
-			{signedIn && !noParty ? <OwnPart group={group} /> : null}
+			{publicView || (signedIn && !noParty) ? (
+				<OwnPart group={group} words={own} />
+			) : null}
 			{noParty ? (
 				<p className="text-sm">
 					You are in no party.{" "}
@@ -107,11 +119,13 @@ function GroupCard({
 					</Link>
 				</p>
 			) : null}
-			<ContractWant
-				contract={contract}
-				id={group.id}
-				title={group.description}
-			/>
+			{publicView ? null : (
+				<ContractWant
+					contract={contract}
+					id={group.id}
+					title={group.description}
+				/>
+			)}
 			<RewardRow className="mt-auto pt-1" rewards={group.rewards} />
 			{group.endsAt ? (
 				<p className="text-muted-foreground text-xs">
@@ -127,10 +141,13 @@ function GroupCard({
 export function GroupContracts({
 	groups = [],
 	nowMs,
+	publicView = false,
 	signedIn = false,
 }: {
 	groups?: HubGroup[];
 	nowMs: number;
+	/** On a profile, for everyone: the part of the player it is about. */
+	publicView?: boolean;
 	signedIn?: boolean;
 }) {
 	if (groups.length === 0) {
@@ -149,6 +166,7 @@ export function GroupContracts({
 						group={group}
 						key={group.id}
 						nowMs={nowMs}
+						publicView={publicView}
 						signedIn={signedIn}
 					/>
 				))}

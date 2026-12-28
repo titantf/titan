@@ -8,6 +8,7 @@
 //
 // `bun run balance:base` writes the JSON in packages/contracts/src/balance/base;
 // ./balance-base.test.ts fails when a config changed and the files did not.
+// It also writes the weapon tables of the docs (./balance-docs.ts).
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -268,4 +269,7 @@ if (import.meta.main) {
 	for (const map of subtitleMaps()) {
 		writeFileSync(subtitlePath(map), subtitleFile(map));
 	}
+	// After the lists: the docs page is made from them.
+	const { writeDocsPage } = await import("./balance-docs");
+	writeDocsPage();
 }

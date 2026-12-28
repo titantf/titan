@@ -31,7 +31,7 @@ const MVM_UPGRADES: ModInfo = {
 export const MODS: Record<string, ModInfo> = {
 	"main-menu": {
 		art: artIn("/extras/main-menu", 4, "/packs/menu.webp"),
-		by: "Sarah, ported by myst, released 29 Aug 2021",
+		by: "AstralFaif, ported by myst, released 29 Aug 2021",
 		kind: "Main menu",
 		links: [],
 		note: "A HUD with its own main menu hides these backgrounds.",

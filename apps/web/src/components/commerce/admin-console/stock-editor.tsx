@@ -80,7 +80,7 @@ export function StockEditor() {
 		},
 	});
 	return (
-		<Card size="sm">
+		<Card>
 			<CardHeader>
 				<CardTitle>Stock</CardTitle>
 				<CardDescription>

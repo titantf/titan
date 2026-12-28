@@ -22,6 +22,7 @@ const server = (
 	connectUrl: `steam://connect/${id}`,
 	empty: true,
 	free: 10,
+	full: false,
 	id,
 	map: "cp_dustbowl",
 	maps: ["cp_dustbowl", "pl_upward"],

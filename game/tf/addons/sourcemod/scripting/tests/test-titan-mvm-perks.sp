@@ -27,6 +27,7 @@ public void OnPluginStart()
 	Tests_Run("Perks_OfferQuality", Test_OfferQuality);
 	Tests_Run("Perks_RollOffer", Test_RollOffer);
 	Tests_Run("Perks_RollOffer with few left", Test_RollFew);
+	Tests_Run("Perks_DefaultSlot and Perks_IsWasted", Test_Wasted);
 	Tests_Run("Perks_DamageOut and Perks_DamageIn", Test_Damage);
 	Tests_Run("Perks_MaxHealth", Test_MaxHealth);
 	Tests_Run("Perks_PhoenixDamage", Test_Phoenix);
@@ -59,6 +60,8 @@ void Test_Texts()
 	AssertStrEq("one hit", text, "Survive 1 deadly hit a wave");
 	Perks_Line(PERKS_SECOND_WIND, 2, text, sizeof(text));
 	AssertStrEq("two hits", text, "Survive 2 deadly hits a wave");
+	Perks_Line(PERKS_PHOENIX, 1, text, sizeof(text));
+	AssertStrEq("once a wave (#3778)", text, "Explode, back in 10 s, 1x a wave");
 	Perks_Name(-1, text, sizeof(text));
 	AssertStrEq("no perk", text, "");
 }
@@ -155,6 +158,23 @@ void Test_Damage()
 	AssertTrue("Giant Slayer on a giant", Near(Perks_DamageOut(levels, true), 1.99));
 	levels[PERKS_THICK_SKIN] = 3;
 	AssertTrue("Thick Skin III", Near(Perks_DamageIn(levels), 0.79));
+}
+
+// Hardcore or No Respawns is voted on after the offer: Phoenix does nothing then (#3258).
+void Test_Wasted()
+{
+	bool excluded[PERKS_COUNT];
+	int offers[PERKS_OFFERS] = { PERKS_PHOENIX, PERKS_SANDBAG, PERKS_THICK_SKIN };
+	AssertEq("the first perk of the offer", Perks_DefaultSlot(excluded, offers, 3), 0);
+	AssertFalse("it works", Perks_IsWasted(excluded, offers, 3, 0));
+	excluded[PERKS_PHOENIX] = true;
+	AssertEq("the first one that works", Perks_DefaultSlot(excluded, offers, 3), 1);
+	AssertTrue("Phoenix is wasted", Perks_IsWasted(excluded, offers, 3, 0));
+	AssertFalse("the others are not", Perks_IsWasted(excluded, offers, 3, 1));
+	AssertEq("nothing else in the offer", Perks_DefaultSlot(excluded, offers, 1), 0);
+	AssertFalse("so it may be picked", Perks_IsWasted(excluded, offers, 1, 0));
+	AssertFalse("no such slot", Perks_IsWasted(excluded, offers, 3, 3));
+	AssertFalse("nor below", Perks_IsWasted(excluded, offers, 3, -1));
 }
 
 void Test_MaxHealth()

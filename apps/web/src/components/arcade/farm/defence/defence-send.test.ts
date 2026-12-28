@@ -4,7 +4,7 @@
 import { expect, test } from "bun:test";
 
 import { ApiError } from "@/lib/api-client";
-import { sentError } from "./defence-send";
+import { sentError, statusOf } from "./defence-send";
 import {
 	dropUnsent,
 	keepUnsent,
@@ -38,6 +38,24 @@ test("a run the server already counted is stored", () => {
 test("a refused run is not sent again", () => {
 	expect(answer(422, "DEFENCE_REPLAY_REJECTED")).toBe("refused");
 	expect(answer(410, "DEFENCE_RUN_EXPIRED")).toBe("refused");
+});
+
+test("a run that was sent again says what became of it", () => {
+	const reason = () => "Why.";
+	const lost = sentError(new TypeError("Failed to fetch"));
+	expect(statusOf(lost, reason)).toEqual({
+		kept: true,
+		kind: "unsaved",
+		why: "Why.",
+	});
+	const refused = sentError(new ApiError(410, "DEFENCE_RUN_EXPIRED", "test"));
+	expect(statusOf(refused, reason)).toEqual({
+		kept: false,
+		kind: "unsaved",
+		why: "Why.",
+	});
+	const counted = sentError(new ApiError(409, "DEFENCE_RUN_FINISHED", "test"));
+	expect(statusOf(counted, reason)).toEqual({ kind: "stored" });
 });
 
 function browser(initial?: string): UnsentStorage {

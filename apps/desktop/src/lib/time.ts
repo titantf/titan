@@ -212,7 +212,8 @@ export function formatClock(at: Instant, zone: string): string {
 	return `${text} ${zoneLabel(ms, zone)}`;
 }
 
-const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+// Spans, not calendar days: 35 hours is "in 1 day". "Tomorrow" could be wrong.
+const rtf = new Intl.RelativeTimeFormat("en");
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 	["year", 31_536_000],
 	["month", 2_592_000],
@@ -232,7 +233,8 @@ export function relativeTime(at: Instant, now: number = Date.now()): string {
 	const seconds = (ms - now) / 1000;
 	for (const [unit, size] of UNITS) {
 		if (Math.abs(seconds) >= size || unit === "second") {
-			return rtf.format(Math.round(seconds / size), unit);
+			const count = Math.round(seconds / size);
+			return count ? rtf.format(count, unit) : "now";
 		}
 	}
 	return "";

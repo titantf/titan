@@ -22,11 +22,18 @@ export const NEW_YEAR_MIGRATION_ID = "seasonal-new-year-2027";
 export const NEW_YEAR_PICTURE_MIGRATION_ID = "seasonal-new-year-picture";
 export const PET_WEEK_MIGRATION_ID = "seasonal-pet-week-2027-01";
 export const SMISSMAS_SNOW_MIGRATION_ID = "seasonal-smissmas-snow";
+export const SMISSMAS_CLOSED_MIGRATION_ID = "seasonal-smissmas-closed-rewards";
 
 const SMISSMAS_CAMPAIGN = {
 	href: "/contracts/campaign",
 	label: "Smissmas campaign",
 };
+
+/** Rewards Smissmas 2026 was first saved with, over since Christmas. */
+export const CLOSED_SMISSMAS_REWARDS = [
+	"A door a day from 1 to 25 December on the Advent calendar, with 1 month of Titan+ behind door 25.",
+	"A gift from another player in Secret Santa, opened on 25 December.",
+];
 
 export const SEASONAL_SEED: readonly SeasonalEventValues[] = [
 	{
@@ -39,11 +46,7 @@ export const SEASONAL_SEED: readonly SeasonalEventValues[] = [
 			SMISSMAS_CAMPAIGN,
 		],
 		published: true,
-		rewards: [
-			"1 year of Titan+ for finishing all five Smissmas goals.",
-			"A door a day from 1 to 25 December on the Advent calendar, with 1 month of Titan+ behind door 25.",
-			"A gift from another player in Secret Santa, opened on 25 December.",
-		],
+		rewards: ["1 year of Titan+ for finishing all five Smissmas goals."],
 		startsAt: new Date(CHRISTMAS_2026.from),
 		summary:
 			"Snow on the site until 15 January, an Advent calendar, a gift exchange and five Smissmas goals to finish on our servers.",
@@ -154,7 +157,7 @@ export const PET_WEEK_EVENT: SeasonalEventValues = {
 			href: "/contracts/campaign?show=all&q=Pet%20Week",
 			label: "Pet Week campaign",
 		},
-		{ href: "/collection/pets", label: "Pet book" },
+		{ href: "/pets", label: "Petdex" },
 		{ href: "/docs/economy/pets", label: "How pets work" },
 	],
 	published: true,
@@ -319,6 +322,20 @@ export const dateSmissmasSnowOnce = () =>
 		const { modifiedCount } = await SeasonalEventModel.updateOne(
 			{ _id: event._id, summary: event.summary },
 			{ $set: { summary } }
+		);
+		return modifiedCount;
+	});
+
+/**
+ * Smissmas runs to the end of February, but the Advent doors and Secret Santa
+ * closed at Christmas: the event stops offering them, once (#4050). The rest
+ * of what staff wrote stays.
+ */
+export const dropClosedSmissmasRewardsOnce = () =>
+	once(SMISSMAS_CLOSED_MIGRATION_ID, async () => {
+		const { modifiedCount } = await SeasonalEventModel.updateOne(
+			{ startsAt: new Date(CHRISTMAS_2026.from) },
+			{ $pull: { rewards: { $in: CLOSED_SMISSMAS_REWARDS } } }
 		);
 		return modifiedCount;
 	});

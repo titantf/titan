@@ -1,11 +1,17 @@
 // Plugin changes applied to a live document (pure: mutates and returns the
 // copy it is given). Every part is written only by a newer write (order key
 // per part); fields A2S also reports are taken from the plugin only while
-// A2S is not fresh, except the map of a `server.map` event.
+// A2S is not fresh, except the map of a `server.map` event and of MvM.
 import type { ServerRestartCause } from "@hype/db";
 
 import { applyPlayerChange, reconcilePlayers } from "./players";
-import { a2sFresh, isNewer, pluginProvesLife } from "./state";
+import {
+	a2sFresh,
+	isNewer,
+	namesMission,
+	playsMvm,
+	pluginProvesLife,
+} from "./state";
 import type { LiveState, PluginChange, SnapshotInput, Stamp } from "./types";
 
 const later = (a: Date | null, b: Date): Date =>
@@ -66,6 +72,25 @@ function setInfo(
 	doc.gameVersion = v.gameVersion;
 }
 
+/** Of MvM only the plugin knows the map: A2S has the mission (./state). */
+function setMvmMap(
+	doc: LiveState,
+	{ map, mission }: Pick<SnapshotInput, "map" | "mission">,
+	mark: Stamp,
+	now: Date
+) {
+	const newer =
+		isNewer(doc.stamps.info, mark) || namesMission(doc.map, map, mission);
+	if (
+		map !== "" &&
+		newer &&
+		playsMvm(map, mission) &&
+		pluginProvesLife(mark.at, now)
+	) {
+		doc.map = map;
+	}
+}
+
 /**
  * Why the process before this one ended. `exit` is what the host wrote down
  * at the last stop; one older than that process's last snapshot is not about
@@ -102,6 +127,9 @@ function trackProcess(doc: LiveState, s: SnapshotInput, at: Date) {
 			seenAt: at,
 			startedAt,
 		};
+		if (doc.mapSince && new Date(doc.mapSince) < startedAt) {
+			doc.mapSince = startedAt; // the same map, but from its start again
+		}
 	}
 	doc.plugin.startedAt = startedAt;
 }
@@ -128,6 +156,7 @@ function applySnapshot(
 		doc.map = s.map;
 		doc.stamps.info = mark;
 	}
+	setMvmMap(doc, s, mark, now);
 	if (isNewer(doc.stamps.counts, mark) && !a2sFresh(doc, now)) {
 		doc.players = s.players;
 		doc.bots = s.bots;
@@ -141,7 +170,9 @@ function applySnapshot(
 		doc.stamps.round = mark;
 	}
 	setVersions(doc, s, mark);
-	reconcilePlayers(doc, s.playerList, mark);
+	if (reconcilePlayers(doc, s.playerList, mark) && newestSnapshot) {
+		doc.listPartial = false;
+	}
 }
 
 /** Apply one plugin event (or snapshot) written at `mark`. */
@@ -160,6 +191,7 @@ export function applyPluginChange(
 				doc.reserved = change.reserved ?? 0;
 				doc.stamps.info = mark;
 			}
+			setMvmMap(doc, change, mark, now);
 			if (isNewer(doc.stamps.round, mark)) {
 				doc.mission = change.mission;
 				doc.totalWaves = change.totalWaves;
@@ -178,7 +210,7 @@ export function applyPluginChange(
 			}
 			break;
 		case "player":
-			applyPlayerChange(doc, change, mark);
+			applyPlayerChange(doc, change, mark, now);
 			break;
 		case "snapshot":
 			applySnapshot(doc, change, mark, now);

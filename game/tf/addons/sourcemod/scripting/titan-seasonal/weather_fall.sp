@@ -169,6 +169,10 @@ void Fall_Set(const int amounts[Fall_Count], bool boxes)
 		if (client != s_iFallGuest)
 		{
 			gone += Fall_Trim(client, s_iFallRates);
+			if (!s_bFallAny && Seasonal_IsHuman(client))
+			{
+				Fall_Hear(client, 0.0); // the timer ends without another look at the players
+			}
 		}
 	}
 	if (!s_bFallAny && !had) // only the limit is another

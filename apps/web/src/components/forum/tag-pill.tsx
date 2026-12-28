@@ -16,6 +16,7 @@ export function TagPill({
 	tag: CategoryLite;
 	className?: string;
 }) {
+	const color = hexColor(tag.color);
 	return (
 		<Link
 			className={cn(
@@ -29,7 +30,12 @@ export function TagPill({
 			<span
 				aria-hidden
 				className="size-1.5 rounded-full bg-muted-foreground"
-				style={{ backgroundColor: hexColor(tag.color) }}
+				// Part text colour: staff pick any colour, also near black or white.
+				style={{
+					backgroundColor: color
+						? `color-mix(in oklab, ${color} 65%, var(--foreground))`
+						: undefined,
+				}}
 			/>
 			{tag.name}
 		</Link>

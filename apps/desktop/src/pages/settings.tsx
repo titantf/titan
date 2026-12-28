@@ -186,7 +186,7 @@ export function SettingsPage() {
 						</Row>
 					) : null}
 					{g && g.steamRoots.length > 0 ? (
-						<p className="-mt-2 break-words pb-2 text-muted-foreground text-xs">
+						<p className="-mt-2 break-words pb-4 text-muted-foreground text-xs">
 							Steam: {g.steamRoots.join(", ")} · {g.libraries.length}{" "}
 							{g.libraries.length === 1 ? "library" : "libraries"}
 						</p>
@@ -204,13 +204,14 @@ export function SettingsPage() {
 					>
 						<Input
 							aria-label="Launch options"
-							className="w-72 font-mono"
+							className="w-72"
 							id="launch-options"
 							onChange={(e) => setLaunchOptions(e.target.value)}
 							placeholder="-novid -high"
 							value={launchOptions}
 						/>
 						<Button
+							className="min-w-24"
 							disabled={!s || launchOptions === s.launchOptions}
 							onClick={() => update.mutate({ patch: { launchOptions } })}
 							variant="outline"

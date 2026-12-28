@@ -43,7 +43,7 @@ const EXTERNAL_COMMANDS: Record<string, string> = {
 	dp: "old Novus HUD command, documented as gone",
 	farmshop: "Idle server (game/server/plugins/achievement_strange.sp)",
 	farmspot: "Idle server (game/server/plugins/achievement_strange.sp)",
-	freerun: "deathrun gamemode plugin, not vendored (attributed on the page)",
+	freerun: "Deathrun maps only (game/server/plugins/freerun.sp)",
 	glow: "rainbowglow.smx, without source (titan-cosmetics/glow.sp listens to it)",
 	hudpos: "old Novus HUD command, documented as gone",
 	nominate: "Ultimate Mapchooser (compile-umc.sh)",

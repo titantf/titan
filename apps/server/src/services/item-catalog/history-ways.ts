@@ -46,7 +46,12 @@ interface HistoryRow {
 	sources: RowId[];
 }
 
-const readHistory = (itemIds: readonly RowId[]) =>
+export type HistoryReader = (
+	itemIds: readonly RowId[]
+) => Promise<HistoryRow[]>;
+
+/** The history of these items as it is now. */
+export const readHistory: HistoryReader = (itemIds: readonly RowId[]) =>
 	ItemHistoryModel.aggregate<HistoryRow>([
 		{
 			$match: {
@@ -63,6 +68,24 @@ const readHistory = (itemIds: readonly RowId[]) =>
 			},
 		},
 	]);
+
+/**
+ * One read of the history that every snapshot shares for a while. An item
+ * that was not asked for then, such as one made since, is read on its own
+ * (#3722).
+ */
+async function sharedHistory(itemIds: readonly RowId[]): Promise<HistoryRow[]> {
+	const { asked, rows } = await cached(
+		"items:catalog:history",
+		HISTORY_TTL_MS,
+		async () => ({
+			asked: new Set(itemIds.map(String)),
+			rows: await readHistory(itemIds),
+		})
+	);
+	const later = itemIds.filter((id) => !asked.has(String(id)));
+	return later.length > 0 ? [...rows, ...(await readHistory(later))] : rows;
+}
 
 /** The ways `rows` tell. `docs`: every definition, for the chests' names. */
 export function waysOfHistory(
@@ -106,14 +129,13 @@ export function waysOfHistory(
 export async function historyWays(
 	itemIds: readonly RowId[],
 	docs: ReadonlyMap<string, CatalogDoc>,
-	now: Date
+	now: Date,
+	read: HistoryReader = sharedHistory
 ): Promise<WayTable> {
 	if (itemIds.length === 0) {
 		return newWayTable();
 	}
-	const rows = await cached("items:catalog:history", HISTORY_TTL_MS, () =>
-		readHistory(itemIds)
-	);
+	const rows = await read(itemIds);
 	// The rows may be a few minutes old: only the items asked for now count.
 	const asked = new Set(itemIds.map(String));
 	return waysOfHistory(

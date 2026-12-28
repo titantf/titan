@@ -135,7 +135,7 @@ function MapTile({
 						</span>
 					) : null}
 				</span>
-				<span className="mt-1 block truncate text-xs group-hover:underline">
+				<span className="mt-1 line-clamp-2 text-xs group-hover:underline">
 					{prettyMap(map)}
 				</span>
 			</Link>

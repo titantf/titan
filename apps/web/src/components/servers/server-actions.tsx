@@ -13,40 +13,53 @@ import {
 } from "@/components/core/micro/copy-check-icon";
 import { announceJoin } from "@/components/servers/announce-join";
 import { toast } from "@/lib/toast";
+import type { NoWayIn } from "./server-status";
 
-/** steam://connect + "Joining.." toast (legacy swal). */
+/**
+ * steam://connect + "Joining.." toast (legacy swal). With no way in it says so
+ * in the same place and size, and opens nothing.
+ */
 export function ConnectButton({
 	href,
 	label,
 	size = "icon-xs",
 	text = "Connect",
+	noWay = null,
 }: {
 	href: string;
 	label: string;
 	size?: "icon-xs" | "sm";
 	/** The word on the button when `size` is "sm". */
 	text?: string;
+	/** Why nobody can join now (server-status.ts `noWayIn`); null: they can. */
+	noWay?: NoWayIn | null;
 }) {
+	const word = noWay ?? text;
 	// With a word on the button the name starts with that word (WCAG 2.5.3
 	// label in name): "Join, titan.tf HK | x1000".
-	const name = size === "sm" ? `${text}, ${label}` : `Connect to ${label}`;
+	const name = size === "sm" ? `${word}, ${label}` : `Connect to ${label}`;
 	return (
 		<Tooltip>
 			<TooltipTrigger
 				render={
 					<Button
 						aria-label={name}
+						className={noWay ? "min-w-16" : undefined}
+						disabled={noWay !== null}
 						nativeButton={false}
 						onClick={announceJoin}
-						render={<a href={href} />}
+						render={<a href={noWay ? undefined : href} />}
 						size={size}
+						variant={noWay ? "secondary" : "default"}
 					/>
 				}
 			>
-				<PlugIcon />
-				{size === "sm" ? text : null}
+				{noWay ? null : <PlugIcon />}
+				{size === "sm" ? word : null}
 			</TooltipTrigger>
-			<TooltipContent>Connect to {label}</TooltipContent>
+			<TooltipContent>
+				{noWay ? `${noWay} right now` : `Connect to ${label}`}
+			</TooltipContent>
 		</Tooltip>
 	);
 }

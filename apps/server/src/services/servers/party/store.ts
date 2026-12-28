@@ -10,6 +10,7 @@ import { ownSteamIds } from "../live-state/read";
 import { loadLive } from "../live-state/store";
 import { loadQueueServers } from "../queue/world";
 import { changeLines, writeLines } from "./chat-lines";
+import { followMoves, noteMoves, tellContracts } from "./contracts";
 import { syncQueue } from "./queue-rows";
 import { type PartyRow, type Playing, pruned } from "./rules";
 import { keptUntil } from "./seen";
@@ -78,11 +79,24 @@ export async function saveParty(
 		await PartyModel.deleteOne({ _id: before._id }, { session });
 		await PartyMessageModel.deleteMany({ partyId: before._id }, { session });
 	}
+	noteMoves(before, after, session);
 	await syncQueue(before, after, now, session);
 }
 
-export const inTransaction = <T>(run: (session: Session) => Promise<T>) =>
-	withTransaction(run, { maxRetries: RETRIES });
+export async function inTransaction<T>(
+	run: (session: Session) => Promise<T>
+): Promise<T> {
+	let moved: ReadonlySet<string> = new Set();
+	const result = await withTransaction(
+		(session) => {
+			moved = followMoves(session);
+			return run(session);
+		},
+		{ maxRetries: RETRIES }
+	);
+	await tellContracts(moved);
+	return result;
+}
 
 const differs = (before: PartyRow, after: PartyRow | null) =>
 	!after ||

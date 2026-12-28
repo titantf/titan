@@ -6,6 +6,7 @@
 import { botTask } from "@hype/contracts/law-bots";
 import { type LawFilter, LawFilterSchema } from "@hype/game-contract";
 
+import { isStepOnHold } from "../challenges-contracts/game-fit";
 import { doableQuest, neverCounts } from "./outlive-quests";
 
 const DISPENSER_TEXT = "Heal from Dispensers";
@@ -59,9 +60,12 @@ export const sponsorWords = (
 	sponsor: { cents: number; name: string } | null | undefined
 ): string => (sponsor ? sponsorPrefix(sponsor) + text : text);
 
-/** Can a player do this quest at all? One nobody can is never handed out. */
+/**
+ * Can a player do this quest at all? One nobody can is never handed out, nor
+ * one whose rule is on hold.
+ */
 export const canBeDone = (code: string, filter: unknown): boolean =>
-	!neverCounts(code, filter);
+	!(isStepOnHold(filter) || neverCounts(code, filter));
 
 /** The quest with the rule that counts and the text that says it. */
 export function playerQuest<

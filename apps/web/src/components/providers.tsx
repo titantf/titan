@@ -21,6 +21,8 @@ import { FULL_SIGN_IN_LINE, needsFullSignIn } from "@/lib/full-sign-in";
 import { setItemSlots } from "@/lib/item-slots";
 import { holdPage } from "@/lib/left-account";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
+import { goWithoutPart } from "@/lib/missing-part";
+import { optionalPart, setGoWithout } from "@/lib/optional-part";
 import {
 	type ErrorEffects,
 	mutationErrorEffects,
@@ -47,13 +49,20 @@ if (typeof window === "undefined") {
 	timeoutManager.setTimeoutProvider(sharedTimers());
 }
 
+// The parts below that the page works without: when the file of one does not
+// load, the page stays and only that part is missing (#3456). Without the
+// toasts an action says less, and without "Confirm it's you" a staff action
+// shows its refusal: both are better than no page.
+setGoWithout(goWithoutPart);
+
 /*
  * Sonner is a chunk of its own, mounted after hydration: an empty, fixed
  * region with nothing to server-render, and toasts created before it mounts
  * are replayed when it subscribes. lib/toast.ts loads Sonner on first use.
  */
 const Toaster = dynamic(
-	() => import("@hype/ui/components/sonner").then((m) => m.Toaster),
+	() =>
+		optionalPart(import("@hype/ui/components/sonner").then((m) => m.Toaster)),
 	{ ssr: false }
 );
 
@@ -66,59 +75,80 @@ const Toaster = dynamic(
  */
 const ItemPreviewHost = dynamic(
 	() =>
-		import("./items/preview/item-preview-host").then((m) => m.ItemPreviewHost),
+		optionalPart(
+			import("./items/preview/item-preview-host").then((m) => m.ItemPreviewHost)
+		),
 	{ ssr: false }
 );
 const ProfileHoverCard = dynamic(
 	() =>
-		import("@/components/social/profile-hover").then((m) => m.ProfileHoverCard),
+		optionalPart(
+			import("@/components/social/profile-hover").then(
+				(m) => m.ProfileHoverCard
+			)
+		),
 	{ ssr: false }
 );
 /** The badge window (#773): its listener is tiny, the window a later chunk. */
 const BadgeWindowHost = dynamic(
 	() =>
-		import("@/components/badges/badge-window-host").then(
-			(m) => m.BadgeWindowHost
+		optionalPart(
+			import("@/components/badges/badge-window-host").then(
+				(m) => m.BadgeWindowHost
+			)
 		),
 	{ ssr: false }
 );
 /** Counts post views, profile visits and follows from posts (#790). */
 const PostViewTracker = dynamic(
 	() =>
-		import("@/components/social/post-view-tracker").then(
-			(m) => m.PostViewTracker
+		optionalPart(
+			import("@/components/social/post-view-tracker").then(
+				(m) => m.PostViewTracker
+			)
 		),
 	{ ssr: false }
 );
 /** The menu a right-click on a player opens; until it loads, the browser's. */
 const PlayerMenu = dynamic(
-	() => import("./social/player-menu").then((m) => m.PlayerMenu),
+	() => optionalPart(import("./social/player-menu").then((m) => m.PlayerMenu)),
 	{ ssr: false }
 );
 /** Keeps this browser's notifications in step once they are on (#1532). */
 const PushSync = dynamic(
-	() => import("./core/push-sync").then((m) => m.PushSync),
+	() => optionalPart(import("./core/push-sync").then((m) => m.PushSync)),
 	{ ssr: false }
 );
 /** The progress and results of bulk jobs, on every page (#1721). */
 const BulkJobsHost = dynamic(
-	() => import("./bulk-jobs/bulk-jobs-host").then((m) => m.BulkJobsHost),
+	() =>
+		optionalPart(
+			import("./bulk-jobs/bulk-jobs-host").then((m) => m.BulkJobsHost)
+		),
 	{ ssr: false }
 );
 /** Turns low performance mode on by itself on a slow device (#1646). */
 const LiteWatch = dynamic(
-	() => import("@/components/site/lite-watch").then((m) => m.LiteWatch),
+	() =>
+		optionalPart(
+			import("@/components/site/lite-watch").then((m) => m.LiteWatch)
+		),
 	{ ssr: false }
 );
 /** Holds endless animations still while they are off screen (#1819). */
 const RestOffScreen = dynamic(
 	() =>
-		import("@/components/site/rest-off-screen").then((m) => m.RestOffScreen),
+		optionalPart(
+			import("@/components/site/rest-off-screen").then((m) => m.RestOffScreen)
+		),
 	{ ssr: false }
 );
 /** Holds GIFs and moving emotes at one frame while nothing may move. */
 const StillPictures = dynamic(
-	() => import("@/components/site/still-pictures").then((m) => m.StillPictures),
+	() =>
+		optionalPart(
+			import("@/components/site/still-pictures").then((m) => m.StillPictures)
+		),
 	{ ssr: false }
 );
 /**
@@ -126,12 +156,16 @@ const StillPictures = dynamic(
  * zone before the first render, so nothing is drawn in a wrong one meanwhile.
  */
 const ViewerZoneSync = dynamic(
-	() => import("./viewer-zone-sync").then((m) => m.ViewerZoneSync),
+	() =>
+		optionalPart(import("./viewer-zone-sync").then((m) => m.ViewerZoneSync)),
 	{ ssr: false }
 );
 /** "Confirm it's you" before critical staff actions (#484). */
 const TwoStepHost = dynamic(
-	() => import("./security/two-step/two-step-host").then((m) => m.TwoStepHost),
+	() =>
+		optionalPart(
+			import("./security/two-step/two-step-host").then((m) => m.TwoStepHost)
+		),
 	{ ssr: false }
 );
 

@@ -120,18 +120,22 @@ export function SellItemDialog({
 		onOpenChange(false);
 		onListed?.();
 	};
+	// Sell for items, and the buy order a seller could sell into right now.
+	const extras = useSellExtras(selected, open, finish);
 	const list = useMarketAction(
 		(vars: CreateListingBody) =>
 			api.post<CreateListingResult>("/api/market/listings", vars, {
 				idempotencyKey: attempt.keyFor(vars),
 			}),
 		{
-			onSuccess: finish,
+			onSuccess: () => {
+				// The next sale starts clean: no wants or waiting buyer of this one.
+				extras.reset();
+				finish();
+			},
 			success: (data) => data.message,
 		}
 	);
-	// Sell for items, and the buy order a seller could sell into right now.
-	const extras = useSellExtras(selected, open, finish);
 	const forItems = extras.mode === "items";
 	const submit = (listAnyway = false) => {
 		if (!selected) {

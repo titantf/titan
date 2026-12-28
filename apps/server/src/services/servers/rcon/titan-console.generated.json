@@ -254,7 +254,7 @@
 		},
 		{
 			"args": "",
-			"description": "Toggle noclip (not on idle/sandbox servers).",
+			"description": "Toggle noclip (not on sandbox servers).",
 			"name": "sm_fly",
 			"plugin": "titan-admin"
 		},
@@ -1113,7 +1113,7 @@
 			"plugin": "titan-missions"
 		},
 		{
-			"default": "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_",
+			"default": "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_,bhop_,slide,racing,hangout",
 			"description": "Game modes (part of the mode name) and map prefixes (ending in _) where team contracts never run.",
 			"max": null,
 			"min": null,
@@ -1682,7 +1682,7 @@
 		},
 		{
 			"default": "0",
-			"description": "Edicts freed in the last 1.3 s, still unusable for the engine. Set by titan-server on every free and every 0.1 s; read by Titan_EntityRoom().",
+			"description": "Edicts freed in the last 1.3 s, still unusable for the engine. Set by titan-server on a free, in steps of 16 and never too low, and exactly every 0.1 s; read by Titan_EntityRoom().",
 			"max": null,
 			"min": null,
 			"name": "titan_edicts_locked",

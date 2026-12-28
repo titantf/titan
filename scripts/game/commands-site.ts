@@ -50,9 +50,32 @@ const ALIAS_MAX = 256;
 
 export const sectionOf = (plugin: string) => PLUGIN_SECTIONS[plugin] ?? plugin;
 
-/** `sm_x` is typed as `!x` in chat; other names are console-only commands. */
+/** `sm_x` is typed as `!x` in chat; other names are listed as the console has them. */
 export const PLAYER_PREFIX = (name: string) =>
 	SM_PREFIX_RE.test(name) ? `!${name.replace(SM_PREFIX_RE, "")}` : name;
+
+/**
+ * The commands with the names a player reaches in chat. SourceMod runs `!x` as
+ * the command `x` when a plugin has one, and only else as `sm_x`: `!em` is the
+ * emote menu (`em`, titan-effects), not the backpack (`sm_em`, titan-items). A
+ * command with both names (`tp`, `sm_tp`) keeps both.
+ */
+export function chatCommands<T extends CommandSource>(commands: T[]): T[] {
+	const bare = new Map(
+		commands.flatMap((c) =>
+			c.names
+				.filter((name) => !SM_PREFIX_RE.test(name))
+				.map((name) => [name, c] as const)
+		)
+	);
+	const reached = (c: T, name: string) =>
+		(bare.get(name.replace(SM_PREFIX_RE, "")) ?? c) === c;
+	return commands.map((c) =>
+		c.admin === null
+			? { ...c, names: c.names.filter((name) => reached(c, name)) }
+			: c
+	);
+}
 
 const clean = (s: string) => s.replaceAll("|", "/").trim();
 

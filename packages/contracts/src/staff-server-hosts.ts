@@ -12,6 +12,7 @@
  * web screens import this file.
  */
 import { heldMapInCommand, heldMapMessage } from "./held-maps";
+import { isStopRcon } from "./staff-rcon";
 import type { StaffServerPlace } from "./staff-server-place";
 
 export type HostKind = "agent" | "alchemy";
@@ -61,7 +62,7 @@ export const POWER_LABELS: Record<PowerAction, string> = {
 	stop: "Stop",
 };
 
-/** Actions that take the game down: refused while players are on, unless forced. */
+/** Actions that take the game down: they need `mayHavePlayers` to be false, or a reason. */
 export const isStoppingAction = (action: PowerAction): boolean =>
 	action !== "start";
 
@@ -84,6 +85,28 @@ export const POWER_STATE_LABELS: Record<PowerState, string> = {
 	stopped: "Stopped",
 	stopping: "Stopping",
 };
+
+/** States in which no game runs, so nobody can be on the server. */
+const NO_GAME_STATES = new Set<PowerState>([
+	"crashed",
+	"installing",
+	"stopped",
+]);
+
+/**
+ * True while somebody plays, or while nobody can say so: an unknown count is
+ * not an empty server. Everything that takes the game down asks for a reason
+ * then (stop, restart, force stop, a backup put back).
+ */
+export function mayHavePlayers(
+	players: number | null,
+	state: PowerState | null
+): boolean {
+	if (players === null) {
+		return !(state && NO_GAME_STATES.has(state));
+	}
+	return players > 0;
+}
 
 /** One registry server and the panel that manages its machine, if any. */
 export interface ServerHost extends StaffServerPlace {
@@ -328,8 +351,6 @@ export function hasSecretText(text: string): boolean {
 
 const SECRET_COMMAND_RE =
 	/rcon_password|sv_password|sv_setsteamaccount|token|secret|api_?key|passw(?:or)?d/i;
-const POWER_COMMAND_RE =
-	/^(?:quit|exit|_restart|restart|shutdown|killserver)\b/i;
 
 /** Why a console command is refused, in words; null when it may be sent. */
 export function hostCommandProblem(command: string): string | null {
@@ -346,7 +367,9 @@ export function hostCommandProblem(command: string): string | null {
 	if (SECRET_COMMAND_RE.test(text)) {
 		return "This command reads or sets a secret. Change secrets on the machine itself.";
 	}
-	if (POWER_COMMAND_RE.test(text)) {
+	// The same check as the live console (./staff-rcon): also a command later in
+	// the line, in quotes, or behind another command.
+	if (isStopRcon(text)) {
 		return "Use the power buttons to stop or restart the server.";
 	}
 	const held = heldMapInCommand(text);

@@ -107,12 +107,6 @@ export class PluginPlayers {
 		}
 	}
 
-	refreshAll() {
-		for (const steamId of this.players.keys()) {
-			this.fetchSnapshot(steamId, "").catch(() => undefined);
-		}
-	}
-
 	pollRevs() {
 		if (this.revsInFlight || this.players.size === 0) {
 			return;

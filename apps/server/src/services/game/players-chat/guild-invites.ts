@@ -201,7 +201,8 @@ export async function answerGuildInvite(
 	}
 	if (await getActiveBan(steamId)) {
 		return {
-			message: "Banned players cannot use guilds.",
+			message:
+				"Banned players cannot use guilds. You can see the ban and appeal it at titan.tf/banned.",
 			status: "banned",
 			tag,
 		};

@@ -176,7 +176,10 @@ export interface StreakPearl {
 	gems: number;
 }
 
-/** The 3 "pearls" the legacy widget shows for a given (post-claim) streak. */
+/**
+ * The 3 "pearls" the legacy widget shows for a given (post-claim) streak. The
+ * very first post only starts the streak, so it shows no gems.
+ */
 export function streakPearls(streak: number): StreakPearl[] {
 	const day = (d: number): StreakPearl => ({
 		day: d,
@@ -184,8 +187,11 @@ export function streakPearls(streak: number): StreakPearl[] {
 		gems: d * STREAK_GEMS_PER_DAY,
 		...(d === STREAK_MAX_DAY ? { chest: { ...STREAK_CHEST } } : {}),
 	});
-	if (streak <= 1) {
-		return [{ ...day(1), done: streak === 1 }, day(2), day(3)];
+	if (streak < 1) {
+		return [{ ...day(1), gems: 0 }, day(2), day(3)];
+	}
+	if (streak === 1) {
+		return [{ ...day(1), done: true }, day(2), day(3)];
 	}
 	if (streak === 2) {
 		return [{ ...day(1), done: true }, day(2), day(3)];

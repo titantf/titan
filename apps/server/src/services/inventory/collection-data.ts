@@ -78,7 +78,7 @@ export const COLLECTION_EVENTS: CollectionEventSection[] = [
 				[3955, 3989],
 			],
 		},
-		subtitle: "Trading Cards · SFM art by Sarah",
+		subtitle: "Trading Cards · SFM art by AstralFaif",
 		title: "Series 4: Titan EX",
 	},
 	{

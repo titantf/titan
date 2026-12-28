@@ -257,6 +257,43 @@ describe("server contracts", () => {
 		expect(await gemsOf(B)).toBe(before.b);
 	});
 
+	test("points earned in time count when they arrive late (#4068)", async () => {
+		const id = await groupQuest("server", 100);
+		const sim = await createSimServer(app);
+		// Every event is sent half a minute after it happened.
+		sim.clockOffset = -30;
+		await joined(sim, A, B);
+		await Promise.all([A, B].map(noDrop));
+		const ago = (seconds: number) => new Date(Date.now() - seconds * 1000);
+		const { key } = serverRun(id, sim.serverId, ago(30));
+		const fullSince = (seconds: number) =>
+			GameGroupQuestRunModel.updateOne(
+				{ key },
+				{ $set: { completedAt: ago(seconds) } }
+			);
+		await add(sim, A, String(id), 1);
+		await add(sim, B, String(id), 50);
+		await add(sim, B, String(id), 49);
+		await payRun(key, new Date(Date.now() + DAY));
+		expect((await partOf(A, key))?.outcome).toBe("below");
+
+		const before = await gemsOf(A);
+		await fullSince(70);
+		await add(sim, A, String(id), 1);
+		expect(await partOf(A, key)).toMatchObject({ outcome: "paid", points: 2 });
+		expect((await gemsOf(A)) - before).toBe(GEMS);
+		// Open again until the job finds nothing left to pay.
+		expect((await runAt(key))?.settledAt).toBeNull();
+		await payRun(key, new Date(Date.now() + DAY));
+		expect((await runAt(key))?.settledAt).toBeInstanceOf(Date);
+
+		// Earned more than a minute after it was full.
+		await fullSince(100);
+		await add(sim, A, String(id), 1);
+		expect((await partOf(A, key))?.points).toBe(2);
+		expect((await gemsOf(A)) - before).toBe(GEMS);
+	});
+
 	test("who left before the end is paid as well", async () => {
 		const id = await groupQuest("server", 10);
 		const sim = await serverWith(A, B);
@@ -362,6 +399,18 @@ describe("party contracts", () => {
 });
 
 describe("what the game reads", () => {
+	test("points above the pace make the game read the player's part again", async () => {
+		const id = await groupQuest("server", 10_000);
+		const sim = await serverWith(A);
+		const all = await add(sim, A, String(id), 5);
+		expect(all.responses[0]?.body?.revs[A]?.groupQuests).toBeUndefined();
+
+		// Kills count at 120 a minute, so only a part of these does.
+		const part = await add(sim, A, String(id), 9000);
+		expect(part.responses[0]?.body?.revs[A]?.groupQuests).toBeDefined();
+		expect((await sectionOf(sim, A)).items[0]?.mine).toBeLessThan(1000);
+	});
+
 	test("the server's counter is empty again on the next day", async () => {
 		const id = await groupQuest("server", 100);
 		const sim = await serverWith(A);

@@ -24,18 +24,47 @@ export function objectiveOf(
 	return describeRule(rule, kind === "score" ? 1 : goal).sentence;
 }
 
+/** The rule and the staff label of each task, in the order of `tasks`. */
+async function taskRules(
+	tasks: readonly TaskRow[],
+	modules: Map<string, string>
+) {
+	const descriptions = await moduleDescriptions([...modules.values()]);
+	return tasks.map((t) => {
+		const module = modules.get(String(t.lawModuleId)) ?? "";
+		const law = taskLaw(t, module);
+		return {
+			goal: Math.max(0, Math.floor(t.goal ?? 0)),
+			label: law.text,
+			rule: ruleOf(module, law.filter, descriptions),
+		};
+	});
+}
+
 /** One objective per task, in the order of `tasks`. */
 export async function taskObjectives(
 	tasks: readonly TaskRow[],
 	modules: Map<string, string>,
 	kind: "score" | "tasks"
 ): Promise<string[]> {
-	const descriptions = await moduleDescriptions([...modules.values()]);
-	return tasks.map((t) => {
-		const module = modules.get(String(t.lawModuleId)) ?? "";
-		const law = taskLaw(t, module);
-		const rule = ruleOf(module, law.filter, descriptions);
-		const goal = Math.max(0, Math.floor(t.goal ?? 0));
-		return objectiveOf(law.text, rule, goal, kind);
-	});
+	const rules = await taskRules(tasks, modules);
+	return rules.map(({ goal, label, rule }) =>
+		objectiveOf(label, rule, goal, kind)
+	);
+}
+
+/**
+ * The objective of each task with its conditions (maps, modes, "Crits only"),
+ * which the hub writes under it: a staff label does not say them.
+ */
+export async function taskWords(
+	tasks: readonly TaskRow[],
+	modules: Map<string, string>,
+	kind: "score" | "tasks"
+): Promise<{ notes: string[]; objective: string }[]> {
+	const rules = await taskRules(tasks, modules);
+	return rules.map(({ goal, label, rule }) => ({
+		notes: describeRule(rule, kind === "score" ? 1 : goal).notes,
+		objective: objectiveOf(label, rule, goal, kind),
+	}));
 }

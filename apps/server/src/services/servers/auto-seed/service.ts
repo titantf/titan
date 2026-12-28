@@ -9,11 +9,13 @@ import type {
 } from "@hype/contracts/auto-seed";
 import {
 	AutoSeedModel,
+	AutoSeedTurnModel,
 	GamePlayerStateModel,
 	mongoose,
 	ProfileModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../../lib/request-log";
 import { utcDayKey } from "../../game/economy/clock";
@@ -53,54 +55,80 @@ async function rowOf(userId: ObjectId) {
 }
 
 /**
- * Keep a place on `server`. Two accounts may ask at the same moment, so the
- * place is written first and counted after: the one that came later gives it
- * back.
+ * Everyone who wants a place on one server writes the same row, so they queue
+ * up as write conflicts: retry far more often than the default 5, so the last
+ * of them still gets its answer.
+ */
+const TURN_TX = { maxRetries: 30 };
+
+/** The row of the server's turns; it is there before a transaction writes it. */
+async function ensureTurnRow(serverId: ObjectId): Promise<void> {
+	try {
+		await AutoSeedTurnModel.updateOne(
+			{ _id: serverId },
+			{ $setOnInsert: { turn: 0 } },
+			{ upsert: true }
+		);
+	} catch (error) {
+		if (!isDuplicateKeyError(error)) {
+			throw error;
+		}
+	}
+}
+
+/**
+ * Keep a place on `server`, or null when it is full. Accounts that ask at the
+ * same moment take turns: each one counts the places everyone before it got,
+ * whatever their clocks said. `moves` is written with a move that counts.
  */
 async function reserve(
 	userId: ObjectId,
 	server: SeedServer,
-	rules: AutoSeedRules
+	rules: AutoSeedRules,
+	moves: Date[] | null
 ): Promise<Date | null> {
-	const now = new Date();
-	const until = new Date(now.getTime() + rules.reserveSeconds * 1000);
 	const serverId = new mongoose.Types.ObjectId(server.id);
-	const mine = await AutoSeedModel.findOneAndUpdate(
-		{ userId },
-		{
-			$set: { reservedAt: now, reservedUntil: until, targetServerId: serverId },
-		},
-		{ returnDocument: "after" }
-	).lean();
-	if (!mine) {
-		return null;
-	}
-	const { kept, there } = holders(now);
-	const onTheWay = await AutoSeedModel.find({
-		...kept,
-		targetServerId: serverId,
-		userId: { $ne: userId },
-	})
-		.select({ reservedAt: 1 })
-		.lean();
-	const arrived = await AutoSeedModel.countDocuments({
-		...there,
-		currentServerId: serverId,
-		$nor: [kept],
-		userId: { $ne: userId },
-	});
-	const before = onTheWay.filter((row) => {
-		const at = row.reservedAt?.getTime() ?? 0;
-		return (
-			at < now.getTime() ||
-			(at === now.getTime() && String(row._id) < String(mine._id))
+	await ensureTurnRow(serverId);
+	return await withTransaction(async (session) => {
+		// First of all: the counts below are only right for the one whose turn it is.
+		await AutoSeedTurnModel.updateOne(
+			{ _id: serverId },
+			{ $inc: { turn: 1 } },
+			{ session }
 		);
-	}).length;
-	// `free` has the places kept a moment ago taken off: put them back, `before` counts them.
-	return before + arrived < rules.maxSeedersPerServer &&
-		before < server.free + server.kept
-		? until
-		: null;
+		const now = new Date();
+		const { kept, there } = holders(now);
+		const others = { userId: { $ne: userId } };
+		const onTheWay = await AutoSeedModel.countDocuments(
+			{ ...kept, ...others, targetServerId: serverId },
+			{ session }
+		);
+		const arrived = await AutoSeedModel.countDocuments(
+			{ ...there, ...others, $nor: [kept], currentServerId: serverId },
+			{ session }
+		);
+		// `free` has the places kept a moment ago taken off: put them back, `onTheWay` counts them.
+		if (
+			onTheWay + arrived >= rules.maxSeedersPerServer ||
+			onTheWay >= server.free + server.kept
+		) {
+			return null;
+		}
+		const until = new Date(now.getTime() + rules.reserveSeconds * 1000);
+		const mine = await AutoSeedModel.findOneAndUpdate(
+			{ userId },
+			{
+				$set: {
+					reservedAt: now,
+					reservedUntil: until,
+					targetServerId: serverId,
+					...(moves ? { moves } : {}),
+				},
+			},
+			{ session }
+		).lean();
+		return mine ? until : null;
+	}, TURN_TX);
 }
 
 /** Boost XP paid to the account on this UTC day. */
@@ -240,15 +268,10 @@ async function moveTo(
 	// The same answer again does not keep the place any longer.
 	const kept =
 		!counted && reservedUntil && reservedUntil > now ? reservedUntil : null;
-	const until = kept ?? (await reserve(input.userId, server, rules));
+	const moves = counted ? [...movesOfHour(row.moves, now), now] : null;
+	const until = kept ?? (await reserve(input.userId, server, rules, moves));
 	if (!until) {
 		return null;
-	}
-	if (counted) {
-		await AutoSeedModel.updateOne(
-			{ userId: input.userId },
-			{ $set: { moves: [...movesOfHour(row.moves, now), now] } }
-		);
 	}
 	logEvent("info", {
 		action: "servers.auto_seed.move",

@@ -3,6 +3,7 @@
 // counted from real purchases. The same for every visitor, so one answer is
 // shared for a while; an item change drops it with the shop pages
 // (CATALOG_CACHE_PREFIX). The daily drop comes from the Supply Store.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { SHOP_FRONT_LIMITS, type ShopFront } from "@hype/contracts/shop-front";
 import {
 	mongoose,
@@ -67,7 +68,8 @@ async function dealsShelf(now: Date): Promise<ShopFront["deals"]> {
 
 /**
  * The Workshop creator's name per item. Only for a submission sent in by its
- * author: a re-upload or a suggestion does not say who made it.
+ * author: a re-upload or a suggestion does not say who made it. Without the
+ * colour codes some players keep in their name.
  */
 async function creatorsOf(itemIds: ObjectId[]): Promise<Map<string, string>> {
 	const made = await StoreItemChangeModel.find(
@@ -95,7 +97,7 @@ async function creatorsOf(itemIds: ObjectId[]): Promise<Map<string, string>> {
 	);
 	return new Map(
 		made.flatMap((row): [string, string][] => {
-			const name = creatorOf.get(String(row.submissionId));
+			const name = plainPlayerName(creatorOf.get(String(row.submissionId)));
 			return name ? [[String(row.itemId), name]] : [];
 		})
 	);

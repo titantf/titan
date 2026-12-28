@@ -403,6 +403,24 @@ describe("loadout over HTTP", () => {
 		expect(beyond.status).toBe(400);
 	});
 
+	test("an item is not sold for less than was shown (#3885)", async () => {
+		const item = await makeItem({ price: 1000, sale: 0.5 });
+		const [id] = await grantItems(owner(member), item._id);
+		const before = await balance(member);
+		const sell = (expectedPayout: number) =>
+			call("POST", `/items/${id}/sell`, member, {
+				body: { expectedPayout },
+				key: randomUUID(),
+			});
+		const refused = await sell(600);
+		expect(refused.status).toBe(409);
+		const body = (await refused.json()) as { error: { code: string } };
+		expect(body.error.code).toBe("PRICE_CHANGED");
+		expect(await balance(member)).toBe(before);
+		expect((await sell(300)).status).toBe(200);
+		expect(await balance(member)).toBe(before + 300);
+	});
+
 	test("domain errors keep their code", async () => {
 		const res = await call(
 			"POST",

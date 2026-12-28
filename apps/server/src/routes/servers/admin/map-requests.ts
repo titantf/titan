@@ -17,12 +17,14 @@ import {
 } from "@hype/db";
 import { pageQuerySchema, pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
-import { Hono } from "hono";
+import { withTransaction } from "@hype/db/lib/tx";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 
 import {
 	type AppEnv,
 	currentUser,
+	HttpError,
 	notFound,
 	requireRole,
 	validate,
@@ -95,6 +97,8 @@ const reviewSchema = z
 		/** Shown to the player on their own requests. Required to reject. */
 		note: text(MAP_REQUEST_NOTE_MAX).default(""),
 		status: z.enum(MAP_REQUEST_STATUSES),
+		/** The status this decision started from. */
+		was: z.enum(MAP_REQUEST_STATUSES).optional(),
 	})
 	.refine(
 		(v) => v.status !== "rejected" || v.note.length >= MAP_REQUEST_NOTE_MIN,
@@ -103,6 +107,12 @@ const reviewSchema = z
 			path: ["note"],
 		}
 	);
+
+const MAP_REQUEST_DECIDED = {
+	code: "MAP_REQUEST_DECIDED",
+	description: "The request no longer has the status in `was`",
+	status: 409,
+};
 
 const VERB: Record<MapRequestStatus, string> = {
 	accepted: "accepted",
@@ -141,6 +151,70 @@ async function withPeople(docs: MapRequestDoc[]) {
 		});
 	});
 }
+
+/**
+ * The decision, its staff log row and the message to the player: all stored or
+ * none, so a mod who gets an error can try again. `tell` is what is left to do
+ * once they are stored.
+ */
+const storeDecision = (
+	c: Context<AppEnv>,
+	id: string,
+	{ note, status, was }: z.infer<typeof reviewSchema>
+) =>
+	withTransaction(async (session) => {
+		const before = await MapRequestModel.findById(id).session(session).lean();
+		if (!before) {
+			throw notFound("Request not found");
+		}
+		if (was && before.status !== was) {
+			// The answer to this same decision got lost, and the page sent it again.
+			if (
+				before.status === status &&
+				String(before.reviewedBy ?? "") === currentUser(c).id &&
+				(before.reviewNote ?? "") === note
+			) {
+				return { doc: before, tell: null };
+			}
+			throw new HttpError(
+				409,
+				MAP_REQUEST_DECIDED.code,
+				"Somebody else already decided on this request. Look again before you change it."
+			);
+		}
+		const doc = await MapRequestModel.findByIdAndUpdate(
+			id,
+			status === "open"
+				? {
+						$set: { reviewNote: "", status },
+						$unset: { reviewedAt: 1, reviewedBy: 1 },
+					}
+				: {
+						$set: {
+							reviewedAt: new Date(),
+							reviewedBy: currentUser(c).id,
+							reviewNote: note,
+							status,
+						},
+					},
+			{ returnDocument: "after", session }
+		).lean();
+		if (!doc) {
+			throw notFound("Request not found");
+		}
+		await logStaffAction(
+			staffActorOf(c),
+			`${VERB[status]} map request ${doc.mapName} (${doc.type}, by ${doc.steamId}, ${id}) (${before.status} -> ${status})${
+				status !== "open" && note ? ` note: ${logValue(note)}` : ""
+			}`,
+			{ session }
+		);
+		const tell = await postMapDecision(
+			{ actor: actorOf(c), after: doc, before, ticketId: doc.ticketId },
+			session
+		);
+		return { doc, tell };
+	});
 
 export const mapRequestRoutes = new Hono<AppEnv>()
 	/**
@@ -208,12 +282,14 @@ export const mapRequestRoutes = new Hono<AppEnv>()
 		}
 	)
 	/**
-	 * PATCH /map-requests/:id { status, note }: decide a request. Reopening
-	 * (`open`) clears the earlier decision and its note.
+	 * PATCH /map-requests/:id { status, note, was }: decide a request.
+	 * Reopening (`open`) clears the earlier decision and its note. Another
+	 * status than `was` by now: 409, somebody else decided.
 	 */
 	.patch(
 		"/map-requests/:id",
 		describe({
+			errors: [MAP_REQUEST_DECIDED],
 			response: requestResponse,
 			summary: "Accept, reject, finish or reopen a map request",
 		}),
@@ -222,40 +298,12 @@ export const mapRequestRoutes = new Hono<AppEnv>()
 		validate("param", idParam),
 		validate("json", reviewSchema),
 		async (c) => {
-			const user = currentUser(c);
-			const { id } = c.req.valid("param");
-			const { status, note } = c.req.valid("json");
-			const before = await MapRequestModel.findById(id).lean();
-			if (!before) {
-				throw notFound("Request not found");
-			}
-			const doc = await MapRequestModel.findByIdAndUpdate(
-				id,
-				status === "open"
-					? {
-							$set: { reviewNote: "", status },
-							$unset: { reviewedAt: 1, reviewedBy: 1 },
-						}
-					: {
-							$set: {
-								reviewedAt: new Date(),
-								reviewedBy: user.id,
-								reviewNote: note,
-								status,
-							},
-						},
-				{ returnDocument: "after" }
-			).lean();
-			if (!doc) {
-				throw notFound("Request not found");
-			}
-			await logStaffAction(
-				staffActorOf(c),
-				`${VERB[status]} map request ${doc.mapName} (${doc.type}, by ${doc.steamId}, ${id}) (${before.status} -> ${status})${
-					status !== "open" && note ? ` note: ${logValue(note)}` : ""
-				}`
+			const { doc, tell } = await storeDecision(
+				c,
+				c.req.valid("param").id,
+				c.req.valid("json")
 			);
-			await postMapDecision(actorOf(c), doc.ticketId, before, doc);
+			await tell?.();
 			const [dto] = await withPeople([doc]);
 			if (!dto) {
 				throw notFound("Request not found");

@@ -2,6 +2,8 @@
 // status), game-mode checks, gamedata SDK calls and the `cosmetics.set`
 // emitter with its optimistic local patch.
 
+#include "mode_pure.sp"
+
 #define COS_TAG TITAN_TAG
 #define SKIN_VALUE_MAX 128
 
@@ -140,26 +142,35 @@ bool Cosmetics_MapContains(const char[] needle)
 	return StrContains(map, needle, false) != -1;
 }
 
-bool Cosmetics_ServerTypeContains(const char[] needle)
+/** `sm_servertype`, "" while no plugin has made it. */
+static void Cosmetics_ServerType(char[] type, int maxlen)
 {
 	static ConVar cv = null;
+	type[0] = '\0';
 	if (cv == null)
 	{
 		cv = FindConVar("sm_servertype");
 	}
-	if (cv == null)
+	if (cv != null)
 	{
-		return false;
+		cv.GetString(type, maxlen);
 	}
+}
+
+bool Cosmetics_ServerTypeContains(const char[] needle)
+{
 	char type[64];
-	cv.GetString(type, sizeof(type));
+	Cosmetics_ServerType(type, sizeof(type));
 	return StrContains(type, needle, false) != -1;
 }
 
-/** Legacy g_bIsPropHunt (arena_ / ph_ maps). */
+/** Legacy g_bIsPropHunt (arena_ / ph_ maps), and every other map of the mode (#3735). */
 bool Cosmetics_IsPropHunt()
 {
-	return Cosmetics_MapContains("arena_") || Cosmetics_MapContains("ph_");
+	char map[PLATFORM_MAX_PATH], type[64];
+	GetCurrentMap(map, sizeof(map));
+	Cosmetics_ServerType(type, sizeof(type));
+	return CosMode_IsPropHunt(map, type);
 }
 
 /** Modes without skins (legacy: prop hunt, zombie fortress, WarioWare, TF2Ware). */
@@ -202,6 +213,7 @@ void Globals_MarkOptional()
 	MarkNativeAsOptional("TitanRobotWeapons_HeldSlots");
 	MarkNativeAsOptional("TitanLegends_HeldSlots");
 	Medal_MarkOptional();
+	TitanSlender_MarkOptional(); // skin_slender.sp
 }
 
 /** Gamedata of the legacy core (tf2.titan): EquipWearable and PlayTauntSceneFromItem. */

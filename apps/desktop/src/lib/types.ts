@@ -196,6 +196,8 @@ export interface InstallReport {
 	moved: { key: string; name: string }[];
 	removedFiles: number;
 	reusedFiles: number;
+	/** Edited files that this version replaced, now in `#your-edits`. */
+	savedEdits?: number;
 	/** `tf/custom` entries that clashed with this HUD, now turned off. */
 	turnedOff: string[];
 	upToDate: boolean;

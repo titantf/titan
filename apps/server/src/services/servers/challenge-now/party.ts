@@ -31,8 +31,12 @@ export async function bringParty(
 	server: WorldServer,
 	now: Date
 ): Promise<void> {
-	const members = await partyMembers(partyId, userId, now);
-	if (members.length === 0) {
+	const members = (await partyMembers(partyId, userId, now)).filter(
+		(member) => !server.playing.has(member.steamId)
+	);
+	// A leader who plays there already asked for no seats: there may be too few.
+	const full = server.playing.has(steamId) && server.free < members.length;
+	if (members.length === 0 || full) {
 		return;
 	}
 	await withTransaction((session) =>

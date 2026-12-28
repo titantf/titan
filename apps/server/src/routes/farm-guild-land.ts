@@ -46,7 +46,6 @@ import { toObjectId } from "../services/farm/plot";
 const TAGS = ["farm"];
 
 const mapLimit = rateLimit({
-	by: "ip",
 	key: "farm.guild-land",
 	max: 120,
 	store: "memory",

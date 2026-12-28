@@ -74,6 +74,11 @@ describe("titan-admin player calls", () => {
 		]);
 	});
 
+	test("goes to the website without the `admin` capability (#3159)", () => {
+		expect(send).not.toContain("Admin_CanEmit");
+		expect(send).toContain("if (g_bApi && GetFeatureStatus(");
+	});
+
 	test("no bots, no groups and not yourself; IP addresses never leave", () => {
 		expect(fn(call, "static void StaffCall_ShowPlayers(")).toContain(
 			"target != client && Admin_IsHuman(target)"
@@ -129,6 +134,13 @@ describe("titan-admin player calls", () => {
 		expect(fn(call, "static bool StaffCall_AskWho(")).not.toContain(
 			"StaffCall_Send("
 		);
+	});
+
+	test("a word from the middle of a name reports nobody", () => {
+		const command = fn(call, "public Action Command_Call(");
+		const asks = command.indexOf("!StaffCall_StartsName(targets[0], pattern)");
+		expect(asks).toBeGreaterThan(-1);
+		expect(asks).toBeLessThan(command.indexOf("StaffCall_Send("));
 	});
 
 	test("a call that was refused tells no staff in game", () => {

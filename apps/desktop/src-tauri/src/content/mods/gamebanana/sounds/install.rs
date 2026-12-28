@@ -18,6 +18,7 @@ use super::list::SoundPage;
 use super::placed::{self, Placed, RECORD_FILE};
 use super::wav::{self, Problem};
 use super::Kind;
+use crate::content::disk::free_if_full;
 use crate::content::mods::gamebanana::archive::{self, Item};
 use crate::content::mods::gamebanana::parse::ModFile;
 use crate::content::mods::gamebanana::{download, install as mods, refused};
@@ -329,8 +330,23 @@ fn clear(options: &[Sample], kind: Kind) -> Option<&Sample> {
     one.filter(|_| options.iter().all(|sample| named(sample).is_some()))
 }
 
-/// Downloads `page`'s sound and puts it in place, or asks which one.
+/// Downloads `page`'s sound and puts it in place, or asks which one. What is
+/// left when that fills the drive goes.
 pub async fn take<R: Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+    kind: Kind,
+    page: &SoundPage,
+    pick: Option<&str>,
+    running: Running,
+    cancel: &CancellationToken,
+) -> AppResult<Outcome> {
+    let staging = paths(&state.tf2().await?, kind).staging;
+    let result = download_and_place(app, state, kind, page, pick, running, cancel).await;
+    free_if_full(&staging, result).await
+}
+
+async fn download_and_place<R: Runtime>(
     app: &AppHandle<R>,
     state: &AppState,
     kind: Kind,

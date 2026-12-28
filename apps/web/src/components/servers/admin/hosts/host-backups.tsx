@@ -23,6 +23,8 @@ import { toast } from "@/lib/toast";
 
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { hostApi, hostBackupsQuery, useRefreshHost } from "./host-queries";
+import { RestoreDialog, type RestoreInput } from "./restore-dialog";
+import { playersRefusal } from "./stop-reason";
 
 const STATUS: Record<HostBackupStatus, { label: string; tone: Tone }> = {
 	creating: { label: "Making", tone: "wait" },
@@ -34,7 +36,8 @@ const STATUS: Record<HostBackupStatus, { label: string; tone: Tone }> = {
 };
 
 type BackupChange =
-	| { backup: HostBackup; kind: "delete" | "restore" }
+	| { backup: HostBackup; input: RestoreInput; kind: "restore" }
+	| { backup: HostBackup; kind: "delete" }
 	| { kind: "create"; name: string };
 
 /** Null for a new backup: its row in the list says how far it is. */
@@ -48,7 +51,7 @@ async function send(
 	}
 	const path = hostApi(id, `/backups/${encodeURIComponent(change.backup.id)}`);
 	return await (change.kind === "restore"
-		? api.post<HostChange>(`${path}/restore`)
+		? api.post<HostChange>(`${path}/restore`, change.input)
 		: api.delete<HostChange>(path));
 }
 
@@ -69,12 +72,15 @@ function BackupRow({
 	backup,
 	busy,
 	canRoot,
-	onChange,
+	onDelete,
+	onRestore,
 }: {
 	backup: HostBackup;
 	busy: boolean;
 	canRoot: boolean;
-	onChange: (kind: "delete" | "restore") => void;
+	onDelete: () => void;
+	/** Opens the question; nothing is restored yet. */
+	onRestore: () => void;
 }) {
 	const status = STATUS[backup.status];
 	const ready = backup.status === "ready";
@@ -95,25 +101,23 @@ function BackupRow({
 			</StatusPill>
 			{canRoot ? (
 				<div className="flex items-center gap-1">
-					<ConfirmButton
+					<Button
 						busy={busy}
-						confirmLabel="Restore"
-						description="The server's files go back to this backup. Changes made since then are lost. The server stops while it restores."
-						destructive
 						disabled={!ready}
-						onConfirm={() => onChange("restore")}
-						title={`Restore ${backup.name}?`}
+						onClick={onRestore}
+						size="sm"
+						variant="outline"
 					>
 						<ArchiveRestoreIcon />
 						Restore
-					</ConfirmButton>
+					</Button>
 					<ConfirmButton
 						busy={busy}
 						confirmLabel="Delete"
 						description="This backup is gone for good."
 						destructive
 						label={`Delete ${backup.name}`}
-						onConfirm={() => onChange("delete")}
+						onConfirm={onDelete}
 						size="icon-sm"
 						title={`Delete ${backup.name}?`}
 						variant="ghost"
@@ -137,16 +141,24 @@ export function HostBackups({
 	id: string;
 }) {
 	const [name, setName] = useState("");
+	const [restoring, setRestoring] = useState<HostBackup | null>(null);
 	const refresh = useRefreshHost(id);
 	const backups = useQuery(hostBackupsQuery(id));
 	const change = useMutation({
 		mutationFn: (next: BackupChange) => send(id, next),
-		onError: (error) =>
-			toast.error(errorMessage(error, "The server did not make the change")),
+		onError: (error) => {
+			toast.error(errorMessage(error, "The server did not make the change"));
+			if (playersRefusal(error)) {
+				refresh("status");
+			}
+		},
 		onSuccess: (done, next) => {
 			toast.success(doneText(next, done?.pending ?? false));
 			if (next.kind === "create") {
 				setName("");
+			}
+			if (next.kind === "restore") {
+				setRestoring(null);
 			}
 			refresh("backups");
 			refresh("status");
@@ -172,7 +184,8 @@ export function HostBackups({
 						busy={change.isPending}
 						canRoot={canWrite && canRoot}
 						key={backup.id}
-						onChange={(kind) => change.mutate({ backup, kind })}
+						onDelete={() => change.mutate({ backup, kind: "delete" })}
+						onRestore={() => setRestoring(backup)}
 					/>
 				))}
 			</ul>
@@ -214,6 +227,17 @@ export function HostBackups({
 				</form>
 			) : null}
 			{body}
+			<RestoreDialog
+				backup={restoring}
+				busy={change.isPending}
+				id={id}
+				onClose={() => setRestoring(null)}
+				onRestore={(input) => {
+					if (restoring) {
+						change.mutate({ backup: restoring, input, kind: "restore" });
+					}
+				}}
+			/>
 		</Panel>
 	);
 }

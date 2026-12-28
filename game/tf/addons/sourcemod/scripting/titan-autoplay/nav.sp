@@ -76,6 +76,7 @@ enum struct NavRoute
 	bool cut;      // the route goes on after the last point
 	float goal[3]; // where it leads
 	float nextAsk; // no new route before this time
+	int fails;     // answers in a row that there is no way
 }
 
 NavRoute g_Route[MAXPLAYERS + 1];
@@ -120,6 +121,7 @@ void Nav_OnMapStart()
 	{
 		Nav_Forget(i);
 		g_Route[i].nextAsk = 0.0;
+		g_Route[i].fails = 0;
 	}
 }
 
@@ -261,6 +263,7 @@ bool Nav_Ask(int client, const float from[3], const float goal[3])
 	{
 		g_iNavFails++;
 		g_Route[client].nextAsk = now + 2.0;
+		g_Route[client].fails += ok && id == client ? 1 : 0;
 		return false;
 	}
 	int n;
@@ -287,6 +290,7 @@ bool Nav_Ask(int client, const float from[3], const float goal[3])
 		}
 	}
 	g_Route[client].len = n;
+	g_Route[client].fails = 0;
 	g_Route[client].at = 0;
 	g_Route[client].cut = total > n;
 	return true;

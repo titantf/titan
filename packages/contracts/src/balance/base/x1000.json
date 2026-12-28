@@ -182,7 +182,7 @@
   "Memory Maker | 954 | fire rate bonus=0.4 | damage bonus=8 | crit kill will gib=1 | cancel falling damage=1",
   "Loose Cannon | 996 | Projectile speed increased=1500 | apply z velocity on damage=40000 | clip size penalty=0.25 | fuse bonus=20",
   "Rescue Ranger | 997 | engineer building teleporting pickup=13 | arrow heals buildings=237 | maxammo primary reduced=0.075 | mod max primary clip override=2",
-  "Vaccinator | 998 | ubercharge rate bonus=77 | overheal fill rate reduced=0.01 | ubercharge overheal rate penalty=1 | medigun bullet resist passive=11 | medigun bullet resist deployed=76 | medigun blast resist passive=11 | medigun blast resist deployed=76 | medigun fire resist passive=76 | medigun fire resist deployed=11 | uber duration bonus=30",
+  "Vaccinator | 998 | ubercharge rate bonus=77 | overheal fill rate reduced=0.01 | ubercharge overheal rate penalty=1 | medigun bullet resist passive=11 | medigun bullet resist deployed=76 | medigun blast resist passive=11 | medigun blast resist deployed=76 | medigun fire resist passive=11 | medigun fire resist deployed=76 | uber duration bonus=30",
   "Festive Frontier Justice | 1004 | clip size penalty=0.25 | maxammo primary increased=26 | damage bonus=3",
   "Ham Shank | 1013 | fire rate bonus=0.4 | damage bonus=8 | SET BONUS: chance of hunger decrease=11 | crit kill will gib=1 | cancel falling damage=1 | attach particle effect static=75",
   "Golden Frying Pan | 1071 | fire rate bonus=0.4 | damage bonus=8 | crit kill will gib=1 | cancel falling damage=1 | attach particle effect static=17",

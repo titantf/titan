@@ -16,6 +16,8 @@ import {
 	mutationErrorEffects,
 	pollInterval,
 	queryRetryDelay,
+	retryLostConnection,
+	retryUpTo,
 	shouldRetryQuery,
 } from "@/lib/query-policy";
 
@@ -32,6 +34,23 @@ describe("query retries", () => {
 		expect(shouldRetryQuery(0, api(503, "READ_TIMEOUT", 5000))).toBe(false);
 		// A long Retry-After is not worth an automatic retry.
 		expect(shouldRetryQuery(0, api(503, "SEARCH_BUSY", 30_000))).toBe(false);
+	});
+
+	test("a read the browser gave up on is not tried again (#3477)", () => {
+		const late = new RequestTimeoutError(20_000);
+		expect(shouldRetryQuery(0, late)).toBe(false);
+		expect(retryUpTo(1)(0, late)).toBe(false);
+		expect(retryLostConnection(0, late)).toBe(false);
+	});
+
+	test("fewer retries, and only for a lost connection", () => {
+		const lost = new TypeError("offline");
+		expect(retryUpTo(1)(0, lost)).toBe(true);
+		expect(retryUpTo(1)(1, lost)).toBe(false);
+		expect(retryUpTo(1)(0, api(404, "NOT_FOUND"))).toBe(false);
+		expect(retryLostConnection(1, lost)).toBe(true);
+		expect(retryLostConnection(2, lost)).toBe(false);
+		expect(retryLostConnection(0, api(500, "INTERNAL"))).toBe(false);
 	});
 
 	test("a refused read (429) tries again after the wait, twice", () => {
@@ -85,6 +104,17 @@ describe("polling", () => {
 		expect(pollInterval(false, failing(1))).toBe(false);
 		// Back-off never polls sooner than the healthy interval.
 		expect(pollInterval(120_000, failing(1))).toBe(120_000);
+	});
+
+	test("an API that hangs is asked no more often than when the proxy ended the read", () => {
+		const limit = 20_000;
+		const late = {
+			error: new RequestTimeoutError(limit),
+			fetchFailureCount: 1,
+			status: "error",
+		};
+		// 60 s until the proxy's answer, then 6 s; now 20 s and the rest of it.
+		expect(limit + (pollInterval(3000, late) || 0)).toBe(60_000 + 6000);
 	});
 });
 

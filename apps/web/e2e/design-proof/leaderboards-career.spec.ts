@@ -38,7 +38,8 @@ test("leaderboards open on Seasons, and Career is the all-time board", async ({
 
 	for (const width of WIDTHS) {
 		await page.setViewportSize({ height: 1100, width });
-		expect(await landsOn(page, "/leaderboards")).toBe(SEASONS);
+		await landsOn(page, "/leaderboards");
+		await expect(page).toHaveURL(SEASONS, SLOW);
 		await expect(openTab(page)).toHaveText("Seasons", SLOW);
 		await page.screenshot({
 			animations: "disabled",
@@ -60,10 +61,10 @@ test("leaderboards open on Seasons, and Career is the all-time board", async ({
 		});
 	}
 
-	// The answer itself sends a visitor on: no empty page comes first.
+	// The answer is the season itself: no redirect and no empty page first.
 	const first = await page.request.get("/leaderboards", { maxRedirects: 0 });
-	expect(first.status()).toBe(307);
-	expect(first.headers().location).toContain(SEASONS);
+	expect(first.status()).toBe(200);
+	expect(await first.text()).toContain('id="season-board"');
 
 	// Old links with a place in them open the board they were made for.
 	expect(await landsOn(page, "/leaderboards?region=eu")).toBe(

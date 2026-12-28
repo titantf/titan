@@ -148,14 +148,14 @@ export function SettingsForm({
 					{top(
 						"markupPercent",
 						"Markup on the market price (%)",
-						"100 = the 30-day Marketplace median, used for items sold 3 or more times."
+						"100 = the 30-day Market median, used for items sold 3 or more times."
 					)}
 					{top("perPlayerLimit", "Per player")}
 				</div>
 				<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
 					<RarityGrid
 						fields={RARITY_SALE_FIELDS}
-						hint="Floor: the lowest price, and the price of an item without enough Marketplace sales. Units: stock of one pick. Weight: the chance of being picked against the other rarities (0 = never)."
+						hint="Floor: the lowest price, and the price of an item without enough Market sales. Units: stock of one pick. Weight: the chance of being picked against the other rarities (0 = never)."
 						onChange={setRarity}
 						rarities={draft.rarities}
 						title="Per rarity"

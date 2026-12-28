@@ -83,7 +83,9 @@ describe("the question and the opening share one check", () => {
 
 	test("the level-up panel opens the chest itself, Later leaves it (#2029)", () => {
 		const panel = fn(levelreward, "LevelUp_PanelHandler");
-		expect(panel).toContain("action == MenuAction_Select && key == 1 &&");
+		expect(panel).toContain(
+			"action == MenuAction_Select && key == LEVELUP_KEY_OPEN &&"
+		);
 		expect(panel).toContain(
 			"!TitanItems_OpenOfferedChest(client, g_sLevelUpChest[client])"
 		);

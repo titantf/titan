@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChatMapChange, ChatMapChangeServer } from "@hype/contracts/chat";
+import { playedMapName } from "@hype/contracts/map-names";
 import { Separator } from "@hype/ui/components/separator";
 import { cn } from "@hype/ui/lib/utils";
 import { MapIcon } from "lucide-react";
@@ -54,39 +55,39 @@ export function MapChangeMarker({
 }) {
 	const compact = size === "compact";
 	return (
-		<div className="flex items-center gap-1 sm:gap-2" data-slot="map-change">
-			<Separator className="min-w-2 flex-1 sm:min-w-4" />
-			<p
-				className={cn(
-					"flex min-w-0 max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full border bg-background text-muted-foreground sm:max-w-[85%]",
-					compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"
-				)}
-				title={change.mode ? `${change.map} · ${change.mode}` : change.map}
-			>
-				<MapThumb compact={compact} thumbnail={change.thumbnail} />
-				{change.phase === "changing" ? (
-					<span className="shrink-0">Changing to</span>
-				) : (
-					<span className="sr-only">Map changed to</span>
-				)}
-				{/* On a narrow screen the mode gives up its room first, so the map name stays readable. */}
-				<span className="max-w-[60%] shrink-0 truncate font-medium text-foreground">
-					{change.map}
-				</span>
-				{change.mode ? (
-					<>
-						<span aria-hidden="true" className="shrink-0">
-							·
+		<div className="@container" data-slot="map-change">
+			<div className="flex items-center gap-1 sm:gap-2">
+				<Separator className="min-w-2 flex-1 sm:min-w-4" />
+				<p
+					className={cn(
+						"flex min-w-0 max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full border bg-background text-muted-foreground sm:max-w-[85%]",
+						compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"
+					)}
+					title={change.mode ? `${change.map} · ${change.mode}` : change.map}
+				>
+					<MapThumb compact={compact} thumbnail={change.thumbnail} />
+					{change.phase === "changing" ? (
+						<span className="shrink-0">Changing to</span>
+					) : (
+						<span className="sr-only">Map changed to</span>
+					)}
+					<span className="min-w-0 truncate font-medium text-foreground">
+						{playedMapName(change.map)}
+					</span>
+					{/* A narrow thread keeps its room for the map's name. */}
+					{change.mode ? (
+						<span className="flex @max-md:hidden shrink-0 gap-1.5">
+							<span aria-hidden="true">·</span>
+							{change.mode}
 						</span>
-						<span className="min-w-0 truncate">{change.mode}</span>
-					</>
-				) : null}
-				<span aria-hidden="true" className="shrink-0">
-					·
-				</span>
-				<RelativeTime className="shrink-0" date={change.at} withTitle />
-			</p>
-			<Separator className="min-w-2 flex-1 sm:min-w-4" />
+					) : null}
+					<span aria-hidden="true" className="shrink-0">
+						·
+					</span>
+					<RelativeTime className="shrink-0" date={change.at} withTitle />
+				</p>
+				<Separator className="min-w-2 flex-1 sm:min-w-4" />
+			</div>
 		</div>
 	);
 }
@@ -117,7 +118,7 @@ export function MapChangeLine({
 					className="font-medium text-foreground"
 					title={change.mode ? `${change.map} · ${change.mode}` : change.map}
 				>
-					{change.map}
+					{playedMapName(change.map)}
 				</span>
 			</span>
 			<span aria-hidden="true">·</span>

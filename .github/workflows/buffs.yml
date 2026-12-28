@@ -20,13 +20,15 @@ on:
       - game/tests/tf2-server.sh
       - game/tf/addons/sourcemod/scripting/titan-mvm/buffs*.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/cash*.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/disposable*.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/hud-long*.sp
       - .github/workflows/buffs.yml
 
 permissions:
   contents: read
 
 concurrency:
-  group: buffs
+  group: buffs${{ inputs.patch && github.run_id || '' }}
 
 jobs:
   server:

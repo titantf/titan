@@ -2,7 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { themePieceId } from "@hype/contracts/flair-catalog";
-import type { ShopBundle } from "@hype/contracts/shop-bundles";
+import type { ShopBundle, ShopBundles } from "@hype/contracts/shop-bundles";
 import { bundlePath } from "@hype/contracts/shop-paths";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import type { Route } from "next";
@@ -15,12 +15,11 @@ import { Shelf } from "@/components/site/shelf";
 import { bundleDeal, dealPrice } from "../bundles/bundle-deal";
 import { useBundles } from "../bundles/use-bundles";
 import { SITE_SHELF_HREF, THEME_KIND } from "../shop-filters";
+import { THEMES_SHOWN } from "./front-bundles";
 import { OffBadge, TilePrice } from "./tile-parts";
 
 const WIDTH = "@2xl:w-auto w-72 shrink-0 snap-start";
 const SAMPLES = ["a", "b", "c"];
-/** Two full rows on a wide screen; "See all" has the rest. */
-const SHOWN = 6;
 
 /** A theme's set: its own banner, moving, as wide as it is on a profile. */
 function ThemeTile({ bundle, theme }: { bundle: ShopBundle; theme: string }) {
@@ -54,13 +53,13 @@ function ThemeTile({ bundle, theme }: { bundle: ShopBundle; theme: string }) {
  * (#1850): whole looks need a wide picture, so they have a row of their own on
  * the front page. Not drawn when none is on sale.
  */
-export function ThemesShelf() {
-	const { data, isPending } = useBundles();
+export function ThemesShelf({ initial }: { initial?: ShopBundles }) {
+	const { data, isPending } = useBundles(initial);
 	const themes = (data?.bundles ?? [])
 		.flatMap((bundle) =>
 			bundle.theme ? [{ bundle, theme: bundle.theme }] : []
 		)
-		.slice(0, SHOWN);
+		.slice(0, THEMES_SHOWN);
 	if (!isPending && themes.length === 0) {
 		return null;
 	}

@@ -1,5 +1,23 @@
 // titan-mapfetch: the next map and who picked it (see state.sp; included by ../titan-mapfetch.sp).
 
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+	CreateNative("TitanMapfetch_Downloading", Native_Downloading);
+	return APLRes_Success;
+}
+
+// bool TitanMapfetch_Downloading(char[] map, int maxlen): the picked next map while it still downloads. sm_nextmap has
+// the one before it until then, so umc-rockthevote asks here first (#4036).
+public any Native_Downloading(Handle plugin, int params)
+{
+	if (g_sVoted[0] == '\0')
+	{
+		return false;
+	}
+	SetNativeString(1, g_sVoted, GetNativeCell(2));
+	return true;
+}
+
 // map was picked: why and by whom. Comes before or after sm_nextmap changes to it.
 void Claim(const char[] map, NextWhy why, const char[] by)
 {
@@ -33,6 +51,19 @@ static void Label(NextWhy why, const char[] by)
 	WhyText(why, by, text, sizeof(text));
 	LogMessage("next map: %s (%s)", g_sNext, text);
 	SaveState();
+}
+
+#define NEXTMAP_SLOW 0.02 // seconds; a longer check of the next map is worth a log line (titantf/titan#2834)
+
+public void Timed_NextmapChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	float start = GetEngineTime();
+	OnNextmapChanged(convar, oldValue, newValue);
+	float took = GetEngineTime() - start;
+	if (took >= NEXTMAP_SLOW)
+	{
+		LogMessage("the check of the next map took %d ms", RoundToNearest(took * 1000.0));
+	}
 }
 
 public void OnNextmapChanged(ConVar convar, const char[] oldValue, const char[] newValue)
@@ -200,7 +231,7 @@ static void VoteWon(const char[] map)
 	}
 }
 
-static void Announce(const char[] map, const char[] by)
+void Announce(const char[] map, const char[] by)
 {
 	strcopy(g_sDirect, sizeof(g_sDirect), map);
 	strcopy(g_sDirectBy, sizeof(g_sDirectBy), by);

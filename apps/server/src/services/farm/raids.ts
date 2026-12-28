@@ -27,6 +27,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { Failures } from "../../lib/failures";
 import type { GuildLean } from "../guilds/dto";
 import { notifyAll } from "../guilds/guards";
 import type { FarmCtx } from "./context";
@@ -318,7 +319,10 @@ async function settleRaid(id: ObjectId, now: Date): Promise<boolean> {
 	});
 }
 
-/** The job: settle the raids of a day that is over, open today's. */
+/**
+ * The job: settle the raids of a day that is over, open today's. A raid that
+ * fails stops neither; the call throws at the end, and the next run tries it.
+ */
 export async function runFarmRaids(
 	now: Date
 ): Promise<{ opened: number; settled: number }> {
@@ -328,10 +332,17 @@ export async function runFarmRaids(
 	)
 		.limit(JOB_BATCH)
 		.lean<Pick<Raid, "_id">[]>();
+	const failures = new Failures();
 	let settled = 0;
 	for (const { _id } of over) {
 		// biome-ignore lint/performance/noAwaitInLoops: one small transaction for each row, at most four a day
-		settled += (await settleRaid(_id, now)) ? 1 : 0;
+		const done = await failures.run(
+			{ action: "farm.raid_settle_failed", raidId: String(_id) },
+			() => settleRaid(_id, now)
+		);
+		settled += done ? 1 : 0;
 	}
-	return { opened: await openRaids(now), settled };
+	const opened = await openRaids(now);
+	failures.throwIfAny("farm raids could not be settled");
+	return { opened, settled };
 }

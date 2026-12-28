@@ -16,6 +16,7 @@ import {
 	petOddsResponseSchema,
 	petsResponseSchema,
 	publicPetResponseSchema,
+	releasePetResponseSchema,
 	renamePetRequestSchema,
 	renamePetResponseSchema,
 	setPetLookRequestSchema,
@@ -46,6 +47,7 @@ import { hatchEgg } from "../services/inventory/pets/hatch";
 import { myPets, publicPet } from "../services/inventory/pets/list";
 import { petLooks, setPetLook } from "../services/inventory/pets/look";
 import { petOdds } from "../services/inventory/pets/odds";
+import { releasePet } from "../services/inventory/pets/release";
 import { feedOnSite } from "../services/inventory/pets/site";
 import { setPetTitle } from "../services/inventory/pets/titles";
 import {
@@ -57,6 +59,7 @@ import {
 	privateInventory,
 	visibleInventoryOwner,
 } from "./inventory/shared";
+import { petDexRoutes } from "./pets-dex";
 
 const ITEM_NOT_FOUND = { code: "ITEM_NOT_FOUND", status: 404 };
 
@@ -199,6 +202,7 @@ export const petsRoutes = new Hono<AppEnv>()
 			errors: [
 				{ code: "NOT_FOUND", status: 404 },
 				{ code: "PRIVATE_INVENTORY", status: 403 },
+				{ code: "PRIVATE_PROFILE", status: 403 },
 			],
 			response: petBookResponseSchema,
 			summary: "A player's pet book",
@@ -214,6 +218,7 @@ export const petsRoutes = new Hono<AppEnv>()
 			return c.json({ ...(await petBook(profile.userId)), owner });
 		}
 	)
+	.route("/dex", petDexRoutes)
 	.get(
 		"/:id",
 		describe({
@@ -279,6 +284,30 @@ export const petsRoutes = new Hono<AppEnv>()
 					c.req.valid("json").food
 				)
 			)
+	)
+	.post(
+		"/:id/release",
+		describe({
+			description:
+				"Lets one of your pets go for good. It keeps its name, level and family, and turns up on a game server later: the first player who wins it over keeps it. Your favourites, and a pet that is worn, resting, listed or in a trade, stay with you.",
+			errors: [
+				ITEM_NOT_FOUND,
+				{ code: "FAVOURITE", status: 409 },
+				{ code: "PET_WORN", status: 409 },
+				{ code: "RESTING", status: 409 },
+				{ code: "PET_IN_TRADE", status: 409 },
+				{ code: "ITEM_ON_HOLD", status: 409 },
+			],
+			response: releasePetResponseSchema,
+			summary: "Release a pet",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		itemActionLimit,
+		idempotent(),
+		validate("param", idParam),
+		async (c) =>
+			c.json({ released: await releasePet(me(c), c.req.valid("param").id) })
 	)
 	.put(
 		"/:id/name",

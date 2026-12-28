@@ -2,18 +2,21 @@
 
 import dynamic from "next/dynamic";
 import { createContext, use } from "react";
-
 import { ownerAttr } from "@/components/flair/flair-owner";
+import { optionalPart } from "@/lib/optional-part";
 import { usePlayStreak } from "./play-streaks";
 
 /*
  * The flame and its tiers are a chunk of their own: most avatars on a page
  * have no streak, so a page carries only the list of streaks until one burns.
  */
-const ListFlame = dynamic(() => import("./flame").then((m) => m.Flame), {
-	loading: () => null,
-	ssr: false,
-});
+const ListFlame = dynamic(
+	() => optionalPart(import("./flame").then((m) => m.Flame)),
+	{
+		loading: () => null,
+		ssr: false,
+	}
+);
 
 /** Inside a StreakFire: the avatar in it has its fire already. */
 export const InFire = createContext(false);

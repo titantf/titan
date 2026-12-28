@@ -55,6 +55,7 @@ import { secureHeaders } from "hono/secure-headers";
 
 import { ENV } from "./env.server";
 import { ageGate } from "./lib/age-gate";
+import { withRetryAfter } from "./lib/auth-rate-limit";
 import {
 	banAllowsAuth,
 	banGate,
@@ -88,6 +89,7 @@ import { REDACT_CONFIG, requestEvents } from "./lib/logging";
 import { httpMetrics, metricsRoute } from "./lib/metrics-routes";
 import { SCALAR_SCRIPT } from "./lib/openapi";
 import { apiDescriptionRoutes } from "./lib/openapi-routes";
+import { honestDiscovery } from "./lib/openid-discovery";
 import { keepPageCsp } from "./lib/page-csp";
 import { readDeadline } from "./lib/read-deadline";
 import { recordEconomy } from "./lib/request-log";
@@ -214,8 +216,8 @@ const AVATAR_PORTRAIT_PATH = "/api/core/avatar/class/";
 /** Build the Hono app (no side effects besides logger init). */
 /**
  * Why a signed-in session may not use this auth route, or null: a ban locks
- * the account out of linking and every other auth action but sign-out (#835,
- * lib/ban-gate.ts); an in-game MOTD session may not link or change anything.
+ * the account out of linking and every other auth action but signing in or
+ * out (#835, lib/ban-gate.ts); an in-game MOTD session may not link or change anything.
  */
 async function authRefusal(
 	path: string,
@@ -402,7 +404,13 @@ export function createApp() {
 		// A failed Discord/GitHub link only shows up as `?error=` on the
 		// redirect back to the site; log its code so it can be traced (#786).
 		reportLinkFailure(c.req.path, response, userId);
-		return steamLimitPage(c.req.raw, connectErrorPage(c.req.raw, response));
+		return steamLimitPage(
+			c.req.raw,
+			connectErrorPage(
+				c.req.raw,
+				withRetryAfter(await honestDiscovery(c.req.raw, response))
+			)
+		);
 	});
 
 	app.use("/api/*", noStoreByDefault);

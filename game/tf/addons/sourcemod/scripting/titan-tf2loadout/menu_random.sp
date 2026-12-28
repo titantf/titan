@@ -26,7 +26,7 @@ bool Menu_HasRandom(int client, int classType)
 void Menu_ShowRandom(int client, int classType)
 {
 	Menu menu = new Menu(Menu_OnRandom);
-	Titan_MenuTitle(menu, "TF2 Loadouts -> Random slots\nAnother item at every spawn");
+	Titan_MenuTitle(menu, "TF2 Loadouts -> Random slots\nAnother item at every spawn%s", Titan_IsMvM() ? "\nWeapons stay once a wave begins" : "");
 	int count = Fetch_RandomCount(client);
 	for (int i = 0; i < count; i++)
 	{

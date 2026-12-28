@@ -112,6 +112,12 @@ export function missionRunsQuery(
 export const missionRunsHref = (view: Partial<MissionRunsView> = {}): Route =>
 	listHref(MISSION_RUNS_PATH, missionRunsQuery(view));
 
+/** What the time of a run is: before the ranked rules it had the breaks in it. */
+export const timeLabel = ({
+	status,
+}: Pick<MissionRunItem, "status">): string =>
+	status === "older" ? "Whole run" : "Time";
+
 /** Why a run has no place on the boards; `null` for a ranked one. */
 export function unrankedText({
 	invalid,

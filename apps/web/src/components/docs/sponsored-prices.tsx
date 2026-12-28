@@ -3,6 +3,8 @@
 import type { StartupMeta } from "@hype/contracts/support";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+
+import { DocsTable } from "./docs-table";
 import "@/docs.css";
 
 /** Give up on the price request after five seconds. */
@@ -92,28 +94,26 @@ export function SponsoredPrices() {
 	const gb = Math.round(prices.hosting.memoryMb / 1024);
 	return (
 		<>
-			<div className="docs-table scroll-fade-x">
-				<table>
-					<thead>
-						<tr>
-							<th>Plan</th>
-							<th>Price</th>
-							<th>Covers</th>
+			<DocsTable>
+				<thead>
+					<tr>
+						<th>Plan</th>
+						<th>Price</th>
+						<th>Covers</th>
+					</tr>
+				</thead>
+				<tbody>
+					{prices.plans.map((p) => (
+						<tr key={p.id}>
+							<td>{p.id}</td>
+							<td>{priceOf(p)}</td>
+							<td>
+								{p.months} {p.months === 1 ? "month" : "months"}
+							</td>
 						</tr>
-					</thead>
-					<tbody>
-						{prices.plans.map((p) => (
-							<tr key={p.id}>
-								<td>{p.id}</td>
-								<td>{priceOf(p)}</td>
-								<td>
-									{p.months} {p.months === 1 ? "month" : "months"}
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+					))}
+				</tbody>
+			</DocsTable>
 			<p>
 				Your server runs on the <strong>{prices.hosting.name}</strong> hosting
 				plan ({gb} GB of memory). These are today&apos;s prices.

@@ -18,6 +18,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { SimpleSelect } from "@/components/admin/simple-select";
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
+import { Flag } from "@/components/core/flag";
 import { Num } from "@/components/core/num";
 import { LevelBadge } from "@/components/seasons/level-badge";
 import { SeasonRankBadge } from "@/components/seasons/season-rank-badge";
@@ -25,8 +26,11 @@ import {
 	formatHours,
 	seasonEmptyLine,
 } from "@/components/seasons/season-stat-format";
-import { type Column, DataTable } from "@/components/stats/data-table";
-import { flagEmoji } from "@/components/stats/format";
+import {
+	type Column,
+	DataTable,
+	HEADER_BUTTON,
+} from "@/components/stats/data-table";
 import { PlayerCell } from "@/components/stats/player-cell";
 
 /**
@@ -123,7 +127,7 @@ export function ScopeSwitch({
 					className="w-48"
 					onChange={(v) => go({ country: v })}
 					options={countries.map((c) => ({
-						label: `${flagEmoji(c.code)} ${c.name}`,
+						label: c.name,
 						value: c.code,
 					}))}
 					size="sm"
@@ -159,7 +163,7 @@ function StatHeader({ label, stat }: { label: string; stat: SeasonStatKey }) {
 	return (
 		<button
 			aria-label={`Rank by ${name}`}
-			className="inline-flex items-center gap-1 hover:text-foreground"
+			className={HEADER_BUTTON}
 			onClick={() => go({ stat })}
 			title={`Rank by ${name}`}
 			type="button"
@@ -252,7 +256,7 @@ export function SeasonTable({
 						cell: (r: SeasonLeaderboardRow) =>
 							r.country ? (
 								<span className="inline-flex items-center gap-1.5">
-									<span aria-hidden>{flagEmoji(r.country.code)}</span>
+									<Flag code={r.country.code} />
 									<span className="truncate">{r.country.name}</span>
 								</span>
 							) : (

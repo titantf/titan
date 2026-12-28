@@ -4,6 +4,7 @@
 //   - an AFK player is not protected in the spawn room (titan-players/idle.sp)
 //   - the match is filled to 8 with bots, and one leaves for each player who joins (idle-bots.sp)
 //   - no time limit, no team limit, no all talk
+//   - the grappling hook works and players can steer in the air, both as on x1000 (titantf/titan#3577)
 //   - only players and staff change the map (Idle_ReloadMap, titantf/titan#1814)
 //   - play pays nothing, only time played does (include/titan/nopay.inc, #1728); a chat line says so on join
 //   - the name says "titan.tf <region> | Idle" and the gamemode is "Idle"
@@ -31,6 +32,8 @@ static const char g_sIdleSettings[][2][32] =
 	{ "tf_bot_quota_mode", "fill" },
 	{ "tf_bot_join_after_player", "1" },
 	{ "sv_alltalk", "0" },
+	{ "tf_grapplinghook_enable", "1" },
+	{ "sv_airaccelerate", "150" },
 	{ "sm_servertype", "Idle" }
 };
 

@@ -38,6 +38,7 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_MostCommonClass", Test_MostCommonClass);
 	Tests_Run("SideQuest_FormatClock", Test_FormatClock);
 	Tests_Run("SideQuest_ChanceHits", Test_ChanceHits);
+	Tests_Run("SideQuest_WaitsForPlayers", Test_WaitsForPlayers);
 	Tests_Run("SideQuest_LeastSeconds", Test_LeastSeconds);
 	Tests_Run("SideQuest_GiantFresh", Test_GiantFresh);
 	Tests_Run("SideQuest_Percent", Test_Percent);
@@ -207,6 +208,14 @@ void Test_ChanceHits()
 	AssertTrue("always at 100", SideQuest_ChanceHits(100, 99));
 }
 
+void Test_WaitsForPlayers()
+{
+	AssertTrue("PvP waits", SideQuest_WaitsForPlayers(true, false));
+	AssertFalse("PvP round", SideQuest_WaitsForPlayers(false, false));
+	AssertFalse("MvM setup keeps the flag up", SideQuest_WaitsForPlayers(true, true));
+	AssertFalse("MvM wave", SideQuest_WaitsForPlayers(false, true));
+}
+
 // The numbers of sideQuestMinSeconds in packages/game-contract (#1990).
 void Test_LeastSeconds()
 {
@@ -240,6 +249,9 @@ void Test_IsBlocked()
 	AssertFalse("prefix only at the start", SideQuest_IsBlocked(list, "", "cp_dr_x"));
 	AssertTrue("mode part", SideQuest_IsBlocked(list, "Freak|saxton hale", "arena_x"));
 	AssertTrue("mode part, any case", SideQuest_IsBlocked(list, "DeathRun", "pl_x"));
+	AssertTrue("Bunny Hop maps", SideQuest_IsBlocked("dm_,jump_,surf_,bhop_", "Bunny Hop|Bunny Hop", "bhop_kib"));
+	AssertTrue("both racing modes", SideQuest_IsBlocked("slide,racing", "Kart Racing|kart-racing", "kr_x") && SideQuest_IsBlocked("slide,racing", "Team Racing|team-racing", "wacky_races_v2"));
+	AssertTrue("every Hangout map, not only trade_", SideQuest_IsBlocked("trade_,hangout", "Hangout|hangout", "mre_highschool_a8d2"));
 	AssertFalse("normal server", SideQuest_IsBlocked(list, "MvM|MvM", "mvm_rottenburg"));
 	AssertFalse("empty list", SideQuest_IsBlocked("", "Deathrun", "dr_x"));
 }

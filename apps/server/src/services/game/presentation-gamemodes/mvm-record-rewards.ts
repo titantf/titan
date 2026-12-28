@@ -27,7 +27,7 @@ import {
 	type Standing,
 	standingOf,
 } from "./mvm-standing";
-import type { TimeField } from "./mvm-times";
+import { sameMission, type TimeField } from "./mvm-times";
 
 /** A player a ranked run can pay: they were in enough of its waves. */
 export interface PaidPlayer {
@@ -102,8 +102,7 @@ async function paidBefore(
 ): Promise<Map<string, PaidBefore>> {
 	const rows = await NovusMissionCompletionModel.find(
 		{
-			map: field.map,
-			popfile: field.popfile,
+			...sameMission(field),
 			"rewards.0": { $exists: true },
 			sessionId: { $ne: sessionId },
 			steamId: { $in: players.map(({ steamId }) => steamId) },

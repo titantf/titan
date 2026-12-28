@@ -17,13 +17,17 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { PictureField } from "@/components/core/picture-field";
+import { SendError } from "@/components/core/send-error";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
+import { useKeptDraft } from "@/hooks/use-session-draft";
+import { api, newIdempotencyKey } from "@/lib/api-client";
+import { draftKey, draftVersion } from "@/lib/form-draft";
 import { toast } from "@/lib/toast";
 import { youtubeIdOfLink } from "@/lib/video-embeds";
 import { errorMessage, TagsInput } from "./client";
+import { alreadySubmittedId } from "./designer/submit-attempt";
 import {
 	DEFAULT_PLACEMENT_DRAFT,
 	destinationsQuery,
@@ -315,6 +319,22 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 	const [placement, setPlacement] = useState<PlacementDraft>(
 		DEFAULT_PLACEMENT_DRAFT
 	);
+	// One submission, also when it is sent again after a lost answer or a refresh.
+	const [attemptId, setAttemptId] = useState(newIdempotencyKey);
+	const [version] = useState(() => draftVersion(form));
+	const clearDraft = useKeptDraft(
+		draftKey(
+			"workshop-draft",
+			me?.user.id,
+			editId ? `${editId}:${version}` : ""
+		),
+		{ attemptId, form, placement },
+		(kept) => {
+			setAttemptId(kept.attemptId);
+			setForm({ ...form, ...kept.form });
+			setPlacement(kept.placement);
+		}
+	);
 	const destinations = useQuery(destinationsQuery).data?.destinations;
 	const placed = !editId && form.type === "Item";
 	// The form ends at the link to the Item Designer: nothing to send here.
@@ -322,6 +342,13 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 
 	const errors = useFormErrors();
 	const queryClient = useQueryClient();
+	const open = (id: string) => {
+		clearDraft();
+		// The page would show the copy it kept from before the edit.
+		queryClient.removeQueries({ queryKey: ["workshop", "submission", id] });
+		router.push(`/workshop/${id}`);
+		router.refresh();
+	};
 	const save = useMutation({
 		mutationFn: () =>
 			editId
@@ -334,17 +361,21 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 					})
 				: api.post<{ id: string }>("/api/workshop/submissions", {
 						...toBody(form),
+						attemptId,
 						...(placed ? placementBody(placement, destinations) : {}),
 					}),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: (error) => {
+			const sent = editId ? null : alreadySubmittedId(error);
+			if (sent) {
+				toast.success("Your submission was already sent. Here it is.");
+				open(sent);
+				return;
+			}
+			toast.error(errorMessage(error));
+		},
 		onSuccess: (data) => {
 			toast.success(editId ? "Submission updated." : "Submission created.");
-			// The page would show the copy it kept from before the edit.
-			queryClient.removeQueries({
-				queryKey: ["workshop", "submission", data.id],
-			});
-			router.push(`/workshop/${data.id}`);
-			router.refresh();
+			open(data.id);
 		},
 	});
 
@@ -352,7 +383,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 		return <Skeleton className="h-96 w-full" />;
 	}
 	const gems = me?.balances.gems ?? 0;
-	if (!editId && gems < GEMS_REQUIRED) {
+	if (!editId && me && gems < GEMS_REQUIRED) {
 		return (
 			<Empty className="border">
 				<EmptyHeader>
@@ -406,6 +437,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 			{elsewhere ? null : (
 				<div className="flex flex-col items-end gap-2 pt-4">
 					{errors.summary()}
+					<SendError error={save.error} say={errorMessage} />
 					<Button busy={save.isPending} type="submit">
 						{editId ? (
 							"Save changes"

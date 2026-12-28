@@ -214,6 +214,7 @@ describe("the auto-bump run", () => {
 		await tf2Listing(member, { status: "closed" });
 		await tf2Listing(member, { hidden: true });
 		await tf2Listing(member, { itemsGoneAt: at(10) });
+		await tf2Listing(member, { itemsMissingAt: at(10) });
 		expect(await runAutoBumps(at(40))).toEqual({ tf2: 0, titan: 0 });
 	});
 });

@@ -33,10 +33,14 @@ const STATE: Record<BotPayoutState, string> = {
 	approved: "handed to the bot",
 	done: "delivered",
 	returned: "gems returned",
+	reversed: "reversed on Steam",
 	review: "needs staff",
 	sending: "sending",
 	sent: "offer sent",
 };
+
+/** A person has to look at it. */
+const NEEDS_STAFF = new Set<BotPayoutState>(["reversed", "review"]);
 
 /** What the player owes from payments that were taken back, or null. */
 function owedAmounts({ credits, gems }: BotPayoutRow["owed"]): ReactNode {
@@ -100,7 +104,9 @@ function BotState({ row }: { row: BotPayoutRow }) {
 	return (
 		<>
 			{row.state ? (
-				<Badge variant={row.state === "review" ? "destructive" : "secondary"}>
+				<Badge
+					variant={NEEDS_STAFF.has(row.state) ? "destructive" : "secondary"}
+				>
 					{STATE[row.state]}
 				</Badge>
 			) : (

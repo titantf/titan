@@ -1,5 +1,5 @@
 // Lottery economy tests (local replica set, this process's shared hype_test_server_p<pid> database).
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import {
 	BankItemModel,
@@ -11,6 +11,7 @@ import {
 	LotteryModel,
 	LotteryTicketModel,
 	mongoose,
+	NotificationModel,
 	ProfileModel,
 } from "@hype/db";
 import { credit } from "@hype/db/lib/wallet";
@@ -372,6 +373,36 @@ describe("draw", () => {
 		const second = await drawDueLotteries();
 		expect(second.resetProfiles).toBe(0);
 		expect(await coinsOf(emptied)).toBe(10);
+	});
+
+	test("a game that cannot be ended stops neither the other games nor the reset (#4030)", async () => {
+		const host = await makeUser({ luckycoins: 100 });
+		const player = await makeUser({ luckycoins: 100 });
+		await createCoinflip(host, 1, 60);
+		const { round } = await ensureCurrentRound();
+		await depositToJackpot(player, round, 100);
+		const lotteryId = await drawnLottery();
+		// Only the flip tells its host this way.
+		const notice = spyOn(NotificationModel, "create").mockImplementation((() =>
+			Promise.reject(new Error("no notice"))) as never);
+		try {
+			expect((await drawDueLotteries()).resetFailures).toBe(1);
+		} finally {
+			notice.mockRestore();
+		}
+		expect(await coinsOf(host)).toBe(0);
+		expect(await coinsOf(player)).toBe(0);
+		expect((await JackpotModel.findOne({ round }).lean())?.coins).toBe(0);
+
+		// The next run ends no games that were started since.
+		await earn(player, 20);
+		await createCoinflip(player, 1, 5);
+		expect((await drawDueLotteries()).resetFailures).toBe(0);
+		expect(await CoinflipModel.countDocuments({ ended: false })).toBe(2);
+		expect(await coinsOf(player)).toBe(15);
+		expect(
+			(await LotteryModel.findById(lotteryId).lean())?.luckyCoinsResetAt
+		).toBeTruthy();
 	});
 
 	test("a wallet that fails is tried again alone: no new coins taken, no games ended", async () => {

@@ -10,13 +10,19 @@ import {
 	test,
 } from "bun:test";
 import { type HireWait, hireSplit } from "@hype/contracts/hire-rules";
-import { mongoose, NotificationModel, ServerLogModel } from "@hype/db";
+import {
+	LedgerEntryModel,
+	mongoose,
+	NotificationModel,
+	ServerLogModel,
+} from "@hype/db";
 
 import {
 	clearTestDatabase,
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { failOnCall } from "../market/testing/failpoint";
 import { answerJob } from "./deal";
 import { hireAdminJobs } from "./read";
 import {
@@ -272,6 +278,24 @@ describe("when someone leaves", () => {
 		expect(await endedBySweeps(301)).toBe(1);
 		expect(await gemsOf(deal.hirer)).toBe(2000);
 		await expectBalanced(deal.job._id);
+	});
+
+	test("a job that cannot be ended does not keep back the gems of the next (#4032)", async () => {
+		const deals = [await openDeal({ now: NOW }), await openDeal({ now: NOW })];
+		const gems = async () =>
+			(await Promise.all(deals.map(({ hirer }) => gemsOf(hirer)))).sort();
+		expect(await sweepHireJobs(at(301))).toMatchObject({ ended: 0 });
+		const armed = failOnCall(LedgerEntryModel, "insertMany");
+		try {
+			await expect(sweepHireJobs(at(361))).rejects.toThrow(
+				"1 hire jobs could not be ended"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await gems()).toEqual([200, 2000]);
+		expect(await sweepHireJobs(at(421))).toMatchObject({ ended: 1 });
+		expect(await gems()).toEqual([2000, 2000]);
 	});
 });
 

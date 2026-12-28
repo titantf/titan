@@ -170,7 +170,7 @@ export async function loadSocial(ctx: SectionLoadCtx): Promise<SocialSection> {
 		rank,
 		unreadNotifications: unread,
 		weeklyHours: hoursOf(weekSeconds),
-		weeklyRewards: weeklyClaims(profile?.weekly),
+		weeklyRewards: weeklyClaims(profile?.weekly, now),
 	};
 }
 

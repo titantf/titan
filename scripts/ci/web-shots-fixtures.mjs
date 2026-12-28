@@ -11,7 +11,6 @@ import { backAnswers } from "./web-shots-back.mjs";
 import { safeTry, tickets, wallet } from "./web-shots-balances.mjs";
 import { bank } from "./web-shots-bank.mjs";
 import { weaponKits } from "./web-shots-blueprints.mjs";
-import { breedingSets } from "./web-shots-breeding.mjs";
 import { brokenWeapons } from "./web-shots-broken.mjs";
 import { bulkSets } from "./web-shots-bulk-jobs.mjs";
 import { chat } from "./web-shots-chat.mjs";
@@ -23,6 +22,7 @@ import { consumables } from "./web-shots-consumables.mjs";
 import { contractsEmpty } from "./web-shots-contracts.mjs";
 import { equipSets } from "./web-shots-equip.mjs";
 import { eventHost } from "./web-shots-event-host.mjs";
+import { petTripSets } from "./web-shots-expeditions.mjs";
 import { farmDefence } from "./web-shots-farm-defence.mjs";
 import { gameSettings, plusSettings } from "./web-shots-game-settings.mjs";
 import { unusualGravestone } from "./web-shots-gravestone.mjs";
@@ -44,6 +44,7 @@ import { onePress } from "./web-shots-one-press.mjs";
 import { outpostOwn } from "./web-shots-outpost.mjs";
 import { youOwn } from "./web-shots-owned.mjs";
 import { paint } from "./web-shots-paint.mjs";
+import { petdex } from "./web-shots-petdex.mjs";
 import { pets } from "./web-shots-pets.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { presets, withPresets } from "./web-shots-presets.mjs";
@@ -382,7 +383,7 @@ export const FIXTURES = {
 	"bank-auto": bank(TEST_VIEWER, { auto: true }),
 	"bank-no-bot": bank(TEST_VIEWER, { mode: "paused" }),
 	"bank-trade": bank(TEST_VIEWER, { trade: true }),
-	...breedingSets(TEST_VIEWER, inventory),
+	...petTripSets(TEST_VIEWER, inventory),
 	broken: brokenWeapons(TEST_VIEWER, inventory),
 	...bulkSets(TEST_VIEWER),
 	"bank-paused": bank(TEST_VIEWER, { mode: "orders-paused" }),
@@ -423,6 +424,7 @@ export const FIXTURES = {
 	"outpost-own-paused": outpostOwn(TEST_VIEWER, { plus: false }),
 	owned: youOwn(TEST_VIEWER),
 	paint: paint(TEST_VIEWER, inventory),
+	petdex: petdex(TEST_VIEWER),
 	pets: pets(TEST_VIEWER, inventory),
 	"plus-settings": plusSettings(TEST_VIEWER),
 	"post-edit": postEdit(TEST_VIEWER),

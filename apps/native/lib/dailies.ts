@@ -1,6 +1,7 @@
 import type {
 	DailiesState,
 	DailyTask,
+	SteamGroupState,
 	WeeklyPlaytimeTier,
 } from "@hype/contracts/progression";
 
@@ -19,6 +20,37 @@ export function dailyTaskAction(
 }
 
 /**
+ * True for a task that only the website can do: the app shows the forum, but
+ * nobody can react there.
+ */
+export const doneOnWebsite = ({ key }: Pick<DailyTask, "key">): boolean =>
+	key === "forumReact";
+
+export const STEAM_GROUP_URL = "https://steamcommunity.com/groups/titantf";
+
+/** Why the Steam group reward cannot be claimed yet; null when it can. */
+export function steamGroupBlock(
+	state: SteamGroupState | undefined
+): { join: boolean; text: string } | null {
+	switch (state) {
+		case "not-member":
+			return { join: true, text: "You are not in the group yet." };
+		case "private":
+			return {
+				join: false,
+				text: "Your Steam groups are hidden. Set your Steam profile to public, then check again.",
+			};
+		case "unavailable":
+			return {
+				join: false,
+				text: "Steam is not answering right now. Try again in a minute.",
+			};
+		default:
+			return null;
+	}
+}
+
+/**
  * Spoken/printed reward of a daily task: "N gems", or "streak reward" for a
  * task that pays no gems itself (`gems: null`, the activity post).
  */
@@ -28,6 +60,16 @@ export function dailyRewardLabel(gems: DailyTask["gems"]): string {
 	}
 	return `${gems} ${gems === 1 ? "gem" : "gems"}`;
 }
+
+/** The wait of a claimed task is over, so the loaded state is out of date. */
+export const taskReopened = (
+	tasks: readonly Pick<DailyTask, "available" | "resetsAt">[],
+	now: number
+): boolean =>
+	tasks.some(
+		({ available, resetsAt }) =>
+			!available && resetsAt !== null && Date.parse(resetsAt) <= now
+	);
 
 /** Claims a weekly playtime reward (once per tier per week). */
 export const weeklyClaimPath = (tier: WeeklyPlaytimeTier["key"]): string =>

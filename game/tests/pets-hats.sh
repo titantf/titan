@@ -240,10 +240,26 @@ says "the server log has the line" '\[buildinghats\] hats: Person 2, 3 hats on a
 sees "three hats stand on it at level 3, a fourth does not" "dispenser level 3, $THREE" 60
 wears 2; asked 2
 sees "taken off: none is left on the dispenser" "dispenser level 3, $NONE"
+sees "and it has a random hat again" "free: 1 on" 25 free
 wears 2 "buildinghat1 dueler" "buildinghat2 bmoc hat superrare_burning1" "buildinghat3 wiki_cap"
 sees "on again" "dispenser level 3, $THREE"
 send ph_wreck
 sees "the dispenser is destroyed: no hat is left" "dispenser level 0, $NONE" 5
+
+say "a building in Mann vs. Machine"
+mark; send "changelevel mvm_decoy"
+wait_after "$MARK" 180 'PH loaded mvm_decoy' || die "mvm_decoy did not load"
+says "the plugin knows the mode" '\[buildinghats\] ready: equipped hats only'
+sleep 10; mark; send "ph_join 2 9"
+wait_after "$MARK" 20 'PH Person 2 is in' || die "Person 2 did not come in"
+mark; send "ph_build 2"
+wait_after "$MARK" 10 'PH Person 2 has a dispenser' || die "no dispenser"
+says "the server log has the line" '\[buildinghats\] hats: Person 2, 3 hats on a level [1-3] dispenser \(dueler, bmoc, wiki_cap\), 1 with an effect$'
+sees "three hats stand on it" "dispenser level 3, $THREE" 60
+wears 2; asked 2
+sees "taken off: none is left on the dispenser" "dispenser level 3, $NONE"
+sleep 3
+sees "and it gets no random hat" "free: 0 on" 0 free
 
 errors=$(cat $SM/logs/errors_*.log 2>/dev/null | tr -d '\r' | grep -aE 'titan-api|pets_tf2|buildinghats' || true)
 [[ -z $errors ]] && ok "no error of the three plugins" || { fail "errors of the plugins"; cut -c1-220 <<<"$errors" | head -n 30; }

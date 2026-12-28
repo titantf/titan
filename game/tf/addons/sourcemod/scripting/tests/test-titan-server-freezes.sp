@@ -21,6 +21,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-server-freezes");
 	Tests_Run("Freeze_Is", Test_Is);
 	Tests_Run("Freeze_Before", Test_Before);
+	Tests_Run("Freeze_Parts", Test_Parts);
 	Tests_Run("Freeze_Span", Test_Span);
 	Tests_Run("Freeze_Beyond", Test_Beyond);
 	Tests_End();
@@ -63,4 +64,15 @@ void Test_Before()
 	AssertStrEq("too long ago", text, "nothing noted");
 	Freeze_Before("", 1.0, text, sizeof(text));
 	AssertStrEq("no event on this map", text, "nothing noted");
+}
+
+void Test_Parts()
+{
+	char text[128];
+	Freeze_Parts(170, 30, 140, text, sizeof(text));
+	AssertStrEq("a round start", text, ": 30 ms until the first new entity, 110 until the round start event, 30 after it");
+	Freeze_Parts(170, -1, 140, text, sizeof(text));
+	AssertStrEq("no new entity before it", text, ": 140 ms until the first new entity, 0 until the round start event, 30 after it");
+	Freeze_Parts(170, 30, -1, text, sizeof(text));
+	AssertStrEq("no round start in this frame", text, "");
 }

@@ -44,7 +44,7 @@ export function SearchField({
 			<Input
 				aria-label={label}
 				autoFocus={autoFocus}
-				className="h-10 pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
+				className="h-10 text-ellipsis pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
 				onChange={(e) => onChange(e.target.value)}
 				onKeyDown={(e) => {
 					if (e.key === "Escape" && value) {

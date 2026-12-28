@@ -5,7 +5,6 @@ import { ArrowLeftRightIcon, ArrowUpDownIcon, LockIcon } from "lucide-react";
 import { sideMarks } from "./table-view";
 import { TradeSide } from "./trade-side";
 import { type LiveTradeSession, otherSeat } from "./types";
-import "@/live-trade.css";
 
 /**
  * The table: the viewer's side and the other player's side, each in its

@@ -14,7 +14,7 @@ your balance as soon as you enter a game. If a game cannot finish, they come bac
 | Coinflip duel | `!coinbet <coins>` | **0 to 100,000** lucky coins | A coin flip between you and the player you challenge |
 | Rock, paper, scissors | `!rpsbet <coins>` | **0 to 100,000** lucky coins | Both players pick in secret; a draw returns both stakes |
 | Towers | `!towers` | **15 lucky coins** per attempt | Climb rows without hitting a bomb, for credits |
-| Bounties | `!bounty`, or `!setbounty <amount>` | **$0.10 to $100,000** of credits | Whoever kills the target collects every open bounty on them |
+| Bounties | `!bounty`, or `!setbounty <amount>` | **$0.10 to $10,000** of credits | Whoever kills the target collects every open bounty on them |
 
 ## Jackpot
 
@@ -37,8 +37,8 @@ your side:
 - **Betrayal rock, paper, scissors:** you choose rock, paper or scissors in secret. You
   can then tell your opponent what you chose, or lie about it, or skip.
 
-The opponent has **30 seconds** to accept; otherwise the challenge expires and your coins
-come back. They can also run away, which cancels the challenge and returns your coins.
+The opponent has **30 seconds** to accept (key **7**); otherwise the challenge expires and your coins
+come back. They can also run away (key **8**), which cancels the challenge and returns your coins.
 When they answer, the same number of coins is taken from them and the duel is settled at once: the winner
 receives both stakes, and a rock-paper-scissors draw returns each player's stake. A duel
 for **0** coins is a free game.
@@ -70,7 +70,8 @@ Type `!bounty` (or `!bounties`) to see the open bounties, biggest first. Choose
 **New Bounty** to pick a target on the server, then pick an amount or type
 `!setbounty <amount>`. The credits are taken when you confirm. You cannot place a bounty on yourself. The
 next player who kills the target collects **every** open bounty on them. Suicides and
-Dead Ringer fake deaths do not count.
+Dead Ringer fake deaths do not count. If the target deletes their account, you get your
+credits back.
 
 The kill also takes the target's head: a trophy in your inventory and on your profile. See
 [Bounty heads](/docs/economy/inventory#bounty-heads).

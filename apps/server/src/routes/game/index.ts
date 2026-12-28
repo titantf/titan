@@ -32,6 +32,7 @@ import { mapsGameRoutes } from "./domains/maps";
 import { mvmMissionsGameRoutes } from "./domains/mvm-missions";
 import { newSettingsGameRoutes } from "./domains/new-settings";
 import { outpostGameRoutes } from "./domains/outpost";
+import { petsGameRoutes } from "./domains/pets";
 import { playerMenusGameRoutes } from "./domains/player-menus";
 import { playersChatGameRoutes } from "./domains/players-chat";
 import { presentationGamemodesGameRoutes } from "./domains/presentation-gamemodes";
@@ -98,6 +99,7 @@ const serverRoutes = new Hono<GameEnv>()
 	.route("/", mapsGameRoutes)
 	.route("/", mvmMissionsGameRoutes)
 	.route("/", outpostGameRoutes)
+	.route("/", petsGameRoutes)
 	.route("/", serverConsoleGameRoutes)
 	.route("/", serverPluginsGameRoutes)
 	.route("/", serverTemplatesGameRoutes)

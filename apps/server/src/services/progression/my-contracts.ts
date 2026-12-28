@@ -12,7 +12,7 @@ import {
 	runClock,
 	tasksByOwner,
 } from "../game/challenges-contracts/contract-info";
-import { taskObjectives } from "../game/challenges-contracts/task-objective";
+import { taskWords } from "../game/challenges-contracts/task-objective";
 
 const whole = (value: number | null | undefined) =>
 	Math.max(0, Math.floor(value ?? 0));
@@ -33,7 +33,7 @@ export async function myContracts(userId: string): Promise<MyContract[]> {
 				return [];
 			}
 			const rows = tasks.get(String(run._id)) ?? [];
-			const names = await taskObjectives(
+			const words = await taskWords(
 				rows,
 				modules,
 				info.scoreGoal > 0 ? "score" : "tasks"
@@ -59,9 +59,10 @@ export async function myContracts(userId: string): Promise<MyContract[]> {
 					scoreGoal: info.scoreGoal,
 					status: complete ? "complete" : "active",
 					tasks: rows.map((t, i) => ({
-						description: names[i] ?? "",
+						description: words[i]?.objective ?? "",
 						goal: whole(t.goal),
 						id: String(t._id),
+						notes: words[i]?.notes ?? [],
 						progress: whole(t.progress),
 					})),
 				},

@@ -96,13 +96,14 @@ export function ShelfCard({
 					{tag ? <div className="absolute top-0 left-0">{tag}</div> : null}
 				</div>
 				<p
-					className="truncate pt-1 font-medium text-sm"
+					className="wrap-anywhere line-clamp-2 pt-1 font-medium text-sm"
 					title={shinyName(item.shiny, plainText(item.name))}
 				>
 					<ColouredText text={shownCopyName(item)} />
 				</p>
 				<QualityTag quality={item.quality} />
-				<p className="flex items-center gap-1 pt-2 font-display font-extrabold text-lg uppercase tabular-nums leading-none">
+				{/* Level along the row, under one line of name or two. */}
+				<p className="mt-auto flex items-center gap-1 pt-2 font-display font-extrabold text-lg uppercase tabular-nums leading-none">
 					{credits ? <CreditsIcon className="size-4.5" /> : null}
 					<span className="truncate">{value}</span>
 					{credits ? <span className="sr-only"> credits</span> : null}

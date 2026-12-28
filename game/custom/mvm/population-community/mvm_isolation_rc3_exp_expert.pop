@@ -314,7 +314,7 @@ WaveSchedule
 			TotalCount 25
 			MaxActive 4
 			SpawnCount 2
-			WaitForAllSpawned "wave2pyro"
+			WaitForAllSpawned "wave2pyros"
 			WaitBeforeStarting 0
 			WaitBetweenSpawns 10
 			TotalCurrency 150

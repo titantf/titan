@@ -19,10 +19,8 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { referralInvite } from "../../services/core/referral-invite";
-import {
-	checkReferralsOf,
-	referralsOverview,
-} from "../../services/core/referral-rewards";
+import { checkReferralsOf } from "../../services/core/referral-rewards";
+import { referralsOverview } from "../../services/core/referral-view";
 import { referralRules } from "../../services/core/referral-window";
 import { claimReferral, referralCodeOf } from "../../services/core/referrals";
 import { referralInviteSchema, referralRulesSchema } from "./referral-schemas";

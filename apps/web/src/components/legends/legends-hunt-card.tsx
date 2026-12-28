@@ -11,11 +11,11 @@
 
 import type { MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import dynamic from "next/dynamic";
 import { type CSSProperties, useMemo, useRef, useState } from "react";
 
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { BACKDROP } from "@/components/tf2/merc-poster";
+import { MercStageView } from "@/components/tf2/merc-stage-late";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useCatalog } from "@/components/tf2/use-catalog";
 import { useReached } from "@/components/worn-look/use-reached";
@@ -25,11 +25,6 @@ import type { SevenLegend } from "./legends-seven-data";
 import { sevenSpec } from "./legends-seven-spec";
 import "./legends.css";
 import "./legends-hunt-card.css";
-
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
 
 const TEAM_COLOUR = {
 	blu: "var(--tf2-blu)",

@@ -1,6 +1,7 @@
 // Scheduled push sources: "event starting soon" reminders and seeding alerts
 // for favourite servers. Both create ordinary in-app notifications; the push
 // dispatcher turns them into pushes (respecting preferences and quiet hours).
+import { playsMvm } from "@hype/contracts/servers-limits";
 import {
 	EventModel,
 	EventRegistrationModel,
@@ -140,20 +141,19 @@ export async function runEventReminders({
 export const SEEDING_ALERT_DEBOUNCE_MS = 6 * 3_600_000;
 
 /** Humans needed before a seeding server is worth an alert (MvM: 1). */
-export const seedingMinimum = (map: string): number =>
-	map.startsWith("mvm_") ? 1 : 2;
+export const seedingMinimum = (map: string, tags: readonly string[]): number =>
+	playsMvm(map, tags) ? 1 : 2;
 
 /** Server state worth an alert: live, unlocked, someone on it, still seeding. */
-export function isSeedingAlertState(ping: {
-	locked: boolean;
-	map: string;
-	players: number;
-}): boolean {
+export function isSeedingAlertState(
+	ping: { locked: boolean; map: string; players: number },
+	tags: readonly string[]
+): boolean {
 	const humans = ping.players;
 	return (
 		!ping.locked &&
-		humans >= seedingMinimum(ping.map) &&
-		isSeeding(ping.map, humans)
+		humans >= seedingMinimum(ping.map, tags) &&
+		isSeeding(ping.map, humans, tags)
 	);
 }
 
@@ -181,11 +181,12 @@ export async function runSeedingAlerts({
 } = {}): Promise<SeedingAlertStats> {
 	const stats: SeedingAlertStats = { notified: 0, servers: 0 };
 	const servers = await GameServerModel.find({ enabled: true })
-		.select({ _id: 1 })
+		.select({ _id: 1, tags: 1 })
 		.lean();
 	if (servers.length === 0) {
 		return stats;
 	}
+	const tags = new Map(servers.map((s) => [String(s._id), s.tags]));
 	const pings = await liveRows(
 		now,
 		servers.map((s) => s._id)
@@ -203,7 +204,7 @@ export async function runSeedingAlerts({
 		if (signal?.aborted) {
 			break;
 		}
-		if (!isSeedingAlertState(ping)) {
+		if (!isSeedingAlertState(ping, tags.get(String(ping.serverId)) ?? [])) {
 			continue;
 		}
 		const steamIds = ping.playerList.flatMap((p) =>

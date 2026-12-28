@@ -6,6 +6,7 @@ import {
 	CalendarCheckIcon,
 	CirclePlusIcon,
 	CrownIcon,
+	EggIcon,
 	FlagIcon,
 	FlameIcon,
 	FlaskConicalIcon,
@@ -17,6 +18,7 @@ import {
 	LandmarkIcon,
 	LibraryBigIcon,
 	LibraryIcon,
+	MapIcon,
 	MedalIcon,
 	MilestoneIcon,
 	PackageIcon,
@@ -221,6 +223,7 @@ export const economyNavGroup: NavGroup = {
 					auth: true,
 					href: "/collection",
 					icon: LibraryIcon,
+					keywords: ["mvm book", "mvm completion", "star chests"],
 					title: "Collection",
 				},
 				{
@@ -235,15 +238,6 @@ export const economyNavGroup: NavGroup = {
 					href: "/inventory/cards",
 					icon: WalletCardsIcon,
 					title: "Cards",
-				},
-				{
-					// What comes out is random and paid, as with an egg (#2017).
-					adultOnly: true,
-					auth: true,
-					href: "/inventory/breeding",
-					icon: PawPrintIcon,
-					keywords: ["breed pets", "pet eggs", "family tree"],
-					title: "Pet breeding",
 				},
 				{
 					auth: true,
@@ -282,6 +276,49 @@ export const economyNavGroup: NavGroup = {
 			icon: PackageIcon,
 			keywords: ["chests", "unbox", "mystery boxes", "backpack"],
 			title: "Inventory",
+		},
+		{
+			// Everything about pets (#3608). Its pages keep the ids of their first
+			// addresses, so menus players arranged themselves stay as they were.
+			children: [
+				{
+					// What comes out is random and paid, as with an egg (#2017).
+					adultOnly: true,
+					auth: true,
+					href: "/pets/breeding",
+					icon: EggIcon,
+					id: "inventory.breeding",
+					keywords: ["breed pets", "pet eggs", "family tree"],
+					title: "Pet breeding",
+				},
+				{
+					auth: true,
+					href: "/pets/expeditions",
+					icon: MapIcon,
+					id: "pets.expeditions",
+					keywords: ["pet trips", "send pets out"],
+					title: "Expeditions",
+				},
+				{
+					href: "/pets/stadiums",
+					icon: SwordsIcon,
+					id: "pets.stadiums",
+					keywords: ["pet battles", "pet stadium", "gym"],
+					title: "Stadiums",
+				},
+				{
+					href: "/pets/leaderboards",
+					icon: TrophyIcon,
+					id: "leaderboards.pets",
+					keywords: ["pets leaderboard", "rarest pets", "pet levels"],
+					longTitle: "Pet leaderboards",
+					title: "Leaderboards",
+				},
+			],
+			href: "/pets",
+			icon: PawPrintIcon,
+			keywords: ["pets", "pet book", "species", "pet eggs", "new pets"],
+			title: "Petdex",
 		},
 		{
 			auth: true,

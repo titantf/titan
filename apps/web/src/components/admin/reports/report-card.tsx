@@ -4,6 +4,7 @@
 // about loads when the card comes on screen. A private message loads only when
 // staff ask for it: that they read it goes in the staff log.
 import type { ReportRow } from "@hype/contracts/admin-reports";
+import { ticketCategoryLabel } from "@hype/contracts/support";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import dynamic from "next/dynamic";
@@ -76,7 +77,9 @@ function Head({ row }: { row: ReportRow }) {
 				<StatusPill tone={statusTone(row.status)}>
 					{statusWords(row.status)}
 				</StatusPill>
-				<StatusPill tone="neutral">{row.category}</StatusPill>
+				<StatusPill tone="neutral">
+					{ticketCategoryLabel(row.category)}
+				</StatusPill>
 			</div>
 			<h2 className="break-words font-semibold text-lg leading-tight">
 				<Link className={CASE_LINK} href={reportHref(row.number)}>

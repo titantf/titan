@@ -73,6 +73,11 @@ describe("the seasons on the page", () => {
 		expect(months.slice(0, 3)).toEqual(["1 2026-12", "2 2027-03", "3 2027-04"]);
 		expect(months.at(-1)).toBe("11 2027-12");
 	});
+
+	test("the number of seasons is the number of crests on the page", () => {
+		const row = NUMBERS.find(([, name]) => name === "Seasons");
+		expect(row?.[0]).toBe(String(SEASONS.length));
+	});
 });
 
 describe("the launch", () => {

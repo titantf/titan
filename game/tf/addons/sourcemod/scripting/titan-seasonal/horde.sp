@@ -214,7 +214,7 @@ int Horde_SpawnZombie(int type, const float base[3], int team = 0, int health = 
 	ZombieDeath_Track(skeleton, model, body, flesh);
 	SetEntProp(skeleton, Prop_Send, "m_fEffects", EF_NODRAW);
 	Titan_KillEntityIn(skeleton, life);
-	if (team >= 2 && body <= MaxClients)
+	if (body <= MaxClients)
 	{
 		RemoveEntity(skeleton); // undressed it would be invisible
 		return 0;

@@ -11,13 +11,13 @@ import { ImageOffIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
-import { Fact } from "@/components/admin/bug-reports/bug-report-detail";
 import {
 	fail,
 	NoActionNote,
 	PlainText,
 	SiteLink,
 } from "@/components/admin/content/parts";
+import { Fact } from "@/components/admin/kit/fact";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { api } from "@/lib/api-client";
@@ -126,7 +126,9 @@ export function ReportedPicture({
 			{item.text === null ? null : <PlainText text={item.text} />}
 			<dl className="grid gap-3 text-sm">
 				{item.title ? <Fact label="Where">{item.title}</Fact> : null}
-				<Fact label="Sent in by">{sender ?? "Nobody on record"}</Fact>
+				<Fact label="Sent in by" long>
+					{sender ?? "Nobody on record"}
+				</Fact>
 				<Fact label="Added">
 					<StaffTime date={item.createdAt} />
 				</Fact>

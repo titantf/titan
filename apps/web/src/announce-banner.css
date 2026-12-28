@@ -39,7 +39,12 @@
 		overflow: visible;
 		transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
-	/* A blog or patch picture fills the card, under a scrim in the ground colour. */
+	/* A picture (blog, patch notes, a mission's map) fills the card. The ground
+	   colour covers it as far as the words can go (--ann-words); the picture
+	   shows beside them. */
+	.ann[data-picture] > * {
+		--ann-words: 62%;
+	}
 	.ann-picture {
 		position: absolute;
 		inset: 0;
@@ -54,8 +59,9 @@
 		background: linear-gradient(
 			90deg,
 			var(--ann-bg) 0%,
-			color-mix(in oklab, var(--ann-bg) 90%, transparent) 34%,
-			color-mix(in oklab, var(--ann-bg) 0%, transparent) 82%
+			color-mix(in oklab, var(--ann-bg) 92%, transparent) var(--ann-words),
+			color-mix(in oklab, var(--ann-bg) 0%, transparent)
+				calc(var(--ann-words) + 24%)
 		);
 	}
 
@@ -69,7 +75,7 @@
 		padding-right: 42%;
 	}
 	.ann[data-picture] .ann-copy {
-		padding-right: 28%;
+		padding-right: calc(100% - var(--ann-words));
 	}
 	.ann-label {
 		display: flex;

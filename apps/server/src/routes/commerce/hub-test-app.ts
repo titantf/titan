@@ -26,6 +26,10 @@ app.use(async (c, next) => {
 				} as unknown as NonNullable<AppEnv["Variables"]["user"]>)
 			: null
 	);
+	// onError writes a 500 to the request's log, a staff action its name.
+	const silent = () => undefined;
+	const log = { error: silent, set: silent, warn: silent };
+	c.set("log", log as unknown as AppEnv["Variables"]["log"]);
 	await next();
 });
 app.route("/api/commerce", commerceRoutes);

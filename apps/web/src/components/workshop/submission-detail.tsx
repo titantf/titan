@@ -244,7 +244,7 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 					<div className="max-lg:hidden">
 						<SubmissionPicture submission={s} />
 					</div>
-					<div className="space-y-4 rounded-2xl bg-card p-4">
+					<div className="flex flex-col items-start gap-4 rounded-2xl bg-card p-4">
 						<AuthorChip
 							author={s.author}
 							size="default"

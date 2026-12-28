@@ -2,7 +2,10 @@
 // `seasonal.active.*`, overridden by titan-seasonal's `titan_force_holiday`)
 // and MvM helpers.
 
+native int AOT_GetHumanTeam(); // Attack on Teufort: the side all humans play in its team mode, 0 in its other modes
+
 bool g_bApi;
+bool g_bLate; // the plugin was loaded in the middle of a map
 
 bool g_bWaveNotifications[MAXPLAYERS + 1];
 bool g_bTankNotifications[MAXPLAYERS + 1];
@@ -22,6 +25,55 @@ void Mvm_ResetClient(int client)
 bool Mvm_IsHuman(int client)
 {
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
+}
+
+/**
+ * From OnClientDisconnect: nobody stays, not even a player who still joins. What was voted ends here, not in a
+ * timer: an empty server sleeps. The next group votes for itself (#3165, #3630).
+ */
+bool Mvm_LastLeaves(int client)
+{
+	if (IsFakeClient(client))
+	{
+		return false;
+	}
+	for (int other = 1; other <= MaxClients; other++)
+	{
+		if (other != client && IsClientConnected(other) && !IsFakeClient(other))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/** From AskPluginLoad2: Attack on Teufort is not on every server. */
+void Mvm_MarkOptional()
+{
+	MarkNativeAsOptional("AOT_GetHumanTeam");
+}
+
+/** The team of the humans who fight the wave: RED, or BLU when Attack on Teufort has all humans there (#3538). */
+int Mvm_HumanTeam()
+{
+	if (GetFeatureStatus(FeatureType_Native, "AOT_GetHumanTeam") == FeatureStatus_Available
+		&& AOT_GetHumanTeam() == view_as<int>(TFTeam_Blue))
+	{
+		return view_as<int>(TFTeam_Blue);
+	}
+	return view_as<int>(TFTeam_Red);
+}
+
+/** The team of the wave's robots: the other one. */
+int Mvm_RobotTeam()
+{
+	return Mvm_HumanTeam() == view_as<int>(TFTeam_Blue) ? view_as<int>(TFTeam_Red) : view_as<int>(TFTeam_Blue);
+}
+
+/** A human who fights the wave. */
+bool Mvm_IsDefender(int client)
+{
+	return Mvm_IsHuman(client) && GetClientTeam(client) == Mvm_HumanTeam();
 }
 
 void Mvm_LoadSettings(int client)

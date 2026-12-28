@@ -77,6 +77,9 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `items.pet.title` | [items](./api/items.md) | `settings` | no |
 | `items.preset.set` | [items](./api/items.md) | `settings` | no |
 | `items.sell` | [items](./api/items.md) | `value` | yes |
+| `items.stray.feed` | [items](./api/items.md) | `value` | yes |
+| `items.stray.gone` | [items](./api/items.md) | `value` | no |
+| `items.stray.next` | [items](./api/items.md) | `value` | yes |
 | `items.tradeLink` | [items](./api/items.md) | `sso` | yes |
 | `items.unequip` | [items](./api/items.md) | `settings` | no |
 | `items.unequipAll` | [items](./api/items.md) | `settings` | no |
@@ -166,7 +169,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `presenceSweepSeconds` | 600 |
 | `privateGraceSeconds` | 600 |
 | `defaultMaxAttempts` | 20 |
-| `batchRequestsPerMinute` | 120 |
+| `batchRequestsPerMinute` | 600 |
 | `snapshotRequestsPerMinute` | 600 |
 | `revsRequestsPerMinute` | 120 |
 | `otherRequestsPerMinute` | 300 |

@@ -38,6 +38,7 @@ import {
 	previewKindLine,
 	previewLines,
 	previewNameColor,
+	previewNameInk,
 	previewTitle,
 } from "./preview-data";
 import { PreviewPicture } from "./preview-picture";
@@ -149,7 +150,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 				item={item}
 				unusual={frame["data-unusual"]}
 			/>
-			<p className="item-tip-name" style={{ color }}>
+			<p className="item-tip-name" style={{ color: previewNameInk(item) }}>
 				<ColouredText text={previewTitle(item)} />
 			</p>
 			<KindLine inBook={Boolean(places?.book?.collected)} kind={kind} />

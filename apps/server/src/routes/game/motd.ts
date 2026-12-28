@@ -26,9 +26,9 @@ import {
 	webOrigin,
 } from "../../services/game/core/motd";
 import {
-	defaultLimit,
 	type GameEnv,
 	gameServer,
+	motdLinkLimit,
 	requireCapability,
 } from "./auth";
 
@@ -36,7 +36,7 @@ import {
 export const motdTokenRoutes = new Hono<GameEnv>().post(
 	"/players/:steamId64/motd-token",
 	describe({ summary: "One-time MOTD sign-in link for a present player" }),
-	defaultLimit,
+	motdLinkLimit,
 	requireCapability("sso"),
 	validate("param", z.object({ steamId64: SteamId64 })),
 	validate("json", z.object({ redirect: z.string().max(256).optional() })),

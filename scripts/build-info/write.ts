@@ -1,16 +1,15 @@
 #!/usr/bin/env bun
 // Write an app's build-info.json during its image build (see build-info.ts).
-//   bun scripts/build-info/write.ts <app> <out.json> [--env <file>]
-// <app> is the folder under apps/. --env also writes the NEXT_PUBLIC_BUILD_*
-// exports the web build sources before `next build`.
+//   bun scripts/build-info/write.ts <app> <out.json>
+// <app> is the folder under apps/.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { publicEnvLines, resolveBuildInfo } from "./build-info";
+import { resolveBuildInfo } from "./build-info";
 
-const [app, out, flag, envOut] = process.argv.slice(2);
-if (!(app && out) || (flag && flag !== "--env") || (flag && !envOut)) {
-	console.error("usage: write.ts <app> <out.json> [--env <file>]");
+const [app, out, extra] = process.argv.slice(2);
+if (!(app && out) || extra) {
+	console.error("usage: write.ts <app> <out.json>");
 	process.exit(64);
 }
 
@@ -30,9 +29,6 @@ const info = resolveBuildInfo({
 });
 
 writeFileSync(out, `${JSON.stringify(info, null, 2)}\n`);
-if (envOut) {
-	writeFileSync(envOut, publicEnvLines(info));
-}
 console.log(
 	info.commit
 		? `build-info: ${app} ${info.commit.slice(0, 7)} build ${info.build ?? "?"}`

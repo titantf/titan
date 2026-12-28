@@ -168,23 +168,6 @@ bool World_MonoculusEgg(int client, const char[] eventId)
 	}
 	World_PushAway(pos, 3.0);
 	Cons_Particle(pos, "eyeboss_tp_vortex", 5.0);
-	float target[3], angles[3], aside[3];
-	aside = pos; // the boss still comes where the player aimed
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (!Cons_IsValid(i) || !IsPlayerAlive(i))
-		{
-			continue;
-		}
-		GetClientAbsOrigin(i, target);
-		if (GetVectorDistance(pos, target) / 50.0 <= 5.0)
-		{
-			GetClientEyeAngles(i, angles);
-			aside[1] += 30.0;
-			TeleportEntity(i, aside, angles, NULL_VECTOR);
-			PrintToChat(i, "\x07FF4040You were pushed away due to a MONOCULUS spawn. Please type /stuck if you are stuck in a wall or object.");
-		}
-	}
 	DataPack pack;
 	CreateDataTimer(MONOCULUS_DELAY, Timer_MonoculusEgg, pack, TIMER_FLAG_NO_MAPCHANGE);
 	pack.WriteFloat(pos[0]);

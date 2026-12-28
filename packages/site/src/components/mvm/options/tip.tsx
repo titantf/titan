@@ -133,18 +133,20 @@ export function Tip({
 	);
 }
 
-/** A small icon that says more: hover, focus or tap it. */
-export function IconTip({
+/**
+ * A button with nothing to do but to say more: hover, focus or tap it. `Tip`
+ * is for a control that does something of its own.
+ */
+export function TapTip({
 	children,
 	className,
-	label,
-	text,
+	tip,
 }: {
-	/** The icon. */
-	children: ReactNode;
+	/** The button. */
+	children: ReactElement;
+	/** For the box of the tip. */
 	className?: string;
-	label: string;
-	text: string;
+	tip: ReactNode;
 }) {
 	const { onOpenChange, open, show } = useTip();
 	const finger = useRef(false);
@@ -159,22 +161,40 @@ export function IconTip({
 				onPointerDown={(event) => {
 					finger.current = event.pointerType === "touch";
 				}}
-				render={
-					<button
-						aria-description={text}
-						aria-label={label}
-						className={cn(
-							"relative inline-flex shrink-0 rounded-full text-muted-foreground transition-colors after:absolute after:-inset-2 pointer-coarse:after:-inset-3 hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
-							className
-						)}
-						type="button"
-					/>
-				}
+				render={children}
+			/>
+			<TooltipContent className={className}>{tip}</TooltipContent>
+		</Tooltip>
+	);
+}
+
+/** A small icon that says more: hover, focus or tap it. */
+export function IconTip({
+	children,
+	className,
+	label,
+	text,
+}: {
+	/** The icon. */
+	children: ReactNode;
+	className?: string;
+	label: string;
+	text: string;
+}) {
+	return (
+		<TapTip tip={text}>
+			<button
+				aria-description={text}
+				aria-label={label}
+				className={cn(
+					"relative inline-flex shrink-0 rounded-full text-muted-foreground transition-colors after:absolute after:-inset-2 pointer-coarse:after:-inset-3 hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
+					className
+				)}
+				type="button"
 			>
 				{children}
-			</TooltipTrigger>
-			<TooltipContent>{text}</TooltipContent>
-		</Tooltip>
+			</button>
+		</TapTip>
 	);
 }
 

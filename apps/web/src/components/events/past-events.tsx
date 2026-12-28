@@ -9,7 +9,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { QueryState } from "@/components/site/query-state";
+import { firstLoadError, QueryState } from "@/components/site/query-state";
 import { RememberedList } from "@/components/site/remembered-list";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -88,7 +88,7 @@ export function PastEvents() {
 							</EmptyHeader>
 						</Empty>
 					}
-					error={error}
+					error={firstLoadError({ data, error })}
 					errorTitle="Couldn't load past events"
 					isEmpty={shown.length === 0}
 					loading={isPending}

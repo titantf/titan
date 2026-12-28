@@ -28,6 +28,7 @@ import {
 } from "../staff-content/shared";
 import { deleteComment } from "./comments";
 import { commentNotFound, threadNotFound } from "./errors";
+import { settleLastActivity } from "./last-activity";
 import type { ObjectId } from "./mongo";
 import { threadUpdateLog } from "./removal";
 import { findThread, resolveTagIds, type Viewer } from "./shared";
@@ -293,6 +294,7 @@ export async function staffRestoreReply(
 				{ session }
 			);
 		}
+		await settleLastActivity(reply.threadId, session);
 		await logStaffAction(
 			actor,
 			`restored forum comment ${String(reply._id)} by "${reply.steamId}" in thread ${String(reply.threadId)} (removed by staff -> visible) reason: ${reason}`,

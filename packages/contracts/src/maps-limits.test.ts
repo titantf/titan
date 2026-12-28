@@ -21,6 +21,12 @@ describe("the mode of a map", () => {
 		}
 	});
 
+	test("a Deathrun map for the Saxton Hale plugin is Deathrun", () => {
+		expect(modeOfMap("vsh_dr_bank_v12a")).toBe("deathrun");
+		expect(modeOfMap("VSH_DR_Office_v2")).toBe("deathrun");
+		expect(modeOfMap("vsh_drejun_v3")).toBe("vsh");
+	});
+
 	test("anything else is other", () => {
 		expect(modeOfMap("tycoon_factory")).toBe("other");
 		expect(modeOfMap("billiards")).toBe("other");

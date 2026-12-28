@@ -14,8 +14,15 @@ const SEAL = new mongoose.Types.ObjectId();
 const entry = (
 	event: string,
 	holderId: FindEntry["holderId"],
-	serial = 1
-): FindEntry => ({ event, holderId, itemId: SEAL, serial });
+	serial = 1,
+	day = 1
+): FindEntry => ({
+	at: new Date(Date.UTC(2026, 11, day)),
+	event,
+	holderId,
+	itemId: SEAL,
+	serial,
+});
 
 const finders = (...entries: FindEntry[]) =>
 	petFinds(entries).map(({ userId }) => userId);
@@ -51,6 +58,15 @@ describe("a pet is found by", () => {
 		expect(
 			finders(...present, entry("traded", CAT), entry("unwrapped", CAT))
 		).toEqual([String(ANN), String(CAT)]);
+	});
+
+	test("the day they first had it, not a later one", () => {
+		const finds = petFinds([
+			entry("created", ANN, 1, 3),
+			entry("traded", BOB, 1, 4),
+			entry("traded", ANN, 1, 9),
+		]);
+		expect(finds.map(({ at }) => at.getUTCDate())).toEqual([3, 4]);
 	});
 
 	test("the owner of each copy: a present hides only itself", () => {

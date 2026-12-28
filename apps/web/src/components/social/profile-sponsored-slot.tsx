@@ -9,9 +9,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-
 import type { ServerView } from "@/components/servers/types";
 import { api } from "@/lib/api-client";
+import { optionalPart } from "@/lib/optional-part";
 import { livePoll } from "@/lib/query-policy";
 
 /** GET /api/servers/sponsored-by/:steamId */
@@ -21,8 +21,10 @@ export interface SponsoredServers {
 
 const ProfileSponsoredServers = dynamic(
 	() =>
-		import("./profile-sponsored-servers").then(
-			(m) => m.ProfileSponsoredServers
+		optionalPart(
+			import("./profile-sponsored-servers").then(
+				(m) => m.ProfileSponsoredServers
+			)
 		),
 	// A boundary of its own: the page stays while this loads (#2081).
 	{ loading: () => null }

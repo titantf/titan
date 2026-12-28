@@ -7,17 +7,21 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { mapPictureUrl } from "@/components/servers/modes";
 import { MissionBoard } from "@/components/stats/mission-board";
-import { missionTitle, missionWithMap } from "@/components/stats/mission-name";
-import { missionTimesHref } from "@/components/stats/mission-times";
+import { missionTitle } from "@/components/stats/mission-name";
+import {
+	missionChoices,
+	missionDescription,
+	missionTimesHref,
+} from "@/components/stats/mission-times";
 import { apiGetPublic, apiGetPublicOrNull } from "@/lib/api";
 import { loadMapCovers } from "@/lib/map-covers";
+import { optionalRead } from "@/lib/optional-read";
 import { orNotFound } from "@/lib/page-read";
-import { type PageSearchParams, paramOf } from "@/lib/search-query";
+import { readInterested } from "@/lib/read-interested";
+import type { PageSearchParams } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
-const CHOICES = ["season", "team", "x1000", "extended", "version", "invalid"];
-/** What the star times differ by; every team size is on the page. */
-const STAR_CHOICES = ["x1000", "extended"];
+const BOARD = "/api/stats/leaderboards/missions/board";
 
 interface Props {
 	params: Promise<{ mission: string }>;
@@ -25,42 +29,55 @@ interface Props {
 }
 
 /** The mission in the address with the chosen filters the read knows. */
-async function queryOf(props: Props, choices: readonly string[]) {
-	const search = await props.searchParams;
-	const query: Record<string, string> = {};
+async function queryOf(props: Props) {
+	let mission: string;
 	try {
-		query.mission = decodeURIComponent((await props.params).mission);
+		mission = decodeURIComponent((await props.params).mission);
 	} catch {
 		notFound();
 	}
-	for (const key of choices) {
-		const value = paramOf(search, key);
-		if (value) {
-			query[key] = value;
-		}
-	}
-	return query;
+	return { ...missionChoices(await props.searchParams), mission };
 }
 
 /** The records of the mission in the address, at the chosen filters. */
-const loadBoard = async (props: Props): Promise<MissionTimesBoard> =>
-	await orNotFound(
-		apiGetPublic<MissionTimesBoard>(
-			"/api/stats/leaderboards/missions/board",
-			await queryOf(props, CHOICES)
-		)
-	);
+async function loadBoard(props: Props): Promise<MissionTimesBoard> {
+	const { season, ...query } = await queryOf(props);
+	if (season) {
+		const board = await apiGetPublicOrNull<MissionTimesBoard>(BOARD, {
+			...query,
+			season,
+		});
+		if (board) {
+			return board;
+		}
+	}
+	// Without a season there never was: the mission is still there.
+	return await orNotFound(apiGetPublic<MissionTimesBoard>(BOARD, query));
+}
 
-const loadStars = async (props: Props): Promise<MissionStars | null> =>
-	await apiGetPublicOrNull<MissionStars>(
+/** The star times differ by difficulty; every team size is on the page. */
+async function loadStars(props: Props): Promise<MissionStars | null> {
+	const { extended, mission, x1000 } = await queryOf(props);
+	return await apiGetPublicOrNull<MissionStars>(
 		"/api/stats/leaderboards/missions/stars",
-		await queryOf(props, STAR_CHOICES)
+		{ extended, mission, x1000 }
 	);
+}
+
+/** Who wants to play the mission: its map is known from the board. */
+async function loadWant(board: Promise<MissionTimesBoard>) {
+	const { mission } = await board;
+	return await readInterested({
+		kind: "mission",
+		map: mission.map,
+		mission: mission.id,
+	});
+}
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
 	const { mission } = await loadBoard(props);
 	return pageMetadata({
-		description: `The fastest teams on ${missionWithMap(mission)} on Titan, and the best time of each wave.`,
+		description: missionDescription(mission),
 		// opengraph-image.tsx next to this page draws the mission's card.
 		image: null,
 		path: missionTimesHref(mission.id),
@@ -69,10 +86,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function MissionRecordsPage(props: Props) {
-	const [board, stars, list, covers] = await Promise.all([
-		loadBoard(props),
-		loadStars(props),
-		apiGetPublicOrNull<MissionTimesList>("/api/stats/leaderboards/missions"),
+	const reading = loadBoard(props);
+	const [board, want, stars, list, covers] = await Promise.all([
+		reading,
+		loadWant(reading),
+		// The records stand without the star times and the other missions (#3478).
+		optionalRead(loadStars(props)),
+		optionalRead(
+			apiGetPublic<MissionTimesList>("/api/stats/leaderboards/missions")
+		),
 		loadMapCovers(),
 	]);
 	return (
@@ -81,6 +103,7 @@ export default async function MissionRecordsPage(props: Props) {
 			cover={covers ? mapPictureUrl(covers, board.mission.map) : undefined}
 			stars={stars}
 			timed={list?.items ?? []}
+			want={want}
 		/>
 	);
 }

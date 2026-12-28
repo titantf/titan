@@ -35,10 +35,10 @@ void Links_Init()
 		}
 	}
 
-	RegConsoleCmd("sm_stuck", Command_JoinRed, "Join RED if you are stuck in spectator.");
-	RegConsoleCmd("sm_joinblu", Command_JoinBlu, "How to play on BLU in MvM.");
-	RegConsoleCmd("sm_joinblue", Command_JoinBlu, "How to play on BLU in MvM.");
-	RegConsoleCmd("sm_bwr", Command_JoinBlu, "How to play on BLU in MvM.");
+	RegConsoleCmd("sm_stuck", Command_JoinRed, "Join your team if you are stuck in spectator.");
+	RegConsoleCmd("sm_joinblu", Command_JoinBlu, "How to join BLU, where the mode lets you.");
+	RegConsoleCmd("sm_joinblue", Command_JoinBlu, "How to join BLU, where the mode lets you.");
+	RegConsoleCmd("sm_bwr", Command_JoinBlu, "How to join BLU, where the mode lets you.");
 	// sm_mc belongs to the titan-items Medic Cry shortcut (scripts/game/collisions.ts).
 	// sm_hop / sm_servers / sm_serverhop open the server hop menu of titan-hop.
 	RegConsoleCmd("sm_online", Command_Online, "Players online on every Titan server.");
@@ -61,7 +61,7 @@ public Action Command_Link(int client, int args)
 	Server_OpenWeb(client, g_Links[index].url);
 	if (StrEqual(g_Links[index].url, "https://steamcommunity.com/groups/titantf"))
 	{
-		PrintToChat(client, "\x07CCCCCCPlease reconnect to the server after joining our Steam group to gain access to our exclusive group member perks. Thank you for your support <3");
+		PrintToChat(client, "\x07CCCCCCMembers of our Steam group can claim free gems every day at titan.tf/dailies. Thank you for your support <3");
 	}
 	return Plugin_Handled;
 }
@@ -95,7 +95,21 @@ public Action Command_JoinRed(int client, int args)
 
 public Action Command_JoinBlu(int client, int args)
 {
-	ReplyToCommand(client, "%sThis is not a valid command on this server. To enable joining the blue team, use !votemenu and once successful spectate a robot and call for medic to take control of the robot.", TITAN_TAG_PLAIN);
+	int side = Titan_AotSide();
+	if (GameRules_GetProp("m_bPlayingMannVsMachine") != 0 && side != 0)
+	{
+		// Attack on Teufort: all players are on one side, and their vote (!side) changes it (#3560).
+		bool blu = side == view_as<int>(TFTeam_Blue);
+		ReplyToCommand(client, "%sAll players are on %s now. To vote for %s, type !side between waves.", TITAN_TAG_PLAIN,
+			blu ? "BLU" : "RED", blu ? "RED" : "BLU");
+		return Plugin_Handled;
+	}
+	if (GameRules_GetProp("m_bPlayingMannVsMachine") != 0)
+	{
+		ReplyToCommand(client, "%sIn MvM you defend on RED. BLU is the team of the robots, so you can't pick it.", TITAN_TAG_PLAIN);
+		return Plugin_Handled;
+	}
+	ReplyToCommand(client, "%sPress your change team key (. by default) to pick a team, where the mode lets you.", TITAN_TAG_PLAIN);
 	return Plugin_Handled;
 }
 

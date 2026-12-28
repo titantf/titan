@@ -202,12 +202,19 @@ judge "nothing works any more at $LEFT seconds" "$((LEFT == 0 && WORKS == 0))"
 shots scattergun 1 0 4 over; faster scattergun over 1
 sleep 18; DB=$(site ""); judge "the website has $(field seconds) seconds left" "$(($(field seconds) == 0))"
 
-say "!farmspot, and no target"
+say "!farmspot"
 shop; pick 6 '\[buy10\] 10 minutes: 1,000 gems'; pick buy10 'Buy 10 minutes for 1,000 gems'; mark; send 'farm_pick 10'
 check "Teleport is bought" 'Farm perks: 10 minutes of teleport bought for 1,000 gems'
 sleep 2; mark; send 'fp_say sm_farmspot'
 check "!farmspot goes to our target when nobody is AFK" 'Farm target: !farmspot took a player to .*Farm Target'
 new | grep 'FP chat' || true; send fp_look
+
+say "what another plugin gave" # titantf/titan#3249
+state; judge "only Teleport works (perks $WORKS)" "$((WORKS == 32))"
+mark; send 'fp_attr give'; check "the player has the attacks and speed of a boss" 'FP attr: fire 0\.50 reload 0\.50 speed 1\.50'
+sleep 4; mark; send fp_attr; check "4 seconds later the perks left them alone" 'FP attr: fire 0\.50 reload 0\.50 speed 1\.50'
+
+say "no target"
 send fp_away; send 'tf_bot_add 1 scout blue noquota "Plain Bot"'; sleep 5
 shop; check "without it, a bot is no target" 'No target right now / Strange weapons ignore bots'
 

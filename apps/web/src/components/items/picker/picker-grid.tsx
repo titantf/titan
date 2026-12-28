@@ -62,7 +62,10 @@ function TakeOneChip({
 	);
 }
 
-/** The name, what is inside a present you wrapped, and the Unusual effect. */
+/**
+ * The name, what is inside a present you wrapped, and the Unusual effect, all
+ * whole: on a touch screen no other place says them, a tap picks the item.
+ */
 function TileName({ blocked, item }: { blocked: boolean; item: PickerItem }) {
 	const shown = asPresent(item);
 	const inside = insideOf(item);
@@ -70,7 +73,7 @@ function TileName({ blocked, item }: { blocked: boolean; item: PickerItem }) {
 		<>
 			<span
 				className={cn(
-					"line-clamp-2 font-medium text-xs leading-tight",
+					"wrap-anywhere font-medium text-xs leading-tight",
 					blocked && "text-muted-foreground"
 				)}
 			>
@@ -80,12 +83,12 @@ function TileName({ blocked, item }: { blocked: boolean; item: PickerItem }) {
 				<ColouredText text={namedOr(shown.name, shown.customName)} />
 			</span>
 			{inside ? (
-				<span className="line-clamp-2 text-[11px] text-muted-foreground leading-tight">
+				<span className="wrap-anywhere text-[11px] text-muted-foreground leading-tight">
 					Inside: {insideName(inside)}
 				</span>
 			) : null}
 			{shown.unusual ? (
-				<span className="line-clamp-2 font-medium text-[#8650AC] text-[11px] leading-tight dark:text-[#C9A7E0]">
+				<span className="font-medium text-[#8650AC] text-[11px] leading-tight dark:text-[#C9A7E0]">
 					{shown.unusual.name}
 				</span>
 			) : null}

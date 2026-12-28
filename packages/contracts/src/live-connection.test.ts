@@ -52,10 +52,10 @@ function setup() {
 		return entry;
 	};
 	/** Open the latest connection and send `ready`. */
-	const ready = (resumed: boolean, id = "1") => {
+	const ready = (resumed: boolean, id = "1", scopes = ["public"]) => {
 		last().handlers.onOpen();
 		last().handlers.onText(
-			`id: ${id}\nevent: ready\ndata: {"live":"c","resumed":${resumed},"scopes":["public"]}\n\n`
+			`id: ${id}\nevent: ready\ndata: {"live":"c","resumed":${resumed},"scopes":${JSON.stringify(scopes)}}\n\n`
 		);
 	};
 	const fail = (status = 0, retryAfter: string | null = null) =>
@@ -205,6 +205,23 @@ describe("live connection", () => {
 		expect(t.opened).toHaveLength(2);
 		expect(t.opened[0]?.closed).toBe(true);
 		expect(t.last().lastEventId).toBe("3");
+	});
+
+	test("other scopes ask for a resync even when resumed", () => {
+		const t = setup();
+		t.connection.start();
+		t.ready(true, "1", ["public", "own"]);
+		t.connection.restart();
+		t.ready(true, "2", ["public", "own"]);
+		expect(t.resyncs()).toBe(0);
+		// The session was ended from another device.
+		t.fail(200);
+		t.timers.advance(liveRetryDelay(1, 1000, 0.5));
+		t.ready(true, "3");
+		expect(t.resyncs()).toBe(1);
+		t.connection.restart();
+		t.ready(true, "4");
+		expect(t.resyncs()).toBe(1);
 	});
 
 	test("a transport that ends while opening retries later", () => {

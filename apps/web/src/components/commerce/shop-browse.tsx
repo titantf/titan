@@ -16,12 +16,14 @@ import { useMe } from "@/hooks/use-me";
 
 import { useShopFavourites } from "./favourites";
 import { ShopChips, shopSummary } from "./shop-chips";
+import { ShopEmpty } from "./shop-empty";
 import {
 	DEFAULT_SHOP_FILTERS,
 	kindOfCategory,
 	PLUS_KIND,
 	SHOP_ORDERS,
 	SITE_LOOK_CATEGORY,
+	shopFiltersOn,
 	shopFiltersQuery,
 } from "./shop-filters";
 import { ShopGrid } from "./shop-grid";
@@ -126,6 +128,7 @@ export function ShopBrowse({
 	newIds,
 	titled,
 	onChange,
+	onEverything,
 	onInspect,
 	onLook,
 }: {
@@ -137,6 +140,8 @@ export function ShopBrowse({
 	/** Under the front page's shelves: with a title of its own. */
 	titled: boolean;
 	onChange: (patch: Partial<ShopGridView>) => void;
+	/** Shows the whole catalogue: no search, no type, no favourites. */
+	onEverything: () => void;
 	onInspect: (itemId: string) => void;
 	onLook: (look: string) => void;
 }) {
@@ -210,9 +215,7 @@ export function ShopBrowse({
 				extra={(inDrawer) =>
 					inDrawer ? <ShopChips {...chipProps} wrap /> : null
 				}
-				extraOn={Number(
-					favouritesOnly || category !== DEFAULT_SHOP_FILTERS.category
-				)}
+				extraOn={shopFiltersOn(category, favouritesOnly)}
 				filters={[]}
 				onClear={() => {
 					onChange({
@@ -255,11 +258,18 @@ export function ShopBrowse({
 			{perksOnly ? null : (
 				<ShopGrid
 					below={titled}
+					empty={
+						<ShopEmpty
+							category={category}
+							favouritesOnly={favouritesOnly}
+							onEverything={onEverything}
+							search={search}
+							siteMatches={perks.length > 0}
+						/>
+					}
 					faded={list.isPlaceholderData && !favouritesOnly}
-					favouritesOnly={favouritesOnly}
 					newIds={newIds}
 					onInspect={onInspect}
-					siteMatches={perks.length > 0}
 					state={shownState}
 				/>
 			)}

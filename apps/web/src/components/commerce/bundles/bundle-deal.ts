@@ -2,6 +2,8 @@
 // out every price; this only adds up the shop prices beside it.
 import type { MyShopBundle, ShopBundle } from "@hype/contracts/shop-bundles";
 
+import { type SaleBlock, saleBlockOf } from "../sale-block";
+
 export interface BundleDeal {
 	/** What the items still to get cost one by one. */
 	full: number;
@@ -33,6 +35,22 @@ export const hasWholeBundle = (
 	bundle: Pick<ShopBundle, "items">,
 	{ owned }: BundleDeal
 ): boolean => bundle.items.every(({ id }) => owned.has(id));
+
+/**
+ * Why the player cannot buy the rest of the bundle now, or null. Titan+ comes
+ * last: getting it helps only when nothing else is in the way.
+ */
+export function bundleBlock(
+	bundle: Pick<ShopBundle, "items">,
+	{ owned }: Pick<BundleDeal, "owned">,
+	plusUntil: string | null | undefined
+): SaleBlock | null {
+	const blocks = bundle.items
+		.filter(({ id }) => !owned.has(id))
+		.map((item) => saleBlockOf(item.saleRules, plusUntil, item.quantity))
+		.filter((block) => block !== null);
+	return blocks.find((block) => block !== "plus") ?? blocks[0] ?? null;
+}
 
 /** The deal as a shop item's price, for the shared price tag. */
 export const dealPrice = ({ full, price, sale }: BundleDeal) => ({

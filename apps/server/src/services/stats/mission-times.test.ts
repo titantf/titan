@@ -238,6 +238,15 @@ describe("board", () => {
 		});
 	});
 
+	test("a mission with only unranked runs has its page", async () => {
+		const popfile = "adv_night_shift";
+		await saveRun(300, { map: "koth_new", popfile, unranked: "cash" });
+		expect(await board(popfile)).toMatchObject({
+			items: [],
+			mission: { bestSeconds: null, map: "koth_new", runs: 0 },
+		});
+	});
+
 	test("the team, time and date of a run", async () => {
 		await makeProfile({ name: "Ada", steamId: sid(1) });
 		await saveRun(300, { extra: { waves: 6 } });

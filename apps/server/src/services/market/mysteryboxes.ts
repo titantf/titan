@@ -29,8 +29,9 @@ import {
 	InventoryError,
 	releaseHeldItems,
 } from "../inventory";
+import { brokenMessage, ITEM_BROKEN, isBroken } from "../inventory/broken";
 import { inventoryCopies } from "../inventory/item-copies";
-import { ITEM_WRAPPED, wrappedMessage } from "../inventory/wrapped";
+import { ITEM_WRAPPED, isWrapped, wrappedMessage } from "../inventory/wrapped";
 
 import {
 	type Actor,
@@ -134,19 +135,35 @@ export const createMysteryboxEffect = Effect.fn("market.createMysterybox")(
 		return yield* transaction((session) =>
 			Effect.gen(function* () {
 				yield* transferAllowedEffect({ actor, kind: "market", session });
-				// Every buyer sees what is in a bundle, so no present goes in one.
-				const present = yield* fromPromise(() =>
-					InventoryItemModel.exists({
-						_id: { $in: ids },
-						userId: actor.userId,
-						wrap: { $ne: null },
-					}).session(session)
+				// The picker leaves these out, but a copy can change while the form
+				// is open: say why, not that it is gone.
+				const rows = yield* fromPromise(() =>
+					InventoryItemModel.find(
+						{ _id: { $in: ids }, userId: actor.userId },
+						{ favourite: 1, "weapon.brokenAt": 1, wrap: 1 },
+						{ session }
+					).lean()
 				);
-				if (present) {
+				// Every buyer sees what is in a bundle, so no present goes in one.
+				if (rows.some(isWrapped)) {
 					return yield* marketFail(
 						409,
 						ITEM_WRAPPED,
 						wrappedMessage("put in a bundle")
+					);
+				}
+				if (rows.some(isBroken)) {
+					return yield* marketFail(
+						409,
+						ITEM_BROKEN,
+						brokenMessage("put in a bundle")
+					);
+				}
+				if (rows.some((row) => row.favourite)) {
+					return yield* marketFail(
+						409,
+						"FAVOURITE",
+						"Favourited items cannot be put in a bundle. Unfavourite them first."
 					);
 				}
 				const [box] = yield* fromPromise(() =>

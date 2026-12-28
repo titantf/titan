@@ -16,12 +16,14 @@ run-name: "Try ${{ inputs.patch }} | ${{ inputs.parts }} | ${{ inputs.groups }}"
 # push waited 2 minutes for a machine instead of 10 seconds.
 # There is no limit on whole runs: with one, a run that waited for its last job held
 # up every run behind it while lines stood empty. A run that only repeats the failed
-# parts and groups is through sooner. Restores caches, saves none.
-# A change to only the website, the apps for players or their shared packages gets one
-# test job, not five: the other packages' tests and the server tests that read those
-# folders (CLIENT_ONLY in scripts/ci/test-group.sh). The other server tests cannot see
-# such a change, and main runs all of them after the push. Groups that do not exist are
-# left out.
+# parts and groups is through sooner. Restores turbo's caches, saves none; bun's
+# downloads are not cached (why: ci.yml).
+# A change without server code (website, apps for players, docs, game files, workflows)
+# gets one test job, not five: the other packages' tests, the server tests that read
+# those folders and the server tests in the change (NO_SERVER in scripts/ci/test-group.sh).
+# The other server tests cannot see such a change, and main runs all of them after the
+# push. Groups that do not exist are left out. Type check and lint share one job: a job
+# of its own costs each of them a minute of setup and of waiting for its turn (#2980).
 on:
   workflow_dispatch:
     inputs:
@@ -71,7 +73,7 @@ jobs:
     outputs:
       lines: ${{ steps.lines.outputs.lines }}
       groups: ${{ steps.lines.outputs.groups }}
-      client: ${{ steps.lines.outputs.client }}
+      no_server: ${{ steps.lines.outputs.no_server }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { sparse-checkout: "scripts/ci", persist-credentials: false }
@@ -95,14 +97,13 @@ jobs:
           TEST_GROUPS: ${{ inputs.groups }} # not GROUPS: bash keeps that name for itself
         run: CHANGED="$RUNNER_TEMP/changed.txt" bun scripts/ci/trial-lines.ts
 
-  types:
-    name: "Type check (${{ matrix.part }}), side-${{ fromJSON(needs.lines.outputs.lines)[format('types-{0}', matrix.part)] }}"
-    if: ${{ contains(inputs.parts, 'types') }}
+  checks:
+    name: "${{ contains(inputs.parts, 'types') && (contains(inputs.parts, 'lint') && 'Type check and lint' || 'Type check') || 'Lint' }}, side-${{ fromJSON(needs.lines.outputs.lines)['checks'] }}"
+    if: ${{ contains(inputs.parts, 'types') || contains(inputs.parts, 'lint') }}
     needs: [lines]
-    concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)[format('types-{0}', matrix.part)] }}", queue: max }
+    concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)['checks'] }}", queue: max }
     runs-on: ubuntu-latest
-    timeout-minutes: 19
-    strategy: { fail-fast: false, matrix: { part: [packages, web] } }
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Apply the change
@@ -114,18 +115,31 @@ jobs:
         with: { bun-version-file: package.json }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: .node-version, package-manager-cache: false }
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
+      - name: Ultracite (Biome)
+        if: ${{ contains(inputs.parts, 'lint') }}
+        run: bun x ultracite check
+      - name: Repository hygiene (scripts/hygiene)
+        if: ${{ !cancelled() && contains(inputs.parts, 'lint') }}
+        run: bun run check:hygiene
+      - name: The CI scripts' own tests (scripts/ci)
+        if: ${{ !cancelled() && contains(inputs.parts, 'lint') }}
+        run: bun test scripts/ci
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() && contains(inputs.parts, 'types') }}
         continue-on-error: true
         # The paths must be those of ci.yml, or its caches are never found.
-        with: { path: ".turbo/cache\napps/web/tsconfig.tsbuildinfo", key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-try", restore-keys: "turbo-types-${{ runner.os }}-${{ matrix.part }}-" }
-      - name: Type check
-        run: bash scripts/ci/check-types.sh ${{ matrix.part }}
+        with: { path: ".turbo/cache\napps/web/tsconfig.tsbuildinfo", key: "turbo-types-${{ runner.os }}-packages-try", restore-keys: "turbo-types-${{ runner.os }}-packages-" }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() && contains(inputs.parts, 'types') }}
+        continue-on-error: true
+        with: { path: ".turbo/cache\napps/web/tsconfig.tsbuildinfo", key: "turbo-types-${{ runner.os }}-web-try", restore-keys: "turbo-types-${{ runner.os }}-web-" }
+      - name: Type check (packages)
+        if: ${{ !cancelled() && contains(inputs.parts, 'types') }}
+        run: bash scripts/ci/check-types.sh packages
+      - name: Type check (web)
+        if: ${{ !cancelled() && contains(inputs.parts, 'types') }}
+        run: bash scripts/ci/check-types.sh web
 
   tests:
     name: "Tests (${{ matrix.group }}), side-${{ fromJSON(needs.lines.outputs.lines)[format('tests-{0}', matrix.group)] }}"
@@ -151,50 +165,12 @@ jobs:
         with: { bun-version-file: package.json }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: .node-version, package-manager-cache: false }
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       - name: Tests
         env:
           GROUP: ${{ matrix.group }}
-          CLIENT_ONLY: ${{ needs.lines.outputs.client }}
+          NO_SERVER: ${{ needs.lines.outputs.no_server }}
         run: bash scripts/ci/test-group.sh "$GROUP"
-
-  lint:
-    name: "Lint, side-${{ fromJSON(needs.lines.outputs.lines)['lint'] }}"
-    if: ${{ contains(inputs.parts, 'lint') }}
-    needs: [lines]
-    concurrency: { group: "side-${{ fromJSON(needs.lines.outputs.lines)['lint'] }}", queue: max }
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Apply the change
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PATCH: ${{ inputs.patch }}
-        run: bash scripts/ci/apply-patch.sh "$PATCH"
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with: { bun-version-file: package.json }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version-file: .node-version, package-manager-cache: false }
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
-      - name: Ultracite (Biome)
-        run: bun x ultracite check
-      - name: Repository hygiene (scripts/hygiene)
-        if: ${{ !cancelled() }}
-        run: bun run check:hygiene
-      - name: The CI scripts' own tests (scripts/ci)
-        if: ${{ !cancelled() }}
-        run: bun test scripts/ci
 
   build:
     name: "Build, side-${{ fromJSON(needs.lines.outputs.lines)['build'] }}"
@@ -214,11 +190,6 @@ jobs:
         with: { bun-version-file: package.json }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: .node-version, package-manager-cache: false }
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         continue-on-error: true
@@ -278,11 +249,6 @@ jobs:
         with: { bun-version-file: package.json }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: .node-version, package-manager-cache: false }
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       - name: Plugin name collisions (with stock SourceMod)
         if: ${{ !cancelled() }}

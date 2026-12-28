@@ -967,6 +967,9 @@ Payload:
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{8,64}$"
     },
+    "teamSize": {
+      "type": "number"
+    },
     "unranked": {
       "type": "string",
       "enum": [
@@ -1437,6 +1440,9 @@ Payload:
     },
     "success": {
       "type": "boolean"
+    },
+    "teamSize": {
+      "type": "number"
     },
     "unranked": {
       "type": "string",

@@ -29,13 +29,17 @@ import {
 	readFeedChoice,
 	saveFeedChoice,
 } from "../../services/social/feed-choice";
-import { resolveProfile } from "../../services/social/profiles";
+import {
+	canViewProfile,
+	loadProfileDoc,
+	resolveProfile,
+} from "../../services/social/profiles";
 import { actorOf, viewerOf } from "./context";
 
 const feedQuery = cursorQuerySchema.extend({
 	/** Poll for posts newer than this post id (replaces load_new_posts / get_latest_postid). */
 	after: objectId.optional(),
-	/** Profile timeline: author key (SteamID64 etc.). */
+	/** Profile timeline: author key (SteamID64 etc.); empty when it is private. */
 	author: z.string().max(64).optional(),
 	scope: z.enum(FEED_SCOPES).default("all"),
 	...feedChoiceQuerySchema.shape,
@@ -54,7 +58,8 @@ export const feedListRoutes = new Hono<AppEnv>()
 		let authorId: string | undefined;
 		if (q.author) {
 			const ref = await resolveProfile(q.author);
-			if (!ref) {
+			// As the other lists of a profile: private means nothing to read here.
+			if (!(ref && canViewProfile(await loadProfileDoc(ref.steamId), viewer))) {
 				return c.json({ items: [], nextCursor: null });
 			}
 			authorId = String(ref.userId);

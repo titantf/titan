@@ -17,6 +17,7 @@ export function UserSearch({
 	basePath,
 	placeholder,
 }: {
+	/** The tab of the player's profile it opens (#3638). */
 	basePath: "/inventory" | "/collection";
 	placeholder?: string;
 }) {
@@ -37,7 +38,7 @@ export function UserSearch({
 				"/api/inventory/resolve",
 				{ q }
 			);
-			router.push(`${basePath}/${steamId}` as Route);
+			router.push(`/u/${steamId}${basePath}` as Route);
 		} catch (error) {
 			toastError(error);
 		} finally {

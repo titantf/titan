@@ -13,6 +13,7 @@ import {
 	offerBlocker,
 	sendOfferBody,
 	sideCount,
+	unlistedItems,
 	withItems,
 } from "./offer-draft";
 
@@ -168,5 +169,19 @@ describe("credits never buy gems", () => {
 		expect(
 			offerBlocker(draft({ mine: { credits: "1" }, theirs: { credits: "2" } }))
 		).toBeNull();
+	});
+});
+
+describe("unlistedItems", () => {
+	const listed = [entry("a", "Scattergun"), entry("b", "Bat")];
+
+	test("names an offered item that left the loaded inventory", () => {
+		expect(unlistedItems(["a", "gone", "b"], listed)).toEqual(["gone"]);
+		expect(unlistedItems(["a"], [])).toEqual(["a"]);
+	});
+
+	test("says nothing while the inventory loads, or when all are there", () => {
+		expect(unlistedItems(["a"], undefined)).toEqual([]);
+		expect(unlistedItems(["a", "b"], listed)).toEqual([]);
 	});
 });

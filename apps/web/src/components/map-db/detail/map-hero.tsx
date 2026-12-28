@@ -88,6 +88,10 @@ export function MapHero({
 		const next = moves[event.key];
 		if (count > 1 && next !== undefined) {
 			event.preventDefault();
+			// The picture in focus is about to hide: the region keeps the keyboard.
+			if ((event.target as Element).closest("fieldset")) {
+				event.currentTarget.focus({ preventScroll: true });
+			}
 			go(next);
 		}
 	};

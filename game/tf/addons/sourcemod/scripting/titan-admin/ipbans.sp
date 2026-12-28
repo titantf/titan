@@ -6,13 +6,15 @@
 // and players already in game are checked on every bootstrap. A ban made on
 // this server counts at once: its address (and the SteamID64 of a StAC ban, or
 // of a staff ban the website has not answered yet) is kept in memory until a later bootstrap or snapshot carries it (at most
-// 7 minutes after the website accepted it, while the API is online).
+// 7 minutes after the website accepted it, while the API is online). The
+// accounts are also in a file (hold-file.inc): a plugin update or a restart
+// while the website is down must not let a banned player back in.
 //
 // Mirroring: an admin's `sm_banip` becomes `admin.ban {withIp}` when the
 // address is exactly one connected player, else `admin.ip.ban`; `sm_unban
 // <ip>` becomes `admin.ip.unban`. Accepted bans are not stored locally.
 //
-// An IP address is never printed, logged or sent in a log event.
+// An IP address is never printed, logged, written to that file or sent in a log event.
 
 #define IPBAN_HASH_CHARS 16
 #define IPBAN_KICK "This connection is banned from Titan. Appeal at titan.tf/support"
@@ -20,6 +22,9 @@
 #define IPBAN_SETTLE_SECONDS 60
 /** By then a refresh (every 300 s in titan-api) carried it: the website's data decides. */
 #define IPBAN_HOLD_SECONDS 420
+/** The file of the accounts in g_hFresh, and how long a permanent ban stays in it (ADMIN_INGAME_BAN_MAX_MINUTES). */
+#define IPBAN_HOLD_FILE "bans"
+#define IPBAN_FILE_SECONDS 604800
 /** What an address in a log line or a reason becomes (same as the website). */
 #define IPBAN_MASK "[address]"
 
@@ -28,6 +33,7 @@ enum struct FreshBan
 {
 	int end;   // unix seconds, 0 = permanent
 	int sent;  // when the website accepted it, 0 = still queued
+	bool lost; // still queued when this plugin was loaded anew: the answer went to the one before it
 }
 
 static StringMap g_hFresh; // IP address or SteamID64 → FreshBan
@@ -35,6 +41,64 @@ static StringMap g_hFresh; // IP address or SteamID64 → FreshBan
 void IpBans_Init()
 {
 	g_hFresh = new StringMap();
+	HoldFile_Load(g_hFresh, IPBAN_HOLD_FILE, sizeof(FreshBan), FreshBan::end);
+	StringMapSnapshot keys = g_hFresh.Snapshot();
+	char key[64];
+	FreshBan ban;
+	for (int i = 0; i < keys.Length; i++)
+	{
+		keys.GetKey(i, key, sizeof(key));
+		if (g_hFresh.GetArray(key, ban, sizeof(ban)) && ban.sent == 0)
+		{
+			ban.lost = true;
+			g_hFresh.SetArray(key, ban, sizeof(ban));
+		}
+	}
+	delete keys;
+}
+
+/** Keep or drop (`ban.end` -1) a held ban, and write the accounts to the file: a crash must not lose one either. */
+static void IpBans_Put(const char[] key, FreshBan ban)
+{
+	if (ban.end == -1 ? !g_hFresh.Remove(key) : !g_hFresh.SetArray(key, ban, sizeof(ban)))
+	{
+		return;
+	}
+	if (StrContains(key, ".") != -1)
+	{
+		return; // an address
+	}
+	StringMap accounts = new StringMap();
+	StringMapSnapshot keys = g_hFresh.Snapshot();
+	char account[64];
+	FreshBan held;
+	for (int i = 0; i < keys.Length; i++)
+	{
+		keys.GetKey(i, account, sizeof(account));
+		if (StrContains(account, ".") != -1 || !g_hFresh.GetArray(account, held, sizeof(held)))
+		{
+			continue;
+		}
+		if (held.end == 0)
+		{
+			held.end = GetTime() + IPBAN_FILE_SECONDS;
+		}
+		accounts.SetArray(account, held, sizeof(held));
+	}
+	delete keys;
+	HoldFile_Save(accounts, IPBAN_HOLD_FILE, sizeof(FreshBan), FreshBan::end);
+	delete accounts;
+}
+
+/** The website is back: the ban of before the reload is on its way to it now. */
+static void IpBans_Found(const char[] key, FreshBan ban)
+{
+	if (ban.lost && TitanAPI_IsOnline())
+	{
+		ban.lost = false;
+		ban.sent = TitanAPI_Now();
+		IpBans_Put(key, ban);
+	}
 }
 
 /** Same ranges as `publicIp` in apps/server/src/services/game/server-admin/ip-bans.ts. */
@@ -63,7 +127,7 @@ void IpBans_Hold(const char[] key, int minutes)
 {
 	FreshBan ban;
 	ban.end = minutes > 0 ? TitanAPI_Now() + minutes * 60 : 0;
-	g_hFresh.SetArray(key, ban, sizeof(ban));
+	IpBans_Put(key, ban);
 }
 
 /** The website answered the ban of `key`: drop it, or keep it until its data shows it. */
@@ -76,16 +140,18 @@ void IpBans_Settle(const char[] key, TitanEventStatus status)
 	}
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
-		g_hFresh.Remove(key);
+		IpBans_Forget(key);
 		return;
 	}
 	ban.sent = TitanAPI_Now();
-	g_hFresh.SetArray(key, ban, sizeof(ban));
+	IpBans_Put(key, ban);
 }
 
 void IpBans_Forget(const char[] key)
 {
-	g_hFresh.Remove(key);
+	FreshBan ban;
+	ban.end = -1;
+	IpBans_Put(key, ban);
 }
 
 static bool IpBans_IsHeld(const char[] key)
@@ -95,12 +161,13 @@ static bool IpBans_IsHeld(const char[] key)
 	{
 		return false;
 	}
+	IpBans_Found(key, ban);
 	int now = TitanAPI_Now();
 	// A refresh with the same data answers 304 and fires no TitanAPI_OnBootstrap,
 	// so a ban lifted on the website before the next refresh would stay held.
 	if ((ban.end > 0 && ban.end <= now) || (ban.sent > 0 && now - ban.sent >= IPBAN_HOLD_SECONDS && TitanAPI_IsOnline()))
 	{
-		g_hFresh.Remove(key);
+		IpBans_Forget(key);
 		return false;
 	}
 	return true;
@@ -175,9 +242,10 @@ void IpBans_OnBootstrap()
 	{
 		keys.GetKey(i, key, sizeof(key));
 		g_hFresh.GetArray(key, ban, sizeof(ban));
+		IpBans_Found(key, ban);
 		if ((ban.sent > 0 && now - ban.sent >= IPBAN_SETTLE_SECONDS) || (ban.end > 0 && ban.end <= now))
 		{
-			g_hFresh.Remove(key);
+			IpBans_Forget(key);
 		}
 	}
 	delete keys;

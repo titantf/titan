@@ -39,7 +39,6 @@ export default async function DiscoverGuildsPage() {
 	const { rows } = boardFromList(list.items, null);
 	return (
 		<JoinView
-			asked={(mine?.requests ?? []).map((request) => request.guild.tag)}
 			leaders={rows.slice(0, LEADERS).map((row) => row.guild)}
 			links={{
 				board: "/guilds",
@@ -47,6 +46,7 @@ export default async function DiscoverGuildsPage() {
 				join: "/guilds/discover",
 				manage: "/guilds",
 			}}
+			pending={[...(mine?.invites ?? []), ...(mine?.requests ?? [])]}
 			signedIn={Boolean(me)}
 			suggestions={openGuilds(rows)}
 		/>

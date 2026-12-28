@@ -9,6 +9,7 @@
 # An empty server can be silent for a minute, so silence alone says too little too.
 # A disk that is nearly full is told to staff first (titantf/titan#2422), once a day while it stays full.
 # On the one server with $R/site-watch it also looks at the website, which cannot say itself that it is down (#2428).
+# The jobs around the game (HELPERS) are looked at too: staff hear of one that keeps failing (titantf/titan#4169).
 # Keep a stopped server down: sudo touch /srv/titan/health-hold (remove the file afterwards).
 # Lines in the journal: journalctl -t titan-health. A hang restart first saves the console tail with crash-capture.sh.
 set -u
@@ -18,6 +19,14 @@ PORT=$(sed -n 's/^TITAN_PORT=\([0-9]*\).*/\1/p' "${TITAN_ENV:-/etc/titan/server.
 TRIES=7; GAP=20; QUIET=60; LOAD_MAX=240; YOUNG=300
 DISK_FULL=92; DISK_FINE=90; DISK_TOLD=${TITAN_RUN:-/run}/titan-disk-full   # /run: it can be written on a full disk
 SITE=${TITAN_SITE:-https://titan.tf/api/servers}; SITE_LOOKS=3; SITE_BAD=${TITAN_RUN:-/run}/titan-site-bad; SITE_TOLD=${TITAN_RUN:-/run}/titan-site-told
+HELPER_LOOKS=3; HELPER_BAD=${TITAN_RUN:-/run}/titan-helper-bad; HELPER_TOLD=${TITAN_RUN:-/run}/titan-helper-told   # + the unit
+HELPERS="titan-mapfetch.service|map downloads and map changes
+weapon-config-pull.service|the x1000 weapon values
+titan-console-feed.service|the live console
+titan-stac-watch.service|the anti-cheat watch
+titan-log-memory.service|the copy of the game's logs
+titan-tf2-update.service|TF2 updates
+titan-files-check.service|the daily look at missions and plugins"
 # The terminal repeats what the Alchemy agent and staff type, maybe also while the game hangs.
 TYPED='^(status|stats|echo .*|sm .*|sm_[a-z_]+( .*)?)$'
 
@@ -66,8 +75,33 @@ site(){ # SITE_LOOKS checks in a row without an answer are 10 minutes: a release
 		: > "$SITE_TOLD"
 }
 
+helper(){ # UNIT WHAT. HELPER_LOOKS bad looks in a row are 10 minutes: one failed download is no news
+	local sub result bad=
+	sub=$(systemctl show "$1" -p SubState --value); result=$(systemctl show "$1" -p Result --value)
+	case "$sub" in start|start-pre|start-post) return ;; esac   # at work now: the next look tells
+	[ "${result:-success}" = success ] || bad=1
+	# one that runs on after an error, as the map helper did for 18 hours (titantf/titan#2941)
+	[ -n "$(journalctl -q -u "$1" --since -15min --no-pager -o cat -n 1 -g '^Traceback' 2>/dev/null)" ] && bad=1
+	[ -n "$bad" ] || { rm -f "$HELPER_BAD-$1" "$HELPER_TOLD-$1"; return; }
+	echo bad >> "$HELPER_BAD-$1"
+	[ "$(grep -c bad "$HELPER_BAD-$1")" -ge $HELPER_LOOKS ] || return
+	[ -n "$(find "$HELPER_TOLD-$1" -mmin -1440 2>/dev/null)" ] && return
+	log "helper $1 keeps failing ($sub, $result)"
+	journalctl -q -u "$1" --since -15min --no-pager -o cat -n 8 2>/dev/null |
+		timeout 60 python3 -I "$R/bin/staff-alert.py" helperFailed "A job of this server has failed for 10 minutes or longer: $2 ($1). The game itself runs on. The log of the job says why. You get this once a day while it lasts." > /dev/null 2>&1 &&
+		: > "$HELPER_TOLD-$1"
+}
+helpers(){
+	local unit what
+	while IFS='|' read -r unit what; do helper "$unit" "$what"; done <<< "$HELPERS"
+	for unit in $(systemctl list-units --all --plain --no-legend 'plugin-pull@*.service' | grep -oE '^plugin-pull@[^ ]+'); do
+		helper "$unit" "plugin updates"
+	done
+}
+
 disk
 site
+helpers
 [ -e "$R/health-hold" ] && { log "on hold ($R/health-hold), skip"; exit 0; }
 st=$(state)
 case "$st" in

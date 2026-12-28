@@ -24,6 +24,9 @@ const SOURCE =
 
 // A CustomUpgradesFile line that is not commented out.
 const UPGRADES_LINE = /^[ \t]*CustomUpgradesFile[ \t]+"?(?<file>[^"\s]+)/gimu;
+// A list the mission switches to while it runs, named by its whole path.
+const UPGRADES_PATH =
+	/^(?![ \t]*\/\/).*?scripts\/items\/(?<file>[\w.-]+\.txt)/gimu;
 const BLOB_SHA = /^[0-9a-f]{40}$/u;
 const ROW_SOURCE =
 	/^(titan|release:content-\d{8}-[a-z0-9-]+|potato-tf\/\w+@[0-9a-f]{40})$/u;
@@ -41,6 +44,13 @@ const content = read(`${FOLDER}/content.txt`)
 	});
 
 const files = readdirSync(join(GAME, POPS));
+/** The upgrade lists a popfile names, as paths below tf/. */
+const upgradeLists = (name: string) =>
+	[UPGRADES_LINE, UPGRADES_PATH].flatMap((line) =>
+		[...read(`${POPS}/${name}`).matchAll(line)].map(
+			(match) => `scripts/items/${match.groups?.file ?? ""}`
+		)
+	);
 const missions = files.filter((name) => name.startsWith("mvm_"));
 const rotation = read("server/rotations/mvm.txt")
 	.split("\n")
@@ -93,12 +103,22 @@ describe("Memes vs Machines missions (#962)", () => {
 				).toBe(true);
 			}
 			// An upgrade list a mission names is a file of the folder (scripts/items), listed in content.txt.
-			for (const match of read(`${POPS}/${name}`).matchAll(UPGRADES_LINE)) {
-				const file = `scripts/items/${match.groups?.file ?? ""}`;
+			for (const file of upgradeLists(name)) {
 				expect(existsSync(join(GAME, FOLDER, file))).toBe(true);
 				expect(content.some((row) => row.path === file)).toBe(true);
 			}
 		}
+	});
+
+	test("a list a mission switches to while it runs counts too (#4140)", () => {
+		expect(
+			new Set(upgradeLists("mvm_skangus_rc9_int_collateral_damage.pop"))
+		).toEqual(
+			new Set([
+				"scripts/items/mvm_upgrades_stinky.txt",
+				"scripts/items/mvm_upgrades_stinky_3.txt",
+			])
+		);
 	});
 
 	test("content.txt: every file pinned by its blob hash, the folder's own ones match", () => {
@@ -152,8 +172,7 @@ describe("Memes vs Machines missions (#962)", () => {
 		// A mission's upgrade list is listed for its own map, so its players get it.
 		for (const name of missions) {
 			const map = rotation.find((m) => name.startsWith(`${m}_`)) ?? "";
-			for (const match of read(`${POPS}/${name}`).matchAll(UPGRADES_LINE)) {
-				const file = `scripts/items/${match.groups?.file ?? ""}`;
+			for (const file of upgradeLists(name)) {
 				expect({
 					name,
 					listed: content.some((row) => row.map === map && row.path === file),

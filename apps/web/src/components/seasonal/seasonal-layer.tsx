@@ -14,6 +14,7 @@ import {
 	newYearWait,
 	readNewYearPreview,
 } from "@/lib/new-year-gate";
+import { optionalPart } from "@/lib/optional-part";
 import {
 	parseSeasonOverride,
 	resolveSeason,
@@ -27,14 +28,20 @@ import {
 
 // A fixed full-screen canvas drawn after hydration only: its own chunk,
 // loaded when snow falls.
-const Snowfall = dynamic(() => import("./snowfall").then((m) => m.Snowfall), {
-	ssr: false,
-});
+const Snowfall = dynamic(
+	() => optionalPart(import("./snowfall").then((m) => m.Snowfall)),
+	{
+		ssr: false,
+	}
+);
 
 // The New Year look and its fireworks: a chunk of its own, loaded only around
 // the turn of the year or for a preview.
 const NewYear = dynamic(
-	() => import("@/components/new-year/new-year").then((m) => m.NewYear),
+	() =>
+		optionalPart(
+			import("@/components/new-year/new-year").then((m) => m.NewYear)
+		),
 	{ ssr: false }
 );
 

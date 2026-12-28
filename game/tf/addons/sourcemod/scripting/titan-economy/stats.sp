@@ -292,7 +292,8 @@ public void Event_StatsObjectDestroyed(Event event, const char[] name, bool dont
 /** `cappers` holds one client index per byte. */
 public void Event_StatsPointCaptured(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!Stats_Counts())
+	// On Jump maps it is the end of a course, sent again after every class change.
+	if (!Stats_Counts() || Titan_MapStarts("jump_"))
 	{
 		return;
 	}

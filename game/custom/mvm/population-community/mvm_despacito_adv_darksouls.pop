@@ -375,7 +375,7 @@ WaveSchedule
 			WaitForAllDead "wave06"
 			WaitBeforeStarting 10
 			WaitBetweenSpawns 30
-			TotalCurrency 1000
+			TotalCurrency 0 // titan.tf: no tank comes here, so its 1000 is with the spies below (#3992)
 			
 			FirstSpawnOutput                                                                                                                                                            
 			{
@@ -394,7 +394,7 @@ WaveSchedule
 			WaitForAllDead "wave05"
 			WaitBeforeStarting 40
 			WaitBetweenSpawns 5
-			TotalCurrency 200		
+			TotalCurrency 1200		
 		
 			TFBot
 			{

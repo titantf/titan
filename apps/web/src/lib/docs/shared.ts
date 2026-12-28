@@ -84,12 +84,21 @@ export function searchLimit(raw: string | null | undefined): number {
 	return Math.min(value, DOCS_SEARCH_LIMIT);
 }
 
-const MARKDOWN_MARKS = /[*_`~]+|\[([^\]]*)\]\([^)]*\)|<\/?[a-zA-Z][^>]*>/g;
+/**
+ * In turn: a code span, an escaped character ("\_"), marks, a link, a tag. A
+ * "_" is a mark only at the edge of a word: vsh_maul is a name.
+ */
+const MARKDOWN_MARKS =
+	/`+([^`]+)`+|\\([^\w\s]|_)|[*~`]+|\b_+|_+\b|\[([^\]]*)\]\([^)]*\)|<\/?[a-zA-Z][^>]*>/g;
 
 /** Text without its Markdown marks, link targets and tags, on one line. */
 const unmarked = (text: string): string =>
 	text
-		.replace(MARKDOWN_MARKS, (_match, linkText?: string) => linkText ?? "")
+		.replace(
+			MARKDOWN_MARKS,
+			(_match, code?: string, escaped?: string, linkText?: string) =>
+				code ?? escaped ?? linkText ?? ""
+		)
 		.replace(WHITESPACE, " ")
 		.trim();
 

@@ -745,7 +745,7 @@ WaveSchedule
 			TotalCount 99
 			MaxActive 4
 			SpawnCount 2
-			WaitForAllDead "w5_tanksupport"
+			WaitForAllDead "w5_tanksupport_1"
 			WaitBeforeStarting 10
 			WaitBetweenSpawns 4
 			TotalCurrency 100
@@ -765,7 +765,7 @@ WaveSchedule
 			TotalCount 4
 			MaxActive 4
 			SpawnCount 2
-			WaitForAllDead "w5_tanksupport"
+			WaitForAllDead "w5_tanksupport_1"
 			WaitBeforeStarting 10
 			WaitBetweenSpawns 30
 			TotalCurrency 100

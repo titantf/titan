@@ -1,6 +1,6 @@
 "use client";
 
-import type { ShopBundle } from "@hype/contracts/shop-bundles";
+import type { ShopBundle, ShopBundles } from "@hype/contracts/shop-bundles";
 import { bundlePath } from "@hype/contracts/shop-paths";
 import type { Route } from "next";
 import Link from "next/link";
@@ -40,8 +40,8 @@ function BundleTile({ bundle }: { bundle: ShopBundle }) {
  * pictures and a row of their own (./themes-shelf.tsx). Not drawn when none is
  * on sale, nor while it is not known.
  */
-export function BundlesShelf() {
-	const bundles = (useBundles().data?.bundles ?? []).filter(
+export function BundlesShelf({ initial }: { initial?: ShopBundles }) {
+	const bundles = (useBundles(initial).data?.bundles ?? []).filter(
 		({ theme }) => theme === null
 	);
 	return bundles.length === 0 ? null : (

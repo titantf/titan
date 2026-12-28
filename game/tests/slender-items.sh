@@ -11,13 +11,14 @@
 #
 # Copies of the plugins are built for this test, and in them a bot called "Person <n>" is a player with a made-up SteamID.
 # The runner has no slender map, so the mode runs on koth_viaduct without pages, and the bosses are taken away.
-# Not tested here: menus, pets, a catch by a boss (a kill stands for it), and what an effect looks like.
+# Person 7 wears a player skin (titan-cosmetics). Not tested here: menus, pets, how a boss catches somebody (its death cam
+# is started by hand, and a kill stands for the rest), and what an effect looks like.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 NATIVEVOTES=6d7b84e3bbe87d9b436f356b5ac52e9b869eb171 # of sapphonie/sourcemod-nativevotes-updated (GPL-3.0)
-CHECKS=126 # of slender-items/steps.sp, each says ok or FAILED
+CHECKS=137 # of slender-items/steps.sp, each says ok or FAILED
 FIFO=/run/slender-items-console LOG=/var/log/srcds.log MAP=koth_viaduct PORT=18987
 say() { echo; echo "=== $*"; }
 smlog() { cat $SM/logs/L*.log 2>/dev/null | tr -d '\r' || true; }
@@ -107,10 +108,22 @@ static void Test_OnLog(int client, const char[] fn, const char[] what)
 }
 SP
 swap "$CONS/aoe.sp" '!IsPlayerAlive(target) || IsFakeClient(target)' '!IsPlayerAlive(target) || !Test_IsPerson(target)'
+# Person 7 has a player skin: the small robot of the class they play. The Demoman's file is named demo. The others are bots for titan-cosmetics.
+COSM=$SCRIPTING/titan-cosmetics
+swap "$COSM/globals.sp" 'IsClientInGame(client) && !IsFakeClient(client);' 'IsClientInGame(client) && (!IsFakeClient(client) || Test_HasSkin(client));'
+swap "$COSM/skin.sp" 'strcopy(model, size, g_sSkins[client][cls]);' 'strcopy(model, size, g_sSkins[client][cls]); if (Test_HasSkin(client)) { FormatEx(model, size, "models/bots/%s/bot_%s.mdl", g_sClassKeys[cls], g_sClassKeys[cls]); ReplaceString(model, size, "demoman", "demo"); }'
+cat >>"$COSM/globals.sp" <<'SP'
+
+bool Test_HasSkin(int client)
+{
+	char name[16];
+	return GetClientName(client, name, sizeof(name)) && StrEqual(name, "Person 7");
+}
+SP
 # What a player is told when an item is refused, in sourcemod.log.
 swap "$SCRIPTING/include/titan/common/chat.inc" 'VFormat(buffer, sizeof(buffer), format, 3);' 'VFormat(buffer, sizeof(buffer), format, 3); if (StrContains(buffer, "not consumed") != -1) LogMessage("CTELL %N: %s", client, buffer);'
 SPCOMP=$SPCOMP SM_INCLUDE=/tmp/sm/addons/sourcemod/scripting/include bash "$ROOT/game/scripts/compile.sh" --out /tmp/plugins \
-	titan-api.sp titan-chat.sp titan-consumables.sp >/tmp/compile.log 2>&1 || { tail -n 60 /tmp/compile.log; die "the plugins do not compile"; }
+	titan-api.sp titan-chat.sp titan-consumables.sp titan-cosmetics.sp >/tmp/compile.log 2>&1 || { tail -n 60 /tmp/compile.log; die "the plugins do not compile"; }
 for p in tests/slender-items-test server/plugins/tf2attributes; do
 	(cd /tmp && $SPCOMP "$ROOT/game/$p.sp" -i"$ROOT/game/tests" -i"$SCRIPTING" -i/tmp/sm/addons/sourcemod/scripting/include -i"$SCRIPTING/include" -o"/tmp/plugins/$(basename $p).smx") \
 		|| die "$p does not compile"
@@ -123,7 +136,7 @@ swap /tmp/api.py 'SLOT_ITEM = "Item_InflatableHead"' 'SLOT_ITEM = "Item_Anomaly"
 tf2_server
 for a in metamod sourcemod ripext tf2items; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
-cp /tmp/plugins/{titan-api,titan-chat,titan-consumables,tf2attributes,sf2,nativevotes,slender-items-test}.smx $SM/plugins/
+cp /tmp/plugins/{titan-api,titan-chat,titan-consumables,titan-cosmetics,tf2attributes,sf2,nativevotes,slender-items-test}.smx $SM/plugins/
 for f in cbasenpc collisionhook; do
 	cp "$(find /tmp/extensions -name "$f.ext.2.tf2.so" ! -path '*/x64/*' | head -n 1)" $SM/extensions/
 	cp "$(find /tmp/extensions -name "$f.txt" -path '*gamedata*' | head -n 1)" $SM/gamedata/

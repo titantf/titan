@@ -17,7 +17,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
-import { Fact } from "@/components/admin/bug-reports/bug-report-detail";
 import {
 	NoActionNote,
 	PlainText,
@@ -27,6 +26,7 @@ import {
 } from "@/components/admin/content/parts";
 import { reasonWords as forumReasonWords } from "@/components/admin/forum/forum-shared";
 import { useForumActions } from "@/components/admin/forum/use-thread-actions";
+import { Fact } from "@/components/admin/kit/fact";
 import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { RolePill, StatusPill } from "@/components/admin/kit/status-pill";
@@ -265,7 +265,7 @@ function Item({
 				{item.title ? (
 					<Fact label={TITLE_LABEL[type] ?? "Name"}>{item.title}</Fact>
 				) : null}
-				<Fact label="Author">
+				<Fact label="Author" long>
 					<ItemAuthor author={item.author} />
 				</Fact>
 				<Fact label="Written">

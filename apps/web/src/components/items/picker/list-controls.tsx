@@ -3,15 +3,10 @@
 // The sort, filters and switches of `ListBar`, in its row on a wide screen
 // and under each other in the phone's drawer.
 
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
+
+import { OnDemandSelect } from "@/components/core/on-demand-select";
 
 import { FacetSelect, FilterField, FilterPill } from "./facet-select";
 import type { FilterValue } from "./model";
@@ -56,18 +51,17 @@ export interface ListChoices {
 
 function SortSelect({ labels, onChange, options, value }: ListSort) {
 	return (
-		<Select onValueChange={(v) => (v ? onChange(v) : undefined)} value={value}>
-			<SelectTrigger aria-label="Sort" className="w-full min-w-0">
-				<SelectValue>{(v: string) => labels[v] ?? "Sort"}</SelectValue>
-			</SelectTrigger>
-			<SelectContent>
-				{options.map((option) => (
-					<SelectItem key={option} value={option}>
-						{labels[option]}
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
+		<OnDemandSelect
+			aria-label="Sort"
+			className="w-full min-w-0"
+			face={labels[value] ?? "Sort"}
+			onChange={onChange}
+			rows={options.map((option) => ({
+				label: labels[option] ?? option,
+				value: option,
+			}))}
+			value={value}
+		/>
 	);
 }
 

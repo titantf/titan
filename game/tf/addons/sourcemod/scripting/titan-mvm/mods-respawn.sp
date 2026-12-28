@@ -13,6 +13,9 @@
 // resets it. When neither holds it any more, RED's own time comes back and the downed respawn;
 // someone a teammate is reviving at that moment is left to the revive first (#1680).
 //
+// Three respawns of TF2 do not wait for that time (#3604): a Scout's, which only looks at the time of their death
+// (Mods_HoldScout), and a buyback and a class pick between two waves (Mods_OnRespawnCommand).
+//
 // Who is down is remembered by account: TF2 spawns a player who leaves and comes back as soon as they
 // pick a class, so they go down again. A defender who is dead but did not go down (they come from the
 // spectators in the middle of a wave) would wait for a respawn wave that never comes: they spawn at once.
@@ -24,6 +27,7 @@
 #define MODS_WIPE_DELAY 1.0      // after a death: a revive on the same tick and TF2's death handling are done
 #define MODS_RESPAWN_DELAY 0.5   // after the hold ends, before the downed respawn
 #define MODS_REVIVE_MARKER "titan_revive_marker" // targetname of titan-revives' markers; TF2's own have none
+#define MODS_STATE_DYING 3       // CTFPlayer's m_nPlayerState during the death animation and freeze cam
 #define MODS_REVIVE_TRIES 40     // looks at a player who is being revived, MODS_RESPAWN_DELAY apart (20 s)
 
 static bool g_bModsHeld;            // RED's respawn time is held
@@ -39,6 +43,8 @@ void Mods_RespawnInit()
 	g_hModsDown = new StringMap();
 	HookEvent("teamplay_round_start", Event_ModsRoundStart, EventHookMode_PostNoCopy);
 	HookEvent("player_team", Event_ModsLeftTeam);
+	AddCommandListener(Mods_OnRespawnCommand, "td_buyback");
+	AddCommandListener(Mods_OnRespawnCommand, "joinclass");
 }
 
 static bool Mods_RespawnPropOk()
@@ -81,6 +87,61 @@ void Mods_TickRespawns()
 	g_fModsSavedRespawn = now;
 	g_bModsHeld = true;
 	GameRules_SetPropFloat("m_TeamRespawnWaveTimes", MODS_RESPAWN_LOCK, view_as<int>(TFTeam_Red), true);
+}
+
+// ---- the respawns that do not wait ----
+
+/** A buyback, or a class pick between two waves: not while the player has to stay down. */
+public Action Mods_OnRespawnCommand(int client, const char[] command, int argc)
+{
+	if (client < 1 || !g_bModsHeld || !g_bModsDownHere[client] || !IsClientInGame(client) || IsPlayerAlive(client)
+		|| !Mods_CommandRespawns(command, GameRules_GetRoundState() == RoundState_BetweenRounds))
+	{
+		return Plugin_Continue;
+	}
+	Titan_PrintToChat(client, "You are down: that would bring you back, and this run is played without respawns.");
+	return Plugin_Handled;
+}
+
+/**
+ * TF2 brings a RED Scout back when the freeze cam ends. It counts from the time of their death, so that one goes far
+ * ahead once TF2 no longer counts them as dying: in the same command, before TF2 looks at who may respawn. Not
+ * earlier, the freeze cam needs the real time.
+ */
+static void Mods_HoldScout(int client)
+{
+	if (TF2_GetPlayerClass(client) == TFClass_Scout)
+	{
+		SDKUnhook(client, SDKHook_PreThinkPost, Mods_ScoutThink);
+		SDKHook(client, SDKHook_PreThinkPost, Mods_ScoutThink);
+	}
+}
+
+public void Mods_ScoutThink(int client)
+{
+	if (g_bModsHeld && g_bModsDownHere[client] && !IsPlayerAlive(client))
+	{
+		if (GetEntProp(client, Prop_Send, "m_nPlayerState") == MODS_STATE_DYING)
+		{
+			return;
+		}
+		SetEntPropFloat(client, Prop_Send, "m_flDeathTime", GetGameTime() + MODS_RESPAWN_LOCK);
+	}
+	SDKUnhook(client, SDKHook_PreThinkPost, Mods_ScoutThink);
+}
+
+/** The hold ends: the held Scouts died just now, for TF2. */
+static void Mods_ReleaseScouts()
+{
+	float now = GetGameTime();
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && !IsPlayerAlive(client)
+			&& GetEntPropFloat(client, Prop_Send, "m_flDeathTime") > now + MODS_RESPAWN_LOCK / 2.0)
+		{
+			SetEntPropFloat(client, Prop_Send, "m_flDeathTime", now);
+		}
+	}
 }
 
 // ---- who is down ----
@@ -187,6 +248,7 @@ void Mods_ReleaseRespawns(bool respawnDowned)
 	}
 	g_bModsHeld = false;
 	Mods_ClearDown();
+	Mods_ReleaseScouts();
 	if (Mods_RespawnPropOk())
 	{
 		GameRules_SetPropFloat("m_TeamRespawnWaveTimes", g_fModsSavedRespawn, view_as<int>(TFTeam_Red), true);
@@ -245,6 +307,7 @@ void Mods_DefenderDown(int client)
 	Mods_TickRespawns();
 	g_bModsDownHere[client] = true;
 	g_iModsDownTick[client] = GetGameTickCount();
+	Mods_HoldScout(client);
 	char key[16];
 	if (Mods_DownKey(client, key, sizeof(key)))
 	{

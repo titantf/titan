@@ -15,6 +15,14 @@ import { sectionImage, sectionOf } from "@/lib/og/sections";
 export const SITE_NAME = "titan.tf";
 /** Appended to every page title by the root layout's template. */
 export const TITLE_SUFFIX = "titan.tf";
+/**
+ * The tab title of a not-found.tsx, with the site's name written here. Next
+ * reads that file once for each slot of the layout (the page and @modal), the
+ * last time without the root layout's template, so a plain title loses it.
+ */
+export const missingTitle = (title: string): { absolute: string } => ({
+	absolute: `${title} · ${TITLE_SUFFIX}`,
+});
 /** Title of the home page (absolute: no suffix). */
 export const HOME_TITLE =
 	"titan.tf · Team Fortress 2 servers, trading and community";

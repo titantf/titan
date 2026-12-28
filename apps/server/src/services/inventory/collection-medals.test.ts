@@ -62,7 +62,7 @@ describe("medals and the collection book", () => {
 		invalidateStoreCatalog();
 		const book = await collectionBook(player.userId, "book", true);
 		expect(book).toMatchObject({ count: 0, total: 1 });
-		const sets = await collectionSetCounts(player.userId);
+		const { sets } = await collectionSetCounts(player.userId);
 		expect(sets.reduce((n, s) => n + s.total, 0)).toBe(1);
 		expect(sets.reduce((n, s) => n + s.owned, 0)).toBe(0);
 	});

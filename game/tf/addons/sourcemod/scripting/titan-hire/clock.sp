@@ -181,10 +181,26 @@ void Clock_MapEnd()
 	}
 }
 
-/** Say once why the clock stands still, or that it runs. */
+/**
+ * How long a job that stands still has: "5 minutes", or what is left of the wait before it. The site
+ * keeps the first deadline until the clock ran again, so a new reason gives no new time.
+ */
+static void Clock_WaitLeft(int job, char[] out, int maxlen)
+{
+	int seconds = HIRE_WAIT_SECONDS;
+	if (g_Jobs[job].waitIn > 0 && !StrEqual(g_Jobs[job].sent, "run"))
+	{
+		seconds = Hire_Left(g_Jobs[job].waitIn, g_Jobs[job].at);
+	}
+	int minutes = seconds > 60 ? (seconds + 30) / 60 : 1;
+	Format(out, maxlen, "%d minute%s", minutes, minutes == 1 ? "" : "s");
+}
+
+/** Say once why the clock stands still, or that it runs. Before its report: `sent` is still the state before. */
 static void Clock_Tell(int job, int hirer, int target)
 {
-	char left[32];
+	char left[32], wait[24], text[160];
+	Clock_WaitLeft(job, wait, sizeof(wait));
 	Titan_DurationToString(Hire_SecondsLeft(job), left, sizeof(left));
 	if (StrEqual(g_Jobs[job].state, "run"))
 	{
@@ -193,18 +209,21 @@ static void Clock_Tell(int job, int hirer, int target)
 	}
 	else if (StrEqual(g_Jobs[job].state, "left"))
 	{
-		Clock_Say(hirer, target, "The other player left. They have 5 minutes to come back. The clock stands still", left);
+		Format(text, sizeof(text), "The other player left. They have %s to come back. The clock stands still", wait);
+		Clock_Say(hirer, target, text, left);
 	}
 	else if (StrEqual(g_Jobs[job].state, "team"))
 	{
-		Clock_Say(hirer, target, "You two have to be on opposite teams, or the job ends in 5 minutes. The clock stands still", left);
+		Format(text, sizeof(text), "You two have to be on opposite teams, or the job ends in %s. The clock stands still", wait);
+		Clock_Say(hirer, target, text, left);
 	}
 	else if (StrEqual(g_Jobs[job].state, "away"))
 	{
-		Clock_Say(hirer, 0, "Your target is not in place. They have 5 minutes to go back. The clock stands still", left);
+		Format(text, sizeof(text), "Your target is not in place. They have %s to go back. The clock stands still", wait);
+		Clock_Say(hirer, 0, text, left);
 		if (target != 0)
 		{
-			Titan_PrintToChat(target, "You are not in place, so the clock stands still. The job ends in 5 minutes. %s",
+			Titan_PrintToChat(target, "You are not in place, so the clock stands still. The job ends in %s. %s", wait,
 				Clock_HasSpot() ? "Type !farmmarket to go to your spot." : "Type !afk to stand in place.");
 		}
 	}

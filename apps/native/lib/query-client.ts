@@ -15,6 +15,7 @@ import { AppState, Platform } from "react-native";
 import { APP_VERSION, apiFetch } from "@/lib/api";
 import { finishOwedSignOuts } from "@/lib/auth-client";
 import { retryDelay, shouldRetryMutation, shouldRetryQuery } from "@/lib/cache";
+import { clearDrafts, restorePosted } from "@/lib/drafts";
 import {
 	REPEAT_WINDOW_MS,
 	registerMutationReplay,
@@ -53,6 +54,7 @@ export const queryClient = new QueryClient({
 // same Idempotency-Key) — only for the account that made them.
 registerMutationReplay(queryClient, {
 	currentUserId: () => sessionGate.whenVerified(30_000),
+	keepText: (req, userId) => restorePosted(AsyncStorage, userId, req),
 	send: (req, idempotencyKey) =>
 		apiFetch(req.path, { body: req.body, idempotencyKey, method: req.method }),
 });
@@ -82,11 +84,15 @@ export const persistOptions = {
 	persister,
 };
 
-/** Forget every cached response and paused mutation (sign-out / account switch). */
+/**
+ * Forget every cached response, paused mutation and unsent text (sign-out /
+ * account switch).
+ */
 export async function clearQueryCache(): Promise<void> {
 	await queryClient.cancelQueries();
 	queryClient.clear();
 	await persister.removeClient();
+	await clearDrafts(AsyncStorage).catch(() => undefined);
 }
 
 let wired = false;

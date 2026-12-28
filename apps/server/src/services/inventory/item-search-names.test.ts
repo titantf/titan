@@ -98,6 +98,14 @@ describe("a multi-colour name tag is found by its words", () => {
 		expect(await found("")).toHaveLength(2);
 	});
 
+	test("without its accents and with a curly quote, by the database", async () => {
+		const pinata = await makeItem({ name: "Piñata" });
+		const cry = await makeItem({ name: "You're Next" });
+		expect(await found("pinata")).toEqual([String(pinata._id)]);
+		expect(await found("piñata")).toEqual([String(pinata._id)]);
+		expect(await found("you’re next")).toEqual([String(cry._id)]);
+	});
+
 	test("in the staff pickers", async () => {
 		const id = String((await makeTag())._id);
 		const search = "black knight";

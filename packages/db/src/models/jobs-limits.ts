@@ -27,7 +27,10 @@ const jobRunSchema = new Schema(
 			enum: ["running", "ok", "error", "interrupted"],
 			type: String,
 		},
-		/** End of the last successful run (overdue detection, /healthz). */
+		/**
+		 * End of the last successful run (overdue detection, /healthz). Of a
+		 * `catchUp` job its start: the slots up to then are done.
+		 */
 		lastSuccessAt: { type: Date },
 		lockedBy: { type: String },
 		lockedUntil: { default: () => new Date(0), type: Date },

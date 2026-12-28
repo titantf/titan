@@ -198,24 +198,24 @@ export function ClimbGame() {
 			{phase === "playing" && (
 				<div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 text-white sm:p-6">
 					<div>
-						<p className="font-semibold text-[11px] uppercase tracking-[0.2em] opacity-80">
+						<p className="font-semibold text-sm [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
 							Floor
 						</p>
 						<p className="font-display font-extrabold text-5xl tabular-nums leading-none [text-shadow:3px_3px_0_rgba(0,0,0,0.35)] sm:text-6xl">
 							{hud.floor}
 						</p>
-						<p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-1 font-semibold text-sm tabular-nums">
+						<p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 font-semibold text-sm tabular-nums">
 							<span className="size-3 rounded-full bg-[#f6c84f]" />
 							<Num value={hud.coins} />
 						</p>
 					</div>
-					<div className="text-right">
-						<p className="rounded-full bg-black/30 px-2.5 py-1 font-semibold text-xs">
-							{mode === "daily" ? `Daily #${day}` : "Free climb"}
-						</p>
-						<p className="mt-1.5 text-xs opacity-80">
-							Best {mode === "daily" ? best.today : best.all}
-						</p>
+					{/* Each line on its own dark pill: the scene behind can be as light
+					    as the letters. The loading line stands here too, away from the
+					    climber and the arrows. */}
+					<div className="flex flex-col items-end gap-1.5 font-semibold text-xs tabular-nums [&>p]:rounded-full [&>p]:bg-black/45 [&>p]:px-2.5 [&>p]:py-1">
+						<p>{mode === "daily" ? `Daily #${day}` : "Free climb"}</p>
+						<p>Best {mode === "daily" ? best.today : best.all}</p>
+						{loading !== null && <p>{loading}</p>}
 					</div>
 				</div>
 			)}
@@ -275,14 +275,9 @@ export function ClimbGame() {
 				</div>
 			)}
 
-			{loading !== null && (
-				<div
-					className={cn(
-						"pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center p-4",
-						// A phone's panel reaches the bottom edge and shows the line itself.
-						phase !== "playing" && "hidden sm:flex"
-					)}
-				>
+			{loading !== null && phase !== "playing" && (
+				// A phone's panel reaches the bottom edge and shows the line itself.
+				<div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden justify-center p-4 sm:flex">
 					<p className="rounded-full bg-black/55 px-3.5 py-1.5 font-semibold text-sm text-white tabular-nums">
 						{loading}
 					</p>

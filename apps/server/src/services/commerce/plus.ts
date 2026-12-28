@@ -110,11 +110,13 @@ export async function shortenPlus(
 	return previous - Math.max(now.getTime(), previous - ms);
 }
 
-/** When a subscription ends, on Titan's clock: "Sun, 1 Nov 2026, 00:00 UTC". */
-const formatEnd = (date: Date): string =>
-	isLifetime(date) ? "never (lifetime)" : formatUtcDateTime(date);
+/** "Your Titan+ now ends on Sun, 1 Nov 2026, 00:00 UTC.", or that it never ends. */
+export const plusEndLine = (until: Date): string =>
+	isLifetime(until)
+		? "Your Titan+ never ends."
+		: `Your Titan+ now ends on ${formatUtcDateTime(until)}.`;
 
-/** "Welcome to Titan Plus" notification (legacy text). */
+/** "Welcome to Titan+" notification, for a first purchase, a renewal and a trial. */
 export const notifyPlusRenewed = (
 	userId: Id,
 	until: Date,
@@ -122,8 +124,8 @@ export const notifyPlusRenewed = (
 ) =>
 	notify(
 		{
-			message: `Your Titan+ subscription has been renewed. Your subscription will now end on ${formatEnd(until)}.`,
-			payload: { plusUntil: until.toISOString() },
+			message: `Enjoy your perks. ${plusEndLine(until)}`,
+			payload: { href: "/plus/plan", plusUntil: until.toISOString() },
 			recipientId: userId,
 			title: "Welcome to Titan+",
 			type: "plus.renewed",
@@ -143,8 +145,8 @@ export const notifyPlusGift = (
 ) =>
 	notify(
 		{
-			message: `${why} Your Titan+ now ends on ${formatEnd(until)}.`,
-			payload: { plusUntil: until.toISOString() },
+			message: `${why} ${plusEndLine(until)}`,
+			payload: { href: "/plus/plan", plusUntil: until.toISOString() },
 			recipientId: userId,
 			title: "Titan+ added",
 			type: "plus.renewed",

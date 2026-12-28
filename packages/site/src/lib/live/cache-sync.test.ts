@@ -21,7 +21,8 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 function watch(
 	client: QueryClient,
 	queryKey: QueryKey,
-	meta?: Record<string, unknown>
+	meta?: Record<string, unknown>,
+	refetchInterval?: number | (() => number | false)
 ) {
 	let calls = 0;
 	const observer = new QueryObserver(client, {
@@ -31,6 +32,7 @@ function watch(
 			return Promise.resolve(calls);
 		},
 		queryKey,
+		refetchInterval,
 		retry: false,
 		staleTime: Number.POSITIVE_INFINITY,
 	});
@@ -138,6 +140,42 @@ describe("live hints in the query cache", () => {
 		t.sync.shown();
 		await settle();
 		expect(t.me.fetches()).toBe(2);
+	});
+
+	test("a poll that was due while the tab was hidden is made up for when shown", async () => {
+		const client = new QueryClient();
+		const sync = createLiveCacheSync(client, () => false);
+		const cards = watch(client, ["cards"], undefined, 60_000);
+		const channels = watch(client, ["channels"], undefined, () => 30_000);
+		const slow = watch(client, ["slow"], undefined, 2 * 60 * 60_000);
+		const rests = watch(client, ["rests"], undefined, () => false);
+		const once = watch(client, ["once"]);
+		const paused = watch(client, ["paused"], LIVE_PAUSED_META, 60_000);
+		const all = [cards, channels, slow, rests, once, paused];
+		await settle();
+		const fetches = () => all.map((query) => query.fetches());
+		// Everything is fresh: nothing to read.
+		sync.shown();
+		await settle();
+		expect(fetches()).toEqual([1, 1, 1, 1, 1, 1]);
+
+		// The tab was hidden for an hour.
+		for (const query of client.getQueryCache().getAll()) {
+			client.setQueryData(query.queryKey, 1, {
+				updatedAt: Date.now() - 60 * 60_000,
+			});
+		}
+		sync.shown();
+		await settle();
+		expect(fetches()).toEqual([2, 2, 1, 1, 1, 1]);
+		// Shown again right after: they are fresh.
+		sync.shown();
+		await settle();
+		expect(fetches()).toEqual([2, 2, 1, 1, 1, 1]);
+		for (const query of all) {
+			query.stop();
+		}
+		sync.stop();
 	});
 
 	test("losing the stream refetches what it covered, at once", async () => {

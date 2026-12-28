@@ -6,6 +6,7 @@ import type { ConfigsCurrentResponse } from "@hype/game-contract";
 
 import { configFor } from "../configs";
 import { withModePlugins } from "../plugin-uploads/manifest";
+import { offOnServer } from "../plugins";
 import { templateOfServer, templateRef } from "./lookup";
 import { currentConfigs } from "./resolve";
 
@@ -17,11 +18,14 @@ export async function configsForServer(
 	map: string
 ): Promise<ConfigsCurrentResponse> {
 	const template = await templateOfServer(serverId);
-	const resolved = await configFor(serverId, map, template);
+	const [resolved, off] = await Promise.all([
+		configFor(serverId, map, template),
+		offOnServer(serverId, template),
+	]);
 	// Plugins admins uploaded for this map's game mode load with it (#1749).
 	return withModePlugins(
 		serverId,
 		map,
-		currentConfigs(resolved, template ? templateRef(template) : null)
+		currentConfigs(resolved, template ? templateRef(template) : null, off)
 	);
 }

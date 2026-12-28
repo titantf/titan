@@ -2,6 +2,8 @@
 // the switches allow, the API's listings (GET /api/seo/sitemap and
 // /api/seo/sitemap/:type), the docs and the updates hub. Every read is a
 // public read shared through Next's data cache.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type {
 	SeoSitemapChunk,
 	SeoSitemapIndex,
@@ -32,16 +34,33 @@ import {
 
 const TRAILING_SLASH = /\/$/;
 
-/** When this server started: the build time stands in for it in dev. */
+/** When this server started: stands in for the build time in dev and CI. */
 const STARTED_AT = new Date().toISOString();
 
-/** When the running build was made (static pages change only with a build). */
+let imageBuiltAt: string | undefined;
+
+/**
+ * When the running build was made (static pages change only with a build): from
+ * the image's public/build-info.json (scripts/build-info), read once. Never a
+ * value of the build itself, which would empty the build cache (#991).
+ */
 export function builtAt(): string {
-	// Set by the image build (apps/web/.env.schema), like the footer's stamp.
-	const at = process.env.NEXT_PUBLIC_BUILD_TIME;
-	return at && !Number.isNaN(Date.parse(at))
-		? new Date(at).toISOString()
-		: STARTED_AT;
+	imageBuiltAt ??= readBuiltAt();
+	return imageBuiltAt;
+}
+
+function readBuiltAt(): string {
+	try {
+		const file = join(
+			/* turbopackIgnore: true */ process.cwd(),
+			"public",
+			"build-info.json"
+		);
+		const info = JSON.parse(readFileSync(file, "utf8")) as { builtAt: string };
+		return new Date(info.builtAt).toISOString();
+	} catch {
+		return STARTED_AT;
+	}
 }
 
 /** The site's origin without a trailing slash. */

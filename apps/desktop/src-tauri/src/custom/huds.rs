@@ -130,7 +130,12 @@ pub(super) async fn switch(state: &AppState, name: String, enabled: bool, runnin
     let tf2 = state.tf2().await?;
     let huds = listed(tf2.clone()).await?;
     if !huds.iter().any(|h| h.enabled == enabled && h.name == name) {
-        return Err(AppError::NotFound(name));
+        if enabled || entry_files(&tf2.disabled_dir(), &name).is_err() {
+            return Err(AppError::NotFound(name));
+        }
+        // Only some files of a HUD: it goes beside the one in use (#4156).
+        super::turn(state, name, true, running).await?;
+        return Ok(Vec::new());
     }
     let others: Vec<String> = huds
         .into_iter()
@@ -315,7 +320,10 @@ mod tests {
             "custom/toonhud/resource/clientscheme.res",
             "custom/hits/sound/ui/hitsound.wav",
             "custom_disabled/rayshud/scripts/hudlayout.res",
+            "custom_disabled/bars/resource/ui/bar.res",
         ]);
+        assert!(switch(&player.state, "bars".into(), false, closed).await.expect("add-on").is_empty());
+        assert!(player.tf("custom/bars/resource/ui/bar.res").exists());
         let parked = switch(&player.state, "rayshud".into(), false, closed).await.expect("switch");
         assert_eq!(parked, ["toonhud"]);
         assert_eq!(

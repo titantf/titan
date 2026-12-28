@@ -9,8 +9,8 @@ const SIZES = { xs: 18, sm: 24, md: 36, lg: 64, xl: 112 } as const;
 
 /**
  * A season level as a struck hex in its metal: Tin, Bronze (5), Silver (15),
- * Gold (30), Australium (50, the drifting 2026 gradient). Styles:
- * `.level-badge` in seasons.css.
+ * Gold (30), Australium (50, the 2026 gradient, which drifts on a large one).
+ * Styles: `.level-badge` in seasons.css.
  */
 export function LevelBadge({
 	level,
@@ -38,6 +38,7 @@ export function LevelBadge({
 			aria-label={`Level ${formatNumberFull(level)}, ${tier.name}`}
 			className={cn("level-badge", className)}
 			data-digits={Math.min(digits, 4)}
+			data-large={SIZES[size] >= SIZES.lg ? "" : undefined}
 			data-pop={pop ? "" : undefined}
 			data-season-motif={motif ?? undefined}
 			data-tier={tier.id}

@@ -116,6 +116,50 @@
 				}
 			}
 
+			// titan-server (#3473): a robot's items are found by name, not by a search through all items.
+			"CTFBot::AddItem"
+			{
+				"signature"	"CTFBot::AddItem"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"pszItemName"
+					{
+						"type"	"charptr"
+					}
+				}
+			}
+
+			"CEconItemSystem::GenerateRandomItem"
+			{
+				"signature"	"CEconItemSystem::GenerateRandomItem"
+				"callconv"	"thiscall"
+				"return"	"int"
+				"this"		"ignore"
+				"arguments"
+				{
+					"pCriteria"
+					{
+						"type"	"int"
+					}
+					"outEntityQuality"
+					{
+						"type"	"int"
+					}
+				}
+			}
+
+			// titan-server (#3443): a slow step of TF2's navigation data, spread over many frames.
+			"CTFNavMesh::ComputeInvasionAreas"
+			{
+				"signature"	"CTFNavMesh::ComputeInvasionAreas"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"ignore"
+			}
+
 			// titan-legends (#1208): no player heals a legend (Medic, dispenser, health pack...).
 			"CTFPlayer::TakeHealth"
 			{
@@ -392,6 +436,50 @@
 			{
 				"library"	"server"
 				"linux"		"@_Z11UTIL_RemoveP11CBaseEntity"
+			}
+
+			// titan-server (#3473).
+			"CTFBot::AddItem"
+			{
+				"library"	"server"
+				"linux"		"@_ZN6CTFBot7AddItemEPKc"
+			}
+
+			"CEconItemSystem::GenerateRandomItem"
+			{
+				"library"	"server"
+				"linux"		"@_ZN15CEconItemSystem18GenerateRandomItemEP22CItemSelectionCriteriaPi"
+			}
+
+			"GEconItemSchema"
+			{
+				"library"	"server"
+				"linux"		"@_Z15GEconItemSchemav"
+			}
+
+			"CEconItemSchema::GetItemDefinitionByName"
+			{
+				"library"	"server"
+				"linux"		"@_ZN15CEconItemSchema23GetItemDefinitionByNameEPKc"
+			}
+
+			// titan-server (#3443).
+			"CTFNavMesh::ComputeInvasionAreas"
+			{
+				"library"	"server"
+				"linux"		"@_ZN10CTFNavMesh20ComputeInvasionAreasEv"
+			}
+
+			"CTFNavArea::ComputeInvasionAreaVectors"
+			{
+				"library"	"server"
+				"linux"		"@_ZN10CTFNavArea26ComputeInvasionAreaVectorsEv"
+			}
+
+			"TheNavAreas"
+			{
+				"library"	"server"
+				"linux"		"@TheNavAreas"
 			}
 
 			"CTFPlayer::TakeHealth"

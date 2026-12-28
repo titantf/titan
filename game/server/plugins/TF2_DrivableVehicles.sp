@@ -5,6 +5,8 @@
 // - a death no longer turns players who were in no vehicle;
 // - no spawn from the server console or with a number under 1, and none when the server has no room for the prop;
 // - players are only checked against vehicles while the map has one (#2204: a trace per player and frame on every map);
+// - a spawn or a team change ends the seat, the engine stops with its driver, `!vehmenu` moves the seat in both modes, and
+//   nobody stays stuck in the vehicle when a wall or a roof is in the way;
 // - without the debug mode, the touch hooks that only served it, and More Colors.
 #pragma semicolon 1
 
@@ -77,7 +79,10 @@ public void OnPluginStart()
 	RegAdminCmd("sm_delveh", Command_RemoveVehicle, ADMFLAG_GENERIC, "Remove Aiming Vehicle");
 	RegAdminCmd("sm_delvehall", Command_RemoveVehicleAll, ADMFLAG_GENERIC, "Remove All Vehicle");
 
-	HookEvent("player_death", Event_PlayerDeath, EventHookMode_Post);
+	HookEvent("player_death", Event_LeaveSeat, EventHookMode_Post);
+	// No death: a move to spectator (AFK, `!move`), and a respawn while alive. The seat pulled them back from the spawn.
+	HookEvent("player_team", Event_LeaveSeat, EventHookMode_Post);
+	HookEvent("player_spawn", Event_LeaveSeat, EventHookMode_Post);
 	CreateTimer(1.0, Timer_AnyVehicle, _, TIMER_REPEAT);
 }
 
@@ -204,8 +209,9 @@ public int Handler_VehicleMenu(Menu menu, MenuAction action, int client, int sel
 			g_fPlayerData[client][6] = -5.0;
 		}
 
+		// Seat mode 0 puts the player on the seat with every command, so the new height is used by itself.
 		int iSeatNum = g_iPlayerInVehicle[client][0];
-		if (iSeatNum > 0)
+		if (iSeatNum > 0 && g_hSeatMode.IntValue == 1)
 		{
 			int iVehicle = EntRefToEntIndex(g_iPlayerInVehicle[client][1]);
 			if (iVehicle != INVALID_ENT_REFERENCE)
@@ -223,7 +229,7 @@ public int Handler_VehicleMenu(Menu menu, MenuAction action, int client, int sel
 	return 0;
 }
 
-public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
+public void Event_LeaveSeat(Event event, const char[] name, bool dontBroadcast)
 {
 	TF2_SetClientLeaveSeat(GetClientOfUserId(event.GetInt("userid")));
 }
@@ -243,7 +249,7 @@ public void OnMapStart()
 public void OnClientPutInServer(int client)
 {
 	ClearSeat(client);
-	for (int i = 0; i <= 4; i++)
+	for (int i = 0; i < sizeof(g_fPlayerData[]); i++)
 	{
 		g_fPlayerData[client][i] = 0.0;
 	}
@@ -303,16 +309,13 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	{
 		TF2_SetClientLeaveSeat(client);
 		g_fPlayerData[client][1] = GetGameTime() + ENTER_VEHICLE_CD;
-		for (int i = 0; i < sizeof(g_strVehicleSound); i++)
-		{
-			StopSound(iVehicle, SNDCHAN_AUTO, g_strVehicleSound[i]);
-		}
 	}
 
 	if (g_hSeatMode.IntValue == 0)
 	{
 		float fSeat[3];
 		TF2_GetVehicleSeatPosition(iVehicle, iSeatNum, fSeat);
+		fSeat[2] += g_fPlayerData[client][6];
 		TeleportEntity(client, fSeat, NULL_VECTOR, NULL_VECTOR);
 	}
 	return Plugin_Continue;

@@ -1,8 +1,8 @@
 /**
  * What the share cards of a player's inventory and collection show (#435),
  * and whether a player's items may be named outside the site at all.
- * The API refuses a private inventory, but not the items of a player whose
- * profile is private or who is banned: `ownerIsOpen` checks those here.
+ * The API refuses a private inventory and a private profile, but not the items
+ * of a player who is banned: `ownerIsOpen` checks that here.
  */
 import { plainPlayerName, plainText } from "@hype/contracts/colour-codes";
 import type {

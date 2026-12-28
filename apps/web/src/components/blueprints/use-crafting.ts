@@ -10,8 +10,6 @@ import {
 	type CraftResponse,
 	type OwnedItem,
 } from "@hype/contracts/blueprints";
-import type { LoadoutPresetsResponse } from "@hype/contracts/loadout-presets";
-import type { WeaponLoadout } from "@hype/contracts/weapon-loadout";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
@@ -77,51 +75,16 @@ interface Freeing {
 	lock: FreeableLock;
 }
 
-/** Take a weapon out of every class and preset that uses it. */
-async function unequipWeapon(inventoryId: string): Promise<void> {
-	const { presets } = await api.get<WeaponLoadout>(
-		"/api/inventory/loadout/weapons"
-	);
-	for (const { picks, preset } of presets) {
-		for (const pick of picks) {
-			if (pick.inventoryId === inventoryId) {
-				// biome-ignore lint/performance/noAwaitInLoops: one slot after the other, a copy is in a few at most
-				await api.put(
-					`/api/inventory/loadout/${preset}/weapons/${pick.classType}/${pick.slot}`,
-					{ inventoryId: null }
-				);
-			}
-		}
-	}
-}
-
-/** Take any other item off, in every preset and class (#2024). */
-async function unequipItem(itemId: string): Promise<void> {
-	const { layers } = await api.get<LoadoutPresetsResponse>(
-		"/api/inventory/loadout/presets"
-	);
-	for (const [layer, slots] of Object.entries(layers)) {
-		for (const { item, slot } of slots) {
-			if (item?.itemId === itemId) {
-				// biome-ignore lint/performance/noAwaitInLoops: one slot after the other, they change the same loadout
-				await api.delete(`/api/inventory/loadout/${layer}/${slot}`);
-			}
-		}
-	}
-}
-
-const unequip = ({ id, itemId, single }: OwnedItem): Promise<void> =>
-	single ? unequipWeapon(id) : unequipItem(itemId);
-
-const free = ({ item, lock }: Freeing): Promise<unknown> =>
-	lock === "favourite"
-		? api.post(
-				`/api/inventory/items/${encodeURIComponent(item.id)}/favourite`,
-				{
-					favourite: false,
-				}
-			)
-		: unequip(item);
+/**
+ * Takes one lock off, in one request: the server takes the item off in every
+ * preset and class or in none, also when the page is closed right after.
+ */
+export const freeItem = ({ item, lock }: Freeing): Promise<unknown> => {
+	const id = encodeURIComponent(item.id);
+	return lock === "favourite"
+		? api.post(`/api/inventory/items/${id}/favourite`, { favourite: false })
+		: api.delete(`/api/inventory/loadout/items/${id}`);
+};
 
 const FREE_VIEWS = [
 	instantView<CraftingState, Freeing>({
@@ -142,7 +105,7 @@ export function useFreeItem() {
 		failed: () => "The item was not changed",
 		onSaved: (_result, { lock }) => toast.success(FREE_TEXT[lock].done),
 		refresh: invalidate,
-		save: free,
+		save: freeItem,
 		scope: CRAFTING_KEY,
 		views: FREE_VIEWS,
 	});

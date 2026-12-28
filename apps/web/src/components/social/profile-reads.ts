@@ -1,3 +1,7 @@
+import {
+	type FeaturedStatsView,
+	featuredStatsPath,
+} from "@hype/contracts/featured-stats";
 import type { LegendPlayerStats } from "@hype/contracts/legends-stats";
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import type { PlayerSeasonsResponse } from "@hype/contracts/progression";
@@ -6,8 +10,11 @@ import type {
 	TradeReputation,
 } from "@hype/contracts/trade-reputation";
 
+import type { SponsoredServers } from "@/components/social/profile-sponsored-slot";
 import { apiGet } from "@/lib/api";
 import { inTime } from "./in-time";
+
+export const STEAMID64_RE = /^\d{17}$/u;
 
 /** The Legends section of the Statistics tab (#870); null when the hunt is
  * off or the profile is private to the viewer. */
@@ -56,4 +63,26 @@ export async function profileLateOf(steamId: string): Promise<ProfileLate> {
 		),
 	]);
 	return { levels, seasons, trade };
+}
+
+/** The stats the player features in the hero (#963), read live. */
+export function featuredStatsOf(
+	steamId: string
+): Promise<FeaturedStatsView | null> {
+	return STEAMID64_RE.test(steamId)
+		? apiGet<FeaturedStatsView>(featuredStatsPath(steamId)).catch(() => null)
+		: Promise.resolve(null);
+}
+
+/** The servers they sponsor now (#1169); null when none (no section). */
+export async function sponsoredOf(
+	steamId: string
+): Promise<SponsoredServers | null> {
+	if (!STEAMID64_RE.test(steamId)) {
+		return null;
+	}
+	const sponsored = await apiGet<SponsoredServers>(
+		`/api/servers/sponsored-by/${steamId}`
+	).catch(() => null);
+	return sponsored && sponsored.servers.length > 0 ? sponsored : null;
 }

@@ -7,6 +7,7 @@ import {
 	DonationModel,
 	FoundEntryModel,
 	InventoryItemModel,
+	ItemHistoryModel,
 	NotificationModel,
 	PLUS_LIFETIME,
 	PLUS_MONTH_MS,
@@ -180,6 +181,27 @@ describe("monthly Titan+ chest", () => {
 		});
 		await payPlusChests(NOW);
 		expect(await chestsOf(userId)).toBe(1);
+	});
+
+	test("a member with only a used Titan+ pass gets it", async () => {
+		const userId = await member({ months: 0, plusUntil: at(20) });
+		await payPlusChests(NOW);
+		expect(await chestsOf(userId)).toBe(0);
+
+		await ItemHistoryModel.create({
+			at: at(-11),
+			event: "used",
+			fromUserId: userId,
+			itemId: await makeItem({ function: "Item_GiftPlus" }),
+			location: "gone",
+			seq: 1,
+			serial: 900_000_001,
+			userIds: [userId],
+			via: "applied",
+		});
+		await payPlusChests(NOW);
+		expect(await chestsOf(userId)).toBe(1);
+		expect(await eggsOf(userId)).toBe(1);
 	});
 
 	test("lifetime members get it, banned ones do not", async () => {

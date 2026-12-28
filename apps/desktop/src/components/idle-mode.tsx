@@ -56,6 +56,7 @@ export function IdleModeRow() {
 						value={idle.pick ?? ""}
 					/>
 					<Button
+						className="min-w-24"
 						disabled={!idle.canStart}
 						onClick={() => idle.start()}
 						variant="outline"

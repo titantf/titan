@@ -6,8 +6,9 @@
 //      bun test src/services/game/economy/season-stats.test.ts
 
 import { describe, expect, test } from "bun:test";
-import { SeasonPlayerModel } from "@hype/db";
+import { GamePlayerRevModel, SeasonPlayerModel } from "@hype/db";
 
+import { handleChange } from "../core/rev-changes";
 import {
 	A,
 	joined,
@@ -85,5 +86,29 @@ describe("season stats (counters)", () => {
 		await sim.flush();
 		await sim.drain();
 		expect((await seasonStats(A))?.damage ?? 0).toBe(0);
+	});
+});
+
+describe("season rev watch", () => {
+	const seasonRev = async (fields: Record<string, unknown>) => {
+		await handleChange({
+			_id: {},
+			clusterTime: { i: 1, t: 1_900_000_000 },
+			fullDocument: { steamId: A },
+			ns: { coll: "season_players" },
+			operationType: "update",
+			updateDescription: { updatedFields: fields },
+		});
+		const row = await GamePlayerRevModel.findOne({ steamId: A }).lean<{
+			revs?: Record<string, string>;
+		}>();
+		return row?.revs?.season;
+	};
+
+	test("season stats do not send the section again, season XP does (#3454)", async () => {
+		expect(
+			await seasonRev({ "stats.damage": 900, "stats.kills": 3 })
+		).toBeUndefined();
+		expect(await seasonRev({ xp: 1200 })).toBe("1900000000000001");
 	});
 });

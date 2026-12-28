@@ -153,10 +153,14 @@ describe("a sent form", () => {
 		expect(edits[0]?.body.content).toContain("Not attached:");
 	});
 
-	test("says so when the account is not linked, the limit is reached or the backend is down", async () => {
+	test("says so when the account is not linked or banned, the limit is reached or the backend is down", async () => {
 		for (const [answer, words] of [
 			[{ skipped: [], status: "not_linked", ticket: null }, "To link it"],
 			[{ skipped: [], status: "rate_limited", ticket: null }, "ten minutes"],
+			[
+				{ skipped: [], status: "banned", ticket: null },
+				`appeal it at ${SITE}/banned`,
+			],
 			[new Error("backend timed out"), "Something went wrong"],
 		] as const) {
 			const { edits, forms, handle } = setup(

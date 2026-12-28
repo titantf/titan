@@ -1,6 +1,8 @@
 // titan-autoplay: the basics of each class. Which weapon to hold, when to
 // press fire, and the jobs of Medic, Engineer and Spy.
 
+#include "weapons.sp"
+
 #define METAL_SENTRY 130
 #define METAL_DISPENSER 100
 #define ENGINEER_NEST 900.0   // builds this near the objective
@@ -29,24 +31,6 @@ void Class_Reset(int client)
 	g_Work[client].boltAt = 0.0;
 	g_Work[client].tapAt = 0.0;
 	g_Work[client].workOn = INVALID_ENT_REFERENCE;
-}
-
-/** Rounds left for a weapon: the clip plus what is carried. Melee and beams have plenty. */
-static int Class_Rounds(int client, int weapon)
-{
-	int clip = GetEntProp(weapon, Prop_Send, "m_iClip1");
-	int type = GetEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType");
-	if (type < 0)
-	{
-		return 100;
-	}
-	return (clip > 0 ? clip : 0) + GetEntProp(client, Prop_Send, "m_iAmmo", _, type);
-}
-
-static int Class_Usable(int client, int slot)
-{
-	int weapon = GetPlayerWeaponSlot(client, slot);
-	return weapon > MaxClients && Class_Rounds(client, weapon) > 0 ? weapon : -1;
 }
 
 bool Class_NeedsAmmo(int client)
@@ -95,7 +79,7 @@ bool Class_Goal(int client, const float origin[3], bool fighting)
 	{
 		int patient = Sense_Patient(client, origin);
 		g_Sight[client].hurtMate = patient > 0 ? GetClientUserId(patient) : 0;
-		if (patient > 0)
+		if (patient > 0 && Goal_Allowed(client, Goal_Class))
 		{
 			GetClientAbsOrigin(patient, at);
 			g_Goal[client].kind = Goal_Class;
@@ -132,6 +116,10 @@ bool Class_Goal(int client, const float origin[3], bool fighting)
 	if (Class_NeedsWrench(job))
 	{
 		g_Work[client].workOn = EntIndexToEntRef(job);
+	}
+	if (!Goal_Allowed(client, Goal_Class))
+	{
+		return false; // no way there a moment ago
 	}
 	GetEntPropVector(job, Prop_Data, "m_vecAbsOrigin", at);
 	g_Goal[client].kind = Goal_Class;
@@ -219,28 +207,6 @@ enum struct Act
 	int fire;         // buttons pressed once the aim is right
 }
 
-/** Speed of what the weapon shoots; 0 = hits at once. */
-static float Class_ShotSpeed(const char[] classname)
-{
-	if (StrContains(classname, "rocketlauncher") != -1 || StrContains(classname, "particle_cannon") != -1)
-	{
-		return 1100.0;
-	}
-	if (StrContains(classname, "grenadelauncher") != -1 || StrContains(classname, "cannon") != -1)
-	{
-		return 1200.0;
-	}
-	if (StrContains(classname, "flaregun") != -1 || StrContains(classname, "crossbow") != -1 || StrContains(classname, "compound_bow") != -1)
-	{
-		return 2200.0;
-	}
-	if (StrContains(classname, "syringegun") != -1 || StrContains(classname, "pipebomblauncher") != -1)
-	{
-		return 1000.0;
-	}
-	return 0.0;
-}
-
 /** Fills `act` for the class: weapon, aim and buttons. */
 void Class_Act(int client, const float origin[3], const float eye[3], Act act)
 {
@@ -281,12 +247,19 @@ void Class_Act(int client, const float origin[3], const float eye[3], Act act)
 		{
 			Sense_Centre(patient, act.at);
 			float dist = GetVectorDistance(eye, act.at);
-			if (dist < 430.0 && Sense_CanSee(eye, patient))
+			if (dist < 430.0 && GetPlayerWeaponSlot(client, 1) > MaxClients && Sense_CanSee(eye, patient))
 			{
 				act.weapon = GetPlayerWeaponSlot(client, 1);
 				act.look = true;
 				act.cone = 12.0;
 				act.fire = IN_ATTACK;
+				// The beam stays on its old target while fire is held, so let go once.
+				int healed = HasEntProp(act.weapon, Prop_Send, "m_hHealingTarget") ? GetEntPropEnt(act.weapon, Prop_Send, "m_hHealingTarget") : -1;
+				if (healed > 0 && healed != patient && now >= g_Work[client].tapAt)
+				{
+					g_Work[client].tapAt = now + 1.0;
+					act.fire = 0;
+				}
 				bool danger = GetClientHealth(client) < 60 || GetClientHealth(patient) < 70;
 				if (danger && now - g_Sight[client].seenAt < 2.0)
 				{
@@ -319,6 +292,7 @@ static void Class_Fight(int client, TFClassType class, const float eye[3], Act a
 	// The weapon: the first one that has rounds and reaches.
 	int primary = Class_Usable(client, 0), secondary = Class_Usable(client, 1), melee = GetPlayerWeaponSlot(client, 2);
 	int weapon = primary != -1 ? primary : (secondary != -1 ? secondary : melee);
+	bool sapping = false;
 	if (class == TFClass_Pyro)
 	{
 		act.near = 220.0;
@@ -361,13 +335,14 @@ static void Class_Fight(int client, TFClassType class, const float eye[3], Act a
 				weapon = melee;
 			}
 		}
-		else if (secondary != -1 && dist < 300.0 && enemy > MaxClients)
+		else if (dist < 300.0 && GetPlayerWeaponSlot(client, 1) > MaxClients && Class_CanSap(enemy))
 		{
 			act.near = 20.0;
-			weapon = secondary; // sapper
+			weapon = GetPlayerWeaponSlot(client, 1); // sapper
+			sapping = true;
 		}
 	}
-	if (dist < 75.0 && melee > MaxClients && class != TFClass_Pyro && class != TFClass_Heavy)
+	if (dist < 75.0 && !sapping && melee > MaxClients && class != TFClass_Pyro && class != TFClass_Heavy)
 	{
 		weapon = melee;
 	}
@@ -380,7 +355,7 @@ static void Class_Fight(int client, TFClassType class, const float eye[3], Act a
 
 	char classname[64];
 	GetEntityClassname(weapon, classname, sizeof(classname));
-	if (weapon == melee || (class == TFClass_Spy && weapon == secondary))
+	if (weapon == melee || sapping)
 	{
 		act.near = 20.0;
 		act.cone = 25.0;
@@ -424,6 +399,16 @@ static void Class_Fight(int client, TFClassType class, const float eye[3], Act a
 		act.fire = dist < 380.0 ? IN_ATTACK : 0;
 		return;
 	}
+	if (StrContains(classname, "sniperrifle_classic") != -1)
+	{
+		// The Classic charges while fire is held and shoots when it is let go.
+		if (now - g_Work[client].boltAt > 2.9)
+		{
+			g_Work[client].boltAt = now;
+		}
+		act.buttons |= now - g_Work[client].boltAt < 2.6 ? IN_ATTACK : 0;
+		return;
+	}
 	if (StrContains(classname, "sniperrifle") != -1)
 	{
 		Class_Snipe(client, enemy, act);
@@ -442,6 +427,11 @@ static void Class_Fight(int client, TFClassType class, const float eye[3], Act a
 	if (StrContains(classname, "pipebomblauncher") != -1 && RoundToFloor(now) % 3 == 0)
 	{
 		act.buttons |= IN_ATTACK2; // set the stickies off
+	}
+	if (GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex") == ITEM_BEGGARS)
+	{
+		act.buttons |= Class_LoadsBeggars(client, weapon) ? IN_ATTACK : 0;
+		return;
 	}
 	act.fire = IN_ATTACK;
 	if (class == TFClass_Heavy && dist > 1400.0)

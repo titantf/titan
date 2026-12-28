@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 
 import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 import { InventoryItemModel, ProfileModel } from "@hype/db";
-import { betterDrop, betterRoll } from "./better-roll";
+import { betterDrop, betterRoll, type ChestRoll } from "./better-roll";
 import { primaryAction } from "./catalog";
 import { openChest } from "./chests";
 import {
@@ -46,6 +46,23 @@ describe("golden key (#1050)", () => {
 		expect(betterRoll(unusual, dear)).toBe(unusual);
 		expect(betterRoll(unusual, epic)).toBe(epic);
 		expect(betterRoll(epic, unusual)).toBe(epic);
+	});
+
+	test("better roll: at equal rarity a Pet Egg goes before a priced item, not before an Unusual one (#3609)", () => {
+		const egg: ChestRoll = {
+			egg: true,
+			reward: { price: 0, quality: "Rare" },
+		};
+		const dear: ChestRoll = { reward: { price: 900, quality: "Rare" } };
+		const unusual: ChestRoll = {
+			reward: { price: 100, quality: "Rare" },
+			unusual: 13,
+		};
+		const epic: ChestRoll = { reward: { price: 100, quality: "Epic" } };
+		expect(betterRoll(dear, egg)).toBe(egg);
+		expect(betterRoll(egg, dear)).toBe(egg);
+		expect(betterRoll(egg, unusual)).toBe(unusual);
+		expect(betterRoll(egg, epic)).toBe(epic);
 	});
 
 	test("the site can use it; one key waits, a second is refused and kept", async () => {

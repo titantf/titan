@@ -4,13 +4,14 @@ import { Button } from "heroui-native/button";
 import { Input } from "heroui-native/input";
 import { TextArea } from "heroui-native/text-area";
 import { cn } from "heroui-native/utils";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { KeyboardScreen } from "@/components/keyboard-screen";
 import { SignInPrompt } from "@/components/ui";
 import { useApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
+import { useDraft } from "@/hooks/use-draft";
 import { useUserId } from "@/hooks/use-me";
 import {
 	FORUM_MAX_TAGS,
@@ -25,6 +26,12 @@ import type { CreateThreadResponse, ForumCategoryDto } from "@/lib/types";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
+
+const EMPTY: { message: string; tagIds: string[]; title: string } = {
+	message: "",
+	tagIds: [],
+	title: "",
+};
 
 function Categories({
 	onChange,
@@ -81,9 +88,8 @@ function Categories({
 
 export default function NewThreadScreen() {
 	const userId = useUserId();
-	const [title, setTitle] = useState("");
-	const [message, setMessage] = useState("");
-	const [tagIds, setTagIds] = useState<string[]>([]);
+	const { clear, draft, failed, sending, update } = useDraft("thread", EMPTY);
+	const { message, tagIds, title } = draft;
 	const open = useRef<boolean>(false);
 	useEffect(() => {
 		open.current = true;
@@ -98,9 +104,12 @@ export default function NewThreadScreen() {
 	>({
 		invalidate: () => [keys.forumThreads()],
 		once: true,
+		onError: failed,
+		onMutate: sending,
 		// Here, not per call: the toast's "Try again" must also leave the form,
 		// or the same thread could be posted twice.
 		onSuccess: ({ id }) => {
+			clear();
 			if (open.current) {
 				router.replace({ params: { id }, pathname: "/forum/[id]" });
 			}
@@ -126,17 +135,20 @@ export default function NewThreadScreen() {
 					className="android:[elevation:0]"
 					editable={!create.isPending}
 					maxLength={THREAD_TITLE_MAX}
-					onChangeText={setTitle}
+					onChangeText={(text) => update({ title: text })}
 					placeholder="Title"
 					value={title}
 				/>
-				<Categories onChange={setTagIds} value={tagIds} />
+				<Categories
+					onChange={(ids) => update({ tagIds: ids })}
+					value={tagIds}
+				/>
 				<TextArea
 					accessibilityLabel="Thread content"
 					className="min-h-48 android:[elevation:0]"
 					editable={!create.isPending}
 					maxLength={THREAD_MESSAGE_MAX}
-					onChangeText={setMessage}
+					onChangeText={(text) => update({ message: text })}
 					placeholder="What do you want to talk about?"
 					value={message}
 				/>

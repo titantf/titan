@@ -96,6 +96,8 @@ char g_sRoundMusic[MAXPLAYERS + 1][EFFECT_FN_LEN];
 float g_fRoundMusicLength[MAXPLAYERS + 1];
 char g_sRoundMusicName[MAXPLAYERS + 1][EFFECT_NAME_LEN];
 char g_sRoundMusicQuality[MAXPLAYERS + 1][32];
+/** Sprite of the emote over the head (emote.sp, afk_sprite.sp), "" = none. */
+char g_sCurrentEmote[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
 /** Row of backbling.sp, -1 = none. */
 int g_iBackbling[MAXPLAYERS + 1] = { -1, ... };
 

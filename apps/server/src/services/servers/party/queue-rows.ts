@@ -55,6 +55,25 @@ export async function writePlaces(
 	);
 }
 
+/**
+ * The leader queues for something else: who does not come along stops waiting
+ * for the old one. A server that is kept for them already stays.
+ */
+export async function dropOldPlaces(
+	partyId: ObjectId,
+	coming: readonly PartyPlayer[],
+	session: Session
+): Promise<void> {
+	await ServerQueueModel.deleteMany(
+		{
+			matchId: null,
+			partyId,
+			userId: { $nin: coming.map(({ userId }) => userId) },
+		},
+		{ session }
+	);
+}
+
 /** After a change of the party: its places follow its members. */
 export async function syncQueue(
 	before: PartyRow,

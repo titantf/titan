@@ -253,6 +253,7 @@ WaveSchedule
 					TFBot
 					{
 						Class Engineer
+						Action FetchFlag [$SIGSEGV]
 						Skill easy
 						Health 10
 						Scale .5

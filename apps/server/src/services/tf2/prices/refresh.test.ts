@@ -2,6 +2,7 @@
 // test here reaches the network or a database.
 import { describe, expect, test } from "bun:test";
 
+import { refusalAlert } from "../../../jobs/tf2-item-prices";
 import { readListings } from "./backpack-tf";
 import { currencyPrice, PRICE_PRIORITY } from "./item-prices";
 import { answeredRow } from "./refresh";
@@ -44,9 +45,28 @@ describe("reading listings", () => {
 	test("tells a refused token from an unknown item and an outage", async () => {
 		const outcome = async (status: number) =>
 			(await ask(() => new Response("", { status }))).outcome;
+		expect(await outcome(401)).toBe("refused");
 		expect(await outcome(403)).toBe("refused");
 		expect(await outcome(404)).toBe("unknown");
 		expect(await outcome(502)).toBe("failed");
+	});
+
+	test("a refusal says whether it was the token, without the token", async () => {
+		const refused = async (status: number) => {
+			const answer = await ask(() => new Response("", { status }));
+			expect(answer).toEqual({ outcome: "refused", status });
+			return refusalAlert(status);
+		};
+		const token = await refused(401);
+		const blocked = await refused(403);
+		expect(token.kind).toBe("backpack-tf-token");
+		expect(token.message).toContain("401");
+		expect(blocked.kind).toBe("backpack-tf-blocked");
+		expect(blocked.message).toContain("403");
+		for (const { message } of [token, blocked]) {
+			expect(message).not.toContain("test-token");
+			expect(message).not.toContain("http");
+		}
 	});
 
 	test("a name without listings is unknown, so the next one is tried", async () => {

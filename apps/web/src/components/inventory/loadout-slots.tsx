@@ -17,7 +17,6 @@ import { Fragment, useDeferredValue, useState } from "react";
 import { ListBar, ListLine, NoMatch } from "@/components/items/picker/list-bar";
 import { NameLoadout } from "@/components/name-tags/name-loadout";
 import { NAME_TAG_SLOT } from "@/components/name-tags/types";
-import { SKULLET_BLOCK } from "@/components/site/skullet";
 
 import { inGameUse } from "./equip-words";
 import type { ShownSlot } from "./loadout-changes";
@@ -33,18 +32,12 @@ import { EmptyPoolNote, SlotTile } from "./loadout-slot-tile";
 import { openSlots } from "./shuffle-slots";
 
 /* The TF2 items (the first card) bring the 3D player and the item data: a
- * chunk of their own. The server draws them too: the class picture is the
- * largest thing on the page (#3116). */
-const WeaponLoadout = dynamic(
-	() => import("./weapon-loadout").then((m) => m.WeaponLoadout),
-	{
-		loading: () => (
-			<div
-				className="h-[36rem] rounded-lg md:col-span-2 md:h-[32rem]"
-				{...SKULLET_BLOCK}
-			/>
-		),
-	}
+ * chunk of their own, with no loading state on purpose. A loading state puts a
+ * Suspense boundary around them: React sends such a piece after the page,
+ * hidden, and the class picture, the largest thing here, then waited for
+ * scripts (#3116). */
+const WeaponLoadout = dynamic(() =>
+	import("./weapon-loadout").then((m) => m.WeaponLoadout)
 );
 
 /* Only for a player who wears a title: the style picker is a chunk of its own. */

@@ -78,7 +78,7 @@ export function PromotionsView() {
 		<PageContainer className="max-w-3xl">
 			{brandReveal.layer}
 			<PageHeader
-				description="Enter a promo or gift card code. What it gives is added to your account at once, and each code works once per account."
+				description="Enter a promo or gift card code. Capital letters count. What it gives is added to your account at once, and each code works once per account."
 				title="Promotions"
 			/>
 			<form

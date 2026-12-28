@@ -38,8 +38,10 @@ import {
 import {
 	addNewYearEventOnce,
 	addPetWeekEventOnce,
+	CLOSED_SMISSMAS_REWARDS,
 	dateSmissmasSnowOnce,
 	drawNewYearOnce,
+	dropClosedSmissmasRewardsOnce,
 	FIRST_NEW_YEAR_PICTURE,
 	linkSmissmasCampaignOnce,
 	NEW_YEAR_EVENT,
@@ -273,5 +275,18 @@ describe("the seed", () => {
 			"Snow on the site until 15 January, a calendar and five challenges."
 		);
 		expect(await dateSmissmasSnowOnce()).toBeNull();
+	});
+
+	test("Smissmas stops offering what closed at Christmas and keeps staff's words", async () => {
+		await seedSeasonalEventsOnce();
+		const saved = { kind: "smissmas" } as const;
+		const kept = "1 year of Titan+ for all five Smissmas challenges.";
+		await SeasonalEventModel.updateOne(saved, {
+			$set: { rewards: [kept, ...CLOSED_SMISSMAS_REWARDS] },
+		});
+		expect(await dropClosedSmissmasRewardsOnce()).toEqual({ changed: 1 });
+		const event = await SeasonalEventModel.findOne(saved).lean();
+		expect(event?.rewards).toEqual([kept]);
+		expect(await dropClosedSmissmasRewardsOnce()).toBeNull();
 	});
 });

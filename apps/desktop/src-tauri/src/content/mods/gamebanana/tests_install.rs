@@ -171,6 +171,17 @@ async fn several_looks_and_settings_files_are_asked_about() {
 }
 
 #[tokio::test]
+async fn a_file_with_only_settings_files_asks_after_another_file() {
+    let player = Player::new();
+    installed(player.mod_file(1, &zip(&[("materials/a.vtf", b"a")]), None).await);
+    let archive = zip(&[("cfg/a.cfg", b"bind x")]);
+    let choices = asked(player.mod_file(2, &archive, None).await);
+    assert_eq!(choices.parts[0].configs, 1);
+    installed(player.mod_file(2, &archive, pick(&[choices.parts[0].id.as_str()], true)).await);
+    assert_eq!(player.read("custom/gamebanana-5/cfg/a.cfg").as_deref(), Some("bind x"));
+}
+
+#[tokio::test]
 async fn an_update_takes_the_same_part_and_keeps_the_players_edits() {
     let player = Player::new();
     let look = |blue: &'static [u8], red: &'static [u8]| {
@@ -180,7 +191,8 @@ async fn an_update_takes_the_same_part_and_keeps_the_players_edits() {
     player.write("custom/gamebanana-5/materials/b.vmt", "my b");
     player.write("custom/gamebanana-5/materials/mine.vmt", "mine");
 
-    installed(player.mod_file(2, &look(b"blue 2", b"red 2"), None).await);
+    let report = installed(player.mod_file(2, &look(b"blue 2", b"red 2"), None).await);
+    assert_eq!(report.saved_edits, 0);
     let read = |path: &str| player.read(&format!("custom/gamebanana-5/{path}"));
     assert_eq!(read("materials/a.vmt").as_deref(), Some("red 2"));
     assert_eq!(read("materials/b.vmt").as_deref(), Some("my b"));
@@ -190,7 +202,9 @@ async fn an_update_takes_the_same_part_and_keeps_the_players_edits() {
     // Turned off, it is updated where it is.
     std::fs::create_dir_all(player.tf("custom_disabled")).expect("mkdir");
     std::fs::rename(player.tf("custom/gamebanana-5"), player.tf("custom_disabled/gamebanana-5")).expect("move");
-    installed(player.mod_file(3, &look(b"blue 3", b"red 3"), None).await);
+    player.write("custom_disabled/gamebanana-5/materials/a.vmt", "my a");
+    let report = installed(player.mod_file(3, &look(b"blue 3", b"red 3"), None).await);
+    assert_eq!(report.saved_edits, 1);
     assert!(!player.tf("custom/gamebanana-5").exists());
     assert_eq!(player.read("custom_disabled/gamebanana-5/materials/a.vmt").as_deref(), Some("red 3"));
 }
@@ -269,4 +283,52 @@ async fn mod_25900_downloads_and_installs() {
     let report = installed(player.get(&page, Request { choice, ..request }).await);
     assert_eq!(report.downloaded_files, 0, "the download was kept for the answer");
     assert!(player.tf("custom/gamebanana-5/materials").is_dir());
+}
+
+/// The PC went out between the two renames of an update.
+#[tokio::test]
+async fn a_mod_set_aside_comes_back() {
+    let player = Player::new();
+    let archive = zip(&[("materials/a.vtf", b"a")]);
+    installed(player.mod_file(1, &archive, None).await);
+    let (folder, old) = (player.tf("custom/gamebanana-5"), player.tf("titan_staging/packs/gamebanana-5.old"));
+    std::fs::create_dir_all(old.parent().expect("parent")).expect("mkdir");
+    std::fs::rename(&folder, &old).expect("aside");
+    install::put_back(&player.state).await;
+    assert_eq!(player.read("custom/gamebanana-5/materials/a.vtf").as_deref(), Some("a"));
+    assert!(record::read(&folder).is_some() && !old.exists());
+
+    // An old copy next to the mod goes: later it would bring back a mod that
+    // the player removed.
+    player.write("titan_staging/packs/gamebanana-5.old/materials/a.vtf", "old");
+    install::put_back(&player.state).await;
+    assert_eq!(player.read("custom/gamebanana-5/materials/a.vtf").as_deref(), Some("a"));
+    assert!(!old.exists());
+}
+
+/// The same with a mod that is turned off (#3781).
+#[tokio::test]
+async fn a_mod_that_is_turned_off_comes_back_turned_off() {
+    let player = Player::new();
+    let archive = zip(&[("materials/a.vtf", b"a")]);
+    installed(player.mod_file(1, &archive, None).await);
+    let tf2 = player.state.tf2().await.expect("tf2");
+    let paths = install::paths(&tf2, "gamebanana-5");
+    let old = paths.aside(&paths.disabled);
+    assert!(old.starts_with(tf2.disabled_dir()), "TF2 doesn't load it there");
+    std::fs::create_dir_all(tf2.disabled_dir()).expect("mkdir");
+    std::fs::rename(&paths.enabled, &old).expect("aside");
+    install::put_back(&player.state).await;
+    assert_eq!(player.read("custom_disabled/gamebanana-5/materials/a.vtf").as_deref(), Some("a"));
+    assert!(record::read(&paths.disabled).is_some() && !paths.enabled.exists());
+    assert!(!old.exists() && !paths.old.exists());
+}
+
+#[tokio::test]
+async fn a_sound_set_aside_comes_back_under_its_own_name() {
+    let player = Player::new();
+    player.write("titan_staging/packs/0-titan-hitsound.old/sound/ui/hitsound.wav", "ding");
+    install::put_back(&player.state).await;
+    assert_eq!(player.read("custom/0-titan-hitsound/sound/ui/hitsound.wav").as_deref(), Some("ding"));
+    assert!(!player.tf("custom/titan-0-titan-hitsound").exists());
 }

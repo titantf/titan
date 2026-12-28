@@ -102,13 +102,17 @@ describe("heldChallenges", () => {
 			return row ? challengeLaw(row, module).filter : undefined;
 		};
 
+		const player = new mongoose.Types.ObjectId();
+		const firstTime = await heldChallenges(player, now);
 		const spies = [
 			spyOn(ChallengeModel, "find"),
 			spyOn(ChallengeSetModel, "find"),
 			spyOn(ChallengeRequirementModel, "find"),
 			spyOn(LawModuleModel, "find"),
 		];
-		const packs = await heldChallenges(new mongoose.Types.ObjectId(), now);
+		const going = heldChallenges(player, now);
+		const atOnce = spies.map((spy) => spy.mock.calls.length);
+		const packs = await going;
 		const reads = spies.map((spy) => spy.mock.calls.length);
 		for (const spy of spies) {
 			spy.mockRestore();
@@ -116,6 +120,9 @@ describe("heldChallenges", () => {
 		// Steps and sets: the live packs and the packs to finish first.
 		// Modules: codes and texts in one read (#3182).
 		expect(reads).toEqual([2, 2, 1, 1]);
+		// None of them waits for another once the packs were read before (#3182).
+		expect(atOnce).toEqual(reads);
+		expect(packs).toEqual(firstTime);
 
 		expect(packs.map((p) => p.name)).toEqual(["Alpha", "Beta", "Last"]);
 		const [, , card] = packs;
@@ -139,5 +146,57 @@ describe("heldChallenges", () => {
 				moduleDescription: "Heal a player",
 			},
 		});
+	});
+
+	test("shows what staff changed since the last read at once", async () => {
+		const now = new Date();
+		const player = new mongoose.Types.ObjectId();
+		const stepsOf = async () =>
+			(await heldChallenges(player, now)).map((p) => [
+				p.name,
+				p.pack?.steps.map((s) => s.name),
+			]);
+		expect(await stepsOf()).toEqual([
+			["Alpha", ["Alpha step"]],
+			["Beta", ["Beta step"]],
+			["Last", ["Open step", "Later step"]],
+		]);
+
+		// A new text, a pack that is off, and a pack that was not there.
+		await ChallengeModel.updateOne(
+			{ name: "Alpha step" },
+			{ $set: { name: "New name" } }
+		);
+		const beta = await ChallengeSetModel.findOneAndUpdate(
+			{ name: "Beta" },
+			{ $set: { enabled: false } }
+		).lean();
+		const old = await ChallengeModel.findOne({ name: "Beta step" }).lean();
+		if (!(beta && old)) {
+			throw new Error("The pack of the first test is gone");
+		}
+		const added = await ChallengeSetModel.create({
+			categoryId: beta.categoryId,
+			description: "",
+			enabled: true,
+			expiresAt: new Date(now.getTime() + 30 * DAY),
+			name: "Extra",
+			rewardRequirement: 0,
+			unlockAt: new Date(now.getTime() - DAY),
+		});
+		await ChallengeModel.create({
+			description: "",
+			lawModuleId: old.lawModuleId,
+			map: "ctf_2fort",
+			name: "Extra step",
+			points: 5,
+			setId: added._id,
+			unlockAt: new Date(now.getTime() - DAY),
+		});
+		expect(await stepsOf()).toEqual([
+			["Alpha", ["New name"]],
+			["Extra", ["Extra step"]],
+			["Last", ["Open step", "Later step"]],
+		]);
 	});
 });

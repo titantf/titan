@@ -13,7 +13,7 @@ For example, `!settings` and `/settings` both open your settings menu, but only 
 up in chat.
 
 Names in the list below that have no `!` (such as `em`, `bc` and `sprays`) are console
-commands: type them in the developer console.
+commands. They work in chat with a `!` too, such as `!em 1`.
 
 <Callout title="Where this list comes from">
   The [full command list](#all-commands) below is generated from the titan.tf server
@@ -112,7 +112,7 @@ Chat prefixes, colours, mentions and hiding chat are on [In-game chat](/docs/cha
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 250 commands, 567 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 252 commands, 567 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands, and work in chat with a `!` too. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -131,6 +131,8 @@ Every command the titan.tf server plugins register for players: 250 commands, 56
 | `!settings [name]` | `!set`, `!setting`, `!titan` | Open the settings menu, or find a setting: sm_settings [name] |
 | `!fov <number>` |  | Set your field of view on every server: !fov \<number\>, 0 = your game's own |
 | `!bhop [on\|off]` | `!bunnyhop` | Turn bunny hopping on or off for you: !bhop [on\|off] |
+| `!save` |  | Jump maps: save your position. !tele brings you back to it |
+| `!tele` |  | Jump maps: go back to your saved position |
 | `!profiles [name]` | `!p`, `!pro`, `!prof`, `!profile` | View player profiles: sm_profile [name] |
 | `!rank [name]` | `!pos`, `!position`, `!place`, `!xp`, `!exp`, `!level` | Show your rank, or another player's: sm_rank [name] |
 | `!nr [name]` | `!nrank` | Show your national rank, or another player's: sm_nr [name] |
@@ -214,7 +216,7 @@ Every command the titan.tf server plugins register for players: 250 commands, 56
 | `!misc` | `!miscellaneous` | Backpack items of one type: Miscellaneous |
 | `!passive` |  | Backpack items of one type: Passive |
 | `!consumables` |  | Backpack items of one type: Consumable |
-| `!em` | `!emote`, `!emotes` | Backpack items of one type: Emote |
+| `!emotes` |  | Backpack items of one type: Emote |
 | `!bad` | `!badge`, `!badges` | Backpack items of one type: Badge |
 | `!nt` |  | Backpack items of one type: Name Tag |
 | `!nd` |  | Backpack items of one type: Name Paint |
@@ -318,8 +320,8 @@ Every command the titan.tf server plugins register for players: 250 commands, 56
 | `!ma` | `!mahelp` | Machine Attacks help. |
 | `!ad` | `!ads` | How to mute ads. |
 | `!slpacks` |  | Slender Fortress boss packs. |
-| `!stuck` |  | Join RED if you are stuck in spectator. |
-| `!joinblu` | `!joinblue`, `!bwr` | How to play on BLU in MvM. |
+| `!stuck` |  | Join your team if you are stuck in spectator. |
+| `!joinblu` | `!joinblue`, `!bwr` | How to join BLU, where the mode lets you. |
 | `!online` |  | Players online on every Titan server. |
 | `!hug [player]` |  | Hug a player: sm_hug [player] |
 | `!kiss [player]` |  | Kiss a player: sm_kiss [player] |
@@ -335,7 +337,7 @@ Every command the titan.tf server plugins register for players: 250 commands, 56
 | `!scareme <seconds>` |  | Scare yourself: sm_scareme \<seconds\> |
 | `!civilian` | `!civ` | Strip all your weapons. |
 | `!changename <name>` | `!name`, `!myname` | Change your name in the game: sm_name \<name\> |
-| `!fix` | `!stats` | Restore your weapon stats (before the round starts). |
+| `!fix` | `!stats` | Restore your weapon stats (before the round starts, or between MvM waves). |
 
 ### Server hop
 

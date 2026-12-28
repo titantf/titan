@@ -60,6 +60,14 @@ bool ShowGuard_Fought(int side)
 	return s_bGuardMoved[side] && s_bGuardFired[side];
 }
 
+/** Full health with weapons and attributes; the player's own number is the class's (#3908). */
+static int ShowGuard_MaxHealth(int client)
+{
+	int resource = GetPlayerResourceEntity();
+	int most = resource > MaxClients ? GetEntProp(resource, Prop_Send, "m_iMaxHealth", _, client) : 0;
+	return most > 0 ? most : GetEntProp(client, Prop_Data, "m_iMaxHealth");
+}
+
 /** Both get full health, and the hooks go on. */
 void ShowGuard_Start(int challenger, int opponent)
 {
@@ -68,7 +76,7 @@ void ShowGuard_Start(int challenger, int opponent)
 	for (int side = 0; side < 2; side++)
 	{
 		int client = s_iGuard[side];
-		s_iGuardHealth[side] = GetEntProp(client, Prop_Data, "m_iMaxHealth");
+		s_iGuardHealth[side] = ShowGuard_MaxHealth(client);
 		SetEntityHealth(client, s_iGuardHealth[side]);
 		s_fGuardDealt[side] = 0.0;
 		s_bGuardMoved[side] = false;

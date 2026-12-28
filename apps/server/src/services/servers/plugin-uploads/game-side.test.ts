@@ -22,7 +22,7 @@ import { recordPluginReport } from "../plugins";
 import { readUpload } from "./read";
 import { fakeSmx } from "./smx-fixture.testing";
 import { sha256Of } from "./storage";
-import { saveUpload } from "./write";
+import { saveUpload, setTargets } from "./write";
 
 let app: App;
 const UPLOADS = "/plugins/uploads";
@@ -245,6 +245,77 @@ describe("the result", () => {
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toContain("Native Foo was not found");
 		expect(rows[0]).toContain("went back to version 1");
+	});
+
+	test("a map or game mode that has the plugin off never makes it fail", async () => {
+		const sim = await createSimServer(app);
+		const off = [{ name: "rocket", on: false }];
+		const pack = await ServerConfigModel.create({
+			key: `pack-${new mongoose.Types.ObjectId()}`,
+			kind: "pack",
+			matches: ["cp_*"],
+			name: "Control points",
+			plugins: off,
+		});
+		await ServerTemplateModel.create({
+			name: "Mixed",
+			packIds: [pack._id],
+			serverIds: [sim.serverId],
+		});
+		const id = await upload("1.0", { serverIds: [sim.serverId] });
+		const quiet = async () => {
+			await report(sim, "running", "nextmap.smx");
+			await say(sim, id, 1);
+			expect((await manifest(sim))[0]?.version).toBe(1);
+			expect(await wentBackRows()).toEqual([]);
+		};
+		await quiet();
+		await ServerConfigModel.updateOne(
+			{ _id: pack._id },
+			{
+				maps: [{ map: "cp_dustbowl", plugins: off, settings: [] }],
+				plugins: [],
+			}
+		);
+		await quiet();
+		// On again for this map: now a report without it is a failure.
+		await ServerConfigModel.updateOne({ _id: pack._id }, { maps: [] });
+		await report(sim, "running", "nextmap.smx");
+		await say(sim, id, 1);
+		expect(await wentBackRows()).toHaveLength(1);
+	});
+
+	test("a game mode added during its map says nothing before the next map", async () => {
+		const sim = await createSimServer(app);
+		const packs = await Promise.all(
+			["mge", "cp"].map((mode) =>
+				ServerConfigModel.create({
+					key: `pack-${new mongoose.Types.ObjectId()}`,
+					kind: "pack",
+					matches: [`${mode}_*`],
+					name: mode,
+				})
+			)
+		);
+		const packIds = packs.map(({ _id }) => String(_id));
+		await ServerTemplateModel.create({
+			name: "Mixed",
+			packIds,
+			serverIds: [sim.serverId],
+		});
+		const id = await upload("1.0", { packIds: packIds.slice(0, 1) });
+		await report(sim, "running", "nextmap.smx");
+		await say(sim, id, 1);
+		const { revision } = await readUpload(id);
+		const targets = { ...emptyTargets(), packIds };
+		await setTargets(id, { revision, targets }, noLog, anyServer);
+		await say(sim, id, 1);
+		expect(await wentBackRows()).toEqual([]);
+		expect((await manifest(sim))[0]?.version).toBe(1);
+		// The next map start should have loaded it.
+		await report(sim, "running", "nextmap.smx");
+		await say(sim, id, 1);
+		expect(await wentBackRows()).toHaveLength(1);
 	});
 
 	test("a first version that fails is taken off", async () => {

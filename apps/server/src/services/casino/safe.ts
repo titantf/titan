@@ -20,6 +20,7 @@ import {
 	nextSequence,
 	ordinal,
 	recordActivity,
+	recordDailyReport,
 	siteUrl,
 } from "./common";
 import { CasinoError, isDuplicateKey } from "./errors";
@@ -392,10 +393,10 @@ export async function tickSafe(): Promise<{
 	return result;
 }
 
-/** safe_report.php: activity post + Discord status of the active safe. */
-export async function safeReport() {
+/** safe_report.php: activity post + Discord status of the active safe, once per UTC day. */
+export async function safeReport(now = new Date()) {
 	const safe = await ensureActiveSafe();
-	await recordActivity({
+	const key = await recordDailyReport(now, {
 		payload: {
 			attempts: safe.attemptCount,
 			bonus: bonusOf(safe),
@@ -406,11 +407,12 @@ export async function safeReport() {
 		refType: "Safe",
 		type: ACTIVITY_TYPES.safeReport,
 	});
-	announce({
+	const embed = {
 		color: 0x4b_de_ff,
 		description: `The ${ordinal(safe.number)} safe currently has ${safeLoot(safe)} with a total of ${safe.attemptCount.toLocaleString("en-US")} unlock attempts.`,
 		title: "Safe Report",
 		url: siteUrl("/arcade/breakthesafe"),
-	});
+	};
+	announce(embed, key);
 	return safe;
 }

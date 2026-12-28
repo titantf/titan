@@ -125,7 +125,7 @@ public void Reward_OnAnswer(TitanEventStatus status, const char[] eventId, const
 			Titan_GoalConfirmed(i, s_sWonRun);
 			if (!Reward_IsListed(i, result))
 			{
-				Titan_PrintPlain(i, "You have reached the hourly limit of team contract rewards, so this one pays nothing.");
+				Titan_PrintPlain(i, "This one pays you nothing: you reached the hourly limit of team contract rewards, or you have no titan.tf account yet.");
 			}
 		}
 		else if (held)

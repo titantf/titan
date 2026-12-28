@@ -1,6 +1,5 @@
 // titan-dodgeball: shared state (cached `dodgeball` section) and helpers.
 
-#define DB_MIN_PLAYERS 4
 #define DB_MAX_SR      5000
 #define DB_MAX_MPH     3000
 #define DB_TAG         TITAN_TAG
@@ -60,17 +59,17 @@ bool Db_IsDodgeball()
 	return StrContains(type, "Dodgeball", false) != -1;
 }
 
-int Db_HumanCount()
+/** Humans on RED or BLU, dead or alive: the players of this round. */
+int Db_PlayerCount()
 {
-	int count = 0;
+	bool human[MAXPLAYERS + 1];
+	int team[MAXPLAYERS + 1];
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (Db_IsHuman(i))
-		{
-			count++;
-		}
+		human[i] = Db_IsHuman(i);
+		team[i] = human[i] ? GetClientTeam(i) : 0;
 	}
-	return count;
+	return Db_CountPlayers(human, team, MaxClients + 1);
 }
 
 /** Styled player name (titan-chat), ending in white; team-coloured without titan-chat (legacy FormatName). */

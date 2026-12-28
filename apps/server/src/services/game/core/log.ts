@@ -1,6 +1,6 @@
 // Background logging of the game API (evlog). Request handlers pass the
 // request's wide-event logger (`c.get("log")`); work outside a request (the
-// rev watcher, defaults of the batch/snapshot/bootstrap services) uses this.
+// rev watcher, defaults of the batch and snapshot services) uses this.
 import { log } from "evlog";
 
 /** Log a game API failure outside a request as an evlog error event. */

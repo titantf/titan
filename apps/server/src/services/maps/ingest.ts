@@ -121,6 +121,8 @@ export async function ingestRoundEnd(
 			$inc: {
 				rounds: 1,
 				roundSeconds: input.seconds,
+				// The mean round leaves out a round nobody saw start.
+				...(input.seconds > 0 ? {} : { untimedRounds: 1 }),
 				[`wins.${input.winner}`]: 1,
 			},
 			$max: { peakPlayers: input.humans },

@@ -8,6 +8,7 @@
 // total = base × (1 + Σ bonuses).
 import { COMMUNITY_BONUS_LIMITS } from "@hype/contracts/community-bonus";
 import { SERVER_BOOST_XP_PCT } from "@hype/contracts/server-boosts-rules";
+import { playsMvm } from "@hype/contracts/servers-limits";
 import {
 	GamePresenceModel,
 	PartyPackModel,
@@ -36,6 +37,7 @@ import {
 	isWeekend,
 	type LocalTime,
 	localTime,
+	regionClock,
 } from "./clock";
 import { activeEventBoosts } from "./event-boosts";
 import {
@@ -146,8 +148,7 @@ export function raidMatches(gamemode: string, hostname: string): boolean {
 }
 
 /** An MvM server: on an `mvm_` map (any case) or tagged `mvm`. */
-export const isMvmServer = (map: string, tags: readonly string[]): boolean =>
-	map.toLowerCase().startsWith("mvm_") || tags.includes("mvm");
+export const isMvmServer = playsMvm;
 
 async function loadServerState(
 	server: GameServerCtx,
@@ -162,7 +163,7 @@ async function loadServerState(
 		endedAt: null,
 		serverId: server._id,
 	});
-	const raid = await currentRaid();
+	const raid = await currentRaid(now);
 	const { gems, xp } = await activeEventBoosts(server.address, now);
 	// By GameServer id (sponsored_servers); the old IP match only while the
 	// server has no row (services/servers/sponsored/lookup.ts).
@@ -399,26 +400,26 @@ const BOOST_NAME_MAX = 63;
 
 /**
  * The `event` line of `!boosts`. The plugin reads eight fixed lines, so a
- * server boost (#429) is on this one, alone or together with an event.
+ * server boost (#429) and a Party Pack (#1065) are on this one, alone or
+ * together with an event.
  */
 export function eventFlag(
-	s: Pick<ServerBoostState, "serverBoost" | "xpEvent" | "xpEventPct">
+	s: Pick<
+		ServerBoostState,
+		"partyPack" | "serverBoost" | "xpEvent" | "xpEventPct"
+	>
 ): { active: boolean; bonusPct: number; name: string } {
-	const event = s.xpEvent ? `Event: ${s.xpEvent}` : "Event";
-	if (!s.serverBoost) {
-		return { active: Boolean(s.xpEvent), bonusPct: xpEventPct(s), name: event };
-	}
-	return s.xpEvent
-		? {
-				active: true,
-				bonusPct: xpEventPct(s) + XP_BONUS_PCT.serverBoost,
-				name: `Server boost + ${event}`.slice(0, BOOST_NAME_MAX),
-			}
-		: {
-				active: true,
-				bonusPct: XP_BONUS_PCT.serverBoost,
-				name: "Server boost",
-			};
+	const running = [
+		{ name: "Server boost", on: s.serverBoost, pct: XP_BONUS_PCT.serverBoost },
+		{ name: "Party Pack", on: s.partyPack, pct: XP_BONUS_PCT.partyPack },
+		{ name: `Event: ${s.xpEvent}`, on: s.xpEvent, pct: xpEventPct(s) },
+	].filter(({ on }) => on);
+	const names = running.map(({ name }) => name).join(" + ");
+	return {
+		active: running.length > 0,
+		bonusPct: running.reduce((sum, { pct }) => sum + pct, 0) || xpEventPct(s),
+		name: names.slice(0, BOOST_NAME_MAX) || "Event",
+	};
 }
 
 export async function buildBoostsSection(
@@ -459,11 +460,7 @@ export async function buildBoostsSection(
 		rates: TIME_RATES,
 		sponsorSteamId: state.sponsor?.steamId ?? "",
 		supercharge: [...SUPERCHARGE_TIERS].reverse(),
-		time: {
-			hour: local.hour,
-			timeZone: local.timeZone,
-			weekday: local.weekday,
-		},
+		time: regionClock(now, server.region),
 		xp: {
 			dailyRaid: flag(state.raid.active, XP_BONUS_PCT.dailyRaid, "Daily Raids"),
 			event: eventFlag(state),

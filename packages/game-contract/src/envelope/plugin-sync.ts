@@ -26,6 +26,8 @@ export const ApiTuningSchema = z.object({
 	counterFlushMs: z.number().int().min(10_000).max(30_000),
 	flushIntervalMs: z.number().int().min(1000).max(60_000),
 	maxBatch: z.number().int().min(1).max(LIMITS.maxEventsPerBatch),
+	/** The API takes `lane: "press"` batches next to the main one (#3468). */
+	pressLane: z.boolean(),
 	revPollMs: z.number().int().min(5000).max(120_000),
 });
 export type ApiTuning = z.infer<typeof ApiTuningSchema>;
@@ -34,5 +36,6 @@ export const DEFAULT_TUNING: ApiTuning = {
 	counterFlushMs: 15_000,
 	flushIntervalMs: 5000,
 	maxBatch: 100,
+	pressLane: true,
 	revPollMs: 20_000,
 };

@@ -3,9 +3,7 @@
 // views in ./engagement, types and permissions in ./access.
 import {
 	EventBoostModel,
-	EventFeedbackModel,
 	EventModel,
-	EventRegistrationModel,
 	type EventRepeatInterval,
 	mongoose,
 	UserModel,
@@ -29,6 +27,7 @@ import { linkedContractIds } from "./contracts";
 import { chargeEventFee } from "./fee";
 import { raidTagPolicy } from "./raid-tag";
 import { generateOccurrences } from "./schedule";
+import { moveSeries } from "./series";
 import { logCreatedForHost, logStaffEdit } from "./staff-log";
 import type { ObjectIdT, Session } from "./types";
 import type { BoostInput, EventInput } from "./validation";
@@ -205,21 +204,6 @@ async function mustLoadRoot(id: string, session: Session): Promise<EventLean> {
 		: target;
 }
 
-async function purgeChildren(rootId: ObjectIdT, session: Session) {
-	const children = await EventModel.find({ parentId: rootId }, { _id: 1 })
-		.session(session)
-		.lean();
-	const ids = children.map((c) => c._id);
-	if (ids.length === 0) {
-		return 0;
-	}
-	const ofChildren = { eventId: { $in: ids } };
-	await EventRegistrationModel.deleteMany(ofChildren, { session });
-	await EventFeedbackModel.deleteMany(ofChildren, { session });
-	await EventModel.deleteMany({ _id: { $in: ids } }, { session });
-	return ids.length;
-}
-
 /**
  * Fields only privileged editors may change; others keep the stored values
  * (legacy wiped challenge / recurrence on non-staff edits and moved the host
@@ -327,8 +311,8 @@ async function removeCoHost(
 
 /**
  * Edit an event. Editing an occurrence edits the series root; shared fields
- * are copied to every child, and the series is regenerated when its schedule
- * changes. Fixes vs legacy: ownership is enforced, the host is never
+ * are copied to every child, and its dates move when the schedule changes
+ * (./series). Fixes vs legacy: ownership is enforced, the host is never
  * reassigned to the editor, non-staff edits keep staff-only fields (bonuses,
  * challenge, recurrence) and send the event back to review. A co-host who
  * takes themself off only leaves: the event stays as it is, still public.
@@ -411,32 +395,7 @@ export async function updateEvent(
 		);
 
 		if (scheduleChanged) {
-			await purgeChildren(root._id, session);
-			const occurrences = generateOccurrences(
-				{ endAt: input.endAt, startAt: input.startAt },
-				repeatInterval,
-				repeatEnd
-			);
-			if (occurrences.length > 0) {
-				const { _id: _omit, ...rest } = updated;
-				await EventModel.insertMany(
-					occurrences.map((o) => ({
-						...rest,
-						...o,
-						createdAt: undefined,
-						// Only the root was paid for.
-						feeGems: 0,
-						feePaidBy: undefined,
-						feeRefundedAt: undefined,
-						legacyId: undefined,
-						parentId: root._id,
-						rsvpCounts: { maybe: 0, no: 0, yes: 0 },
-						updatedAt: undefined,
-						views: 0,
-					})),
-					{ session }
-				);
-			}
+			await moveSeries(updated, root.repeatInterval, session);
 		}
 
 		if (staff) {

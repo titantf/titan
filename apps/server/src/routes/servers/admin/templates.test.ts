@@ -260,6 +260,22 @@ describe("servers", () => {
 		expect((await logMessages()).at(-1)).toContain("deleted server template A");
 		expect((await send(admin, "GET", `${BASE}/${a.id}`)).status).toBe(404);
 	});
+
+	test("a save from an old page takes no server off the template", async () => {
+		const one = await addServer("203.0.113.7:27015");
+		const two = await addServer("203.0.113.8:27015");
+		const { id } = await createTemplate("A");
+		const put = (serverIds: string[], was: string[]) =>
+			send(admin, "PUT", `${BASE}/${id}/servers`, { serverIds, was });
+
+		expect((await put([one], [])).status).toBe(200);
+		const late = await put([two], []);
+		expect(late.status).toBe(409);
+		expect(await errorCode(late)).toBe("TEMPLATE_CHANGED");
+		expect((await read(id)).serverIds).toEqual([one]);
+		expect((await put([one, two], [one])).status).toBe(200);
+		expect((await put([two], [two, one])).status).toBe(200);
+	});
 });
 
 describe("game reads", () => {

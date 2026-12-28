@@ -39,6 +39,7 @@ export interface Viewer {
 }
 
 const BOARD_SCAN = 1000;
+const OPEN_STATUSES = ["pending", "live"] as const;
 const OPEN_RUNS = ["active", "complete"] as const;
 
 const SORTS: Record<
@@ -202,41 +203,75 @@ export async function playerContractDetail(
 	};
 }
 
+const sumOf = (field: string) => ({ $sum: { $ifNull: [`$${field}`, 0] } });
+
+/** Totals over every contract of the author, not only the listed ones (#3926). */
+async function authorTotals(
+	userId: string
+): Promise<{ openCount: number; stats: PlayerContractMine["stats"] }> {
+	const [row] = await PlayerContractModel.aggregate<{
+		completions: number;
+		feeCents: number;
+		feeRefundedCents: number;
+		openCount: number;
+		paidCents: number;
+		poolCents: number;
+		refundedCents: number;
+	}>([
+		{ $match: { authorId: new mongoose.Types.ObjectId(userId) } },
+		{
+			$group: {
+				_id: null,
+				completions: sumOf("completions"),
+				feeCents: sumOf("feeCents"),
+				feeRefundedCents: sumOf("feeRefundedCents"),
+				openCount: {
+					$sum: { $cond: [{ $in: ["$status", [...OPEN_STATUSES]] }, 1, 0] },
+				},
+				paidCents: sumOf("paidCents"),
+				poolCents: sumOf("poolCents"),
+				refundedCents: sumOf("refundedCents"),
+			},
+		},
+	]);
+	return {
+		openCount: row?.openCount ?? 0,
+		stats: {
+			completions: row?.completions ?? 0,
+			feesCents: (row?.feeCents ?? 0) - (row?.feeRefundedCents ?? 0),
+			fundedCents: row?.poolCents ?? 0,
+			paidCents: row?.paidCents ?? 0,
+			refundedCents: row?.refundedCents ?? 0,
+		},
+	};
+}
+
 export async function myPlayerContracts(
 	userId: string,
 	now = new Date()
 ): Promise<PlayerContractMine> {
-	const [pcs, standing, trusted] = await Promise.all([
+	const [pcs, totals, standing, trusted] = await Promise.all([
 		PlayerContractModel.find({ authorId: userId })
 			.sort({ createdAt: -1, _id: -1 })
 			.limit(50)
 			.lean<PlayerContractDoc[]>(),
+		authorTotals(userId),
 		standingOf(userId, now),
 		isTrustedAuthor(userId, now),
 	]);
 	const summaries = await toSummaries(pcs, now);
 	const reasons = standing ? authorReasons(standing) : ["Profile not found."];
-	const sum = (f: (p: PlayerContractDoc) => number) =>
-		pcs.reduce((n, p) => n + f(p), 0);
 	return {
 		author: {
 			eligibility: { ok: reasons.length === 0, reasons },
-			openCount: pcs.filter(
-				(p) => p.status === "pending" || p.status === "live"
-			).length,
+			openCount: totals.openCount,
 			trusted,
 		},
 		items: summaries.map((s, i) => ({
 			...s,
 			ledger: toLedger(pcs[i] as PlayerContractDoc),
 		})),
-		stats: {
-			completions: sum((p) => p.completions ?? 0),
-			feesCents: sum((p) => p.feeCents - (p.feeRefundedCents ?? 0)),
-			fundedCents: sum((p) => p.poolCents),
-			paidCents: sum((p) => p.paidCents ?? 0),
-			refundedCents: sum((p) => p.refundedCents ?? 0),
-		},
+		stats: totals.stats,
 	};
 }
 
@@ -267,7 +302,7 @@ export async function playerContractOptions(
 			isTrustedAuthor(userId, now),
 			PlayerContractModel.countDocuments({
 				authorId: userId,
-				status: { $in: ["pending", "live"] },
+				status: { $in: [...OPEN_STATUSES] },
 			}),
 		]);
 		const reasons = standing ? authorReasons(standing) : ["Profile not found."];

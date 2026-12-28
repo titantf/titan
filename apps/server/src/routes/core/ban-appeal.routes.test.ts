@@ -4,6 +4,7 @@
 // ticket, a bad token and a decided appeal are refused, and the staff vote
 // never shows. Appeals are their own records since #1629.
 import { afterEach, describe, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
 import type {
 	BanAppealResponse,
 	BanAppealThread,
@@ -180,6 +181,40 @@ describe("their own appeal", () => {
 		});
 		expect(sent.status).toBe(201);
 		expect((await read(undefined, token))?.messages).toHaveLength(2);
+	});
+
+	test("the same reply sent twice at the same time is posted once", async () => {
+		const { number, player } = await appellant();
+		const { number: second, player: signedOut } = await appellant();
+		const message = "Please look at round three again.";
+		for (const [appeal, user, token] of [
+			[number, player, undefined],
+			[second, undefined, tokenOf(signedOut)],
+		] as const) {
+			const key = randomUUID();
+			const press = () =>
+				call("POST", REPLIES, {
+					body: { message, number: appeal, token },
+					key,
+					user,
+				});
+			// biome-ignore lint/performance/noAwaitInLoops: one player at a time
+			const both = await Promise.all([press(), press()]);
+			// The loser waits (409) or gets the winner's answer.
+			const statuses = both.map((res) => res.status).sort();
+			expect(statuses[0]).toBe(201);
+			expect([201, 409]).toContain(statuses[1] as number);
+			// The answer got lost: the retry reads the same result.
+			const retry = await press();
+			expect(retry.status).toBe(201);
+			expect(retry.headers.get("idempotent-replayed")).toBe("true");
+			expect(await repliesOn(appeal)).toBe(1);
+			// The same words with a new key are a new reply.
+			expect(
+				(await answer({ message, number: appeal, token }, user)).status
+			).toBe(201);
+			expect(await repliesOn(appeal)).toBe(2);
+		}
 	});
 
 	test("no ticket is made, and the ban is kept with the appeal", async () => {

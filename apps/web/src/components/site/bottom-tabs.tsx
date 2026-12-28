@@ -23,6 +23,7 @@ import { useNavMarks } from "@/hooks/use-nav-marks";
 import { useNavPlaces } from "@/hooks/use-nav-places";
 import { useT } from "@/i18n/provider";
 import { FESTIVE_NAV, festiveNavAt } from "@/lib/festive-nav";
+import { optionalPart } from "@/lib/optional-part";
 import { IntentLink } from "./intent-link";
 import { NewInMenu } from "./new-badge";
 import {
@@ -42,17 +43,23 @@ interface Tab {
 const HOME: Tab = { href: "/", icon: HouseIcon, title: "Home" };
 const SEARCH: Tab = { href: "/search", icon: SearchIcon, title: "Search" };
 
+const PicturePlace = () => (
+	<span
+		aria-hidden="true"
+		className="block size-8 rounded-full bg-foreground/10"
+	/>
+);
+
 // The signed-in player's picture with hat, frame, backdrop and streak (#1604):
 // loaded only when signed in, so signed-out visitors never download flair art.
 const PhoneAccountPicture = dynamic(
-	() => import("./phone-account-picture").then((m) => m.PhoneAccountPicture),
-	{
-		loading: () => (
-			<span
-				aria-hidden="true"
-				className="block size-8 rounded-full bg-foreground/10"
-			/>
+	() =>
+		optionalPart(
+			import("./phone-account-picture").then((m) => m.PhoneAccountPicture),
+			PicturePlace
 		),
+	{
+		loading: () => <PicturePlace />,
 	}
 );
 
@@ -87,11 +94,31 @@ function SignedOutSlot({ pending }: { pending: boolean }) {
 	);
 }
 
+/** The bell when its chunk does not load: the way to the full page (#3456). */
+function BellLink() {
+	const t = useT();
+	return (
+		<IntentLink
+			aria-label={t("Notifications")}
+			className={ITEM}
+			href="/notifications"
+		>
+			<PhoneBarFace>
+				<PhoneBarIcon icon={BellIcon} />
+			</PhoneBarFace>
+		</IntentLink>
+	);
+}
+
 // The bell opens its list as a drawer: the dialog and the list load only for
 // a signed-in viewer, never with the shell everyone loads. Until then the
 // same bell holds the slot.
 const PhoneBell = dynamic(
-	() => import("./phone-bell").then((m) => m.PhoneBell),
+	() =>
+		optionalPart(
+			import("./phone-bell").then((m) => m.PhoneBell),
+			BellLink
+		),
 	{
 		loading: () => (
 			<span aria-hidden="true" className={ITEM}>

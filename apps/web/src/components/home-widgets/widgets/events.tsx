@@ -36,6 +36,7 @@ import {
 	WidgetStatus,
 	WidgetThumb,
 } from "../widget-card";
+import { firstLoad, WidgetFailed } from "../widget-failed";
 
 /** "Ends in 1 h 20 min" for a running event (all day: until 23:59). */
 export function endsInLabel(t: Translate, e: EventItem, nowMs: number): string {
@@ -131,7 +132,7 @@ function EventRow(props: {
 					src={eventThumb(props.e)}
 				/>
 				<span className="min-w-0 flex-1">
-					<span className="block truncate font-semibold text-sm">
+					<span className="line-clamp-2 font-semibold text-sm">
 						{props.e.title}
 					</span>
 					<span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs tabular-nums">
@@ -188,10 +189,17 @@ export function EventsWidget() {
 			{body}
 		</WidgetCard>
 	);
-	if (liveQuery.isPending || weekQuery.isPending) {
+	if (firstLoad(liveQuery) || firstLoad(weekQuery)) {
 		return card(<WidgetLoading rows={3} />);
 	}
 	if (live.length + next.length === 0) {
+		if (!(liveQuery.data && weekQuery.data)) {
+			return card(
+				<WidgetFailed icon={CalendarClockIcon} queries={[liveQuery, weekQuery]}>
+					{t("Could not load the events.")}
+				</WidgetFailed>
+			);
+		}
 		return card(
 			<WidgetEmpty icon={CalendarClockIcon}>
 				{t("No events are running or scheduled.")}
@@ -213,7 +221,7 @@ export function EventsWidget() {
 								{t("Join")}
 							</WidgetButton>
 						) : (
-							<WidgetButton href={`/events/${e.id}`}>{t("Watch")}</WidgetButton>
+							<WidgetButton href={`/events/${e.id}`}>{t("Open")}</WidgetButton>
 						)
 					}
 					key={e.id}

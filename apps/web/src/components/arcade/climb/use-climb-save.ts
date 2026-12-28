@@ -12,8 +12,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, newIdempotencyKey } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { CLIMB_BOARD_KEY, startRun } from "./climb-api";
-import { isSending, sendClimb } from "./climb-send";
-import { keepUnsent, readUnsent } from "./climb-unsent";
+import { isSending, sendClimb, statusOf } from "./climb-send";
+import { keepUnsent, readUnsent, type UnsentClimb } from "./climb-unsent";
 import type { Finished, Mode } from "./use-climb";
 
 /** How long a climb waits for the server's tower before it starts on its
@@ -87,6 +87,8 @@ export function useClimbSave(signedIn: boolean) {
 	const issued = useRef<Promise<Issued> | null>(null);
 	/** Counts climbs, so an old climb's answer never lands on a new one. */
 	const climb = useRef(0);
+	/** The run the Over panel is about, once it was sent. */
+	const onPanel = useRef<string | null>(null);
 	const [status, setStatus] = useState<SaveStatus | null>(null);
 	const refreshBoard = useCallback(() => {
 		queryClient
@@ -98,6 +100,7 @@ export function useClimbSave(signedIn: boolean) {
 	const open = useCallback(
 		async (mode: Mode, day: number): Promise<ClimbRunView | null> => {
 			climb.current += 1;
+			onPanel.current = null;
 			setStatus(null);
 			if (!signedIn) {
 				issued.current = null;
@@ -155,19 +158,12 @@ export function useClimbSave(signedIn: boolean) {
 				runId: run.id,
 				startedAt: run.startedAt,
 			};
+			if (climb.current === mine) {
+				onPanel.current = run.id;
+			}
 			keepUnsent(climbed);
 			const sent = await sendClimb(climbed);
-			if (sent.kind === "saved") {
-				land({ kind: "saved", result: sent.result });
-			} else if (sent.kind === "stored") {
-				land({ kind: "stored" });
-			} else {
-				land({
-					kept: sent.kind === "waiting",
-					kind: "unsaved",
-					why: unsavedReason(sent.error),
-				});
-			}
+			land(statusOf(sent, unsavedReason));
 			if (sent.kind === "saved" || sent.kind === "stored") {
 				refreshBoard();
 			}
@@ -180,18 +176,29 @@ export function useClimbSave(signedIn: boolean) {
 		if (!signedIn) {
 			return;
 		}
+		const sendAgain = async (left: UnsentClimb) => {
+			if (onPanel.current === left.runId) {
+				setStatus({ kind: "saving" });
+			}
+			const sent = await sendClimb(left);
+			if (onPanel.current === left.runId) {
+				setStatus(statusOf(sent, unsavedReason));
+			} else if (sent.kind === "saved") {
+				toast.success(
+					`Your earlier climb to floor ${sent.result.floor} is saved.`
+				);
+			} else if (sent.kind === "refused") {
+				toast.error(
+					`Your earlier climb was not saved. ${unsavedReason(sent.error)}`
+				);
+			}
+			if (sent.kind === "saved" || sent.kind === "stored") {
+				refreshBoard();
+			}
+		};
 		const resend = () => {
 			for (const left of readUnsent().filter((c) => !isSending(c.runId))) {
-				sendClimb(left)
-					.then((sent) => {
-						if (sent.kind === "saved") {
-							toast.success(
-								`Your earlier climb to floor ${sent.result.floor} is saved.`
-							);
-							refreshBoard();
-						}
-					})
-					.catch(() => undefined);
+				sendAgain(left).catch(() => undefined);
 			}
 		};
 		resend();

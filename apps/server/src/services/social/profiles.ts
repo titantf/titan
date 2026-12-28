@@ -6,6 +6,7 @@ import { hasRole, highestRole } from "@hype/auth";
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FeaturedItem } from "@hype/contracts/featured-items";
 import type { PlusTierId } from "@hype/contracts/plus-tiers";
+import { serverNameParts } from "@hype/contracts/server-name";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -39,6 +40,7 @@ import {
 	shownRoleBadges,
 } from "./badge-choices";
 import { ONLINE_WINDOW_MS } from "./directory";
+import { withoutDownServer } from "./down-server";
 import { socialNotFound } from "./errors";
 import { featuredItems, storedItems, withOwnCopies } from "./featured-items";
 import { isObjectIdString } from "./ids";
@@ -125,6 +127,7 @@ export type Presence =
 	| {
 			/** AFK in the game right now (#200). Absent when not. */
 			away?: boolean;
+			/** The place code of the server ("HK"), "" when its name has none. */
 			country: string;
 			server: string;
 			serverIp: string;
@@ -151,9 +154,12 @@ export function presenceOf(
 	const status = (p.status ?? "").trim();
 	const serverIp = p.serverIp ?? "";
 	if (status && status !== "Web" && !DIGITS_RE.test(status)) {
+		const { name, place } = serverNameParts(
+			status.replace(COUNTRY_PREFIX_RE, "")
+		);
 		return {
-			country: COUNTRY_PREFIX_RE.exec(status)?.[1] ?? status.slice(0, 2),
-			server: status.replace(COUNTRY_PREFIX_RE, ""),
+			country: COUNTRY_PREFIX_RE.exec(status)?.[1] ?? place,
+			server: name,
 			serverIp,
 			state: "playing",
 		};
@@ -334,7 +340,7 @@ function profileAggregates(profile: ProfileDocLean, fresh: boolean) {
 async function livePresenceOf(
 	profile: Parameters<typeof presenceOf>[0] & { steamId: string }
 ): Promise<Presence> {
-	const presence = presenceOf(profile);
+	const presence = presenceOf(await withoutDownServer(profile));
 	if (presence.state !== "playing") {
 		return presence;
 	}

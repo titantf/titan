@@ -88,7 +88,7 @@ public void OnPluginStart()
 	g_hCycle = new ArrayList(ByteCountToCells(MAP_LEN));
 	g_cvNextmap = FindConVar("sm_nextmap");
 	g_cvNextmap.GetString(g_sNext, sizeof(g_sNext));
-	g_cvNextmap.AddChangeHook(OnNextmapChanged);
+	g_cvNextmap.AddChangeHook(Timed_NextmapChanged);
 	GetCurrentMap(g_sCurrent, sizeof(g_sCurrent));
 	RestoreLeave();
 	AddCommandListener(Listen_Changelevel, "changelevel");
@@ -207,9 +207,36 @@ static bool MapOnDisk(const char[] map)
 	return FindMap(map, found, sizeof(found)) != FindMap_NotFound;
 }
 
+// True when the map is on disk under exactly this name.
+bool MapHasFile(const char[] map)
+{
+	char found[PLATFORM_MAX_PATH];
+	return FindMap(map, found, sizeof(found)) == FindMap_Found;
+}
+
+// The file first: it answers for nearly every map, and Workshop_Known reads UMC's whole map list.
 bool NeedsFetch(const char[] map)
 {
-	return ValidName(map) && !Workshop_Known(map) && !MapOnDisk(map);
+	return ValidName(map) && !MapHasFile(map) && !Workshop_Known(map) && !MapOnDisk(map);
+}
+
+// The same without the engine's fuzzy name: another version of the map (cp_foo_rc3 for cp_foo) is not
+// the map that sm_fetchmap asks for (#4047).
+static bool NeedsFile(const char[] map)
+{
+	char found[PLATFORM_MAX_PATH];
+	if (!ValidName(map) || Workshop_Known(map))
+	{
+		return false;
+	}
+	FindMapResult result = FindMap(map, found, sizeof(found));
+	return result == FindMap_NotFound || (result == FindMap_FuzzyMatch && !StrEqual(found, map, false));
+}
+
+// What a job still has to download: a command that takes a short name is happy with the engine's match.
+bool Missing(const Job job, const char[] map)
+{
+	return job.kind == Job_Prefetch ? NeedsFile(map) : NeedsFetch(map);
 }
 
 void ReportPlayed()
@@ -330,6 +357,10 @@ public Action Listen_Changelevel(int client, const char[] command, int argc)
 		return Plugin_Stop;
 	}
 	FormatEx(line, sizeof(line), "changelevel %s", maps[0]);
+	if (!GameOver()) // not the game's own ask at the end of a map
+	{
+		NewerChange(maps[0]);
+	}
 	if (Hold(0, line, maps, 1))
 	{
 		return Plugin_Stop;
@@ -381,6 +412,10 @@ public Action Listen_Admin(int client, const char[] command, int argc)
 		g_sVoted[0] = '\0'; // newer than a pick that still downloads
 		Claim(maps[0], Why_Set, by);
 		return Plugin_Continue;
+	}
+	if (StrEqual(command, "sm_map", false))
+	{
+		NewerChange(maps[0]);
 	}
 	return Hold(client, line, maps, count) ? Plugin_Stop : Plugin_Continue;
 }
@@ -439,7 +474,7 @@ public Action Command_FetchMap(int client, int args)
 	{
 		return Plugin_Handled;
 	}
-	if (!NeedsFetch(map))
+	if (!NeedsFile(map))
 	{
 		ReplyToCommand(client, "%s%s is already on the server (or not a valid map name).", TITAN_TAG_PLAIN, map);
 		return Plugin_Handled;

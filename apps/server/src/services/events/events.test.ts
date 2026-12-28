@@ -23,13 +23,14 @@ import {
 } from "@hype/db";
 import type { z } from "zod";
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../testing/db";
-import type { postToFeed } from "../discord-feeds/post";
+import { postToFeed } from "../discord-feeds/post";
 import { type Actor, EventError } from "./access";
 import { recordCalendarView } from "./calendar";
 import { recordEventView } from "./engagement";
 import { approveEvent, createEvent, deleteEvent, updateEvent } from "./events";
 import {
 	announceNewEvent,
+	currentRaid,
 	pickRaidGamemode,
 	reportLiveNow,
 	reportStartingSoon,
@@ -164,6 +165,43 @@ describe("create / moderation", () => {
 	});
 });
 
+test("a series that moves keeps its sign-ups and its cancelled dates (#4045)", async () => {
+	const admin = user("admin");
+	const from = Date.now() + 2 * 3_600_000;
+	const iso = (days: number, minutes = 0) =>
+		new Date(from + days * 86_400_000 + minutes * 60_000).toISOString();
+	const weekly = (minutes: number, days: number) =>
+		input({
+			endAt: iso(0, minutes + 60),
+			repeatEnd: iso(days),
+			repeatInterval: "week",
+			startAt: iso(0, minutes),
+		});
+	const { event } = await createEvent(admin, weekly(0, 22));
+	const dates = () =>
+		EventModel.find({ parentId: event._id }).sort({ startAt: 1 }).lean();
+	const before = await dates();
+	expect(before).toHaveLength(3);
+	await setRsvp(user(), String(before[0]?._id), "yes");
+	const cancel = { all: false, reason: "No host" };
+	await deleteEvent(admin, String(before[1]?._id), cancel);
+	await deleteEvent(admin, String(event._id), cancel);
+
+	await updateEvent(admin, String(event._id), weekly(30, 29));
+	const after = await dates();
+	expect(after.slice(0, 3).map((d) => String(d._id))).toEqual(
+		before.map((d) => String(d._id))
+	);
+	expect(after.map((d) => d.deleted)).toEqual([false, true, false, false]);
+	expect(after.map((d) => d.startAt.toISOString())).toEqual(
+		[7, 14, 21, 28].map((days) => iso(days, 30))
+	);
+	expect(after[0]?.rsvpCounts).toMatchObject({ yes: 1 });
+	expect(
+		await EventRegistrationModel.countDocuments({ eventId: after[0]?._id })
+	).toBe(1);
+});
+
 describe("RSVP", () => {
 	test("refused when registration is disabled or event pending", async () => {
 		const { event } = await createEvent(
@@ -252,7 +290,13 @@ describe("jobs are idempotent", () => {
 	}
 	const recorder = () => {
 		const posted: Posted[] = [];
-		const post: typeof postToFeed = (feed, key, body, options) => {
+		const post: typeof postToFeed = async (feed, key, body, options) => {
+			// A feed that is off only claims.
+			const off = { webhook: null };
+			const claimed = await postToFeed(feed, key, body, options, off);
+			if (claimed === "duplicate") {
+				return claimed;
+			}
 			const [card] = body.embeds as Posted["card"][];
 			posted.push({
 				card: card as Posted["card"],
@@ -260,7 +304,7 @@ describe("jobs are idempotent", () => {
 				key,
 				staleAt: options?.staleAt,
 			});
-			return Promise.resolve("sent");
+			return "sent";
 		};
 		return { post, posted };
 	};
@@ -423,6 +467,13 @@ describe("jobs are idempotent", () => {
 		]);
 		const next = await startDailyRaid(new Date("2026-03-02T00:01:00Z"), post);
 		expect(next.raid?.gamemode).not.toBe(a.raid?.gamemode as string);
+		// An event from before the change that arrives late keeps its raid (#3761).
+		const raidAt = async (at?: string) =>
+			(await currentRaid(at ? new Date(at) : undefined))?.day;
+		expect(await raidAt("2026-03-01T23:55:00Z")).toBe("2026-03-01");
+		expect(await raidAt("2026-03-02T00:00:30Z")).toBe("2026-03-01");
+		expect(await raidAt("2026-03-02T00:01:00Z")).toBe("2026-03-02");
+		expect(await raidAt()).toBe("2026-03-02");
 		for (let i = 0; i < 200; i += 1) {
 			expect(pickRaidGamemode("MvM")).not.toBe("MvM");
 		}

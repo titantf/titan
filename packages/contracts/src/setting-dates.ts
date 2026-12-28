@@ -131,6 +131,7 @@ export const SETTING_DATES = {
 			"privateMessagesInGame",
 			"readTicks",
 		],
+		"2026-12-27": ["privateContracts"],
 	},
 	right: {
 		"2026-12-22": ["sidePanel", "panelMode", "panelInterval"],

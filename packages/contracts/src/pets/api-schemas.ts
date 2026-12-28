@@ -16,6 +16,7 @@ import type {
 	PetsResponse,
 	PetView,
 	PublicPetResponse,
+	ReleasePetResponse,
 	RenamePetRequest,
 	RenamePetResponse,
 	SetPetLookRequest,
@@ -24,6 +25,7 @@ import type {
 	SetPetTitleResponse,
 } from "./api";
 import { PET_FOOD_KEYS, PET_HUNGER, type PetFoodKey } from "./care";
+import { petStatsSchema } from "./copy-schema";
 import { PET_EARNED_TITLE_KEYS } from "./earned-titles";
 import { PET_EGG_KEYS, petEggFunction } from "./eggs";
 import { PET_GENDERS } from "./gender";
@@ -66,6 +68,7 @@ export const petViewSchema = z.object({
 	skin: z.number(),
 	species: z.number(),
 	speciesName: z.string(),
+	stats: petStatsSchema,
 	title: z
 		.object({
 			colour: z.string(),
@@ -233,6 +236,8 @@ export const petBookResponseSchema = z.object({
 	}),
 });
 
+export const releasePetResponseSchema = z.object({ released: z.string() });
+
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
 /** Compile-time proof that every schema has exactly the fields of its type. */
@@ -254,7 +259,9 @@ export const PET_SCHEMAS_MATCH_TYPES: [
 	Same<z.infer<typeof publicPetResponseSchema>, PublicPetResponse>,
 	Same<z.infer<typeof petOddsResponseSchema>, PetOddsResponse>,
 	Same<z.infer<typeof petBookResponseSchema>, PetBookResponse>,
+	Same<z.infer<typeof releasePetResponseSchema>, ReleasePetResponse>,
 ] = [
+	true,
 	true,
 	true,
 	true,

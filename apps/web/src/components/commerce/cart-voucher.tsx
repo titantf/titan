@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
-import { countLabel, formatDate } from "@/lib/format";
+import { countLabel, formatDateTime } from "@/lib/format";
 
 import {
 	type SetVoucher,
@@ -43,7 +43,7 @@ function InCart({
 					</p>
 				) : (
 					<p className="text-muted-foreground text-xs">
-						Works until {formatDate(voucher.expiresAt)}
+						Works until {formatDateTime(voucher.expiresAt)}
 					</p>
 				)}
 			</div>
@@ -60,6 +60,10 @@ function InCart({
 		</div>
 	);
 }
+
+/** How many I own; the birthday gift is no item, so it has no copies. */
+const ownedText = ({ count, gift }: MyVouchers["items"][number]): string =>
+	gift ? "A gift from titan.tf" : countLabel(count, "copy", "copies");
 
 /** Type a code, or use a voucher from the inventory. */
 function AddVoucher({ busy, set }: { busy: boolean; set: SetVoucher }) {
@@ -121,8 +125,7 @@ function AddVoucher({ busy, set }: { busy: boolean; set: SetVoucher }) {
 									<p className="break-words font-medium">{voucher.name}</p>
 									<p className="text-muted-foreground text-xs">
 										{discountText(voucher)}. {coversText(voucher.items)}. Until{" "}
-										{formatDate(voucher.expiresAt)}.{" "}
-										{countLabel(voucher.count, "copy", "copies")}.
+										{formatDateTime(voucher.expiresAt)}. {ownedText(voucher)}.
 									</p>
 								</div>
 								<Button

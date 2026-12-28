@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("Titan_IsGiantBy giant size without the flag", Test_Size);
 	Tests_Run("Titan_IsGiantBy plain robots", Test_Plain);
 	Tests_Run("Titan_IsGiantBy Sentry Buster", Test_Buster);
+	Tests_Run("Titan_IsBusterIcon", Test_BusterIcon);
 	Tests_Run("Titan_GiantWeaponScale", Test_WeaponScale);
 	Tests_Run("Titan_GiantHandScale", Test_HandScale);
 	Tests_Run("Titan_WeaponDropHeight", Test_DropHeight);
@@ -57,6 +58,16 @@ void Test_Buster()
 {
 	AssertFalse("miniboss and big", Titan_IsGiantBy(true, 1.75, true));
 	AssertFalse("normal size", Titan_IsGiantBy(false, 1.0, true));
+}
+
+void Test_BusterIcon()
+{
+	AssertTrue("TF2's own", Titan_IsBusterIcon("sentry_buster"));
+	AssertTrue("a mission's own", Titan_IsBusterIcon("sentry_buster_peppered"));
+	AssertTrue("any case", Titan_IsBusterIcon("Sentry_Buster"));
+	AssertFalse("a robot that hunts tanks", Titan_IsBusterIcon("soldier_tankbuster_giant"));
+	AssertFalse("plain robot", Titan_IsBusterIcon("demo"));
+	AssertFalse("no icon", Titan_IsBusterIcon(""));
 }
 
 void Test_WeaponScale()

@@ -154,7 +154,11 @@ export function AssetPicker({
 			<PopoverTrigger aria-label={label} className={TRIGGER}>
 				<TriggerFace asset={pair[side]} />
 			</PopoverTrigger>
-			<PopoverContent align="end" className="w-72 p-1.5">
+			<PopoverContent
+				align="end"
+				aria-label={TITLES[side]}
+				className="w-72 p-1.5"
+			>
 				{list}
 			</PopoverContent>
 		</Popover>

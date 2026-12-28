@@ -89,7 +89,7 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (77 commands). Run them
 | `sm_bring <target>` |  | `b` | sm_bring <target> |
 | `sm_setclass <target> <class>` |  | `b` | sm_setclass <target> <class> |
 | `sm_move <target> <2 spec\|3 blu\|4 red>` | `sm_switch` | `b` | sm_move <target> <2 spec\|3 blu\|4 red> |
-| `sm_fly` |  | `b` | Toggle noclip (not on idle/sandbox servers). |
+| `sm_fly` |  | `b` | Toggle noclip (not on sandbox servers). |
 | `sm_warn <target> <reason>` |  | `b` | sm_warn <target> <reason> - warn a player |
 | `sm_strike <target> <reason>` |  | `c` | sm_strike <target> <reason> - give a player a strike (at the limit: a permanent ban) |
 | `sm_extendvote [minutes]` |  | `b` | sm_extendvote [minutes] - start a vote to extend the current map |

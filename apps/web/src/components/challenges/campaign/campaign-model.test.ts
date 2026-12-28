@@ -14,6 +14,7 @@ import {
 	inShow,
 	isWaiting,
 	laneOf,
+	leftWords,
 	playableFirst,
 	priceWords,
 	SHOW_CHOICES,
@@ -21,6 +22,7 @@ import {
 	segmentsOf,
 	showOf,
 	startWords,
+	stateWords,
 	stepSentence,
 	unlockPrice,
 	waitWords,
@@ -291,6 +293,30 @@ describe("the campaigns follow each other (#1860)", () => {
 		const waits = set("waits", { ...steps, lockedBy: ["a"] });
 		const all = campaignsOf([group("one", [ended, waits])], "all");
 		expect(all.map((c) => c.locked)).toEqual([false, true]);
+	});
+});
+
+describe("a campaign that ended", () => {
+	const started = {
+		challenges: [challenge("Kills", 4), challenge("Wins", 10)],
+	};
+	const over = set("over", { ...started, buckets: ["expired"], expired: true });
+	const words = (s: HubSet) => leftWords(campaignOf(category([s]), s, "live"));
+
+	test("says it was not finished, not what is left to do", () => {
+		expect(words(set("live", started))).toBe("1 step to go");
+		expect(words(over)).toBe("Not finished");
+		const done = { challenges: [challenge("Wins", 10)] };
+		expect(words({ ...over, ...done })).toBe("All steps done");
+		expect(words({ ...over, ...done, plusMonths: 1 })).toBe("Bonus earned");
+	});
+
+	test("has no step in progress", () => {
+		expect(statesOf(set("live", started))).toEqual(["current", "done"]);
+		expect(statesOf(over)).toEqual(["next", "done"]);
+		expect(stateWords(over, "next")).toBe("not finished");
+		expect(stateWords(over, "done")).toBe("done");
+		expect(stateWords(set("live", started), "next")).toBe("not started");
 	});
 });
 

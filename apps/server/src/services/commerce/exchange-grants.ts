@@ -100,6 +100,7 @@ async function grantGems(
 			giveaway
 				? {
 						message: `Congratulations! You have received ${gems.toLocaleString("en-US")} gems from a promotion.`,
+						payload: { href: "/bank/history" },
 						recipientId: target.userId,
 						title: "Promotion Reward",
 						type: "exchange.promotion",

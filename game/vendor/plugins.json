@@ -210,24 +210,6 @@
       "note": "Disabled: replaces plugins at runtime from URLs embedded in other plugins (several plain http). Re-enable only after auditing every updater URL."
     },
     {
-      "path": "disabled/workshopbrowserstrip.smx",
-      "name": "workshopbrowserstrip",
-      "enabled": false,
-      "source": "tech-no.me workshop browser strip",
-      "upstream": "https://tech-no.me",
-      "version": "1.0.0",
-      "license": "unknown",
-      "myinfo": {
-        "name": "Workshop Mapname Stripper",
-        "author": "Techno",
-        "version": "1.0.0"
-      },
-      "modified": false,
-      "sourceStatus": "upstream",
-      "sha256": "85e4541ff2eb008c3ae5327f670bad5022c300ab3d0eb1c87b61f80abdd6a32e",
-      "note": "Disabled: hard-requires the SteamWorks extension, which the pinned runtime does not install."
-    },
-    {
       "path": "gamevoting.smx",
       "name": "gamevoting",
       "enabled": true,

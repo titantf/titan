@@ -193,6 +193,18 @@ export function OverPanel({
 		mode === "daily"
 			? hud.floor >= best.today && hud.floor > 0
 			: hud.floor >= best.all && hud.floor > 0;
+	// A free climb has one best; only the daily tower also has a best of the day.
+	const numbers: [label: string, value: number][] =
+		mode === "daily"
+			? [
+					["Coins", hud.coins],
+					["Best today", best.today],
+					["All time", best.all],
+				]
+			: [
+					["Coins", hud.coins],
+					["Best", best.all],
+				];
 	const share = () => {
 		const text = shareText({
 			coins: hud.coins,
@@ -225,15 +237,8 @@ export function OverPanel({
 							Floor {hud.floor}
 						</h2>
 					</div>
-					<dl className="grid max-w-xs grid-cols-3 gap-2 text-center">
-						{[
-							["Coins", hud.coins],
-							[
-								mode === "daily" ? "Best today" : "Best",
-								mode === "daily" ? best.today : best.all,
-							],
-							["All time", best.all],
-						].map(([label, value]) => (
+					<dl className="grid max-w-xs auto-cols-fr grid-flow-col gap-2 text-center">
+						{numbers.map(([label, value]) => (
 							<div className="rounded-xl bg-black/35 px-2 py-2.5" key={label}>
 								<dt className="text-[11px] text-white/70">{label}</dt>
 								<dd className="font-display font-extrabold text-xl tabular-nums">

@@ -32,6 +32,7 @@ interface GroundPack {
 	_id: Id;
 	matches: string[];
 	name: string;
+	updatedAt?: Date | null;
 }
 export interface ReportDoc {
 	off?: string[];
@@ -67,7 +68,7 @@ export async function loadGround(serverId: Id | null = null): Promise<Ground> {
 				TemplateDoc[]
 			>(),
 			ServerConfigModel.find({ kind: "pack" })
-				.select("matches name")
+				.select("matches name updatedAt")
 				.lean<GroundPack[]>(),
 			ServerPluginsModel.find(serverId ? { serverId } : {})
 				.select("off plugins reportedAt serverId")
@@ -143,6 +144,22 @@ export function onModeMap(
 ): boolean {
 	const pack = packForMap(packsOf(ground, serverId), map);
 	return pack !== null && has(targets.packIds, String(pack._id));
+}
+
+/** Did staff save the upload, the server's template or this map's game mode after its report? */
+export function changedSinceReport(
+	upload: Pick<PluginUploadRow, "updatedAt">,
+	serverId: string,
+	map: string,
+	ground: Ground
+): boolean {
+	const reportedAt = ground.reports.get(serverId)?.reportedAt;
+	const saves = [
+		upload.updatedAt,
+		ground.templateOf.get(serverId)?.updatedAt,
+		packForMap(packsOf(ground, serverId), map)?.updatedAt,
+	];
+	return saves.some((at) => at && reportedAt && at > reportedAt);
 }
 
 /** Every server an upload goes to. */

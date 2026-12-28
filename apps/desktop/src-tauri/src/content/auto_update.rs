@@ -6,14 +6,13 @@
 //! Each look first puts back packs whose last update stopped halfway: they
 //! are missing from `tf/custom`, so no update would find them.
 
-use std::collections::HashSet;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager};
 
 use super::manifest::{is_valid_key, PackStatus, PACK_PREFIX};
-use super::mods::gamebanana::record::id_of;
+use super::mods::gamebanana::{self, is_own_folder, record::id_of};
 use super::queue::{push, Item, Queue};
 use super::{damage, job_key, list_content_packs_in, remove_dir_if_exists, PackPaths};
 use crate::state::AppState;
@@ -43,17 +42,17 @@ fn due(since: Option<Duration>, reached: bool, closed: bool, running: Option<boo
 }
 
 /// Installed packs titan.tf has a newer version of, or that lost files; `None`
-/// when it can't be reached. A pack that is damaged again after its repair
-/// (`tried`) waits for the player: something keeps taking its files.
-async fn outdated(state: &AppState, tried: &mut HashSet<String>) -> Option<Vec<Item>> {
+/// when it can't be reached. A pack that is damaged again after a repair that
+/// worked waits for the player: something keeps taking its files. One whose
+/// repair failed is tried again (#3582).
+async fn outdated(state: &AppState, queue: &Queue) -> Option<Vec<Item>> {
     let list = list_content_packs_in(state).await.ok()?;
     if list.offline_reason.is_some() {
         return None;
     }
-    let packs = list.packs.into_iter().filter(|pack| {
-        pack.status == PackStatus::Outdated && (!damage::is_repair(pack) || tried.insert(pack.key.clone()))
-    });
-    Some(packs.map(|pack| Item { key: pack.key, auto: Some(pack.name) }).collect())
+    let packs = list.packs.into_iter().filter(|pack| pack.status == PackStatus::Outdated);
+    let items = packs.map(|pack| Item { repair: damage::is_repair(&pack), key: pack.key, auto: Some(pack.name) });
+    Some(items.filter(|item| !item.repair || !queue.was_repaired(&item.key)).collect())
 }
 
 /// Packs with a copy of their last version set aside by a swap. Mods from
@@ -63,22 +62,28 @@ pub(super) fn set_aside(staging: &Path) -> Vec<String> {
     entries
         .filter_map(Result::ok)
         .filter_map(|entry| Some(entry.file_name().to_str()?.strip_suffix(".old")?.to_owned()))
-        .filter(|key| is_valid_key(key) && id_of(key).is_none())
+        .filter(|key| is_valid_key(key) && !is_own_folder(key))
         .collect()
 }
 
-/// Packs that a move to another drive left a folder of in `dir`.
-pub(super) fn left_beside(dir: &Path) -> Vec<String> {
+/// Folders of `dir` that a stopped swap, or a move to another drive, left
+/// something beside (`fsutil::beside`).
+pub(super) fn names_beside(dir: &Path) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
     entries
         .filter_map(Result::ok)
         .filter_map(|entry| {
             let name = entry.file_name().into_string().ok()?;
-            let pack = name.strip_prefix(".titan-old-").or_else(|| name.strip_prefix(".titan-new-"))?;
-            Some(pack.strip_prefix(PACK_PREFIX)?.to_owned())
+            let folder = name.strip_prefix(".titan-old-").or_else(|| name.strip_prefix(".titan-new-"))?;
+            Some(folder.to_owned())
         })
-        .filter(|key| is_valid_key(key))
         .collect()
+}
+
+/// Packs among [`names_beside`].
+pub(super) fn left_beside(dir: &Path) -> Vec<String> {
+    let packs = names_beside(dir).into_iter().filter_map(|name| Some(name.strip_prefix(PACK_PREFIX)?.to_owned()));
+    packs.filter(|key| is_valid_key(key)).collect()
 }
 
 /// Packs whose install was stopped more than [`KEPT`] ago. GameBanana's look
@@ -140,6 +145,7 @@ async fn put_back(state: &AppState) {
             log::warn!("content {key}: its last version is still set aside: {e}");
         }
     }
+    gamebanana::put_back(state).await;
 }
 
 /// Looks for outdated packs for as long as the launcher is open. The account's
@@ -149,7 +155,6 @@ pub fn spawn_auto_update(app: &AppHandle) {
     tauri::async_runtime::spawn(async move {
         let state = app.state::<AppState>();
         let (mut last, mut reached, mut played) = (None::<Instant>, true, false);
-        let mut tried = HashSet::new();
         loop {
             let running = tokio::task::spawn_blocking(tf2_running).await.ok().flatten();
             let closed = played && running == Some(false);
@@ -164,7 +169,7 @@ pub fn spawn_auto_update(app: &AppHandle) {
                     .is_ok_and(|settings| settings.auto_update_content);
                 // Off leaves `last` alone: turning it on is noticed at the next tick.
                 if on {
-                    let items = outdated(&state, &mut tried).await;
+                    let items = outdated(&state, &app.state::<Queue>()).await;
                     reached = items.is_some();
                     last = Some(Instant::now());
                     if let Some(items) = items.filter(|items| !items.is_empty()) {
@@ -185,7 +190,49 @@ pub fn spawn_auto_update(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::moved::tests::{Player, Published, Site};
     use super::*;
+
+    /// One look at the packs and the installs that it queues; returns those.
+    async fn look(app: &tauri::App<tauri::test::MockRuntime>) -> Vec<String> {
+        let (state, queue) = (app.state::<AppState>(), app.state::<Queue>());
+        let items = outdated(&state, &queue).await.expect("titan.tf answers");
+        let keys: Vec<String> = items.iter().map(|item| item.key.clone()).collect();
+        push(app.handle(), items);
+        while keys.iter().any(|key| queue.has(key)) {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        keys
+    }
+
+    #[tokio::test]
+    async fn a_failed_repair_is_tried_again_and_one_that_worked_is_not() {
+        let site = Site::start().await;
+        let player = Player::new(&site);
+        let packs: [Published<'_>; 1] = [("core", "1", &[("sound/a.wav", "a"), ("sound/b.wav", "bb")])];
+        site.publish_as(&packs, "tf");
+        player.install("core").await.expect("install");
+        let app = tauri::test::mock_app();
+        app.manage(Queue::default());
+        app.manage(player.state);
+        assert!(look(&app).await.is_empty(), "nothing is wrong yet");
+
+        let sound = player.dir.path().join("tf/custom/titan-core/sound/a.wav");
+        std::fs::remove_file(&sound).expect("damage");
+        site.withhold("a");
+        assert_eq!(look(&app).await, ["core"]);
+        assert!(!sound.exists(), "that repair failed");
+
+        site.publish_as(&packs, "tf");
+        assert_eq!(look(&app).await, ["core"], "the next look tries again");
+        assert!(sound.is_file());
+
+        std::fs::remove_file(&sound).expect("damage");
+        assert!(look(&app).await.is_empty(), "something keeps taking the file");
+        site.publish_as(&[("core", "2", &[("sound/a.wav", "new")])], "tf");
+        assert_eq!(look(&app).await, ["core"], "a new version is no repair");
+        assert_eq!(std::fs::read_to_string(&sound).expect("updated"), "new");
+    }
 
     #[test]
     fn packs_are_looked_at_again_while_the_launcher_stays_open() {
@@ -229,10 +276,31 @@ mod tests {
         assert!(unfinished(&dir.path().join("missing")).is_empty());
     }
 
+    /// The PC went out between the two renames of an update (#3781).
+    #[tokio::test]
+    async fn a_pack_that_is_turned_off_comes_back_turned_off() {
+        let site = Site::start().await;
+        let player = Player::new(&site);
+        let tf2 = player.state.tf2().await.expect("tf2");
+        let paths = PackPaths::new(&tf2, "core");
+        let old = paths.aside(&paths.disabled);
+        assert!(old.starts_with(tf2.disabled_dir()), "TF2 doesn't load it there");
+        std::fs::create_dir_all(&old).expect("mkdir");
+        std::fs::write(old.join("a.vtf"), "good").expect("write");
+        // What an older update left doesn't win from it.
+        std::fs::create_dir_all(&paths.old).expect("mkdir");
+        std::fs::write(paths.old.join("a.vtf"), "older").expect("write");
+
+        put_back(&player.state).await;
+        assert_eq!(std::fs::read_to_string(paths.disabled.join("a.vtf")).expect("read"), "good");
+        assert!(!paths.enabled.exists() && !old.exists() && !paths.old.exists());
+        assert_eq!(std::fs::read_dir(tf2.disabled_dir()).expect("read").count(), 1);
+    }
+
     #[test]
     fn finds_the_packs_a_swap_set_aside() {
         let dir = tempfile::tempdir().expect("tempdir");
-        for name in ["core.old", "maps-cp", "gamebanana-123.old", "Not a key.old"] {
+        for name in ["core.old", "maps-cp", "gamebanana-123.old", "0-titan-hitsound.old", "Not a key.old"] {
             std::fs::create_dir(dir.path().join(name)).expect("mkdir");
         }
         assert_eq!(set_aside(dir.path()), ["core"]);

@@ -132,7 +132,7 @@ static const char g_sHelpItemLabels[][] =
 	"!trail: Pick a trail", "!lost: Unusual effects on you", "!robot: Become a robot",
 	"!zombie: Zombie skin", "!smug: Smug dance", "!buildinghats: Hats on buildings",
 	"!footprints: Footprint effects", "!glow: Glow outline", "!sheen: Weapon sheen",
-	"!ks: Killstreak effect", "!emote: Your emotes", "!bodycolor 255 0 0: Body colour",
+	"!ks: Killstreak you spawn with", "!emote: Your emotes", "!bodycolor 255 0 0: Body colour",
 	"!bubbles: Chat bubbles", "!couple: Marry a player", "!sounds: Sounds you can say",
 	"!radio: Listen to the radio", "!music: Titan's music on or off", "!volume 50: Titan sound volume",
 	"!effects: Show or hide effects", "!snow: Snow on or off", "!fov 90: Your field of view",
@@ -157,6 +157,27 @@ static const char g_sHelpItemLabels[][] =
 	"!pcolor FF69B4: Prefix colour", "!chatrainbow: Rainbow chat", "!ctc FF69B4: Trail colour",
 	"!hudcolor FF69B4: HUD colour", "!propgun: Launch props"
 };
+
+/**
+ * False for a command that would only answer that it is not for this map, so All commands leaves it out.
+ *
+ * @param mvm       The map is Mann vs. Machine: elsewhere only the lists of records and times open.
+ * @param special   One of the maps without perks, spells and run modifiers (titan-mvm, Mvm_IsSpecial).
+ * @param zombie    A zombie mode, where the plugin gives the zombie skin itself.
+ */
+bool Help_CommandFits(int section, const char[] command, bool mvm, bool special, bool zombie)
+{
+	if (section != HELP_SECTION_MVM)
+	{
+		return !zombie || !StrEqual(command, "sm_zombie");
+	}
+	if (!mvm)
+	{
+		return StrEqual(command, "sm_records") || StrEqual(command, "sm_times");
+	}
+	return !special || !(StrEqual(command, "sm_perk") || StrEqual(command, "sm_perks") || StrEqual(command, "sm_spell")
+		|| StrEqual(command, "sm_spot") || StrEqual(command, "sm_mvmmod"));
+}
 
 /** Name of part `section` (0 .. HELP_SECTIONS - 1): "Key". */
 void Help_SectionName(int section, char[] name, int maxlen)

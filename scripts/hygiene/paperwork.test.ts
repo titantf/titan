@@ -72,6 +72,30 @@ describe("paperwork tests do not hold a release", () => {
 		).toBeNull();
 	});
 
+	test("after a second run only that run counts", () => {
+		const paperwork: [string, string][] = [[SNAPSHOT, "openapi.json matches"]];
+		const first = log(
+			[["src/chaos/outage.test.ts", "outage"], ...paperwork],
+			" 1 error"
+		).replaceAll("(fail)", "(runs again)");
+		const again = `One process: exit 1. Again with --isolate: ./${SNAPSHOT}`;
+		const both = (second: string) => [first, again, second].join("\n");
+		expect(onlyPaperwork(both(log(paperwork)), list)).toEqual([
+			`${SNAPSHOT} | openapi.json matches`,
+		]);
+		// The second run still holds the release for all that held it before.
+		expect(onlyPaperwork(both(log(paperwork, " 1 error")), list)).toBeNull();
+		expect(
+			onlyPaperwork(
+				both(log([...paperwork, ["src/chaos/outage.test.ts", "outage"]])),
+				list
+			)
+		).toBeNull();
+		const cut = log(paperwork).split("Ran ")[0] ?? "";
+		expect(onlyPaperwork(both(cut), list)).toBeNull();
+		expect(onlyPaperwork(both(""), list)).toBeNull();
+	});
+
 	test("every line names a file and a test that exist", () => {
 		expect(list.length).toBeGreaterThan(0);
 		for (const { file, test: name } of list) {

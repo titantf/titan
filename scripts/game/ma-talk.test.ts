@@ -78,10 +78,10 @@ describe("titan-matalk (#715)", () => {
 			return kvString(sections[0], "new");
 		};
 		expect(guard("mvm_ma_ep11_3_v5", "10823")).toBe(
-			"scripthealth,RunScriptCode,if(caller&&caller.IsValid())healthshow1(),0,-1"
+			"scripthealth,RunScriptCode,if(caller&&caller.IsValid()&&caller.GetHealth()>0)healthshow1(),0,-1"
 		);
 		expect(guard("mvm_ma_ep11_3_v5", "10831")).toBe(
-			"scripthealth,RunScriptCode,if(caller&&caller.IsValid())healthshow2(),0,-1"
+			"scripthealth,RunScriptCode,if(caller&&caller.IsValid()&&caller.GetHealth()>0)healthshow2(),0,-1"
 		);
 		expect(guard("mvm_ma_ep14_3_v5", "2426264")).toBe(
 			"script,RunScriptCode,if(caller&&caller.IsValid()&&caller.GetHealth()>0)healthShow1(),0,-1"

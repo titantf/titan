@@ -17,6 +17,8 @@ const NAMES_SHOWN = 6;
 export interface ServerAssignment {
 	serverIds: string[];
 	templateId: string;
+	/** The servers it has now; the save is refused when that changed. */
+	was: string[];
 }
 
 /**
@@ -37,10 +39,11 @@ export function assignmentFor(
 	if (!templateId) {
 		return null;
 	}
-	const rest = list.servers
-		.filter((s) => s.templateId === templateId && s.id !== serverId)
+	const was = list.servers
+		.filter((s) => s.templateId === templateId)
 		.map((s) => s.id);
-	return { serverIds: next ? [...rest, serverId] : rest, templateId };
+	const rest = was.filter((id) => id !== serverId);
+	return { serverIds: next ? [...rest, serverId] : rest, templateId, was };
 }
 
 /** "Pool: MvM rotation · Game modes: MvM, VSH · 12 plugins". */

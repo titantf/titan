@@ -171,7 +171,7 @@ export function ThemesView({ canAdmin }: { canAdmin: boolean }) {
 			<div className="mt-3">
 				<ListTools
 					label="Search servers"
-					placeholder="Name, address, country, map or theme"
+					placeholder="Name, address or theme"
 					tools={tools}
 				/>
 			</div>

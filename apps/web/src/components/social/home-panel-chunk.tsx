@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { optionalPart } from "@/lib/optional-part";
 
 /*
  * The timeline's right panel, its drawer and the birthday band, each in a chunk
@@ -11,7 +12,9 @@ import dynamic from "next/dynamic";
  */
 
 export const BirthdayBand = dynamic(() =>
-	import("@/components/birthday/birthday-band").then((m) => m.BirthdayBand)
+	optionalPart(
+		import("@/components/birthday/birthday-band").then((m) => m.BirthdayBand)
+	)
 );
 
 export const HomePanelDrawer = dynamic(() =>

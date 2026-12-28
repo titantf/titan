@@ -148,6 +148,20 @@ stock bool SideQuest_FortHeavy(int lost, int most, float share)
 }
 
 /**
+ * A look for the setup a fort starts in: 1 it is on (`ready`), 0 look again,
+ * -1 no setup. Only MvM looks again, `left` more times: its setup comes some
+ * seconds after a won wave.
+ */
+stock int SideQuest_FortSetupCheck(bool ready, bool mvm, int left)
+{
+	if (ready)
+	{
+		return 1;
+	}
+	return mvm && left > 0 ? 0 : -1;
+}
+
+/**
  * One fort's result: -1 down, 1 standing when the clock runs out (`timeUp`)
  * after the fight began (`live`), -1 when the clock ran out before it did,
  * 0 while it goes on.

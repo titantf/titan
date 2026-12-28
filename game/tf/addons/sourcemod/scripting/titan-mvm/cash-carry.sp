@@ -3,7 +3,7 @@
 //
 // A pack given while no wave runs (TitanMvm_GiveCash with pack = true, cash-keep.sp) counts as unused
 // until a wave starts. When the mission changes or restarts, or the map changes, its full amount
-// waits, also when it was already spent. The player gets it back once, as soon as they are alive on RED
+// waits, also when it was already spent. The player gets it back once, as soon as they are alive on the players' side
 // in their next mission on this server, before auto-upgrade spends (AutoUpgrade_Tick calls
 // CashCarry_Tick first). In setup it counts as unused again, so a second change carries it again.
 // It is not a new use: the one pack per wave of titan-consumables stays free.
@@ -11,12 +11,14 @@
 // Who waits for what is in data/titan-mvm-carry.txt, written at each change, so it lives through a map
 // change, a plugin reload, a server restart and a reconnect. It is taken out of the file before it is
 // given. When the full amount does not fit under the cash cap it stays waiting, and the player is told.
+// So it does while a ranked run is on: the credits would make it unranked for the whole team (#3764).
 // The rules: cash-carry-pure.sp.
 //
 // Log lines (grep "cash: carry"):
 //   cash: carry waits, <n> players (mission change|map start)
 //   cash: carry gave <n> to <player>, mission <old> -> <new>, cash <before> -> <after>
 //   cash: carry waits for <player>: <n> does not fit on <cash>
+//   cash: carry waits for <player>: <n>, a ranked run is on
 
 #define CARRY_FILE "data/titan-mvm-carry.txt"
 #define CARRY_SETTLE 1.0 // TF2 is done with everyone's cash this long after a reset or a round start
@@ -26,6 +28,8 @@ static float s_fCarrySafe;
 static int s_iCarryJumpTick = -1;
 /** userid already told that the amount does not fit, per client. */
 static int s_iCarryTold[MAXPLAYERS + 1];
+/** The same for a ranked run that is on. */
+static int s_iCarryRanked[MAXPLAYERS + 1];
 
 void CashCarry_Init()
 {
@@ -160,6 +164,16 @@ bool CashCarry_Tick(int client)
 	if (GetGameTime() < s_fCarrySafe)
 	{
 		return true;
+	}
+	if (Times_CanLose() && Times_Why() == TIMES_RANKED)
+	{
+		if (s_iCarryRanked[client] != GetClientUserId(client))
+		{
+			s_iCarryRanked[client] = GetClientUserId(client);
+			LogMessage("cash: carry waits for %L: %d, a ranked run is on", client, waiting);
+			Titan_PrintToChat(client, "Your unused MvM Cash Pack ($%d) waits for the next mission: it would make this run unranked for your team.", waiting);
+		}
+		return false;
 	}
 	int before = GetEntProp(client, Prop_Send, "m_nCurrency");
 	if (!Carry_Fits(before, waiting, CashCarry_Limit()))

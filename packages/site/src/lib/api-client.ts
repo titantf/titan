@@ -6,8 +6,11 @@
  * Every mutation (POST/PUT/PATCH/DELETE) carries a fresh `Idempotency-Key`,
  * and the same mutation sent again while the first is still in flight joins
  * it (double click, doubled Enter): one request, one result for both.
- * To retry the *same* logical attempt (e.g. after a network error), create a
- * key once and pass it on every try:
+ * A POST or DELETE that got no answer (network error, timeout, 5xx) keeps
+ * its key: the same call again is a retry of it, not a second action
+ * (@hype/contracts/unanswered-keys).
+ * To hold the key of an attempt yourself (its body changes between tries, or
+ * it must live longer than the page), create it once and pass it every time:
  *   const key = newIdempotencyKey();
  *   await api.post("/api/x", body, { idempotencyKey: key });
  *
@@ -34,10 +37,12 @@ import {
 	newIdempotencyKey,
 } from "@hype/contracts/idempotency";
 import { asLostConnection } from "@hype/contracts/lost-connection";
+import { readLimitOf } from "@hype/contracts/read-limits";
 import {
 	createSingleFlight,
 	mutationFlightKey,
 } from "@hype/contracts/single-flight";
+import { createUnansweredKeys } from "@hype/contracts/unanswered-keys";
 
 import { asFullSignIn } from "@/lib/full-sign-in";
 import { siteFetch } from "@/lib/platform";
@@ -93,6 +98,8 @@ export function withQuery(path: string, query?: Query): string {
 
 /** In-flight mutations of this page (double-submit guard). */
 const inFlight = createSingleFlight();
+/** Keys of this page's mutations that got no answer (retry guard). */
+const unanswered = createUnansweredKeys();
 
 function request<T>(
 	method: string,
@@ -104,8 +111,23 @@ function request<T>(
 	const key = options.signal
 		? null
 		: mutationFlightKey(method, path, body, options.idempotencyKey);
-	return inFlight(key, () => send<T>(method, path, body, options));
+	if (!isMutation(method)) {
+		return send<T>(method, path, body, options);
+	}
+	const ownKey =
+		options.idempotencyKey !== undefined ||
+		new Headers(options.headers).has(IDEMPOTENCY_HEADER);
+	return inFlight(key, () =>
+		unanswered.run({ flight: ownKey ? null : key, method, path }, (kept) =>
+			send<T>(method, path, body, kept ? withKey(options, kept) : options)
+		)
+	);
 }
+
+const withKey = (
+	options: ApiRequestInit,
+	idempotencyKey: string
+): ApiRequestInit => ({ ...options, idempotencyKey });
 
 async function send<T>(
 	method: string,
@@ -140,13 +162,13 @@ async function send<T>(
 		headers,
 		method,
 	};
-	// Mutations get a deadline of their own: a request the Next proxy (or
-	// the network) never answers must end in an outcome-unknown error the
-	// UI can retry with the same key, not a spinner.
-	const answer = () =>
-		isMutation(method)
-			? fetchWithTimeout(siteFetch, path, requestInit, MUTATION_TIMEOUT_MS)
-			: siteFetch(path, requestInit);
+	// A request the Next proxy (or the network) never answers must end in an
+	// error with a way to try again, not a spinner. For a mutation that is an
+	// outcome-unknown error the UI can retry with the same key; a read waits as
+	// long as the website's server does (#3477). The time stops when the answer
+	// starts, so a slow connection may take longer to load it.
+	const limit = isMutation(method) ? MUTATION_TIMEOUT_MS : readLimitOf(path);
+	const answer = () => fetchWithTimeout(siteFetch, path, requestInit, limit);
 	const attempt = async () => {
 		let res: Response;
 		try {

@@ -226,6 +226,22 @@ describe("titan-mapfetch keeps the chosen map", () => {
 		expect(admin).toBeLessThan(stop.indexOf("HoldChange()"));
 	});
 
+	test("rock the vote after a map vote asks for a winner that still downloads (#4036)", () => {
+		expect(picks).toContain(
+			'CreateNative("TitanMapfetch_Downloading", Native_Downloading);'
+		);
+		const rtv = read("plugins/umc/umc-rockthevote.sp");
+		expect(rtv).toContain('MarkNativeAsOptional("TitanMapfetch_Downloading");');
+		const start = fn(rtv, "public StartRTV()");
+		const asks = start.indexOf("TitanMapfetch_Downloading(temp");
+		expect(asks).toBeGreaterThan(-1);
+		expect(asks).toBeLessThan(start.indexOf("GetNextMap(temp"));
+		// The change to it is held until the download is done, also in the middle of a map.
+		expect(fn(change, "bool StopChange(const char[] map)")).toContain(
+			"return g_sVoted[0] != '\\0' && StrEqual(map, g_sVoted, false) && HoldChange();"
+		);
+	});
+
 	test("SourceMod's own log lines say who picked a map", () => {
 		const log = fn(picks, "public Action OnLogAction(");
 		for (const line of [

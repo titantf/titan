@@ -23,7 +23,7 @@ import { logEvent } from "../../../lib/request-log";
 import { tellAfter } from "../interested/fill";
 import { findPlace } from "../interested/places";
 import { askReadyAgain, partyPlays, partyToPlay } from "../party/play";
-import { WAITING, writePlaces } from "../party/queue-rows";
+import { dropOldPlaces, WAITING, writePlaces } from "../party/queue-rows";
 import { tellReady } from "../party/ready-notice";
 import {
 	alreadyPlaying,
@@ -140,7 +140,16 @@ async function matchWaiting(servers: Servers, now: Date): Promise<void> {
 				(match) => ({ ...match, matchId: randomUUID() })
 			);
 			for (const { matchId, serverId, steamIds } of matches) {
+				const playing = servers.get(serverId)?.playing;
+				// The party comes to them: they are where they wanted to be.
 				// biome-ignore lint/performance/noAwaitInLoops: one session runs one write at a time
+				await ServerQueueModel.deleteMany(
+					{
+						matchId: null,
+						steamId: { $in: steamIds.filter((id) => playing?.has(id)) },
+					},
+					{ session }
+				);
 				await ServerQueueModel.updateMany(
 					{ matchId: null, steamId: { $in: steamIds } },
 					{
@@ -376,8 +385,11 @@ export async function joinQueue(
 		}
 	}
 	await withTransaction(
-		(session) =>
-			writePlaces(
+		async (session) => {
+			if (party) {
+				await dropOldPlaces(party.id, people, session);
+			}
+			await writePlaces(
 				people,
 				party,
 				{
@@ -388,7 +400,8 @@ export async function joinQueue(
 					title,
 				},
 				session
-			),
+			);
+		},
 		{ maxRetries: 20 }
 	);
 	await partyPlays(party, key, now);

@@ -1465,7 +1465,7 @@
 	}
 	"834" //Neon Annihilator
 	{
-		"dmg penalty vs nonburning" "0" //-100% Damage vs nonwet
+		"dmg penalty vs nonburning" "0.75" //-25% Damage vs nonwet
 	}
 	"851" //Awper Hand
 	{
@@ -1499,7 +1499,7 @@
 		"mult decloak rate" ".1" //10x decloak speed
 		"mult cloak rate" "-.9" //10x cloak speed
 	}
-	"880" //Stock Melee Reskin, Memory Maker
+	"954" //Stock Melee Reskin, Memory Maker
 	{
 		"fire rate bonus" "0.8" //20% faster firing speed
 		"crit kill will gib" "1" //Crit kill will gib
@@ -1526,8 +1526,8 @@
 		"medigun bullet resist deployed"	"8.5"	//750% Selected uber damage type resist
 		"medigun blast resist passive"	"1" //100% selected passive resistance
 		"medigun blast resist deployed"	"8.5"	//750% Selected uber damage type resist
-		"medigun fire resist passive"	"8.5"	//750% Selected uber damage type resist
-		"medigun fire resist deployed"	"1" //100% selected passive resistance
+		"medigun fire resist passive"	"1" //100% selected passive resistance
+		"medigun fire resist deployed"	"8.5"	//750% Selected uber damage type resist
 
 	}
 	"1000" //Festive Axtinguisher

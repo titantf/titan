@@ -25,8 +25,11 @@ const gene = (shown: number) => ({
 
 /** A blue, playful, Rare Seal of 110 % with a second skin and two perks. */
 const GENES: PetGenes = {
+	attack: gene(10),
 	colour: gene(6),
+	defence: gene(5),
 	effect: gene(1),
+	health: gene(8),
 	mood: gene(1),
 	perk1: gene(1),
 	perk2: gene(2),
@@ -97,11 +100,14 @@ describe("what is shown of a pet", () => {
 			facts(viewOf({ generation: 2, name: "Rex", parents: [11, 12] }))
 		).toEqual({
 			Age: "12 days old",
+			Attack: "87",
 			Birthday: "24 December",
 			Colour: "Blue",
+			Defence: "75",
 			Effect: "Calm Snowfall",
 			Gender: "♀ Female",
 			Generation: "2",
+			Health: "108",
 			Hunger: "Fed",
 			Level: "10",
 			Name: expect.stringContaining("Rex"),
@@ -112,6 +118,7 @@ describe("what is shown of a pet", () => {
 			Size: "110%",
 			Skin: "Number 1",
 			Species: "Seal",
+			Strength: "270",
 		});
 	});
 
@@ -139,10 +146,12 @@ describe("what is shown of a pet", () => {
 	});
 
 	test("reads without them from a result that was kept before (#2017)", () => {
-		const { born, gender, grownAt, litters, restsUntil, ...kept } = viewOf();
+		const { born, gender, grownAt, litters, restsUntil, stats, ...kept } =
+			viewOf();
 		const old = kept as PetCopyView;
 		expect(facts(old)).not.toHaveProperty("Age");
 		expect(facts(old)).not.toHaveProperty("Gender");
+		expect(facts(old)).not.toHaveProperty("Strength");
 		expect(petBrief(old)).toStartWith("Level 10, ");
 	});
 
@@ -179,7 +188,7 @@ describe("what is shown of a pet", () => {
 
 	test("fits in a sentence for a listing", () => {
 		expect(petBrief(viewOf(), NOW)).toBe(
-			"♀ Female, 12 days old, Level 10, Playful, Fed, +2.7% XP, +1.8% credits, Colour: Blue, Skin: Number 1, Size: 110%, Effect: Calm Snowfall"
+			"♀ Female, 12 days old, Level 10, Playful, Attack 87, Defence 75, Health 108, Fed, +2.7% XP, +1.8% credits, Colour: Blue, Skin: Number 1, Size: 110%, Effect: Calm Snowfall"
 		);
 	});
 });

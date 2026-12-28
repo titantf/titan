@@ -17,6 +17,12 @@ import {
 	nextRarity,
 	SEASONAL_CHESTS,
 } from "../inventory/catalog";
+import {
+	chestEggDay,
+	chestEggs,
+	eggChances,
+	sumChances,
+} from "../inventory/chest-eggs";
 import { CHEST_UPGRADE_CHANCE_PCT } from "../inventory/chest-reel";
 import { chestDropFilter } from "../inventory/chests";
 import { dropCandidates } from "../inventory/items";
@@ -74,7 +80,7 @@ function spread(
 	}
 }
 
-/** `share`: what the weapons with random stats (#1838) leave its pools. */
+/** `share`: what the weapons with random stats (#1838) and the eggs leave its pools. */
 async function plainChest(
 	doc: CatalogDoc,
 	pools: Pools,
@@ -91,6 +97,24 @@ async function plainChest(
 	spread(contents, base, share * (100 - CHEST_UPGRADE_CHANCE_PCT));
 	spread(contents, upgrade, share * CHEST_UPGRADE_CHANCE_PCT);
 	return { contents, doc, former: [] };
+}
+
+/** A plain chest with the Pet Eggs it can give when it is made today (#3609). */
+async function rarityChest(
+	doc: CatalogDoc,
+	docs: readonly CatalogDoc[],
+	pools: Pools,
+	share: number
+): Promise<Container> {
+	const eggs = eggChances(chestEggs(doc, new Date()), docs);
+	const chest = await plainChest(doc, pools, share - sumChances(eggs) / 100);
+	for (const { chancePct, item } of eggs) {
+		chest.contents.set(String(item._id), {
+			chance: chancePct,
+			detail: `Only from chests made since ${chestEggDay()}`,
+		});
+	}
+	return chest;
 }
 
 /** A Time Capsule (#935) rolls twice: the chance that an item is in it at all. */
@@ -175,7 +199,7 @@ export async function loadContainers(
 			return null;
 		}
 		if (fn === PLAIN_CHEST) {
-			return plainChest(doc, pools, poolShare(doc, weapons));
+			return rarityChest(doc, docs, pools, poolShare(doc, weapons));
 		}
 		if (fn === TIME_CAPSULE_FUNCTION) {
 			return timeCapsule(doc, pools);

@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import {
 	ContractModel,
 	ContractOfferModel,
+	ContractRunModel,
 	ContractTaskModel,
 	GameContractMetaModel,
 } from "@hype/db";
@@ -84,6 +85,28 @@ async function work(run: Awaited<ReturnType<typeof accept>>, damage: number) {
 	const task = await ContractTaskModel.findById(run.taskId).lean();
 	return task?.progress ?? 0;
 }
+
+describe("a run over the end of a week (#4069)", () => {
+	test("keeps what it was worth when the first points of a week come", async () => {
+		await join(A);
+		const [offer] = await seedOffers(100);
+		const run = await accept(A, offer);
+		const markOf = async () =>
+			(await ContractRunModel.findById(run.runId).lean())?.weekMark;
+		expect(await work(run, 40)).toBe(40);
+		expect(await markOf()).toBeUndefined();
+
+		// Those points were made last week.
+		await ContractRunModel.updateOne(
+			{ _id: run.runId },
+			{ $set: { lastProgressAt: new Date(Date.now() - 7 * DAY) } }
+		);
+		expect(await work(run, 10)).toBe(50);
+		expect((await markOf())?.points).toBe(40);
+		expect(await work(run, 10)).toBe(60);
+		expect((await markOf())?.points).toBe(40);
+	});
+});
 
 describe("the contracts perk", () => {
 	test("adds 10 % after the cap", async () => {

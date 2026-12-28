@@ -3,7 +3,7 @@
 // comes out of the nest as that giant: TF2's own boss model, scale, health and
 // slower walk.
 
-/** A living wave robot that may turn giant: a class TF2 has a giant of, not a giant (or buster) yet. */
+/** A living wave robot that may turn giant: a class TF2 has a giant of, not a giant (or buster) yet, and without the bomb, which would jump with it (#3890). */
 static int SideQuestNest_PickRobot()
 {
 	int picks[MAXPLAYERS];
@@ -13,6 +13,7 @@ static int SideQuestNest_PickRobot()
 	{
 		if (IsClientInGame(client) && IsFakeClient(client) && !g_bSqBot[client] && IsPlayerAlive(client)
 			&& GetClientTeam(client) == enemy && GetEntProp(client, Prop_Send, "m_bIsMiniBoss") == 0
+			&& GetEntPropEnt(client, Prop_Send, "m_hItem") == -1
 			&& SideQuest_NestGiantHealth(view_as<int>(TF2_GetPlayerClass(client))) > 0)
 		{
 			picks[count++] = client;

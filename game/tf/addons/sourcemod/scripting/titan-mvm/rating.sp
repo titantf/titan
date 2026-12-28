@@ -7,7 +7,8 @@
 //             nCreditsAcquired of nCreditsDropped. Bonus credits (nCreditsBonus), Cash Packs, admin
 //             cash and refunds are not in it. A lost try of a wave is not counted, as in TF2.
 //   waiting   the last robot drops its money as the wave ends, so the count is read once no money
-//             lies around, RATING_POLLS seconds later at the latest. mvm.mission.complete waits for
+//             lies around, RATING_POLLS seconds later at the latest (RATING_POLLS_WAVE after a wave
+//             that does not end the mission, #3405). mvm.mission.complete waits for
 //             it: the players on it are those of the end of the mission, and the website takes a
 //             player who left up to 30 s ago. titan-api saves the event at the win already and holds
 //             it, so a server that dies in these seconds still pays the mission (with the credits
@@ -27,7 +28,8 @@
 #define REQUIRE_PLUGIN
 
 #define RATING_POLLS_MIN 2      // seconds before the money of the last robots lies around
-#define RATING_POLLS 10         // seconds to wait for the money at most
+#define RATING_POLLS 10         // seconds to wait for the money at most, at the end of a mission
+#define RATING_POLLS_WAVE 35    // the same after any other wave: money lies there for 30
 #define RATING_HOLD (RATING_POLLS + 5) // seconds titan-api keeps the event back; longer than the polls take
 #define RATING_SHOW_SECONDS 12.0
 #define RATING_ANSWER_MAX 60.0  // an answer that comes later than this is only logged
@@ -149,17 +151,17 @@ void Rating_Mission(char[] out, int maxlen)
 	FormatEx(out, maxlen, "%s (%s)", map, popfile);
 }
 
-/** From Novus_OnWaveStart: wave 1 starts a new run. */
-void Rating_OnWaveStart(int wave)
+/** From Novus_OnWaveStart: wave 1 starts a new run, and so does the first one of another game. */
+void Rating_OnWaveStart(int wave, bool newRun)
 {
 	Rating_Settle(); // the last wave's money is of no use any more
-	RatingTimes_OnWaveStart(wave);
+	RatingTimes_OnWaveStart(wave, newRun);
 }
 
 /** From Novus_EndWave, for a won wave. */
 void Rating_OnWaveEnd(int wave)
 {
-	RatingTimes_OnWaveEnd();
+	WaveTeam_OnWaveWon();
 	MissionShare_OnWaveWon(wave);
 	if (Episode_Ending())
 	{
@@ -216,7 +218,8 @@ public Action Timer_RatingCredits(Handle timer)
 		return Plugin_Continue;
 	}
 	s_iRatingPolls++;
-	if (s_iRatingPolls >= RATING_POLLS || (s_iRatingPolls >= RATING_POLLS_MIN && !Rating_MoneyLeft()))
+	int most = s_hRatingMission != null ? RATING_POLLS : RATING_POLLS_WAVE;
+	if (s_iRatingPolls >= most || (s_iRatingPolls >= RATING_POLLS_MIN && !Rating_MoneyLeft()))
 	{
 		Rating_Settle();
 	}

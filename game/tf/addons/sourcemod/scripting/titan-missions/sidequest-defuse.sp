@@ -153,7 +153,8 @@ bool SideQuestDefuse_Setup(char[] why, int maxlen)
 	else if (robot != 0)
 	{
 		int cls = view_as<int>(TF2_GetPlayerClass(robot));
-		FormatEx(g_sSqGoal, SQ_GOAL_LEN, "Defuse the bomb a %s robot planted: stand in its zone", cls > 0 && cls < 10 ? g_sSqClassNames[cls] : "rogue");
+		FormatEx(g_sSqGoal, SQ_GOAL_LEN, "Defuse the bomb %s %s robot planted: stand in its zone", cls == view_as<int>(TFClass_Engineer) ? "an" : "a",
+			cls > 0 && cls < 10 ? g_sSqClassNames[cls] : "rogue");
 	}
 	else if (mvm)
 	{

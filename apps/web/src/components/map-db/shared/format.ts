@@ -3,6 +3,8 @@ import type { MapRating } from "@hype/contracts/maps";
 import { countLabel, formatCompact, formatNumber } from "@/lib/format";
 
 const SECONDS_PER_HOUR = 3600;
+/** A map or a version without any recorded play time. */
+export const NO_PLAY_YET = "No play recorded yet";
 const ONLY_DIGITS = /^\d*$/;
 
 /**

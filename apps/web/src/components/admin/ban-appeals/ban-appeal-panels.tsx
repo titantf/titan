@@ -9,33 +9,18 @@ import type {
 import { BAN_APPEAL_STATUS_TEXT } from "@hype/contracts/ban-appeal";
 import type { Route } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
 import {
 	CASE_LINK,
 	CaseSection,
 	FoldSection,
 } from "@/components/admin/kit/case-card";
+import { Fact } from "@/components/admin/kit/fact";
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { ViewerDate } from "@/components/core/viewer-date";
 
 import { STATUS_TONE } from "./ban-appeal-text";
-
-export function Fact({
-	label,
-	children,
-}: {
-	label: string;
-	children: ReactNode;
-}) {
-	return (
-		<div className="grid gap-0.5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
-			<dt className="text-muted-foreground">{label}</dt>
-			<dd className="min-w-0 break-words">{children}</dd>
-		</div>
-	);
-}
 
 function BanEnds({ ban }: { ban: AppealBan }) {
 	if (ban.revokedAt) {

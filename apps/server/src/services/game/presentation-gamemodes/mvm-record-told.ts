@@ -30,6 +30,20 @@ export function clockText(seconds: number): string {
 	].join("");
 }
 
+/**
+ * "Disk Deletion x1000 with extended upgrades": x1000 and the extended upgrades
+ * have records of their own, so the line says which one it is.
+ */
+const recordName = (
+	name: string,
+	{ extendedUpgrades, x1000 }: Pick<TimeField, "extendedUpgrades" | "x1000">
+): string =>
+	[
+		name,
+		x1000 ? " x1000" : "",
+		extendedUpgrades ? " with extended upgrades" : "",
+	].join("");
+
 /** "Ann, Ben and 4 more", or the size of the team when nobody may be named. */
 export function teamText(names: readonly string[], size: number): string {
 	const named = names.slice(0, MOST_NAMES);
@@ -74,7 +88,7 @@ export async function tellRecord(
 		.filter(Boolean);
 	const { name } = await missionNamed(field);
 	const told = missionWithMap({ map: field.map, name });
-	const mission = `${rconSafe(told)}${field.x1000 ? " x1000" : ""}`;
+	const mission = recordName(rconSafe(told), field);
 	await queueInGameBroadcast(
 		{
 			chat: `{titanblue}${teamText(names, players.length)}{titanwhite} set a new record on {titanblue}${mission}{titanwhite}: ${clockText(seconds)}, ${fasterText(was - seconds)}`,

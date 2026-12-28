@@ -170,6 +170,7 @@ population
 					Health	225
 					Name	Engineer
 					Class	Engineer
+					Action	FetchFlag [$SIGSEGV]
 					Skill	Hard
 					Attributes	"IgnoreFlag"
 					Item	"texas tin-gallon"

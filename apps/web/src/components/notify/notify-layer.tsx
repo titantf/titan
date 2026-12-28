@@ -10,9 +10,11 @@
 import dynamic from "next/dynamic";
 
 import { useMe } from "@/hooks/use-me";
+import { optionalPart } from "@/lib/optional-part";
 
 const SignedInNotices = dynamic(
-	() => import("./signed-in-notices").then((m) => m.SignedInNotices),
+	() =>
+		optionalPart(import("./signed-in-notices").then((m) => m.SignedInNotices)),
 	{ ssr: false }
 );
 

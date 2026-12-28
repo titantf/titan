@@ -38,7 +38,6 @@ export const pageMentionRoutes = new Hono<AppEnv>()
 			tags: ["social"],
 		}),
 		rateLimit({
-			by: "ip",
 			key: "social.page-cards",
 			max: 120,
 			store: "memory",
@@ -61,7 +60,6 @@ export const pageMentionRoutes = new Hono<AppEnv>()
 			tags: ["social"],
 		}),
 		rateLimit({
-			by: "ip",
 			key: "social.mention-search",
 			// The pickers ask while somebody types.
 			max: 120,

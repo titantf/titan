@@ -162,10 +162,14 @@ export async function activeRows(
 	};
 }
 
+/** Just before the second of `at`: a rev written in that second is newer. */
+const beforeSecond = (at: Date) => Math.floor(at.getTime() / 1000) * 1000 - 1;
+
 /**
- * The rows counters add to. What the server counted itself (a website play,
- * minutes with a pet) names rows the game's list may have no place for: they
- * count too (#2046). A website play has no list at all.
+ * The rows counters add to. They may name rows the list has no place for, and
+ * those count too: what the server counted itself (a website play, minutes
+ * with a pet, #2046), and what the game counted with the list of the map
+ * before (#727). A website play has no list at all.
  *
  * A game sends its points up to 15 seconds after they were made: those from
  * before the end of a campaign count when they come in after it. What the
@@ -177,24 +181,29 @@ export async function counterRows(
 	window: CounterWindow
 ): Promise<ActiveRows & { map: string }> {
 	const named = entries.map(({ parts }) => parts[0]).filter(isObjectId);
-	const map = await counterMap(ctx);
+	const { changedAt, map } = await counterMap(ctx);
 	const active = await activeRows(
 		ctx.userId as Id,
 		ctx.occurredAt,
 		{ id: ctx.server._id, map, tags: ctx.server.tags },
 		{
+			also: named,
 			session: ctx.session,
 			...(ctx.origin === "site" && { only: named }),
-			...(window.verified ? { also: named } : { since: window.from }),
+			...(!window.verified && { since: window.from }),
 		}
 	);
-	return { ...active, map };
+	// A new map brings a new list, as a Campaign that opens does.
+	const edges = changedAt
+		? [...active.edges, beforeSecond(changedAt)]
+		: active.edges;
+	return { ...active, edges, map };
 }
 
 /**
  * Whether the game may still show the list from before a Campaign opened or
- * ended. Nothing is written when one ends, so the game keeps its old list and
- * an index of the new one names another challenge there.
+ * ended, or from the map before. Nothing is written when one ends, so the game
+ * keeps its old list and an index of the new one names another challenge there.
  */
 export async function listMoved(
 	ctx: EventCtx,

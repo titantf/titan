@@ -233,6 +233,23 @@ describe("offers made from a post", () => {
 		});
 	});
 
+	test("an offer from before an edit leaves the edited post open (#3964)", async () => {
+		const { notOnPost, onPost, post, poster, sender } = await setup();
+		const { id } = await offerFrom(sender, post.id, {
+			myCredits: 700,
+			theirItems: [onPost.inv],
+		});
+		await editPost(poster, post.id, input({ hasItems: [notOnPost.inv] }));
+		await acceptOffer(poster, id);
+		// The trade itself goes through.
+		const row = await InventoryItemModel.findById(onPost.inv).lean();
+		expect(String(row?.userId)).toBe(String(sender.userId));
+		const after = await TradePostModel.findById(post.id).lean();
+		expect(after?.status).toBe("open");
+		expect(after?.tradedOfferId).toBeUndefined();
+		expect(await PostModel.countDocuments({ kind: "trade_sold" })).toBe(0);
+	});
+
 	test("an accepted offer that fails its checks leaves the post open", async () => {
 		const { onPost, post, poster, sender } = await setup();
 		const { id } = await offerFrom(sender, post.id, {

@@ -6,10 +6,7 @@ import {
 	CONSUMABLE_KIND_TYPES,
 	shopCategoryOf,
 } from "@hype/contracts/consumable-kinds";
-import {
-	itemLevelRange,
-	itemTypeExplanation,
-} from "@hype/contracts/item-schema";
+import { itemLevelRange } from "@hype/contracts/item-schema";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { SHOWN_SHOP_CATEGORY_GROUPS } from "@hype/contracts/shop-categories";
 import { StoreItemModel } from "@hype/db";
@@ -28,6 +25,7 @@ import {
 } from "../../commerce/items";
 import { RANDOM_ITEM_FUNCTION } from "../../commerce/random-items";
 import { inShopFilter, isInShopNow } from "../../commerce/sale-window";
+import { itemExplanation } from "../../inventory/item-mode-lines";
 import { itemRefFilter, itemRefOf } from "./items";
 
 /**
@@ -266,6 +264,6 @@ export async function catalogItemDetail(ref: string) {
 	return {
 		description: cleanItemDescription(doc.description).slice(0, 1024),
 		item: toCatalogItem(doc, await parentRefsOf([doc])),
-		typeExplanation: itemTypeExplanation(doc.type, doc.function) ?? "",
+		typeExplanation: itemExplanation(doc) ?? "",
 	};
 }

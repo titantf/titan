@@ -38,9 +38,10 @@
 #include <titan/supercharge>
 #include <titan/version>
 #include <titan/nopay>
+#include <titan/common/aot-side>
 #include <titan/common/contract-hint>
 #include <titan/common/fit>
-#include <titan/common/hudplace>
+#include <titan/common/hudnews>
 #include <titan/common/loading>
 #include <titan/common/stocks>
 #include <titan/common/tag>
@@ -64,6 +65,7 @@
 #include "titan-economy/display.sp"
 #include "titan-economy/boosts_cheat.sp"
 #include "titan-economy/boosts.sp"
+#include "titan-economy/boosts-join.sp"
 #include "titan-economy/awards.sp"
 #include "titan-economy/natives.sp"
 #include "titan-economy/multikill.sp"
@@ -92,6 +94,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Natives_Register();
 	Progression_MarkOptional();
 	TitanSlender_MarkOptional();
+	Titan_MarkAotOptional();
 	RegPluginLibrary("titan-economy");
 	return APLRes_Success;
 }
@@ -106,6 +109,7 @@ public void OnPluginStart()
 	Boosts_Init();
 	Rebirth_Init();
 	Breakthroughs_Init();
+	TitanNews_Init(); // one for all news of this plugin, so a newer text takes the place of an older one (#2854)
 	BotLevel_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
@@ -176,6 +180,7 @@ public void OnMapEnd()
 public void OnClientPutInServer(int client)
 {
 	Player_Reset(client);
+	Boosts_JoinReset(client);
 	Rebirth_Reset(client);
 	BotLevel_Reset(client);
 	MultiKill_Reset(client);

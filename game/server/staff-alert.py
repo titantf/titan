@@ -2,7 +2,7 @@
 """Tell titan staff on Discord about this game server (titantf/titan#1339).
 
     staff-alert.py KIND MESSAGE < log lines     KIND: stacOff, stacReloaded, stacBack, gamedata, diskFull,
-                                                updateFailed, files, site
+                                                updateFailed, files, helperFailed, site
     staff-alert.py detections < report           what the anti-cheat saw a player do, JSON (titantf/titan#2911)
 
 The alert goes to our own API (POST /server/staff-alert) with this server's API key, and the API posts it as the

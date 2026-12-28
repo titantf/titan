@@ -104,6 +104,25 @@ export interface PayoutBackend {
 	) => Promise<void>;
 }
 
+/** A withdrawal that was delivered, due for another look at its trade. */
+export interface DeliveredPayout {
+	orderId: string;
+	tradeOfferId: string;
+}
+
+/** The later looks at delivered withdrawals (./payout-verify). */
+export interface DeliveredBackend {
+	deliveredPayouts: () => Promise<DeliveredPayout[]>;
+	verifyPayout: (input: {
+		/** ETradeOfferState, when Steam gave it. */
+		offerState?: number | undefined;
+		orderId: string;
+		tradeOfferId: string;
+		/** ETradeStatus. */
+		tradeStatus: number;
+	}) => Promise<{ reversed: boolean }>;
+}
+
 /** Where the bot reports what it can send. */
 export interface StockBackend {
 	reportStock: (items: PayoutItem[]) => Promise<void>;

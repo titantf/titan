@@ -256,8 +256,10 @@ export const farmRoutes = new Hono<AppEnv>()
 			tags: TAGS,
 		}),
 		requireUser,
-		async (c) =>
-			c.json(await listFriends(toObjectId(currentUser(c).id), new Date()))
+		async (c) => {
+			const { id, role } = currentUser(c);
+			return c.json(await listFriends(toObjectId(id), new Date(), role));
+		}
 	)
 	.post(
 		"/friends/:steamId/water",
@@ -287,7 +289,8 @@ export const farmRoutes = new Hono<AppEnv>()
 				await waterFarmFriend(
 					currentUser(c).id,
 					c.req.valid("param").steamId,
-					c.req.valid("json").amount
+					c.req.valid("json").amount,
+					{ role: currentUser(c).role }
 				)
 			)
 	);

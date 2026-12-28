@@ -18,6 +18,12 @@ native void TitanSkin_GoldRobot(int client, bool on);
  */
 native bool TitanSkin_LacksFiles(int client);
 
+/**
+ * The custom model on this player is their own skin from !skins (Horsemann, Skeleton, Yeti): they are no boss, robot or
+ * zombie.
+ */
+native bool TitanSkin_IsModel(int client);
+
 /** TitanSkin_GoldRobot; does nothing without titan-cosmetics. */
 stock void Titan_GoldRobotWeapon(int client, bool on)
 {
@@ -41,6 +47,12 @@ stock bool Titan_AnyLacksSkinFiles()
 	return false;
 }
 
+/** TitanSkin_IsModel, and false without titan-cosmetics. */
+stock bool Titan_IsSkinModel(int client)
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanSkin_IsModel") == FeatureStatus_Available && TitanSkin_IsModel(client);
+}
+
 public SharedPlugin __pl_titan_gold_weapon =
 {
 	name = "titan-cosmetics",
@@ -52,4 +64,5 @@ public void __pl_titan_gold_weapon_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanSkin_GoldRobot");
 	MarkNativeAsOptional("TitanSkin_LacksFiles");
+	MarkNativeAsOptional("TitanSkin_IsModel");
 }

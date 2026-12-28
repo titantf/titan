@@ -233,10 +233,11 @@ void Lost_EffectName(int point, const char[] value, char[] out, int maxlen)
 
 void Lost_OnSpawn(int client)
 {
-	// Legacy Event_LostTrails_PlayerSpawn: not for RED props in prop hunt.
+	// Not for RED props on a ph_ map, also before the server type is set. In Prop
+	// Hunt on any other map Lost_Spawn asks Titan_IsHidden (#3947).
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
-	bool propHunt = StrContains(map, "arena_") != -1 || StrContains(map, "ph_") != -1;
+	bool propHunt = StrContains(map, "ph_") != -1;
 	if (!(propHunt && GetClientTeam(client) == view_as<int>(TFTeam_Red)))
 	{
 		Lost_Spawn(client);

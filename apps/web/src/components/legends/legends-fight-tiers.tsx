@@ -16,6 +16,7 @@ import {
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
 import { FIGHT_HREF } from "./legends-fight-text";
+import { LegendsLoadFailed } from "./legends-load-failed";
 import { type LegendYou, useLegendYou } from "./legends-me";
 
 /** "+2,000 XP". */
@@ -72,13 +73,17 @@ function Standing({ legend, you }: { legend: Legend; you?: LegendYou }) {
  * Signed out, a Steam sign-in in place of the standing.
  */
 export function FightTiers({ legend }: { legend: Legend }) {
-	const { ready, signedIn, you } = useLegendYou(legend.slot);
+	const { failed, ready, retry, signedIn, you } = useLegendYou(legend.slot);
 	const damage = Math.max(0, you?.damage ?? 0);
 	const reached = legendTierOf(damage);
-	const next = signedIn ? legendNextTier(damage) : null;
+	const next = signedIn && ready && !failed ? legendNextTier(damage) : null;
 	const titleId = "rotl-tiers-title";
 	let standing = <p aria-busy="true" className="rotl-tiers-wait" />;
-	if (ready && signedIn) {
+	if (failed) {
+		standing = (
+			<LegendsLoadFailed onRetry={retry} what="record of your damage" />
+		);
+	} else if (ready && signedIn) {
 		standing = <Standing legend={legend} you={you} />;
 	} else if (ready) {
 		standing = (

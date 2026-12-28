@@ -1647,7 +1647,7 @@ population
 		WaveSpawn
 		{
 			Name	w3_primary
-			WaitForAllDead	w3_tank_suppport_delayed
+			WaitForAllDead	w3_tank_support_delayed
 			TotalCurrency	50
 			TotalCount	12
 			MaxActive	12

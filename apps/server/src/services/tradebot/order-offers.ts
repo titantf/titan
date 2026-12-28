@@ -160,7 +160,8 @@ export async function orderOfferReady(
 /**
  * The offer is on Steam. Every number is kept, also one that is not wanted
  * (`keep: false`, the bot takes it back): if the player accepts it first, the
- * order can still be paid with it.
+ * order can still be paid with it. The player is told in the same commit: a
+ * number that is stored already tells nobody, so a lost notice stayed lost.
  */
 export async function recordOrderOfferSent(
 	input: { orderId: string; tradeOfferId: string },
@@ -168,27 +169,30 @@ export async function recordOrderOfferSent(
 ): Promise<{ keep: boolean }> {
 	const { orderId, tradeOfferId } = input;
 	try {
-		const recorded = await KeyPaymentOrderModel.findOneAndUpdate(
-			{
-				_id: orderId,
-				"botOffer.offerIds": { $ne: tradeOfferId },
-				"botOffer.state": { $in: ["wanted", "sending", "failed", "closed"] },
-			},
-			{
-				$push: { "botOffer.offerIds": tradeOfferId },
-				$set: {
-					"botOffer.sentAt": now,
-					"botOffer.state": "sent",
-					"botOffer.tradeOfferId": tradeOfferId,
+		const recorded = await withTransaction(async (session) => {
+			const order = await KeyPaymentOrderModel.findOneAndUpdate(
+				{
+					_id: orderId,
+					"botOffer.offerIds": { $ne: tradeOfferId },
+					"botOffer.state": { $in: ["wanted", "sending", "failed", "closed"] },
 				},
-				$unset: { "botOffer.reason": "" },
-			},
-			{ returnDocument: "after" }
-		).lean<OrderLean>();
-		if (recorded) {
-			if (recorded.status === "pending" && recorded.way !== "self") {
-				await tellSent(recorded);
+				{
+					$push: { "botOffer.offerIds": tradeOfferId },
+					$set: {
+						"botOffer.sentAt": now,
+						"botOffer.state": "sent",
+						"botOffer.tradeOfferId": tradeOfferId,
+					},
+					$unset: { "botOffer.reason": "" },
+				},
+				{ returnDocument: "after", session }
+			).lean<OrderLean>();
+			if (order?.status === "pending" && order.way !== "self") {
+				await tellSent(order, session);
 			}
+			return order;
+		});
+		if (recorded) {
 			return { keep: true };
 		}
 	} catch (error) {
@@ -213,51 +217,65 @@ export async function recordOrderOfferSent(
 	return { keep: order.botOffer?.tradeOfferId === tradeOfferId };
 }
 
-async function tellSent(order: OrderLean): Promise<void> {
+async function tellSent(
+	order: OrderLean,
+	session: ClientSession
+): Promise<void> {
 	const items = itemsText(orderTerms(order).give, itemsRequired(order));
-	await notify({
-		message: `The bot sent you a Steam trade offer for ${items}. Accept it on Steam to finish your order.`,
-		payload: { href: "/bank", orderId: String(order._id) },
-		recipientId: order.userId,
-		title: "Accept the trade offer",
-		type: "tradebot.offer",
-	});
+	await notify(
+		{
+			message: `The bot sent you a Steam trade offer for ${items}. Accept it on Steam to finish your order.`,
+			payload: { href: "/bank", orderId: String(order._id) },
+			recipientId: order.userId,
+			title: "Accept the trade offer",
+			type: "tradebot.offer",
+		},
+		session
+	);
 }
 
-/** The bot made no offer (no number), or its offer is gone without a payment. */
+/**
+ * The bot made no offer (no number), or its offer is gone without a payment.
+ * In one commit with the notice: asked again, there is nothing left to release.
+ */
 export async function releaseOrderOffer(input: {
 	orderId: string;
 	reason: string;
 	tradeOfferId?: string | undefined;
 }): Promise<{ released: boolean }> {
 	const { orderId, reason, tradeOfferId } = input;
-	const order = await KeyPaymentOrderModel.findOneAndUpdate(
-		tradeOfferId
-			? {
-					_id: orderId,
-					"botOffer.state": "sent",
-					"botOffer.tradeOfferId": tradeOfferId,
-				}
-			: { _id: orderId, "botOffer.state": "sending" },
-		{
-			$set: {
-				"botOffer.reason": reason,
-				"botOffer.state": tradeOfferId ? "closed" : "failed",
+	return await withTransaction(async (session) => {
+		const order = await KeyPaymentOrderModel.findOneAndUpdate(
+			tradeOfferId
+				? {
+						_id: orderId,
+						"botOffer.state": "sent",
+						"botOffer.tradeOfferId": tradeOfferId,
+					}
+				: { _id: orderId, "botOffer.state": "sending" },
+			{
+				$set: {
+					"botOffer.reason": reason,
+					"botOffer.state": tradeOfferId ? "closed" : "failed",
+				},
 			},
-		},
-		{ returnDocument: "after" }
-	).lean<OrderLean>();
-	const waiting = order?.status === "pending" && order.way !== "self";
-	if (order && waiting && !tradeOfferId) {
-		await notify({
-			message: `The bot could not send a trade offer: ${declineMessage(reason)}`,
-			payload: { href: "/bank", orderId, reason },
-			recipientId: order.userId,
-			title: "No trade offer yet",
-			type: "tradebot.offer",
-		});
-	}
-	return { released: Boolean(order) };
+			{ returnDocument: "after", session }
+		).lean<OrderLean>();
+		const waiting = order?.status === "pending" && order.way !== "self";
+		if (order && waiting && !tradeOfferId) {
+			await notify(
+				{
+					message: `The bot could not send a trade offer: ${declineMessage(reason)}`,
+					payload: { href: "/bank", orderId, reason },
+					recipientId: order.userId,
+					title: "No trade offer yet",
+					type: "tradebot.offer",
+				},
+				session
+			);
+		}
+		return { released: Boolean(order) };
+	});
 }
 
 /**

@@ -23,6 +23,7 @@ import { useGoToParty } from "@/components/servers/party/use-party";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { countLabel } from "@/lib/format";
 import { PlayerFace } from "../player-faces";
+import { noWayIn } from "../server-status";
 import type { ServerView } from "../types";
 import { serverName } from "../utils";
 import "@/servers-list.css";
@@ -30,11 +31,19 @@ import "@/servers-list.css";
 /** Faces on the stage's button; the list behind it has everyone. */
 const FACES = 3;
 
-function FriendRow({ row }: { row: FriendPlaying }) {
+function FriendRow({
+	row,
+	steamId,
+}: {
+	row: FriendPlaying;
+	/** The signed-in player. */
+	steamId: string;
+}) {
 	const { player, server } = row;
 	const name = serverName(server);
 	const map = server.state?.mapName;
 	const place = map ? `${name} · ${map}` : name;
+	const noWay = noWayIn(server, { statusKnown: true, steamId });
 	return (
 		<li className="flex items-center gap-3 rounded-xl bg-foreground/5 p-2.5">
 			<PlayerFace player={player} size="lg" />
@@ -50,14 +59,20 @@ function FriendRow({ row }: { row: FriendPlaying }) {
 				</div>
 				<p className="truncate text-muted-foreground text-sm">{place}</p>
 			</div>
-			<a
-				aria-label={`Join ${player.name} on ${name}`}
-				className={buttonVariants({ size: "lg" })}
-				href={server.connectUrl}
-				onClick={announceJoin}
-			>
-				Join
-			</a>
+			{noWay ? (
+				<span className="shrink-0 px-2.5 font-medium text-muted-foreground text-sm">
+					{noWay}
+				</span>
+			) : (
+				<a
+					aria-label={`Join ${player.name} on ${name}`}
+					className={buttonVariants({ size: "lg" })}
+					href={server.connectUrl}
+					onClick={announceJoin}
+				>
+					Join
+				</a>
+			)}
 		</li>
 	);
 }
@@ -127,7 +142,11 @@ export function FriendsPlaying({
 					{friends.length > 0 ? (
 						<ul className="grid gap-2">
 							{friends.map((row) => (
-								<FriendRow key={row.player.steamId} row={row} />
+								<FriendRow
+									key={row.player.steamId}
+									row={row}
+									steamId={steamId}
+								/>
 							))}
 						</ul>
 					) : (

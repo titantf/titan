@@ -12,6 +12,12 @@ import { toast } from "@/lib/toast";
 
 import { useAddToCart, useAttemptKeys, useInvalidateCommerce } from "./hooks";
 import { changedCurrency, changedPrice, withNewPrice } from "./price-changed";
+import {
+	purchaseDone,
+	purchaseFailed,
+	purchaseKey,
+	type SentPurchase,
+} from "./sent-purchase";
 import type { PurchaseResult, ShopItemDetail } from "./types";
 import { toastBuyError } from "./use-api-error";
 
@@ -33,12 +39,17 @@ export function toastBought(res: PurchaseResult) {
 /**
  * One shop item and buying it, for every place that shows its card: the
  * shop's window (item-dialog.tsx) and a picker's own (item-view.tsx).
- * `onBought` runs once the purchase went through, with the item as shown.
+ * `onBought` runs once the purchase went through, with the item as it was
+ * when Buy was pressed, and whether the window still shows it.
  * The amount is only a number on the page until Buy sends it, once (#1823).
  */
 export function useItemPurchase(
 	itemId: string | null,
-	onBought: (res: PurchaseResult, item: ShopItemDetail | undefined) => void,
+	onBought: (
+		res: PurchaseResult,
+		item: ShopItemDetail | undefined,
+		shown: boolean
+	) => void,
 	/** How many are picked at first. */
 	start = 1
 ) {
@@ -76,36 +87,30 @@ export function useItemPurchase(
 			})
 	);
 	const buy = useMutation({
-		mutationFn: () =>
+		mutationFn: (sent: SentPurchase) =>
 			api.post<PurchaseResult>(
 				"/api/commerce/shop/buy",
 				// The card may be open by legacy id (a site look's link).
 				{
-					amount,
-					currency,
-					expectedPrice: item?.salePrice,
-					itemId: item?.id ?? itemId,
+					amount: sent.amount,
+					currency: sent.currency,
+					expectedPrice: sent.item?.salePrice,
+					itemId: sent.item?.id ?? sent.itemId,
 				},
-				{
-					idempotencyKey: attempts.keyFor(`buy:${itemId}`, {
-						amount,
-						currency,
-						price: item?.salePrice,
-					}),
-				}
+				{ idempotencyKey: purchaseKey(attempts, sent) }
 			),
-		onError: (e) => {
+		onError: (e, sent) => {
 			// A final answer (IDEMPOTENT_REPLAY_UNAVAILABLE, INSUFFICIENT_FUNDS…)
 			// retires the key: the next "Buy now" of this item is a new
 			// purchase, not a replay that fails until the page reloads.
 			// Balances are refetched by the global MutationCache handler.
-			const settled = attempts.settle(`buy:${itemId}`, e);
+			const settled = purchaseFailed(attempts, sent, e);
 			const price = changedPrice(e);
 			if (price !== null) {
 				// Show the price of the refusal itself: a refetch could still
 				// get the old one from the browser's 30 s copy.
 				queryClient.setQueryData<ShopItemDetail>(
-					["commerce", "item", itemId],
+					["commerce", "item", sent.itemId],
 					(old) => old && withNewPrice(old, price, changedCurrency(e))
 				);
 			} else if (settled) {
@@ -115,11 +120,11 @@ export function useItemPurchase(
 					.fetchQuery({
 						queryFn: () =>
 							api.get<ShopItemDetail>(
-								`/api/commerce/shop/items/${itemId}`,
+								`/api/commerce/shop/items/${sent.itemId}`,
 								undefined,
 								{ cache: "reload" }
 							),
-						queryKey: ["commerce", "item", itemId],
+						queryKey: ["commerce", "item", sent.itemId],
 						staleTime: 0,
 					})
 					.catch(() => undefined)
@@ -128,10 +133,14 @@ export function useItemPurchase(
 			}
 			toastBuyError(e);
 		},
-		onSuccess: (res) => {
-			attempts.done(`buy:${itemId}`);
-			setPicked(null);
-			onBought(res, item);
+		onSuccess: (res, sent) => {
+			purchaseDone(attempts, sent);
+			// The window may be closed by now, or show another item.
+			const shown = sent.itemId === itemId;
+			if (shown) {
+				setPicked(null);
+			}
+			onBought(res, sent.item, shown);
 			invalidate();
 		},
 	});
@@ -149,7 +158,7 @@ export function useItemPurchase(
 				addToCart.mutate({ amount, itemId: item.id });
 			}
 		},
-		onBuy: () => buy.mutate(),
+		onBuy: () => buy.mutate({ amount, currency, item, itemId }),
 		refetch,
 		setAmount: (next: number) => setPicked({ amount: next, itemId }),
 		signedIn: Boolean(me),

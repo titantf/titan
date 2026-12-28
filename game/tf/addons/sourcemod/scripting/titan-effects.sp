@@ -78,6 +78,7 @@
 #include "titan-effects/deathcry.sp"
 #include "titan-effects/rem.sp"
 #include "titan-effects/trail.sp"
+#include "titan-effects/hidetrails.sp"
 #include "titan-effects/backbling.sp"
 #include "titan-effects/worn_pure.sp"
 #include "titan-effects/worn.sp"
@@ -123,6 +124,7 @@ public void OnPluginStart()
 	DeathCry_Init();
 	Rem_Init();
 	Trail_Init();
+	HideTrails_Init();
 	Paint_Init();
 	Backbling_Init();
 	Dispenser_Init();
@@ -216,6 +218,7 @@ public void OnMapStart()
 public void OnConfigsExecuted()
 {
 	Worn_OnConfigsExecuted();
+	HideTrails_OnConfigsExecuted();
 }
 
 public void OnMapEnd()
@@ -248,6 +251,7 @@ public void OnClientDisconnect(int client)
 	Titan_DisguiseReset(client);
 	Emote_Remove(client, false);
 	Trail_Remove(client);
+	HideTrails_Reset(client);
 	Backbling_Remove(client);
 	Sound_ClearVoice(client);
 	UpgradeMusic_Stop(client);

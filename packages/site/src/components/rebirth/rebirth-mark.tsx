@@ -3,6 +3,7 @@
 import { rebirthBoost } from "@hype/contracts/rebirth";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
+import { optionalPart } from "@/lib/optional-part";
 
 /*
  * The badge art is its own chunk: the "ready to rebirth" card carries the mark
@@ -12,8 +13,10 @@ import dynamic from "next/dynamic";
  */
 const Art = dynamic(
 	() =>
-		import("@/components/rebirth/rebirth-badge-art").then(
-			(m) => m.RebirthBadgeArt
+		optionalPart(
+			import("@/components/rebirth/rebirth-badge-art").then(
+				(m) => m.RebirthBadgeArt
+			)
 		),
 	// A boundary of its own: the page stays while this loads (#2081).
 	{ loading: () => null }

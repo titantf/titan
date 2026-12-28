@@ -17,6 +17,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { Failures } from "../../lib/failures";
 import { assertMayTrade, assertNotTradeBanned } from "../core/trade-bans";
 import { shareCoinflipWin } from "../social/moment-events";
 import { CoinflipError } from "./errors";
@@ -338,7 +339,7 @@ export async function cancelCoinflip(
 /** Open coinflips older than this are cancelled by the expiry job. */
 export const COINFLIP_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** The most flips one call of `cancelOpenFlips` goes through. */
+/** How many flips `cancelOpenFlips` reads at a time. */
 const CANCEL_LIMIT = 500;
 
 interface CancelledFlip {
@@ -347,10 +348,55 @@ interface CancelledFlip {
 	number: number;
 }
 
+interface OpenFlip {
+	hostId: mongoose.Types.ObjectId;
+	hostSteamId: string;
+	number: number;
+}
+
+/** The items a cancelled flip gave back; null when it was joined or cancelled meanwhile. */
+async function cancelForHost(
+	{ hostId, hostSteamId, number }: OpenFlip,
+	message: string | undefined,
+	now: Date
+): Promise<number | null> {
+	const tellHost = (session: mongoose.ClientSession) =>
+		message
+			? NotificationModel.create(
+					[
+						{
+							category: "casino",
+							createdAt: now,
+							message,
+							payload: { coinflip: number, href: "/arcade/coinflips" },
+							recipientId: hostId,
+							title: `Coinflip #${number}`,
+							type: "coinflip.returned",
+						},
+					],
+					{ session }
+				)
+			: Promise.resolve();
+	try {
+		const { items } = await cancelCoinflip(
+			{ name: "", steamId: hostSteamId, userId: hostId },
+			number,
+			tellHost
+		);
+		return items;
+	} catch (error) {
+		if (error instanceof CoinflipError) {
+			return null;
+		}
+		throw error;
+	}
+}
+
 /**
  * Cancel the open flips that match, one transaction each, and tell each host
  * why when there is a `message`. A flip that was joined or cancelled meanwhile
- * is left alone. Returns how many it cancelled.
+ * is left alone. A flip that fails does not stop the others; the call throws
+ * once all were tried. Returns how many it cancelled.
  */
 export async function cancelOpenFlips(
 	filter: Record<string, unknown>,
@@ -364,51 +410,35 @@ export async function cancelOpenFlips(
 		onCancelled?: (flip: CancelledFlip) => void;
 	} = {}
 ): Promise<number> {
-	const flips = await CoinflipModel.find(filter)
-		.select("hostId hostSteamId number")
-		.sort({ number: 1 })
-		.limit(CANCEL_LIMIT)
-		.lean<
-			{
-				hostId: mongoose.Types.ObjectId;
-				hostSteamId: string;
-				number: number;
-			}[]
-		>();
+	const failures = new Failures();
 	let cancelled = 0;
-	for (const { hostId, hostSteamId, number } of flips) {
-		const tellHost = (session: mongoose.ClientSession) =>
-			message
-				? NotificationModel.create(
-						[
-							{
-								category: "casino",
-								createdAt: now,
-								message,
-								payload: { coinflip: number, href: "/arcade/coinflips" },
-								recipientId: hostId,
-								title: `Coinflip #${number}`,
-								type: "coinflip.returned",
-							},
-						],
-						{ session }
-					)
-				: Promise.resolve();
-		try {
-			// biome-ignore lint/performance/noAwaitInLoops: one transaction per flip
-			const { items } = await cancelCoinflip(
-				{ name: "", steamId: hostSteamId, userId: hostId },
-				number,
-				tellHost
+	// Goes on by number, so a flip that failed is not read again.
+	let last = -1;
+	for (;;) {
+		// biome-ignore lint/performance/noAwaitInLoops: a limited number at a time
+		const flips = await CoinflipModel.find({ ...filter, number: { $gt: last } })
+			.select("hostId hostSteamId number")
+			.sort({ number: 1 })
+			.limit(CANCEL_LIMIT)
+			.lean<OpenFlip[]>();
+		for (const flip of flips) {
+			const { number } = flip;
+			last = number;
+			// biome-ignore lint/performance/noAwaitInLoops: one flip per transaction
+			const items = await failures.run(
+				{ action: "coinflip.cancel_failed", coinflip: number },
+				() => cancelForHost(flip, message, now)
 			);
-			cancelled += 1;
-			onCancelled?.({ hostId: String(hostId), items, number });
-		} catch (error) {
-			if (!(error instanceof CoinflipError)) {
-				throw error;
+			if (typeof items === "number") {
+				cancelled += 1;
+				onCancelled?.({ hostId: String(flip.hostId), items, number });
 			}
 		}
+		if (flips.length === 0) {
+			break;
+		}
 	}
+	failures.throwIfAny("coinflips could not be cancelled");
 	return cancelled;
 }
 

@@ -6,6 +6,11 @@
 //
 // Pure data and functions: web, native and the server import this file.
 import { isBuildingTitleItemType } from "./building-titles";
+import {
+	CHEMISTRY_RARITIES,
+	type ChemistryRarity,
+	chemistrySetName,
+} from "./chemistry-rules";
 import { tagPaint } from "./name-tags";
 import { NAMED_ITEM_ART } from "./named-item-art";
 import { isPetTitleItemType } from "./pets/title-item";
@@ -241,13 +246,34 @@ export function itemArtColour(
 /** "Name Tag: ", also behind a rarity and a kind: "Legendary Limited Name Tag: ". */
 const TAG_PREFIX = /^(?:\S+ ){0,3}Name Tag: /;
 
-/** "Name Tag: Esquire" → "Esquire"; "REM: a-ha - Take On Me" → "a-ha - Take On Me". */
-export function bareName(name: string): string {
-	if (TAG_PREFIX.test(name)) {
-		return name.replace(TAG_PREFIX, "");
+/**
+ * The rarity and the item a Chemistry Set makes, read from the set's name
+ * ("Holy Chemistry Set: Trail: One Piece"); null for every other item. A set
+ * has the picture of that item, so what draws it needs both.
+ */
+export function chemistrySetOf(
+	name: string
+): { rarity: ChemistryRarity; target: string } | null {
+	for (const rarity of CHEMISTRY_RARITIES) {
+		const prefix = chemistrySetName(rarity, "");
+		if (name.startsWith(prefix)) {
+			return { rarity, target: name.slice(prefix.length) };
+		}
 	}
-	const colon = name.indexOf(": ");
-	return colon > 0 && colon < 22 ? name.slice(colon + 2) : name;
+	return null;
+}
+
+/**
+ * "Name Tag: Esquire" → "Esquire"; "REM: a-ha - Take On Me" → "a-ha - Take On
+ * Me". The set that makes an item says the same words as the item.
+ */
+export function bareName(name: string): string {
+	const own = chemistrySetOf(name)?.target ?? name;
+	if (TAG_PREFIX.test(own)) {
+		return own.replace(TAG_PREFIX, "");
+	}
+	const colon = own.indexOf(": ");
+	return colon > 0 && colon < 22 ? own.slice(colon + 2) : own;
 }
 
 /** Where the blank face of the tag render sits, in the 128 unit frame. */

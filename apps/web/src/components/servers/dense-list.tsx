@@ -10,6 +10,7 @@ import {
 import { ListReset } from "@hype/ui/components/list-reset";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import { ChevronDownIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
@@ -139,12 +140,26 @@ function EmptyList({
 				<EmptyDescription>{copy.note}</EmptyDescription>
 			</EmptyHeader>
 			{copy.action === "clear" ? (
-				<Button onClick={onClear} size="sm" variant="outline">
+				<Button
+					onClick={(event) => {
+						keepFocusNear(event);
+						onClear();
+					}}
+					size="sm"
+					variant="outline"
+				>
 					Clear filters
 				</Button>
 			) : null}
 			{copy.action === "all" ? (
-				<Button onClick={onShowAll} size="sm" variant="outline">
+				<Button
+					onClick={(event) => {
+						keepFocusNear(event);
+						onShowAll();
+					}}
+					size="sm"
+					variant="outline"
+				>
 					Show all servers
 				</Button>
 			) : null}
@@ -272,6 +287,7 @@ export function DenseList({
 								key={row.server.serverId}
 								onPick={onPick}
 								row={row}
+								statusKnown={none.statusKnown}
 								thumbnails={thumbnails}
 							/>
 						))}

@@ -1,7 +1,7 @@
 // titan-mvm: Fast mode (#1150). Every defender has 30,000 cash at the start of
 // the mission (players who join later are topped up to it too) and the wave
 // readies up on its own a short while after the setup starts (ready.sp). On
-// with titan_mvm_fast, or for the rest of the map by a players' vote (!fastmode).
+// with titan_mvm_fast, or by a players' vote (!fastmode) for the rest of the map or until everyone left.
 // titan-economy pays half the wave and mission XP while it is on, and until the next mission
 // when it was voted off after somebody got the cash (TitanMvm_FastMission, #2729).
 //
@@ -18,7 +18,7 @@
 
 #define FAST_CASH 30000
 #define FAST_VOTE_TIME 20
-#define FAST_VOTE_SHARE 0.6
+#define FAST_VOTE_SHARE 0.5                  // more than this share of the defenders: not voting is a no (#3773)
 
 ConVar g_cvFast;
 static ConVar g_cvFastVote;
@@ -28,7 +28,7 @@ static bool g_bFastPaid[MAXPLAYERS + 1];     // the bonus is in the player's cas
 static bool g_bFastGiven;                    // somebody got extra cash this mission
 static bool g_bFastVoteOn;                   // the running vote turns Fast mode on
 static bool g_bFastFailed;                   // a wave failed: the next round start restores cash
-static bool g_bFastQuiet;                    // the map ends: no chat line for the reset
+static bool g_bFastQuiet;                    // the map ends or everyone left: no chat line for the reset
 
 /** From RatingTimes_CreateNative (AskPluginLoad2). */
 void Fast_CreateNative()
@@ -39,7 +39,7 @@ void Fast_CreateNative()
 /** True for a mission with Fast mode on, or with its extra cash still in play after it was voted off. */
 public any Native_FastMission(Handle plugin, int numParams)
 {
-	return Mvm_Playing() && (g_cvFast.BoolValue || g_bFastGiven);
+	return Fast_Counts();
 }
 
 void Fast_Init()
@@ -48,6 +48,13 @@ void Fast_Init()
 		"MvM Fast mode: 30,000 starting cash and waves ready up on their own", _, true, 0.0, true, 1.0);
 	g_cvFastVote = CreateConVar("titan_mvm_fast_vote", "1",
 		"Players may vote Fast mode on or off for the map (sm_fastmode)", _, true, 0.0, true, 1.0);
+	if (g_bLate && g_cvFast.BoolValue)
+	{
+		// The convar outlives a reload, the vote does not (#3335): off at the map end, and the cash was
+		// given. A server config that wants it on sets it again on every map.
+		g_bFastVoted = true;
+		g_bFastGiven = true;
+	}
 	g_cvFast.AddChangeHook(Fast_OnChanged);
 	g_FastBonus = new StringMap();
 	RegConsoleCmd("sm_fastmode", Command_FastMode, "Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own");
@@ -63,6 +70,12 @@ void Fast_Init()
 bool Fast_On()
 {
 	return g_cvFast != null && g_cvFast.BoolValue && Mvm_Playing();
+}
+
+/** Fast mode counts for this mission: it is on, or it was voted off and its extra cash is still in play (#2729, #3255). */
+bool Fast_Counts()
+{
+	return Fast_On() || (g_bFastGiven && Mvm_Playing());
 }
 
 /** The Fast mode bonus that is in the player's cash now (0 none): TF2's own cash count does not have it. */
@@ -93,13 +106,7 @@ bool Fast_BonusDue(int client)
 
 void Fast_OnMapEnd()
 {
-	if (g_bFastVoted)
-	{
-		g_bFastVoted = false;
-		g_bFastQuiet = true;
-		g_cvFast.SetBool(false);
-		g_bFastQuiet = false;
-	}
+	Fast_EndVoted();
 	g_bFastFailed = false;
 	Fast_Forget();
 }
@@ -107,6 +114,25 @@ void Fast_OnMapEnd()
 void Fast_OnDisconnect(int client)
 {
 	g_bFastPaid[client] = false;
+	if (g_bFastVoted && Mvm_LastLeaves(client))
+	{
+		LogMessage("The Fast mode vote is over: everyone left.");
+		Fast_EndVoted();
+		// The extra cash left with them. Who comes back gets theirs again, and then it counts again (Fast_Pay).
+		g_bFastGiven = false;
+	}
+}
+
+/** What the players voted for this map is over. */
+static void Fast_EndVoted()
+{
+	if (g_bFastVoted)
+	{
+		g_bFastVoted = false;
+		g_bFastQuiet = true;
+		g_cvFast.SetBool(false);
+		g_bFastQuiet = false;
+	}
 }
 
 /** A new mission: nobody has a bonus yet. */
@@ -209,7 +235,7 @@ static void Fast_PayAll()
 static void Fast_Pay(int client)
 {
 	if (!Mvm_Playing() || !Mvm_IsHuman(client) || g_bFastPaid[client]
-		|| GetClientTeam(client) != view_as<int>(TFTeam_Red))
+		|| GetClientTeam(client) != Mvm_HumanTeam())
 	{
 		return;
 	}
@@ -237,13 +263,13 @@ static void Fast_Pay(int client)
 static bool g_bFastTeamAsked[MAXPLAYERS + 1]; // a jointeam of this tick is looked at in the next frame
 
 /**
- * TF2 sets the cash of everyone who joins RED afresh, also of a player who comes back from the spectators:
+ * TF2 sets the cash of everyone who joins the defenders afresh, also of a player who comes back from the spectators:
  * the bonus is not in it any more. A new player gets it when they spawn.
  */
 public void Event_FastTeam(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client == 0 || event.GetBool("disconnect") || event.GetInt("team") != view_as<int>(TFTeam_Red))
+	if (client == 0 || event.GetBool("disconnect") || event.GetInt("team") != Mvm_HumanTeam())
 	{
 		return;
 	}
@@ -259,11 +285,11 @@ public void Frame_FastPay(any userid)
 	Fast_Pay(GetClientOfUserId(userid));
 }
 
-/** "jointeam red" on RED changes no team, but TF2 sets the cash afresh then too. */
+/** "jointeam" to the own team changes nothing, but TF2 sets the cash afresh then too. */
 public Action Command_FastJoinTeam(int client, const char[] command, int argc)
 {
 	if (client < 1 || g_bFastTeamAsked[client] || Fast_BonusIn(client) <= 0 || !Mvm_IsHuman(client)
-		|| GetClientTeam(client) != view_as<int>(TFTeam_Red))
+		|| GetClientTeam(client) != Mvm_HumanTeam())
 	{
 		return Plugin_Continue;
 	}
@@ -284,7 +310,7 @@ public void Frame_FastJoinTeam(DataPack pack)
 	int before = pack.ReadCell();
 	delete pack;
 	g_bFastTeamAsked[client] = false;
-	if (GetClientOfUserId(userid) != client || !Mvm_IsHuman(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+	if (GetClientOfUserId(userid) != client || !Mvm_IsDefender(client))
 	{
 		return;
 	}
@@ -306,6 +332,11 @@ public Action Command_FastMode(int client, int args)
 	if (!Mvm_Playing())
 	{
 		Titan_PrintToChat(client, "Fast mode is for MvM maps only.");
+		return Plugin_Handled;
+	}
+	if (!Vote_IsDefender(client))
+	{
+		Titan_PrintToChat(client, "Only defenders can vote on Fast mode.");
 		return Plugin_Handled;
 	}
 	if (!g_cvFastVote.BoolValue)
@@ -339,7 +370,7 @@ public Action Command_FastMode(int client, int args)
 	int count;
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (Vote_IsVoter(i))
+		if (Vote_IsDefender(i))
 		{
 			voters[count++] = i;
 		}
@@ -353,7 +384,7 @@ public Action Command_FastMode(int client, int args)
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
 	int afk;
-	int active = Vote_Active(afk);
+	int active = Vote_Active(afk, true);
 	LogMessage("%N started a vote to turn Fast mode %s (%d active players, %d AFK do not count).", client, g_bFastVoteOn ? "on" : "off", active, afk);
 	Titan_PrintToChatAll("%s asks to turn Fast mode %s: vote now.", name, g_bFastVoteOn ? "on" : "off");
 	return Plugin_Handled;
@@ -413,7 +444,7 @@ public int Fast_OnNative(Handle vote, MenuAction action, int param1, int param2)
 	}
 	else if (action == MenuAction_VoteEnd)
 	{
-		bool passed = Fast_YesShare(param1, param2) >= FAST_VOTE_SHARE;
+		bool passed = Fast_VotePassed(param1, param2);
 		if (passed)
 		{
 			NativeVotes_DisplayPass(vote, g_bFastVoteOn ? "Fast mode on" : "Fast mode off");
@@ -435,17 +466,17 @@ public int Fast_OnMenu(Menu menu, MenuAction action, int param1, int param2)
 	}
 	else if (action == MenuAction_VoteEnd)
 	{
-		Fast_Result(Fast_YesShare(param1, param2) >= FAST_VOTE_SHARE);
+		Fast_Result(Fast_VotePassed(param1, param2));
 	}
 	return 0;
 }
 
-static float Fast_YesShare(int winner, int packed)
+static bool Fast_VotePassed(int winner, int packed)
 {
-	int votes, total;
+	int votes, total, afk;
 	GetMenuVoteInfo(packed, votes, total);
-	float share = total > 0 ? float(votes) / float(total) : 0.0;
-	return winner == 0 ? share : 1.0 - share;
+	int active = Vote_Active(afk, true);
+	return Mods_VotePasses(Mods_YesVotes(winner, votes, total), active > total ? active : total, FAST_VOTE_SHARE);
 }
 
 static void Fast_Result(bool passed)
@@ -453,7 +484,13 @@ static void Fast_Result(bool passed)
 	LogMessage("The Fast mode %s vote %s.", g_bFastVoteOn ? "on" : "off", passed ? "passed" : "failed");
 	if (!passed)
 	{
-		Titan_PrintToChatAll("The Fast mode vote failed.");
+		Titan_PrintToChatAll("The Fast mode vote failed: more than half of the defenders must say yes.");
+		return;
+	}
+	// The vote ran 20 seconds: a wave may have started meanwhile (#3257).
+	if (!Mission_BetweenWaves())
+	{
+		Titan_PrintToChatAll("The Fast mode vote passed, but a wave started: vote again between waves.");
 		return;
 	}
 	g_bFastVoted = true;

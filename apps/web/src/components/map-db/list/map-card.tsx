@@ -19,6 +19,7 @@ import { longestWord } from "@/lib/longest-word";
 import {
 	creatorsLine,
 	formatHours,
+	NO_PLAY_YET,
 	playersNowLabel,
 	versionLabel,
 } from "../shared/format";
@@ -125,17 +126,37 @@ function OldVersions({ map }: { map: CardMap }) {
 const LINE = "flex min-w-0 items-center gap-1 text-muted-foreground text-xs";
 const LINE_ICON = "size-3.5 shrink-0";
 
-function PlayLine({ seconds, during }: { seconds: number; during: string }) {
+/** Hours played, or in words that there are none: "0 h" reads like a count. */
+function PlayLine({
+	during,
+	map,
+	seconds,
+}: {
+	during?: "in 7 days" | "in 30 days";
+	map: CardMap;
+	seconds: number;
+}) {
+	if (!(seconds > 0)) {
+		const none =
+			during && map.allTimeSeconds !== 0 ? `No play ${during}` : NO_PLAY_YET;
+		return (
+			<p className={LINE}>
+				<ClockIcon aria-hidden="true" className={LINE_ICON} />
+				<span className="min-w-0">{none}</span>
+			</p>
+		);
+	}
+	const when = during ?? "in total";
 	return (
 		<p
 			className={LINE}
-			title={`${formatHours(seconds, { long: true })} played ${during}`}
+			title={`${formatHours(seconds, { long: true })} played ${when}`}
 		>
 			<ClockIcon aria-hidden="true" className={LINE_ICON} />
 			<span className="font-medium text-foreground tabular-nums">
 				{formatHours(seconds)}
 			</span>
-			<span className="truncate">{during}</span>
+			<span className="truncate">{when}</span>
 		</p>
 	);
 }
@@ -184,12 +205,18 @@ function SortedLine({ map, sort }: { map: CardMap; sort?: MapSort }) {
 		);
 	}
 	if (sort === "week" && map.weekSeconds !== undefined) {
-		return <PlayLine during="in 7 days" seconds={map.weekSeconds} />;
+		return <PlayLine during="in 7 days" map={map} seconds={map.weekSeconds} />;
 	}
 	if (sort === "alltime" && map.allTimeSeconds !== undefined) {
-		return <PlayLine during="in total" seconds={map.allTimeSeconds} />;
+		return <PlayLine map={map} seconds={map.allTimeSeconds} />;
 	}
-	return <PlayLine during="in 30 days" seconds={map.last30.secondsPlayed} />;
+	return (
+		<PlayLine
+			during="in 30 days"
+			map={map}
+			seconds={map.last30.secondsPlayed}
+		/>
+	);
 }
 
 /** The name never breaks inside a word: it shrinks until its longest word fits (under 0.9em a letter). */

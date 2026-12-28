@@ -5,6 +5,12 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PET_BABY_DAYS } from "@hype/contracts/pets/age";
+import { PET_BASE_TOTAL } from "@hype/contracts/pets/battle-bases";
+import {
+	PET_BATTLE_LEVEL_PCT,
+	PET_BATTLE_MOODS,
+	PET_BATTLE_RARITY_PCT,
+} from "@hype/contracts/pets/battle-stats";
 import { petOneIn } from "@hype/contracts/pets/boards";
 import {
 	PET_BRED_UNUSUAL_PCT,
@@ -21,6 +27,11 @@ import {
 	PET_FULL_MINUTES,
 } from "@hype/contracts/pets/care";
 import {
+	CHEST_EGG_ONE_IN,
+	CHEST_EGG_WEIGHTS,
+	CHEST_EGGS_FROM,
+} from "@hype/contracts/pets/chest-eggs";
+import {
 	PET_EARNED_TITLE_KEYS,
 	PET_EARNED_TITLES,
 } from "@hype/contracts/pets/earned-titles";
@@ -35,6 +46,7 @@ import { PET_EGG_KEYS, PET_EGG_RARITY } from "@hype/contracts/pets/eggs";
 import { PET_FEMALE_PCT } from "@hype/contracts/pets/gender";
 import { PET_COLOURS } from "@hype/contracts/pets/gene-looks";
 import {
+	PET_BATTLE_ROLL_MAX,
 	PET_MOODS,
 	PET_RARITIES,
 	PET_RARITY_ODDS,
@@ -53,11 +65,25 @@ import {
 import { PET_LITTER_LIMIT, PET_REST_DAYS } from "@hype/contracts/pets/rest";
 import { EGG_SPECIES, PET_SIZE_LIMITS } from "@hype/contracts/pets/species";
 import {
+	STRAY_MINUTES,
+	STRAY_PLAY_HOURS,
+	STRAY_RARITY_ODDS,
+	STRAY_RELEASED_ONE_IN,
+	STRAY_RUN_PCT,
+	STRAY_WIN_PCT,
+	STRAYS_PER_DAY,
+} from "@hype/contracts/pets/strays";
+import {
 	LEFT_OUT_PET_EFFECTS,
 	UNUSUAL_PET_CHANCE_PCT,
 } from "@hype/contracts/pets/unusual";
 import { UNUSUAL_PET_EFFECTS } from "@hype/contracts/pets/unusual-list";
-import { PET_PERK_NAMES, petPercent } from "@hype/contracts/pets/words";
+import {
+	PET_MOOD_NAMES,
+	PET_PERK_NAMES,
+	petPercent,
+} from "@hype/contracts/pets/words";
+import { RANDOM_WEAPON_CHESTS } from "@hype/contracts/random-weapons";
 import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
 
 import { PET_WEEK } from "./services/challenges/pet-week-pack";
@@ -132,6 +158,49 @@ describe("the pets docs quote the rules", () => {
 		expect(page).toContain(`up to **${PET_EGGS_PER_DAY} eggs a day**`);
 	});
 
+	test("eggs in chests (#3609)", () => {
+		for (const chest of RANDOM_WEAPON_CHESTS) {
+			expect(page).toContain(
+				row(
+					`**${chest}**`,
+					`1 in ${CHEST_EGG_ONE_IN}`,
+					...PET_EGG_KEYS.map((key) =>
+						petPercent(CHEST_EGG_WEIGHTS[chest][key])
+					)
+				)
+			);
+		}
+		const day = CHEST_EGGS_FROM.toLocaleDateString("en-GB", {
+			day: "numeric",
+			month: "long",
+			timeZone: "UTC",
+			year: "numeric",
+		});
+		expect(page).toContain(`made since **${day}** can give an egg`);
+		const chests = readFileSync(
+			join(import.meta.dir, "../../fumadocs/content/docs/economy/chests.mdx"),
+			"utf8"
+		);
+		expect(chests).toContain(`made since **${day}**`);
+		expect(chests).toContain(`**1 in ${CHEST_EGG_ONE_IN}** times`);
+	});
+
+	test.each([...PET_RARITIES])("a meal for a stray: %s", (rarity) => {
+		expect(page).toContain(
+			row(rarity, `${STRAY_WIN_PCT[rarity]}%`, `${STRAY_RUN_PCT[rarity]}%`)
+		);
+		const share = `${STRAY_RARITY_ODDS[rarity] / 10}%`;
+		expect(page).toMatch(new RegExp(`${share} (?:are )?${rarity}`, "u"));
+	});
+
+	test("when strays come", () => {
+		const { max, min } = STRAY_PLAY_HOURS;
+		expect(page).toContain(`stays for **${STRAY_MINUTES} minutes**`);
+		expect(page).toContain(`after **${min} to ${max} hours** of`);
+		expect(page).toContain(`win over **${STRAYS_PER_DAY} pets a day**`);
+		expect(page).toContain(`one stray in **${STRAY_RELEASED_ONE_IN}** is`);
+	});
+
 	test("the rest of an egg", () => {
 		expect(page).toContain(`**${EGG_SPECIES.length} species**`);
 		expect(page).toContain(`costs **${priceOf("Pet Egg")}**`);
@@ -194,6 +263,27 @@ describe("the pets docs quote the rules", () => {
 			expect(page).toContain(`- **${PET_PERK_NAMES[perk]}**`);
 		}
 		expect(page).toContain(`more than **${petPercent(PET_PERK_CAP)}**`);
+	});
+
+	test("battle stats (#3611)", () => {
+		expect(page).toContain(`always add up to **${PET_BASE_TOTAL}**`);
+		expect(page).toContain(`rolled **1 to ${PET_BATTLE_ROLL_MAX}** on top`);
+		expect(page).toContain(`Health**: 1 to ${PET_BATTLE_ROLL_MAX} each`);
+		expect(page).toContain(
+			`after the first gives **${PET_BATTLE_LEVEL_PCT}%** more`
+		);
+		expect(page).toContain(
+			`above Common gives **${PET_BATTLE_RARITY_PCT}%** more`
+		);
+		for (const mood of PET_MOODS) {
+			const { attack, defence, health } = PET_BATTLE_MOODS[mood];
+			const more = [
+				attack ? `${attack}% Attack` : "",
+				defence ? `${defence}% Defence` : "",
+				health ? `${health}% Health` : "",
+			].filter(Boolean);
+			expect(page).toContain(row(PET_MOOD_NAMES[mood], more.join(" and ")));
+		}
 	});
 
 	test("food", () => {

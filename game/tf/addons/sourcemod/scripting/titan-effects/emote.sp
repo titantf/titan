@@ -8,8 +8,8 @@
 // while they are AFK: the rules are in emote_pure.sp.
 
 int g_iEmoteAnchor[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
-/** Sprite to show (kept across death/cloak, cleared by "Remove"). */
-char g_sCurrentEmote[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
+// g_sCurrentEmote (globals.sp) is the sprite to show: kept across death/cloak,
+// cleared by "Remove".
 bool g_bRandomEmote[MAXPLAYERS + 1];
 /** Game time of the player's last seen action (damage, build, disguise, taunt, chat), -1 for none. */
 float g_fEmoteActionAt[MAXPLAYERS + 1] = { -1.0, ... };
@@ -33,6 +33,7 @@ void Emote_OnClientPutInServer(int client)
 	g_iEmoteAnchor[client] = INVALID_ENT_REFERENCE;
 	g_sCurrentEmote[client][0] = '\0';
 	g_bRandomEmote[client] = false;
+	AfkSprite_Forget(client);
 	g_fEmoteActionAt[client] = -1.0;
 	g_bEmoteAfkDrawn[client] = false;
 }
@@ -49,6 +50,7 @@ bool Emote_Use(int client, const char[] itemFunction)
 	{
 		return false;
 	}
+	AfkSprite_Forget(client);
 	if (g_iEmoteAnchor[client] != INVALID_ENT_REFERENCE)
 	{
 		Emote_Remove(client, true);
@@ -158,6 +160,7 @@ public int Emote_RandomOrRemoveHandler(Menu menu, MenuAction action, int client,
 	else if (item == 2)
 	{
 		PrintToChat(client, "%s Emote removed.", CHAT_TAG);
+		AfkSprite_Forget(client);
 		Emote_Remove(client, true);
 	}
 	else if (item != TITAN_MENU_KEY_BACK)
@@ -295,7 +298,7 @@ void Emote_OnAction(int client, bool present = false)
 	}
 	if (Emote_HasAfk(client))
 	{
-		Emote_Remove(client, true);
+		AfkSprite_Gone(client);
 	}
 }
 
@@ -319,7 +322,7 @@ public Action Timer_EmoteAfkSweep(Handle timer)
 		if (Effects_IsHuman(client) && Emote_HasAfk(client)
 			&& EmotePure_SweepClears(true, Emote_IsIdle(client), Emote_SinceAction(client), EMOTE_AFK_GRACE))
 		{
-			Emote_Remove(client, true);
+			AfkSprite_Gone(client);
 		}
 	}
 	return Plugin_Continue;
@@ -359,10 +362,11 @@ void Emote_Create(int client, const char[] sprite)
 	{
 		if (Emote_HasAfk(client))
 		{
-			Emote_Remove(client, true);
+			AfkSprite_Gone(client);
 		}
 		return;
 	}
+	AfkSprite_Keep(client, sprite);
 	if (g_iEmoteAnchor[client] != INVALID_ENT_REFERENCE)
 	{
 		Emote_Remove(client, false);

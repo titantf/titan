@@ -2,7 +2,7 @@
 // goal; the rules are pure in @hype/contracts/legends-fight):
 // - orders: three a day for the legend at the front. Game events insert
 //   `LegendOrderTick` rows; `runLegendFight` (the `legends-fold` job, every
-//   10 min) folds them into `LegendOrder`, takes 2% off the bar for a filled
+//   10 min) folds them into `LegendOrder` (./order-ticks.ts), takes 2% off for a filled
 //   order and heals a missed one's `healOnMiss` (./heal.ts, #1002);
 // - the vote: 24 h from the wake, then the winner is written on the boss and
 //   counts from then on (services/game/presentation-gamemodes/legends.ts);
@@ -24,6 +24,7 @@ import {
 	legendOrderCodes,
 	legendOrderDay,
 	legendOrderDayEnd,
+	legendOrderIsLate,
 	legendStatusAt,
 	legendVoteClosesAt,
 	legendVoteResult,
@@ -34,7 +35,6 @@ import {
 	LegendDeltaModel,
 	LegendHuntModel,
 	LegendOrderModel,
-	LegendOrderTickModel,
 	LegendVoteModel,
 	type mongoose,
 } from "@hype/db";
@@ -52,18 +52,12 @@ import {
 } from "./heal";
 import { preventedOrderHeal } from "./heal-prevented";
 import { legendTitle, postLegendNews } from "./news";
+import { foldLegendOrderTicks, LEGEND_TICK_BATCH } from "./order-ticks";
 import { legendsNotFound } from "./roster";
 
 type Id = mongoose.Types.ObjectId;
 
 const DAY_MS = 86_400_000;
-/** Ticks folded per run (a backlog drains over several runs). */
-export const LEGEND_TICK_BATCH = 20_000;
-/**
- * An order made this long after its day began (the legend before fell
- * mid-day) closes without a heal when it misses: a short day is no fair miss.
- */
-const LATE_ORDER_MS = 6 * 3_600_000;
 
 export interface BossLite {
 	_id: Id;
@@ -140,53 +134,11 @@ export async function ensureLegendOrders(
 		})),
 		{ ordered: false }
 	);
-	await announceSabotage(front, day, now);
+	// A late order and one of the last day do nothing when missed: no threat.
+	if (!legendOrderIsLate(now, endsAt) && hunt.endsAt > endsAt) {
+		await announceSabotage(front, { day, endsAt }, now);
+	}
 	return codes.length;
-}
-
-/**
- * Fold pending ticks into their orders. A tick of an order that does not
- * exist (a legend that was not at the front) is dropped.
- */
-export async function foldLegendOrderTicks(): Promise<number> {
-	const ticks = await LegendOrderTickModel.find(
-		{},
-		{ amount: 1, bossId: 1, code: 1, day: 1 }
-	)
-		.sort({ _id: 1 })
-		.limit(LEGEND_TICK_BATCH)
-		.lean<
-			{ _id: Id; amount: number; bossId: Id; code: string; day: number }[]
-		>();
-	if (ticks.length === 0) {
-		return 0;
-	}
-	const sums = new Map<
-		string,
-		{ amount: number; bossId: Id; code: string; day: number }
-	>();
-	for (const t of ticks) {
-		const key = `${String(t.bossId)}:${t.day}:${t.code}`;
-		const sum = sums.get(key) ?? { ...t, amount: 0 };
-		sum.amount += t.amount;
-		sums.set(key, sum);
-	}
-	await withTransaction(async (session) => {
-		await LegendOrderModel.bulkWrite(
-			[...sums.values()].map((s) => ({
-				updateOne: {
-					filter: { bossId: s.bossId, code: s.code, day: s.day },
-					update: { $inc: { progress: s.amount } },
-				},
-			})),
-			{ ordered: false, session }
-		);
-		await LegendOrderTickModel.deleteMany(
-			{ _id: { $in: ticks.map((t) => t._id) } },
-			{ session }
-		);
-	});
-	return ticks.length;
 }
 
 interface OrderRow {
@@ -286,8 +238,7 @@ function orderOutcome(
 	if (order.endsAt > now) {
 		return null;
 	}
-	const dayStart = order.endsAt.getTime() - DAY_MS;
-	const late = order.createdAt.getTime() - dayStart > LATE_ORDER_MS;
+	const late = legendOrderIsLate(order.createdAt, order.endsAt);
 	const over = Boolean(boss.beatenAt) || hunt.endsAt <= order.endsAt;
 	return late || over ? "closed" : "missed";
 }
@@ -485,7 +436,7 @@ export async function runLegendFight(now: Date = new Date()): Promise<{
 	let ticks = 0;
 	for (;;) {
 		// biome-ignore lint/performance/noAwaitInLoops: batches in order
-		const folded = await foldLegendOrderTicks();
+		const folded = await foldLegendOrderTicks(now);
 		ticks += folded;
 		if (folded < LEGEND_TICK_BATCH) {
 			break;

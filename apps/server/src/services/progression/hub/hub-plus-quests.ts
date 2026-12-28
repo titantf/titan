@@ -19,7 +19,8 @@ import {
 	heldQuest,
 	isFull,
 	isHard,
-	isPaused,
+	isOnHold,
+	isPlusOnly,
 	loadActive,
 	named,
 	type QuestLean,
@@ -55,7 +56,9 @@ async function pausedQuests(
 	return active.flatMap((a) => {
 		const { code, pq, quest } = a;
 		// One at its goal is paid at the next check, also without Titan+.
-		if (!(quest && isPaused(a, false)) || isFull(a) || isOver(pq, now)) {
+		// One on hold would not go on with Titan+ either, so it is not shown.
+		const waits = isPlusOnly(a) && !isOnHold(a);
+		if (!(quest && waits) || isFull(a) || isOver(pq, now)) {
 			return [];
 		}
 		const progress = Math.max(0, Math.trunc(pq.progress ?? 0));

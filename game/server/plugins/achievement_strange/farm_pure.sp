@@ -59,6 +59,16 @@ stock int Farm_NextRate(int rate)
 	return g_iFarmRates[0];
 }
 
+/** What a perk does to its attribute: `value` while it works, 1.0 (off) once after that, 0.0 = not ours, leave it (#3249). */
+stock float Farm_Effect(int perk, int before, int active, float value)
+{
+	if (active & (1 << perk))
+	{
+		return value;
+	}
+	return (before & (1 << perk)) ? 1.0 : 0.0;
+}
+
 /** The perks that work now: switched on, and Titan+ or time left for it. */
 stock int Farm_Active(int mask, bool plus, const int left[FARM_POOLS])
 {
@@ -114,6 +124,25 @@ stock void Farm_Clock(int seconds, char[] out, int maxlen)
 	else
 	{
 		Format(out, maxlen, "%d:%02d", seconds / 60, seconds % 60);
+	}
+}
+
+/** The time on the page of a pool: time for all perks runs first, a perk's own time after it (#4035). */
+stock void Farm_LeftText(int pool, const int left[FARM_POOLS], char[] out, int maxlen)
+{
+	char clock[16];
+	Farm_Clock(left[pool], clock, sizeof(clock));
+	if (pool == FARM_POOL_ALL || left[FARM_POOL_ALL] <= 0)
+	{
+		Format(out, maxlen, "Time left: %s", clock);
+		return;
+	}
+	char all[16];
+	Farm_Clock(left[FARM_POOL_ALL], all, sizeof(all));
+	Format(out, maxlen, "%s: %s left", g_sFarmPoolNames[FARM_POOL_ALL], all);
+	if (left[pool] > 0)
+	{
+		Format(out, maxlen, "%s, then %s", out, clock);
 	}
 }
 

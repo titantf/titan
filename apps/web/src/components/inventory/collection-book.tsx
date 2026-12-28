@@ -3,44 +3,40 @@
 import { ART_PATH } from "@hype/contracts/art-pieces";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
 	BookOpenIcon,
 	BookUpIcon,
+	BotIcon,
 	CheckIcon,
 	InfoIcon,
 	LibraryBigIcon,
-	LockIcon,
 	PawPrintIcon,
 	PuzzleIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Num } from "@/components/core/num";
 import { ItemGridSkeleton } from "@/components/items/item-tile";
 import { CollectorPanel } from "@/components/progression/collector-panel";
 import { PageHeader } from "@/components/site/page-header";
-import { QueryError } from "@/components/site/query-state";
+import { firstLoadError, QueryError } from "@/components/site/query-state";
+import { HiddenTab } from "@/components/social/hidden-tab";
 import {
 	type CollectionView,
 	collectionHref,
+	mvmBookHref,
 	petBookHref,
 } from "@/config/collection-views";
 import { ApiError, api } from "@/lib/api-client";
 import { AutoSlotButton } from "./auto-slot-button";
 import { type AutoSlotOpening, AutoSlotWindow } from "./auto-slot-window";
 import { BookSections } from "./book-sections";
+import { BookTabTop, NoBook } from "./book-top";
 import { type CollectionTop, collectionTop } from "./collection-top";
 import { formatPercent, percentTone, visibleSections } from "./constants";
 import { INVENTORY_KEY } from "./hooks";
@@ -49,54 +45,30 @@ import { TakeOutDialog } from "./take-out-dialog";
 import { TakeOutWindow } from "./take-out-window";
 import type { CollectionItem, CollectionResponse } from "./types";
 
-/**
- * Slotted of all, and why another player's copies are not told (#1666). A
- * private checklist opens for moderators only, and tells them.
- */
-function BookTotal({
-	data,
-	view,
-}: {
-	data: CollectionTop;
-	view: CollectionView;
-}) {
-	const { name, isOwner, privateInventory } = data.owner;
+/** Slotted of all. */
+function BookTotal({ count, total }: { count: number; total: number }) {
 	return (
 		<p className="text-muted-foreground text-xs">
-			<Num value={data.count} /> / <Num value={data.total} /> items
-			{privateInventory && !isOwner && view === "book"
-				? `. ${name}'s inventory is private, so how many they have is hidden.`
-				: null}
+			<Num value={count} /> / <Num value={total} /> items
 		</p>
 	);
 }
 
-/** The buttons of the page's header. */
-function BookActions({
-	href,
-	mine,
+/** What the viewer can do with their own book. */
+function OwnBookButtons({
 	onAutoSlot,
 	onTakeOut,
-	petsHref,
-	view,
 	waiting,
 }: {
-	/** The other view of this book. */
-	href: Route;
-	/** The viewer's own book. */
-	mine: boolean;
 	/** Null when the viewer can't slot here. */
 	onAutoSlot: (() => void) | null;
 	/** Null when there is nothing the viewer can take out. */
 	onTakeOut: (() => void) | null;
-	/** The pet book of the same player (#2592). */
-	petsHref: Route;
-	view: CollectionView;
 	/** The items are on their way: nothing to slot or take out yet. */
 	waiting: boolean;
 }) {
 	return (
-		<div className="flex flex-wrap gap-2">
+		<>
 			{onAutoSlot ? (
 				<AutoSlotButton disabled={waiting} onClick={onAutoSlot} />
 			) : null}
@@ -111,6 +83,34 @@ function BookActions({
 					Take out
 				</Button>
 			) : null}
+		</>
+	);
+}
+
+/** The buttons of the page's header. */
+function BookActions({
+	children,
+	href,
+	mine,
+	mvmHref,
+	petsHref,
+	view,
+}: {
+	/** The buttons of the viewer's own book. */
+	children: ReactNode;
+	/** The other view of this book. */
+	href: Route;
+	/** The viewer's own book. */
+	mine: boolean;
+	/** The MvM Book of the same player (#4074). */
+	mvmHref: Route;
+	/** The pet book of the same player (#2592). */
+	petsHref: Route;
+	view: CollectionView;
+}) {
+	return (
+		<div className="flex flex-wrap gap-2">
+			{children}
 			<Button
 				nativeButton={false}
 				render={<Link href={href} />}
@@ -128,6 +128,15 @@ function BookActions({
 			>
 				<PawPrintIcon />
 				Pets
+			</Button>
+			<Button
+				nativeButton={false}
+				render={<Link href={mvmHref} />}
+				size="sm"
+				variant="outline"
+			>
+				<BotIcon />
+				MvM Book
 			</Button>
 			{/* The jigsaws of the art pieces are the viewer's own (#301). */}
 			{mine ? (
@@ -155,28 +164,6 @@ function BookActions({
 	);
 }
 
-/** A private inventory, or nobody by that name. */
-export function NoBook({
-	message,
-	status,
-}: {
-	message: string;
-	status: number;
-}) {
-	const hidden = status === 403;
-	return (
-		<Empty className="border border-dashed">
-			<EmptyHeader>
-				<EmptyMedia variant="icon">
-					{hidden ? <LockIcon /> : <BookOpenIcon />}
-				</EmptyMedia>
-				<EmptyTitle>{hidden ? "Private inventory" : "Not found"}</EmptyTitle>
-				<EmptyDescription>{message}</EmptyDescription>
-			</EmptyHeader>
-		</Empty>
-	);
-}
-
 /** The title with the percentage, the buttons, the level and the total. */
 function BookTop({
 	canSlot,
@@ -185,6 +172,7 @@ function BookTop({
 	top,
 	user,
 	view,
+	views,
 	waiting,
 }: {
 	canSlot: boolean;
@@ -194,55 +182,72 @@ function BookTop({
 	top: CollectionTop;
 	user: string;
 	view: CollectionView;
+	/** The switch of a profile's Collection tab, in place of the page's title. */
+	views: ReactNode;
 	/** The items are not here yet. */
 	waiting: boolean;
 }) {
 	const owner = user === "me" ? undefined : top.owner.steamId;
 	const other = collectionHref(view === "book" ? "checklist" : "book", owner);
 	const percent = top.total > 0 ? top.percent : null;
+	const about =
+		view === "book"
+			? "Items slotted into the collection book."
+			: "Items in the backpack or in the collection book right now.";
+	const ownButtons = (
+		<OwnBookButtons
+			onAutoSlot={canSlot ? onAutoSlot : null}
+			onTakeOut={onTakeOut}
+			waiting={waiting}
+		/>
+	);
 	return (
 		<>
-			<PageHeader
-				actions={
-					<BookActions
-						href={other as Route}
-						mine={top.owner.isOwner}
-						onAutoSlot={canSlot ? onAutoSlot : null}
-						onTakeOut={onTakeOut}
-						petsHref={petBookHref(owner) as Route}
-						view={view}
-						waiting={waiting}
-					/>
-				}
-				description={
-					view === "book"
-						? "Items slotted into the collection book."
-						: "Items in the backpack or in the collection book right now."
-				}
-				title={
-					<>
-						{top.owner.name}'s{" "}
-						{view === "book" ? "Collection Book" : "Checklist"}{" "}
-						<span className={cn("font-mono", percentTone(percent))}>
-							({formatPercent(percent)})
-						</span>
-					</>
-				}
-			/>
+			{views ? (
+				<BookTabTop about={about} buttons={ownButtons} percent={percent}>
+					{views}
+				</BookTabTop>
+			) : (
+				<PageHeader
+					actions={
+						<BookActions
+							href={other as Route}
+							mine={top.owner.isOwner}
+							mvmHref={mvmBookHref(owner) as Route}
+							petsHref={petBookHref(owner) as Route}
+							view={view}
+						>
+							{ownButtons}
+						</BookActions>
+					}
+					description={about}
+					title={
+						<>
+							{top.owner.name}'s{" "}
+							{view === "book" ? "Collection Book" : "Checklist"}{" "}
+							<span className={cn("font-mono", percentTone(percent))}>
+								({formatPercent(percent)})
+							</span>
+						</>
+					}
+				/>
+			)}
 			{canSlot ? (
 				<Alert>
 					<InfoIcon />
 					<AlertDescription>
-						Click a missing item to slot it in from your inventory. Items marked
-						with ! are in your backpack, and Auto slot adds many of them at
-						once. Click a slotted item to take it out again. Each item pays its
-						XP once.
+						Click an item marked with ! to slot it in from your backpack, or use
+						Auto slot to add many at once. Click any other missing item to see
+						how to get it. Click a slotted item to take it out again. Each item
+						pays its XP once.
 					</AlertDescription>
 				</Alert>
 			) : null}
 			{/* The level counts slotted items only, so the checklist has none. */}
-			{view === "book" ? <CollectorPanel kind="items" sets={top.sets} /> : null}
-			<BookTotal data={top} view={view} />
+			{view === "book" ? (
+				<CollectorPanel kind="items" sets={top.sets} unique={top.count} />
+			) : null}
+			<BookTotal count={top.count} total={top.total} />
 		</>
 	);
 }
@@ -254,6 +259,7 @@ export function CollectionBook({
 	top,
 	user,
 	view,
+	views = null,
 }: {
 	/**
 	 * What the page read: a slow phone shows the title before the scripts run
@@ -262,6 +268,11 @@ export function CollectionBook({
 	top?: CollectionTop;
 	user: string;
 	view: CollectionView;
+	/**
+	 * On a profile's Collection tab: the switch between the book, the checklist
+	 * and the pets. It stands in for the page's title and links.
+	 */
+	views?: ReactNode;
 }) {
 	// The item a link opens the book at (`?item=`, #1619).
 	const wanted = useSearchParams().get("item");
@@ -278,26 +289,31 @@ export function CollectionBook({
 		queryKey: [...INVENTORY_KEY, "collection", user, view],
 	});
 
-	const error = query.error instanceof ApiError ? query.error : null;
-	if (query.error && !(error?.status === 403 || error?.status === 404)) {
+	const failed = firstLoadError(query);
+	const error = failed instanceof ApiError ? failed : null;
+	if (failed && !(error?.status === 403 || error?.status === 404)) {
 		return (
 			<QueryError
-				error={query.error}
+				error={failed}
 				onRetry={() => query.refetch()}
 				title="Couldn't load this collection"
 			/>
 		);
 	}
 	if (error) {
-		return <NoBook message={error.message} status={error.status} />;
+		return views ? (
+			<HiddenTab message={error.message} />
+		) : (
+			<NoBook message={error.message} status={error.status} />
+		);
 	}
 	const { data } = query;
 	const shown = data ? collectionTop(data) : top;
 	if (!shown) {
 		return (
 			<div className="space-y-3">
-				<Skeleton className="h-8 w-72" />
-				<ItemGridSkeleton count={30} />
+				{views ?? <Skeleton className="h-8 w-72" />}
+				<ItemGridSkeleton count={30} fill />
 			</div>
 		);
 	}
@@ -311,6 +327,7 @@ export function CollectionBook({
 			top={shown}
 			user={user}
 			view={view}
+			views={views}
 			waiting={!data}
 		/>
 	);
@@ -318,7 +335,7 @@ export function CollectionBook({
 		return (
 			<div className="space-y-3">
 				{head}
-				<ItemGridSkeleton count={30} />
+				<ItemGridSkeleton count={30} fill />
 			</div>
 		);
 	}
@@ -329,6 +346,7 @@ export function CollectionBook({
 			{head}
 			<BookSections
 				canSlot={canSlot}
+				inProfile={views !== null}
 				key={view}
 				onAutoSlot={(section) => setAutoSlot({ section })}
 				onSlot={setSlotting}

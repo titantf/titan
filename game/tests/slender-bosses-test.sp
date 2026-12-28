@@ -5,6 +5,7 @@
 #include <sourcemod>
 #include <sdktools>
 #include <sdkhooks>
+#include <tf2_stocks>
 
 public Plugin myinfo = { name = "Slender bosses test" };
 
@@ -32,7 +33,7 @@ native void SF2_SpawnBoss(int bossIndex, const float position[3]);
 
 ArrayList g_Names; // of all bosses, then of those that did not hit at first
 int g_All, g_Next, g_Pass = 1, g_Bot, g_Alone, g_Rounds, g_Deaths;
-int g_Boss[BATCH] = { -1, ... }, g_Attacked[BATCH], g_Hits[BATCH], g_Chased[BATCH], g_Attacks[BATCH];
+int g_Boss[BATCH] = { -1, ... }, g_Attacked[BATCH], g_Hits[BATCH], g_Chased[BATCH], g_Attacks[BATCH], g_Slowed[BATCH];
 char g_Name[BATCH][64];
 float g_End, g_Spot[3], g_Around[BATCH][3];
 bool g_Playing, g_Ready, g_Done;
@@ -79,7 +80,18 @@ public void SF2_OnBossAttacked(int boss, int attack)
 public void SF2_OnClientDamagedByBoss(int client, int boss, int inflictor, float damage, int damageType)
 {
 	int i = Slot(boss);
-	if (i != -1) g_Hits[i]++;
+	if (i == -1) return;
+	g_Hits[i]++;
+	// The slow of its electric or stun hit comes right after this.
+	if (client != g_Bot) return;
+	TF2_RemoveCondition(client, TFCond_Dazed);
+	RequestFrame(Slowed, boss);
+}
+
+void Slowed(int boss)
+{
+	int i = Slot(boss);
+	if (i != -1 && IsBot(g_Bot) && TF2_IsPlayerInCondition(g_Bot, TFCond_Dazed)) g_Slowed[i]++;
 }
 
 public void OnClientPutInServer(int client)
@@ -280,7 +292,7 @@ void Add()
 	{
 		g_Boss[i] = -1;
 		if (i >= size || g_Next + i >= last) continue;
-		g_Attacked[i] = g_Hits[i] = g_Chased[i] = g_Attacks[i] = 0;
+		g_Attacked[i] = g_Hits[i] = g_Chased[i] = g_Attacks[i] = g_Slowed[i] = 0;
 		g_Names.GetString(g_Next + i, g_Name[i], sizeof(g_Name[]));
 		int boss = SF2_AddBoss(g_Name[i], NO_TELEPORT, false, false);
 		if (boss < 0)
@@ -312,7 +324,7 @@ void Remove(bool count)
 		SF2_RemoveBoss(g_Boss[i]);
 		g_Boss[i] = -1;
 		if (!count) continue;
-		LogMessage("Slender bosses test: boss %s pass %d attacks %d chased %d attacked %d hits %d", g_Name[i], g_Pass, g_Attacks[i], g_Chased[i], g_Attacked[i], g_Hits[i]);
+		LogMessage("Slender bosses test: boss %s pass %d attacks %d chased %d attacked %d slowed %d hits %d", g_Name[i], g_Pass, g_Attacks[i], g_Chased[i], g_Attacked[i], g_Slowed[i], g_Hits[i]);
 		if (g_Pass == 1 && g_Attacks[i] > 0 && g_Hits[i] == 0) g_Names.PushString(g_Name[i]);
 	}
 	g_Playing = false;

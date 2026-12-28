@@ -1,3 +1,4 @@
+import type { MyGuildPending } from "@hype/contracts/guilds";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
@@ -92,17 +93,17 @@ function SmallPodium({ flags }: { flags: GuildFlag[] }) {
  * take new members now.
  */
 export function JoinView({
-	asked,
 	leaders,
 	links,
+	pending,
 	signedIn,
 	suggestions,
 }: {
-	/** Tags the viewer has asked to join and still waits for. */
-	asked: readonly string[];
 	/** The top of the board, at most five. */
 	leaders: GuildFlag[];
 	links: GuildLinks;
+	/** The viewer's own open invites and requests. */
+	pending: readonly MyGuildPending[];
 	signedIn: boolean;
 	suggestions: BoardRow[];
 }) {
@@ -194,7 +195,7 @@ export function JoinView({
 						) : null}
 					</Gives>
 					<Gives
-						line="Guilds rank by the total XP of their members. The first three stand on the podium."
+						line="Guilds rank by their members' season XP and weekly contract points. The first three stand on the podium."
 						title="A place on the board"
 					>
 						<SmallPodium flags={leaders} />
@@ -222,8 +223,11 @@ export function JoinView({
 						<ul className="grid gap-x-4 gap-y-7 md:grid-cols-2 lg:grid-cols-3">
 							{suggestions.map((row) => (
 								<Suggestion
-									asked={asked.includes(row.guild.tag)}
 									key={row.guild.id}
+									pending={
+										pending.find(({ guild }) => guild.tag === row.guild.tag)
+											?.kind ?? null
+									}
 									row={row}
 									signedIn={signedIn}
 								/>

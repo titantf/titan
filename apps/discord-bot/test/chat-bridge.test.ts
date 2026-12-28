@@ -8,12 +8,13 @@ import {
 	messagesOf,
 	plainMessage,
 } from "../src/chat-bridge";
-import type { DiscordCall } from "../src/discord-queue";
+import type { DiscordAnswer, DiscordCall } from "../src/discord-queue";
 import { Intent } from "../src/intents";
 import {
 	BOT,
 	CHAT,
 	fakeDiscord,
+	flush,
 	MOD,
 	SECRET_TEXT,
 	USER,
@@ -26,8 +27,31 @@ interface Sent {
 	path: string;
 }
 
+/** A listen call that stays open until the bot gives it up. */
+const OPEN = "open";
+
+const answerOf = (
+	answer: Error | object | typeof OPEN,
+	signal: AbortSignal | null | undefined
+): Promise<Response> => {
+	if (answer === OPEN) {
+		return new Promise((_, reject) => {
+			signal?.addEventListener("abort", () => reject(new Error("given up")));
+		});
+	}
+	if (answer instanceof Error) {
+		return Promise.reject(answer);
+	}
+	return Promise.resolve(
+		answer instanceof Response ? answer : Response.json(answer)
+	);
+};
+
 /** The bridge with a fake API (`answers` in turn) and a fake Discord. */
-function setup(answers: (Error | object)[] = [], discord = fakeDiscord()) {
+function setup(
+	answers: (Error | object | typeof OPEN)[] = [],
+	discord = fakeDiscord()
+) {
 	const sent: Sent[] = [];
 	const lines: string[] = [];
 	const bridge = createChatBridge({
@@ -39,10 +63,7 @@ function setup(answers: (Error | object)[] = [], discord = fakeDiscord()) {
 				body: JSON.parse(String(init?.body)),
 				path: url.replace("https://api.test/api/discord/bot", ""),
 			});
-			const answer = answers.shift() ?? {};
-			return answer instanceof Error
-				? Promise.reject(answer)
-				: Promise.resolve(Response.json(answer));
+			return answerOf(answers.shift() ?? {}, init?.signal);
 		},
 		log: (text) => lines.push(text),
 		send: discord.send,
@@ -160,13 +181,128 @@ describe("global chat to Discord", () => {
 	});
 });
 
+describe("a restart", () => {
+	/** A Discord message id, sent `ago` milliseconds ago. */
+	const idFrom = (ago: number) =>
+		String(BigInt(Date.now() - ago - 1_420_070_400_000) * 4_194_304n);
+
+	test("a stop posts what it has, gives up the open call and saves the place", async () => {
+		let answer: (value: DiscordAnswer) => void = () => undefined;
+		const discord = fakeDiscord();
+		const slow = {
+			...discord,
+			send: (call: DiscordCall) => {
+				discord.calls.push(call);
+				return new Promise<DiscordAnswer>((resolve) => {
+					answer = resolve;
+				});
+			},
+		};
+		const { bridge, lines, sent } = setup(
+			[{ cursor: "c1", lines: [line("a")] }],
+			slow
+		);
+		bridge.start();
+		await flush();
+		expect(discord.posts().map(contentOf)).toEqual(["line a"]);
+		const stopped = bridge.drain();
+		await flush();
+		// Discord has not answered yet, so the API hears nothing.
+		expect(sent).toHaveLength(1);
+		answer({ json: {}, status: 200 });
+		await stopped;
+		expect(sent.map((s) => s.body)).toEqual([{}, { cursor: "c1", done: true }]);
+		expect(lines).toEqual([]);
+	});
+
+	test("an open listen call does not hold a stop", async () => {
+		const { bridge, lines, sent } = setup([{ cursor: "c1", lines: [] }, OPEN]);
+		await bridge.pass();
+		bridge.start();
+		await flush();
+		await bridge.drain();
+		expect(sent.map((s) => s.body)).toEqual([
+			{},
+			{ cursor: "c1" },
+			{ cursor: "c1", done: true },
+		]);
+		expect(lines).toEqual([]);
+	});
+
+	test("a message is handed in again while the API is away, not after a refusal", async () => {
+		const { bridge, lines, sent } = setup([
+			new Error("down"),
+			new Response(null, { status: 502 }),
+			{ result: "posted" },
+			new Response(null, { status: 400 }),
+		]);
+		bridge.onEvent("MESSAGE_CREATE", written());
+		await bridge.drain();
+		expect(sent).toHaveLength(3);
+		expect(lines).toEqual([]);
+		bridge.onEvent("MESSAGE_CREATE", written({ id: idFrom(0) }));
+		await bridge.settled();
+		expect(sent).toHaveLength(4);
+		expect(lines).toEqual([
+			"presence: warning: global chat: sending to global chat: backend answered 400",
+		]);
+	});
+
+	test("a new session reads what was written in the gap, oldest first and once", async () => {
+		const [old, first, second] = [150_000, 60_000, 5000].map(idFrom);
+		const discord = fakeDiscord(() => ({
+			json: [
+				written({ content: "second", id: second }),
+				written({
+					author: { bot: true, id: BOT, username: "titan.tf" },
+					id: idFrom(10_000),
+				}),
+				written({ content: "first", id: first }),
+				written({ content: "old", id: old }),
+			],
+			status: 200,
+		}));
+		const { bridge, sent } = setup([], discord);
+		bridge.onEvent("READY", {});
+		await bridge.settled();
+		expect(discord.calls).toEqual([
+			{ method: "GET", path: `/channels/${CHAT}/messages?limit=50` },
+		]);
+		const texts = () => sent.map((s) => (s.body as { text: string }).text);
+		expect(texts()).toEqual(["first", "second"]);
+		bridge.onEvent("READY", {});
+		await bridge.settled();
+		expect(texts()).toEqual(["first", "second"]);
+	});
+
+	test("says once that it may not read the channel", async () => {
+		const { bridge, lines, sent } = setup(
+			[],
+			fakeDiscord(() => ({ status: 403 }))
+		);
+		bridge.onEvent("READY", {});
+		await bridge.settled();
+		bridge.onEvent("READY", {});
+		await bridge.settled();
+		expect(sent).toEqual([]);
+		expect(lines).toEqual([
+			"presence: warning: global chat: reading the channel: Discord answered 403",
+		]);
+	});
+});
+
 describe("Discord to global chat", () => {
 	test("a person's message is handed in under the name the server shows", async () => {
 		const { bridge, lines, sent } = setup();
 		bridge.onEvent("MESSAGE_CREATE", written());
 		bridge.onEvent(
 			"MESSAGE_CREATE",
-			written({ content: SECRET_TEXT, member: { nick: "Kiwi [SG]" }, type: 19 })
+			written({
+				content: SECRET_TEXT,
+				id: "100000000000000051",
+				member: { nick: "Kiwi [SG]" },
+				type: 19,
+			})
 		);
 		await bridge.settled();
 		expect(sent).toEqual([
@@ -183,7 +319,7 @@ describe("Discord to global chat", () => {
 			{
 				body: {
 					discordId: USER,
-					messageId: MESSAGE,
+					messageId: "100000000000000051",
 					name: "Kiwi [SG]",
 					text: SECRET_TEXT,
 					username: "kiwi_1",

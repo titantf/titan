@@ -19,6 +19,7 @@ import {
 	UserModel,
 	WebPushSubscriptionModel,
 } from "@hype/db";
+import { userMirrorBanned } from "@hype/db/lib/bans";
 
 import { linkFor } from "../core/notifications";
 import { takeBudget } from "./budget";
@@ -301,9 +302,12 @@ async function loadRecipients(
 			.select({ notificationPrefs: 1, "settings.timezone": 1, userId: 1 })
 			.lean<(ProfilePrefsSource & { userId: ObjectId })[]>(),
 		UserModel.find({ _id: { $in: userIds } })
-			.select({ banned: 1, steamId: 1 })
+			.select({ banExpires: 1, banned: 1, movedAt: 1, steamId: 1 })
 			.lean<
-				{ _id: ObjectId; banned?: boolean | null; steamId?: string | null }[]
+				(Parameters<typeof userMirrorBanned>[0] & {
+					_id: ObjectId;
+					steamId?: string | null;
+				})[]
 			>(),
 	]);
 	const tokensByUser = groupBy(tokens, (t) => String(t.userId));
@@ -317,7 +321,7 @@ async function loadRecipients(
 			const userBrowsers = browsersByUser.get(id) ?? [];
 			if (
 				!user ||
-				user.banned ||
+				userMirrorBanned(user, now) ||
 				userTokens.length + userBrowsers.length === 0
 			) {
 				return [id, null];

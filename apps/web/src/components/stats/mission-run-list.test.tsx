@@ -5,6 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { RunMarks } from "./mission-run-list";
 import { TeamMember } from "./mission-team";
 
+const ICONS = /<img /g;
+const WRAPPED_NOTE = /whitespace-normal[^>]*>Joined midway, 25 of 30 waves</;
+
 describe("the marks of a run", () => {
 	test("the record, a place and the player's own best", () => {
 		const record = renderToStaticMarkup(<RunMarks personalBest rank={1} />);
@@ -38,5 +41,35 @@ describe("a player of a run", () => {
 		expect(
 			renderToStaticMarkup(<TeamMember me={null} member={member} />)
 		).not.toContain("AFK");
+	});
+
+	test("the notes wrap in a table cell, which does not", () => {
+		const html = renderToStaticMarkup(
+			<TeamMember
+				me={null}
+				member={member}
+				note="Joined midway, 25 of 30 waves"
+			/>
+		);
+		expect(html).toMatch(WRAPPED_NOTE);
+	});
+
+	test("every class is shown, and many stand under the name", () => {
+		const few = renderToStaticMarkup(
+			<TeamMember
+				me={null}
+				member={{ ...member, classes: ["scout", "soldier", "pyro"] }}
+			/>
+		);
+		expect(few).not.toContain("flex-col");
+		const many = renderToStaticMarkup(
+			<TeamMember
+				me={null}
+				member={{ ...member, classes: ["scout", "soldier", "pyro", "medic"] }}
+				narrow
+			/>
+		);
+		expect(many).toContain("flex-col");
+		expect(many.match(ICONS)).toHaveLength(4);
 	});
 });

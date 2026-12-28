@@ -27,7 +27,7 @@ public any Native_PullLoot(Handle plugin, int numParams)
 	int client = GetNativeCell(1);
 	float radius = GetNativeCell(2);
 	float step = GetNativeCell(3);
-	if (client < 1 || client > MaxClients || !IsClientInGame(client) || !IsPlayerAlive(client) || !Util_IsRoundActive())
+	if (client < 1 || client > MaxClients || !IsClientInGame(client) || !IsPlayerAlive(client) || !Util_IsLootTime())
 	{
 		return 0;
 	}

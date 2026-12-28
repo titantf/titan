@@ -131,6 +131,8 @@ const serverLiveSchema = new Schema(
 		left: { default: [], type: [tombstoneSchema] },
 		/** Last time anything proved the server alive (A2S answer or plugin event). */
 		lastSeenAt: { default: null, type: Date },
+		/** The list was cleared when the server went down, and no full one came since. */
+		listPartial: { default: false, type: Boolean },
 		locked: { default: false, type: Boolean },
 		map: { default: "", type: String },
 		/** When the current map came on; null when its start was not seen. */

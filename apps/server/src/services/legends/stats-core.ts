@@ -2,7 +2,7 @@
 // in-memory memo, a legend's ranked board, and the player and server views
 // used by stats-read.ts (board, legend stats, ledger, CSV) and
 // stats-player.ts (a player's stats). A private profile shows as "A private
-// player" everywhere but to its owner.
+// player" to everybody but its owner and moderators.
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { PRIVATE_PLAYER_NAME } from "@hype/contracts/item-history";
 import {
@@ -19,6 +19,8 @@ import {
 } from "@hype/db";
 
 import {
+	type HistoryViewer,
+	isHistoryStaff,
 	PRIVACY_FIELDS,
 	type PrivacySettings,
 } from "../inventory/history-players";
@@ -185,23 +187,25 @@ export async function profilesOf(
 	return new Map(rows.map((p) => [p.steamId, p]));
 }
 
-export const isOwn = (
-	profile: ProfileLean | undefined,
-	viewerId: string | null
+/** The player themselves and moderators see what the player hides. */
+export const seesHidden = (
+	profile: Pick<ProfileLean, "userId"> | undefined,
+	viewer: HistoryViewer | null
 ) =>
-	Boolean(viewerId && profile?.userId && String(profile.userId) === viewerId);
+	isHistoryStaff(viewer) ||
+	Boolean(profile?.userId && String(profile.userId) === viewer?.id);
 
 export const hidesProfile = (
 	profile: ProfileLean | undefined,
-	viewerId: string | null
-) => Boolean(profile?.settings?.privateProfile) && !isOwn(profile, viewerId);
+	viewer: HistoryViewer | null
+) => Boolean(profile?.settings?.privateProfile) && !seesHidden(profile, viewer);
 
 export function playerView(
 	steamId: string,
 	profile: ProfileLean | undefined,
-	viewerId: string | null = null
+	viewer: HistoryViewer | null = null
 ): LegendStatsPlayer {
-	if (hidesProfile(profile, viewerId)) {
+	if (hidesProfile(profile, viewer)) {
 		return { avatar: "", name: PRIVATE_PLAYER_NAME, steamId: null };
 	}
 	return {

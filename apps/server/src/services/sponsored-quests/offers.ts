@@ -11,6 +11,7 @@ import {
 } from "@hype/db";
 
 import type { EventCtx } from "../game/core/registry";
+import { QUEST_STATUS } from "../game/quests-law/quest-rows";
 import { completerReasons, standingOf } from "../player-contracts/gates";
 import { heldPlaces, type SponsoredQuestDoc } from "./money";
 import { runBy } from "./sponsors";
@@ -57,6 +58,37 @@ async function paidBySponsor(player: Player): Promise<Map<string, number>> {
 	return new Map(rows.map((row) => [String(row._id), row.n]));
 }
 
+/**
+ * The quests of each of these sponsors the player still has to finish, also
+ * of one that is closed by now: they are paid too, so they count (#4109).
+ */
+async function activeBySponsor(
+	player: Player,
+	steamId: string,
+	sponsorIds: readonly Id[]
+): Promise<Map<string, number>> {
+	const { session, userId } = player;
+	const copies = await PlayerQuestModel.find(
+		{ $or: [{ userId }, { steamId }], status: QUEST_STATUS.active },
+		{ questId: 1 },
+		{ session }
+	).lean();
+	const quests = await SponsoredQuestModel.find(
+		{
+			questId: { $in: copies.map((copy) => copy.questId) },
+			userId: { $in: sponsorIds },
+		},
+		{ userId: 1 },
+		{ session }
+	).lean();
+	const active = new Map<string, number>();
+	for (const quest of quests) {
+		const id = String(quest.userId);
+		active.set(id, (active.get(id) ?? 0) + 1);
+	}
+	return active;
+}
+
 /** The ids of the sponsored quests in `rows` this player may get now. */
 async function openTo(
 	player: Player,
@@ -86,15 +118,23 @@ async function openTo(
 	).lean();
 	const hadIds = new Set(had.map((row) => String(row.questId)));
 	const paid = await paidBySponsor(player);
+	const active = await activeBySponsor(
+		player,
+		standing.steamId,
+		live.map((quest) => quest.userId)
+	);
 	const held = await heldPlaces(questIds, session);
 	return new Set(
 		live
 			.filter((quest) => {
 				const id = String(quest.questId);
+				const sponsor = String(quest.userId);
+				const fromSponsor =
+					(paid.get(sponsor) ?? 0) + (active.get(sponsor) ?? 0);
 				return !(
 					own.has(String(quest._id)) ||
 					hadIds.has(id) ||
-					(paid.get(String(quest.userId)) ?? 0) >= L.payoutsPerPlayer ||
+					fromSponsor >= L.payoutsPerPlayer ||
 					quest.completions + (held.get(id) ?? 0) >= quest.slots
 				);
 			})

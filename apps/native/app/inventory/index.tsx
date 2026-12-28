@@ -1,9 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { InventoryPage, InventoryRow } from "@hype/contracts/inventory";
-import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { strangePrefix } from "@hype/contracts/strange";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
+import { Button } from "heroui-native/button";
 import { useThemeColor } from "heroui-native/hooks";
 import { Input } from "heroui-native/input";
 import { useState } from "react";
@@ -23,10 +22,14 @@ import { useUserId } from "@/hooks/use-me";
 import { nextPageNumber } from "@/lib/cache";
 import { formatNumber } from "@/lib/format";
 import { inventoryCountsLabel } from "@/lib/inventory";
+import { copyName } from "@/lib/item-copy";
 import { paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
+
+/** `order` of the API (INVENTORY_ORDERS): the default is A to Z. */
+const NEWEST_FIRST = 3;
 
 function ItemRow({
 	item,
@@ -37,7 +40,7 @@ function ItemRow({
 }) {
 	const foreground = useThemeColor("foreground");
 	const muted = useThemeColor("muted");
-	const name = `${strangePrefix(item.strange, item.customName)}${styledName(item.name, item.styles, item.customName)}`;
+	const name = copyName(item);
 	return (
 		<View className="flex-row items-center border-border border-b">
 			<Pressable
@@ -94,12 +97,20 @@ function ItemRow({
 
 export default function InventoryScreen() {
 	const userId = useUserId();
+	// `new=1`: only what was not looked at yet, the newest first.
+	const fresh = useLocalSearchParams<{ new?: string }>().new === "1";
 	const [search, setSearch] = useState("");
 	const [submitted, setSubmitted] = useState("");
 	// Pages of 100 stacks (offset pages), loaded as the list scrolls.
 	const inventory = useInfiniteApi<InventoryRow, InventoryPage>(
 		userId ? paths.inventory : null,
-		{ limit: 100, mode: "inspect", search: submitted || undefined },
+		{
+			limit: 100,
+			mode: "inspect",
+			order: fresh ? NEWEST_FIRST : undefined,
+			search: submitted || undefined,
+			unseen: fresh ? 1 : undefined,
+		},
 		{ nextPage: nextPageNumber }
 	);
 	const first = inventory.firstPage;
@@ -123,7 +134,10 @@ export default function InventoryScreen() {
 									icon: "search-outline",
 									title: `Nothing matches "${submitted}"`,
 								}
-							: { icon: "cube-outline", title: "Your inventory is empty" }
+							: {
+									icon: "cube-outline",
+									title: fresh ? "Nothing new" : "Your inventory is empty",
+								}
 					}
 					error={inventory.error}
 					loading={inventory.loading}
@@ -156,6 +170,20 @@ export default function InventoryScreen() {
 						returnKeyType="search"
 						value={search}
 					/>
+					{fresh ? (
+						<View className="flex-row items-center justify-between gap-3">
+							<Text className="shrink text-foreground text-sm">
+								New items only
+							</Text>
+							<Button
+								onPress={() => router.setParams({ new: undefined })}
+								size="sm"
+								variant="secondary"
+							>
+								<Button.Label>Show all</Button.Label>
+							</Button>
+						</View>
+					) : null}
 					{first ? (
 						<Text className="text-muted text-xs">
 							{inventoryCountsLabel(first.summary, formatNumber)}

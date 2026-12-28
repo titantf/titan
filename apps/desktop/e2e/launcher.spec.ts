@@ -277,7 +277,7 @@ test.describe("chat", () => {
 			true
 		);
 		await expect(de.locator('[data-flag="de"]')).toHaveCount(1);
-		await expect(de).toContainText("mvm_grand_canyon");
+		await expect(de).toContainText("Grand Canyon");
 		await page.setViewportSize({ height: 760, width: 1180 });
 		await expect.poll(async () => (await pane.boundingBox())?.width).toBe(340);
 	});

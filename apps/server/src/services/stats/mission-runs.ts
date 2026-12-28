@@ -1,5 +1,6 @@
 // The finished MvM runs, newest first, to search and pick from (#1893). Read
 // only, from the recorder's rows (`novus_mission_completions`: one per player).
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { playedMapName } from "@hype/contracts/map-names";
 import { shownTier } from "@hype/contracts/mission-difficulty";
 import {
@@ -16,6 +17,7 @@ import { mongoose, NovusMissionCompletionModel, ProfileModel } from "@hype/db";
 
 import { socialForbidden } from "../social/errors";
 import { cached } from "./cache";
+import { PLAYED } from "./mission-played";
 import { missionIn } from "./mission-records";
 import {
 	missionOfRun,
@@ -78,7 +80,10 @@ export async function assertPublicRuns(steamId: string): Promise<void> {
 	}
 }
 
-/** The names of everybody with a run that has a page, by SteamID64. */
+/**
+ * The names of everybody with a run that has a page, by SteamID64: as the pages
+ * write them, without the colour codes some players keep in theirs.
+ */
 const runnerNames = (): Promise<Map<string, string>> =>
 	cached("mission-runs:names", LIST_CACHE_MS, async () => {
 		const steamIds = await NovusMissionCompletionModel.distinct(
@@ -88,7 +93,9 @@ const runnerNames = (): Promise<Map<string, string>> =>
 		const profiles = await ProfileModel.find({ steamId: { $in: steamIds } })
 			.select("name steamId")
 			.lean<{ name?: string; steamId: string }[]>();
-		return new Map(profiles.map(({ name, steamId }) => [steamId, name ?? ""]));
+		return new Map(
+			profiles.map(({ name, steamId }) => [steamId, plainPlayerName(name)])
+		);
 	});
 
 /** Case and accents ignored, as FOLDED does in the other searches (#770). */
@@ -165,7 +172,7 @@ async function matchOf(
 				(!map || mission.map === bareMap(map).toLowerCase()) &&
 				(!tier || shownTier(mission) === tier)
 		);
-		either.push({ $or: missionIn(picked.flatMap((m) => m.savedAs)) });
+		either.push({ $or: missionIn(picked.map(({ saved }) => saved)) });
 	}
 	if (q) {
 		const steamIds = await playersNamed(q);
@@ -173,8 +180,10 @@ async function matchOf(
 		const found = missions.filter((mission) => isNamed(mission, words));
 		either.push({
 			$or: [
-				...missionIn(found.flatMap((mission) => mission.savedAs)),
-				...(steamIds.length > 0 ? [{ steamId: { $in: steamIds } }] : []),
+				...missionIn(found.map(({ saved }) => saved)),
+				...(steamIds.length > 0
+					? [{ ...PLAYED, steamId: { $in: steamIds } }]
+					: []),
 			],
 		});
 	}
@@ -193,7 +202,7 @@ async function matchOf(
 			: {}),
 		...(server ? { serverId: new mongoose.Types.ObjectId(server) } : {}),
 		...(tfClass ? { classes: missionClassCode(tfClass) } : {}),
-		...(player ? { steamId: player } : {}),
+		...(player ? { ...PLAYED, steamId: player } : {}),
 		...(best && own ? { sessionId: { $in: own.best } } : {}),
 	};
 }
@@ -249,7 +258,11 @@ async function readPage(
 				return [];
 			}
 			const run = runItem(rows, mission, servers);
-			const rank = places.get(run.id);
+			// A run that does not count for the player is no place of theirs.
+			const away = rows.some(
+				({ afk, steamId }) => afk === true && steamId === wanted.player
+			);
+			const rank = away ? undefined : places.get(run.id);
 			const rewards =
 				wanted.player && run.status === "ranked"
 					? rewardsOf(rows).get(wanted.player)

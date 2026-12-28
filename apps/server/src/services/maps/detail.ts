@@ -1,7 +1,7 @@
 // GET /api/maps/:name: one map's page, the same for everybody. A map is
 // known when staff added it to the library (new_maps) or to a map pool, or
-// our servers reported it (its record in `maps`), see ./catalog; any other
-// name is unknown (404).
+// our servers reported it (its record in `maps`), see ./catalog, or when the
+// MvM records list missions on it; any other name is unknown (404).
 // Every part is measured or set by staff; see MapDetail in
 // @hype/contracts/maps for where each number comes from.
 import type { MapDetail } from "@hype/contracts/maps";
@@ -67,6 +67,10 @@ async function rotationMap(key: string): Promise<string | null> {
 	return null;
 }
 
+/** Whether the MvM records list missions on the map, whatever its mode. */
+const loadHasMissions = async (key: string): Promise<boolean> =>
+	missionsOfMap(await missionRecords(), key).length > 0;
+
 /** The map named `name` (any case), or null when nobody knows it. */
 export async function findMap(name: string): Promise<FoundMap | null> {
 	const key = mapKey(name);
@@ -88,7 +92,11 @@ export async function findMap(name: string): Promise<FoundMap | null> {
 		{ name: key },
 		{ addedAt: 1, createdAt: 1, name: 1 }
 	).lean<EntryRow>();
-	const known = listed?.name ?? entry?.name ?? (await rotationMap(key));
+	const known =
+		listed?.name ??
+		entry?.name ??
+		(await rotationMap(key)) ??
+		((await loadHasMissions(key)) ? key : null);
 	if (!known) {
 		return null;
 	}
@@ -172,10 +180,6 @@ async function loadFamily(
 		? { cover: group.item.cover, versions: versionRows(group.family, seconds) }
 		: { cover: null, versions: [] };
 }
-
-/** Whether the MvM records list missions on the map, whatever its mode. */
-const loadHasMissions = async (key: string): Promise<boolean> =>
-	missionsOfMap(await missionRecords(), key).length > 0;
 
 /** The page of the map named `name`, or null for an unknown map. */
 export async function getMapDetail(

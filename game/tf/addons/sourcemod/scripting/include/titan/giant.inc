@@ -14,6 +14,8 @@
 #define TITAN_GIANT_MIN_SCALE 1.5
 /** Part of the Sentry Buster's stock model path. */
 #define TITAN_BUSTER_MODEL "bot_sentry_buster"
+/** The start of a Sentry Buster's class icon; missions add their own ending. */
+#define TITAN_BUSTER_ICON "sentry_buster"
 /** The size TF2 draws a giant at by default. */
 #define TITAN_GIANT_DEFAULT_SCALE 1.75
 /** The biggest size a giant's weapon keeps once dropped (#1422). */
@@ -27,6 +29,12 @@
 stock bool Titan_IsGiantBy(bool miniBoss, float scale, bool buster)
 {
 	return !buster && (miniBoss || scale >= TITAN_GIANT_MIN_SCALE);
+}
+
+/** Pure rule: the class icon of a Sentry Buster, also a mission's own one (sentry_buster_peppered, #3267). */
+stock bool Titan_IsBusterIcon(const char[] icon)
+{
+	return strncmp(icon, TITAN_BUSTER_ICON, strlen(TITAN_BUSTER_ICON), false) == 0;
 }
 
 /** A Sentry Buster: robots wear its stock model (as custom model or as their own). */

@@ -316,6 +316,7 @@ static bool AutoUpgrade_ApiValue(int client, int &value)
 		return false;
 	}
 	AutoUpgrade_Move(client);
+	AutoOrder_Move(client);
 	return TitanAPI_GetSetting(client, AUTO_SETTING, value);
 }
 

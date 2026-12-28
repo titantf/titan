@@ -39,6 +39,8 @@ const priceSchema = z.number().int().min(1).max(SUPPLY_MAX_PRICE);
 export const supplyItemLineSchema = z.object({
 	id: z.string(),
 	image: z.string(),
+	/** On an offer's items that have one: tells an MvM only item (item-modes). */
+	legacyId: z.number().int().optional(),
 	name: z.string(),
 	quality: z.string(),
 	quantity: z.number().int(),

@@ -63,7 +63,12 @@ describe("staff pages share the site's page container", () => {
 		for (const layout of ["app/(admin)/admin", "app/(site)"]) {
 			const source = readFileSync(join(SRC, layout, "layout.tsx"), "utf8");
 			expect(source).toContain("<ShellColumn");
-			expect(source).toContain("<RailBalance");
+			// Before the page, so a page that is still coming in does not move
+			// sideways when it arrives (#1459).
+			expect(source.indexOf("<RailBalance")).toBeGreaterThan(-1);
+			expect(source.indexOf("<RailBalance")).toBeLessThan(
+				source.indexOf('data-shell=""')
+			);
 			expect(source).toContain("SHELL_MEASURES");
 		}
 	});

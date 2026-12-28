@@ -15,6 +15,11 @@
 //   TITAN_HOSTAGENT_<KEY>_SERVER   registry id of the game server it runs
 //   TITAN_HOSTAGENT_<KEY>_WRITES=on
 //
+// Test servers staff make themselves (titantf/titan#667), on the same Alchemy:
+//   ALCHEMY_TEST_API_KEY  its own key (production: ALCHEMY_TEST_API_KEY_FILE),
+//                         which may create a few servers and sees only those.
+//                         Never the key above: it reaches the live servers.
+//
 // Without `..._WRITES=on` a connected server is read only: status, console
 // lines and files can be read, nothing can be changed.
 import type { HostKind } from "@hype/contracts/staff-server-hosts";
@@ -105,6 +110,27 @@ export interface Resolved {
 	kind: HostKind | null;
 	problem: string | null;
 	target: HostTarget | null;
+}
+
+/** The Alchemy account of the test servers; null when its key is not set. */
+export function testPanel(
+	env: Env
+): Pick<HostTarget, "baseUrl" | "token"> | null {
+	const baseUrl = panelOrigin(env.ALCHEMY_API_URL);
+	const token = env.ALCHEMY_TEST_API_KEY?.trim() ?? "";
+	// The key of the live servers must never make, wipe or delete one.
+	if (!(baseUrl && token) || token === env.ALCHEMY_API_KEY?.trim()) {
+		return null;
+	}
+	return { baseUrl, token };
+}
+
+/** One test server's panel; the caller knows that the id is a test server. */
+export function testTarget(env: Env, id: string): HostTarget | null {
+	const panel = testPanel(env);
+	return panel && isObjectIdString(id)
+		? { ...panel, kind: "alchemy", remoteId: id, writes: true }
+		: null;
 }
 
 const NOT_CONNECTED =

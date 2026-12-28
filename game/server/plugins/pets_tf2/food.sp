@@ -46,7 +46,7 @@ void ShowFeed(int client)
 		Food_NoList(client);
 		return;
 	}
-	FormatEx(path, sizeof path, "players/%s/pets", steamId);
+	FormatEx(path, sizeof path, "/players/%s/pets", steamId);
 	Titan_ShowLoading(client, "Loading your pet food");
 	Titan_LoadingRetry(client, Food_Retry);
 	TitanAPI_Get(path, null, Food_OnList, GetClientUserId(client));
@@ -58,11 +58,11 @@ static void Food_Retry(int client, any data)
 	ShowFeed(client);
 }
 
-/** The food could not be read (offline, 404, 500): one line and the main menu, never an empty one. */
+/** The food could not be read (offline, 404, 500): the reason with Retry, never an empty menu. */
 static void Food_NoList(int client)
 {
-	PrintToChat(client, TITAN_TAG ... "Your pet food can't be loaded right now. Try again in a moment, or feed your pet on titan.tf.");
-	ShowMain(client);
+	Titan_LoadingRetry(client, Food_Retry);
+	Titan_LoadingFailed(client, "Your pet food can't be loaded\nright now. Try again, or feed\nyour pet on titan.tf.");
 }
 
 void Food_TryAgain(int client)
@@ -104,8 +104,7 @@ public void Food_OnList(int httpStatus, JSON body, const char[] error, any data)
 	if (menu.ItemCount == 0)
 	{
 		delete menu;
-		PrintToChat(client, TITAN_TAG ... "You have no pet food. You can get some in the shop on titan.tf.");
-		ShowMain(client);
+		ShowNote(client, "Feed Pet", "You have no pet food.\nYou can get some in the shop\non titan.tf.");
 		return;
 	}
 	menu.Display(client, MENU_TIME_FOREVER);

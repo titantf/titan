@@ -1,6 +1,7 @@
 // The catalog items of the art pieces (#301): nine pieces and one finished
 // artwork for every entry of @hype/contracts/art-pieces. No shop sells them
-// (price 0). The ensure-released-items job adds the ones that are missing.
+// (price 0). The ensure-released-items job adds the ones that are missing and
+// keeps the text of the others as it is here.
 import {
 	ART_FINISH_XP,
 	ART_PIECE_NUMBERS,
@@ -14,7 +15,9 @@ import {
 	pieceLegacyId,
 	pieceName,
 } from "@hype/contracts/art-pieces";
+import { StoreItemModel } from "@hype/db";
 
+import { invalidateStoreCatalog } from "./catalog-cache";
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
 
 export const ART_CATALOG_ITEMS: readonly CatalogItemDef[] = ARTWORKS.flatMap(
@@ -44,6 +47,24 @@ export const ART_CATALOG_ITEMS: readonly CatalogItemDef[] = ARTWORKS.flatMap(
 	]
 );
 
-/** Adds the pieces and artworks the catalog does not have (how many were added). */
-export const ensureArtItems = (): Promise<number> =>
-	ensureReleasedItems(ART_CATALOG_ITEMS);
+/**
+ * Adds the pieces and artworks the catalog does not have, and brings the text
+ * of the others back to its definition, so a changed credit (#4165) also shows
+ * on owned copies, which read it from the catalog. Every other field stays.
+ * Returns how many items it added or changed.
+ */
+export async function ensureArtItems(): Promise<number> {
+	const added = await ensureReleasedItems(ART_CATALOG_ITEMS);
+	const { modifiedCount } = await StoreItemModel.bulkWrite(
+		ART_CATALOG_ITEMS.map(({ description, legacyId }) => ({
+			updateOne: {
+				filter: { description: { $ne: description }, legacyId },
+				update: { $set: { description } },
+			},
+		}))
+	);
+	if (modifiedCount > 0) {
+		invalidateStoreCatalog();
+	}
+	return added + modifiedCount;
+}

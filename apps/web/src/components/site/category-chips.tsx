@@ -75,8 +75,13 @@ export function CategoryChips({
 			{open ? "Show less" : `Show all ${categories.length}`}
 		</Button>
 	) : null;
-	if (groups && shown.length === categories.length) {
-		const [first, ...rest] = chipGroups(categories, groups);
+	if (groups) {
+		// One layout for the folded and the full list: "Show all" stays the same
+		// button, so a press from the keyboard keeps the focus on it.
+		const [first, ...rest] =
+			shown.length === categories.length
+				? chipGroups(categories, groups)
+				: [{ categories: shown, label: "" }];
 		return (
 			<div className={cn("flex-col gap-3", className)}>
 				<div className="flex flex-wrap gap-1.5">
@@ -84,16 +89,18 @@ export function CategoryChips({
 					{first?.categories.map(chip)}
 					{toggle}
 				</div>
-				<div className="grid gap-x-6 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
-					{rest.map(({ categories: own, label }) => (
-						<div className="space-y-1.5" key={label}>
-							<p className="font-medium text-muted-foreground text-xs">
-								{label}
-							</p>
-							<div className="flex flex-wrap gap-1.5">{own.map(chip)}</div>
-						</div>
-					))}
-				</div>
+				{rest.length > 0 ? (
+					<div className="grid gap-x-6 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
+						{rest.map(({ categories: own, label }) => (
+							<div className="space-y-1.5" key={label}>
+								<p className="font-medium text-muted-foreground text-xs">
+									{label}
+								</p>
+								<div className="flex flex-wrap gap-1.5">{own.map(chip)}</div>
+							</div>
+						))}
+					</div>
+				) : null}
 			</div>
 		);
 	}

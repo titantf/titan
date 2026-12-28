@@ -12,22 +12,17 @@ import {
 } from "@hype/contracts/taunts";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
-import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 
 import { keepsStill } from "@/components/inventory/keeps-still";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { BACKDROP } from "@/components/tf2/merc-poster";
+import { MercStageView } from "@/components/tf2/merc-stage-late";
 import { useReached } from "@/components/worn-look/use-reached";
 import { useStill3d } from "@/hooks/use-lite";
 import { itemImageUrl } from "@/lib/items";
 
 import { useStageControl } from "../inspect/stage-control";
-
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
 
 const PICKED =
 	"bg-tint aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand";

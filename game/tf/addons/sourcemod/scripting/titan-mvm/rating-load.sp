@@ -84,7 +84,7 @@ void Load_AddMods(JSONObject payload)
 			mods.PushString(names[mod]);
 		}
 	}
-	if (Fast_On())
+	if (Fast_Counts())
 	{
 		mods.PushString("fast");
 	}
@@ -99,7 +99,7 @@ void Load_AddMods(JSONObject payload)
 /** Everything of Load_AddMods in one number, to see a change. */
 int Load_ModBits()
 {
-	return g_iMods | (view_as<int>(Fast_On()) << 16) | (view_as<int>(g_bChaosOn) << 17);
+	return g_iMods | (view_as<int>(Fast_Counts()) << 16) | (view_as<int>(g_bChaosOn) << 17);
 }
 
 /** Reads the loaded mission's file, once. */

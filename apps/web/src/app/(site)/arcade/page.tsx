@@ -7,15 +7,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from "@hype/ui/components/table";
-import { cn } from "@hype/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
@@ -24,6 +15,7 @@ import { ArcadeConfirmCard } from "@/components/age/arcade-confirm-card";
 import { arcadeLandingView } from "@/components/age/arcade-gate-view";
 import { ArcadeSignInCard } from "@/components/age/arcade-sign-in-card";
 import { FarmTeaser } from "@/components/arcade/farm/farm-teaser";
+import { ArcadeLeaders } from "@/components/arcade/hub/arcade-leaders";
 import {
 	AllGameCards,
 	GameGrid,
@@ -32,8 +24,6 @@ import {
 } from "@/components/arcade/hub/game-cards";
 import { ArcadeOverviewProvider } from "@/components/arcade/hub/overview-provider";
 import type { CasinoLeaderboardRow } from "@/components/casino/types";
-import { UserChip } from "@/components/casino/user-chip";
-import { Num } from "@/components/core/num";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SectionVisit } from "@/components/site/section-visit";
@@ -128,63 +118,7 @@ export default async function ArcadePage() {
 							No players yet.
 						</p>
 					) : (
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead className="w-10 pl-6">#</TableHead>
-									<TableHead>Name</TableHead>
-									<TableHead className="text-right">Coinflip wins</TableHead>
-									<TableHead className="text-right">Coinflip losses</TableHead>
-									<TableHead className="text-right">Jackpot wins</TableHead>
-									<TableHead className="text-right">Safes opened</TableHead>
-									<TableHead className="pr-6 text-right">
-										Lotteries won
-									</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{leaderboard.items.map((row) => (
-									<TableRow key={row.user.id}>
-										<TableCell className="pl-6 font-mono text-muted-foreground text-xs">
-											{row.rank}
-										</TableCell>
-										<TableCell>
-											<UserChip user={row.user} />
-										</TableCell>
-										<TableCell
-											className={cn(
-												"text-right font-mono tabular-nums",
-												row.coinflipWins > 0 && "text-success"
-											)}
-										>
-											<Num value={row.coinflipWins} />
-										</TableCell>
-										<TableCell
-											className={cn(
-												"text-right font-mono tabular-nums",
-												row.coinflipLosses > 0 && "text-destructive"
-											)}
-										>
-											<Num value={row.coinflipLosses} />
-										</TableCell>
-										<TableCell
-											className={cn(
-												"text-right font-mono tabular-nums",
-												row.jackpotWins > 0 && "text-success"
-											)}
-										>
-											<Num value={row.jackpotWins} />
-										</TableCell>
-										<TableCell className="text-right font-mono tabular-nums">
-											<Num value={row.safesOpened} />
-										</TableCell>
-										<TableCell className="pr-6 text-right font-mono tabular-nums">
-											<Num value={row.lotteriesWon} />
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
+						<ArcadeLeaders rows={leaderboard.items} />
 					)}
 				</CardContent>
 			</Card>

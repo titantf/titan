@@ -1,15 +1,9 @@
 "use client";
 
 import { OptionSign } from "@hype/ui/components/option-row";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
 import type { ReactNode } from "react";
 
+import { OnDemandSelect } from "@/components/core/on-demand-select";
 import { FilterChip } from "@/components/site/filter-chip";
 import { formatNumber } from "@/lib/format";
 
@@ -43,41 +37,47 @@ export function FacetSelect({
 }) {
 	const dot = (color: string | null) =>
 		colorOf ? <OptionSign mark={{ color }} /> : null;
+	const shown = value ? display(value) : anyLabel;
 	return (
-		<Select
-			onValueChange={(v) => onChange(!v || v === ANY ? "" : String(v))}
-			value={value || ANY}
-		>
-			<SelectTrigger aria-label={label} className="w-full min-w-0">
-				<SelectValue>
-					{(v: string) => (
+		<OnDemandSelect
+			aria-label={label}
+			className="w-full min-w-0"
+			face={
+				<>
+					{dot(value ? (colorOf?.(value) ?? null) : null)}
+					<span className="truncate">{shown}</span>
+				</>
+			}
+			onChange={(next) => onChange(next === ANY ? "" : next)}
+			rows={[
+				{
+					content: (
 						<>
-							{dot(v === ANY ? null : (colorOf?.(v) ?? null))}
-							<span className="truncate">
-								{v === ANY ? anyLabel : display(v)}
-							</span>
+							{dot(null)}
+							{anyLabel}
 						</>
-					)}
-				</SelectValue>
-			</SelectTrigger>
-			<SelectContent>
-				<SelectItem value={ANY}>
-					{dot(null)}
-					{anyLabel}
-				</SelectItem>
-				{facets.map((f) => (
-					<SelectItem key={f.value} value={f.value}>
-						{dot(colorOf?.(f.value) ?? null)}
-						{display(f.value)}
-						{f.count === undefined ? null : (
-							<span className="ml-auto pl-3 text-muted-foreground tabular-nums">
-								{formatNumber(f.count)}
-							</span>
-						)}
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
+					),
+					label: anyLabel,
+					value: ANY,
+				},
+				...facets.map((f) => ({
+					content: (
+						<>
+							{dot(colorOf?.(f.value) ?? null)}
+							{display(f.value)}
+							{f.count === undefined ? null : (
+								<span className="ml-auto pl-3 text-muted-foreground tabular-nums">
+									{formatNumber(f.count)}
+								</span>
+							)}
+						</>
+					),
+					label: display(f.value),
+					value: f.value,
+				})),
+			]}
+			value={value || ANY}
+		/>
 	);
 }
 

@@ -1,4 +1,5 @@
 import { hasRole } from "@hype/auth/role-rank";
+import { ticketCategoryLabel } from "@hype/contracts/support";
 import type { TopicDetail } from "@hype/contracts/support-topics";
 import { Badge } from "@hype/ui/components/badge";
 import { buttonVariants } from "@hype/ui/components/button";
@@ -95,7 +96,11 @@ export default async function SupportTopicPage({ params }: Props) {
 						</>
 					) : null
 				}
-				badge={<Badge variant="secondary">{topic.category}</Badge>}
+				badge={
+					<Badge variant="secondary">
+						{ticketCategoryLabel(topic.category)}
+					</Badge>
+				}
 				title={topic.title}
 			/>
 			{staff ? <TopicStaffControls topic={topic} /> : null}

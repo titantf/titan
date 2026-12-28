@@ -8,6 +8,8 @@ import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 import type { PickerItem } from "./model";
 import { PickerGrid } from "./picker-grid";
 
+const LONG_NAME_CLASS = /<span class="([^"]*)">Mini Hat: Hat of Undeniable/g;
+
 const item = (id: string, blocked: string | null): PickerItem => ({
 	blocked,
 	id,
@@ -33,6 +35,14 @@ test("an Unusual copy has the border and its effect's name (#1724)", () => {
 	expect(html).toContain('data-unusual=""');
 	expect(html).toContain(">Burning Flames</span>");
 	expect(render([item("four", null)])).not.toContain("data-unusual");
+});
+
+test("a long name is whole: a tap picks, so nothing else can show it", () => {
+	const name = "Mini Hat: Hat of Undeniable Wealth and Respect";
+	const html = render([{ ...item("nine", null), name }]);
+	const said = [...html.matchAll(LONG_NAME_CLASS)].at(-1)?.[1];
+	expect(said).toContain("wrap-anywhere");
+	expect(said).not.toContain("line-clamp");
 });
 
 test("a weapon that wears has the durability bar, a wrapped one never (#1898)", () => {

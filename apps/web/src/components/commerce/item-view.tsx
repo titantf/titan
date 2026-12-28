@@ -33,9 +33,11 @@ export function ItemView({
 	sheet: boolean;
 }) {
 	const back = useRef<HTMLButtonElement>(null);
-	const buying = useItemPurchase(itemId, (res) => {
+	const buying = useItemPurchase(itemId, (res, _item, shown) => {
 		toastBought(res);
-		onBack();
+		if (shown) {
+			onBack();
+		}
 	});
 	useEffect(() => {
 		// The button that opened this is hidden now, and the list may have

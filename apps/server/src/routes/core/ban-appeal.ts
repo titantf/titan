@@ -31,6 +31,7 @@ import {
 	tooManyRequests,
 	validate,
 } from "../../lib/http";
+import { idempotent } from "../../lib/idempotency";
 import { hitMongo } from "../../lib/rate-limit";
 import { describe, documentAuth } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
@@ -205,6 +206,9 @@ export const banAppealRoutes = new Hono<AppEnv>()
 			max: 20,
 			windowMs: TEN_MINUTES,
 		}),
+		// A double press or a retry posts the reply once. Without a session the
+		// ban token in the body tells players apart: another body never replays.
+		idempotent({ required: false }),
 		validate(
 			"json",
 			z.object({

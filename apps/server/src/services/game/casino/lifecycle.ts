@@ -29,6 +29,7 @@ import {
 	sessionEnd,
 	sessionStart,
 } from "@hype/game-contract";
+import { Failures } from "../../../lib/failures";
 import type { EventCtx } from "../core/registry";
 import { getEventHandler, type RegisteredEvent } from "../core/registry";
 import { hasCapability } from "../core/trust";
@@ -268,6 +269,8 @@ export async function expireCasinoEscrow(now = new Date()): Promise<{
 			.limit(JOB_BATCH)
 			.lean(),
 	]);
+	const failures = new Failures();
+	// One that fails does not stop the others; the next run tries it again.
 	const each = async (
 		list: { _id: ObjectId }[],
 		type: string,
@@ -276,10 +279,14 @@ export async function expireCasinoEscrow(now = new Date()): Promise<{
 		let done = 0;
 		for (const { _id } of list) {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction per escrow
-			const r = await withTransaction((session) =>
-				fn(jobSettlement(session, type, _id), _id)
+			const r = await failures.run(
+				{ action: "game.casino_expire_failed", id: String(_id), type },
+				() =>
+					withTransaction((session) =>
+						fn(jobSettlement(session, type, _id), _id)
+					)
 			);
-			done += r.count > 0 ? 1 : 0;
+			done += r && r.count > 0 ? 1 : 0;
 		}
 		return done;
 	};
@@ -297,7 +304,7 @@ export async function expireCasinoEscrow(now = new Date()): Promise<{
 	const loneDone = await each(lone, "GameJackpotRound", jackpot("timeout"));
 	const idleDone = await each(rounds, "GameJackpotRound", jackpot("expired"));
 	logJackpotRefunds([...refunds.values()].flat());
-	return {
+	const expired = {
 		duels: await each(duels, "GameDuel", (s, id) =>
 			cancelDuel(s, id, "expired", now)
 		),
@@ -306,4 +313,6 @@ export async function expireCasinoEscrow(now = new Date()): Promise<{
 			refundTowerRun(s, id, "expired", now)
 		),
 	};
+	failures.throwIfAny("stakes left in game could not be refunded");
+	return expired;
 }

@@ -15,11 +15,16 @@ import { type CommentDoc, hydrate, mayEditComment } from "./comment-dto";
 import { findComment } from "./comment-likes";
 import { commentNotFound, ForumError } from "./errors";
 import { notifyForum } from "./notify";
+import { withoutQuotes } from "./quoted";
 import { findThread, isAdmin, type Viewer } from "./shared";
 
 /** Players the edit adds a mention of hear about it, the others not again. */
 async function notifyAdded(before: CommentDoc, message: string) {
-	const ids = await newlyMentionedUserIds(message, before.message);
+	// A name in a quote was told about it the first time, as in a new reply.
+	const ids = await newlyMentionedUserIds(
+		withoutQuotes(message),
+		withoutQuotes(before.message)
+	);
 	const blockers = await blockersAmong(before.authorId, ids);
 	const recipients = ids.filter(
 		(id) => String(id) !== String(before.authorId) && !blockers.has(String(id))

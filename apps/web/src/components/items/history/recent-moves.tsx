@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import type {
 	HistoryItem,
 	RecentHistory,
@@ -123,8 +124,8 @@ export function RecentMoves({
 					data={query.data}
 					empty={
 						<p className="text-muted-foreground text-sm">
-							No copy of <ColouredText text={item.name} /> has changed hands
-							yet. Sales, trades and wins of any copy show up here.
+							No copy of <ColouredText text={shownName(item)} /> has changed
+							hands yet. Sales, trades and wins of any copy show up here.
 						</p>
 					}
 					isEmpty={(recent) => recent.items.length === 0}

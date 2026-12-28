@@ -38,6 +38,16 @@ export const weekStamp = (now: Date): number =>
 	Math.floor(now.getTime() / DAY_MS) - ((now.getUTCDay() + 6) % 7);
 
 /**
+ * Is a tier claimed in the week of `now`? A Sunday event saved after the
+ * Monday reset leaves last week's stamp: that tier is open. The legacy flags
+ * (1 or true) have no week and stay claimed until the reset.
+ */
+export function isTierClaimed(flag: unknown, now: Date): boolean {
+	const stamp = Number(flag ?? 0);
+	return stamp !== 0 && !(stamp > 1 && stamp < weekStamp(now));
+}
+
+/**
  * The Monday reset: reopen every tier granted before the week of `now`
  * (legacy flags are 1 or true). Tiers granted this week stay, so a late or
  * repeated run never pays a tier twice. Returns the flags reopened.
@@ -102,8 +112,7 @@ async function claimTier(
 ): Promise<boolean> {
 	const flag = `weekly.${tier.flag}`;
 	const week = weekStamp(ctx.receivedAt);
-	// A Sunday event saved after the Monday reset leaves last week's stamp: it
-	// is open too. The legacy 1 has no week and waits for the reset.
+	// The same rule as `isTierClaimed`, as a filter.
 	const flipped = await ProfileModel.updateOne(
 		{
 			$or: [{ [flag]: { $in: OPEN } }, { [flag]: { $gt: 1, $lt: week } }],
@@ -140,7 +149,7 @@ async function claimTier(
 			{
 				category: "items",
 				href: WEEKLY_HREF,
-				message: `${tier.label} for playing ${tier.hours} hours this week. It is in your inventory.`,
+				message: `${tier.label} for playing ${tier.hours} hours in 7 days. It is in your inventory.`,
 				payload: { tier: tier.key },
 				recipientId: userId,
 				title: "Weekly playtime reward",
@@ -172,8 +181,8 @@ export async function claimEarnedTiers(
 		{ weekly: 1 },
 		{ session: ctx.session }
 	).lean<{ weekly?: Partial<Record<WeeklyTier["flag"], unknown>> }>();
-	const open = earned.filter(({ flag }) =>
-		OPEN.includes((profile?.weekly?.[flag] ?? null) as (typeof OPEN)[number])
+	const open = earned.filter(
+		({ flag }) => !isTierClaimed(profile?.weekly?.[flag], ctx.receivedAt)
 	);
 	for (const tier of open) {
 		// biome-ignore lint/performance/noAwaitInLoops: tiers are claimed in order in one transaction
@@ -214,7 +223,7 @@ export async function claimWeeklyOnSite(
 			if (seconds < tier.hours * 3600) {
 				ctx.reject(
 					"NOT_EARNED",
-					`Play ${tier.hours} hours on Titan servers this week to unlock this reward.`
+					`Play ${tier.hours} hours on Titan servers within 7 days to unlock this reward.`
 				);
 			}
 			if (!(await claimTier(ctx, steamId, tier))) {
@@ -277,7 +286,7 @@ export async function notifyClaimableTiers(now = new Date()): Promise<number> {
 	for (const profile of profiles) {
 		const total = seconds.get(profile.steamId) ?? 0;
 		const open = earnedTiers(total).filter(
-			(t) => Number(profile.weekly?.[t.flag] ?? 0) === 0
+			(t) => !isTierClaimed(profile.weekly?.[t.flag], now)
 		);
 		if (
 			!profile.userId ||

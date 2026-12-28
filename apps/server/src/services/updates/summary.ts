@@ -12,13 +12,15 @@ const HEADING_LINE_RE = /^ {0,3}#{1,6}(?:\s.*)?$/;
 const RULE_LINE_RE = /^(?:[-*_=]\s*){3,}$/;
 const LIST_MARK_RE = /^(?:[-*+]|\d{1,3}[.)])\s+/;
 const SENTENCE_END_RE = /[.!?:;…)"'”]$/;
+/** An emote as text (":success:"): plain text cannot draw it. */
+const EMOTE_CODE_RE = /(^|\s):[a-z][a-z0-9_]{1,31}:(?=\s|$)/gi;
 /** Characters of Markdown read before the summary is cut. */
 const READ_CHARS = 400;
 
 function sentences(markdown: string): string {
 	return markdown
 		.split("\n")
-		.map((line) => line.trim())
+		.map((line) => line.replace(EMOTE_CODE_RE, "$1").trim())
 		.filter(
 			(line) => line && !HEADING_LINE_RE.test(line) && !RULE_LINE_RE.test(line)
 		)

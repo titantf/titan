@@ -26,6 +26,7 @@ import {
 	WidgetLink,
 	WidgetLoading,
 } from "../widget-card";
+import { firstLoad, WidgetFailed } from "../widget-failed";
 
 /** Rows the widget shows. */
 const DROP_ROWS = 4;
@@ -145,13 +146,19 @@ export function DropsWidget() {
 	const steamId = me?.user.steamId ?? null;
 	const [scope, setScope] = useState<Scope>("everyone");
 	const mine = scope === "mine" && steamId !== null;
-	const { data, isError, isPending } = useRecentDrops(mine ? steamId : null);
-	const rows = (data?.items ?? []).slice(0, DROP_ROWS);
+	const drops = useRecentDrops(mine ? steamId : null);
+	const rows = (drops.data?.items ?? []).slice(0, DROP_ROWS);
 
 	let body: ReactNode;
-	if (isPending) {
+	if (firstLoad(drops)) {
 		body = <WidgetLoading rows={DROP_ROWS} />;
-	} else if (isError || rows.length === 0) {
+	} else if (!drops.data) {
+		body = (
+			<WidgetFailed queries={[drops]}>
+				{t("Could not load the drops.")}
+			</WidgetFailed>
+		);
+	} else if (rows.length === 0) {
 		body = (
 			<WidgetEmpty>
 				{mine ? t("You have no drops yet.") : t("No drops yet.")}

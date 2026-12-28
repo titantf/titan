@@ -20,6 +20,7 @@ const {
 	ForumThreadModel,
 	NewsBotModel,
 	PostModel,
+	ProfileModel,
 	mongoose,
 } = db;
 
@@ -165,6 +166,30 @@ describe("kinds", () => {
 		expect(
 			ids(await read(null, `author=${author.steamId}&hide=casino`))
 		).toEqual([casino]);
+	});
+
+	test("a private profile's timeline is for its owner and moderators", async () => {
+		const [author, other, mod] = await Promise.all([
+			makeUser(),
+			makeUser(),
+			makeUser({ role: "mod" }),
+		]);
+		const anchor = await post(9);
+		const text = await post(1, {}, author);
+		const timeline = async (user: TestUser | null, query = "") =>
+			ids(await read(user, `author=${author.steamId}${query}`));
+		expect(await timeline(null)).toEqual([text]);
+		await ProfileModel.updateOne(
+			{ steamId: author.steamId },
+			{ $set: { "settings.privateProfile": true } }
+		);
+		expect(await timeline(null)).toEqual([]);
+		expect(await timeline(other)).toEqual([]);
+		expect(await timeline(other, `&after=${anchor}`)).toEqual([]);
+		expect(await timeline(author)).toEqual([text]);
+		expect(await timeline(mod)).toEqual([text]);
+		// The post itself stays public.
+		expect(ids(await read(null, "scope=all"))).toContain(text);
 	});
 
 	test("a muted bot stays out of a feed of news alone", async () => {

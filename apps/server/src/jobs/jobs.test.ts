@@ -29,6 +29,7 @@ const {
 const { claimJobAlert, FAILURE_ALERT, rearmJobAlerts } = await import(
 	"./alert"
 );
+const { undoDrainForTests } = await import("./runner");
 const { slotOfTick, spreadSchedule } = await import("./spread");
 const { defineJob } = await import("./types");
 
@@ -38,6 +39,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
+	undoDrainForTests();
 	await clearTestDatabase();
 	await mongoose.disconnect();
 });
@@ -435,5 +437,18 @@ describe("stopJobs (graceful shutdown)", () => {
 			{ ran: false, reason: "draining" },
 		]);
 		expect(runs).toBe(0);
+	});
+
+	test("the runner can be turned on again for the next test file", async () => {
+		undoDrainForTests();
+		const job = defineJob({
+			name: "test-after-drain",
+			run: () => Promise.resolve("ok"),
+			schedule: "0 0 * * *",
+		});
+		expect(await runJob(job, "manual")).toMatchObject({
+			ran: true,
+			status: "ok",
+		});
 	});
 });

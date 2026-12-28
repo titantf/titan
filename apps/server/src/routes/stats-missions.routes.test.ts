@@ -31,6 +31,7 @@ process.env.JOBS_ENABLED = "false";
 const {
 	mongoose,
 	NovusMissionCompletionModel,
+	NovusStarRewardModel,
 	NovusStarTimesModel,
 	NovusWaveModel,
 	ProfileModel,
@@ -73,6 +74,7 @@ beforeEach(async () => {
 	await Promise.all(
 		[
 			NovusMissionCompletionModel,
+			NovusStarRewardModel,
 			NovusStarTimesModel,
 			NovusWaveModel,
 			ProfileModel,
@@ -198,9 +200,30 @@ describe("the stars of the missions", () => {
 		const mine = await myMissionStars(PLAYER);
 		expect(() => myMissionStarsResponse.parse(mine)).not.toThrow();
 		expect(mine.items).toEqual([
-			{ id: "mvm_coaltown", stars: { bestSeconds: 4 } },
+			{ id: "mvm_coaltown", paid: [], stars: { bestSeconds: 4 } },
 		]);
 		expect((await myMissionStars("76561198700000003")).items).toEqual([]);
+	});
+
+	test("the chests a player got, also of a mission with a new name", async () => {
+		await saveRun(300, { stars: 4 });
+		const chest = { chest: "Common", paidAt: new Date(), steamId: PLAYER };
+		await NovusStarRewardModel.create([
+			{ ...chest, map: "mvm_coaltown", mission: "mvm_coaltown", star: 3 },
+			{ ...chest, map: "mvm_coaltown", mission: "mvm_coaltown", star: 2 },
+			// The chest of the whole map is no star of a mission.
+			{ ...chest, map: "mvm_coaltown", mission: "", star: 5 },
+			{
+				...chest,
+				map: "mvm_alps",
+				mission: "mvm_alps_solo_one_mann_army",
+				star: 2,
+			},
+		]);
+		expect((await myMissionStars(PLAYER)).items).toEqual([
+			{ id: "mvm_alps_int_solo_one_mann_army", paid: [2], stars: {} },
+			{ id: "mvm_coaltown", paid: [2, 3], stars: { bestSeconds: 4 } },
+		]);
 	});
 
 	test("runs without stars leave them out", async () => {

@@ -71,6 +71,11 @@ public Action Command_DeathNotify(int args)
 	{
 		Titan_PrintNamed(0, "%s (%s) was killed by a spawn %s travelling at %s%d \x07FFFFFFmph!", victimName, victimRank, rocket, DB_BLUE, mph);
 	}
+	else if (Db_SenderLeft(attackerValid, deflections))
+	{
+		Titan_PrintNamed(0, "%s (%s) was killed by a %s travelling at %s%d \x07FFFFFFmph after %d deflection%s!", victimName,
+			victimRank, rocket, DB_BLUE, mph, deflections, deflections > 1 ? "s" : "");
+	}
 	else if (attackerValid && IsFakeClient(attacker))
 	{
 		Titan_PrintNamed(0, "%s (%s) was killed by a bot with a %s travelling at %s%d \x07FFFFFFmph after %d deflection%s!", victimName,

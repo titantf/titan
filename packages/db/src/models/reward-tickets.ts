@@ -77,6 +77,11 @@ const rewardTicketGrantSchema = new Schema(
 		amount: { default: 0, min: 0, type: Number },
 		approvedAt: { default: null, type: Date },
 		approvedBy: { default: null, ref: "User", type: ObjectId },
+		/**
+		 * Tickets of a reversed approval the player had already spent, so they
+		 * were not taken back. A new approval pays only what is above them.
+		 */
+		kept: { default: 0, min: 0, type: Number },
 		reversedAt: { default: null, type: Date },
 		reversedBy: { default: null, ref: "User", type: ObjectId },
 		source: { enum: REWARD_TICKET_SOURCES, required: true, type: String },

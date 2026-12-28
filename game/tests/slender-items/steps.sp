@@ -81,7 +81,15 @@ static void Steps_Main()
 	S("10.2 use 3 Item_GlowingDust no:slender_ghost - 0 0");
 	S("10.8 use 3 Item_SpaceWarp no - 0 0"); // or `airborne`, which is asked first
 	S("11.4 slot 3 Item_Anomaly no:slender_ghost - 0 0");
-	S("12.4 use 3 Item_InflatableHead use - 0 0");
+	S("12.4 use 3 Item_InflatableHead no:slender_size - 0 0");
+
+	// The mode sets the size of everybody in the round, and of ghosts, back in each tick (#3262). Who waits keeps it.
+	S("10 use 2 Item_InflatableTorso no:slender_size - 0 0");
+	S("25 use 4 Item_InflatableHead use head 1 0");
+
+	// A proxy looks like one, and not like the skin they wear (#3264).
+	S("5.6 probe 7 skin 1");
+	S("12 probe 7 skin 0");
 
 	// A proxy keeps the role: taken as one during the charge, and later (#2744).
 	S("5.8 use 7 Item_SpaceWarp back cond:stun 0 8");
@@ -124,6 +132,16 @@ static void Steps_Main()
 	S("22 role 8 escape");
 	S("23 probe 8 escaped 1");
 
+	// The boss has them: the Space Warp stops, and the kill comes when the camera ends, at 49.8 (#3261).
+	S("41 probe 4 in 1");
+	S("42 use 4 Item_SpaceWarp back cond:stun 0 8");
+	S("45.9 role 4 deathcam");
+	S("47.8 use 4 Item_Anomaly no:slender_deathcam - 0 0");
+	S("52 probe 4 in 0");
+
+	// The mode only looks at this buff for the speed of who is in the round (#3263).
+	S("22 use 5 Item_MagicCircle use cond:ally 2 0");
+
 	// In the round both work as everywhere.
 	S("26 stand 2");
 	S("27 use 2 Item_SpaceWarp use cond:stun 2 8");
@@ -160,6 +178,7 @@ static void Steps_Next()
 	Everybody(1, "ghost 0");
 	Everybody(1, "escaped 0");
 	Everybody(1, "proxy 0");
+	S("2 probe 7 skin 1"); // the role is over, the skin is back
 	S("1.2 role 2 in");
 	S("2.5 stand 2");
 	S("4 use 2 Item_Anomaly use gravity:0.1 2 0"); // the one of the last round does not count as active

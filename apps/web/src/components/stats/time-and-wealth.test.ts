@@ -85,7 +85,7 @@ describe("podiums", () => {
 	test("Richest: net worth on the plaque", () => {
 		const entries = richestPodiumEntries([rich(1, 123_456)]);
 		expect(entries).toHaveLength(1);
-		expect(entries[0]?.value).toBe("$1,234.56 credits net worth");
+		expect(entries[0]?.value).toBe("$1,234.56 credits");
 		expect(entries[0]?.href).toBe("/u/76561198000000001");
 	});
 });

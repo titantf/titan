@@ -73,6 +73,7 @@ function play(
 	return NovusMissionCompletionModel.insertMany(
 		team.map(({ steamId }) => ({
 			...FIELD,
+			bonusXp: 0,
 			completedAt: inWeek,
 			sessionId,
 			steamId,
@@ -160,6 +161,29 @@ describe("the places of the week", () => {
 		);
 	});
 
+	test("count a team once, also with somebody who never played (#3179)", async () => {
+		const [a, b, c, d, e, f] = await makePlayers(6);
+		await play([a, b], 100);
+		await play([a, b, f], 105);
+		await NovusMissionCompletionModel.updateMany(
+			{ steamId: f.steamId },
+			{ $set: { afk: true, afkSec: 0 } }
+		);
+		await play([c], 110);
+		await play([d], 120);
+		await play([e], 130);
+		expect(await payWeeklyRanks(monday)).toEqual({ weeklyRanks: 5 });
+		expect(
+			(await paid()).map(({ place, steamId }) => [place, steamId])
+		).toEqual([
+			[1, a.steamId],
+			[1, b.steamId],
+			[2, c.steamId],
+			[3, d.steamId],
+			[4, e.steamId],
+		]);
+	});
+
 	test("are not paid on a mission that is too short (#1993)", async () => {
 		const [a, b, c, d, e] = await makePlayers(5);
 		await NovusStarTimesModel.create({ ...FIELD, load: oneRobot() });
@@ -181,6 +205,41 @@ describe("the places of the week", () => {
 		expect(await payWeeklyRanks(monday)).toEqual({ weeklyRanks: 0 });
 		await play([e], 110);
 		expect(await payWeeklyRanks(monday)).toEqual({ weeklyRanks: 5 });
+	});
+
+	test("runs on a dev server take and get none", async () => {
+		const [a, b, c, d, e, f] = await makePlayers(6);
+		await play([a, b, c, d], 100);
+		await play([f], 90, { bonusXp: undefined });
+		// Four players are too few: the fifth is of the dev server.
+		expect(await payWeeklyRanks(monday)).toEqual({ weeklyRanks: 0 });
+		await play([e], 110);
+		expect(await payWeeklyRanks(monday)).toEqual({ weeklyRanks: 5 });
+		expect(
+			(await paid()).map(({ place, steamId }) => [place, steamId])
+		).toEqual([
+			[1, a.steamId],
+			[1, b.steamId],
+			[1, c.steamId],
+			[1, d.steamId],
+			[2, e.steamId],
+		]);
+	});
+
+	test("are paid once when the mission gets a new name", async () => {
+		const players = await makePlayers(5);
+		const popfile = "mvm_alps_solo_one_mann_army";
+		await play(players, 100, { map: "mvm_alps", popfile });
+		expect(await payWeeklyRanks(monday)).toEqual({ weeklyRanks: 5 });
+		const [row] = await NovusRankRewardModel.find({}).lean();
+		const key = String(row?.board);
+		expect(key).toStartWith("mvm_alps_int_solo_one_mann_army:");
+		// As they were saved before the rename.
+		await NovusRankRewardModel.updateMany(
+			{},
+			{ $set: { board: key.replace("_int_solo", "_solo") } }
+		);
+		expect(await payWeeklyRanks(monday)).toEqual({ weeklyRanks: 0 });
 	});
 
 	test("pay nothing before the first week and before its end", async () => {

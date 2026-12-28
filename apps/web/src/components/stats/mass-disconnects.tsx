@@ -6,7 +6,8 @@ import { LinkIcon, StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { QueryView } from "@/components/site/query-state";
-import { ApiError, api } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
+import { retryLostConnection } from "@/lib/query-policy";
 
 import { fmt2, formatDateTime } from "./format";
 import { Section } from "./stat-tile";
@@ -66,7 +67,7 @@ export function MassDisconnects() {
 		queryFn: () =>
 			api.get<DisconnectClusters>("/api/stats/statistics/disconnects"),
 		queryKey: ["stats", "disconnects"],
-		retry: (count, error) => !(error instanceof ApiError) && count < 2,
+		retry: retryLostConnection,
 	});
 	return (
 		<Section description={DESCRIPTION} title="Mass disconnects">

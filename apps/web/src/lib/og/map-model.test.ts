@@ -54,6 +54,21 @@ describe("mapCard", () => {
 		});
 	});
 
+	test("a map nobody played yet says since when it is here", () => {
+		const card = mapCard({
+			...MAP,
+			addedAt: "2022-09-14T00:00:00.000Z",
+			allTime: { ...MAP.allTime, secondsPlayed: 0 },
+			rating: { ...MAP.rating, average: 0, count: 0 },
+			records: [],
+			rotationServers: 1,
+		});
+		expect(card.facts).toEqual([
+			{ label: "Added", value: "Sep 2022" },
+			{ label: "In rotation", value: "1 server" },
+		]);
+	});
+
 	test("leaves out what is not known", () => {
 		const card = mapCard({
 			...MAP,

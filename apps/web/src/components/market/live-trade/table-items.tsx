@@ -21,7 +21,6 @@ import { formatCredits } from "@/lib/format";
 
 import type { SideMarks } from "./table-view";
 import type { Offer, TradeItem } from "./types";
-import "@/live-trade.css";
 
 const SOURCE_TEXT = {
 	listing: "cheapest listing",
@@ -89,7 +88,7 @@ function TableTile({
 					remove ? (
 						<XIcon
 							aria-hidden="true"
-							className="absolute top-0.5 right-0.5 hidden size-4 rounded-full bg-background p-0.5 group-hover:block group-focus-visible:block"
+							className="absolute top-0.5 right-0.5 pointer-coarse:block hidden size-4 rounded-full bg-background p-0.5 group-hover:block group-focus-visible:block"
 						/>
 					) : null
 				}

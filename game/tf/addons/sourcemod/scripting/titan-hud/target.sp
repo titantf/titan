@@ -5,7 +5,7 @@
 // `b` / override `sm_adminlevel`, #1164), status, badge and AFK time of the
 // teammate you aim at (anyone in SF2 / dodgeball / jailbreak),
 // of the player you spectate, or yourself for 5 s after spawning when
-// `targetHudSpawn` is on. A disguised spy shows the disguise target. Titan+
+// `targetHudSpawn` is on. Enemies read the disguise target on a disguised Spy. Titan+
 // targets are drawn in their target HUD colour and opacity (RRGGBBAA), and the
 // status they picked (!hudstatus, #372) stands in the place of the worn title.
 
@@ -31,7 +31,8 @@ int Target_Find(int client, int &aimed)
 		target = GetClientAimTarget(client, true);
 	}
 	aimed = target;
-	if (target > 0 && target <= MaxClients && IsClientInGame(target) && TF2_IsPlayerInCondition(target, TFCond_Disguised))
+	if (target > 0 && target <= MaxClients && IsClientInGame(target) && TF2_IsPlayerInCondition(target, TFCond_Disguised)
+		&& Titan_SeesDisguise(GetClientTeam(target), GetClientTeam(client)))
 	{
 		target = GetEntPropEnt(target, Prop_Send, "m_hDisguiseTarget");
 	}
@@ -43,10 +44,20 @@ bool Target_IsInvisible(int target)
 	return TF2_IsPlayerInCondition(target, TFCond_Cloaked) || TF2_IsPlayerInCondition(target, TFCond_Stealthed);
 }
 
+/**
+ * The Slender round "Single Player" (`alone`) hides the players in the round from each
+ * other, but the aim trace still finds them: no text for who `client` cannot see (#3723).
+ */
+static bool Target_Unseen(bool alone, int client, int aimed)
+{
+	return alone && aimed != client && TitanSlender_Unseen(!SF2_IsClientEliminated(aimed), !SF2_IsClientEliminated(client), SF2_DidClientEscape(client));
+}
+
 public Action Timer_TargetHud(Handle timer)
 {
 	bool botMode = Hud_IsBotMode();
 	bool anyTeam = Target_AnyTeam();
+	bool alone = TitanSlender_SinglePlayer();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!Hud_IsHuman(client) || !g_Cache[client].targetHud || !Hud_NotInScore(client)
@@ -58,8 +69,10 @@ public Action Timer_TargetHud(Handle timer)
 		int aimed;
 		int target = Target_Find(client, aimed);
 		g_iTarget[client] = target;
-		if (botMode || target <= 0 || target > MaxClients || !Hud_IsHuman(target) || !IsPlayerAlive(target)
-			|| !g_Cache[target].loaded || Target_IsInvisible(target))
+		if (botMode || target <= 0 || target > MaxClients || !Hud_IsHuman(target) || !g_Cache[target].loaded
+			// Of a disguised Spy, not of who they copy (#3946): that one may be dead or cloaked elsewhere.
+			|| !IsPlayerAlive(aimed) || Target_IsInvisible(aimed)
+			|| Target_Unseen(alone, client, aimed))
 		{
 			continue;
 		}
@@ -86,7 +99,10 @@ void Target_Draw(int client, int target, int aimed)
 	{
 		strcopy(ranks, sizeof(ranks), g_Cache[target].ranks);
 	}
-	Hud_FormatAfk(target, afk, sizeof(afk));
+	if (target == aimed) // a Spy who walks does not read "AFK"
+	{
+		Hud_FormatAfk(target, afk, sizeof(afk));
+	}
 	Target_Lines(level, ranks, g_Cache[target].status, g_Cache[target].badge, afk, lines, sizeof(lines));
 	float y = titled ? TARGET_HUD_Y_LOW : TARGET_HUD_Y;
 	if (g_Cache[target].plus && g_Cache[target].hudColor)

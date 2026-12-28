@@ -45,6 +45,7 @@ import {
 	POOL_CHANGED,
 	POOL_IN_USE,
 	POOL_NAME_TAKEN,
+	POOL_SERVERS_CHANGED,
 	restoreVersion,
 	savePool,
 	setPoolServers,
@@ -301,18 +302,26 @@ export const mapPoolRoutes = new Hono<AppEnv>()
 	.put(
 		"/map-pools/:id/servers",
 		describe({
+			errors: [POOL_SERVERS_CHANGED],
 			response: poolResponse,
 			summary: "Set the game servers that play this pool",
 		}),
 		requireRole("admin"),
 		idempotent(),
 		validate("param", idParam),
-		validate("json", z.object({ serverIds: z.array(objectId).max(200) })),
+		validate(
+			"json",
+			z.object({
+				serverIds: z.array(objectId).max(200),
+				// The servers this change started from.
+				was: z.array(objectId).max(200).optional(),
+			})
+		),
 		async (c) =>
 			c.json(
 				await setPoolServers(
 					c.req.valid("param").id,
-					c.req.valid("json").serverIds,
+					c.req.valid("json"),
 					logAs(c),
 					// Staff limited to some servers assign only those.
 					(changed) => assertServersWithinScope(staffActorOf(c), changed)

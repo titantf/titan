@@ -19,7 +19,7 @@ import {
 	type ExchangeOrderType,
 	ProfileModel,
 } from "@hype/db";
-import { withTransaction } from "@hype/db/lib/tx";
+import { runWithCommitHook, withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
@@ -56,6 +56,7 @@ export const METAL_CREDIT_PACKAGES: MetalCreditPackage[] = [
 
 const WAITING = "awaiting_trade" as const;
 const METAL_TYPES: ExchangeOrderType[] = ["Buy Gems", "Buy Credits"];
+const CANCELLED_NOTE = "Cancelled by you";
 export const EXPIRED_NOTE = `Expired: no trade was confirmed within ${METAL_ORDER_TTL_HOURS} hours`;
 
 /** No SITE_TRADE_URL setting: nowhere to send the metal, so no orders. */
@@ -154,8 +155,12 @@ export function createMetalOrder(
 				(o.metalRefined ?? 0) === input.refined,
 		},
 		async () => {
-			// A waiting order past its time must not block a new one.
-			await expireMetalOrders(now, { userId });
+			// A waiting order past its time must not block a new one. Closing it is
+			// not this request's own work, so its commit must not mark the
+			// Idempotency-Key as done: a retry would get no order.
+			await runWithCommitHook({ beforeCommit: () => Promise.resolve() }, () =>
+				expireMetalOrders(now, { userId })
+			);
 			if (await ExchangeOrderModel.exists({ status: WAITING, userId })) {
 				throw waiting();
 			}
@@ -196,7 +201,10 @@ export function createMetalOrder(
 	);
 }
 
-/** The player takes their own waiting order back (nothing was credited). */
+/**
+ * The player takes their own waiting order back (nothing was credited). Taken
+ * back already: the same answer, so a repeated call reads as done.
+ */
 export async function cancelMetalOrder(
 	userId: Id,
 	orderId: string,
@@ -204,13 +212,22 @@ export async function cancelMetalOrder(
 ) {
 	const order = await ExchangeOrderModel.findOneAndUpdate(
 		{ _id: orderId, status: WAITING, userId },
-		{ $set: { handledAt: now, note: "Cancelled by you", status: "failed" } },
+		{ $set: { handledAt: now, note: CANCELLED_NOTE, status: "failed" } },
 		{ returnDocument: "after" }
 	).lean<ExchangeOrderLean>();
-	if (!order) {
+	const cancelled =
+		order ??
+		(await ExchangeOrderModel.findOne({
+			_id: orderId,
+			metalRefined: { $gt: 0 },
+			note: CANCELLED_NOTE,
+			status: "failed",
+			userId,
+		}).lean<ExchangeOrderLean>());
+	if (!cancelled) {
 		throw notWaiting();
 	}
-	return { order: toMetalOrder(order) };
+	return { order: toMetalOrder(cancelled) };
 }
 
 /** GET /exchange/metal: rates, the caller's waiting order and their last closed one. */
@@ -246,7 +263,8 @@ export async function metalDesk(
 
 /**
  * Close waiting orders older than the limit (job, and before a player places
- * a new order). Nothing was credited, so nothing is taken back.
+ * a new order). Nothing was credited, so nothing is taken back. Closed and told
+ * in one commit: no later sweep looks at a closed order again.
  */
 export async function expireMetalOrders(
 	now = new Date(),
@@ -263,25 +281,31 @@ export async function expireMetalOrders(
 		.limit(500)
 		.lean<{ _id: ObjectId; userId: ObjectId }[]>();
 	const closed = await Promise.all(
-		due.map(async (order) => {
-			const res = await ExchangeOrderModel.updateOne(
-				{ _id: order._id, status: WAITING },
-				{ $set: { handledAt: now, note: EXPIRED_NOTE, status: "failed" } }
-			);
-			// Only the caller that closed it tells the player (a job and a new
-			// order can sweep at the same moment).
-			if (res.modifiedCount !== 1) {
-				return 0;
-			}
-			await notify({
-				message: `Your metal order was closed because no trade was confirmed within ${METAL_ORDER_TTL_HOURS} hours. Nothing was credited. If you did send the metal, open a support ticket.`,
-				payload: { href: "/orders", orders: [String(order._id)] },
-				recipientId: order.userId,
-				title: "Metal order expired",
-				type: "exchange.metal.expired",
-			});
-			return 1;
-		})
+		due.map((order) =>
+			withTransaction(async (session) => {
+				const res = await ExchangeOrderModel.updateOne(
+					{ _id: order._id, status: WAITING },
+					{ $set: { handledAt: now, note: EXPIRED_NOTE, status: "failed" } },
+					{ session }
+				);
+				// Only the caller that closed it tells the player (a job and a new
+				// order can sweep at the same moment).
+				if (res.modifiedCount !== 1) {
+					return 0;
+				}
+				await notify(
+					{
+						message: `Your metal order was closed because no trade was confirmed within ${METAL_ORDER_TTL_HOURS} hours. Nothing was credited. If you did send the metal, open a support ticket.`,
+						payload: { href: "/orders", orders: [String(order._id)] },
+						recipientId: order.userId,
+						title: "Metal order expired",
+						type: "exchange.metal.expired",
+					},
+					session
+				);
+				return 1;
+			})
+		)
 	);
 	return closed.reduce<number>((sum, n) => sum + n, 0);
 }

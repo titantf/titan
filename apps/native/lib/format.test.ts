@@ -4,7 +4,9 @@ import { describe, expect, test } from "bun:test";
 import {
 	formatCountdown,
 	formatCredits,
+	formatDateTime,
 	formatMinuteOfDay,
+	hasSpoiler,
 	htmlToText,
 	inQuietWindow,
 	parseDollars,
@@ -13,6 +15,15 @@ import {
 	stepMinuteOfDay,
 	timeAgo,
 } from "./format";
+
+test("midnight is 00:00, not 24:00", () => {
+	expect(formatDateTime(new Date(2026, 11, 29, 0, 0))).toBe(
+		"Tue, Dec 29, 00:00"
+	);
+	expect(formatDateTime(new Date(2026, 11, 29, 18, 5))).toBe(
+		"Tue, Dec 29, 18:05"
+	);
+});
 
 describe("money", () => {
 	test("formatCredits renders cents as dollars", () => {
@@ -91,5 +102,46 @@ describe("misc", () => {
 
 	test("htmlToText", () => {
 		expect(htmlToText("<p>a &amp; b</p><p>c<br>d</p>")).toBe("a & b\n\nc\nd");
+	});
+
+	test("htmlToText names a picture and a video", () => {
+		expect(htmlToText('<p>Look <img src="/a.png" alt="My hat" /></p>')).toBe(
+			"Look My hat"
+		);
+		expect(htmlToText('<img alt="" src="/a.png">')).toBe("(picture)");
+		expect(htmlToText('<iframe src="https://x.test/v"></iframe>')).toBe(
+			"(video)"
+		);
+	});
+});
+
+describe("spoilers", () => {
+	const line =
+		'<p>He is <span aria-label="Spoiler" class="spoiler" role="button">the <span class="red">Spy</span></span>.</p>';
+	const block =
+		'<p>intro</p><div class="spoiler" tabindex="0"><div class="embed">one</div><p>two</p></div><p>after</p>';
+
+	test("a spoiler is hidden until the reader asks for it", () => {
+		expect(hasSpoiler(line)).toBe(true);
+		expect(htmlToText(line)).toBe("He is (spoiler).");
+		expect(htmlToText(line, { spoilers: true })).toBe("He is the Spy.");
+	});
+
+	test("one over several paragraphs hides all of them", () => {
+		expect(htmlToText(block)).toBe("intro\n\n(spoiler)\n\nafter");
+		expect(htmlToText(block, { spoilers: true })).toBe(
+			"intro\n\none\n\ntwo\n\nafter"
+		);
+	});
+
+	test("one that never ends hides the rest", () => {
+		expect(htmlToText('a <span class="spoiler">b <b>c</b>')).toBe(
+			"a (spoiler)"
+		);
+	});
+
+	test("other text has none", () => {
+		expect(hasSpoiler('<span class="red">spoiler</span>')).toBe(false);
+		expect(htmlToText('<span class="red">spoiler</span>')).toBe("spoiler");
 	});
 });

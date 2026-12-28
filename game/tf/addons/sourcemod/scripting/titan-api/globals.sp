@@ -51,6 +51,8 @@
 #define MAP_CHANGE_TIMEOUT_S 120.0
 #define REV_POLL_SECONDS 20
 #define REVALIDATE_SECONDS 600
+/** That refresh asks for one player after another, over this many seconds (#3454). */
+#define REVALIDATE_SPREAD 120
 #define BOOTSTRAP_SECONDS 300
 #define COUNTER_FLUSH_SECONDS 15
 #define SNAPSHOT_RETRY_SECONDS 5.0
@@ -84,11 +86,16 @@ int g_iCooldown = BREAKER_COOLDOWN_MIN;
 int g_iCooldownUntil;
 int g_iNextMisconfiguredProbe;
 bool g_bProbing;
-bool g_bInFlight;
-int g_iInFlightSince;
-int g_iInFlightTimeout; // of the request in flight: shorter when a player waits on it
-int g_iRequestSerial;
-ArrayList g_InFlightSeqs;          // seqs of the batch in flight
+// Per lane (lanes_pure.sp), one batch in flight in each:
+bool g_bInFlight[LANES];
+int g_iInFlightSince[LANES];
+int g_iInFlightTimeout[LANES]; // of the request in flight: shorter when a player waits on it
+int g_iRequestSerial[LANES];
+ArrayList g_InFlightSeqs[LANES];   // seqs of the batch in flight
+StringMap g_InFlightChains[LANES]; // and their chains: the other lane leaves these alone
+StringMap g_FreshElsewhere[LANES]; // players the other lane brought news about while this one's batch flew
+/** The API takes a player's own actions in a second request (`config.pressLane`). */
+bool g_bPressLane;
 bool g_bFlushRequested;
 bool g_bUrgent;
 int g_iMaxBatch = MAX_BATCH_EVENTS;
@@ -98,7 +105,7 @@ int g_iMaxBatchCap = MAX_BATCH_EVENTS;
 int g_iBatchOkStreak;
 /** A 413 halved g_iMaxBatch and it has not recovered to the cap yet. */
 bool g_bMaxBatchHalved;
-/** The last batch was cut by g_iMaxBatch / MAX_BATCH_BYTES: more rows are known to wait. */
+/** The last MAIN batch was cut by g_iMaxBatch / MAX_BATCH_BYTES: more rows are known to wait. */
 bool g_bLastBatchFull;
 char g_sLastError[256];
 int g_iOutboxCount;
@@ -137,7 +144,7 @@ bool g_bLoaded[MAXPLAYERS + 1];
 bool g_bFromCache[MAXPLAYERS + 1];
 bool g_bSnapshotInFlight[MAXPLAYERS + 1];
 int g_iSnapshotRetries[MAXPLAYERS + 1];
-/** Spread full refresh after a recovery: GetTime() when due (0 = none). */
+/** Spread full refresh (recovery, every REVALIDATE_SECONDS): GetTime() when due (0 = none). */
 int g_iRefreshAt[MAXPLAYERS + 1];
 /**
  * TitanAPI_OnPlayerLoaded waits until the client is in game (dependents reset
@@ -187,7 +194,12 @@ void Globals_Init()
 	g_ServerFlat = new StringMap();
 	g_Types = new StringMap();
 	g_Callbacks = new StringMap();
-	g_InFlightSeqs = new ArrayList();
+	for (int lane = 0; lane < LANES; lane++)
+	{
+		g_InFlightSeqs[lane] = new ArrayList();
+		g_InFlightChains[lane] = new StringMap();
+		g_FreshElsewhere[lane] = new StringMap();
+	}
 	GetCurrentMap(g_sMap, sizeof(g_sMap));
 }
 

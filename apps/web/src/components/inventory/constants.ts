@@ -1,5 +1,8 @@
 // Mirrors apps/server/src/services/inventory/catalog.ts (static, display only).
 
+/** Offered with a pet in the list. */
+export const STRONGEST_PETS = 9;
+
 export const INVENTORY_ORDERS: [number, string][] = [
 	[1, "Alphabetic (A-Z)"],
 	[2, "Alphabetic (Z-A)"],
@@ -9,6 +12,7 @@ export const INVENTORY_ORDERS: [number, string][] = [
 	[6, "Lowest price first"],
 	[7, "Highest rarity first"],
 	[8, "Lowest rarity first"],
+	[STRONGEST_PETS, "Strongest pets first"],
 ];
 
 /** Rarity colours live in the shared item module. */

@@ -2,7 +2,7 @@ import { PET_BOARDS, type PetBoardId } from "@hype/contracts/pets/boards";
 
 import { ScopeChip } from "@/components/stats/board-scope-bar";
 
-export const PET_BOARDS_PATH = "/leaderboards/pets";
+export const PET_BOARDS_PATH = "/pets/leaderboards";
 
 const LABELS: Record<PetBoardId, string> = {
 	level: "Highest level",

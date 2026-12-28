@@ -308,16 +308,20 @@ bool Player_IsTeleporting(int client)
 	return g_bTeleporting[client];
 }
 
+static char s_sWarpEvent[MAXPLAYERS + 1][80]; // the consume of the warp that is on, for its refund
+
 void Player_OnDeath(int client)
 {
-	g_bTeleporting[client] = false;
+	if (g_bTeleporting[client]) // killed while it charged: the item goes back (#4088)
+	{
+		g_bTeleporting[client] = false;
+		Results_Undelivered(client, s_sWarpEvent[client], "Item_SpaceWarp");
+	}
 	if (g_bGlowingDust[client])
 	{
 		Player_RemoveLight(client); // it would light up the place where they spectate
 	}
 }
-
-static char s_sWarpEvent[MAXPLAYERS + 1][80]; // the consume of the warp that is on, for its refund
 
 /** Charge 3.4 s, vanish, respawn with a zoom-in (legacy spacewarp.sp). */
 bool Player_SpaceWarp(int client, const char[] eventId)

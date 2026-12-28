@@ -1,55 +1,98 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useEffectEvent,
+	useMemo,
+	useState,
+} from "react";
+
+import { readDraft } from "@/lib/form-draft";
+
+/** Saves the draft, or drops it when the form is as it started. */
+function store(key: string, text: string | null) {
+	try {
+		if (text === null) {
+			sessionStorage.removeItem(key);
+		} else {
+			sessionStorage.setItem(key, text);
+		}
+	} catch {
+		// Storage full or blocked: the form still works, only unsaved.
+	}
+}
+
+function load(key: string): string | null {
+	try {
+		return sessionStorage.getItem(key);
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Keeps what a form holds (`values`) in this tab's session storage, for a form
+ * with its own states. `restore` gets everything to show again: once for a
+ * saved draft, and when another account takes over the open page. `key` names
+ * the account (`draftKey`). It is null while signed out: the draft then stays
+ * with the account that was typing. Never pass passwords, codes or payment
+ * fields. Returns `clear`, for once the form is sent.
+ */
+export function useKeptDraft<T extends object>(
+	key: string | null,
+	values: T,
+	restore: (values: T) => void
+) {
+	const [start] = useState(values);
+	const [owner, setOwner] = useState(key);
+	if (key !== null && key !== owner) {
+		setOwner(key);
+	}
+	const active = key ?? owner;
+	/** The key whose draft was read; before that nothing may go over it. */
+	const [restored, setRestored] = useState<string | null>(null);
+
+	const onRead = useEffectEvent((from: string) => {
+		const saved = readDraft(load(from), start);
+		const other = restored !== null && restored !== from;
+		if (saved || other) {
+			restore({ ...(other ? start : values), ...saved });
+		}
+		setRestored(from);
+	});
+	useEffect(() => {
+		if (active !== null) {
+			onRead(active);
+		}
+	}, [active]);
+
+	const text = JSON.stringify(values);
+	const startText = useMemo(() => JSON.stringify(start), [start]);
+	useEffect(() => {
+		if (active !== null && restored === active) {
+			store(active, text === startText ? null : text);
+		}
+	}, [active, restored, startText, text]);
+
+	return useCallback(() => {
+		if (active !== null) {
+			store(active, null);
+		}
+	}, [active]);
+}
 
 /**
  * The answers of a form, kept in this tab's session storage so leaving the
  * page and coming back (Back, a refresh, signing in again) keeps them.
- * `initial` fills what the draft lacks; it is read once per `key`.
+ * `initial` fills what the draft lacks; it is read once.
  * `clear` drops the draft once the form is sent.
  */
-export function useSessionDraft<T extends Record<string, string>>(
-	key: string,
+export function useSessionDraft<T extends object>(
+	key: string | null,
 	initial: T
 ) {
 	const [values, setValues] = useState(initial);
-	/** False until the saved draft is read, so it is not overwritten first. */
-	const [restored, setRestored] = useState(false);
-
-	useEffect(() => {
-		try {
-			const raw = sessionStorage.getItem(key);
-			const saved: unknown = raw ? JSON.parse(raw) : null;
-			if (saved && typeof saved === "object") {
-				const strings = Object.entries(saved).filter(
-					(e): e is [string, string] => typeof e[1] === "string"
-				);
-				setValues((v) => ({ ...v, ...Object.fromEntries(strings) }));
-			}
-		} catch {
-			// Storage blocked or a bad draft: start from the known answers.
-		}
-		setRestored(true);
-	}, [key]);
-
-	useEffect(() => {
-		if (!restored) {
-			return;
-		}
-		try {
-			sessionStorage.setItem(key, JSON.stringify(values));
-		} catch {
-			// Storage full or blocked: the form still works, only unsaved.
-		}
-	}, [key, restored, values]);
-
-	const clear = useCallback(() => {
-		try {
-			sessionStorage.removeItem(key);
-		} catch {
-			// Nothing to clear.
-		}
-	}, [key]);
-
+	const clear = useKeptDraft(key, values, setValues);
 	return [values, setValues, clear] as const;
 }

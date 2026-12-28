@@ -18,7 +18,6 @@ import { SectionCount } from "@/components/site/section-count";
 import { SectionVisit } from "@/components/site/section-visit";
 import { WORKSHOP_PAGES } from "@/config/workshop-pages";
 import { apiGet, apiGetPublic } from "@/lib/api";
-import { countLabel } from "@/lib/format";
 
 import type { WorkshopFilters, WorkshopList } from "./types";
 import { WorkshopSidebar, WorkshopToolbar } from "./workshop-filters";
@@ -159,9 +158,6 @@ export async function WorkshopBrowser({
 								<WorkshopGrid first={list} query={query} />
 							</SectionVisit>
 						)}
-						<p className="text-muted-foreground text-xs tabular-nums">
-							{countLabel(list.total, "submission")}
-						</p>
 					</div>
 					<aside className="hidden lg:block">
 						<WorkshopSidebar filters={filters} query={queryString} />

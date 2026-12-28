@@ -44,15 +44,20 @@ function useFarReply(threadId: string, loaded: readonly { id: string }[]) {
 	const router = useRouter();
 	const checked = useRef(false);
 	useEffect(() => {
+		const open = () => {
+			const id = REPLY_HASH.exec(window.location.hash)?.[1];
+			if (id && !loaded.some((reply) => reply.id === id)) {
+				router.replace(replyHref(threadId, id));
+			}
+		};
+		// A link followed while the thread is open: a new reply is not loaded.
+		window.addEventListener("hashchange", open);
 		// biome-ignore lint/suspicious/noUnnecessaryConditions: the first run sets it, a later run reads it
-		if (checked.current) {
-			return;
+		if (!checked.current) {
+			checked.current = true;
+			open();
 		}
-		checked.current = true;
-		const id = REPLY_HASH.exec(window.location.hash)?.[1];
-		if (id && !loaded.some((reply) => reply.id === id)) {
-			router.replace(replyHref(threadId, id));
-		}
+		return () => window.removeEventListener("hashchange", open);
 	}, [loaded, router, threadId]);
 }
 

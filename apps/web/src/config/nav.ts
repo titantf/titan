@@ -53,6 +53,7 @@ export const PRIMARY_NAV_HREFS: readonly string[] = [
 	"/contracts",
 	"/battlepass",
 	"/inventory",
+	"/pets",
 	"/loadout",
 	"/bank",
 	"/shop",

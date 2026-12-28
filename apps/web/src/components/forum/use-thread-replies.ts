@@ -9,7 +9,7 @@ import { moveFocus, scrollBehavior } from "@/lib/a11y";
 import { commentsKey } from "./comments-query";
 import { quoteMarkdown } from "./quote";
 import { REPLY_INPUT_ID } from "./reply-input";
-import { addPosted } from "./reply-sort";
+import { addPosted, withoutReply } from "./reply-sort";
 import { replyComment } from "./reply-source";
 import type { CommentItem } from "./types";
 import { useReplyReactions } from "./use-reply-reactions";
@@ -77,7 +77,7 @@ export function useThreadReplies(
 		cancelReply: () => setReplyTo(null),
 		mine: new Set(posted.map((c) => c.id)),
 		onDeleted: (id: string) => {
-			setPosted((list) => list.filter((c) => c.id !== id));
+			setPosted((list) => withoutReply(list, id));
 			refresh();
 		},
 		onEdited: (edited: FeedComment) => {

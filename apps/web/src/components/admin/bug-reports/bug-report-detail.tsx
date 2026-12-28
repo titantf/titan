@@ -6,14 +6,14 @@ import {
 	BUG_AREA_LABELS,
 	BUG_REPORTS_PATH,
 	BUG_SEVERITY_LABELS,
-	type BugReportDetail,
-} from "@hype/contracts/bug-reports";
+} from "@hype/contracts/bug-report-text";
+import type { BugReportDetail } from "@hype/contracts/bug-reports";
 import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
 
+import { Fact } from "@/components/admin/kit/fact";
 import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
@@ -52,22 +52,6 @@ export const SOURCE_TEXT: Record<string, string> = {
 };
 
 const quiet = "text-muted-foreground";
-
-/** One line of a report's facts. */
-export function Fact({
-	label,
-	children,
-}: {
-	label: string;
-	children: ReactNode;
-}) {
-	return (
-		<div className="grid gap-0.5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
-			<dt className={quiet}>{label}</dt>
-			<dd className="min-w-0 break-words">{children}</dd>
-		</div>
-	);
-}
 
 function DeleteButton({ number }: { number: number }) {
 	const router = useRouter();

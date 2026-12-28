@@ -1,21 +1,12 @@
-import type { Metadata } from "next";
-
-import {
-	PlayerPetBook,
-	playerPetBookMetadata,
-} from "@/components/pets/player-pet-book";
+import { type OldPlayerSearch, toPlayerTab } from "@/lib/player-tab-redirect";
 
 interface Props {
 	params: Promise<{ user: string }>;
+	searchParams: OldPlayerSearch;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+/** The old address of a tab of the player's profile (#3638). */
+export default async function OldPetBookPage({ params, searchParams }: Props) {
 	const { user } = await params;
-	return playerPetBookMetadata(decodeURIComponent(user));
-}
-
-/** collection/{id}/pets (#2592): the pet book of a player. */
-export default async function UserPetBookPage({ params }: Props) {
-	const { user } = await params;
-	return <PlayerPetBook user={decodeURIComponent(user)} />;
+	return toPlayerTab(decodeURIComponent(user), "collection/pets", searchParams);
 }

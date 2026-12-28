@@ -386,6 +386,18 @@ describe("nobody's work is overwritten by accident", () => {
 		expect(done.status).toBe(201);
 	});
 
+	test("a rename never replaces a file, also in other letter case", async () => {
+		const move = (from: string, to: string) =>
+			send(admin, "POST", `${base()}/files/move`, { from, to });
+		const taken = await move("maps/old/a.txt", "cfg/MapList.txt");
+		expect(taken.status).toBe(409);
+		expect(await errorCode(taken)).toBe("FILE_EXISTS");
+		expect((await move("maps/old/a.txt", "cfg")).status).toBe(400);
+		expect(changes()).toEqual([]);
+		const own = await move("maps/old/a.txt", "maps/old/A.txt");
+		expect(own.status).toBe(200);
+	});
+
 	test("an upload over the limit is refused", async () => {
 		const app = new Hono();
 		app.use((c, next) =>

@@ -24,7 +24,7 @@ import { addDays, weekPeriod, weekStartKey } from "../../titles/periods";
 import { eligibleProfiles } from "../../titles/scores";
 import { siteCtxIn } from "../core/site-ctx";
 import type { ObjectId } from "../core/types";
-import { type Placed, placesOf, rankedBoards } from "./mvm-boards";
+import { boardNow, type Placed, placesOf, rankedBoards } from "./mvm-boards";
 import { giveChest } from "./mvm-record-rewards";
 import { shortMissions } from "./mvm-short-missions";
 
@@ -40,7 +40,7 @@ interface Due extends Placed {
 
 /**
  * The places of a week that pay, each player's best boards only. Missions that
- * are too short have none (#1993).
+ * are too short have none (#1993), and runs on dev servers take none.
  */
 async function duePlaces(week: string): Promise<Due[]> {
 	const out: Due[] = [];
@@ -160,7 +160,10 @@ export async function payWeeklyRanks(
 	// board, and nobody for more boards than `most`.
 	const boards = new Map<string, Set<string>>();
 	for (const { board, steamId } of paid) {
-		boards.set(steamId, (boards.get(steamId) ?? new Set<string>()).add(board));
+		boards.set(
+			steamId,
+			(boards.get(steamId) ?? new Set<string>()).add(boardNow(board))
+		);
 	}
 	const due = places.filter(({ board, steamId }) => {
 		const own = boards.get(steamId) ?? new Set<string>();

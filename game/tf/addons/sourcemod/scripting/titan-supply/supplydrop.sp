@@ -370,7 +370,7 @@ public Action Timer_SupplyDropRumble(Handle timer, int ref)
 
 /**
  * The visible drop is gone (legacy OnEntityDestroyed). Destroyed by players in
- * a running round: loot explosion around it. Removed any other way (round
+ * a running round or between two MvM waves: loot explosion around it. Removed any other way (round
  * restart clean-up, admin): no loot, so nothing spills into the next round.
  * Either way the carrier and everything on it go too (#1042).
  */
@@ -383,7 +383,7 @@ void SupplyDrop_OnDestroyed(int drop)
 	{
 		return;
 	}
-	if (!Util_IsRoundActive() || GetEntProp(drop, Prop_Data, "m_iHealth") > 0)
+	if (!Util_IsLootTime() || GetEntProp(drop, Prop_Data, "m_iHealth") > 0)
 	{
 		AcceptEntityInput(parent, "KillHierarchy");
 		return;
@@ -391,6 +391,7 @@ void SupplyDrop_OnDestroyed(int drop)
 	float pos[3];
 	GetEntPropVector(drop, Prop_Data, "m_vecAbsOrigin", pos);
 	Supply_SpeedBoostAround(pos);
+	LogMessage("[Supply] a drop was shot down%s", Util_IsRoundActive() ? "" : " between two waves");
 	PrintCenterTextAll(Util_Holiday() == HOLIDAY_APRILFOOLS ? "A bomb has been destroyed!" : "A supply drop has been destroyed!");
 	Floor_SpawnGems(pos, GetRandomInt(25, 50), SOURCE_SUPPLYDROP);
 	Floor_SpawnGold(pos, GetRandomInt(10, 30));

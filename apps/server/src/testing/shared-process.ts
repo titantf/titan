@@ -105,10 +105,15 @@ export async function shareProcess(
 	const kept = await sharedSettings();
 	Object.assign(process.env, FIRST_SETTINGS, kept);
 	await followEnv(Object.keys(kept));
+	const { resetDrain } = await import("../lib/drain");
 	const { memoryRateLimits } = await import("../lib/rate-limit");
+	const { invalidateStoreCatalog } = await import(
+		"../services/inventory/catalog-cache"
+	);
 	const { resetItemCounterCache } = await import(
 		"../services/inventory/item-counter"
 	);
+	const { clearCache } = await import("../services/stats/cache");
 	const env = { ...process.env };
 	beforeEachTestFile(async () => {
 		mock.restore();
@@ -116,10 +121,15 @@ export async function shareProcess(
 		restoreEnv(env);
 		settings();
 		memoryRateLimits.clear();
+		// A file that shut a server down leaves every held request answered at once.
+		resetDrain();
 		// The database is empty again, so its item numbers start again too.
 		resetItemCounterCache();
 		if (mongoose.connection.readyState === 1) {
 			await resetTestDatabase();
 		}
+		// Copies of what the last file had in the database.
+		invalidateStoreCatalog();
+		clearCache();
 	});
 }

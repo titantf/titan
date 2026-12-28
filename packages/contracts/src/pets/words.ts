@@ -7,6 +7,7 @@
 import { formatSerial } from "../item-history-limits";
 import { quoted } from "../item-tags";
 import { petAgeWords, petBirthdayText } from "./age";
+import { petPower } from "./battle";
 import type { PetHunger } from "./care";
 import type { PetCopyView, PetPerkAmount } from "./copy-view";
 import { petGenderText } from "./gender";
@@ -154,6 +155,23 @@ function lifeOf(pet: PetCopyView, now: Date) {
 	};
 }
 
+/** Its battle stats; none in a result that was kept from before them. */
+const battleFacts = ({ stats }: Partial<PetCopyView>): PetFact[] =>
+	stats
+		? [
+				{ label: "Strength", text: String(petPower(stats)) },
+				{ label: "Attack", text: String(stats.attack) },
+				{ label: "Defence", text: String(stats.defence) },
+				{ label: "Health", text: String(stats.health) },
+			]
+		: [];
+
+/** The same as one line: "Attack 87, Defence 75, Health 108". */
+const battleLine = ({ stats }: Partial<PetCopyView>): string =>
+	stats
+		? `Attack ${stats.attack}, Defence ${stats.defence}, Health ${stats.health}`
+		: "";
+
 /** Everything to know about a pet, a label and a value each. */
 export function petFacts(pet: PetCopyView, now = new Date()): PetFact[] {
 	const life = lifeOf(pet, now);
@@ -164,6 +182,7 @@ export function petFacts(pet: PetCopyView, now = new Date()): PetFact[] {
 		{ label: "Gender", text: life.gender },
 		{ label: "Rarity", text: pet.rarity },
 		{ label: "Level", text: String(pet.level) },
+		...battleFacts(pet),
 		{ label: "Age", text: life.age },
 		{ label: "Birthday", text: life.birthday },
 		{ label: "Hunger", text: petHungerWords(pet.hunger) },
@@ -201,6 +220,7 @@ export function petLines(pet: PetCopyView, now = new Date()): string[] {
 		pet.title ? `Titled ${quoted(pet.title)}` : "",
 		[gender, age.toLowerCase()].filter(Boolean).join(", "),
 		`Level ${pet.level}, ${PET_MOOD_NAMES[pet.mood]}`,
+		battleLine(pet),
 		petHungerWords(pet.hunger),
 		pet.perks.length > 0 ? petPerksText(pet.perks) : "",
 		colour ? `Colour: ${colour}` : "",

@@ -47,6 +47,7 @@ if [ -f $ROOT/repo.tar ]; then  # launch.py's commit: its missions over the copi
 	. $G/server/setup-mission-renames.sh  # #1151: old names on the copy take the new name first
 	mkdir -p $TF/scripts/population $TF/scripts/ma_pu $TF/scripts/titan_upgrades $TF/addons/sourcemod/configs $TF/custom/potato-memes
 	cp $G/custom/mvm/population/*.pop $G/custom/mvm/population-community/*.pop $TF/scripts/population/
+	mkdir -p $TF/scripts/vscripts && cp $G/custom/mvm/mission-vscripts/*.nut $TF/scripts/vscripts/
 	cp $G/custom/mvm/missions-pulled.txt $TF/addons/sourcemod/configs/
 	cp $G/tf/addons/sourcemod/gamedata/tf2.titan.txt $TF/addons/sourcemod/gamedata/  # a newer titan-mvm.smx needs it to start
 	rm -rf $TF/custom/potato-memes/scripts && cp -r $P/scripts $TF/custom/potato-memes/  # #962: a popfile that left the repo leaves too

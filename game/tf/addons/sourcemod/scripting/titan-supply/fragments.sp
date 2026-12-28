@@ -117,6 +117,10 @@ void Fragments_PanelText(int client, char[] text, int maxlen)
 
 void Fragments_Collect(int client, int pickup)
 {
+	if (Floor_Doomed(pickup))
+	{
+		return; // somebody else took it in the same frame
+	}
 	g_flFragmentReady[client] = GetEngineTime() + g_cvFragmentCooldown.FloatValue;
 	float pos[3];
 	GetEntPropVector(pickup, Prop_Data, "m_vecAbsOrigin", pos);
@@ -163,6 +167,10 @@ void ItemDrop_Spawn(const float origin[3])
 
 void ItemDrop_Collect(int client, int pickup)
 {
+	if (Floor_Doomed(pickup))
+	{
+		return; // somebody else took it in the same frame
+	}
 	float pos[3];
 	GetEntPropVector(pickup, Prop_Data, "m_vecAbsOrigin", pos);
 	pos[2] += 25.0;

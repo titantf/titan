@@ -175,6 +175,18 @@ stock float Charge_DamageFactor(int tier, bool giant)
 	return giant && factor > CHARGE_MAX_GIANT_DAMAGE ? CHARGE_MAX_GIANT_DAMAGE : factor;
 }
 
+/** The health the factor goes on: up to 1.5 times the max is an overheal (#3377), more is a health set without a max. */
+stock int Charge_BaseHealth(int health, int most, bool guest)
+{
+	return health > most && (guest || float(health) > float(most) * 1.5) ? health : most;
+}
+
+/** `now` is still the value the charge gave, `given` (0.0: none). */
+stock bool Charge_IsStill(float now, float given)
+{
+	return given > 0.0 && FloatAbs(now - given) < 0.002;
+}
+
 /** The charged max health of a robot with `base` max health, at least 1. */
 stock int Charge_MaxHealth(int base, int tier, bool giant)
 {
@@ -216,9 +228,9 @@ stock float Charge_FireRateValue(float current, int tier)
 }
 
 /** Sentry Busters, boss bar robots and titan-legends' legends are never charged. */
-stock bool Charge_IsExemptRobot(const char[] icon, bool bossBar, const char[] name)
+stock bool Charge_IsExemptRobot(bool buster, bool bossBar, const char[] name)
 {
-	return bossBar || StrEqual(icon, "sentry_buster", false) || Charge_IsLegendName(name);
+	return buster || bossBar || Charge_IsLegendName(name);
 }
 
 /** A legend of titan-legends: it names its robot "Legend <numeral> · <name>" (Legends_Title). */

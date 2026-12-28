@@ -333,6 +333,15 @@ void SkinViewers_CreateNatives()
 {
 	CreateNative("TitanSkin_GoldRobot", Native_GoldRobot);
 	CreateNative("TitanSkin_LacksFiles", Native_SkinLacksFiles);
+	CreateNative("TitanSkin_IsModel", Native_SkinIsModel);
+}
+
+/** Another plugin's model on the player, also one that went over the skin, is not theirs (SkinApply_ForeignModel). */
+public any Native_SkinIsModel(Handle plugin, int params)
+{
+	int client = GetNativeCell(1);
+	return client >= 1 && client <= MaxClients && IsClientInGame(client) && g_eSkinMode[client] == SkinMode_CustomModel
+		&& !SkinApply_ForeignModel(client);
 }
 
 /**

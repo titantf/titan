@@ -34,6 +34,31 @@ export interface DiscordAnswer {
 
 export type DiscordSend = (call: DiscordCall) => Promise<DiscordAnswer>;
 
+/** `send`, with a wait until no call is left, nor one that follows from it. */
+export function trackSend(send: DiscordSend): {
+	idle: () => Promise<void>;
+	send: DiscordSend;
+} {
+	const open = new Set<Promise<DiscordAnswer>>();
+	return {
+		async idle() {
+			while (open.size > 0) {
+				// biome-ignore lint/performance/noAwaitInLoops: one call can bring the next
+				await Promise.allSettled([...open]);
+				// Whoever waited for the answer runs first.
+				await new Promise((resolve) => setTimeout(resolve, 0));
+			}
+		},
+		send(call) {
+			const answer: Promise<DiscordAnswer> = send(call).finally(() => {
+				open.delete(answer);
+			});
+			open.add(answer);
+			return answer;
+		},
+	};
+}
+
 export interface DiscordQueueDeps {
 	fetch?: FetchLike;
 	log: (line: string) => void;

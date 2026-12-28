@@ -24,7 +24,7 @@ import {
 } from "./claims";
 import { bestDrop, saveDrops, stored, tallyDrops } from "./drops";
 import { handlerOf } from "./handlers";
-import { finishJob, PAY_EVERY, payDue } from "./pay";
+import { finishJob, GIVE_UP_AFTER, PAY_EVERY, payDue } from "./pay";
 import type { BulkHandler, BulkJobRow, BulkPicker, BulkResult } from "./types";
 
 /** A job that worked this long lets a waiting one go first. */
@@ -33,8 +33,6 @@ const TURN_MS = 10_000;
 const SKIP_AFTER = 8;
 /** The same once the job skipped one like that before. */
 const SKIP_NEXT_AFTER = 3;
-/** Failed tries in a row, skips included, after which the job gives up. */
-const GIVE_UP_AFTER = 12;
 /** What the result says about a thing our side could not work on. */
 const FAULT = {
 	code: BULK_FAULT_CODE,
@@ -210,7 +208,8 @@ async function workOrSkip(
 async function step(work: Work): Promise<boolean> {
 	const { claim, handler, pick, signal, turnEnds } = work;
 	const job = await loadHeld(claim);
-	if (job.unpaid >= PAY_EVERY) {
+	// Payment that keeps failing: go on below, where the job can end.
+	if (job.unpaid >= PAY_EVERY && job.tries < GIVE_UP_AFTER) {
 		await payDue(claim);
 		return true;
 	}

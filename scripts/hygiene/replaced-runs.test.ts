@@ -11,6 +11,8 @@ import {
 	lastPassed,
 	pushesToCheck,
 	type Run,
+	TESTED_STEP,
+	testedBy,
 } from "../ci/replaced";
 
 const NOT_ON_MAIN = /^false$|^\$\{\{ github\.ref != 'refs\/heads\/main' \}\}$/;
@@ -90,6 +92,69 @@ describe("suites: the last commit where each suite passed", () => {
 			run("again", "failure", { run_attempt: 2 }),
 		];
 		expect(await lastPassed(runs, jobs({}))).toEqual({ desktop: "", game: "" });
+	});
+});
+
+describe("tests on a game server: a change that a run since its push had in it", () => {
+	const STEP = "Bots on a server";
+	const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute));
+	const tried = (minute: number, asked: string, result: string): Job => ({
+		conclusion: "success",
+		name: "runs",
+		started_at: at(minute).toISOString(),
+		steps: [
+			{ conclusion: asked, name: TESTED_STEP },
+			{ conclusion: result, name: STEP },
+		],
+	});
+	const own = run("own", null, { created_at: at(10).toISOString() });
+	const by = (older: Run, found: Job[]) =>
+		testedBy(
+			{ own: own.id, runs: [own, older], step: STEP },
+			jobs({ older: found })
+		);
+
+	test("a run that started after the push had it", async () => {
+		const older = run("older", "success");
+		expect(await by(older, [tried(11, "success", "success")])).toBe(older);
+	});
+
+	test("one that started before, did not test, or tested its own push did not", async () => {
+		const older = run("older", "success");
+		for (const found of [
+			tried(9, "success", "success"),
+			tried(11, "success", "skipped"),
+			tried(11, "skipped", "success"),
+			{ ...tried(11, "success", "success"), steps: [] },
+		]) {
+			expect(await by(older, [found])).toBeUndefined();
+		}
+	});
+
+	test("red runs and runs by hand are not looked at", async () => {
+		for (const older of [
+			run("red", "failure"),
+			run("hand", "success", { event: "workflow_dispatch" }),
+		]) {
+			expect(await by(older, [])).toBeUndefined();
+		}
+	});
+
+	test("every workflow that asks tests the newest main and names its own step", () => {
+		for (const [file, step] of [
+			["slender-bosses.yml", "Run the bosses on a server"],
+			["slender-items.yml", "Consumables in Slender Fortress"],
+			["slender-vote.yml", "Run the vote on a server"],
+			["mvm-invalid.yml", "Bots on a server"],
+		] as const) {
+			const text = workflow(file);
+			expect(text, file).toContain(`- name: ${TESTED_STEP}\n`);
+			expect(text, file).toContain(`replaced.ts tested ${file} "${step}"`);
+			expect(text, file).toContain(
+				`- name: ${step}\n        if: steps.before.outputs.tested != 'true'\n`
+			);
+			expect(text, file).toContain("github.event_name == 'push' && 'main'");
+		}
 	});
 });
 

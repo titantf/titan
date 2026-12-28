@@ -23,6 +23,7 @@ import {
 	WidgetLink,
 	WidgetLoading,
 } from "../widget-card";
+import { firstLoad, WidgetFailed } from "../widget-failed";
 import {
 	Activity,
 	ContractLine,
@@ -118,7 +119,7 @@ export function GuildWidget() {
 	const membership = mine.data?.membership ?? null;
 
 	let body: ReactNode;
-	if (me.isPending || (me.data && mine.isPending)) {
+	if (me.isPending || (me.data && firstLoad(mine))) {
 		body = <WidgetLoading rows={3} />;
 	} else if (!me.data) {
 		body = (
@@ -129,8 +130,12 @@ export function GuildWidget() {
 				to see your guild.
 			</WidgetEmpty>
 		);
-	} else if (mine.isError) {
-		body = <WidgetEmpty>{t("Could not load your guild.")}</WidgetEmpty>;
+	} else if (!mine.data) {
+		body = (
+			<WidgetFailed queries={[mine]}>
+				{t("Could not load your guild.")}
+			</WidgetFailed>
+		);
 	} else if (membership) {
 		const { guild } = membership;
 		body = (
@@ -146,7 +151,7 @@ export function GuildWidget() {
 			</>
 		);
 	} else {
-		body = <NoGuild invites={mine.data?.invites.length ?? 0} />;
+		body = <NoGuild invites={mine.data.invites.length} />;
 	}
 
 	return (

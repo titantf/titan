@@ -303,8 +303,10 @@ async function newestMap() {
 /** A real map change in that server's chat, and its line in Global (#802). */
 async function mapChange(theme) {
 	const server = await newestMap();
-	const { map, mapSince } = server.state;
+	const { map, mapName, mapSince } = server.state;
 	console.log(`::notice::${server.address} plays ${map} since ${mapSince}`);
+	// The chat says the map's name, not its file.
+	const shown = mapName || map;
 	const answers = withMapChange(answersOf(LOOK_NAMES[0]), server);
 	await main.addInitScript(answerInWindow, answers);
 	await show(theme, "chat");
@@ -315,8 +317,8 @@ async function mapChange(theme) {
 		await channels.getByRole("button").nth(index).click();
 		await sleep(SETTLE_MS);
 		const text = await main.locator(`[data-slot="${slot}"]`).innerText();
-		if (!text.includes(map)) {
-			throw new Error(`the ${place} chat shows "${text}", not ${map}`);
+		if (!text.includes(shown)) {
+			throw new Error(`the ${place} chat shows "${text}", not ${shown}`);
 		}
 		for (const [width, pixels] of Object.entries(sizes)) {
 			const size = { height: HEIGHT, width: pixels };

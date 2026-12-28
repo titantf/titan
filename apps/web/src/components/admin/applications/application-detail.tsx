@@ -4,18 +4,18 @@
 // what, their eligibility as a pass or fail checklist (#500), the answers to
 // each question, the public pitch, the card designer accept panel, accept,
 // decline, edit and delete. The page shows its conversation below (#1629).
-import {
-	APPLICATION_STATUS_TEXT,
-	type ApplicantEligibility,
-	type ApplicationDetail as Detail,
+import type {
+	ApplicantEligibility,
+	ApplicationDetail as Detail,
 } from "@hype/contracts/admin-applications";
-import { CARD_DESIGNER_POSITION } from "@hype/contracts/card-designers";
+import { APPLICATION_STATUS_TEXT } from "@hype/contracts/application-text";
+import { CARD_DESIGNER_POSITION } from "@hype/contracts/card-designer-position";
 import { Button } from "@hype/ui/components/button";
 import { CheckCircle2Icon, XCircleIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
 
+import { Fact } from "@/components/admin/kit/fact";
 import { Person } from "@/components/admin/kit/person";
 import { RolePill, StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
@@ -40,15 +40,6 @@ const CardDesignerReviewPanel = dynamic(() =>
 		(m) => m.CardDesignerReviewPanel
 	)
 );
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-	return (
-		<div className="grid gap-0.5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
-			<dt className="text-muted-foreground">{label}</dt>
-			<dd className="min-w-0 break-words">{children}</dd>
-		</div>
-	);
-}
 
 function DeleteButton({ application }: { application: Detail }) {
 	const router = useRouter();
@@ -210,7 +201,7 @@ export function ApplicationDetailView({
 						</Fact>
 					) : null}
 					{a.pitch || a.listed ? (
-						<Fact label="Public pitch">
+						<Fact label="Public pitch" long>
 							{a.pitch || <span className="text-muted-foreground">None</span>}
 							<span className="block text-muted-foreground text-xs">
 								{a.listed

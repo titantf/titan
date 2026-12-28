@@ -25,7 +25,7 @@ public Action Cmd_Amp(int client, int args)
 	}
 	if (!MayBuild(client))
 	{
-		PrintToChat(client, "%sOn MvM only RED players build an Amplifier.", TITAN_TAG);
+		PrintToChat(client, "%sIn MvM only players on %s can build an Amplifier.", TITAN_TAG, Titan_HumansOnBlu() ? "BLU" : "RED");
 		return Plugin_Handled;
 	}
 	char title[64];

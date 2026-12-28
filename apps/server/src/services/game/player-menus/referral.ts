@@ -13,10 +13,8 @@ import { PLAYER_MENU_ROWS_MAX } from "@hype/game-contract";
 
 import { notFound, tooManyRequests } from "../../../lib/errors";
 import { hitMongo } from "../../../lib/rate-limit";
-import {
-	checkReferralsOf,
-	referralsOverview,
-} from "../../core/referral-rewards";
+import { checkReferralsOf } from "../../core/referral-rewards";
+import { referralsOverview } from "../../core/referral-view";
 import { mayClaimReferral } from "../../core/referral-window";
 import { referralCodeOf } from "../../core/referrals";
 import { DAY_MS, hoursOf } from "../players-chat/util";
@@ -188,7 +186,7 @@ function stateText(item: ReferralItem, who: "they" | "you"): string[] {
 		return [`Paid: ${gems(rewardGems)} for each of you.`];
 	}
 	if (state === "capped" && who === "you") {
-		// The website's note speaks to the player who invited.
+		// The website's note is longer: it says both limits.
 		return ["Not counted: the player who invited you was over the limit."];
 	}
 	if (!progress) {

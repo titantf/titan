@@ -20,6 +20,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import type { DraftSession } from "@/lib/post-draft-session";
 import { MarkdownEditor } from "./markdown-editor";
 import { MAX_TAGS, TagSelect } from "./tag-select";
+import { THREAD_MAX_LENGTH, textProblem } from "./text-check";
 import { ThreadDrafts } from "./thread-drafts";
 import type { Category } from "./types";
 import { useForumViewer } from "./use-forum-viewer";
@@ -143,7 +144,11 @@ function ThreadFields({
 			onSubmit={form.onSubmit(
 				() => mutation.mutate(),
 				() => ({
-					"thread-content": message.trim() ? null : "Write the thread content.",
+					"thread-content": textProblem(
+						message,
+						THREAD_MAX_LENGTH,
+						"Write the thread content."
+					),
 					"thread-title": title.trim() ? null : "Enter a title.",
 				})
 			)}
@@ -171,6 +176,7 @@ function ThreadFields({
 					describedBy={form.invalid("thread-content")["aria-describedby"]}
 					id="thread-content"
 					invalid={form.invalid("thread-content")["aria-invalid"]}
+					maxLength={THREAD_MAX_LENGTH}
 					minRows={12}
 					onChange={(value) => {
 						onMessage(value);

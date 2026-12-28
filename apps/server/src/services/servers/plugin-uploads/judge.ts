@@ -59,12 +59,14 @@ export interface Visit {
 	mapStart: Date | null;
 	mode: UploadMode;
 	now: Date;
+	/** Staff changed what this map loads after the report: a plugin missing from it proves nothing. */
+	outdated: boolean;
 	report: Pick<ReportDoc, "plugins" | "reportedAt"> | null;
 }
 
 /** Why the version did not load, by the server's own report; "" when it did, null when it does not say. */
 function reportSays(visit: Visit): string | null {
-	const { files, mode, report } = visit;
+	const { files, mode, outdated, report } = visit;
 	const plugins = report?.plugins ?? [];
 	const folder = mode === "mode" ? "disabled/" : "";
 	let open = false;
@@ -77,7 +79,7 @@ function reportSays(visit: Visit): string | null {
 		if (plugin?.status === "running") {
 			continue;
 		}
-		if (plugin || plugins.length >= PLUGIN_REPORT_MAX) {
+		if (plugin || outdated || plugins.length >= PLUGIN_REPORT_MAX) {
 			open = true;
 		} else {
 			return `${file}: SourceMod did not load it`;
@@ -96,7 +98,9 @@ function verdictOf(visit: Visit, liveSince: Date): string | null {
 	) {
 		return judged ? reportSays(visit) : null;
 	}
+	// One that this map does not load cannot be what stopped the server.
 	const silent =
+		judged &&
 		reportedAt !== null &&
 		reportedAt < liveSince &&
 		now.getTime() - liveSince.getTime() > SILENT_MS;

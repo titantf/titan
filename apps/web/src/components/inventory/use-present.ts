@@ -16,7 +16,7 @@ import { useT } from "@/i18n/provider";
 import { announce, moveFocus, prefersReducedMotion } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 
-import { toastError, useInvalidateInventory } from "./hooks";
+import { useActionError, useInvalidateInventory } from "./hooks";
 import type { InspectResult } from "./types";
 import { inspectKey } from "./use-inspect";
 
@@ -52,10 +52,11 @@ export function usePresent(id: string) {
 	const [phase, setPhase] = useState<PresentPhase>("still");
 	const queryClient = useQueryClient();
 	const invalidate = useInvalidateInventory();
+	const failed = useActionError();
 	const wrap = useMutation({
 		mutationFn: () =>
 			api.post<GiftWrapResult>(`/api/inventory/items/${id}/wrap`),
-		onError: toastError,
+		onError: failed,
 		onSuccess: () => {
 			setPhase("wrapped");
 			queryClient.setQueryData<InspectResult>(
@@ -82,7 +83,7 @@ export function usePresent(id: string) {
 		},
 		onError: (error) => {
 			setPhase("still");
-			toastError(error);
+			failed(error);
 		},
 		onMutate: () => setPhase("opening"),
 		onSuccess: async ({ message }) => {

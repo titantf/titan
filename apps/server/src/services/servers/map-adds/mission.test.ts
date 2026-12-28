@@ -7,7 +7,7 @@ const POP = `// Wave { }
 WaveSchedule
 {
 	Templates { Wave { } }
-	"Wave" { Name "a // b" }
+	"Wave" { Description "a // b" }
 	wave
 	{
 		WaveSpawn { }
@@ -57,5 +57,11 @@ describe("missionOf", () => {
 	test("knows a mission that needs rafmod by its text", () => {
 		const text = `// needs rafmod\n${POP}`;
 		expect(missionOf("mvm_a", "mvm_a_x", text).needsRafmod).toBe(true);
+	});
+
+	test("knows one by its keys, also when the text does not say it", () => {
+		const text = POP.replace("Templates", 'CustomUpgradesFile "a.txt"\n$&');
+		expect(missionOf("mvm_a", "mvm_a_x", text).needsRafmod).toBe(true);
+		expect(missionOf("mvm_a", "mvm_a_x", "no mission").needsRafmod).toBe(false);
 	});
 });

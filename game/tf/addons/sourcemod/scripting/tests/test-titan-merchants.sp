@@ -7,6 +7,7 @@
 #include <sourcemod>
 #include <sdktools>
 #include <titan/common/entity>
+#include <titan/spots/track>
 
 #include "harness.sp"
 #include "../titan-merchants/lines.sp"
@@ -26,7 +27,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-merchants");
 	Tests_Run("Merchants_ModeOk", Test_ModeOk);
 	Tests_Run("Merchants_Aims", Test_Aims);
-	Tests_Run("Merchants_LineDistance", Test_LineDistance);
+	Tests_Run("TitanTrack_LineDistance", Test_LineDistance);
 	Tests_Run("Merchants_Poke", Test_Poke);
 	Tests_Run("Models", Test_Models);
 	Tests_Run("Lines", Test_Lines);
@@ -110,11 +111,11 @@ void Test_LineDistance()
 	b[0] = 100.0;
 	at[0] = 50.0;
 	at[1] = 30.0;
-	AssertTrue("beside the middle", FloatAbs(Merchants_LineDistance(at, a, b) - 30.0) < 0.01);
+	AssertTrue("beside the middle", FloatAbs(TitanTrack_LineDistance(at, a, b) - 30.0) < 0.01);
 	at[0] = 140.0;
 	at[1] = 30.0;
-	AssertTrue("past the end", FloatAbs(Merchants_LineDistance(at, a, b) - 50.0) < 0.01);
-	AssertTrue("a track of one point", FloatAbs(Merchants_LineDistance(at, b, b) - 50.0) < 0.01);
+	AssertTrue("past the end", FloatAbs(TitanTrack_LineDistance(at, a, b) - 50.0) < 0.01);
+	AssertTrue("a track of one point", FloatAbs(TitanTrack_LineDistance(at, b, b) - 50.0) < 0.01);
 }
 
 void Test_Poke()

@@ -22,6 +22,10 @@ void Test_SpecAfk()
 	AssertFalse("!afk switches by itself", SpecAfk_IsChat("!afk"));
 	AssertFalse("/afk too", SpecAfk_IsChat("/afk"));
 	AssertFalse("nothing", SpecAfk_IsChat(""));
+	AssertTrue("sits out an arena round and clicks", SpecAfk_Returns(true, true, false));
+	AssertFalse("not AFK", SpecAfk_Returns(true, false, false));
+	AssertFalse("!afk by hand", SpecAfk_Returns(true, true, true));
+	AssertFalse("still on a team", SpecAfk_Returns(false, true, false));
 }
 
 void Test_SpawnProtectMay()

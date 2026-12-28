@@ -96,7 +96,7 @@ const ARTICLES = `
 145 | economy/text-items | How do name tags, name paints and chat bubbles work?
 146 | economy/titan-plus#manage-or-cancel-a-card-subscription | How do I manage or cancel my Titan+ subscription?
 147 | economy/titan-plus#subscriber-settings | How do I change my Titan+ settings?
-148 | economy/market | How do I buy and sell items on the Marketplace?
+148 | economy/market | How do I buy and sell items on the Market?
 149 | economy/market#buy-orders | How do buy orders work?
 150 | economy/chemistry-sets | What are Chemistry Sets?
 151 | economy/chests | How do I get and open chests? Do I need a key?

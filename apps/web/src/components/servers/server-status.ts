@@ -8,6 +8,7 @@ import { seedingTarget } from "@hype/contracts/servers-limits";
 import { serverPlaceCode } from "@hype/game-contract/server-places";
 
 import type { Row } from "./browser-model";
+import type { ServerState, ServerView } from "./types";
 
 export type StatusKind =
 	| "down"
@@ -33,6 +34,49 @@ export const ALMOST_FULL_SHARE = 0.75;
 export const seated = (row: Pick<Row, "connecting" | "humans">): number =>
 	row.humans + row.connecting;
 
+/** Every seat is taken, by a player or by one who is joining. */
+export const isFull = (
+	state: Pick<ServerState, "connecting" | "players" | "slots">
+): boolean =>
+	state.slots > 0 && state.players + state.connecting >= state.slots;
+
+/** What a server's Join says instead while it cannot let the player in. */
+export type NoWayIn = "Down" | "Full";
+
+/**
+ * Why Join would fail now, or null: Join stays. A player who is on the full
+ * server has a seat there (the way back after a crash). `statusKnown` false:
+ * no state means unknown, not down, and the player may still try.
+ */
+export function noWayIn(
+	server: Pick<ServerView, "players" | "state">,
+	{
+		statusKnown,
+		steamId,
+	}: { statusKnown: boolean; steamId: string | null | undefined }
+): NoWayIn | null {
+	if (!server.state) {
+		return statusKnown ? "Down" : null;
+	}
+	const here = server.players.some((player) => player.steamId === steamId);
+	return isFull(server.state) && !here ? "Full" : null;
+}
+
+/** Why a server's own page lists no player. */
+export function nobodyText(
+	state: Pick<ServerState, "players"> | null,
+	statusKnown: boolean
+): string {
+	if (!state) {
+		return statusKnown
+			? "This server is offline."
+			: "The status of this server is not known right now.";
+	}
+	return state.players > 0
+		? "No registered players on this server right now."
+		: "Nobody is on this server right now.";
+}
+
 /** Free seats when all of them are kept for Titan+ and staff (#1479), else 0. */
 export function plusSeats(
 	row: Pick<Row, "connecting" | "humans" | "server" | "slots">
@@ -47,8 +91,8 @@ export const isOnline = (row: Pick<Row, "occupancy">): boolean =>
 
 /** Players a seeding server still needs before it starts properly (at least 1). */
 export function playersToStart(row: Row): number {
-	const map = row.server.state?.map ?? "";
-	return Math.max(1, seedingTarget(map) - row.humans);
+	const { state, tags } = row.server;
+	return Math.max(1, seedingTarget(state?.map ?? "", tags) - row.humans);
 }
 
 export function isAlmostFull(row: Row): boolean {

@@ -81,7 +81,7 @@ import { commentsQuery } from "./forum/comments-query";
 import { categoryParam, feedQuerySchema } from "./forum/feed-query";
 import { forumInsightRoutes } from "./forum/insights";
 import { forumNotifyLevelRoutes } from "./forum/notify-level";
-import { idParam, PUBLIC_ID_RE, text } from "./forum/shared";
+import { idParam, PUBLIC_ID_RE, text, wholeText } from "./forum/shared";
 import { forumStaffRoutes } from "./forum/staff";
 import { pollChoiceShape } from "./poll-schema";
 
@@ -115,7 +115,7 @@ function requireAuthor(c: AppContext): Viewer & { steamId: string } {
 
 const threadSchema = z.object({
 	locked: z.boolean().optional(),
-	message: text(30_000).refine(Boolean, { message: "Content required" }),
+	message: wholeText(30_000).refine(Boolean, { message: "Content required" }),
 	pinned: z.boolean().optional(),
 	...pollChoiceShape,
 	tagIds: z.array(objectId).max(10).default([]),
@@ -132,7 +132,7 @@ const once = () => idempotent();
 const onceIfKeyed = () => idempotent({ required: false });
 
 const commentSchema = z.object({
-	content: text(10_000),
+	content: wholeText(10_000),
 	replyTo: z.string().regex(PUBLIC_ID_RE).nullish(),
 });
 
@@ -418,7 +418,6 @@ export const forumRoutes = new Hono<AppEnv>()
 	.post(
 		"/preview",
 		rateLimit({
-			by: "ip",
 			key: "forum.preview",
 			max: 120,
 			store: "memory",

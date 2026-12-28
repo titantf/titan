@@ -13,6 +13,7 @@ import {
 	parseShopFilters,
 	SITE_LOOK_CATEGORY,
 	SITE_SHELF_HREF,
+	shopFiltersOn,
 	shopFiltersQuery,
 	shopItemHref,
 	shopItemsQuery,
@@ -214,5 +215,18 @@ describe("the Site Look category (#1140, #1335)", () => {
 			new URL(SITE_SHELF_HREF, "https://titan.tf").searchParams
 		);
 		expect(parseShopFilters(params).category).toBe(SITE_LOOK_CATEGORY);
+	});
+});
+
+describe("the count on the Filters button", () => {
+	test("is nothing for the default and for a search in every category", () => {
+		expect(shopFiltersOn(DEFAULT_SHOP_FILTERS.category, false)).toBe(0);
+		expect(shopFiltersOn(parseShopFilters({ q: "hat" }).category, false)).toBe(
+			0
+		);
+	});
+	test("is one for a chosen category or only the favourites", () => {
+		expect(shopFiltersOn(SITE_LOOK_CATEGORY, false)).toBe(1);
+		expect(shopFiltersOn("Any", true)).toBe(1);
 	});
 });

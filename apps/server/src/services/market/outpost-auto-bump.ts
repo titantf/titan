@@ -64,13 +64,14 @@ async function bumpTitan(now: Date, due: { $lte: Date }): Promise<number> {
 	return res.modifiedCount;
 }
 
-/** Not a hidden listing, nor one Steam last showed without its items. */
+/** Not a hidden listing, nor one Steam last showed without an item of it. */
 async function bumpTf2(now: Date, due: { $lte: Date }): Promise<number> {
 	const filter = {
 		autoBump: true,
 		bumpedAt: due,
 		hidden: false,
 		itemsGoneAt: null,
+		itemsMissingAt: null,
 		kind: "listing",
 		status: { $in: [...LIVE_STATUSES] },
 	};

@@ -12,6 +12,8 @@
 // (./excluded.ts) have no standing, so the places run over the other players;
 // one flagged after the freeze gets an "excluded" skipped row. Once every place
 // has a row, the season gets `rewardsPaidAt` and one feed post names the top 3.
+// A place that fails is passed over (#4065): the others are paid, the season
+// stays open and the next run tries that place again.
 import {
 	placeText,
 	SEASON_REWARD_TOP,
@@ -34,6 +36,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
+import { Failures } from "../../../lib/failures";
 import { MILLI_XP, raiseCareerXp } from "../../core/career-xp";
 import { notify } from "../../core/notifications";
 import { recordXpDay } from "../../core/xp-day";
@@ -367,17 +370,26 @@ export async function paySeasonRewards(
 		open.filter((p) => !skips.has(String(p.userId)))
 	);
 	const result: SeasonPayoutResult = { paid: 0, season: number, skipped: 0 };
+	const failures = new Failures();
 	for (const place of open) {
 		opts.signal?.throwIfAborted();
-		const skip = skips.get(String(place.userId));
-		if (skip) {
-			// biome-ignore lint/performance/noAwaitInLoops: one place at a time
-			await skipPlace(number, place, skip);
-			result.skipped += 1;
-		} else if (await payPlace(season, place, chests)) {
-			result.paid += 1;
-		}
+		const { rank } = place;
+		const userId = String(place.userId);
+		// biome-ignore lint/performance/noAwaitInLoops: one place at a time
+		await failures.run(
+			{ action: "seasons.reward_failed", rank, season: number, userId },
+			async () => {
+				const skip = skips.get(userId);
+				if (skip) {
+					await skipPlace(number, place, skip);
+					result.skipped += 1;
+				} else if (await payPlace(season, place, chests)) {
+					result.paid += 1;
+				}
+			}
+		);
 	}
+	failures.throwIfAny(`players did not get their reward for season ${number}`);
 	await finish(season, now);
 	clearCache("seasons:");
 	return result;

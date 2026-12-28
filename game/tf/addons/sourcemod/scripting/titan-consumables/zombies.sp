@@ -446,7 +446,7 @@ bool Zombies_RaiseGrave(int client, const float at[3], int team)
 {
 	float spot[3];
 	char reason[96] = "the round is over";
-	if (GameRules_GetRoundState() != RoundState_RoundRunning || !Zombies_GraveAllowed(at, spot, reason, sizeof(reason)))
+	if (!NextDeath_RoundCounts() || !Zombies_GraveAllowed(at, spot, reason, sizeof(reason)))
 	{
 		LogMessage("%s: %L refunded (%s)", ZOMBIES_GRAVE_NAME, client, reason);
 		return false;

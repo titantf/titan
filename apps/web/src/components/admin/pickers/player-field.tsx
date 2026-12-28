@@ -203,12 +203,12 @@ export function PlayerField({
 				<PlayerSummary balances={balances} player={value} />
 			) : (
 				<button
-					className="flex h-10 w-full items-center gap-2 rounded-lg border border-input border-dashed px-3 text-left text-muted-foreground text-sm outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
+					className="flex h-10 w-full items-center gap-2 rounded-lg bg-input px-3 text-left text-muted-foreground text-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 					onClick={() => setOpen(true)}
 					type="button"
 				>
-					<SearchIcon aria-hidden className="size-4" />
-					Choose a player: name, SteamID or profile link
+					<SearchIcon aria-hidden className="size-4 shrink-0" />
+					<span className="truncate">Name, SteamID or profile link</span>
 				</button>
 			)}
 			<PickerShell

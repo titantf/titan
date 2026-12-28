@@ -145,6 +145,8 @@ export type HistoryPlayer = z.infer<typeof historyPlayerSchema>;
 
 /** A store item as history and feed rows show it. */
 export const historyItemSchema = z.object({
+	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
+	colouredName: z.string().optional(),
 	id: z.string(),
 	image: z.string(),
 	name: z.string(),
@@ -201,6 +203,7 @@ export type HistoryEvent = z.infer<typeof historyEventSchema>;
  * Where a copy is now. `held`: in a player's inventory. `staked`: a game, a
  * giveaway, the lottery or a mystery box holds it (location `bank`).
  * `collected`: it is in its owner's collection book (`bank` too, #1821).
+ * `away`: a pet on an expedition or in a stadium (`bank` too, #3612, #3613).
  * `revoked`: the site took a title back and nobody holds it now (#843).
  */
 export const ITEM_STATES = [
@@ -208,6 +211,7 @@ export const ITEM_STATES = [
 	"listed",
 	"staked",
 	"collected",
+	"away",
 	"used",
 	"destroyed",
 	"revoked",

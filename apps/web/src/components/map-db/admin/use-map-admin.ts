@@ -9,6 +9,7 @@ import type {
 } from "@hype/contracts/maps-admin";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "@/lib/api-client";
+import { pollInterval, retryUpTo } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 import { isRouteMissing, ROUTES_NOT_LIVE } from "./map-admin-logic";
@@ -21,7 +22,7 @@ const base = (name: string) => `/api/admin/maps/${encodeURIComponent(name)}`;
 
 /** A route that is not there yet is not asked again. */
 const retry = (count: number, error: unknown) =>
-	!isRouteMissing(error) && count < 2;
+	!isRouteMissing(error) && retryUpTo(2)(count, error);
 
 export function useMapAdminList(filter: MapAdminFilter, q: string) {
 	return useQuery({
@@ -44,7 +45,8 @@ export function useMapAdminDetail(name: string) {
 		// While the rig works on this map, look again every 15 s.
 		refetchInterval: (query) => {
 			const status = query.state.data?.capture.status;
-			return status === "queued" || status === "running" ? 15_000 : false;
+			const working = status === "queued" || status === "running";
+			return pollInterval(working ? 15_000 : false, query.state);
 		},
 		retry,
 	});

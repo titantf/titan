@@ -132,7 +132,7 @@ function WalletRows({
 				{(rows) => (
 					<div className="space-y-3">
 						<LedgerRows items={rows} />
-						<LoadMore query={query} />
+						<LoadMore noun="entries" query={query} />
 					</div>
 				)}
 			</QueryView>
@@ -178,7 +178,7 @@ function ItemRows({
 			{(rows) => (
 				<div className="space-y-3">
 					<ItemLedgerRows items={rows} />
-					<LoadMore query={query} />
+					<LoadMore noun="entries" query={query} />
 				</div>
 			)}
 		</QueryView>

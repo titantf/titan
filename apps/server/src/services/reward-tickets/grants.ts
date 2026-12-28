@@ -10,7 +10,7 @@ import {
 	type RewardTicketSource,
 } from "@hype/db";
 
-import { clawbackTickets, creditTickets } from "./ledger";
+import { clawbackTickets, creditTickets, noteTickets } from "./ledger";
 
 type ClientSession = mongoose.ClientSession;
 type Id = string | mongoose.Types.ObjectId;
@@ -60,18 +60,22 @@ export async function grantForApproval(
 ): Promise<number | null> {
 	const existing = await RewardTicketGrantModel.findOne(
 		{ source, sourceId },
-		{ active: 1 }
+		{ active: 1, kept: 1 }
 	)
 		.session(session)
-		.lean<{ _id: unknown; active?: boolean }>();
+		.lean<{ _id: unknown; active?: boolean; kept?: number }>();
 	if (existing?.active) {
 		return null;
 	}
+	// Spent before the reversal, so the player still has the worth of them.
+	const kept = existing?.kept ?? 0;
+	const due = Math.max(0, amount - kept);
 	const set = {
 		active: true,
 		amount,
 		approvedAt: new Date(),
 		approvedBy: actorId,
+		kept: Math.max(0, kept - amount),
 		reversedAt: null,
 		reversedBy: null,
 		userId,
@@ -93,18 +97,18 @@ export async function grantForApproval(
 	if (amount <= 0) {
 		return 0;
 	}
-	await creditTickets(
-		userId,
-		amount,
-		{
-			actorId,
-			reason: REASONS[source].approve,
-			refId: sourceId,
-			refType: source,
-		},
-		session
-	);
-	return amount;
+	const line = {
+		actorId,
+		reason: REASONS[source].approve,
+		refId: sourceId,
+		refType: source,
+	};
+	if (due > 0) {
+		await creditTickets(userId, due, line, session);
+	} else {
+		await noteTickets(userId, line, session);
+	}
+	return due;
 }
 
 /**
@@ -138,7 +142,7 @@ export async function reverseApproval(
 	if (amount <= 0) {
 		return 0;
 	}
-	await clawbackTickets(
+	const taken = await clawbackTickets(
 		grant.userId,
 		amount,
 		{
@@ -150,5 +154,12 @@ export async function reverseApproval(
 		},
 		session
 	);
+	if (taken < amount) {
+		await RewardTicketGrantModel.updateOne(
+			{ source, sourceId },
+			{ $inc: { kept: amount - taken } },
+			{ session }
+		);
+	}
 	return amount;
 }

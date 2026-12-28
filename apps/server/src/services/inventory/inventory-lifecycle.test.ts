@@ -151,6 +151,24 @@ describe("sell-back after a sale", () => {
 		expect((await sellItem(owner, String(dropped))).payout).toBe(600);
 	});
 
+	test("never pays less than the seller was shown (#3885)", async () => {
+		const item = await makeItem({ price: 1000 });
+		const [id] = await grantItems(owner, item._id);
+		const sell = (expectedPayout: number) =>
+			sellItem(owner, String(id), { expectedPayout });
+		// The day's sale starts while the item is open.
+		await StoreItemModel.updateOne({ _id: item._id }, { $set: { sale: 0.5 } });
+		await expect(sell(600)).rejects.toMatchObject({
+			code: "PRICE_CHANGED",
+			message: "The shop now pays $3.00 for this item. Nothing was sold.",
+			status: 409,
+		});
+		expect(await InventoryItemModel.countDocuments({ _id: id })).toBe(1);
+		// It ends again: more than was shown is paid.
+		await StoreItemModel.updateOne({ _id: item._id }, { $set: { sale: 0 } });
+		expect((await sell(300)).payout).toBe(600);
+	});
+
 	test("paid price survives a stake that comes back", async () => {
 		const item = await makeItem({ price: 1000 });
 		const [id] = await grantItems(owner, item._id, 1, undefined, {

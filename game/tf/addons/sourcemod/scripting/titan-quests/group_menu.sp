@@ -213,8 +213,8 @@ static void GroupMenu_DrawPage(int client, int slot)
 	bool party = g_Group[slot].scope == GroupScope_Party;
 	if (!party || Group_InParty(client))
 	{
-		QL_Remaining(Group_SecondsLeft(client, slot), left, sizeof(left));
-		Format(about, sizeof(about), "%s\n%s %s", about, party ? "Your party ends in" : "Starts again in", left);
+		QL_Remaining(Group_SecondsLeft(), left, sizeof(left));
+		Format(about, sizeof(about), "%s\nStarts again in %s", about, left);
 	}
 
 	Menu menu = new Menu(GroupMenu_PageHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);

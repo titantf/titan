@@ -6,7 +6,33 @@ import { DrawerGrip } from "@hype/ui/components/drawer-grip";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import type * as React from "react";
-import { useRef } from "react";
+import {
+	createContext,
+	useContext,
+	useEffect,
+	useId,
+	useMemo,
+	useReducer,
+	useRef,
+} from "react";
+
+/**
+ * How many titles and descriptions have left the window. Base UI forgets the
+ * window's name when any title goes, also when another one took its place: a
+ * placeholder's title fades out after the loaded one is in. The one that stays
+ * then takes a new id, which tells the window its name again.
+ */
+const PartsGone = createContext<{ gone: number; onGone: () => void }>({
+	gone: 0,
+	onGone: () => undefined,
+});
+
+function usePartId(id: string | undefined): string {
+	const own = useId();
+	const { gone, onGone } = useContext(PartsGone);
+	useEffect(() => onGone, [onGone]);
+	return id ?? `${own}-${gone}`;
+}
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
 	return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -58,6 +84,8 @@ function DialogContent({
 	phone?: "drawer" | "own";
 }) {
 	const swipeClose = useRef<HTMLButtonElement>(null);
+	const [gone, onGone] = useReducer((count: number) => count + 1, 0);
+	const parts = useMemo(() => ({ gone, onGone }), [gone]);
 	const drawer = phone === "drawer";
 	return (
 		<DialogPortal>
@@ -104,7 +132,7 @@ function DialogContent({
 						/>
 					</>
 				) : null}
-				{children}
+				<PartsGone.Provider value={parts}>{children}</PartsGone.Provider>
 				{showCloseButton && (
 					<DialogPrimitive.Close
 						data-slot="dialog-close"
@@ -165,11 +193,13 @@ function DialogFooter({
 	);
 }
 
-function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
+function DialogTitle({ className, id, ...props }: DialogPrimitive.Title.Props) {
+	const partId = usePartId(id);
 	return (
 		<DialogPrimitive.Title
 			className={cn("font-medium text-base leading-none", className)}
 			data-slot="dialog-title"
+			id={partId}
 			{...props}
 		/>
 	);
@@ -177,8 +207,10 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
 
 function DialogDescription({
 	className,
+	id,
 	...props
 }: DialogPrimitive.Description.Props) {
+	const partId = usePartId(id);
 	return (
 		<DialogPrimitive.Description
 			className={cn(
@@ -186,6 +218,7 @@ function DialogDescription({
 				className
 			)}
 			data-slot="dialog-description"
+			id={partId}
 			{...props}
 		/>
 	);

@@ -87,6 +87,24 @@ describe("the leader", () => {
 	});
 });
 
+test("who is out takes the invites they sent along, not those of others", () => {
+	const open = partyOf([one, two], { joinMode: "invite" });
+	const party = withInvite(
+		withInvite(open, three, two.userId, NOW),
+		four,
+		one.userId,
+		NOW
+	);
+	for (const next of [
+		withoutMember(party, two.userId),
+		withRemoved(party, two.userId),
+	]) {
+		expect(next?.invites.map((invite) => invite.steamId)).toEqual([
+			four.steamId,
+		]);
+	}
+});
+
 describe("silence", () => {
 	test("away after a minute, out after a quarter of an hour", () => {
 		const away = seen(partyOf([one, two]), two, PARTY_AWAY_MS + 1);

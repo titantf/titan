@@ -11,14 +11,15 @@ export const LIVE_STREAMS_PER_SESSION = 6;
 /** Open streams of one user over all sessions (devices, apps). */
 export const LIVE_STREAMS_PER_USER = 12;
 /**
- * Open streams from one address (IPv6: one /64), signed in or not. Wide
- * enough for a shared address (campus, carrier NAT).
+ * Open signed-out streams from one address (IPv6: one /64). A signed-in player
+ * has the caps above: a school or a mobile network has many more than 30
+ * players behind one address.
  */
 export const LIVE_STREAMS_PER_IP = 30;
 /**
- * Open streams from one IPv6 /48, the block one site or subscriber can get:
- * without it, one /48 could fill the whole process at 30 per /64. An IPv4
- * address is its own network, so for IPv4 only the per-address cap counts.
+ * Open streams from one network, signed in or not: an IPv4 address, or an IPv6
+ * /48, the block one site or subscriber can get. Without it, one of them could
+ * fill the whole process.
  */
 export const LIVE_STREAMS_PER_NETWORK = 300;
 /** Open streams of this process, everyone together. */
@@ -41,7 +42,7 @@ export interface LiveStreamOwner {
 export interface OpenLiveStream extends LiveStreamOwner {
 	/** End the stream (set once the connection exists). */
 	close: (reason: LiveCloseReason) => void;
-	/** The address bucket the per-address cap counts. */
+	/** The address bucket the cap on signed-out streams counts. */
 	ipKey: string;
 	/** Row of the running launcher while the stream is open. */
 	launcherId: string | null;
@@ -88,7 +89,7 @@ export function takeLiveStream(owner: LiveStreamOwner): OpenLiveStream {
 		if (userId !== null && stream.viewer.userId === userId) {
 			ofUser += 1;
 		}
-		if (stream.ipKey === ipKey) {
+		if (stream.viewer.userId === null && stream.ipKey === ipKey) {
 			ofIp += 1;
 		}
 		if (stream.networkKey === networkKey) {
@@ -104,7 +105,7 @@ export function takeLiveStream(owner: LiveStreamOwner): OpenLiveStream {
 	if (ofUser >= LIVE_STREAMS_PER_USER) {
 		refuse("for this account");
 	}
-	if (ofIp >= LIVE_STREAMS_PER_IP) {
+	if (userId === null && ofIp >= LIVE_STREAMS_PER_IP) {
 		refuse("from this address");
 	}
 	if (ofNetwork >= LIVE_STREAMS_PER_NETWORK) {

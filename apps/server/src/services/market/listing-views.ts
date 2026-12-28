@@ -7,6 +7,7 @@ import type {
 	Listing as ListingView,
 	ListingWant,
 } from "@hype/contracts/market";
+import { BROWSE_MAX_GROUPS } from "@hype/contracts/market-browse-limits";
 import type { CursorPage } from "@hype/contracts/pagination";
 import {
 	InventoryItemModel,
@@ -207,8 +208,9 @@ const readListingOverview = Effect.gen(function* () {
 					},
 				},
 			},
-			{ $sort: { count: -1 } },
-			{ $limit: 500 },
+			// The same items as the Marketplace list (./browse-index).
+			{ $sort: { count: -1, _id: 1 } },
+			{ $limit: BROWSE_MAX_GROUPS },
 		])
 	);
 	const ids = groups.map((g) => g._id);

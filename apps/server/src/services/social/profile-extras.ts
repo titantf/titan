@@ -147,8 +147,8 @@ export async function listUserThreads(
 
 /**
  * load_posts.php interleave: forum threads created inside the time window of a
- * feed page (first page: newer than the oldest post; later pages: between the
- * oldest and newest post of the page). Threads by players the viewer blocked
+ * feed page (first page: newer than the oldest post; later pages: also no newer
+ * than the last post of the page before). Threads by players the viewer blocked
  * are left out.
  */
 export async function threadsInWindow(

@@ -132,12 +132,15 @@ function PostWindow({
  * player's guestbook. `startListed`: it opens with the list.
  */
 export function NewPostDialog({
+	finalFocus,
 	guestbook,
 	onOpenChange,
 	open,
 	startListed = false,
 	userId,
 }: {
+	/** What gets the focus back on close, when the window has a fixed opener. */
+	finalFocus?: RefObject<HTMLElement | null>;
 	guestbook: GuestbookTarget | null;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
@@ -161,6 +164,7 @@ export function NewPostDialog({
 			    does, and both stay pinned). */}
 			<DialogContent
 				className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-[560px]"
+				finalFocus={finalFocus}
 				showCloseButton={false}
 			>
 				<PostWindow

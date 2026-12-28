@@ -31,6 +31,7 @@ import { withCurrency } from "@/components/core/currency-amount";
 import { categoryOf } from "@/components/core/notification-categories";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import { api } from "@/lib/api-client";
+import { followOnPage } from "@/lib/follow-on-page";
 import { toast } from "@/lib/toast";
 import { isToldHere } from "@/lib/told-here";
 import type { CursorPage, NotificationItem } from "@/lib/types";
@@ -75,7 +76,10 @@ export function SystemNotice({
 					<Link
 						className={toastActionClass}
 						href={href as Route}
-						onClick={onClose}
+						onClick={(event) => {
+							followOnPage(event, href);
+							onClose();
+						}}
 						prefetch={false}
 					>
 						{notice.type === INTERESTED_NOTICE ? "Join" : "View"}

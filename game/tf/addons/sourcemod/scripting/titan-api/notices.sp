@@ -1,6 +1,9 @@
 // titan-api: notices of the server (`notices` of a batch or revs answer) to
 // TitanAPI_OnNotice, each one once. A completion of a player who left, or who
-// is still loading the next map, is kept and shown on their next join (#1516).
+// is still loading the next map, is kept and shown on their next join (#1516),
+// and so are level-ups, weekly rewards, pass levels and farm seeds (#3937).
+
+#include <titan/common/format>
 
 /** Every notice of `list`; frees it. */
 void Notices_Dispatch(JSONArray list)
@@ -34,8 +37,9 @@ void Notices_Dispatch(JSONArray list)
 		{
 			if (keep)
 			{
-				char key[STEAMID_LEN + 64];
+				char key[STEAMID_LEN + 128];
 				Format(key, sizeof(key), "late:%s:%d.%s", steamid, SeqFromEventId(eventId), about);
+				StrCat(key, sizeof(key), kind); // one batch can reach a level and a pass level of the same number
 				Store_KvSet(key, late);
 			}
 			else
@@ -171,6 +175,43 @@ static bool Notices_LateText(const char[] kind, JSONObject data, char[] out, int
 			Format(got, sizeof(got), "%s%s%s", got, got[0] != '\0' ? ", " : "", name);
 		}
 		strcopy(out, maxlen, "Your team finished its team contract.");
+	}
+	else if (StrEqual(kind, "economy.levelReward"))
+	{
+		// `economy.levelUp` comes with it and says no more than this one (#3937).
+		int level = data.HasKey("level") && !data.IsNull("level") ? data.GetInt("level") : 0;
+		int cents = data.HasKey("cents") && !data.IsNull("cents") ? data.GetInt("cents") : 0;
+		int levels = data.HasKey("levels") && !data.IsNull("levels") ? data.GetInt("levels") : 1;
+		if (level <= 1)
+		{
+			return false;
+		}
+		Titan_FormatCredits(cents, got, sizeof(got));
+		if (levels > 1)
+		{
+			Format(got, sizeof(got), "%s and %d chests", got, levels);
+		}
+		else if (Notices_Text(data, "chest", name, sizeof(name)))
+		{
+			Format(got, sizeof(got), "%s and a chest (%s)", got, name);
+		}
+		FormatEx(out, maxlen, "You reached Level %d.", level);
+	}
+	else if (StrEqual(kind, "players.weeklyReward"))
+	{
+		Notices_Text(data, "label", got, sizeof(got));
+		FormatEx(out, maxlen, "You played %d hours in 7 days.", data.GetInt("hours"));
+	}
+	else if (StrEqual(kind, "battlepass.levelUp"))
+	{
+		Notices_Text(data, "campaign", name, sizeof(name));
+		Wait_ItemNames(data, got, sizeof(got));
+		FormatEx(out, maxlen, "Your %s Battle Pass reached Level %d.", name, data.GetInt("level"));
+	}
+	else if (StrEqual(kind, "farm.seedFound"))
+	{
+		Notices_Text(data, "cropName", name, sizeof(name));
+		FormatEx(out, maxlen, "You found a %s seed. Plant it with !farm.", name);
 	}
 	else if (StrEqual(kind, "economy.welcomeBoost"))
 	{

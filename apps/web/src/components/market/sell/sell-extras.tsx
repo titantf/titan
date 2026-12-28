@@ -22,6 +22,21 @@ import type { WantDraft } from "./sell-for-items";
 
 export type SellMode = "credits" | "items";
 
+/** A waiting buy order the seller is asked about, and the copy it is for. */
+export interface AskedOffer {
+	cents: number;
+	copyId: string;
+}
+
+/**
+ * Cents of the asked buy order, for the copy it was asked about only: another
+ * copy picked afterwards has its own buyers, or none.
+ */
+export const offerFor = (
+	asked: AskedOffer | null,
+	copyId: string | undefined
+): number | null => (asked && asked.copyId === copyId ? asked.cents : null);
+
 /**
  * What the sell dialog needs beyond a plain credit listing: the "Sell for"
  * mode with the chosen wants, and the buy order a seller could sell into
@@ -35,8 +50,8 @@ export function useSellExtras(
 	const t = useT();
 	const [mode, setMode] = useState<SellMode>("credits");
 	const [wants, setWants] = useState<WantDraft[]>([]);
-	// Cents of the waiting buy order the seller is being asked about.
-	const [offer, setOffer] = useState<number | null>(null);
+	const [asked, setAsked] = useState<AskedOffer | null>(null);
+	const copyId = selected?.inventoryItemId;
 	const itemId = selected?.item.id;
 	const quote = useQuery({
 		enabled: open && Boolean(itemId) && mode === "credits",
@@ -45,7 +60,7 @@ export function useSellExtras(
 	});
 	const reset = () => {
 		setWants([]);
-		setOffer(null);
+		setAsked(null);
 		setMode("credits");
 	};
 	const sellNow = useMarketAction(
@@ -67,14 +82,16 @@ export function useSellExtras(
 	);
 	return {
 		mode,
-		offer,
+		/** Cents of the waiting buy order the seller is being asked about. */
+		offer: offerFor(asked, copyId),
 		reset,
 		sellNow,
 		setMode: (next: SellMode) => {
 			setMode(next);
-			setOffer(null);
+			setAsked(null);
 		},
-		setOffer,
+		setOffer: (cents: number | null) =>
+			setAsked(cents === null || !copyId ? null : { cents, copyId }),
 		setWants,
 		/** Cents a waiting buyer pays, when the typed price is at or below it. */
 		waitingFor(price: string): number | null {

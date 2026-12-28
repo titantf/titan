@@ -190,6 +190,20 @@ test("signed in: the popup restores per-minute polling and the badge", async () 
 	await expect
 		.poll(() => worker.evaluate(() => chrome.action.getBadgeText({})))
 		.toBe("3");
+	// Chrome's own small size for extension pages must not win: every line is
+	// at least 12px, in the bundled font.
+	const text = await popup.evaluate(async () => {
+		await document.fonts.ready;
+		const sizes = [...document.querySelectorAll("main *")]
+			.filter((el) => el.textContent?.trim())
+			.map((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+		return {
+			font: document.fonts.check('14px "Hanken Grotesk"'),
+			smallest: Math.min(...sizes),
+		};
+	});
+	expect(text.font).toBe(true);
+	expect(text.smallest).toBeGreaterThanOrEqual(12);
 	await shoot(popup, "signed-in");
 	await popup.close();
 });

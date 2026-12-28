@@ -284,14 +284,17 @@ WaveSchedule
 			
 			TotalCurrency 1200								
 				
-				TFBot
+				RandomChoice
 				{
-					Template T_TFBot_Scout_Melee
-				}
-				TFBot
-				{
-					Class Pyro									// Type of bot to spawn.
-					Skill Normal 								// Skill level of bot. options are Easy, Normal, Hard, Expert in ascending difficulty.
+					TFBot
+					{
+						Template T_TFBot_Scout_Melee
+					}
+					TFBot
+					{
+						Class Pyro									// Type of bot to spawn.
+						Skill Normal 								// Skill level of bot. options are Easy, Normal, Hard, Expert in ascending difficulty.
+					}
 				}
 		}
 		WaveSpawn 
@@ -492,29 +495,32 @@ WaveSchedule
 			
 			TotalCurrency 4800								
 				
-				TFBot
+				RandomChoice
 				{
-					Template T_TFBot_Giant_Soldier
-				}
-				TFBot
-				{
-					Template T_TFBot_Giant_Pyro
-				}
-				TFBot
-				{
-					Template T_TFBot_Giant_Scout
-				}
-				TFBot
-				{
-					Template T_TFBot_Giant_Demoman
-				}
-				TFBot
-				{
-					Template T_TFBot_Giant_Heavyweapons
-				}
-				TFBot
-				{
-					Template T_TFBot_Giant_Medic
+					TFBot
+					{
+						Template T_TFBot_Giant_Soldier
+					}
+					TFBot
+					{
+						Template T_TFBot_Giant_Pyro
+					}
+					TFBot
+					{
+						Template T_TFBot_Giant_Scout
+					}
+					TFBot
+					{
+						Template T_TFBot_Giant_Demoman
+					}
+					TFBot
+					{
+						Template T_TFBot_Giant_Heavyweapons
+					}
+					TFBot
+					{
+						Template T_TFBot_Giant_Medic
+					}
 				}
 			}
 		}

@@ -348,6 +348,33 @@ describe("given back", () => {
 		expect(own.items[0]?.status).toBe("refunded");
 		expect(own.items[0]?.pocket).toBeNull();
 	});
+
+	test("a round that cannot be returned does not stop the next one (#4030)", async () => {
+		const users = [
+			await makeUser({ luckycoins: 100 }),
+			await makeUser({ luckycoins: 100 }),
+		];
+		for (const [i, table] of (["scrap", "reclaimed"] as const).entries()) {
+			// biome-ignore lint/performance/noAwaitInLoops: one bet after the other
+			const { number } = await ensureOpenRound(table);
+			await placeBets(users[i]?.id as string, {
+				bets: [{ coins: 10, spot: "red" }],
+				round: number,
+				table,
+			});
+		}
+		const all = () => Promise.all(users.map(coinsOf));
+		expect(await all()).toEqual([90, 90]);
+		armed = failOnCall(LedgerEntryModel, "insertMany");
+		await expect(returnHeldCoins()).rejects.toThrow(
+			"1 games with Lucky Coins could not be ended"
+		);
+		armed.restore();
+		expect((await all()).sort()).toEqual([100, 90]);
+		expect(await returnHeldCoins()).toBe(1);
+		expect(await all()).toEqual([100, 100]);
+		expect(await returnHeldCoins()).toBe(0);
+	});
 });
 
 describe("fairness", () => {

@@ -157,7 +157,7 @@ test("an item moves from the account menu to the sidebar and back", async ({
 	await customise(page);
 	const sidebar = await order(page);
 	const explore = await order(page, "Explore");
-	expect(explore[0]).toBe("studio.film");
+	expect(explore).toContain("studio.film");
 
 	// Studio, dragged by its name to just above the sidebar's last row.
 	const studio = page.locator('[data-row="studio.film"]');
@@ -177,14 +177,17 @@ test("an item moves from the account menu to the sidebar and back", async ({
 		"studio.film",
 		...sidebar.slice(-1),
 	]);
-	expect(await order(page, "Explore")).toEqual(explore.slice(1));
+	const left = explore.filter((id) => id !== "studio.film");
+	expect(await order(page, "Explore")).toEqual(left);
 
 	// A page steps out of its submenu, to the row above it.
 	await page.getByRole("button", { name: "Pages in Help and support" }).click();
 	const help = page.locator('[data-row="help"] [data-grip]');
 	await help.focus();
 	await page.keyboard.press("ArrowUp");
-	expect((await order(page, "Explore"))[0]).toBe("help");
+	const stepped = await order(page, "Explore");
+	expect(stepped.indexOf("help")).toBe(left.indexOf("menu.help"));
+	expect(stepped.indexOf("menu.help")).toBe(left.indexOf("menu.help") + 1);
 	await expect(help).toBeFocused();
 
 	// The rail and the menu follow at once, and after a reload.

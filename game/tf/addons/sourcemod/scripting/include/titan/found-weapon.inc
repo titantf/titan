@@ -404,6 +404,7 @@ public void TitanFound_OnKept(TitanEventStatus status, const char[] eventId, con
 	Function callback = pack.ReadCell() ? pack.ReadFunction() : INVALID_FUNCTION;
 	delete pack;
 	bool kept = status == TitanEvent_Applied || status == TitanEvent_Duplicate;
+	bool later = !kept && StrEqual(code, TITAN_FOUND_LATER_CODE);
 	char copy[32];
 	if (kept)
 	{
@@ -415,7 +416,7 @@ public void TitanFound_OnKept(TitanEventStatus status, const char[] eventId, con
 	}
 	else
 	{
-		LogMessage("kept weapon of [U:1:%d]: \"%s\" was not saved, status %d code %s", account, title, status, code[0] != '\0' ? code : "-");
+		LogMessage("kept weapon of [U:1:%d]: \"%s\" was %s, status %d code %s", account, title, later ? "held for later" : "not saved", status, code[0] != '\0' ? code : "-");
 	}
 	if (client != 0 && IsClientInGame(client))
 	{
@@ -424,6 +425,10 @@ public void TitanFound_OnKept(TitanEventStatus status, const char[] eventId, con
 		if (kept)
 		{
 			Titan_PrintPlain(client, "%s is in your Titan inventory now. Dropping it here does not take it away.", painted);
+		}
+		else if (later)
+		{
+			Titan_PrintPlain(client, "%s comes into your Titan inventory a bit later, as this server has given out all it can for now.", painted);
 		}
 		else
 		{

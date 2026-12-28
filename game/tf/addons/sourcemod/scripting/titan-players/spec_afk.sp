@@ -113,6 +113,10 @@ public Action SpecAfk_OnClientCommand(int client, const char[] command, int argc
 			return Plugin_Continue; // `!afk` itself switches the state, right after this
 		}
 	}
+	if (SpecAfk_Returns(s_bSpectated[client], Idle_IsAway(client), Idle_IsManual(client)))
+	{
+		s_bQuiet[client] = true; // idlesystem sees no commands, and the clock here had not run out yet
+	}
 	SpecAfk_OnInput(client, command);
 	return Plugin_Continue;
 }

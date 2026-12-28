@@ -407,7 +407,6 @@ export default function NotificationSettingsScreen() {
 						{PUSH_CATEGORIES.map((category) => (
 							<ToggleRow
 								description={CATEGORY_LABELS[category].description}
-								disabled={!data.push}
 								key={category}
 								label={CATEGORY_LABELS[category].label}
 								onChange={(value) =>
@@ -421,8 +420,7 @@ export default function NotificationSettingsScreen() {
 					<SectionTitle>Quiet hours</SectionTitle>
 					<View className="border-border border-t">
 						<ToggleRow
-							description={`No pushes between ${formatMinuteOfDay(quiet.start)} and ${formatMinuteOfDay(quiet.end)}`}
-							disabled={!data.push}
+							description={`No notifications on your phone, in the browser or the launcher between ${formatMinuteOfDay(quiet.start)} and ${formatMinuteOfDay(quiet.end)}. They stay in your inbox.`}
 							label="Quiet hours"
 							onChange={(enabled) => setQuiet({ enabled })}
 							value={quiet.enabled}

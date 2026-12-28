@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	chooseLines,
 	LINES,
-	onlyClient,
+	noServer,
 	trialGroups,
 	trialJobs,
 	workInLines,
@@ -37,8 +37,19 @@ describe("the test groups of a trial", () => {
 		`diff --git a/${before} b/${path}`;
 	const page = file("apps/web/src/app/(site)/shop/page.tsx");
 
-	test("a change to client folders alone needs group 0 alone", () => {
-		expect(onlyClient([page, file("packages/ui/src/card.tsx")])).toBe(true);
+	test("a change without server code needs group 0 alone", () => {
+		for (const other of [
+			file("packages/ui/src/card.tsx"),
+			file("game/tf/addons/sourcemod/scripting/titan-mvm.sp"),
+			file("game/server/setup.sh", "game/server/old.sh"),
+			file("apps/fumadocs/content/docs/index.mdx"),
+			file("docs/game/API.md"),
+			file("scripts/game/lint.sh"),
+			file(".github/workflows/game.yml"),
+			file("apps/server/src/routes/live.routes.test.ts"),
+		]) {
+			expect(noServer([page, other])).toBe(true);
+		}
 		expect(trialGroups([0, 1, 2, 3, 4], true)).toEqual([0]);
 	});
 
@@ -48,11 +59,18 @@ describe("the test groups of a trial", () => {
 			file("apps/web/src/moved.ts", "packages/contracts/src/moved.ts"),
 			file("apps/web/package.json"),
 			file("apps/website/a.ts"),
+			file("apps/server/src/testing/db.ts"),
+			file("apps/server/src/made.test.ts", "apps/server/src/made.ts"),
+			file("apps/trade-bot/src/processor.ts"),
+			file("packages/game-contract/src/index.ts"),
+			file("scripts/ci/test-group.sh"),
+			file("game/package.json"),
+			file("bun.lock"),
 			'diff --git "a/apps/web/\\303\\251.ts" "b/apps/web/\\303\\251.ts"',
 		]) {
-			expect(onlyClient([page, other])).toBe(false);
+			expect(noServer([page, other])).toBe(false);
 		}
-		expect(onlyClient([])).toBe(false);
+		expect(noServer([])).toBe(false);
 		expect(trialGroups([0, 1, 2, 3, 4], false)).toEqual([0, 1, 2, 3, 4]);
 	});
 
@@ -64,10 +82,23 @@ describe("the test groups of a trial", () => {
 	});
 });
 
+describe("the jobs of a trial", () => {
+	test("type check and lint share one job, each can be asked for alone", () => {
+		expect(trialJobs("types lint", [])).toEqual([
+			["checks", "Type check and lint"],
+		]);
+		expect(trialJobs("types", [])).toEqual([["checks", "Type check"]]);
+		expect(trialJobs("lint plugins", [])).toEqual([
+			["checks", "Lint"],
+			["plugins", "Game plugins"],
+		]);
+	});
+});
+
 describe("the line of each job", () => {
 	test("a full trial spreads over all lines, none twice as long as another", () => {
 		const lines = chooseLines(ALL, EMPTY, 0);
-		expect(Object.keys(lines).length).toBe(14);
+		expect(Object.keys(lines).length).toBe(12);
 		const work = workInLines(
 			ALL.map(([key, name]) => waiting(`${name}, side-${lines[key]}`))
 		);
@@ -83,13 +114,13 @@ describe("the line of each job", () => {
 		for (const turn of [0, 1, 2]) {
 			expect(
 				chooseLines(trialJobs("lint", []), workInLines(busy), turn)
-			).toEqual({ lint: 13 });
+			).toEqual({ checks: 13 });
 		}
 	});
 
 	test("trials sent together start in different lines", () => {
 		const first = [0, 1, 2].map(
-			(turn) => chooseLines(trialJobs("lint", []), EMPTY, turn).lint
+			(turn) => chooseLines(trialJobs("lint", []), EMPTY, turn).checks
 		);
 		expect(new Set(first).size).toBe(3);
 	});

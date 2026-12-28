@@ -5,6 +5,8 @@
 #define FARM_TOP_TITLE 420 // bytes: SourceMod caps a whole menu at 512
 #define FARM_TOP_NAME  18  // characters of a name
 
+static float s_fAskedAt[MAXPLAYERS + 1];
+
 void FarmTop_Open(int client)
 {
 	if (!FarmShop_Online())
@@ -12,6 +14,7 @@ void FarmTop_Open(int client)
 		Titan_PrintToChat(client, "The top 10 is not there right now. Try again in a moment.");
 		return;
 	}
+	s_fAskedAt[client] = GetEngineTime();
 	StringMap query = new StringMap();
 	TitanAPI_Get("/farm/targets/top", query, FarmTop_OnRead, GetClientUserId(client), FARM_TOP_CACHE);
 	delete query;
@@ -27,6 +30,11 @@ public void FarmTop_OnRead(int httpStatus, JSON body, const char[] error, any us
 	if (httpStatus != 200 || body == null)
 	{
 		Titan_PrintToChat(client, "The top 10 did not load. Try again in a moment.");
+		return;
+	}
+	if (GetEngineTime() - s_fAskedAt[client] > FARM_LATE) // no menu over a fight (#4035); the answer is kept for a minute
+	{
+		Titan_PrintToChat(client, "The top 10 is ready. Open it again in !farmshop.");
 		return;
 	}
 	char title[FARM_TOP_TITLE], line[128], name[MAX_NAME_LENGTH], fitted[MAX_NAME_LENGTH], number[16];

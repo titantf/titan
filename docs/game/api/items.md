@@ -954,6 +954,283 @@ Result:
 }
 ```
 
+### `items.stray.feed`
+
+Give the stray pet one owned food, which is used up. It may win the pet over, and then the pet is in the player's inventory; a rare one may run off instead. Refused without using the food up: the pet is gone or somebody else has it (`STRAY_GONE`), no such food (`NOT_OWNED`), or the player won all pets of today (`DAILY_LIMIT`).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 30/min per player | 400 d | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "food": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": ""
+        },
+        {
+          "type": "string",
+          "enum": [
+            "banana",
+            "bread",
+            "dalokohs",
+            "fishcake",
+            "robo_sandvich",
+            "sandvich",
+            "steak"
+          ]
+        }
+      ]
+    },
+    "stray": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "food",
+    "stray"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "favourite": {
+      "type": "boolean"
+    },
+    "food": {
+      "type": "string",
+      "enum": [
+        "banana",
+        "bread",
+        "dalokohs",
+        "fishcake",
+        "robo_sandvich",
+        "sandvich",
+        "steak"
+      ]
+    },
+    "left": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "ranOff": {
+      "type": "boolean"
+    },
+    "won": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "favourite",
+    "food",
+    "left",
+    "ranOff",
+    "won"
+  ]
+}
+```
+
+### `items.stray.gone`
+
+The stray pet left the map without an owner. A released pet waits for another turn. After `no_place` the server gets a new turn sooner. One that is gone already changes nothing.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | server | 1 | 10/min per server | 400 d | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reason": {
+      "type": "string",
+      "enum": [
+        "timeout",
+        "no_place",
+        "map_end"
+      ]
+    },
+    "stray": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "reason",
+    "stray"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+### `items.stray.next`
+
+Ask for the stray pet of this server: about a minute after a map starts and every 5 minutes. The server adds up the active play and answers with a pet when it is time, else with `null`. A pet that is still out comes back with the seconds it has left, also after a crash or a map change. Only official servers get one, and no idle server and no Slender Fortress map.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 60 s | server | 1 | 10/min per server | 400 d | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "activeSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "map": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "mode": {
+      "type": "string",
+      "maxLength": 64
+    }
+  },
+  "required": [
+    "activeSeconds",
+    "map",
+    "mode"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "stray": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "colour": {
+              "type": "string"
+            },
+            "effect": {
+              "type": "string"
+            },
+            "gender": {
+              "type": "string",
+              "enum": [
+                "female",
+                "male"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "stray",
+                "abandoned"
+              ]
+            },
+            "level": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "name": {
+              "type": "string"
+            },
+            "rarity": {
+              "type": "string",
+              "enum": [
+                "Common",
+                "Uncommon",
+                "Rare",
+                "Epic",
+                "Legendary",
+                "Mythic"
+              ]
+            },
+            "secondsLeft": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "skin": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "species": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "unusual": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "colour",
+            "effect",
+            "gender",
+            "id",
+            "kind",
+            "level",
+            "name",
+            "rarity",
+            "secondsLeft",
+            "size",
+            "skin",
+            "species",
+            "unusual"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "stray"
+  ]
+}
+```
+
 ### `items.tradeLink`
 
 After an in-game trade request was accepted, return the partner's website trade URL (secret generated server-side with `getOrCreateSecret`) and Steam trade-offer URL. Official servers only; both players must be present. The result is shown only to the requesting player and never broadcast.
@@ -1249,7 +1526,7 @@ A player picked up a weapon an MvM robot, giant robot or Legend dropped (titan-r
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | no | – | player | 1 | 6/min per player | 400 d | titan-robotweapons, titan-legends |
+| `value` | no | – | player | 1 | 30/min per player | 400 d | titan-robotweapons, titan-legends |
 
 Payload:
 
@@ -1803,6 +2080,31 @@ Hot paths: none
                   "minimum": 1,
                   "maximum": 9007199254740991
                 },
+                "stats": {
+                  "type": "object",
+                  "properties": {
+                    "attack": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "defence": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "health": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "attack",
+                    "defence",
+                    "health"
+                  ]
+                },
                 "title": {
                   "type": "string"
                 },
@@ -1829,6 +2131,7 @@ Hot paths: none
                 "size",
                 "skin",
                 "species",
+                "stats",
                 "title",
                 "titleColour",
                 "titleEffect"
@@ -2031,6 +2334,31 @@ Hot paths: none
                 "minimum": 1,
                 "maximum": 9007199254740991
               },
+              "stats": {
+                "type": "object",
+                "properties": {
+                  "attack": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "defence": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "health": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "attack",
+                  "defence",
+                  "health"
+                ]
+              },
               "title": {
                 "type": "string"
               },
@@ -2057,6 +2385,7 @@ Hot paths: none
               "size",
               "skin",
               "species",
+              "stats",
               "title",
               "titleColour",
               "titleEffect"

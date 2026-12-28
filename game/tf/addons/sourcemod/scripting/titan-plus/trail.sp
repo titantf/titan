@@ -151,10 +151,12 @@ bool Trail_Equip(int client)
 		return false;
 	}
 	g_iTrail[client] = EntIndexToEntRef(entity);
+	Effects_SetFlags(entity);
+	SDKHook(entity, SDKHook_SetTransmit, Hook_CustomTrailTransmit);
 	return true;
 }
 
-/** A trail of `type` in colour `hex` behind `client`, or -1. Everyone sees it unless the caller hooks it (disguise.sp). */
+/** A trail of `type` in colour `hex` behind `client`, or -1. The caller hooks who sees it. */
 int Trail_Create(int client, int type, const char[] hex)
 {
 	if (!Titan_CanSpawnEntity())

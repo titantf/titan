@@ -9,7 +9,7 @@ export function banEnd(ban: Pick<MeBan, "expiresAt" | "permanent">): string {
 	const at = new Date(ban.expiresAt).toLocaleString("en-US", {
 		day: "numeric",
 		hour: "2-digit",
-		hour12: false,
+		hourCycle: "h23",
 		minute: "2-digit",
 		month: "short",
 		year: "numeric",

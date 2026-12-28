@@ -34,7 +34,9 @@ export function Section({
 					</span>
 				) : null}
 			</h2>
-			<div className="grid gap-4 p-4 md:grid-cols-2">{children}</div>
+			<div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
+				{children}
+			</div>
 		</section>
 	);
 }

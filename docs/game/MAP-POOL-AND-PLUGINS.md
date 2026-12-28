@@ -185,7 +185,8 @@ once a map started with them.
 - Loaded or failed comes from the plugin report above. A version that fails goes
   back to the last one that worked on that server, or off when there is none,
   and the staff log says why. So does one after which the server stays silent
-  for 10 minutes.
+  for 10 minutes. A plugin the map or its game mode has off is not judged on
+  that map.
 - Refused: Titan's own plugins and files (`titan*`, the core plugins, everything
   the release repos manage), files with keys, other file types, any path outside
   `plugins`, `gamedata`, `translations`, `configs` and `data`, over 8 MB
@@ -254,7 +255,10 @@ On the game server (`titan-server/template.sp`):
 
 - Reads `template` from `/maps/pool` and `/plugins/wanted`.
 - Calls `GET /configs/current?map=<map>` after the map configs ran and applies
-  the settings and the per-map plugins. All of it is undone at the map end;
+  the per-map plugins, then the settings (a second later when it loaded a
+  plugin, so that plugin's own config file does not undo them). A plugin that is
+  off for the whole server is loaded from `plugins/disabled/` for the map. All
+  of it is undone at the map end;
   `sv_cheats` and `rcon*` are never applied.
 - Sends `template: {id, revision}`, or `null`, in `POST /plugins/report`.
 - A template change shows one chat line and applies at the next map change.

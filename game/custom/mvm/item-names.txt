@@ -7,6 +7,7 @@
 // <wrong name, any case><tab><the game's name>
  the kritzkrieg	The Kritzkrieg
  upgradeable tf_weapon_medigun	Upgradeable TF_WEAPON_MEDIGUN
+#tf_weapon_panicattack	Panic Attack Shotgun
 abhorrent appendages	The Abhorrent Appendages
 air raider	The Air Raider
 ali baba\'s wee booties	Ali Baba's Wee Booties
@@ -118,6 +119,8 @@ mk 50	The MK 50
 mountebank's masque	dec2014 Marauders Mask
 mvm gatebot light demo	MvM GateBot Light Demoman
 one-man army	The One-Man Army
+panic attack	Panic Attack Shotgun
+panic attack shotgun soldier	Panic Attack Shotgun
 panisher	The Panisher
 phlogistinator	The Phlogistinator
 physician's procedure mask	Medic Mask
@@ -134,6 +137,7 @@ rocket launcher	TF_WEAPON_ROCKETLAUNCHER
 runner's warm up	Runner's Warm-Up
 rusty reaper	The Rusty Reaper
 samur-eye	Demo Kabuto
+sand cannon	TF_WEAPON_ROCKETLAUNCHER
 sangu sleeves	The Sangu Sleeves
 scattergun	TF_WEAPON_SCATTERGUN
 scotsman's skullcutter	The Scotsman's Skullcutter
@@ -154,6 +158,7 @@ sticky jumper	Stickybomb Jumper
 strontium stove pipe	The Strontium Stove Pipe
 sub zero suit	The Sub Zero Suit
 sub-zero suit	The Sub Zero Suit
+sultan's cermonial	Sultan's Ceremonial
 sun on a stick	Sun-on-a-Stick
 surgeon's shako	dec2014 Surgeon's Shako
 surgeon's stahlhelm	The Surgeon's Stahlhelm
@@ -161,12 +166,18 @@ syringe gun	TF_WEAPON_SYRINGEGUN_MEDIC
 tartan shade	The Tartan Shade
 team captain	The Team Captain
 tf2_weapon_smg	TF_WEAPON_SMG
+tf_weapon_build_spy	TF_WEAPON_BUILDER_SPY
 tf_weapon_gernadelauncher	TF_WEAPON_GRENADELAUNCHER
+tf_weapon_granadelauncher	TF_WEAPON_GRENADELAUNCHER
 tf_weapon_quickfix	The Quick-Fix
 tf_weapon_rocket_launcher	TF_WEAPON_ROCKETLAUNCHER
+tf_weapon_rocketlauncer	TF_WEAPON_ROCKETLAUNCHER
 tf_weapon_rocketlauncher_fireball	The Dragon's Fury
+tf_weapon_shotung_hwg	TF_WEAPON_SHOTGUN_HWG
 tf_weapon_spy_sapper	TF_WEAPON_BUILDER_SPY
 tf_weapon_stickybomb_launcher	TF_WEAPON_PIPEBOMBLAUNCHER
+tf_weapon_submachinegun_sniper	TF_WEAPON_SMG
+tf_wepaon_scattergun	TF_WEAPON_SCATTERGUN
 the armored authority	Armored Authority
 the b.a.s.e jumper	The B.A.S.E. Jumper
 the backscatter	The Back Scatter
@@ -174,17 +185,20 @@ the batallion's backup	The Battalion's Backup
 the batsaber	Batsaber
 the battalions backup	The Battalion's Backup
 the batter's bracers	Batter's Bracers
+the batter's helm	Batter's Helmet
 the berliner's bucket helm	Berliner's Bucket Helm
 the big steel jaw of summer fun	Big Steel Jaw of Summer Fun
 the bigg man on campus	The B.M.O.C.
 the bonk boy	Bonk Boy
 the bonk helm	Bonk Helm
 the brain-warming wear	Brain-Warming Wear
+the brass beasr	The Brass Beast
 the brass bucket	Brass Bucket
 the brim-full of bullets	Brim-Full Of Bullets
 the bumble beenie	Bumble Beenie
 the chargin targe	The Chargin' Targe
 the chargin\' targe	The Chargin' Targe
+the claidhemomohr	The Claidheamohmor
 the commissar's coat	Commissar's Coat
 the cosa nostra cap	Cosa Nostra Cap
 the cow mangler 9000	The Cow Mangler 5000
@@ -200,6 +214,9 @@ the elf care provider	Elf Care Provider
 the elf esteem	Elf Esteem
 the eliminator's safeguard	The Eliminators Safeguard
 the essential accessories	MNC Mascot Outfit
+the eviction noitice	The Eviction Notice
+the familliar fez	The Familiar Fez
+the family buisness	The Family Business
 the fan o' war	The Fan O'War
 the fan o\'war	The Fan O'War
 the fancy fedora	Fancy Fedora
@@ -214,9 +231,11 @@ the flaregun	The Flare Gun
 the frying pan	Frying Pan
 the ghastly gibus	Ghastly Gibus
 the grenader's softcap	The Grenadier's Softcap
+the headless horseless horsemann's headtaker	The Horseless Headless Horseman's Headtaker
 the heavy harness	Heavy Harness
 the heer's helmet	Heer's Helmet
 the hound dog	Heavy Hair
+the huo long heater	The Huo Long Heatmaker
 the idiot box	Idiot Box
 the iron curtain	Iron Curtain
 the jumper's jeepcap	Jumper's Jeepcap
@@ -226,6 +245,7 @@ the mannhattan project	Explosive Mind
 the memory maker	Memory Maker
 the natascha	Natascha
 the old man frost	dec2014 The Big Papa
+the panic attack	Panic Attack Shotgun
 the planeswalker goggles	Scout MtG Hat
 the proof of purchase	Loyalty Reward
 the pyromancer's mask	Pyromancer's Mask
@@ -238,8 +258,10 @@ the runner's warm-up	Runner's Warm-Up
 the samur-eye	Demo Kabuto
 the scot bonnet	dec2014 Comforter
 the scotch bonnet	Scotch Bonnet
+the scotman's skullcutter	The Scotsman's Skullcutter
 the shin shredders	Shin Shredders
 the shooting star	Shooting Star
+the skullcutter	The Scotsman's Skullcutter
 the sniper rifle	TF_WEAPON_SNIPERRIFLE
 the snowcapped	Snowcapped
 the socked and loaded	Socked and Loaded
@@ -255,6 +277,7 @@ the vaccinator mvm	The Vaccinator
 the vintage tyrolean	Vintage Tyrolean
 the war head	War Head
 the war hood	Warhood
+the warp assassin	The Wrap Assassin
 the warrior's spirit	Warrior's Spirit
 the yule hog	Yule Hog
 thunderdome	Thunder Dome
@@ -265,7 +288,9 @@ trail-blazer	The Trail-Blazer
 triclops	The Triclops
 triggermans's tacticals	The Triggerman's Tacticals
 troublemaker's tossle cap	Scout Beanie
+tsar platnium	Tsar Platinum
 ttf max pistol	TTG Max Pistol
+tyrantium helm	Tyrantium Helmet
 u-clank-a	The U-clank-a
 upgradeable tf_weapon_pistol_scout	Upgradeable TF_WEAPON_PISTOL
 upgradeable tf_weapon_shotgun_hwg	TF_WEAPON_SHOTGUN_HWG

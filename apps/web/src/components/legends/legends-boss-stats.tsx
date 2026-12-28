@@ -13,7 +13,7 @@ import { Num } from "@/components/core/num";
 import { profileHref } from "@/components/site/user-chip";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
-import { livePoll } from "@/lib/query-policy";
+import { livePoll, retryUpTo } from "@/lib/query-policy";
 
 import { BossBoard } from "./legends-boss-board";
 import { BossBreakdowns, BossTimeline } from "./legends-boss-breakdown";
@@ -101,7 +101,7 @@ function BossBody(props: BossProps) {
 		queryKey: ["legends", "stats", legend.slot],
 		refetchInterval: livePoll(REFRESH_MS),
 		refetchIntervalInBackground: false,
-		retry: 1,
+		retry: retryUpTo(1),
 	});
 	// The fight news above reads the same stats, and may have them before this
 	// part (in its own Suspense) hydrates: the first draw waits, like the

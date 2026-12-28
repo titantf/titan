@@ -40,6 +40,15 @@ bool SpecAfk_IsInput(int buttons, int before, bool mouse)
 	return mouse || buttons != before;
 }
 
+/**
+ * Does a spectator command (a click, a vote, a chat line) bring this player back at once (#4064)? An arena mode
+ * put them in spectator, or they went there AFK. After `!afk` only a minute without input and then one does.
+ */
+bool SpecAfk_Returns(bool spectated, bool away, bool manual)
+{
+	return spectated && away && !manual;
+}
+
 /** A chat line, not a command such as `!afk`. */
 bool SpecAfk_IsChat(const char[] text)
 {

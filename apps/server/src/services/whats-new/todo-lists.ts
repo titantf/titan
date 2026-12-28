@@ -45,7 +45,7 @@ async function weeklyRewards(
 	{ steamId, weekly }: RewardProfile,
 	now: Date
 ): Promise<NewsTodo[]> {
-	const claimed = weeklyClaims(weekly);
+	const claimed = weeklyClaims(weekly, now);
 	const open = WEEKLY_REWARD_TIERS.filter((tier) => !claimed[tier.key]);
 	if (!steamId || open.length === 0) {
 		return [];

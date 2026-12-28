@@ -5,6 +5,7 @@
 import { PET_SLOT_ID, PET_SLOT_KEY, type PetCopy } from "@hype/contracts/pets";
 import { isPetBirthday } from "@hype/contracts/pets/age";
 import type { PetTitleView } from "@hype/contracts/pets/api";
+import { petBattleStats } from "@hype/contracts/pets/battle-stats";
 import { petHunger } from "@hype/contracts/pets/care";
 import { petGender } from "@hype/contracts/pets/gender";
 import {
@@ -77,6 +78,7 @@ export function petSlotView(
 		size: petSize(pet.genes, species),
 		skin: petSkin(pet.genes, species),
 		species: species.id,
+		stats: petBattleStats(pet),
 		title: title?.text ?? "",
 		titleColour: title?.colour ?? "",
 		titleEffect,

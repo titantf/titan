@@ -216,7 +216,9 @@ test("a full guild is refused in the website's words, a ban refuses all", async 
 	expect(full.message).toStartWith("This guild already has");
 
 	await BanModel.create({ permanent: true, steamId: A });
-	expect((await answer(sim, "TOP", false)).body.status).toBe("banned");
+	const banned = (await answer(sim, "TOP", false)).body;
+	expect(banned.status).toBe("banned");
+	expect(banned.message).toContain("titan.tf/banned");
 	expect(await GuildPendingModel.countDocuments()).toBe(1);
 });
 

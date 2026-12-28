@@ -5,6 +5,7 @@
 import { type mongoose, ServerLiveModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import { refreshMapLists } from "../../game/challenges-contracts/map-lists";
 import { publishServerLiveChange } from "./publish";
 import { applyPluginChange } from "./reduce-plugin";
 import { emptyLive, trackMap, visibleDigest } from "./state";
@@ -104,6 +105,7 @@ export async function updateLive(
 				updatedAt: now,
 			});
 		}
+		await refreshMapLists(base, next, now);
 		return { doc: next, visible };
 	}
 	throw new Error(`Live state of ${String(serverId)} kept changing`);

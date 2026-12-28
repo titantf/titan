@@ -76,7 +76,7 @@ export const VERDICT_WORDS: Record<PaceVerdict, string> = {
 };
 
 /** The estimate as the card writes it. Null: the card says nothing. */
-export function paceLine(pace: Pace): PaceLine | null {
+export function paceLine(pace: Pace, whose = "your"): PaceLine | null {
 	if (pace.kind === "none") {
 		if (pace.reason === "early") {
 			return { detail: null, text: "Too early to estimate", verdict: null };
@@ -96,12 +96,12 @@ export function paceLine(pace: Pace): PaceLine | null {
 	return pace.basis === "play"
 		? {
 				detail: `${percent}% done in ${took} of play.`,
-				text: `${upper} of play left at your pace`,
+				text: `${upper} of play left at ${whose} pace`,
 				verdict: pace.verdict,
 			}
 		: {
 				detail: `${percent}% done in ${took} since it started, time away included.`,
-				text: `${upper} left at your pace, time away included`,
+				text: `${upper} left at ${whose} pace, time away included`,
 				verdict: pace.verdict,
 			};
 }

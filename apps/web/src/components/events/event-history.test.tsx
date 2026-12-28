@@ -95,9 +95,11 @@ describe("EventHistory", () => {
 		expect(html.indexOf("linear-gradient(135deg")).toBeGreaterThan(picture);
 	});
 
-	test("no picture: the event's own colours alone", () => {
+	test("no picture: the line-up over the event's own colours", () => {
 		const html = render(page([card("chat", "2026-12-23T00:00:00Z")]));
-		expect(html).toContain("background-image:linear-gradient(135deg");
+		const picture = html.indexOf("line-up");
+		expect(picture).toBeGreaterThan(-1);
+		expect(html.indexOf("linear-gradient(135deg")).toBeGreaterThan(picture);
 	});
 
 	test("more pages: a button to load older events", () => {

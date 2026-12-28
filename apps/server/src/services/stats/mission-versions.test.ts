@@ -55,7 +55,9 @@ const on = (version: number) => ({
 	serverVersion: "3.2.2.793",
 });
 
-const board = (wanted: { invalid?: boolean; version?: string } = {}) =>
+const board = (
+	wanted: { invalid?: boolean; team?: number; version?: string } = {}
+) =>
 	missionTimesBoard({ mission: MISSION, x1000: true, ...wanted }, () =>
 		Promise.resolve()
 	);
@@ -152,6 +154,18 @@ describe("a board", () => {
 		expect(picked.versions).toHaveLength(3);
 		expect(picked.unknownVersions).toBe(1);
 		expect(picked.mission.x1000BestSeconds).toBe(100);
+	});
+
+	test("the counts are of the shown team size, and every version stays", async () => {
+		await save();
+		await saveRun(4, 300, { ...on(2), teamSize: 2 });
+		const countsOf = async (team?: number) => {
+			const { unknownVersions, versions } = await board({ team });
+			return [...versions.map(({ runs }) => runs), unknownVersions];
+		};
+		expect(await countsOf()).toEqual([2, 1, 3, 1]);
+		expect(await countsOf(1)).toEqual([1, 1, 2, 1]);
+		expect(await countsOf(2)).toEqual([1, 0, 1, 0]);
 	});
 
 	test("invalid runs are filtered too", async () => {

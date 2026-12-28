@@ -1469,7 +1469,7 @@ population
 		WaveSpawn
 		{
 			Name	w5_support_giant_dead
-			WaitForAllDead	w5_finale_giaant
+			WaitForAllDead	w5_finale_giant
 			TotalCurrency	0
 			TotalCount	10
 			MaxActive	6

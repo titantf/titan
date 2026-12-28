@@ -1,15 +1,12 @@
 // Turns a MapDetail into what the map page's panels draw. Pure and zod-free.
 import type { MapDetail, MapShot } from "@hype/contracts/maps";
-import {
-	rotationHas,
-	type ServerRotation,
-	sameMap,
-} from "@hype/contracts/server-rotation";
+import type { ServerRotation } from "@hype/contracts/server-rotation";
+import { rotationHas, sameMap } from "@hype/contracts/server-rotation-rules";
 import type { SeriesPoint } from "@hype/contracts/stats";
 
 import type { ServerView } from "@/components/servers/types";
 import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
-import { percentShares } from "@/lib/format";
+import { formatDayUtc, percentShares } from "@/lib/format";
 import { zoneLabel, zoneOffset } from "@/lib/zone";
 
 import { kdRatio } from "./format";
@@ -93,6 +90,17 @@ export const killsRecorded = (
 /** Slender Fortress: RED survives together, BLU is the boss and who it caught. */
 export const isSurvival = (mode: string): boolean => mode === "slender";
 
+/**
+ * Who RED and BLU are in the rounds of a mode, RED first. The boss plays on
+ * BLU in Slender Fortress and in Freak Fortress.
+ */
+export function roundSides(mode: string): readonly [string, string] {
+	if (isSurvival(mode)) {
+		return ["Survivors", "The boss"];
+	}
+	return mode === "vsh" ? ["Players", "The boss"] : ["RED", "BLU"];
+}
+
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 const DAY_MINUTES = 1440;
@@ -109,7 +117,8 @@ function hourLabel(h: number, zone: string, now: number): string {
 
 /**
  * Mean players by hour of the day in `zone`, from midnight on. `byHour` is
- * stored by UTC hour; the zone's offset today moves it (#1476).
+ * stored by UTC hour; the zone's offset today moves it (#1476). Two decimals,
+ * as the server sends: a quiet map has under 0.1 players in every hour.
  */
 export function hourSeries(
 	byHour: readonly number[],
@@ -122,7 +131,7 @@ export function hourSeries(
 		.map((h) => ({
 			key: `h${h}`,
 			label: hourLabel(h, zone, now),
-			values: { players: Math.round((byHour[h] ?? 0) * 10) / 10 },
+			values: { players: Math.round((byHour[h] ?? 0) * 100) / 100 },
 		}));
 }
 
@@ -147,9 +156,9 @@ export function busiestHour(
 export function dailySeries(daily: MapDetail["daily"]): SeriesPoint[] {
 	return daily.map((d) => ({
 		key: d.day,
-		label: d.day,
+		label: formatDayUtc(d.day),
 		values: {
-			hours: Math.round((d.secondsPlayed / 3600) * 10) / 10,
+			hours: Math.round((d.secondsPlayed / 3600) * 1000) / 1000,
 			peak: d.peakPlayers,
 		},
 	}));

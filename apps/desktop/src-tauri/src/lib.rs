@@ -182,6 +182,17 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// The last things before the launcher is gone. An update has to call this
+/// itself: the plugin starts the installer and ends the process, and
+/// `restart` on the main thread does the same, both without `RunEvent::Exit`.
+pub(crate) fn leave(app: &tauri::AppHandle) {
+    // Nobody is left to answer a click (#1532).
+    notices::stop(app);
+    // titan.tf gets the player's moves back (#1691), TF2 its speed and the
+    // player's screen size (#1593).
+    idle::quit(app);
+}
+
 pub fn run() {
     if uninstall::asked() {
         return;
@@ -377,12 +388,8 @@ pub fn run() {
                 api.prevent_exit();
             }
         }
-        // Nobody is left to answer a click (#1532).
         if let tauri::RunEvent::Exit = &_event {
-            notices::stop(_app);
-            // titan.tf gets the player's moves back (#1691), TF2 its speed and
-            // the player's screen size (#1593).
-            idle::quit(_app);
+            leave(_app);
         }
         // macOS: clicking the Dock icon brings back a window hidden to the tray.
         #[cfg(target_os = "macos")]

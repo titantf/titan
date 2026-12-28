@@ -53,6 +53,7 @@
 #include <titan/hidden>
 #include <titan/disguise>
 #include <titan/overhead>
+#include <titan/slender>
 #include <titan/common/shimmer>
 #include <titan/common/shimmer-letters>
 #include <titan/common/utf8>
@@ -105,6 +106,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanHud_OfferPanelLine", Native_OfferPanelLine);
 	CreateNative("TitanHud_AddLevelXp", Native_AddLevelXp);
 	CreateNative("TitanHud_SetLevelPlace", Native_SetLevelPlace);
+	TitanSlender_MarkOptional();
 	RegPluginLibrary("titan-hud");
 	return APLRes_Success;
 }

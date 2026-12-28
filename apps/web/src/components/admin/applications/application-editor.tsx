@@ -3,16 +3,16 @@
 // Add a staff application on an applicant's behalf, or edit one
 // (/admin/applications, #1363). A dialog on a computer, a drawer from the
 // bottom on a phone (the Dialog default).
-import {
-	APPLICATION_TEXT_MAX,
-	type ApplicationDetail,
-	type ApplicationStatus,
+import type {
+	ApplicationDetail,
+	ApplicationStatus,
 } from "@hype/contracts/admin-applications";
+import { APPLICATION_TEXT_MAX } from "@hype/contracts/application-text";
 import {
 	isCandidatePosition,
 	PITCH_MAX,
 	type StaffPosition,
-} from "@hype/contracts/staff-applications";
+} from "@hype/contracts/staff-positions";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import {

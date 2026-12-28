@@ -10,13 +10,13 @@ export const collectorLevelSchema = z.object({
 	/** Everything collected: every section or series finished. */
 	complete: z.boolean(),
 	level: z.number().int().min(1),
-	/** Collector points: one per unique item or card, a bonus per finished set. */
+	/** One per item or card in each set it is in, a bonus per finished set. */
 	points: z.number().int().min(0).optional(),
 	/** Sections (items) or series (cards) there are to finish. */
 	sets: z.number().int().min(0).optional(),
 	/** Sections or series finished. */
 	setsDone: z.number().int().min(0).optional(),
-	/** Unique items or cards owned. */
+	/** Different items or cards owned. */
 	unique: z.number().int().min(0).optional(),
 });
 

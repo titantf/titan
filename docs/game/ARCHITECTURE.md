@@ -299,14 +299,14 @@ the server refunds once (§13).
 
 ### 4.3 Sync worker
 
-There is **one lane with one request in flight**. Ordering is guaranteed **per player** by the
-chain (`prev_seq`), not by a global priority order.
+There are **two lanes with one request in flight each**: `press` for a player's own action, `main`
+for the rest (rules: `lanes_pure.sp`). The chain (`prev_seq`) guarantees the order **per player**.
 
 | Parameter | Value |
 |---|---|
 | Tick | 1 s timer; immediate events wake it within 100 ms |
 | Flush when | any immediate row ready; or ≥ 25 rows ready; or oldest ready row ≥ 5 s old; or the previous batch was cut by the size limits (more rows are known to wait); or on map end / plugin end / admin `sm_titanapi_flush` |
-| Selection | chains whose `player_chain.next_try_at ≤ now`; chains with a **never-sent** immediate row first (such a row lets its chain skip the backoff **once**: after the send it counts as a normal row, so `retryAfterMs`/`Retry-After` and the backoff hold for every chain that keeps retrying); **within a chain always the oldest rows in `seq` order**. A chain is backed off once per batch however many of its rows retried. Both ready queries are index-only (`outbox_chain_ready`). |
+| Selection | chains whose `player_chain.next_try_at ≤ now`; chains with a **never-sent** immediate row first (such a row lets its chain skip the backoff **once**: after the send it counts as a normal row, so `retryAfterMs`/`Retry-After` and the backoff hold for every chain that keeps retrying); **within a chain always the oldest rows in `seq` order**. A chain is backed off once per batch however many of its rows retried. Both ready queries are index-only (`outbox_chain_ready`). The server's own rows wait, for 35 s at most, while a `session.start` waits for its next try: they may name that player, and a live event with an unknown player is rejected (§5.4). |
 | Batch size | ≤ 100 events **and** ≤ 60 KB, computed in SQLite (`SUM(length(payload)) + 256 × n`) before building; the batch is built as a `JSONArray` and posted as JSON, never stringified into a SourcePawn buffer |
 | Request timeout | 10 s (long-poll requests: `wait + 10 s`, set per request) |
 | Retry backoff | full jitter, **per player chain** (`player_chain.attempts/next_try_at`): `delay = random(0, min(60 s, 1 s × 2^attempts))`; server `retryAfterMs` / `Retry-After` wins. `retry` answers that say nothing about the chain — `BATCH_TIME_BUDGET`, `BLOCKED_BY_PREVIOUS`, `BATCH_IN_PROGRESS` — only wait their `retryAfterMs` and never escalate `attempts` (an immediate row behind a counters backlog would otherwise miss its 60 s deadline) |
@@ -614,7 +614,7 @@ of a listed plugin is a listed plugin or part of the pinned runtime (`game/vendo
                                       "wallet.credits": 125050, "quests.items.2.progress": 140 } },
   "revs":    { "76561198000004321": { "loadout": "1761140003000001" } },   // sections that changed beyond `hot`
   "notices": [ { "steamId": "76561198000004321", "kind": "quests.completed", "data": { "title": "…", "xp": 250 } } ],
-  "config":  { "maxBatch": 100, "flushIntervalMs": 5000, "counterFlushMs": 15000 }   // optional live tuning
+  "config":  { "maxBatch": 100, "flushIntervalMs": 5000, "counterFlushMs": 15000, "pressLane": true }   // optional live tuning
 }
 ```
 
@@ -659,8 +659,8 @@ Server-side limits:
 
 1. **Authenticate** with `requireGameServer` (existing `serverFromToken`, plus the
    previous-key grace window and `suspendedAt` check of §9.1). The body limit runs before
-   parsing. Rate limit `game.batch` at 120 requests/min per server (Mongo store, so the
-   limit holds across instances).
+   parsing. Rate limit `game.batch` at `LIMITS.batchRequestsPerMinute` (600) per server, counted
+   in the API process.
 2. **Validate the envelope shell** with zod (`BatchRequestShellSchema`: `server` object and an
    `events` array of ≤ 200 plain objects). Only a malformed shell is a 400. Each event is
    then validated **individually** against `EventEnvelopeSchema`; a bad one becomes
@@ -692,8 +692,8 @@ Server-side limits:
    `timeoutMS` of the remaining budget + 2 s (`tx.ts`); either way the event answers
    `retry BATCH_TIME_BUDGET` (the driver alone would retry for 120 s, long after the plugin
    gave up and re-sent). No event starts once the request's abort signal fired. **One batch
-   per install is in flight** (`GameInstall.batchLeaseUntil`, 30 s lease, released at the
-   end): an overlapping request — a re-send after a client timeout, a duplicated delivery —
+   per install and lane is in flight** (`GameInstall.batchLeaseUntil`, `.pressLeaseUntil`: 30 s
+   or its end): an overlapping request — a re-send after a client timeout, a duplicated delivery —
    applies nothing and answers every event `retry BATCH_IN_PROGRESS` (`retryAfterMs` 1000).
    The request's wide event carries `game.{serverId, trust, tokenGeneration, installId}` and
    the per-batch tally `game.batch.{events, applied, duplicate, rejected, expired, retry}`.
@@ -987,7 +987,7 @@ sections). Headers: `If-None-Match`.
   change through an event.
 - The route loads every requested section in parallel with a 2 s timeout each; a failing one
   is `{ "error": "UNAVAILABLE" }`. The plugin **never** overwrites a good cached section with
-  an error stub; it keeps the cached copy and retries that section on the next rev poll.
+  an error stub; it keeps the cached copy and asks for that section again after about 20 s, then 40, 80 and at most 160 s (`titan-api/missing.sp`; only while the breaker is closed). A request with missing or slow (500 ms) sections, `/bootstrap` too, has one line in the log with each name, time and reason (`services/game/core/section-times.ts`).
 - **Visibility.** Sections marked `private` (`wallet`, `inventory`, `settings`, `roles`,
   `bans`, `quests`, `challenges`, `contracts`, `bounty`) are returned only to servers that
   may read private data (official, or with the `value` capability — never community, whose
@@ -1058,12 +1058,12 @@ sections). Headers: `If-None-Match`.
      game events, are bumped as before.
 - The plugin keeps ONE `POST /api/game/v1/players:revs?wait=20&since=<cursor>` (alias `/players/revs`) open with up to 101 connected SteamIDs (an empty list too, for the build) and gets back `{ revs, cursor, version, wait }` (revs only for SteamIDs with an open
   session on the calling server; schemas in `packages/game-contract/src/long-poll.ts`). The API holds the call until a listed player's rev or the published build changes, or for `wait` s; the next call starts at the next 1 s tick. An API that answers without `wait`, or at once (< 1 s) with an unchanged cursor, is polled every 20 s (`revPollMs`) as before.
-  Any section whose rev is higher than the cached one is refetched with `?sections=`; a `version` that differs from the cached bootstrap section refetches the bootstrap once (`TitanAPI_HasLiveVersion`). Batch answers still carry the revs of their own events. Every held answer lists all revs, so a missed wake-up costs at most `wait` s; the plugin also re-validates every connected player's full snapshot with `If-None-Match` every 10 min, as a safety net.
+  Any section whose rev is higher than the cached one is refetched with `?sections=`; a `version` that differs from the cached bootstrap section refetches the bootstrap once (`TitanAPI_HasLiveVersion`). Batch answers still carry the revs of their own events. Every held answer lists all revs, so a missed wake-up costs at most `wait` s; the plugin also re-validates every connected player's full snapshot with `If-None-Match` every 10 min, spread over two minutes, as a safety net.
 - The API side of that call (wake-ups, limits, what a shutdown does) is in docs/game/LONG-POLL.md.
 
 ### 7.3 Server bootstrap
 
-`GET /api/game/v1/bootstrap` (ETag) runs on plugin start, on every map start, every 5 min, 15 to 45 s after the community week it holds ends, and when a `players:revs` answer reports a new build (§7.2). It returns:
+`GET /api/game/v1/bootstrap` (ETag) runs on plugin start, on every map start, every 5 min, 15 to 45 s after the community week it holds ends, and when a `players:revs` answer reports a new build (§7.2). `If-None-Match` goes along only while the last whole answer is in memory (a 304 has no live sections, #4042). It returns:
 
 ```jsonc
 { "serverTime": …,
@@ -1744,7 +1744,7 @@ is in brackets where it is not obvious.
     once and fills random slots without a usable roll after a favourite change (both raise
     the `loadout` rev); `items.favourite` does the same in game.
   - endpoints: `GET /players/:id/inventory?q&type&rarity&kind&itemId&preset&page`,
-    `GET /players/:id/inventory/:inventoryId`, `GET /players/:id/weapons` (private visibility), `GET /players/:id/pets` (private visibility: the pets, worn one first, at most 100, and the pet foods, for the `!pet` menu, #1608), `GET /players/:id/loadout/presets` (private visibility: the loadout presets in the player's own order with the names the site shows, and the one in use on the calling server, for the `!preset` menu, #2024), `GET /items/:itemRef` (public item definition, `/preview <id>`), `GET /item-categories` (item types with names, backpack commands and loadout slots; titan-items builds its menus from it, #234),
+    `GET /players/:id/inventory/:inventoryId`, `GET /players/:id/weapons` (private visibility), `GET /players/:id/pets` (private visibility: the pets, worn one first, at most 100, and the pet foods, for the `!pet` menu, #1608), `GET /pets/stadium?map` (who holds the pet stadium of a map, public facts that pets_tf2 says in chat when the map starts, #3613), `GET /players/:id/loadout/presets` (private visibility: the loadout presets in the player's own order with the names the site shows, and the one in use on the calling server, for the `!preset` menu, #2024), `GET /items/:itemRef` (public item definition, `/preview <id>`), `GET /item-categories` (item types with names, backpack commands and loadout slots; titan-items builds its menus from it, #234),
     `GET /outpost?kind&trader&name&here&width&limit&cursor` (open trade listings, newest or bumped first), `POST /outpost/ad` `{last, room, skip}` (the next trade ad for the server's chat, picked from every open listing, #1372), `GET /outpost/:kind/:id` (one in full),
     `POST /paint` `{steamId, itemId, canId, spec?}` [value] (one Paint Can on a name tag or title), `POST /style` `{steamId, itemId, style, on}` (one style of an owned item on or off: `level`, `still` or `quiet`; free, #1678), `GET /players/:id/tf2-loadouts` (the TF2 loadout worn on each class, looks only and never Titan items, #1726; `random` has the slots that get another item at every spawn: the site sends what each can pick from, the game server picks, #2285; `enabled` is the `wearLoadouts` flag, `keptWeapon` marks a slot where a kept MvM weapon wins; `quality` is TF2's number of the chosen quality, `kills` a Strange weapon's count from the `strangeWeapon` rows of `maps.kills`, #1886, `parts` the Strange Parts its owner picked (39 Robots Destroyed when none are saved) with TF2's number of what each counts and the count from `items.loadout.count`, `counters` what a Strange item counts by itself (Medi Gun, Sapper, watch, banner, hat), #1911; read again on a `loadout` change, and without an answer again and again, at least once a minute; titan-api keeps the last answer for a day for a join while the site is away, #2652, #2654), `GET /players/:id/tf2-loadouts/saved?classType` (the `!loadout` list, at most 50), `POST /tf2-loadout` `{steamId, classType, slug|null}` (pick one, or the player's own Steam items)
 - **store**
@@ -1801,7 +1801,7 @@ is in brackets where it is not obvious.
   - events: `admin.log`, `admin.ban {targetSteamId, minutes, reason}` and `admin.unban`
     [admin] (rules in §9.3 item 7)
   - endpoints: `GET /server/welcome`, `GET /server/commands`, `GET /server/content`,
-    `POST /server/staff-alert` (the host's scripts tell staff, official servers only), `POST /server/anticheat-detections` (what StAC saw a player do, for staff, official servers only, #2911), `POST /server/staff-call` (a player calls staff with `!calladmin`, official servers only, #1875), `POST /server/console` (the host's service sends new console lines, #1748), plus
+    `POST /server/staff-alert` (the host's scripts tell staff, official servers only), `POST /server/anticheat-detections` (what StAC saw a player do, for staff, official servers only, #2911), `POST /server/staff-call` (a player calls staff with `!calladmin`, official servers only, #1875), `POST /server/second-address` (who gets the second download address, shared by the official servers, #3421), `POST /server/console` (the host's service sends new console lines, #1748), plus
     heartbeat/rcon/seed/news/version through §8, plugins `POST /plugins/report` + `GET /plugins/wanted`, its other files `POST /plugins/files` (#1076), plugins uploaded in the portal `GET /plugins/uploads`, `GET /plugins/uploads/files/:sha` and `POST /plugins/uploads/state` (the host's script, #1749), server templates `GET /configs/current?map=` (docs/game/MAP-POOL-AND-PLUGINS.md), the theme of its map `POST /themes/report` (#330), the theme presets of staff `GET /themes/presets`, `POST /themes/presets/save`, `POST /themes/presets/delete` and `POST /themes/every` (#1857)
   - server hop (`titan-hop`): `GET /servers/hop` (every enabled server from the live server
     views with a per-request "you are here" flag, regions and modes online and the advert
@@ -2493,7 +2493,7 @@ Run the suites from `apps/server` with `bun test src/services/game`.
 |---|---|
 | `GET /ping` | `{ serverTime, server }`. The breaker probes this route. |
 | `GET /bootstrap` | `{ serverTime, server, api: { events, tuning }, sections, flat, time }`. Supports `ETag`/304. `flat` holds the server sections as dot paths. |
-| `POST /events:batch` (also `POST /events/batch`) | Body limit 256 KB and at most 200 events, otherwise 413. A bad shell is 400 `INVALID_BATCH`. 409 `INSTALL_BOUND` or `BOOT_SUPERSEDED`. Rate limit 120/min. |
+| `POST /events:batch` (also `POST /events/batch`) | Body limit 256 KB and at most 200 events, otherwise 413. A bad shell is 400 `INVALID_BATCH`. 409 `INSTALL_BOUND` or `BOOT_SUPERSEDED`. Rate limit 600/min. |
 | `GET /players/:steamId64/snapshot?sections=` | `{ steamId, userId, serverTime, revs, sections, flat, held? }`. Supports `ETag`/304, with no `ETag` while a section is `UNAVAILABLE`. Private sections need presence on the calling server. 404 before the first `session.start`. |
 | `POST /players:revs?wait&since` (also `POST /players/revs`) | `{ steamIds }` (≤ 101) → `{ revs }` for players present on the calling server; long-poll fields `cursor`, `version`, `wait` (docs/game/LONG-POLL.md) |
 | `POST /players/:steamId64/motd-token` | Capability `sso`. Returns `{ url, expiresAt }`. `GET /public/motd/:token` creates a scoped session (`game-motd`, 2 h, player routes of §9.5) |

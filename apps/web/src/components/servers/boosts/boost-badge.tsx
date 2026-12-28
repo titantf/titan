@@ -5,11 +5,6 @@ import type {
 	ServerBoostPlayer,
 } from "@hype/contracts/server-boosts-rules";
 import { Badge } from "@hype/ui/components/badge";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronsUpIcon } from "lucide-react";
 
@@ -19,6 +14,7 @@ import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { useNow } from "@/hooks/use-now";
 
+import { TapHint } from "../tap-hint";
 import { BOOST_XP, boostedBy, boosterName, boostTip } from "./boosts-model";
 
 /** Mounted while the hint is open, so a long list runs no clocks. */
@@ -33,17 +29,12 @@ function Tip({ boost }: { boost: ServerBoostMark }) {
  */
 export function BoostBadge({ boost }: { boost: ServerBoostMark }) {
 	return (
-		<Tooltip>
-			<TooltipTrigger render={<span className="inline-flex shrink-0" />}>
-				<Badge className="bg-brand/20 text-foreground" variant="secondary">
-					<ChevronsUpIcon aria-hidden="true" />
-					{boost.xpEndsAt ? `Boosted ${BOOST_XP}` : "Boosted"}
-				</Badge>
-			</TooltipTrigger>
-			<TooltipContent>
-				<Tip boost={boost} />
-			</TooltipContent>
-		</Tooltip>
+		<TapHint tip={<Tip boost={boost} />}>
+			<Badge className="bg-brand/20 text-foreground" variant="secondary">
+				<ChevronsUpIcon aria-hidden="true" />
+				{boost.xpEndsAt ? `Boosted ${BOOST_XP}` : "Boosted"}
+			</Badge>
+		</TapHint>
 	);
 }
 

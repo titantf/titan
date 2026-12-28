@@ -12,17 +12,17 @@ const SOURCE_RE = /^[\w.-]+\/[\w.-]+$/;
 const LINK =
 	"rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring";
 
-/**
- * The build this site runs, stamped by the image build (apps/web/Dockerfile,
- * scripts/build-info). Next inlines `process.env.NEXT_PUBLIC_*`, so the values
- * are fixed in the bundle; dev and CI have none and show nothing.
- */
-const BUILD = {
-	commit: process.env.NEXT_PUBLIC_BUILD_COMMIT ?? "",
-	number: process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "",
-	source: process.env.NEXT_PUBLIC_BUILD_SOURCE ?? "",
-	time: process.env.NEXT_PUBLIC_BUILD_TIME ?? "",
-};
+/** The part of GET /api/version (apps/server site-version.ts) shown here. */
+interface SiteBuild {
+	components: {
+		web: {
+			build: number | null;
+			builtAt: string | null;
+			commit: string | null;
+		};
+	};
+	source: string | null;
+}
 
 /**
  * The latest titan release on GitHub, linked to its page: the build the game
@@ -60,31 +60,43 @@ function ReleaseVersion() {
  * the short commit (as GET /api/version and /version.json give it) links to the
  * commit on GitHub, the time is the viewer's with UTC beside it (#1713; UTC alone
  * on the server and while hydrating). Shown at the foot of the account menu
- * (menu-fine-print.tsx).
+ * (menu-fine-print.tsx). Asked when the menu opens: as values in the code, the
+ * commit and the time emptied the build cache of every release (#991). Dev and CI
+ * have no commit and show nothing.
  */
 export function BuildStamp({ className }: { className?: string }) {
 	const t = useT();
 	const zone = useShownZone();
-	if (!SHA_RE.test(BUILD.commit)) {
+	const { data, isPending } = useQuery({
+		queryFn: () => api.get<SiteBuild>("/api/version"),
+		queryKey: ["site", "version"],
+		staleTime: 5 * 60_000,
+	});
+	if (isPending) {
+		// Keeps the line's height, so the menu does not grow when it arrives.
+		return <span className={cn("font-mono", className)}>{"\u00a0"}</span>;
+	}
+	const sha = data?.components.web.commit ?? "";
+	if (!(data && SHA_RE.test(sha))) {
 		return null;
 	}
-	const short = BUILD.commit.slice(0, 7);
-	const count = BUILD.number ? ` (build ${BUILD.number})` : "";
-	const built = formatWithUtc(BUILD.time, zone);
-	const commit = SOURCE_RE.test(BUILD.source) ? (
+	const { build, builtAt } = data.components.web;
+	const source = data.source ?? "";
+	const short = sha.slice(0, 7);
+	const count = build === null ? "" : ` (build ${build})`;
+	const built = builtAt ? formatWithUtc(builtAt, zone) : null;
+	const commit = SOURCE_RE.test(source) ? (
 		<a
 			className={LINK}
-			href={`https://github.com/${BUILD.source}/commit/${BUILD.commit}`}
+			href={`https://github.com/${source}/commit/${sha}`}
 			rel="noopener"
 			target="_blank"
-			title={`Commit ${BUILD.commit}${count}`}
+			title={`Commit ${sha}${count}`}
 		>
 			{t("Build {short}", { short })}
 		</a>
 	) : (
-		<span title={`Commit ${BUILD.commit}${count}`}>
-			{t("Build {short}", { short })}
-		</span>
+		<span title={`Commit ${sha}${count}`}>{t("Build {short}", { short })}</span>
 	);
 	return (
 		<span
@@ -93,10 +105,10 @@ export function BuildStamp({ className }: { className?: string }) {
 		>
 			<ReleaseVersion />
 			{commit}
-			{built ? (
+			{builtAt && built ? (
 				<>
 					{` · ${t("Built")} `}
-					<time dateTime={BUILD.time}>{built}</time>
+					<time dateTime={builtAt}>{built}</time>
 				</>
 			) : null}
 		</span>

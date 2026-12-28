@@ -22,7 +22,7 @@ export type Draw = (min: number, max: number) => number;
 export type RandomWeaponSource = "chest" | "find";
 
 /** Chances are drawn in parts of this, so 0.5% is exact. */
-const CHANCE_PARTS = 1_000_000;
+export const CHANCE_PARTS = 1_000_000;
 
 /** True in `percent` of 100 cases. */
 export const chance = (percent: number, draw: Draw = randomInt): boolean =>

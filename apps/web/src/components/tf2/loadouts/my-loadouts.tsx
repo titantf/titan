@@ -8,6 +8,7 @@
 import type { TfClass } from "@hype/tf-stage";
 import type { ReactNode } from "react";
 
+import { firstLoadError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 
 import { LoadoutCard } from "./loadout-card";
@@ -47,7 +48,7 @@ function Shelf({
 	rows: readonly LoadoutSummary[];
 	title: string;
 }) {
-	if (!query.error && rows.length === 0) {
+	if (!firstLoadError(query) && rows.length === 0) {
 		return null;
 	}
 	return (

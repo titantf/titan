@@ -1,6 +1,38 @@
 // titan-contracts: turn in, its result and rewards (server-side values; shared helpers: actions.sp).
 // "Turn in all ready" (#2029) sends one after the other: each waits for the answer to the one before.
 
+#define DONE_KEY_OPEN 7
+#define DONE_SECONDS 30
+
+/** The contract the completion panel opens. */
+static char s_sDoneRun[MAXPLAYERS + 1][32];
+
+/** Opens by itself, often in a fight: 7 and 0, because 1 to 6 are weapon keys. */
+void Actions_ShowDone(int client, const char[] runId, const char[] name)
+{
+	strcopy(s_sDoneRun[client], sizeof(s_sDoneRun[]), runId);
+	char title[192];
+	Titan_WrapText(name, title, sizeof(title), TITAN_MENU_WIDTH);
+	Format(title, sizeof(title), "Contract complete\n%s", title);
+	Panel panel = new Panel();
+	Titan_PanelTitle(panel, title);
+	panel.DrawText(" ");
+	panel.CurrentKey = DONE_KEY_OPEN;
+	panel.DrawItem("Open it to turn it in");
+	TitanMenu_PageEnd(panel, false, false);
+	panel.Send(client, Actions_DoneHandler, DONE_SECONDS);
+	delete panel;
+}
+
+public int Actions_DoneHandler(Menu menu, MenuAction action, int client, int key)
+{
+	if (action == MenuAction_Select && key == DONE_KEY_OPEN && Contracts_IsHuman(client))
+	{
+		Actions_OpenHeld(client, s_sDoneRun[client]);
+	}
+	return 0;
+}
+
 /** The player turns in every finished contract: the next one goes when this one is answered. */
 static bool s_bTurnInAll[MAXPLAYERS + 1];
 

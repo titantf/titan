@@ -8,6 +8,7 @@
 //   POST /server/staff-alert   the host's own scripts tell staff on Discord (official servers)
 //   POST /server/anticheat-detections   what StAC saw a player do, for staff (official servers)
 //   POST /server/staff-call    a player calls staff with !calladmin (official servers)
+//   POST /server/second-address   who gets the second download address (official servers)
 //   GET /servers/hop, GET /servers/hop/:id/players,
 //   GET /players/:steamId64/favorite-servers   server hop (./server-hop.ts)
 //
@@ -17,6 +18,8 @@
 import {
 	AnticheatDetectionsBody,
 	AnticheatDetectionsResponse,
+	SecondAddressBody,
+	SecondAddressResponse,
 	ServerCommandsQuery,
 	ServerCommandsResponse,
 	ServerContentQuery,
@@ -40,6 +43,7 @@ import {
 } from "../../../services/game/server-admin/reads";
 import { postStaffAlert } from "../../../services/game/server-admin/staff-alert";
 import { callStaff } from "../../../services/game/server-admin/staff-call";
+import { shareSecondAddresses } from "../../../services/servers/second-address";
 import { type GameEnv, gameServer, perServerLimit } from "../auth";
 import { serverHopGameRoutes } from "./server-hop";
 
@@ -147,6 +151,28 @@ export const serverAdminGameRoutes = new Hono<GameEnv>()
 			}
 			return c.json(
 				StaffCallResponse.parse(await callStaff(server, c.req.valid("json")))
+			);
+		}
+	)
+	.post(
+		"/server/second-address",
+		describe({
+			errors: [{ code: "FORBIDDEN", status: 403 }],
+			response: SecondAddressResponse,
+			summary:
+				"Share who gets the second download address, and read the list of all servers (official only)",
+			tags: ["game"],
+		}),
+		perServerLimit("game.server.second-address", 60),
+		validate("json", SecondAddressBody),
+		async (c) => {
+			if (gameServer(c).trust !== "official") {
+				throw new HttpError(403, "FORBIDDEN", "Official servers only");
+			}
+			return c.json(
+				SecondAddressResponse.parse(
+					await shareSecondAddresses(c.req.valid("json"))
+				)
 			);
 		}
 	)

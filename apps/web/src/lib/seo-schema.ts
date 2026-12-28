@@ -1,6 +1,8 @@
 import { htmlToPlainText } from "@hype/contracts/html-text";
+import { siteFlairOfImage } from "@hype/contracts/site-items";
 import { ORGANIZATION_ID } from "@/components/seo/json-ld";
 import { itemImageUrl } from "@/lib/items";
+import { siteLookStill } from "@/lib/og/site-look-still";
 import { absoluteUrl, SITE_NAME } from "@/lib/seo";
 
 /**
@@ -235,6 +237,21 @@ export interface ProductInput {
 }
 
 /**
+ * The picture of a Product. The catalogue keeps the plain path
+ * ("images/items/..."), served under /assets. A site look's is a name and not
+ * a file: the still it is made of, or none.
+ */
+function productImage(image: string | null | undefined): string | undefined {
+	if (!image) {
+		return;
+	}
+	const path = siteFlairOfImage(image)
+		? siteLookStill(image)?.src
+		: itemImageUrl(image);
+	return path ? absoluteUrl(path) : undefined;
+}
+
+/**
  * A Product. Offers only for a price in an ISO 4217 currency: an item priced
  * in site credits stays valid schema without them (not rich-result eligible).
  */
@@ -259,8 +276,7 @@ export function productNode(product: ProductInput): SchemaNode {
 		// One line: a multi-line item description reads as sentences (#1257).
 		description:
 			product.description?.replace(WHITESPACE, " ").trim() || undefined,
-		// The catalogue keeps the plain path ("images/items/..."): served under /assets.
-		image: product.image ? absoluteUrl(itemImageUrl(product.image)) : undefined,
+		image: productImage(product.image),
 		name: product.name,
 		offers: offer,
 		sku: product.sku ?? undefined,

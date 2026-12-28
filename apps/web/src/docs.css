@@ -133,7 +133,8 @@
 	}
 
 	/* Tables: a filled panel with striped rows and no lines. A table with three
-	   or more columns keeps a readable width and scrolls sideways on a phone. */
+	   or more columns keeps a readable width and scrolls sideways, except on a
+	   phone: there each row is a block (`data-stack`, DocsTable). */
 	.docs-prose .docs-table {
 		margin-block: 1.5rem;
 		overflow-x: auto;
@@ -171,6 +172,49 @@
 
 	.docs-prose .docs-table tbody tr:nth-child(odd) {
 		background: color-mix(in oklab, var(--muted) 60%, transparent);
+	}
+
+	@media (max-width: 40rem) {
+		.docs-prose .docs-table[data-stack] table:has(th:nth-child(3)) {
+			display: block;
+			min-width: 0;
+		}
+
+		.docs-prose .docs-table[data-stack] thead {
+			display: none;
+		}
+
+		.docs-prose .docs-table[data-stack] :is(tbody, tr, td) {
+			display: block;
+		}
+
+		.docs-prose .docs-table[data-stack] tr {
+			padding: 0.75rem 1rem;
+		}
+
+		.docs-prose .docs-table[data-stack] td {
+			padding: 0;
+		}
+
+		.docs-prose .docs-table[data-stack] td + td {
+			margin-top: 0.25rem;
+		}
+
+		.docs-prose .docs-table[data-stack] td:first-child {
+			font-weight: 700;
+		}
+
+		.docs-prose .docs-table[data-stack] td[data-none]:not(:first-child) {
+			display: none;
+		}
+
+		.docs-prose
+			.docs-table[data-stack]
+			td[data-label]:not(:first-child)::before {
+			margin-right: 0.5rem;
+			color: var(--muted-foreground);
+			content: attr(data-label);
+		}
 	}
 
 	/* Accordions: one filled row each; the row's name is a button in an <h3>,

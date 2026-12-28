@@ -3,11 +3,13 @@
 // the DTO the HQ and last week's results draw.
 // - a run counts when it was accepted before the week ends and after the
 //   pick, or before the pick and still open then (`openAtPick`), by someone
-//   who is a member now and had passed the 24 h wait of a new member
+//   who is a member now, or left after the week ended (week-leavers.ts), and
+//   had passed the 24 h wait of a new member
 //   (`countsForGuild`) when they accepted it or at the pick if later;
 // - members take a picked contract without a board offer (guild-picks.ts);
 // - a finished run (complete or rewarded) adds GUILD_RUN_POINTS, an active
 //   one the share done; abandoned, overdue and expired runs add nothing;
+// - a week closed late counts each run as it was when the week ended (#4069);
 // - each member's points are capped at 20% of the goal (`countedPart`), the
 //   bar is their sum, medals at 50 / 100 / 150% (`medalFor`); 100% completes.
 
@@ -32,6 +34,7 @@ import {
 	NEW_MEMBER_WAIT_MS,
 	qualifies,
 } from "@hype/contracts/guilds-rules";
+import { WEEK_MS } from "@hype/contracts/guilds-week";
 import {
 	ContractRunModel,
 	GuildContractWeekModel,
@@ -46,10 +49,12 @@ import {
 	tasksByOwner,
 } from "../game/challenges-contracts/contract-info";
 import { type ObjectId, oid, opts, type Session } from "./guards";
+import { leaversOf } from "./week-leavers";
 
 /** Run statuses that add to a bar. */
 export const COUNTED_STATUSES = ["active", "complete", "rewarded"] as const;
 const DONE_STATUSES = new Set<string>(["complete", "rewarded"]);
+const ENDED_STATUSES = ["abandoned", "expired", "overdue"] as const;
 
 export interface PickLean {
 	contractId: ObjectId;
@@ -119,6 +124,7 @@ interface RunLean {
 	score?: number;
 	status: string;
 	userId: ObjectId;
+	weekMark?: { points: number; weekStart: Date } | null;
 }
 
 /**
@@ -161,6 +167,25 @@ export async function rosterOf(
 	}));
 }
 
+/** Who counts in a week: the members, and once it ended who left since. */
+async function weekRoster(
+	week: WeekLean,
+	untilMs: number,
+	session?: Session
+): Promise<RosterEntry[]> {
+	const members = await rosterOf(week.guildId, session);
+	if (untilMs < week.weekStart.getTime() + WEEK_MS) {
+		return members;
+	}
+	// Read after the members, so whoever leaves in between is in one of the two.
+	const left = await leaversOf(week._id, session);
+	const stayed = members.filter((m) => !left.has(m.userId));
+	return [
+		...stayed,
+		...[...left].map(([userId, joinedAt]) => ({ joinedAt, userId })),
+	];
+}
+
 /** The picked contracts as stored: what they are and their own tasks. */
 export interface PickContent {
 	infos: Map<string, ContractInfo>;
@@ -190,23 +215,26 @@ async function countedRuns(
 	roster?: RosterEntry[]
 ): Promise<RunLean[]> {
 	const s = session ? opts(session) : {};
-	const members = roster ?? (await rosterOf(week.guildId, session));
+	const members = roster ?? (await weekRoster(week, untilMs, session));
 	if (members.length === 0) {
 		return [];
 	}
 	const joined = new Map(members.map((m) => [m.userId, m.joinedAt]));
 	const earliest = Math.min(...week.picks.map((p) => p.pickedAt.getTime()));
 	const since = new Date(earliest);
-	const runs = await ContractRunModel.find(
+	const until = new Date(untilMs);
+	const counts = { status: { $in: [...COUNTED_STATUSES] } };
+	const found = await ContractRunModel.find(
 		{
 			$or: [
-				{ acceptedAt: { $gte: since } },
+				{ ...counts, acceptedAt: { $gte: since } },
 				{ status: "active" },
-				{ completedAt: { $gte: since } },
+				{ ...counts, completedAt: { $gte: since } },
+				// Dropped or run out after the week: still open when it ended.
+				{ status: { $in: [...ENDED_STATUSES] }, updatedAt: { $gte: until } },
 			],
-			acceptedAt: { $lt: new Date(untilMs) },
+			acceptedAt: { $lt: until },
 			contractId: { $in: week.picks.map((p) => p.contractId) },
-			status: { $in: [...COUNTED_STATUSES] },
 			userId: { $in: members.map((m) => oid(m.userId)) },
 		},
 		{
@@ -216,9 +244,14 @@ async function countedRuns(
 			score: 1,
 			status: 1,
 			userId: 1,
+			weekMark: 1,
 		},
 		s
 	).lean<RunLean[]>();
+	const ended = new Set<string>(ENDED_STATUSES);
+	const runs = found.map((r) =>
+		ended.has(r.status) ? { ...r, status: "active" } : r
+	);
 	const pickedAt = new Map(
 		week.picks.map((p) => [String(p.contractId), p.pickedAt.getTime()])
 	);
@@ -239,6 +272,7 @@ export type RawPoints = Map<string, Map<string, number>>;
 async function rawPoints(
 	week: WeekLean,
 	counted: RunLean[],
+	untilMs: number,
 	session?: Session,
 	content?: Promise<PickContent>
 ): Promise<RawPoints> {
@@ -261,7 +295,11 @@ async function rawPoints(
 			scoreGoal,
 			tasks: tasks.get(String(run._id)) ?? [],
 		});
-		const points = runPoints(fraction, DONE_STATUSES.has(run.status));
+		const mark = run.weekMark;
+		const points =
+			mark && mark.weekStart.getTime() >= untilMs
+				? mark.points
+				: runPoints(fraction, DONE_STATUSES.has(run.status));
 		const byUser = raw.get(id) ?? new Map<string, number>();
 		byUser.set(
 			String(run.userId),
@@ -288,7 +326,7 @@ export async function pointsOf(
 	const counted = await countedRuns(week, untilMs, session, known?.roster);
 	return counted.length === 0
 		? new Map()
-		: await rawPoints(week, counted, session, known?.content);
+		: await rawPoints(week, counted, untilMs, session, known?.content);
 }
 
 /** The bars of a week's picks from the members' points (`pointsOf`). */

@@ -1,6 +1,6 @@
 // titan-server: reserved slots (titantf/titan#1479). The last free slots of a
-// server are for Titan+ members and staff: a player without either who takes
-// one is told why and disconnected before they play.
+// server are for Titan+ members and staff: a player without either who takes one is told why and disconnected
+// before they play. Members and staff on the server fill these slots first (#3457).
 //
 // - Only the player who is joining is ever refused. Everyone let in once stays
 //   for their whole connection, also across map changes (the user id is kept).
@@ -45,7 +45,8 @@ void Reserved_OnMapStart()
 
 public Action Timer_ReservedReport(Handle timer)
 {
-	LogMessage("Reserved slots: %d of %d for Titan+ and staff (#1479)", Reserved_Slots(), Reserved_Capacity());
+	LogMessage("Reserved slots: %d of %d for Titan+ and staff (#1479), %d still kept with %d of them here (#3457)",
+		Reserved_Slots(), Reserved_Capacity(), Reserved_Kept(), Reserved_CountMembers());
 	return Plugin_Stop;
 }
 
@@ -68,12 +69,18 @@ static int Reserved_Capacity()
 	return MaxClients - Server_CountSourceTV();
 }
 
-/** Slots kept free for Titan+ and staff now; never all of them. */
-int Reserved_Slots()
+/** Slots for Titan+ and staff by the setting; never all of them. How many of them are free to keep: Reserved_Kept. */
+static int Reserved_Slots()
 {
 	int wanted = Reserved_IsMvM() ? g_cvReservedMvM.IntValue : g_cvReserved.IntValue;
 	int most = Reserved_Capacity() - 1;
 	return wanted < most ? wanted : most;
+}
+
+/** Slots still kept free for Titan+ and staff: those on the server fill them first (#3457). `joining` does not count. */
+int Reserved_Kept(int joining = 0)
+{
+	return Reserved_Left(Reserved_Slots(), Reserved_CountMembers(joining));
 }
 
 static bool Reserved_WasAdmitted(int client)
@@ -120,6 +127,38 @@ static bool Reserved_IsMember(int client)
 	return g_bApi && TitanAPI_GetString(client, "roles.siteRole", role, sizeof(role)) && !StrEqual(role, "user");
 }
 
+/** User id of the member or staff on this client slot (0 = neither, or not known yet). */
+static int s_iMember[MAXPLAYERS + 1];
+
+/**
+ * The same for somebody who was let in. Once known it holds for their whole connection: while the next map loads,
+ * or their role is asked again, they have no flags. Not known yet counts as no member.
+ */
+static bool Reserved_IsKnownMember(int client)
+{
+	int user = GetClientUserId(client);
+	if (s_iMember[client] != user && IsClientInGame(client) && Reserved_IsMember(client))
+	{
+		s_iMember[client] = user;
+	}
+	return s_iMember[client] == user;
+}
+
+/** Members and staff among the people let in before. */
+static int Reserved_CountMembers(int joining = 0)
+{
+	int members = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (client != joining && IsClientConnected(client) && !IsFakeClient(client) && Reserved_WasAdmitted(client)
+			&& !FarmTarget_Is(client) && Reserved_IsKnownMember(client))
+		{
+			members++;
+		}
+	}
+	return members;
+}
+
 /**
  * People let in before, also those still loading the next map. Others who are
  * joining right now do not count: they are checked in their own turn.
@@ -140,8 +179,7 @@ static int Reserved_CountOthers(int client)
 /** A slot anyone may take is left for this player. */
 static bool Reserved_HasRoom(int client)
 {
-	int reserved = Reserved_Slots();
-	return reserved <= 0 || Reserved_CountOthers(client) < Reserved_Capacity() - reserved;
+	return Reserved_IsOpen(Reserved_CountOthers(client), Reserved_Capacity(), Reserved_Kept(client));
 }
 
 /**
@@ -195,10 +233,15 @@ static bool Reserved_Decide(int client)
 {
 	if (Reserved_HasRoom(client) || Reserved_IsMember(client) || !Reserved_IsRoleLive(client))
 	{
+		if (!Reserved_IsMember(client) && !Reserved_IsOpen(Reserved_CountOthers(client), Reserved_Capacity(), Reserved_Slots()))
+		{
+			LogMessage("Reserved slots: %L let in, %d of %d slots taken, %d still kept with %d members and staff here (#3457)",
+				client, Reserved_CountOthers(client), Reserved_Capacity(), Reserved_Kept(client), Reserved_CountMembers(client));
+		}
 		Reserved_Admit(client);
 		return true;
 	}
-	int reserved = Reserved_Slots();
+	int reserved = Reserved_Kept(client);
 	LogMessage("Reserved slots: %L refused, %d of %d slots taken and the last %d are for Titan+ and staff (#1479)",
 		client, Reserved_CountOthers(client), Reserved_Capacity(), reserved);
 	if (reserved == 1)

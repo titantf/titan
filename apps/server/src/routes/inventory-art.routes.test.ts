@@ -184,6 +184,25 @@ describe("the art page", () => {
 	});
 });
 
+describe("the catalog's art items", () => {
+	test("a changed text reaches an item that is already there, once", async () => {
+		const legacyId = pieceLegacyId(ART, 1);
+		const before = await StoreItemModel.findOne({ legacyId }).lean();
+		expect(before?.description).toContain(ART.credit);
+		await StoreItemModel.updateOne(
+			{ legacyId },
+			{ $set: { description: "an old credit", price: 5 } }
+		);
+		expect(await ensureArtItems()).toBe(1);
+		expect(await ensureArtItems()).toBe(0);
+		const after = await StoreItemModel.findOne({ legacyId }).lean();
+		expect(after?._id).toEqual(before?._id);
+		expect(after?.description).toBe(before?.description);
+		expect(after?.quality).toBe(before?.quality);
+		expect(after?.price).toBe(5);
+	});
+});
+
 describe("finishing an artwork", () => {
 	test("takes one of each piece, keeps the spares and pays XP once", async () => {
 		const ann = await makeUser();

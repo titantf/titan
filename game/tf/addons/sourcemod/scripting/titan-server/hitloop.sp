@@ -4,11 +4,17 @@
 // damage from inside damage, again and again; the dump does not say what. Here each hit on a player or robot is counted
 // while it runs. A hit that is more than HITLOOP_LIMIT deep is blocked, with the rest of its chain, so the server stays
 // up, and the log gets the last steps: who hit whom, with what. No names: slots only.
+//
+// The log of 27 Dec showed one source: a player and a robot, both with the Reflect power-up, sent one
+// hit back and forth. TF2 marks such a hit (TF_CUSTOM_RUNE_REFLECT), so one that starts inside another one is blocked at
+// once: a hit goes back once.
 
 /** Seconds between two reports. A loop that starts again each frame is still stopped each time. */
 #define HITLOOP_LOG_SECONDS 60.0
 /** The last steps in the log: enough to see a loop of two or three hits repeat. */
 #define HITLOOP_STEPS 6
+/** Seconds between two log lines about reflected hits: with two such players it happens at every shot. */
+#define HITLOOP_REFLECT_SECONDS 3600.0
 
 int g_iHitVictim[HITLOOP_LIMIT + 1];
 int g_iHitAttacker[HITLOOP_LIMIT + 1];
@@ -19,6 +25,8 @@ int g_iHitCustom[HITLOOP_LIMIT + 1];
 float g_flHitDamage[HITLOOP_LIMIT + 1];
 float g_flHitLoopLogged = -HITLOOP_LOG_SECONDS;   // GetEngineTime()
 int g_iHitLoops;                                  // stopped since the last report
+float g_flReflectLogged = -HITLOOP_REFLECT_SECONDS;
+int g_iReflects;                                  // stopped since the last line about them
 
 void HitLoop_Init()
 {
@@ -29,7 +37,7 @@ void HitLoop_Init()
 			HitLoop_OnClientPutInServer(client);
 		}
 	}
-	LogMessage("Hit loops: hits more than %d deep inside each other are stopped and logged", HITLOOP_LIMIT);
+	LogMessage("Hit loops: hits more than %d deep inside each other are stopped and logged, a reflected hit is not reflected again", HITLOOP_LIMIT);
 }
 
 void HitLoop_OnClientPutInServer(int client)
@@ -49,9 +57,14 @@ void HitLoop_OnGameFrame()
 public Action HitLoop_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon,
 	float damageForce[3], float damagePosition[3], int damagecustom)
 {
-	HitLoopStep step = HitLoop_Enter();
+	HitLoopStep step = HitLoop_Enter(damagecustom == TF_CUSTOM_RUNE_REFLECT);
 	if (step == HitLoop_Block)
 	{
+		return Plugin_Handled;
+	}
+	if (step == HitLoop_Reflected)
+	{
+		HitLoop_LogReflect();
 		return Plugin_Handled;
 	}
 	int at = g_iHitDepth - 1;
@@ -74,6 +87,19 @@ public void HitLoop_OnTakeDamagePost(int victim, int attacker, int inflictor, fl
 	const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
 	HitLoop_Leave();
+}
+
+static void HitLoop_LogReflect()
+{
+	g_iReflects++;
+	float now = GetEngineTime();
+	if (now - g_flReflectLogged < HITLOOP_REFLECT_SECONDS)
+	{
+		return;
+	}
+	g_flReflectLogged = now;
+	LogMessage("Reflected hit stopped: it was about to be reflected again (%d since the last line, at most one line an hour)", g_iReflects);
+	g_iReflects = 0;
 }
 
 static void HitLoop_Log(int last)

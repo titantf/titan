@@ -10,8 +10,8 @@
 //   the last left, with RAIDS_MIN_HUMANS humans or more: a legend stays out
 //   from start to end while the Legends hunt has one awake. Robot servers
 //   keep their wave legends.
-// - Chat says when a raid of this server is on (also on each map start while
-//   it runs) and when it is over.
+// - Chat says when a raid of this server is on (to each player once a map, when
+//   they are in the game, #4046) and when it is over.
 // - `!raids` opens the list of every raid, running and coming, with its
 //   server and time; picking another server's raid opens TF2's connect box
 //   (F3) and prints its `connect` line.
@@ -49,11 +49,55 @@ static bool s_bRaidHereLive;
 void Raids_Init()
 {
 	RegConsoleCmd("sm_raids", Command_Raids, "List the scheduled raids running now or coming in the next 7 days on every Titan server; pick one to connect");
+	HookEvent("player_spawn", Raids_OnPlayerSpawn);
+}
+
+/** The user id that was told of the running raid on this map. */
+static int s_iRaidTold[MAXPLAYERS + 1];
+
+static void Raids_ForgetTold()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		s_iRaidTold[client] = 0;
+	}
 }
 
 void Raids_OnMapStart()
 {
 	s_bRaidHereLive = false;
+	Raids_ForgetTold();
+}
+
+public void Raids_OnPlayerSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (s_bRaidHereLive && client > 0)
+	{
+		Raids_Tell(client, Raids_HereIndex());
+	}
+}
+
+/** Say once a map that raid `index` runs here. A player who still loads, or has no team yet, reads it at the first spawn. */
+static void Raids_Tell(int client, int index)
+{
+	if (index == -1 || !IsClientInGame(client) || IsFakeClient(client) || GetClientTeam(client) <= 0)
+	{
+		return;
+	}
+	int userid = GetClientUserId(client);
+	if (s_iRaidTold[client] == userid)
+	{
+		return;
+	}
+	s_iRaidTold[client] = userid;
+	char kind[24], left[32];
+	Raids_Format(s_Raids[index], kind, sizeof(kind));
+	Raids_FormatSpan(s_Raids[index].endsAt - Raids_Now(), left, sizeof(left));
+	Legend legend;
+	// None standing: no wave and no server brings one any more (#3788).
+	PrintToChat(client, "\x07FFD700[Raid]\x01 %s%s is on this server for %s%s. Type \x07FFD700!raids\x01 for every raid.",
+		kind, s_Raids[index].title, left, Poll_Pick(legend) ? ": legends keep coming" : "");
 }
 
 /** The API's clock now (unix seconds). */
@@ -183,7 +227,7 @@ static void Raids_Format(const Raid raid, char[] out, int maxlen)
 	}
 }
 
-/** After an answer: chat says a raid of this server began (or is on at map start) or ended. */
+/** After an answer: chat says a raid of this server began (or is on) or ended. */
 static void Raids_Update()
 {
 	int index = Raids_HereIndex();
@@ -193,17 +237,19 @@ static void Raids_Update()
 		return;
 	}
 	s_bRaidHereLive = live;
+	Raids_ForgetTold();
 	if (!live)
 	{
 		PrintToChatAll("\x07FFD700[Raid]\x01 The raid on this server is over. Type \x07FFD700!raids\x01 for the next ones.");
 		LogMessage("Raid over on this server");
 		return;
 	}
-	char kind[24], left[32];
-	Raids_Format(s_Raids[index], kind, sizeof(kind));
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		Raids_Tell(client, index);
+	}
+	char left[32];
 	Raids_FormatSpan(s_Raids[index].endsAt - Raids_Now(), left, sizeof(left));
-	PrintToChatAll("\x07FFD700[Raid]\x01 %s%s is on this server for %s: legends keep coming. Type \x07FFD700!raids\x01 for every raid.",
-		kind, s_Raids[index].title, left);
 	LogMessage("Raid on this server: %s (event %s, %s left)", s_Raids[index].title, s_Raids[index].id, left);
 }
 

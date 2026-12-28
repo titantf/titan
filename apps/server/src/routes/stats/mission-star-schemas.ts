@@ -63,6 +63,9 @@ export const myMissionStarsResponse = z.object({
 	items: z.array(
 		z.object({
 			id: z.string().describe("The mission's popfile name, lower case"),
+			paid: z
+				.array(z.number())
+				.describe("The star counts (2 to 5) you got a chest for"),
 			stars: missionBestStars.describe(
 				"Your most stars, per difficulty; one without stars is absent"
 			),

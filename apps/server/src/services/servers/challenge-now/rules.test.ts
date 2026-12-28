@@ -35,6 +35,7 @@ const server = (
 	connectUrl: `steam://connect/${id}`,
 	empty: true,
 	free: 10,
+	full: false,
 	id,
 	map: "mvm_coaltown",
 	maps: ["mvm_coaltown", "mvm_decoy"],
@@ -284,9 +285,16 @@ describe("readyStep", () => {
 		).toBe("expired");
 	});
 
+	test("waits while they load in on the last seat (#4040)", () => {
+		const last = server("a", { ...on, free: 0, full: false });
+		expect(readyStep(kept, last, now)).toBe("wait");
+	});
+
 	test("lost when the server is down, full or on another mission", () => {
 		expect(readyStep(kept, undefined, now)).toBe("lost");
-		expect(readyStep(kept, server("a", { ...on, free: 0 }), now)).toBe("lost");
+		expect(readyStep(kept, server("a", { ...on, full: true }), now)).toBe(
+			"lost"
+		);
 		expect(readyStep(kept, server("a"), now)).toBe("lost");
 	});
 });

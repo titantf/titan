@@ -27,15 +27,7 @@ import {
 	takeOutOfCollection,
 } from "../../services/inventory";
 import { autoSlotPreview } from "../../services/inventory/auto-slot";
-import {
-	findProfile,
-	idParam,
-	inventoryHidden,
-	itemActionLimit,
-	me,
-	ownerView,
-	privateInventory,
-} from "./shared";
+import { idParam, itemActionLimit, me, visibleInventoryOwner } from "./shared";
 
 /** "a,b" as a list; "" is an empty one, and without it there is none. */
 const csv = <T extends z.ZodType<string, string>>(item: T) =>
@@ -140,19 +132,13 @@ export const collectionRoutes = new Hono<AppEnv>()
 		),
 		async (c) => {
 			const { view } = c.req.valid("query");
-			const profile = await findProfile(c, c.req.param("user"));
-			if (!profile) {
-				throw notFound("This collection does not exist.");
-			}
-			const owner = ownerView(profile, c.get("profile"));
-			// The checklist exposes inventory contents → respect private inventories.
-			if (view === "checklist" && inventoryHidden(c, owner)) {
-				throw privateInventory(profile.name);
-			}
-			// The book is public; how many they own is part of the inventory, which
-			// whoever gets this far with the checklist may see.
+			// A private inventory hides the book with the checklist (#3638).
+			const { owner, profile } = await visibleInventoryOwner(
+				c,
+				c.req.param("user"),
+				"This collection does not exist."
+			);
 			const book = await collectionBook(profile.userId, view, owner.isOwner, {
-				counts: view === "checklist" || !owner.privateInventory,
 				viewerId: c.get("user")?.id ?? null,
 			});
 			return c.json({ ...book, owner, view });

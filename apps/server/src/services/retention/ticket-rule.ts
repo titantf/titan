@@ -1,6 +1,6 @@
 // Closed support tickets, bug reports and player reports, 2 years after they
-// were closed, with their replies and their report index rows. How a close is
-// dated: ./ticket-parts.
+// were closed, with their replies, their report index rows and the public topic
+// made from them. How a close is dated: ./ticket-parts.
 //
 // Never deleted by this rule, whatever their age: tickets of held players,
 // tickets that name a held player (by SteamID or, for a player report, by
@@ -63,7 +63,11 @@ function removeCases(
 const closedCaseRule = (store: CaseStore): RetentionRule => ({
 	ageField: "_id",
 	countDependents: (ids) => countTicketDependents(ids, store),
-	dependents: [store.messages.collection.collectionName, "support_reports"],
+	dependents: [
+		store.messages.collection.collectionName,
+		"support_reports",
+		"support_topics",
+	],
 	days: CLOSED_TICKET_RETENTION_DAYS,
 	expired: closedBefore,
 	keep: (rows, ctx) =>

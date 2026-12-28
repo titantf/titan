@@ -75,7 +75,8 @@ void Wallet_OnUpdated(int client)
 		{
 			case 1, 2:
 			{
-				PrintHintText(client, "Gem Drop +%d\nTotal +%d [%s]", gained, gained, total);
+				// Not "Gem Drop": they can come from a sale or a prize too (#3889).
+				PrintHintText(client, "Gems +%d\nTotal +%d [%s]", gained, gained, total);
 			}
 			case 3:
 			{

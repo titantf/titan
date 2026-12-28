@@ -604,7 +604,7 @@ population
 			MaxActive	3
 			TotalCount	6
 			TotalCurrency	100
-			WaitForAllDead	armouredbownman
+			WaitForAllDead	armouredbowman
 			Where	spawnbot_main_0
 			Where   spawnbot_main_1
 			Squad

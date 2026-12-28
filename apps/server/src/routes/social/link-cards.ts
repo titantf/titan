@@ -25,7 +25,6 @@ export const linkCardRoutes = new Hono<AppEnv>().get(
 		tags: ["social"],
 	}),
 	rateLimit({
-		by: "ip",
 		key: "social.link-card",
 		max: 120,
 		store: "memory",

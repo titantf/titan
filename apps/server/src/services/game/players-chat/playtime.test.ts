@@ -308,6 +308,32 @@ describe("weekly rewards on titan.tf (#1206)", () => {
 		expect(await chestCount()).toBe(unitsOf(1));
 	});
 
+	test("last week's stamp shows as open and does not block the reward in game", async () => {
+		const sim = await connected();
+		await seedPastWeek(10 * 3600);
+		const week = weekStamp(new Date());
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ $set: { "weekly.h5": week - 7 } }
+		);
+		expect(await notifyClaimableTiers()).toBe(1);
+		const snap = await sim.snapshot(A, { sections: ["social"] });
+		expect(sectionOf(snap, "social").weeklyRewards).toEqual({
+			h10: false,
+			h25: false,
+			h50: false,
+		});
+		for (const _flush of [1, 2]) {
+			sim.counter(A, "playtime:red", 5);
+			sim.flushCounters(A);
+			// biome-ignore lint/performance/noAwaitInLoops: the second flush comes after the first
+			await sim.flush();
+			expect(await chestCount()).toBe(unitsOf(1));
+		}
+		const p = await ProfileModel.findOne({ steamId: A }).lean();
+		expect(p?.weekly?.h5).toBe(week);
+	});
+
 	test("the site refuses a tier the in-game hours do not reach", async () => {
 		await connected();
 		await seedPastWeek(9 * 3600);

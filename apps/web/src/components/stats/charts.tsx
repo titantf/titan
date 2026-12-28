@@ -8,6 +8,8 @@ interface Series {
 	key: string;
 	label: string;
 	muted?: boolean;
+	/** Writes a value, in place of `decimals`. */
+	text?: (value: number) => string;
 }
 
 /**
@@ -19,7 +21,8 @@ export const MUTED_SERIES_CLASS = "bg-muted-foreground";
 const HATCH =
 	"repeating-linear-gradient(135deg, transparent 0 2px, var(--card) 2px 3px)";
 
-const valueText = (s: Series, v: number) => (s.decimals ? fmt1(v) : fmt(v));
+const valueText = (s: Series, v: number) =>
+	s.text?.(v) ?? (s.decimals ? fmt1(v) : fmt(v));
 
 /** Accessible name of a chart: what it plots and over which range. */
 export function chartLabel(
@@ -132,7 +135,7 @@ export function BarChart({
 	const peak = Object.fromEntries(
 		series.map((s) => [
 			s.key,
-			Math.max(1, ...data.map((d) => d.values[s.key] ?? 0)),
+			Math.max(0, ...data.map((d) => d.values[s.key] ?? 0)) || 1,
 		])
 	);
 	const label = chartLabel(title, data, series);

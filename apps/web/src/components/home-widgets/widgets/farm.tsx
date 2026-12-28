@@ -27,6 +27,7 @@ import {
 	WidgetLoading,
 	WidgetThumb,
 } from "../widget-card";
+import { firstLoad, WidgetFailed } from "../widget-failed";
 
 /**
  * The water line. A crop grows only when it is watered, so the honest timer
@@ -144,7 +145,7 @@ function FarmBody({
 					<p className={farm.canHarvest ? "font-semibold" : undefined}>
 						{bedsLine(t, beds, crops)}
 					</p>
-					<p className="truncate text-muted-foreground">
+					<p className="text-muted-foreground">
 						{dripLine(t, farm.drips, nextDrip)}
 						{farm.checkIn.done ? null : `. ${t("Daily check-in is open")}`}
 					</p>
@@ -171,7 +172,7 @@ export function FarmWidget() {
 		queryKey: FARM_KEY,
 	});
 	let body: ReactNode;
-	if (me.isPending || (signedIn && farm.isPending)) {
+	if (me.isPending || (signedIn && firstLoad(farm))) {
 		body = <WidgetLoading />;
 	} else if (!signedIn) {
 		body = (
@@ -195,9 +196,9 @@ export function FarmWidget() {
 		);
 	} else {
 		body = (
-			<WidgetEmpty icon={SproutIcon}>
+			<WidgetFailed icon={SproutIcon} queries={[farm]}>
 				{t("Your farm could not be loaded.")}
-			</WidgetEmpty>
+			</WidgetFailed>
 		);
 	}
 	return <WidgetCard title={t(HOME_WIDGET_TITLES.farm)}>{body}</WidgetCard>;

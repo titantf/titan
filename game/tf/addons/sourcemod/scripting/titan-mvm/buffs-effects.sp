@@ -4,7 +4,7 @@
 //   reload, move speed   TF2 attributes on the player (tf2attributes). TF2 takes them off at a refund and a class
 //                        change, so they are looked at once a second and at every new set of weapons
 //   health               once a second, up to the max health
-//   for the team         the conditions of TF2's own canteens, so a canteen and a buff never add up
+//   for the team         the conditions of TF2's own canteens, so a canteen and a buff never add up (buffs-keep.sp)
 //   buildings            health, a sentry's shells and rockets (as many as its upgrades hold), a dispenser's metal
 //
 // A power-up of the same kind (Strength, Resistance, Regeneration, Haste, Agility) counts instead of the buff.
@@ -230,7 +230,7 @@ public Action Buffs_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 		return Plugin_Continue;
 	}
 	float scale = 1.0;
-	if (victim > MaxClients || Mods_IsRobot(victim))
+	if (victim > MaxClients || Novus_IsRobot(victim))
 	{
 		if (Buffs_IsBuyer(attacker) && Buffs_Level(attacker, BUFFS_DAMAGE) > 0 && !TF2_IsPlayerInCondition(attacker, TFCond_RuneStrength))
 		{
@@ -251,7 +251,7 @@ public Action Buffs_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 
 // ---- the team ----
 
-/** `client` bought it: everybody on RED gets it. */
+/** `client` bought it: everybody on the players' side gets it. */
 void BuffsEffects_Team(int client, int item)
 {
 	if (item == BUFFS_TEAM_RESPAWN)
@@ -261,7 +261,7 @@ void BuffsEffects_Team(int client, int item)
 	}
 	for (int player = 1; player <= MaxClients; player++)
 	{
-		if (!IsClientInGame(player) || !IsPlayerAlive(player) || GetClientTeam(player) != view_as<int>(TFTeam_Red))
+		if (!IsClientInGame(player) || !IsPlayerAlive(player) || GetClientTeam(player) != Mvm_HumanTeam())
 		{
 			continue;
 		}
@@ -270,9 +270,9 @@ void BuffsEffects_Team(int client, int item)
 			case BUFFS_TEAM_SPEED:
 				TF2_AddCondition(player, TFCond_SpeedBuffAlly, Buffs_Seconds(item), client);
 			case BUFFS_TEAM_CRITS:
-				TF2_AddCondition(player, TFCond_CritCanteen, Buffs_Seconds(item), client);
+				BuffsKeep_Give(player, TFCond_CritCanteen, Buffs_Seconds(item), client);
 			case BUFFS_TEAM_UBER:
-				TF2_AddCondition(player, TFCond_UberchargedCanteen, Buffs_Seconds(item), client);
+				BuffsKeep_Give(player, TFCond_UberchargedCanteen, Buffs_Seconds(item), client);
 			case BUFFS_TEAM_HEAL:
 				BuffsEffects_Refill(player);
 		}
@@ -296,7 +296,7 @@ static bool BuffsEffects_AnyoneUp()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+		if (IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == Mvm_HumanTeam())
 		{
 			return true;
 		}
@@ -304,14 +304,14 @@ static bool BuffsEffects_AnyoneUp()
 	return false;
 }
 
-/** Who waits to respawn on RED, not those lying at a grave a teammate can revive. */
+/** Who waits to respawn on the players' side, not those lying at a grave a teammate can revive. */
 static int BuffsEffects_Respawn(bool now)
 {
 	bool revives = GetFeatureStatus(FeatureType_Native, "TitanRevives_IsHeld") == FeatureStatus_Available;
 	int count = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!IsClientInGame(client) || IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red)
+		if (!IsClientInGame(client) || IsPlayerAlive(client) || GetClientTeam(client) != Mvm_HumanTeam()
 			|| TF2_GetPlayerClass(client) == TFClass_Unknown || (revives && TitanRevives_IsHeld(client)))
 		{
 			continue;

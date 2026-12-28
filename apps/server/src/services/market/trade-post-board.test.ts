@@ -3,12 +3,13 @@
 // and paging, the catalogue search, the staff close and the one-line summary
 // the game server prints for `!wts`.
 //   bun test apps/server/src/services/market/trade-post-board.test.ts
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import {
 	InventoryItemModel,
 	mongoose,
 	NotificationModel,
 	ServerLogModel,
+	StoreItemModel,
 	TradePostModel,
 } from "@hype/db";
 
@@ -35,7 +36,7 @@ import {
 	expirePosts,
 	staffClosePost,
 } from "./trade-post-sweep";
-import { bumpPost, closePost, createPost } from "./trade-post-write";
+import { bumpPost, closePost, createPost, editPost } from "./trade-post-write";
 
 setupTradePostDatabase();
 
@@ -57,10 +58,10 @@ describe("the sweep", () => {
 		// One second before the 14 days are over: nothing.
 		expect(
 			await expirePosts(new Date(start.getTime() + 14 * DAY - 1000))
-		).toEqual({ expired: 0 });
+		).toEqual({ expired: 0, failed: [] });
 		const due = new Date(start.getTime() + 14 * DAY);
-		expect(await expirePosts(due)).toEqual({ expired: 1 });
-		expect(await expirePosts(due)).toEqual({ expired: 0 });
+		expect(await expirePosts(due)).toEqual({ expired: 1, failed: [] });
+		expect(await expirePosts(due)).toEqual({ expired: 0, failed: [] });
 		const doc = await TradePostModel.findById(old.id).lean();
 		expect(doc).toMatchObject({ closedReason: "expired", status: "closed" });
 		expect(doc?.slot).toBeUndefined();
@@ -78,6 +79,38 @@ describe("the sweep", () => {
 		expect(notes[0]?.payload).toMatchObject({
 			href: `/market/posts/${old.code}`,
 		});
+	});
+
+	test("a post that cannot be closed does not hold up the others", async () => {
+		const poster = await makeUser("poster");
+		const start = new Date("2026-11-01T00:00:00Z");
+		const due = new Date(start.getTime() + 14 * DAY);
+		const first = await createPost(
+			poster,
+			input({ hasItems: [(await ownItem(poster, "First Hat")).inv] }),
+			start
+		);
+		await createPost(
+			poster,
+			input({ hasItems: [(await ownItem(poster, "Second Hat")).inv] }),
+			start
+		);
+		const spy = spyOn(NotificationModel, "insertMany").mockImplementationOnce(
+			(() => Promise.reject(new Error("no notice"))) as never
+		);
+		try {
+			// One post at a time: the failed one is not read again in this run.
+			expect(await expirePosts(due, 1)).toEqual({
+				expired: 1,
+				failed: [{ error: "no notice", id: first.id }],
+			});
+		} finally {
+			spy.mockRestore();
+		}
+		expect((await TradePostModel.findById(first.id).lean())?.status).toBe(
+			"open"
+		);
+		expect(await expirePosts(due)).toEqual({ expired: 1, failed: [] });
 	});
 
 	test("marks items that left the inventory and closes a post once every item is gone", async () => {
@@ -111,6 +144,42 @@ describe("the sweep", () => {
 			closedReason: "items_gone",
 			status: "closed",
 		});
+	});
+
+	test("a post its owner changes while the sweep looks stays open", async () => {
+		const poster = await makeUser("poster", { gems: 50 });
+		const posts: string[] = [];
+		for (const name of ["Left Hat", "Swapped Hat", "Gem Hat"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one post after the other
+			const { inv } = await ownItem(poster, name);
+			const post = await createPost(poster, input({ hasItems: [inv] }));
+			await InventoryItemModel.deleteOne({ _id: inv });
+			posts.push(post.id);
+		}
+		const [left = "", swapped = "", gems = ""] = posts;
+		const fresh = await ownItem(poster, "Fresh Hat");
+		// The owner saves both posts right after the sweep read the inventory.
+		const find = InventoryItemModel.find.bind(InventoryItemModel);
+		const spy = spyOn(InventoryItemModel, "find").mockImplementationOnce(((
+			...args: Parameters<typeof find>
+		) => ({
+			lean: async () => {
+				const rows = await find(...args).lean();
+				await editPost(poster, swapped, input({ hasItems: [fresh.inv] }));
+				await editPost(poster, gems, input({ hasGems: 50 }));
+				return rows;
+			},
+		})) as never);
+		try {
+			expect(await closeEmptyPosts()).toEqual({ closed: 1 });
+		} finally {
+			spy.mockRestore();
+		}
+		const status = async (id: string) =>
+			(await TradePostModel.findById(id).lean())?.status;
+		expect(await status(left)).toBe("closed");
+		expect(await status(swapped)).toBe("open");
+		expect(await status(gems)).toBe("open");
 	});
 
 	test("a post with only credits or gems is not closed for having no items", async () => {
@@ -170,6 +239,25 @@ describe("the board", () => {
 		await expect(ids({ fulfil: true })).rejects.toMatchObject({
 			code: "SIGN_IN_REQUIRED",
 		});
+	});
+
+	test("a name that hundreds of items share finds the last of them too", async () => {
+		await StoreItemModel.insertMany(
+			Array.from({ length: 210 }, (_, i) => ({
+				name: `Name Tag: A${i}`,
+				price: 1000,
+				quality: "Rare",
+			}))
+		);
+		const poster = await makeUser("poster");
+		const last = await ownItem(poster, "Name Tag: Zebra");
+		const post = await createPost(poster, input({ hasItems: [last.inv] }));
+		invalidateStoreCatalog();
+		const page = await listBoard(
+			{ limit: 20, q: "name tag", sort: "bumped" },
+			null
+		);
+		expect(page.items.map((p) => p.id)).toEqual([post.id]);
 	});
 
 	test("pages with a cursor and never repeats a post", async () => {

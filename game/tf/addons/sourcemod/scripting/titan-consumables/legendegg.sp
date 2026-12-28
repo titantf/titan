@@ -71,7 +71,7 @@ static void LegendEgg_PrintRefusal(int client, TitanLegendsEgg result, int secon
 		case TitanLegendsEgg_AlreadyAlive:
 			Titan_PrintPlain(client, "\x07FF4040This server has the most legends it allows out at once. The item was not consumed.");
 		case TitanLegendsEgg_Cooldown:
-			Titan_PrintPlain(client, "\x07FF4040You hatched a Legend Egg recently: wait %d more seconds. The item was not consumed.", seconds);
+			Titan_PrintPlain(client, "\x07FF4040You hatched a Legend Egg recently: wait %d more %s. The item was not consumed.", seconds, seconds == 1 ? "second" : "seconds");
 		case TitanLegendsEgg_BadPlace:
 			Titan_PrintPlain(client, "\x07FF4040The legend does not fit where you aim. Aim at open ground. The item was not consumed.");
 		case TitanLegendsEgg_NotLoaded:

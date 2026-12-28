@@ -9,6 +9,7 @@
 #include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
+#include <titan/common/entity>
 
 #include "harness.sp"
 #include "../titan-server/pure.sp"
@@ -34,7 +35,9 @@ public void OnPluginStart()
 	Tests_Run("a minigun counts its ammo pool, also with a clip number", Test_MedicAmmoPool);
 	Tests_Run("a disguised Spy's fake ammo", Test_MedicAmmoDisguise);
 	Tests_Run("NetLimits_OnPostThinkPost turns 359 degrees into -1", Test_Pitch);
+	Tests_Run("NetLimits_OnPostThinkPost caps the speed of the hands", Test_Hands);
 	Tests_Run("NetLimits_OnGiantTransmit and RestoreEyes", Test_GiantEyes);
+	Tests_Run("the entity count follows what is made and removed", Test_EntityCount);
 	Tests_End();
 	if (s_iBot > 0 && IsClientInGame(s_iBot))
 	{
@@ -168,6 +171,44 @@ void Test_Pitch()
 	SetEntPropFloat(s_iBot, Prop_Send, "m_angEyeAngles[0]", 359.0);
 	NetLimits_OnPostThinkPost(s_iBot);
 	AssertTrue("-1", GetEntPropFloat(s_iBot, Prop_Send, "m_angEyeAngles[0]") == -1.0);
+}
+
+void Test_Hands()
+{
+	int hands = GetEntPropEnt(s_iBot, Prop_Data, "m_hViewModel", 0);
+	AssertTrue("the bot has hands", hands != -1);
+	SetEntPropFloat(hands, Prop_Send, "m_flPlaybackRate", 40.0);
+	NetLimits_OnPostThinkPost(s_iBot);
+	AssertTrue("40 becomes 12", GetEntPropFloat(hands, Prop_Send, "m_flPlaybackRate") == NETLIMIT_RATE_HIGH);
+	SetEntPropFloat(hands, Prop_Send, "m_flPlaybackRate", 1.5);
+	NetLimits_OnPostThinkPost(s_iBot);
+	AssertTrue("1.5 stays", GetEntPropFloat(hands, Prop_Send, "m_flPlaybackRate") == 1.5);
+}
+
+/** The engine's own number, printed next to ours: it was wrong after RemoveEdict() (#3971). */
+void PrintCounts(const char[] when)
+{
+	PrintToServer("entities %s: ours %d, the engine's %d", when, Titan_GetEntityCount(), GetEntityCount() - MaxClients - 1);
+}
+
+void Test_EntityCount()
+{
+	int before = Titan_GetEntityCount();
+	AssertTrue("the map has entities", before > 20);
+	PrintCounts("before");
+	int made[20];
+	for (int i = 0; i < sizeof(made); i++)
+	{
+		made[i] = CreateEntityByName("prop_dynamic_override");
+	}
+	PrintCounts("with 20 more");
+	AssertTrue("20 more", Titan_GetEntityCount() == before + 20);
+	for (int i = 0; i < sizeof(made); i++)
+	{
+		RemoveEdict(made[i]);   // at once, not at the end of the frame
+	}
+	PrintCounts("with the 20 gone");
+	AssertTrue("and gone again", Titan_GetEntityCount() == before);
 }
 
 void Test_GiantEyes()

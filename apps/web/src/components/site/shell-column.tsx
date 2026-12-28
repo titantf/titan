@@ -37,7 +37,14 @@ export function ShellColumn({
 	);
 }
 
-/** Empty, as wide as the rail while there is room for both: it keeps the column centred. */
+/**
+ * Empty, as wide as the rail while there is room for both: it keeps the column
+ * centred. It stands on the right (`order-1`) but goes before the page in the
+ * HTML: a browser that draws the first half of a page put the column 40px too
+ * far right, and moved it back when the rest came in (#1459).
+ */
 export function RailBalance() {
-	return <div aria-hidden="true" className="rail-balance hidden md:block" />;
+	return (
+		<div aria-hidden="true" className="rail-balance order-1 hidden md:block" />
+	);
 }

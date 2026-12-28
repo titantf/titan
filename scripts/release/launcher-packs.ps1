@@ -319,14 +319,46 @@ Step many 'many packs on a slow PC' {
 		} while ($more)
 		$all | Where-Object { $ids.Contains($_.ProcessId) }
 	}
+	# What the launcher is doing while nothing comes in (#3472): copies of the
+	# process, read once the install is done, as reading takes a while. Only
+	# the text is kept.
+	$debugger = Get-Item "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe" -ErrorAction SilentlyContinue
+	$copies = [System.Collections.Generic.List[string]]::new()
+	function Save-Stuck([uint32] $Id) {
+		if (-not $debugger -or $copies.Count -ge 6) { return }
+		$links = Get-NetTCPConnection -OwningProcess $Id -ErrorAction SilentlyContinue | Where-Object RemotePort -eq 443 | Group-Object State | ForEach-Object { "$($_.Count) $($_.Name)" }
+		foreach ($turn in 1, 2) {
+			$copy = "$env:RUNNER_TEMP\stuck-$($copies.Count + 1).dmp"
+			$null = & $debugger -pv -p $Id -c ".dump /mFht $copy; qd" 2>&1
+			$copies.Add($copy)
+			Start-Sleep -Milliseconds 700
+		}
+		Add-Note "nothing came in at $((Get-Date).ToUniversalTime().ToString('HH:mm:ss')); connections: $($links -join ', ')"
+	}
+	function Read-Stuck {
+		if (-not $debugger) { Add-Note 'no debugger on this machine'; return }
+		foreach ($copy in $copies) {
+			if (-not (Test-Path $copy)) { Add-Note "no copy: $copy"; continue }
+			& $debugger -z $copy -y "srv*$env:RUNNER_TEMP\symbols*https://msdl.microsoft.com/download/symbols" -c '!runaway 3; ~*kc 40; lm m titan*; q' 2>&1 | Set-Content "$Out/$([IO.Path]::GetFileNameWithoutExtension($copy)).txt"
+			Remove-Item $copy
+		}
+		$copies.Clear()
+	}
 	# The queue until it is empty: time, processor, memory, and how long the
-	# page and a small command keep the player waiting meanwhile.
+	# page and a small command keep the player waiting meanwhile. Each look
+	# also goes to a table: what the launcher and its page used since the last
+	# one, its busiest thread, and what came in, to see what a slow stretch is
+	# busy with (#3472).
 	function Measure-Queue([string] $Name) {
 		$clock = [Diagnostics.Stopwatch]::StartNew()
 		$cpu = { (Get-Tree | ForEach-Object { $_.KernelModeTime + $_.UserModeTime } | Measure-Object -Sum).Sum / 1e7 }
 		$from = & $cpu
 		$own = [System.Collections.Generic.List[double]]::new(); $all = [System.Collections.Generic.List[double]]::new()
 		$wait = [System.Collections.Generic.List[double]]::new(); $worked = [System.Collections.Generic.List[double]]::new()
+		$before = @{}
+		$came = { ([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | ForEach-Object { $_.GetIPStatistics().BytesReceived } | Measure-Object -Sum).Sum / 1MB }
+		$had = & $came
+		$looks = [System.Collections.Generic.List[object]]::new()
 		$null = Invoke-Launcher 'enqueue_installs' "{keys:[$(($packs | ForEach-Object { "'$_'" }) -join ',')]}"
 		do {
 			Start-Sleep -Seconds 3
@@ -334,13 +366,38 @@ Step many 'many packs on a slow PC' {
 			$use = Get-CimInstance Win32_PerfFormattedData_PerfProc_Process -Property IDProcess, WorkingSetPrivate | Where-Object { $_.IDProcess -in $tree.ProcessId }
 			$all.Add(($use | Measure-Object WorkingSetPrivate -Sum).Sum / 1MB)
 			$app = ($tree | Where-Object Name -eq 'titan-desktop.exe').ProcessId
+			$row = [ordered]@{ at = (Get-Date).ToUniversalTime().ToString('HH:mm:ss'); launcher = 0.0; kernel = 0.0; page = 0.0; thread = 0.0; threads = 0; mb = 0.0; wait = 0 }
+			$used = {
+				param([string] $Id, [double] $Now)
+				$since = $before.ContainsKey($Id) ? $Now - $before[$Id] : 0
+				$before[$Id] = $Now
+				$since
+			}
+			foreach ($one in $tree) {
+				$kernel = & $used "$($one.ProcessId) kernel" ($one.KernelModeTime / 1e7)
+				$both = $kernel + (& $used "$($one.ProcessId) user" ($one.UserModeTime / 1e7))
+				if ($one.ProcessId -in $app) { $row.launcher += $both; $row.kernel += $kernel } else { $row.page += $both }
+			}
+			$threads = @($app | ForEach-Object { (Get-Process -Id $_ -ErrorAction SilentlyContinue).Threads })
+			$row.threads = $threads.Count
+			$row.thread = ($threads | ForEach-Object { & $used "thread $($_.Id)" $_.TotalProcessorTime.TotalSeconds } | Measure-Object -Maximum).Maximum
+			$now = & $came
+			$row.mb = $now - $had
+			$had = $now
+			if ($row.mb -lt 1 -and $row.launcher -gt 3) { Save-Stuck @($app)[0] }
 			$own.Add(($use | Where-Object { $_.IDProcess -in $app } | Measure-Object WorkingSetPrivate -Sum).Sum / 1MB)
 			$look = Invoke-Page "(async()=>{$Busy const t=performance.now();await window.__TAURI_INTERNALS__.invoke('tf2_running');const wait=performance.now()-t;const work=await busy(1000);const q=await window.__TAURI_INTERNALS__.invoke('install_queue');return {wait,work,left:q.queued.length+(q.running?1:0)}})()"
 			$wait.Add($look.wait); $worked.Add($look.work)
+			$row.wait = $look.wait
+			foreach ($key in @($row.Keys)) { if ($row[$key] -is [double]) { $row[$key] = [math]::Round($row[$key], 2) } }
+			$looks.Add([pscustomobject] $row)
 		} while ($look.left -and $clock.Elapsed.TotalSeconds -lt 3000)
+		$took, $spent = $clock.Elapsed.TotalSeconds, ((& $cpu) - $from)
+		Read-Stuck
+		$looks | Export-Csv "$Out/looks-$($Name -replace '\W+', '-').csv"
 		$mid = { param($list) $sorted = @($list | Sort-Object); [math]::Round($sorted[[int][math]::Floor($sorted.Count / 2)]) }
 		$top = { param($list) [math]::Round(($list | Measure-Object -Maximum).Maximum) }
-		Add-Note "${Name}: $([math]::Round($clock.Elapsed.TotalSeconds)) s, $([math]::Round((& $cpu) - $from)) s of processor time; memory at most $(& $top $own) MB for the launcher, $(& $top $all) MB with its page; the page was busy $(& $mid $worked) ms of each second (at most $(& $top $worked)), a small command took $(& $mid $wait) ms (at most $(& $top $wait)); left to install: $($look.left)"
+		Add-Note "${Name}: $([math]::Round($took)) s, $([math]::Round($spent)) s of processor time; memory at most $(& $top $own) MB for the launcher, $(& $top $all) MB with its page; the page was busy $(& $mid $worked) ms of each second (at most $(& $top $worked)), a small command took $(& $mid $wait) ms (at most $(& $top $wait)); left to install: $($look.left)"
 	}
 	Use-Game $folder
 	Add-Note "one core, start without packs: $(Start-Slow) s"

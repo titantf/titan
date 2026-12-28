@@ -43,7 +43,7 @@ public Action Command_Throwback(int client, int args)
 	int wait = Throwback_Wait();
 	if (wait > 0)
 	{
-		Chat_Reply(client, "The next old message can be shown in %d seconds.", wait);
+		Chat_Reply(client, "The next old message can be shown in %d %s.", wait, wait == 1 ? "second" : "seconds");
 		return Plugin_Handled;
 	}
 	if (s_bThrowbackPending)

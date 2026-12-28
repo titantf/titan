@@ -16,6 +16,7 @@ import {
 	SupportReplyModel,
 	SupportReportModel,
 	SupportTicketModel,
+	SupportTopicModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
@@ -45,7 +46,7 @@ afterAll(closeRetentionDb);
 beforeEach(emptyCollections);
 
 describe("what dates a close", () => {
-	test("a ticket closed over 2 years ago goes with its replies and report row", async () => {
+	test("a ticket closed over 2 years ago goes with its replies, report row and public topic", async () => {
 		const owner = await insertUser();
 		const ticket = await insertTicket(owner);
 		const reply = await insertReply(ticket, owner);
@@ -56,6 +57,13 @@ describe("what dates a close", () => {
 			type: "Player Report (x)",
 			userId: owner.id,
 		});
+		await SupportTopicModel.collection.insertOne({
+			number: 1,
+			shared: true,
+			ticketId: ticket,
+			title: "How do I join?",
+			userId: owner.id,
+		});
 		const report = await runRetention({
 			limits: { pauseMs: 0 },
 			mode: "delete",
@@ -63,6 +71,7 @@ describe("what dates a close", () => {
 		expect(await stillThere(SupportTicketModel, ticket)).toBe(false);
 		expect(await stillThere(SupportReplyModel, reply)).toBe(false);
 		expect(await SupportReportModel.collection.countDocuments({})).toBe(0);
+		expect(await SupportTopicModel.collection.countDocuments({})).toBe(0);
 		const outcome =
 			"collections" in report
 				? report.collections.find((c) => c.collection === "support_tickets")
@@ -71,6 +80,7 @@ describe("what dates a close", () => {
 		expect(outcome?.dependents).toEqual({
 			support_replies: 1,
 			support_reports: 1,
+			support_topics: 1,
 		});
 	});
 

@@ -18,6 +18,7 @@ import { useMe } from "@/hooks/use-me";
 import { isLite } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { socialFreshKey } from "@/lib/live/query-keys";
+import { optionalPart } from "@/lib/optional-part";
 import { livePoll } from "@/lib/query-policy";
 
 import { HomeFeedBar, RefreshButton } from "./feed-bar";
@@ -52,7 +53,8 @@ const Composer = dynamic(() =>
 
 /* Only guild posts get the guild's line (#741), so it is a chunk of its own. */
 const GuildPostStrip = dynamic(
-	() => import("./guild-post-strip").then((m) => m.GuildPostStrip),
+	() =>
+		optionalPart(import("./guild-post-strip").then((m) => m.GuildPostStrip)),
 	{ loading: () => <div aria-hidden="true" className="-mb-2 h-9" /> }
 );
 

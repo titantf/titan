@@ -11,7 +11,7 @@ import type {
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ContractTaskList } from "./contract-tasks";
-import { PickedContractCard } from "./picked-contracts";
+import { ContractContributors, PickedContractCard } from "./picked-contracts";
 
 const BARS = /role="progressbar"/g;
 
@@ -137,6 +137,19 @@ describe("PickedContractCard", () => {
 		const html = card({ run: undefined });
 		expect(html).toContain("Made up task 1");
 		expect(html).toContain("Made up task 2");
+	});
+});
+
+describe("ContractContributors", () => {
+	const line = (over: boolean) =>
+		renderToStaticMarkup(
+			<ContractContributors contract={contract()} members={5} over={over} />
+		);
+
+	test("nobody added: a running week says yet, a finished one does not", () => {
+		expect(line(false)).toContain("Nobody has added yet");
+		expect(line(true)).toContain("Nobody added points");
+		expect(line(true)).not.toContain("yet");
 	});
 });
 

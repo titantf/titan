@@ -39,6 +39,14 @@ describe("edict watchdog", () => {
 		expect(gamedata).not.toContain("@_ZN24CEntityFactoryDictionary6Create");
 	});
 
+	test("a burst of frees sets the ConVar in steps, never too low (#2632)", () => {
+		const edicts = read("titan-server/edicts.sp");
+		expect(edicts).toContain("if (++g_iEdLockedNow > g_iEdPublished)");
+		expect(edicts).toContain(
+			"Edicts_Publish(g_iEdLockedNow + EDICTS_PUBLISH_STEP - 1);"
+		);
+	});
+
 	test("the engine hands out waiting edicts before it gives up (#1289)", () => {
 		const edicts = read("titan-server/edicts.sp");
 		expect(edicts).toContain("alloc.Enable(Hook_Pre, Detour_EdictsAlloc)");

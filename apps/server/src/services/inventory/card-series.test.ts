@@ -39,7 +39,7 @@ const ART_URL = /^https:\/\/media\.titan\.tf\/cards\/series2\/[a-z0-9_]+\.png$/;
 const S3_ART_URL =
 	/^https:\/\/titan\.tf\/art\/cards\/series3\/[a-z0-9-]+\.png$/;
 const S4_ART_URL = /^https:\/\/titan\.tf\/art\/cards\/series4\/[a-z-]+\.png$/;
-const S4_DESCRIPTION = /^Sarah's Titan SFM (scene|render) /;
+const S4_DESCRIPTION = /^AstralFaif's Titan SFM (scene|render) /;
 const S5_ART_URL =
 	/^https:\/\/titan\.tf\/art\/cards\/series5\/[a-z0-9_-]+\.png$/;
 const S6_ART_URL = /^https:\/\/titan\.tf\/art\/cards\/series6\/[a-z]+\.png$/;
@@ -250,7 +250,7 @@ describe("trading card series 3: the legends (#903)", () => {
 });
 
 describe("trading card series 4: titan ex (#1053)", () => {
-	test("the set is Sarah's 63 SFM scenes, Rare to Legendary, credited", () => {
+	test("the set is AstralFaif's 63 SFM scenes, Rare to Legendary, credited", () => {
 		const series = CARD_SERIES.find((s) => s.id === 4);
 		expect(series?.title).toBe("Series 4: Titan EX");
 		expect(series?.set.ranges).toEqual(
@@ -265,7 +265,7 @@ describe("trading card series 4: titan ex (#1053)", () => {
 			expect(card.name.startsWith("Trading Card Series 4: ")).toBe(true);
 			expect(card.image).toMatch(S4_ART_URL);
 			expect(card.description).toMatch(S4_DESCRIPTION);
-			expect(card.description).toEndWith("SFM art by Sarah.");
+			expect(card.description).toEndWith("SFM art by AstralFaif.");
 		}
 		expect(new Set(SERIES_4_CARDS.map((c) => c.image)).size).toBe(63);
 		expect(
@@ -292,7 +292,7 @@ describe("trading card series 4: titan ex (#1053)", () => {
 					[3955, 3989],
 				],
 			},
-			subtitle: "Trading Cards · SFM art by Sarah",
+			subtitle: "Trading Cards · SFM art by AstralFaif",
 			title: "Series 4: Titan EX",
 		});
 	});
@@ -310,7 +310,7 @@ describe("trading card series 4: titan ex (#1053)", () => {
 		expect(
 			book.sections.find((s) => s.title === "Series 4: Titan EX")
 		).toMatchObject({
-			subtitle: "Trading Cards · SFM art by Sarah",
+			subtitle: "Trading Cards · SFM art by AstralFaif",
 			total: 63,
 		});
 	});

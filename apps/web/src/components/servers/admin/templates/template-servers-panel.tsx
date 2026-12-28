@@ -100,6 +100,7 @@ export function TemplateServersPanel({
 		assignment: () => ({
 			serverIds: servers.filter(isOn).map((server) => server.id),
 			templateId: template.id,
+			was: servers.filter(mine).map((server) => server.id),
 		}),
 		onSaved: () => setTicked({}),
 		saved: "Servers saved",

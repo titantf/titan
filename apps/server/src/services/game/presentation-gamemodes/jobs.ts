@@ -1,5 +1,6 @@
 // Game domain: presentation-gamemodes — scheduled jobs (aggregated by apps/server/src/jobs/pkg-game.ts).
 import { defineJob, type Job } from "../../../jobs/types";
+import { Failures } from "../../../lib/failures";
 import { grantAllLegendBadges } from "../../legends/badges";
 import { runLegendFight } from "../../legends/fight";
 import { foldPendingLegends } from "../../legends/fold";
@@ -52,9 +53,20 @@ export const legendsSettleJob = defineJob({
 	name: "legends-settle",
 	async run(ctx) {
 		const now = new Date();
+		// A banner that fails does not hold back the XP, and the other way round.
+		const failures = new Failures();
+		const rewards = await failures.run(
+			{ action: "legends.rewards_run_failed" },
+			() => settleLegends(now)
+		);
+		const tiers = await failures.run(
+			{ action: "legends.tiers_run_failed" },
+			() => payLegendTiers(now)
+		);
+		failures.throwIfAny("steps of the legends' rewards failed");
 		const result = {
-			...(await settleLegends(now)),
-			tiers: await payLegendTiers(now),
+			...(rewards ?? { bosses: 0, crests: 0, settled: 0 }),
+			tiers: tiers ?? 0,
 		};
 		if (result.bosses + result.settled + result.tiers > 0) {
 			ctx.log("legends settled", { ...result });

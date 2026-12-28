@@ -148,11 +148,7 @@ const gameInstallSchema = new Schema(
 		/** Last 10 boots in first-seen order (clone detection). */
 		bootHistory: { default: [], type: [bootSchema] },
 		firstSeenAt: { default: Date.now, type: Date },
-		/**
-		 * One `events:batch` in flight per install (titan-api has one lane): the
-		 * request holding the lease until this time applies; an overlapping copy
-		 * answers `retry BATCH_IN_PROGRESS`. Expires on its own after a crash.
-		 */
+		/** Leases of the one `events:batch` in flight per lane (core/batch.ts); each runs out on its own. */
 		batchLeaseId: { default: null, type: String },
 		batchLeaseUntil: { default: null, type: Date },
 		/** Highest seq accepted so far (monitoring / admin sync view). */
@@ -178,6 +174,8 @@ const gameInstallSchema = new Schema(
 			),
 		},
 		pluginVersion: { default: "", type: String },
+		pressLeaseId: { default: null, type: String },
+		pressLeaseUntil: { default: null, type: Date },
 		serverId: { ref: "GameServer", required: true, type: ObjectId },
 		/** Set when a superseded boot (clone) was seen; cleared by an admin re-bind. */
 		supersededAt: { default: null, type: Date },

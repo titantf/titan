@@ -18,7 +18,8 @@ const isHidden = () => document.visibilityState === "hidden";
  * live status that `livePoll` and `useLiveStatus` read. Reports the viewer,
  * so the stream reopens with the new session after a sign-in or sign-out
  * in any tab, and loads this tab again once it no longer belongs to the
- * account it showed.
+ * account it showed. A tab that slept or lost its network catches up when it
+ * is shown again or the network is back.
  */
 export function LiveProvider({ children }: { children: ReactNode }) {
 	const queryClient = useQueryClient();
@@ -55,11 +56,14 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 		const onVisibility = () => {
 			if (!isHidden()) {
 				sync.shown();
+				live.shown();
 			}
 		};
 		document.addEventListener("visibilitychange", onVisibility);
+		window.addEventListener("online", live.online);
 		return () => {
 			document.removeEventListener("visibilitychange", onVisibility);
+			window.removeEventListener("online", live.online);
 			live.stop();
 			sync.stop();
 			client.current = null;

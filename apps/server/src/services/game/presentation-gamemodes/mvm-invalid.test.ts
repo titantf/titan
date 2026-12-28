@@ -9,13 +9,18 @@ import {
 	test,
 } from "bun:test";
 import { MISSION_INVALID_REASONS } from "@hype/contracts/mission-times";
-import { NovusMissionCompletionModel, NovusWaveModel } from "@hype/db";
+import {
+	NovusMissionCompletionModel,
+	NovusStarTimesModel,
+	NovusWaveModel,
+} from "@hype/db";
 import { MVM_INVALID_REASONS } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import {
 	A,
 	B,
+	clears,
 	complete,
 	FIELD,
 	known,
@@ -168,6 +173,25 @@ describe("an invalid run", () => {
 		});
 		expect(await updateStarTimes()).toEqual({ missions: 0, updated: 0 });
 	});
+});
+
+test("a run that counts no more leaves the star times (#4034)", async () => {
+	await clears([100]);
+	await updateStarTimes();
+	await NovusMissionCompletionModel.updateMany({}, { unranked: "admin" });
+	await clears([900]); // another one in the same hour: still one clear
+	expect(await updateStarTimes()).toEqual({ missions: 1, updated: 1 });
+	expect(await NovusStarTimesModel.findOne(FIELD).lean()).toMatchObject({
+		clears: 1,
+		times: [900, 900, 900, 900],
+	});
+	await NovusMissionCompletionModel.updateMany({}, { unranked: "admin" });
+	expect(await updateStarTimes()).toEqual({ missions: 0, updated: 1 });
+	expect(await NovusStarTimesModel.findOne(FIELD).lean()).toMatchObject({
+		clears: 0,
+		times: [],
+	});
+	expect(await updateStarTimes()).toEqual({ missions: 0, updated: 0 });
 });
 
 test("runs saved before the reasons get theirs once", async () => {

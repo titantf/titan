@@ -32,7 +32,8 @@
 #define SQ_FORT_FALL_FX "ExplosionCore_buildings"
 #define SQ_FORT_FALL_SOUND "mvm/mvm_tank_explode.wav"
 #define SQ_FORT_ALERT_SOUND "ui/system_message_alert.wav"
-#define SQ_FORT_SETUP_DELAY 2.0  // seconds after the round or the wave began
+#define SQ_FORT_SETUP_DELAY 2.0  // seconds after the round began or the wave was won, and between two looks for the setup
+#define SQ_FORT_SETUP_LOOKS 15   // looks for the setup on MvM
 #define SQ_FORT_NEAR 600.0       // a defender this close helps; a kill this close counts
 #define SQ_FORT_EYE 40.0         // robots aim this high above its foot
 #define SQ_FORT_HIT_RECENT 3.0   // it counts as under attack this long after a hit
@@ -65,6 +66,7 @@ ConVar g_cvSqFortDamage;
 ConVar g_cvSqFortHitCap;
 ConVar g_cvSqFortSecondCap;
 static bool s_bSqFortModel;
+static int s_iSqFortLooks;    // looks for the setup left, 0: not looking
 int g_iSqFortRef[4] = { INVALID_ENT_REFERENCE, ... };
 int g_iSqFortGlow[4] = { INVALID_ENT_REFERENCE, ... };
 static int s_iSqFortScript = INVALID_ENT_REFERENCE;
@@ -89,6 +91,7 @@ void SideQuestFort_Init()
 	HookEvent("teamplay_round_start", SideQuestFort_OnSetup, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_complete", SideQuestFort_OnWaveComplete, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_failed", SideQuestFort_OnWaveFailed, EventHookMode_PostNoCopy);
+	HookEvent("mvm_mission_complete", SideQuestFort_OnMissionComplete, EventHookMode_PostNoCopy);
 }
 
 void SideQuestFort_OnMapStart()
@@ -114,6 +117,7 @@ void SideQuestFort_OnMapStart()
 	}
 	s_iSqFortScript = INVALID_ENT_REFERENCE;
 	g_iSqFortMost = 0;
+	s_iSqFortLooks = 0;
 }
 
 /** Setup: a round's setup (or its pre-round freeze), or on MvM the time between waves. */
@@ -127,21 +131,58 @@ bool SideQuestFort_InSetup()
 	return GameRules_GetProp("m_bInSetup") != 0 || GameRules_GetRoundState() == RoundState_Preround;
 }
 
-/** The fort starts only at setup (staff may force it later), with its model and room for it. */
+/**
+ * The fort starts only at setup (staff may force it later), with its model and room for it. On MvM that is the
+ * ready-up: the prop of SideQuestFort_InSetup is also set after the last wave, when no wave comes any more.
+ */
 bool SideQuestFort_CanStart()
 {
-	return s_bSqFortModel && Titan_CanSpawnEntity() && GameRules_GetProp("m_bInWaitingForPlayers") == 0 && SideQuestFort_InSetup();
+	bool mvm = QL_IsMvM();
+	return s_bSqFortModel && Titan_CanSpawnEntity()
+		&& !SideQuest_WaitsForPlayers(GameRules_GetProp("m_bInWaitingForPlayers") != 0, mvm)
+		&& (!mvm || GameRules_GetRoundState() == RoundState_BetweenRounds) && SideQuestFort_InSetup();
 }
 
 public void SideQuestFort_OnSetup(Event event, const char[] name, bool dontBroadcast)
 {
-	CreateTimer(SQ_FORT_SETUP_DELAY, SideQuestFort_SetupTimer, _, TIMER_FLAG_NO_MAPCHANGE);
+	SideQuestFort_LookForSetup();
+}
+
+/** One chance at a fort as soon as the setup is on. */
+static void SideQuestFort_LookForSetup()
+{
+	bool looking = s_iSqFortLooks > 0;
+	s_iSqFortLooks = SQ_FORT_SETUP_LOOKS;
+	if (!looking)
+	{
+		CreateTimer(SQ_FORT_SETUP_DELAY, SideQuestFort_SetupTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	}
 }
 
 public Action SideQuestFort_SetupTimer(Handle timer)
 {
-	SideQuest_ReactSetup(); // sidequest-director.sp
+	if (s_iSqFortLooks <= 0)
+	{
+		return Plugin_Stop; // the mission was won
+	}
+	s_iSqFortLooks--;
+	int check = SideQuest_FortSetupCheck(SideQuestFort_CanStart(), QL_IsMvM(), s_iSqFortLooks);
+	if (check == 0)
+	{
+		return Plugin_Continue;
+	}
+	s_iSqFortLooks = 0;
+	if (check > 0)
+	{
+		SideQuest_ReactSetup(); // sidequest-director.sp
+	}
 	return Plugin_Stop;
+}
+
+/** The mission is won (sent after the last wave's mvm_wave_complete): no setup follows, so no fort. */
+public void SideQuestFort_OnMissionComplete(Event event, const char[] name, bool dontBroadcast)
+{
+	s_iSqFortLooks = 0;
 }
 
 /** MvM: a fort that stood through the wave is won; the next wave's setup may bring a new one. */
@@ -152,7 +193,7 @@ public void SideQuestFort_OnWaveComplete(Event event, const char[] name, bool do
 		bool standing = g_flSqFortHealth[g_iSqTeam] > 0.0;
 		SideQuest_Finish(standing ? 1 : -1, standing ? "the fort stood through the wave" : "the fort fell", false);
 	}
-	CreateTimer(SQ_FORT_SETUP_DELAY, SideQuestFort_SetupTimer, _, TIMER_FLAG_NO_MAPCHANGE);
+	SideQuestFort_LookForSetup();
 }
 
 public void SideQuestFort_OnWaveFailed(Event event, const char[] name, bool dontBroadcast)
@@ -194,7 +235,7 @@ static bool SideQuestFort_Hatch(float centre[3], float &half)
 	int found = -1;
 	while ((zone = FindEntityByClassname(zone, "func_capturezone")) != -1)
 	{
-		if (found == -1 || GetEntProp(zone, Prop_Send, "m_iTeamNum") == view_as<int>(TFTeam_Blue))
+		if (found == -1 || GetEntProp(zone, Prop_Send, "m_iTeamNum") == SideQuest_RobotTeam())
 		{
 			found = zone;
 		}
@@ -218,7 +259,7 @@ static bool SideQuestFort_Hatch(float centre[3], float &half)
 	return true;
 }
 
-/** Where the robots come from: their spawn named "spawnbot", else the middle of BLU's spawn points. */
+/** Where the robots come from: their spawn named "spawnbot", else the middle of their team's spawn points. */
 static bool SideQuestFort_RobotSpawn(float out[3])
 {
 	float sum[3];
@@ -235,7 +276,7 @@ static bool SideQuestFort_RobotSpawn(float out[3])
 			out = at;
 			return true;
 		}
-		if (GetEntProp(spawn, Prop_Send, "m_iTeamNum") == view_as<int>(TFTeam_Blue))
+		if (GetEntProp(spawn, Prop_Send, "m_iTeamNum") == SideQuest_RobotTeam())
 		{
 			AddVectors(sum, at, sum);
 			count++;
@@ -420,7 +461,7 @@ bool SideQuestFort_Setup(char[] why, int maxlen)
 	}
 	else if (QL_IsMvM())
 	{
-		strcopy(g_sSqGoal, SQ_GOAL_LEN, "Keep the fort by the bomb hatch standing through the wave");
+		strcopy(g_sSqGoal, SQ_GOAL_LEN, "Keep the fort by the bomb hatch standing until the clock or the wave ends");
 	}
 	else
 	{

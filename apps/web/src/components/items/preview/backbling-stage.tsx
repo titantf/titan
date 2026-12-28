@@ -9,24 +9,19 @@ import { BACKBLING_ITEM_TYPE } from "@hype/contracts/backblings";
 import type { TfClass } from "@hype/tf-stage";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
-import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 
 import { keepsStill } from "@/components/inventory/keeps-still";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { CLASSES, classTitle } from "@/components/tf2/classes";
 import { BACKDROP } from "@/components/tf2/merc-poster";
+import { MercStageView } from "@/components/tf2/merc-stage-late";
 import { useReached } from "@/components/worn-look/use-reached";
 import { useStill3d } from "@/hooks/use-lite";
 import { backblingWorn } from "@/lib/backbling-worn";
 
 import { useStageControl } from "../inspect/stage-control";
 import { ItemImg } from "../item-image";
-
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
 
 const PICKED =
 	"bg-tint aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand";

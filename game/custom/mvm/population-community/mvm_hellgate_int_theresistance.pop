@@ -401,6 +401,7 @@ population
 					Health	225
 					Name	Engineer
 					Class	Engineer
+					Action	FetchFlag [$SIGSEGV]
 					Skill	Normal
 					Item	"the widowmaker"
 					Item	"the c.a.p.p.e.r"

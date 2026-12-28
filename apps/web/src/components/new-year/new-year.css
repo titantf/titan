@@ -32,6 +32,11 @@ html:root[data-season][data-new-year] {
 	--season-board: oklch(0.38 0.11 268);
 }
 
+/* The glow stays in its place, so the feed's bar lets some of it through. */
+:root[data-new-year] {
+	--feed-bar-fill: 60%;
+}
+
 /* A gold glow and a few twinkles behind the top of the page. */
 .new-year-glow {
 	position: fixed;

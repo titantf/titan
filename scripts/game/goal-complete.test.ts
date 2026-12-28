@@ -189,6 +189,10 @@ describe("when the server has answered", () => {
 			"challenges.completed",
 			"contracts.completed",
 			"teamcontracts.rewarded",
+			"economy.levelReward",
+			"players.weeklyReward",
+			"battlepass.levelUp",
+			"farm.seedFound",
 		]) {
 			expect(text).toContain(`"${kind}"`);
 		}

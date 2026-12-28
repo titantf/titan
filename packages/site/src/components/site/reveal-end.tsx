@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { goToNew } from "@hype/ui/lib/focus-near";
 import { useCallback, useRef, useState } from "react";
 
 import { BackToTop } from "@/components/site/back-to-top";
@@ -65,7 +66,12 @@ export function RevealEnd({
 		<div className="space-y-3" ref={end}>
 			{reveal.hasMore ? (
 				<div className="flex justify-center">
-					<Button onClick={reveal.more} size="sm" variant="outline">
+					<Button
+						onClick={reveal.more}
+						onFocus={goToNew}
+						size="sm"
+						variant="outline"
+					>
 						Show more {noun}
 					</Button>
 				</div>

@@ -70,6 +70,13 @@ export const TICKET_SOURCE_LABELS: Record<TicketSource, string> = {
 	steam: "Steam chat",
 };
 
+/**
+ * A ticket's category in the words people read. The stored name of one keeps
+ * the old site's spelling, so old and new tickets stay in one category.
+ */
+export const ticketCategoryLabel = (category: string): string =>
+	category === "Harrassment" ? "Harassment" : category;
+
 /* -------------------------------- responses ------------------------------- */
 
 /** A file sent with a ticket (Discord /bug and /ticket). */

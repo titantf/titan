@@ -228,10 +228,15 @@ void Skin_Set(int client, const char[] model, const char[] name)
 	}
 }
 
-/** A pick saved on the website shows at once too, when it changed the skin of the current class. */
-void Skin_OnReload(int client, const char[] before)
+/**
+ * Reads the player's cosmetics again. A pick saved on the website, or an answer that came after the spawn, shows at once
+ * when it changed the skin of the current class.
+ */
+void Skin_Reload(int client)
 {
-	char after[SKIN_VALUE_MAX];
+	char before[SKIN_VALUE_MAX], after[SKIN_VALUE_MAX];
+	Skin_Current(client, before, sizeof(before));
+	Cosmetics_Load(client);
 	Skin_Current(client, after, sizeof(after));
 	if (!StrEqual(before, after))
 	{
@@ -245,7 +250,44 @@ void Skin_OnInventory(int client)
 	SkinCopy_RemoveFor(client, SKIN_END_LOADOUT);
 	if (SkinApply_Allowed(client) && GetEntProp(client, Prop_Send, "m_bInUpgradeZone") == 0)
 	{
-		Titan_ColorBody(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB, 255);
+		Skin_PaintBody(client);
 	}
 	SkinApply_Refresh(client, true);
+	SkinSlender_OnInventory(client);
+}
+
+/** The body colour the player chose (white when none). Plain on a disguise: the enemies would see a coloured teammate (#3996). */
+void Skin_PaintBody(int client)
+{
+	if (SkinApply_Disguised(client))
+	{
+		Titan_UncolorBody(client);
+		return;
+	}
+	Titan_ColorBody(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB, 255);
+}
+
+/** A disguise starts or ends: the body colour goes or comes back. A colour that another plugin or a statue skin put on stays. */
+void Skin_OnDisguise(int client, bool on)
+{
+	int own[3], now[4];
+	own[0] = g_Cos[client].bodyR;
+	own[1] = g_Cos[client].bodyG;
+	own[2] = g_Cos[client].bodyB;
+	if (!SkinApply_Allowed(client) || (own[0] == 255 && own[1] == 255 && own[2] == 255))
+	{
+		return;
+	}
+	GetEntityRenderColor(client, now[0], now[1], now[2], now[3]);
+	for (int i = 0; i < sizeof(own); i++)
+	{
+		if (now[i] != (on ? own[i] : 255))
+		{
+			return;
+		}
+	}
+	if (now[3] == 255)
+	{
+		Skin_PaintBody(client);
+	}
 }

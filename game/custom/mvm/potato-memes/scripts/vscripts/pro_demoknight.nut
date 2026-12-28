@@ -426,6 +426,7 @@ if("prodemoknight" in ROOT) return
 	
 	function OnGameEvent_player_say(params)
 	{
+		return // titan.tf, Dec 2026: no chat commands for the author of the script (see README.md)
 		local args		= split(params.text.tolower(), " ")
 		local args_b	= split(params.text, " ")
 		local sText		= args[0]

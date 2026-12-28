@@ -48,6 +48,10 @@
 //   - #2017: a pet has a gender and an age: a baby is smaller, and on its birthday confetti falls over it (age.sp). The
 //     list of !pets says how long it rests after a litter, how many it had, and when an egg is ready (own-menu.sp).
 //   - #2965: in a Slender round whose survivors do not see each other they get no pet of each other (pets_tf2/alone.sp).
+//   - #3610: now and then a stray pet stands on the map; who feeds it may adopt it (pets_tf2/stray.sp, stray-look.sp,
+//     stray-menu.sp). The website rolls. One line per map: "[pets] strays: ready on <map>, ...".
+//   - #3613: the chat says who holds the pet stadium of a map, once per map (pets_tf2/stadium.sp). One line per map:
+//     "[pets] stadium: <map>, held by <holder>".
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -68,11 +72,15 @@
 #include <titan/common/used-lately>
 #include <titan/menu>
 #include <titan/rolemenu>
+#include <titan/spots>       // where a stray pet stands (#3610)
+#include <titan/spots/track>
 #undef REQUIRE_PLUGIN
 #undef REQUIRE_EXTENSIONS
 #include <titan/api> // optional: the player's Pet slot (#1608), pets (#2012) and real Titan+ status (#366)
 #include <titan/events/presentation-gamemodes>
 #include <titan/afk> // optional: no perk while the owner is AFK (#1608)
+#include <titan/modes> // optional: the game mode, for the stray pets (#3610)
+#include <titan/site>  // optional: signed in on the page of the expeditions (#3612)
 #define REQUIRE_PLUGIN
 #define REQUIRE_EXTENSIONS
 
@@ -94,6 +102,7 @@ public Plugin myinfo =
 #define UNNAMED       "Unnamed Fella"
 #define NAME_LEN      64
 #define EXTRA_LEN     256
+#define FOOD_LEN      40
 #define PET_EF_NODRAW 0x20 // the engine's EF_NODRAW
 #define ACT_PARTS     7    // most entities a pet has besides itself (acts.sp)
 #define MAX_HURTS     4    // most models for a hurt owner
@@ -119,6 +128,7 @@ enum struct PetInfo
 	char animJump[NAME_LEN];
 	char animKill[NAME_LEN];  // when the owner gets a kill, "" = nothing
 	char animEat[NAME_LEN];   // when it eats, "" = a few little hops
+	char favourite[FOOD_LEN]; // the key of the food its species likes best (#3610)
 	char animAct[NAME_LEN];   // while it does its act (acts.sp), "" = nothing
 	char extra[EXTRA_LEN];    // moments while it rests, with spaces between them
 	int extras;               // how many of them the model has (anim.sp)
@@ -156,27 +166,6 @@ enum struct PetInfo
 	int sizeMax;
 }
 
-// Pet files that are not in TF2's own VPKs, so players must download them (#48). FastDL has them.
-char g_CustomFiles[][] = {
-	"models/props_selbyen/seal.mdl",
-	"models/props_selbyen/seal.vvd",
-	"models/props_selbyen/seal.dx90.vtx",
-	"models/props_selbyen/seal_small.mdl",
-	"models/props_selbyen/seal_small.vvd",
-	"models/props_selbyen/seal_small.dx90.vtx",
-	"materials/models/props_selbyen/seal.vmt",
-	"materials/models/props_selbyen/seal.vtf",
-	"materials/models/props_selbyen/seal_eyes.vmt",
-	"materials/models/props_selbyen/seal_normal.vtf",
-	"materials/models/props_selbyen/seal_skin1.vmt",
-	"materials/models/props_selbyen/seal_skin1.vtf",
-	"materials/models/props_selbyen/seal_skin2.vmt",
-	"materials/models/props_selbyen/seal_skin2.vtf",
-	"materials/models/props_selbyen/seal_whiskers.vmt",
-	"materials/models/props_selbyen/seal_whiskers.vtf",
-};
-
-bool g_SealsOffered; // they are in the download table of this map, or the first owner knows that they are not
 bool g_PetsChecked; // the animation names and sizes of the pets in use are known (Pets_CheckAll)
 
 PetInfo g_Pet[MAX_PETS + 1];
@@ -240,6 +229,8 @@ public void OnPluginStart()
 	Cash_Init();
 	Title_Init();
 	Alone_Init();
+	Stray_Init();
+	Stadium_Init();
 
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -253,6 +244,8 @@ public void OnPluginEnd()
 	for (int i = 1; i <= MaxClients; i++)
 		KillPet(i, false, true);
 	Npc_PluginEnd();
+	StrayLook_Remove(false);
+	TitanSpots_Cleanup();
 }
 
 public void OnMapStart()
@@ -267,19 +260,7 @@ public void OnMapStart()
 	if (g_cvReload.BoolValue)
 		Config_MapStart();
 
-	// Without these in the download table players have no seal model and see nothing (#48).
-	int added = 0;
-	g_SealsOffered = UsedLately("seal", 24);
-	for (int i = 0; i < sizeof g_CustomFiles; i++)
-	{
-		if (g_SealsOffered && FileExists(g_CustomFiles[i], true))
-		{
-			AddFileToDownloadsTable(g_CustomFiles[i]);
-			added++;
-		}
-	}
-	LogMessage("pets_tf2 %s: %d of %d custom pet files in the download table", TITAN_VERSION, added, sizeof g_CustomFiles);
-
+	Seals_MapStart();
 	PrecacheSound(SOUND_SPAWN);
 	char key[32], path[PLATFORM_MAX_PATH];
 	for (int i = 1; i <= g_PetCount; i++)
@@ -299,6 +280,8 @@ public void OnMapStart()
 	}
 	Acts_MapStart();
 	MiniHat_Precache();
+	Stray_MapStart();
+	Stadium_MapStart();
 }
 
 public void OnConfigsExecuted()
@@ -307,6 +290,7 @@ public void OnConfigsExecuted()
 	if (!g_PetsChecked) // before a pet can spawn; the answers stay good until pets.cfg is read again (#2496)
 		Pets_CheckAll();
 	Npc_MapReady(); // the nav mesh is loaded by now; logs the load line
+	Stray_MapReady();
 }
 
 public void OnMapEnd()
@@ -332,6 +316,7 @@ public void OnClientConnected(int client)
 	Own_Reset(client);
 	Look_Reset(client);
 	Loan_Reset(client);
+	Stray_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -427,6 +412,7 @@ public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
 public Action Timer_Missing(Handle timer)
 {
 	RemovePetsIfLow();
+	StrayLook_Keep();
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!IsClientInGame(i) || (g_Type[i] == 0 && Copy_Type(i) == 0 && !Item_Filled(i) && Loan_Type(i) == 0))
@@ -463,6 +449,8 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include <../titan-hud/unusual-pure.sp>
 #include "pets_tf2/space-pure.sp"
 #include "pets_tf2/item-pure.sp"
+#include "pets_tf2/stray-pure.sp"
+#include "pets_tf2/seals.sp"
 #include "pets_tf2/access.sp"
 #include "pets_tf2/item.sp"
 #include "pets_tf2/age.sp"
@@ -497,3 +485,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/staff.sp"
 #include "pets_tf2/own-menu.sp"
 #include "pets_tf2/menus.sp"
+#include "pets_tf2/stray.sp"
+#include "pets_tf2/stray-look.sp"
+#include "pets_tf2/stray-menu.sp"
+#include "pets_tf2/stadium.sp"

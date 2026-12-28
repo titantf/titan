@@ -27,7 +27,12 @@ function uses(text: string) {
 
 describe("the pets of players who are hidden from each other", () => {
 	test("every sound of a pet goes to who may see it", () => {
-		expect(uses("EmitAmbientSound(")).toEqual({ "disguise.sp": 1 });
+		// A stray (#3610) has no owner to give away, and there is none in Slender Fortress.
+		expect(uses("EmitAmbientSound(")).toEqual({
+			"disguise.sp": 1,
+			"stray-look.sp": 1,
+		});
+		expect(source.get("stray.sp")).toContain("!TitanSlender_IsRunning()");
 		expect(uses("EmitSound(")).toEqual({ "disguise.sp": 1 });
 		expect(uses("EmitSoundToAll(")).toEqual({});
 		expect(source.get("disguise.sp")).toContain(

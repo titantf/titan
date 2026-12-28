@@ -8,12 +8,9 @@ import {
 	PROFILE_TABS_ID,
 	type ProfileTab,
 	profileHref,
+	profileTabHref,
 } from "@/config/profile-pages";
-
-/** A modified click opens the link itself (a new tab or window). */
-const isPlainClick = (event: MouseEvent) =>
-	event.button === 0 &&
-	!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+import { isPlainClick } from "@/lib/plain-click";
 
 /**
  * A link in a profile's header to one of its tabs. With the tabs on the page a
@@ -32,8 +29,7 @@ export function ProfileTabLink({
 	steamId: string;
 	tab: ProfileTab;
 }) {
-	const path = profileHref(steamId, tab);
-	const href = jump ? `${path}#${PROFILE_TABS_ID}` : path;
+	const href = jump ? profileTabHref(steamId, tab) : profileHref(steamId, tab);
 	const open = (event: MouseEvent<HTMLAnchorElement>) => {
 		onClick?.(event);
 		const tabs = document.getElementById(PROFILE_TABS_ID);

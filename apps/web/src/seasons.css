@@ -148,15 +148,26 @@
 	.level-badge[data-tier="australium"] .level-badge-face {
 		background-color: var(--titan-accent-1);
 		background-image: var(--titan-accent);
+		background-position: 30% 0;
 		background-size: 400% 100%;
+	}
+	/* Only a large badge drifts: a list has 30 small ones, where nobody sees it
+	   (#1459). The strip moves as a whole, so the graphics card does it alone. */
+	.level-badge[data-tier="australium"][data-large] .level-badge-face::before {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 400%;
+		content: "";
+		background-image: var(--titan-accent);
+		transform: translateX(-22.5%);
 		animation: season-drift 24s linear infinite alternate;
 	}
 	@keyframes season-drift {
 		from {
-			background-position: 0% 0;
+			transform: translateX(0);
 		}
 		to {
-			background-position: 100% 0;
+			transform: translateX(-75%);
 		}
 	}
 	.level-badge-num {
@@ -310,8 +321,7 @@
 		.level-badge[data-pop] {
 			animation: none;
 		}
-		.level-badge[data-tier="australium"] .level-badge-face {
-			background-position: 30% 0;
+		.level-badge[data-tier="australium"] .level-badge-face::before {
 			animation: none;
 		}
 	}

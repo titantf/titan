@@ -327,6 +327,7 @@ export function runClock(
 const HELD_FIELDS = {
 	acceptedAt: 1,
 	contractId: 1,
+	lastProgressAt: 1,
 	pinned: 1,
 	score: 1,
 	status: 1,

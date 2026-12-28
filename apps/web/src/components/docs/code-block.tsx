@@ -67,9 +67,10 @@ export function CodeBlock({
 			>
 				{children}
 			</pre>
+			{/* It waits for the pointer only where there is one. */}
 			<button
 				aria-label={copied ? "Copied" : "Copy the code"}
-				className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-background/80 text-muted-foreground outline-none transition-[color,opacity] hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/code:opacity-100 md:opacity-0"
+				className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-background/80 text-muted-foreground outline-none transition-[color,opacity] after:absolute pointer-coarse:after:-inset-1.5 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/code:opacity-100 md:pointer-fine:opacity-0"
 				onClick={copy}
 				type="button"
 			>

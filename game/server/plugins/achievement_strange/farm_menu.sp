@@ -119,15 +119,14 @@ void FarmShop_Page(int client, int pool)
 		return;
 	}
 	s_iPage[client] = pool;
-	char left[48], time[24], gems[16], line[64], id[16], targets[64];
+	char left[64], time[24], gems[16], line[64], id[16], targets[64];
 	if (g_Farm[client].plus)
 	{
 		strcopy(left, sizeof(left), "Included with your Titan+");
 	}
 	else
 	{
-		Farm_Clock(g_iFarmLeft[client][pool], time, sizeof(time));
-		Format(left, sizeof(left), "Time left: %s", time);
+		Farm_LeftText(pool, g_iFarmLeft[client], left, sizeof(left));
 	}
 	Menu menu = new Menu(MenuHandler_FarmPage);
 	FarmShop_Targets(client, targets, sizeof(targets));

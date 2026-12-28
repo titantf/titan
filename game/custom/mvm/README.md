@@ -203,6 +203,11 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   registers its death handler again on every MvM wave or mission restart and never removes the old
   one, whose entity is gone, so each death logged a script error (titantf/titan#905). The guard
   runs the map's own cleanup on the old handlers. `setup-mvm-vscripts.sh` installs it.
+- `map-cfg/mvm_decoyinvasion.cfg`, `map-cfg/mvm_open_v2.cfg` and `vscripts/titan_bomb_routes.nut`: the
+  zones that close the routes not drawn were smaller than the walk areas there, so the bomb ignored
+  the arrows (titantf/titan#3474). The script widens these zones at every round start.
+- `mission-vscripts/`: map scripts that missions of `population-community/` start by name, such as fog, decoration
+  or a spawn place (titantf/titan#3991). `setup.sh` puts them in `tf/scripts/vscripts`. They have their own licence.
 - `configs/customvotes.cfg` (with `TITAN_GAMEMODES=mvm`): the `!votemoneyregen` vote of the old Machine
   Attacks servers.
 - `cfg/comcycle.cfg` (with `TITAN_GAMEMODES=mvm`): the cash regen of the old Titan MvM servers,

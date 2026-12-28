@@ -45,6 +45,7 @@
 
 #define EDICTS_TICK 0.1
 #define EDICTS_LOCK_TICKS 13
+#define EDICTS_PUBLISH_STEP 16
 // Room kept for the classes that are never refused.
 #define EDICTS_BLOCK_MARGIN 256
 // Below this many really free, waiting edicts are handed out again at once.
@@ -59,6 +60,9 @@ int g_iEdSlot;
 int g_iEdUsed;
 int g_iEdLocked;
 int g_iEdLockedNow;
+int g_iEdPublished;
+// Edicts in use that the engine's own number misses: RemoveEdict() takes an edict off it twice (#4087).
+int g_iEdMissed;
 // Off from map end to map start: the teardown frees every edict at once.
 bool g_bEdLive;
 bool g_bEdBlock;
@@ -82,7 +86,7 @@ StringMap g_smEdRefuse;
 
 void Edicts_Init()
 {
-	g_cvEdLocked = CreateConVar("titan_edicts_locked", "0", "Edicts freed in the last 1.3 s, still unusable for the engine. Set by titan-server on every free and every 0.1 s; read by Titan_EntityRoom().", FCVAR_DONTRECORD);
+	g_cvEdLocked = CreateConVar("titan_edicts_locked", "0", "Edicts freed in the last 1.3 s, still unusable for the engine. Set by titan-server on a free, in steps of 16 and never too low, and exactly every 0.1 s; read by Titan_EntityRoom().", FCVAR_DONTRECORD);
 	RegAdminCmd("sm_edicts", Command_Edicts, ADMFLAG_GENERIC, "Edicts in use, recently freed and free, and this map's peak.");
 
 	// Refused near the limit, besides every other tf_projectile_*: short-lived,
@@ -154,7 +158,7 @@ static void Edicts_HookCreate()
 public MRESReturn Detour_EdictsAlloc(DHookReturn result, DHookParam params)
 {
 	if (!g_bEdLive || g_iEdLockedNow <= 0
-		|| GetMaxEntities() - GetEntityCount() - g_iEdLockedNow >= EDICTS_REUSE_FREE)
+		|| GetMaxEntities() - GetEntityCount() - g_iEdMissed - g_iEdLockedNow >= EDICTS_REUSE_FREE)
 	{
 		return MRES_Ignored;
 	}
@@ -171,7 +175,7 @@ public MRESReturn Detour_EdictsAlloc(DHookReturn result, DHookParam params)
 
 public MRESReturn Detour_EdictsCreate(DHookReturn result, DHookParam params)
 {
-	if (!g_bEdLive || GetMaxEntities() - GetEntityCount() - g_iEdLockedNow >= EDICTS_BLOCK_MARGIN)
+	if (!g_bEdLive || GetMaxEntities() - GetEntityCount() - g_iEdMissed - g_iEdLockedNow >= EDICTS_BLOCK_MARGIN)
 	{
 		return MRES_Ignored;
 	}
@@ -215,7 +219,7 @@ void Edicts_OnMapStart()
 		g_iEdFreed[i] = 0;
 	}
 	g_iEdPeak = g_iEdPeakUsed = g_iEdPeakLocked = g_iEdMaxUsed = g_iEdSwept = g_iEdRefused = g_iEdTightTicks = g_iEdReuses = 0;
-	g_iEdLockedNow = 0;
+	g_iEdLockedNow = g_iEdMissed = 0;
 	Edicts_Publish(0);
 	g_bEdLive = true;
 	CreateTimer(EDICTS_TICK, Timer_Edicts, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -227,8 +231,8 @@ void Edicts_OnMapEnd()
 	Edicts_Publish(0);
 	// The recently freed count is an upper bound: round restarts free and
 	// refill hundreds of edicts at once, so the busiest moment can pass the limit.
-	LogMessage("Edicts on this map: up to %d of %d in use; busiest moment %d in use + %d recently freed; %d s near the limit, %d drops cleared, %d spawns refused, %d early reuses",
-		g_iEdMaxUsed, GetMaxEntities(), g_iEdPeakUsed, g_iEdPeakLocked, g_iEdTightTicks / 10, g_iEdSwept, g_iEdRefused, g_iEdReuses);
+	LogMessage("Edicts on this map: up to %d of %d in use; busiest moment %d in use + %d recently freed; %d s near the limit, %d drops cleared, %d spawns refused, %d early reuses, %d missed by the engine",
+		g_iEdMaxUsed, GetMaxEntities(), g_iEdPeakUsed, g_iEdPeakLocked, g_iEdTightTicks / 10, g_iEdSwept, g_iEdRefused, g_iEdReuses, g_iEdMissed);
 }
 
 void Edicts_OnPluginEnd()
@@ -256,14 +260,21 @@ void Edicts_OnEntityDestroyed(int entity)
 	if (g_bEdLive && entity > MaxClients && entity < GetMaxEntities())
 	{
 		g_iEdFreed[g_iEdSlot]++;
-		Edicts_Publish(++g_iEdLockedNow);
+		// Setting a ConVar is slow and a round start frees hundreds in one frame (#2632), so go up in steps:
+		// the number is never too low, and at most EDICTS_PUBLISH_STEP - 1 too high until the next tick.
+		if (++g_iEdLockedNow > g_iEdPublished)
+		{
+			Edicts_Publish(g_iEdLockedNow + EDICTS_PUBLISH_STEP - 1);
+		}
 	}
 }
 
 /** Tell Titan_EntityRoom() how many edicts are locked. */
 static void Edicts_Publish(int locked)
 {
-	if (g_cvEdLocked != null)
+	g_iEdPublished = locked;
+	// Not again when it says that already: a new value goes to everything that watches settings (#3971).
+	if (g_cvEdLocked != null && g_cvEdLocked.IntValue != locked)
 	{
 		g_cvEdLocked.IntValue = locked;
 	}
@@ -283,6 +294,7 @@ public Action Timer_Edicts(Handle timer)
 
 	g_iEdLocked = locked;
 	g_iEdUsed = Edicts_InUse();
+	g_iEdMissed = g_iEdUsed - GetEntityCount();
 	if (g_iEdUsed > g_iEdBeatUsed)
 	{
 		g_iEdBeatUsed = g_iEdUsed;

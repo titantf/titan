@@ -9,13 +9,13 @@
 
 import type { MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import dynamic from "next/dynamic";
 import { type CSSProperties, useState } from "react";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { LoadingBox } from "@/components/site/skullet";
 import { useStill3d } from "@/hooks/use-lite";
 import { toast } from "@/lib/toast";
 import { classTitle } from "./classes";
+import { MercStageView } from "./merc-stage-late";
 import type { MercStageState } from "./merc-stage-view";
 import { MercStill } from "./merc-still";
 import { MercViewBar, type PosterTaunt } from "./merc-view-bar";
@@ -28,11 +28,6 @@ import { useMercView } from "./use-merc-view";
  * under Skullet's shimmer. The canvas covers the stage (absolute), so
  * nothing moves when it arrives.
  */
-const MercStageView = dynamic(
-	() => import("./merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
-
 /** Skullet's shimmer in the backdrop's own light, so the poster keeps its
  * colour while the merc loads. */
 const SHIMMER = {

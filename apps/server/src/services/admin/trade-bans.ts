@@ -228,6 +228,7 @@ export async function liftTradeBan(
 		await notify(
 			{
 				category: "system",
+				href: "/trading",
 				message: "You can trade again.",
 				recipientId: target.id,
 				title: "Your trade ban was lifted",
@@ -275,7 +276,7 @@ export async function answerTradeBanAppeal(
 		await notify(
 			{
 				category: "system",
-				...(accept ? {} : { href: TRADE_BAN_PATH }),
+				href: accept ? "/trading" : TRADE_BAN_PATH,
 				message: accept ? `You can trade again. ${answer}` : answer,
 				recipientId: target.id,
 				title: accept

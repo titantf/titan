@@ -351,7 +351,7 @@ async function readBoard(
 		readOlder(choice),
 		readBestWaves(choice),
 		// Of any team and time: a version that is picked stays in the list.
-		versionsOf(rowsOf({ ...choice, team: null, version: null })),
+		versionsOf(rowsOf({ ...choice, team: null, version: null }), choice),
 	]);
 	const everyone = [...runs, ...invalid, ...older, ...waves].flatMap((run) =>
 		run.players.map((player) => player.steamId)

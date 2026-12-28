@@ -330,6 +330,21 @@ describe("GET /api/maps/:name", () => {
 		}
 	});
 
+	test("a map only the MvM missions name", async () => {
+		// In the shipped mission list, in no library, pool or record.
+		const res = await get("/api/maps/mvm_shank_rc4");
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as MapDetail;
+		expect(mapDetailSchema.safeParse(body).success).toBe(true);
+		expect(body).toMatchObject({
+			addedAt: null,
+			hasMissions: true,
+			mode: "mvm",
+			name: "mvm_shank_rc4",
+			shots: [],
+		});
+	});
+
 	test("a map on hold is in the pool but in no rotation", async () => {
 		expect((await get("/api/maps/mvm_ma_ep7_3_v3")).status).toBe(404);
 	});

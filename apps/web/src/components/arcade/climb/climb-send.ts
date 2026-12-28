@@ -19,6 +19,25 @@ export type Sent =
 	/** No answer yet; kept in this browser. */
 	| { error: unknown; kind: "waiting" };
 
+/** What the page says about a run the server answered for, or did not. */
+export type RunStatus =
+	| Extract<Sent, { kind: "saved" | "stored" }>
+	/** `kept`: the run waits in this browser and is sent again. */
+	| { kept: boolean; kind: "unsaved"; why: string };
+
+/** The status of a run after it was sent; `reason` puts an error into words. */
+export const statusOf = (
+	sent: Sent,
+	reason: (error: unknown) => string
+): RunStatus =>
+	sent.kind === "saved" || sent.kind === "stored"
+		? sent
+		: {
+				kept: sent.kind === "waiting",
+				kind: "unsaved",
+				why: reason(sent.error),
+			};
+
 /** The pauses before the second and the third try. */
 const PAUSES_MS = [2000, 6000];
 

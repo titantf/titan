@@ -16,6 +16,7 @@ import {
 	StaffApplicationModel,
 	StartupOrderModel,
 	SupportReportModel,
+	SupportTopicModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
@@ -26,6 +27,8 @@ import { steamIdsIn } from "./steam-mentions";
 type Id = mongoose.Types.ObjectId;
 
 const reports = SupportReportModel.collection;
+/** The public copies of tickets: they go with their ticket (#4112). */
+const topics = SupportTopicModel.collection;
 
 /** The `_id` made at `date`: rows with a smaller `_id` were made before it. */
 export const idBefore = (date: Date): Id =>
@@ -169,25 +172,27 @@ export async function notReferencedTicket(
 	};
 }
 
-/** Messages and report rows of the records `ticketIds`, by collection. */
+/** Messages, report rows and topics of the records `ticketIds`, by collection. */
 export async function countTicketDependents(
 	ticketIds: readonly Id[],
 	{ messages }: CaseStore = CASE_STORES.ticket
 ): Promise<Record<string, number>> {
 	const ids = [...ticketIds];
-	const [replies, supportReports] = await Promise.all([
+	const [replies, supportReports, publicTopics] = await Promise.all([
 		messages.collection.countDocuments({ ticketId: { $in: ids } }),
 		reports.countDocuments({ ticketId: { $in: ids } }),
+		topics.countDocuments({ ticketId: { $in: ids } }),
 	]);
 	return {
 		[messages.collection.collectionName]: replies,
 		support_reports: supportReports,
+		support_topics: publicTopics,
 	};
 }
 
 /**
- * Delete the records `ticketIds` with their messages and report rows, inside
- * the caller's transaction. Counts by collection.
+ * Delete the records `ticketIds` with their messages, report rows and public
+ * topics, inside the caller's transaction. Counts by collection.
  */
 export async function deleteTicketsWithDependents(
 	ticketIds: readonly Id[],
@@ -203,6 +208,10 @@ export async function deleteTicketsWithDependents(
 		{ ticketId: { $in: ids } },
 		{ session }
 	);
+	const publicTopics = await topics.deleteMany(
+		{ ticketId: { $in: ids } },
+		{ session }
+	);
 	const tickets = await records.collection.deleteMany(
 		{ _id: { $in: ids } },
 		{ session }
@@ -211,5 +220,6 @@ export async function deleteTicketsWithDependents(
 		[messages.collection.collectionName]: replies.deletedCount,
 		[records.collection.collectionName]: tickets.deletedCount,
 		support_reports: supportReports.deletedCount,
+		support_topics: publicTopics.deletedCount,
 	};
 }

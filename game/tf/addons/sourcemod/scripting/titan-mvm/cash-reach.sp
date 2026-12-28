@@ -112,7 +112,7 @@ public Action Timer_CashReach(Handle timer)
 /** A living human defender. */
 static bool CashReach_Can(int client)
 {
-	return Mvm_IsHuman(client) && IsPlayerAlive(client) && TF2_GetClientTeam(client) == TFTeam_Red;
+	return Mvm_IsDefender(client) && IsPlayerAlive(client);
 }
 
 /** The team has the money already, or this is no pack. */

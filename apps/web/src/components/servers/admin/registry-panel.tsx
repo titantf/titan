@@ -45,12 +45,20 @@ import {
 	useListTools,
 } from "@/components/admin/kit/list-tools";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 import { ListState } from "../list-state";
 import { PlayerAlertField } from "./player-alert-field";
+import { REGISTRY_API, tokenGotLost, usePluginToken } from "./plugin-token";
 import { REGIONS } from "./regions";
+import {
+	bodyOf,
+	EMPTY_SERVER,
+	editOf,
+	formOf,
+	type ServerForm,
+} from "./registry-form";
 import {
 	REGISTRY_FILTERS,
 	REGISTRY_SORTS,
@@ -58,50 +66,31 @@ import {
 	registryText,
 } from "./registry-list";
 import { RegistryRow } from "./registry-row";
-import { TokenDialog } from "./token-dialog";
 
 const KEY = ["servers", "admin", "registry"] as const;
 
-const EMPTY = {
-	address: "",
-	alias: "",
-	countryId: "",
-	enabled: true,
-	featured: false,
-	flagId: "",
-	host: "",
-	locked: false,
-	nodeId: "",
-	pingUrl: "",
-	playerAlertAbove: "",
-	region: "SEA",
-	tags: "",
-};
-type FormState = typeof EMPTY;
+/** The server the form started from, or a new one. */
+type Editing = RegistryServer | "new";
 
-/** A server's settings as the form shows them. */
-const formOf = (s: RegistryServer): FormState => ({
-	address: s.address,
-	alias: s.alias,
-	countryId: s.countryId,
-	enabled: s.enabled,
-	featured: s.featured,
-	flagId: s.flagId,
-	host: s.host,
-	locked: s.locked,
-	nodeId: s.nodeId,
-	pingUrl: s.pingUrl,
-	playerAlertAbove: `${s.playerAlertAbove ?? ""}`,
-	region: s.region,
-	tags: s.tags.join(", "),
-});
+/** Saves the form; the token of a new server, and null when nothing changed. */
+async function sendForm(
+	editing: Editing,
+	form: ServerForm
+): Promise<{ token?: string } | null> {
+	if (editing === "new") {
+		return await api.post<{ token: string }>(REGISTRY_API, bodyOf(form));
+	}
+	const edit = editOf(editing, form);
+	return edit
+		? await api.patch<{ token?: string }>(`${REGISTRY_API}/${editing.id}`, edit)
+		: null;
+}
 
 /** Game server registry (legacy heartbeat_nodes; legacy edited it in MySQL). */
 export function RegistryPanel({ role }: { role: string }) {
 	const queryClient = useQueryClient();
 	const registry = useQuery({
-		queryFn: () =>
-			api.get<{ items: RegistryServer[] }>("/api/servers/admin/registry"),
+		queryFn: () => api.get<{ items: RegistryServer[] }>(REGISTRY_API),
 		queryKey: KEY,
 	});
 	const { shown, tools } = useListTools({
@@ -110,58 +99,51 @@ export function RegistryPanel({ role }: { role: string }) {
 		sorts: REGISTRY_SORTS,
 		textOf: registryText,
 	});
-	const [editing, setEditing] = useState<string | "new" | null>(null);
-	const [form, setForm] = useState<FormState>(EMPTY);
+	const [editing, setEditing] = useState<Editing | null>(null);
+	const [form, setForm] = useState<ServerForm>(EMPTY_SERVER);
 	const formErrors = useFormErrors();
-	const [token, setToken] = useState<string | null>(null);
-	const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
+	const refresh = () => {
+		queryClient.invalidateQueries({ queryKey: KEY });
+	};
+	const pluginToken = usePluginToken(refresh);
 	const onError = (e: Error) => toast.error(errorMessage(e, "Request failed"));
 
 	const save = useMutation({
-		mutationFn: () => {
-			const body = {
-				...form,
-				playerAlertAbove: playerAlertNumber(form.playerAlertAbove),
-				tags: form.tags
-					.split(",")
-					.map((t) => t.trim())
-					.filter(Boolean),
-			};
-			return editing === "new"
-				? api.post<{ token: string }>("/api/servers/admin/registry", body)
-				: api.patch<{ token?: string }>(
-						`/api/servers/admin/registry/${editing}`,
-						body
-					);
+		mutationFn: (of: Editing) => sendForm(of, form),
+		onError: (error, of) => {
+			if (of === "new" && tokenGotLost(error)) {
+				toast.error(
+					"The server was added, but its plugin token did not reach this page. Make a new one with the key button of its row."
+				);
+				setEditing(null);
+				refresh();
+				return;
+			}
+			onError(error);
+			if (error instanceof ApiError && error.code === "SERVER_CHANGED") {
+				// The form stays open to copy from; the list shows the newer row.
+				refresh();
+			}
 		},
-		onError,
 		onSuccess: (res) => {
-			toast.success("Saved");
 			setEditing(null);
+			if (!res) {
+				return;
+			}
+			toast.success("Saved");
 			if (res.token) {
-				setToken(res.token);
+				pluginToken.show(res.token);
 			}
 			refresh();
 		},
 	});
-	const rotate = useMutation({
-		mutationFn: ({ id, revoke }: { id: string; revoke: boolean }) =>
-			api.post<{ token: string }>(`/api/servers/admin/registry/${id}/token`, {
-				revoke,
-			}),
-		onError,
-		onSuccess: (res) => {
-			setToken(res.token);
-			refresh();
-		},
-	});
 	const remove = useMutation({
-		mutationFn: (id: string) => api.delete(`/api/servers/admin/registry/${id}`),
+		mutationFn: (id: string) => api.delete(`${REGISTRY_API}/${id}`),
 		onError,
 		onSuccess: refresh,
 	});
 
-	const text = (key: keyof FormState, label: string, placeholder = "") => (
+	const text = (key: keyof ServerForm, label: string, placeholder = "") => (
 		<Field>
 			<FieldLabel htmlFor={`reg-${key}`}>{label}</FieldLabel>
 			<Input
@@ -188,7 +170,7 @@ export function RegistryPanel({ role }: { role: string }) {
 			<div className="flex justify-end">
 				<Button
 					onClick={() => {
-						setForm(EMPTY);
+						setForm(EMPTY_SERVER);
 						setEditing("new");
 					}}
 					size="sm"
@@ -204,7 +186,7 @@ export function RegistryPanel({ role }: { role: string }) {
 			>
 				<ListTools
 					label="Search servers"
-					placeholder="Name, number, address, country or tag"
+					placeholder="Name, number or address"
 					tools={tools}
 				/>
 				{shown.length === 0 ? (
@@ -233,12 +215,12 @@ export function RegistryPanel({ role }: { role: string }) {
 									onDelete={() => remove.mutate(s.id)}
 									onEdit={() => {
 										setForm(formOf(s));
-										setEditing(s.id);
+										setEditing(s);
 									}}
-									onToken={(revoke) => rotate.mutate({ id: s.id, revoke })}
+									onToken={(revoke) => pluginToken.make({ revoke, server: s })}
 									removing={remove.isPending}
 									root={hasRole(role, "root")}
-									rotating={rotate.isPending}
+									rotating={pluginToken.busy}
 									server={s}
 								/>
 							))}
@@ -259,7 +241,11 @@ export function RegistryPanel({ role }: { role: string }) {
 					<form
 						noValidate
 						onSubmit={formErrors.onSubmit(
-							() => save.mutate(),
+							() => {
+								if (editing) {
+									save.mutate(editing);
+								}
+							},
 							() => ({
 								"reg-pingUrl":
 									form.pingUrl.trim() && !pingTarget(form.pingUrl)
@@ -341,7 +327,7 @@ export function RegistryPanel({ role }: { role: string }) {
 					</form>
 				</DialogContent>
 			</Dialog>
-			<TokenDialog onClose={() => setToken(null)} token={token} />
+			{pluginToken.dialogs}
 		</div>
 	);
 }

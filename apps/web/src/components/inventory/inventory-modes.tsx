@@ -19,6 +19,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { INVENTORY_PAGES } from "@/config/inventory-pages";
 import { useT } from "@/i18n/provider";
@@ -26,7 +27,8 @@ import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { ANY, withCategory } from "./category-url";
-import { toastError, useInvalidateInventory } from "./hooks";
+import { useActionError, useInvalidateInventory } from "./hooks";
+import { createLeaving } from "./leaving-items";
 import type { InventoryMode, InventoryRow } from "./types";
 import { useFavourite } from "./use-favourite";
 
@@ -66,6 +68,13 @@ const MODES: {
 export function useQuickAction(mode: InventoryMode) {
 	const t = useT();
 	const invalidate = useInvalidateInventory();
+	const failed = useActionError();
+	const [leaving] = useState(createLeaving);
+	const leavingIds = useSyncExternalStore(
+		leaving.subscribe,
+		leaving.view,
+		leaving.view
+	);
 	const favourite = useFavourite();
 	const leave = useMutation({
 		mutationFn: async (row: InventoryRow) => {
@@ -82,22 +91,29 @@ export function useQuickAction(mode: InventoryMode) {
 			await api.delete(`/api/inventory/items/${row.id}`);
 			return t("{item} was deleted.", { item });
 		},
-		onError: toastError,
+		onError: async (error, { id }) => {
+			await failed(error);
+			leaving.release(id);
+		},
 		onSuccess: (message) => {
 			toast.success(message, {
 				icon: mode === "sell" ? creditsToastIcon : undefined,
 			});
-			// A sold or deleted item stays locked until it is off the list.
+			// Never released: a sold or deleted item stays locked until it is
+			// off the list, also while the next ones are being sold.
 			return invalidate();
 		},
 	});
 	return {
-		/** The item that is being sold or deleted. */
-		pendingId: leave.isPending ? leave.variables.id : undefined,
-		run: (row: InventoryRow) =>
-			mode === "sell" || mode === "delete"
-				? leave.mutate(row)
-				: favourite(row, mode === "group"),
+		/** Every item that is being sold or deleted, or that just was. */
+		leaving: leavingIds,
+		run: (row: InventoryRow) => {
+			if (mode !== "sell" && mode !== "delete") {
+				favourite(row, mode === "group");
+			} else if (leaving.take(row.id)) {
+				leave.mutate(row);
+			}
+		},
 	};
 }
 

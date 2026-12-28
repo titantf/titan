@@ -7,6 +7,8 @@
 #endif
 #define _titan_common_tag_included
 
+#include <titan/common/convar> // every plugin with a tag makes its settings with it (#4048)
+
 /** The tag without colours, for ReplyToCommand: a console shows it as it is, titan-chattag colours it in chat. */
 #define TITAN_TAG_PLAIN "titan.tf | "
 

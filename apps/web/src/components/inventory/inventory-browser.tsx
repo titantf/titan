@@ -1,49 +1,36 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import {
 	filterBaseType,
 	kindOfFilter,
 	typeFilterName,
 } from "@hype/contracts/item-type-filter";
 import { PET_EGG_ITEM_TYPE, PET_ITEM_TYPE } from "@hype/contracts/pets";
-import { Button } from "@hype/ui/components/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
-import { LockIcon, PackageIcon, XIcon } from "lucide-react";
-import type { Route } from "next";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
 import { PlayRewardPop } from "@/components/arcade/play-reward";
-import { SITE_SHELF_HREF } from "@/components/commerce/shop-filters";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
 import {
+	FILL_TILE,
 	ItemGrid,
 	ItemGridSkeleton,
 	ItemTile,
 } from "@/components/items/item-tile";
-import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { QueryState } from "@/components/site/query-state";
+import { firstLoadError, QueryState } from "@/components/site/query-state";
 import { RememberedList } from "@/components/site/remembered-list";
 import { useFlags } from "@/hooks/use-flags";
 import { useSteadyHandler } from "@/hooks/use-steady-handler";
 import { useT } from "@/i18n/provider";
-import type { Translate } from "@/i18n/translate";
 import { ApiError } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 import {
+	ANY,
 	CHESTS,
 	categoryFromParam,
 	filtersFromParams,
 	inventoryCategories,
+	inventoryMemory,
 	rememberedFilters,
 	SITE_LOOK,
 	withCategory,
@@ -52,7 +39,9 @@ import { InventoryFilters } from "./grid-filters";
 import { type GridView, isNarrowed } from "./grid-view";
 import { useGroupItems } from "./group-items";
 import { useDebounced } from "./hooks";
+import { InventoryUnavailable, NoItems } from "./inventory-empty";
 import { ModeAlert, ModeToggles, useQuickAction } from "./inventory-modes";
+import { InventoryFrame, OneItemChip, resultText } from "./inventory-parts";
 import {
 	ItemWindows,
 	openItem,
@@ -64,7 +53,7 @@ import { NewItemsBar, useNewItems } from "./new-items";
 import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
 import { useScrollToShown, useShownItem } from "./use-asked-item";
 import { useFiltersInAddress } from "./use-filters-in-address";
-import { useItemPages } from "./use-item-pages";
+import { rowsOf, useItemPages } from "./use-item-pages";
 
 /* Opening chests loads when it is needed: only the Chests view of your own backpack. */
 const ChestOpener = dynamic(
@@ -86,12 +75,14 @@ const EGG_LISTS: ReadonlySet<string> = new Set([
 const PRIORITY_TILES = 4;
 
 /** inventory.php + load_inventory_items.php */
-
 export function InventoryBrowser({
 	user,
+	inProfile = false,
 	mode = "inspect",
 	initialPage,
 }: {
+	/** The Inventory tab of a profile (#3638): no page title of its own. */
+	inProfile?: boolean;
 	user: string;
 	mode?: InventoryMode;
 	/**
@@ -100,7 +91,6 @@ export function InventoryBrowser({
 	 */
 	initialPage?: InventoryPage;
 }) {
-	const t = useT();
 	const isMine = user === "me";
 	const { minor } = useFlags();
 	// The address holds the category (?category=Chest) and the filters:
@@ -135,13 +125,14 @@ export function InventoryBrowser({
 		inspecting,
 		asked.fresh
 	);
-	// "Show in inventory" lists every present, whatever was filtered before.
-	const shown = useShownItem(() => {
+	const clearFilters = () => {
 		setFilters(filtersFromParams(new URLSearchParams()));
 		if (fresh.only) {
 			fresh.toggle();
 		}
-	});
+	};
+	// "Show in inventory" lists every present, whatever was filtered before.
+	const shown = useShownItem(clearFilters);
 	const listMode = useListMode(mode, filters.item || shown.id);
 	const grouped = listMode === "group";
 	const view: GridView = {
@@ -172,28 +163,22 @@ export function InventoryBrowser({
 	const inspects = mode === "inspect" || !owner?.isOwner;
 
 	if (error?.status === 403 || error?.status === 404) {
-		return <InventoryUnavailable error={error} />;
+		return <InventoryUnavailable error={error} inProfile={inProfile} />;
 	}
 
+	const toggles = owner?.isOwner ? <ModeToggles mode={mode} /> : null;
 	return (
-		<PageContainer>
-			<PageHeader
-				actions={owner?.isOwner ? <ModeToggles mode={mode} /> : null}
-				description={inventoryCount(head, t)}
-				title={inventoryTitle(owner, t)}
-			/>
-
+		<InventoryFrame actions={toggles} head={head} inProfile={inProfile}>
 			{owner?.isOwner ? <ModeAlert mode={mode} /> : null}
 
 			<RememberedList
-				choices="sort rarity book broken gender map tradable unusual shiny"
+				{...inventoryMemory(inProfile)}
 				className="block"
 				go={(href) => {
 					shown.clear();
 					setFilters((now) => rememberedFilters(href, now));
 				}}
 				linkedBy="q category item new inspect copies show"
-				name="inventory"
 			>
 				<InventoryFilters
 					categories={inventoryCategories(isMine, owned)}
@@ -222,16 +207,21 @@ export function InventoryBrowser({
 				) : (
 					<ItemsView
 						isMine={isMine}
+						leaving={quick.leaving}
 						looks={looks}
 						news={<NewItemsBar items={fresh} />}
 						onEveryItem={() => setFilters((now) => ({ ...now, item: "" }))}
+						onEverything={() => {
+							shown.clear();
+							clearFilters();
+							setCategory(ANY);
+						}}
 						onPick={(row) => {
 							shown.clear();
 							return inspects
 								? openItem(row, grouped, copies, fresh)
 								: quick.run(row);
 						}}
-						pendingId={quick.pendingId}
 						query={query}
 						shownId={shown.id}
 						view={view}
@@ -248,31 +238,34 @@ export function InventoryBrowser({
 			/>
 			{/* The XP an opened chest paid (#989). */}
 			{isMine ? <PlayRewardPop /> : null}
-		</PageContainer>
+		</InventoryFrame>
 	);
 }
 
 /** The grid itself, with what it lists above it. */
 function ItemsView({
 	isMine,
+	leaving,
 	looks,
 	news,
 	onEveryItem,
+	onEverything,
 	onPick,
-	pendingId,
 	query,
 	shownId,
 	view,
 }: {
 	isMine: boolean;
+	/** Items being sold or deleted by a click, or just gone that way. */
+	leaving: ReadonlySet<string>;
 	/** The player's own site looks: how they look goes beside the grid. */
 	looks: boolean;
 	/** The "new items" bar. */
 	news: ReactNode;
 	onEveryItem: () => void;
+	/** Clears the type, the search and every filter. */
+	onEverything: () => void;
 	onPick: (row: InventoryRow) => void;
-	/** The item a click is changing right now. */
-	pendingId: string | undefined;
 	query: ReturnType<typeof useItemPages>;
 	/** "Show in inventory": this item is marked. */
 	shownId: string;
@@ -280,13 +273,14 @@ function ItemsView({
 }) {
 	const t = useT();
 	const pages = query.data?.pages;
-	const items = pages?.flatMap((page) => page.items) ?? [];
+	const items = rowsOf(pages);
 	useScrollToShown(shownId, items, query);
 	// The page renders on every letter of the search and every window; with its
 	// new `onPick` each time, all the tiles read so far were drawn again (#1459).
 	const pick = useSteadyHandler(onPick);
 	const grouped = view.mode === "group";
 	const type = filterBaseType(view.category);
+	const narrowed = isNarrowed(view);
 	const looking = grouped || view.mode === "inspect";
 	const list = (
 		<>
@@ -312,27 +306,35 @@ function ItemsView({
 			</div>
 			<QueryState
 				empty={
-					<NoItems looks={type === SITE_LOOK} narrowed={isNarrowed(view)} />
+					<NoItems
+						looks={type === SITE_LOOK}
+						narrowed={narrowed}
+						onEverything={
+							narrowed || view.category !== ANY ? onEverything : null
+						}
+						search={view.search}
+					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				errorTitle={t("Couldn't load this inventory")}
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={() => query.refetch()}
-				skeleton={<ItemGridSkeleton />}
+				skeleton={<ItemGridSkeleton fill />}
 			>
-				<ItemGrid>
+				<ItemGrid fill>
 					{items.map((row, index) => (
 						<ItemTile
 							copyId={isMine ? row.id : undefined}
 							count={grouped ? row.count : undefined}
-							disabled={pendingId === row.id}
+							disabled={leaving.has(row.id)}
 							favourite={row.favourite}
 							item={row}
 							key={row.id}
 							onClick={() => pick(row)}
 							priority={index < PRIORITY_TILES}
 							selected={row.id === shownId}
+							{...FILL_TILE}
 						/>
 					))}
 				</ItemGrid>
@@ -357,135 +359,4 @@ function ItemsView({
 /** One tile per item (#1624), but not where a single item is asked for. */
 function useListMode(mode: InventoryMode, item: string): GridView["mode"] {
 	return useGroupItems() && mode === "inspect" && !item ? "group" : mode;
-}
-
-/** "120 items · 3 in games" under the title. */
-function inventoryCount(head: InventoryPage | undefined, t: Translate): string {
-	if (!head) {
-		return t("Browse and manage your inventory.");
-	}
-	const count = formatNumber(head.summary.total);
-	return head.owner.isOwner
-		? t("{count} items · {held} in games", {
-				count,
-				held: formatNumber(head.summary.held),
-			})
-		: t("{count} items", { count });
-}
-
-/** The line above the grid: the type or the search, and how many. */
-function resultText(
-	categoryName: string,
-	search: string,
-	total: number | undefined,
-	grouped: boolean,
-	t: Translate
-): string {
-	const label = search
-		? t('Results: "{search}" in {category}', { category: categoryName, search })
-		: categoryName;
-	if (total === undefined) {
-		return label;
-	}
-	const count = formatNumber(total);
-	if (!grouped) {
-		return `${label} · ${count}`;
-	}
-	const kinds =
-		total === 1
-			? t("{count} different item", { count })
-			: t("{count} different items", { count });
-	return `${label} · ${kinds}`;
-}
-
-function inventoryTitle(
-	owner: InventoryPage["owner"] | undefined,
-	t: Translate
-): string {
-	if (!owner) {
-		return t("Inventory");
-	}
-	return owner.isOwner
-		? t("My Inventory")
-		: t("{name}'s Inventory", { name: owner.name });
-}
-
-/** Only one item is listed (`?item=`, #1619): which one, and back to all. */
-function OneItemChip({
-	first,
-	onClear,
-	wanted,
-}: {
-	first: InventoryRow | undefined;
-	onClear: () => void;
-	wanted: string;
-}) {
-	const t = useT();
-	return wanted ? (
-		<Button
-			aria-label={t("Show every item again")}
-			className="h-7 rounded-full px-2.5 text-xs"
-			onClick={onClear}
-			size="sm"
-			variant="secondary"
-		>
-			{first
-				? t("Only {item}", { item: plainText(first.name) })
-				: t("Only one item")}
-			<XIcon aria-hidden className="size-3.5" />
-		</Button>
-	) : null;
-}
-
-function NoItems({ looks, narrowed }: { looks: boolean; narrowed: boolean }) {
-	const t = useT();
-	return (
-		<Empty className="border border-dashed">
-			<EmptyHeader>
-				<EmptyTitle>
-					{narrowed
-						? t("No items match these filters.")
-						: t("No items found of this item type.")}
-				</EmptyTitle>
-			</EmptyHeader>
-			{looks && !narrowed ? (
-				<Button
-					nativeButton={false}
-					render={<Link href={SITE_SHELF_HREF as Route} />}
-					variant="outline"
-				>
-					{t("Browse them in the Shop")}
-				</Button>
-			) : null}
-		</Empty>
-	);
-}
-
-function InventoryUnavailable({ error }: { error: ApiError }) {
-	const t = useT();
-	const isPrivate = error.status === 403;
-	return (
-		<PageContainer>
-			<Empty className="border border-dashed">
-				<EmptyHeader>
-					<EmptyMedia variant="icon">
-						{isPrivate ? <LockIcon /> : <PackageIcon />}
-					</EmptyMedia>
-					<EmptyTitle>
-						{isPrivate
-							? t("This inventory is private")
-							: t("This inventory does not exist")}
-					</EmptyTitle>
-					<EmptyDescription>{error.message}</EmptyDescription>
-				</EmptyHeader>
-				<Button
-					nativeButton={false}
-					render={<Link href="/inventory/search" />}
-					variant="outline"
-				>
-					{t("Search inventories")}
-				</Button>
-			</Empty>
-		</PageContainer>
-	);
 }

@@ -26,7 +26,12 @@ interface SessionRow {
 	userAgent?: string | null;
 }
 
-/** Make sure a DeviceSession exists for a Better Auth session (lazy, idempotent). */
+/**
+ * Make sure a DeviceSession exists for a Better Auth session (lazy, idempotent).
+ * `country` is where this request comes from, so give it only for the session
+ * that sends the request; "" for any other. A row made without one gets it
+ * when its own device comes by.
+ */
 async function ensureDevice(
 	session: SessionRow,
 	userId: string,
@@ -52,6 +57,12 @@ async function ensureDevice(
 		},
 		{ upsert: true }
 	);
+	if (country) {
+		await DeviceSessionModel.updateOne(
+			{ country: "", sessionId: session._id },
+			{ $set: { country } }
+		);
+	}
 }
 
 const nameSchema = z.object({ name: z.string().max(64) });
@@ -136,7 +147,7 @@ export const sessionsRoutes = new Hono<AppEnv>()
 				session,
 				user.id,
 				user.steamId as string | undefined,
-				c.req.header("cf-ipcountry") ?? ""
+				id === c.get("session")?.id ? (c.req.header("cf-ipcountry") ?? "") : ""
 			);
 			const name = cleanText(c.req.valid("json").name, 64).replace(/\s+/g, " ");
 			await DeviceSessionModel.updateOne(

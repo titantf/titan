@@ -8,9 +8,11 @@
 import dynamic from "next/dynamic";
 
 import { useMe } from "@/hooks/use-me";
+import { optionalPart } from "@/lib/optional-part";
 
 const AvatarRedrawRun = dynamic(
-	() => import("./avatar-redraw-run").then((m) => m.AvatarRedrawRun),
+	() =>
+		optionalPart(import("./avatar-redraw-run").then((m) => m.AvatarRedrawRun)),
 	{ ssr: false }
 );
 

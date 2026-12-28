@@ -2,7 +2,10 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { catalogSlugRef } from "@hype/contracts/item-catalog";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { qualifiedName } from "@hype/contracts/items";
-import type { Metadata } from "next";
+import { PET_ITEM_TYPE } from "@hype/contracts/pets";
+import { petSpeciesBySlug } from "@hype/contracts/pets/dex";
+import { petPagePath, petSlug } from "@hype/contracts/pets/picture";
+import type { Metadata, Route } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { CatalogItemView } from "@/components/item-catalog/item-detail";
@@ -19,13 +22,22 @@ interface Props {
 	params: Promise<{ slug: string }>;
 }
 
-/** The item a slug names (by the id or legacy number it starts with), or a 404. */
+/**
+ * The item a slug names (by the id or legacy number it starts with), or a 404.
+ * A pet of any rarity leads to the page of its species (#3608).
+ */
 async function detailOf(params: Props["params"]) {
 	const { slug } = await params;
 	const ref = catalogSlugRef(slug);
 	const detail = ref ? await loadCatalogDetail(ref) : null;
 	if (!detail) {
 		notFound();
+	}
+	const { name, type } = detail.item;
+	const species =
+		type === PET_ITEM_TYPE ? petSpeciesBySlug(petSlug(plainText(name))) : null;
+	if (species) {
+		permanentRedirect(petPagePath(species) as Route);
 	}
 	return { detail, slug };
 }

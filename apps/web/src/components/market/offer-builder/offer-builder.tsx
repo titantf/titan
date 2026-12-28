@@ -22,6 +22,7 @@ import {
 	offerBlocker,
 	type Side,
 	sendOfferBody,
+	unlistedItems,
 } from "./offer-draft";
 import { OfferInventory } from "./offer-inventory";
 import { OfferSidePanel } from "./offer-side-panel";
@@ -105,6 +106,7 @@ export function OfferBuilder({
 					side={draft.mine}
 					taxPercent={taxPercent}
 					title={t("You")}
+					unlisted={unlistedItems(draft.mine.items, myInv.data?.items)}
 					user={null}
 				/>
 				<ArrowLeftRightIcon className="mx-auto size-5 shrink-0 text-muted-foreground" />
@@ -116,6 +118,7 @@ export function OfferBuilder({
 					side={draft.theirs}
 					taxPercent={taxPercent}
 					title={partner.name}
+					unlisted={unlistedItems(draft.theirs.items, theirInv.data?.items)}
 					user={partner}
 				/>
 			</div>

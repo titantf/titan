@@ -3,7 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { Sidebar } from "@hype/ui/components/sidebar/panel";
 import { useSidebar } from "@hype/ui/components/sidebar/provider";
-import { XIcon } from "lucide-react";
+import { RotateCwIcon, XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,6 +15,7 @@ import { useCustomising } from "@/hooks/use-nav-layout";
 import { useRailKeptOpen } from "@/hooks/use-rail-kept-open";
 import { RAIL_ID } from "@/hooks/use-rail-resize";
 import { useT } from "@/i18n/provider";
+import { optionalPart } from "@/lib/optional-part";
 import { IntentLink } from "./intent-link";
 import { NavList } from "./nav-list";
 import { RailResizeHandle } from "./rail-sidebar-provider";
@@ -37,17 +38,42 @@ function AccountLoading({ className }: { className?: string }) {
 	);
 }
 
+/** In place of the account button when its chunk does not load (#3456). */
+function AccountMissing() {
+	const t = useT();
+	return (
+		<Button
+			aria-label={t("Try again")}
+			className="size-12 rounded-full"
+			onClick={() => window.location.reload()}
+			size="icon"
+			title={t("Try again")}
+			variant="ghost"
+		>
+			<RotateCwIcon />
+		</Button>
+	);
+}
+
 // The account block is a separate chunk: signed-out pages never download the
 // wallet, menu and avatar code (webperf-shell-first-load-js).
 const RailAccount = dynamic(
-	() => import("./rail-account").then((m) => m.RailAccount),
+	() =>
+		optionalPart(
+			import("./rail-account").then((m) => m.RailAccount),
+			AccountMissing
+		),
 	// The wallet line, Play and the account button.
 	{ loading: () => <AccountLoading className="h-36" /> }
 );
 
 // What a visitor sees there is one too: signed-in players never download it.
 const SignedOutFooter = dynamic(
-	() => import("./signed-out-footer").then((m) => m.SignedOutFooter),
+	() =>
+		optionalPart(
+			import("./signed-out-footer").then((m) => m.SignedOutFooter),
+			AccountMissing
+		),
 	// Play, the sign-in button, the theme row and Explore.
 	{ loading: () => <AccountLoading className="h-54" /> }
 );

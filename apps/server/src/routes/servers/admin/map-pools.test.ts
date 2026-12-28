@@ -334,6 +334,28 @@ describe("servers", () => {
 		expect((await logMessages()).at(-1)).toContain("deleted map pool A");
 		expect((await send(admin, "DELETE", `${BASE}/${a.id}`)).status).toBe(404);
 	});
+
+	test("a save from an old page takes no server off the pool", async () => {
+		const one = await addServer("203.0.113.7:27015");
+		const two = await addServer("203.0.113.8:27015");
+		const pool = await createPool("A");
+		const put = (serverIds: string[], was: string[]) =>
+			send(admin, "PUT", `${BASE}/${pool.id}/servers`, { serverIds, was });
+
+		expect((await put([one], [])).status).toBe(200);
+		// The second admin still has the page from before that.
+		const late = await put([two], []);
+		expect(late.status).toBe(409);
+		expect(await errorCode(late)).toBe("POOL_CHANGED");
+		expect((await read(pool.id)).serverIds).toEqual([one]);
+		expect(await logMessages()).toHaveLength(2);
+
+		expect((await put([one, two], [one])).status).toBe(200);
+		// The order of the list does not count, nor does a server that is gone.
+		await GameServerModel.deleteOne({ _id: one });
+		expect((await put([two], [two])).status).toBe(200);
+		expect((await read(pool.id)).serverIds).toEqual([two]);
+	});
 });
 
 describe("versions", () => {

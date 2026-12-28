@@ -34,7 +34,7 @@ function Account({ data, onRetry }: { data: PopupData; onRetry: () => void }) {
 		return (
 			<>
 				<div className="row">
-					<strong className="truncate">
+					<strong className="name truncate">
 						{me.profile?.name || me.user.name}
 					</strong>
 					<button

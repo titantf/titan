@@ -1,6 +1,6 @@
 // The "MvM only" note (#1074, #295): the MvM Cash Pack and MvM Tour Ticket work
-// on MvM servers only, so the shop card, the shop dialog and the inventory
-// dialog say so next to the item's other tags.
+// on MvM servers only, so the shop card, the shop dialog, the inventory
+// dialog, bundles, the cart and the Supply Store say so next to its other tags.
 import { isMvmOnlyItem } from "@hype/contracts/item-modes";
 import { Badge } from "@hype/ui/components/badge";
 
@@ -9,7 +9,7 @@ export function MvmOnlyBadge({
 	item,
 	className,
 }: {
-	item: { function?: string | null; legacyId?: number | null };
+	item: { function?: string | null; legacyId?: number | string | null };
 	className?: string;
 }) {
 	if (!isMvmOnlyItem(item)) {

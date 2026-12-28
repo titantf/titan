@@ -10,6 +10,8 @@
 // In Slender Fortress only RED wins, also with nobody on BLU: the boss is the
 // other side (#2601). Everybody else on RED or BLU gets the XP of a finished round:
 // the mode puts who is caught or waits on BLU.
+// In a zombie mode the last human is on the zombies' team when they win, so an empty
+// losing team was beaten there (#3816). Zombie Mod kills nobody it infects: its forward pays (#3817).
 // Spectators and players without a team get no round XP in any mode, also
 // not after a stalemate, whose winner is team 0, and in MvM none for a wave or a
 // mission (#2747), nor for a tank (#3186).
@@ -229,6 +231,20 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 	return Plugin_Continue;
 }
 
+/**
+ * Zombie Mod (zombiemod.smx): `attacker` infected `client`, 0 when nobody did. Pays like a zombie's kill
+ * (#3817). The victim is alive and a zombie by now; one who really died had a player_death that paid.
+ */
+public void ZM_OnInfected(int client, int attacker)
+{
+	if (!Titan_IsValidClient(client) || !Titan_IsValidClient(attacker) || client == attacker || !IsPlayerAlive(client)
+		|| Titan_IsForcedRobot(client) || Titan_IsForcedRobot(attacker) || Titan_IsPlayerBoss(attacker))
+	{
+		return;
+	}
+	Economy_AwardXP(attacker, client, Awards_Milli(0.1), "zombieKill", "Infected", !IsFakeClient(client) && Gamemode_IsIdle(client));
+}
+
 public void Event_ProgressionRoundWin(Event event, const char[] name, bool dontBroadcast)
 {
 	if (Round_Seconds() < 60.0)
@@ -237,10 +253,15 @@ public void Event_ProgressionRoundWin(Event event, const char[] name, bool dontB
 	}
 	int winner = event.GetInt("team");
 	bool mvm = Gamemode_PlayingMvM();
-	// Legacy: no win XP when the losing team is empty.
+	if (mvm && Titan_HumansOnBlu())
+	{
+		// A lost wave is a round won for BLU, also when the players are there themselves (#4155).
+		winner = winner == view_as<int>(TFTeam_Blue) ? view_as<int>(TFTeam_Red) : view_as<int>(TFTeam_Blue);
+	}
+	// Legacy: no win XP when the losing team is empty (Economy_NobodyBeaten).
 	int loser = winner == view_as<int>(TFTeam_Red) ? view_as<int>(TFTeam_Blue) : view_as<int>(TFTeam_Red);
 	bool emptyLoser = (winner == view_as<int>(TFTeam_Red) || winner == view_as<int>(TFTeam_Blue))
-		&& GetTeamClientCount(loser) == 0;
+		&& Economy_NobodyBeaten(GetTeamClientCount(loser), GetTeamClientCount(winner), Gamemode_IsZombie());
 	bool arena = FindEntityByClassname(-1, "tf_logic_arena") != -1;
 	bool slender = TitanSlender_IsRunning();
 	int paid, afk, winners, others;

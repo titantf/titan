@@ -403,8 +403,8 @@ void Breakthroughs_OnNotice(int client, JSONObject data)
 	int mode = g_iLevelUpMode[client];
 	if (Display_NotInScore(client) && (mode == 1 || mode == 3))
 	{
-		SetHudTextParamsEx(-1.0, TITAN_HUD_NEWS_Y, 5.0, { 247, 247, 3, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
-		ShowSyncHudText(client, g_hLevelHud, "BREAKTHROUGH %s\n+%s XP", what, xp);
+		Format(text, sizeof(text), "BREAKTHROUGH %s\n+%s XP", what, xp);
+		TitanNews_Show(client, { 247, 247, 3, 255 }, text);
 	}
 	LevelUp_Sound(client, LEVELUP_SOUND_DEFAULT);
 }

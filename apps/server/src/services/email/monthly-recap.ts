@@ -12,6 +12,8 @@ import {
 	GamePlaytimeDayModel,
 	LedgerEntryModel,
 	mongoose,
+	type RebirthDoc,
+	RebirthModel,
 	SeasonModel,
 	SeasonPlayerModel,
 	ServerDisconnectModel,
@@ -101,6 +103,42 @@ async function playSecondsOf(
 }
 
 /**
+ * The level the profile showed at the end of the month, and the level-ups of
+ * the month. A rebirth starts the level over (core/shown-level.ts); one after
+ * the month changes neither.
+ */
+async function levelsOf(
+	userId: string,
+	month: Month,
+	xp: { atEnd: number; atStart: number }
+): Promise<{ gained: number; level: number }> {
+	const rebirths = await RebirthModel.find({ at: { $lt: month.end }, userId })
+		.select({ _id: 0, at: 1, levelAfter: 1, levelBefore: 1, spentXp: 1 })
+		.sort({ from: 1 })
+		.lean<
+			Pick<RebirthDoc, "at" | "levelAfter" | "levelBefore" | "spentXp">[]
+		>();
+	const levelAt = (total: number, done: readonly { spentXp: number }[]) =>
+		calculateLevel(
+			Math.max(
+				0,
+				done.reduce((left, r) => left - r.spentXp, total)
+			)
+		);
+	const level = levelAt(xp.atEnd, rebirths);
+	let from = levelAt(
+		xp.atStart,
+		rebirths.filter((r) => r.at < month.start)
+	);
+	let gained = 0;
+	for (const r of rebirths.filter(({ at }) => at >= month.start)) {
+		gained += Math.max(0, r.levelBefore - from);
+		from = r.levelAfter;
+	}
+	return { gained: gained + Math.max(0, level - from), level };
+}
+
+/**
  * XP and levels of the month. `Profile.score` is the total of today, so the
  * total at the end of the month is it without the XP of the days since.
  */
@@ -123,13 +161,12 @@ async function xpOf(
 		Math.floor(rows.reduce((total, d) => total + d.xp, 0));
 	const gained = sum(inMonth);
 	const atEnd = Math.max(0, player.score - (sum(days) - gained));
-	const level = calculateLevel(atEnd);
 	const atStart = atEnd - gained;
+	const levels = await levelsOf(player.userId, month, { atEnd, atStart });
 	const known = inMonth.length > 0;
 	return {
-		level,
-		levelsGained:
-			known && atStart >= 0 ? level - calculateLevel(atStart) : null,
+		level: levels.level,
+		levelsGained: known && atStart >= 0 ? levels.gained : null,
 		xpGained: known ? gained : null,
 	};
 }

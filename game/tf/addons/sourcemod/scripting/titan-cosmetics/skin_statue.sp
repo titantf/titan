@@ -257,7 +257,7 @@ void SkinStatue_Remove(int client)
 	SkinWeapons_Remove(client);
 	SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
 	// The body colour the player chose (white when none), as on every resupply.
-	Titan_ColorBody(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB, 255);
+	Skin_PaintBody(client);
 	g_eSkinMode[client] = SkinMode_None;
 }
 

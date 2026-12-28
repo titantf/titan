@@ -1,7 +1,8 @@
 // Auto seed (#1691) through the real app: the game routes (presence, the
 // player's setting, one kept place per move, stop), the limit of players per
 // server, the launcher going first, and the extra XP on a playtime flush.
-import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { AUTO_SEED_DEFAULT_RULES } from "@hype/contracts/auto-seed";
 import {
 	AutoSeedModel,
@@ -26,7 +27,7 @@ const B = "76561198000000212";
 let app: App;
 
 beforeAll(async () => {
-	app = await setupGameTests(["AutoSeed"]);
+	app = await setupGameTests(["AutoSeed", "AutoSeedTurn"]);
 }, 120_000);
 
 beforeEach(async () => {
@@ -182,7 +183,75 @@ describe("servers an AFK player cannot help", () => {
 	});
 });
 
+/**
+ * Holds the write of the place of `userId` until `open()`. `reached` is done
+ * when that write is about to go out.
+ */
+function holdPlaceOf(userId: mongoose.Types.ObjectId) {
+	const gate = Promise.withResolvers<void>();
+	const reached = Promise.withResolvers<void>();
+	const real = AutoSeedModel.findOneAndUpdate.bind(AutoSeedModel) as (
+		...args: unknown[]
+	) => { exec: () => Promise<unknown> };
+	const spy = spyOn(AutoSeedModel, "findOneAndUpdate");
+	spy.mockImplementation(((...args: unknown[]) => {
+		const [filter, update] = args as [
+			{ userId?: unknown },
+			{ $set?: { reservedAt?: Date } },
+		];
+		const query = real(...args);
+		if (update.$set?.reservedAt && String(filter.userId) === String(userId)) {
+			const exec = query.exec.bind(query);
+			query.exec = async () => {
+				reached.resolve();
+				await gate.promise;
+				return await exec();
+			};
+		}
+		return query;
+	}) as never);
+	return {
+		open: () => gate.resolve(),
+		reached: reached.promise,
+		restore: () => spy.mockRestore(),
+	};
+}
+
 describe("limits", () => {
+	// #3907: the first one had its time, but its place was written after the
+	// others had counted. They did not see it, and it did not count them.
+	test("the one that asked first and writes last does not go over the limit", async () => {
+		const quiet = await createSimServer(app);
+		await live(quiet, 0);
+		const max = AUTO_SEED_DEFAULT_RULES.maxSeedersPerServer;
+		const askAs = (userId: mongoose.Types.ObjectId) =>
+			nextAutoSeed({ current: null, pings: {}, source: "launcher", userId });
+		const slow = new mongoose.Types.ObjectId();
+		const held = holdPlaceOf(slow);
+		try {
+			const first = askAs(slow);
+			await held.reached;
+			const others = Promise.all(
+				Array.from({ length: max }, () => askAs(new mongoose.Types.ObjectId()))
+			);
+			// They either finish now or wait for the first one's turn to end.
+			await Promise.race([others, sleep(2000)]);
+			held.open();
+			const answers = [await first, ...(await others)];
+			expect(
+				answers.filter(({ answer }) => answer.action === "move")
+			).toHaveLength(max);
+			expect(
+				await AutoSeedModel.countDocuments({
+					reservedUntil: { $gt: new Date() },
+				})
+			).toBe(max);
+		} finally {
+			held.open();
+			held.restore();
+		}
+	}, 30_000);
+
 	test("no more Auto seed players on a server than allowed", async () => {
 		const quiet = await createSimServer(app);
 		await live(quiet, 0);

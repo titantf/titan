@@ -15,7 +15,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon, StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { ItemGrid, ItemTile } from "@/components/items/item-tile";
+import { FILL_TILE, ItemGrid, ItemTile } from "@/components/items/item-tile";
 import {
 	ownershipParts,
 	ownershipText,
@@ -43,7 +43,7 @@ export function BookTile({
 	wanted = false,
 }: {
 	item: CollectionItem;
-	/** Set when the tile can be slotted. */
+	/** Set in the player's own book: an item in the backpack can go in. */
 	onSlot?: (item: CollectionItem) => void;
 	/** Set in the player's own book: a slotted item can come out again. */
 	onTakeOut?: (item: CollectionItem) => void;
@@ -52,9 +52,11 @@ export function BookTile({
 }) {
 	const { ownership } = item;
 	const past = !item.owned && Boolean(ownership);
-	const press = item.owned ? onTakeOut : onSlot;
+	// Nothing to slot in: a press opens the item's card, with how to get it.
+	const slot = item.available ? onSlot : undefined;
+	const press = item.owned ? onTakeOut : slot;
 	return (
-		<div className="w-20" ref={wanted ? showTile : undefined}>
+		<div className="min-w-0" ref={wanted ? showTile : undefined}>
 			<div className="relative">
 				<ItemTile
 					item={{ ...item, ...item.copy }}
@@ -63,6 +65,7 @@ export function BookTile({
 					onClick={press ? () => press(item) : undefined}
 					past={past}
 					selected={wanted}
+					{...FILL_TILE}
 				/>
 				{item.available ? (
 					// Outside the tile: a tile not slotted yet is faded, the mark is not.
@@ -137,7 +140,7 @@ function BookPanel({
 			</CollapsibleTrigger>
 			<CollapsibleContent className="space-y-3 border-t p-3">
 				{action}
-				<ItemGrid>{children}</ItemGrid>
+				<ItemGrid fill>{children}</ItemGrid>
 			</CollapsibleContent>
 		</Collapsible>
 	);

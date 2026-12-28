@@ -13,6 +13,7 @@
     "command:sm_sheens": "live snapshot only: a listener of titan-cosmetics answers before TF2 Sheens",
     "command:sm_slay": "spec.smx (old bytecode, string scan) only names sm_slay; stock playercommands registers it",
     "command:sm_t": "live snapshot only: an old build of Trade Chat; game/server/plugins/tradechat.sp has no !t",
+    "command:sm_tele": "titan-players registers !tele only at a Jump map where sm_dev_cmds does not have it (#3541); its listener answers players on Jump maps before Dev Cmds",
     "command:sm_trail": "live snapshot only: a listener of titan-items answers players before Trails Chroma",
     "command:sm_trails": "live snapshot only: a listener of titan-items answers players before Trails Chroma",
     "convar:titan_loading_braille": "shared include titan/common/loading.inc; every plugin with it asks for the same cvar, the first one makes it"

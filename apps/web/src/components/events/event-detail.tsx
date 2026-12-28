@@ -7,6 +7,7 @@ import {
 	eventEffects,
 } from "@hype/contracts/event-effects";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
+import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	BombIcon,
@@ -44,7 +45,7 @@ import { WhenRow, WhereRow } from "./event-when-where";
 import { ModerationToolbar } from "./moderation-toolbar";
 import { RsvpButtons } from "./rsvp-buttons";
 import type { EventDetail } from "./types";
-import { countdown, dateTile, joinLine } from "./utils";
+import { countdown, dateTile, joinLine, onEveryServer } from "./utils";
 import { ViewTracker } from "./view-tracker";
 
 type Detail = EventDetail["event"];
@@ -175,6 +176,11 @@ function RegisterCard({
 				</p>
 			) : null}
 			<div className="flex flex-wrap gap-2">
+				{open && onEveryServer(event) ? (
+					<Link className={buttonVariants({ size: "sm" })} href="/servers">
+						Join a server
+					</Link>
+				) : null}
 				{ended || event.deleted ? null : <AddToCalendar event={calendar} />}
 				<ShareEvent title={event.title} url={calendar.url} />
 			</div>

@@ -15,6 +15,7 @@ import { nextPageParam, uniqueItems } from "@/components/site/infinite-list";
 import { profileHref } from "@/components/site/user-chip";
 import { useNearEnd } from "@/components/updates/use-near-end";
 import { api } from "@/lib/api-client";
+import { retryUpTo } from "@/lib/query-policy";
 
 import type { BossState } from "./legends-boss-url";
 import { LegendsHuntTime } from "./legends-hunt-time";
@@ -121,7 +122,7 @@ export function BossBoard({
 				sort,
 			}),
 		queryKey: ["legends", "stats", slot, "players", sort, order],
-		retry: 1,
+		retry: retryUpTo(1),
 	});
 	const { data } = query;
 	if (query.isError && !data) {

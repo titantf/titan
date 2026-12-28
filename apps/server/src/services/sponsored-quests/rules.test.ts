@@ -145,6 +145,33 @@ describe("who gets it", () => {
 		expect(await helpers.giveCopy(player.userId)).toBeNull();
 	});
 
+	test("three of one sponsor in a week, with the ones they still have", async () => {
+		const creator = await helpers.makeCreator();
+		const player = await players.makeProfile();
+		const open = async () => {
+			const { id } = await propose(creator.userId);
+			await approve(id);
+			return id;
+		};
+		const first = await open();
+		await helpers.finish(await helpers.giveCopy(player.userId));
+		const second = await open();
+		const kept = await helpers.giveCopy(player.userId);
+		await review.cancelSponsoredQuest(first, String(creator.userId));
+		await review.cancelSponsoredQuest(second, String(creator.userId));
+		await open();
+		await open();
+		const last = await helpers.giveCopy(player.userId);
+		expect(last).not.toBeNull();
+		expect(await helpers.giveCopy(player.userId)).toBeNull();
+		await helpers.finish(kept);
+		await helpers.finish(last);
+		expect(await players.creditsOf(player.userId)).toBe(3 * helpers.REWARD);
+		expect(await helpers.giveCopy(player.userId)).toBeNull();
+		const other = await players.makeProfile();
+		expect(await helpers.giveCopy(other.userId)).not.toBeNull();
+	});
+
 	test("not the sponsor, nor a co-admin of the server", async () => {
 		const helper = await players.makeProfile();
 		const owner = await helpers.makeServerSponsor([helper.steamId]);

@@ -287,6 +287,19 @@ const guildContractWeekSchema = new Schema(
 		/** Set when the week ended and `results` were frozen. */
 		closedAt: { type: Date },
 		guildId: { ref: "Guild", required: true, type: ObjectId },
+		/** Left after the week ended and before it closed: they still count. */
+		left: {
+			default: [],
+			type: [
+				new Schema(
+					{
+						joinedAt: { required: true, type: Date },
+						userId: { ref: "User", required: true, type: ObjectId },
+					},
+					{ _id: false }
+				),
+			],
+		},
 		/** Members the goals are sized for (the count at the first pick). */
 		members: { required: true, type: Number },
 		picks: { default: [], type: [guildContractPickSchema] },

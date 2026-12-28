@@ -18,7 +18,10 @@
  *      aborted and their locks released (`stopJobs`), and background workers
  *      that are not jobs stop (`stopBackground`: the game rev watcher's
  *      change stream, so it does not outlive the Mongo connection);
- *   3. after `deadlineMs` (under the usual 30 s grace period) force-close
+ *   3. wait for the posts to Discord that are under way (`finishPosts`): the
+ *      requests and jobs that made them are done, and a post cut off here
+ *      is lost (`./discord-work.ts`);
+ *   4. after `deadlineMs` (under the usual 30 s grace period) force-close
  *      whatever is left, dispose the Effect application runtime
  *      (`disposeRuntime`: fibers still running are interrupted, a
  *      transaction in progress finishes first), disconnect MongoDB and
@@ -35,6 +38,8 @@ export interface ShutdownDeps {
 	/** Dispose the Effect application runtime (`disposeAppRuntime`). */
 	disposeRuntime?: () => Promise<void>;
 	exit: (code: number) => void;
+	/** Wait for the posts to Discord that are under way (`postsDone`). */
+	finishPosts?: () => Promise<void>;
 	server: { stop: (closeActiveConnections?: boolean) => Promise<void> };
 	/** Stop background workers that are not jobs (game rev watcher). */
 	stopBackground?: () => Promise<void>;
@@ -122,6 +127,12 @@ export function createShutdown(
 			);
 			if (!drained) {
 				await deps.server.stop(true).catch(() => undefined);
+			}
+			if (deps.finishPosts) {
+				await settleWithin(
+					deps.finishPosts(),
+					Math.max(0, deadlineMs - (Date.now() - begin))
+				);
 			}
 			if (deps.disposeRuntime) {
 				await settleWithin(deps.disposeRuntime(), 2000);

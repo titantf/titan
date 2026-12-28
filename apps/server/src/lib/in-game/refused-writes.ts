@@ -174,6 +174,7 @@ export const WRITES_UNDECIDED: readonly string[] = [
 	"POST /api/inventory/items/:id/sell",
 	"POST /api/inventory/items/:id/wrap",
 	"POST /api/me/rebirth",
+	"POST /api/pets/:id/release",
 	"POST /api/support/applications/:position/dry-run",
 	"POST /api/support/applications/admin",
 	"POST /api/support/applications/card-designer",

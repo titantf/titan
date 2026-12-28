@@ -101,6 +101,7 @@ async function notifyStaff(
 				payload: {
 					actions: input.actions,
 					bannedChargeId: String(rowId),
+					href: `/admin/users/${input.userId}/economy`,
 					polarOrderId: input.polarOrderId ?? null,
 					polarSubscriptionId: input.polarSubscriptionId ?? null,
 					userId: input.userId,

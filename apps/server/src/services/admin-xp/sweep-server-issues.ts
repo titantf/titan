@@ -34,8 +34,9 @@ const FETCH_TIMEOUT_MS = 15_000;
 const DAY_MS = 86_400_000;
 /** How long after filing an issue can still pay. */
 export const SERVER_ISSUE_DAYS = 90;
-/** GitHub calls per run, at most (the rest wait for the next run). */
+/** GitHub calls per run, at most (the rest wait for a later run). */
 export const SERVER_ISSUE_BATCH = 50;
+const HOUR_MS = 3_600_000;
 
 export interface ServerIssueDeps {
 	fetch?: typeof fetch;
@@ -166,6 +167,24 @@ async function settleIssue(
 	return null;
 }
 
+/**
+ * The issues this run asks about. With more than one run can ask, each hour
+ * takes the next ones in line and starts over at the end: an issue can stay
+ * open for months, and must not keep the same place in every run.
+ */
+function turnOf(rows: CandidateRow[], now: Date): CandidateRow[] {
+	if (rows.length <= SERVER_ISSUE_BATCH) {
+		return rows;
+	}
+	const line = [...rows].sort((a, b) => a.github.issue - b.github.issue);
+	const run = Math.floor(now.getTime() / HOUR_MS);
+	const start = (run * SERVER_ISSUE_BATCH) % line.length;
+	return [...line.slice(start), ...line.slice(0, start)].slice(
+		0,
+		SERVER_ISSUE_BATCH
+	);
+}
+
 /** Pay staff for their fixed game server issues; take back reopened ones. */
 export async function sweepServerIssueXp(
 	deps: ServerIssueDeps = {}
@@ -192,12 +211,11 @@ export async function sweepServerIssueXp(
 			).lean<{ key: string; revokedAt?: Date | null }[]>()
 		).map((g) => [g.key, g])
 	);
-	// A taken-back issue never pays again (its key is spent). Unpaid issues
-	// first, so watching paid ones never starves new ones.
-	const due = rows
-		.filter((t) => !grants.get(keyOf(t))?.revokedAt)
-		.sort((a, b) => Number(grants.has(keyOf(a))) - Number(grants.has(keyOf(b))))
-		.slice(0, SERVER_ISSUE_BATCH);
+	// A taken-back issue never pays again (its key is spent).
+	const due = turnOf(
+		rows.filter((t) => !grants.get(keyOf(t))?.revokedAt),
+		now
+	);
 	for (const ticket of due) {
 		if (deps.signal?.aborted) {
 			break;

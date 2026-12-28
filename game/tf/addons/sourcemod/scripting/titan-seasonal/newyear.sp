@@ -10,9 +10,9 @@
 //     fireworks and confetti (newyear_show.sp, #1540), longest in UTC+8.
 // The sky clock is one point_worldtext (stock TF2, nothing to download) turned
 // to every viewer and sent to every player, over the middle of the play area
-// and well under the sky (sky.sp). A HUD line near the top shows the same for
-// players indoors, and carries it alone where the map has no room for the
-// clock (indoors, a low skybox).
+// and well under the sky (sky.sp). A HUD line near the top (newyear_hud.sp) shows the
+// same for players indoors, and carries it alone where the map has no room for
+// the clock (indoors, a low skybox).
 //
 // It is all driven by the clock, checked four times a second, so a map change
 // or a plugin reload in the middle picks the countdown up where it is. Nothing
@@ -36,7 +36,6 @@
 #define NY_PREVIEW_ZONE 8
 
 static ConVar s_cvNewYear;
-static Handle s_hNewYearHud;
 static int s_iTestAt;           // a forced test midnight (unix), 0 = none
 static int s_iTestZone;
 static int s_iNextCheck;        // no midnight near before this (unix)
@@ -60,7 +59,7 @@ void NewYear_Init()
 	s_cvNewYear = CreateConVar("titan_newyear", "1", "New Year countdown and fireworks on 31 Dec / 1 Jan as each time zone reaches midnight (1 = on)", _, true, 0.0, true, 1.0);
 	s_cvNewYear.AddChangeHook(ConVar_NewYear);
 	NYShow_Init();
-	s_hNewYearHud = CreateHudSynchronizer();
+	NYHud_Init();
 	RegAdminCmd("sm_newyear", Command_NewYear, ADMFLAG_CONFIG, "New Year countdown: sm_newyear [preview | info | test [utc offset] [seconds] | stop]");
 	CreateTimer(0.25, Timer_NewYear, _, TIMER_REPEAT);
 	int now = GetTime();
@@ -235,7 +234,7 @@ static void NewYear_HeadsUp(int at, int wait, int year, const char[] zone, const
 	char line[64];
 	Format(line, sizeof(line), "Midnight in %s %d:%02d", first, wait / 60, wait % 60);
 	NewYear_ShowClock(line, false);
-	NewYear_Hud(line, 255, 215, 0); // also for players indoors, who cannot see the sky clock
+	NYHud_Show(line, 255, 215, 0); // also for players indoors, who cannot see the sky clock
 }
 
 static void NewYear_Count(int at, int wait, const char[] first, const char[] zone, const char[] tag)
@@ -252,7 +251,7 @@ static void NewYear_Count(int at, int wait, const char[] first, const char[] zon
 	NewYear_ShowClock(number, false);
 	char line[64];
 	Format(line, sizeof(line), "Midnight in %s\n%d", first, wait);
-	NewYear_Hud(line, 255, 215, 0);
+	NYHud_Show(line, 255, 215, 0);
 	NYShow_Count(wait);
 	if (wait <= 5)
 	{
@@ -280,7 +279,7 @@ static void NewYear_Celebrate(int at, int wait, int length, int year, const char
 	if (wait > -NY_GREET)
 	{
 		Format(title, sizeof(title), "Happy New Year!\n%d in %s", year, first);
-		NewYear_Hud(title, 255, 255, 255);
+		NYHud_Show(title, 255, 255, 255);
 	}
 }
 
@@ -301,28 +300,6 @@ static void NewYear_End(int at, const char[] zone, const char[] tag, bool test)
 	else
 	{
 		s_iEndedAt = at;
-	}
-}
-
-/** The countdown line on every human's HUD, near the top (sent again only when it changes, or to refresh it). */
-static void NewYear_Hud(const char[] text, int r, int g, int b)
-{
-	static char last[64];
-	static int lastSent;
-	int now = GetTime();
-	if (StrEqual(text, last) && now - lastSent < 1)
-	{
-		return;
-	}
-	strcopy(last, sizeof(last), text);
-	lastSent = now;
-	SetHudTextParams(-1.0, TITAN_HUD_NEWS_Y, 1.2, r, g, b, 255, 0, 0.0, 0.0, 0.2);
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (Seasonal_IsHuman(client))
-		{
-			ShowSyncHudText(client, s_hNewYearHud, "%s", text);
-		}
 	}
 }
 
@@ -385,8 +362,10 @@ bool NewYear_ClockShown()
 	return EntRefToEntIndex(s_iClockRef) != INVALID_ENT_REFERENCE;
 }
 
+/** The sky clock and the line on the HUDs go. */
 static void NewYear_RemoveClock()
 {
+	NYHud_Off();
 	int clock = EntRefToEntIndex(s_iClockRef);
 	if (clock != INVALID_ENT_REFERENCE)
 	{

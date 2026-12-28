@@ -16,10 +16,11 @@ const mission = (id: string, tier: MissionTimeMission["tier"]) =>
 const page = (
 	one: MissionTimeMission,
 	missions: MissionTimeMission[],
-	starTimes = true
+	starTimes = true,
+	client = new QueryClient()
 ) =>
 	renderToStaticMarkup(
-		<QueryClientProvider client={new QueryClient()}>
+		<QueryClientProvider client={client}>
 			<MissionRewards mission={one} missions={missions} starTimes={starTimes} />
 		</QueryClientProvider>
 	);
@@ -41,7 +42,7 @@ describe("the rewards of a mission", () => {
 			"4th to 10th place of the week",
 			"+1,000 XP and a Rare Chest",
 			"Common Chest",
-			"5 stars on all 2 missions of this map give a Legendary Chest.",
+			"5 stars on both missions of this map give a Legendary Chest.",
 			`Best times pay in up to ${MVM_RATING.paidPerDay} missions a day (UTC).`,
 			`boards with at least ${weekly.minPlayers} players that week, for your best ${weekly.most} boards.`,
 		]) {
@@ -73,8 +74,28 @@ describe("the rewards of a mission", () => {
 		}
 		// The others of its map do not need it.
 		const third = mission("d", "advanced");
-		expect(page(a, [a, short, third])).toContain("on all 2 missions");
+		expect(page(a, [a, short, third])).toContain("on both missions");
 		expect(page(a, [a, short])).not.toContain("Legendary");
+	});
+
+	test("mark the chests you got, not the stars of a run that paid none", () => {
+		const client = new QueryClient();
+		client.setQueryData(["stats", "leaderboards", "missions", "mine"], {
+			items: [{ id: "a", paid: [2], stars: { bestSeconds: 4 } }],
+		});
+		const count = (one: MissionTimeMission, text: string) =>
+			page(one, [a, b], true, client).split(text).length - 1;
+		expect(count(a, "You have it")).toBe(1);
+		expect(count(a, "Still to get")).toBe(3);
+		expect(count(b, "Still to get")).toBe(4);
+	});
+
+	test("leave missions nobody can play out of the map reward", () => {
+		const gone = { ...b, unused: true };
+		const third = mission("d", "advanced");
+		expect(page(a, [a, gone, third])).toContain("on both missions");
+		expect(page(a, [a, gone])).not.toContain("Legendary");
+		expect(page(gone, [a, gone, third])).not.toContain("Legendary");
 	});
 
 	test("have no map reward for a mission alone or on none of our lists", () => {

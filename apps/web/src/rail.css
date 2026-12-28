@@ -237,7 +237,9 @@
 	   down). In the open rail it ends the row, inside its pill. In the closed
 	   rail it takes the right third of the icon's box and shows only on a
 	   touch screen: with no hover to open the rail, an iPad taps it for the
-	   flyout. A pointer opens the rail before it gets there. */
+	   flyout. A pointer opens the rail before it gets there. The finger gets
+	   24px of it: 4px of the icon's box and 4px past it, for which the list,
+	   which cuts off what sticks out, is that much wider there. */
 	.rail-chevron {
 		position: absolute;
 		inset-block: 0;
@@ -270,6 +272,14 @@
 		@container style(--rail-open: 0) {
 			.rail-tree:not([data-quiet] *) {
 				display: none;
+			}
+			.rail-scroll:not([data-quiet] *) {
+				margin-right: -4px;
+			}
+			.rail-chevron:not([data-quiet] *)::after {
+				position: absolute;
+				inset: 0 -4px;
+				content: "";
 			}
 		}
 	}

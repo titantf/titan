@@ -95,6 +95,18 @@ export function ShopView({
 			page: 1,
 		});
 	};
+	/** Every item again, in the order chosen: the search box empties too. */
+	const openEverything = () => {
+		setText("");
+		change({
+			category: "Any",
+			chosen: true,
+			favourites: false,
+			kind: null,
+			page: 1,
+			search: "",
+		});
+	};
 	useSettledSearch(text, view, change);
 	const showView = useCallback((next: ShopGridView) => {
 		setView(next);
@@ -152,6 +164,7 @@ export function ShopView({
 						initialData={isInitialView ? initialData : undefined}
 						newIds={newIds}
 						onChange={change}
+						onEverything={openEverything}
 						onInspect={setInspect}
 						onLook={setLook}
 						titled={front !== undefined}

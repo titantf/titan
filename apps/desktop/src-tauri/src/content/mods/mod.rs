@@ -288,6 +288,7 @@ async fn install_when<R: Runtime>(
         up_to_date: false,
         moved: Vec::new(),
         turned_off: Vec::new(),
+        saved_edits: 0,
     };
     let Some(offer) = wanted(state, m, recorded.as_ref(), mode).await? else {
         report.version = recorded.map_or_else(String::new, |l| l.version);
@@ -333,6 +334,7 @@ async fn install_when<R: Runtime>(
         let old = recorded.map_or_else(Vec::new, |l| l.files);
         let carried = tokio::task::spawn_blocking(move || edits::carry_over(&from, &old, &to, &new, mode)).await??;
         log::info!("content {key}: {carried:?}");
+        report.saved_edits = carried.saved;
     }
     let local = LocalPack {
         key: key.to_owned(),
@@ -361,7 +363,7 @@ async fn install_when<R: Runtime>(
         let incoming = Incoming::Download(pack_dir_name(key));
         Some(Swap::start(state, &tf2, running, &report.turned_off, incoming).await?)
     };
-    let moved = swap_into_place(&next, &target, &paths.old).await;
+    let moved = swap_into_place(&next, &target, &paths.aside(&target)).await;
     match (swap, &moved) {
         (Some(swap), Ok(_)) => swap.finish().await,
         (Some(swap), Err(_)) => swap.undo().await,

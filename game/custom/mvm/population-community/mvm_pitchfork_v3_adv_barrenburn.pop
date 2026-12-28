@@ -343,7 +343,7 @@ population
 		}
 		DoneOutput
 		{
-			Target	bombpath_wavefinished
+			Target	wave_finished_relay
 			Action	Trigger
 		}
 		WaveSpawn
@@ -564,7 +564,7 @@ population
 		}
 		DoneOutput
 		{
-			Target	bombpath_wavefinished
+			Target	wave_finished_relay
 			Action	Trigger
 		}
 		WaveSpawn
@@ -845,7 +845,7 @@ population
 		}
 		DoneOutput
 		{
-			Target	bombpath_wavefinished
+			Target	wave_finished_relay
 			Action	Trigger
 		}
 		WaveSpawn
@@ -1037,7 +1037,7 @@ population
 		}
 		DoneOutput
 		{
-			Target	bombpath_wavefinished
+			Target	wave_finished_relay
 			Action	Trigger
 		}
 		WaveSpawn
@@ -1252,7 +1252,7 @@ population
 		}
 		DoneOutput
 		{
-			Target	bombpath_wavefinished
+			Target	wave_finished_relay
 			Action	Trigger
 		}
 		WaveSpawn
@@ -1580,7 +1580,7 @@ population
 		}
 		DoneOutput
 		{
-			Target	bombpath_wavefinished
+			Target	wave_finished_relay
 			Action	Trigger
 		}
 		WaveSpawn
@@ -1786,7 +1786,7 @@ population
 		}
 		DoneOutput
 		{
-			Target	bombpath_wavefinished
+			Target	wave_finished_relay
 			Action	Trigger
 		}
 		WaveSpawn

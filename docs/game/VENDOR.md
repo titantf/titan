@@ -69,8 +69,8 @@ vendored `.smx` too: their `__ext_*` / `__pl_*` public variables (with the
 `required` flag SourceMod checks) come straight from the bytecode
 (`scripts/game/smx.ts`), and libraries resolve by name against the Titan
 plugins, the `libraries` of enabled `plugins.json` entries and the stock
-`adminmenu`. That is why `auto_steam_update`, `discord`,
-`workshopbrowserstrip` (SteamWorks) live in `plugins/disabled/`, because
+`adminmenu`. That is why `auto_steam_update` and `discord`
+(SteamWorks) live in `plugins/disabled/`, because
 the SteamWorks extension is not pinned. To bring one back, pin the
 extension in `lock.json` + `vendor.sh install` first. Optional extras are
 included with the symbol undefined and checked at runtime — e.g.
@@ -146,6 +146,7 @@ Roll the Dice is Phil25's RTD 2.5.5 (GPL-3.0), built from upstream's commit with
 Attack on Teufort is its own release, unchanged; `game/server/plugins/aot/pin.env` names it (titantf/titan#2938).
 Randomizer is FortyTwoFortyTwo's 1.11.3.282 (GPL-3.0), built from upstream's commit with the patch in
 `game/server/plugins/randomizer` (titantf/titan#2904).
+JSE Tracker is Jump Academy's 0.3.4 (GPL-3.0), built the same way from `game/server/plugins/jse-tracker` (titantf/titan#3540).
 
 ## Vendored SourcePawn includes (`game/vendor/includes.json`)
 

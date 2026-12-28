@@ -164,6 +164,12 @@ const missionTimeMission = z.object({
 		.describe(
 			"true for a mission that is too short for rewards; absent for any other"
 		),
+	unused: z
+		.boolean()
+		.optional()
+		.describe(
+			"true for a mission no server plays any more; absent for any other"
+		),
 	waves: z.number().nullable().describe("null when it is not known"),
 	x1000BestSeconds: bestTime("at x1000"),
 });

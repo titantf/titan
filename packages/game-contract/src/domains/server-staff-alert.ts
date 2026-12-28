@@ -1,7 +1,8 @@
-// Domain contract: server-admin, staff alerts a game server's own scripts send
-// (titantf/titan#1339).
+// Domain contract: server-admin, staff alerts a game server's own scripts and
+// plugins send (titantf/titan#1339, #3159).
 //
-//   POST /server/staff-alert   game/server/staff-alert.py on the server's host
+//   POST /server/staff-alert   game/server/staff-alert.py on the server's host,
+//                              titan/staff-alert.inc in the plugins
 //
 // The API posts them in the staff tickets channel as the titan.tf bot, so no
 // game server holds a Discord secret. Official servers only.
@@ -16,7 +17,13 @@ import { cleanString, UnixSeconds } from "../common";
  * - `gamedata`: the gamedata check failed after a TF2 update;
  * - `diskFull`: the disk of the machine is nearly full (health-check.sh, #2422);
  * - `updateFailed`: a TF2 update does not install (tf2-update.sh, #3188);
- * - `files`: missions or plugins on it stay behind main (files-check.py, #3160).
+ * - `files`: missions or plugins on it stay behind main (files-check.py, #3160);
+ * - `helperFailed`: a helper job on it keeps failing (health-check.sh, #4169).
+ *
+ * From the plugins, one post per incident; `message` is the cause:
+ * - `mvmStalled`: the robots of an MvM wave stopped coming (titan-mvm, #411);
+ * - `banCheckSkipped`, `rolesCheckSkipped`: a player joined without a ban or
+ *   staff role check (titan-admin).
  */
 export const STAFF_ALERT_KINDS = [
 	"stacOff",
@@ -26,6 +33,10 @@ export const STAFF_ALERT_KINDS = [
 	"diskFull",
 	"updateFailed",
 	"files",
+	"helperFailed",
+	"mvmStalled",
+	"banCheckSkipped",
+	"rolesCheckSkipped",
 ] as const;
 export type StaffAlertKind = (typeof STAFF_ALERT_KINDS)[number];
 

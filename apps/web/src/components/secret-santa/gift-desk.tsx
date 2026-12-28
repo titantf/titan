@@ -261,8 +261,8 @@ export function GiftDesk({
 					<Note title="Joining is closed">
 						<p>
 							<Num value={event.joinedCount} />{" "}
-							{event.joinedCount === 1 ? "player" : "players"} joined this year.
-							Secret Santa opens again on 1 December.
+							{event.joinedCount === 1 ? "player" : "players"} joined in{" "}
+							{event.year}. Secret Santa opens again on 1 December.
 						</p>
 					</Note>
 				)}

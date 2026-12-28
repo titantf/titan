@@ -2,6 +2,11 @@
 # and crashes, with SourceTV off and on in turn on one machine. A 24-player game with bots, and an MvM wave with SourceTV
 # in a 33rd slot. The runner is the server: no players, gone when the job ends. By hand only: each case downloads the
 # whole game (about 14 GB) and takes more than an hour. Steps: game/tests/demo-cost.sh.
+#
+# `items` records two demos with our items on the bots instead, items_normal and items_mvm (titantf/titan#3639), and
+# checks them: gh workflow run demo-cost.yml -f case=items
+#
+# `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
 name: Cost of demos on a server
 
 on:
@@ -10,7 +15,7 @@ on:
       case:
         description: Which game
         type: choice
-        options: [both, normal, mvm]
+        options: [both, normal, mvm, items]
         default: both
       pairs:
         description: How many times off and on, each
@@ -18,6 +23,10 @@ on:
       seconds:
         description: Seconds measured each time
         default: "180"
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -31,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: ${{ fromJSON(inputs.case == 'both' && '["normal","mvm"]' || format('["{0}"]', inputs.case)) }}
+        case: ${{ fromJSON(inputs.case == 'both' && '["normal","mvm"]' || inputs.case == 'items' && '["items_normal","items_mvm"]' || format('["{0}"]', inputs.case)) }}
     # The long measurements take turns in a line of their own, so that a test of a
     # push never waits behind hours of them (#966, list in ci.yml).
     concurrency: { group: game-server-tests-long, queue: max }
@@ -41,6 +50,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
       - name: Measure a server with SourceTV off and on
         env:
           CASE: ${{ matrix.case }}
@@ -52,4 +67,4 @@ jobs:
         with:
           name: demo-cost-${{ matrix.case }}
           path: ${{ runner.temp }}/demo-cost
-          retention-days: 14
+          retention-days: 90 # the repo's own limit is lower and wins (10 days in December 2026)

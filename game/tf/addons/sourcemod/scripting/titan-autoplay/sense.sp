@@ -185,7 +185,7 @@ int Sense_Patient(int client, const float eye[3])
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (i == client || !IsClientInGame(i) || !IsPlayerAlive(i) || GetClientTeam(i) != GetClientTeam(client)
-			|| TF2_IsPlayerInCondition(i, TFCond_Cloaked))
+			|| TF2_IsPlayerInCondition(i, TFCond_Cloaked) || (TitanAfk_Is(i) && !g_bPlaying[i])) // sits in the spawn room
 		{
 			continue;
 		}

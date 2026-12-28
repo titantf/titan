@@ -1,6 +1,6 @@
 // titan-mvm: picking a gauntlet perk (#883, perks.sp). After a won wave every defender is offered
 // three perks in a menu; one who has another menu open gets a chat line instead. The offer stands
-// until the next wave begins, then an unpicked one gives its first perk.
+// until the next wave begins, then an unpicked one gives its first perk that works in this run.
 //   !perk          the offer again, !perk <1-3> picks without the menu
 //   !perks         the perks you have
 
@@ -87,25 +87,31 @@ bool PerksMenu_Open()
 	return false;
 }
 
-/** The next wave begins: who has not picked gets the first perk of the offer, also a spectator or who left. */
+/** The next wave begins: who has not picked gets the first perk of the offer that works, also a spectator or who left. */
 void PerksMenu_Close()
 {
+	bool excluded[PERKS_COUNT];
+	PerksEffects_Excluded(excluded);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (g_iPerkOffers[client] > 0 && Mvm_IsHuman(client))
 		{
-			PerksMenu_Pick(client, 0);
+			PerksMenu_Pick(client, Perks_DefaultSlot(excluded, g_iPerkOffer[client], g_iPerkOffers[client]));
 		}
 		g_iPerkOffers[client] = 0;
 	}
 	StringMapSnapshot accounts = g_hPerkOffersLeft.Snapshot();
 	char key[16];
-	int left[PERKS_OFFERS + 1];
+	int left[PERKS_OFFERS + 1], offer[PERKS_OFFERS];
 	for (int i = 0; i < accounts.Length; i++)
 	{
 		accounts.GetKey(i, key, sizeof(key));
 		g_hPerkOffersLeft.GetArray(key, left, sizeof(left));
-		Perks_AddAway(key, left[1]);
+		for (int slot = 0; slot < PERKS_OFFERS; slot++)
+		{
+			offer[slot] = left[slot + 1];
+		}
+		Perks_AddAway(key, offer[Perks_DefaultSlot(excluded, offer, left[0])]);
 	}
 	delete accounts;
 	g_hPerkOffersLeft.Clear();
@@ -148,6 +154,9 @@ static void PerksMenu_Show(int client)
 {
 	Menu menu = new Menu(PerksMenu_OnPick);
 	Titan_MenuTitle(menu, "Pick a perk (rest of the mission)");
+	Titan_MenuOffWeapons(menu);
+	bool excluded[PERKS_COUNT];
+	PerksEffects_Excluded(excluded);
 	for (int slot = 0; slot < g_iPerkOffers[client]; slot++)
 	{
 		int perk = g_iPerkOffer[client][slot];
@@ -158,7 +167,7 @@ static void PerksMenu_Show(int client)
 		Perks_Line(perk, level, line, sizeof(line));
 		FormatEx(text, sizeof(text), "%s (%s)\n%s", title, quality, line);
 		FormatEx(info, sizeof(info), "%d:%d", g_iPerksRound, slot);
-		menu.AddItem(info, text);
+		menu.AddItem(info, text, Perks_IsWasted(excluded, g_iPerkOffer[client], g_iPerkOffers[client], slot) ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	menu.Display(client, 40);
 }
@@ -176,7 +185,7 @@ public int PerksMenu_OnPick(Menu menu, MenuAction action, int client, int item)
 		if (ExplodeString(info, ":", parts, sizeof(parts), sizeof(parts[])) == 2 && StringToInt(parts[0]) == g_iPerksRound
 			&& g_iPerkOffers[client] > 0 && Mods_IsDefender(client))
 		{
-			PerksMenu_Pick(client, StringToInt(parts[1]));
+			PerksMenu_Choose(client, StringToInt(parts[1]));
 		}
 		else
 		{
@@ -184,6 +193,22 @@ public int PerksMenu_OnPick(Menu menu, MenuAction action, int client, int item)
 		}
 	}
 	return 0;
+}
+
+/** The player chose `slot`. A modifier voted on after the offer can make a perk do nothing (#3258): then they choose again. */
+static void PerksMenu_Choose(int client, int slot)
+{
+	bool excluded[PERKS_COUNT];
+	PerksEffects_Excluded(excluded);
+	if (!Perks_IsWasted(excluded, g_iPerkOffer[client], g_iPerkOffers[client], slot))
+	{
+		PerksMenu_Pick(client, slot);
+		return;
+	}
+	char name[32];
+	Perks_Name(g_iPerkOffer[client][slot], name, sizeof(name));
+	Titan_PrintToChat(client, "%s does not work in this run now: pick another perk.", name);
+	PerksMenu_Show(client);
 }
 
 /** Takes the perk in `slot` of the player's offer, which ends the offer. */
@@ -224,7 +249,7 @@ public Action Command_Perk(int client, int args)
 	GetCmdArg(1, number, sizeof(number));
 	if (StringToIntEx(number, slot) == strlen(number) && slot >= 1 && slot <= g_iPerkOffers[client])
 	{
-		PerksMenu_Pick(client, slot - 1);
+		PerksMenu_Choose(client, slot - 1);
 	}
 	else
 	{

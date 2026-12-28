@@ -14,6 +14,7 @@ import type {
 	HowToGet,
 } from "@hype/contracts/item-catalog-schemas";
 import type { ItemNumbers } from "@hype/contracts/item-sales";
+import { PET_ITEM_TYPE } from "@hype/contracts/pets";
 import { isShownItemType } from "@hype/contracts/shop-categories";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
@@ -32,6 +33,7 @@ import { listedByItem } from "../inventory/staff-items/facts";
 import { sellableCopyId } from "../market/sellable-copy";
 import type { TradableDef } from "../market/tradable";
 import { BRIEF_STALE_MS, cached } from "../stats/cache";
+import { readHistory } from "./history-ways";
 import {
 	type CatalogEntry,
 	catalogEntry,
@@ -55,12 +57,19 @@ type ObjectId = mongoose.Types.ObjectId;
 export const CATALOG_SNAPSHOT_TTL_MS = 60_000;
 const SNAPSHOT_KEY = "items:catalog:snapshot";
 const LISTED_KEY = "items:catalog:listed:";
+const NEW_ITEM_KEY = "items:catalog:new:";
 /** Related items a detail page shows at most (variants, set members). */
 const RELATED_MAX = 24;
 
 interface Snapshot {
+	/** With the pets, for the item picker of the text boxes. */
+	all: CatalogEntry[];
+	/** Without the pets: the Petdex has every species once (#3608). */
 	entries: CatalogEntry[];
+	/** With the pets: the type "Pet" leads to the Petdex. */
 	facets: ReturnType<typeof catalogFacets>;
+	/** Every definition it read, by id: one made later is not in `ways` yet. */
+	known: ReadonlySet<string>;
 	/** Listed items no part of the site is known to give (the staff list). */
 	noSource: string[];
 	/** The ways to get every definition, by item id (./sources). */
@@ -90,7 +99,7 @@ async function loadSnapshot(): Promise<Snapshot> {
 		heldRetiredIds(docs),
 		loadItemSources(docs, new Date()),
 	]);
-	const entries: CatalogEntry[] = [];
+	const all: CatalogEntry[] = [];
 	for (const doc of docs) {
 		const shown =
 			isCatalogItem(doc) &&
@@ -101,13 +110,21 @@ async function loadSnapshot(): Promise<Snapshot> {
 		}
 		const item = toCatalogItem(doc, ways.get(String(doc._id)) ?? []);
 		if (item.name) {
-			entries.push(catalogEntry(item, doc.createdAt, sales.get(item.id)));
+			all.push(catalogEntry(item, doc.createdAt, sales.get(item.id)));
 		}
 	}
+	const entries = all.filter(({ item }) => item.type !== PET_ITEM_TYPE);
 	const noSource = entries
 		.filter(({ item }) => item.status === "unknown" && !planned.has(item.id))
 		.map(({ item }) => item.id);
-	return { entries, facets: catalogFacets(entries), noSource, ways };
+	return {
+		all,
+		entries,
+		facets: catalogFacets(all),
+		known: new Set(docs.map((doc) => String(doc._id))),
+		noSource,
+		ways,
+	};
 }
 
 // Every item popover reads it too: past its minute the last snapshot still
@@ -115,23 +132,67 @@ async function loadSnapshot(): Promise<Snapshot> {
 const snapshot = () =>
 	cached(SNAPSHOT_KEY, CATALOG_SNAPSHOT_TTL_MS, loadSnapshot, BRIEF_STALE_MS);
 
-/** An item's ways with the Marketplace as it is right now. */
+/**
+ * The ways of a definition made after the snapshot (#3722): a Chemistry Set,
+ * the item it makes or a kept weapon is made when a player gets it. Read with
+ * the item it was made of, which tells where a Titanium copy comes from.
+ */
+async function newItemWays(id: string): Promise<CatalogWay[]> {
+	const doc = await StoreItemModel.findById(
+		id,
+		CATALOG_FIELDS
+	).lean<CatalogDoc>();
+	if (!doc) {
+		return [];
+	}
+	const base = doc.parentId
+		? await StoreItemModel.findById(
+				doc.parentId,
+				CATALOG_FIELDS
+			).lean<CatalogDoc>()
+		: null;
+	const { ways } = await loadItemSources(
+		base ? [doc, base] : [doc],
+		new Date(),
+		readHistory
+	);
+	return ways.get(id) ?? [];
+}
+
+/**
+ * An item's ways with the Marketplace as it is right now. Null: the item is
+ * newer than the snapshot and tells no way itself, so nobody can say yet that
+ * it has none.
+ */
 async function liveWays(
 	id: string,
 	listed: { lowest: number | null; n: number } | undefined
-): Promise<CatalogWay[]> {
-	const { ways } = await snapshot();
-	const known = (ways.get(id) ?? []).filter((way) => way.source !== "market");
+): Promise<CatalogWay[] | null> {
+	const { known, ways } = await snapshot();
+	const isNew = !known.has(id);
+	const found = isNew
+		? await cached(`${NEW_ITEM_KEY}${id}`, CATALOG_SNAPSHOT_TTL_MS, () =>
+				newItemWays(id)
+			)
+		: (ways.get(id) ?? []);
+	const kept = found.filter((way) => way.source !== "market");
 	const market = marketWay(id, listed);
-	return market ? tidyWays([...known, market]) : known;
+	if (market) {
+		return tidyWays([...kept, market]);
+	}
+	return isNew && kept.length === 0 ? null : kept;
 }
 
-/** How to get an item, in one line (the item popover). */
+/**
+ * How to get an item, in one line (the item popover), or null when it is too
+ * new to say.
+ */
 export async function catalogHowToGet(
 	id: string,
 	listed?: { lowest: number | null; n: number }
-): Promise<HowToGet> {
-	return howToGetOf(await liveWays(id, listed));
+): Promise<HowToGet | null> {
+	const ways = await liveWays(id, listed);
+	return ways && howToGetOf(ways);
 }
 
 /** The catalog items without a known source: the staff list (#1622). */
@@ -151,14 +212,20 @@ export async function catalogNames(): Promise<
 	}));
 }
 
+/** Every catalog item, the pets too, to look one up by name (the Discord bot). */
+export async function catalogBriefs(): Promise<CatalogBrief[]> {
+	const { all } = await snapshot();
+	return all.map(({ item }) => brief(item));
+}
+
 const NO_MARKET = { listed: 0, lowest: null };
 
 /** One page of the catalog with the filters' values and market numbers. */
 export async function listCatalogItems(
 	query: CatalogQuery
 ): Promise<CatalogPage> {
-	const { entries, facets } = await snapshot();
-	const matched = filterCatalog(entries, query);
+	const { all, entries, facets } = await snapshot();
+	const matched = filterCatalog(query.pets ? all : entries, query);
 	const start = (query.page - 1) * query.limit;
 	const shown = matched.slice(start, start + query.limit).map((e) => e.item);
 	// An aggregation does not cast: the ids go in as ObjectIds.
@@ -234,11 +301,12 @@ export async function catalogDetail(
 		itemCirculation(String(doc._id)),
 		itemSales(String(doc._id)),
 	]);
-	const [variants, setItems, ways] = await Promise.all([
+	const [variants, setItems, live] = await Promise.all([
 		related({ $or: [{ _id: family }, { parentId: family }] }, id),
 		series ? related(legacyIdFilter(series.set), id) : [],
 		liveWays(String(doc._id), listed),
 	]);
+	const ways = live ?? [];
 	return {
 		chest: chestDropFilter(doc, false) !== null,
 		circulation,

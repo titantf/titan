@@ -9,7 +9,8 @@ talk:<map> plays a Machine Attacks map with its talk file, once, to the end of i
 
 Every number of defenders plays the waves twice. "beaten": support robots die after 20 seconds, as when defenders
 shoot them. "kept": nobody kills support robots, so what is left of the robot limit has to be enough for every group.
-Only support robots that a later group waits for (WaitForAllDead) die there too: that group comes when defenders kill them.
+Only support robots that a later group waits for die there too: that group comes when defenders kill them. It waits until
+they are dead (WaitForAllDead), or until all of them came (WaitForAllSpawned) and they do not fit on the map together.
 """
 import glob
 import json
@@ -65,9 +66,12 @@ def support(spawn):
 
 
 def awaited(spawn, wave):
-    """Another group of the wave comes only when these robots are dead."""
+    """Another group of the wave comes only when these robots are dead, or enough of them for the rest to come."""
     names = {x[1].lower() for x in named(spawn, "Name")}
-    return any(x[1].lower() in names for s in wave if s is not spawn for x in named(s, "WaitForAllDead"))
+    waits = ["WaitForAllDead"]
+    if number(spawn, "TotalCount") > number(spawn, "MaxActive"):
+        waits.append("WaitForAllSpawned")
+    return any(x[1].lower() in names for s in wave if s is not spawn for key in waits for x in named(s, key))
 
 
 def bots(block):
@@ -87,9 +91,14 @@ def kept(text):
     return text
 
 
+def tank(spawn):
+    """A tank is no robot, also when the mission has it in a Squad."""
+    return any(named(x, "Tank") for x in [spawn, *(s[1] for s in named(spawn, "Squad"))])
+
+
 def needed(wave):
     """Robots that a wave has to send before it can end."""
-    return sum(number(s, "TotalCount") for s in wave if not support(s) and not named(s, "Tank"))
+    return sum(number(s, "TotalCount") for s in wave if not support(s) and not tank(s))
 
 
 def read(path):

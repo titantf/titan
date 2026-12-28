@@ -10,6 +10,7 @@ import {
 	AuditAction,
 	createGuildLogs,
 	MAX_CACHED,
+	MAX_CACHED_TEXT,
 	moderationEntry,
 } from "../src/guild-logs";
 import { Intent } from "../src/intents";
@@ -163,6 +164,46 @@ describe("message log", () => {
 		expect(logs.join("\n")).not.toContain(USER);
 	});
 
+	test("an edit far into a long message is logged with the new words", async () => {
+		const { discord, features } = setup();
+		const long = "a".repeat(1500);
+		const edit = (content: string) =>
+			features.onEvent(
+				"MESSAGE_UPDATE",
+				message("200000000000000001", content, { edited_timestamp: "x" })
+			);
+		features.onEvent("MESSAGE_CREATE", message("200000000000000001", long));
+		edit(`${long} ${SECRET_TEXT}`);
+		await flush();
+		expect(embedOf(discord.posts()[0]).fields).toEqual([
+			{ name: "Before", value: `…${"a".repeat(100)}` },
+			{ name: "After", value: `…${"a".repeat(100)} ${SECRET_TEXT}` },
+		]);
+		edit(`${long} ${SECRET_TEXT}`);
+		await flush();
+		expect(discord.posts()).toHaveLength(1);
+	});
+
+	test("a change at the start does not hide one at the end", async () => {
+		const { discord, features } = setup();
+		const middle = "a".repeat(3900);
+		features.onEvent(
+			"MESSAGE_CREATE",
+			message("200000000000000001", `one ${middle}`)
+		);
+		features.onEvent(
+			"MESSAGE_UPDATE",
+			message("200000000000000001", `two ${middle} ${SECRET_TEXT}`, {
+				edited_timestamp: "x",
+			})
+		);
+		await flush();
+		const fields = embedOf(discord.posts()[0]).fields as { value: string }[];
+		expect(fields.every((f) => f.value.length <= 1024)).toBe(true);
+		const after = fields.slice(1).map((f) => f.value);
+		expect(after.join("")).toBe(`two ${middle} ${SECRET_TEXT}`);
+	});
+
 	test("a link preview (no edited_timestamp) or the same text is not an edit", async () => {
 		const { discord, features } = setup();
 		features.onEvent("MESSAGE_CREATE", message("200000000000000001", "hello"));
@@ -271,6 +312,12 @@ describe("message log", () => {
 		});
 		await flush();
 		expect(posted).toEqual([]);
+		// Long messages count by their length too.
+		const long = "x".repeat(4000);
+		for (let i = 0; i < MAX_CACHED; i += 1) {
+			logs.onEvent("MESSAGE_CREATE", message(String(first + BigInt(i)), long));
+		}
+		expect(logs.cached).toBe(Math.floor(MAX_CACHED_TEXT / 4000));
 	});
 });
 

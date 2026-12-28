@@ -32,7 +32,7 @@ const WAS_TIER = way({
 const MARKET = way({
 	detail: "2 for sale",
 	href: "/market/id",
-	label: "Marketplace",
+	label: "Market",
 	price: { amount: 450, currency: "credits" },
 	source: "market",
 	state: "info",

@@ -1,6 +1,9 @@
 // What a ranked run of a mission pays on top of the usual XP (#1980), before
 // you play it. The numbers are the ones the server pays with.
-import type { MissionTimeMission } from "@hype/contracts/mission-times";
+import {
+	countsForMapChest,
+	type MissionTimeMission,
+} from "@hype/contracts/mission-times";
 import {
 	ECONOMY_XP_BASE,
 	MVM_RATING,
@@ -97,9 +100,7 @@ export function MissionRewards({
 			</section>
 		);
 	}
-	const onMap = missions.filter(
-		({ tier, tooShort }) => tier !== "other" && !tooShort
-	).length;
+	const onMap = missions.filter(countsForMapChest).length;
 	return (
 		<section aria-labelledby="mission-rewards">
 			<MissionHeading id="mission-rewards">Rewards</MissionHeading>
@@ -125,8 +126,8 @@ export function MissionRewards({
 				)}
 				<p className="text-muted-foreground text-sm">
 					Each star count pays once per mission.
-					{mission.tier !== "other" && onMap >= map.minMissions
-						? ` 5 stars on all ${onMap} missions of this map give a ${map.chest} Chest.`
+					{countsForMapChest(mission) && onMap >= map.minMissions
+						? ` 5 stars on ${onMap === 2 ? "both" : `all ${onMap}`} missions of this map give a ${map.chest} Chest.`
 						: ""}
 				</p>
 				<div className="grid items-start gap-3 xl:grid-cols-2">

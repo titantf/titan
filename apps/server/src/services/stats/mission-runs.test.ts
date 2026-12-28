@@ -4,6 +4,8 @@
 import { describe, expect, test } from "bun:test";
 import { NovusMissionCompletionModel, ProfileModel } from "@hype/db";
 
+import { clearCache } from "./cache";
+import { missionRecords } from "./mission-records";
 import type { RunsWanted } from "./mission-runs";
 import {
 	ADA,
@@ -93,6 +95,43 @@ describe("the finished runs", () => {
 		expect((await list()).maps).toEqual(["mvm_coaltown", "mvm_decoy"]);
 	});
 
+	test("a mission played on two maps: each run has its own", async () => {
+		const popfile = "666_nightmare";
+		const king = await saveRun({ map: "koth_king", popfile });
+		const keep = await saveRun({
+			completedAt: ago(2 * MINUTE),
+			map: "cp_degrootkeep",
+			popfile,
+		});
+		const { items, maps } = await list();
+		expect(items.map((run) => [run.id, run.mission.map])).toEqual([
+			[String(king), "koth_king"],
+			[String(keep), "cp_degrootkeep"],
+		]);
+		expect(new Set(items.map((run) => run.mission.id))).toEqual(
+			new Set([popfile])
+		);
+		expect(maps).toEqual(["cp_degrootkeep", "koth_king"]);
+		expect(await idsOf({ map: "koth_king" })).toEqual([String(king)]);
+		expect(await idsOf({ q: "degroot" })).toEqual([String(keep)]);
+		expect((await detail(keep)).mission.map).toBe("cp_degrootkeep");
+		expect((await list({ player: ADA })).maps).toEqual(maps);
+	});
+
+	test("the mission itself has the map with the most runs", async () => {
+		const popfile = "666_nightmare";
+		await saveRun({ map: "cp_degrootkeep", popfile });
+		await saveRun({ map: "koth_king", popfile });
+		const mapOf = async () => {
+			clearCache("mission-times:");
+			return (await missionRecords()).get(popfile)?.map;
+		};
+		// As many runs on both: by name, never the one that was read first.
+		expect(await mapOf()).toBe("cp_degrootkeep");
+		await saveRun({ map: "koth_king", popfile });
+		expect(await mapOf()).toBe("koth_king");
+	});
+
 	test("the difficulty is the one the pages write", async () => {
 		const popfile = "mvm_coaltown_adv_unlisted";
 		const id = await saveRun({ popfile });
@@ -134,6 +173,13 @@ describe("the finished runs", () => {
 		const id = await saveRun();
 		expect(await idsOf({ q: "alex" })).toEqual([String(id)]);
 		expect(await idsOf({ q: "alex 7" })).toEqual([]);
+	});
+
+	test("a name with colour codes is found as the pages write it", async () => {
+		await makeProfile({ name: "<#ef8141>Adabella", steamId: ADA });
+		const id = await saveRun();
+		expect(await idsOf({ q: "adabella" })).toEqual([String(id)]);
+		expect(await idsOf({ q: "ef8141" })).toEqual([]);
 	});
 
 	test("a name is found from two letters, in any case, without its accents", async () => {

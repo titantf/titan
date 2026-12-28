@@ -10,6 +10,12 @@ static int s_iNukeCountdown[MAX_LEGENDS_ACTIVE];
 static float s_fBarrageSpots[MAX_LEGENDS_ACTIVE][SIG_TARGETS_MAX][3];
 static int s_iBarrageSpots[MAX_LEGENDS_ACTIVE];
 
+/** A new legend: a map change stops the timer of a countdown but not its count (#3729). */
+void Sig_ResetNukes(int slot)
+{
+	s_iNukeCountdown[slot] = 0;
+}
+
 /** Nuclear Option: a nuke at each of the spots where most targets stand (spots 1200 apart). */
 void Sig_FireNukes(int client)
 {

@@ -9,8 +9,8 @@ export const CASINO_COINS_MAX = 100_000;
 
 /** Ranges in cents (legacy casino/menu.sp rulesets + command checks); only the bounty still takes credits (#1770). */
 export const CASINO_LIMITS = {
-	/** Bounty: $0.10 – $100,000 (bounty/function.sp Command_SetBounty). */
-	bounty: { max: 10_000_000, min: 10 },
+	/** Bounty: $0.10 – $10,000, what one player may lose to others in a day (P2P_DAILY_LOSS_CENTS). */
+	bounty: { max: 1_000_000, min: 10 },
 	/** Coinflip / RPS duels: $0 – $100,000 (Command_*_SetBet accepts 0). */
 	duel: { max: 10_000_000, min: 0 },
 	/** Jackpot deposit: $0.10 – $5,000 (jackpot.sp Command_Jackpot). */

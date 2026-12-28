@@ -20,6 +20,7 @@ import { MyTicketList } from "@/components/support/my-ticket-list";
 import { pageParam } from "@/components/support/page-links";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
+import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
 import { NOINDEX } from "@/lib/seo";
 
 export const metadata: Metadata = { ...NOINDEX, title: "My requests" };
@@ -29,16 +30,17 @@ const PAGE_SIZE = 25;
 export default async function TicketsPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ page?: string; q?: string; success?: string }>;
+	searchParams: Promise<PageSearchParams>;
 }) {
-	const { page, q = "" } = await searchParams;
+	const params = await searchParams;
+	const q = searchQueryOf(params);
 	const words = searchWords(q);
 	const searching = words.length > 0;
 	// The list scrolls on by itself; a ?page= link (no script) starts there.
 	const res = await load<PageResult<TicketListItem>>("/api/support/tickets", {
 		limit: PAGE_SIZE,
-		page: pageParam(page),
-		q: searching ? q.trim() : undefined,
+		page: pageParam(params.page),
+		q: searching ? q : undefined,
 	});
 	// Nothing to search before the first request.
 	const showSearch = searching || (res.ok && res.data.items.length > 0);
@@ -96,7 +98,7 @@ export default async function TicketsPage({
 				<MyTicketList
 					first={res.data}
 					limit={PAGE_SIZE}
-					q={searching ? q.trim() : undefined}
+					q={searching ? q : undefined}
 				/>
 			) : null}
 		</PageContainer>

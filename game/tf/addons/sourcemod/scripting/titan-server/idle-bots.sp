@@ -48,13 +48,18 @@ void IdleBots_Init()
 /**
  * Without a mesh bots stand still in their spawn room, so idle.sp asks for none. The same with a mesh that was made for
  * another build of the map (titantf/titan#3236): the game only warns about it. Such a mesh can also be inside the map file.
+ * Like the game, this looks beside the map first: "GAME" alone would find the one inside before ours (titantf/titan#3577).
  */
 bool IdleBots_HasMesh()
 {
 	char map[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
 	Format(path, sizeof(path), "maps/%s.nav", map);
-	File nav = OpenFile(path, "rb", true);
+	File nav = OpenFile(path, "rb", true, "MOD");
+	if (nav == null)
+	{
+		nav = OpenFile(path, "rb", true);
+	}
 	if (nav == null)
 	{
 		return false;

@@ -23,7 +23,10 @@ const plusSpan = (months: number): string =>
 export const lastShownDay = (closesAt: string): string =>
 	utcDayLabel(new Date(Date.parse(closesAt) - 1).toISOString().slice(0, 10));
 
-/** The countdown to the next door (00:00 UTC), or to the opening. */
+/**
+ * The countdown to the next door (00:00 UTC), or to the opening. Nothing once
+ * the calendar is over: the line above the room says so.
+ */
 export function NextDoor({
 	calendar,
 	onDue,
@@ -32,6 +35,9 @@ export function NextDoor({
 	/** Called when the countdown reaches zero (time to ask the server again). */
 	onDue: () => void;
 }) {
+	if (calendar.phase === "keepsake") {
+		return null;
+	}
 	const upcoming = calendar.phase === "upcoming";
 	// Before it is live, the first door opens when it goes live, or on door
 	// 1's day when that is later.
@@ -43,16 +49,14 @@ export function NextDoor({
 				)
 			).toISOString()
 		: calendar.nextDoorAt;
-	if (calendar.phase === "keepsake" || !target) {
+	if (!target) {
 		return (
 			<section className="rounded-3xl bg-card p-5">
 				<h2 className="font-semibold text-muted-foreground text-sm">
-					{calendar.phase === "keepsake" ? "The calendar is over" : "Last door"}
+					Last door
 				</h2>
 				<p className="mt-1 text-[15px]">
-					{calendar.phase === "keepsake"
-						? `Your doors stay on this wall until ${lastShownDay(calendar.closesAt)}. Nothing can be opened now.`
-						: "Today's is the last door of the calendar."}
+					Today's is the last door of the calendar.
 				</p>
 			</section>
 		);

@@ -3,17 +3,19 @@ import type {
 	Backend,
 	DeclinePayload,
 	DeclineResult,
-	DonationDecision,
-	DonationOffer,
 	FulfilPayload,
 	MatchResult,
 	OfferRecord,
 	PaymentToVerify,
-	PendingDonation,
 	UnfulfilledOrder,
 	VerifyPayload,
 } from "../src/backend";
 import { BackendError } from "../src/backend";
+import type {
+	DonationDecision,
+	DonationOffer,
+	PendingDonation,
+} from "../src/donation-backend";
 import {
 	type BotItem,
 	OfferState,

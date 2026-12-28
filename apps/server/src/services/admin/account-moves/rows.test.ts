@@ -50,6 +50,40 @@ test("an item without a user id refuses the new account that holds it", async ()
 	]);
 });
 
+test("pages the new account looked at, and visits to its profile, do not refuse it", async () => {
+	const { userId } = subjectOf(target);
+	const at = new Date();
+	const day = "2026-12-28";
+	await Promise.all([
+		db.ChatReadModel.create({ channel: "global", readAt: at, userId }),
+		db.FeedRankingModel.create({
+			expiresAt: new Date(at.getTime() + 3_600_000),
+			scope: "foryou",
+			userId,
+		}),
+		db.ForumReadModel.create({ readAt: at, threadId: new ObjectId(), userId }),
+		db.ForumViewModel.create({ threadId: new ObjectId(), userId }),
+		db.HubViewModel.create({ updatedAt: at, userId }),
+		db.ProfileInsightDayModel.create({ day, profileViews: 1, userId }),
+		db.ProfileViewerModel.create({ day, userId, viewer: "a reader" }),
+		db.SectionSeenModel.create({ updatedAt: at, userId }),
+	]);
+	const { clashes, leftBehind } = await targetRows(subjectOf(target));
+	expect(clashes).toEqual([]);
+	expect(leftBehind).toEqual(
+		[
+			"chat_reads",
+			"forum_reads",
+			"forum_views",
+			"hub_views",
+			"profile_insight_days",
+			"section_seens",
+			"social_feed_rankings",
+			"social_profile_viewers",
+		].map(one)
+	);
+});
+
 test("an item without a user id is counted for the player who keeps it", async () => {
 	await giveOldItem(player);
 	const { moves } = await playerRows(subjectOf(player));

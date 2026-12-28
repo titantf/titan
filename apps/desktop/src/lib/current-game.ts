@@ -68,7 +68,13 @@ export function gameLine(
 	const at =
 		game ??
 		(playing
-			? { address: playing.address, map: null, name: playing.server }
+			? {
+					address: playing.address,
+					map: null,
+					name: playing.country
+						? `[${playing.country}] ${playing.server}`
+						: playing.server,
+				}
 			: null);
 	if (!at) {
 		return null;

@@ -4,9 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError } from "@/lib/api-client";
-import { useAttemptKey as useSharedAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
+import { isOldList } from "./old-list";
 import { refreshInventory } from "./refresh-inventory";
 
 export const INVENTORY_KEY = ["inventory"] as const;
@@ -39,6 +39,18 @@ export function toastError(error: unknown) {
 	);
 }
 
+/**
+ * Says why an action on an item failed. When the server refused it, the page
+ * shows something old (sold in another tab, for example): it is read again.
+ */
+export function useActionError() {
+	const invalidate = useInvalidateInventory();
+	return (error: unknown): Promise<void> => {
+		toastError(error);
+		return isOldList(error) ? invalidate() : Promise.resolve();
+	};
+}
+
 /** Debounced value (legacy search box waited 400 ms). */
 export function useDebounced<T>(value: T, ms = 400): T {
 	const [debounced, setDebounced] = useState(value);
@@ -56,15 +68,4 @@ export async function copyToClipboard(text: string, label: string) {
 	} catch {
 		toast.error("Could not access the clipboard", { description: text });
 	}
-}
-
-/**
- * One Idempotency-Key per user attempt: a retry of the same attempt (after a
- * network error or timeout) reuses the key, so the server replays the result
- * instead of reporting the already-moved items as unavailable. Call `reset()`
- * when the attempt succeeded or its payload changed.
- */
-export function useAttemptKey() {
-	const attempt = useSharedAttemptKey();
-	return { current: () => attempt.keyFor(null), reset: attempt.reset };
 }

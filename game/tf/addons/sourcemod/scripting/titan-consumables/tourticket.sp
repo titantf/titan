@@ -1,20 +1,26 @@
 // titan-consumables: the MvM Tour Ticket (titantf/titan#295). Used during an
 // MvM mission it is armed for that player for the mission, with no API call:
 // the unit is held back from the slot count. On mvm_mission_complete every
-// armed player still on RED has the ticket consumed through `store.consume`,
+// armed player still on the players' side (RED, or BLU on Attack on Teufort,
+// #3560) has the ticket consumed through `store.consume`,
 // and the server grants the bonus in the same transaction (its grants come
 // back in the result, results.sp). A mission restart or change, a map change,
-// leaving the server or not being on RED at the win drops the ticket: it was
-// never spent, so it simply stays in the inventory. One armed ticket per player.
+// leaving the server, not being on that side at the win or a bot playing for the
+// AFK player at that moment (#1417) drops the ticket: it was never spent, so it
+// simply stays in the inventory. One armed ticket per player.
 //
 // The redeem goes through the durable outbox with no deadline, so a short
 // titan.tf outage at the win delays the bonus instead of losing it.
 
+#include <titan/autoplay>
+
 static ConsumePending s_Armed[MAXPLAYERS + 1]; // userid 0 = nothing armed
+static int s_iWaveWonTick = -1;                // the tick of the last mvm_wave_complete
 
 void TourTicket_Init()
 {
 	HookEvent("mvm_mission_complete", TourTicket_OnMissionComplete, EventHookMode_PostNoCopy);
+	HookEventEx("mvm_wave_complete", TourTicket_OnWaveWon, EventHookMode_PostNoCopy);
 	HookEventEx("mvm_reset_stats", TourTicket_OnResetStats, EventHookMode_PostNoCopy);
 }
 
@@ -36,9 +42,9 @@ bool TourTicket_CheckUsable(int client)
 		Titan_PrintPlain(client, "\x07FF4040Arm the MvM Tour Ticket during a mission, in setup or while a wave runs. The item was not consumed.");
 		return false;
 	}
-	if (GetClientTeam(client) != view_as<int>(TFTeam_Red))
+	if (GetClientTeam(client) != Titan_HumanTeam())
 	{
-		Titan_PrintPlain(client, "\x07FF4040Join RED to arm the MvM Tour Ticket. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040Join %s to arm the MvM Tour Ticket. The item was not consumed.", Titan_HumansOnBlu() ? "BLU" : "RED");
 		return false;
 	}
 	if (TourTicket_IsArmed(client))
@@ -74,7 +80,7 @@ void TourTicket_Arm(int client, int slot, const char[] itemRef, const char[] nam
 	char styled[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, styled, sizeof(styled));
 	Titan_PrintPlainAll("%s armed an \x07FFD700MvM Tour Ticket\x01: a bonus if this mission is won!", styled);
-	Titan_PrintToChat(client, "Your ticket is used only if the mission is won while you are on RED. Otherwise it stays in your inventory.");
+	Titan_PrintToChat(client, "Your ticket is used only if the mission is won while you are on %s. Otherwise it stays in your inventory.", Titan_HumansOnBlu() ? "BLU" : "RED");
 	char what[64];
 	Format(what, sizeof(what), "armed wave=%d", Gamemode_MvMWave());
 	Cons_Log(client, TOURTICKET_FUNCTION, what);
@@ -99,8 +105,16 @@ static void TourTicket_Drop(int client, const char[] reason, bool tell)
 	Cons_Log(client, TOURTICKET_FUNCTION, what);
 	if (same && tell)
 	{
-		Titan_PrintPlain(client, "Your MvM Tour Ticket was not used (%s). It stays in your inventory.",
-			StrEqual(reason, "not_red") ? "you were not on RED when the mission was won" : "the mission was reset");
+		char why[64] = "the mission was reset";
+		if (StrEqual(reason, "not_on_team"))
+		{
+			Format(why, sizeof(why), "you were not on %s when the mission was won", Titan_HumansOnBlu() ? "BLU" : "RED");
+		}
+		else if (StrEqual(reason, "autoplay"))
+		{
+			strcopy(why, sizeof(why), "a bot played for you when the mission was won");
+		}
+		Titan_PrintPlain(client, "Your MvM Tour Ticket was not used (%s). It stays in your inventory.", why);
 	}
 }
 
@@ -119,16 +133,28 @@ void TourTicket_OnMapEnd()
 	}
 }
 
-/** mvm_reset_stats: the mission was reset (restarted or changed) before a win. */
+public void TourTicket_OnWaveWon(Event event, const char[] name, bool dontBroadcast)
+{
+	s_iWaveWonTick = GetGameTickCount();
+}
+
+/**
+ * mvm_reset_stats: the mission was reset (restarted or changed) before a win. Not in the tick of a won wave:
+ * there Attack on Teufort jumps to the next wave of the same mission, for players on BLU.
+ */
 public void TourTicket_OnResetStats(Event event, const char[] name, bool dontBroadcast)
 {
+	if (s_iWaveWonTick == GetGameTickCount())
+	{
+		return;
+	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		TourTicket_Drop(client, "mission_reset", true);
 	}
 }
 
-/** mvm_mission_complete: every armed player on RED redeems the ticket. */
+/** mvm_mission_complete: every armed player on the players' side redeems the ticket. */
 public void TourTicket_OnMissionComplete(Event event, const char[] name, bool dontBroadcast)
 {
 	for (int client = 1; client <= MaxClients; client++)
@@ -137,9 +163,14 @@ public void TourTicket_OnMissionComplete(Event event, const char[] name, bool do
 		{
 			continue;
 		}
-		if (!Cons_IsHuman(client) || !TourTicket_IsArmed(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+		if (!Cons_IsHuman(client) || !TourTicket_IsArmed(client) || GetClientTeam(client) != Titan_HumanTeam())
 		{
-			TourTicket_Drop(client, "not_red", true);
+			TourTicket_Drop(client, "not_on_team", true);
+			continue;
+		}
+		if (TitanAutoplay_Is(client))
+		{
+			TourTicket_Drop(client, "autoplay", true);
 			continue;
 		}
 		TourTicket_Redeem(client);

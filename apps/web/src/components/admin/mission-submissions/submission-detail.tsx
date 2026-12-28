@@ -13,8 +13,8 @@ import { DownloadIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
+import { Fact } from "@/components/admin/kit/fact";
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
@@ -56,15 +56,6 @@ const MissionReviewActions = dynamic(
 
 type DetailProps = Readonly<{ detail: MissionSubmissionDetail }>;
 
-function Fact({ children, label }: { children: ReactNode; label: string }) {
-	return (
-		<div className="grid gap-0.5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
-			<dt className="text-muted-foreground">{label}</dt>
-			<dd className="wrap-anywhere min-w-0">{children}</dd>
-		</div>
-	);
-}
-
 function FactsPanel({ detail }: DetailProps) {
 	const { decidedAt, decidedBy, maker } = detail;
 	const version = versionText(detail);
@@ -104,7 +95,7 @@ function FactsPanel({ detail }: DetailProps) {
 					</Fact>
 				) : null}
 				{detail.reason ? (
-					<Fact label="Staff wrote">
+					<Fact label="Staff wrote" long>
 						<span className="whitespace-pre-line">{detail.reason}</span>
 					</Fact>
 				) : null}

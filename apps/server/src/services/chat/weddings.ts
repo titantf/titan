@@ -289,6 +289,26 @@ export async function divorce(input: {
 	return { removed: true };
 }
 
+/**
+ * An account that is deleted (../core/account-data/delete.ts) takes its
+ * marriage and its open proposals along, so the partner is free again. Nothing
+ * is posted: no line may name a deleted player. Rows with an empty side are
+ * what earlier deletions left behind; they go too, whoever is deleted now.
+ */
+export async function eraseWeddings(
+	steamId: string
+): Promise<{ marriages: number; proposals: number }> {
+	const gone = involving([steamId, ""]);
+	const [marriages, proposals] = await Promise.all([
+		MarriageModel.deleteMany(gone),
+		MarriageProposalModel.deleteMany(gone),
+	]);
+	return {
+		marriages: marriages.deletedCount,
+		proposals: proposals.deletedCount,
+	};
+}
+
 /** `couple:*` counters: adds score and seconds together to `steamId`'s marriage. */
 export async function addCoupleProgress(
 	steamId: string,

@@ -86,7 +86,7 @@ static const char g_sHelpModeSecond[][] =
 	"a group of TF2 servers open since 2015.",
 	"Keep their bomb out of your base.",
 	"a story told over many episodes.",
-	"TF2 maps. Everyone defends together.",
+	"TF2 maps. You are all on one team.",
 	"is %s times stronger.",
 	"and get out before the monster gets you.",
 	"blasts to jump through the map. No fighting.",
@@ -250,7 +250,7 @@ void Help_StepText(int step, bool autoBuy, char[] label, int labelLen, char[] no
 /** "Press F4" is for the modes whose waves wait for the players. */
 bool Help_HasReadyLine(int mode, bool fast)
 {
-	return !fast && (mode == HelpMode_Mvm || mode == HelpMode_MachineAttacks);
+	return !fast && Help_IsMvm(mode);
 }
 
 /* ------------------------------- other pages ------------------------------- */
@@ -367,9 +367,15 @@ void Help_ActionCommand(const char[] action, char[] out, int maxlen)
 #define HELP_COMMANDS_ALL_1 "Every command, with what it does, is on"
 #define HELP_COMMANDS_ALL_2 "our website:"
 
-/** Text above the numbered lines of Upgrades and loadout. */
-void Help_UpgradesText(bool mvm, char[] first, char[] second, int maxlen)
+/** Text above the numbered lines of Upgrades and loadout. `autoBuy`: upgrades are bought for this player. */
+void Help_UpgradesText(bool mvm, bool autoBuy, char[] first, char[] second, int maxlen)
 {
+	if (mvm && !autoBuy)
+	{
+		strcopy(first, maxlen, "Buy upgrades at the upgrade station with");
+		strcopy(second, maxlen, "the cash robots drop.");
+		return;
+	}
 	strcopy(first, maxlen, mvm ? "Upgrades are bought for you with the cash" : "Items you win or buy on Titan. They are");
 	strcopy(second, maxlen, mvm ? "robots drop. You choose what comes first." : "separate from your TF2 backpack.");
 }

@@ -157,6 +157,24 @@ describe("the words of a search", () => {
 		expect(finds("#1 fan", "#1 Fan")).toBe(true);
 	});
 
+	test("an accent or a curly quote is no reason to miss a name", () => {
+		for (const [search, name] of [
+			["pinata", "Piñata"],
+			["PIÑATA", "Piñata"],
+			["piñata", "Pinata"],
+			["uber", "Trail: Über"],
+			["you’re", "Battle Cry: You're"],
+			["you're", "Battle Cry: You’re"],
+			["“hi”", 'Battle Cry: "Hi"'],
+		] as const) {
+			expect([search, finds(search, name)]).toEqual([search, true]);
+		}
+		// Another letter is still another letter, and other scripts stay as typed.
+		expect(finds("pimata", "Piñata")).toBe(false);
+		expect(finds("привет", "Привет")).toBe(true);
+		expect(finds("❄winter", "❄Winter❄")).toBe(true);
+	});
+
 	test("a blank search finds everything", () => {
 		for (const blank of ["", "  ", null, undefined]) {
 			expect(itemSearchPattern(blank)).toBeNull();

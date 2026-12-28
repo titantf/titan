@@ -4,7 +4,7 @@
  * the screen is 480 units high and 853 wide (16:9). --u follows the frame
  * width, but never gets so small that the 12-unit text is unreadable: a
  * narrow frame then shows the left part of the screen, at full height.
- * Imported by the components that draw it.
+ * On every page (index.css).
  */
 
 .tf2-screen {

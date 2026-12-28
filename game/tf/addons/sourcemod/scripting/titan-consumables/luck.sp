@@ -238,11 +238,7 @@ static bool Luck_Roll(int client)
 	{
 		return false;
 	}
-	if (GetFeatureStatus(FeatureType_Native, "RTD2_Force") != FeatureStatus_Available)
-	{
-		RtdAll_Force(client, perk.token);
-	}
-	else if (RTD2_Force(client, perk.token) != FINALE_FORCE_SUCCESS)
+	if (!RtdAll_Force(client, perk.token))
 	{
 		return false; // already in a roll: refunded
 	}

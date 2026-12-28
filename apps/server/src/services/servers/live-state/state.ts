@@ -37,6 +37,7 @@ export function emptyLive(serverId: mongoose.Types.ObjectId): LiveState {
 		hostname: "",
 		lastSeenAt: null,
 		left: [],
+		listPartial: false,
 		locked: false,
 		map: "",
 		mapSince: null,
@@ -132,12 +133,62 @@ export const pluginListFresh = (doc: LiveState, now: Date) =>
 
 /**
  * The fresh plugin list names everyone: a snapshot (the full list) came
- * within the same time. After a longer silence single events list only the
- * players they are about, until the next snapshot.
+ * within the same time. After a longer silence, or after the server was down,
+ * single events list only the players they are about, until the next snapshot.
  */
 export const pluginListComplete = (doc: LiveState, now: Date) =>
+	!doc.listPartial &&
 	pluginListFresh(doc, now) &&
 	ageMs(doc.plugin.snapshotAt, now) < PLUGIN_LIST_FRESH_MS;
+
+/**
+ * The plugin missed a snapshot: it is gone or cannot reach the API, and what
+ * only it reports may be long over. False for a server that never had it.
+ */
+export const pluginSilent = (doc: LiveState, now: Date) =>
+	doc.plugin.at !== null && ageMs(doc.plugin.at, now) >= PLUGIN_LIST_FRESH_MS;
+
+/**
+ * Forget the mission, the round state and the waves. `until`: the last moment
+ * they were known to be true, so any later plugin event still applies.
+ */
+export function clearRound(doc: LiveState, until: Date): void {
+	doc.mission = "";
+	doc.status = "";
+	doc.currentWave = 0;
+	doc.totalWaves = 0;
+	doc.stamps.round = a2sStamp(new Date(until));
+}
+
+/** The server browser cuts a name to this. */
+const BROWSER_NAME_LENGTH = 31;
+
+/** Whether a server with this map and mission plays MvM. */
+export const playsMvm = (map: string, mission: string) =>
+	mission !== "" || map.toLowerCase().startsWith("mvm_");
+
+/**
+ * Whether `seen` is a mission of `map`, not another map. TF2 tells the server
+ * browser (A2S) the name of an MvM server's mission file in place of its map:
+ * "mvm_decoy_adv_ambush", cut to 31 letters. A file without the map in its name
+ * is known by `mission`, as the plugin reports it.
+ */
+export function namesMission(
+	seen: string,
+	map: string,
+	mission: string
+): boolean {
+	const name = seen.toLowerCase();
+	const own = map.toLowerCase();
+	if (own === "" || name === own || !playsMvm(own, mission)) {
+		return false;
+	}
+	return (
+		name.startsWith(`${own}_`.slice(0, BROWSER_NAME_LENGTH)) ||
+		(mission !== "" &&
+			name === mission.toLowerCase().slice(0, BROWSER_NAME_LENGTH))
+	);
+}
 
 /** A plugin event this recent proves the server alive (same window as 3 polls). */
 export const pluginProvesLife = (at: Date, now: Date) =>

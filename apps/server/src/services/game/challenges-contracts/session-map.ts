@@ -1,7 +1,8 @@
 // The map a player's challenge list is built for (titantf/titan#812): the map
-// they joined on, "" when it is not known. A game session lasts over a map
-// change and its map is never written again. The list and the counters must
-// read the same one: with many tasks the map picks which ones the game holds.
+// their server plays now, "" when it is not known. A game session lasts over a
+// map change and its own map is never written again, so the map they joined on
+// is only right until the next one (#727). The list and the counters must read
+// the same one: with many tasks the map picks which ones the game holds.
 //
 // Where progress was earned is another question: `playedMap` below.
 import { sameMap } from "@hype/contracts/server-rotation";
@@ -9,7 +10,21 @@ import { GamePresenceModel, type mongoose, ServerLiveModel } from "@hype/db";
 
 import type { EventCtx } from "../core/registry";
 
-async function presenceMap(
+interface Joined {
+	map?: string | null;
+	serverId: mongoose.Types.ObjectId;
+	startedAt: Date;
+}
+
+/** The map a list is for, and since when if the player joined before it. */
+export interface ListMap {
+	changedAt: Date | null;
+	map: string;
+}
+
+const NO_MAP: ListMap = { changedAt: null, map: "" };
+
+const joinedOf = (
 	where: {
 		endedAt?: null;
 		installId?: string;
@@ -18,31 +33,52 @@ async function presenceMap(
 		steamId?: string;
 	},
 	session?: mongoose.ClientSession
-): Promise<string> {
-	const found = await GamePresenceModel.findOne(
+) =>
+	GamePresenceModel.findOne(
 		where,
-		{ map: 1 },
+		{ map: 1, serverId: 1, startedAt: 1 },
 		session ? { session } : {}
 	)
 		.sort({ startedAt: -1 })
-		.lean<{ map?: string | null }>();
-	return found?.map ?? "";
-}
+		.lean<Joined>();
 
-/** The map the player's open session on this server began on (snapshot). */
-export const snapshotMap = (
-	serverId: mongoose.Types.ObjectId,
-	steamId: string
-): Promise<string> => presenceMap({ endedAt: null, serverId, steamId });
-
-/** The map the session of a counter event began on. */
-export const counterMap = (ctx: EventCtx): Promise<string> =>
+const sessionOf = (ctx: EventCtx) =>
 	ctx.sessionId
-		? presenceMap(
+		? joinedOf(
 				{ installId: ctx.install.installId, sessionId: ctx.sessionId },
 				ctx.session
 			)
-		: Promise.resolve("");
+		: Promise.resolve(null);
+
+/**
+ * The map the server plays now for who joined with `joined`: its own when that
+ * one began after they joined. Before the server told of a new map, whoever
+ * joined on it knows better.
+ */
+async function mapNow(joined: Joined | null): Promise<ListMap> {
+	if (!joined) {
+		return NO_MAP;
+	}
+	const live = await ServerLiveModel.findOne(
+		{ serverId: joined.serverId },
+		{ map: 1, mapSince: 1 }
+	).lean<{ map?: string; mapSince?: Date | null }>();
+	if (live?.map && live.mapSince && live.mapSince > joined.startedAt) {
+		return { changedAt: live.mapSince, map: live.map };
+	}
+	return { changedAt: null, map: joined.map ?? "" };
+}
+
+/** The map of the player's list on this server (snapshot). */
+export const snapshotMap = async (
+	serverId: mongoose.Types.ObjectId,
+	steamId: string
+): Promise<string> =>
+	(await mapNow(await joinedOf({ endedAt: null, serverId, steamId }))).map;
+
+/** The map of the list a counter event is read with. */
+export const counterMap = async (ctx: EventCtx): Promise<ListMap> =>
+	mapNow(await sessionOf(ctx));
 
 /**
  * The map a server played at `at`, for a player who joined on `joined`. ""
@@ -68,4 +104,4 @@ export async function mapAt(
 
 /** The map a counter event was earned on. */
 export const playedMap = async (ctx: EventCtx): Promise<string> =>
-	mapAt(ctx.server._id, await counterMap(ctx), ctx.occurredAt);
+	mapAt(ctx.server._id, (await sessionOf(ctx))?.map ?? "", ctx.occurredAt);

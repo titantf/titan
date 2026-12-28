@@ -17,7 +17,8 @@
 // server's setting is changed while the engine writes their first message
 // (CBaseClient::SendServerInfo) and put back right after. It is kept for
 // two weeks after their last join, also over an update of this plugin: data/titan-used-mirror.txt holds a
-// number made from the address, not the address. The lines of launcherlog.sp then say from=mirror.
+// number made from the address, not the address. The servers share these numbers through the website
+// (POST /server/second-address, #3421), so a player is dropped on one of them only. The lines of launcherlog.sp then say from=mirror.
 // The decisions and texts are in pure.sp.
 
 #undef REQUIRE_EXTENSIONS
@@ -26,6 +27,12 @@
 
 /** Longer than a quick retry, shorter than a restart of TF2 with a new join. */
 #define JOINHELP_SECONDS 60
+/** Who gets the mirror, for all servers. */
+#define JOINHELP_SHARE_ROUTE "/server/second-address"
+/** Seconds between two looks at the list of the other servers: a dropped player tries another one within a minute or two. */
+#define JOINHELP_SHARE_TIME 60.0
+/** SECOND_ADDRESS_MAX of packages/game-contract/src/domains/server-second-address.ts. */
+#define JOINHELP_SHARE_MOST 500
 /** The same files as titan_fastdl_url, on a host that is not behind titan.tf. */
 #define JOINHELP_MIRROR "https://titanfastdlmirror.blob.core.windows.net/fastdl/tf/"
 
@@ -46,12 +53,15 @@ static Handle s_hPlayerSlot;
 static ConVar s_cvDownloadUrl;
 /** The server's own address while the setting holds the mirror, else empty. */
 static char s_sNormalUrl[256];
+/** The website said no; logged once. */
+static bool s_bShareRefused;
 
 void JoinHelp_Init()
 {
 	s_Drops = new StringMap();
 	UsedLately_Load("mirror");
 	JoinHelp_HookServerInfo();
+	CreateTimer(JOINHELP_SHARE_TIME, Timer_JoinHelpShare, _, TIMER_REPEAT);
 }
 
 static void JoinHelp_HookServerInfo()
@@ -126,6 +136,84 @@ void JoinHelp_OnMapStart()
 	s_Drops.Clear();
 }
 
+public Action Timer_JoinHelpShare(Handle timer)
+{
+	JoinHelp_Share();
+	return Plugin_Continue;
+}
+
+/** Sends who gets the mirror here; the answer is the list of all servers. */
+static void JoinHelp_Share()
+{
+	if (!s_bMirrorWorks || !g_bApi || !TitanAPI_IsOnline())
+	{
+		return; // This server's own list still works.
+	}
+	JSONArray keys = new JSONArray();
+	StringMapSnapshot names = UsedLately_Names();
+	char key[16];
+	for (int i = 0; names != null && i < names.Length && keys.Length < JOINHELP_SHARE_MOST; i++)
+	{
+		names.GetKey(i, key, sizeof(key));
+		int at = UsedLately_At(key);
+		if (at > 0)
+		{
+			JSONObject entry = new JSONObject();
+			entry.SetInt("at", at);
+			entry.SetString("key", key);
+			keys.Push(entry);
+			delete entry;
+		}
+	}
+	delete names;
+	JSONObject body = new JSONObject();
+	body.Set("keys", keys);
+	TitanAPI_Post(JOINHELP_SHARE_ROUTE, body, JoinHelp_OnShared);
+	delete keys;
+	delete body;
+}
+
+public void JoinHelp_OnShared(int status, JSON body, const char[] error, any data)
+{
+	if (status != 200 || body == null)
+	{
+		// Offline or a restart: the next minute tries again. 403: not a server of ours.
+		if (status >= 400 && status < 500 && !s_bShareRefused)
+		{
+			s_bShareRefused = true;
+			LogMessage("[Join] second address: the list of the other servers was refused (HTTP %d)", status);
+		}
+		return;
+	}
+	JSONArray keys = view_as<JSONArray>(view_as<JSONObject>(body).Get("keys"));
+	if (keys == null)
+	{
+		return;
+	}
+	char key[16];
+	int learned = 0;
+	int total = keys.Length;
+	for (int i = 0; i < total; i++)
+	{
+		JSONObject entry = view_as<JSONObject>(keys.Get(i));
+		if (entry.GetString("key", key, sizeof(key)))
+		{
+			bool known = UsedLately(key, USED_LATELY_KEEP);
+			if (UsedLately_Learn(key, entry.GetInt("at")) && !known)
+			{
+				learned++;
+			}
+		}
+		delete entry;
+	}
+	delete keys;
+	if (learned > 0)
+	{
+		UsedLately_Save();
+		LogMessage("[Join] second address: %d new from the other servers, %d in the list", learned, total);
+	}
+}
+
 /** From launcherlog.sp, for a player who left before entering the game. */
 void JoinHelp_OnDrop(int client, JoinDrop why, int seconds)
 {
@@ -138,6 +226,7 @@ void JoinHelp_OnDrop(int client, JoinDrop why, int seconds)
 	{
 		JoinHelp_AddressKey(ip, key, sizeof(key));
 		UsedLately_Mark(key);
+		JoinHelp_Share(); // The next try can be on another server.
 		return;
 	}
 	if (!JoinHelp_FailsAgain(why, seconds))

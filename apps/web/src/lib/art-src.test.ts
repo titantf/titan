@@ -177,6 +177,25 @@ describe("the site's own large pictures (#1459)", () => {
 		}
 	});
 
+	test("a card that was drawn again has new copies (#4165)", () => {
+		expect(artSources(`${card}?v=2`, 56)).toEqual({ src: `${at(128)}?v=2` });
+		expect(artSrc(`${card}?v=2`, 384)).toBe(`${at(384)}?v=2`);
+		for (const url of [
+			`${card}?v=2&w=9`,
+			`${card}?v=x`,
+			`${card}?w=2`,
+			"/assets/images/skins/a.png?v=2",
+			"https://example.com/art/cards/series5/poot-man.png?v=2",
+		]) {
+			expect(artSrc(url, 384)).toBeNull();
+			expect(artSources(url, 56)).toBeNull();
+		}
+		// the mark belongs to the address, never to the file /img reads
+		expect(
+			parseArtPath(["v1", "128", "art", "cards", "series5", "a.png?v=2.webp"])
+		).toBeNull();
+	});
+
 	test("no other picture of public/ and no other host", () => {
 		for (const url of [
 			"/art/cards/series5/poot-man.png?v=2",

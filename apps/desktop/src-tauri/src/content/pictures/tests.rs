@@ -98,6 +98,26 @@ async fn edited_pictures_are_not_removed() {
 }
 
 #[tokio::test]
+async fn an_update_keeps_edited_pictures_until_a_repair() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    publish(&site, "1", &[OLD, KEPT]);
+    player.install(InstallMode::Install).await.expect("install");
+    let mine = player.folder().join(KEPT.0);
+    write(&mine, "edited by the player");
+
+    publish(&site, "2", &[OLD, (KEPT.0, "a better scan"), NEW]);
+    let report = player.install(InstallMode::Install).await.expect("update");
+    assert_eq!(report.downloaded_files, 1);
+    assert_eq!(std::fs::read_to_string(&mine).expect("read"), "edited by the player");
+    assert!(player.has(NEW.0));
+    assert!(player.install(InstallMode::Install).await.expect("again").up_to_date);
+
+    player.install(InstallMode::Repair).await.expect("repair");
+    assert_eq!(std::fs::read_to_string(&mine).expect("read"), "a better scan");
+}
+
+#[tokio::test]
 async fn repair_fetches_only_what_is_missing_or_broken() {
     let site = Site::start().await;
     let player = Player::new(&site);
@@ -111,6 +131,27 @@ async fn repair_fetches_only_what_is_missing_or_broken() {
     assert_eq!(site.downloads() - before, 2);
     assert_eq!(report.reused_files, 1);
     assert_eq!(std::fs::read_to_string(player.folder().join(KEPT.0)).expect("read"), "kept");
+}
+
+#[tokio::test]
+async fn without_titan_tf_an_update_says_so_and_a_repair_works() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    publish(&site, "1", &[OLD, KEPT]);
+    player.install(InstallMode::Install).await.expect("install");
+    publish(&site, "2", &[KEPT, NEW]);
+    site.lose("/api/", usize::MAX);
+    let error = player.install(InstallMode::Install).await.expect_err("titan.tf is away");
+    assert!(error.is_unreachable(), "{error}");
+    assert!(player.has(OLD.0) && player.has(KEPT.0) && !player.has(NEW.0));
+
+    std::fs::remove_file(player.folder().join(OLD.0)).expect("delete");
+    player.install(InstallMode::Repair).await.expect("repair");
+    assert!(player.has(OLD.0), "from the saved list");
+
+    site.lose("", 0);
+    player.install(InstallMode::Install).await.expect("update");
+    assert!(!player.has(OLD.0) && player.has(NEW.0));
 }
 
 #[tokio::test]

@@ -1,6 +1,6 @@
 // What an image was built from: the commit, its build number and when. The
 // Dockerfiles write it to build-info.json (write.ts); the API answers it at
-// GET /api/version and the web footer shows it. Values come from the build,
+// GET /api/version, which the web's account menu shows. Values come from the build,
 // never from a guess: no commit known means `commit: null`, and a commit given
 // twice (build arg and `git archive` stamp) must agree.
 
@@ -90,19 +90,4 @@ export function resolveBuildInfo(input: BuildInput): BuildInfo {
 		version:
 			input.version && VERSION_RE.test(input.version) ? input.version : null,
 	};
-}
-
-/** `NEXT_PUBLIC_BUILD_*` lines for the web build (sourced by its Dockerfile). */
-export function publicEnvLines(info: BuildInfo): string {
-	const values: Record<string, string> = {
-		NEXT_PUBLIC_BUILD_COMMIT: info.commit ?? "",
-		NEXT_PUBLIC_BUILD_NUMBER: info.build === null ? "" : String(info.build),
-		NEXT_PUBLIC_BUILD_SOURCE: info.source ?? "",
-		// ISO 8601 with no spaces: the footer's build time.
-		NEXT_PUBLIC_BUILD_TIME: info.builtAt,
-	};
-	// Every value matches a strict pattern above: nothing to quote.
-	return Object.entries(values)
-		.map(([key, value]) => `export ${key}=${value}\n`)
-		.join("");
 }

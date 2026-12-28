@@ -191,6 +191,8 @@ public Action Listener_Say(int client, const char[] command, int argc)
 	}
 	if (Chat_IsGagged(client) || message[0] == '\0')
 	{
+		// Nobody sees this line, so it plays no say sound either (#4061).
+		Dm_SetHidden(client);
 		return Plugin_Handled;
 	}
 	if (Dm_HoldLine(client, message))
@@ -227,6 +229,7 @@ public Action Listener_Say(int client, const char[] command, int argc)
 	}
 	if (Say_IsSpam(client, message))
 	{
+		Dm_SetHidden(client);
 		return Plugin_Handled;
 	}
 	if (message[0] == '!')

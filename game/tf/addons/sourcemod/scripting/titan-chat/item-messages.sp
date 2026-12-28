@@ -82,6 +82,13 @@ void ItemMessages_OnCache(int client)
 	g_Messages[client] = m;
 }
 
+/** A gagged player says nothing with an item either. The website's answer too: at the join titan-admin may not have set the gag yet. */
+static bool ItemMessages_IsGagged(int client)
+{
+	int until;
+	return Chat_IsGagged(client) || (g_bApi && TitanAPI_GetInt(client, "comms.gagUntil", until) && until > GetTime());
+}
+
 /** Whether `client` may show a Join or Leave Message now (and start the cooldown). */
 static bool ItemMessages_TakeJoinLeave(int client)
 {
@@ -144,7 +151,8 @@ void ItemMessages_OnLoaded(int client)
 		return;
 	}
 	g_Messages[client].joinShown = true;
-	if (ItemMessages_TakeCarried(client) || g_Messages[client].join[0] == '\0' || !ItemMessages_TakeJoinLeave(client))
+	if (ItemMessages_TakeCarried(client) || g_Messages[client].join[0] == '\0' || ItemMessages_IsGagged(client)
+		|| !ItemMessages_TakeJoinLeave(client))
 	{
 		return;
 	}
@@ -155,7 +163,7 @@ public void Event_ItemMessagesDisconnect(Event event, const char[] name, bool do
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (!Chat_IsHuman(client) || event.GetBool("bot") || g_Messages[client].leave[0] == '\0'
-		|| !ItemMessages_TakeJoinLeave(client))
+		|| ItemMessages_IsGagged(client) || !ItemMessages_TakeJoinLeave(client))
 	{
 		return;
 	}
@@ -167,7 +175,7 @@ public void Event_ItemMessagesTeam(Event event, const char[] name, bool dontBroa
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	int team = event.GetInt("team");
 	if (!Chat_IsHuman(client) || event.GetBool("disconnect") || event.GetBool("silent") || team < 1
-		|| team == event.GetInt("oldteam") || g_Messages[client].team[0] == '\0')
+		|| team == event.GetInt("oldteam") || g_Messages[client].team[0] == '\0' || ItemMessages_IsGagged(client))
 	{
 		return;
 	}

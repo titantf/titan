@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { optionalPart } from "@/lib/optional-part";
 
 /**
  * The bar under a theme being tried on (#1616). Only the owner of a profile
@@ -8,6 +9,6 @@ import dynamic from "next/dynamic";
  * profile views never load it.
  */
 export const ThemeTryBarLazy = dynamic(
-	() => import("./theme-try-bar").then((m) => m.ThemeTryBar),
+	() => optionalPart(import("./theme-try-bar").then((m) => m.ThemeTryBar)),
 	{ ssr: false }
 );

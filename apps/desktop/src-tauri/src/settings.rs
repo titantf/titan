@@ -2,8 +2,10 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use tokio::io::AsyncWriteExt;
 
 use crate::account_settings::{validate_appearance, SettingKey};
 use crate::error::{AppError, AppResult};
@@ -179,6 +181,20 @@ pub fn validate_site_url(raw: &str) -> AppResult<String> {
     Ok(url.origin().ascii_serialization())
 }
 
+/// Reads a file, for up to a second again while another program holds it.
+async fn read_patiently(path: &Path) -> std::io::Result<Vec<u8>> {
+    let mut left = 5;
+    loop {
+        match tokio::fs::read(path).await {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound && left > 0 => {
+                left -= 1;
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+            read => return read,
+        }
+    }
+}
+
 impl Settings {
     pub fn apply(&mut self, patch: SettingsPatch) -> AppResult<()> {
         if let Some(path) = patch.tf2_path {
@@ -227,9 +243,11 @@ impl Settings {
         validate_site_url(&self.site_url).unwrap_or_else(|_| default_site_url())
     }
 
-    /// Reads settings; a missing or corrupt file yields defaults (logged).
+    /// Reads settings; a missing or corrupt file yields defaults (logged). A
+    /// corrupt one is kept as `settings.json.bad`: the next save would replace
+    /// it (#3896).
     pub async fn load(path: &Path) -> Self {
-        match tokio::fs::read(path).await {
+        match read_patiently(path).await {
             Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes) {
                 Ok(mut settings) => {
                     settings.concurrency = settings.concurrency.clamp(1, MAX_CONCURRENCY);
@@ -245,6 +263,9 @@ impl Settings {
                 }
                 Err(e) => {
                     log::warn!("settings file is corrupt ({e}); using defaults");
+                    if let Err(e) = tokio::fs::rename(path, path.with_extension("json.bad")).await {
+                        log::warn!("cannot keep the corrupt settings file: {e}");
+                    }
                     Self::default()
                 }
             },
@@ -256,13 +277,20 @@ impl Settings {
         }
     }
 
-    /// Atomic write: temp file + rename.
+    /// Atomic write: temp file + rename. The content is on the drive before the
+    /// rename: a PC that goes out then must not come back with an empty file.
     pub async fn save(&self, path: &Path) -> AppResult<()> {
         if let Some(dir) = path.parent() {
             tokio::fs::create_dir_all(dir).await?;
         }
         let tmp = path.with_extension("json.tmp");
-        tokio::fs::write(&tmp, serde_json::to_vec_pretty(self)?).await?;
+        let mut file = tokio::fs::File::create(&tmp).await?;
+        file.write_all(&serde_json::to_vec_pretty(self)?).await?;
+        // Only this reports a write that failed, such as on a full drive.
+        file.flush().await?;
+        file.sync_all().await?;
+        // Closed here, not later in the background: Windows renames no open file.
+        drop(file.into_std().await);
         tokio::fs::rename(&tmp, path).await?;
         Ok(())
     }
@@ -392,5 +420,28 @@ mod tests {
         assert_eq!(Settings::load(&path).await, s);
         tokio::fs::write(&path, b"{nope").await.expect("write");
         assert_eq!(Settings::load(&path).await, Settings::default());
+        let kept = dir.path().join("settings.json.bad");
+        assert_eq!(tokio::fs::read(&kept).await.expect("kept"), b"{nope");
+        assert!(!path.exists());
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn a_file_another_program_holds_is_waited_for() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("settings.json");
+        let s = Settings {
+            launch_options: "-novid".into(),
+            ..Settings::default()
+        };
+        s.save(&path).await.expect("save");
+        let held = std::fs::OpenOptions::new().read(true).share_mode(0).open(&path).expect("open");
+        let (loaded, ()) = tokio::join!(Settings::load(&path), async {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            drop(held);
+        });
+        assert_eq!(loaded, s);
     }
 }

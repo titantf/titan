@@ -82,7 +82,7 @@ void SideQuestKinds_Feasible(bool set[SQ_KIND_COUNT])
 			set[SQ_KIND_GIANT] = true;
 			set[SQ_KIND_MONEY] = true;
 		}
-		if (SideQuestMvM_FindBuster(view_as<int>(TFTeam_Red)) != 0)
+		if (SideQuestMvM_FindBuster(Titan_HumanTeam()) != 0)
 		{
 			set[SQ_KIND_BUSTER] = true;
 		}

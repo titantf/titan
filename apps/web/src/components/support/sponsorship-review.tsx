@@ -1,11 +1,11 @@
 "use client";
 
-import { SPONSORSHIP_STATUS_TEXT } from "@hype/contracts/admin-sponsorships";
 import type { SponsorshipReview } from "@hype/contracts/creator";
 import {
 	CREATOR_HANDLE_HINT,
 	CREATOR_HANDLE_PATTERN,
 } from "@hype/contracts/creator-limits";
+import { SPONSORSHIP_STATUS_TEXT } from "@hype/contracts/sponsorship-text";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {

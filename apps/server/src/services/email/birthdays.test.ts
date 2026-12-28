@@ -19,6 +19,7 @@ const {
 	ServerPlaytimeModel,
 } = await import("@hype/db");
 const { makeUser, setupTestDb } = await import("../commerce/test-helpers");
+const { shownLevel } = await import("../core/shown-level");
 const { enqueueEmail } = await import("./outbox");
 const { localHour, sendBirthdayEmails, yearsSince } = await import(
 	"./birthdays"
@@ -279,6 +280,20 @@ describe("birthday email stats", () => {
 			name: "pl_upward",
 			rounds: 540,
 		});
+	});
+
+	test("after a rebirth the level is the one the profile shows", async () => {
+		const p = await player();
+		const rebirth = { at: new Date("2026-06-01"), count: 1, spentXp: 40_000 };
+		await ProfileModel.updateOne(
+			{ steamId: p.steamId },
+			{ $set: { rebirth, score: 48_210 } }
+		);
+		await sendBirthdayEmails({ now: SG_NINE });
+		const stats = await mailStats();
+		expect(stats?.xp).toBe(48_210);
+		expect(stats?.level).toBe(shownLevel({ rebirth, score: 48_210 }).level);
+		expect(stats?.level).toBeLessThan(shownLevel({ score: 48_210 }).level);
 	});
 
 	test("under an hour on a map is not a top map", async () => {

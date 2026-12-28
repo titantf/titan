@@ -25,6 +25,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit, debit } from "@hype/db/lib/wallet";
 
+import { logEvent } from "../../lib/request-log";
 import { heldBy, type OrderLean, toOrderView } from "./buy-order-views";
 import {
 	type Actor,
@@ -321,33 +322,62 @@ function expireOne(_id: ObjectId, itemId: ObjectId, now: Date) {
 	);
 }
 
-/** Job: close orders past their 30 days, refund what they hold, tell the buyer. */
-export async function expireBuyOrders(now = new Date(), batch = 200) {
-	let expired = 0;
-	let refunded = 0;
+interface DueOrder {
+	_id: ObjectId;
+	itemId: ObjectId;
+}
+
+export interface ExpireOrdersResult {
+	expired: number;
+	/** Orders that could not be closed; the next run tries them again. */
+	failed: number;
+	refunded: number;
+}
+
+/**
+ * Job: close orders past their 30 days, refund what they hold, tell the buyer.
+ * One that fails does not hold up the others.
+ */
+export async function expireBuyOrders(
+	now = new Date(),
+	batch = 200
+): Promise<ExpireOrdersResult> {
+	const result: ExpireOrdersResult = { expired: 0, failed: 0, refunded: 0 };
+	let after: ObjectId | null = null;
 	for (;;) {
 		// biome-ignore lint/performance/noAwaitInLoops: batched sweep
-		const due = await MarketBuyOrderModel.find(
-			{ expiresAt: { $lte: now }, status: "open" },
+		const due: DueOrder[] = await MarketBuyOrderModel.find(
+			{
+				expiresAt: { $lte: now },
+				status: "open",
+				...(after ? { _id: { $gt: after } } : {}),
+			},
 			{ _id: 1, itemId: 1 }
 		)
+			.sort({ _id: 1 })
 			.limit(batch)
-			.lean<{ _id: ObjectId; itemId: ObjectId }[]>();
-		if (due.length === 0) {
-			break;
-		}
+			.lean<DueOrder[]>();
 		for (const { _id, itemId } of due) {
-			// biome-ignore lint/performance/noAwaitInLoops: one small transaction per order keeps the sweep idempotent
-			const back = await expireOne(_id, itemId, now);
-			// Counted after the commit: a retried transaction counts once.
-			if (back !== null) {
-				expired += 1;
-				refunded += back;
+			try {
+				// biome-ignore lint/performance/noAwaitInLoops: one small transaction per order keeps the sweep idempotent
+				const back = await expireOne(_id, itemId, now);
+				// Counted after the commit: a retried transaction counts once.
+				if (back !== null) {
+					result.expired += 1;
+					result.refunded += back;
+				}
+			} catch (error) {
+				result.failed += 1;
+				logEvent(
+					"error",
+					{ action: "market.buy_order_expire_failed", orderId: String(_id) },
+					error
+				);
 			}
 		}
 		if (due.length < batch) {
-			break;
+			return result;
 		}
+		after = due.at(-1)?._id ?? null;
 	}
-	return { expired, refunded };
 }

@@ -1,7 +1,8 @@
-// Two rules of titan-consumables: a field whose flag a round restart removed
-// gives everyone their gravity and size back, and the !c menu lets a dead
-// player press the items that work while dead. Source pins: there is no
-// SourcePawn VM in CI.
+// Three rules of titan-consumables: a field whose flag a round restart removed
+// gives everyone their gravity and size back, the !c menu lets a dead
+// player press the items that work while dead, and the Queue Cutter Disc uses
+// the real command of the boss plugin. Source pins: there is no SourcePawn VM
+// in CI.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -67,5 +68,15 @@ describe("the !c menu while dead", () => {
 
 	test("spells need a living player and are not in it", () => {
 		expect(works).not.toContain("TitanSpell_Index");
+	});
+});
+
+describe("the Queue Cutter Disc", () => {
+	test("uses the commands the boss plugins register", () => {
+		const command = body(read("bridge.sp"), "bool Bridge_Command(");
+		expect(command).toContain('"ff2_addpoints"');
+		// "hale_addpoints" does not exist, so the disc never worked on Deathrun.
+		expect(command).toContain('"sm_hale_addpoints"');
+		expect(command).not.toContain('"hale_addpoints"');
 	});
 });

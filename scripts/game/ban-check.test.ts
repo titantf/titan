@@ -27,7 +27,7 @@ const STATE_CASE_RE =
 const DEFAULT_CASE_RE =
 	/default: strcopy\(reason, maxlen, "(?<text>[^"]+)"\);/u;
 const STUB_REASON_RE =
-	/if \(error\[0\] != '\\0'\)\n\t\{\n\t\tstrcopy\(reason, maxlen, error\);\n\t\treturn;/u;
+	/if \(error\[0\] != '\\0' && !noSession\)\n\t\{\n\t\tstrcopy\(reason, maxlen, error\);\n\t\treturn;/u;
 const DEV_KICK_RE =
 	/^StrEqual\(error, BAN_DEV_RESTRICTED\)\)\n\t\{\n\t\tKickClient\(client, "This is a staff test server\./u;
 const KICK_RE = /KickClient\(/gu;
@@ -44,7 +44,7 @@ describe("titan-admin ban check", () => {
 	const bans = read("titan-admin/bans.sp");
 	const check = fn(bans, "bool Bans_Check(int client, bool joining)");
 	const skip = fn(bans, "static void Bans_Skip(int client");
-	const reasonOf = fn(bans, "static void Bans_SkipReason(");
+	const reasonOf = fn(read("titan-admin/late.sp"), "void Bans_SkipReason(");
 	const byState = new Map(
 		[...reasonOf.matchAll(STATE_CASE_RE)].map((m) => [
 			m.groups?.state,
@@ -99,8 +99,11 @@ describe("titan-admin ban check", () => {
 		expect(reasonOf.match(DEFAULT_CASE_RE)?.groups?.text).toBe(
 			"section missing"
 		);
-		// A stub's own error (NOT_PRESENT, UNAVAILABLE) is the reason as is.
+		// A stub's own error (UNAVAILABLE) is the reason as is, NOT_PRESENT in words.
 		expect(reasonOf).toMatch(STUB_REASON_RE);
+		expect(reasonOf).toContain(
+			"the API does not know the player's session yet"
+		);
 		expect(byState.get("TitanApi_Starting")).toBeDefined();
 	});
 
@@ -123,9 +126,13 @@ describe("titan-admin ban check", () => {
 		expect(skip).toContain("LogMessage(");
 		expect(skip).toContain("Bans_LogSkipped(client, reason)");
 		const log = fn(bans, "static void Bans_LogSkipped(int client");
+		expect(log).toContain('LogMessage("banCheckSkipped: ');
+		expect(log).toContain("g_bBanSkipLogged[client] = true;");
 		expect(log).toContain('payload.SetString("kind", "banCheckSkipped");');
 		expect(log).toContain('payload.SetString("message", reason);');
 		expect(log).toContain("TitanAPI_Emit(client, TITAN_EV_ADMIN_LOG");
+		// Without the `admin` capability the alert goes on its own (#3159).
+		expect(log).toContain('TitanStaffAlert_Send("banCheckSkipped", reason);');
 	});
 
 	test("the retry refetches the bans section with a doubling delay and a cap", () => {
@@ -136,6 +143,21 @@ describe("titan-admin ban check", () => {
 		expect(retry).toContain("BAN_RETRY_MAX_TRIES");
 		// A ban or restriction that arrived in the meantime kicks here.
 		expect(retry).toContain("Bans_Check(client, false)");
+	});
+
+	test("a late answer is no alert: staff hear of it at the third retry, or once the API is down (#4174)", () => {
+		expect(skip).toContain(
+			"if (TitanAPI_GetState() != TitanApi_Online)\n\t{\n\t\tBans_LogSkipped(client, reason);"
+		);
+		const retry = fn(bans, "public Action Timer_BansRetry(Handle timer");
+		const alert = retry.indexOf(
+			"if (g_iBanRetries[client] >= BAN_ALERT_TRIES || TitanAPI_GetState() != TitanApi_Online)"
+		);
+		expect(alert).toBeGreaterThan(retry.indexOf("Bans_Known(client)"));
+		expect(retry.indexOf("Bans_LogSkipped(client, reason);")).toBeGreaterThan(
+			alert
+		);
+		expect(bans).toContain("#define BAN_ALERT_TRIES 3\n");
 	});
 
 	test("a snapshot without the bans answer (NOT_PRESENT before session.start) does not end the wait", () => {

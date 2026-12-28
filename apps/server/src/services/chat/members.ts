@@ -1,7 +1,9 @@
 // Who is in a chat channel. A server channel holds the players on that game
 // server. Global reaches everyone, so it holds every player on a game server
 // plus everyone online on the website (the same "online" as the home page's
-// "on the website right now"). Opening a channel reads the list fresh; the
+// "on the website right now"). Who is on the website with a private profile is
+// counted there and not named (web-viewers.ts `sharedViewers`); a game server's
+// player list is public. Opening a channel reads the list fresh; the
 // live stream and the fallback poll share one read per channel for
 // CHANNEL_MEMBERS_TTL_MS, so many viewers cost one query.
 import type { ChatViewers } from "@hype/contracts/chat";
@@ -18,40 +20,72 @@ export const CHANNEL_MEMBERS_TTL_MS = 5000;
 /** Cache key prefix of the shared member reads (tests clear it). */
 export const CHANNEL_MEMBERS_CACHE = "chat:members:";
 
-/** SteamID64s of everyone online on the website right now. */
-async function webOnlineSteamIds(now: Date): Promise<string[]> {
-	const rows = await ProfileModel.find(webOnlineFilter(now))
-		.select("steamId")
-		.lean<{ steamId: string }[]>();
-	return rows.map((r) => r.steamId).filter(Boolean);
+interface WebOnline {
+	settings?: { privateProfile?: boolean } | null;
+	steamId: string;
 }
 
-/** SteamID64s of everyone present in `channel`. */
+/** Everyone online on the website right now. */
+async function webOnline(now: Date): Promise<WebOnline[]> {
+	const rows = await ProfileModel.find(webOnlineFilter(now))
+		.select({ "settings.privateProfile": 1, steamId: 1 })
+		.lean<WebOnline[]>();
+	return rows.filter((r) => r.steamId);
+}
+
+/** SteamID64s of who is in a channel, by whether its list names them. */
+interface Present {
+	named: string[];
+	/** On the website only, with a private profile. */
+	unnamed: string[];
+}
+
+async function presentIn(channel: string, now: Date): Promise<Present> {
+	const global = channel === GLOBAL_CHAT_CHANNEL;
+	const [playing, web] = await Promise.all([
+		chatServerDirectory().playersIn(global ? null : channel),
+		global ? webOnline(now) : Promise.resolve([]),
+	]);
+	const named = new Set<string>(playing);
+	const unnamed: string[] = [];
+	for (const { settings, steamId } of web) {
+		if (!settings?.privateProfile) {
+			named.add(steamId);
+		} else if (!named.has(steamId)) {
+			unnamed.push(steamId);
+		}
+	}
+	return { named: [...named], unnamed };
+}
+
+/** SteamID64s of everyone present in `channel`: to count, never to name. */
 export async function channelMemberIds(
 	channel: string,
 	now = new Date()
 ): Promise<string[]> {
-	const global = channel === GLOBAL_CHAT_CHANNEL;
-	const [playing, web] = await Promise.all([
-		chatServerDirectory().playersIn(global ? null : channel),
-		global ? webOnlineSteamIds(now) : Promise.resolve([]),
-	]);
-	return [...new Set([...playing, ...web])];
+	const { named, unnamed } = await presentIn(channel, now);
+	return [...named, ...unnamed];
 }
+
+/** How many people in `channel` its member list leaves out. */
+export const countUnnamed = async (
+	channel: string,
+	now = new Date()
+): Promise<number> => (await presentIn(channel, now)).unnamed.length;
 
 export const byName = (a: ChatAuthor, b: ChatAuthor) =>
 	a.name.localeCompare(b.name, "en", { sensitivity: "base" }) ||
 	a.steamId.localeCompare(b.steamId);
 
-/** Everyone present in `channel`, by name; AFK players are marked away. */
+/** Everyone in `channel` who may be named, by name; AFK players are marked away. */
 export async function channelMembers(channel: string): Promise<ChatAuthor[]> {
 	const ip = channel === GLOBAL_CHAT_CHANNEL ? null : channel;
-	const [ids, awayIds] = await Promise.all([
-		channelMemberIds(channel),
+	const [{ named }, awayIds] = await Promise.all([
+		presentIn(channel, new Date()),
 		chatServerDirectory().awayIn?.(ip) ?? [],
 	]);
 	const away = new Set<string>(awayIds);
-	const authors = await loadAuthors(ids);
+	const authors = await loadAuthors(named);
 	const members = [...authors.values()].map((a) =>
 		away.has(a.steamId) ? { ...a, away: true } : a
 	);
@@ -79,7 +113,7 @@ interface ViewerList extends Pick<ChatViewers, "count"> {
 	people: Member[];
 }
 
-/** The same for the web viewers of a server channel (none in Global). */
+/** The same for the web viewers of a channel. */
 const viewersKey = (viewers: ViewerList | undefined): string =>
 	viewers ? ` web ${viewers.count} ${membersKey(viewers.people)}` : "";
 

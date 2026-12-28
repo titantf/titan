@@ -259,7 +259,7 @@ export async function redeemCoupon(userId: Id, code: string, now = new Date()) {
 		throw new CommerceError(
 			404,
 			"INVALID_CODE",
-			"This promo code does not exist."
+			"This promo code does not exist. Capital letters count."
 		);
 	}
 	let last: RedeemErrorCode = "EXPIRED";

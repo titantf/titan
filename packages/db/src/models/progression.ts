@@ -234,6 +234,16 @@ const contractRunSchema = new Schema(
 			),
 		},
 		userId: { ref: "User", type: ObjectId },
+		/** Guild points of the run before its first progress in that week (#4069). */
+		weekMark: {
+			type: new Schema(
+				{
+					points: { min: 0, required: true, type: Number },
+					weekStart: { required: true, type: Date },
+				},
+				{ _id: false }
+			),
+		},
 	},
 	{ collection: "contract_runs", timestamps: true }
 );

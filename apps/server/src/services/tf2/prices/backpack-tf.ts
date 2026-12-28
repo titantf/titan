@@ -11,7 +11,8 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 /** Some hundred listings are well under 1 MB of JSON. */
 const MAX_BYTES = 8 * 1024 * 1024;
 
-const HTTP_UNAUTHORIZED = 401;
+/** What a wrong token gets. */
+export const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_SERVER_ERROR = 500;
@@ -20,8 +21,10 @@ export type ListingsAnswer =
 	| { listings: unknown[]; outcome: "listings" }
 	/** Too many requests: leave backpack.tf alone for this long. */
 	| { outcome: "limited"; retryMs: number }
-	/** `refused`: the token. `unknown`: no such item. `failed`: try again. */
-	| { outcome: "failed" | "refused" | "unknown" };
+	/** 401: the token is not valid. 403: turned away for another reason. */
+	| { outcome: "refused"; status: number }
+	/** `unknown`: no such item. `failed`: try again. */
+	| { outcome: "failed" | "unknown" };
 
 export interface ListingsRequest {
 	fetch?: typeof fetch;
@@ -53,7 +56,7 @@ function refusal(response: Response): ListingsAnswer {
 		return { outcome: "limited", retryMs: retryDelay(response) };
 	}
 	if (status === HTTP_UNAUTHORIZED || status === HTTP_FORBIDDEN) {
-		return { outcome: "refused" };
+		return { outcome: "refused", status };
 	}
 	return { outcome: status >= HTTP_SERVER_ERROR ? "failed" : "unknown" };
 }

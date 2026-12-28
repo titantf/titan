@@ -9,6 +9,7 @@
 //     and the effect name is copied with its real size.
 //   - #1998: hats are items too. A player's equipped ones, up to three, are on all their buildings instead of the
 //     random hat, with their Unusual effects (buildinghats/sets.sp). A player without any keeps the random one.
+//     Not in Mann vs. Machine: there only equipped hats show, as the robots need the entities.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -155,8 +156,8 @@ public void OnConfigsExecuted()
 {
 	g_hCvarVersion.SetString(PLUGIN_VERSION);
 	ReadConVars();
-	ParseConfigurations();
 	Set_MapReady();
+	ParseConfigurations();
 
 	delete g_hParticleMenu;
 	g_hParticleMenu = new Menu(Menu_SetEffect);
@@ -376,6 +377,11 @@ public Action Command_RerollHats(int client, int args)
 	if (Set_Wanted(client))
 	{
 		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Your buildings wear the hats of your Loadout. Take them off to get random ones.");
+		return Plugin_Handled;
+	}
+	if (Set_OnlyOwn())
+	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "No random hats in Mann vs. Machine. Pick hats for your buildings in your Loadout on titan.tf.");
 		return Plugin_Handled;
 	}
 	if (g_RollCooldown[client] >= GetTickedTime())
@@ -631,11 +637,11 @@ public Action Timer_TurnTheLightsOff(Handle timer, int ref)
 	return Plugin_Stop;
 }
 
-// A random hat of the config; false when the config has none.
+// A random hat of the config; false when the config has none, or in Mann vs. Machine.
 bool PickHat(char[] path, int pathLen, float &offset, float &scale, char[] anim, int animLen)
 {
 	int count = g_HatInfo.Length / 4;
-	if (count == 0)
+	if (count == 0 || Set_OnlyOwn())
 	{
 		return false;
 	}
@@ -740,6 +746,10 @@ void ParentHatEntity(int entity, int builder, HatKind kind, const char[] smodel,
 void ParseConfigurations()
 {
 	g_HatInfo.Clear();
+	if (Set_OnlyOwn())
+	{
+		return; // nobody gets one: no models to load
+	}
 
 	char strPath[PLATFORM_MAX_PATH];
 	BuildPath(Path_SM, strPath, sizeof(strPath), "configs/buildinghats.cfg");

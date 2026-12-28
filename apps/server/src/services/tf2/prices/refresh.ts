@@ -1,6 +1,6 @@
 // Fills tf2_item_prices from backpack.tf, one item a run (#1375). backpack.tf
 // does not say how many requests it allows, so there is at most one a minute
-// for all servers together; a 429 or a refused token stops them all for as
+// for all servers together; a 429 or a refusal stops them all for as
 // long as asked. The rows and the pause are in the database, so a deploy
 // starts nothing again.
 
@@ -31,7 +31,7 @@ const SLOT_KEY = "tf2.prices.request";
 /** Just under the job's minute, so two servers never ask in the same one. */
 const SLOT_MS = 55_000;
 const PAUSE_KEY = "tf2.prices.pause";
-/** A refused token does not mend itself. */
+/** After a 401 or a 403. */
 const REFUSED_PAUSE_MS = HOUR_MS;
 
 const TRADE_REFRESH_MS = 6 * HOUR_MS;
@@ -58,6 +58,8 @@ export interface PriceRefresh {
 		| "refused"
 		| "removed"
 		| "unpriced";
+	/** Of a refusal: 401 or 403. */
+	status?: number;
 }
 
 type PriceRow = Pick<Tf2ItemPriceDoc, "key" | "nameAt" | "priority" | "spec"> &
@@ -131,10 +133,13 @@ async function saveAnswer(
 	answer: ListingsAnswer,
 	{ name, names, now, row, saleKey, scrapPerKey, tool }: Asked
 ): Promise<PriceRefresh> {
-	if (answer.outcome === "limited" || answer.outcome === "refused") {
-		const ms = answer.outcome === "limited" ? answer.retryMs : REFUSED_PAUSE_MS;
-		await pause(ms, now);
-		return { name, outcome: answer.outcome };
+	if (answer.outcome === "limited") {
+		await pause(answer.retryMs, now);
+		return { name, outcome: "limited" };
+	}
+	if (answer.outcome === "refused") {
+		await pause(REFUSED_PAUSE_MS, now);
+		return { name, outcome: "refused", status: answer.status };
 	}
 	if (answer.outcome === "failed") {
 		await saveRow(row.key, { nextFetchAt: new Date(now + RETRY_MS) });

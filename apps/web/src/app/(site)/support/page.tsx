@@ -12,7 +12,7 @@ import {
 import { PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { docsUrl, HELP_URL } from "@/components/core/docs-link";
+import { HELP_URL } from "@/components/core/docs-link";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -64,15 +64,9 @@ const SHORTCUTS: {
 	},
 	{
 		art: "/art/tf2/spellbook-magazine.webp",
-		description: "Every guide and answer, in the docs.",
+		description: "Every guide, and what players ask most.",
 		href: HELP_URL as Route,
 		title: "Help",
-	},
-	{
-		art: "/art/site/article.svg",
-		description: "Short answers to what players ask most.",
-		href: docsUrl("help/faq") as Route,
-		title: "FAQ",
 	},
 	{
 		art: "/art/site/clipboard.svg",

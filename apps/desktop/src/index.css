@@ -188,8 +188,27 @@ textarea,
 
 /* Page header actions are round, like the website's buttons and search. */
 .ln-header [data-slot="button"],
-.ln-header [data-slot="input"] {
+.ln-header [data-slot="input"],
+.ln-header [data-slot="input-group"] {
 	border-radius: 9999px;
+}
+/* So are its tabs: the same pill as Grid, List and Compact on Downloads. */
+.ln-header [data-slot="tabs-list"] {
+	height: 2.375rem;
+	background: var(--card);
+	border-radius: 9999px;
+}
+.ln-header [data-slot="tabs-trigger"] {
+	padding-inline: 0.8rem;
+	border-radius: 9999px;
+}
+.ln-header [data-slot="tabs-trigger"][data-active] {
+	color: var(--background);
+}
+.ln-header .motion-tabs-indicator {
+	background: var(--foreground);
+	border-radius: 9999px;
+	box-shadow: none;
 }
 
 /*

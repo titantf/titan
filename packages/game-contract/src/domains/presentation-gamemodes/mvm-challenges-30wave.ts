@@ -29,6 +29,14 @@ export const WAVE30_ADVENTURES = ADVENTURE_EPISODES.map((ep) => `adv_${ep}`);
 const adventure = (n: number): MvmChallengeMission => ({
 	challenges: {
 		...missionChallenges,
+		// Adventure 1 has two giants, and the Easy missions of the others about 20.
+		giant_hunter: {
+			desc:
+				n === 1
+					? "Kill both giant bosses: Indiadan Heavy in wave 3 and Super Fastest Scout in wave 5."
+					: "Kill 15 giants.",
+			name: "Giant Hunter",
+		},
 		tank_buster: { desc: "Destroy 5 tanks.", name: "Tank Buster" },
 	},
 	maps: [`mvm_adventure_of_30wave_ep${n}`],

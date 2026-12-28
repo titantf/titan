@@ -54,7 +54,7 @@ bool g_bScoring;
 int g_iPlayingTo;
 int g_iGoalHumans;            // humans the current goals are based on (teamcontracts.complete.objectives.peakHumans)
 int g_iPeakHumans;            // most humans on RED/BLU who are not AFK seen during the run
-int g_iPeakAfk;               // most AFK humans on RED/BLU at one time during the run (#1957)
+int g_iPeakAfk;               // most humans at one time who do not play: AFK or not on RED/BLU (#1957, #3759)
 float g_flNextRaise;          // engine time of the next goal raise check
 int g_iRedScore;
 int g_iBlueScore;

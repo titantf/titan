@@ -10,7 +10,11 @@ import {
 	WITH_GUILD_ONLY,
 	WITH_REPOSTS,
 } from "@hype/db";
-import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
+import {
+	cursorFilter,
+	cursorPage,
+	decodeCursor,
+} from "@hype/db/lib/pagination";
 import { type FeedFilter, feedFilter } from "./feed-filter";
 import { isRanked, listRankedFeed } from "./feed-ranked";
 import { resolveReposts, type ShownRow, serializeRows } from "./feed-reposts";
@@ -70,8 +74,6 @@ interface PageOfRows {
 	from: Date | undefined;
 	nextCursor: string | null;
 	rows: ShownRow[];
-	/** The same for the newest. */
-	to: Date | undefined;
 }
 
 /**
@@ -86,7 +88,6 @@ async function readRows(
 		from: undefined,
 		nextCursor: cursor ?? null,
 		rows: [],
-		to: undefined,
 	};
 	for (let pages = 0; pages < EMPTY_PAGES_MAX; pages += 1) {
 		// biome-ignore lint/performance/noAwaitInLoops: keyset pages, one after the other
@@ -102,7 +103,6 @@ async function readRows(
 			id: d._id,
 			v: d.createdAt,
 		}));
-		read.to ??= page.items[0]?.createdAt;
 		read.from = page.items.at(-1)?.createdAt ?? read.from;
 		read.nextCursor = page.nextCursor;
 		read.rows = await resolveReposts(page.items, originals);
@@ -130,9 +130,11 @@ async function listFeedPage(
 	}
 	const read = await readRows(await feedFilter(q, viewer), q);
 	// load_posts.php: interleave forum threads created in this page's time window
-	// (main feed only). The client merges both lists by date.
+	// (main feed only). The client merges both lists by date. A later page starts
+	// where the one before ended, or a thread made between the two is on neither.
 	const oldest = read.from;
-	const newest = q.cursor ? (read.to ?? null) : null;
+	const before = decodeCursor(q.cursor)?.value;
+	const newest = before instanceof Date ? before : null;
 	const { from, off } = q.choice ?? NO_FILTER;
 	const withThreads =
 		!q.authorId &&

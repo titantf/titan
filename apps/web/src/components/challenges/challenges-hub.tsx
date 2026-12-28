@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { RememberedList } from "@/components/site/remembered-list";
+import { StaleNote } from "@/components/site/stale-note";
 import { newFirst, useSectionVisit } from "@/hooks/use-news";
 import { api } from "@/lib/api-client";
 import { CHALLENGES_HUB_KEY } from "@/lib/live/query-keys";
@@ -208,6 +209,7 @@ export function ChallengesHub({
 						onChange={changeFilters}
 						result={filtered}
 					/>
+					<StaleNote query={hub} what="Your progress" />
 					<RewardLimitNote allowance={data.rewardLimit} nowMs={nowMs} />
 					<CampaignView
 						asked={asked}

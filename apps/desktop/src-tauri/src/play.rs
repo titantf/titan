@@ -10,11 +10,16 @@
 //! and its Stop ends the process when it ignores the close message.
 
 use serde::Serialize;
+use tauri::AppHandle;
 
 use crate::content::before_play::{self, Updating};
 use crate::error::{AppError, AppResult};
 use crate::idle::{self, auto, IdlePhase};
+use crate::join;
 use crate::steam::running;
+
+/// Stop ends Idle mode's start here, not the one Steam was asked for (#4123).
+const MAY_STILL_OPEN: &str = "Idle mode is off, but Steam may still open TF2. Cancel it in Steam if you don't want that.";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -62,12 +67,16 @@ pub async fn tf2_state() -> AppResult<GameRun> {
 /// that, and left open when the player had opened it. The UI then waits for
 /// Steam's note to clear.
 #[tauri::command]
-pub async fn stop_tf2() -> AppResult<()> {
-    tokio::task::spawn_blocking(|| {
+pub async fn stop_tf2(app: AppHandle) -> AppResult<()> {
+    tokio::task::spawn_blocking(move || {
         if running::tf2_running() != Some(true) {
             // It closed by itself between two looks, or Steam never started
             // it for Idle mode: that start is over too.
+            let starting = idle::is_starting();
             idle::forget();
+            if starting {
+                join::tell(&app, MAY_STILL_OPEN);
+            }
             Ok(())
         } else if idle::is_kept() {
             log::info!("idle mode: stopped, TF2 stays open");

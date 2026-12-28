@@ -15,12 +15,14 @@ import {
 	NovusMissionCompletionModel,
 	NovusStarRewardModel,
 	NovusStarTimesModel,
+	ServerMissionModel,
 	StoreItemModel,
 } from "@hype/db";
 import type { MvmLoad, MvmStarTimesResponse } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { setRunValid } from "../../admin/mission-runs";
+import { failOnCall } from "../../market/testing/failpoint";
 import { clearCache } from "../../stats/cache";
 import { missionRecords, missionsOfMap } from "../../stats/mission-records";
 import {
@@ -218,6 +220,27 @@ describe("what is paid later", () => {
 		expect(await payOwedStars()).toEqual({ starRewards: 0 });
 	});
 
+	test("a run whose stars fail does not keep back the next one (#4065)", async () => {
+		await mvmServer(app);
+		await NovusMissionCompletionModel.insertMany([
+			older(),
+			older({ popfile: "mvm_ma_test_other", sessionId: "d".repeat(24) }),
+		]);
+		const armed = failOnCall(NovusStarRewardModel, "create");
+		try {
+			await expect(payOwedStars()).rejects.toThrow(
+				"1 runs did not get the chests for their stars"
+			);
+		} finally {
+			armed.restore();
+		}
+		const missions = () =>
+			NovusStarRewardModel.distinct("mission", { steamId: A });
+		expect(await missions()).toHaveLength(1);
+		expect(await payOwedStars()).toEqual({ starRewards: 4 });
+		expect(await missions()).toHaveLength(2);
+	});
+
 	test("a run that counts again pays the little XP only", async () => {
 		const sim = await mvmServer(app);
 		await sent(oneRobot());
@@ -285,6 +308,71 @@ test("the pages know it, and its map's reward does not need it", async () => {
 			})
 		)
 	);
+	await payOwedStars();
+	expect(
+		await NovusStarRewardModel.findOne({ mission: "" }).lean()
+	).toMatchObject({ chest: "Legendary", map, steamId: A });
+});
+
+test("a map's reward is paid when its last open mission stops counting", async () => {
+	await mvmServer(app);
+	const map = "mvm_coaltown";
+	const [last, ...others] = missionsOfMap(await missionRecords(), map).filter(
+		({ tier }) => tier !== "other"
+	);
+	await NovusMissionCompletionModel.insertMany(
+		others.map(({ id }, i) =>
+			older({
+				map,
+				popfile: id,
+				sessionId: i.toString(16).padStart(24, "d"),
+			})
+		)
+	);
+	expect(await payOwedStars()).toEqual({ starRewards: others.length * 4 });
+	expect(await payOwedStars()).toEqual({ starRewards: 0 });
+	expect(await NovusStarRewardModel.countDocuments({ mission: "" })).toBe(0);
+
+	await sent(oneRobot(), { map, popfile: last?.id });
+	clearCache();
+	expect(await payOwedStars()).toEqual({ starRewards: 1 });
+	expect(
+		await NovusStarRewardModel.findOne({ mission: "" }).lean()
+	).toMatchObject({ chest: "Legendary", map, steamId: A });
+	expect(await payOwedStars()).toEqual({ starRewards: 0 });
+});
+
+test("a map's reward does not need a mission that no server plays", async () => {
+	await mvmServer(app);
+	const map = "mvm_coaltown";
+	const missions = missionsOfMap(await missionRecords(), map).filter(
+		({ tier }) => tier !== "other"
+	);
+	const popfile = "mvm_coaltown_review_test";
+	await ServerMissionModel.create({
+		bytes: 5,
+		label: "Review Test",
+		map,
+		name: popfile,
+		popfile: "pop\n\n",
+		sha256: "a".repeat(64),
+		source: "maker",
+		tier: "normal",
+		waves: 1,
+	});
+	await NovusMissionCompletionModel.insertMany([
+		// Staff tried it out once: it has a page.
+		older({ map, popfile, sessionId: "e".repeat(24), unranked: "cash" }),
+		...missions.map(({ id }, i) =>
+			older({
+				map,
+				popfile: id,
+				sessionId: i.toString(16).padStart(24, "d"),
+			})
+		),
+	]);
+	clearCache();
+	expect((await missionRecords()).has(popfile)).toBe(true);
 	await payOwedStars();
 	expect(
 		await NovusStarRewardModel.findOne({ mission: "" }).lean()

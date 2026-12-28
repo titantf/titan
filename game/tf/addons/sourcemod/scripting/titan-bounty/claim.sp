@@ -7,7 +7,21 @@
 
 #define DEATH_FLAG_FEIGN 32
 
-static int s_ClaimVictim[MAXPLAYERS + 1];   // killer → userid of the victim being claimed
+/** The claim that waits for its answer, by victim: one killer can have several (#3728). */
+static char s_ClaimEvent[MAXPLAYERS + 1][80];
+
+/** The victim of claim `eventId`, 0 when they left meanwhile. */
+static int Claim_VictimOf(const char[] eventId)
+{
+	for (int victim = 1; victim <= MaxClients; victim++)
+	{
+		if (g_ClaimPending[victim] && StrEqual(s_ClaimEvent[victim], eventId))
+		{
+			return victim;
+		}
+	}
+	return 0;
+}
 
 /** The claim never reached titan.tf: nobody was paid and the bounty is still open. */
 static void Claim_TellUnsent(int killer, int victim)
@@ -60,25 +74,18 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 		payload.SetString("victimClass", s_ClassNames[cls]);
 		payload.SetString("victimTeam", team == view_as<int>(TFTeam_Red) ? "red" : "blu");
 	}
-	g_ClaimPending[victim] = TitanAPI_Emit(killer, TITAN_EV_CASINO_BOUNTY_CLAIM, payload, TITAN_EV_CASINO_BOUNTY_CLAIM_FLAGS);
+	g_ClaimPending[victim] = TitanAPI_EmitEx(killer, TITAN_EV_CASINO_BOUNTY_CLAIM, payload, TITAN_EV_CASINO_BOUNTY_CLAIM_FLAGS,
+		s_ClaimEvent[victim], sizeof(s_ClaimEvent[]));
 	delete payload;
-	if (g_ClaimPending[victim])
-	{
-		s_ClaimVictim[killer] = GetClientUserId(victim);
-	}
-	else
+	if (!g_ClaimPending[victim])
 	{
 		Claim_TellUnsent(killer, victim);
 	}
 }
 
-void Claim_OnResult(int killer, TitanEventStatus status, JSONObject result)
+void Claim_OnResult(int killer, const char[] eventId, TitanEventStatus status, JSONObject result)
 {
-	int pendingVictim = killer > 0 ? GetClientOfUserId(s_ClaimVictim[killer]) : 0;
-	if (killer > 0)
-	{
-		s_ClaimVictim[killer] = 0;
-	}
+	int pendingVictim = Claim_VictimOf(eventId);
 	if (result == null || (status != TitanEvent_Applied && status != TitanEvent_Duplicate))
 	{
 		// NO_BOUNTY (already claimed), victim left: nothing to show.
@@ -90,7 +97,7 @@ void Claim_OnResult(int killer, TitanEventStatus status, JSONObject result)
 				g_OpenCents[pendingVictim] = 0;
 				TitanAPI_RefreshPlayer(pendingVictim, "bounty");
 			}
-			else if (status == TitanEvent_Expired)
+			else if (status == TitanEvent_Expired && killer > 0)
 			{
 				Claim_TellUnsent(killer, pendingVictim);
 			}

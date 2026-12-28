@@ -32,13 +32,8 @@ interface CatalogRow extends ShopPriced, TradableDef {
 	type?: string;
 }
 
-interface CatalogEntry {
-	item: MarketItem;
-	/** Cannot be traded (its switch is off, #530), so never asked for. */
-	untradable: boolean;
-}
-
-function catalogEntries(): Promise<CatalogEntry[]> {
+/** Without what cannot be traded (its switch is off, #530). */
+function wantableItems(): Promise<MarketItem[]> {
 	return cached("market:wantable", CATALOG_TTL_MS, async () => {
 		const rows = await StoreItemModel.find(
 			{},
@@ -60,30 +55,26 @@ function catalogEntries(): Promise<CatalogEntry[]> {
 			.filter(
 				(row) =>
 					isShownItemType(row.type ?? "") &&
-					!(isCurrencyLike(row) || isFlairLocked(row) || askBlockReason(row))
+					!(
+						isCurrencyLike(row) ||
+						isFlairLocked(row) ||
+						askBlockReason(row) ||
+						flagBlockReason(row, "trade")
+					)
 			)
-			.map((row) => ({
-				item: toItemView(row),
-				untradable: flagBlockReason(row, "trade") !== null,
-			}))
-			.sort((a, b) => a.item.name.localeCompare(b.item.name));
+			.map(toItemView)
+			.sort((a, b) => a.name.localeCompare(b.name));
 	});
 }
 
-/**
- * Catalogue items a listing may ask for whose "quality name" contains
- * `search`. `untradable`: also the ones that cannot be traded (a lookup, not
- * a picker).
- */
+/** Catalogue items a listing may ask for whose "quality name" contains `search`. */
 export async function searchWantable(
 	search: string | undefined,
-	limit = WANT_SEARCH_LIMIT,
-	untradable = false
+	limit = WANT_SEARCH_LIMIT
 ): Promise<MarketItem[]> {
 	const found: MarketItem[] = [];
-	for (const entry of await catalogEntries()) {
-		const { item } = entry;
-		if ((untradable || !entry.untradable) && matchesSearch(item, search)) {
+	for (const item of await wantableItems()) {
+		if (matchesSearch(item, search)) {
 			found.push(item);
 			if (found.length >= limit) {
 				break;

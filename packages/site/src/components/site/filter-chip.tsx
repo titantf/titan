@@ -1,7 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, MouseEventHandler, ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
 
@@ -84,16 +84,21 @@ export function FilterChipLink({
 	active,
 	children,
 	href,
+	onClick,
 }: {
 	active: boolean;
 	children: ReactNode;
 	href: string;
+	/** Switches in place instead: the page behind it is not loaded ahead. */
+	onClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
 	return (
 		<Link
 			aria-current={active ? "page" : undefined}
 			className={filterChipClass(active)}
 			href={href as Route}
+			onClick={onClick}
+			prefetch={onClick ? false : undefined}
 			scroll={false}
 		>
 			{children}

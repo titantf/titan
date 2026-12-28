@@ -21,14 +21,12 @@ import { listWorld, visitFarm } from "../services/farm/world";
 import { viewerOf } from "./social/context";
 
 const listLimit = rateLimit({
-	by: "ip",
 	key: "farm.world",
 	max: 120,
 	store: "memory",
 	windowMs: 60_000,
 });
 const visitLimit = rateLimit({
-	by: "ip",
 	key: "farm.world.visit",
 	max: 120,
 	store: "memory",

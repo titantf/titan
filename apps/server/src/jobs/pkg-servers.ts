@@ -14,6 +14,7 @@ import { runMapWeek } from "../services/servers/map-week/run";
 import { tellNews } from "../services/servers/news-chat";
 import { checkSponsoredMaps } from "../services/servers/sponsored/map-check";
 import { syncPublishedBuild } from "../services/servers/stable-build";
+import { runTestServerSetups } from "../services/servers/test-servers/setup";
 import { postUpdates } from "../services/updates/discord";
 import { defineJob, type Job } from "./types";
 
@@ -80,13 +81,14 @@ const kualaLumpurMove = defineJob({
 });
 
 /**
- * What the game servers cost a month, priced daily (and at each deploy) from
- * the public Azure Retail Prices API for each machine's VM size, disk and
- * region, for the Play page card and the Titan+ goal (titantf/titan#954).
+ * What the game servers cost a month, priced daily from the public Azure
+ * Retail Prices API for each machine's VM size, disk and region, for the Play
+ * page card and the Titan+ goal (titantf/titan#954). A deploy uses the day's
+ * prices again: Azure refuses a caller that asks too often (#3820).
  */
 const serverCostSync = defineJob({
 	name: "server-cost-sync",
-	run: () => syncServerCosts(),
+	run: (ctx) => syncServerCosts({ reuse: ctx.trigger === "start" }),
 	runOnStart: true,
 	schedule: "23 3 * * *",
 	timeoutMs: 5 * 60_000,
@@ -207,6 +209,19 @@ const mapWeek = defineJob({
 	timeoutMs: 2 * 60_000,
 });
 
+/**
+ * Sets up the test servers staff made or reset (titantf/titan#667): waits for
+ * TF2, installs SourceMod and the Titan plugins, reads the plugin list back.
+ * It may stop at any step: the next run starts that step again. Without such a
+ * server it only asks the database.
+ */
+const testServerSetup = defineJob({
+	name: "test-server-setup",
+	run: runTestServerSetups,
+	schedule: "* * * * *",
+	timeoutMs: 15 * 60_000,
+});
+
 export const serversJobs: Job[] = [
 	sendSeeds,
 	serverStatusPoll,
@@ -219,4 +234,5 @@ export const serversJobs: Job[] = [
 	mapAdds,
 	newsGameChat,
 	mapWeek,
+	testServerSetup,
 ];

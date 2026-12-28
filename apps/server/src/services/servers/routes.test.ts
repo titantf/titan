@@ -397,19 +397,17 @@ describe("POST /admin/rcon", () => {
 /* ----------------------------- registry (admin) -------------------------- */
 
 describe("POST /admin/registry", () => {
-	test("a retried create returns the same server and token once", async () => {
+	test("a repeated create makes one server and shows its token once", async () => {
 		const key = crypto.randomUUID();
 		const body = { address: "2.2.2.2:27015", region: "SEA" };
 		const [a, b] = await Promise.all([
 			send("POST", "/admin/registry", body, key),
 			send("POST", "/admin/registry", body, key),
 		]);
-		expect([a.status, b.status].sort()).toEqual(
-			a.status === b.status ? [201, 201] : [201, 409]
-		);
+		expect([a.status, b.status].sort()).toEqual([201, 409]);
 		expect(await GameServerModel.countDocuments()).toBe(1);
 		const replay = await send("POST", "/admin/registry", body, key);
-		expect(replay.status).toBe(201);
+		expect(replay.status).toBe(409);
 		expect(replay.headers.get("idempotent-replayed")).toBe("true");
 	});
 });

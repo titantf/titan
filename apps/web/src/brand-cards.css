@@ -103,6 +103,9 @@
 	[data-quiet] .bc-glint {
 		transition: none;
 	}
+	/* On an item tile the foil stands still: the drift cannot be seen at that
+	   size, and two such tiles kept the whole page busy (#1459). */
+	.item-frame .bc-drift,
 	[data-quiet] .bc-drift {
 		animation: none;
 	}

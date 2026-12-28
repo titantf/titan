@@ -251,6 +251,109 @@ export async function getTicketThread(
 	};
 }
 
+/** What is left once a reply or a close is stored: alerts, email, staff XP. */
+export type AfterCommit = () => Promise<void>;
+
+interface ReplyOptions {
+	asStaff?: boolean;
+	close?: boolean;
+}
+
+/**
+ * The stored part of `replyToTicket`, in the transaction of the caller, who
+ * runs `after` once it is committed.
+ */
+export async function storeTicketReply(
+	number: number,
+	actor: Actor,
+	message: string,
+	{ session, ...opts }: ReplyOptions & { session: ClientSession }
+) {
+	const asStaff = opts.asStaff === true;
+	const { store, ticket } = await loadTicketFor(
+		number,
+		actor,
+		asStaff,
+		session
+	);
+	let status: TicketStatus = TICKET_STATUS.open;
+	if (asStaff) {
+		status = opts.close ? TICKET_STATUS.closed : TICKET_STATUS.supportReply;
+	}
+	const reply = await writeTicketReply(
+		{
+			author: actor,
+			message,
+			staff: asStaff,
+			status,
+			store,
+			ticketId: ticket._id,
+		},
+		session
+	);
+	if (asStaff) {
+		await notifyUser(
+			ticket.userId,
+			supportReplyNotification(ticket.number, store.name),
+			session
+		);
+		if (opts.close) {
+			await notifyUser(
+				ticket.userId,
+				ticketClosedNotification(ticket.number, store.name),
+				session
+			);
+		}
+		await queueTicketRelay(
+			ticket,
+			{ close: opts.close === true, kind: "reply", message },
+			session,
+			store.name
+		);
+	}
+	const result = {
+		category: ticket.category,
+		message: ticket.message,
+		name: store.name,
+		number: ticket.number,
+		ownerId: ticket.userId,
+		replyId: String(reply._id),
+		status,
+		subject: ticket.subject,
+	};
+	const after: AfterCommit = async () => {
+		alertStaff({
+			color: DISCORD_COLORS.reply,
+			description: `${actor.name} replied: ${message}`,
+			ticketNumber: result.number,
+			title: `${result.name} #${result.number} Reply: ${result.subject} (${result.category})`,
+		});
+		if (status === TICKET_STATUS.closed) {
+			alertStaff({
+				color: DISCORD_COLORS.closed,
+				description: result.message,
+				ticketNumber: result.number,
+				title: `${result.name} #${result.number} Closed: ${result.subject} (${result.category})`,
+			});
+			// Only staff close with a reply: an answered ticket pays (#1164).
+			await adminXpForReport(result.number, actor.userId, { answered: true });
+		}
+		if (asStaff) {
+			emailTicketReply({
+				appeal: false,
+				closed: status === TICKET_STATUS.closed,
+				message,
+				ownerId: result.ownerId,
+				replyId: result.replyId,
+				staffName: actor.name,
+				subject: result.subject,
+				ticketNumber: result.number,
+			});
+		}
+	};
+	return { after, result };
+}
+
 /**
  * Post a reply. Owner reply → status 1 (Open; reopens a closed ticket, legacy).
  * Staff reply → status 2 (Support Reply) + "Support Reply" notification; with
@@ -261,95 +364,61 @@ export async function replyToTicket(
 	number: number,
 	actor: Actor,
 	message: string,
-	opts: { asStaff?: boolean; close?: boolean } = {}
+	opts: ReplyOptions = {}
 ) {
-	const asStaff = opts.asStaff === true;
-	const result = await withTransaction(async (session) => {
-		const { store, ticket } = await loadTicketFor(
-			number,
-			actor,
-			asStaff,
-			session
-		);
-		let status: TicketStatus = TICKET_STATUS.open;
-		if (asStaff) {
-			status = opts.close ? TICKET_STATUS.closed : TICKET_STATUS.supportReply;
-		}
-		const reply = await writeTicketReply(
-			{
-				author: actor,
-				message,
-				staff: asStaff,
-				status,
-				store,
-				ticketId: ticket._id,
-			},
-			session
-		);
-		if (asStaff) {
-			await notifyUser(
-				ticket.userId,
-				supportReplyNotification(ticket.number, store.name),
-				session
-			);
-			if (opts.close) {
-				await notifyUser(
-					ticket.userId,
-					ticketClosedNotification(ticket.number, store.name),
-					session
-				);
-			}
-			await queueTicketRelay(
-				ticket,
-				{ close: opts.close === true, kind: "reply", message },
-				session,
-				store.name
-			);
-		}
-		return {
-			category: ticket.category,
-			message: ticket.message,
-			name: store.name,
-			number: ticket.number,
-			ownerId: ticket.userId,
-			replyId: String(reply._id),
-			status,
-			subject: ticket.subject,
-		};
-	});
-	alertStaff({
-		color: DISCORD_COLORS.reply,
-		description: `${actor.name} replied: ${message}`,
-		ticketNumber: result.number,
-		title: `${result.name} #${result.number} Reply: ${result.subject} (${result.category})`,
-	});
-	if (result.status === TICKET_STATUS.closed) {
-		alertStaff({
-			color: DISCORD_COLORS.closed,
-			description: result.message,
-			ticketNumber: result.number,
-			title: `${result.name} #${result.number} Closed: ${result.subject} (${result.category})`,
-		});
-		// Only staff close with a reply: an answered ticket pays (#1164).
-		await adminXpForReport(result.number, actor.userId, { answered: true });
-	}
-	if (asStaff) {
-		emailTicketReply({
-			appeal: false,
-			closed: result.status === TICKET_STATUS.closed,
-			message,
-			ownerId: result.ownerId,
-			replyId: result.replyId,
-			staffName: actor.name,
-			subject: result.subject,
-			ticketNumber: result.number,
-		});
-	}
+	const { after, result } = await withTransaction((session) =>
+		storeTicketReply(number, actor, message, { ...opts, session })
+	);
+	await after();
 	return {
 		number: result.number,
 		replyId: result.replyId,
 		status: result.status,
 		statusLabel: statusLabel(result.status),
+	};
+}
+
+/**
+ * The stored part of `closeTicket`, in the transaction of the caller, who runs
+ * the answer once it is committed; null when it was closed already.
+ */
+export async function storeTicketClose(
+	number: number,
+	actor: Actor,
+	{ asStaff = false, session }: { asStaff?: boolean; session: ClientSession }
+): Promise<AfterCommit | null> {
+	const { store, ticket } = await loadTicketFor(
+		number,
+		actor,
+		asStaff,
+		session
+	);
+	const res = await store.records.updateOne(
+		{ _id: ticket._id, status: { $ne: TICKET_STATUS.closed } },
+		{ $set: { status: TICKET_STATUS.closed } },
+		{ session }
+	);
+	if (res.modifiedCount === 0) {
+		return null;
+	}
+	if (asStaff) {
+		await notifyUser(
+			ticket.userId,
+			ticketClosedNotification(ticket.number, store.name),
+			session
+		);
+		await queueTicketRelay(ticket, { kind: "closed" }, session, store.name);
+	}
+	return async () => {
+		alertStaff({
+			color: DISCORD_COLORS.closed,
+			description: ticket.message,
+			ticketNumber: ticket.number,
+			title: `${store.name} #${ticket.number} Closed: ${ticket.subject} (${ticket.category})`,
+		});
+		await adminXpForReport(ticket.number, asStaff ? actor.userId : null, {
+			answered: ticket.status === TICKET_STATUS.supportReply,
+		});
 	};
 }
 
@@ -359,44 +428,10 @@ export async function closeTicket(
 	actor: Actor,
 	opts: { asStaff?: boolean } = {}
 ) {
-	const asStaff = opts.asStaff === true;
-	const closed = await withTransaction(async (session) => {
-		const { store, ticket } = await loadTicketFor(
-			number,
-			actor,
-			asStaff,
-			session
-		);
-		const res = await store.records.updateOne(
-			{ _id: ticket._id, status: { $ne: TICKET_STATUS.closed } },
-			{ $set: { status: TICKET_STATUS.closed } },
-			{ session }
-		);
-		if (res.modifiedCount === 0) {
-			return null;
-		}
-		if (asStaff) {
-			await notifyUser(
-				ticket.userId,
-				ticketClosedNotification(ticket.number, store.name),
-				session
-			);
-			await queueTicketRelay(ticket, { kind: "closed" }, session, store.name);
-		}
-		return { name: store.name, ticket };
-	});
-	if (closed) {
-		const { name, ticket: changed } = closed;
-		alertStaff({
-			color: DISCORD_COLORS.closed,
-			description: changed.message,
-			ticketNumber: changed.number,
-			title: `${name} #${changed.number} Closed: ${changed.subject} (${changed.category})`,
-		});
-		await adminXpForReport(changed.number, asStaff ? actor.userId : null, {
-			answered: changed.status === TICKET_STATUS.supportReply,
-		});
-	}
+	const after = await withTransaction((session) =>
+		storeTicketClose(number, actor, { ...opts, session })
+	);
+	await after?.();
 	return {
 		number,
 		status: TICKET_STATUS.closed,

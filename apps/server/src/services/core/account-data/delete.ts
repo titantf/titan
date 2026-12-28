@@ -18,10 +18,13 @@ import {
 } from "@hype/db";
 
 import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
+import { eraseWeddings } from "../../chat/weddings";
 import { eraseDesigns } from "../../flair/own-theme/pictures";
 import { erasePieces } from "../../flair/pieces/pictures";
 import { eraseWaitingFiles } from "../../gallery/videos-upload";
+import { refundBountiesOn } from "../../game/casino/bounty-refund";
 import { leaveGuildForDeletion } from "../../guilds/account-deletion";
+import { playerLeavesStadiums } from "../../inventory/pets/stadium-exits";
 import { eraseLiveTrades } from "../../market/live-trade-close";
 import { eraseDrafts } from "../../social/draft-pictures";
 import { leaveAllGroups } from "../../social/groups/leave";
@@ -193,6 +196,33 @@ async function eraseGrowingEggs(
 	bump(tally.deleted, "pet_breedings", deletedCount);
 }
 
+/**
+ * End their marriage and drop the proposals from and to them. The plans would
+ * only empty their side of the couple: the partner stays married to nobody,
+ * and a second row with an empty side breaks the unique index.
+ */
+async function endWeddings(subject: Subject, tally: Tally): Promise<void> {
+	if (!subject.steamId) {
+		return;
+	}
+	try {
+		const { marriages, proposals } = await eraseWeddings(subject.steamId);
+		bump(tally.deleted, "marriages", marriages);
+		bump(tally.deleted, "marriage_proposals", proposals);
+	} catch {
+		tally.failed.push("marriages");
+	}
+}
+
+/** Pay back the open bounties on them: nobody can collect those any more. */
+async function endBounties(subject: Subject, tally: Tally): Promise<void> {
+	try {
+		bump(tally.deleted, "game_bounties", await refundBountiesOn(subject));
+	} catch {
+		tally.failed.push("game_bounties");
+	}
+}
+
 /** Sign the player out everywhere: site sessions and app/device sessions. */
 async function signOutEverywhere(userId: mongoose.Types.ObjectId) {
 	await Promise.all([
@@ -202,8 +232,9 @@ async function signOutEverywhere(userId: mongoose.Types.ObjectId) {
 }
 
 /**
- * Leave the guild and every group. The plans only see rows: a guild counts its
- * members, and a group needs a new owner.
+ * Leave the guild, every group and every pet stadium (#3613). The plans only
+ * see rows: a guild counts its members, a group needs a new owner, and a
+ * stadium without pets is free.
  */
 async function leaveTogether(userId: mongoose.Types.ObjectId, tally: Tally) {
 	try {
@@ -215,6 +246,11 @@ async function leaveTogether(userId: mongoose.Types.ObjectId, tally: Tally) {
 		await leaveAllGroups(userId);
 	} catch {
 		tally.failed.push("group_chat_members");
+	}
+	try {
+		await playerLeavesStadiums(userId);
+	} catch {
+		tally.failed.push("pet_stadiums");
 	}
 }
 
@@ -303,9 +339,15 @@ export async function eraseAccount(
 		tally.failed.push("events");
 	}
 	await clearNameTraces(subject, tally);
+	await endWeddings(subject, tally);
+	await endBounties(subject, tally);
 	const ownedFailed = tally.failed.length > 0;
+	// The retry finds what is left of these by the SteamID.
+	const waiting = ["game_bounties", "marriages"].filter((name) =>
+		tally.failed.includes(name)
+	);
 	if (subject.steamId) {
-		for (const plan of active) {
+		for (const plan of active.filter((p) => !waiting.includes(p.collection))) {
 			try {
 				// biome-ignore lint/performance/noAwaitInLoops: one collection at a time keeps the load low
 				await clearParty(plan, subject.steamId, tally);

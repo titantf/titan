@@ -134,6 +134,22 @@ public void Frame_HttpDeliver(DataPack pack)
 	delete fwd;
 }
 
+/**
+ * Every path starts with '/': one without it is a mistake in the plugin that asks. It is answered as offline and
+ * nothing leaves the server, so without this line nobody finds out (#3578).
+ */
+static bool Http_PathOk(Handle plugin, const char[] path)
+{
+	if (path[0] == '/')
+	{
+		return true;
+	}
+	char file[PLATFORM_MAX_PATH];
+	GetPluginFilename(plugin, file, sizeof(file));
+	LogError("%s %s asked for \"%s\": a path starts with /", PLUGIN_TAG, file, path);
+	return false;
+}
+
 void Http_Get(Handle plugin, const char[] path, StringMap query, Function fn, any data, int cacheSeconds, int waitSeconds, int freshSeconds = 0)
 {
 	PrivateForward fwd = new PrivateForward(ET_Ignore, Param_Cell, Param_Cell, Param_String, Param_Cell);
@@ -152,7 +168,7 @@ void Http_Get(Handle plugin, const char[] path, StringMap query, Function fn, an
 
 	bool offline = g_State == TitanApi_Degraded || g_State == TitanApi_Misconfigured || !Config_IsUsable();
 	JSON cached = null;
-	if (offline || path[0] != '/')
+	if (!Http_PathOk(plugin, path) || offline)
 	{
 		cached = cacheSeconds > 0 ? Http_Cached(cacheKey, 86400) : null;
 		Http_Defer(fwd, cached != null ? 200 : 0, cached, cached != null ? "" : "offline", data);
@@ -204,8 +220,8 @@ void Http_Post(Handle plugin, const char[] path, JSON body, Function fn, any dat
 {
 	PrivateForward fwd = new PrivateForward(ET_Ignore, Param_Cell, Param_Cell, Param_String, Param_Cell);
 	fwd.AddFunction(plugin, fn);
-	if (g_State == TitanApi_Degraded || g_State == TitanApi_Misconfigured || !Config_IsUsable()
-		|| path[0] != '/' || body == null)
+	if (!Http_PathOk(plugin, path) || g_State == TitanApi_Degraded || g_State == TitanApi_Misconfigured
+		|| !Config_IsUsable() || body == null)
 	{
 		Http_Defer(fwd, 0, null, body == null ? "no body" : "offline", data);
 		return;

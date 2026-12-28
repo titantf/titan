@@ -216,7 +216,8 @@ static void Effects_Tick()
 
 static bool Effects_WorksHere(const char[] kind)
 {
-	return s_bEffectsOrange || !Effect_OrangeOnly(kind);
+	return (s_bEffectsOrange || !Effect_OrangeOnly(kind))
+		&& !(Effect_LootOnly(kind) && (Seasonal_IsFarmMode() || Seasonal_IsDodgeball()));
 }
 
 /** The strongest entry of `kind` that runs now and works on this map, 0 for none. */
@@ -248,7 +249,8 @@ static void Effects_Left(int seconds, char[] out, int maxlen)
 static void Effects_SayStart(SeasonalEffect effect, int now)
 {
 	char what[192], left[32];
-	Effect_What(effect.kind, effect.percent, what, sizeof(what));
+	// The Nuke's modes: Slots_ModeAllows (titan-consumables/slots_rules.sp).
+	Effect_What(effect.kind, effect.percent, what, sizeof(what), Seasonal_IsMvM() || Seasonal_IsNormalMode());
 	Effects_Left(effect.endsAt - now, left, sizeof(left));
 	Titan_PrintPlainAll("%s%s%s (%s left): %s", TITAN_COLOR_GOLD, effect.title, TITAN_COLOR_DEFAULT, left, what);
 	LogMessage("effects: %s %d%% runs (%s), %s left", effect.kind, effect.percent, effect.title, left);

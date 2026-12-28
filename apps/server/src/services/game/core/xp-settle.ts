@@ -4,7 +4,7 @@ import { GamePlayerStateModel } from "@hype/db";
 import { progressInLevel } from "@hype/game-contract";
 
 import { careerXpOf } from "../../core/career-xp";
-import { addSeasonXp } from "../../progression/seasons/xp";
+import { addSeasonXp, seasonXpTime } from "../../progression/seasons/xp";
 import type { EventCtx } from "./registry";
 import type { ObjectId } from "./types";
 
@@ -24,13 +24,14 @@ export interface XpUser {
 export async function grantSeasonXp(ctx: EventCtx, user: XpUser, xp: number) {
 	const season = await addSeasonXp({
 		country: user.country,
-		now: ctx.receivedAt,
+		now: seasonXpTime(ctx.occurredAt, ctx.receivedAt),
 		session: ctx.session,
 		steamId: user.steamId,
 		userId: user.userId,
 		xp,
 	});
-	if (!season) {
+	// Late XP of a season that is over: the game shows the running season.
+	if (!season || season.endsAt <= ctx.receivedAt) {
 		return;
 	}
 	const p = progressInLevel(season.xp);

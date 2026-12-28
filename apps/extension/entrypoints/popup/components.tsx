@@ -26,7 +26,7 @@ export function Balances({ me }: { me: Me }) {
 
 export function ServerList({ servers }: { servers: ServerView[] }) {
 	if (servers.length === 0) {
-		return <p className="muted">No live servers right now.</p>;
+		return <p className="muted empty">No live servers right now.</p>;
 	}
 	return (
 		<ul>
@@ -42,7 +42,7 @@ export function ServerList({ servers }: { servers: ServerView[] }) {
 						<span className="truncate">
 							{s.state?.hostname || s.alias || s.address}
 						</span>
-						<span className="mono">
+						<span className="count">
 							{s.state ? `${s.state.players}/${s.state.slots}` : ""}
 						</span>
 					</a>

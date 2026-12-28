@@ -154,20 +154,24 @@ export function bookItemIds(catalog: Map<string, CatalogItem>): Set<string> {
  * Owned and total per section, as the book view counts them (`count` and
  * `total` of each section of `collectionBook(userId, "book")`), without
  * building the book: one aggregate of the player's slotted items against the
- * in-process catalogue.
+ * in-process catalogue. `unique` is the `count` of that book: an item in two
+ * sections is in both, and one item.
  */
-export async function collectionSetCounts(userId: Id): Promise<CollectorSet[]> {
+export async function collectionSetCounts(
+	userId: Id
+): Promise<{ sets: CollectorSet[]; unique: number }> {
 	const [catalog, slotted] = await Promise.all([
 		storeCatalog(),
 		ownedCounts(CollectionSlotModel, userId),
 	]);
-	return sectionMembers(catalog).map((defs) => ({
-		owned: defs.reduce(
-			(n, d) => n + ((slotted.get(d.itemId) ?? 0) > 0 ? 1 : 0),
-			0
-		),
-		total: defs.length,
-	}));
+	const has = (itemId: string) => (slotted.get(itemId) ?? 0) > 0;
+	return {
+		sets: sectionMembers(catalog).map((defs) => ({
+			owned: defs.filter((d) => has(d.itemId)).length,
+			total: defs.length,
+		})),
+		unique: [...bookItemIds(catalog)].filter(has).length,
+	};
 }
 
 /** The owner's book: what is in it and what it can hold (#1619). */

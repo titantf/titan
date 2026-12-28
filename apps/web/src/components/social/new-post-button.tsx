@@ -3,7 +3,7 @@
 import { PlusIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { fillsWindow } from "@/components/site/full-window";
 import { useMe } from "@/hooks/use-me";
@@ -30,6 +30,7 @@ export function NewPostButton() {
 	const me = useMe();
 	const pathname = usePathname();
 	const guestbook = useGuestbookTarget();
+	const button = useRef<HTMLButtonElement>(null);
 	const [open, setOpen] = useState(false);
 	const [mounted, setMounted] = useState(false);
 	if (!me.data || fillsWindow(pathname)) {
@@ -52,6 +53,7 @@ export function NewPostButton() {
 				}}
 				onFocus={preloadDialog}
 				onPointerEnter={preloadDialog}
+				ref={button}
 				title={label}
 				type="button"
 			>
@@ -59,6 +61,7 @@ export function NewPostButton() {
 			</button>
 			{mounted ? (
 				<NewPostDialog
+					finalFocus={button}
 					guestbook={guestbook}
 					key={me.data.user.id}
 					onOpenChange={setOpen}

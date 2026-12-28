@@ -1,0 +1,66 @@
+// titan-server: props and pickups of a map whose model nobody ever shipped show a big ERROR sign (titantf/titan#3709,
+// titantf/titan#3887), and a sky that does not exist draws as nothing (titantf/titan#4200).
+// They are changed before the map's entities exist. The lists are in mapprops-pure.sp.
+
+void MapProps_OnMapInit(const char[] map)
+{
+	if (!MapProps_Listed(map))
+	{
+		return;
+	}
+	char id[16], model[PLATFORM_MAX_PATH], sky[64];
+	bool newSky = MapProps_Sky(map, sky, sizeof(sky));
+	int changed = 0;
+	for (int i = EntityLump.Length() - 1; i >= 0; i--)
+	{
+		EntityLumpEntry entry = EntityLump.Get(i);
+		model[0] = '\0';
+		bool found = entry.GetNextKey("hammerid", id, sizeof(id)) != -1 && MapProps_Find(map, id, model, sizeof(model));
+		bool gone = found && model[0] == '\0';
+		if (found && !gone)
+		{
+			int key = entry.FindKey("model");
+			if (key != -1)
+			{
+				entry.Update(key, NULL_STRING, model);
+			}
+		}
+		int pickup = entry.FindKey("powerup_model");
+		if (pickup != -1)
+		{
+			entry.Get(pickup, _, _, model, sizeof(model));
+			if (MapProps_Pickup(map, model, sizeof(model)))
+			{
+				entry.Update(pickup, NULL_STRING, model);
+				changed++;
+			}
+		}
+		int skyKey = newSky ? entry.FindKey("skyname") : -1;
+		if (skyKey != -1)
+		{
+			entry.Update(skyKey, NULL_STRING, sky);
+			changed++;
+		}
+		delete entry;
+		if (found)
+		{
+			changed++;
+			if (gone)
+			{
+				EntityLump.Erase(i);
+			}
+		}
+	}
+	LogMessage("Map props: %d on %s had a model or sky that does not exist", changed, map);
+}
+
+void MapProps_OnMapStart()
+{
+	char map[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	int at = 0;
+	while (MapProps_NextFile(map, at, path, sizeof(path)))
+	{
+		AddFileToDownloadsTable(path);
+	}
+}

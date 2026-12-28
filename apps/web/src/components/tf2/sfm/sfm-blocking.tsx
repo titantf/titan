@@ -87,7 +87,7 @@ export function SfmStageTools({
 			>
 				{VIEWS.map(({ icon: Icon, id, name }) => (
 					<Choice
-						className="flex h-8 items-center gap-1.5 bg-transparent px-2.5 font-medium text-sm text-white/80 hover:bg-white/15 hover:text-white"
+						className="flex h-8 items-center gap-1.5 bg-transparent px-2.5 font-medium text-sm text-white/80 hover:bg-white/15 hover:text-white aria-pressed:bg-white aria-pressed:text-black"
 						key={id}
 						on={id === view}
 						onClick={() => onView(id)}

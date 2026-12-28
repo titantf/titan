@@ -4,7 +4,7 @@
 // missing or 0 comes back null, and the email leaves that tile out.
 import { MapPlayerStatModel, ServerPlaytimeModel } from "@hype/db";
 
-import { calculateLevel } from "../core/level";
+import { type ShownLevelSource, shownLevel } from "../core/shown-level";
 import type { BirthdayStats } from "./templates/birthday";
 
 const HOUR = 3600;
@@ -18,8 +18,7 @@ function whole(value: unknown): number | null {
 	return n > 0 ? n : null;
 }
 
-export interface BirthdayStatsSource {
-	score?: number | null;
+export interface BirthdayStatsSource extends ShownLevelSource {
 	stats?: { kills?: number | null; roundsWon?: number | null } | null;
 	steamId?: string | null;
 }
@@ -47,7 +46,7 @@ export async function birthdayStats(
 			])
 		: [null, null];
 	const xp = whole(row.score);
-	const level = xp ? calculateLevel(xp) : null;
+	const level = xp ? shownLevel(row).level : null;
 	const mapHours = whole((map?.seconds ?? 0) / HOUR);
 	const mapName = map?.mapName?.trim().slice(0, 80) ?? "";
 	return {

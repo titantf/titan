@@ -287,6 +287,14 @@ bool Slots_OpenChoice(int client, int slot, const char[] fn)
 /** Per-item game mode rules of the legacy dispatcher (and items this server can deliver). */
 bool Slots_ModeAllows(const char[] fn)
 {
+	if (Gamemode_RespawnChangesSide(fn))
+	{
+		return false; // #3734: Super Zombie Fortress makes a survivor who respawns a zombie
+	}
+	if (Gamemode_BowlingStops(fn))
+	{
+		return false; // #3900: the pins are bots, and whoever bowls would get the ones that fall
+	}
 	if (StrEqual(fn, "Item_Slender_SpecialRound") || StrEqual(fn, "Item_DrTrager")
 		|| StrEqual(fn, "Item_EscapeTicket") || StrEqual(fn, "Item_EntryTicket"))
 	{

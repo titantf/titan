@@ -19,9 +19,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
+import { SendError } from "@/components/core/send-error";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
+import { useAttemptKey } from "@/lib/attempt-keys";
+import { draftKey, draftVersion } from "@/lib/form-draft";
 import { toast } from "@/lib/toast";
 import { socialErrorToast } from "./social-feedback";
 
@@ -53,11 +58,29 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 	const router = useRouter();
 	const form = useFormErrors();
 	const editing = initial?.collection;
+	const { data: me } = useMe();
+	const attempt = useAttemptKey();
 	const [title, setTitle] = useState(editing?.title ?? "");
 	const [description, setDescription] = useState(editing?.description ?? "");
 	const [cover, setCover] = useState(editing?.coverUrl ?? "");
 	const [visibility, setVisibility] = useState<CollectionVisibility>(
 		editing?.visibility ?? "public"
+	);
+	const typed = { cover, description, title, visibility };
+	const [version] = useState(() => draftVersion(typed));
+	const clearDraft = useKeptDraft(
+		draftKey(
+			"collection-draft",
+			me?.user.id,
+			editing ? `${editing.id}:${version}` : ""
+		),
+		typed,
+		(kept) => {
+			setCover(kept.cover);
+			setDescription(kept.description);
+			setTitle(kept.title);
+			setVisibility(kept.visibility);
+		}
 	);
 	const save = useMutation({
 		mutationFn: (body: CollectionBody) =>
@@ -66,9 +89,16 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 						`/api/workshop/collections/${editing.id}`,
 						body
 					)
-				: api.post<{ id: string }>("/api/workshop/collections", body),
-		onError: socialErrorToast,
+				: api.post<{ id: string }>("/api/workshop/collections", body, {
+						idempotencyKey: attempt.keyFor(body),
+					}),
+		onError: (error) => {
+			attempt.settle(error);
+			socialErrorToast(error);
+		},
 		onSuccess: ({ id }) => {
+			attempt.reset();
+			clearDraft();
 			toast.success(editing ? "Collection saved." : "Collection created.");
 			router.push(`/workshop/collections/${id}` as Route);
 			router.refresh();
@@ -179,11 +209,16 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 				</RadioGroup>
 			</fieldset>
 			{form.summary()}
+			<SendError error={save.error} />
 			<div className="flex flex-wrap gap-2">
 				<Button busy={save.isPending} type="submit">
 					{editing ? "Save changes" : "Create collection"}
 				</Button>
-				<Link className={cn(buttonVariants({ variant: "ghost" }))} href={back}>
+				<Link
+					className={cn(buttonVariants({ variant: "ghost" }))}
+					href={back}
+					onClick={clearDraft}
+				>
 					Cancel
 				</Link>
 			</div>

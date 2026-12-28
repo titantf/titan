@@ -88,7 +88,15 @@ describe("AFK sprite in titan-effects", () => {
 	test("the return path clears the sprite", () => {
 		const back = body(sprite, "void TitanAfk_OnChanged(");
 		expect(back.slice(back.indexOf("if (!afk)"))).toContain(
-			"Emote_Remove(client, true);"
+			"AfkSprite_Gone(client);"
+		);
+	});
+
+	test("coming back clears the sprite first, then shows the player's own emote (#3875)", () => {
+		const gone = body(sprite, "void AfkSprite_Gone(");
+		expect(gone).toContain("Emote_Remove(client, true);");
+		expect(gone.indexOf("Emote_Remove(client, true);")).toBeLessThan(
+			gone.indexOf("Emote_Show(client);")
 		);
 	});
 
@@ -122,7 +130,7 @@ describe("AFK sprite in titan-effects", () => {
 		);
 		const sweep = body(emote, "public Action Timer_EmoteAfkSweep(");
 		expect(sweep).toContain("EmotePure_SweepClears(");
-		expect(sweep).toContain("Emote_Remove(client, true);");
+		expect(sweep).toContain("AfkSprite_Gone(client);");
 		expect(sweep).toContain("return Plugin_Continue;");
 	});
 

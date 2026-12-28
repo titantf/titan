@@ -89,7 +89,9 @@ export function runsText(
 	nameOf: (number: number) => string
 ): string {
 	const { modeOnly, runs, state, wants } = server;
-	const now = runs === null ? "Not running" : `Runs ${nameOf(runs)}`;
+	// Switched off, it is on the server without being loaded.
+	const verb = state === "off" ? "Has" : "Runs";
+	const now = runs === null ? "Not running" : `${verb} ${nameOf(runs)}`;
 	const next =
 		wants === null || wants === runs || state === "off"
 			? ""

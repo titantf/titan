@@ -31,7 +31,10 @@ import {
 	questReportBodySchema,
 } from "@hype/contracts/contracts-hub";
 import { HUB_FACETS, HUB_SORTS } from "@hype/contracts/contracts-hub-view";
-import { HubViewSchema } from "@hype/contracts/contracts-hub-view-schema";
+import {
+	HubQuerySchema,
+	HubViewSchema,
+} from "@hype/contracts/contracts-hub-view-schema";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -84,6 +87,7 @@ export const hubRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description: `Every contract run (open and the 20 most recent) and active daily contract of the signed-in player, the live Contract market (offered, or locked with the reason), the server clock, the side contract count and the daily contract drop timer. Visitors get the market only. Filters are comma lists in the query (${HUB_FACETS.join(", ")}; OR inside one, AND across them), \`q\` searches the text and \`sort\` is one of ${HUB_SORTS.join(", ")}. \`status\` defaults to new,active,ready (\`any\` for all). \`use=saved\` applies the view saved with PUT /view instead. \`view\` in the answer holds the matching ids in order and the count of every filter value; \`contracts\` always holds them all.`,
+			query: HubQuerySchema,
 			response: ContractsHubSchema,
 			summary: "Contracts hub",
 			tags: TAGS,

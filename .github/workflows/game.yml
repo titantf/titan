@@ -56,6 +56,10 @@ jobs:
       # game/server/plugins/randomizer/pin.env with titan's patch.
       - name: Compile Randomizer (SM 1.12)
         run: bash game/scripts/compile-randomizer.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins/randomizer.smx
+      # JSE Tracker (titantf/titan#3540): upstream's source at the commit in
+      # game/server/plugins/jse-tracker/pin.env with titan's patch.
+      - name: Compile JSE Tracker (SM 1.12)
+        run: bash game/scripts/compile-jse-tracker.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins/jse_tracker.smx
       # Ultimate Mapchooser (vendored upstream source with UMC_DEBUG 0,
       # titantf/titan#827): the ten plugins the x1000 Hub loads.
       - name: Compile Ultimate Mapchooser (SM 1.12)
@@ -87,6 +91,8 @@ jobs:
         run: python3 game/server/plugins_back_test.py && bash -n game/server/plugins-back.sh
       - name: Plugins uploaded in the portal (plugin_uploads.py)
         run: python3 game/server/plugin_uploads_test.py
+      - name: Dodgeball on Workshop maps (dodgeball_maps.py)
+        run: python3 game/server/dodgeball_maps_test.py
       - name: Old mission archive on the servers (mission_archive.py)
         run: python3 game/server/mission_archive_test.py && bash -n game/server/setup-mission-renames.sh
       - name: Weapon config updater (weapon-config-pull.py)
@@ -97,6 +103,8 @@ jobs:
         run: python3 game/server/stac_watch_test.py
       - name: Staff alerts (staff-alert.py)
         run: python3 game/server/staff_alert_test.py
+      - name: Logs in memory (log-memory.sh)
+        run: python3 game/server/log_memory_test.py && bash -n game/server/log-memory.sh && sh -n game/server/log-memory-install.sh
       - name: Health check (health-check.sh)
         run: python3 game/server/health_check_test.py && bash -n game/server/health-check.sh && sh -n game/server/health-check-install.sh
       - name: Files behind main (files-check.py)

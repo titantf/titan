@@ -113,4 +113,6 @@ void Test_NewMission()
 	AssertFalse("no mission name", Heads_NewMission(last, sizeof(last), ""));
 	AssertTrue("another mission on the same map", Heads_NewMission(last, sizeof(last), "mvm_decoy_expert1"));
 	AssertStrEq("remembered", last, "mvm_decoy_expert1");
+	last[0] = '\0'; // it was won
+	AssertTrue("the same mission again after its win", Heads_NewMission(last, sizeof(last), "mvm_decoy_expert1"));
 }

@@ -3,7 +3,8 @@
 // (routes/discord-chat.ts), and hands in what members write in the channel.
 //
 // - Out: every line that goes to all servers, from the game and the website.
-//   A line that came from Discord never goes back.
+//   A line that came from Discord never goes back. The last place the bot sent
+//   is kept, so after a restart it goes on from there (titantf/titan#3493).
 // - In: one stored line per Discord message, in Global. The game servers and
 //   the website read it like any other line, marked "Discord". It names nobody
 //   (no mentions). Its id is made from the Discord message id, so a message
@@ -19,6 +20,7 @@ import {
 } from "@hype/contracts/chat-discord";
 import {
 	ChatMessageModel,
+	DiscordChatPlaceModel,
 	GLOBAL_CHAT_CHANNEL,
 	mongoose,
 	ProfileModel,
@@ -52,7 +54,7 @@ const LISTEN_LIMIT = 30;
 /** After a break, lines older than this are not posted to Discord any more. */
 const CATCH_UP_MS = 2 * 60_000;
 /** A Discord message handed in later than this is dropped. */
-const LATE_MS = 60_000;
+const LATE_MS = CATCH_UP_MS;
 /** Lines one member may send, and all members together, per window. */
 const WINDOW_MS = 10_000;
 const MEMBER_MAX = 5;
@@ -144,41 +146,78 @@ const missedRows = (lastId: string): Promise<ChatLiveRow[]> =>
 		.lean<ChatLiveRow[]>()
 		.exec();
 
+/** The lines after a place. `seq` null: more may be left in the database. */
+async function rowsAfter(
+	lastId: string,
+	seq: number | null
+): Promise<{ rows: ChatLiveRow[]; seq: number | null }> {
+	const hub = chatHub();
+	const got = seq === null ? null : hub.collect(seq, wanted, LISTEN_LIMIT);
+	if (got && !got.gap) {
+		return { rows: rowsOf(got.entries), seq: got.seq };
+	}
+	// Taken before the read: what commits during it is replayed next.
+	const head = got?.seq ?? hub.head();
+	const rows = await missedRows(lastId);
+	return { rows, seq: rows.length === LISTEN_LIMIT ? null : head };
+}
+
+const PLACE_ID = "global";
+
+/** The bot has posted every line up to `lastId`. Never goes back. */
+const keepPlace = (lastId: string) =>
+	DiscordChatPlaceModel.updateOne(
+		{ _id: PLACE_ID },
+		{ $max: { lastId } },
+		{ upsert: true }
+	);
+
+const lastPlace = async (): Promise<string | undefined> =>
+	(await DiscordChatPlaceModel.findById(PLACE_ID).lean())?.lastId;
+
+/** The cursor of a place; without `seq` the next call reads what it missed. */
+const cursorAt = (lastId: string, seq: number | null): string =>
+	seq === null ? lastId : `${lastId}.${chatHub().cursor(seq)}`;
+
 /**
- * Lines for the Discord channel after `cursor`; without one, no lines and the
- * cursor of now. With nothing to say the call stays open for a while. The
- * cursor works as for the game servers (services/game/players-chat/chat.ts):
- * after an API restart a line can come twice, so the bot drops known ids.
+ * Lines for the Discord channel after `cursor`. Sending a cursor says that all
+ * lines up to it are posted; `done` says only that, for a bot that stops. A
+ * call without one, from a bot that just started, answers at once with what
+ * came after the last cursor sent. With nothing to say any other call stays
+ * open for a while. The cursor works as for the game servers
+ * (services/game/players-chat/chat.ts): after an API restart a line can come
+ * twice, so the bot drops known ids.
  */
 export async function listenForDiscord(input: {
 	cursor?: string;
+	done?: boolean;
 	signal?: AbortSignal;
 	wait?: number;
 }): Promise<DiscordChatLines> {
 	await ensureChatFeed();
 	const hub = chatHub();
 	const from = CHAT_RELAY_CURSOR_RE.exec(input.cursor ?? "");
-	if (!from) {
+	if (from) {
+		await keepPlace(from[1] as string);
+		if (input.done) {
+			return { cursor: from[0], lines: [] };
+		}
+	}
+	const place = from ? from[1] : await lastPlace();
+	if (!place) {
 		const now = mongoose.Types.ObjectId.createFromTime(
 			Math.floor(Date.now() / 1000)
 		);
 		return { cursor: `${String(now)}.${hub.cursor()}`, lines: [] };
 	}
-	let lastId = from[1] as string;
-	let seq = hub.parse(from[2]);
-	const deadline = Date.now() + (input.wait ?? LISTEN_MS);
+	let lastId = place;
+	let seq = from ? hub.parse(from[2]) : null;
+	const deadline = Date.now() + (from ? (input.wait ?? LISTEN_MS) : 0);
 	for (;;) {
-		const got = seq === null ? null : hub.collect(seq, wanted, LISTEN_LIMIT);
-		let rows: ChatLiveRow[];
-		if (got === null || got.gap) {
-			// Taken before the read: what commits during it is replayed next.
-			seq = got?.seq ?? hub.head();
-			// biome-ignore lint/performance/noAwaitInLoops: one catch-up read per gap
-			rows = await missedRows(lastId);
-		} else {
-			({ seq } = got);
-			rows = rowsOf(got.entries);
-		}
+		// biome-ignore lint/performance/noAwaitInLoops: one read after the other
+		const next = await rowsAfter(lastId, seq);
+		const { rows } = next;
+		({ seq } = next);
 		lastId = newestId(rows, lastId);
 		const lines = rows.length > 0 ? await toDiscord(rows) : [];
 		const left = deadline - Date.now();
@@ -188,9 +227,11 @@ export async function listenForDiscord(input: {
 			input.signal?.aborted ||
 			isDraining()
 		) {
-			return { cursor: `${lastId}.${hub.cursor(seq)}`, lines };
+			return { cursor: cursorAt(lastId, seq), lines };
 		}
-		await hub.changed(left, input.signal);
+		if (seq !== null) {
+			await hub.changed(left, input.signal);
+		}
 	}
 }
 
@@ -291,6 +332,11 @@ export async function postDiscordLine(input: {
 	if (Date.now() - sentAt(input.messageId) > LATE_MS) {
 		return "late";
 	}
+	const _id = discordLineId(input.messageId);
+	// Before the limits: a bot that restarted hands in what it already had.
+	if (await ChatMessageModel.exists({ _id })) {
+		return "duplicate";
+	}
 	const hash = sha256(input.discordId).slice(0, 16);
 	if (await tooMany(hash)) {
 		return "limited";
@@ -302,7 +348,7 @@ export async function postDiscordLine(input: {
 	const { discordName, discordUsername } = discordNames(input);
 	try {
 		await ChatMessageModel.create({
-			_id: discordLineId(input.messageId),
+			_id,
 			channel: GLOBAL_CHAT_CHANNEL,
 			discordName,
 			global: true,

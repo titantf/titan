@@ -42,11 +42,5 @@ export function registerGroupQuests(): void {
 		keyOf: steamKey,
 		sections: ["groupQuests"],
 	});
-	// Somebody leads a party now. Members read it when they open the menu.
-	registerRevWatch({
-		collection: "parties",
-		fields: ["leaderSteamId"],
-		keyOf: ({ leaderSteamId }) => steamKey({ steamId: leaderSteamId }),
-		sections: ["groupQuests"],
-	});
+	// Who joins or leaves a party: services/servers/party/contracts.ts.
 }

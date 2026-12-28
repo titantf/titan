@@ -4,13 +4,13 @@ import type { CardDef } from "./card-series";
 
 const S4_ART = "https://titan.tf/art/cards/series4";
 
-const BY_SARAH = "SFM art by Sarah.";
+const CREDIT = "SFM art by AstralFaif.";
 
-/** One of the banners of the old titan.tf front page, captioned "SFM by Sarah". */
-export const BANNER = `It was a banner on the old titan.tf front page, captioned "SFM by Sarah".`;
+/** One of the banners of the old titan.tf front page. */
+export const BANNER = "It was a banner on the old titan.tf front page.";
 
-/** One of her full-size renders that was never a front page banner. */
-export const ORIGINAL = "Cut from her full-size original render.";
+/** One of the full-size renders that was never a front page banner. */
+export const ORIGINAL = "Cut from their full-size original render.";
 
 export const exCard = (
 	legacyId: number,
@@ -20,7 +20,7 @@ export const exCard = (
 	where: string,
 	quality: CardDef["quality"]
 ): CardDef => ({
-	description: `${scene} ${where} ${BY_SARAH}`,
+	description: `${scene} ${where} ${CREDIT}`,
 	image: `${S4_ART}/${slug}.png`,
 	legacyId,
 	name: `Trading Card Series 4: ${name}`,

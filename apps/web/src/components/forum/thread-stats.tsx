@@ -94,12 +94,12 @@ export function Stats({ detail }: { detail: ThreadDetail }) {
 	return (
 		<section className="relative space-y-3 rounded-2xl bg-card p-4">
 			<SnowCap />
-			<dl className="grid grid-cols-4 gap-2 text-center">
+			<dl className="grid grid-cols-4 gap-2 text-center max-sm:gap-1">
 				{items.map(({ icon: Icon, label, value }) => (
-					<div key={label}>
-						<dt className="flex items-center justify-center gap-1 text-muted-foreground text-xs">
+					<div className="flex flex-col justify-between" key={label}>
+						<dt className="flex items-center justify-center gap-1 text-muted-foreground text-xs max-sm:flex-col max-sm:text-[11px]">
 							<Icon className="size-3.5" />
-							<span className="hidden sm:inline">{label}</span>
+							<span>{label}</span>
 						</dt>
 						<dd className="font-semibold text-lg tabular-nums">
 							<Num value={value} />
@@ -108,9 +108,10 @@ export function Stats({ detail }: { detail: ThreadDetail }) {
 				))}
 			</dl>
 			{stats.commenters.length > 0 ? (
-				<div className="space-y-1.5">
+				<div>
 					<p className="text-muted-foreground text-xs">Commenters</p>
-					<div className="flex flex-wrap gap-1.5">
+					{/* Room above: a worn hat or effect stands out of the picture. */}
+					<div className="mt-4 flex flex-wrap gap-x-2.5 gap-y-4">
 						{stats.commenters.map(({ author, comments }) =>
 							author.steamId ? (
 								<PlayerLink

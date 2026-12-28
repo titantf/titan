@@ -472,8 +472,9 @@ void Mentions_Apply(int client, char[] message, int maxlen, bool teamOnly)
 			from = at + 1;
 			continue;
 		}
-		// A team line is only told to the teammates who can read it.
-		if (target != client && !told[target] && (!teamOnly || GetClientTeam(target) == GetClientTeam(client)))
+		// Only told to players who get the line: the team of a team line, nobody who hides the chat or muted the author.
+		if (target != client && !told[target] && !g_Cache[target].hideChat && !IsClientMuted(target, client)
+			&& (!teamOnly || GetClientTeam(target) == GetClientTeam(client)))
 		{
 			told[target] = true;
 			char author[MAX_NAME_LENGTH];

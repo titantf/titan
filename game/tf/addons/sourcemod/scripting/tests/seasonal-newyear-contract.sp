@@ -1,6 +1,7 @@
 // Tests of the New Year contract (titantf/titan#1684): when the notice goes out,
 // which midnights have just passed (titan-seasonal/newyear_pure.sp) and who
-// counts for one (titan-law/newyear_pure.sp).
+// counts for one (titan-law/newyear_pure.sp); and which other texts the countdown's
+// line on the HUD makes way for (#3254, titan-seasonal/newyear_show_pure.sp).
 // Part of test-titan-seasonal.sp, which includes it.
 
 #define TOKYO 1798729200 // 2026-12-31 15:00 UTC
@@ -10,6 +11,20 @@ void NewYearContract_RunTests()
 	Tests_Run("New Year notice", Test_NewYearNotice);
 	Tests_Run("New Year midnight passed", Test_NewYearPassed);
 	Tests_Run("New Year show counts once", Test_NewYearLawStep);
+	Tests_Run("New Year line makes way for news", Test_NewYearHud);
+}
+
+void Test_NewYearHud()
+{
+	AssertTrue("a new wave or a level-up", NY_HudCovers(-1.0, TITAN_HUD_NEWS_Y));
+	AssertTrue("a text over its second line", NY_HudCovers(-1.0, 0.35));
+	AssertTrue("not a Legend's, over it", !NY_HudCovers(-1.0, TITAN_HUD_TOP_Y));
+	AssertTrue("not a tank's, under it", !NY_HudCovers(-1.0, TITAN_HUD_TANK_Y));
+	AssertTrue("not a REM's, under it", !NY_HudCovers(-1.0, TITAN_HUD_MUSIC_Y));
+	AssertTrue("not one at the side", !NY_HudCovers(0.03, TITAN_HUD_NEWS_Y));
+	AssertEq("as long as a new wave shows", NY_HudWait(5.5), 6);
+	AssertEq("never for long", NY_HudWait(600.0), NY_HUD_WAIT_MOST);
+	AssertEq("nothing to wait for", NY_HudWait(0.0), 0);
 }
 
 void Test_NewYearNotice()

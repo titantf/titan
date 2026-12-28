@@ -112,7 +112,12 @@ static void Bhop_Save(int client, any choice)
 	bool on = choice == BHOP_SWITCH ? !g_bBhopWanted[client] : choice == 1;
 	TitanAPI_SetSetting(client, "bunnyHop", on ? 1 : 0);
 	Bhop_Set(client, on);
-	if (!CommandExists("sm_bhop_enabled"))
+	if (CommandExists("sm_autohop"))
+	{
+		// Bunny Hop and Combat Surf maps: Classic Movement hops there, with its own switch.
+		Players_Reply(client, "Bunny hopping is %s for you on other maps. This map has its own switch: !autohop.", on ? "on" : "off");
+	}
+	else if (!CommandExists("sm_bhop_enabled"))
 	{
 		Players_Reply(client, "Bunny hopping is %s for you. This map has none; it counts where it does, such as Deathrun.", on ? "on" : "off");
 	}

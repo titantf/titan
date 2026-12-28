@@ -173,7 +173,8 @@ async function setsOf(userId: Id): Promise<number> {
 /**
  * The trading card sets a player crafted, per series (#207), from the item
  * log: a craft uses up one of each card, so a series was crafted as often as
- * its least used card. Single cards a Chemistry Set used up make no set.
+ * its least used card. Single cards a Chemistry Set used up make no set. Cards
+ * added to a set later do not take away the sets crafted before (`first`).
  */
 export async function cardSetsOf(
 	userId: Id,
@@ -195,9 +196,9 @@ export async function cardSetsOf(
 	)
 		.session(session)
 		.lean<{ _id: Id; legacyId?: number | null }[]>();
-	return CARD_SERIES.flatMap(({ id, set }) => {
+	return CARD_SERIES.flatMap(({ first, id, set }) => {
 		const counts = cards
-			.filter((card) => inLegacySet(card.legacyId, set))
+			.filter((card) => inLegacySet(card.legacyId, first ?? set))
 			.map((card) => used.get(String(card._id)) ?? 0);
 		const crafted = counts.length > 0 ? Math.min(...counts) : 0;
 		return crafted > 0 ? [{ crafted, series: id }] : [];

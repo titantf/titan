@@ -91,6 +91,11 @@ export function createTicketForms(deps: TicketFormsDeps): TicketForms {
 		if (status === "not_linked") {
 			return context.notLinked(NOT_LINKED);
 		}
+		if (status === "banned") {
+			return notice(
+				`Your Titan account is banned, so nothing was sent. You can see the ban and appeal it at ${context.site("/banned")}.`
+			);
+		}
 		if (status === "rate_limited" || !ticket) {
 			return notice(
 				"You opened several tickets in a short time. Try again in ten minutes."

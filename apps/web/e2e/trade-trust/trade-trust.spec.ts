@@ -10,6 +10,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { ROLE_USERS, SCREENSHOT_DIR } from "../env";
 import { forceTheme } from "../fixtures";
 import { openSession, type Session } from "../flows/helpers";
+import { quietNetwork } from "../quiet-network";
 import { loadSeedIds } from "../routes";
 import { inDatabase } from "../two-step/kit";
 
@@ -228,7 +229,13 @@ test("the player reads why and until when, and appeals once", async () => {
 	const { api, page } = people.player;
 	await page.goto("/trade-ban");
 	await expect(page.getByText(BAN_REASON).first()).toBeVisible();
-	await page.getByLabel("Appeal this trade ban").fill(APPEAL);
+	const box = page.getByLabel("Appeal this trade ban");
+	await quietNetwork(page, 6000);
+	await box.fill(APPEAL);
+	await page.waitForTimeout(300);
+	// The text outlives a refresh (#3394).
+	await page.reload();
+	await expect(box).toHaveValue(APPEAL, { timeout: 30_000 });
 	await shoot(page, "12-player-trade-ban");
 	await page.getByRole("button", { name: "Send appeal" }).click();
 	await expect(page.getByText("Your appeal waits for staff")).toBeVisible();

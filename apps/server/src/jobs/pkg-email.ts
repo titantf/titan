@@ -3,6 +3,10 @@
 // daily digests and news that are due (services/email, services/updates/email).
 import { sendBirthdayEmails } from "../services/email/birthdays";
 import { sendDailyDigests } from "../services/email/digest";
+import {
+	EMAIL_FAILED_ALERT,
+	failedEmailsText,
+} from "../services/email/failed-alert";
 import { sendMonthlyRecapEmails } from "../services/email/monthly-recap";
 import { dispatchEmails } from "../services/email/outbox";
 import { sendSeasonResultEmails } from "../services/email/season-result";
@@ -23,10 +27,7 @@ export const emailSend = defineJob({
 			ctx.log("emails dispatched", { ...stats });
 		}
 		if (stats.failed > 0) {
-			await ctx.alert(
-				"email-failed",
-				`${stats.failed} email(s) failed for good; see email.send_failed logs`
-			);
+			await ctx.alert(EMAIL_FAILED_ALERT, failedEmailsText(stats.failed));
 		}
 		return stats;
 	},

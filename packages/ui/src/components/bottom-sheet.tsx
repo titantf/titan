@@ -308,9 +308,14 @@ export function BottomSheet({
 								</div>
 							) : null}
 						</div>
-						<DialogPrimitive.Close className="sr-only">
-							Close
-						</DialogPrimitive.Close>
+						{/* Seen only while the keyboard is on it: fingers pull the handle. */}
+						<span className="absolute top-2 right-3 z-10">
+							<DialogPrimitive.Close className="sr-only rounded-full outline-none focus-visible:not-sr-only focus-visible:ring-2 focus-visible:ring-ring">
+								<span className="block rounded-full bg-popover px-3 py-1 font-medium text-popover-foreground text-sm">
+									Close
+								</span>
+							</DialogPrimitive.Close>
+						</span>
 					</div>
 					{children}
 				</DialogPrimitive.Popup>

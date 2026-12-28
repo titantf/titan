@@ -1,6 +1,8 @@
 "use client";
 
 import type { CatalogPage } from "@hype/contracts/item-catalog-schemas";
+import { PET_ITEM_TYPE } from "@hype/contracts/pets";
+import { PETDEX_PATH } from "@hype/contracts/pets/picture";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	type InfiniteData,
@@ -9,7 +11,7 @@ import {
 } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useCallback, useTransition } from "react";
+import { type ReactNode, useCallback, useTransition } from "react";
 
 import {
 	InfiniteEnd,
@@ -74,9 +76,12 @@ function useCatalogList(
  */
 export function CatalogBrowser({
 	data,
+	pets,
 	state,
 }: {
 	data: CatalogPageData;
+	/** The pets that match the search, which are in the Petdex (#3608). */
+	pets?: ReactNode;
 	state: CatalogListState;
 }) {
 	const router = useRouter();
@@ -85,6 +90,10 @@ export function CatalogBrowser({
 
 	const navigate = useCallback<CatalogNavigate>(
 		(patch, { replace = false } = {}) => {
+			if (patch.type === PET_ITEM_TYPE) {
+				startTransition(() => router.push(PETDEX_PATH as Route));
+				return;
+			}
 			const href = catalogListHref(state, patch) as Route;
 			startTransition(() => {
 				if (replace) {
@@ -121,6 +130,7 @@ export function CatalogBrowser({
 				state={state}
 				total={page.total}
 			/>
+			{pets}
 			<section
 				aria-busy={pending}
 				aria-labelledby="catalog-results-title"
@@ -144,7 +154,7 @@ export function CatalogBrowser({
 						{countLabel(page.total, "item")}
 					</p>
 				</div>
-				{items.length === 0 ? (
+				{items.length === 0 && !pets ? (
 					<CatalogNoResults
 						onClear={() =>
 							navigate({ ...DEFAULT_LIST_STATE, sort: state.sort })

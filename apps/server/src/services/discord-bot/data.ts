@@ -221,8 +221,12 @@ export async function findPlayer(key: string): Promise<PlayerLookup> {
 				.select(RANK_PROJECTION)
 				.lean<RankProfile | null>()
 		: // Most players have no handle: fall back to the exact Steam name ({name}
-			// index), the highest scoring one when several share it.
-			await ProfileModel.findOne({ name: key.trim() })
+			// index), the highest scoring one when several share it. A private
+			// profile must not hide a public player of the same name.
+			await ProfileModel.findOne({
+				name: key.trim(),
+				"settings.privateProfile": { $ne: true },
+			})
 				.sort({ score: -1 })
 				.select(RANK_PROJECTION)
 				.lean<RankProfile | null>();

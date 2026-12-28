@@ -12,10 +12,12 @@ import type {
 } from "@hype/contracts/progression";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "heroui-native/button";
+import { useEffect } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { ContractRow } from "@/components/contract-row";
-import { CurrencyAmount, CurrencyIcon } from "@/components/currency-amount";
+import { CurrencyAmount } from "@/components/currency-amount";
+import { DailyTaskRow } from "@/components/daily-task-row";
 import {
 	LinkRow,
 	Pill,
@@ -31,15 +33,19 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
 import {
-	dailyRewardLabel,
-	dailyTaskAction,
+	taskReopened,
 	weeklyClaimPath,
 	weeklyTierView,
 	withWeeklyClaimed,
 } from "@/lib/dailies";
 import { formatCountdown, formatNumber } from "@/lib/format";
-import { openLink, openTarget } from "@/lib/navigate";
-import { currentPass, openContracts, passStage } from "@/lib/progress";
+import { openTarget } from "@/lib/navigate";
+import {
+	currentPass,
+	openContracts,
+	passStage,
+	questNote,
+} from "@/lib/progress";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -52,7 +58,9 @@ function useClaimDaily() {
 		DailyClaimResponse,
 		Awaited<ReturnType<typeof snapshot>>
 	>({
-		invalidate: () => [keys.me()],
+		// Refused for a player who left the group: that is asked again.
+		invalidate: (task) =>
+			task === "steamGroup" ? [keys.me(), keys.steamGroup()] : [keys.me()],
 		onError: (_error, _task, saved) => rollback(queryClient, saved),
 		onMutate: async (task) => {
 			const saved = await snapshot(queryClient, [keys.dailies()]);
@@ -130,8 +138,15 @@ function WeeklyTier({
 	const view = weeklyTierView(tier, weeklyHours);
 	return (
 		<View className="flex-1 items-center gap-2 rounded-lg border border-border bg-surface p-2">
-			<View accessibilityLabel={view.label} accessible className="items-center">
+			<View
+				accessibilityLabel={`${view.label}. Reward: ${tier.reward}`}
+				accessible
+				className="items-center"
+			>
 				<Text className="font-semibold text-foreground">{tier.hours}h</Text>
+				<Text className="text-center text-foreground text-xs">
+					{tier.reward}
+				</Text>
 				<Text className="text-muted text-xs">{view.text}</Text>
 			</View>
 			{view.claim ? (
@@ -151,7 +166,15 @@ function WeeklyTier({
 function Dailies({ state }: { state: DailiesState }) {
 	const claim = useClaimDaily();
 	const claimWeekly = useClaimWeekly();
+	const queryClient = useQueryClient();
 	const now = useNow();
+	const { tasks } = state;
+	// The screen stayed open past a reset: the button comes with the answer.
+	useEffect(() => {
+		if (taskReopened(tasks, now)) {
+			queryClient.invalidateQueries({ queryKey: keys.dailies() });
+		}
+	}, [now, queryClient, tasks]);
 	return (
 		<View>
 			<SectionTitle
@@ -170,25 +193,14 @@ function Dailies({ state }: { state: DailiesState }) {
 				/>
 			</View>
 			<View className="border-border border-t">
-				{state.tasks.map((task) => (
-					<View
-						className="flex-row items-center gap-3 border-border border-b px-4 py-3"
+				{tasks.map((task) => (
+					<DailyTaskRow
+						claiming={claim.isPending && claim.variables === task.key}
 						key={task.key}
-					>
-						<View className="flex-1">
-							<Text className="text-foreground text-sm">{task.title}</Text>
-							<Text className="text-muted text-xs">
-								{task.available
-									? task.hint
-									: `Claimed · resets in ${task.resetsAt ? formatCountdown(task.resetsAt, now) : "24h"}`}
-							</Text>
-						</View>
-						<DailyTaskAction
-							claiming={claim.isPending && claim.variables === task.key}
-							onClaim={() => claim.mutate(task.key)}
-							task={task}
-						/>
-					</View>
+						now={now}
+						onClaim={() => claim.mutate(task.key)}
+						task={task}
+					/>
 				))}
 			</View>
 			<View className="flex-row gap-2 px-4 pt-3">
@@ -289,48 +301,6 @@ function Battlepass({
 	);
 }
 
-/** Claim (manual tasks), Go to the task (automatic ones) or Done. */
-function DailyTaskAction({
-	claiming,
-	onClaim,
-	task,
-}: {
-	claiming: boolean;
-	onClaim: () => void;
-	task: DailyTask;
-}) {
-	const action = dailyTaskAction(task);
-	if (action === "done") {
-		return <Pill>Done</Pill>;
-	}
-	if (action === "go") {
-		return (
-			<Button
-				accessibilityHint="The reward is collected automatically once the task is done"
-				accessibilityLabel={`Go to ${task.title} (${dailyRewardLabel(task.gems)})`}
-				onPress={() => openLink(task.href)}
-				size="sm"
-				variant="secondary"
-			>
-				<Button.Label>Go</Button.Label>
-			</Button>
-		);
-	}
-	return (
-		<Button
-			accessibilityLabel={`Claim ${dailyRewardLabel(task.gems)} for ${task.title}`}
-			isDisabled={claiming}
-			onPress={onClaim}
-			size="sm"
-		>
-			{task.gems === null ? null : <CurrencyIcon currency="gems" />}
-			<Button.Label>
-				{task.gems === null ? "Claim" : `+${task.gems}`}
-			</Button.Label>
-		</Button>
-	);
-}
-
 export default function ProgressScreen() {
 	const userId = useUserId();
 	const now = useNow();
@@ -401,6 +371,9 @@ export default function ProgressScreen() {
 								{formatNumber(Math.min(quest.progress, quest.points))} /{" "}
 								{formatNumber(quest.points)}
 							</Text>
+							{questNote(quest) ? (
+								<Text className="text-muted text-xs">{questNote(quest)}</Text>
+							) : null}
 						</View>
 					))}
 				</View>

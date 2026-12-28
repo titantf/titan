@@ -177,11 +177,16 @@ export const profileInsightsJob = defineJob({
 	timeoutMs: 30 * 60_000,
 });
 
-/** Couples who married on this day of an earlier year (#1739). */
+/**
+ * Couples who married on this day of an earlier year (#1739). A run that comes
+ * late is still for the day of its slot: that day is a year away otherwise.
+ */
 export const weddingAnniversariesJob = defineJob({
+	catchUp: true,
 	name: "wedding-anniversaries",
+	resume: true,
 	async run(ctx) {
-		const result = await shareAnniversaries(ctx.startedAt);
+		const result = await shareAnniversaries(ctx.slot ?? ctx.startedAt);
 		ctx.log("posted", { ...result });
 		return result;
 	},

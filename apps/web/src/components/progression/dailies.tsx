@@ -93,7 +93,7 @@ function TaskRow({
 	claiming: boolean;
 }) {
 	const title =
-		task.key === "post" && task.available
+		task.key === "post" && task.available && streakDay > 0
 			? `${task.title} (Day ${streakDay})`
 			: task.title;
 	let status: React.ReactNode;
@@ -144,7 +144,9 @@ function TaskRow({
 				) : null}
 			</div>
 			{task.gems === null ? (
-				<Badge variant="outline">Streak reward</Badge>
+				<Badge variant="outline">
+					{streakDay > 0 ? "Streak reward" : "Starts your streak"}
+				</Badge>
 			) : (
 				<Badge className="font-mono" variant="outline">
 					<GemsIcon aria-hidden="true" />

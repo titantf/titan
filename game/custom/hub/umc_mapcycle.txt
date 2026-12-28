@@ -160,10 +160,11 @@
         "workshop_3472398119" { "display" "vip_idol_b13l (Mobster VIP)" }
         "workshop_3596258814" { "display" "vip_snowswept_b5 (Mobster VIP)" }
         "workshop_3484046766" { "display" "vip_vineyard_rc1l (Mobster VIP)" }
-        "workshop_3854437318" { "display" "br_bigcity_royale_v5 (Battle Royale)" }
+        "workshop_3854437318" { "display" "br_bigcity_royale_v7 (Battle Royale)" }
         "workshop_3584370096" { "display" "boss_roaring_knight (Boss Fight)" }
         "workshop_3854677128" { "display" "tycoon_factory (Minigames)" }
-        "workshop_2940990507" { "display" "mre_highschool_a8d2 (Adventure)" }
+        // Off (titantf/titan#3419): most players cannot load this map.
+        // "workshop_2940990507" { "display" "mre_highschool_a8d2 (Adventure)" }
         "workshop_3390727429" { "display" "pa_futurecop_v4_6 (Casual)" }
         "workshop_3723170839" { "display" "cr_underpass_b1 (Casual)" }
         "workshop_3849877005" { "display" "cp_dustbowl_infinity (Casual)" }
@@ -210,7 +211,7 @@
         "cp_orange_transition_v2" {}
         "workshop_2325686639" { "display" "cp_orange_x6" }
         "workshop_2673993707" { "display" "cp_orange_zn1" }
-        "workshop_2686896669" { "display" "cp_orange_zn1_winter" }
+        "workshop_2686896669" { "display" "cp_orange_zn1_winter4" }
         "dm_bigcity" {}
         "ctf_2fooooooooooooooooort_rc3" {}
         "ctf_2fort" {}
@@ -222,14 +223,14 @@
         "plr_highertower_extended" {}
         "plr_hightower" {}
         "plr_hightower_event" {}
-        "workshop_1942626656" { "display" "plr_desertbus" }
-        "workshop_2623801856" { "display" "plr_desertbus_event" }
-        "workshop_2546962370" { "display" "plr_medieval_hightower" }
-        "workshop_2785348269" { "display" "ctf_2fort_doublebridge" }
+        "workshop_1942626656" { "display" "plr_desertbus_rc2" }
+        "workshop_2623801856" { "display" "plr_desertbus_event_rc2" }
+        "workshop_2546962370" { "display" "plr_medieval_hightower_b3" }
+        "workshop_2785348269" { "display" "ctf_2bridgefort" }
         // "workshop_2245378170" { "display" "cp_badmap_a16" }  // gone from the Steam Workshop (#708)
-        "workshop_2373473810" { "display" "ctf_turbine_destructible" }
-        "workshop_2518358512" { "display" "plr_hightower_destructible" }
-        "workshop_2222256262" { "display" "ctf_2fort_destructible" }
+        "workshop_2373473810" { "display" "ctf_turbine_destructible_v2" }
+        "workshop_2518358512" { "display" "plr_hightower_destructible_v2" }
+        "workshop_2222256262" { "display" "ctf_2fort_destructible_v3" }
     }
     
     "Adventure Classics"
@@ -289,7 +290,7 @@
         "chill_cabin_final" {}
         "cm_stantonmoor_u4" {}
         "workshop_2487430950" { "display" "crypto_forest_a2" }
-        "workshop_2940990507" { "display" "mre_highschool_a8d2" }
+        // "workshop_2940990507" { "display" "mre_highschool_a8d2" }
         "cyberpunk" {}
         "cyberpunk2_a" {}
         "dm_House_of_Fun_fix" {}
@@ -367,8 +368,8 @@
         "trade_templeofdonger_v71" {}
         "trade_what_fix" {}
         "ww_outset_island" {}
-        "workshop_2578001777" { "display" "manor_of_mischief" }
-        "workshop_2840122105" { "display" "dm_newhorizon" }
+        "workshop_2578001777" { "display" "manor_of_mischief_v4" }
+        "workshop_2840122105" { "display" "dm_newhorizon_v4c" }
         //"idle_trade_inkopolis_b1" {}
         //"mcwallmart_g3_winter_256" {}
         //"trade_minecraft_fishpond_f15" {}
@@ -378,7 +379,7 @@
     {
         "maps_invote"   "1"
         
-        "workshop_3854437318" { "display" "br_bigcity_royale_v5" }
+        "workshop_3854437318" { "display" "br_bigcity_royale_v7" }
     }
     
     "Boss Fight"
@@ -387,7 +388,7 @@
         
         "workshop_1636387301" { "display" "boss_jevil_v5" }
         "workshop_763910224" { "display" "my_world_x9b" }
-        "workshop_2742632152" { "display" "boss_big_shot_v6" }
+        "workshop_2742632152" { "display" "boss_big_shot_v7" }
         "workshop_3584370096" { "display" "boss_roaring_knight" }
         "xmas_party_b5" {}
     }
@@ -413,8 +414,8 @@
     {
         "maps_invote"   "0"
         
-        "workshop_2897433349" { "display" "arena_6fort" }
-        "workshop_2674158263" { "display" "arena_seashore" }
+        "workshop_2897433349" { "display" "arena_6fort_v2" }
+        "workshop_2674158263" { "display" "arena_seashore_rc2" }
         "arena_badlands" {}
         "arena_byre" {}
         "arena_chounai_b2" {}
@@ -436,19 +437,19 @@
     {
         "maps_invote"   "0"
         
-        "workshop_666366518" { "display" "cp_helmsdeep" }
-        "workshop_854220622" { "display" "cp_priderock" }
-        "workshop_619869471" { "display" "cp_sulfur" }
-        "workshop_2068252300" { "display" "cp_fulgur" }
-        "workshop_962571666" { "display" "cp_heartoftheoak" }
-        "workshop_454268748" { "display" "cp_burghausen" }
-        "workshop_543841027" { "display" "plr_effigy" }
-        "workshop_2400136962" { "display" "pd_gump" }
-        "workshop_2154902912" { "display" "rd_asteroid_redux" }
-        "workshop_1280923934" { "display" "pd_steamedhams" }
-        "workshop_656811765" { "display" "pd_tribute" }
+        "workshop_666366518" { "display" "cp_helmsdeep_v2" }
+        "workshop_854220622" { "display" "cp_priderock_rc1" }
+        "workshop_619869471" { "display" "cp_sulfur_rc2" }
+        "workshop_2068252300" { "display" "cp_fulgur_rc2a" }
+        "workshop_962571666" { "display" "cp_hoto_b13" }
+        "workshop_454268748" { "display" "cp_burghausen_rc1" }
+        "workshop_543841027" { "display" "pl_effigy_rc2" }
+        "workshop_2400136962" { "display" "pd_gump_rc2" }
+        "workshop_2154902912" { "display" "rd_asteroid_redux_b2" }
+        "workshop_1280923934" { "display" "pd_steamed_hams_final" }
+        "workshop_656811765" { "display" "pd_tribute_b3" }
         "workshop_633906666" { "display" "pd_degroot" }
-        "workshop_2447162564" { "display" "cp_infinite" }
+        "workshop_2447162564" { "display" "cp_infinite_b8_ws" }
         "workshop_3849877005" { "display" "cp_dustbowl_infinity" }
         "workshop_3723170839" { "display" "cr_underpass_b1" }
         "workshop_3855655875" { "display" "inv_heap" }
@@ -459,9 +460,9 @@
     {
         "maps_invote"   "0"
         
-        "workshop_1350561543" { "display" "pd_bitconnect" }
-        "workshop_454147823" { "display" "koth_trainsawlaser" }
-        "workshop_454155669" { "display" "koth_wubwubwub" }
+        "workshop_1350561543" { "display" "pd_bitconnect_a5" }
+        "workshop_454147823" { "display" "koth_trainsawlaser_rc2" }
+        "workshop_454155669" { "display" "koth_wubwubwub_remix_vip" }
     }
     
     "Deathmatch"
@@ -517,7 +518,7 @@
         "dr_badger_escape_rc1" {}
         "dr_bandicoot_egypt_v8" {}
         "dr_castle_steveh_2c" {}
-        "workshop_1178408056" { "display" "dr_cyberpunk" }
+        "workshop_1178408056" { "display" "dr_cyberpunk_v2_fix3" }
         "dr_dangerzone_fin4l" {}
         "dr_delay_b3" {}
         "dr_derelict_prime_x" {}
@@ -533,11 +534,11 @@
         "dr_paradoxal_b9" {}
         "dr_playstation" {}
         "dr_psykopat2_v2" {}
-        "workshop_720541688" { "display" "dr_r60d_redux" }
-        "workshop_974215516" { "display" "dr_retroland" }
+        "workshop_720541688" { "display" "dr_r60d_redux_fix4b" }
+        "workshop_974215516" { "display" "dr_retroland_fix" }
         "dr_safety_first_final" {}
         "dr_sawmill_final" {}
-        "workshop_2183648308" { "display" "dr_scprun" }
+        "workshop_2183648308" { "display" "dr_scprun_v3_fix" }
         "dr_supermario64_v6b" {}
         "dr_tantrum" {}
         "dr_timetravel_fix" {}
@@ -548,18 +549,18 @@
         "dr_wintervalley_final" {}
         "dr_wolfenstein_v1_2" {}
         "dr_woods_b5" {}
-        "workshop_2560972429" { "display" "dr_supermarket" }
-        "workshop_2611649834" { "display" "dr_chipper" }
-        "workshop_2146239416" { "display" "dr_outrun" }
-        "workshop_536809324" { "display" "vsh_dr_4halls_v6" }
-        "workshop_454129715" { "display" "vsh_dr_bank_v12a" }
+        "workshop_2560972429" { "display" "dr_supermarket_v4b" }
+        "workshop_2611649834" { "display" "dr_chipper_v3" }
+        "workshop_2146239416" { "display" "dr_outrun_v1c" }
+        "workshop_536809324" { "display" "vsh_dr_4halls_v7" }
+        "workshop_454129715" { "display" "vsh_dr_bank_v13" }
         "vsh_dr_forest_b7" {}
         "vsh_dr_office_v2" {}
-        "workshop_2720792242" { "display" "dr_etard" }
+        "workshop_2720792242" { "display" "dr_etard_b4" }
         "workshop_921015124" { "display" "dr_trump_tower" }
         // "workshop_1969500312" { "display" "dr_marioparty" }  // gone from the Steam Workshop (#708)
-        "workshop_1082246078" { "display" "dr_supermonkeyball" }
-        "workshop_2091955984" { "display" "dr_neonoir" }
+        "workshop_1082246078" { "display" "dr_supermonkeyball_v5a" }
+        "workshop_2091955984" { "display" "dr_neonoir_impossible_v9x" }
         // "dr_horrors" {}
     }
     
@@ -611,8 +612,8 @@
         "tfdb_teambox_final" {}
         "tfdb_temple_v1" {}
         "tfdb_tunnel_rc1_big" {}
-        "workshop_2947759061" { "display" "tfdb_wiisports" }
-        "workshop_1498435996" { "display" "tfdb_shapes" }
+        "workshop_2947759061" { "display" "tfdb_wii_sports_tennis" }
+        "workshop_1498435996" { "display" "tfdb_shapes_rc1" }
     }
     
     "Fort Wars"
@@ -718,7 +719,7 @@
         "vsh_titantf_park_a1_fixed" {}
         "vsh_track" {}
         "vsh_yammoe_rc3" {}
-        "workshop_1419638895" { "display" "vsh_seine" }
+        "workshop_1419638895" { "display" "vsh_seine_v3" }
     }
     
     "Official VS Saxton Hale"
@@ -790,10 +791,10 @@
         "ctf_sawmill" {}
         "ctf_vikings_final" {}
         "ctf_well" {}
-        "workshop_483740681" { "display" "ctf_convoy" }
-        "workshop_743952244" { "display" "ctf_2villa" }
-        "workshop_1310175636" { "display" "ctf_newbine" }
-        "workshop_2613680527" { "display" "ctf_nuke_fort" }
+        "workshop_483740681" { "display" "ctf_convoy_v2" }
+        "workshop_743952244" { "display" "ctf_2villa_a11" }
+        "workshop_1310175636" { "display" "ctf_newbine_rc2" }
+        "workshop_2613680527" { "display" "ctf_nuke_fort_beta" }
     }
     
     "Jailbreak"
@@ -880,8 +881,8 @@
         
         "workshop_2986350446" { "display" "arena_mw2_highrise" }
         // "workshop_2833000257" { "display" "pipeball_canyon" }  // gone from the Steam Workshop (#708)
-        "workshop_2908047554" { "display" "bomberman" }
-        "workshop_2765195570" { "display" "tfp_tf2party" }
+        "workshop_2908047554" { "display" "bomberman_battle_game" }
+        "workshop_2765195570" { "display" "tfp_tf2party_b2" }
         "beerpong_b1" {}
         "billiards" {}
         "billiards2_a2" {}
@@ -891,14 +892,14 @@
         "workshop_2612187049" { "display" "pass_stadium" }
         "pipeball_classic" {}
         "pipeball_event" {}
-        "workshop_2529434164" { "display" "arena_tankwar_b3" }
-        "workshop_2792143054" { "display" "cp_battle_fortress" }
-        "workshop_1254048553" { "display" "box_trot_warehouse" }
-        "workshop_656539932" { "display" "quiz_millionaire" }
+        "workshop_2529434164" { "display" "arena_tankwar_a3" }
+        "workshop_2792143054" { "display" "cp_battlefortress_b8c" }
+        "workshop_1254048553" { "display" "boxtrot_warehouse_rc1" }
+        "workshop_656539932" { "display" "quiz_millionaire_v3" }
         // "workshop_1222120010" { "display" "raid_yetiboss" }  // the map needs tf_logic_boss_battle, which TF2 no longer has: it never starts (#708)
-        "workshop_2703770791" { "display" "arena_carfall" }
+        "workshop_2703770791" { "display" "car_fall" }
         "workshop_2781706604" { "display" "smash_cannons_ultra" }
-        "workshop_2975477703" { "display" "arena_nuketown" }
+        "workshop_2975477703" { "display" "oitc_nuketown_dmvm" }
         "workshop_3696614769" { "display" "af_poker_night_a2" }
         "workshop_3693347581" { "display" "boss_chase_v1" }
         "workshop_3854677128" { "display" "tycoon_factory" }
@@ -995,7 +996,7 @@
         
         "kr_teufort_grand_prix_a3" {}
         "balloon_race_v2b" {}
-        "workshop_2711756614" { "display" "steamboat_race" }
+        "workshop_2711756614" { "display" "steamboat_race_v5e" }
         "wacky_races_v2" {}
     }
     
@@ -1006,7 +1007,7 @@
         "koth_ahau_rc2" {}
         "koth_anthem_b4" {}
         "koth_arctic_b3" {}
-        "workshop_1122865688" { "display" "koth_aurora_mansion" }
+        "workshop_1122865688" { "display" "koth_aurora_mansion_v5finalest" }
         "koth_badlands" {}
         "koth_brazil" {}
         "koth_cascade_rc1a" {}
@@ -1020,7 +1021,7 @@
         "koth_lakeside_event" {}
         "koth_lakeside_final" {}
         "koth_lazarus" {}
-        "workshop_1130780387" { "display" "koth_luftangriff" }
+        "workshop_1130780387" { "display" "koth_luftangriff_b5a" }
         "koth_nucleus" {}
         "koth_occult_rc5" {}
         "koth_overgrowth" {}
@@ -1031,15 +1032,15 @@
         "koth_spillway_rc3a" {}
         "koth_stallone_b2" {}
         "koth_suijin" {}
-        "workshop_731436616" { "display" "koth_trenchfoot" }
+        "workshop_731436616" { "display" "koth_trenchfoot_ab1" }
         "koth_undergrove_rc1" {}
         "koth_viaduct" {}
         "koth_viaduct_event" {}
-        "workshop_2404226979" { "display" "koth_sharkbay" }
-        "workshop_1088681608" { "display" "koth_harvest_alpine" }
+        "workshop_2404226979" { "display" "koth_sharkbay_rc2" }
+        "workshop_1088681608" { "display" "koth_harvestalpine_v3b" }
         "workshop_2619626223" { "display" "koth_squidgame" }
-        "workshop_931586045" { "display" "koth_ye_olde_harveste" }
-        "workshop_734090233" { "display" "koth_skywalker" }
+        "workshop_931586045" { "display" "koth_ye_olde_harveste_v4" }
+        "workshop_734090233" { "display" "koth_skywalker1" }
     }
     
     // "Roleplay"
@@ -1137,28 +1138,28 @@
         "pl_humidity_rc5" {}
         "pl_manngrove_rc5" {}
         "pl_mesaworks_rc3" {}
-        "workshop_1366095901" { "display" "pl_oasis" }
+        "workshop_1366095901" { "display" "pl_oasis_rc3" }
         "pl_pier_b23" {}
         "pl_precipice_event_final" {}
-        "workshop_841291955" { "display" "pl_ququmanz" }
-        "workshop_1238849347" { "display" "pl_shoreleave" }
+        "workshop_841291955" { "display" "pl_ququmannz_rc2" }
+        "workshop_1238849347" { "display" "pl_shoreleave_rc2" }
         "pl_snowycoast" {}
         "pl_subzero_a1" {}
         "pl_swiftwater_final1" {}
         "pl_thundermountain" {}
         "pl_upward" {}
-        "workshop_2711739808" { "display" "pl_downward" }
+        "workshop_2711739808" { "display" "pl_downward_f1" }
         "pl_vigil_rc7" {}
         "plr_nightfall_final" {}
         "plr_pipeline" {}
         "workshop_454133929" { "display" "pl_upward_abandoned" }
-        "workshop_731560565" { "display" "pl_valentine" }
-        "workshop_546577989" { "display" "pl_corrode" }
-        "workshop_1375766014" { "display" "pl_camber" }
-        "workshop_2579644293" { "display" "pl_cactuscanyon_redux" }
-        "workshop_454588202" { "display" "pl_rainbowride" }
-        "workshop_739905351" { "display" "pl_fishladder" }
-        "workshop_1550750319" { "display" "pl_morrigan_alley" }
+        "workshop_731560565" { "display" "plr_valentine_b2" }
+        "workshop_546577989" { "display" "pl_corrode_rc2" }
+        "workshop_1375766014" { "display" "pl_camber_rc2" }
+        "workshop_2579644293" { "display" "pl_cactuscanyon_redux_final2" }
+        "workshop_454588202" { "display" "pl_rainbowride_b7e" }
+        "workshop_739905351" { "display" "plr_fishladder3" }
+        "workshop_1550750319" { "display" "pl_morrigan_alley_b3" }
         "workshop_2417002105" { "display" "pl_dustbowl" }
     }
     
@@ -1207,12 +1208,12 @@
         // "szf_toyfortressnight_v10" {}  // the server says "Cannot load corrupted map" (#708)
         "szf_trainmg_v1_31_rsfix3" {}
         "szf_volcanoevac_v7_jugfix4" {}
-        "workshop_2669567950" { "display" "szf_waterfront" }
-        "workshop_2451080715" { "display" "szf_streets" }
-        "workshop_2328429453" { "display" "szf_shoplift" }
-        "workshop_2882830551" { "display" "szf_sugarmill" }
-        "workshop_2936066992" { "display" "szf_turtle_attack" }
-        "workshop_2880167405" { "display" "szf_turtle_defense" }
+        "workshop_2669567950" { "display" "szf_waterfront_v2" }
+        "workshop_2451080715" { "display" "szf_streets_v1" }
+        "workshop_2328429453" { "display" "szf_shoplift_v1c" }
+        "workshop_2882830551" { "display" "szf_sugarmill_v3" }
+        "workshop_2936066992" { "display" "szf_turtle_attack_v13" }
+        "workshop_2880167405" { "display" "szf_turtle_defense_v9" }
         "workshop_3380093008" { "display" "szf_isaac" }
     }
     

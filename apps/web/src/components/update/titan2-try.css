@@ -70,7 +70,7 @@
 }
 .t2-range {
 	width: 100%;
-	height: 28px;
+	height: 44px;
 	accent-color: var(--t2-red);
 	cursor: pointer;
 }
@@ -87,7 +87,7 @@
 }
 .t2-tags__form input {
 	width: 100%;
-	height: 42px;
+	height: 44px;
 	padding: 0 0.6rem;
 	margin-top: 0.25rem;
 	font-family: var(--t2-display);

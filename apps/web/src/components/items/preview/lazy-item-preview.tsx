@@ -20,8 +20,9 @@ export const LazyItemPreview = dynamic(
 /**
  * Module level, so it runs once, when the preview opens. The preview grows
  * while its parts load: it is kept in view until the player scrolls or taps.
+ * The window's choice of loadout and slot uses it too.
  */
-const bringIntoView = (node: HTMLDivElement | null) => {
+export const bringIntoView = (node: HTMLDivElement | null) => {
 	if (!node) {
 		return;
 	}

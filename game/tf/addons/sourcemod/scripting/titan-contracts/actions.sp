@@ -41,7 +41,7 @@ bool Actions_OtherWaits(int client, const char[] runId = "")
 }
 
 /** The page of the held contract of `runId`, with its turn in; the Contracts menu when it is not here. */
-static void Actions_OpenHeld(int client, const char[] runId)
+void Actions_OpenHeld(int client, const char[] runId)
 {
 	if (Places_Find(client, runId) == -1)
 	{
@@ -478,5 +478,5 @@ void Actions_OnCompleted(int client, JSONObject data)
 		Titan_PrintNamed(0, "%s finished their %s '%s' late", who, label, name);
 	}
 	Actions_Refresh(client);
-	Actions_OpenHeld(client, runId);
+	Actions_ShowDone(client, runId, name);
 }

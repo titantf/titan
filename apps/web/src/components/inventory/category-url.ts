@@ -148,6 +148,19 @@ export function filtersFromParams(
 	};
 }
 
+const FILTERS = "rarity book broken gender map tradable unusual shiny";
+
+/**
+ * What the inventory keeps for the next visit (#1623). On a profile only the
+ * sort: a filter you left on your own items would hide those of another
+ * player (#3638).
+ */
+export const inventoryMemory = (inProfile: boolean) => ({
+	choices: `sort ${FILTERS}`,
+	name: inProfile ? "profile-inventory" : "inventory",
+	notKept: inProfile ? FILTERS : "",
+});
+
 /** `now` with the sort and filters of a remembered address (#1623). */
 export function rememberedFilters(href: string, now: GridFilters): GridFilters {
 	const { fresh, item, search } = now;

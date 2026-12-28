@@ -156,7 +156,11 @@ export function ResultsView({
 										points · {contract.qualified} met the minimum of{" "}
 										{amount(contract.minimum)}
 									</p>
-									<ContractContributors contract={contract} members={members} />
+									<ContractContributors
+										contract={contract}
+										members={members}
+										over
+									/>
 								</div>
 							</Panel>
 						))}

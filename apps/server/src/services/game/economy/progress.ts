@@ -29,7 +29,7 @@ import {
 
 import { type TierStep, tierStepsSoon } from "../../achievements/sync-soon";
 import { earnFromEvent } from "../../coloured-gems/earn";
-import { addSeasonStats } from "../../progression/seasons/xp";
+import { addSeasonStats, seasonXpTime } from "../../progression/seasons/xp";
 import { shareAchievements } from "../../social/moment-events";
 import type {
 	CounterEntryInput,
@@ -266,7 +266,8 @@ async function addStats(
 	if (ctx.server.trust !== "dev") {
 		await addSeasonStats({
 			inc: seasonStatsOf(inc),
-			now: ctx.occurredAt,
+			// The same rule as the season XP: a finished season does not change.
+			now: seasonXpTime(ctx.occurredAt, ctx.receivedAt),
 			session: ctx.session,
 			steamId,
 			userId,
@@ -333,7 +334,7 @@ export async function addSeasonPlaytime(
 	}
 	await addSeasonStats({
 		inc: { timePlayed: seconds },
-		now: ctx.occurredAt,
+		now: seasonXpTime(ctx.occurredAt, ctx.receivedAt),
 		session: ctx.session,
 		steamId,
 		userId,

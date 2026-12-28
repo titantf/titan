@@ -11,14 +11,17 @@
 //                       they rise at the nearest safe spot
 //
 // An armed item stays armed over round ends and does not count a Dead Ringer
-// feign, a death outside a running round, a fall into a map's kill trigger or a
-// death with no room for it. Leaving the server or a map change drops it: it
-// was never spent, so it simply stays in the inventory. One of each per player.
+// feign, a death outside a running round, a fall into a map's kill trigger, a
+// death with no room for it or one while a bot plays for the AFK player (#1417).
+// Leaving the server or a map change drops it: it was never spent, so it simply
+// stays in the inventory. One of each per player.
 //
 // All can be armed at once: each has its own consume, and a place taken by the
 // other (or by anyone else) makes the later one stand beside it.
 // Not in Arena, MvM, boss modes, Prop Hunt, Deathrun, SF2 or Dodgeball; the
-// Grave Surprise also works in Arena and MvM.
+// Grave Surprise also works in Arena and MvM. Rise from the Dead is also not for Super Zombie Fortress (#3734).
+
+#include <titan/autoplay>
 
 #define NEXT_KINDS 3
 #define NEXT_SENTRY 0
@@ -62,8 +65,13 @@ bool NextDeath_ModeAllows(int kind)
 	{
 		return Gamemode_IsNormalMode() && !Gamemode_IsDodgeball();
 	}
-	return Gamemode_SharedCheatRules() && FindEntityByClassname(-1, "tf_logic_arena") == -1
-		&& GameRules_GetProp("m_nGameType") != 4; // 4: TF_GAMETYPE_ARENA
+	return Gamemode_SharedCheatRules() && !Gamemode_IsArena();
+}
+
+/** A death now counts: a running round, in Arena too, but no sudden death and not while waiting for players (#3914). */
+bool NextDeath_RoundCounts()
+{
+	return Gamemode_IsRoundActive() && (GameRules_GetRoundState() == RoundState_RoundRunning || Gamemode_IsArena());
 }
 
 static int NextDeath_Index(int client, int kind)
@@ -195,9 +203,9 @@ void NextDeath_OnDeath(int client, int inflictor)
 		count += armed[kind] ? 1 : 0;
 	}
 	int team = GetClientTeam(client);
-	if (count == 0 || team < 2 || GameRules_GetRoundState() != RoundState_RoundRunning)
+	if (count == 0 || team < 2 || !NextDeath_RoundCounts() || TitanAutoplay_Is(client))
 	{
-		return; // setup of a map start, humiliation or sudden death: it waits for a death that counts
+		return; // waiting for players, humiliation, sudden death or AFK autoplay: it waits for a death that counts
 	}
 	char classname[32];
 	bool pit = inflictor > MaxClients && IsValidEntity(inflictor)

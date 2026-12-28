@@ -14,6 +14,7 @@ import { ChestContentsPage } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { chestContents } from "../../inventory/chest-contents";
+import { setChestEggsForTests } from "../../inventory/chest-eggs";
 import { setRandomWeaponsForTests } from "../../inventory/random-weapons/settings";
 import { setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
@@ -121,6 +122,36 @@ describe("GET /catalog/chests/:itemRef/contents", () => {
 			expect(page).toMatchObject({ listed: 5, total: 5 });
 		} finally {
 			setRandomWeaponsForTests(false);
+		}
+	});
+
+	test("the Pet Eggs come before the items, with the day they start (#3609)", async () => {
+		await seedChest();
+		await seedItems([
+			{
+				function: "PetEgg_common",
+				legacyId: 7008,
+				name: "Common Pet Egg",
+				price: 0,
+				type: "Pet Egg",
+			},
+		]);
+		const sim = await createSimServer(app);
+		setChestEggsForTests({ from: new Date("2020-01-01T00:00:00Z") });
+		try {
+			const res = await sim.request(
+				"GET",
+				`/catalog/chests/${CHEST_REF}/contents`
+			);
+			const page = ChestContentsPage.parse(await res.json());
+			expect(page.items[0]).toEqual({
+				c: "0.23%",
+				n: "Common Pet Egg (chests since 1 Jan)",
+				q: "Common",
+			});
+			expect(page).toMatchObject({ listed: 5, total: 5 });
+		} finally {
+			setChestEggsForTests(null);
 		}
 	});
 

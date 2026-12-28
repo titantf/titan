@@ -14,6 +14,7 @@ import { Hono } from "hono";
 
 import { type AppEnv, cacheFor } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import type { ObjectId } from "../../services/game/core/types";
 import { connectTarget, staffPlace } from "../../services/servers/format";
 import { liveHostnames } from "../../services/servers/live-names";
 
@@ -25,7 +26,7 @@ interface RunRow {
 	endsAt: Date;
 	goal?: string | null;
 	kind: RunningTeamContract["kind"];
-	serverId: unknown;
+	serverId: ObjectId;
 	startedAt: Date;
 	team: RunningTeamContract["team"];
 }
@@ -38,20 +39,45 @@ interface ServerRow {
 	region?: string | null;
 }
 
+/**
+ * Without the runs that a later one of the same server replaced: a server runs
+ * one contract at a time, so an older run without an end was cut off by a crash
+ * (#3336). Its row stays open, because a late end of it can still pay.
+ */
+async function newestOfEachServer(runs: RunRow[]): Promise<RunRow[]> {
+	const oldest = Math.min(...runs.map((run) => run.startedAt.getTime()));
+	const ended = await GameSideQuestRunModel.find(
+		{
+			completedAt: { $gt: new Date(oldest) },
+			serverId: { $in: runs.map((run) => run.serverId) },
+		},
+		{ serverId: 1, startedAt: 1 }
+	).lean<Pick<RunRow, "serverId" | "startedAt">[]>();
+	const newest = new Map<string, number>();
+	for (const run of [...runs, ...ended]) {
+		const id = String(run.serverId);
+		newest.set(id, Math.max(newest.get(id) ?? 0, run.startedAt.getTime()));
+	}
+	return runs.filter(
+		(run) => run.startedAt.getTime() === newest.get(String(run.serverId))
+	);
+}
+
 /** Team contracts not ended yet, soonest to end first, on listed servers. */
 export async function runningTeamContracts(
 	now: Date
 ): Promise<RunningTeamContracts> {
-	const runs = await GameSideQuestRunModel.find(
+	const open = await GameSideQuestRunModel.find(
 		{ completedAt: null, endsAt: { $gt: now } },
 		{ endsAt: 1, goal: 1, kind: 1, serverId: 1, startedAt: 1, team: 1 }
 	)
 		.sort({ endsAt: 1 })
 		.limit(MAX_RUNNING)
 		.lean<RunRow[]>();
-	if (runs.length === 0) {
+	if (open.length === 0) {
 		return { contracts: [], now: now.toISOString() };
 	}
+	const runs = await newestOfEachServer(open);
 	const [servers, hostnames] = await Promise.all([
 		GameServerModel.find(
 			{ _id: { $in: runs.map((r) => r.serverId) } },

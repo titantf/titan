@@ -152,6 +152,11 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 			"the gateway for the kill count of a Strange copy: adds kills, or sets the count to 0 when they move to another copy, in place (#316, #1358); no owner change, create or delete",
 		writes: ["InventoryItemModel.bulkWrite", "InventoryItemModel.updateOne"],
 	},
+	"services/inventory/item-gateway-trip.ts": {
+		reason:
+			"the gateway for pets on an expedition or in a stadium: an inventory row becomes a held row, each with a history entry (#3612, #3613)",
+		writes: ["InventoryItemModel.deleteOne", "BankItemModel.insertMany"],
+	},
 	"services/inventory/item-gateway-upgrade.ts": {
 		reason:
 			"the gateway for item upgrades: points a copy at a rarer definition of its item (#298) and puts it at a level (#265), in place, with a history entry; no owner change, create or delete",

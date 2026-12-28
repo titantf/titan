@@ -257,7 +257,7 @@ static void FarmPerks_Apply(int client, int active)
 	{
 		return;
 	}
-	float delay = (active & (1 << FarmPerk_Rate)) ? 1.0 / float(g_Farm[client].rate) : 1.0;
+	float delay = Farm_Effect(FarmPerk_Rate, before, active, 1.0 / float(g_Farm[client].rate));
 	bool changed = Farm_SetAttribute(client, "fire rate bonus", delay);
 	changed = Farm_SetAttribute(client, "Reload time decreased", delay) || changed;
 	if (changed)
@@ -272,7 +272,7 @@ static void FarmPerks_Apply(int client, int active)
 			}
 		}
 	}
-	if (Farm_SetAttribute(client, "move speed bonus", (active & (1 << FarmPerk_Speed)) ? FARM_SPEED : 1.0) && IsPlayerAlive(client))
+	if (Farm_SetAttribute(client, "move speed bonus", Farm_Effect(FarmPerk_Speed, before, active, FARM_SPEED)) && IsPlayerAlive(client))
 	{
 		TF2_AddCondition(client, TFCond_SpeedBuffAlly, 0.001); // the game works out the speed again
 	}
@@ -289,10 +289,10 @@ static void FarmPerks_Apply(int client, int active)
 	}
 }
 
-/** Sets an attribute of the player, 1.0 takes it off. True when it changed. */
+/** Sets an attribute of the player, 1.0 takes it off, 0.0 leaves what another plugin gave. True when it changed. */
 static bool Farm_SetAttribute(int client, char[] name, float value)
 {
-	if (GetFeatureStatus(FeatureType_Native, "TF2Attrib_GetByName") != FeatureStatus_Available)
+	if (value == 0.0 || GetFeatureStatus(FeatureType_Native, "TF2Attrib_GetByName") != FeatureStatus_Available)
 	{
 		return false;
 	}

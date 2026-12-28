@@ -1,8 +1,6 @@
-"use client";
+import type { ReactNode } from "react";
 
-import { Button } from "@hype/ui/components/button";
-import { type ReactNode, useState } from "react";
-
+import { FirstContracts } from "./first-contracts";
 import type { HubContract } from "./types";
 
 /** Finished contracts shown before "Show all". */
@@ -17,26 +15,20 @@ export function CompletedContracts({
 	children: (list: HubContract[]) => ReactNode;
 	list: HubContract[];
 }) {
-	const [all, setAll] = useState(false);
 	if (list.length === 0) {
 		return null;
 	}
 	return (
-		<section aria-labelledby="completed-contracts" className="space-y-4">
+		<section aria-labelledby="completed-contracts">
 			<h2
-				className="rounded-2xl bg-tint px-4 py-3 text-center font-display font-extrabold text-xl uppercase leading-none"
+				className="mb-4 rounded-2xl bg-tint px-4 py-3 text-center font-display font-extrabold text-xl uppercase leading-none"
 				id="completed-contracts"
 			>
 				Completed
 			</h2>
-			{children(all ? list : list.slice(0, SHOWN))}
-			{all || list.length <= SHOWN ? null : (
-				<div className="text-center">
-					<Button onClick={() => setAll(true)} size="sm" variant="outline">
-						Show all {list.length}
-					</Button>
-				</div>
-			)}
+			<FirstContracts first={SHOWN} list={list}>
+				{children}
+			</FirstContracts>
 		</section>
 	);
 }

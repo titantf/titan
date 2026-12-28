@@ -2,8 +2,8 @@ import { LoadingPodium } from "@/components/stats/board-loading";
 import { LoadingBlock } from "@/components/stats/loading-block";
 
 /**
- * The season's leaderboard while it loads, inside `BoardLoading`: on the
- * page's loading screen, and under the banner until the board is here.
+ * The season's leaderboard while it loads, inside `BoardLoading`: it stands
+ * under the banner until the board is here.
  */
 export function SeasonBoardLoading() {
 	return (

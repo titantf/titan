@@ -278,6 +278,21 @@ export function recordRoots() {
 	});
 }
 
+/**
+ * The events while `work` runs. A release can load the page again in the middle
+ * of it: a trace that stayed open then would fail every part after this one.
+ */
+async function traced({ browser, categories, page, work }) {
+	await browser.startTracing(page, { categories });
+	let trace;
+	try {
+		await work();
+	} finally {
+		trace = await browser.stopTracing();
+	}
+	return JSON.parse(trace.toString()).traceEvents;
+}
+
 /** Watches one load, which `visit` makes, and returns Markdown lines. */
 export async function watchLoad({ browser, cdp, page, title, visit }) {
 	await page.addInitScript(recordPage);
@@ -285,17 +300,22 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 	const requests = watchRequests(cdp);
 	await cdp.send("Profiler.enable");
 	await cdp.send("Profiler.setSamplingInterval", { interval: LOOK_EVERY });
-	await browser.startTracing(page, { categories: CATEGORIES });
-	await cdp.send("Profiler.start");
-	await visit();
-	const { profile } = await cdp.send("Profiler.stop");
-	const trace = await browser.stopTracing();
+	let profile;
+	const traceEvents = await traced({
+		browser,
+		categories: CATEGORIES,
+		page,
+		work: async () => {
+			await cdp.send("Profiler.start");
+			await visit();
+			({ profile } = await cdp.send("Profiler.stop"));
+		},
+	});
 	const { paints, roots, shifts } = await page.evaluate(() => ({
 		paints: window.__paints,
 		roots: window.__roots,
 		shifts: window.__shifts,
 	}));
-	const { traceEvents } = JSON.parse(trace.toString());
 	const moved = shifts
 		.filter(({ value }) => value >= 0.005)
 		.sort((a, b) => b.value - a.value)
@@ -371,11 +391,11 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 
 /** Watches one more load only for why styles were worked out again. */
 export async function watchStyles({ browser, page, visit }) {
-	await browser.startTracing(page, {
+	const traceEvents = await traced({
+		browser,
 		categories: ["devtools.timeline", RESTYLE_CATEGORY],
+		page,
+		work: visit,
 	});
-	await visit();
-	const trace = await browser.stopTracing();
-	const { traceEvents } = JSON.parse(trace.toString());
 	return restyleLines(traceEvents, pageEvents(traceEvents));
 }

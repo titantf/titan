@@ -1,6 +1,7 @@
 // titan-server: full status snapshot (legacy titan/heartbeat.sp). Queued as
 // `server.heartbeat` (server-scoped, outbox) every 5 minutes and once a
-// minute after a map start: the reconcile of the live document, which the
+// minute after a map start, when another mission was loaded (status.sp) and
+// when the API answers again: the reconcile of the live document, which the
 // status.sp events keep current between snapshots (a missed join or leave is
 // fixed here). The server identity comes from the Bearer token.
 // It also carries the edicts in use (#410), how long the process has run and
@@ -8,6 +9,7 @@
 
 #define HEARTBEAT_INTERVAL 300.0
 #define HEARTBEAT_AFTER_MAP_START 60.0
+#define HEARTBEAT_AFTER_API_BACK 2.0
 // Written by game/server/crash-capture.sh at every stop; "file://" is an absolute path for OpenFile.
 #define HEARTBEAT_LAST_EXIT "file:///srv/titan/last-exit"
 
@@ -26,6 +28,12 @@ void Heartbeat_OnMapStart()
 	// Once players reconnected after the map change, then every 5 minutes.
 	CreateTimer(HEARTBEAT_AFTER_MAP_START, Timer_Heartbeat, _, TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(HEARTBEAT_INTERVAL, Timer_Heartbeat, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+}
+
+/** The API answers again: the website forgot the wave and the players meanwhile, so tell it at once. */
+void Heartbeat_OnApiBack()
+{
+	CreateTimer(HEARTBEAT_AFTER_API_BACK, Timer_Heartbeat, _, TIMER_FLAG_NO_MAPCHANGE);
 }
 
 /** Once per plugin load: reads the last exit (it cannot change while this process runs) and logs what is sent. */
@@ -113,6 +121,7 @@ void Heartbeat_Send()
 	char state[32], map[PLATFORM_MAX_PATH], mission[PLATFORM_MAX_PATH];
 	Status_GetRoundState(state, sizeof(state));
 	Status_GetMapAndMission(map, sizeof(map), mission, sizeof(mission));
+	Status_MissionSent(mission);
 
 	int humans = Server_CountHumans();
 	int hidden = FarmTarget_Find() != 0 ? 1 : 0; // on the server, but not a player (#1950)
@@ -129,7 +138,7 @@ void Heartbeat_Send()
 	payload.SetInt("connecting", connecting > 0 ? connecting : 0);
 	payload.SetInt("bots", Server_CountPlayingBots());
 	payload.SetInt("slots", Status_Slots());
-	payload.SetInt("reserved", Reserved_Slots());
+	payload.SetInt("reserved", Reserved_Kept());
 	if (hidden > 0)
 	{
 		payload.SetInt("hidden", hidden);

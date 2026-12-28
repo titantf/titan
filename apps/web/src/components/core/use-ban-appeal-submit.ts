@@ -6,10 +6,15 @@ import { errorMessage } from "@/components/support/use-submit";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+/** A 401 here is an expired link: the API's own message says what to do. */
+export const banAppealError = (error: unknown): string =>
+	error instanceof ApiError && error.status === 401
+		? error.message
+		: errorMessage(error);
+
 /**
  * Sends an appeal or a reply from the ban page, then reads the page again so
- * it shows the conversation. A 401 here is an expired link, not a session that
- * ended: the API's own message says what to do.
+ * it shows the conversation.
  */
 export function useBanAppealSubmit<TBody, TResult>(
 	path: string,
@@ -19,11 +24,7 @@ export function useBanAppealSubmit<TBody, TResult>(
 	return useMutation({
 		mutationFn: (body: TBody) => api.post<TResult>(path, body),
 		onError: (error) => {
-			toast.error(
-				error instanceof ApiError && error.status === 401
-					? error.message
-					: errorMessage(error)
-			);
+			toast.error(banAppealError(error));
 		},
 		onSuccess: (result) => {
 			onSent(result);

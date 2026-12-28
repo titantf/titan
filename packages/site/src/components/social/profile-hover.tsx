@@ -24,6 +24,7 @@ import {
 	useId,
 	useRef,
 } from "react";
+import { optionalPart } from "@/lib/optional-part";
 import { touchOpen } from "@/lib/touch-open";
 
 import { openPlayerMenu } from "./player-menu-store";
@@ -40,9 +41,22 @@ const profileHoverHandle = createHoverCardHandle<string>();
 /** A card that a long press opened stays when the finger lifts (#2874). */
 const profileTouch = touchOpen();
 
+/** The card says so when its content does not load; the link still works. */
+function NoHoverBody() {
+	return (
+		<p className="p-4 text-muted-foreground text-sm">
+			This card did not load. Open the profile instead.
+		</p>
+	);
+}
+
 // The card's content (queries, levels, follow) loads with the first card.
 const ProfileHoverBody = dynamic(
-	() => import("./profile-hover-body").then((m) => m.ProfileHoverBody),
+	() =>
+		optionalPart(
+			import("./profile-hover-body").then((m) => m.ProfileHoverBody),
+			NoHoverBody
+		),
 	{ ssr: false }
 );
 
@@ -50,7 +64,7 @@ const ProfileHoverBody = dynamic(
 // The phone sheet (#808) loads after the page, so it stays out of every
 // page's first load; until then a long-press opens the card instead.
 const ProfileSheet = dynamic(
-	() => import("./profile-sheet").then((m) => m.ProfileSheet),
+	() => optionalPart(import("./profile-sheet").then((m) => m.ProfileSheet)),
 	{ ssr: false }
 );
 

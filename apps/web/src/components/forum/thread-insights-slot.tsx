@@ -6,12 +6,15 @@
 // known there: a card that comes later pushes the rest of the thread down on a
 // phone (#1424).
 import dynamic from "next/dynamic";
+import { optionalPart } from "@/lib/optional-part";
 import type { ThreadDetail } from "./types";
 
 // No `loading`: it would take the card out of the first HTML until its code is
 // there, and the thread below would jump up and down (#2331).
 const ThreadInsightsCard = dynamic(() =>
-	import("./thread-insights-card").then((m) => m.ThreadInsightsCard)
+	optionalPart(
+		import("./thread-insights-card").then((m) => m.ThreadInsightsCard)
+	)
 );
 
 export function ThreadInsightsSlot({

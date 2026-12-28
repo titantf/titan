@@ -9,14 +9,13 @@
 // here, and SteamBot.accept refuses them as well.
 import type { Logger } from "pino";
 
-import {
-	BackendError,
-	type DonationBackend,
-	type DonationDecision,
-	type DonationOffer,
-	isRetryable,
-} from "./backend";
+import { BackendError, isRetryable } from "./backend";
 import { retry } from "./backoff";
+import type {
+	DonationBackend,
+	DonationDecision,
+	DonationOffer,
+} from "./donation-backend";
 import { audit } from "./logger";
 import {
 	FAILED_STATES,

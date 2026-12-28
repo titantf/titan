@@ -43,7 +43,6 @@ import {
 	type StoredSubmission,
 	type SubmissionRow,
 	sentMissions,
-	testServers,
 	toRow,
 	toSubmission,
 } from "./shared";
@@ -234,6 +233,11 @@ async function sendAgain(
 			value,
 		])
 	);
+	// The approved version plays on under its name while staff test this one.
+	const approved =
+		before.approvedVersion === before.version
+			? { "mission.approvedName": before.missionName }
+			: {};
 	return await withTransaction(async (session) => {
 		const doc = await WorkshopSubmissionModel.findOneAndUpdate(
 			{
@@ -244,7 +248,12 @@ async function sendAgain(
 			},
 			{
 				$inc: { "mission.version": 1 },
-				$set: { ...workshopFields(sending), ...mission, remarks: "" },
+				$set: {
+					...workshopFields(sending),
+					...mission,
+					...approved,
+					remarks: "",
+				},
 				$unset: { "mission.decidedAt": 1, "mission.decidedById": 1 },
 			},
 			{ returnDocument: "after", session }
@@ -395,17 +404,10 @@ export async function withdrawSubmission(
 		if (!doc) {
 			throw notFound("This mission is not in review");
 		}
-		const row = toRow(doc);
-		if (!row.approvedVersion) {
-			await endMissionTest(
-				{
-					serverIds: testServers(row),
-					submissionId: String(row._id),
-					why: "its maker took it back",
-				},
-				session
-			);
-		}
+		await endMissionTest(
+			{ submissionId: String(doc._id), why: "its maker took it back" },
+			session
+		);
 		await voidWorkshopReview(
 			doc._id,
 			"The maker took it back.",

@@ -64,6 +64,8 @@ export interface ContractTask {
 	description: string;
 	goal: number;
 	id: string;
+	/** The conditions of the task ("Maps: …", "Crits only"); absent on older answers. */
+	notes?: string[];
 	progress: number;
 }
 

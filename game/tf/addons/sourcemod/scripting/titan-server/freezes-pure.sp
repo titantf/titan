@@ -55,3 +55,22 @@ void Freeze_Before(const char[] event, float ago, char[] buffer, int maxlen)
 	}
 	FormatEx(buffer, maxlen, "%s %.1f s before", event, ago + 0.05); // SourceMod cuts digits off, it does not round
 }
+
+/**
+ * Where a slow round start spent its time: TF2 first takes the old map entities away, then makes the new ones and brings
+ * the players back, then the plugins hear of the round. `first` and `event` are ms from the start of the frame, or -1.
+ */
+void Freeze_Parts(int ms, int first, int event, char[] buffer, int maxlen)
+{
+	buffer[0] = '\0';
+	if (event < 0)
+	{
+		return;
+	}
+	if (first < 0 || first > event)
+	{
+		first = event;
+	}
+	int rest = ms > event ? ms - event : 0;
+	FormatEx(buffer, maxlen, ": %d ms until the first new entity, %d until the round start event, %d after it", first, event - first, rest);
+}

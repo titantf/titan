@@ -21,21 +21,37 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { InfoIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { SendError } from "@/components/core/send-error";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { ticketPath } from "@/components/support/format";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { ApiError, api } from "@/lib/api-client";
+import { useAttemptKey } from "@/lib/attempt-keys";
+import { draftKey } from "@/lib/form-draft";
 import { toast } from "@/lib/toast";
 
 import type { MapRequestItem } from "./types";
 
 const TYPES = ["Map Addition", "Map Update", "Map Removal"] as const;
 const TYPE_OPTIONS = TYPES.map((t) => ({ label: t, value: t }));
+const EMPTY = { link: "", mapName: "", reason: "", type: "" };
 const MINE_KEY = ["servers", "map-requests", "mine"] as const;
+
+function requestError(error: unknown): string {
+	if (error instanceof ApiError && error.code === "VALIDATION_ERROR") {
+		return "Check the request: the server refused one of its fields.";
+	}
+	if (error instanceof ApiError && error.status === 401) {
+		return "Your session has ended. Sign in again to send the request: what you typed is kept.";
+	}
+	return error instanceof ApiError && error.status === 429
+		? "You have sent too many requests. Try again later."
+		: "An error has occurred. Please try again later.";
+}
 
 function MyRequests() {
 	const { data, error, refetch } = useQuery({
@@ -96,30 +112,30 @@ function MyRequests() {
 export function MapRequestForm() {
 	const { data: me, isPending } = useMe();
 	const queryClient = useQueryClient();
-	const [type, setType] = useState<string>("");
-	const [mapName, setMapName] = useState("");
-	const [link, setLink] = useState("");
-	const [reason, setReason] = useState("");
+	const attempt = useAttemptKey();
+	const [draft, setDraft, clearDraft] = useSessionDraft(
+		draftKey("map-request", me?.user.id),
+		EMPTY
+	);
+	const { link, mapName, reason, type } = draft;
+	const set = (part: Partial<typeof EMPTY>) =>
+		setDraft((now) => ({ ...now, ...part }));
 	const form = useFormErrors();
 
 	const mutation = useMutation({
 		mutationFn: () =>
-			api.post("/api/servers/maps/requests", { link, mapName, reason, type }),
+			api.post("/api/servers/maps/requests", draft, {
+				idempotencyKey: attempt.keyFor(draft),
+			}),
 		onError: (error) => {
-			if (error instanceof ApiError && error.code === "VALIDATION_ERROR") {
-				toast.error("Check the request: the server refused one of its fields.");
-			} else if (error instanceof ApiError && error.status === 429) {
-				toast.error("You have sent too many requests. Try again later.");
-			} else {
-				toast.error("An error has occurred. Please try again later.");
-			}
+			attempt.settle(error);
+			toast.error(requestError(error));
 		},
 		onSuccess: () => {
 			toast.success("Map request sent. Staff answer in My requests.");
-			setType("");
-			setMapName("");
-			setLink("");
-			setReason("");
+			attempt.reset();
+			clearDraft();
+			setDraft(EMPTY);
 			queryClient.invalidateQueries({ queryKey: MINE_KEY });
 		},
 	});
@@ -153,7 +169,7 @@ export function MapRequestForm() {
 									id="map-type"
 									{...form.invalid("map-type")}
 									onValueChange={(v) => {
-										setType(v);
+										set({ type: v });
 										form.clear("map-type");
 									}}
 									options={TYPE_OPTIONS}
@@ -168,7 +184,7 @@ export function MapRequestForm() {
 									id="map-name"
 									maxLength={128}
 									onChange={(e) => {
-										setMapName(e.target.value);
+										set({ mapName: e.target.value });
 										form.clear("map-name");
 									}}
 									{...form.invalid("map-name")}
@@ -185,7 +201,7 @@ export function MapRequestForm() {
 								<Input
 									id="map-link"
 									onChange={(e) => {
-										setLink(e.target.value);
+										set({ link: e.target.value });
 										form.clear("map-link");
 									}}
 									{...form.invalid("map-link")}
@@ -206,7 +222,7 @@ export function MapRequestForm() {
 									id="map-reason"
 									maxLength={2000}
 									onChange={(e) => {
-										setReason(e.target.value);
+										set({ reason: e.target.value });
 										form.clear("map-reason");
 									}}
 									{...form.invalid("map-reason")}
@@ -216,6 +232,7 @@ export function MapRequestForm() {
 								/>
 								{form.error("map-reason")}
 							</Field>
+							<SendError error={mutation.error} say={requestError} />
 							<Button busy={mutation.isPending} type="submit">
 								Request
 							</Button>

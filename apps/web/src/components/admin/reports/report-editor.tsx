@@ -9,6 +9,7 @@ import {
 	type ReportDetail,
 } from "@hype/contracts/admin-reports";
 import type { BugReportSetStatus } from "@hype/contracts/bug-reports";
+import { ticketCategoryLabel } from "@hype/contracts/support";
 import { Button } from "@hype/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
@@ -63,7 +64,7 @@ const draftOf = (r: ReportDetail): Draft => ({
 });
 
 const CATEGORY_CHOICES = REPORT_CATEGORIES.map((value) => ({
-	label: value,
+	label: ticketCategoryLabel(value),
 	value,
 }));
 

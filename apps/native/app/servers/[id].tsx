@@ -21,11 +21,24 @@ import { useLiveRefresh } from "@/hooks/use-live";
 import { useUserId } from "@/hooks/use-me";
 import { formatNumber } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
-import { placeOf } from "@/lib/servers";
-import type { LivePlayer, ServerDetailResponse } from "@/lib/types";
+import {
+	downWord,
+	placeOf,
+	playerFacts,
+	seatNote,
+	serverNameOf,
+	waveOf,
+} from "@/lib/servers";
+import type {
+	LivePlayer,
+	ServerDetailResponse,
+	ServersResponse,
+} from "@/lib/types";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
+
+type DetailServer = ServerDetailResponse["server"];
 
 const TEAM_ORDER: Record<LivePlayer["team"], number> = {
 	blu: 1,
@@ -34,11 +47,10 @@ const TEAM_ORDER: Record<LivePlayer["team"], number> = {
 };
 
 function PlayerRow({ player }: { player: LivePlayer }) {
-	const team =
-		player.team === "spectator" ? "Spectator" : player.team.toUpperCase();
+	const facts = playerFacts(player);
 	return (
 		<View
-			accessibilityLabel={`${player.name}, ${team}${player.className ? `, ${player.className}` : ""}, level ${player.level}, ${player.sessionMinutes} minutes`}
+			accessibilityLabel={`${player.name}, ${facts.join(", ")}, ${player.sessionMinutes} minutes`}
 			accessible
 			className="flex-row items-center gap-3 border-border border-b px-4 py-2.5"
 		>
@@ -48,16 +60,58 @@ function PlayerRow({ player }: { player: LivePlayer }) {
 					{player.name}
 					{player.plus ? " +" : ""}
 				</Text>
-				<Text className="text-muted text-xs">
-					{[team, player.className, `Lv ${player.level}`]
-						.filter(Boolean)
-						.join(" · ")}
-				</Text>
+				<Text className="text-muted text-xs">{facts.join(" · ")}</Text>
 			</View>
 			<Text className="text-muted text-xs tabular-nums">
 				{player.sessionMinutes}m
 			</Text>
 		</View>
+	);
+}
+
+function ServerPills({
+	server,
+	unknown,
+}: {
+	server: DetailServer;
+	unknown: boolean;
+}) {
+	const { state } = server;
+	const note = seatNote(server);
+	// Players who are joining have a row of their own below.
+	const seats = note.endsWith("joining") ? "" : note;
+	let status = unknown ? "Status unknown" : "Offline";
+	if (server.live) {
+		status = "Online";
+	}
+	return (
+		<View className="flex-row flex-wrap gap-2">
+			<Pill inverted={server.live}>{status}</Pill>
+			{seats ? <Pill>{seats}</Pill> : null}
+			{server.dailyRaid ? <Pill>Daily raid 2X</Pill> : null}
+			{state?.seeding ? <Pill>Seeding +50% XP</Pill> : null}
+			{state?.locked ? <Pill>Password</Pill> : null}
+		</View>
+	);
+}
+
+function StateRows({ state }: { state: NonNullable<DetailServer["state"]> }) {
+	const wave = waveOf(state);
+	return (
+		<>
+			{state.mission ? (
+				<InfoRow label="Mission" value={state.missionName || state.mission} />
+			) : null}
+			{wave ? <InfoRow label="Wave" value={wave} /> : null}
+			{state.status ? <InfoRow label="Status" value={state.status} /> : null}
+			{state.nextMap ? (
+				<InfoRow label="Next map" value={state.nextMap} />
+			) : null}
+			<InfoRow label="Bots" value={formatNumber(state.bots)} />
+			{state.connecting > 0 ? (
+				<InfoRow label="Connecting" value={formatNumber(state.connecting)} />
+			) : null}
+		</>
 	);
 }
 
@@ -67,6 +121,12 @@ export default function ServerScreen() {
 	const liveRefresh = useLiveRefresh(15_000);
 	const detail = useApi<ServerDetailResponse>(
 		id ? paths.server(id) : null,
+		undefined,
+		liveRefresh
+	);
+	// Only the list says whether a server without a state is really down.
+	const list = useApi<ServersResponse>(
+		detail.data && !detail.data.server.state ? paths.servers : null,
 		undefined,
 		liveRefresh
 	);
@@ -93,7 +153,8 @@ export default function ServerScreen() {
 		);
 	}
 	const { state } = server;
-	const name = state?.hostname || server.alias || server.address;
+	const unknown = !state && downWord(list.data?.statusKnown) === "unknown";
+	const name = serverNameOf(server);
 	const fav = favorites.data?.items.find((f) => f.serverId === server.serverId);
 	const players = [...(server.players ?? [])].sort(
 		(a, b) => TEAM_ORDER[a.team] - TEAM_ORDER[b.team] || b.level - a.level
@@ -113,13 +174,7 @@ export default function ServerScreen() {
 		>
 			<Stack.Screen options={{ title: name }} />
 			<View className="gap-2 px-4 pt-5">
-				<View className="flex-row flex-wrap gap-2">
-					<Pill inverted={server.live}>
-						{server.live ? "Online" : "Offline"}
-					</Pill>
-					{state?.seeding ? <Pill>Seeding</Pill> : null}
-					{state?.locked ? <Pill>Password</Pill> : null}
-				</View>
+				<ServerPills server={server} unknown={unknown} />
 				<Text className="font-bold text-foreground text-xl">{name}</Text>
 				<Text className="text-muted text-sm">
 					{state?.mapName || state?.map || "No map"} · {placeOf(server)}
@@ -128,7 +183,7 @@ export default function ServerScreen() {
 			<View className="px-4 pt-4">
 				<Button
 					accessibilityHint="Opens Steam and joins this server, or shows the address to copy"
-					isDisabled={!server.live}
+					isDisabled={!(server.live || unknown)}
 					onPress={() => {
 						connector.connect(server.connectUrl).catch(() => undefined);
 					}}
@@ -136,7 +191,7 @@ export default function ServerScreen() {
 					<Button.Label>
 						{server.live && state
 							? `Connect · ${state.players}/${state.slots}`
-							: "Server offline"}
+							: (unknown && "Connect") || "Server offline"}
 					</Button.Label>
 				</Button>
 			</View>
@@ -196,12 +251,7 @@ export default function ServerScreen() {
 						}
 					/>
 				</Pressable>
-				{state ? (
-					<InfoRow label="Bots" value={formatNumber(state.bots)} />
-				) : null}
-				{state && state.connecting > 0 ? (
-					<InfoRow label="Connecting" value={formatNumber(state.connecting)} />
-				) : null}
+				{state ? <StateRows state={state} /> : null}
 				<InfoRow label="Peak (24h)" value={formatNumber(peak24h)} />
 			</View>
 
@@ -216,7 +266,7 @@ export default function ServerScreen() {
 				<StateView
 					empty={{
 						icon: "people-outline",
-						title: "Nobody is playing right now",
+						title: "No registered players on this server right now",
 					}}
 				/>
 			)}

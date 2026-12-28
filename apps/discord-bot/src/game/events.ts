@@ -3,7 +3,7 @@
 import type { EventsView } from "../backend-world";
 import type { PanelRow } from "../cards/panel";
 import type { Command, CommandContext } from "../context";
-import { escapeName } from "../interaction";
+import { escapeText } from "../interaction";
 import { cleanText, discordTime, num, utcTime } from "../text";
 import { panelReply } from "./panel-reply";
 
@@ -27,7 +27,7 @@ function localTimes(events: Event[]): string {
 			// A whole-day event is a UTC day: its date, not a moment.
 			const at = (iso: string) =>
 				e.allDay ? utcTime(iso, true) : discordTime(iso);
-			const name = `**${escapeName(cleanText(e.title, 60))}**`;
+			const name = `**${escapeText(cleanText(e.title, 60))}**`;
 			if (e.live) {
 				return e.endAt
 					? `${name} · live until ${at(e.endAt)}`
@@ -40,6 +40,7 @@ function localTimes(events: Event[]): string {
 
 const row = (e: Event): PanelRow => ({
 	note: when(e),
+	sentence: true,
 	text: e.title,
 	values: [`${num(e.going)} going`],
 });

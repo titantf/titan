@@ -9,7 +9,9 @@
 //   Freak Fortress, VS Saxton Hale, Deathrun, The Hidden, MvM, Machine
 //   Attacks, Attack on Teufort   (set `redround` of the mode's file)
 //                      RED plays the round, also while dead. BLU is the other
-//                      side: the boss, the activator, the Hidden, the robots
+//                      side: the boss, the activator, the Hidden, the robots.
+//                      Where Attack on Teufort has all players on BLU
+//                      (titan/common/aot-side.inc), BLU plays it (#3601)
 //   Slender Fortress   RED who is not out, no ghost and no proxy
 //                      (TitanSlender_InRound, #1732). A proxy is the other
 //                      side; who waits on BLU or was caught is out
@@ -95,12 +97,19 @@ stock bool Law_IsOtherSideCode(const char[] code)
 	return false;
 }
 
-/** The kind of the running mode. `singleTeam` is the one team humans play on by server type and map, else -1. */
-stock LawRoundKind Law_KindFor(bool slender, bool redRound, int singleTeam)
+/**
+ * The kind of the running mode. `singleTeam` is the one team humans play on by server type and map, else -1.
+ * `humansOnBlu`: Attack on Teufort has all humans on BLU, whatever the mode's file and the server type say.
+ */
+stock LawRoundKind Law_KindFor(bool slender, bool redRound, int singleTeam, bool humansOnBlu = false)
 {
 	if (slender)
 	{
 		return LawRound_Slender;
+	}
+	if (humansOnBlu)
+	{
+		return LawRound_Blue;
 	}
 	if (redRound || singleTeam == 2)
 	{

@@ -4,6 +4,7 @@
 // centred line "<server> changed map to <map>" with Connect ("is changing to"
 // before the map starts, #1513).
 import type { ChatMapChange, ChatMapChangeServer } from "@hype/contracts/chat";
+import { playedMapName } from "@hype/contracts/map-names";
 import { cn } from "cn";
 import { MapIcon } from "lucide-react";
 import { useState } from "react";
@@ -78,7 +79,7 @@ function MapChangeMarker({ change }: { change: ChatMapChange }) {
 						<span className="sr-only">Map changed to</span>
 					)}
 					<span className="min-w-0 truncate font-medium text-foreground">
-						{change.map}
+						{playedMapName(change.map)}
 					</span>
 					{change.mode ? (
 						<span className="flex @max-md:hidden shrink-0 gap-1.5">
@@ -124,7 +125,7 @@ function MapChangeLine({
 				<span className="font-medium text-foreground">{server.name}</span>{" "}
 				{change.phase === "changing" ? "is changing to" : "changed map to"}{" "}
 				<span className="font-medium text-foreground" title={titleOf(change)}>
-					{change.map}
+					{playedMapName(change.map)}
 				</span>
 			</span>
 			{address ? (

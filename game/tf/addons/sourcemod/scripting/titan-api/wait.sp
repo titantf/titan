@@ -392,7 +392,7 @@ static void Wait_KeepLate(const char[] eventId, const char[] type, const char[] 
 }
 
 /** "A, B" of the items a `store.use` result granted, "" when none. */
-static void Wait_ItemNames(JSONObject result, char[] out, int maxlen)
+void Wait_ItemNames(JSONObject result, char[] out, int maxlen)
 {
 	out[0] = '\0';
 	if (!result.HasKey("items") || result.IsNull("items"))
@@ -449,10 +449,21 @@ void Wait_ShowLate(int client)
 		}
 	}
 	delete stmt;
-	if (shown > 0)
+	if (shown == 0)
 	{
-		Store_KvDeletePrefix(prefix);
+		return;
 	}
+	// Only the lines above: the others wait for the next load (#3937).
+	stmt = Store_Prepare("DELETE FROM kv WHERE k IN (SELECT k FROM kv WHERE k >= ? AND k < ? ORDER BY fetched_at, k LIMIT ?)");
+	if (stmt == null)
+	{
+		return;
+	}
+	SQL_BindParamString(stmt, 0, prefix, false);
+	SQL_BindParamString(stmt, 1, end, false);
+	SQL_BindParamInt(stmt, 2, shown);
+	Store_Exec(stmt);
+	delete stmt;
 }
 
 /** Results nobody came back for (OnMapStart). */

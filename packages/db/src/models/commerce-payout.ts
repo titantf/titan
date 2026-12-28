@@ -10,6 +10,7 @@ export const EXCHANGE_PAYOUT_STATES = [
 	"sent", // the offer exists and is recorded here
 	"done", // the player has the metal
 	"returned", // not delivered; gems and stock went back
+	"reversed", // delivered, then taken back by Steam: staff decide, nothing is paid or sent again
 	"review", // unclear or not possible: staff decide by hand
 ] as const;
 export type ExchangePayoutState = (typeof EXCHANGE_PAYOUT_STATES)[number];
@@ -26,8 +27,10 @@ export const exchangePayoutSchema = new Schema(
 		claimedAt: { type: Date },
 		/** Offers for this order that are not the recorded one. */
 		offerIds: { default: undefined, type: [String] },
-		/** Why it was returned or needs staff. */
+		/** Why it was returned, reversed or needs staff. */
 		reason: { type: String },
+		/** When the bot saw that Steam took the delivered trade back. */
+		reversedAt: { type: Date },
 		sentAt: { type: Date },
 		state: { enum: EXCHANGE_PAYOUT_STATES, required: true, type: String },
 		/** Staff looked at the bot's offers on Steam before they closed the order. */
@@ -41,6 +44,8 @@ export const exchangePayoutSchema = new Schema(
 		tradeOfferId: { type: String },
 		/** Last ETradeStatus seen for the trade (3 = Complete). */
 		tradeStatus: { type: Number },
+		/** The last look at the trade on Steam after it was delivered. */
+		verifiedAt: { type: Date },
 	},
 	{ _id: false }
 );

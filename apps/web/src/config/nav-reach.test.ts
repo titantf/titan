@@ -62,6 +62,7 @@ describe("site navigation", () => {
 			"Contracts",
 			"Battle Passes",
 			"Inventory",
+			"Petdex",
 			"Loadout",
 			"Bank",
 			"Shop",
@@ -134,6 +135,11 @@ describe("site navigation", () => {
 			["/bank/history/items", "Bank"],
 			["/orders", "Bank"],
 			["/inventory/tickets", "Inventory"],
+			["/pets", "Petdex"],
+			["/pets/breeding", "Petdex"],
+			["/pets/expeditions", "Petdex"],
+			["/pets/stadiums", "Petdex"],
+			["/pets/leaderboards", "Petdex"],
 			["/items", "Shop"],
 			["/supply/stock", "Shop"],
 			["/outpost", "Outpost"],
@@ -338,10 +344,10 @@ describe("site navigation", () => {
 			(community?.children?.find((c) => c.href === href)?.pages ?? []).map(
 				(page): [string, string] => [page.title, page.href]
 			);
-		// Guilds has a row of its own.
-		const boards = LEADERBOARD_NAV.filter((tab) => tab.href !== "/guilds").map(
-			(tab) => [tab.title, tab.href]
-		);
+		// Guilds has a row of its own, and the pet boards are the Petdex's.
+		const boards = LEADERBOARD_NAV.filter((tab) =>
+			tab.href.startsWith("/leaderboards/")
+		).map((tab) => [tab.title, tab.href]);
 		expect(boards.slice(0, 2)).toEqual([
 			["Seasons", "/leaderboards/seasons"],
 			["Career", "/leaderboards/career"],

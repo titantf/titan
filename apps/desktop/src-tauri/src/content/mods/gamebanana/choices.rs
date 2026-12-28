@@ -176,13 +176,14 @@ pub fn decide(
     };
     if let Some(record) = record {
         let before = Some(record.parts.clone()).filter(|ids| !ids.is_empty() && ids.iter().all(known));
-        return Ok(match only.or(before) {
-            Some(parts) => Decision::Take(Choice {
-                parts,
-                configs: record.configs,
-            }),
-            None => Decision::Ask,
-        });
+        let Some(ids) = only.or(before) else {
+            return Ok(Decision::Ask);
+        };
+        let with = |configs| Choice { parts: ids.clone(), configs };
+        let same = with(record.configs);
+        // Only settings files are left of it, and the player had none: ask (#4157).
+        let nothing = taken(parts, &same).is_err() && taken(parts, &with(true)).is_ok();
+        return Ok(if nothing { Decision::Ask } else { Decision::Take(same) });
     }
     let simple = |view: &PartView| view.configs == 0 && view.conflicts.is_empty() && view.turns_off.is_empty();
     Ok(match only {

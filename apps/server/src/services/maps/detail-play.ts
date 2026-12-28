@@ -146,6 +146,7 @@ export async function loadPlayNumbers(
 				roundSeconds: 1,
 				rounds: 1,
 				sampleSeconds: 1,
+				untimedRounds: 1,
 				wins: 1,
 			}
 		).lean<MapDayRow[]>(),

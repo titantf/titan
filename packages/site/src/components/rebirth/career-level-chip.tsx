@@ -4,23 +4,33 @@ import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { LevelNum } from "@/components/core/num";
+import { optionalPart } from "@/lib/optional-part";
+
+/** The badge's place, with its name, while the art is not there. */
+function BadgePlace() {
+	return (
+		<span className="relative inline-block h-4 w-[16.5px] shrink-0">
+			<span className="sr-only">Career level</span>
+		</span>
+	);
+}
 
 /*
  * The badge art is its own chunk: the chip sits on every post, comment and
  * list row, so the art must not grow each page's first load. Pages drawn on
  * the server already carry the art in their HTML; a placeholder of the same
  * size holds its place until the chunk is in, and names the button: the art
- * says "Level 9, ..." and the number beside it is hidden (#3098).
+ * says "Level 9, ..." and the number beside it is hidden (#3098). It stays
+ * when the chunk does not load.
  */
 const Badge = dynamic(
 	() =>
-		import("@/components/progression/level-badge").then((m) => m.LevelBadge),
-	{
-		loading: () => (
-			<span className="relative inline-block h-4 w-[16.5px] shrink-0">
-				<span className="sr-only">Career level</span>
-			</span>
+		optionalPart(
+			import("@/components/progression/level-badge").then((m) => m.LevelBadge),
+			BadgePlace
 		),
+	{
+		loading: () => <BadgePlace />,
 	}
 );
 

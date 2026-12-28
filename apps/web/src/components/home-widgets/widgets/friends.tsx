@@ -31,6 +31,7 @@ import {
 	WidgetEmpty,
 	WidgetLoading,
 } from "../widget-card";
+import { firstLoad, WidgetFailed } from "../widget-failed";
 import { useWidgetSeed } from "../widget-seed";
 
 /** Rows the widget shows. */
@@ -194,12 +195,10 @@ export function FriendsWidget() {
 				to see which players you follow are on a server.
 			</WidgetEmpty>
 		);
-	} else if (following.isPending || !(browser.data || browser.isError)) {
+	} else if (firstLoad(following) || firstLoad(browser)) {
 		body = <WidgetLoading rows={3} />;
-	} else if (following.isError || !browser.data) {
-		body = <WidgetEmpty>{t("Could not load who is playing.")}</WidgetEmpty>;
-	} else {
-		const all = friendsPlaying(following.data ?? [], browser.data);
+	} else if (following.data && browser.data) {
+		const all = friendsPlaying(following.data, browser.data);
 		const rows = all.slice(0, FRIEND_ROWS);
 		body =
 			rows.length > 0 ? (
@@ -213,6 +212,12 @@ export function FriendsWidget() {
 					{t("None of the players you follow are on a server.")}
 				</WidgetEmpty>
 			);
+	} else {
+		body = (
+			<WidgetFailed queries={[following, browser]}>
+				{t("Could not load who is playing.")}
+			</WidgetFailed>
+		);
 	}
 
 	return <WidgetCard title={t(HOME_WIDGET_TITLES.friends)}>{body}</WidgetCard>;

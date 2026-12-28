@@ -8,7 +8,14 @@ import { preload } from "react-dom";
  * component lands in the page's data at its end, not in the head, so the
  * browser reads it after every script (#1459).
  */
-export function EarlyPicture({ src }: { src: string }) {
-	preload(src, { as: "image", fetchPriority: "high" });
+export function EarlyPicture({
+	media,
+	src,
+}: {
+	/** The screens that show it, when others show another picture or none. */
+	media?: string;
+	src: string;
+}) {
+	preload(src, { as: "image", fetchPriority: "high", media });
 	return null;
 }

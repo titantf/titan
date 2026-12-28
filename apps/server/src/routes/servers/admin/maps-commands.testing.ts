@@ -44,6 +44,10 @@ export function buildApp(role: string): HonoType<AppEnv> {
 			steamId: STAFF_STEAM,
 			userId: STAFF_ID,
 		} as unknown as NonNullable<AppEnv["Variables"]["profile"]>);
+		// onError writes a 500 to the request's log, a staff action its name.
+		const silent = () => undefined;
+		const log = { error: silent, set: silent, warn: silent };
+		c.set("log", log as unknown as AppEnv["Variables"]["log"]);
 		await next();
 	});
 	app.route("/admin", adminRoutes);

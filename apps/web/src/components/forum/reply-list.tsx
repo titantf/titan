@@ -62,7 +62,7 @@ export function ReplyList({
 	replies: ThreadReplies;
 	threadId: string;
 }) {
-	const opened = useLinkedComment(listId, "page", true);
+	const opened = useLinkedComment(listId, "page", items);
 	const linked = jump ? `comment-${jump.id}` : opened.linked;
 	const marked = jump ? linked : opened.marked;
 	useEffect(() => {

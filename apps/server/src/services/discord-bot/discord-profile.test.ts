@@ -18,6 +18,7 @@ const {
 	GuildMemberModel,
 	GuildModel,
 	InventoryItemModel,
+	mongoose,
 	ProfileModel,
 	ServerPlaytimeModel,
 	StoreItemModel,
@@ -129,6 +130,66 @@ describe("GET /profile", () => {
 			{ _id: userIds.Alpha },
 			{ $set: { role: "user" } }
 		);
+	});
+
+	test("a badge inside a present is not told", async () => {
+		const [secret] = await StoreItemModel.insertMany([
+			{ image: "badge.png", name: "Secret badge", type: "Badge" },
+		]);
+		const row = await InventoryItemModel.create({
+			itemId: secret?._id,
+			quantity: 1,
+			userId: userIds.Bravo,
+			wrap: { at: new Date(), by: userIds.Alpha },
+		});
+		const { body } = await profile("?q=Bravo");
+		await InventoryItemModel.deleteOne({ _id: row._id });
+		expect(body).toMatchObject({ profile: { badgesOwned: 5 } });
+		expect(JSON.stringify(body)).not.toContain("Secret badge");
+	});
+
+	test("a private inventory: only the badges on the Featured Items card", async () => {
+		const where = { userId: userIds.Bravo };
+		const picked = await StoreItemModel.findOne({ name: "Badge 1" }).lean();
+		await ProfileModel.updateOne(where, {
+			$set: {
+				"settings.featuredItems": [String(picked?._id)],
+				"settings.privateInventory": true,
+			},
+		});
+		const byName = await profile("?q=Bravo");
+		// The owner's own answer is posted where others read it.
+		const own = await profile("?self=true", ID.bravo);
+		await ProfileModel.updateOne(where, {
+			$unset: { "settings.featuredItems": 1 },
+		});
+		const automatic = await profile("?q=Bravo");
+		await ProfileModel.updateOne(where, {
+			$set: { "settings.privateInventory": false },
+		});
+		for (const { body } of [byName, own]) {
+			expect(body).toMatchObject({
+				profile: { badges: [{ name: "Badge 1" }], badgesOwned: 1 },
+			});
+		}
+		// Without a pick the card shows every badge, to visitors too.
+		expect(automatic.body).toMatchObject({ profile: { badgesOwned: 5 } });
+	});
+
+	test("a private player does not hide a public one of the same name", async () => {
+		const namesake = await ProfileModel.create({
+			name: "Bravo",
+			score: 99_999,
+			settings: { privateProfile: true },
+			steamId: "76561198399999990",
+			userId: new mongoose.Types.ObjectId(),
+		});
+		const { body } = await profile("?q=Bravo");
+		await ProfileModel.deleteOne({ _id: namesake._id });
+		expect(body).toMatchObject({
+			player: { private: false, steamId: steamIds.Bravo },
+			status: "ok",
+		});
 	});
 
 	test("a player with nothing extra: empty, not an error", async () => {

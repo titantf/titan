@@ -19,10 +19,12 @@ export interface ChallengeServer {
 	/** An event or raid runs on it or starts soon: it is left alone. */
 	busy: boolean;
 	connectUrl: string;
-	/** Nobody is on it or on the way to it. */
+	/** Nobody is on it or on the way to it, from the server queue neither. */
 	empty: boolean;
 	/** Seats nobody holds. */
 	free: number;
+	/** No seat is left, and nobody loads in who may be the player. */
+	full: boolean;
 	id: string;
 	/** The map on now, as the server says it. */
 	map: string;
@@ -376,9 +378,7 @@ export function readyStep(
 	if (!reservedUntil || reservedUntil.getTime() <= now.getTime()) {
 		return "expired";
 	}
-	return server && server.free > 0 && isOn(server, map, mission)
-		? "wait"
-		: "lost";
+	return server && !server.full && isOn(server, map, mission) ? "wait" : "lost";
 }
 
 /** The server where the player plays what they asked for already. */

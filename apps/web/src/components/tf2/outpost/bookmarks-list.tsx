@@ -122,7 +122,7 @@ function AccountBookmarks({
 				meId={meId}
 			/>
 			<div className="pt-3">
-				<LoadMore query={query} restoreId="bookmarks" />
+				<LoadMore noun="bookmarks" query={query} restoreId="bookmarks" />
 			</div>
 		</div>
 	);

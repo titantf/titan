@@ -5,6 +5,7 @@ void Effects_RunTests()
 {
 	Tests_Run("Event effect times", Test_EffectRunsAt);
 	Tests_Run("Event effect maps", Test_EffectOrangeOnly);
+	Tests_Run("Event effect loot", Test_EffectLootOnly);
 	Tests_Run("Event effect texts", Test_EffectTexts);
 }
 
@@ -25,6 +26,15 @@ void Test_EffectOrangeOnly()
 	AssertTrue("the nukes are everywhere", !Effect_OrangeOnly("armageddon"));
 }
 
+void Test_EffectLootOnly()
+{
+	AssertTrue("supplies are loot", Effect_LootOnly("supply"));
+	AssertTrue("item boxes are loot", Effect_LootOnly("itemBoxes"));
+	AssertTrue("all crits are not", !Effect_LootOnly("allCrits"));
+	AssertTrue("a boss fight is not", !Effect_LootOnly("bossFight"));
+	AssertTrue("the nukes are not", !Effect_LootOnly("armageddon"));
+}
+
 void Test_EffectTexts()
 {
 	char text[192];
@@ -36,6 +46,9 @@ void Test_EffectTexts()
 	AssertStrEq("supply text", text, "supply drops, supply chests and item boxes come 3x as often.");
 	AssertTrue("all crits text", Effect_What("allCrits", 100, text, sizeof(text)));
 	AssertTrue("armageddon text", Effect_What("armageddon", 100, text, sizeof(text)));
+	AssertTrue("says how to use the nuke", StrContains(text, "press Use") != -1);
+	AssertTrue("armageddon where no nuke works", Effect_What("armageddon", 100, text, sizeof(text), false));
+	AssertTrue("does not say to use it there", StrContains(text, "press Use") == -1);
 	AssertTrue("boss fight text", Effect_What("bossFight", 100, text, sizeof(text)));
 	AssertTrue("item boxes text", Effect_What("itemBoxes", 150, text, sizeof(text)));
 	AssertTrue("an unknown kind is left out", !Effect_What("lowGravity", 100, text, sizeof(text)));

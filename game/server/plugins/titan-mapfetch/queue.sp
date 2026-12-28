@@ -62,6 +62,45 @@ bool Enqueue(Job job, bool front)
 	return true;
 }
 
+// Somebody asks for a change to map: an older change that still waits for its download only
+// downloads now, else it would pull the server off the newer map (#3948). So at most one change
+// waits, and a change that runs after its download finds none older.
+void NewerChange(const char[] map)
+{
+	Job job;
+	for (int i = 0; i < g_hJobs.Length; i++)
+	{
+		g_hJobs.GetArray(i, job);
+		if (IsChange(job))
+		{
+			job.kind = Job_Prefetch;
+			g_hJobs.SetArray(i, job);
+			PrintToServer("[titan-mapfetch] %s only downloads now: a newer change to %s was asked for", job.maps, map);
+		}
+	}
+}
+
+static bool IsChange(const Job job)
+{
+	return job.kind == Job_Command
+		&& (StrContains(job.command, "sm_map ", false) == 0 || StrContains(job.command, "changelevel ", false) == 0);
+}
+
+// A change somebody asked for still downloads its map.
+bool ChangeWaits()
+{
+	Job job;
+	for (int i = 0; i < g_hJobs.Length; i++)
+	{
+		g_hJobs.GetArray(i, job);
+		if (IsChange(job))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 // True when map waits in (or is downloading for) any job.
 bool Queued(const char[] map)
 {
@@ -96,7 +135,7 @@ static void Pump()
 	{
 		g_hJobs.GetArray(0, job);
 		int count = ExplodeString(job.maps, " ", maps, JOB_MAPS, MAP_LEN);
-		while (g_iPos < count && !NeedsFetch(maps[g_iPos]))
+		while (g_iPos < count && !Missing(job, maps[g_iPos]))
 		{
 			g_iPos++; // already there (an earlier job fetched it)
 		}
@@ -177,7 +216,7 @@ public void OnEnsureResponse(HTTPResponse response, any value, const char[] erro
 		return;
 	}
 	PrintToServer("[titan-mapfetch] %s: %s", map, status);
-	if (NeedsFetch(map))
+	if (Missing(job, map))
 	{
 		// The helper has the file but the game does not see it: asking again would never end.
 		Done(job, false, "the game does not see the downloaded file");
@@ -209,6 +248,12 @@ static void Done(Job job, bool ok, const char[] reason)
 	if (!ok)
 	{
 		FormatEx(text, sizeof(text), "Could not fetch %s: %s.", job.maps, reason);
+		if (job.kind == Job_Command && job.announceAll) // all of them read that it downloads
+		{
+			PrintToChatAll("%s%s", TITAN_TAG, text);
+			PrintToServer("[titan-mapfetch] %s", text);
+			return;
+		}
 		Tell(job.userid, text);
 		return;
 	}
@@ -225,6 +270,10 @@ static void Done(Job job, bool ok, const char[] reason)
 	if (job.userid && client == 0)
 	{
 		return; // the player left; do not run their command as the server
+	}
+	if (IsChange(job))
+	{
+		Announce(job.maps, "after its download"); // the end of a map may have waited for it
 	}
 	// The maps are on disk now, so the listeners let the command through.
 	if (client > 0)

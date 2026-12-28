@@ -12,6 +12,7 @@ on:
     paths:
       - game/tests/newyear-show*
       - game/tf/addons/sourcemod/scripting/titan-seasonal/newyear.sp
+      - game/tf/addons/sourcemod/scripting/titan-seasonal/newyear_hud.sp
       - game/tf/addons/sourcemod/scripting/titan-seasonal/newyear_notice.sp
       - game/tf/addons/sourcemod/scripting/titan-seasonal/newyear_pure.sp
       - game/tf/addons/sourcemod/scripting/titan-law/newyear*.sp

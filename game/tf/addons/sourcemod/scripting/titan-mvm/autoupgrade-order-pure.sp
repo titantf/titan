@@ -167,6 +167,20 @@ void AutoOrder_Put(char[] text, int size, int class, const char[] entry)
 	}
 }
 
+/** Puts the entries of the classes in `classes` (bits, 1 << class) from `from` in the setting's text. The others stay. */
+void AutoOrder_Merge(char[] text, int size, const char[] from, int classes)
+{
+	char entry[AUTO_ORDER_ENTRY];
+	for (int class = 1; class <= 9; class++)
+	{
+		if ((classes & (1 << class)) != 0)
+		{
+			AutoOrder_Entry(from, class, entry, sizeof(entry));
+			AutoOrder_Put(text, size, class, entry);
+		}
+	}
+}
+
 /** The place of an upgrade among the picks from 0, -1 when it is not picked. */
 int AutoOrder_PickAt(AutoOrder order, int id)
 {

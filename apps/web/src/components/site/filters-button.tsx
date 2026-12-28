@@ -12,6 +12,7 @@ export function FiltersButton({
 	active,
 	children,
 	onClick,
+	open,
 	className,
 }: {
 	/** Filters that are on now. */
@@ -19,10 +20,13 @@ export function FiltersButton({
 	/** After the words: the mark of what a filter inside leads to. */
 	children?: ReactNode;
 	onClick: () => void;
+	/** Its sheet is open now. */
+	open?: boolean;
 	className?: string;
 }) {
 	return (
 		<Button
+			aria-expanded={open}
 			aria-haspopup="dialog"
 			className={cn("shrink-0", className)}
 			onClick={onClick}

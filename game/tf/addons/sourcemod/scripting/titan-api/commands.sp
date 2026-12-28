@@ -41,8 +41,9 @@ public Action Command_Status(int client, int args)
 		g_State == TitanApi_Misconfigured ? " reason=" : "", g_State == TitanApi_Misconfigured ? g_sMisconfigured : "",
 		g_sInstallId, g_sBootId);
 	ReplyToCommand(client, "%s base_url=%s token_sha256=%s… timeout=%ds", PLUGIN_TAG, g_sBaseUrl, fingerprint, g_iTimeout);
-	ReplyToCommand(client, "%s outbox=%d oldest=%ds chains_in_backoff=%d dead_letters=%d max_batch=%d in_flight=%d",
-		PLUGIN_TAG, g_iOutboxCount, oldest > 0 ? now - oldest : 0, backoff, dead, g_iMaxBatch, g_bInFlight ? g_InFlightSeqs.Length : 0);
+	ReplyToCommand(client, "%s outbox=%d oldest=%ds chains_in_backoff=%d dead_letters=%d max_batch=%d in_flight=%d press_lane=%d",
+		PLUGIN_TAG, g_iOutboxCount, oldest > 0 ? now - oldest : 0, backoff, dead, g_iMaxBatch,
+		Lanes_InFlight(LANE_MAIN) + Lanes_InFlight(LANE_PRESS), g_bPressLane);
 	ReplyToCommand(client, "%s failures=%d cooldown=%ds next_probe_in=%ds last_error=%s clock_offset=%d",
 		PLUGIN_TAG, g_iFailures, g_iCooldown, g_iCooldownUntil > GetTime() ? g_iCooldownUntil - GetTime() : 0,
 		g_sLastError, g_iClockOffset);

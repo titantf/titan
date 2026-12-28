@@ -1978,6 +1978,12 @@ UMC_BuildOptionsError:BuildMapVoteItems(Handle:voteManager, Handle:result, Handl
 	new Handle:kv = CreateKeyValues("umc_rotation"); //new handle
 	KvCopySubkeys(okv, kv); //copy everything to the new handle
 
+	//titan: one copy of the map list for the whole vote, not one per group (titantf/titan#2834)
+	KvRewind(mapcycle);
+	new bool:pass = UMC_PassOpen(mapcycle);
+	new Handle:showList = INVALID_HANDLE; //the list that the maps' display texts are read from
+	new Handle:keepList = INVALID_HANDLE; //the list that every map of the vote keeps
+
 	//Filter mapcycle
 	if (exclude)
 	{
@@ -1988,6 +1994,7 @@ UMC_BuildOptionsError:BuildMapVoteItems(Handle:voteManager, Handle:result, Handl
 	if (!KvGotoFirstSubKey(kv))
 	{
 		LogError("VOTING: No map groups found in rotation. Vote menu was not built.");
+		UMC_PassClose(pass);
 		CloseHandle(timer);
 		CloseHandle(kv);
 		return BuildOptionsError_NoMapGroups;
@@ -2029,8 +2036,6 @@ UMC_BuildOptionsError:BuildMapVoteItems(Handle:voteManager, Handle:result, Handl
 	//Add maps to vote array from current category.
 	do
 	{
-		WeightMapGroup(kv, mapcycle);
-
 		//Store the name of the current category.
 		KvGetSectionName(kv, catName, sizeof(catName));
 
@@ -2268,6 +2273,12 @@ UMC_BuildOptionsError:BuildMapVoteItems(Handle:voteManager, Handle:result, Handl
 		//We no longer need the nominations array, so we close the handle.
 		CloseHandle(nominationsFromCat);
 
+		//titan: only a group that a map is picked from needs its weights (titantf/titan#2834)
+		if (numMapsFromCat > 0)
+		{
+			WeightMapGroup(kv, mapcycle);
+		}
+
 		// Add a map to the vote array from the current category while 
 		// maps still need to be added from the current category.
 		while (numMapsFromCat > 0)
@@ -2333,14 +2344,18 @@ UMC_BuildOptionsError:BuildMapVoteItems(Handle:voteManager, Handle:result, Handl
 			}
 
 			//Get extra fields from the map
-			new Handle:dispKV = CreateKeyValues("umc_mapcycle");
-			KvCopySubkeys(okv, dispKV);
-			GetMapDisplayString(dispKV, catName, mapName, gDisp, display, sizeof(display));
-			CloseHandle(dispKV);
+			if (showList == INVALID_HANDLE)
+			{
+				showList = CreateKeyValues("umc_mapcycle");
+				KvCopySubkeys(okv, showList);
+				keepList = CreateKeyValues("umc_mapcycle");
+				KvCopySubkeys(mapcycle, keepList);
+			}
+			KvRewind(showList);
+			GetMapDisplayString(showList, catName, mapName, gDisp, display, sizeof(display));
 			new Handle:map = CreateMapTrie(mapName, catName);
-			new Handle:mapMapcycle = CreateKeyValues("umc_mapcycle");
-			KvCopySubkeys(mapcycle, mapMapcycle);
-			SetTrieValue(map, "mapcycle", mapMapcycle);
+			//titan: all maps share one list, which nothing changes or moves in; it goes with the last of them
+			SetTrieValue(map, "mapcycle", CloneHandle(keepList));
 
 			// Depending on the cvar, we will display all nominations in the vote either at the top or at the bottom
 			// Bottom of the map vote
@@ -2371,6 +2386,12 @@ UMC_BuildOptionsError:BuildMapVoteItems(Handle:voteManager, Handle:result, Handl
 
 	//We no longer need the copy of the mapcycle
 	CloseHandle(kv);
+	UMC_PassClose(pass);
+	if (showList != INVALID_HANDLE)
+	{
+		CloseHandle(showList);
+		CloseHandle(keepList);
+	}
 
 	StopProfiling(timer);
 	LogUMCMessage("VOTE MENU: The server took %.0f ms to put the vote together.", GetProfilerTime(timer) * 1000.0);

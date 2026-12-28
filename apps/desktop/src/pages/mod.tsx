@@ -30,6 +30,7 @@ import {
 	modKey,
 	modStatus,
 } from "../lib/gamebanana";
+import { hudIsOn } from "../lib/huds";
 import type { CustomEntry } from "../lib/installs";
 import {
 	modQuery,
@@ -67,12 +68,7 @@ function InstalledActions({
 		// TF2 uses one HUD at a time, so the others make room.
 		if (entry.contentType === "hud" && !entry.enabled) {
 			use.mutate(at, {
-				onSuccess: (others) =>
-					toast.success(
-						others.length > 0
-							? `${name} is on. Turned off: ${others.join(", ")}.`
-							: `${name} is on.`
-					),
+				onSuccess: (others) => toast.success(hudIsOn(name, others)),
 			});
 			return;
 		}
@@ -322,6 +318,12 @@ function Details({ mod, onBack }: { mod: Mod; onBack: () => void }) {
 				tabIndex={-1}
 			>
 				<h2>Files</h2>
+				{entry && mod.files.length > 1 ? (
+					<p className="mb-3">
+						One file of a mod is installed at a time. Another one takes its
+						place.
+					</p>
+				) : null}
 				{mod.files.length > 0 ? (
 					<ul className="space-y-2">
 						{mod.files.map((file) => (

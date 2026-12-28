@@ -30,6 +30,10 @@ enum ReadyRefusal
 /** TF2 takes no ready or unready in the last seconds of its countdown (10 seconds, a little over for the tick). */
 #define READYVOTE_COUNTDOWN 10.5
 
+/** Seconds before Fast mode readies everyone: the first wave, then the others. */
+#define READYVOTE_FAST_FIRST 30.0
+#define READYVOTE_FAST_NEXT 10.0
+
 /**
  * Turning it on needs the setup phase. Turning it off never does: with it on a setup is
  * too short to vote in.
@@ -89,6 +93,20 @@ stock bool ReadyVote_StopsClock(int defenders, int active, float left)
 stock bool ReadyVote_LeaverStopsClock(int ready, float clock)
 {
 	return ready == 0 && clock > 0.0;
+}
+
+/**
+ * When Fast mode readies everyone up; 0.0: it does not count. `due` is the last answer. It counts from the first
+ * moment that Fast mode is on and an active defender is there, so a vote that passes late in a setup, or the
+ * first player on an empty server, still gets the whole wait.
+ */
+stock float ReadyVote_FastDue(bool fast, int active, bool firstWave, float due, float now)
+{
+	if (!fast || active == 0)
+	{
+		return 0.0;
+	}
+	return due > 0.0 ? due : now + (firstWave ? READYVOTE_FAST_FIRST : READYVOTE_FAST_NEXT);
 }
 
 /** The mode after wave `won` was won: a one-wave vote for wave `target` ends there. */

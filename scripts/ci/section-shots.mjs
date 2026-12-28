@@ -50,7 +50,7 @@ const openTopInventory = async (page) => {
 		.first()
 		.getAttribute("href");
 	const player = profile.replace("/u/", "");
-	await page.goto(`${SITE}/inventory/${player}`, {
+	await page.goto(`${SITE}/u/${player}/inventory`, {
 		timeout: 60_000,
 		waitUntil: "domcontentloaded",
 	});

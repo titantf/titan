@@ -13,29 +13,51 @@ const others = (count: number) =>
 const pages = {
 	answered: true,
 	hasNextPage: true,
-	isFetchingNextPage: false,
-	isFetchNextPageError: false,
+	isError: false,
+	isFetching: false,
+	reloaded: true,
 };
 
 describe("the offer an address names", () => {
 	test("is shown as soon as it is in the list", () => {
 		expect(linkedOfferStep(ID, [...others(10), ID], pages)).toBe("show");
+		expect(linkedOfferStep(ID, [ID], { ...pages, isFetching: true })).toBe(
+			"show"
+		);
+	});
+
+	test("is looked for in a newer list before the next page", () => {
+		const older = { ...pages, reloaded: false };
+		expect(linkedOfferStep(ID, others(10), older)).toBe("reload");
+		expect(linkedOfferStep(ID, [], { ...older, hasNextPage: false })).toBe(
+			"reload"
+		);
+		// The list is already being read: once is enough.
 		expect(
-			linkedOfferStep(ID, [ID], { ...pages, isFetchingNextPage: true })
-		).toBe("show");
+			linkedOfferStep(ID, others(10), { ...older, isFetching: true })
+		).toBe("wait");
+		expect(linkedOfferStep(ID, [ID], older)).toBe("show");
 	});
 
 	test("is looked for on the next page, one page at a time", () => {
 		expect(linkedOfferStep(ID, others(10), pages)).toBe("load");
 		expect(
-			linkedOfferStep(ID, others(10), { ...pages, isFetchingNextPage: true })
+			linkedOfferStep(ID, others(10), { ...pages, isFetching: true })
 		).toBe("wait");
 	});
 
 	test("a page that failed is not asked for again and again", () => {
+		expect(linkedOfferStep(ID, others(10), { ...pages, isError: true })).toBe(
+			"wait"
+		);
+	});
+
+	test("a list that failed to load does not count as answered", () => {
+		const failed = { ...pages, hasNextPage: false, isError: true };
+		expect(linkedOfferStep(ID, others(10), failed)).toBe("wait");
 		expect(
-			linkedOfferStep(ID, others(10), { ...pages, isFetchNextPageError: true })
-		).toBe("wait");
+			linkedOfferStep(ID, others(10), { ...failed, reloaded: false })
+		).toBe("reload");
 	});
 
 	test("counts as answered only when no page has it", () => {

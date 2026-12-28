@@ -26,6 +26,7 @@ public void OnPluginStart()
 	Tests_Run("the bot's time is AFK at once", Test_Bot);
 	Tests_Run("breaks and dead time do not count", Test_Breaks);
 	Tests_Run("the first seconds after joining do not count", Test_Join);
+	Tests_Run("watching the fight is time away (#3585)", Test_Watch);
 	Tests_Run("more than half is too long, half is not", Test_TooLong);
 	Tests_Run("a player without a class did not play", Test_NoClass);
 	Tests_End();
@@ -68,6 +69,33 @@ void Test_LastInput()
 	Play(player, 5, true, true);
 	Play(player, 10, true);
 	Is(player, 50, 75);
+}
+
+static void Watch(WaveAway player, int seconds)
+{
+	for (int i = 0; i < seconds; i++)
+	{
+		player.Watch();
+	}
+}
+
+void Test_Watch()
+{
+	WaveAway player;
+	Fresh(player);
+	Watch(player, 100);
+	Play(player, 20, true, true);
+	Is(player, 100, 120);
+	AssertTrue("joined the team as the wave ended", WaveAway_TooLong(player.afk, player.alive));
+	Fresh(player);
+	Watch(player, 40);
+	Play(player, 60, true, true);
+	AssertFalse("fought most of it", WaveAway_TooLong(player.afk, player.alive));
+	// New on the server: some seconds in the spectators before they pick a team.
+	WaveAway joins;
+	Watch(joins, 5);
+	Play(joins, 12, true, true);
+	Is(joins, 0, 2);
 }
 
 void Test_TooLong()

@@ -274,7 +274,7 @@ function toView(
 					players: ping.players,
 					pluginVersion: ping.pluginVersion,
 					reserved: ping.reserved,
-					seeding: isSeeding(ping.map, ping.players),
+					seeding: isSeeding(ping.map, ping.players, node.tags),
 					slots: ping.slots,
 					smVersion: ping.smVersion,
 					status: ping.status,
@@ -478,13 +478,19 @@ export async function getTopServers(now = Date.now()) {
 /** Web users active within 30 min (legacy: lastseen_web within 1800 s). */
 export const WEB_ONLINE_SECONDS = 1800;
 
-/** Legacy load_playercount.php: web users (30 min) + Σ(players + connecting). */
+/** Web users (30 min) + Σ(players + connecting) of the servers on the list. */
 export async function getPlayerCount(now = Date.now()) {
+	const listed = await GameServerModel.find(LISTED_SERVERS)
+		.select("_id")
+		.lean();
 	const [web, pings] = await Promise.all([
 		ProfileModel.countDocuments({
 			lastSeenWebAt: { $gt: new Date(now - WEB_ONLINE_SECONDS * 1000) },
 		}),
-		getLivePings(now),
+		getLivePings(
+			now,
+			listed.map((n) => n._id)
+		),
 	]);
 	const ingame = pings.reduce((sum, p) => sum + p.players + p.connecting, 0);
 	return { ingame, servers: pings.length, total: web + ingame, web };

@@ -57,6 +57,8 @@
 #include <titan/common/tf2>
 #include <titan/common/motd>
 #include <titan/common/utf8>
+#include <titan/common/hold-file>
+#include <titan/staff-alert>
 #include <titan/rtd_idle>
 
 #undef REQUIRE_PLUGIN
@@ -73,6 +75,7 @@
 #include "titan-admin/steamid.sp"
 #include "titan-admin/roles.sp"
 #include "titan-admin/bans.sp"
+#include "titan-admin/late.sp"
 #include "titan-admin/ipbans.sp"
 #include "titan-admin/anticheat.sp"
 #include "titan-admin/comms.sp"
@@ -131,6 +134,12 @@ public void OnPluginStart()
 	LiveTest_Init();
 #endif
 	AutoExecConfig(true, "titan-admin");
+	LogMessage("ready: staff hear of missing roles after %d s and of missing bans after %d tries; at once when the API is down", ROLES_LATE_SECONDS, BAN_ALERT_TRIES);
+}
+
+public void OnPluginEnd()
+{
+	Comms_SaveHolds();
 }
 
 public void OnAllPluginsLoaded()

@@ -65,6 +65,22 @@ describe("server boost (#429)", () => {
 		});
 	});
 
+	test("!boosts names a Party Pack (#1065) with the bonus it pays", () => {
+		const partyPack = { expiresAt: 1, name: "Bob", steamId: "s" };
+		expect(eventFlag({ ...state, partyPack })).toEqual({
+			active: true,
+			bonusPct: 20,
+			name: "Party Pack",
+		});
+		const all = { ...boosted, partyPack, xpEvent: "Summer", xpEventPct: 50 };
+		expect(eventFlag(all)).toEqual({
+			active: true,
+			bonusPct: 90,
+			name: "Server boost + Party Pack + Event: Summer",
+		});
+		expect(eventFlag(all).bonusPct).toBe(pct(all));
+	});
+
 	test("a long event name still fits the plugin's 64 bytes", () => {
 		const flag = eventFlag({ ...boosted, xpEvent: "x".repeat(80) });
 		expect(flag.name).toHaveLength(63);

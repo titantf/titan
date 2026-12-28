@@ -93,6 +93,9 @@ const IN_PLAY: Readonly<Record<string, readonly InPlay[]>> = {
 	"damage force reduction": [[NONE, 0, "Damage does not push you"]],
 	"damage penalty": [[NONE, 0, "Deals no damage"]],
 	"deploy time decreased": [[NONE, 0, "Ready the moment you switch to it"]],
+	"dmg penalty while half alive": [
+		[1.01, ALL, "#× damage above half health", "good"],
+	],
 	"effect bar recharge rate increased": [[NONE, 0.001, "Recharges instantly"]],
 	"faster reload rate": INSTANT_RELOAD,
 	"fire rate bonus": NO_DELAY,

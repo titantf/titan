@@ -693,7 +693,7 @@ const MAX_WEAPONS = 8
 
 ::me <- function()
 {
-	return findPlayerBySteamID("[U:1:837970416]")
+	return null // titan.tf, Dec 2026: was the author of the script, by Steam ID
 }
 
 ::showAllConds <- function( who = me() )

@@ -17,6 +17,7 @@ import { EMAIL_UNSUBSCRIBE_PATH } from "../../lib/http";
 import { logEvent } from "../../lib/request-log";
 import { absoluteSiteUrl } from "../../lib/site";
 import { type EmailSendConfig, emailSendConfig } from "./config";
+import { alertFailedEmails } from "./failed-alert";
 import { emailKindAllowed, unsubscribeTargetFor } from "./prefs";
 import { renderEmail } from "./templates";
 import { EmailDataError } from "./templates/registry";
@@ -104,6 +105,19 @@ export async function deliveryAddress(
 	};
 }
 
+/**
+ * Send what is due now, and tell staff when an email failed for good. The first
+ * try is nearly always this one, so the job does not see such a failure.
+ */
+export async function dispatchAndTell(
+	options: DispatchOptions = {},
+	tell = alertFailedEmails
+): Promise<DispatchStats> {
+	const stats = await dispatchEmails(options);
+	await tell(stats.failed);
+	return stats;
+}
+
 let dispatchRunning: Promise<unknown> | null = null;
 
 /** Send what is due now, in the background (one run at a time per process). */
@@ -111,7 +125,7 @@ export function dispatchSoon(): void {
 	if (dispatchRunning || ENV.NODE_ENV === "test") {
 		return;
 	}
-	dispatchRunning = dispatchEmails()
+	dispatchRunning = dispatchAndTell()
 		.catch((error: unknown) =>
 			logEvent("warn", { action: "email.dispatch_failed" }, error)
 		)
@@ -176,6 +190,12 @@ export interface DispatchStats {
 	failed: number;
 	retried: number;
 	sent: number;
+}
+
+export interface DispatchOptions {
+	config?: EmailSendConfig | null;
+	fetchImpl?: typeof fetch;
+	signal?: AbortSignal;
 }
 
 /** Claim one due row: queued and due, or a lapsed lease. */
@@ -271,11 +291,7 @@ export async function dispatchEmails({
 	config = emailSendConfig(),
 	fetchImpl,
 	signal,
-}: {
-	config?: EmailSendConfig | null;
-	fetchImpl?: typeof fetch;
-	signal?: AbortSignal;
-} = {}): Promise<DispatchStats> {
+}: DispatchOptions = {}): Promise<DispatchStats> {
 	const stats: DispatchStats = { failed: 0, retried: 0, sent: 0 };
 	if (!config) {
 		return stats;

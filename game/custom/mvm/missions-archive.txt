@@ -45,6 +45,7 @@ mvm_bigrock_exp_click_expert1 mvm_bigrock 8
 mvm_bigrock_exp_expert mvm_bigrock 7
 mvm_bigrock_exp_invasion mvm_bigrock 9
 mvm_bigrock_exp_lavarock mvm_bigrock 5
+mvm_bigrock_exp_melty_machines mvm_bigrock 7
 mvm_bigrock_exp_reveng_ironman mvm_bigrock 3
 mvm_bigrock_exp_robocalypse_expert1 mvm_bigrock 7
 mvm_bigrock_exp_rusting_metal_endurance mvm_bigrock 3

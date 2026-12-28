@@ -4,6 +4,7 @@ import {
 	LedgerEntryModel,
 	MarketBuyOrderModel,
 	NotificationModel,
+	ProfileModel,
 } from "@hype/db";
 
 import { sellToBuyOrder } from "./buy-order-fill";
@@ -136,7 +137,11 @@ describe("cancel and expiry", () => {
 		]);
 		expect(a.expired + b.expired).toBe(1);
 		expect(a.refunded + b.refunded).toBe(800);
-		expect(await expireBuyOrders(later)).toEqual({ expired: 0, refunded: 0 });
+		expect(await expireBuyOrders(later)).toEqual({
+			expired: 0,
+			failed: 0,
+			refunded: 0,
+		});
 		expect(await creditsOf(buyer)).toBe(5000);
 		expect(await creditsOf(fresh)).toBe(4900);
 		expect((await MarketBuyOrderModel.findById(order.id).lean())?.status).toBe(
@@ -151,5 +156,35 @@ describe("cancel and expiry", () => {
 			code: "ORDER_CLOSED",
 		});
 		expect(await creditsEverywhere()).toBe(10_000);
+	});
+
+	test("an order that cannot be refunded does not hold up the others", async () => {
+		const gone = await makeUser("gone", 1000);
+		const buyer = await makeUser("buyer", 1000);
+		const item = await makeItem(1000);
+		const ids: string[] = [];
+		for (const user of [gone, buyer]) {
+			// biome-ignore lint/performance/noAwaitInLoops: the one that fails is first
+			const { id } = await placeBuyOrder(user, {
+				itemId: item._id,
+				priceCents: 400,
+				quantity: 1,
+			});
+			ids.push(id);
+		}
+		await ProfileModel.deleteOne({ userId: gone.userId });
+		const later = new Date(Date.now() + BUY_ORDER_TTL_MS + 1000);
+		// Batches of one: the next batch starts after the one that failed.
+		expect(await expireBuyOrders(later, 1)).toEqual({
+			expired: 1,
+			failed: 1,
+			refunded: 400,
+		});
+		expect(await creditsOf(buyer)).toBe(1000);
+		const [stuck, closed] = await Promise.all(
+			ids.map((id) => MarketBuyOrderModel.findById(id).lean())
+		);
+		expect(stuck?.status).toBe("open");
+		expect(closed?.status).toBe("expired");
 	});
 });

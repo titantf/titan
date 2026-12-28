@@ -38,6 +38,7 @@ import {
 import { refuseTasks } from "./place-refusals";
 import { playerJobsAllowed } from "./player-jobs";
 import { bonusCentsOf, stepDone, stepsComplete } from "./steps";
+import { weekMarkAt } from "./week-mark";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -251,7 +252,12 @@ async function countRun(
 		{
 			$set: {
 				score,
-				...(counted ? { lastProgressAt: ctx.occurredAt } : {}),
+				...(counted
+					? {
+							lastProgressAt: ctx.occurredAt,
+							...weekMarkAt(run, info, tasks, ctx.occurredAt),
+						}
+					: {}),
 				...(complete
 					? { completedAt: ctx.occurredAt, status: "complete" }
 					: {}),

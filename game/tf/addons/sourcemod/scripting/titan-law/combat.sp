@@ -250,6 +250,21 @@ public void Combat_ObjectDeflected(Event event, const char[] name, bool dontBroa
 	Law_Fire(GetClientOfUserId(event.GetInt("userid")), GetClientOfUserId(event.GetInt("ownerid")), LAW_DEFLECT);
 }
 
+/**
+ * These hooks run before TF2 cancels a hit on a teammate, so it is left out here, as for XP
+ * (Progression_NeutralFight): a neutral legend's team flips with the fight (#3916).
+ */
+static bool Combat_IsTeamHit(int victim, int attacker)
+{
+	if (victim == attacker || !IsClientInGame(victim) || !IsClientInGame(attacker)
+		|| GetClientTeam(victim) != GetClientTeam(attacker))
+	{
+		return false;
+	}
+	return GetFeatureStatus(FeatureType_Native, "TitanLegends_IsNeutral") != FeatureStatus_Available
+		|| (!TitanLegends_IsNeutral(victim) && !TitanLegends_IsNeutral(attacker));
+}
+
 /** Legacy Law_OnTakeDamage: `damage` for the attacker, `absorb_damage` for the victim (custom damage type as extra). */
 public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
@@ -264,7 +279,7 @@ public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 	// DMG_CRIT is set before the game multiplies the damage: `damage` is the base amount.
 	int type = Weapon_OnDamage(victim, attacker, inflictor, weapon, damagecustom, (damagetype & DMG_CRIT) != 0);
 	int amount = RoundFloat(damage);
-	if (amount <= 0)
+	if (amount <= 0 || Combat_IsTeamHit(victim, attacker))
 	{
 		return Plugin_Continue;
 	}
@@ -283,7 +298,8 @@ public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 /** Legacy Law_TraceAttack: hit group 1 (head) → `headshot_damage`. */
 public Action Combat_TraceAttack(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &ammotype, int hitbox, int hitgroup)
 {
-	if (hitgroup == 1 && attacker > 0 && attacker <= MaxClients && victim > 0 && victim <= MaxClients)
+	if (hitgroup == 1 && attacker > 0 && attacker <= MaxClients && victim > 0 && victim <= MaxClients
+		&& !Combat_IsTeamHit(victim, attacker))
 	{
 		Law_Fire(attacker, victim, LAW_HEADSHOT_DAMAGE, RoundFloat(damage));
 	}

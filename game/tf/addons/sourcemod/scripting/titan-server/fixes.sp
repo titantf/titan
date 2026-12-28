@@ -18,8 +18,8 @@ int g_FixOrphansRemoved;                   // this map
 
 void Fixes_Init()
 {
-	RegConsoleCmd("sm_fix", Command_FixStats, "Restore your weapon stats (before the round starts).");
-	RegConsoleCmd("sm_stats", Command_FixStats, "Restore your weapon stats (before the round starts).");
+	RegConsoleCmd("sm_fix", Command_FixStats, "Restore your weapon stats (before the round starts, or between MvM waves).");
+	RegConsoleCmd("sm_stats", Command_FixStats, "Restore your weapon stats (before the round starts, or between MvM waves).");
 	g_cvFixOrphanWeapons = CreateConVar("titan_fix_orphan_weapons", "1", "1 = remove weapons left in the world with nobody holding them (loadout weapons a stuck player could not pick up).", _, true, 0.0, true, 1.0);
 }
 

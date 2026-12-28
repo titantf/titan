@@ -3,7 +3,7 @@
 // drips, 2 back; alts gain nothing net.
 import { describe, expect, test } from "bun:test";
 import { FARM_RULES, farmCrop } from "@hype/contracts/farm-catalog";
-import { FarmFriendWaterModel, FollowModel } from "@hype/db";
+import { FarmFriendWaterModel, FollowModel, ProfileModel } from "@hype/db";
 
 import { race, setupTestDb } from "../commerce/test-helpers";
 import { followStatus, setFollow } from "../social/follows";
@@ -189,6 +189,58 @@ describe("friend watering", () => {
 			await FarmFriendWaterModel.countDocuments({ giverId: giver.userId })
 		).toBe(0);
 		expect((await getFarm(giver.id, opts(T0))).drips).toBe(50);
+	});
+});
+
+describe("a friend with a private profile", () => {
+	async function privateFriend() {
+		const { friend, giver } = await pair();
+		await ProfileModel.updateOne(
+			{ userId: friend.userId },
+			{ $set: { "settings.privateProfile": true } }
+		);
+		return { friend, giver };
+	}
+
+	test("is not in the list, open friends stay", async () => {
+		const { giver } = await privateFriend();
+		const open = await player();
+		await befriend(giver.userId, open.userId, 5);
+		const list = await listFriends(giver.userId, T0);
+		expect(list.items.map((i) => i.steamId)).toEqual([open.steamId]);
+	});
+
+	test("cannot be watered, and nothing is written", async () => {
+		const { friend, giver } = await privateFriend();
+		const before = await plotOf(friend.userId);
+		await expect(
+			waterFarmFriend(giver.id, friend.steamId, 5, opts(T0))
+		).rejects.toMatchObject({ code: "PLAYER_NOT_FOUND", status: 404 });
+		expect(before).toBeTruthy();
+		expect(await plotOf(friend.userId)).toEqual(before);
+		expect(
+			await FarmFriendWaterModel.countDocuments({ giverId: giver.userId })
+		).toBe(0);
+	});
+
+	test("shows to a moderator, who can water it", async () => {
+		const { friend, giver } = await privateFriend();
+		const list = await listFriends(giver.userId, T0, "mod");
+		expect(list.items).toMatchObject([
+			{ crop: { id: "pumpkin" }, steamId: friend.steamId },
+		]);
+		const res = await waterFarmFriend(giver.id, friend.steamId, 5, {
+			...opts(T0),
+			role: "mod",
+		});
+		expect(res.poured).toBe(5);
+	});
+
+	test("still sees and waters the farms of open friends", async () => {
+		const { friend, giver } = await privateFriend();
+		await stock(giver.userId, { crop: { cropId: "corn", water: 0 } });
+		const list = await listFriends(friend.userId, T0);
+		expect(list.items.map((i) => i.steamId)).toEqual([giver.steamId]);
 	});
 });
 

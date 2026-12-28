@@ -159,8 +159,9 @@ export function HostStatusPanel({
 					id={host.id}
 					name={host.name}
 					onClose={() => setAction(null)}
-					players={playersOnline ?? 0}
+					players={playersOnline}
 					power={power}
+					state={state}
 				/>
 			) : null}
 		</Panel>

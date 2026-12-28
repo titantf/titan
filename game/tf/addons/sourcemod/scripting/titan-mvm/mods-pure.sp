@@ -113,6 +113,12 @@ stock bool Mods_HoldsRespawns(int bits, bool waveRunning)
 	return (Mods_BitOn(bits, MODS_HARDCORE) && waveRunning) || Mods_BitOn(bits, MODS_NO_RESPAWNS);
 }
 
+/** A client command that TF2 answers with a respawn of the dead: a buyback, and between two waves a class pick (#3604). */
+stock bool Mods_CommandRespawns(const char[] command, bool betweenWaves)
+{
+	return StrEqual(command, "td_buyback", false) || (betweenWaves && StrEqual(command, "joinclass", false));
+}
+
 /** Every defender is down: at least one is on RED and none is alive. */
 stock bool Mods_Wiped(int defenders, int alive)
 {

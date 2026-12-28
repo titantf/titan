@@ -25,6 +25,7 @@ import {
 	type StoredBirthday,
 } from "../core/birthday";
 import { joinDateOrNull } from "../core/join-date";
+import { SHOWN_LEVEL_FIELDS, type ShownLevelSource } from "../core/shown-level";
 import { giveBirthdayHat } from "../flair/birthday";
 import { birthdayStats } from "./birthday-stats";
 import { emailSendingEnabled } from "./config";
@@ -76,11 +77,10 @@ export function yearsSince(
 	return Math.max(0, years);
 }
 
-export interface Candidate {
+export interface Candidate extends ShownLevelSource {
 	avatar?: string;
 	birthday?: StoredBirthday | null;
 	joinedAt?: Date | null;
-	score?: number | null;
 	settings?: { timezone?: string | null } | null;
 	stats?: { kills?: number | null; roundsWon?: number | null } | null;
 	steamId?: string;
@@ -89,9 +89,9 @@ export interface Candidate {
 
 /** What the birthday email reads from a profile. */
 export const BIRTHDAY_DATA_PROJECTION = {
+	...SHOWN_LEVEL_FIELDS,
 	avatar: 1,
 	joinedAt: 1,
-	score: 1,
 	"stats.kills": 1,
 	"stats.roundsWon": 1,
 	steamId: 1,

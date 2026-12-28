@@ -10,7 +10,6 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { eventLine } from "./table-view";
 import { type LiveTradeSession, otherSeat, type TradeMessage } from "./types";
-import "@/live-trade.css";
 
 export const TRADE_CHAT_MAX = 300;
 

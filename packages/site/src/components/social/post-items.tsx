@@ -61,8 +61,18 @@ export const moreItems = ({ items }: SystemEvent): number =>
 			items.more
 		: 0;
 
-/** "+4 more" on a post's banner: opens the list of all its items. */
-export function MoreItems({ event }: { event: SystemEvent }) {
+/**
+ * "+4 more" on a post's banner: opens the list of all its items. Beside a line
+ * that names items itself (`named`) it says "Show all 7": that line has its own
+ * "and 3 more", and two different counts side by side read as a mistake.
+ */
+export function MoreItems({
+	event,
+	named = false,
+}: {
+	event: SystemEvent;
+	named?: boolean;
+}) {
 	const { isOpen, mounted, setOpen } = useLazyDialogState();
 	const more = moreItems(event);
 	if (more === 0) {
@@ -77,8 +87,17 @@ export function MoreItems({ event }: { event: SystemEvent }) {
 				onClick={() => setOpen(true)}
 				type="button"
 			>
-				+{formatNumber(more)} more
-				<span className="sr-only">: show all items</span>
+				{named ? (
+					<>
+						Show all {formatNumber(more + (event.items?.list[0]?.count ?? 1))}
+						<span className="sr-only"> items</span>
+					</>
+				) : (
+					<>
+						+{formatNumber(more)} more
+						<span className="sr-only">: show all items</span>
+					</>
+				)}
 			</button>
 			{mounted ? (
 				<PostItemsDialog event={event} onOpenChange={setOpen} open={isOpen} />

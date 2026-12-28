@@ -21,6 +21,7 @@ import { narrowedChoice } from "./feed-choice";
 import { type FeedTab, TAB_LABEL } from "./feed-tabs";
 import type { FeedFilterState } from "./use-feed-filter";
 import type { useFeedTab } from "./use-feed-tab";
+import "./feed-bar.css";
 
 /* The filter's popover (a drawer on phones) is a chunk of its own. */
 const loadFilter = () => import("./feed-filter-menu");
@@ -146,7 +147,7 @@ export function HomeFeedBar({
 }) {
 	const { guildless, ready, setTab, signedIn, tab, tabs } = home;
 	return (
-		<div className="sticky top-[var(--feed-top,0px)] z-10 flex items-center gap-1 bg-background/85 py-2 pr-2 pl-4 backdrop-blur">
+		<div className="feed-bar sticky top-[var(--feed-top,0px)] z-10 flex items-center gap-1 bg-background/85 py-2 pr-2 pl-4 backdrop-blur">
 			{ready ? (
 				<>
 					<FeedTabs onTab={setTab} tab={tab} tabs={tabs} />

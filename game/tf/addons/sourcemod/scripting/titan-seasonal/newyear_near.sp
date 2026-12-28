@@ -7,8 +7,9 @@
 //     balls 600 to 1,200 units over them: a burst with a ring of small ones
 //     round it that widens and falls, a flash and a shock ring;
 //   - a short light on the ground and walls around, NEAR_LIGHT_GAP apart.
-// On a Slender map the sparks and balls go to their own player only, and no
-// fountain starts: they would show the others where somebody hides.
+// Near a player who hides (Near_Own: a Slender map, a prop in Prop Hunt, a cloaked
+// Spy) the sparks and balls go to that player only, and no fountain starts: they
+// would show the others where somebody hides (#2859, #3779).
 // Every particle is booked in the players' budgets (newyear_fx.sp). Nothing
 // here is an entity: they are all temp entities that end by themselves.
 
@@ -65,6 +66,12 @@ void Near_Reset()
 	}
 }
 
+/** What is near this player is for them alone: a Slender map, The Hidden (whose plugin is not ours, so for everyone), or a player who hides right now (titan/hidden.inc), a prop in Prop Hunt too. */
+static bool Near_Own(int client)
+{
+	return s_bNearOwn || Titan_IsHidden(client) || Seasonal_ServerTypeContains("The Hidden");
+}
+
 /** Looks from `eye` along `dir` for `reach` units: how far a burst can go that way, off the wall. */
 static float Near_Free(const float eye[3], const float dir[3], float reach)
 {
@@ -83,7 +90,7 @@ static float Near_Free(const float eye[3], const float dir[3], float reach)
 	return GetVectorDistance(eye, end) - VOLLEY_WALL;
 }
 
-/** A small burst near `client`, which everyone else with a view of it sees too, unless it is for `only` one player or on a Slender map. */
+/** A small burst near `client`, which everyone else with a view of it sees too, unless it is for `only` one player or this one hides (Near_Own). */
 void Near_Aim(int client, int only = 0)
 {
 	float eye[3], look[3], best[3], pos[3];
@@ -110,7 +117,7 @@ void Near_Aim(int client, int only = 0)
 		return;
 	}
 	Volley_Along(eye, best, most, pos);
-	if (s_bNearOwn && only == 0)
+	if (only == 0 && Near_Own(client))
 	{
 		int clients[MAXPLAYERS + 1];
 		int count = NYFx_Seeing(pos, VOLLEY_SEE_BURST, client, true, clients);
@@ -142,7 +149,7 @@ bool Near_Ball(int client, int kind)
 	}
 	Volley_Along(eye, dir, reach, pos);
 	int clients[MAXPLAYERS + 1];
-	int only = s_bNearOwn ? client : 0;
+	int only = Near_Own(client) ? client : 0;
 	int near = NYFx_Seeing(pos, VOLLEY_SEE_BURST, only, false, clients);
 	int count = 0;
 	for (int i = 0; i < near; i++)
@@ -223,7 +230,7 @@ void Near_Tick(bool more)
 	}
 }
 
-/** A fountain near the next player who has none, on the ground in their view. */
+/** A fountain near the next player who has none and does not hide, on the ground in their view. */
 static void Near_StartFountain()
 {
 	int slot = -1;
@@ -234,7 +241,7 @@ static void Near_StartFountain()
 	for (int n = 0; n < MaxClients && slot != -1; n++)
 	{
 		s_iNearViewer = s_iNearViewer % MaxClients + 1;
-		if (!Volley_Watches(s_iNearViewer) || Near_HasFountain(s_iNearViewer))
+		if (!Volley_Watches(s_iNearViewer) || Near_HasFountain(s_iNearViewer) || Near_Own(s_iNearViewer))
 		{
 			continue;
 		}

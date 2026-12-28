@@ -13,7 +13,6 @@ import {
 	purchaseResultSchema,
 	shopBuyRequestSchema,
 } from "@hype/contracts/commerce";
-import { CONSUMABLE_KIND_TYPES } from "@hype/contracts/consumable-kinds";
 import { dailySalesSchema } from "@hype/contracts/daily-sales";
 import {
 	bundleSlugSchema,
@@ -58,9 +57,7 @@ import {
 	getItemDetail,
 	listCatalog,
 	listGiftShop,
-	SHOP_KINDS,
 } from "../../services/commerce/catalog";
-import { SHOP_CATEGORIES } from "../../services/commerce/constants";
 import { redeemCoupon, redeemHistory } from "../../services/commerce/coupons";
 import { getDailySales } from "../../services/commerce/daily-sales";
 import { dealsCache } from "../../services/commerce/daily-sales-pick";
@@ -79,6 +76,7 @@ import { getShopFront } from "../../services/commerce/shop-front";
 import { searchRecipients } from "../../services/commerce/users";
 import { myOwnedItems } from "../../services/inventory/owned-items";
 import { cartLimit, purchaseLimit, requestKey } from "./common";
+import { shopItemsQuerySchema } from "./shop-query";
 import { VOUCHER_REFUSED } from "./vouchers";
 
 const bundleParam = z.object({ slug: bundleSlugSchema });
@@ -112,27 +110,10 @@ const buyForGems = (
 
 export const shopRoutes = new Hono<AppEnv>()
 	/** GET /shop/items?category&kind&search&order=1..10&page&limit (load_shop_items.php). */
-	.get(
-		"/shop/items",
-		validate(
-			"query",
-			z.object({
-				// The old names of tools and Paint Cans still work (#1829).
-				category: z
-					.enum([...SHOP_CATEGORIES, ...CONSUMABLE_KIND_TYPES])
-					.default("Any"),
-				kind: z.enum(SHOP_KINDS).optional(),
-				limit: z.coerce.number().int().min(1).max(100).default(60),
-				order: z.coerce.number().int().min(1).max(10).default(1),
-				page: z.coerce.number().int().min(1).max(10_000).default(1),
-				search: z.string().max(100).default(""),
-			})
-		),
-		async (c) => {
-			cacheFor(c, 30);
-			return c.json(await listCatalog(c.req.valid("query")));
-		}
-	)
+	.get("/shop/items", validate("query", shopItemsQuerySchema), async (c) => {
+		cacheFor(c, 30);
+		return c.json(await listCatalog(c.req.valid("query")));
+	})
 	/** GET /shop/items/:id (load_shop_item.php). */
 	.get("/shop/items/:id", validate("param", itemParam), async (c) => {
 		cacheFor(c, 30);

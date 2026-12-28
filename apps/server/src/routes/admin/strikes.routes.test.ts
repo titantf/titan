@@ -1,7 +1,7 @@
 // Strikes over the API (#221): who may strike whom, the count, the ban of the
 // third strike on the normal ban path, staff rights going with it, taking a
 // strike back, staff whose role covers only some servers, and who sees what.
-import { beforeAll, describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, spyOn, test } from "bun:test";
 import {
 	BanModel,
 	BanReviewModel,
@@ -241,9 +241,16 @@ describe("three strikes", () => {
 			);
 		}
 		expect(await getActiveBan(player.steamId)).toBeNull();
-		expect(await sweepStrikeBans()).toBe(1);
+		// The ban cannot be written: counted, so staff are told, and tried again.
+		const broken = spyOn(StrikeModel, "updateOne").mockImplementation(() => {
+			throw new Error("the database is away");
+		});
+		expect(await sweepStrikeBans()).toEqual({ failed: 1, written: 0 });
+		broken.mockRestore();
+		expect(await getActiveBan(player.steamId)).toBeNull();
+		expect(await sweepStrikeBans()).toEqual({ failed: 0, written: 1 });
 		expect(await getActiveBan(player.steamId)).not.toBeNull();
-		expect(await sweepStrikeBans()).toBe(0);
+		expect(await sweepStrikeBans()).toEqual({ failed: 0, written: 0 });
 	});
 });
 

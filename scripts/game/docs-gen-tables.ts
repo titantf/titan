@@ -34,7 +34,7 @@ export function renderPlayerCommands(commands: Command[]): string {
 	const lines = [
 		COMMANDS_START,
 		"",
-		`Every command the titan.tf server plugins register for players: ${player.length} commands, ${player.reduce((n, c) => n + c.names.length, 0)} names including aliases, grouped by feature. A \`!name\` command also works as \`/name\` (silent) or \`sm_name\` in the console; names without \`!\` are console commands. \`<argument>\` is required, \`[argument]\` optional.`,
+		`Every command the titan.tf server plugins register for players: ${player.length} commands, ${player.reduce((n, c) => n + c.names.length, 0)} names including aliases, grouped by feature. A \`!name\` command also works as \`/name\` (silent) or \`sm_name\` in the console; names without \`!\` are console commands, and work in chat with a \`!\` too. \`<argument>\` is required, \`[argument]\` optional.`,
 		"",
 	];
 	// A feature with one command gets no table of its own.

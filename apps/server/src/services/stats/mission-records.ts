@@ -30,6 +30,7 @@ import { missionNow } from "../servers/map-pools/renames";
 import { allMissions, unusedMissions } from "../servers/mission-pools/lookup";
 import { cached, STALE_MS } from "./cache";
 import { rowsOnVersion } from "./mission-versions";
+import { STOCK_WAVES } from "./stock-waves";
 
 /** The recorder's own limit: a run at it was cut to it (contract `durationSec`). */
 const MAX_SECONDS = 43_200;
@@ -58,6 +59,9 @@ export const OLDER = {
 	time: RANKED.time,
 	unranked: { $exists: false },
 } as const;
+
+/** A row of a run with a reason to have no rank. */
+const UNRANKED = { $expr: RANKED.$expr, unranked: { $gt: "" } } as const;
 
 /** A row of a run that does not count at all; `invalid` says why. */
 export const INVALID = {
@@ -187,7 +191,7 @@ interface Listed
 }
 
 /** Every mission of the servers' lists by id. */
-const catalogue = (): Promise<Map<string, Listed>> =>
+export const catalogue = (): Promise<Map<string, Listed>> =>
 	cached(
 		"mission-times:catalogue",
 		CATALOGUE_CACHE_MS,
@@ -205,7 +209,7 @@ const catalogue = (): Promise<Map<string, Listed>> =>
 						name: episodeName(map, id) ?? listedName(map, label),
 						tier,
 						unused: unused.has(missionKey(name)),
-						waves: waves || null,
+						waves: waves || (STOCK_WAVES.get(id) ?? null),
 					});
 				}
 			}
@@ -295,6 +299,10 @@ const readRuns = () =>
 		{ $limit: MAX_PAIRS },
 	]);
 
+/** Most runs first, then by map: always the same one of a mission's maps. */
+const byRuns = (a: RunsRow, b: RunsRow) =>
+	b.runs - a.runs || a._id.map.localeCompare(b._id.map);
+
 /** Missions with a won wave: one nobody finished has wave records already. */
 const readWaveMissions = () =>
 	NovusWaveModel.aggregate<{ _id: SavedAs }>([
@@ -303,7 +311,7 @@ const readWaveMissions = () =>
 		{ $limit: MAX_PAIRS },
 	]);
 
-/** Missions with an invalid run or one from before the rules: listed too. */
+/** Missions with a run that has no rank are listed too. */
 const readOlderMissions = (): Promise<SavedAs[]> =>
 	cached(
 		"mission-times:older",
@@ -316,7 +324,7 @@ const readOlderMissions = (): Promise<SavedAs[]> =>
 					$match: {
 						$or: [
 							{ ...OLDER, map: { $gt: "" } },
-							{ ...INVALID, map: { $gt: "" } },
+							{ ...UNRANKED, map: { $gt: "" } },
 						],
 					},
 				},
@@ -362,7 +370,7 @@ export const playedMissions = (): Promise<Map<string, Played>> =>
 				}
 				return found;
 			};
-			for (const row of runs) {
+			for (const row of runs.toSorted(byRuns)) {
 				const mission = played(row._id);
 				mission.runs += row.runs;
 				mission.waves = Math.max(
@@ -434,6 +442,7 @@ export async function missionRecords(): Promise<
 				? { stars: runs.stars }
 				: {}),
 			...(short.has(id) ? { tooShort: true } : {}),
+			...(known?.unused ? { unused: true } : {}),
 		});
 	}
 	return out;

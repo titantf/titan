@@ -66,6 +66,61 @@ test("a drawer pins the header and the footer of its form too", () => {
 	}
 });
 
+// On a phone on its side the Filters drawer was a header and a footer with
+// nothing between them, and a pinned footer lay over the field being typed in.
+describe("a drawer on a phone on its side", () => {
+	const css = read("packages/ui/src/styles/drawer-phone.css");
+	const start = css.lastIndexOf("@media (max-height: 500px)");
+	const side = css.slice(
+		start,
+		css.indexOf(`@media (min-width: ${PHONE_WIDTH_REM}rem)`)
+	);
+	const rule = (selector: string) => {
+		const from = side.indexOf(selector);
+		expect(from).toBeGreaterThan(-1);
+		return side.slice(from, side.indexOf("}", from));
+	};
+
+	// The pinned parts have the same weight, so the later rule wins.
+	test("has the last word over the pinned header and footer", () => {
+		for (const part of ["header", "footer"]) {
+			const pinned = `> [data-slot$="-${part}"] {\n\t\t\tposition: sticky;`;
+			expect(css).toContain(pinned);
+			expect(start).toBeGreaterThan(css.lastIndexOf(pinned));
+		}
+	});
+
+	test("shows its list whole and scrolls as one", () => {
+		const list = rule("> .overflow-y-auto {");
+		expect(list).toContain("flex: none !important;");
+		expect(list).toContain("max-height: none !important;");
+		expect(list).toContain("overflow: visible !important;");
+	});
+
+	test("keeps the one row of buttons under the filters in reach", () => {
+		const footer = rule('> .flex-row[data-slot="sheet-footer"] {');
+		expect(footer).toContain("position: sticky;");
+		const filters = read("apps/web/src/components/site/filter-sheet.tsx");
+		expect(filters).toContain('<SheetFooter className="flex-row">');
+	});
+
+	test("pins no footer while the keyboard is up", () => {
+		for (const footer of [
+			'.drawer-on-phone[data-keyboard] > [data-slot$="-footer"]',
+			'.drawer-on-phone[data-keyboard] > form > [data-slot$="-footer"]',
+		]) {
+			expect(rule(footer)).toContain("position: static;");
+		}
+	});
+});
+
+// Tab, or Next on the keyboard, went to a field behind the pinned footer.
+test("a drawer stops the focused field clear of its pinned parts", () => {
+	const css = read("packages/ui/src/styles/drawer-phone.css");
+	expect(css).toContain("scroll-padding-top: 8rem;");
+	expect(css).toContain("scroll-padding-bottom: 6rem;");
+});
+
 // A shorter drawer over a taller one showed two handles and two close buttons
 // (#1867). Base UI marks a window that has another one open over it.
 describe("a drawer with another one open over it", () => {

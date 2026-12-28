@@ -33,23 +33,26 @@ export function PlayerCell({
 	showLevel?: boolean;
 }) {
 	return (
-		<PlayerLink
-			className="flex min-w-0 items-center gap-2 hover:underline"
-			steamId={player.steamId}
-		>
-			{picture ?? <PlayerPicture className="size-6" player={player} />}
-			<GuildTag compact guild={player.guild} link={false} />
-			<PlayerName
-				birthday={player.birthday}
-				className="min-w-0 truncate font-medium"
-				flair={player.flair}
-				nameColor={player.nameColor}
+		<span className="flex min-w-0 items-center gap-2">
+			<PlayerLink
+				className="flex min-w-0 items-center gap-2 hover:underline"
 				steamId={player.steamId}
-				tags={player.tags}
-				title={null}
 			>
-				{player.name}
-			</PlayerName>
+				{picture ?? <PlayerPicture className="size-6" player={player} />}
+				<GuildTag compact guild={player.guild} link={false} />
+				<PlayerName
+					birthday={player.birthday}
+					className="min-w-0 truncate font-medium"
+					flair={player.flair}
+					nameColor={player.nameColor}
+					steamId={player.steamId}
+					tags={player.tags}
+					title={null}
+				>
+					{player.name}
+				</PlayerName>
+			</PlayerLink>
+			{/* Beside the link: a badge is a button, and a link cannot hold one. */}
 			<RowBadges>
 				<PlayerRole steamId={player.steamId} />
 				<ContributorBadge contributor={player.contributor} />
@@ -58,7 +61,7 @@ export function PlayerCell({
 				) : null}
 				<WornTitle title={player.title} />
 			</RowBadges>
-		</PlayerLink>
+		</span>
 	);
 }
 

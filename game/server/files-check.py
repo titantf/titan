@@ -8,7 +8,7 @@ Teufort and a few plugins without a release. A server left out of a round keeps 
 titan-files-check.timer runs this once a day as root. It reads the public repository and this server's files, and
 changes neither:
 
-- missions, missions-pulled.txt, upgrade lists and soundscapes: main's git blob hashes (game/custom/mvm);
+- missions, their map scripts, missions-pulled.txt, upgrade lists and soundscapes: main's git blob hashes (game/custom/mvm);
 - Attack on Teufort, where it is loaded: the plugin and the missions in the release of plugins/aot/pin.env. A mission
   that both have is the release's (setup.sh installs it last), so either copy is right;
 - the plugins in plugin-pins.txt, wherever they are installed.
@@ -33,6 +33,7 @@ MVM = "game/custom/mvm"
 PLACES = [
     (re.compile(r"^population/([^/]+\.pop)$"), "scripts/population/"),
     (re.compile(r"^population-community/([^/]+\.pop)$"), "scripts/population/"),
+    (re.compile(r"^mission-vscripts/([^/]+\.nut)$"), "scripts/vscripts/"),
     (re.compile(r"^(missions-pulled\.txt)$"), SM + "configs/"),
     (re.compile(r"^scripts/(ma_pu/[^/]+\.txt)$"), "scripts/"),
     (re.compile(r"^scripts/(titan_upgrades/[^/]+\.txt)$"), "scripts/"),

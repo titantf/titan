@@ -1,9 +1,11 @@
 import { cn } from "heroui-native/utils";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { ForumText } from "@/components/forum/forum-text";
 import { Avatar } from "@/components/ui";
 import { useNow } from "@/hooks/use-now";
-import { htmlToText, plural, timeAgo } from "@/lib/format";
+import { plural, timeAgo } from "@/lib/format";
 import type { ForumRow } from "@/lib/forum";
 import type { ForumAuthor, ForumComment } from "@/lib/types";
 
@@ -32,6 +34,34 @@ export function Byline({
 	);
 }
 
+/** Why a comment is folded, as on the website. */
+const FOLD_TEXT: Record<NonNullable<ForumComment["fold"]>, string> = {
+	reported: "You reported this comment.",
+	reviewing: "Hidden while moderators review reports about it.",
+};
+
+/** The text, or why it is folded with a way to read it anyway. */
+function CommentText({ comment: { fold, html } }: { comment: ForumComment }) {
+	const [open, setOpen] = useState(false);
+	if (!fold || open) {
+		return (
+			<ForumText className="text-foreground text-sm leading-5" html={html} />
+		);
+	}
+	return (
+		<View>
+			<Text className="text-muted text-sm">{FOLD_TEXT[fold]}</Text>
+			<Pressable
+				accessibilityRole="button"
+				className="min-h-11 justify-center self-start active:opacity-60"
+				onPress={() => setOpen(true)}
+			>
+				<Text className="font-medium text-muted text-xs">Show anyway</Text>
+			</Pressable>
+		</View>
+	);
+}
+
 /** One comment or reply; `onReply` is absent where nobody can reply. */
 export function CommentRow({
 	highlighted,
@@ -51,9 +81,7 @@ export function CommentRow({
 			style={{ paddingLeft: 16 + Math.min(depth, MAX_INDENT) * 16 }}
 		>
 			<Byline author={comment.author} date={comment.createdAt} />
-			<Text className="text-foreground text-sm leading-5" selectable>
-				{htmlToText(comment.html)}
-			</Text>
+			<CommentText comment={comment} />
 			<View className="flex-row items-center gap-4">
 				{comment.likes > 0 ? (
 					<Text className="text-muted text-xs">

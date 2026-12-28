@@ -143,6 +143,21 @@ export function connectUrlFor(serverIp: string): string | null {
 	return SERVER_ADDRESS_RE.test(ip) ? `steam://connect/${ip}` : null;
 }
 
+const DISCORD_RE = /^https?:\/\/(?:[\w-]+\.)?discord(?:app)?\.(?:gg|com)\//i;
+const WEB_LINK_RE = /^https?:\/\/(?:www\.)?([^/?#\s@]+)(?:[/?#]|$)/i;
+
+/** Where an event without a server is held: its web link, in the website's words. */
+export function eventPlace(
+	event: Pick<EventItem, "link" | "serverIp">
+): { label: string; url: string } | null {
+	const host = WEB_LINK_RE.exec(event.link)?.[1];
+	if (event.serverIp || !host) {
+		return null;
+	}
+	const place = DISCORD_RE.test(event.link) ? "On Discord" : "Online";
+	return { label: `${place} · ${host}`, url: event.link };
+}
+
 export const RSVP_LABEL: Record<RsvpResponse, string> = {
 	maybe: "Maybe",
 	no: "Can't go",

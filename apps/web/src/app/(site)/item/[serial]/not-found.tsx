@@ -1,8 +1,14 @@
 import { buttonVariants } from "@hype/ui/components/button";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SerialLookupLazy } from "@/components/items/history/serial-lookup-lazy";
 import { PageContainer } from "@/components/site/page-header";
+import { missingTitle } from "@/lib/seo";
+
+const TITLE = "No item has this serial";
+
+export const metadata: Metadata = { title: missingTitle(TITLE) };
 
 /**
  * `/item/<serial>` for a serial no copy has, or for something that is not a
@@ -16,7 +22,7 @@ export default function ItemNotFound() {
 					404
 				</p>
 				<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
-					No item has this serial
+					{TITLE}
 				</h1>
 				<p className="mx-auto max-w-prose text-[15px] text-muted-foreground">
 					Every copy of an item has its own number, written like #12,045. Check

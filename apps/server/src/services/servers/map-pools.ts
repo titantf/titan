@@ -28,6 +28,7 @@ import { liveHostnames } from "./live-names";
 import { describePoolChange } from "./map-pools/changes";
 import { isMultimod, nextContent, type PoolContent } from "./map-pools/content";
 import { missionsNow } from "./map-pools/renames";
+import { assertSeen, type ServerListSave } from "./seen-list";
 import { movedServers, placesNow } from "./server-moves";
 import { templatesByServer } from "./templates/lookup";
 import { poolOf } from "./templates/resolve";
@@ -52,6 +53,12 @@ export const POOL_NAME_TAKEN = {
 export const POOL_CHANGED = {
 	code: "POOL_CHANGED",
 	description: "Somebody saved this pool after `revision` was read",
+	status: 409,
+};
+/** The same code: the page loads the pool again for both. */
+export const POOL_SERVERS_CHANGED = {
+	code: POOL_CHANGED.code,
+	description: "Other servers play this pool than those in `was`",
 	status: 409,
 };
 export const POOL_IN_USE = {
@@ -382,7 +389,7 @@ export function deletePool(id: string, log: LogSave): Promise<void> {
  */
 export async function setPoolServers(
 	id: string,
-	serverIds: readonly string[],
+	{ serverIds, was }: ServerListSave,
 	log: LogSave,
 	mayChange?: (changed: string[]) => Promise<void>
 ): Promise<MapPool> {
@@ -404,6 +411,13 @@ export async function setPoolServers(
 			.session(session)
 			.lean();
 		const had = new Set(links.map((link) => String(link.serverId)));
+		assertSeen(
+			// The page does not show servers that left the registry.
+			new Set([...had].filter((server) => addressOf.has(server))),
+			was,
+			POOL_SERVERS_CHANGED,
+			"Somebody changed which servers play this pool. Look again and save once more."
+		);
 		const on = wanted.filter((server) => !had.has(server));
 		const off = [...had].filter((server) => !wanted.includes(server));
 		await mayChange?.([...on, ...off]);

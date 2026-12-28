@@ -5,9 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
+import { AgeRequiredScreen } from "@/components/age/age-required-screen";
 import { ApiDownScreen } from "@/components/core/api-down-screen";
 import { FullSignInScreen } from "@/components/core/full-sign-in-screen";
 import { StatusScreen } from "@/components/core/status-screen";
+import { needsAgeAnswer } from "@/lib/age-required";
 import { ApiError } from "@/lib/api-client";
 import { isApiDownError } from "@/lib/api-down";
 import { reportClientError } from "@/lib/client-errors";
@@ -26,7 +28,8 @@ import { useBoundaryRetry } from "@/lib/use-boundary-retry";
  * is back. An old build's missing code file (lib/stale-build.ts) reloads
  * the page once instead, and is only reported when it could not. A page
  * the in-game sign-in may not open (lib/full-sign-in.ts) is not reported: it
- * offers the normal one.
+ * offers the normal one. Neither is one that waits for the 16+ answer
+ * (lib/age-required.ts): it leads to the question.
  */
 export default function SiteError({
 	error,
@@ -43,8 +46,9 @@ export default function SiteError({
 	const pathname = usePathname();
 	const apiDown = isApiDownError(error);
 	const fullSignIn = needsFullSignIn(error);
+	const ageAnswer = needsAgeAnswer(error);
 	useEffect(() => {
-		if (fullSignIn) {
+		if (fullSignIn || ageAnswer) {
 			return;
 		}
 		console.error(error);
@@ -55,9 +59,12 @@ export default function SiteError({
 		if (!apiDown) {
 			reportClientError(error, pathname);
 		}
-	}, [apiDown, error, fullSignIn, pathname]);
+	}, [ageAnswer, apiDown, error, fullSignIn, pathname]);
 	if (fullSignIn) {
 		return <FullSignInScreen />;
+	}
+	if (ageAnswer) {
+		return <AgeRequiredScreen />;
 	}
 	if (apiDown) {
 		return <ApiDownScreen errorBoundary="site" />;

@@ -97,7 +97,7 @@ export function TradeList({
 				meId={meId}
 			/>
 			<div className="pt-3">
-				<LoadMore query={query} restoreId="trades" />
+				<LoadMore noun="trades" query={query} restoreId="trades" />
 			</div>
 		</div>
 	);

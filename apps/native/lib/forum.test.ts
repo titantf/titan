@@ -5,6 +5,7 @@ import type { ForumComment } from "@hype/contracts/forum";
 import {
 	FORUM_MAX_TAGS,
 	forumRows,
+	pinnedFirst,
 	rewardMessage,
 	threadDraftError,
 	toggleTag,
@@ -38,6 +39,13 @@ const comment = (
 
 const shape = (items: ForumComment[]) =>
 	forumRows(items).map((row) => `${row.depth}:${row.id}`);
+
+test("pinned threads are on top and not repeated below", () => {
+	const [a, b, c] = [{ id: "a" }, { id: "b" }, { id: "c" }];
+	expect(pinnedFirst([c], [a, b, c])).toEqual([c, a, b]);
+	expect(pinnedFirst(undefined, [a, b])).toEqual([a, b]);
+	expect(pinnedFirst([c], [])).toEqual([]);
+});
 
 describe("rewardMessage", () => {
 	test("names the action, nothing on cooldown", () => {

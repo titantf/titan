@@ -1,4 +1,4 @@
-import { plainPlayerName } from "@hype/contracts/colour-codes";
+import { plainPlayerName, plainText } from "@hype/contracts/colour-codes";
 import { qualityColor } from "@hype/contracts/items";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
@@ -135,6 +135,15 @@ function Picture({
 	);
 }
 
+/** Whether the line names more items than the best one ("Pan, Hat and 2 more"). */
+function namesItems(text: string, event: SystemEvent): boolean {
+	const said = plainText(text);
+	return (event.items?.list.slice(1) ?? []).some(({ name }) => {
+		const plain = plainText(name).trim();
+		return plain !== "" && said.includes(plain);
+	});
+}
+
 /** The small line under the headline, with the count of the other items. */
 function SmallLine({
 	event,
@@ -151,7 +160,7 @@ function SmallLine({
 	return words || moreItems(event) > 0 ? (
 		<div className="ann-sub">
 			<HeadlineText kind={kind}>{words}</HeadlineText>{" "}
-			<MoreItems event={event} />
+			<MoreItems event={event} named={namesItems(text, event)} />
 		</div>
 	) : null;
 }

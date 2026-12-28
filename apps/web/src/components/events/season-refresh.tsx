@@ -9,7 +9,8 @@ const SETTLE_MS = 120_000;
 
 /**
  * Loads the page's data again once a seasonal event starts or ends, or a new
- * UTC day changes its countdown, so a tab left open does not keep an old state.
+ * UTC day changes what is coming up, so a tab left open does not keep an old
+ * state. The countdowns run by themselves (SeasonCountdown).
  * `now` and `at` (nextSeasonalChange) are the server's: only the time since
  * then counts, so a wrong clock on the device does not matter. Sleep stops
  * timers, so it looks at the clock each minute.

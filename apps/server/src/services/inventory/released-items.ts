@@ -371,7 +371,7 @@ export const GIANT_YOURSELF_ID = 4019;
 /** Change Class (#271): mainly for MvM, a new class mid-wave without the respawn wait. */
 export const CHANGE_CLASS: ReleasedItemDef = {
 	description:
-		"Switch class on the spot, mid-round or mid-wave, without dying: pick the class from a menu and you respawn right where you stand, facing the same way, with the same share of health. MvM handles your upgrades as with any class change. Refused and not spent while dead. Normal servers and MvM; not usable in Dodgeball, boss modes, Prop Hunt, Deathrun or Slender Fortress. In MvM on RED only.",
+		"Switch class on the spot, mid-round or mid-wave, without dying: pick the class from a menu and you respawn right where you stand, facing the same way, with the same share of health. MvM handles your upgrades as with any class change. Refused and not spent while dead. Normal servers and MvM; not usable in Dodgeball, boss modes, Prop Hunt, Deathrun, Slender Fortress or modes that pick your class (Gun Game, Class Wars, Randomizer, TF2 Ware). In MvM on RED only.",
 	function: "Item_ChangeClass",
 	image: "art/items/change-class.webp",
 	legacyId: CHANGE_CLASS_ID,

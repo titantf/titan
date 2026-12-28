@@ -199,6 +199,7 @@ WaveSchedule
 		TFBot
 		{
 			Template T_TFBot_Engineer_Sentry_Teleporter
+			Action FetchFlag [$SIGSEGV]
 		}
 	}	
 	Mission // Engineer - wave 2
@@ -215,6 +216,7 @@ WaveSchedule
 		TFBot
 		{
 			Template T_TFBot_Engineer_Sentry_Teleporter
+			Action FetchFlag [$SIGSEGV]
 		}
 	}	
 	Mission // Engineer - wave 4-5
@@ -231,6 +233,7 @@ WaveSchedule
 		TFBot
 		{
 			Template T_TFBot_Engineer_Sentry_Teleporter
+			Action FetchFlag [$SIGSEGV]
 		}
 	}	
 	Mission // Engineer - wave 6-7
@@ -247,6 +250,7 @@ WaveSchedule
 		TFBot
 		{
 			Template T_TFBot_Engineer_Sentry_Teleporter
+			Action FetchFlag [$SIGSEGV]
 		}
 	}	
 	

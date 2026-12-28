@@ -32,9 +32,10 @@ export interface JobContext {
 
 export interface Job {
 	/**
-	 * Daily and weekly jobs that pay or reset: a scheduled run that was missed,
-	 * cut off or failed is made up for within minutes, not at the next slot
-	 * (./catch-up.ts). The job must have its effect once however often it runs.
+	 * Daily and weekly jobs that pay, reset or post for a day: a scheduled run
+	 * that was missed, cut off or failed is made up for within minutes, not at
+	 * the next slot (./catch-up.ts). The job must have its effect once however
+	 * often it runs.
 	 */
 	catchUp?: boolean;
 	/** Unique, kebab-case. Also the URL segment for POST /api/jobs/:name/run. */

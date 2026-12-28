@@ -51,7 +51,7 @@ const PICTURE_TTL_MS = 10 * 60_000;
 const PICTURE_MAX = 64;
 const PICTURE_TIMEOUT_MS = 1500;
 const PICTURE_MAX_BYTES = 1024 * 1024;
-/** Pixels a WebP is drawn at: twice the largest avatar on a card. */
+/** Longest side a WebP is drawn at, in pixels: twice the largest avatar on a card. */
 const PICTURE_SIZE = 256;
 /** Steam's avatar hosts. Other pictures come only from the website. */
 const AVATAR_HOST =
@@ -136,7 +136,11 @@ export function isSteamAvatar(raw: string | null): raw is string {
 }
 
 /** Item and site pictures, as the website's own API names them. */
-const SITE_PICTURE = /^\/assets\/(?:[\w-]+\/)*[\w.%-]+\.(?:gif|jpe?g|png)$/i;
+const SITE_PICTURE =
+	/^\/(?:assets\/(?:[\w-]+\/)*[\w.%-]+\.(?:gif|jpe?g|png)|(?:art|wardrobe)\/(?:[\w-]+\/)*[\w-]+\.(?:gif|jpe?g|png|webp)(?:\?v=\d+)?)$/i;
+
+/** A painted class portrait, for a player who wears one as their avatar. */
+const CLASS_PORTRAIT = /^\/api\/core\/avatar\/class\/[a-z]+\/[a-z0-9-]+\.png$/;
 
 /**
  * A Titan 3D avatar on the backdrop its player wears (#1833), as the server
@@ -145,12 +149,22 @@ const SITE_PICTURE = /^\/assets\/(?:[\w-]+\/)*[\w.%-]+\.(?:gif|jpe?g|png)$/i;
 const TITAN_AVATAR =
 	/^https:\/\/media\.titan\.tf\/looks\/[0-9a-f]{32}\/[a-z0-9-]+(?:\.[0-9a-f]{32}-\d+-\d+)?\.webp$/;
 
+/** True for a painted class portrait with the site's address in front. */
+const isClassPortrait = (raw: string, siteUrl: string) =>
+	raw.startsWith(siteUrl) && CLASS_PORTRAIT.test(raw.slice(siteUrl.length));
+
 /** Where to fetch a picture from, or null when the bot may not fetch it. */
 export function pictureUrl(raw: string, siteUrl?: string): string | null {
 	if (isSteamAvatar(raw) || TITAN_AVATAR.test(raw)) {
 		return raw;
 	}
-	return siteUrl && SITE_PICTURE.test(raw) ? `${siteUrl}${raw}` : null;
+	if (!siteUrl) {
+		return null;
+	}
+	if (SITE_PICTURE.test(raw)) {
+		return `${siteUrl}${raw}`;
+	}
+	return isClassPortrait(raw, siteUrl) ? raw : null;
 }
 
 /** The picture as a data URI. Neither satori nor resvg reads WebP. */
@@ -159,7 +173,7 @@ async function dataUri(body: Buffer, type: string): Promise<string> {
 		return `data:${type};base64,${body.toString("base64")}`;
 	}
 	const png = await new Image(body)
-		.resize(PICTURE_SIZE, PICTURE_SIZE)
+		.resize(PICTURE_SIZE, PICTURE_SIZE, { fit: "inside" })
 		.png()
 		.bytes();
 	return `data:image/png;base64,${Buffer.from(png).toString("base64")}`;

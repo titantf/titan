@@ -221,6 +221,8 @@ export function ContractCard({
 	actions,
 	full = null,
 	isNew = false,
+	onOpen,
+	publicView = false,
 }: {
 	contract: HubContract;
 	nowMs: number;
@@ -230,6 +232,10 @@ export function ContractCard({
 	full?: string | null;
 	/** It came since the player's last visit (#1559). */
 	isNew?: boolean;
+	/** Its name is a button that opens it (your own profile, #3638). */
+	onOpen?: (contract: HubContract) => void;
+	/** On a profile, for everyone: nothing about what to claim or to pay. */
+	publicView?: boolean;
 }) {
 	const state = displayState(contract, nowMs);
 	const open = isOpen(state);
@@ -295,7 +301,17 @@ export function ContractCard({
 							solo ? "text-lg" : "text-xl"
 						)}
 					>
-						{title}
+						{onOpen ? (
+							<button
+								className="text-left uppercase underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+								onClick={() => onOpen(contract)}
+								type="button"
+							>
+								{title}
+							</button>
+						) : (
+							title
+						)}
 					</h3>
 					{contract.author && !solo ? (
 						<p className="text-muted-foreground text-xs">
@@ -335,7 +351,12 @@ export function ContractCard({
 			</div>
 
 			<div className="border-t px-4 py-3">
-				<TimeStrip contract={contract} nowMs={nowMs} state={state} />
+				<TimeStrip
+					contract={contract}
+					nowMs={nowMs}
+					publicView={publicView}
+					state={state}
+				/>
 			</div>
 
 			<RuleDetails contract={contract}>

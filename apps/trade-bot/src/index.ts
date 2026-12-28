@@ -21,6 +21,7 @@ import { createLifecycle, ExitCode } from "./lifecycle";
 import { createLogger } from "./logger";
 import { BotMonitor, LeaseHeldError } from "./monitor";
 import { OrderOfferSender } from "./order-offers";
+import { verifyDelivered } from "./payout-verify";
 import { PayoutSender } from "./payouts";
 import { OfferProcessor } from "./processor";
 import { SteamBot } from "./steam";
@@ -328,6 +329,14 @@ async function main() {
 			reconcile();
 			orders.verifyPayments().catch((err: unknown) => {
 				logger.warn({ err }, "payment verification failed");
+			});
+			verifyDelivered({
+				backend,
+				isStopped: () => life.stopping,
+				log: logger,
+				steam: steam.payouts,
+			}).catch((err: unknown) => {
+				logger.warn({ err }, "withdrawal verification failed");
 			});
 		}, config.RECONCILE_INTERVAL_MS),
 		setInterval(() => {

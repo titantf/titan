@@ -9,6 +9,11 @@ kept in `/srv/titan/crashes`.
 It also tells staff in the tickets channel when the disk is 92% full, once a day until it is below 90% again
 (titantf/titan#2422). Below 10% free the server downloads no new maps of its rotation.
 
+It looks at the jobs around the game as well: map downloads, plugin updates, the x1000 weapon values, the live console,
+the anti-cheat watch, the log copy, TF2 updates and the daily look at the files. When one is failing at 3 checks in a row
+(10 minutes or longer), staff read its name and the end of its log in the tickets channel, once a day while it lasts
+(titantf/titan#4169). A job that runs on but writes a Python error counts too. Nothing is restarted for it.
+
 One server also looks at the website, which cannot say itself that it is down (titantf/titan#2428). After 3 checks in a
 row without an answer (10 minutes) staff read it in the tickets channel, by the staff webhook (`/srv/titan/secrets/staff-webhook`, root, mode 600, one line), and once more when it
 works again. Choose that server with `sudo touch /srv/titan/site-watch`. Only one, or staff get every message twice.

@@ -249,6 +249,7 @@ void Fight_Despawn(int slot, const char[] reason, bool dying = false)
 
 void Fight_OnDisconnect(int client)
 {
+	FightLog_KeepYours(client);
 	FightLog_ClearYours(client);
 	int slot = Legends_SlotOf(client);
 	if (slot != -1)

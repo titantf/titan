@@ -9,7 +9,8 @@
 #   - Slender Fortress (compile-sf2.sh), for plugins/disabled/slender/ on the servers that have it;
 #   - Ultimate Mapchooser (compile-umc.sh, #3341), the ten umc-* plugins, for plugins/ on the servers that have them;
 #   - Roll the Dice (compile-rtd.sh, #1813), for plugins/ and plugins/disabled/ on the servers that have it;
-#   - Randomizer (compile-randomizer.sh, #2904), for plugins/disabled/randomizer/ on the servers that have it.
+#   - Randomizer (compile-randomizer.sh, #2904), for plugins/disabled/randomizer/ on the servers that have it;
+#   - JSE Tracker (compile-jse-tracker.sh, #3540), for plugins/disabled/jump/ on the servers that have it.
 # The compiler is the one pinned in game/vendor/lock.json (artifact `compiler`).
 #
 #   DIST=<dir> VERSION=<major.minor.patch.n> game/scripts/plugin-release.sh
@@ -55,6 +56,8 @@ bash "$G/scripts/compile-umc.sh" "$SM/spcomp64" "$OUT"
 bash "$G/scripts/compile-rtd.sh" "$SM/spcomp64" "$OUT/rtd.smx" || { rm -f "$OUT/rtd.smx"; echo "::warning::Roll the Dice did not compile, this release has no rtd.smx"; }
 # The same for Randomizer.
 bash "$G/scripts/compile-randomizer.sh" "$SM/spcomp64" "$OUT/randomizer.smx" || { rm -f "$OUT/randomizer.smx"; echo "::warning::Randomizer did not compile, this release has no randomizer.smx"; }
+# And for JSE Tracker.
+bash "$G/scripts/compile-jse-tracker.sh" "$SM/spcomp64" "$OUT/jse_tracker.smx" || { rm -f "$OUT/jse_tracker.smx"; echo "::warning::JSE Tracker did not compile, this release has no jse_tracker.smx"; }
 # The release notes and manifest.json name the compiler version.
 if [[ -n ${GITHUB_ENV:-} ]]; then
 	echo "SM_VERSION=$(jq -r .artifacts.compiler.version "$G/vendor/lock.json")" >> "$GITHUB_ENV"

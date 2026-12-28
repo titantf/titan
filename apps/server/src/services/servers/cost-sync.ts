@@ -2,7 +2,7 @@
 // Prices API (./retail-prices.ts) for each machine's VM size, OS disk and
 // region in ./game-machines.ts, and stored in `server_cost_months`
 // (titantf/titan#954). Run daily by the server-cost-sync job and at each
-// deploy; no Azure sign-in.
+// deploy, which uses the day's prices again; no Azure sign-in.
 //
 // Each machine is matched to the game servers whose address resolves to one
 // of its public IPs, so the per-server lines follow the addresses.
@@ -43,7 +43,16 @@ export interface CostMachine {
 	name: string;
 	publicIps: string[];
 	serverIds: string[];
+	/** VM size and disk the price is for (`specOf`). */
+	spec: string;
 }
+
+/** How long a deploy uses prices again instead of asking Azure (#3820). */
+export const REUSE_PRICES_MS = 20 * 3_600_000;
+
+/** What a machine's price depends on besides its region. */
+export const specOf = ({ disk, size }: GameMachine) =>
+	`${size} ${disk.sku} ${disk.gb}`;
 
 /** Monthly price of a machine from its VM hourly and disk monthly prices. */
 export const machineMonthly = (vmHourly: number, diskMonthly: number) =>
@@ -77,9 +86,50 @@ export async function priceMachines(
 				name: m.name,
 				publicIps: [...m.publicIps],
 				serverIds: [],
+				spec: specOf(m),
 			};
 		})
 	);
+}
+
+interface PriceList {
+	machines: CostMachine[];
+	readAt: Date;
+}
+
+/**
+ * The prices stored for `month`, when they were read less than
+ * `REUSE_PRICES_MS` ago for exactly these machines; else null.
+ */
+async function storedPrices(
+	month: string,
+	now: Date,
+	machines: readonly GameMachine[]
+): Promise<PriceList | null> {
+	const row = await ServerCostMonthModel.findOne({ month }).lean();
+	if (!row || now.getTime() - row.fetchedAt.getTime() >= REUSE_PRICES_MS) {
+		return null;
+	}
+	const stored = new Map(row.machines.map((m) => [m.name, m]));
+	if (stored.size !== machines.length) {
+		return null;
+	}
+	const out: CostMachine[] = [];
+	for (const m of machines) {
+		const old = stored.get(m.name);
+		if (!old || old.location !== m.region || old.spec !== specOf(m)) {
+			return null;
+		}
+		out.push({
+			cost: old.cents / 100,
+			location: m.region,
+			name: m.name,
+			publicIps: [...m.publicIps],
+			serverIds: [],
+			spec: old.spec,
+		});
+	}
+	return { machines: out, readAt: row.fetchedAt };
 }
 
 /** Puts each enabled game server on the machine its address resolves to. */
@@ -107,26 +157,39 @@ export async function matchServers(machines: CostMachine[]): Promise<void> {
 
 const cents = (usd: number) => Math.round(usd * 100);
 
-export async function syncServerCosts(
+/**
+ * Writes the month's row. `reuse` (a deploy) takes the prices of the last
+ * hours again when there are any; the cost so far and each machine's game
+ * servers are always worked out anew.
+ */
+export async function syncServerCosts({
+	machines = GAME_MACHINES,
 	now = new Date(),
-	machines: readonly GameMachine[] = GAME_MACHINES
-): Promise<{
+	price = priceMachines,
+	reuse = false,
+}: {
+	machines?: readonly GameMachine[];
+	now?: Date;
+	price?: (machines: readonly GameMachine[]) => Promise<CostMachine[]>;
+	reuse?: boolean;
+} = {}): Promise<{
 	machines: number;
 	monthlyCents: number;
 	month: string;
 	servers: number;
 }> {
-	const priced = await priceMachines(machines);
+	const month = monthOf(now);
+	const stored = reuse ? await storedPrices(month, now, machines) : null;
+	const priced = stored?.machines ?? (await price(machines));
 	await matchServers(priced);
 	const monthly = priced.reduce((sum, m) => sum + m.cost, 0);
-	const month = monthOf(now);
 	await ServerCostMonthModel.updateOne(
 		{ month },
 		{
 			$set: {
 				actualCents: cents(monthly * monthGone(now)),
 				currency: "USD",
-				fetchedAt: now,
+				fetchedAt: stored?.readAt ?? now,
 				forecastCents: cents(monthly),
 				machines: priced.map(({ cost, ...m }) => ({
 					...m,

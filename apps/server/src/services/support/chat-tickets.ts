@@ -1,9 +1,11 @@
 // Tickets and bug reports opened outside the website: from the Discord bot
 // (/bug, /ticket) and the Steam bot's chat (!bug, !ticket). The bots send who
 // asked (a Discord or Steam id) and what they wrote; the ticket is the same
-// one the website makes, for the same account, under the same limit.
+// one the website makes, for the same account, under the same limit. The bots
+// have no session, so the ban lockout (lib/ban-gate.ts) is checked here.
 import { AccountModel, ProfileModel, UserModel } from "@hype/db";
 
+import { banLockoutOf } from "../../lib/ban-gate";
 import { hitMongo } from "../../lib/rate-limit";
 import type {
 	ChatTicketAnswer,
@@ -49,6 +51,15 @@ async function actorOfUser(
 				userId: String(user._id),
 			}
 		: null;
+}
+
+/** Why this account may not open a ticket now, or null. */
+async function refusalOf(actor: Actor): Promise<ChatTicketAnswer | null> {
+	const { role, steamId, userId } = actor;
+	if (await banLockoutOf({ id: userId, role, steamId })) {
+		return refused("banned");
+	}
+	return (await underLimit(userId)) ? null : refused("rate_limited");
 }
 
 async function underLimit(userId: string): Promise<boolean> {
@@ -115,8 +126,9 @@ export async function openDiscordTicket(
 	if (!actor) {
 		return refused("not_linked");
 	}
-	if (!(await underLimit(actor.userId))) {
-		return refused("rate_limited");
+	const refusal = await refusalOf(actor);
+	if (refusal) {
+		return refusal;
 	}
 	const { skipped, stored } = await storeDiscordFiles(body.files);
 	try {
@@ -141,8 +153,9 @@ export async function openSteamTicket(
 	if (!actor) {
 		return refused("not_linked");
 	}
-	if (!(await underLimit(actor.userId))) {
-		return refused("rate_limited");
+	const refusal = await refusalOf(actor);
+	if (refusal) {
+		return refusal;
 	}
 	// The reply goes back to the chat it came from.
 	return opened(

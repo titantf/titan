@@ -17,7 +17,7 @@ export type LiveRelayMessage =
 	| { cursor: string | null; hints: LiveHint[]; kind: "hints" }
 	/** Leader: hints may have been missed, refresh every live query. */
 	| { cursor: string | null; kind: "resync" }
-	/** A tab that just started asks the leader for the state. */
+	/** A tab asks the leader for the state: is it there, and what did it hear? */
 	| { kind: "ask" }
 	/** A tab's viewer (user id, null when signed out). */
 	| { kind: "viewer"; viewer: string | null };

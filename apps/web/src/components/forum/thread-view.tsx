@@ -27,13 +27,13 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
-import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
 import { RelativeTime } from "@/components/site/relative-time";
 import { RememberedList } from "@/components/site/remembered-list";
 import { AwardBadges } from "@/components/social/award-mark";
 import { EditedLabel } from "@/components/social/edit-history";
 import { api } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
 import { TAP_AREA } from "@/lib/tap-area";
 import { AuthorChip } from "./author-chip";
 import { ThreadComments } from "./comments";
@@ -119,7 +119,6 @@ function ThreadHeaderRow({
 		<div className="flex flex-wrap items-center gap-3">
 			<AuthorChip author={thread.author} size="md" />
 			<span className="text-muted-foreground text-xs">
-				<Num value={thread.author.posts} /> posts ·{" "}
 				<RelativeTime date={thread.createdAt} withTitle />
 				{thread.editedAt ? (
 					<>
@@ -127,6 +126,9 @@ function ThreadHeaderRow({
 						<EditedLabel date={thread.editedAt} id={thread.id} type="thread" />
 					</>
 				) : null}
+				{/* The author's total on the forum, not the replies here. */}
+				{" · "}
+				{countLabel(thread.author.posts, "post")} by the author
 			</span>
 			{/* Phones: 16px apart, so the 40px tap areas do not overlap. */}
 			<div className="ml-auto flex items-center gap-0.5 max-md:gap-[16px]">

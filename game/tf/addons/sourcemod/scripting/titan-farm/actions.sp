@@ -82,7 +82,7 @@ static void Actions_FailureText(int client, TitanEventStatus status, const char[
 		Farm_AgedDrips(client, drips, next, full);
 		if (next > 0)
 		{
-			Format(out, maxlen, "You are out of drips. The next one comes in %d seconds.", next);
+			Format(out, maxlen, "You are out of drips. The next one comes in %d %s.", next, next == 1 ? "second" : "seconds");
 		}
 		else
 		{

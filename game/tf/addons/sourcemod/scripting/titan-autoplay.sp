@@ -14,7 +14,7 @@
 // and the player has not turned it off (account setting afkAutoplay).
 //
 // Modules (titan-autoplay/*.sp): modes (list of modes), nav (routes), sense (enemies, pickups), goal
-// (objective), class (weapons, heal, build, disguise), slender and dodgeball
+// (objective), class with weapons (what to hold, heal, build, disguise), slender and dodgeball
 // (the bots of those two modes), drive (keys of a tick), trial (measuring run with bots on an empty server).
 #pragma semicolon 1
 #pragma newdecls required
@@ -121,6 +121,11 @@ public void OnPluginStart()
 	}
 }
 
+// The last sign of the player themselves: any mouse move, or a change of keys. Kept while they are here
+// too, so the takeover line of the log says how long nobody touched anything. Engine time.
+static float s_flTouchAt[MAXPLAYERS + 1];
+static int s_iTouchKeys[MAXPLAYERS + 1];
+
 public void OnPluginEnd()
 {
 	for (int i = 1; i <= MaxClients; i++)
@@ -159,6 +164,8 @@ public void OnClientPutInServer(int client)
 	s_flAwayAt[client] = 0.0;
 	s_flAfkAt[client] = 0.0;
 	s_flStirAt[client] = 0.0;
+	s_flTouchAt[client] = GetEngineTime();
+	s_iTouchKeys[client] = 0;
 }
 
 public void OnClientDisconnect(int client)
@@ -252,9 +259,9 @@ static void Autoplay_Start(int client)
 	{
 		SetEntProp(client, Prop_Data, "m_takedamage", 2, 1); // no AFK spawn protection in a fight
 	}
-	LogMessage("autoplay takeover %L class=%d mode=%s afk=%.0fs mouse=%.0fs ago", client, view_as<int>(TF2_GetPlayerClass(client)), g_sMode,
-		Autoplay_Since(s_flAfkAt[client]), Autoplay_Since(s_flStirAt[client]));
-	Titan_PrintToChat(client, "You are AFK, so a bot plays for you. Press any key to take over. Turn this off in !settings, General.");
+	LogMessage("autoplay takeover %L class=%d mode=%s afk=%.0fs mouse=%.0fs ago idle=%.0fs", client, view_as<int>(TF2_GetPlayerClass(client)), g_sMode,
+		Autoplay_Since(s_flAfkAt[client]), Autoplay_Since(s_flStirAt[client]), GetEngineTime() - s_flTouchAt[client]);
+	Titan_PrintToChat(client, "You are AFK, so a bot plays for you. Move, shoot or switch weapon to take over. Turn this off in !settings, General.");
 	Call_StartForward(s_hFwdStart);
 	Call_PushCell(client);
 	Call_Finish();
@@ -284,6 +291,10 @@ static void Autoplay_Back(int client, const char[] why)
 
 public Action OnClientSayCommand(int client, const char[] command, const char[] sArgs)
 {
+	if (client > 0)
+	{
+		s_flTouchAt[client] = GetEngineTime();
+	}
 	// `!afk` itself is answered by titan-players.
 	if (client > 0 && g_bPlaying[client] && StrContains(sArgs, "afk", false) != 1)
 	{
@@ -310,7 +321,16 @@ static bool Autoplay_MouseMoved(int client, const int mouse[2])
 public void OnPlayerRunCmdPre(int client, int buttons, int impulse, const float vel[3], const float angles[3],
 	int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
 {
-	if ((!g_bPlaying[client] && s_flAwayAt[client] == 0.0) || IsFakeClient(client))
+	if (IsFakeClient(client))
+	{
+		return;
+	}
+	if (buttons != s_iTouchKeys[client] || weapon != 0 || mouse[0] != 0 || mouse[1] != 0)
+	{
+		s_iTouchKeys[client] = buttons;
+		s_flTouchAt[client] = GetEngineTime();
+	}
+	if (!g_bPlaying[client] && s_flAwayAt[client] == 0.0)
 	{
 		return;
 	}
@@ -352,7 +372,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		return Plugin_Continue;
 	}
 	s_hCost.Start();
-	Drive_Tick(client, buttons, impulse, vel, angles, weapon, mouse);
+	Drive_Tick(client, buttons, impulse, vel, angles, weapon, subtype, mouse);
 	s_hCost.Stop();
 	Trial_Cost(s_hCost.Time * 1000.0);
 	return Plugin_Changed;

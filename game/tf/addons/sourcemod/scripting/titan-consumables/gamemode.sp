@@ -1,6 +1,14 @@
 // titan-consumables: game mode detection used by the consumable rules
 // (legacy titan/stock/gamemode.sp: `sm_servertype` + mod natives).
 
+#include <titan/common/aot-side>
+#include <titan/modes>
+
+#include "bossmode_pure.sp"
+#include "bowling_pure.sp"
+#include "modeclass_pure.sp"
+#include "respawn_pure.sp"
+
 // Optional natives of the game-mode plugins (declared here: their vendored
 // includes are old-style syntax; Slender Fortress: <titan/slender>).
 native bool VSH_IsSaxtonHaleModeEnabled();
@@ -17,6 +25,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("FF2_IsFF2Enabled");
 	MarkNativeAsOptional("FF2_GetRoundState");
 	TitanSlender_MarkOptional();
+	Titan_MarkAotOptional(); // MvM items: the players' side (#3560)
 	MarkNativeAsOptional("RTD2_Force"); // the Grand Finale (finale.sp)
 	MarkNativeAsOptional("TitanMvm_RefundUpgrades"); // Change Class (classswap.sp)
 	MarkNativeAsOptional("TitanMvm_GiveCash"); // Cash Packs (cashpack.sp)
@@ -36,19 +45,57 @@ void Gamemode_Init()
 	s_cvServerType = FindConVar("sm_servertype");
 }
 
-static bool Gamemode_TypeContains(const char[] needle)
+/** `sm_servertype`, "" while no plugin has made it. */
+static void Gamemode_Type(char[] type, int maxlen)
 {
+	type[0] = '\0';
 	if (s_cvServerType == null)
 	{
 		s_cvServerType = FindConVar("sm_servertype");
-		if (s_cvServerType == null)
-		{
-			return false;
-		}
 	}
+	if (s_cvServerType != null)
+	{
+		s_cvServerType.GetString(type, maxlen);
+	}
+}
+
+static bool Gamemode_TypeContains(const char[] needle)
+{
 	char type[64];
-	s_cvServerType.GetString(type, sizeof(type));
+	Gamemode_Type(type, sizeof(type));
 	return StrContains(type, needle) != -1;
+}
+
+/** The item respawns a player, and this mode puts who respawns on the other side (#3734). */
+bool Gamemode_RespawnChangesSide(const char[] fn)
+{
+	char type[64];
+	Gamemode_Type(type, sizeof(type));
+	return Respawn_ChangesSide(type, fn);
+}
+
+/** The player is the VIP of a Mobster VIP map, and the item would end that (#3850). */
+bool Gamemode_RespawnEndsVip(int client, const char[] fn)
+{
+	char model[PLATFORM_MAX_PATH];
+	GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+	return Respawn_EndsVip(model, fn);
+}
+
+/** The player is the giant robot of Stop That Tank, and the item would end that (#3901). */
+bool Gamemode_RespawnEndsGiant(int client, const char[] fn)
+{
+	char type[64];
+	Gamemode_Type(type, sizeof(type));
+	return Respawn_EndsGiant(type, GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0, fn);
+}
+
+/** Bowling: the item would knock down pins, and they count for whoever bowls (#3900). */
+bool Gamemode_BowlingStops(const char[] fn)
+{
+	char type[64];
+	Gamemode_Type(type, sizeof(type));
+	return Bowling_Stops(type, fn);
 }
 
 static bool Gamemode_Native(const char[] name)
@@ -68,10 +115,24 @@ bool Gamemode_IsMvM()
 	return Gamemode_MapContains("mvm_") || Gamemode_TypeContains("Attack on Teufort");
 }
 
-bool Gamemode_IsVSH()
+/** The VS Saxton Hale plugin runs: only then are its commands and its round state there. */
+bool Gamemode_IsVSHPlugin()
 {
 	return (Gamemode_TypeContains("Deathrun") || Gamemode_TypeContains("VS Saxton Hale"))
 		&& Gamemode_Native("VSH_IsSaxtonHaleModeEnabled") && VSH_IsSaxtonHaleModeEnabled();
+}
+
+/** Valve's own VS Saxton Hale: its maps bring the mode, no plugin runs (#3806). */
+static bool Gamemode_IsOfficialVSH()
+{
+	char type[64];
+	Gamemode_Type(type, sizeof(type));
+	return BossMode_IsOfficialVSH(type);
+}
+
+bool Gamemode_IsVSH()
+{
+	return Gamemode_IsVSHPlugin() || Gamemode_IsOfficialVSH();
 }
 
 bool Gamemode_IsFF2()
@@ -98,7 +159,8 @@ bool Gamemode_IsJailbreak()
  * Not a boss / special mode. A VSH, FF2 or SF2 server type only counts while
  * its plugin runs: the hub's vsh_ map config sets "Freak Fortress x10" even
  * when freak_fortress_2 fails to load (it needs TF2Items), and the map then
- * plays as plain arena, whose rounds must allow consumables.
+ * plays as plain arena, whose rounds must allow consumables. Valve's own VS
+ * Saxton Hale has no plugin, so its server type is enough.
  */
 bool Gamemode_IsNormalMode()
 {
@@ -161,6 +223,27 @@ bool Gamemode_MvMMissionOpen()
 		|| state == RoundState_Pregame || state == RoundState_Preround;
 }
 
+/** Gun Game, Randomizer, Class Wars, TF2Ware or WarioWare: the mode gives every player a class (modeclass_pure.sp). */
+bool Gamemode_PicksClass()
+{
+	char id[64], type[64], map[PLATFORM_MAX_PATH];
+	if (!Gamemode_Native("TitanMode_GetId") || !TitanMode_GetId(id, sizeof(id)))
+	{
+		id[0] = '\0';
+	}
+	Gamemode_Type(type, sizeof(type));
+	GetCurrentMap(map, sizeof(map));
+	return ModeClass_Picks(id, type, map);
+}
+
+/** The Hidden: the mode takes this class from the player again; `wanted` unknown asks for every class (modeclass_pure.sp). */
+bool Gamemode_RefusesClass(int client, TFClassType wanted = TFClass_Unknown)
+{
+	char type[64];
+	Gamemode_Type(type, sizeof(type));
+	return ModeClass_Refuses(type, GetClientTeam(client), view_as<int>(wanted));
+}
+
 /** FF2 / VSH / Dodgeball: the reanimator limit and one-per-round rules apply. */
 bool Gamemode_IsBossMode()
 {
@@ -177,6 +260,12 @@ static bool Gamemode_WaitsForPlayers()
 	return GameRules_GetProp("m_bInWaitingForPlayers") != 0 && !Gamemode_PlayingMvM();
 }
 
+/** TF2's Arena: its rounds run in RoundState_Stalemate, as sudden death does elsewhere. */
+bool Gamemode_IsArena()
+{
+	return GameRules_GetProp("m_nGameType") == 4 || FindEntityByClassname(-1, "tf_logic_arena") != -1; // 4: TF_GAMETYPE_ARENA
+}
+
 /** Legacy g_bIsRoundActive(). */
 bool Gamemode_IsRoundActive()
 {
@@ -184,7 +273,7 @@ bool Gamemode_IsRoundActive()
 	{
 		return true;
 	}
-	if (Gamemode_IsVSH() && Gamemode_Native("VSH_GetRoundState") && VSH_GetRoundState() == 1)
+	if (Gamemode_IsVSHPlugin() && Gamemode_Native("VSH_GetRoundState") && VSH_GetRoundState() == 1)
 	{
 		return true;
 	}
@@ -193,5 +282,6 @@ bool Gamemode_IsRoundActive()
 		return true;
 	}
 	RoundState state = GameRules_GetRoundState();
-	return Gamemode_IsNormalMode() && (state == RoundState_RoundRunning || state == RoundState_Stalemate) && !Gamemode_WaitsForPlayers();
+	return (Gamemode_IsNormalMode() || Gamemode_IsOfficialVSH())
+		&& (state == RoundState_RoundRunning || state == RoundState_Stalemate) && !Gamemode_WaitsForPlayers();
 }

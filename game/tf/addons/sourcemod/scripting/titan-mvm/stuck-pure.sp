@@ -13,9 +13,20 @@
 #define STUCK_FURTHER 250      // that much more for each time it walked back (#3209)
 #define STUCK_KEEP_HEALTH 100000 // Machine Attacks: hidden helpers that keep a wave open have far more
 
+#define STUCK_SLOWEST 20.0     // units a second: the slowest heavy giants still do twice that
+
 #define STUCK_LEAVE 0
 #define STUCK_MOVE 1
 #define STUCK_REMOVE 2
+
+/**
+ * A mission can root a robot with "move speed bonus" 0.01 or less: a boss on its platform, a target, a
+ * scene. Its bot still tries to walk and says it is stuck, but it stands where the mission wants it.
+ */
+stock bool Stuck_Rooted(float speed)
+{
+	return speed < STUCK_SLOWEST;
+}
 
 /** Seconds without progress before a robot counts as stuck. */
 stock int Stuck_Wait(bool worker, bool patient)

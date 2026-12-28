@@ -20,6 +20,7 @@ static char s_sDmCursor[DM_CURSOR_LEN];
 static char s_sDmShown[DM_SHOWN_MAX][DM_ID_LEN];
 static int s_iDmShownNext;
 static int s_iDmFailures;
+static StringMap s_DmMissed; // SteamID64 of who got a message while the map loaded
 bool g_bDmListening;
 
 /** Open the listen call unless one is open. */
@@ -106,7 +107,17 @@ static void Dm_Show(JSONObject item)
 	char id[DM_ID_LEN], to[DM_STEAMID_LEN], from[DM_STEAMID_LEN], name[DM_NAME_LEN], text[DM_CHAT_LEN];
 	item.GetString("to", to, sizeof(to));
 	int client = TitanAPI_FindClientBySteamId64(to);
-	if (!Chat_IsHuman(client) || !item.GetString("id", id, sizeof(id)) || Dm_WasShown(id))
+	if (!Chat_IsHuman(client))
+	{
+		// Still loading: the unread line tells them once they are in.
+		if (s_DmMissed == null)
+		{
+			s_DmMissed = new StringMap();
+		}
+		s_DmMissed.SetValue(to, true);
+		return;
+	}
+	if (!item.GetString("id", id, sizeof(id)) || Dm_WasShown(id))
 	{
 		return;
 	}
@@ -137,7 +148,9 @@ void Dm_OnPlayerLoaded(int client)
 		return;
 	}
 	Dm_Own(client);
-	if (!g_Dm[client].told)
+	char steamId[DM_STEAMID_LEN];
+	bool missed = s_DmMissed != null && TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)) && s_DmMissed.Remove(steamId);
+	if (missed || !g_Dm[client].told)
 	{
 		g_Dm[client].told = true;
 		CreateTimer(DM_UNREAD_DELAY, Timer_DmUnread, GetClientUserId(client));

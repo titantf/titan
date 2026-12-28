@@ -446,6 +446,7 @@ export const AFK_SETTINGS = [
 export const PRIVACY_SETTINGS = [
 	flag("privateProfile", "Private Profile", false),
 	flag("privateInventory", "Private Inventory", false),
+	flag("privateContracts", "Private Contracts", false),
 	{
 		default: "everyone",
 		description:

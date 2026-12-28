@@ -1,9 +1,15 @@
-// What the site search finds by name in the game: items, maps, missions,
+// What the site search finds by name in the game: items, pets, maps, missions,
 // campaigns, battle passes, chat commands and titles (./search-names.ts).
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemImageUrl } from "@hype/contracts/items";
 import { contractWords } from "@hype/contracts/law-words";
 import { playedMapName } from "@hype/contracts/map-names";
+import {
+	petDexNumber,
+	petPagePath,
+	petPicture,
+} from "@hype/contracts/pets/picture";
+import { EGG_SPECIES } from "@hype/contracts/pets/species";
 import { SLENDER_BOSSES } from "@hype/contracts/slender-bosses.generated";
 import { ALL_TITLES } from "@hype/contracts/titles-catalog";
 import {
@@ -140,6 +146,22 @@ registerNameSource({
 		})),
 	order: 30,
 	title: "Items",
+});
+registerNameSource({
+	cost: 6,
+	key: "pets",
+	load: () =>
+		Promise.resolve(
+			EGG_SPECIES.map((species) => ({
+				description: `Pet ${petDexNumber(species.id)}`,
+				href: petPagePath(species),
+				id: String(species.id),
+				image: itemImageUrl(petPicture(species)),
+				name: species.name,
+			}))
+		),
+	order: 29,
+	title: "Pets",
 });
 registerNameSource({
 	cost: 5,

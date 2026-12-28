@@ -70,7 +70,7 @@ export function EffectItemArt({
 	return (
 		<TextPropArt
 			color={effect.color}
-			label={effect.text || `${effect.spec.label}, your own text`}
+			label={shownText(effect.text) || `${effect.spec.label}, your own text`}
 			prop={prop}
 			text={shownText(effect.text)}
 		/>

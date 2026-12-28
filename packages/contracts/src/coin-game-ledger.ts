@@ -1,6 +1,7 @@
 // The wallet history sentences of Coinflips and the Super Jackpot, played with
 // Lucky Coins (#1770), spread into LEDGER_REASONS (./ledger.ts). No imports:
-// client components read them from there.
+// client components read them from there. A bounty paid back (#3842) is in
+// credits; it is here with the other games.
 export const COIN_GAME_LEDGER_REASONS = {
 	"casino.bingo.returned": {
 		group: "casino",
@@ -14,6 +15,7 @@ export const COIN_GAME_LEDGER_REASONS = {
 	},
 	"casino.blackjack.stake": { group: "casino", text: "Bet on blackjack" },
 	"casino.blackjack.won": { group: "casino", text: "Paid at blackjack" },
+	"casino.bounty.back": { group: "casino", text: "Bounty paid back" },
 	"casino.coinflip.returned": {
 		group: "casino",
 		text: "Lucky Coins back from a coinflip",

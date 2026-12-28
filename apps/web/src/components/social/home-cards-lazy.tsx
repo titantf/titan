@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { optionalPart } from "@/lib/optional-part";
 
 /*
  * The home page's small cards, each in a chunk of its own: `/` serves the
@@ -9,15 +10,17 @@ import dynamic from "next/dynamic";
  */
 
 export const DailyCard = dynamic(() =>
-	import("./daily-card").then((m) => m.DailyCard)
+	optionalPart(import("./daily-card").then((m) => m.DailyCard))
 );
 
 export const PlusUpsell = dynamic(() =>
-	import("./plus-upsell").then((m) => m.PlusUpsell)
+	optionalPart(import("./plus-upsell").then((m) => m.PlusUpsell))
 );
 
 export const RebirthReadyCard = dynamic(() =>
-	import("@/components/rebirth/rebirth-ready-card").then(
-		(m) => m.RebirthReadyCard
+	optionalPart(
+		import("@/components/rebirth/rebirth-ready-card").then(
+			(m) => m.RebirthReadyCard
+		)
 	)
 );

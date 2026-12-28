@@ -2743,14 +2743,17 @@ WaveSchedule
 			WaitBetweenSpawns 5
 			Where spawnbot_right
 			
-			TFBot
+			RandomChoice
 			{
-				Template  T_TFGateBot_Pyro_AlwaysFireWeapon
-			}
-				
-			TFBot
-			{
-				Template   T_TFBot_Sniper_Huntsman
+				TFBot
+				{
+					Template  T_TFGateBot_Pyro_AlwaysFireWeapon
+				}
+					
+				TFBot
+				{
+					Template   T_TFBot_Sniper_Huntsman
+				}
 			}
 		}
 		
@@ -3700,48 +3703,51 @@ WaveSchedule
 			WaitBetweenSpawns 5
 			Where spawnbot_left
 			
-			TFBot
+			RandomChoice
 			{
-				Class Demoman
-				Skill Easy
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}	
 			}
-			
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}	
 		}
 		
 		WaveSpawn
@@ -3791,48 +3797,51 @@ WaveSchedule
 			WaitBetweenSpawns 1.5
 			Where spawnbot
 			
-			TFBot
+			RandomChoice
 			{
-				Class Demoman
-				Skill Easy
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}	
 			}
-			
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}	
 		}
 		
 		WaveSpawn
@@ -4006,48 +4015,51 @@ WaveSchedule
 			WaitBetweenSpawns 1
 			Where spawnbot_left
 			
-			TFBot
+			RandomChoice
 			{
-				Class Demoman
-				Skill Easy
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}	
 			}
-			
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}	
 		}
 		
 		WaveSpawn
@@ -4082,48 +4094,51 @@ WaveSchedule
 			WaitBetweenSpawns 0
 			Where spawnbot
 			
-			TFBot
+			RandomChoice
 			{
-				Class Demoman
-				Skill Easy
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}	
 			}
-			
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}	
 		}
 		
 		WaveSpawn
@@ -4176,48 +4191,51 @@ WaveSchedule
 			WaitBetweenSpawns 1
 			Where spawnbot_left
 			
-			TFBot
+			RandomChoice
 			{
-				Class Demoman
-				Skill Easy
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+				}	
 			}
-			
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Easy
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}
-			TFBot
-			{
-				Class Demoman
-				Skill Normal
-			}	
 		}
 	
 		

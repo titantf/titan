@@ -3,7 +3,8 @@
 // from `chestDropFilter` + `dropCandidates`, the exact filter `openChest`
 // draws from, so the list and the opening can never disagree. The odds of an
 // Unusual title or gravestone (#1449, #1722) come from ./unusual.ts, which rolls them too;
-// the chance of a painted item (#309) from ./found-paint.ts.
+// the chance of a painted item (#309) from ./found-paint.ts, the Pet Eggs
+// (#3609) from ./chest-eggs.ts.
 import type {
 	ChestContents,
 	ChestContentsPool,
@@ -12,6 +13,7 @@ import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 import { StoreItemModel } from "@hype/db";
 
 import { toItemDefView } from "./catalog";
+import { chestEggOdds } from "./chest-eggs";
 import { CHEST_UPGRADE_CHANCE_PCT } from "./chest-reel";
 import { chestDropFilter, rollsNextRarity } from "./chests";
 import { InventoryError } from "./errors";
@@ -58,7 +60,8 @@ async function pool(
  * The pools of the chest definition `itemId`: a plain chest draws from its own
  * rarity, or (CHEST_UPGRADE_CHANCE_PCT) from the next one when there is one; a
  * seasonal chest from one fixed pool. Each pool is drawn uniformly. The weapons with random
- * stats of a plain chest (#1838) take their chance from both pools alike.
+ * stats (#1838) and the Pet Eggs (#3609) of a plain chest take their chance
+ * from both pools alike. The eggs are the ones of a chest made today.
  */
 export async function chestContents(itemId: Id): Promise<ChestContents> {
 	const chest = await StoreItemModel.findById(itemId).lean<StoreItemDoc>();
@@ -74,8 +77,11 @@ export async function chestContents(itemId: Id): Promise<ChestContents> {
 		throw new InventoryError(400, "NOT_A_CHEST", "This item cannot be opened.");
 	}
 	const upgrade = rollsNextRarity(chest) ? chestDropFilter(chest, true) : null;
-	const settings = await getRandomWeaponSettings();
-	const share = poolShare(chest, settings);
+	const [settings, eggs] = await Promise.all([
+		getRandomWeaponSettings(),
+		chestEggOdds(chest),
+	]);
+	const share = poolShare(chest, settings) - (eggs?.chancePct ?? 0) / 100;
 	const all = [base, ...(upgrade ? [upgrade] : [])].map((filter) =>
 		dropCandidates(filter)
 	);
@@ -95,6 +101,7 @@ export async function chestContents(itemId: Id): Promise<ChestContents> {
 	]);
 	return {
 		chest: toItemDefView(chest),
+		eggs,
 		paintedChancePct,
 		pools,
 		randomWeapon: chestWeaponOdds(chest, settings),

@@ -47,7 +47,6 @@ const finishLimit = rateLimit({
 	windowMs: 60_000,
 });
 const boardLimit = rateLimit({
-	by: "ip",
 	key: "sleigh.leaderboard",
 	max: 120,
 	store: "memory",

@@ -139,7 +139,7 @@ function viewerCard(
 	}
 	return {
 		action: see,
-		line: `Joining is closed. ${players(event.joinedCount)} joined this year.`,
+		line: `Joining is closed. ${fullNumber(event.joinedCount)} ${event.joinedCount === 1 ? "player" : "players"} joined in ${event.year}.`,
 		sealed: false,
 	};
 }

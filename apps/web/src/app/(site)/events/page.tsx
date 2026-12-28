@@ -8,7 +8,10 @@ import { EventsHome } from "@/components/events/events-home";
 import { EventsNav, NewEventButton } from "@/components/events/events-nav";
 import { SeasonRefresh } from "@/components/events/season-refresh";
 import { nextSeasonalChange } from "@/components/events/seasonal-dates";
-import { SeasonOnNow } from "@/components/events/seasonal-events";
+import {
+	SeasonComingUp,
+	SeasonOnNow,
+} from "@/components/events/seasonal-events";
 import type { LiveAndSoon } from "@/components/events/types";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -50,6 +53,7 @@ export default async function EventsPage() {
 			<div className="space-y-10">
 				<TugOnNow state={tug} />
 				<SeasonOnNow events={seasons} now={now} santa={santa?.event} />
+				<SeasonComingUp events={seasons} now={now} />
 				<EventsStorm
 					initial={storms ? { ...storms, now: new Date().toISOString() } : null}
 				/>

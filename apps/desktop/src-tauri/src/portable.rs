@@ -256,21 +256,25 @@ fn remove_own_link() {
 #[cfg(target_os = "linux")]
 fn remove_own_link() {}
 
+/// A message of its own, for when the launcher has no window.
 #[cfg(windows)]
-fn alert(text: &str) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONWARNING, MB_OK};
+pub fn alert(text: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        MessageBoxW, MB_ICONWARNING, MB_OK, MB_SETFOREGROUND, MB_TOPMOST,
+    };
 
     let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
     let text = wide(text);
     let title = wide("Titan Launcher");
+    let style = MB_OK | MB_ICONWARNING | MB_SETFOREGROUND | MB_TOPMOST;
     // SAFETY: both strings end in a zero and outlive the call; no owner window.
     unsafe {
-        MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | MB_ICONWARNING);
+        MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), style);
     }
 }
 
 #[cfg(not(windows))]
-fn alert(text: &str) {
+pub fn alert(text: &str) {
     eprintln!("{text}");
 }
 

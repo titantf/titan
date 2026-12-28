@@ -2,6 +2,8 @@
 // site gets, and every way it must get nothing.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
+import { isBlockedAuthPath } from "@hype/auth/lib/blocked-paths";
+
 import {
 	clearTestDatabase,
 	resetTestDatabase,
@@ -124,6 +126,34 @@ describe("a sign-in", () => {
 		const back = await site.answerConsent(player, page, false);
 		expect(back.searchParams.get("error")).toBe("access_denied");
 		expect(back.searchParams.get("code")).toBeNull();
+	});
+});
+
+describe("the discovery document", () => {
+	test("promises only what titan.tf does", async () => {
+		for (const name of ["openid-configuration", "oauth-authorization-server"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
+			const res = await site.app.request(`/api/auth/.well-known/${name}`);
+			expect(res.status).toBe(200);
+			expect(res.headers.get("content-type")).toStartWith("application/json");
+			const document = (await res.json()) as Record<string, unknown>;
+			expect(document).toMatchObject({
+				backchannel_logout_supported: false,
+				code_challenge_methods_supported: ["S256"],
+				prompt_values_supported: ["none", "consent"],
+				token_endpoint_auth_methods_supported: ["client_secret_basic"],
+			});
+			expect(document.end_session_endpoint).toBeUndefined();
+			// Every address in it is one a browser or a server may call.
+			for (const [key, value] of Object.entries(document)) {
+				if (key.endsWith("_endpoint")) {
+					const { pathname } = new URL(String(value));
+					expect(
+						isBlockedAuthPath(pathname.replace("/api/auth", ""))
+					).toBeNull();
+				}
+			}
+		}
 	});
 });
 

@@ -187,7 +187,7 @@ export function BothTrades({
 				))}
 			</ul>
 			<div className="pt-1">
-				<LoadMore query={more} restoreId="both" />
+				<LoadMore noun="trades" query={more} restoreId="both" />
 			</div>
 		</div>
 	);

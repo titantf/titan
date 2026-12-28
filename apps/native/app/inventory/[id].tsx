@@ -3,10 +3,9 @@ import type {
 	LoadoutResponse,
 	LoadoutSlotDef,
 } from "@hype/contracts/inventory";
-import { styledName } from "@hype/contracts/item-styles";
-import { quoted, realNameLine } from "@hype/contracts/item-tags";
+import { quoted } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { strangeLine, strangePrefix } from "@hype/contracts/strange";
+import { strangeLine } from "@hype/contracts/strange";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native/button";
 import { ScrollView, Text, View } from "react-native";
@@ -35,6 +34,7 @@ import { isNotFound } from "@/lib/api";
 import { showAlert } from "@/lib/dialog";
 import { formatCredits, formatCreditsFull, htmlToText } from "@/lib/format";
 import { isStuckItem, itemElsewhere } from "@/lib/inventory";
+import { copyMarks, copyName } from "@/lib/item-copy";
 import { paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -112,15 +112,16 @@ function SellButtons({
 	const confirmSell = () =>
 		showAlert(
 			"Sell to the shop",
-			`Sell ${item.name} for ${formatCreditsFull(actions.sellPrice)} credits? This cannot be undone.`,
+			`Sell ${copyName(item)} for ${formatCreditsFull(actions.sellPrice)} credits? This cannot be undone.`,
 			[
 				{ style: "cancel", text: "Cancel" },
 				{
 					onPress: () =>
-						sell.mutate(item.id, {
+						sell.mutate(
+							{ expectedPayout: actions.sellPrice, id: item.id },
 							// Per-call callback: skipped if the user already left.
-							onSuccess: leave,
-						}),
+							{ onSuccess: leave }
+						),
 					style: "destructive",
 					text: "Sell",
 				},
@@ -240,7 +241,7 @@ export default function InventoryItemScreen() {
 		);
 	}
 	const { actions, item } = data;
-	const name = `${strangePrefix(item.strange, item.customName)}${styledName(item.name, item.styles, item.customName)}`;
+	const name = copyName(item);
 
 	return (
 		<ScrollView
@@ -265,11 +266,11 @@ export default function InventoryItemScreen() {
 					</Text>
 				) : null}
 			</View>
-			{item.customName ? (
-				<Text className="px-4 pt-4 text-muted text-sm">
-					{realNameLine(item.name)}
+			{copyMarks(item).map((mark) => (
+				<Text className="px-4 pt-4 text-muted text-sm" key={mark}>
+					{mark}
 				</Text>
-			) : null}
+			))}
 			{item.customText ? (
 				<Text className="px-4 pt-4 text-foreground text-sm">
 					{quoted(item.customText)}
@@ -283,6 +284,12 @@ export default function InventoryItemScreen() {
 			{item.description ? (
 				<Text className="px-4 pt-4 text-muted text-sm">
 					{htmlToText(item.description)}
+				</Text>
+			) : null}
+			{item.failChance ? (
+				<Text className="px-4 pt-4 text-foreground text-sm">
+					This item has a {item.failChance}% chance to fail when you use it. A
+					failed use does nothing and still uses up the item.
 				</Text>
 			) : null}
 			<SectionTitle>Details</SectionTitle>

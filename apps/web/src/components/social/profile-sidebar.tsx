@@ -33,6 +33,7 @@ import { ProfileCoupleCard } from "@/components/social/profile-couple-card";
 import { ProfileManiacCard } from "@/components/social/profile-maniac-card";
 import { ProfileMedalsCard } from "@/components/social/profile-medals-lazy";
 import { ProfileSectionsButton } from "@/components/social/profile-sections-button";
+import { ProfileTabLink } from "@/components/social/profile-tab-link";
 import { roleLevelsOf } from "@/components/social/role-level-chip";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { Presence, ProfileView } from "@/components/social/types";
@@ -198,10 +199,7 @@ function ItemLinks({ user }: { user: ProfileView["user"] }) {
 					className="flex-1"
 					nativeButton={false}
 					render={
-						<Link
-							href={`/inventory/${user.steamId}` as Route}
-							prefetch={false}
-						/>
+						<ProfileTabLink jump steamId={user.steamId} tab="inventory" />
 					}
 					size="sm"
 					variant="outline"
@@ -212,10 +210,7 @@ function ItemLinks({ user }: { user: ProfileView["user"] }) {
 					className="flex-1"
 					nativeButton={false}
 					render={
-						<Link
-							href={`/collection/${user.steamId}` as Route}
-							prefetch={false}
-						/>
+						<ProfileTabLink jump steamId={user.steamId} tab="collection" />
 					}
 					size="sm"
 					variant="outline"

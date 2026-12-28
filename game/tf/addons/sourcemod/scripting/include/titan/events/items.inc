@@ -80,6 +80,21 @@
 #define TITAN_EV_ITEMS_SELL_CLASS "value"
 #define TITAN_EV_ITEMS_SELL_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
 
+// items.stray.feed [value] immediate, v1
+#define TITAN_EV_ITEMS_STRAY_FEED "items.stray.feed"
+#define TITAN_EV_ITEMS_STRAY_FEED_CLASS "value"
+#define TITAN_EV_ITEMS_STRAY_FEED_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// items.stray.gone [value] server-scoped, v1
+#define TITAN_EV_ITEMS_STRAY_GONE "items.stray.gone"
+#define TITAN_EV_ITEMS_STRAY_GONE_CLASS "value"
+#define TITAN_EV_ITEMS_STRAY_GONE_FLAGS (TitanEmit_ServerScoped)
+
+// items.stray.next [value] immediate server-scoped, v1
+#define TITAN_EV_ITEMS_STRAY_NEXT "items.stray.next"
+#define TITAN_EV_ITEMS_STRAY_NEXT_CLASS "value"
+#define TITAN_EV_ITEMS_STRAY_NEXT_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline | TitanEmit_ServerScoped)
+
 // items.tradeLink [sso] immediate, v1
 #define TITAN_EV_ITEMS_TRADE_LINK "items.tradeLink"
 #define TITAN_EV_ITEMS_TRADE_LINK_CLASS "sso"

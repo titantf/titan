@@ -30,6 +30,7 @@ ConVar g_cvFlood;
 float g_flFlood;
 bool g_bFloodOff;
 int g_iProxy = INVALID_ENT_REFERENCE;
+bool g_bWare; // a TF2Ware map, or its script has sent a request
 bool g_bAnswered[MAXPLAYERS + 1]; // the script took the last chat line of this player
 
 public void OnPluginStart()
@@ -49,10 +50,11 @@ public void OnPluginStart()
 // handlers then fail with "the index 'ware_data' does not exist", so they can't play. Set such
 // players up with the script's own Ware_PlayerInit, once, in a pre hook: SourceMod sees the
 // event before the map script does, so the data exists when the script reads it. 1.0.1 did
-// this one frame later, after the script had already failed on that spawn. Does nothing on
-// other maps.
+// this one frame later, after the script had already failed on that spawn. Only on TF2Ware maps:
+// the game compiles the script for each call, 1 to 2 ms of a full round start (#2632).
 public Action OnPlayerEvent(Event event, const char[] name, bool dontBroadcast)
 {
+	if (!g_bWare) return Plugin_Continue;
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	// Players without a team are left to the script, which sets them up itself.
 	if (client > 0 && IsClientInGame(client) && GetClientTeam(client) >= 2 && !IsClientSourceTV(client) && !IsClientReplay(client))
@@ -68,8 +70,16 @@ public void OnAllPluginsLoaded()
 	g_cvFlood = FindConVar("sm_flood_time");
 }
 
+public void OnMapStart()
+{
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	if (StrContains(map, "tf2ware", false) != -1) g_bWare = true; // never false here: a request can come first
+}
+
 public void OnMapEnd()
 {
+	g_bWare = false;
 	g_iProxy = INVALID_ENT_REFERENCE;
 	SetFlood(false);
 }
@@ -93,6 +103,7 @@ public Action OnRequest(Event event, const char[] name, bool dontBroadcast)
 	char text[32];
 	event.GetString("id", text, sizeof(text));
 	if (!StrEqual(text, "tf2ware_ultimate")) return Plugin_Continue;
+	g_bWare = true;
 	event.GetString("routine", text, sizeof(text));
 	if (StrEqual(text, "flood_off")) SetFlood(true);
 	else if (StrEqual(text, "flood_on")) SetFlood(false);

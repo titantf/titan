@@ -37,7 +37,7 @@ export const MENU_BACKDROPS: readonly MenuBackdrop[] = [
 
 /**
  * October's set (#133): Titan's Halloween scene, made in Source Filmmaker by
- * Sarah, then the game's Scream Fortress menu scenes, oldest first.
+ * AstralFaif, then the game's Scream Fortress menu scenes, oldest first.
  */
 export const HALLOWEEN_BACKDROPS: readonly MenuBackdrop[] = [
 	{ key: "halloween-titan", widths: [1280, 1920] },

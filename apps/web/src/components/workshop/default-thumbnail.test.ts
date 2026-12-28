@@ -13,6 +13,11 @@ describe("initialsOf", () => {
 		expect(initialsOf("[Pro] sniper")).toBe("PS");
 		expect(initialsOf("火球")).toBe("火球");
 	});
+	test("reads the name after its kind", () => {
+		expect(initialsOf("Name Tag: The Larper")).toBe("TL");
+		expect(initialsOf("Consumable : Contract Refresher")).toBe("CR");
+		expect(initialsOf("Name Tag: ✘")).toBe("NT");
+	});
 	test("nothing to take gives T", () => {
 		expect(initialsOf("!!!")).toBe("T");
 		expect(initialsOf("")).toBe("T");

@@ -136,4 +136,26 @@ describe("passive items", () => {
 		);
 		expect((await inventoryOf(sim, A)).passives).toEqual({ [SPOILER]: 1 });
 	});
+
+	test("a wrapped present is in no count until it is unwrapped (#4060)", async () => {
+		const sim = await serverWith(A);
+		const taunt = await storeItem(7003, "Taunt");
+		const potion = await storeItem(7004, "Consumable");
+		const present = await give(A, taunt._id, true);
+		await give(A, potion._id, true);
+		await give(A, potion._id);
+		const before = await inventoryOf(sim, A);
+		expect(before.byType).toEqual({ Consumable: 1 });
+		expect(before.consumables).toEqual({ "7004": 1 });
+		expect(before.used).toBe(3);
+
+		await InventoryItemModel.updateOne(
+			{ _id: present._id },
+			{ $unset: { wrap: 1 } }
+		);
+		expect((await inventoryOf(sim, A)).byType).toEqual({
+			Consumable: 1,
+			Taunt: 1,
+		});
+	});
 });

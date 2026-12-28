@@ -33,9 +33,11 @@ export function browserLiveOptions(sink: LiveStreamSink): LiveClientOptions {
 				: new BroadcastChannel(LIVE_CHANNEL_NAME),
 		clock: {
 			clearTimeout: (id) => clearTimeout(id),
+			now: () => Date.now(),
 			random: Math.random,
 			setTimeout: (run, ms) => setTimeout(run, ms),
 		},
+		hidden: () => document.visibilityState === "hidden",
 		locks:
 			typeof navigator !== "undefined" && "locks" in navigator
 				? navigator.locks

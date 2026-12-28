@@ -108,6 +108,16 @@ describe("season board", () => {
 		expect(detail.guild.position).toBe(f?.position ?? -1);
 	});
 
+	test("a week over the end of a season counts for the season it ends in", async () => {
+		const season = await currentSeason();
+		const guild = await createGuild(await makeUser());
+		await weekRow(guild.id, weekStart(season.startsAt.getTime() - 1), 5);
+		await weekRow(guild.id, weekStart(season.endsAt.getTime() - 1), 40);
+		await refreshStaleGuilds(500);
+		const row = (await board()).find((r) => r.tag === guild.tag);
+		expect(row?.seasonPoints).toBe(5);
+	});
+
 	test("a new season starts every guild at 0", async () => {
 		const season = await currentSeason();
 		const owner = await makeUser();

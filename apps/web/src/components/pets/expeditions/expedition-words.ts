@@ -1,0 +1,83 @@
+// The words and sums of the expedition page (#3612).
+import type { OwnPet } from "@hype/contracts/pets/api";
+import { petPower } from "@hype/contracts/pets/battle";
+import {
+	EXPEDITION_FAILED,
+	EXPEDITION_SUCCESS,
+	type ExpeditionPlace,
+	expeditionChance,
+	expeditionFood,
+	expeditionPay,
+	findChancePct,
+} from "@hype/contracts/pets/expeditions";
+import { petDay } from "@hype/contracts/pets/rest";
+import { PET_MOOD_NAMES } from "@hype/contracts/pets/words";
+
+export const hoursText = (hours: number): string =>
+	hours === 1 ? "1 hour" : `${hours} hours`;
+
+/** Whole from ten percent up, one digit below it. */
+export const chanceText = (pct: number): string =>
+	`${pct >= 10 ? Math.round(pct) : Number(pct.toFixed(1))}%`;
+
+/** Under a pet in the picker: what the chance of a trip depends on. */
+export const tripFacts = ({
+	level,
+	mood,
+	name,
+	stats,
+}: Pick<OwnPet, "level" | "mood" | "name" | "stats">): string =>
+	[name, `Strength ${petPower(stats)}`, PET_MOOD_NAMES[mood], `Level ${level}`]
+		.filter(Boolean)
+		.join(", ");
+
+/** Why this pet stays home, or null. A hungry one can be picked and fed. */
+export function staysHome(
+	{ grownAt }: Pick<OwnPet, "grownAt">,
+	now: Date
+): string | null {
+	const grown = grownAt ? new Date(grownAt) : null;
+	return grown && grown > now ? `A baby until ${petDay(grown)}` : null;
+}
+
+export interface TripPlan {
+	/** Null until a pet is picked. */
+	chancePct: number | null;
+	/** The chances in percent when all goes well, and when it does not. */
+	egg: number;
+	failed: { credits: number; food: number; xp: number };
+	good: { credits: number; food: number; xp: number };
+	/** Food each pet needs. */
+	need: number;
+}
+
+/** What a trip can bring; without pets it is counted for one. */
+export function tripPlan(
+	place: ExpeditionPlace,
+	hours: number,
+	pets: readonly Pick<OwnPet, "mood" | "stats">[]
+): TripPlan {
+	const count = Math.max(1, pets.length);
+	const tries = hours * count;
+	const pay = (success: boolean) =>
+		expeditionPay(place.level, { hours, pets: count, success });
+	return {
+		chancePct:
+			pets.length > 0
+				? expeditionChance(
+						place,
+						pets.map(({ mood, stats }) => ({ mood, power: petPower(stats) }))
+					)
+				: null,
+		egg: findChancePct(EXPEDITION_SUCCESS.eggOneIn, tries),
+		failed: {
+			...pay(false),
+			food: findChancePct(EXPEDITION_FAILED.foodOneIn, tries),
+		},
+		good: {
+			...pay(true),
+			food: findChancePct(EXPEDITION_SUCCESS.foodOneIn, tries),
+		},
+		need: expeditionFood(hours),
+	};
+}

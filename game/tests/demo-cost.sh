@@ -6,6 +6,7 @@
 #
 # normal  12 against 12 bots on koth_viaduct
 # mvm     10 bots on RED against 22 robots in a wave without an end on mvm_decoy: all 32 slots, SourceTV has the 33rd
+# items_normal, items_mvm   the same games with our items on the bots, one demo each (demo-items/demo-items.sh)
 #
 # Each session is a new server: the bots come in, they play for WARM seconds, then <seconds> are measured. Sessions go off
 # on, on off, off on ..., so a machine that gets slower counts for both. After each one the map changes while a demo
@@ -13,7 +14,7 @@
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 CASE=$1 PAIRS=$2 WINDOW=$3 OUT=$4
-[[ $CASE =~ ^(normal|mvm)$ && $PAIRS =~ ^([2-9]|1[0-9])$ && $WINDOW =~ ^[1-9][0-9]{1,2}$ ]] || { echo "usage: demo-cost.sh <normal | mvm> <2-19 pairs> <10-999 seconds> <out dir>"; exit 2; }
+[[ $CASE =~ ^(items_)?(normal|mvm)$ && $PAIRS =~ ^([2-9]|1[0-9])$ && $WINDOW =~ ^[1-9][0-9]{1,2}$ ]] || { echo "usage: demo-cost.sh <normal | mvm | items_normal | items_mvm> <2-19 pairs> <10-999 seconds> <out dir>"; exit 2; }
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 WARM=45 LAST_START=$((105 * 60)) # no new pair after this; the job has 130 minutes
 FIFO=/run/cost-console WORK=/tmp/demo-cost TRACE=/sys/kernel/tracing LOG=/dev/null PID=
@@ -23,6 +24,8 @@ report() { python3 $WORK/cost.py report "$OUT" "$CASE" "$WINDOW" | tee "$OUT/rep
 die() { echo "FAILED: $*"; tail -n 60 "$LOG" 2>/dev/null || true; [[ ! -s $OUT/order.txt ]] || { report || true; cat "$OUT/report.md" >>"$GITHUB_STEP_SUMMARY"; }; chmod -R a+rX "$OUT"; exit 1; }
 . "$ROOT/game/tests/tf2-server.sh"
 SM=$TF/addons/sourcemod
+ITEMS= RATE=16
+[[ $CASE != items_* ]] || . "$ROOT/game/tests/demo-items/demo-items.sh"
 
 if [[ $CASE == mvm ]]; then MAP=mvm_decoy RED=10 BLU=0 ALL=32; else MAP=koth_viaduct RED=12 BLU=12 ALL=24; fi
 CLASSES=(scout soldier pyro demoman heavyweapons engineer medic sniper spy soldier demoman scout)
@@ -327,6 +330,7 @@ PY
 
 tf2_server zstd binutils
 tf2_sourcemod "$ROOT" $WORK/demo-cost.sp $SM/plugins/demo-cost.smx
+[[ -z $ITEMS ]] || items_plugin
 mkdir -p $SM/logs $TF/scripts/population
 { # robots without an end: Support ones come back until the last WaveSpawn is done, which never starts
 	printf 'WaveSchedule\n{\n\tStartingCurrency 400\n\tWave\n\t{\n\t\tStartWaveOutput\n\t\t{\n\t\t\tTarget wave_start_relay\n\t\t\tAction Trigger\n\t\t}\n\t\tDoneOutput\n\t\t{\n\t\t\tTarget wave_finished_relay\n\t\t\tAction Trigger\n\t\t}\n'
@@ -393,14 +397,14 @@ session() { # number, off | on, pair
 	{
 		printf 'hostname "demos"\nsv_lan 1\nmp_timelimit 0\nmp_winlimit 0\nmp_maxrounds 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_autoteambalance 0\nmp_teams_unbalance_limit 0\nmp_idledealmethod 0\nmp_waitingforplayers_time 1\ntf_bot_quota 0\nsv_cheats 1\nlog on\nsv_logecho 1\n'
 		printf 'tf_mvm_defenders_team_size 10\ntf_mvm_max_connected_players 10\n'
-		# everything of every player at 16 a second, for the demo only: no viewers, no delay
-		printf 'tv_enable %s\ntv_snapshotrate 16\ntv_transmitall 1\ntv_delay 0\ntv_maxclients 0\ntv_autorecord 0\n' $tv
+		# everything of every player, for the demo only: no viewers, no delay
+		printf 'tv_enable %s\ntv_snapshotrate %s\ntv_transmitall 1\ntv_delay 0\ntv_maxclients 0\ntv_autorecord 0\n' $tv $RATE
 	} >$TF/cfg/server.cfg
 	chown tf2:tf2 $TF/cfg/server.cfg
 	: >"$LOG"; MARK=0 PID=
 	rm -f $FIFO; mkfifo $FIFO; exec 9<>$FIFO
 	cd $SRV
-	setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -port 27015 +ip 0.0.0.0 +sv_lan 1 +tv_enable $tv +tv_snapshotrate 16 +maxplayers $slots +map $MAP" /dev/null <$FIFO >>"$LOG" 2>&1 9>&- &
+	setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -port 27015 +ip 0.0.0.0 +sv_lan 1 +tv_enable $tv +tv_snapshotrate $RATE +maxplayers $slots +map $MAP" /dev/null <$FIFO >>"$LOG" 2>&1 9>&- &
 	for i in {1..30}; do PID=$(pgrep -x srcds_linux | head -n 1) && [[ -n $PID ]] && break; sleep 1; done
 	[[ -n $PID ]] || die "the server did not start"
 	wait_new 240 "DC map up $MAP" || { crashed "while the map loaded" || die "the map did not start"; return 1; }
@@ -415,7 +419,7 @@ session() { # number, off | on, pair
 	if [[ $CASE == mvm ]]; then send 'dc_wave'; want="red=$RED .*wave=1"; fi
 	mark; wait_new 60 "DC state $want" || { crashed "while the bots came in" || die "the bots are not in the game, or the wave does not run"; return 1; }
 	for i in tv_enable tv_snapshotrate tv_transmitall tv_maxclients tv_delay status; do send $i; done
-	if [[ $mode == on ]]; then
+	if [[ $mode == on && -z $ITEMS ]]; then
 		demo=$TF/$NAME.dem
 		send "tv_record $NAME"
 		for i in {1..15}; do [[ -s $demo ]] && break; sleep 1; done
@@ -423,6 +427,7 @@ session() { # number, off | on, pair
 	fi
 	sleep $WARM
 	crashed "in the first $WARM s" && return 1
+	if [[ -n $ITEMS ]]; then items_play; return; fi
 
 	send 'dc_say start'
 	: >$TRACE/trace || true
@@ -451,6 +456,7 @@ session() { # number, off | on, pair
 		|| die "not $ALL players and $tv SourceTV all the time"
 }
 
+if [[ -n $ITEMS ]]; then items_run; exit; fi
 n=0
 for ((pair = 1; pair <= PAIRS; pair++)); do
 	((SECONDS < LAST_START)) || { echo "no time for pair $pair"; break; }

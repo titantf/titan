@@ -14,12 +14,12 @@ import type { WornClassLook, WornLooks } from "@hype/contracts/worn-look";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCwIcon } from "lucide-react";
 import type { Route } from "next";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { classTitle } from "@/components/tf2/classes";
+import { MercStageView } from "@/components/tf2/merc-stage-late";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useCatalog } from "@/components/tf2/use-catalog";
 import { useReached } from "@/components/worn-look/use-reached";
@@ -32,11 +32,6 @@ import { PodiumFigureSlot } from "./podium-figure-slot";
 import { type PodiumRank, podiumLook } from "./podium-model";
 import { PodiumStandee } from "./podium-standee";
 import "@/podium.css";
-
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
 
 /** Tries before the retry button shows (the first and one more on its own). */
 const AUTO_TRIES = 2;

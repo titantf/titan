@@ -15,6 +15,7 @@ import {
 	PET_BABY_DAYS,
 	petGrownAt,
 } from "@hype/contracts/pets/age";
+import { petBattleStats } from "@hype/contracts/pets/battle-stats";
 import {
 	GameCosmeticsModel,
 	InventoryItemModel,
@@ -99,6 +100,7 @@ describe("what the game reads", () => {
 			size: 110,
 			skin: 1,
 			species: 1,
+			stats: petBattleStats(testPet()),
 			title: "",
 			titleColour: "",
 			titleEffect: "",

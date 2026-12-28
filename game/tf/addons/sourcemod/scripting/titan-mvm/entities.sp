@@ -30,6 +30,7 @@ void Entities_OnCreated(int entity, const char[] classname)
 	else if (StrEqual(classname, "tank_boss"))
 	{
 		SDKHook(entity, SDKHook_SpawnPost, Hook_TankSpawn);
+		ChaosFx_HookTank(entity);
 	}
 	else if (StrEqual(classname, "tf_wearable", false) && Mvm_IsMvM())
 	{

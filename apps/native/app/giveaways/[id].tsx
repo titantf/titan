@@ -20,6 +20,7 @@ import {
 import { rollback, snapshot } from "@/hooks/optimistic";
 import { useApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
+import { useLiveRefresh } from "@/hooks/use-live";
 import { useUserId } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
 import { keyedByOccurrence } from "@/lib/cache";
@@ -62,11 +63,32 @@ function useJoinGiveaway(cacheKeyId: string) {
 	});
 }
 
+/** Why there is no "Enter giveaway" button; null when there is one. */
+function entryNote(g: GiveawayDetail, signedIn: boolean): string | null {
+	if (!signedIn) {
+		return "Sign in on the Me tab to enter";
+	}
+	if (g.isHost) {
+		return "You are hosting this giveaway";
+	}
+	if (g.entered) {
+		return "You're entered";
+	}
+	return g.maxEntries > 0 && g.entryCount >= g.maxEntries
+		? "This giveaway is full"
+		: null;
+}
+
 export default function GiveawayScreen() {
 	const now = useNow();
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const userId = useUserId();
-	const detail = useApi<GiveawayDetail>(id ? paths.giveaway(id) : null);
+	const liveRefresh = useLiveRefresh(30_000);
+	const detail = useApi<GiveawayDetail>(
+		id ? paths.giveaway(id) : null,
+		undefined,
+		liveRefresh
+	);
 	const join = useJoinGiveaway(id ?? "");
 
 	const g = detail.data;
@@ -82,17 +104,7 @@ export default function GiveawayScreen() {
 		);
 	}
 	const active = g.status === "active";
-	const full = g.maxEntries > 0 && g.entryCount >= g.maxEntries;
-	let cta: string | null = null;
-	if (!userId) {
-		cta = "Sign in on the Me tab to enter";
-	} else if (g.isHost) {
-		cta = "You are hosting this giveaway";
-	} else if (g.entered) {
-		cta = "You're entered";
-	} else if (full) {
-		cta = "This giveaway is full";
-	}
+	const cta = entryNote(g, userId !== null);
 
 	return (
 		<ScrollView
@@ -145,6 +157,11 @@ export default function GiveawayScreen() {
 				/>
 				{g.winner ? <InfoRow label="Winner" value={g.winner.name} /> : null}
 			</View>
+			{!active && g.returnedToHost ? (
+				<Text className="px-4 pt-4 text-muted text-sm">
+					Nobody entered. The items went back to the host's inventory.
+				</Text>
+			) : null}
 
 			{active ? (
 				<View className="gap-2 px-4 pt-4">

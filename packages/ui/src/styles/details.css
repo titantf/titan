@@ -1,0 +1,27 @@
+/*
+ * The arrow of a plain fold-out (`<details>` with a `<summary>`): the site's
+ * own chevron in the colour of the text, in place of the browser's filled
+ * triangle. It points down, and up while the fold-out is open. A summary that
+ * draws its own mark has `list-none` and is left alone.
+ */
+@layer base {
+	summary:not([class*="list-none"]) {
+		list-style: none;
+	}
+	summary:not([class*="list-none"])::-webkit-details-marker {
+		display: none;
+	}
+	summary:not([class*="list-none"])::before {
+		display: inline-block;
+		width: 0.7em;
+		height: 0.7em;
+		margin-inline-end: 0.5em;
+		content: "";
+		background: currentColor;
+		clip-path: polygon(0 34%, 12% 22%, 50% 60%, 88% 22%, 100% 34%, 50% 84%);
+		transition: rotate var(--spring-chevron-dur) var(--spring-chevron);
+	}
+	details[open] > summary:not([class*="list-none"])::before {
+		rotate: 180deg;
+	}
+}

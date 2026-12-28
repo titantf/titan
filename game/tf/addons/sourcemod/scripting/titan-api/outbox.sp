@@ -345,7 +345,11 @@ bool Outbox_Emit(int client, const char[] type, JSONObject payload, TitanEmitFla
 	}
 	if (immediate || waited)
 	{
-		g_bUrgent = true;
+		// With its own lane a player's action does not hurry the others' rows along.
+		if (!g_bPressLane || client == 0 || !immediate)
+		{
+			g_bUrgent = true;
+		}
 		RequestFrame(Frame_Flush);
 	}
 	return true;

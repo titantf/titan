@@ -1,7 +1,7 @@
 // Reader side of the live server state: the live documents of servers that
 // are up, in the shape the heartbeat-ping readers used (so every reader kept
 // its output), plus the player list.
-import type { mongoose } from "@hype/db";
+import { GameServerModel, type mongoose } from "@hype/db";
 
 import { a2sFresh, isLive, pluginListComplete, pollerActive } from "./state";
 import { loadLive } from "./store";
@@ -128,6 +128,22 @@ export function ownSteamIds(
 		doc.connecting === 0 &&
 		a2sFresh(doc, now);
 	return { complete: empty || pluginListComplete(doc, now), steamIds };
+}
+
+/**
+ * Whether the server at this address is offline in the server list. False for
+ * an unknown address, and without a running poller: a silent plugin proves
+ * nothing.
+ */
+export async function isDownAt(
+	address: string,
+	now = new Date()
+): Promise<boolean> {
+	const server = await GameServerModel.findOne({ address })
+		.select("_id")
+		.lean();
+	const [doc] = server ? (await loadLive([server._id])).values() : [];
+	return doc !== undefined && pollerActive(doc, now) && !isLive(doc, now);
 }
 
 /** Who is in game, by SteamID64. */

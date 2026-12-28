@@ -34,8 +34,8 @@ export interface DropResult {
  * brings the ones for members: `dropPicks`; `lastDropAt` only moves when a
  * quest dropped, so a completion frees a slot at the next check), and every
  * active quest of a retired definition is replaced. Idempotent: guarded by
- * `lastDropAt`. A paused Titan+ one is left as it is and takes no slot.
- * Quests already at their goal complete first (`settleFull`), so a full one is
+ * `lastDropAt`. A paused one (Titan+ ended, or its rule is on hold) is left as
+ * it is and takes no slot. Quests already at their goal complete first (`settleFull`), so a full one is
  * paid, not retired, and its slot is free for this drop. Then those whose time
  * ran out go (#349), a paused one too.
  */

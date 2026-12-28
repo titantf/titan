@@ -1,8 +1,10 @@
+import type { ShopBundles } from "@hype/contracts/shop-bundles";
 import type { ShopFront } from "@hype/contracts/shop-front";
 import type { ShopSeasonal } from "@hype/contracts/shop-seasonal";
 import type { SupplyPage } from "@hype/contracts/supply";
 import type { Metadata } from "next";
 
+import { frontBundles } from "@/components/commerce/front/front-bundles";
 import type { InitialShelves } from "@/components/commerce/front/shop-shelves";
 import {
 	favouritesParam,
@@ -20,6 +22,7 @@ import type { Paged, ShopItem } from "@/components/commerce/types";
 import { itemParam } from "@/components/items/share/shared-item";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGet, apiGetOrNull, apiGetPublic } from "@/lib/api";
+import { optionalRead } from "@/lib/optional-read";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -31,17 +34,23 @@ export const metadata: Metadata = pageMetadata({
 
 /**
  * The front page's shelves (#1423), in the first HTML: today's deals, new and
- * popular items, seasonal ones and the Supply Store with its daily drop. Not
- * from the data cache: the countdowns run on this answer's time. A part that
- * fails is left out here and asked for again by the browser.
+ * popular items, seasonal ones, bundles and the Supply Store with its daily
+ * drop. Not from the data cache: the countdowns run on this answer's time. A
+ * part that fails is left out here and asked for again by the browser.
  */
 async function loadShelves(): Promise<InitialShelves> {
-	const [front, seasonal, supply] = await Promise.all([
+	const [front, seasonal, supply, bundles] = await Promise.all([
 		apiGet<ShopFront>("/api/commerce/shop/front").catch(() => undefined),
 		apiGet<ShopSeasonal>("/api/commerce/shop/seasonal").catch(() => undefined),
 		apiGetOrNull<SupplyPage>("/api/commerce/supply").catch(() => null),
+		optionalRead(apiGetPublic<ShopBundles>("/api/commerce/shop/bundles")),
 	]);
-	return { front, seasonal, supply: supply ?? undefined };
+	return {
+		bundles: bundles ? frontBundles(bundles) : undefined,
+		front,
+		seasonal,
+		supply: supply ?? undefined,
+	};
 }
 
 export default async function ShopPage({

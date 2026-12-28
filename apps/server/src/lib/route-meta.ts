@@ -34,6 +34,11 @@ export interface RouteDescription {
 	/** Domain error codes the route answers with (emitted as 4xx/5xx responses). */
 	errors?: RouteError[];
 	/**
+	 * Query fields of a route that reads its query itself instead of through
+	 * `validate("query")` (documentation only).
+	 */
+	query?: ZodType;
+	/**
 	 * JSON request body of a route that reads its body itself instead of
 	 * through `validate("json")` (documentation only).
 	 */
@@ -47,11 +52,23 @@ export interface RouteDescription {
 }
 
 /**
- * OpenAPI security schemes: `session` (Better Auth cookie), `bearer` (a
- * machine token: jobs secret, CI / Discord / RSS tokens, trade bot) or
- * `gameServer` (a game server's API token, `routes/game/auth.ts`).
+ * OpenAPI security schemes (`./openapi-security.ts` describes each one):
+ * `session` (Better Auth cookie), `bearer` (a machine token: jobs secret, CI /
+ * Discord / RSS tokens, trade bot), `gameServer` (a game server's API token,
+ * `routes/game/auth.ts`), `app` (a registered app's own token, /api/v1),
+ * `partner` (a partner server's signed request) or `github` (GitHub's webhook
+ * signature).
  */
-export type SecurityScheme = "session" | "bearer" | "gameServer";
+export type SecurityScheme =
+	| "app"
+	| "bearer"
+	| "gameServer"
+	| "github"
+	| "partner"
+	| "session";
+
+/** Never empty: an empty `security` list tells a reader "no sign-in needed". */
+export type SecuritySchemes = [SecurityScheme, ...SecurityScheme[]];
 
 export type RouteMeta =
 	| { kind: "validate"; schema: ZodType; target: ValidationTarget }
@@ -61,7 +78,7 @@ export type RouteMeta =
 			feature?: StaffAccessKey;
 			role: string;
 			/** Accepted schemes (any one suffices). Default `["session"]`. */
-			schemes?: SecurityScheme[];
+			schemes?: SecuritySchemes;
 	  }
 	| { kind: "idempotent"; required: boolean }
 	| { kind: "describe"; description: RouteDescription }
@@ -104,7 +121,7 @@ export const describe = (description: RouteDescription): MiddlewareHandler =>
  */
 export const documentAuth = (auth: {
 	role: string;
-	schemes?: SecurityScheme[];
+	schemes?: SecuritySchemes;
 }): MiddlewareHandler =>
 	tagRoute(
 		async (_c, next) => {

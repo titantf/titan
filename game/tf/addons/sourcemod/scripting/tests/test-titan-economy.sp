@@ -29,6 +29,7 @@ public void OnPluginStart()
 	Tests_Run("counter keys", Test_CounterKeys);
 	Tests_Run("Economy_ReasonLabel", Test_ReasonLabel);
 	Tests_Run("Economy_MissionXpPaid (#2943)", Test_MissionXpPaid);
+	Tests_Run("Economy_NobodyBeaten (#3816)", Test_NobodyBeaten);
 	Tests_Run("Economy_RebirthEstimate", Test_RebirthEstimate);
 	Tests_Run("MultiKill_Add (#348)", Test_MultiKill);
 	Tests_Run("level text (include/titan/level.inc)", Test_LevelText);
@@ -103,6 +104,15 @@ void Test_MissionXpPaid()
 	AssertStrEq("paid in part", note, " (last mission XP for today)");
 	Economy_MissionXpNote(2000000, 0, note, sizeof(note));
 	AssertStrEq("the 9th mission of the day", note, " (today's mission XP is used up)");
+}
+
+void Test_NobodyBeaten()
+{
+	AssertFalse("a normal win", Economy_NobodyBeaten(6, 6, false));
+	AssertTrue("an empty enemy team", Economy_NobodyBeaten(0, 6, false));
+	AssertFalse("the last human was infected", Economy_NobodyBeaten(0, 12, true));
+	AssertFalse("the humans held out", Economy_NobodyBeaten(9, 3, true));
+	AssertTrue("alone in a zombie mode", Economy_NobodyBeaten(0, 1, true));
 }
 
 void Test_RebirthEstimate()

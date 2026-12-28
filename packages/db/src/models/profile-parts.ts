@@ -134,6 +134,7 @@ export const siteSettingsSchema = new Schema(
 		navDock: { default: undefined, type: Boolean }, // (new) "Menu beside the page" look; unset is not chosen yet (#668)
 		openGifts: { default: false, type: Boolean }, // new: gift-only trade offers need no trade URL
 		othersFlair: { default: undefined, type: Boolean }, // (new) draw other players' flair; unset is on (#668)
+		privateContracts: { default: undefined, type: Boolean }, // (new) only the player and moderators see the Contracts tab; unset is off (#3638)
 		privateInventory: { default: false, type: Boolean }, // private_inventory
 		privateMessages: { default: undefined, type: String }, // (new) who may send private messages; unset is everyone (#249)
 		privateMessagesInGame: { default: undefined, type: Boolean }, // (new) private messages show in the game chat; unset is on (#1967)

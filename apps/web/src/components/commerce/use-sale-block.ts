@@ -1,11 +1,10 @@
 "use client";
 
 import type { SaleRules } from "@hype/contracts/commerce";
-import { hasActivePlus } from "@hype/contracts/plus-support";
 
 import { useMe } from "@/hooks/use-me";
 
-export type SaleBlock = "ended" | "notYet" | "plus" | "soldOut";
+import { type SaleBlock, saleBlockOf } from "./sale-block";
 
 /** What a buy button reads while a rule keeps the player from buying. */
 export const SALE_BLOCK_TEXT: Record<SaleBlock, string> = {
@@ -21,19 +20,5 @@ export const SALE_BLOCK_TEXT: Record<SaleBlock, string> = {
  */
 export function useSaleBlock(rules: SaleRules | undefined): SaleBlock | null {
 	const { data: me } = useMe();
-	if (!rules) {
-		return null;
-	}
-	if (rules.left === 0) {
-		return "soldOut";
-	}
-	if (rules.endsAt !== null && Date.parse(rules.endsAt) <= Date.now()) {
-		return "ended";
-	}
-	if (rules.startsAt !== null && Date.parse(rules.startsAt) > Date.now()) {
-		return "notYet";
-	}
-	return rules.plusOnly && !hasActivePlus(me?.profile?.plusUntil)
-		? "plus"
-		: null;
+	return saleBlockOf(rules, me?.profile?.plusUntil);
 }

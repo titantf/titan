@@ -57,7 +57,7 @@ import {
 import type { StaffItemDoc } from "../inventory/staff-items/dto";
 import { poolRewards } from "../inventory/staff-items/facts";
 import { isCraftedVariant, isNeverDropped } from "../inventory/variants";
-import { artWays, eggWays } from "./found-ways";
+import { artWays, eggWays, petWays } from "./found-ways";
 import type { CatalogDoc } from "./view";
 import { makeWay } from "./ways";
 
@@ -263,7 +263,7 @@ function fixedWays(doc: CatalogDoc): CatalogWay[] {
 			})
 		);
 	}
-	ways.push(...artWays(id), ...eggWays(doc));
+	ways.push(...artWays(id), ...eggWays(doc), ...petWays(doc));
 	if (doc.type === HUNT_CARD_TYPE) {
 		ways.push(
 			makeWay("drop", "The Hunt", {

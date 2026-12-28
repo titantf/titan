@@ -6,6 +6,7 @@ import { loadMap } from "@/components/map-db/detail/load-map";
 import { MapPage } from "@/components/map-db/detail/map-page";
 import { MODE_LABEL } from "@/components/map-db/mode-meta";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
+import { readInterested } from "@/lib/read-interested";
 import { describe, pageMetadata } from "@/lib/seo";
 import {
 	isThinMap,
@@ -56,6 +57,7 @@ export async function generateMetadata({
 
 export default async function MapRoute({ params }: { params: Params }) {
 	const { detail, rotating, servers } = await loadFromParams(params);
+	const want = await readInterested({ kind: "map", map: detail.name });
 	return (
 		<>
 			<JsonLd
@@ -67,7 +69,12 @@ export default async function MapRoute({ params }: { params: Params }) {
 					]),
 				]}
 			/>
-			<MapPage detail={detail} rotating={rotating} servers={servers} />
+			<MapPage
+				detail={detail}
+				rotating={rotating}
+				servers={servers}
+				want={want}
+			/>
 		</>
 	);
 }

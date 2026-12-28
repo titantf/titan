@@ -54,6 +54,10 @@ function offersFirstTime(status: PlusPage["status"], signedIn: boolean) {
 	return status ? status.firstTimeOffer : !signedIn;
 }
 
+/** Lifetime Titan+ has nothing to subscribe to: the server refuses it too. */
+const offersCard = (data: PlusPage | undefined) =>
+	Boolean(data?.checkoutAvailable && !data.status?.lifetime);
+
 /**
  * plus.php: status, purchase options, free trial, gifting, perks, top
  * subscribers. Members also get Your perks, every Titan+ setting (#913).
@@ -71,7 +75,7 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 	// Only a real server cost makes a goal; none yet, so no card (#954).
 	const goal = data?.goal ?? null;
 	// Card checkout off: no Subscribe tab at all (no dead button); Keys first.
-	const card = Boolean(data?.checkoutAvailable);
+	const card = offersCard(data);
 	const tradeUrl = data?.tradeUrl ?? null;
 	const [tab, selectTab] = usePlusTab();
 	const [tryPerk, setTryPerk] = useState<TryPerk>("Custom tag");

@@ -71,7 +71,7 @@ const SWITCHED_OFF = {
 
 const MOVE_REFUSED: Record<ItemMove, string> = {
 	gift: "cannot be given.",
-	market: "cannot be sold on the Marketplace.",
+	market: "cannot be sold on the Market.",
 	trade: "cannot be traded.",
 };
 

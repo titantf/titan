@@ -15,7 +15,7 @@
 // on, which has a Low Gravity of its own for the defenders.
 //
 // Modifiers end when the mission is won, another mission loads or it starts over (a lower wave
-// without a jump to it, #3012) and at the map's end.
+// without a jump to it, #3012), when everyone left (#3630) and at the map's end.
 //
 // titan-mvm.sp calls Mods_Init, Mods_OnMapStart, Mods_OnMapEnd, Mods_OnPluginEnd,
 // Mods_OnDisconnect and Mods_OnEntityCreated.
@@ -83,6 +83,12 @@ void Mods_OnDisconnect(int client)
 		return;
 	}
 	Mods_ForgetDown(client);
+	if (g_iMods != 0 && Mvm_LastLeaves(client))
+	{
+		Mods_Clear(false);
+		LogMessage("titan-mvm: run modifiers ended: everyone left");
+		return;
+	}
 	// The last defender standing may be leaving.
 	Mods_CheckWipeSoon();
 }
@@ -194,6 +200,10 @@ void Mods_Announce(int mod, bool on, const char[] by)
 	if (on)
 	{
 		Titan_PrintToChatAll("%s turned %s%s%s on for the rest of the mission: %s.", by, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, line);
+		if (mod == MODS_GRAVITY && g_bChaosOn) // Mods_SyncGravity waits (#3774)
+		{
+			Titan_PrintToChatAll("%s starts when Chaos mode ends: Chaos has a Low Gravity of its own.", name);
+		}
 	}
 	else
 	{

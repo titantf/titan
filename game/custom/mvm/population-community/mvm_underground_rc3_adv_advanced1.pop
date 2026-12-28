@@ -894,7 +894,7 @@ WaveSchedule
 			TotalCount 12
 			MaxActive 8
 			SpawnCount 4
-			WaitForAllSpawned "w5_02b"
+			WaitForAllSpawned "w5_02_b"
 			WaitBeforeStarting 2
 			WaitBetweenSpawns 12
 			TotalCurrency 100

@@ -78,7 +78,7 @@ async function viewOf(
 }
 
 /** Use up one `food` of `owner`; returns how many are left. */
-async function eatOne(
+export async function eatOne(
 	owner: Owner,
 	food: PetFoodKey,
 	end: ItemEnd,

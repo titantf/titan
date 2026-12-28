@@ -4,6 +4,7 @@ import {
 	SAFE_OUTCOMES,
 	type SafeOutcome,
 } from "@hype/contracts/casino-history";
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { BombIcon, ChevronRightIcon, LockKeyholeOpenIcon } from "lucide-react";
 import Link from "next/link";
@@ -125,7 +126,7 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 						<Credits cents={safe.bonus} sign="+" /> bonus
 					</span>
 				) : null}
-				<span className="flex items-center gap-1.5">
+				<span className="flex items-center gap-1.5 max-sm:order-1">
 					<span className="text-muted-foreground text-xs">Code</span>
 					<CodeDigits
 						code={safe.code}
@@ -133,11 +134,13 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 						tone={unlocked ? "success" : "wrong"}
 					/>
 				</span>
-				<span className="text-muted-foreground text-xs">
+				<span className="text-muted-foreground text-xs max-sm:order-1">
 					{formatDuration(safe.durationSec ?? 0)} ·{" "}
-					<Num value={safe.attemptCount} /> attempts
+					<Num value={safe.attemptCount} />{" "}
+					{safe.attemptCount === 1 ? "attempt" : "attempts"}
 				</span>
-				<span className="ml-auto text-sm">
+				{/* On a phone an opener has a line of their own. */}
+				<span className={cn("ml-auto text-sm", unlocked && "max-sm:order-2")}>
 					{unlocked ? (
 						<span className="flex items-center gap-1.5">
 							<span className="text-muted-foreground">Opened by</span>
@@ -217,7 +220,7 @@ export function SafeHistory() {
 					filter={OUTCOME}
 					noun={["safe", "safes"]}
 					path={PATH}
-					placeholder="Search by opener, SteamID or #safe number"
+					placeholder="Opener, SteamID or #number"
 					total={list.first?.total}
 					view={view}
 				/>

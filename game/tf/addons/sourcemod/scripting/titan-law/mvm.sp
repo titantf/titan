@@ -169,13 +169,10 @@ public void MvM_ShieldDamage(Event event, const char[] name, bool dontBroadcast)
 	Law_Fire(GetClientOfUserId(event.GetInt("userid")), 0, LAW_SHIELD_DAMAGE, RoundFloat(event.GetFloat("damage")));
 }
 
+/** For the whole team, like a tank: the event names only the owner of the hunted sentry, sent once a Buster. */
 public void MvM_SentryBusterDetonate(Event event, const char[] name, bool dontBroadcast)
 {
-	int client = event.GetInt("player");
-	if (QL_IsHuman(client) && IsPlayerAlive(client))
-	{
-		Law_Fire(client, 0, LAW_SENTRYBUSTER_DETONATE);
-	}
+	Law_FireAll(LAW_SENTRYBUSTER_DETONATE);
 }
 
 public void MvM_Currency(Event event, const char[] name, bool dontBroadcast)

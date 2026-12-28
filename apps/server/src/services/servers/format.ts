@@ -49,8 +49,12 @@ export const REGION_TITLES: Record<string, string> = {
 };
 
 /** Legacy 'Seeding Enabled (+50% XP)' rule (load_servers_old.php). */
-export function isSeeding(map: string, humans: number): boolean {
-	return humans < seedingTarget(map);
+export function isSeeding(
+	map: string,
+	humans: number,
+	tags: readonly string[]
+): boolean {
+	return humans < seedingTarget(map, tags);
 }
 
 /** Team id → label (2 RED, 3 BLU, else spectating). */

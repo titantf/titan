@@ -16,20 +16,30 @@ export function betterDrop<T extends Pick<StoreItem, "price" | "quality">>(
 
 /** What one roll of a chest gave. */
 export interface ChestRoll {
+	/** A Pet Egg that came in place of the item (#3609). */
+	egg?: boolean;
 	reward: Pick<StoreItem, "price" | "quality">;
 	/** Effect id of a title that came out Unusual (#1449). */
 	unusual?: number;
 }
 
+/** What makes a roll special apart from its rarity: Unusual, then an egg. */
+function luckOf({ egg, unusual }: ChestRoll): number {
+	if (unusual !== undefined) {
+		return 2;
+	}
+	return egg ? 1 : 0;
+}
+
 /**
  * The roll a Golden Key keeps: the rarer item (`betterDrop`); of two items of
- * one rarity an Unusual title goes before the higher price.
+ * one rarity an Unusual title goes before a Pet Egg (which has no price), and
+ * both go before the higher price.
  */
 export function betterRoll<T extends ChestRoll>(a: T, b: T): T {
-	const unusualDiffers =
-		(a.unusual === undefined) !== (b.unusual === undefined);
-	if (a.reward.quality === b.reward.quality && unusualDiffers) {
-		return b.unusual === undefined ? a : b;
+	const luck = luckOf(b) - luckOf(a);
+	if (a.reward.quality === b.reward.quality && luck !== 0) {
+		return luck > 0 ? b : a;
 	}
 	return betterDrop(a.reward, b.reward) === a.reward ? a : b;
 }

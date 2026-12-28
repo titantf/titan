@@ -1,6 +1,6 @@
 // Which copies of a target a set may take. Plain copies are rows of the base
-// definition that are not favourited, minus one copy kept for an equipped
-// slot. Favourites and that kept copy are "protected": taken only when the
+// definition that are not favourited, minus the copies the loadout wears
+// (#4089). Favourites and those kept copies are "protected": taken only when the
 // player picked them (`includeProtected`). An Unusual (#1449) or Shiny copy
 // (#313) is a stack of its own and never one of these (#1724), and rarity variants are other
 // definitions: neither is counted or taken.
@@ -29,9 +29,16 @@ const NOT_FAVOURITE = { favourite: { $ne: true } };
 export interface CopyCounts {
 	/** Plain copies ("Add all" takes these). */
 	eligible: number;
-	/** Favourites and the copy kept for an equipped slot. */
+	/** Favourites and the copies kept for the loadout. */
 	protectedCopies: number;
 }
+
+/**
+ * How many plain copies stay for the loadout: every one a slot wears, and at
+ * least one when a slot has the item without saying which copy.
+ */
+const keptOf = (plain: number, worn: number, equipped: boolean): number =>
+	equipped ? Math.min(plain, Math.max(1, worn)) : 0;
 
 async function ownedState(owner: Owner, itemId: Id, session?: ClientSession) {
 	const base = { itemId, userId: owner.userId, ...SINGLE_COPY };
@@ -41,12 +48,21 @@ async function ownedState(owner: Owner, itemId: Id, session?: ClientSession) {
 		{ ...base, ...NOT_FAVOURITE },
 		{ session }
 	);
-	const equipped = await LoadoutSlotModel.exists({
-		itemId,
-		userId: owner.userId,
-	}).session(session ?? null);
-	const kept = equipped && plain > 0 ? 1 : 0;
-	return { kept, plain, total };
+	const slots = await LoadoutSlotModel.find(
+		{ itemId, userId: owner.userId },
+		{ inventoryId: 1 },
+		{ session }
+	).lean();
+	const wornIds = slots.flatMap((slot) => slot.inventoryId ?? []);
+	const worn =
+		wornIds.length > 0
+			? await InventoryItemModel.countDocuments(
+					{ ...base, ...NOT_FAVOURITE, _id: { $in: wornIds } },
+					{ session }
+				)
+			: 0;
+	const kept = keptOf(plain, worn, slots.length > 0);
+	return { kept, plain, total, wornIds };
 }
 
 /** How many copies of `itemId` the owner can pour in, plain and protected. */
@@ -68,36 +84,56 @@ export async function countEligible(
 	owner: Owner,
 	itemIds: readonly Id[]
 ): Promise<Map<string, number>> {
-	const [rows, equipped] = await Promise.all([
-		InventoryItemModel.aggregate<{ _id: unknown; plain: number }>([
-			// An aggregate is not cast: match the stored ObjectIds.
-			{
-				$match: {
-					itemId: { $in: itemIds.map(oid) },
-					userId: oid(owner.userId),
-					...SINGLE_COPY,
-					...NOT_FAVOURITE,
-				},
+	const slots = await LoadoutSlotModel.find(
+		{ itemId: { $in: [...itemIds] }, userId: owner.userId },
+		{ inventoryId: 1, itemId: 1 }
+	).lean();
+	const equipped = new Set(slots.map((slot) => String(slot.itemId)));
+	const wornIds = slots.flatMap((slot) => slot.inventoryId ?? []);
+	const rows = await InventoryItemModel.aggregate<{
+		_id: unknown;
+		plain: number;
+		worn: number;
+	}>([
+		// An aggregate is not cast: match the stored ObjectIds.
+		{
+			$match: {
+				itemId: { $in: itemIds.map(oid) },
+				userId: oid(owner.userId),
+				...SINGLE_COPY,
+				...NOT_FAVOURITE,
 			},
-			{ $group: { _id: "$itemId", plain: { $sum: 1 } } },
-		]),
-		LoadoutSlotModel.distinct("itemId", {
-			itemId: { $in: [...itemIds] },
-			userId: owner.userId,
-		}),
+		},
+		{
+			$group: {
+				_id: "$itemId",
+				plain: { $sum: 1 },
+				worn: { $sum: { $cond: [{ $in: ["$_id", wornIds] }, 1, 0] } },
+			},
+		},
 	]);
-	const kept = new Set(equipped.map(String));
 	return new Map(
-		rows.map(({ _id, plain }) => {
+		rows.map(({ _id, plain, worn }) => {
 			const id = String(_id);
-			return [id, kept.has(id) ? plain - 1 : plain];
+			return [id, plain - keptOf(plain, worn, equipped.has(id))];
 		})
 	);
 }
 
+/** Pour order: spare copies, then what the loadout wears, then favourites. */
+function pourRank(
+	row: { _id: unknown; favourite?: boolean | null },
+	worn: ReadonlySet<string>
+): number {
+	if (row.favourite) {
+		return 2;
+	}
+	return worn.has(String(row._id)) ? 1 : 0;
+}
+
 /**
- * Up to `count` row ids to pour in: oldest plain copies first, then (only
- * with `includeProtected`) the kept equipped copy and favourites.
+ * Up to `count` row ids to pour in: oldest plain copies first, never one the
+ * loadout wears; with `includeProtected` those come next, and favourites last.
  */
 export async function pickCopies(
 	owner: Owner,
@@ -107,20 +143,28 @@ export async function pickCopies(
 	session: ClientSession
 ): Promise<Id[]> {
 	const base = { itemId, userId: owner.userId, ...SINGLE_COPY };
+	const { kept, plain, wornIds } = await ownedState(owner, itemId, session);
 	if (includeProtected) {
-		const rows = await InventoryItemModel.find(base, { _id: 1 }, { session })
+		const worn = new Set(wornIds.map(String));
+		const rows = await InventoryItemModel.find(
+			base,
+			{ _id: 1, favourite: 1 },
+			{ session }
+		)
 			.sort({ favourite: 1, _id: 1 })
-			.limit(count)
+			.limit(count + worn.size)
 			.lean();
-		return rows.map((r) => r._id);
+		return rows
+			.sort((a, b) => pourRank(a, worn) - pourRank(b, worn))
+			.slice(0, count)
+			.map((r) => r._id);
 	}
-	const { kept, plain } = await ownedState(owner, itemId, session);
 	const take = Math.min(count, plain - kept);
 	if (take <= 0) {
 		return [];
 	}
 	const rows = await InventoryItemModel.find(
-		{ ...base, ...NOT_FAVOURITE },
+		{ ...base, ...NOT_FAVOURITE, _id: { $nin: wornIds } },
 		{ _id: 1 },
 		{ session }
 	)

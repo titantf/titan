@@ -26,6 +26,7 @@ public void OnPluginStart()
 	Tests_Run("Stuck_KnownDecide (#2085)", Test_KnownDecide);
 	Tests_Run("Stuck_BossDecide", Test_BossDecide);
 	Tests_Run("Stuck_Moves, Stuck_NearUnits (#3209)", Test_WalkedBack);
+	Tests_Run("Stuck_Rooted", Test_Rooted);
 	Tests_End();
 }
 
@@ -55,6 +56,13 @@ void Test_WalkedBack()
 	AssertEq("first move", Stuck_NearUnits(0), 64);
 	AssertEq("walked back once", Stuck_NearUnits(1), 314);
 	AssertEq("walked back twice", Stuck_NearUnits(2), 564);
+}
+
+void Test_Rooted()
+{
+	AssertEq("a boss with no speed", Stuck_Rooted(0.00024), true);
+	AssertEq("a Scout at one hundredth", Stuck_Rooted(4.0), true);
+	AssertEq("a giant Heavy with a spinning Minigun", Stuck_Rooted(55.0), false);
 }
 
 void Test_BossDecide()

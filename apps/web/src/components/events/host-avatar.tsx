@@ -41,7 +41,10 @@ export function HostName({
 	);
 }
 
-/** Avatar, with `showName` also the name (`HostName`), of a user (links to the public profile). */
+/**
+ * Avatar, with `showName` also the name (`HostName`), of a user (links to the
+ * public profile). titan.tf hosts what nobody hosts.
+ */
 export function HostAvatar({
 	profile,
 	size = "sm",
@@ -56,7 +59,7 @@ export function HostAvatar({
 	if (!profile) {
 		return (
 			<span className={cn("text-muted-foreground text-xs", className)}>
-				System
+				titan.tf
 			</span>
 		);
 	}

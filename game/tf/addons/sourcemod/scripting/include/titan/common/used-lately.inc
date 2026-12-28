@@ -51,12 +51,49 @@ stock void UsedLately_Mark(const char[] name)
 		return;
 	}
 	s_UsedLately.SetValue(name, now);
+	UsedLately_Save();
+}
+
+/** Used at `at` on another server. True when that is new here; call UsedLately_Save after the last one. */
+stock bool UsedLately_Learn(const char[] name, int at)
+{
+	int known;
+	int now = GetTime();
+	if (s_UsedLately == null || at > now || now - at >= USED_LATELY_KEEP * 3600
+		|| (s_UsedLately.GetValue(name, known) && known >= at))
+	{
+		return false;
+	}
+	s_UsedLately.SetValue(name, at);
+	return true;
+}
+
+/** Every name of the list, old ones too (UsedLately_At is 0 then). Delete it. */
+stock StringMapSnapshot UsedLately_Names()
+{
+	if (s_UsedLately == null)
+	{
+		return null;
+	}
+	return s_UsedLately.Snapshot();
+}
+
+/** When it was used last, 0 when that is too long ago. */
+stock int UsedLately_At(const char[] name)
+{
+	int at;
+	return UsedLately(name, USED_LATELY_KEEP) && s_UsedLately.GetValue(name, at) ? at : 0;
+}
+
+stock void UsedLately_Save()
+{
 	File file = OpenFile(s_sUsedLatelyFile, "w");
 	if (file == null)
 	{
 		LogError("cannot write %s", s_sUsedLatelyFile);
 		return;
 	}
+	int at;
 	char key[64];
 	StringMapSnapshot names = s_UsedLately.Snapshot();
 	for (int i = 0; i < names.Length; i++)

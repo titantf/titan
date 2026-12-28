@@ -2,7 +2,7 @@
 // next (community and seasonal events), one page per event with its sign-up,
 // and the announcements of /calendar, which have no start or end.
 import { formatLeft } from "@hype/contracts/guilds-week";
-import type { EventRsvpResponse } from "@hype/db";
+import { type EventRsvpResponse, ProfileModel } from "@hype/db";
 
 import { notFound, tooManyRequests } from "../../../lib/errors";
 import { hitMongo } from "../../../lib/rate-limit";
@@ -18,6 +18,7 @@ import { rsvpMap, setRsvp } from "../../events/rsvp";
 import { DAY_MS, effectiveEnd, HOUR_MS } from "../../events/schedule";
 import { listSeasonalEvents } from "../../events/seasonal";
 import { EVENT_REMINDER_LEAD_MS } from "../../push/alerts";
+import { gameZone } from "../core/zone";
 import { stripGameMarkup } from "../players-chat/util";
 import { fitText, MENU_WIDTH } from "./screen";
 import type {
@@ -83,12 +84,21 @@ const viewerOf = ({ steamId, userId }: MenuPlayer): Actor => ({
 	userId: String(userId),
 });
 
-/** "2 Jan", with the year when that could be another one. */
-const dayOf = (at: Date, now: Date): string =>
+/** The zone the player picked on the website, else UTC, as `!today` has it. */
+async function zoneOf({ userId }: MenuPlayer): Promise<string> {
+	const profile = await ProfileModel.findOne(
+		{ userId },
+		{ "settings.timezone": 1 }
+	).lean();
+	return gameZone(profile?.settings?.timezone).name;
+}
+
+/** "2 Jan" in `timeZone`, with the year when that could be another one. */
+const dayOf = (at: Date, now: Date, timeZone: string): string =>
 	at.toLocaleDateString("en-GB", {
 		day: "numeric",
 		month: "short",
-		timeZone: "UTC",
+		timeZone,
 		year:
 			Math.abs(at.getTime() - now.getTime()) > 300 * DAY_MS
 				? "numeric"
@@ -96,8 +106,8 @@ const dayOf = (at: Date, now: Date): string =>
 	});
 
 /** The last day of something: an end at midnight belongs to the day before. */
-const lastDayOf = (end: Date, now: Date): string =>
-	dayOf(new Date(end.getTime() - 1), now);
+const lastDayOf = (end: Date, now: Date, zone: string): string =>
+	dayOf(new Date(end.getTime() - 1), now, zone);
 
 /** One unit, so that a row keeps room for the name: "3 h", "12 min". */
 const roughLeft = (ms: number): string =>
@@ -106,25 +116,29 @@ const roughLeft = (ms: number): string =>
 		: formatLeft(Math.max(ms, MINUTE_MS));
 
 /** At the end of a row: "in 3 h", "2 Jan", "2 h left" or "until 2 Jan". */
-function shortWhen({ endsAt, startsAt }: Times, now: Date): string {
+function shortWhen(
+	{ endsAt, startsAt }: Times,
+	now: Date,
+	zone: string
+): string {
 	const wait = startsAt.getTime() - now.getTime();
 	if (wait > 0) {
-		return wait > DAY_MS ? dayOf(startsAt, now) : `in ${roughLeft(wait)}`;
+		return wait > DAY_MS ? dayOf(startsAt, now, zone) : `in ${roughLeft(wait)}`;
 	}
 	const left = endsAt.getTime() - now.getTime();
 	return left > DAY_MS
-		? `until ${lastDayOf(endsAt, now)}`
+		? `until ${lastDayOf(endsAt, now, zone)}`
 		: `${roughLeft(left)} left`;
 }
 
 const isOver = ({ endsAt }: Times, now: Date): boolean => endsAt <= now;
 
 /** The first line of an event's page. */
-function longWhen(times: Times, now: Date): string {
+function longWhen(times: Times, now: Date, zone: string): string {
 	const { endsAt, startsAt } = times;
 	const wait = startsAt.getTime() - now.getTime();
 	if (wait > 0) {
-		const day = wait > DAY_MS ? `on ${dayOf(startsAt, now)}, ` : "";
+		const day = wait > DAY_MS ? `on ${dayOf(startsAt, now, zone)}, ` : "";
 		const length = endsAt.getTime() - startsAt.getTime();
 		const lasts = length > 0 ? ` Lasts ${formatLeft(length)}.` : "";
 		return `Starts ${day}in ${formatLeft(Math.max(wait, MINUTE_MS))}.${lasts}`;
@@ -133,7 +147,7 @@ function longWhen(times: Times, now: Date): string {
 		return "This event is over.";
 	}
 	const left = endsAt.getTime() - now.getTime();
-	const day = left > DAY_MS ? `on ${lastDayOf(endsAt, now)}, ` : "";
+	const day = left > DAY_MS ? `on ${lastDayOf(endsAt, now, zone)}, ` : "";
 	return `On now. Ends ${day}in ${formatLeft(Math.max(left, MINUTE_MS))}.`;
 }
 
@@ -196,15 +210,18 @@ async function seasonalEntries(now: Date): Promise<Entry[]> {
 
 async function firstPage(player: MenuPlayer): Promise<MenuScreen> {
 	const now = new Date();
-	const [community, seasonal, news] = await Promise.all([
+	const [community, seasonal, news, zone] = await Promise.all([
 		communityEntries(viewerOf(player), now),
 		seasonalEntries(now),
 		listCalendar(null, false, { limit: 1 }),
+		zoneOf(player),
 	]);
 	const rows = [...seasonal, ...community]
 		.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
 		.slice(0, EVENTS_MAX)
-		.map((entry) => namedRow(entry.page, entry.title, shortWhen(entry, now)));
+		.map((entry) =>
+			namedRow(entry.page, entry.title, shortWhen(entry, now, zone))
+		);
 	const last = rows.at(-1);
 	if (last) {
 		last.gap = true;
@@ -274,13 +291,16 @@ function signUpRows(answer: EventRsvpResponse | null): MenuRow[] {
 async function eventPage(player: MenuPlayer, id: string): Promise<MenuScreen> {
 	const now = new Date();
 	const event = await publicEvent(id);
-	const answers = await rsvpMap(String(player.userId), [event._id]);
+	const [answers, zone] = await Promise.all([
+		rsvpMap(String(player.userId), [event._id]),
+		zoneOf(player),
+	]);
 	const answer = answers.get(id) ?? null;
 	const times = timesOf(event);
 	const over = isOver(times, now);
 	return {
 		...named(event.title, [
-			longWhen(times, now),
+			longWhen(times, now, zone),
 			over ? "" : signUpText(event, answer, now),
 			event.serverIp && !over ? `Server: ${event.serverIp}` : "",
 			previewText(event.description, EXCERPT_MAX),
@@ -290,9 +310,15 @@ async function eventPage(player: MenuPlayer, id: string): Promise<MenuScreen> {
 	};
 }
 
-async function seasonalPage(id: string): Promise<MenuScreen> {
+async function seasonalPage(
+	player: MenuPlayer,
+	id: string
+): Promise<MenuScreen> {
 	const now = new Date();
-	const events = await listSeasonalEvents(now);
+	const [events, zone] = await Promise.all([
+		listSeasonalEvents(now),
+		zoneOf(player),
+	]);
 	const event = events.find((one) => one.id === id);
 	if (!event) {
 		throw notFound("This event is no longer there");
@@ -303,7 +329,7 @@ async function seasonalPage(id: string): Promise<MenuScreen> {
 	};
 	return {
 		...named(event.title, [
-			longWhen(times, now),
+			longWhen(times, now, zone),
 			event.summary,
 			event.rewards.length > 0 ? `Rewards: ${event.rewards.join(", ")}` : "",
 		]),
@@ -318,12 +344,15 @@ async function seasonalPage(id: string): Promise<MenuScreen> {
 	};
 }
 
-async function newsPage(): Promise<MenuScreen> {
+async function newsPage(player: MenuPlayer): Promise<MenuScreen> {
 	const now = new Date();
-	const { items } = await listCalendar(null, false, { limit: NEWS_MAX });
+	const [{ items }, zone] = await Promise.all([
+		listCalendar(null, false, { limit: NEWS_MAX }),
+		zoneOf(player),
+	]);
 	return {
 		rows: items.map(({ id, publishedAt, title }) =>
-			namedRow(`n:${id}`, title, dayOf(new Date(publishedAt), now))
+			namedRow(`n:${id}`, title, dayOf(new Date(publishedAt), now, zone))
 		),
 		site: NEWS_SITE,
 		text: items.length > 0 ? [] : ["No announcements yet."],
@@ -338,9 +367,10 @@ async function postPage(player: MenuPlayer, id: string): Promise<MenuScreen> {
 		throw notFound("This announcement is no longer there");
 	}
 	const { content, publishedAt, title } = detail.post;
+	const zone = await zoneOf(player);
 	return {
 		...named(title, [
-			`Posted on ${dayOf(new Date(publishedAt), new Date())}.`,
+			`Posted on ${dayOf(new Date(publishedAt), new Date(), zone)}.`,
 			previewText(content, EXCERPT_MAX),
 		]),
 		rows: [],
@@ -353,7 +383,7 @@ function screen(player: MenuPlayer, page: string): Promise<MenuScreen> {
 		return firstPage(player);
 	}
 	if (page === NEWS) {
-		return newsPage();
+		return newsPage(player);
 	}
 	const [, kind, id] = PAGE.exec(page) ?? [];
 	if (!id) {
@@ -362,7 +392,7 @@ function screen(player: MenuPlayer, page: string): Promise<MenuScreen> {
 	if (kind === "e") {
 		return eventPage(player, id);
 	}
-	return kind === "s" ? seasonalPage(id) : postPage(player, id);
+	return kind === "s" ? seasonalPage(player, id) : postPage(player, id);
 }
 
 async function act(

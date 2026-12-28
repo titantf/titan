@@ -2,10 +2,15 @@
 // waiting order at a time, only root can confirm (and the credit happens
 // once, also under concurrent confirmations), rejecting and expiring credit
 // nothing, and every staff action leaves an audit row.
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 
 import type { MetalDesk, MetalOrder } from "@hype/contracts/exchange-hub";
-import { ExchangeOrderModel, LedgerEntryModel, ServerLogModel } from "@hype/db";
+import {
+	ExchangeOrderModel,
+	LedgerEntryModel,
+	NotificationModel,
+	ServerLogModel,
+} from "@hype/db";
 
 import {
 	makeUser,
@@ -31,6 +36,11 @@ const place = (as: Oid, body: unknown, key?: string | null) =>
 	call("POST", "/exchange/metal", { as, body, key });
 const orderOf = async (res: Response) =>
 	(await json<{ order: MetalOrder }>(res)).order;
+/** The database stops answering right when this row is written. */
+const failOnce = (model: { create: unknown }) =>
+	spyOn(model as { create: () => unknown }, "create").mockImplementationOnce(
+		() => Promise.reject(new Error("connection lost"))
+	);
 const ledgerCount = (userId: Oid) =>
 	LedgerEntryModel.countDocuments({ userId });
 
@@ -143,6 +153,15 @@ describe("POST /exchange/metal", () => {
 		expect(cancel.status).toBe(200);
 		expect(await orderOf(cancel)).toMatchObject({ state: "closed" });
 		expect((await profileOf(u))?.gems).toBe(0);
+		// Pressed again (another tab, a lost answer): it is cancelled, no error.
+		const again = await call("POST", `/exchange/metal/${order.id}/cancel`, {
+			as: u,
+		});
+		expect(again.status).toBe(200);
+		expect(await orderOf(again)).toMatchObject({
+			id: order.id,
+			state: "closed",
+		});
 		// A new order can be placed now.
 		expect((await place(u, { refined: 1, want: "gems" })).status).toBe(200);
 	});
@@ -284,6 +303,55 @@ describe("expiry", () => {
 		expect(confirmed.status).toBe(404);
 		expect((await profileOf(u))?.gems).toBe(0);
 		expect(await ledgerCount(u)).toBe(0);
+		// Closed by the site, not by the player: a cancel does not claim it.
+		const cancel = await call("POST", `/exchange/metal/${order.id}/cancel`, {
+			as: u,
+		});
+		expect(cancel.status).toBe(404);
+	});
+
+	test("an order never closes without the player being told", async () => {
+		const u = await makeUser();
+		const order = await orderOf(await place(u, { refined: 1, want: "gems" }));
+		const later = new Date(Date.now() + 49 * 3_600_000);
+		const sweep = () => expireMetalOrders(later, { userId: u });
+		const broken = failOnce(NotificationModel);
+		try {
+			await expect(sweep()).rejects.toThrow("connection lost");
+		} finally {
+			broken.mockRestore();
+		}
+		expect((await ExchangeOrderModel.findById(order.id).lean())?.status).toBe(
+			"awaiting_trade"
+		);
+		expect(await sweep()).toBe(1);
+		expect(await sweep()).toBe(0);
+		expect(
+			await NotificationModel.countDocuments({
+				recipientId: u,
+				type: "exchange.metal.expired",
+			})
+		).toBe(1);
+	});
+
+	test("a retry still places the order when only the overdue one was closed", async () => {
+		const u = await makeUser();
+		const old = await orderOf(await place(u, { refined: 1, want: "gems" }));
+		await ExchangeOrderModel.updateOne(
+			{ _id: old.id },
+			{ $set: { date: new Date(Date.now() - 50 * 3_600_000) } }
+		);
+		const key = crypto.randomUUID();
+		const broken = failOnce(ExchangeOrderModel);
+		try {
+			const lost = await place(u, { refined: 2, want: "gems" }, key);
+			expect(lost.status).toBe(500);
+		} finally {
+			broken.mockRestore();
+		}
+		const retry = await place(u, { refined: 2, want: "gems" }, key);
+		expect(retry.status).toBe(200);
+		expect((await orderOf(retry)).state).toBe("waiting");
 	});
 
 	test("an overdue order does not block a new one", async () => {

@@ -11,6 +11,7 @@ import { assertMayTrade } from "../core/trade-bans";
 import { eitherBlocked } from "../social/block-checks";
 import { CommerceError } from "./errors";
 import { dropUnstartedOrder } from "./exchange-tf2";
+import { isLifetime } from "./plus";
 import type { PolarProductIds } from "./polar";
 import type { ObjectId } from "./types";
 import { getProfileByUserId, getRecipient } from "./users";
@@ -99,7 +100,7 @@ export async function startCheckout(
 	ids: PolarProductIds,
 	create: CreatePolarCheckout
 ): Promise<{ url: string }> {
-	await getProfileByUserId(input.userId);
+	const profile = await getProfileByUserId(input.userId);
 	let recipientId: ObjectId | undefined;
 	if (input.recipientId) {
 		if (input.slug !== "giftcard") {
@@ -122,6 +123,14 @@ export async function startCheckout(
 			);
 			recipientId = recipient.userId;
 		}
+	}
+	// It would renew every month and add nothing (the same rule as for keys).
+	if (input.slug === "titan-plus" && isLifetime(profile.plusUntil)) {
+		throw new CommerceError(
+			409,
+			"PLUS_LIFETIME",
+			"You already have lifetime Titan+, so there is nothing to pay for."
+		);
 	}
 	return createWithIntent(
 		{ recipientId, slug: input.slug, userId: input.userId },

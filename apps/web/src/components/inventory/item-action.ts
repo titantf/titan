@@ -1,5 +1,6 @@
 // What the buttons of the item window do on the server, and what they say after.
 import { plainText } from "@hype/contracts/colour-codes";
+import type { SellItemRequest } from "@hype/contracts/inventory-schemas";
 import { shinyName } from "@hype/contracts/shiny";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import type { Translate } from "@/i18n/translate";
@@ -9,11 +10,15 @@ import type { FragmentOpenResult, InventoryRow } from "./types";
 
 export type ActionKind = "sell" | "delete" | "use" | "open-fragment";
 
-/** Run an owner action and return the toast message. */
+/**
+ * Run an owner action and return the toast message. `expectedPayout`: what the
+ * sell button said; the server never sells for less (#3885).
+ */
 export async function runAction(
 	kind: ActionKind,
 	item: InventoryRow,
-	t: Translate
+	t: Translate,
+	expectedPayout?: number
 ): Promise<{ message: string; credits?: boolean }> {
 	const name = shinyName(
 		item.shiny,
@@ -21,7 +26,9 @@ export async function runAction(
 	);
 	const base = `/api/inventory/items/${item.id}`;
 	if (kind === "sell") {
-		const { payout } = await api.post<{ payout: number }>(`${base}/sell`);
+		const { payout } = await api.post<{ payout: number }>(`${base}/sell`, {
+			expectedPayout,
+		} satisfies SellItemRequest);
 		return {
 			credits: true,
 			message: t("{item} was successfully sold for {credits}.", {

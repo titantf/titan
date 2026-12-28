@@ -46,20 +46,21 @@ interface Rules {
 	known: Decide;
 	moves: (moves: number, here: number, away: boolean) => number;
 	near: (times: number) => number;
+	rooted: (speed: number) => boolean;
 }
 
 type BossDecide = (seconds: number, keep: boolean, patient: boolean) => number;
 
-/** stuck-pure.sp as JavaScript: its defines and its plain int and bool functions. */
+/** stuck-pure.sp as JavaScript: its defines and its plain int, bool and float functions. */
 function loadRules(): Rules {
 	const code = pure
 		.replace(/^#define (\w+) (\d+).*$/gm, "const $1 = $2;")
-		.replace(/^stock int (\w+)\(([^)]*)\)/gm, (_all, name, args) => {
-			const names = String(args).replace(/\b(?:int|bool) /g, "");
+		.replace(/^stock (?:int|bool) (\w+)\(([^)]*)\)/gm, (_all, name, args) => {
+			const names = String(args).replace(/\b(?:int|bool|float) /g, "");
 			return `function ${name}(${names})`;
 		});
 	return new Function(
-		`${code}\nreturn { boss: Stuck_BossDecide, decide: Stuck_Decide, known: Stuck_KnownDecide, moves: Stuck_Moves, near: Stuck_NearUnits };`
+		`${code}\nreturn { boss: Stuck_BossDecide, decide: Stuck_Decide, known: Stuck_KnownDecide, moves: Stuck_Moves, near: Stuck_NearUnits, rooted: Stuck_Rooted };`
 	)() as Rules;
 }
 
@@ -71,7 +72,7 @@ function body(source: string, head: string) {
 }
 
 describe("stuck MvM robots (#1543)", () => {
-	const { boss, decide, known, moves, near } = loadRules();
+	const { boss, decide, known, moves, near, rooted } = loadRules();
 
 	test("a robot that walks and gets nowhere for 10 s is moved, twice, then removed", () => {
 		expect(decide(9, 7, 0, false, false)).toBe(LEAVE);
@@ -127,7 +128,9 @@ describe("stuck MvM robots (#1543)", () => {
 		expect(boss(600, true, false)).toBe(LEAVE);
 		const check = body(stuck, "static void Stuck_CheckBoss(");
 		expect(check).toContain('"m_bIsMiniBoss"');
-		expect(check).toContain("STUCK_KEEP_HEALTH");
+		// The health a mission gives a robot is not in its own prop (#3442).
+		expect(check).toContain("Extras_MaxHealth(client) >= STUCK_KEEP_HEALTH");
+		expect(check).not.toContain("Prop_Data");
 		expect(body(stuck, "public Action Timer_Stuck(")).toContain(
 			"Guide_BossFight()"
 		);
@@ -143,6 +146,20 @@ describe("stuck MvM robots (#1543)", () => {
 		expect(
 			body(read("titan-mvm/globals.sp"), "bool Mvm_IsSpecial()")
 		).toContain('"mvm_adventure_of_30wave"');
+	});
+
+	test("a robot that the mission gave no speed stays where it is", () => {
+		// "move speed bonus" 0.01 on a Scout, 0.000001 on a Soldier boss.
+		for (const speed of [0, 0.000_24, 1, 4]) {
+			expect(rooted(speed)).toBe(true);
+		}
+		// A giant Heavy with a spinning Minigun, a Scout.
+		for (const speed of [55, 115, 400]) {
+			expect(rooted(speed)).toBe(false);
+		}
+		expect(body(stuck, "static bool Stuck_OnPurpose(")).toContain(
+			'Stuck_Rooted(GetEntPropFloat(client, Prop_Send, "m_flMaxspeed"))'
+		);
 	});
 
 	test("legends, taunts, stuns and the bomb at the hatch are left out", () => {

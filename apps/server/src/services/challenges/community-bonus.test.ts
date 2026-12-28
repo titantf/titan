@@ -16,6 +16,7 @@ import {
 	CommunityChallengeWeekModel,
 	EventBoostModel,
 	EventModel,
+	GameServerModel,
 	mongoose,
 	ServerLogModel,
 	StoreItemModel,
@@ -182,6 +183,40 @@ test("two events never add up: the strongest counts", async () => {
 		title: "Party",
 	});
 	expect((await activeEventBoosts(SERVER, later(4))).xp.strength).toBe(100);
+});
+
+test("an all-day event counts for its 24 hours (#4044)", async () => {
+	const day = await EventModel.create({
+		endAt: later(-20),
+		rsvpCounts: {},
+		startAt: later(-20),
+		title: "Christmas Day",
+	});
+	await EventBoostModel.create({ eventId: day._id, text: "2X XP" });
+	const title = async (hours: number) =>
+		(await activeEventBoosts(SERVER, later(hours))).xp.title;
+	expect(await title(-21)).toBe("");
+	expect(await title(0)).toBe("Christmas Day");
+	expect(await title(3.9)).toBe("Christmas Day");
+	expect(await title(4)).toBe("");
+});
+
+test("a server named without its port counts when it is the only one there", async () => {
+	const party = await EventModel.create({
+		endAt: later(3),
+		rsvpCounts: {},
+		serverIp: "10.9.1.1",
+		startAt: NOW,
+		title: "Party",
+	});
+	await EventBoostModel.create({ eventId: party._id, text: "2X XP" });
+	await GameServerModel.create({ address: SERVER });
+	const title = async (address: string) =>
+		(await activeEventBoosts(address, later(1))).xp.title;
+	expect(await title(SERVER)).toBe("Party");
+	expect(await title("10.9.1.2:27015")).toBe("");
+	await GameServerModel.create({ address: "10.9.1.1:27016" });
+	expect(await title(SERVER)).toBe("");
 });
 
 describe("staff", () => {

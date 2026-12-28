@@ -117,7 +117,7 @@ describe("Game API v1 docs vs live routes", () => {
 			).sort();
 		};
 		for (const path of ["/events:batch", "/events/batch"]) {
-			expect(propsOf(path)).toEqual(["events", "server"]);
+			expect(propsOf(path)).toEqual(["events", "lane", "server"]);
 		}
 		for (const path of ["/players:revs", "/players/revs"]) {
 			expect(propsOf(path)).toEqual(["steamIds"]);

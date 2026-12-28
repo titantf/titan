@@ -20,7 +20,7 @@ void AdminCommands_Init()
 	RegAdminCmd("sm_setclass", Admin_SetClass, ADMFLAG_GENERIC, "sm_setclass <target> <class>");
 	RegAdminCmd("sm_move", Admin_ChangeTeam, ADMFLAG_GENERIC, "sm_move <target> <2 spec|3 blu|4 red>");
 	RegAdminCmd("sm_switch", Admin_ChangeTeam, ADMFLAG_GENERIC, "sm_move <target> <2 spec|3 blu|4 red>");
-	RegAdminCmd("sm_fly", Admin_Fly, ADMFLAG_GENERIC, "Toggle noclip (not on idle/sandbox servers).");
+	RegAdminCmd("sm_fly", Admin_Fly, ADMFLAG_GENERIC, "Toggle noclip (not on sandbox servers).");
 }
 
 /** Targets for a command (legacy ProcessTargetString usage); 0 = replied with the error. */
@@ -339,7 +339,7 @@ public Action Admin_Fly(int client, int args)
 	{
 		serverType.GetString(type, sizeof(type));
 	}
-	if (StrContains(type, "Idle") != -1 || StrContains(type, "Sandbox") != -1)
+	if (StrContains(type, "Sandbox") != -1)
 	{
 		ReplyToCommand(client, "%sFlying is off on this server.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;

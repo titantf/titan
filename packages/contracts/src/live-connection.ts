@@ -78,7 +78,11 @@ export interface LiveConnectionOptions {
 	now?: () => number;
 	/** Hints of a `hints` event (unknown topics dropped). */
 	onHints: (hints: LiveHint[]) => void;
-	/** Hints may have been missed (`ready` without resume, `reset`): refetch everything live. */
+	/**
+	 * Hints may have been missed (`ready` without resume, `reset`), or the
+	 * stream now sees other data (signed in or out, #4118): refetch everything
+	 * live.
+	 */
 	onResync: () => void;
 	/** 0 to 1, for the back-off jitter. */
 	random?: () => number;
@@ -153,6 +157,8 @@ export function createLiveConnection(
 	const listeners = new Set<() => void>();
 	let status: LiveStatus = "paused";
 	let cursor: string | null = null;
+	/** Scopes of the last `ready` (a change means other data is visible now). */
+	let readyScopes: string | null = null;
 	let failures = 0;
 	let retryBaseMs = LIVE_RETRY_BASE_MS;
 	/** Bumped for every connect and stop: callbacks of an older one are ignored. */
@@ -195,7 +201,10 @@ export function createLiveConnection(
 			const ready = parseJson<Partial<LiveStreamEvents["ready"]>>(event.data);
 			failures = 0;
 			setStatus("open");
-			if (ready?.resumed !== true) {
+			const scopes = ready?.scopes?.toString() ?? readyScopes;
+			const scopesChanged = readyScopes !== null && scopes !== readyScopes;
+			readyScopes = scopes;
+			if (ready?.resumed !== true || scopesChanged) {
 				options.onResync();
 			}
 		} else if (event.event === "hints") {

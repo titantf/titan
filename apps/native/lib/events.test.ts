@@ -7,6 +7,7 @@ import {
 	connectUrlFor,
 	eventPerks,
 	eventPhase,
+	eventPlace,
 	eventTimes,
 	eventWhen,
 	mergeUpcoming,
@@ -156,6 +157,27 @@ describe("what an event brings", () => {
 			"Double XP",
 		]);
 		expect(eventPerks({ boosts: [], event: { tags: [] } })).toEqual([]);
+	});
+});
+
+describe("eventPlace", () => {
+	const place = (link: string, serverIp = "") => eventPlace({ link, serverIp });
+
+	test("an event at a link says where it is", () => {
+		expect(place("https://discord.gg/abc")?.label).toBe(
+			"On Discord · discord.gg"
+		);
+		expect(place("https://www.twitch.tv/titan")).toEqual({
+			label: "Online · twitch.tv",
+			url: "https://www.twitch.tv/titan",
+		});
+	});
+
+	test("a server comes first, and only web links open", () => {
+		expect(place("https://discord.gg/abc", "1.2.3.4:27015")).toBeNull();
+		expect(place("")).toBeNull();
+		expect(place("javascript:alert(1)")).toBeNull();
+		expect(place("https://titan.tf@evil.example/")).toBeNull();
 	});
 });
 

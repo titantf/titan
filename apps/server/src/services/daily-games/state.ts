@@ -52,7 +52,8 @@ export async function dailyGamesState(
 		balances: { gems: profile.gems ?? 0, xp: profile.score ?? 0 },
 		claimedToday: account.lastClaimDay === today,
 		coins: account.coins,
-		daysInRow: account.daysInRow,
+		// The stored count only starts again at the next claim.
+		daysInRow: missedDays(account, today) > 0 ? 0 : account.daysInRow,
 		games: GAME_IDS.map((id) => ({ id, playedToday: results[id] ?? null })),
 		maxCoins: MAX_COINS,
 		missedDays: missedDays(account, today),

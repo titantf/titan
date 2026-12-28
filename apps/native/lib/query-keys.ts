@@ -56,6 +56,8 @@ export const paths = {
 	favoriteServers: "/api/servers/favorites",
 	forumCategories: "/api/forum/categories",
 	forumComments: (id: string) => `/api/forum/threads/${enc(id)}/comments`,
+	forumPinned: "/api/forum/threads/pinned",
+	forumPollVote: (id: string) => `/api/forum/threads/${enc(id)}/poll/vote`,
 	forumThread: (id: string) => `/api/forum/threads/${enc(id)}`,
 	forumThreads: "/api/forum/threads",
 	giveaway: (id: string) => `/api/casino/giveaways/${enc(id)}`,
@@ -88,6 +90,8 @@ export const paths = {
 	quests: "/api/progression/quests",
 	server: (id: string) => `/api/servers/${enc(id)}`,
 	servers: "/api/servers",
+	/** Is the player in our Steam group? Asks Steam: 10 a minute. */
+	steamGroup: "/api/progression/dailies/steam-group",
 	trade: (id: string) => `/api/market/trades/${enc(id)}`,
 	tradeAction: (id: string, action: "accept" | "decline" | "cancel") =>
 		`/api/market/trades/${enc(id)}/${action}`,
@@ -123,6 +127,7 @@ export const keys = {
 	pushTokens: () => apiKey(paths.pushTokens),
 	server: (id: string) => apiKey(paths.server(id)),
 	servers: () => apiKey(paths.servers),
+	steamGroup: () => apiKey(paths.steamGroup),
 	trade: (id: string) => apiKey(paths.trade(id)),
 	tradeCounts: () => apiKey(paths.tradeCounts),
 	trades: (box: string) => infiniteKey(paths.trades, { box }),

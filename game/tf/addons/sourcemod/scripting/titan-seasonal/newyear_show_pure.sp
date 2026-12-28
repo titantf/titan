@@ -428,3 +428,25 @@ bool NY_Take(float[] ends, int[] weights, int size, float now, int weight, float
 	}
 	return false;
 }
+
+#define NY_HUD_WAIT_MOST 10   // seconds another text can keep the New Year's line away
+
+/**
+ * A HUD text at `x`, `y` stands where the New Year's line does: centred, and near enough to
+ * TITAN_HUD_NEWS_Y that two lines of one reach the other. What starts at TITAN_HUD_TOP_Y ends over
+ * it, and TITAN_HUD_TANK_Y is under it.
+ */
+bool NY_HudCovers(float x, float y)
+{
+	return x == -1.0 && y > TITAN_HUD_NEWS_Y - 0.07 && y < TITAN_HUD_TANK_Y - 0.005;
+}
+
+/** The seconds the line stays away for a text that shows for `shows` seconds. */
+int NY_HudWait(float shows)
+{
+	if (shows >= float(NY_HUD_WAIT_MOST))
+	{
+		return NY_HUD_WAIT_MOST;
+	}
+	return shows > 0.0 ? RoundToCeil(shows) : 0;
+}

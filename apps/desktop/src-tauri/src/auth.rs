@@ -18,6 +18,7 @@
 //! own folder (`store`).
 
 mod loopback;
+mod pending;
 mod store;
 
 use std::time::{Duration, Instant};
@@ -29,6 +30,7 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+use self::pending::{cancel, cancels, take_pending, waiting_url, SIGN_IN_TTL};
 use crate::api;
 use crate::error::{AppError, AppResult};
 use crate::offline::{check_now, Keep, Reach};
@@ -40,8 +42,6 @@ pub const DEEP_LINK_SCHEME: &str = "titan-desktop";
 pub const DEEP_LINK_ORIGIN: &str = "titan-desktop://auth";
 const CALLBACK_URL: &str = "titan-desktop://auth";
 const EXCHANGE_PATH: &str = "/auth/steam/desktop/exchange";
-/// How long a started sign-in accepts its callback.
-const SIGN_IN_TTL: Duration = Duration::from_secs(10 * 60);
 /// How long titan.tf gets to turn the code into a session (#2473).
 const EXCHANGE_LIMIT: Duration = Duration::from_secs(20);
 
@@ -121,22 +121,6 @@ pub fn parse_auth_deep_link(raw: &str) -> DeepLinkAuth {
             code: "missing_code".into(),
         },
     }
-}
-
-fn constant_time_eq(a: &str, b: &str) -> bool {
-    a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
-}
-
-/// Takes the pending sign-in if `state` matches and it hasn't expired
-/// (single use either way once matched).
-pub fn take_pending(slot: &std::sync::Mutex<Option<PendingSignIn>>, state: &str) -> Option<PendingSignIn> {
-    let mut slot = slot.lock().ok()?;
-    let matches = slot.as_ref().is_some_and(|p| constant_time_eq(&p.state, state));
-    if !matches {
-        return None;
-    }
-    let pending = slot.take()?;
-    (pending.started.elapsed() <= SIGN_IN_TTL).then_some(pending)
 }
 
 fn random_bytes<const N: usize>() -> AppResult<[u8; N]> {
@@ -252,7 +236,16 @@ async fn exchange_code(state: &AppState, pending: &PendingSignIn, code: &str) ->
 
 async fn complete_sign_in(app: &AppHandle, pending: PendingSignIn, code: String) {
     let state = app.state::<AppState>();
-    let session = match exchange_code(&state, &pending, &code).await {
+    let before = cancels();
+    let exchanged = exchange_code(&state, &pending, &code).await;
+    if cancels() != before {
+        log::info!("sign-in cancelled while titan.tf answered");
+        if let Ok(session) = exchanged {
+            revoke(app, session, false);
+        }
+        return;
+    }
+    let session = match exchanged {
         Ok(session) => session,
         Err(e) => {
             log::warn!("sign-in exchange failed: {e}");
@@ -419,6 +412,9 @@ pub async fn start_sign_in(app: AppHandle, state: State<'_, AppState>) -> AppRes
     }
     let settings = state.settings().await;
     let origin = settings.site_origin();
+    if let Some(url) = waiting_url(&state.pending_sign_in, &origin) {
+        return open_in_browser(&app, &url);
+    }
     let verifier = b64(&random_bytes::<32>()?);
     let link_state = hex::encode(random_bytes::<16>()?);
     let listener = if crate::portable::is_portable() { Some(loopback::bind().await?) } else { None };
@@ -433,12 +429,17 @@ pub async fn start_sign_in(app: AppHandle, state: State<'_, AppState>) -> AppRes
             state: link_state.clone(),
             verifier,
             origin,
+            url: url.clone(),
             started: Instant::now(),
         });
     }
     if let Some(listener) = listener {
         loopback::spawn(app.clone(), listener, link_state);
     }
+    open_in_browser(&app, &url)
+}
+
+fn open_in_browser(app: &AppHandle, url: &url::Url) -> AppResult<()> {
     app.opener()
         .open_url(url.as_str(), None::<&str>)
         .map_err(|e| AppError::open("your browser", e))
@@ -447,9 +448,7 @@ pub async fn start_sign_in(app: AppHandle, state: State<'_, AppState>) -> AppRes
 /// Drops the sign-in waiting in the browser: a link for it is ignored after.
 #[tauri::command]
 pub fn cancel_sign_in(state: State<'_, AppState>) {
-    if let Ok(mut slot) = state.pending_sign_in.lock() {
-        *slot = None;
-    }
+    cancel(&state.pending_sign_in);
 }
 
 /// The signed-in account, or `null` when signed out / the session expired

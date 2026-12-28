@@ -7,6 +7,13 @@ import { formatNumber } from "@/lib/format";
 import { openTarget } from "@/lib/navigate";
 import type { OpenContract } from "@/lib/progress";
 
+/** Where and how a task counts: maps, modes, "Crits only". */
+function TaskNotes({ task }: { task: MyContract["tasks"][number] }) {
+	return task.notes?.length ? (
+		<Text className="text-muted text-xs">{task.notes.join(" · ")}</Text>
+	) : null;
+}
+
 /** The points of a score contract, or a bar for every task. */
 function ContractProgress({ run }: { run: MyContract }) {
 	const { score = 0, scoreGoal = 0, tasks } = run;
@@ -23,9 +30,12 @@ function ContractProgress({ run }: { run: MyContract }) {
 					progress={score}
 				/>
 				{tasks.map((task) => (
-					<Text className="text-muted text-xs" key={task.id}>
-						{task.description} · +{formatNumber(task.goal)} CP
-					</Text>
+					<View key={task.id}>
+						<Text className="text-muted text-xs">
+							{task.description} · +{formatNumber(task.goal)} CP
+						</Text>
+						<TaskNotes task={task} />
+					</View>
 				))}
 			</View>
 		);
@@ -39,6 +49,7 @@ function ContractProgress({ run }: { run: MyContract }) {
 						{formatNumber(Math.min(task.progress, task.goal))}/
 						{formatNumber(task.goal)}
 					</Text>
+					<TaskNotes task={task} />
 					<ProgressBar
 						goal={task.goal}
 						label={task.description}

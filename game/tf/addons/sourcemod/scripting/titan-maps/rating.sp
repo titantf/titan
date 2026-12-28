@@ -1,8 +1,8 @@
 // titan-maps: the map rating menu (map database spec, section 2). The server
 // decides who may rate (MAP_RATING_MIN_MINUTES of recorded play time on the
 // map, summed across visits) and stores the votes and the menu choices; the
-// plugin asks it at round end, after the round's play time was sent, and
-// shows the menu at most once per map visit, never mid-fight:
+// plugin asks it at round end, after the round's play time was sent: a small panel
+// at most once per map visit, never mid-fight, whose key 7 opens the menu:
 //
 //     Rate cp_badlands
 //     1. 5 stars  Love it
@@ -43,6 +43,9 @@ void Rating_Init()
 	RegConsoleCmd("sm_rate", Command_Rate, "Rate the current map (1 to 5 stars)");
 	RegConsoleCmd("sm_rating", Command_Rating, "Show the current map's rating");
 }
+
+/** The key of the round end question that opens the menu. */
+#define RATING_KEY_ASK 7
 
 void Rating_ResetClient(int client)
 {
@@ -86,7 +89,7 @@ void Rating_OnStatus(int client, RatingAsk ask, bool ok, RatingStatus status)
 				g_bRatingChecked[client] = true;
 				if (!status.neverAsk && status.stars == 0)
 				{
-					Rating_ShowMenu(client, 0);
+					Rating_ShowAsk(client);
 				}
 			}
 		}
@@ -142,6 +145,30 @@ static void Rating_PrintScore(int client, const char[] prefix, RatingStatus stat
 	}
 	Titan_PrintToChat(client, "%s%s is rated %.1f by %d player%s.", prefix, g_sMap, status.average, status.count,
 		status.count == 1 ? "" : "s");
+}
+
+/** The question that opens by itself at round end: key 7 or 0, because 1 to 6 are weapon keys (#3931). */
+static void Rating_ShowAsk(int client)
+{
+	Panel panel = new Panel();
+	char title[192];
+	FormatEx(title, sizeof(title), "How do you like %s?", g_sMap);
+	Titan_PanelTitle(panel, title);
+	panel.DrawText(" ");
+	panel.CurrentKey = RATING_KEY_ASK;
+	panel.DrawItem("Rate it, or never ask again");
+	TitanMenu_PageEnd(panel, false, false);
+	panel.Send(client, Panel_RatingAsk, RATING_MENU_SECONDS);
+	delete panel;
+}
+
+public int Panel_RatingAsk(Menu menu, MenuAction action, int client, int key)
+{
+	if (action == MenuAction_Select && key == RATING_KEY_ASK && Maps_IsTracked(client) && g_bMapValid)
+	{
+		Rating_ShowMenu(client, 0);
+	}
+	return 0;
 }
 
 /** givenStars: the player's current stars (0 = none), shown under the title. */

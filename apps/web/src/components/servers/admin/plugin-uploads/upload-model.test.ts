@@ -88,6 +88,9 @@ describe("one server", () => {
 		expect(
 			runsText({ modeOnly: false, runs: 2, state: "loaded", wants: 2 }, name)
 		).toBe("Runs upload 2");
+		expect(
+			runsText({ modeOnly: false, runs: 2, state: "off", wants: 2 }, name)
+		).toBe("Has upload 2");
 	});
 
 	test("a plugin without a version text goes by our count", () => {

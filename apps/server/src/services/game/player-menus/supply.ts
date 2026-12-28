@@ -3,6 +3,7 @@
 // order list and cancelling stay on the website.
 import { randomBytes } from "node:crypto";
 import { formatSpan } from "@hype/contracts/contract-time";
+import { isMvmOnlyItem } from "@hype/contracts/item-modes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { fullNumber } from "@hype/contracts/number-format";
 import type {
@@ -20,6 +21,7 @@ import { supplyPage } from "../../commerce/supply/offers";
 import { buySupplyOffer } from "../../commerce/supply/orders";
 import { getProfileByUserId } from "../../commerce/users";
 import { plainCredits, plainGems } from "../../market/trade-post-text";
+import { fitText, MENU_WIDTH } from "./screen";
 import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
 
 const TITLE = "Supply Store";
@@ -176,10 +178,20 @@ function limitText(offer: SupplyOffer): string {
 const lineText = ({ name, quantity }: SupplyItemLine) =>
 	`${quantity} x ${name}`;
 
+const MVM_ONLY = ", MvM only";
+const modeText = (line: SupplyItemLine) =>
+	isMvmOnlyItem(line) ? MVM_ONLY : "";
+
+/** A row holds 32 letters: the MvM note stands in place of the quality. */
+const rowText = (line: SupplyItemLine) =>
+	isMvmOnlyItem(line)
+		? `${fitText(lineText(line), MENU_WIDTH - MVM_ONLY.length)}${MVM_ONLY}`
+		: `${lineText(line)}, ${line.quality}`;
+
 function contentText({ items }: SupplyOffer): string {
 	const [first] = items;
 	return first && items.length === 1
-		? `${lineText(first)} (${first.quality} ${itemTypeName(first.type)})`
+		? `${lineText(first)} (${first.quality} ${itemTypeName(first.type)}${modeText(first)})`
 		: `${items.length} different items`;
 }
 
@@ -244,7 +256,7 @@ async function contentPage(
 			(line): MenuRow => ({
 				id: "",
 				kind: "info",
-				text: `${lineText(line)}, ${line.quality}`,
+				text: rowText(line),
 			})
 		),
 		site: SITE,

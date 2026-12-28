@@ -11,12 +11,14 @@ The map vote, nominate and rtv of the x1000 Hub (`TITAN_HUB_PLUGINS` with `umc-c
   needed nor in the votes, and the count is made again when somebody goes AFK or comes back (`<titan/afk>`).
 - `umc-rockthevote.sp` waits while a NativeVotes vote is open (titantf/titan#3124): upstream sees only SourceMod's own votes,
   and the map change after a won vote threw the open one away.
+- `umc-rockthevote.sp` goes to the map vote's winner while `titan-mapfetch` still downloads it (titantf/titan#4036): upstream
+  takes `sm_nextmap`, which is the map before it until the download is done.
 - `umc-core.sp` reads a map's own `"weight"` from the map cycle (titantf/titan#110): `"zm_manor" { "weight" "3" }`
   comes up three times as often as a map without one. Upstream needs its `umc-weight` plugin for that.
 - Workshop maps (titantf/titan#2299): `include/umc_workshop.inc` turns the map list's `workshop_<id>` into the game's
   `workshop/<id>`, and the running `workshop/<name>.ugc<id>` back. Upstream drops every Workshop map from the vote.
 - One vote no longer stops the server for one to two seconds (titantf/titan#2504): `include/umc_pass.inc` copies the map
-  list once per pass, not once per map. `UMC_<date>.log` has "The server took N ms to put the vote together" per vote.
+  list once per pass, not once per map, and a whole vote makes 4 copies, not 2 per group and map (titantf/titan#2834). `UMC_<date>.log` has "The server took N ms to put the vote together" per vote.
 - Maps that are not on the server's disk can be voted, nominated and picked (titantf/titan#2544): `titan-mapfetch`
   downloads the winner. Upstream drops them.
 - What staff do with the map category of the admin menu and the `sm_` map commands goes to the staff log with `LogAction`

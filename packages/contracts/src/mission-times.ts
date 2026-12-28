@@ -183,6 +183,8 @@ export interface MissionTimeMission {
 	tier: MissionTier;
 	/** The mission is too short for rewards (#1993); absent for any other. */
 	tooShort?: boolean;
+	/** No server plays it any more, only its records are left; absent for any other. */
+	unused?: boolean;
 	/** `null` when nobody knows it yet. */
 	waves: number | null;
 	/** The fastest ranked time at x1000, `null` when nobody finished it there. */
@@ -233,6 +235,17 @@ export const missionTimeGroup = (
 export const openingGroup = (mission: MissionBestTimes): MissionTimeGroup =>
 	MISSION_TIME_GROUPS.find(({ best }) => typeof mission[best] === "number") ??
 	MISSION_TIME_GROUPS[0];
+
+/**
+ * Whether a mission needs its 5 stars for the chest of the whole map: one on
+ * our lists that pays rewards and that somebody can still play.
+ */
+export const countsForMapChest = ({
+	tier,
+	tooShort,
+	unused,
+}: Pick<MissionTimeMission, "tier" | "tooShort" | "unused">): boolean =>
+	tier !== "other" && !(tooShort || unused);
 
 /** A map with missions. */
 export interface MissionTimeMap {

@@ -1,3 +1,5 @@
+import { playedMapName } from "@hype/contracts/map-names";
+import { placedServerName } from "@hype/contracts/server-name";
 import {
 	Empty,
 	EmptyDescription,
@@ -79,20 +81,25 @@ export default async function DisconnectsPage() {
 											{d.reason}
 										</span>
 										<span className="block truncate text-muted-foreground text-xs md:hidden">
-											{d.hostname}, {d.map}
+											{placedServerName(d.hostname)}, {playedMapName(d.map)}
 										</span>
 									</TableCell>
 									<TableCell className="hidden min-w-40 whitespace-normal text-muted-foreground text-xs md:table-cell">
 										{d.reason}
 									</TableCell>
 									<TableCell className="hidden max-w-40 md:table-cell lg:max-w-56">
-										<span className="block truncate">{d.hostname}</span>
-										<span className="block truncate font-mono text-muted-foreground text-xs lg:hidden">
-											{d.map}
+										<span className="block truncate">
+											{placedServerName(d.hostname)}
+										</span>
+										<span
+											className="block truncate text-muted-foreground text-xs lg:hidden"
+											title={d.map}
+										>
+											{playedMapName(d.map)}
 										</span>
 									</TableCell>
-									<TableCell className="hidden font-mono text-xs lg:table-cell">
-										{d.map}
+									<TableCell className="hidden lg:table-cell" title={d.map}>
+										{playedMapName(d.map)}
 									</TableCell>
 									<TableCell className="pr-4 text-right text-muted-foreground text-xs max-md:align-top max-md:leading-5 md:pr-2">
 										<RelativeTime date={d.createdAt} withTitle />

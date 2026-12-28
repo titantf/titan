@@ -77,5 +77,7 @@ export async function lateReturn(ctx: Ctx, errorURL: string, code: string) {
 	if (going && (await getSessionFromCtx(ctx).catch(() => null))) {
 		return ctx.redirect(going.page);
 	}
+	// A redirect is no error in the web server log, so say it here (no ids).
+	ctx.context.logger.warn(`steam callback refused: ${code}`);
 	return errorRedirect(ctx, going?.errorPage ?? errorURL, code);
 }

@@ -13,12 +13,22 @@ import type { PluginUploadStateBody } from "@hype/game-contract";
 
 import { logStaffAction } from "../../admin/logs";
 import { connectTarget } from "../format";
+import { configsForServer } from "../templates/game-read";
 import { judge, NEW_STANDING, type Standing, wantedVersion } from "./judge";
 import { versionOf } from "./read";
-import { type Ground, loadGround, modeOn, offOn, onModeMap } from "./targets";
+import {
+	changedSinceReport,
+	type Ground,
+	loadGround,
+	modeOn,
+	offOn,
+	onModeMap,
+} from "./targets";
 
 type Id = mongoose.Types.ObjectId;
 type Entry = PluginUploadStateBody["uploads"][number];
+
+const DISABLED_RE = /^disabled\//;
 
 const TITAN = { id: null, name: "Titan", steamId: null };
 
@@ -27,12 +37,22 @@ interface Visited {
 	ground: Ground;
 	mapStart: Date | null;
 	now: Date;
+	/** Lowercase plugin files that are off on this map, on any level. */
+	off: ReadonlySet<string>;
 	serverId: Id;
+}
+
+/** Lowercase plugin files that the map or its game mode has off. */
+async function offOnMap(serverId: Id, map: string): Promise<string[]> {
+	const { plugins } = await configsForServer(serverId, map);
+	return plugins
+		.filter(({ on }) => !on)
+		.map(({ name }) => `${name.toLowerCase().replace(DISABLED_RE, "")}.smx`);
 }
 
 /** Judges one upload on the server; the new standing and the failure to log. */
 function visit(
-	{ body, ground, mapStart, now, serverId }: Visited,
+	{ body, ground, mapStart, now, off, serverId }: Visited,
 	upload: PluginUploadRow,
 	entry: Entry,
 	row: PluginUploadServerRow | null
@@ -42,7 +62,6 @@ function visit(
 	const version = versionOf(upload, entry.version);
 	// None for an upload of files only: on the server at a map start is all it needs.
 	const files = version?.plugins.map(({ file }) => file) ?? [];
-	const off = offOn(ground, id);
 	const judged =
 		mode !== null &&
 		version !== undefined &&
@@ -55,6 +74,7 @@ function visit(
 		mapStart,
 		mode: mode ?? "always",
 		now,
+		outdated: changedSinceReport(upload, id, body.map, ground),
 		report: ground.reports.get(id) ?? null,
 	});
 }
@@ -109,8 +129,9 @@ export async function recordUploadState(
 	body: PluginUploadStateBody,
 	now = new Date()
 ): Promise<void> {
-	const [ground, uploads, rows] = await Promise.all([
+	const [ground, mapOff, uploads, rows] = await Promise.all([
 		loadGround(serverId),
+		offOnMap(serverId, body.map),
 		PluginUploadModel.find().lean<PluginUploadRow[]>(),
 		PluginUploadServerModel.find({ serverId }).lean<PluginUploadServerRow[]>(),
 	]);
@@ -122,6 +143,7 @@ export async function recordUploadState(
 				? null
 				: new Date(now.getTime() - body.mapAge * 1000),
 		now,
+		off: new Set([...offOn(ground, String(serverId)), ...mapOff]),
 		serverId,
 	};
 	const rowOf = new Map(rows.map((row) => [String(row.uploadId), row]));

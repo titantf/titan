@@ -19,7 +19,7 @@ describe("/inventory", () => {
 		expect(res.private).toBe(true);
 		expect(res.card?.private).toBe(true);
 		expect(links(res.buttons)).toEqual([
-			{ label: "Inventory", url: `${SITE}/inventory/${STEAM_ID}` },
+			{ label: "Inventory", url: `${SITE}/u/${STEAM_ID}/inventory` },
 		]);
 		const [tiles, list] = res.card?.blocks ?? [];
 		expect(tiles).toEqual({

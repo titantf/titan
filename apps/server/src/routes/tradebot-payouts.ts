@@ -50,6 +50,7 @@ import {
 } from "../services/tradebot/payouts-open";
 import { listGemPaymentsBehind } from "../services/tradebot/refunds";
 import { settleDebt } from "../services/tradebot/settle-debt";
+import { botPayoutVerifyRoutes } from "./tradebot-payouts-verify";
 
 const digits = /^\d{1,20}$/;
 const offerId = z.string().regex(digits, "Invalid trade offer id");
@@ -71,6 +72,7 @@ const reserved = z.array(z.string());
 
 export function botPayoutRoutes(config: TradebotConfig) {
 	const routes = new Hono<AppEnv>();
+	routes.route("/", botPayoutVerifyRoutes);
 
 	routes.get(
 		"/open",

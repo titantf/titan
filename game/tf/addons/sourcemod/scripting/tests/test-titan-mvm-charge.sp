@@ -8,6 +8,7 @@
 #include <sourcemod>
 
 #include "harness.sp"
+#include <titan/giant>
 #include "../titan-mvm/charge-pure.sp"
 
 public Plugin myinfo =
@@ -28,6 +29,8 @@ public void OnPluginStart()
 	Tests_Run("Charge_ForRoll", Test_ForRoll);
 	Tests_Run("Charge_HealthFactor", Test_HealthFactor);
 	Tests_Run("Charge_MaxHealth", Test_MaxHealth);
+	Tests_Run("Charge_BaseHealth", Test_BaseHealth);
+	Tests_Run("Charge_IsStill", Test_IsStill);
 	Tests_Run("Charge_Scale", Test_Scale);
 	Tests_Run("Charge_FireRateValue", Test_FireRate);
 	Tests_Run("Charge_IsExemptRobot", Test_Exempt);
@@ -114,6 +117,8 @@ void Test_Scale()
 	AssertEq("giant capped", Milli(Charge_Scale(1.75, CHARGE_MEGA, true)), 1900);
 	AssertEq("bigger than the cap keeps it", Milli(Charge_Scale(2.5, CHARGE_OVER, true)), 2500);
 	AssertEq("no scale is 1", Milli(Charge_Scale(0.0, CHARGE_NONE, false)), 1000);
+	// So whether a charged robot is a giant is g_bChargeGiant, never its size (heads.sp).
+	AssertTrue("a small Australium is drawn as big as a giant", Titan_IsGiantBy(false, Charge_Scale(1.0, CHARGE_MEGA, false), false));
 }
 
 void Test_FireRate()
@@ -125,11 +130,11 @@ void Test_FireRate()
 
 void Test_Exempt()
 {
-	AssertTrue("Sentry Buster", Charge_IsExemptRobot("sentry_buster", false, "Sentry Buster"));
-	AssertTrue("boss bar", Charge_IsExemptRobot("heavy", true, "Giant Heavy"));
-	AssertTrue("legend", Charge_IsExemptRobot("soldier", false, "Legend IV · Rocketman"));
-	AssertFalse("plain robot", Charge_IsExemptRobot("scout", false, "Scout"));
-	AssertFalse("named Legend only", Charge_IsExemptRobot("scout", false, "Legend Scout"));
+	AssertTrue("Sentry Buster", Charge_IsExemptRobot(true, false, "Sentry Buster"));
+	AssertTrue("boss bar", Charge_IsExemptRobot(false, true, "Giant Heavy"));
+	AssertTrue("legend", Charge_IsExemptRobot(false, false, "Legend IV · Rocketman"));
+	AssertFalse("plain robot", Charge_IsExemptRobot(false, false, "Scout"));
+	AssertFalse("named Legend only", Charge_IsExemptRobot(false, false, "Legend Scout"));
 }
 
 void Test_TraitPair()
@@ -256,6 +261,27 @@ void Test_PickEffects()
 	AssertFalse("taken from Overclocked", give[2]);
 	Charge_PickEffects(tiers, has, give, 6, 0);
 	AssertFalse("0 is off", give[3]);
+}
+
+/** An overheal is no max health (#3377); a guest's health is set right before its charge. */
+void Test_BaseHealth()
+{
+	AssertEq("full", Charge_BaseHealth(300, 300, false), 300);
+	AssertEq("hurt", Charge_BaseHealth(120, 300, false), 300);
+	AssertEq("overhealed", Charge_BaseHealth(450, 300, false), 300);
+	AssertEq("overhealed giant", Charge_BaseHealth(7400, 5000, false), 5000);
+	AssertEq("health without a max", Charge_BaseHealth(5000, 300, false), 5000);
+	AssertEq("guest", Charge_BaseHealth(400, 300, true), 400);
+}
+
+/** The charge puts back what the game took (#3373) and leaves what somebody else set (#3374). */
+void Test_IsStill()
+{
+	AssertTrue("a giant's boosted speed", Charge_IsStill(0.5 * 1.15, 0.5 * 1.15));
+	AssertTrue("a size, rounded by the input", Charge_IsStill(1.733, 1.7325));
+	AssertFalse("back to the mission's speed", Charge_IsStill(0.5, 0.5 * 1.15));
+	AssertFalse("a legend's speed", Charge_IsStill(0.6, 0.5 * 1.15));
+	AssertFalse("nothing set", Charge_IsStill(0.0, 0.0));
 }
 
 /** What a guest's bot carries: staff's own robots stay apart from the normal ones, so they count for no contract (#1715). */

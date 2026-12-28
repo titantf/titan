@@ -91,6 +91,27 @@ const queue = (box: HTMLElement) => {
 	}
 };
 
+/** A row its list leaves undrawn until it comes near the screen. */
+const LATE_ROW = "[data-late-row]";
+
+/** Measured now, such a row would be laid out after all (#1459). */
+export const waitsForSight = (
+	box: Pick<Element, "closest">,
+	isNear: boolean
+): boolean => !isNear && box.closest(LATE_ROW) !== null;
+
+/** A name just drawn, or drawn with something else in it. */
+const queueDrawn = (box: HTMLElement) => {
+	if (
+		typeof IntersectionObserver !== "undefined" &&
+		waitsForSight(box, near.has(box))
+	) {
+		late.add(box);
+	} else {
+		queue(box);
+	}
+};
+
 /** Tells which rows are near the screen, without a layout of its own. */
 let sight: IntersectionObserver | null = null;
 
@@ -174,7 +195,7 @@ export function ShownWidth({
 		const now = ref.current?.innerHTML ?? "";
 		if (ref.current && drawn.current !== now) {
 			drawn.current = now;
-			queue(ref.current);
+			queueDrawn(ref.current);
 		}
 	});
 	useLayoutEffect(() => {
@@ -182,7 +203,7 @@ export function ShownWidth({
 		if (!box) {
 			return;
 		}
-		queue(box);
+		queueDrawn(box);
 		rows.add(box);
 		if (rows.size === 1) {
 			window.addEventListener("resize", queueAll);

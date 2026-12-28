@@ -62,6 +62,7 @@ async function restoredClient(made: ApiAttempt) {
 		) {
 			registerMutationReplay(after, {
 				currentUserId: () => Promise.resolve(currentUserId),
+				keepText: (req) => Promise.resolve(req.path.startsWith("/api/forum")),
 				send: (req, key) => {
 					sent.push({ key, req });
 					return fail ? Promise.reject(fail) : Promise.resolve(answer);
@@ -136,6 +137,25 @@ describe("replayed mutations report their outcome", () => {
 		expect(replayCopy(seen[0] as ReplayOutcome)).toBe(
 			"Your Market purchase failed: This item was already sold"
 		);
+	});
+
+	test("a refused forum post says that its text is saved", async () => {
+		onReplayOutcome(() => undefined)(); // drain the earlier tests' outcomes
+		const restored = await restoredClient({
+			...attempt("user-a"),
+			req: { method: "POST", path: "/api/forum/threads/t1/comments" },
+		});
+		restored.wire(
+			"user-a",
+			new ApiError(403, "THREAD_LOCKED", "This thread is locked")
+		);
+		onlineManager.setOnline(true);
+		await restored.after.resumePausedMutations().catch(() => undefined);
+		const seen: ReplayOutcome[] = [];
+		onReplayOutcome((outcome) => seen.push(outcome))();
+		expect(seen.map(replayCopy)).toEqual([
+			"Your forum reply failed and your text is saved: This thread is locked",
+		]);
 	});
 
 	test("describeReplay names actions from the stored path", () => {

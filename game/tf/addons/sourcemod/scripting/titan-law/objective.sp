@@ -102,6 +102,11 @@ public void Objective_FlagCaptured(Event event, const char[] name, bool dontBroa
 
 public void Objective_PointCaptured(Event event, const char[] name, bool dontBroadcast)
 {
+	// The end of a Jump course, sent again after every class change: jump_finish counts it (modes/jump.ini).
+	if (Titan_MapStarts("jump_"))
+	{
+		return;
+	}
 	Law_FireAll(LAW_CAPTURE_POINT, event.GetInt("team"));
 }
 

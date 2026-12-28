@@ -31,7 +31,7 @@ void Sync_FetchBootstrap()
 	HTTPRequest request = new HTTPRequest(url);
 	Config_Authorize(request);
 	request.Timeout = g_iTimeout;
-	if (Store_KvGetEtag("bootstrap", etag, sizeof(etag)) && g_ServerFlat.Size > 0)
+	if (g_ServerSections != null && Store_KvGetEtag("bootstrap", etag, sizeof(etag)) && g_ServerFlat.Size > 0) // a 304 has no live sections (#4042)
 	{
 		request.SetHeader("If-None-Match", "%s", etag);
 	}

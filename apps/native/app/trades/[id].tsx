@@ -21,6 +21,7 @@ import { useNow } from "@/hooks/use-now";
 import { useTradeAction } from "@/hooks/use-trade-action";
 import { showAlert } from "@/lib/dialog";
 import { formatCountdown, formatDateTime, htmlToText } from "@/lib/format";
+import { copyMarks, copyName } from "@/lib/item-copy";
 import { paths } from "@/lib/query-keys";
 import {
 	acceptQuestion,
@@ -60,13 +61,18 @@ function SideList({
 						<ItemThumb item={item} size={40} />
 						<View className="flex-1">
 							<Text className="text-foreground text-sm">
-								{item?.name ?? "Unknown item"}
+								{item ? copyName(item) : "Unknown item"}
 							</Text>
 							{item ? (
 								<Text className="text-muted text-xs">
 									{item.quality} · {itemTypeName(item.type)}
 								</Text>
 							) : null}
+							{(item ? copyMarks(item) : []).map((mark) => (
+								<Text className="text-muted text-xs" key={mark}>
+									{mark}
+								</Text>
+							))}
 						</View>
 					</View>
 				))}

@@ -2,8 +2,14 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
+import { optionalPart } from "@/lib/optional-part";
+
 // Loaded by the first tip somebody opens, never with the page.
-const MarkTipPopup = lazy(() => import("./mark-tip-popup"));
+const MarkTipPopup = lazy(async () => ({
+	default: await optionalPart(
+		import("./mark-tip-popup").then((m) => m.default)
+	),
+}));
 
 const OPEN_DELAY_MS = 300;
 

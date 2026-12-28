@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import type { ItemHistory, ItemState } from "@hype/contracts/item-history";
 import { formatSerial } from "@hype/contracts/item-history-limits";
 import { giftLead, type ItemGiftView } from "@hype/contracts/item-origin";
@@ -9,7 +10,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { Num } from "@/components/core/num";
@@ -50,6 +51,13 @@ const WeaponPreview = dynamic(
 	{ loading: () => <div className="h-[var(--stage-h,18rem)] w-full" /> }
 );
 
+// The other previews, such as a chat bubble or a name tag, are in the first HTML
+// too. Without a loading block this is no boundary of its own, so React does not
+// send it later, hidden until the scripts have run (#1459).
+const ItemPreview = dynamic(() =>
+	import("@/components/items/preview/item-preview").then((m) => m.ItemPreview)
+);
+
 // Only a pet has a family (#2017).
 const FamilyTree = dynamic(
 	() => import("@/components/pets/family-tree").then((m) => m.FamilyTree),
@@ -61,6 +69,12 @@ const STATES: Record<
 	ItemState,
 	{ chip: string; gone: boolean; label: string; lead: string }
 > = {
+	away: {
+		chip: "bg-brand/20 text-brand-text",
+		gone: false,
+		label: "Away from home",
+		lead: "Sent out by",
+	},
 	collected: {
 		chip: "bg-brand/20 text-brand-text",
 		gone: false,
@@ -217,19 +231,24 @@ function PapersPreview({
 	details: ItemHistory["details"];
 	preview: ReturnType<typeof useItemPreview>;
 }) {
+	// A kind that is only known later comes in a boundary: without one, the whole
+	// page would go while its code loads (#2081).
+	const [known] = useState(kind !== "none");
 	if (kind === "none") {
 		return null;
 	}
-	return kind === "weapon" && details ? (
-		<WeaponPreview
-			className="max-w-md"
-			known={details}
-			name={plainText(item.name)}
-			serial={item.serial}
-		/>
-	) : (
-		<LazyItemPreview className="max-w-md" item={item} />
-	);
+	if (kind === "weapon" && details) {
+		return (
+			<WeaponPreview
+				className="max-w-md"
+				known={details}
+				name={plainText(item.name)}
+				serial={item.serial}
+			/>
+		);
+	}
+	const Preview = known ? ItemPreview : LazyItemPreview;
+	return <Preview className="max-w-md" item={item} />;
 }
 
 /**
@@ -285,7 +304,7 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
 						<QualityChip quality={item.quality} />
 						<span className="min-w-0 font-semibold text-lg leading-tight">
-							<ColouredText text={item.name} />
+							<ColouredText text={shownName(item)} />
 						</span>
 						{item.type ? (
 							<span className="text-muted-foreground text-sm">

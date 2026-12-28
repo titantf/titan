@@ -272,7 +272,11 @@ export async function resolveGiveaway(
 	return { number: g.number, returned: false, winnerId: String(winner.userId) };
 }
 
-/** draw_giveaways.php job body: resolve every expired active giveaway. Idempotent. */
+/**
+ * draw_giveaways.php job body: resolve every expired active giveaway.
+ * Idempotent. One that cannot be drawn does not hold up the others: it is
+ * thrown after them, so the job counts as failed and the next run tries again.
+ */
 export async function drawExpiredGiveaways(now = new Date()) {
 	const due = await GiveawayModel.find(
 		{ endsAt: { $lte: now }, status: "active" },
@@ -282,17 +286,30 @@ export async function drawExpiredGiveaways(now = new Date()) {
 		.limit(500)
 		.lean();
 	const results: { number: number; returned: boolean; winnerId: string }[] = [];
+	const failed: Error[] = [];
 	for (const g of due) {
-		// biome-ignore lint/performance/noAwaitInLoops: one transaction per giveaway
-		const r = await withTransaction((session) =>
-			resolveGiveaway(g._id, session, { requireExpired: now })
-		);
-		if (r) {
-			results.push(r);
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: one transaction per giveaway
+			const r = await withTransaction((session) =>
+				resolveGiveaway(g._id, session, { requireExpired: now })
+			);
+			if (r) {
+				results.push(r);
+			}
+		} catch (error) {
+			failed.push(
+				new Error(`Giveaway ${String(g._id)} was not drawn`, { cause: error })
+			);
 		}
 	}
 	if (due.length > 0) {
 		invalidateGiveawayList();
+	}
+	if (failed.length > 0) {
+		throw new AggregateError(
+			failed,
+			failed.map(({ message }) => message).join(", ")
+		);
 	}
 	return results;
 }

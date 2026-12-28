@@ -120,7 +120,7 @@ bool PlayerBoss_CheckUsable(int client, const char[] fn)
 	}
 	else if (left > 0)
 	{
-		FormatEx(why, sizeof(why), "The last player boss was here a moment ago. Try again in %d seconds.", left);
+		FormatEx(why, sizeof(why), "The last player boss was here a moment ago. Try again in %d %s.", left, left == 1 ? "second" : "seconds");
 	}
 	else if (Giant_Resized(client))
 	{
@@ -374,6 +374,7 @@ static void PlayerBoss_End(bool restore, bool died = false)
 	TF2_RemoveAllWeapons(client);
 	SetEntityHealth(client, healths[view_as<int>(s_BossOwnClass)]);
 	TF2_RegeneratePlayer(client);
+	Rearm_Soon(client); // Randomizer gives weapons at a spawn only (#3742)
 	Titan_PrintPlain(client, "You are yourself again.");
 }
 

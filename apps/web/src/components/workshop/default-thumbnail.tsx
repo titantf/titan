@@ -16,9 +16,13 @@ export function seedOf(text: string): number {
 	return hash;
 }
 
+/** "Name Tag: " before a name: every card of a kind would get its letters. */
+const KIND_PREFIX = /^[^:]{2,30}:\s+(?=.*[\p{L}\p{N}])/u;
+
 /** Up to two capitals of a title: "Fire Ball" is "FB", "Fire" is "FI". */
 export function initialsOf(title: string): string {
 	const words = title
+		.replace(KIND_PREFIX, "")
 		.split(SPACES)
 		.map((word) => Array.from(word).filter((ch) => LETTER.test(ch)))
 		.filter((chars) => chars.length > 0);

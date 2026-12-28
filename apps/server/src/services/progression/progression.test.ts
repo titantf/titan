@@ -103,6 +103,12 @@ describe("streak helpers (legacy collect_dailypost.php)", () => {
 			[2, false],
 			[3, false],
 		]);
+		// The first post ever starts the streak and pays nothing.
+		expect(streakPearls(0).map((p) => [p.day, p.done, p.gems])).toEqual([
+			[1, false, 0],
+			[2, false, 20],
+			[3, false, 30],
+		]);
 		expect(streakPearls(4).map((p) => p.day)).toEqual([3, 4, 5]);
 		expect(streakPearls(7).map((p) => p.day)).toEqual([6, 7, 1]);
 		// Only day 7 shows the chest (#152).

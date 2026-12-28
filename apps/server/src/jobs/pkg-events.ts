@@ -11,6 +11,7 @@ import {
 	addPetWeekEventOnce,
 	dateSmissmasSnowOnce,
 	drawNewYearOnce,
+	dropClosedSmissmasRewardsOnce,
 	linkSmissmasCampaignOnce,
 	seedSeasonalEventsOnce,
 } from "../services/events/seasonal-seed";
@@ -107,6 +108,7 @@ const seedSeasonalEvents = defineJob({
 			await drawNewYearOnce(),
 			await addPetWeekEventOnce(),
 			await dateSmissmasSnowOnce(),
+			await dropClosedSmissmasRewardsOnce(),
 		];
 		const changed = steps.reduce((sum, step) => sum + (step?.changed ?? 0), 0);
 		return { changed: (result?.changed ?? 0) + changed };

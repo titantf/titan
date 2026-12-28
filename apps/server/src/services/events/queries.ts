@@ -255,24 +255,31 @@ export async function myEvents(viewer: Actor, page: PageParams) {
 
 /** Events the viewer RSVP'd to (most recent response first). */
 export async function participatedEvents(viewer: Actor, page: PageParams) {
-	const filter = { userId: viewer.userId };
-	const [regs, total] = await Promise.all([
-		EventRegistrationModel.find(filter, { eventId: 1 })
-			.sort({ respondedAt: -1, _id: -1 })
-			.skip(page.skip)
-			.limit(page.limit)
-			.lean<{ eventId: ObjectIdT }[]>(),
-		EventRegistrationModel.countDocuments(filter),
-	]);
+	const regs = await EventRegistrationModel.find(
+		{ userId: viewer.userId },
+		{ eventId: 1 }
+	)
+		.sort({ respondedAt: -1, _id: -1 })
+		.lean<{ eventId: ObjectIdT }[]>();
+	// Removed events leave before the count and the page are made (#3927).
+	const kept = await EventModel.find(
+		{ _id: { $in: regs.map((r) => r.eventId) }, deleted: false },
+		{ _id: 1 }
+	).lean<{ _id: ObjectIdT }[]>();
+	const keptIds = new Set(kept.map((e) => String(e._id)));
+	const ids = regs
+		.map((r) => r.eventId)
+		.filter((id) => keptIds.has(String(id)));
+	const onPage = ids.slice(page.skip, page.skip + page.limit);
 	const events = await EventModel.find({
-		_id: { $in: regs.map((r) => r.eventId) },
+		_id: { $in: onPage },
 		deleted: false,
 	}).lean<EventLean[]>();
 	const byId = new Map(events.map((e) => [String(e._id), e]));
-	const ordered = regs
-		.map((r) => byId.get(String(r.eventId)))
+	const ordered = onPage
+		.map((id) => byId.get(String(id)))
 		.filter((e): e is EventLean => !!e);
-	return pageResult(await toDtos(ordered, viewer), total, page);
+	return pageResult(await toDtos(ordered, viewer), ids.length, page);
 }
 
 // The staff list (GET /api/events/admin) lives in ./staff-list.

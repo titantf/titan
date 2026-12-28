@@ -72,19 +72,6 @@ export function formatSession(seconds: number): string {
 		: `${dec1.format(seconds / 60)}m`;
 }
 
-/** Flag emoji from an ISO2 code (no image assets needed). */
-export function flagEmoji(code: string | null | undefined): string {
-	if (code?.length !== 2) {
-		return "🏳️";
-	}
-	const base = 0x1_f1_e6;
-	const upper = code.toUpperCase();
-	return String.fromCodePoint(
-		base + (upper.charCodeAt(0) - 65),
-		base + (upper.charCodeAt(1) - 65)
-	);
-}
-
 const dateTime = safeDateFormat(
 	new Intl.DateTimeFormat("en-GB", {
 		dateStyle: "medium",

@@ -59,8 +59,12 @@ const CONSENT_API_PATH = "/oauth2/consent";
 const TOKEN_PATH = "/oauth2/token";
 const GUARDED_PATHS = new Set([AUTHORIZE_PATH, CONSENT_API_PATH, TOKEN_PATH]);
 
-/** Prompts that need a page or a fresh sign-in titan.tf does not have. */
-const REFUSED_PROMPTS = new Set(["create", "login", "select_account"]);
+/**
+ * The prompts a request may ask for, and what the discovery document offers
+ * (apps/server/src/lib/openid-discovery.ts). The others need a page or a fresh
+ * sign-in titan.tf does not have.
+ */
+export const SUPPORTED_PROMPTS: readonly string[] = ["none", "consent"];
 
 const refuse = (description: string) =>
 	new APIError("BAD_REQUEST", {
@@ -86,7 +90,9 @@ export function refusedParameter(input: Fields): string | null {
 		return "The max_age parameter is not supported.";
 	}
 	const prompts = typeof input.prompt === "string" ? input.prompt : "";
-	return prompts.split(" ").some((prompt) => REFUSED_PROMPTS.has(prompt))
+	return prompts
+		.split(" ")
+		.some((prompt) => prompt !== "" && !SUPPORTED_PROMPTS.includes(prompt))
 		? "Only prompt=none and prompt=consent are supported."
 		: null;
 }

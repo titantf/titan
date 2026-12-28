@@ -48,7 +48,7 @@ export function PopoverSheet({
 	onKeyDown?: HTMLAttributes<HTMLDivElement>["onKeyDown"];
 	onOpenChange?: (open: boolean) => void;
 	open?: boolean;
-	/** The drawer's heading. */
+	/** The drawer's heading, and the popover's name for a screen reader. */
 	title: string;
 	trigger: ReactElement;
 }) {
@@ -91,6 +91,7 @@ export function PopoverSheet({
 			<PopoverTrigger render={trigger}>{label}</PopoverTrigger>
 			<PopoverContent
 				align={align}
+				aria-label={title}
 				className={className}
 				collisionPadding={collisionPadding}
 				onKeyDown={onKeyDown}

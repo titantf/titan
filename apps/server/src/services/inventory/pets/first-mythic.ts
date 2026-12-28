@@ -1,5 +1,6 @@
 // The title of the first Mythic pet a player hatches (#1949). The item history
 // tells whether there was one before, also when that pet is long gone.
+import { BRED_VIA } from "@hype/contracts/item-history";
 import { PET_ITEM_TYPE, type PetCopy } from "@hype/contracts/pets";
 import type { PetEarnedTitleKey } from "@hype/contracts/pets/earned-titles";
 import type { PetRarity } from "@hype/contracts/pets/genes";
@@ -27,9 +28,10 @@ export async function earnedAtHatch(
 		{ session }
 	)) as mongoose.Types.ObjectId[];
 	const before = await ItemHistoryModel.exists({
+		// From a Pet Egg, or from the egg of two pets (#3775).
+		$or: [{ origin: "chest" }, { origin: "craft", via: BRED_VIA }],
 		event: "created",
 		itemId: { $in: mythics },
-		origin: "chest",
 		toUserId: userId,
 	}).session(session);
 	return before ? {} : { earned: [FIRST_MYTHIC] };

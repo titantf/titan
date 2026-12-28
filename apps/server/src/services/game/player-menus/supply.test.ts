@@ -196,6 +196,22 @@ describe("the pages", () => {
 		]);
 	});
 
+	test("an item for MvM servers only says so", async () => {
+		const itemId = await makeItem({ legacyId: 4004, name: "MvM Cash Pack" });
+		const id = await makeOffer({ items: [{ itemId, quantity: 1 }] });
+		expect((await read(`o:${id}`)).text).toContain(
+			"1 x MvM Cash Pack (Rare Consumable, MvM only)"
+		);
+		expect((await read(`i:${id}`)).rows.map((row) => row.text)).toEqual([
+			"1 x MvM Cash Pack, MvM only",
+		]);
+		const long = await makeItem({ legacyId: 4021, name: "W".repeat(40) });
+		const second = await makeOffer({ items: [{ itemId: long, quantity: 1 }] });
+		expect((await read(`i:${second}`)).rows[0]?.text).toBe(
+			`1 x ${"W".repeat(16)}.., MvM only`
+		);
+	});
+
 	test("the longest title never cuts the money out of the confirm", async () => {
 		const id = await makeOffer({ price: 100_000_000, title: "W".repeat(80) });
 		await give(900_000_000);

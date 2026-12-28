@@ -21,6 +21,7 @@ const visit = (more: Partial<Visit> = {}): Visit => ({
 	mapStart: ago(60),
 	mode: "always",
 	now: NOW,
+	outdated: false,
 	report: {
 		plugins: [{ error: "", file: "rocket.smx", status: "running" }],
 		reportedAt: ago(45),
@@ -63,6 +64,10 @@ describe("judge", () => {
 	test("a plugin missing from the report did not load", () => {
 		const report = { plugins: [], reportedAt: ago(45) };
 		expect(judge(ranOne, visit({ report })).failed?.number).toBe(2);
+		// Unless staff switched it on for this map after that report.
+		const later = judge(ranOne, visit({ outdated: true, report }));
+		expect(later.failed).toBeNull();
+		expect(later.next.runs).toBe(1);
 	});
 
 	test("files without a plugin are good once a map started with them", () => {
@@ -99,6 +104,9 @@ describe("judge", () => {
 		const before = { ...ranOne, installed: 2, liveSince: since };
 		const old = { plugins: [], reportedAt: new Date(since.getTime() - 5000) };
 		expect(judge(before, visit({ report: old })).failed?.number).toBe(2);
+		// Switched off, or for another mode's maps: another plugin did it.
+		const other = judge(before, visit({ judged: false, report: old }));
+		expect(other.failed).toBeNull();
 		// It answered since then, so a map change in progress is no crash.
 		const later = { plugins: [], reportedAt: new Date(since.getTime() + 9000) };
 		expect(judge(before, visit({ report: later })).failed).toBeNull();

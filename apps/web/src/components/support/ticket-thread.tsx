@@ -1,6 +1,7 @@
 import {
 	TICKET_SOURCE_LABELS,
 	type TicketThread,
+	ticketCategoryLabel,
 } from "@hype/contracts/support";
 import { Card, CardContent } from "@hype/ui/components/card";
 import type { ReactNode } from "react";
@@ -13,10 +14,13 @@ import { TicketFiles } from "./ticket-files";
 
 /** Ticket header + original message + replies (date ASC). Server component. */
 export function TicketThreadView({
+	facts = true,
 	name = "Ticket",
 	staff = false,
 	thread,
 }: {
+	/** Off where the page has its own card with these facts. */
+	facts?: boolean;
 	/** What the number is of, on pages that are not about tickets. */
 	name?: string;
 	/** Read by staff, not by the player who sent it. */
@@ -26,18 +30,25 @@ export function TicketThreadView({
 	const { ticket, replies } = thread;
 	return (
 		<div className="space-y-4">
-			<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
-				<span>
-					{name}{" "}
-					<span className="font-mono text-foreground">#{ticket.number}</span>
-				</span>
-				<span>{ticket.category}</span>
-				<span>Source: {TICKET_SOURCE_LABELS[ticket.source]}</span>
-				<span>
-					Created <ViewerDate at={ticket.createdAt} format="time" />
-				</span>
-				<TicketStatusBadge label={ticket.statusLabel} status={ticket.status} />
-			</div>
+			{facts ? (
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
+					<span>
+						{name}{" "}
+						<span className="text-foreground tabular-nums">
+							#{ticket.number}
+						</span>
+					</span>
+					<span>{ticketCategoryLabel(ticket.category)}</span>
+					<span>Source: {TICKET_SOURCE_LABELS[ticket.source]}</span>
+					<span>
+						Created <ViewerDate at={ticket.createdAt} format="time" />
+					</span>
+					<TicketStatusBadge
+						label={ticket.statusLabel}
+						status={ticket.status}
+					/>
+				</div>
+			) : null}
 			{ticket.status === 0 ? <ClosedNote staff={staff} /> : null}
 			<Message
 				author={ticket.owner}

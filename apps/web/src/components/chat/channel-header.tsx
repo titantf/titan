@@ -40,7 +40,7 @@ export function ChannelHeader({
 }) {
 	const name = channelName(channel);
 	return (
-		<header className="flex items-center gap-3 px-3 py-3 md:px-5">
+		<header className="flex items-center gap-1 px-1.5 py-3 md:gap-3 md:px-5">
 			{onBack ? (
 				<Button
 					aria-label="Back to channels"
@@ -53,7 +53,7 @@ export function ChannelHeader({
 				</Button>
 			) : null}
 			<ChannelAvatar channel={channel} size="md" />
-			<div className="min-w-0 flex-1">
+			<div className="min-w-0 flex-1 max-md:mx-1.5">
 				{/* A `?channel=` link opens before the list has the name. */}
 				<LoadingPart label="Loading the channel name" loading={!name}>
 					{/* One line high: a region with no room beside the name wraps out of sight, so phones keep the whole name. */}

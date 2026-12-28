@@ -106,7 +106,8 @@ pub async fn queue_outdated(app: &AppHandle, state: &AppState) -> Vec<Updating> 
     if packs.is_empty() {
         return packs;
     }
-    let items = packs.iter().map(|pack| Item { key: pack.key.clone(), auto: Some(pack.name.clone()) });
+    let items =
+        packs.iter().map(|pack| Item { key: pack.key.clone(), auto: Some(pack.name.clone()), repair: false });
     push_first(app, items.collect());
     left(app, packs)
 }

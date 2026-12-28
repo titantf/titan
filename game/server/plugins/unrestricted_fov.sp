@@ -17,7 +17,7 @@
 #undef REQUIRE_EXTENSIONS
 #include <titan/api>
 
-#define PLUGIN_VERSION "1.4.0"
+#define PLUGIN_VERSION "1.4.1"
 
 Cookie g_hCookie;
 ConVar g_cvMin;
@@ -43,12 +43,14 @@ public void OnPluginStart()
 	HookEvent("player_spawn", Event_PlayerSpawn);
 }
 
+// Plugin_Stop, not Plugin_Handled: Classic Movement (Surf and Bunny Hop maps) has its own sm_fov, and
+// SourceMod runs every plugin's command until one stops. It loads later, so this one is first.
 public Action Command_Fov(int client, int args)
 {
 	if (client == 0)
 	{
 		ReplyToCommand(client, "%s%t", TITAN_TAG_PLAIN, "Command is in-game only");
-		return Plugin_Handled;
+		return Plugin_Stop;
 	}
 
 	char arg[12];
@@ -56,12 +58,12 @@ public Action Command_Fov(int client, int args)
 	if (args != 1 || !GetCmdArg(1, arg, sizeof(arg)) || StringToIntEx(arg, fov) != strlen(arg))
 	{
 		ReplyToCommand(client, "%sUsage: !fov <%d-%d>, or !fov 0 to reset it.", TITAN_TAG_PLAIN, g_cvMin.IntValue, g_cvMax.IntValue);
-		return Plugin_Handled;
+		return Plugin_Stop;
 	}
 	if (fov != 0 && (fov < g_cvMin.IntValue || fov > g_cvMax.IntValue))
 	{
 		ReplyToCommand(client, "%sYou can set an FOV from %d to %d.", TITAN_TAG_PLAIN, g_cvMin.IntValue, g_cvMax.IntValue);
-		return Plugin_Handled;
+		return Plugin_Stop;
 	}
 	if (TitanFov(client))
 	{
@@ -76,12 +78,12 @@ public Action Command_Fov(int client, int args)
 			SetFov(client, fov);
 			ReplyToCommand(client, "%sYour FOV has been set to %d on every server.", TITAN_TAG_PLAIN, fov);
 		}
-		return Plugin_Handled;
+		return Plugin_Stop;
 	}
 	if (!AreClientCookiesCached(client))
 	{
 		ReplyToCommand(client, "%sThis command is currently unavailable. Please try again later.", TITAN_TAG_PLAIN);
-		return Plugin_Handled;
+		return Plugin_Stop;
 	}
 
 	if (fov == 0)
@@ -89,19 +91,19 @@ public Action Command_Fov(int client, int args)
 		g_hCookie.Set(client, "");
 		QueryClientConVar(client, "fov_desired", OnFovQueried);
 		ReplyToCommand(client, "%sYour FOV has been reset.", TITAN_TAG_PLAIN);
-		return Plugin_Handled;
+		return Plugin_Stop;
 	}
 	if (fov < g_cvMin.IntValue || fov > g_cvMax.IntValue)
 	{
 		ReplyToCommand(client, "%sYou can set an FOV from %d to %d.", TITAN_TAG_PLAIN, g_cvMin.IntValue, g_cvMax.IntValue);
-		return Plugin_Handled;
+		return Plugin_Stop;
 	}
 
 	IntToString(fov, arg, sizeof(arg));
 	g_hCookie.Set(client, arg);
 	SetFov(client, fov);
 	ReplyToCommand(client, "%sYour FOV has been set to %d on this server.", TITAN_TAG_PLAIN, fov);
-	return Plugin_Handled;
+	return Plugin_Stop;
 }
 
 public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)

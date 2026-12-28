@@ -61,8 +61,11 @@ describe("touch areas", () => {
 		);
 	});
 
-	test("TAP_AREA is 44px high and TAP_LINE at least 24px", () => {
+	test("TAP_AREA and TAP_TALL are 44px high and TAP_LINE at least 24px", () => {
 		expect(constant("TAP_AREA")).toContain("max-md:after:h-[44px]");
+		expect(constant("TAP_TALL")).toContain(
+			"pointer-coarse:after:inset-y-[min(0px,calc((100%-44px)/2))]"
+		);
 		expect(constant("TAP_LINE")).toContain(
 			"pointer-coarse:after:inset-[min(0px,calc((100%-24px)/2))]"
 		);

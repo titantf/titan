@@ -10,7 +10,7 @@ use crate::error::{AppError, AppResult};
 use crate::tf2::{Tf2Install, CUSTOM_DIR, DISABLED_DIR};
 
 /// Limits for restoring untrusted zips (zip bombs, absurd archives).
-const MAX_ENTRIES: usize = 200_000;
+pub(super) const MAX_ENTRIES: usize = 200_000;
 const MAX_MARKER_BYTES: u64 = 64 * 1024;
 /// Entries above this size may expand at most `MAX_RATIO`× their compressed size.
 const RATIO_MIN_SIZE: u64 = 1024 * 1024;
@@ -65,6 +65,13 @@ fn titan_pack_dir(name: &str) -> Option<String> {
         .then_some(lower)
 }
 
+/// The lowercase name of anything that starts with `titan-`: a pack, or a file
+/// or folder of the player.
+fn titan_name(name: &str) -> Option<String> {
+    let lower = name.to_ascii_lowercase();
+    lower.starts_with(crate::content::manifest::PACK_PREFIX).then_some(lower)
+}
+
 /// An entry's name for messages (zip 9 reports undecodable names as errors).
 fn entry_name<R: std::io::Read>(file: &zip::read::ZipFile<'_, R>) -> String {
     file.name()
@@ -104,8 +111,8 @@ fn is_pack_state(parts: &[String]) -> bool {
 
 struct Validated {
     total_size: u64,
-    /// Titan pack folders present in the backup (lowercase).
-    packs: std::collections::HashSet<String>,
+    /// What the backup holds under a name that starts with `titan-` (lowercase).
+    titan: std::collections::HashSet<String>,
 }
 
 fn validate_archive<R: std::io::Read + std::io::Seek>(archive: &mut zip::ZipArchive<R>) -> AppResult<Validated> {
@@ -124,8 +131,8 @@ fn validate_archive<R: std::io::Read + std::io::Seek>(archive: &mut zip::ZipArch
         return Err(AppError::invalid("That zip isn't a Titan Launcher backup."));
     }
     let mut total_size = 0u64;
-    let mut found_custom = false;
-    let mut packs = std::collections::HashSet::new();
+    let mut found_files = false;
+    let mut titan = std::collections::HashSet::new();
     for i in 0..archive.len() {
         let file = archive.by_index_raw(i)?;
         if is_marker(&file) {
@@ -134,8 +141,8 @@ fn validate_archive<R: std::io::Read + std::io::Seek>(archive: &mut zip::ZipArch
         // Directory entries are checked too: nothing outside custom/ and
         // custom_disabled/ is accepted.
         let parts = entry_components(&file).ok_or_else(|| AppError::UnsafePath(entry_name(&file)))?;
-        if let Some(pack) = parts.get(1).and_then(|p| titan_pack_dir(p)) {
-            packs.insert(pack);
+        if let Some(name) = parts.get(1).and_then(|p| titan_name(p)) {
+            titan.insert(name);
         }
         if file.is_dir() || is_pack_state(&parts) {
             continue;
@@ -143,7 +150,7 @@ fn validate_archive<R: std::io::Read + std::io::Seek>(archive: &mut zip::ZipArch
         if parts.len() < 2 {
             return Err(AppError::UnsafePath(entry_name(&file)));
         }
-        found_custom |= parts[0] == CUSTOM_DIR;
+        found_files = true;
         let size = file.size();
         if size > RATIO_MIN_SIZE && size / file.compressed_size().max(1) > MAX_RATIO {
             return Err(AppError::invalid(format!(
@@ -155,10 +162,10 @@ fn validate_archive<R: std::io::Read + std::io::Seek>(archive: &mut zip::ZipArch
             .checked_add(size)
             .ok_or_else(|| AppError::invalid("That backup is damaged."))?;
     }
-    if !found_custom {
+    if !found_files {
         return Err(AppError::invalid("That backup has no custom files in it."));
     }
-    Ok(Validated { total_size, packs })
+    Ok(Validated { total_size, titan })
 }
 
 /// Performs `moves` in order; on failure undoes the completed ones (newest
@@ -206,8 +213,9 @@ pub(super) fn prune_old_dirs(root: &Path, keep: usize) {
 ///    `custom_disabled/`, plain names, size/ratio limits) and the free space;
 /// 2. extracts into `tf/titan_staging/restore/<ts>`, never writing more than
 ///    each entry declares (zip bombs abort; the folder is removed on error);
-/// 3. carries installed Titan packs the backup doesn't contain over into the
-///    restored tree, then swaps folders in with rollback on failure.
+/// 3. carries everything named `titan-…` that the backup doesn't contain over
+///    into the restored tree (installed packs, and the player's own files that
+///    older launchers left out of a backup without a word), then swaps folders in with rollback on failure.
 ///
 /// The replaced folders are kept in `tf/titan_staging/pre-restore/<ts>` (the
 /// newest few are retained).
@@ -276,13 +284,13 @@ pub(super) fn restore_blocking(
 
     let previous = unique_dir(&tf2.pre_restore_dir(), ts)?;
     let mut moves: Vec<(PathBuf, PathBuf)> = Vec::new();
-    // Keep installed Titan packs (backups skip them by default): move them
-    // into the restored tree so they stay installed.
+    // Keep installed Titan packs (backups skip them by default) and what older
+    // backups left out by its name: move them into the restored tree.
     for top in [CUSTOM_DIR, DISABLED_DIR] {
         let Ok(read) = std::fs::read_dir(tf2.tf_dir.join(top)) else { continue };
         for entry in read.filter_map(Result::ok) {
             let name = entry.file_name().to_string_lossy().into_owned();
-            let carry = entry.path().is_dir() && titan_pack_dir(&name).is_some_and(|p| !validated.packs.contains(&p));
+            let carry = titan_name(&name).is_some_and(|n| !validated.titan.contains(&n));
             if carry {
                 std::fs::create_dir_all(staging.path.join(top))?;
                 moves.push((entry.path(), staging.path.join(top).join(&name)));

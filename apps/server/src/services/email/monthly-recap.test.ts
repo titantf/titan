@@ -16,6 +16,7 @@ const {
 	EmailOutboxModel,
 	GamePlaytimeDayModel,
 	LedgerEntryModel,
+	RebirthModel,
 	SeasonModel,
 	SeasonPlayerModel,
 	ServerDisconnectModel,
@@ -27,6 +28,7 @@ const { makeUser, profileOf, setupTestDb } = await import(
 const { finishedMonth, monthlyRecapDue, sendMonthlyRecapEmails } = await import(
 	"./monthly-recap"
 );
+const { calculateLevel } = await import("../core/level");
 const { renderEmail } = await import("./templates");
 const { SAMPLE_CONTEXT } = await import("./templates/samples");
 
@@ -90,6 +92,25 @@ const earn = (userId: Oid, reason: string, delta: number, at: string) =>
 		delta,
 		reason,
 		userId,
+	});
+
+const rebirth = (
+	{ id, steamId }: { id: Oid; steamId: string },
+	from: number,
+	at: string,
+	row: { levelBefore: number; spentXp: number }
+) =>
+	RebirthModel.create({
+		...row,
+		at: new Date(at),
+		boost: 1.1,
+		chests: 1,
+		from,
+		levelAfter: 1,
+		score: row.spentXp,
+		steamId,
+		to: from + 1,
+		userId: id,
 	});
 
 const mails = () => EmailOutboxModel.find({ kind: "monthly-recap" }).lean();
@@ -185,6 +206,40 @@ describe("monthly recap emails", () => {
 		});
 		const { ranks } = (await mailData()) as { ranks: { board: string }[] };
 		expect(ranks.map((r) => r.board)).toEqual(["xp", "country"]);
+	});
+
+	test("the level counts from the last rebirth before the month ended", async () => {
+		// 8,000 XP at the start of November, 10,500 at its end.
+		const p = await player({ score: 12_000 });
+		await Promise.all([
+			play(p.steamId, "2026-11-10", 2 * HOUR),
+			XpDayModel.create({ date: "2026-11-05", steamId: p.steamId, xp: 2500 }),
+			XpDayModel.create({ date: "2026-12-01", steamId: p.steamId, xp: 1500 }),
+			rebirth(p, 0, "2026-10-10T10:00:00Z", { levelBefore: 6, spentXp: 5000 }),
+			rebirth(p, 1, "2026-12-01T10:00:00Z", { levelBefore: 7, spentXp: 6000 }),
+		]);
+		await sendMonthlyRecapEmails({ now: DEC_2 });
+		expect(await mailData()).toMatchObject({
+			level: calculateLevel(5500),
+			levelsGained: calculateLevel(5500) - calculateLevel(3000),
+		});
+	});
+
+	test("a rebirth in the month: the levels before and after it", async () => {
+		const p = await player({ score: 12_000 });
+		const levelBefore = calculateLevel(9000);
+		await Promise.all([
+			play(p.steamId, "2026-11-10", 2 * HOUR),
+			XpDayModel.create({ date: "2026-11-05", steamId: p.steamId, xp: 2500 }),
+			XpDayModel.create({ date: "2026-12-01", steamId: p.steamId, xp: 1500 }),
+			rebirth(p, 0, "2026-11-05T10:00:00Z", { levelBefore, spentXp: 9000 }),
+		]);
+		await sendMonthlyRecapEmails({ now: DEC_2 });
+		expect(await mailData()).toMatchObject({
+			level: calculateLevel(1500),
+			levelsGained:
+				levelBefore - calculateLevel(8000) + calculateLevel(1500) - 1,
+		});
 	});
 
 	test("numbers without records are left out, and the mail renders", async () => {

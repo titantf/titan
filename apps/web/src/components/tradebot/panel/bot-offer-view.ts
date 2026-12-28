@@ -5,7 +5,13 @@ import type { BotBackpack, BotOffersOff } from "@hype/contracts/bot-exchange";
 import type { BotItem } from "@hype/contracts/bot-exchange-limits";
 
 import type { KeyOrder, TradebotConfig } from "../types";
-import { itemsLabel, ORDER_STEPS, orderGives, steamItemsLabel } from "./view";
+import {
+	closedNotice,
+	itemsLabel,
+	ORDER_STEPS,
+	orderGives,
+	steamItemsLabel,
+} from "./view";
 
 export interface OfferView {
 	/** Label of the button that asks for an offer; null = nothing to ask for. */
@@ -61,12 +67,27 @@ export function sendsFor(
 /** Reasons after which the saved trade link may be the wrong one. */
 const LINK_REASONS = new Set(["NO_TRADE_LINK", "SEND_FAILED"]);
 
-/** Title of an offer that is gone without a payment. */
+/** Title of the bot's offer that is gone on Steam without a payment. */
 const GONE: Record<string, string> = {
 	STEAM_CANCELED: "The trade offer was cancelled",
+	STEAM_COUNTERED: "You changed the trade offer",
 	STEAM_DECLINED: "You declined the trade offer",
 	STEAM_EXPIRED: "The trade offer has expired",
 };
+
+/**
+ * What to do next. The server's own text for these is about an offer the
+ * player sent, so it asks for a new one from them.
+ */
+const goneText = (reason: string, sends: boolean): string =>
+	[
+		reason === "STEAM_COUNTERED"
+			? "The bot never takes a changed offer, so your items were not taken."
+			: "Your items were not taken.",
+		sends
+			? "Ask for a new offer, or send the items yourself."
+			: "Send the items yourself with the code.",
+	].join(" ");
 
 /**
  * What to say about the bot's offer while the order waits for the player.
@@ -109,14 +130,19 @@ export function offerView(
 					"The bot takes its offer back, so do not accept it. Send the items yourself with the code.",
 				title: `Send ${orderGives(order)}`,
 			};
-		case "closed":
+		case "closed": {
+			const reason = offer.reason ?? "";
+			const title = GONE[reason];
 			return {
 				...view,
 				ask: sends ? "Ask for a new offer" : null,
 				byCode: !sends,
-				description: offer.message ?? "Your items were not taken.",
-				title: GONE[offer.reason ?? ""] ?? "The trade offer is gone",
+				description: title
+					? goneText(reason, sends)
+					: (offer.message ?? "Your items were not taken."),
+				title: title ?? "The trade offer is gone",
 			};
+		}
 		default:
 			return {
 				...view,
@@ -155,6 +181,29 @@ export function extraNotice(
 				? "Staff will check your payment"
 				: "You paid twice",
 	};
+}
+
+/**
+ * Notice for the last order once it is closed. Items that came after its end
+ * go first: "nothing was taken" would be wrong then.
+ */
+export function lastOrderNotice(
+	order: KeyOrder
+): { message: string; title: string } | null {
+	const extra = extraNotice(order);
+	if (extra) {
+		return extra;
+	}
+	const closed = closedNotice(order);
+	const unanswered =
+		order.status === "expired" && order.botOffer?.sentAt && !order.lastDecline;
+	return closed && unanswered
+		? {
+				...closed,
+				message:
+					"You did not accept the bot's trade offer in time, so nothing was taken. Start a new order to try again.",
+			}
+		: closed;
 }
 
 /** Said before an order: the bot could not ask for these items. null = all fine. */

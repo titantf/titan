@@ -40,6 +40,8 @@ const kit = await liveHarness();
 const { app, insertCoinflip, nextIp, notify, open, person, queueRcon } = kit;
 const ORIGIN = kit.origin;
 const errorOf = errorCodeOf;
+/** The first lines of a stream. */
+const STARTS_WITH_RETRY = /^retry: \d{4}\nevent: ready\nid: /;
 
 let alice: Person;
 let bob: Person;
@@ -94,9 +96,7 @@ describe("the response", () => {
 		expect(headers.get("x-content-type-options")).toBe("nosniff");
 		const ready = await stream.ready();
 		expect(ready.scopes).toEqual(["public", "own"]);
-		expect(stream.text().startsWith("retry: 3000\nevent: ready\nid: ")).toBe(
-			true
-		);
+		expect(stream.text()).toMatch(STARTS_WITH_RETRY);
 		// The id and `live` name the same place, each in its own sealed string.
 		expect(liveHub().parse(stream.lastEventId())).toBe(
 			liveHub().parse(ready.live)

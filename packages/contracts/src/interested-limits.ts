@@ -7,7 +7,7 @@ import { seedingTarget } from "./servers-limits";
  * Everybody gets the notice at this many players: what a server needs to
  * start a game, the same number the server queue waits for.
  */
-export const INTERESTED_NEEDED = seedingTarget("");
+export const INTERESTED_NEEDED = seedingTarget("", []);
 /** A full MvM team: a mission, a record and an MvM map want this many. */
 export const MVM_TEAM = 6;
 /** Interest ends by itself after this many minutes. */

@@ -9,21 +9,29 @@ import { Button } from "@hype/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { toastError } from "@/components/commerce/use-api-error";
+import { SendError } from "@/components/core/send-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useMe } from "@/hooks/use-me";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { draftKey } from "@/lib/form-draft";
 import { toast } from "@/lib/toast";
 
 const MESSAGE = "trade-ban-appeal";
+const EMPTY = { message: "" };
 
 /** Appeal the trade ban: one text, once per ban. */
 export function TradeBanAppealForm() {
 	const queryClient = useQueryClient();
 	const attempt = useAttemptKey();
-	const [message, setMessage] = useState("");
+	const { data: me } = useMe();
+	const [{ message }, setDraft, clearDraft] = useSessionDraft(
+		draftKey("trade-ban-appeal", me?.user.id),
+		EMPTY
+	);
 	const form = useFormErrors();
 	const send = useMutation({
 		mutationFn: (body: TradeBanAppealInput) =>
@@ -36,6 +44,7 @@ export function TradeBanAppealForm() {
 		},
 		onSuccess: () => {
 			attempt.reset();
+			clearDraft();
 			toast.success("Appeal sent.");
 			queryClient.invalidateQueries({ queryKey: ["me", "trade-ban"] });
 		},
@@ -60,7 +69,7 @@ export function TradeBanAppealForm() {
 					id={MESSAGE}
 					maxLength={TRADE_BAN_LIMITS.maxMessage}
 					onChange={(e) => {
-						setMessage(e.target.value);
+						setDraft({ message: e.target.value });
 						form.clear(MESSAGE);
 					}}
 					rows={5}
@@ -73,6 +82,7 @@ export function TradeBanAppealForm() {
 					</FieldDescription>
 				)}
 			</Field>
+			<SendError error={send.error} />
 			<Button
 				busy={send.isPending}
 				className="justify-self-start"

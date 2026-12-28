@@ -10,6 +10,7 @@ import {
 import { type mongoose, NovusMissionCompletionModel } from "@hype/db";
 
 import { NOT_AFK } from "../game/presentation-gamemodes/mvm-times";
+import { PLAYED } from "./mission-played";
 import {
 	INVALID,
 	missionId,
@@ -52,7 +53,7 @@ async function invalidRuns(
 	records: Awaited<ReturnType<typeof missionRecords>>
 ): Promise<PlayerInvalidRun[]> {
 	const rows = await NovusMissionCompletionModel.find(
-		{ ...INVALID, map: { $gt: "" }, steamId },
+		{ ...INVALID, ...PLAYED, map: { $gt: "" }, steamId },
 		{
 			_id: 0,
 			completedAt: 1,

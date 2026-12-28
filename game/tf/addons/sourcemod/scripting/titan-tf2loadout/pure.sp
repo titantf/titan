@@ -379,6 +379,13 @@ int Tf2L_KeepHats(const int[] ours, const int[] oursGroup, int ourCount, const i
 	return keep;
 }
 
+/** No robot or boss, by the custom model and the model of the body. `skin`: that model is their own skin. `mode`: a mode with its own rules. */
+bool Tf2L_FitsBody(const char[] custom, const char[] body, bool skin, bool mode)
+{
+	return skin || (StrContains(custom, "models/bots/", false) != 0 && (mode ? custom[0] == '\0' && StrContains(body, "models/player/", false) == 0
+		: StrContains(body, "models/bots/", false) != 0));
+}
+
 /** An item from the player's TF2 backpack has a number there: not a stock item, and not one a plugin made. */
 bool Tf2L_IsRealItem(int idLow, int idHigh)
 {

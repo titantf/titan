@@ -5,7 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 
-import { RateTradeDialog } from "./rate-trade-dialog";
+import { RateTradeDialog } from "./rate-trade-lazy";
 import { RATING_LABEL, RATING_TONE } from "./reputation-format";
 
 /** Under a finished trade: rate it or read the rating given, and report it. */

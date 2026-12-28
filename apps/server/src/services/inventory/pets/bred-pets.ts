@@ -1,6 +1,7 @@
 // The pets in a breeding row (#2017) and what the site shows of them. A row
 // keeps what a pet was like, so a parent that is traded away or gone still has
 // its place in the egg and in the family tree.
+import { withBattleGenes } from "@hype/contracts/pets/battle-stats";
 import type { FamilyPet } from "@hype/contracts/pets/breeding-api";
 import { type PetGender, petGender } from "@hype/contracts/pets/gender";
 import {
@@ -47,7 +48,7 @@ export type NumberedPet = PetRow & { serial: number };
 export const isNumbered = (row: PetRow): row is NumberedPet =>
 	typeof row.serial === "number";
 
-/** What a breeding row keeps of a pet. */
+/** What a breeding row keeps of a pet, with the battle rolls it hands on. */
 export const bredPetOf = ({
 	_id,
 	pet,
@@ -56,7 +57,7 @@ export const bredPetOf = ({
 }: NumberedPet): BredPetRow => ({
 	gender: petGender(pet),
 	generation: pet.generation ?? 1,
-	genes: pet.genes,
+	genes: withBattleGenes(pet),
 	petId: _id,
 	serial,
 	species: pet.species,

@@ -82,6 +82,7 @@ export function fakeClock(random = 0.5) {
 		clearTimeout(id) {
 			timers.delete(id as unknown as number);
 		},
+		now: () => now,
 		random: () => random,
 		setTimeout(run, ms) {
 			const id = nextId;
@@ -103,13 +104,17 @@ export function fakeClock(random = 0.5) {
 				}
 				const [id, timer] = due;
 				timers.delete(id);
-				now = timer.at;
+				now = Math.max(now, timer.at);
 				timer.run();
 			}
 			now = until;
 		},
 		clock,
 		pending: () => [...timers.values()].map((t) => t.at - now),
+		/** The device sleeps: time goes on and no timer runs. */
+		sleep(ms: number) {
+			now += ms;
+		},
 	};
 }
 
@@ -119,26 +124,41 @@ export function fakeLocks() {
 		callback: () => Promise<void>;
 		reject: (error: unknown) => void;
 		resolve: (value: unknown) => void;
-		signal: AbortSignal;
 	}
 	const queue: Waiter[] = [];
-	let held = false;
+	let holder: Waiter | null = null;
 
-	const grantNext = () => {
+	function grant(waiter: Waiter) {
+		holder = waiter;
+		waiter
+			.callback()
+			.then(waiter.resolve, waiter.reject)
+			.finally(() => {
+				// A stolen lock is not this tab's to pass on.
+				if (holder === waiter) {
+					grantNext();
+				}
+			});
+	}
+
+	function grantNext() {
+		holder = null;
 		const next = queue.shift();
-		if (!next) {
-			held = false;
-			return;
+		if (next) {
+			grant(next);
 		}
-		held = true;
-		next.callback().then(next.resolve, next.reject).finally(grantNext);
-	};
+	}
 
 	const locks: LockManagerLike = {
-		request(_name, { signal }, callback) {
+		request(_name, { signal, steal }, callback) {
 			return new Promise((resolve, reject) => {
-				const waiter = { callback, reject, resolve, signal };
-				signal.addEventListener("abort", () => {
+				const waiter = { callback, reject, resolve };
+				if (steal) {
+					holder?.reject(new DOMException("stolen", "AbortError"));
+					grant(waiter);
+					return;
+				}
+				signal?.addEventListener("abort", () => {
 					const at = queue.indexOf(waiter);
 					if (at >= 0) {
 						queue.splice(at, 1);
@@ -146,7 +166,7 @@ export function fakeLocks() {
 					}
 				});
 				queue.push(waiter);
-				if (!held) {
+				if (!holder) {
 					grantNext();
 				}
 			});
@@ -160,6 +180,8 @@ export function fakeChannels() {
 	const channels = new Set<FakeChannel>();
 	class FakeChannel implements RelayChannel {
 		private readonly listeners: ((event: MessageEvent) => void)[] = [];
+		/** The messages of a tab that the browser put to sleep. */
+		private waiting: unknown[] | null = null;
 
 		constructor() {
 			channels.add(this);
@@ -176,7 +198,23 @@ export function fakeChannels() {
 			channels.delete(this);
 		}
 
+		sleep(): void {
+			this.waiting = [];
+		}
+
+		wake(): void {
+			const messages = this.waiting ?? [];
+			this.waiting = null;
+			for (const message of messages) {
+				this.deliver(message);
+			}
+		}
+
 		deliver(message: unknown): void {
+			if (this.waiting) {
+				this.waiting.push(message);
+				return;
+			}
 			for (const listener of this.listeners) {
 				listener(new MessageEvent("message", { data: message }));
 			}

@@ -248,6 +248,16 @@ bool Util_IsRoundActive()
 	return state == RoundState_RoundRunning || state == RoundState_Stalemate;
 }
 
+/**
+ * Loot may lie on the floor and be taken: a running round, and in MvM also the break between two
+ * waves, where a supply drop of the wave before can still be shot.
+ */
+bool Util_IsLootTime()
+{
+	return Util_IsRoundActive()
+		|| (GameRules_GetRoundState() == RoundState_BetweenRounds && GameRules_GetProp("m_bPlayingMannVsMachine") != 0);
+}
+
 /** Season of a forced `titan_force_holiday` value (legacy TitanEvent, see titan-seasonal/pure.sp). */
 static int Util_HolidayForced(int forced)
 {

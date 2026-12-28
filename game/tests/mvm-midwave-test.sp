@@ -6,6 +6,7 @@
 //   mw_spec <n>, mw_red <n> ... types jointeam spectate, jointeam red
 //   mw_kill <n>             ... goes down (TF2 takes one suicide in 5 s, so it is tried until it works)
 //   mw_revive <n>           ... spawns, as with a revive
+//   mw_buyback <n>          ... types td_buyback
 //   mw_spend <n> <cash>     ... has this much less cash
 //   mw_wave                 the next wave starts
 //   mw_robots <0 | 1>       0 the robots stand still, 1 they die as they come, so the wave is won
@@ -59,6 +60,7 @@ public void OnPluginStart()
 	RegServerCmd("mw_red", Command_Red);
 	RegServerCmd("mw_kill", Command_Kill);
 	RegServerCmd("mw_revive", Command_Revive);
+	RegServerCmd("mw_buyback", Command_Buyback);
 	RegServerCmd("mw_spend", Command_Spend);
 	RegServerCmd("mw_wave", Command_Wave);
 	RegServerCmd("mw_robots", Command_Robots);
@@ -195,6 +197,16 @@ Action Command_Revive(int args)
 	if (n != 0)
 	{
 		TF2_RespawnPlayer(g_iMate[n]);
+	}
+	return Plugin_Handled;
+}
+
+Action Command_Buyback(int args)
+{
+	int n = Mate(true);
+	if (n != 0)
+	{
+		Type(n, "td_buyback");
 	}
 	return Plugin_Handled;
 }

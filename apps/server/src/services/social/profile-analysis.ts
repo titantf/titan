@@ -21,7 +21,7 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import {
 	type ChatServerNames,
 	chatServerNames,
-	isServerAddress,
+	hostnamePlace,
 	serverLabel,
 } from "../chat/server-names";
 import { chartZone, DAY_MS, dayIn, dayKey, dayStart } from "../core/zone-days";
@@ -138,14 +138,33 @@ export async function playtimeOf(steamId: string): Promise<Playtime | null> {
  * What a row calls its server. A server that had no name yet stored its
  * address: that one takes the name the server list knows now (#2162).
  */
+/** A place in front of a name as servers wrote it before ("SG - Sandbox", "FR | MvM"). */
+const OLD_PLACE_RE = /^([A-Z]{2})\s*[|-]\s+(?=\S)/;
+
 const nameOf = (
 	names: ChatServerNames,
 	ip: string | null | undefined,
 	stored: string | null | undefined
+): string => {
+	if (!stored) {
+		return "Unknown";
+	}
+	const server = names.get(ip || stored) ?? names.get(stored);
+	return serverLabel(server, stored).replace(OLD_PLACE_RE, "[$1] ");
+};
+
+/**
+ * The server of one session. A server can move to another place and keep its
+ * address, so the place in the name saved with the session wins.
+ */
+export const sessionServer = (
+	names: ChatServerNames,
+	ip: string | null | undefined,
+	stored: string | null | undefined
 ): string =>
-	stored && isServerAddress(stored)
-		? serverLabel(names.get(ip || stored) ?? names.get(stored))
-		: stored || "Unknown";
+	stored && hostnamePlace(stored)
+		? serverLabel(undefined, stored)
+		: nameOf(names, ip, stored);
 
 async function servers(steamId: string): Promise<AnalysisServer[]> {
 	const [names, connects, disconnects] = await Promise.all([
@@ -252,7 +271,7 @@ export async function listSessions(
 			map: d.map ?? "",
 			reason: reasonWords(d.reason ?? ""),
 			seconds: d.sessionTime ?? 0,
-			server: nameOf(names, d.ip, d.server || d.hostname),
+			server: sessionServer(names, d.ip, d.server || d.hostname),
 		})),
 		nextCursor: page.nextCursor,
 	};

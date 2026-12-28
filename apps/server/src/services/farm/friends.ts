@@ -6,6 +6,10 @@
 // Alts gain nothing net: the water is the giver's own (spent from their
 // meter), the thanks are part of every player's weekly drip bound, and every
 // account's payout is capped per week (see farm.test.ts).
+//
+// The farm of a friend with a private profile is hidden here as in the farm
+// world (world.ts): not in the list, and nobody but a moderator waters it.
+import { hasRole } from "@hype/auth";
 import type { FarmFriend, FarmFriends } from "@hype/contracts/farm";
 import {
 	addBonusDrips,
@@ -18,7 +22,7 @@ import {
 	FRIEND_MIN_AGE_MS,
 	isSettledFriendship,
 } from "@hype/contracts/friends";
-import { FarmFriendWaterModel, FarmPlotModel } from "@hype/db";
+import { FarmFriendWaterModel, FarmPlotModel, ProfileModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { loadProfileCards } from "../core/user-cards";
@@ -41,9 +45,27 @@ import {
 	loadPlot,
 	type ObjectId,
 	type Plot,
+	type Session,
 	savePlot,
 } from "./plot";
 import { cropState } from "./state";
+
+/** The user ids of `friends` whose farm a player with this role may not see. */
+async function hiddenFarms(
+	friends: readonly ObjectId[],
+	role: string | null | undefined,
+	session?: Session
+): Promise<Set<string>> {
+	if (hasRole(role, "mod")) {
+		return new Set();
+	}
+	const profiles = await ProfileModel.find(
+		{ "settings.privateProfile": true, userId: { $in: friends } },
+		{ userId: 1 },
+		{ session }
+	).lean<{ userId: ObjectId }[]>();
+	return new Set(profiles.map((profile) => String(profile.userId)));
+}
 
 /** Friends watered today by a plot's owner. */
 export const friendsToday = (plot: Plot, now: Date): number =>
@@ -87,11 +109,12 @@ function friendDto(
 /** The player's friends with their crops, and today's watering count. */
 export async function listFriends(
 	userId: ObjectId,
-	now: Date
+	now: Date,
+	role?: string | null
 ): Promise<FarmFriends> {
 	const friends = await mutualFriends(userId);
 	const ids = friends.map((f) => f.userId);
-	const [cards, plots, watered, mine] = await Promise.all([
+	const [cards, plots, watered, mine, hidden] = await Promise.all([
 		loadProfileCards(ids),
 		FarmPlotModel.find(
 			{ userId: { $in: ids } },
@@ -104,12 +127,13 @@ export async function listFriends(
 		FarmPlotModel.findOne({ userId }, { friendCount: 1, friendDay: 1 }).lean<
 			Pick<Plot, "friendCount" | "friendDay">
 		>(),
+		hiddenFarms(ids, role),
 	]);
 	const plotOf = new Map(plots.map((p) => [String(p.userId), p]));
 	const done = new Set(watered.map((w) => String(w.targetId)));
 	const items = friends.flatMap((f) => {
 		const card = cards.get(String(f.userId));
-		return card
+		return card && !hidden.has(String(f.userId))
 			? [
 					friendDto(
 						card,
@@ -133,7 +157,8 @@ export async function waterFriend(
 	ctx: FarmCtx,
 	giverId: ObjectId,
 	steamId: string,
-	amount: number
+	amount: number,
+	role?: string | null
 ): Promise<{
 	friend: FarmFriend;
 	giver: Plot;
@@ -147,6 +172,10 @@ export async function waterFriend(
 	const since = await friendsSince(giverId, target.userId, ctx.session);
 	if (!since) {
 		throw FARM_ERRORS.notFriends();
+	}
+	const hidden = await hiddenFarms([target.userId], role, ctx.session);
+	if (hidden.size > 0) {
+		throw FARM_ERRORS.playerNotFound();
 	}
 	if (!isSettledFriendship(since, ctx.now)) {
 		throw FARM_ERRORS.friendTooNew(FARM_RULES.friendMinAgeDays);

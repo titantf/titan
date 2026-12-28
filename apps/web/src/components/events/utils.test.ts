@@ -9,7 +9,9 @@ import {
 	formatLongDay,
 	formatShortDay,
 	joinLine,
+	listedOn,
 	onDay,
+	onEveryServer,
 	quarterRange,
 	weekStrip,
 	whenLines,
@@ -40,6 +42,24 @@ describe("onDay", () => {
 	test("an event with no end is on the day it starts, also at midnight", () => {
 		expect(daysOf(event(midnight(26), null))).toEqual([26]);
 		expect(daysOf(event(midnight(26), null, true))).toEqual([26]);
+	});
+});
+
+describe("listedOn", () => {
+	const week = [24, 25, 26, 27, 28, 29];
+	const listed = (e: EventItem) =>
+		week.filter((day) => listedOn(e, midnight(day), midnight(24)));
+
+	test("an event that runs on is named on its first day only", () => {
+		expect(listed(event(midnight(25), midnight(28)))).toEqual([25]);
+	});
+
+	test("an event from before the week is named on the week's first day", () => {
+		expect(listed(event(midnight(1), new Date(2027, 1, 28)))).toEqual([24]);
+	});
+
+	test("an event that is over is named nowhere", () => {
+		expect(listed(event(midnight(1), midnight(20)))).toEqual([]);
 	});
 });
 
@@ -83,6 +103,34 @@ describe("an event without sign-up", () => {
 		const allDay = event(midnight(25), null, true);
 		expect(joinLine(allDay, start + 3_600_000)).toBe(
 			"No sign-up needed. Join now."
+		);
+	});
+});
+
+describe("onEveryServer", () => {
+	const own = {
+		canRegister: false,
+		host: null,
+		link: "",
+		live: true,
+		serverIp: "",
+	};
+
+	test("titan.tf's own live event without a server or link", () => {
+		expect(onEveryServer(own)).toBe(true);
+	});
+
+	test("not before or after it, and not with a place or sign-up", () => {
+		expect(onEveryServer({ ...own, live: false })).toBe(false);
+		expect(onEveryServer({ ...own, canRegister: true })).toBe(false);
+		expect(onEveryServer({ ...own, link: "https://discord.gg/x" })).toBe(false);
+		expect(onEveryServer({ ...own, serverIp: "10.0.0.1:27015" })).toBe(false);
+	});
+
+	test("not a player's event: only its host knows where it is", () => {
+		const host = { avatar: "", name: "Scout", nameColor: "", steamId: "1" };
+		expect(onEveryServer({ ...own, host: { ...host, userId: "1" } })).toBe(
+			false
 		);
 	});
 });

@@ -47,6 +47,8 @@ enum TitanWeaponTier
 #define TITAN_ROBOT_HEALTH_MAX 10000000
 /** And the wave a weapon dropped in from 1 to this. */
 #define TITAN_FOUND_WAVE_MAX   999
+/** The site's code for an item it keeps now and adds later, when the server's reward budget has room (#3690). */
+#define TITAN_FOUND_LATER_CODE "BUDGET_HELD"
 
 /**
  * The robot that dropped a weapon, as it was when it died (#1656). It goes with

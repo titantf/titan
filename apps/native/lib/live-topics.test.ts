@@ -61,6 +61,17 @@ describe("native live topic table", () => {
 		);
 	});
 
+	test("a giveaway hint reaches a page that was opened by its number", () => {
+		const targets = liveTopics.giveaways?.targets("abc") ?? [];
+		for (const key of [
+			keys.giveaway("42"),
+			keys.giveaway("abc"),
+			keys.giveaways(),
+		]) {
+			expect(targets.some((t) => matchesLiveTarget(key, t))).toBe(true);
+		}
+	});
+
 	test("a whole-topic hint reaches every record and query variant", () => {
 		const targets = liveTopics.servers?.targets(undefined) ?? [];
 		for (const key of [

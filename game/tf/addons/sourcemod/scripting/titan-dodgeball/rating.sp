@@ -1,9 +1,9 @@
 // titan-dodgeball: skill rating (legacy dodgeball/event.sp
 // Dodgeball_PlayerDeath, §16 rows 175–179, and the starting-player count of
 // titan/event.sp Event_PlayerSpawn). Only human-on-human kills with at least
-// 4 players at round start count; the server applies Elo, the HUD shows the
-// local estimate right away. No kill counts while a bot plays for one of the
-// two (titan-autoplay, #1417).
+// 4 players on RED and BLU at round start count (#3248); the server applies
+// Elo, the HUD shows the local estimate right away. No kill counts while a bot plays for one of the
+// two (titan-autoplay, #1417), or when no rocket did it: a Nuke or a Thanos Snap (#3899).
 
 int g_iStartingPlayers;
 bool g_bAnnounced[MAXPLAYERS + 1];
@@ -26,8 +26,8 @@ public void Event_RatingSpawn(Event event, const char[] name, bool dontBroadcast
 	{
 		return;
 	}
-	g_iStartingPlayers = Db_HumanCount();
-	if (g_iStartingPlayers < DB_MIN_PLAYERS && !g_bAnnounced[client])
+	g_iStartingPlayers = Db_PlayerCount();
+	if (!Db_IsRated(g_iStartingPlayers) && !g_bAnnounced[client])
 	{
 		Db_PrintToChat(client, "Skill rating adjustment is disabled. Need at least 4 players (%d/4)", g_iStartingPlayers);
 		g_bAnnounced[client] = true;
@@ -45,12 +45,20 @@ public Action Timer_ResetAnnounce(Handle timer, int userid)
 	return Plugin_Stop;
 }
 
+static bool Rating_ByRocket(int inflictor)
+{
+	char classname[64];
+	return inflictor > MaxClients && IsValidEntity(inflictor) && GetEntityClassname(inflictor, classname, sizeof(classname))
+		&& Db_IsRocket(classname);
+}
+
 public Action Event_RatingDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int victim = GetClientOfUserId(event.GetInt("userid"));
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
 	if (!g_bApi || !Db_IsDodgeball() || !Db_IsHuman(attacker) || !Db_IsHuman(victim) || victim == attacker
-		|| g_iStartingPlayers < DB_MIN_PLAYERS || TitanAutoplay_Is(attacker) || TitanAutoplay_Is(victim))
+		|| !Db_IsRated(g_iStartingPlayers) || !Rating_ByRocket(event.GetInt("inflictor_entindex"))
+		|| TitanAutoplay_Is(attacker) || TitanAutoplay_Is(victim))
 	{
 		return Plugin_Continue;
 	}

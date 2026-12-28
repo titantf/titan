@@ -25,7 +25,7 @@ itself up on first boot (log: `/var/log/titan-setup.log`, then `/srv/titan/setup
 | Admins | `/srv/titan/admins/titan-admins.list` | one SteamID64 per line, kept only on the VM; written as group `titan-admins` (every flag but root, `a`-`t`, immunity 90; nobody gets `z`, #1312) |
 | MvM missions | `tf/scripts/population` | the Machine Attacks popfiles from `game/custom/mvm/population` ([MvM x1000 server](#mvm-x1000-server)) |
 | Map helper | `/srv/titan/bin/mapfetch.py`, `titan-mapfetch.service` | maps on demand, below |
-| systemd | `titan-tf2`, `titan-mapfetch`, `titan-stac-watch`, `titan-console-feed` ([live console](LIVE-CONSOLE.md)), `titan-tf2-update.timer`, `titan-tf2-health.timer` ([health check](HEALTH-CHECK.md)) | plus a daily log and map clean-up (`/etc/cron.d/titan-tf2-clean`) and a limit of 2,000 MB for the system log (`/etc/systemd/journald.conf.d`, titantf/titan#2441) |
+| systemd | `titan-tf2`, `titan-mapfetch`, `titan-stac-watch`, `titan-console-feed` ([live console](LIVE-CONSOLE.md)), `titan-tf2-update.timer`, `titan-tf2-health.timer` ([health check](HEALTH-CHECK.md)), `titan-log-memory.timer` (the game's logs are in memory, with a copy in `/srv/titan/logs-on-disk` every 5 minutes: `log-memory.sh`, titantf/titan#2834) | plus a daily log and map clean-up (`/etc/cron.d/titan-tf2-clean`) and a limit of 2,000 MB for the system log (`/etc/systemd/journald.conf.d`, titantf/titan#2441) |
 
 The firewall is the cloud's (Azure NSG): UDP only on the game port (never TCP: RCON listens on
 TCP there), and SSH only from admin addresses. The script opens no ports. Any daily on/off
@@ -349,8 +349,8 @@ The old Titan Hub ran every game mode on one server: on each map, a loader ran t
   `TITAN_GAMEMODES=1` (titantf/titan#593, `setup-addons.sh`, pinned releases, 32-bit, checked against
   `bin/server_srv.so` on 19 Dec 2026): Source Scramble 0.8.2.5 with MannVsMann 1.22.6 (`ctf_`),
   BotController 0.1.0.29 and `socket.ext` v0.2 if none (`jse_jumpbot`, `jump_`), LoadSoundScript 1.1.0 (`tfgo`, `de_`), `tank.ext` of
-  Stop That Tank 1.6.0 (`pl_`, `plr_`; the plugin stays the archive's, `gamedata/tank.txt` is this repo's),
-  Randomizer 1.11.3.282 (`koth_`; the plugin is our build, [plugins/randomizer](plugins/randomizer/README.md), titantf/titan#2904) and tfgungame-redux at commit 5644108 (`gg_` plugin maps, with its
+  Stop That Tank 1.6.0 (`pl_`, `plr_`; two bytes of the extension are corrected after the unzip, titantf/titan#3579; the plugin stays the archive's, `gamedata/tank.txt` is this repo's),
+  Randomizer 1.11.3.282 (`koth_`; the plugin is our build, [plugins/randomizer](plugins/randomizer/README.md), titantf/titan#2904), JSE Tracker 0.3.4 (`jump_`, our build, [plugins/jse-tracker](plugins/jse-tracker/README.md), titantf/titan#3540) and tfgungame-redux at commit 5644108 (`gg_` plugin maps, with its
   weapon list `data/gungame-data.txt`). The gamedata of MannVsMann and Randomizer is this repo's, the
   release's files. `plugins/steamtools-noop.sp` gives `portalmod_gun` the one SteamTools native it calls
   (`Steam_SetGameDescription`, a no-op); `chill/trade_.cfg` loads it just before the portal gun.
@@ -360,21 +360,21 @@ The old Titan Hub ran every game mode on one server: on each map, a loader ran t
   out (below); `plugins/sandbox-noupdater.sp`, built with `TITAN_GAMEMODES=1` into
   `plugins/disabled/` (like `tf2x10`), registers the library `updater` and its natives as no-ops, and updates
   nothing. `map-cfg/sandbox/gm_.cfg` loads it just before `TF2Sandbox-AIO`; `unload_gamemodes.cfg`
-  unloads it after.
+  unloads it after. `plugins/sandbox-limits.sp` (built the same way, loaded after `TF2Sandbox-Core`) keeps the prop counts and limits right (titantf/titan#3500, #3501, #3502, #3797; its header says how) and takes the place of `tf2items_giveweapon` on these maps, so that `/g` gives the physics gun (#3796).
 
 - Freak Fortress 2 (`vsh_` and `ff2_` maps, titantf/titan#626) is FF2 Rewrite 1.3.319 (Batfoxkid) with
   its Blitzkrieg, Epic Scout and Gray Mann packs, pinned releases replaced on every run with
   `TITAN_MODE=x1000` into `plugins/disabled/freakfortress/`. The boss list is
-  `data/freak_fortress_2/characters.cfg` and Titan's boss balance `configs/freak_fortress_2/*.cfg`,
+  `data/freak_fortress_2/characters.cfg` (FF2 picks 5 of the 13 for each map, #3448) and Titan's boss balance `configs/freak_fortress_2/*.cfg`,
   both from this repo (the release's configs with Titan's values, marked `// titan`). The three packs
   get Titan's health and rage curves times their own ratio to the release's standard boss, so Blitzkrieg
   stays a five-life boss and Gray Mann keeps his cash-menu rage. Titan Launcher's Freak Fortress pack
   (`mode-ff2`, titantf/titan#629) is built from the same two files: every file FF2 Rewrite sends for
   the listed bosses, plus the arena dome, so a new boss lands in the pack with its config. The release's
   player weapon rebalance (`loadout.cfg`, `weapons_*.cfg`) stays out: x10 is the only one. tf2x10 builds
-  its FF2 code with `plugins/include/freak_fortress_2.inc`, so it leaves the boss team's weapons alone.
+  its FF2 code with `plugins/include/freak_fortress_2.inc`, so it leaves the boss team's weapons alone; Snipers climb walls there (`plugins/tf2x10/climb.sp`). `plugins/titan-ff2-abilities.sp` has FF2's slow motion abilities at normal speed: theirs turn achievements off (#3580).
   `plugins/vshbots_move.sp` (the bots' walking, built into `freakfortress/` and `deathrun/`) finds
-  `vshbots_logic` in its subfolder; the archive's build never did. Valve's own `vsh_maul` and
+  `vshbots_logic` in its subfolder; the archive's build never did; `freerun.sp` goes into `deathrun/`. Valve's own `vsh_maul` and
   `vsh_outburst` run as official VS Saxton Hale (`map-cfg/vsh/`), without FF2.
 - Slender Fortress (`slender_` maps, titantf/titan#43): built and installed by `setup-addons.sh`, see `plugins/slender/README.md`.
 
@@ -424,7 +424,7 @@ and `clientprefs adminhelp` in `TITAN_SM_STOCK` (players still get the titan-pla
 then `plugins/disabled/`, then `plugins/disabled/archive/multi-mod/`, `archive/aot/`,
 `archive/hub-aot/` and `archive/hub-dev/`. `!mm` and `!skin` belong to titan-cosmetics (#1486). `trailgun` needs
 the VPhysics extension: setup-addons.sh installs the pinned build (gaejuck/vphysics v1.0.0-r100) when the
-list names it. `GiveBotsMoreWeapons` stays always-on: some mode configs, Slender Fortress too, unload it for their map.
+list names it. `GiveBotsMoreWeapons` stays always-on: some mode configs, Slender Fortress too, unload it for their map. `buildinghats` goes with `pets_tf2` on every server, also when the list does not name it (`addons_idle`, titantf/titan#1998); in MvM it shows equipped hats only, no random ones.
 
 ### Edict guard
 

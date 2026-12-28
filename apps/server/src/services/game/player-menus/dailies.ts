@@ -96,7 +96,7 @@ async function loadState({ steamId, userId }: MenuPlayer): Promise<State> {
 	if (!profile) {
 		throw notFound("Profile not found");
 	}
-	const claims = weeklyClaims(profile.weekly);
+	const claims = weeklyClaims(profile.weekly, now);
 	return {
 		now,
 		seconds,

@@ -93,6 +93,7 @@ interface Setting {
 }
 interface Boss {
 	file: string;
+	name: string;
 	nodes: Setting[];
 }
 
@@ -152,10 +153,20 @@ const BOSSES: Boss[] = readdirSync(PACKS, {
 	.map((entry) => join(entry.parentPath, entry.name))
 	.flatMap((file) =>
 		parse(readFileSync(file, "utf8")).map((boss) => ({
+			name: boss.key.toLowerCase(),
 			file: relative(PACKS, file).replaceAll("\\", "/"),
 			nodes: inner(boss),
 		}))
 	);
+
+/** Every setting with its place, in one order. */
+const flat = (nodes: Setting[], place = ""): string[] =>
+	nodes
+		.flatMap(({ key, value }) => {
+			const path = `${place}/${key.toLowerCase()}`;
+			return Array.isArray(value) ? flat(value, path) : [`${path} ${value}`];
+		})
+		.sort();
 
 /** What `check` finds wrong, with the file in front. */
 const faults = (check: (nodes: Setting[]) => string[]) =>
@@ -271,6 +282,28 @@ describe("Slender Fortress boss settings the plugin reads (#43)", () => {
 				})
 		);
 		expect(bad).toEqual([]);
+	});
+
+	// A pack loads after core, and its copy of a core boss takes the place of the one in core.
+	test("a copy of a core boss in another pack has the settings of core", () => {
+		const settings = ({ nodes }: Boss) =>
+			flat(nodes).filter(
+				(line) => !line.startsWith("/enable_random_selection ")
+			);
+		const core = BOSSES.filter(({ file }) => file.startsWith("core/"));
+		const copies = BOSSES.filter(({ file }) => !file.startsWith("core/"));
+		const pairs = core.flatMap((boss) =>
+			copies
+				.filter(({ name }) => name === boss.name)
+				.map((copy) => ({ boss, copy }))
+		);
+		expect(pairs.length).toBeGreaterThan(2);
+		for (const { boss, copy } of pairs) {
+			expect({ file: copy.file, settings: settings(copy) }).toEqual({
+				file: copy.file,
+				settings: settings(boss),
+			});
+		}
 	});
 
 	test("companions are groups of bosses", () => {

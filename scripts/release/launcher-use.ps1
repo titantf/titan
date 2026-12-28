@@ -12,6 +12,7 @@ param(
 	[Parameter(Mandatory)] [string] $Setup,
 	[Parameter(Mandatory)] [string] $Version,
 	[int] $OpenMinutes = 60,
+	[int] $TrayMinutes = 0,
 	[string] $Out = 'out'
 )
 $ErrorActionPreference = 'Stop'
@@ -301,6 +302,30 @@ if ($OpenMinutes) {
 	$null = [TitanWindows]::PostMessage((Get-Window), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
 	Start-Sleep -Seconds 20
 	Measure-Use 'long open, then in the tray'
+}
+
+# Hours in the tray, as for a player who never quits the launcher: what grows
+# there and how fast the window is back.
+if ($TrayMinutes) {
+	$held = {
+		$all = Get-Process -Id (Get-Tree).ProcessId -ErrorAction SilentlyContinue
+		"$(($all | Measure-Object HandleCount -Sum).Sum) handles, $(($all | ForEach-Object { $_.Threads.Count } | Measure-Object -Sum).Sum) threads"
+	}
+	if ((Get-State) -eq 'on screen') {
+		$null = [TitanWindows]::PostMessage((Get-Window), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+		Start-Sleep -Seconds 60
+	}
+	Measure-Use 'long in the tray, start'
+	Add-Note "in the tray, start: $(& $held)"
+	foreach ($part in 1..3) {
+		Start-Sleep -Seconds ($TrayMinutes * 20)
+		$after = [math]::Round($TrayMinutes * $part / 3)
+		Measure-Use "in the tray, after $after min"
+		Add-Note "in the tray, after $after min: $(& $held)"
+	}
+	Add-Note "back after $TrayMinutes min in the tray: $(Open-Launcher) s"
+	Start-Sleep -Seconds 20
+	Measure-Use 'open again after the tray'
 }
 
 # The old release must not have updated itself on the way.

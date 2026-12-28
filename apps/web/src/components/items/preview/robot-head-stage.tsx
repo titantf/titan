@@ -11,7 +11,6 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { WornStageScene } from "@/components/worn-look/worn-look-stage";
 import { itemImageUrl } from "@/lib/items";
-import "@/tf2-scene.css";
 
 export function RobotHeadStage({
 	className,

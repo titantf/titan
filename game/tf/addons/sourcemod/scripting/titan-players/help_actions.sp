@@ -146,3 +146,19 @@ public void HelpGuide_OnPagesQueried(QueryCookie cookie, int client, ConVarQuery
 	}
 	PrintToChat(client, "%s Your game shows these pages. If one stays blank, close it and open it again, or go to %stitan.tf%s in your browser.", CHAT_TAG, C_BLUE, C_WHITE);
 }
+
+/** MvM auto-upgrade is on unless the player turned it off (titan-mvm/autoupgrade.sp). It buys for RED only. */
+bool HelpGuide_AutoBuy(int client)
+{
+	return !Titan_HumansOnBlu() && Setting_Get(client, "mvmAutoUpgrade", 1) != 0;
+}
+
+/** Whether a command of All commands does something on this map (help_pure.sp, Help_CommandFits). */
+bool HelpGuide_Fits(int section, const char[] command)
+{
+	char mod[HELP_MOD_LEN], map[PLATFORM_MAX_PATH];
+	bool mvm = Help_IsMvm(HelpGuide_Mode(mod, sizeof(mod)));
+	GetCurrentMap(map, sizeof(map));
+	bool special = StrContains(map, "mvm_ma_", false) != -1 || StrContains(map, "mvm_adventure_of_30wave", false) != -1 || StrContains(map, "mvm_l6f", false) != -1;
+	return Help_CommandFits(section, command, mvm, special, Players_ServerTypeContains("Zombie"));
+}

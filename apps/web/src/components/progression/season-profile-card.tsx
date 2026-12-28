@@ -12,7 +12,7 @@ import { formatNumber } from "@/lib/format";
 
 const isPlacement = (b: SeasonBadgeDto) => b.kind.startsWith("top");
 
-/** Profile sidebar card: current season level and the season badges. */
+/** On a profile: the current season level and the season badges. */
 export function SeasonProfileCard({ data }: { data: PlayerSeasonsResponse }) {
 	const { current } = data;
 	const standing = current?.standing ?? null;

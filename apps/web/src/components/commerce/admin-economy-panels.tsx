@@ -90,7 +90,7 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 				<ul className="space-y-2.5">
 					{flows.groups.map((g) => (
 						<li
-							className="grid grid-cols-[6rem_1fr] items-center gap-3 text-sm sm:grid-cols-[8rem_1fr_9rem]"
+							className="grid grid-cols-[6rem_1fr] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[8rem_1fr]"
 							key={g.group}
 						>
 							<span className="font-medium">
@@ -108,7 +108,7 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 									title={`Out: ${formatAmount(currency, g.out)}`}
 								/>
 							</span>
-							<span className="col-start-2 text-muted-foreground text-xs tabular-nums sm:col-start-auto sm:text-right">
+							<span className="col-start-2 text-muted-foreground text-xs tabular-nums">
 								<CurrencyAmount amount={g.in} currency={currency} sign="+" />
 								{" / "}
 								<CurrencyAmount amount={g.out} currency={currency} sign="-" />

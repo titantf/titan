@@ -4,6 +4,7 @@
  * `action: "webhook.failed"` with the target name and status — never the URL,
  * which carries the webhook secret — and counted per target.
  */
+import { trackPost } from "./discord-work";
 import { incCounter } from "./metrics";
 import { logEvent } from "./request-log";
 
@@ -34,8 +35,7 @@ function retryAfterOf(res: Response): number | null {
 		: null;
 }
 
-/** POST `body` as JSON to `url`, and what came back. */
-export async function sendJsonWebhook(
+async function send(
 	target: string,
 	url: string,
 	body: unknown,
@@ -72,6 +72,14 @@ export async function sendJsonWebhook(
 	);
 	return { ok: false, retryAfterMs, status };
 }
+
+/** POST `body` as JSON to `url`, and what came back. */
+export const sendJsonWebhook = (
+	target: string,
+	url: string,
+	body: unknown,
+	options?: PostWebhookOptions
+): Promise<WebhookAnswer> => trackPost(send(target, url, body, options));
 
 /** POST `body` as JSON to `url`. Resolves true on a 2xx, false otherwise. */
 export async function postJsonWebhook(

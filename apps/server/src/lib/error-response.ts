@@ -108,6 +108,12 @@ function renderTransient(err: Error, c: Context<AppEnv>): Response | null {
 export const OUTCOME_UNKNOWN_RETRY_AFTER_SECONDS = 2;
 /** Seconds before retrying after DATABASE_UNAVAILABLE. */
 export const DATABASE_RETRY_AFTER_SECONDS = 1;
+/**
+ * Seconds before retrying after a RATE_LIMITED that does not know its wait
+ * (too many open streams, one message too many). What the website waits too
+ * (packages/site/src/lib/query-policy.ts).
+ */
+export const RATE_LIMITED_RETRY_AFTER_SECONDS = 10;
 /** Seconds before retrying after READ_TIMEOUT. */
 export const READ_TIMEOUT_RETRY_AFTER_SECONDS = 5;
 
@@ -266,6 +272,12 @@ const renderError = (err: Error, c: Context<AppEnv>): Response => {
 			.retryAfterSeconds;
 		if (typeof retryAfter === "number" && retryAfter > 0) {
 			c.header("Retry-After", String(Math.ceil(retryAfter)));
+		} else if (
+			err.status === 429 &&
+			err.code === "RATE_LIMITED" &&
+			!c.res.headers.has("Retry-After")
+		) {
+			c.header("Retry-After", String(RATE_LIMITED_RETRY_AFTER_SECONDS));
 		}
 		return c.json(
 			errorBody(err.code, err.message, err.details),

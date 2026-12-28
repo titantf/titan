@@ -24,6 +24,7 @@ import {
 	CaseColumns,
 	CaseSection,
 } from "@/components/admin/kit/case-card";
+import { Fact } from "@/components/admin/kit/fact";
 import { RolePill } from "@/components/admin/kit/status-pill";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryError } from "@/components/site/query-state";
@@ -33,7 +34,7 @@ import { toast } from "@/lib/toast";
 import { Conversation, StaffNotes } from "./ban-appeal-conversation";
 import { DecisionForm } from "./ban-appeal-decide";
 import { EditBanAppealButton } from "./ban-appeal-editor";
-import { Fact, PlayerHistory, TheBan } from "./ban-appeal-panels";
+import { PlayerHistory, TheBan } from "./ban-appeal-panels";
 import { PlayerEvidence } from "./player-evidence";
 import { useDeleteBanAppeal, useUpdateBanAppeal } from "./use-ban-appeals";
 
@@ -106,7 +107,7 @@ function Facts({ appeal }: { appeal: AdminBanAppealDetail }) {
 				</Fact>
 			) : null}
 			{decisionNote ? (
-				<Fact label="Staff reason">
+				<Fact label="Staff reason" long>
 					<span className="whitespace-pre-wrap">{decisionNote}</span>
 				</Fact>
 			) : null}

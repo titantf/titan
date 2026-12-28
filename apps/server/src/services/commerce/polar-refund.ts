@@ -25,17 +25,24 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { debit, InsufficientFunds } from "@hype/db/lib/wallet";
-import { endCopies, pruneLoadout } from "../inventory";
 import { revertGemPack } from "./gem-pack";
+import { linkCheckout } from "./payment-outcome";
 import { shortenPlus } from "./plus";
 import { type Fulfilled, type PolarSlug, userIdOf } from "./polar";
+import { endOrderCopies } from "./refund-copies";
 import type { ClientSession, ObjectId } from "./types";
 import { notify } from "./users";
 
-interface RefundedPayment {
+/** What a staff notice names; `_id` is missing when nothing is recorded yet. */
+interface PaymentRef {
+	_id?: ObjectId;
+	polarOrderId: string;
+	userId?: ObjectId | string;
+}
+
+interface RefundedPayment extends PaymentRef {
 	_id: ObjectId;
 	fulfilment?: Fulfilled;
-	polarOrderId: string;
 	polarSubscriptionId?: string | null;
 	slug: PolarSlug;
 	userId?: ObjectId;
@@ -45,7 +52,7 @@ type Unrecovered = Record<string, unknown>;
 
 /** Tell every admin/root that a payment needs a look. */
 async function notifyStaff(
-	payment: RefundedPayment,
+	payment: PaymentRef,
 	message: string,
 	session: ClientSession
 ): Promise<void> {
@@ -62,7 +69,11 @@ async function notifyStaff(
 			{
 				message,
 				payload: {
-					paymentOrderId: String(payment._id),
+					// No player on the payment: nothing of theirs to open.
+					...(payment.userId
+						? { href: `/admin/users/${payment.userId}/economy` }
+						: {}),
+					paymentOrderId: payment._id ? String(payment._id) : null,
 					polarOrderId: payment.polarOrderId,
 					userId: payment.userId ? String(payment.userId) : null,
 				},
@@ -137,22 +148,7 @@ async function revertExpPack(
 	if (!Array.isArray(ids) || ids.length === 0) {
 		return null;
 	}
-	// Through the item gateway: each removed copy gets its history entry.
-	const present = await endCopies(
-		payment.userId,
-		ids,
-		{
-			event: "destroyed",
-			ref: { id: payment._id, type: "PaymentOrder" },
-			via: "refund",
-		},
-		session
-	);
-	if (present.length) {
-		await pruneLoadout(payment.userId, { session });
-	}
-	const kept = new Set(present.map(String));
-	const missing = ids.map(String).filter((id) => !kept.has(id));
+	const missing = await endOrderCopies(payment, ids.map(String), session);
 	return missing.length
 		? { missingInventoryIds: missing, type: "exppack.used" }
 		: null;
@@ -242,6 +238,33 @@ async function revertGrant(
 const refundedTotal = (order: PolarOrder): number =>
 	order.refundedAmount + (order.refundedTaxAmount ?? 0);
 
+const partOf = (order: PolarOrder): string =>
+	`$${(refundedTotal(order) / 100).toFixed(2)} of $${(order.totalAmount / 100).toFixed(2)}`;
+
+/**
+ * A partial refund of an order that was not fulfilled yet (its order.paid
+ * failed or is late): the player still gets all of it when that arrives, and
+ * the amount is not on the payment. Staff read that here (#3661). An order
+ * that is recorded was handled before, or never gave anything.
+ */
+async function reportEarlyPartialRefund(
+	order: PolarOrder,
+	session: ClientSession
+): Promise<void> {
+	const recorded = await PaymentOrderModel.exists({
+		polarOrderId: order.id,
+		status: { $ne: "processing" },
+	}).session(session);
+	if (recorded) {
+		return;
+	}
+	await notifyStaff(
+		{ polarOrderId: order.id, userId: userIdOf(order) ?? undefined },
+		`Polar order ${order.id} was partially refunded (${partOf(order)}) before its payment was handled here. The player still gets everything they ordered, and the payment will not show the refund.`,
+		session
+	);
+}
+
 async function recordPartialRefund(order: PolarOrder): Promise<void> {
 	await withTransaction(async (session) => {
 		const payment = await PaymentOrderModel.findOneAndUpdate(
@@ -263,9 +286,11 @@ async function recordPartialRefund(order: PolarOrder): Promise<void> {
 		if (payment) {
 			await notifyStaff(
 				payment,
-				`Polar order ${order.id} was partially refunded ($${(refundedTotal(order) / 100).toFixed(2)} of $${(order.totalAmount / 100).toFixed(2)}). Nothing was reverted automatically.`,
+				`Polar order ${order.id} was partially refunded (${partOf(order)}). Nothing was reverted automatically.`,
 				session
 			);
+		} else {
+			await reportEarlyPartialRefund(order, session);
 		}
 	});
 }
@@ -274,19 +299,22 @@ async function recordPartialRefund(order: PolarOrder): Promise<void> {
  * A full refund of an order that was never fulfilled (its order.paid failed
  * and Polar is still retrying it, or has not arrived yet): record the order
  * as refunded so a later order.paid — which only fulfils `processing` rows or
- * missing ones — grants nothing for it.
+ * missing ones — grants nothing for it. One whose order.paid was handled but
+ * could not be delivered (`failed`) becomes refunded too, and the checkout
+ * learns of the payment: /success and Billing otherwise keep "Not delivered"
+ * or "Confirming your payment" after the money went back.
  */
 async function tombstoneUnfulfilled(
 	order: PolarOrder,
 	session: ClientSession
 ): Promise<void> {
 	await PaymentOrderModel.updateOne(
-		{ polarOrderId: order.id, status: "processing" },
+		{ polarOrderId: order.id, status: { $in: ["failed", "processing"] } },
 		{ $set: { refundedCents: refundedTotal(order), status: "refunded" } },
 		{ session }
 	);
 	const userId = userIdOf(order);
-	await PaymentOrderModel.updateOne(
+	const payment = await PaymentOrderModel.findOneAndUpdate(
 		{ polarOrderId: order.id },
 		{
 			$setOnInsert: {
@@ -303,8 +331,11 @@ async function tombstoneUnfulfilled(
 				...(userId ? { userId } : {}),
 			},
 		},
-		{ session, upsert: true }
-	);
+		{ returnDocument: "after", session, upsert: true }
+	).lean<{ _id: ObjectId }>();
+	if (payment && userId && order.checkoutId) {
+		await linkCheckout(order.checkoutId, userId, payment._id, session);
+	}
 }
 
 /**

@@ -109,6 +109,7 @@ export const BOT_PAYOUT_STATES = [
 	"sent",
 	"done",
 	"returned",
+	"reversed",
 	"review",
 ] as const;
 export type BotPayoutState = (typeof BOT_PAYOUT_STATES)[number];
@@ -171,6 +172,13 @@ export const botPayoutOpenSchema = botPayoutOrderSchema.extend({
 	tradeOfferId: z.string().nullable(),
 });
 export type BotPayoutOpen = z.infer<typeof botPayoutOpenSchema>;
+
+/** A withdrawal that was delivered: the bot looks again whether Steam took it back. */
+export const botPayoutDeliveredSchema = z.object({
+	orderId: z.string(),
+	tradeOfferId: z.string(),
+});
+export type BotPayoutDelivered = z.infer<typeof botPayoutDeliveredSchema>;
 
 /** An offer that must not stay open: it is not the one its withdrawal is paid with. */
 export const botPayoutLeftoverSchema = botPayoutOrderSchema

@@ -4,6 +4,7 @@ import {
 	useInfiniteQuery,
 } from "@tanstack/react-query";
 
+import { uniqueItems } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 import {
 	type GridView,
@@ -12,7 +13,15 @@ import {
 	pageParams,
 } from "./grid-view";
 import { INVENTORY_KEY } from "./hooks";
-import type { InventoryMode, InventoryPage } from "./types";
+import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
+
+/**
+ * The rows of the pages read so far, each once: an item that came in while the
+ * player scrolled moves the last row of a page onto the next one.
+ */
+export const rowsOf = (
+	pages: readonly { items: readonly InventoryRow[] }[] | undefined
+): InventoryRow[] => uniqueItems(pages, (row) => row.id);
 
 /**
  * A view of a player's items, page by page. `first` is the page the server

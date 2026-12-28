@@ -290,6 +290,16 @@ describe("the activity count", () => {
 		expect(sent).toEqual([{ slot: 1000, users: [user(1), user(2)] }]);
 	});
 
+	test("at a stop the running slot goes out too, once", async () => {
+		const { counter, later, sent, write } = activitySetup();
+		write(1, 1);
+		write(1, 2);
+		await counter.flush(true);
+		later(1);
+		await counter.flush();
+		expect(sent).toEqual([{ slot: 1000, users: [user(1), user(2)] }]);
+	});
+
 	test("bots, webhooks, system messages, DMs and other servers do not count", async () => {
 		const { counter, later, sent, write } = activitySetup();
 		write(1, 1);

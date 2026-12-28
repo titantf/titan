@@ -10,7 +10,7 @@ import {
 } from "bun:test";
 
 import type { MyContract } from "@hype/contracts/progression";
-import { ContractRunModel, mongoose } from "@hype/db";
+import { ContractRunModel, ContractTaskModel, mongoose } from "@hype/db";
 
 import {
 	player,
@@ -79,6 +79,27 @@ test("an active run has the clock of the hub and a name for every task", async (
 	const onSite = card(hub.contracts, id);
 	expect(run?.deadline).toBe(onSite?.deadline ?? "");
 	expect(run?.graceEndsAt).toBe(onSite?.graceEndsAt ?? "");
+});
+
+test("a task says the conditions of its rule", async () => {
+	const me = await player();
+	const job = await seedContract("Street Sweeper", { category: "job" });
+	const id = await runOf(me, job, "active");
+	expect((await mine(me))[0]?.tasks[0]?.notes).toEqual([]);
+	await ContractTaskModel.updateOne(
+		{ runId: id },
+		{
+			$set: {
+				filter: {
+					maps: { any: [{ match: "exact", pattern: "cp_dustbowl" }] },
+					v: 1,
+				},
+			},
+		}
+	);
+	const notes = (await mine(me))[0]?.tasks[0]?.notes;
+	expect(notes).toHaveLength(1);
+	expect(notes?.[0]).toContain("Dustbowl");
 });
 
 test("a finished run is listed until it is claimed", async () => {

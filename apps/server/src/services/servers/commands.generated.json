@@ -102,6 +102,18 @@
 		"description": "Turn bunny hopping on or off for you: !bhop [on/off]"
 	},
 	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!save",
+		"description": "Jump maps: save your position. !tele brings you back to it"
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!tele",
+		"description": "Jump maps: go back to your saved position"
+	},
+	{
 		"alias": "!p, !pro, !prof, !profile",
 		"category": "Profile, settings and stats",
 		"command": "!profiles [name]",
@@ -624,9 +636,9 @@
 		"description": "Backpack items of one type: Consumable"
 	},
 	{
-		"alias": "!emote, !emotes",
+		"alias": "",
 		"category": "Backpack and loadout",
-		"command": "!em",
+		"command": "!emotes",
 		"description": "Backpack items of one type: Emote"
 	},
 	{
@@ -1107,13 +1119,13 @@
 		"alias": "",
 		"category": "Server, links and fun",
 		"command": "!stuck",
-		"description": "Join RED if you are stuck in spectator."
+		"description": "Join your team if you are stuck in spectator."
 	},
 	{
 		"alias": "!joinblue, !bwr",
 		"category": "Server, links and fun",
 		"command": "!joinblu",
-		"description": "How to play on BLU in MvM."
+		"description": "How to join BLU, where the mode lets you."
 	},
 	{
 		"alias": "",
@@ -1209,7 +1221,7 @@
 		"alias": "!stats",
 		"category": "Server, links and fun",
 		"command": "!fix",
-		"description": "Restore your weapon stats (before the round starts)."
+		"description": "Restore your weapon stats (before the round starts, or between MvM waves)."
 	},
 	{
 		"alias": "",
@@ -1299,7 +1311,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_fly",
-		"description": "Toggle noclip (not on idle/sandbox servers). Staff only (admin flag b)."
+		"description": "Toggle noclip (not on sandbox servers). Staff only (admin flag b)."
 	},
 	{
 		"alias": "",
@@ -2338,12 +2350,6 @@
 		"category": "Staff",
 		"command": "sm_bringents <classname> [distance]",
 		"description": "<classname> [distance] Teleport specified entities by classname to around the player. e.g. sm_bringents weapon_rifle. Owners only. Staff only."
-	},
-	{
-		"alias": "",
-		"category": "Staff",
-		"command": "sm_tele <#userid or name> [x y z vector pos]",
-		"description": "<#userid or name> [x y z vector pos] Teleport specified targets to aim location or to the x y z origin vector specified. Place ? to ignore an XYZ vector and use the targets current value. Owners only. Staff only."
 	},
 	{
 		"alias": "",

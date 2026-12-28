@@ -75,6 +75,10 @@ describe("order lifecycle", () => {
 
 		const cancelled = await cancelOrder(user.userId, first.order.id, config);
 		expect(cancelled.status).toBe("cancelled");
+		// Pressed twice, or the first answer was lost: it is cancelled, no error.
+		expect(await cancelOrder(user.userId, first.order.id, config)).toEqual(
+			cancelled
+		);
 		const second = await createOrder(user.userId, { months: 1 }, config);
 		expect(second.created).toBe(true);
 		expect((await getCurrentOrder(user.userId, config))?.id).toBe(

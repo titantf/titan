@@ -64,7 +64,7 @@ describe("a server's row", () => {
 	test("carries the flag, and names region and map", () => {
 		const row = html(channel({ countryId: "HK" }));
 		expect(row).toContain('data-flag="');
-		expect(text(row)).toContain("Titan Payload, Hong Kong, map pl_upward");
+		expect(text(row)).toContain("Titan Payload, Hong Kong, map Upward");
 	});
 
 	test("the newest message, with who wrote it and its emotes", () => {

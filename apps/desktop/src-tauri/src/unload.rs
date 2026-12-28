@@ -45,6 +45,14 @@ const ENABLED: bool = cfg!(windows);
 /// minimized one is a stub of about 160 x 28, parked off the screen.
 const SMALLEST: PhysicalSize<u32> = PhysicalSize::new(400, 300);
 
+/// The part of the window it is moved by, counted from its top.
+const TITLE_BAR: u32 = 40;
+/// How much of the title bar must be on a monitor to take hold of it.
+const GRIP: (i64, i64) = (100, 20);
+
+/// Place and size of a monitor.
+type Screen = (PhysicalPosition<i32>, PhysicalSize<u32>);
+
 /// The longest route kept (a hash such as `#/content/maps`).
 const MAX_HASH: usize = 512;
 
@@ -101,6 +109,23 @@ impl Frame {
         }
         let rect = if maximized { self.rect } else { rect.or(self.rect) };
         Self { rect, maximized }
+    }
+
+    /// Where to open again: `None` (the middle, at the usual size) when the top
+    /// of the window would be on none of `screens`, such as after a monitor was
+    /// unplugged (#3895). No known screen: the saved place.
+    pub fn reachable(self, screens: &[Screen]) -> Option<(PhysicalSize<u32>, PhysicalPosition<i32>)> {
+        let shared = |from: i32, length: u32, start: i32, size: u32| {
+            let end = (i64::from(from) + i64::from(length)).min(i64::from(start) + i64::from(size));
+            end - i64::from(from.max(start))
+        };
+        self.rect.filter(|(size, at)| {
+            screens.is_empty()
+                || screens.iter().any(|(start, screen)| {
+                    shared(at.x, size.width, start.x, screen.width) >= GRIP.0
+                        && shared(at.y, TITLE_BAR, start.y, screen.height) >= GRIP.1
+                })
+        })
     }
 }
 
@@ -345,7 +370,9 @@ async fn rebuild<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let window = built.as_ref().window();
     crate::window_chrome::init(&window);
     let frame = *locked(&unload.frame);
-    if let Some((size, position)) = frame.rect {
+    let monitors = window.available_monitors().unwrap_or_default();
+    let screens: Vec<Screen> = monitors.iter().map(|m| (*m.position(), *m.size())).collect();
+    if let Some((size, position)) = frame.reachable(&screens) {
         let _ = window.set_size(size);
         let _ = window.set_position(position);
     }

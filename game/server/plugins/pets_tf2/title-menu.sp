@@ -20,7 +20,7 @@ void ShowTitles(int client)
 		Titles_NoList(client);
 		return;
 	}
-	FormatEx(path, sizeof path, "players/%s/pets", steamId);
+	FormatEx(path, sizeof path, "/players/%s/pets", steamId);
 	Titan_ShowLoading(client, "Loading your pet titles");
 	Titan_LoadingRetry(client, Titles_Retry);
 	TitanAPI_Get(path, null, Titles_OnList, GetClientUserId(client));
@@ -34,8 +34,8 @@ static void Titles_Retry(int client, any data)
 
 static void Titles_NoList(int client)
 {
-	PrintToChat(client, TITAN_TAG ... "Your pet titles can't be loaded right now. Try again in a moment, or change the title on titan.tf.");
-	ShowMain(client);
+	Titan_LoadingRetry(client, Titles_Retry);
+	Titan_LoadingFailed(client, "Your pet titles can't be loaded\nright now. Try again, or change\nthe title on titan.tf.");
 }
 
 public void Titles_OnList(int httpStatus, JSON body, const char[] error, any data)
@@ -63,8 +63,7 @@ public void Titles_OnList(int httpStatus, JSON body, const char[] error, any dat
 	if (menu.ItemCount == 1)
 	{
 		delete menu;
-		PrintToChat(client, TITAN_TAG ... "You have no pet titles. You can get them in the shop and from chests on titan.tf, and a pet earns some by itself.");
-		ShowMain(client);
+		ShowNote(client, "Pet Title", "You have no pet titles.\nYou can get them in the shop\nand from chests on titan.tf.\nA pet also earns some by itself.");
 		return;
 	}
 	menu.Display(client, MENU_TIME_FOREVER);

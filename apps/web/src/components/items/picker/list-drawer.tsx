@@ -6,6 +6,7 @@ import {
 	SheetFooter,
 } from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 
 import { formatNumber } from "@/lib/format";
 
@@ -39,7 +40,10 @@ export function ListDrawer({
 				<Button
 					className="flex-1"
 					disabled={!canClear}
-					onClick={onClear}
+					onClick={(event) => {
+						keepFocusNear(event);
+						onClear();
+					}}
 					type="button"
 					variant="secondary"
 				>

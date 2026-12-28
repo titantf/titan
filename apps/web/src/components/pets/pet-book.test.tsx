@@ -87,6 +87,6 @@ test("the highest level is the plain page", () => {
 	expect(petBoardOf("")).toBe("level");
 	expect(petBoardOf("money")).toBe("level");
 	expect(petBoardOf("rarest")).toBe("rarest");
-	expect(petBoardHref("level")).toBe("/leaderboards/pets");
-	expect(petBoardHref("species")).toBe("/leaderboards/pets?board=species");
+	expect(petBoardHref("level")).toBe("/pets/leaderboards");
+	expect(petBoardHref("species")).toBe("/pets/leaderboards?board=species");
 });

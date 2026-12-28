@@ -333,6 +333,39 @@ export async function unequipSlot(owner: Owner, preset: number, slot: number) {
 	};
 }
 
+/**
+ * Take a copy off wherever its owner wears it: every preset, and every class of
+ * it. A weapon slot holds that copy only; every other slot holds the item, which
+ * another copy would stand in for, so all of the item's slots are emptied. One
+ * transaction: it is off everywhere or nowhere.
+ */
+export async function takeOffEverywhere(
+	owner: Owner,
+	inventoryId: Id
+): Promise<{ cleared: number }> {
+	const { userId } = owner;
+	const cleared = await withTransaction(async (session) => {
+		const copy = await InventoryItemModel.findOne(
+			{ _id: inventoryId, userId },
+			{ itemId: 1, "weapon.classType": 1 },
+			{ session }
+		).lean();
+		if (!copy) {
+			throw itemNotFound();
+		}
+		const { deletedCount } = await LoadoutSlotModel.deleteMany(
+			copy.weapon
+				? { inventoryId: copy._id, userId }
+				: { itemId: copy.itemId, userId },
+			{ session }
+		);
+		return deletedCount;
+	});
+	// It may have been the worn title.
+	forgetEquippedTitle(userId);
+	return { cleared };
+}
+
 /** Empties a preset for the game: the slots of everyone and of each class, its
  * weapon picks and the TF2 loadouts it wears (#1726). The saved loadouts
  * themselves stay. The website's Clear can be taken back (./presets/edit.ts). */

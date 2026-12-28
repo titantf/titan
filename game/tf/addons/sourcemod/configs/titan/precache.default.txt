@@ -8972,7 +8972,6 @@ sound	ui/quest_turn_in_decode.wav
 sound	ui/quest_turn_in_decode_halloween.wav
 sound	ui/chat_display_text.wav
 sound	ui/notification_alert.wav
-sound	Titan2.1/Games/QC/specialround.mp3
 model	materials/sprites/laserbeam.vmt
 model	materials/sprites/halo01.vmt
 sound	Titan2.1/Content/Items/7/101_1.mp3
@@ -9798,4 +9797,3 @@ sound	vo/halloween_merasmus/sf12_wheel_spin16.mp3
 sound	vo/halloween_merasmus/sf12_wheel_spin17.mp3
 sound	vo/halloween_merasmus/sf12_wheel_spin20.mp3
 sound	vo/compmode/cm_heavy_rankup_13.mp3
-download	sound/Titan2.1/Games/QC/specialround.mp3

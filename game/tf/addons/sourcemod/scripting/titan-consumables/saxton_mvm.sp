@@ -22,7 +22,7 @@ public void SaxtonMvm_OnSpawn(Event event, const char[] eventName, bool dontBroa
 	s_flSaxtonSpawned[GetClientOfUserId(event.GetInt("userid"))] = GetGameTime();
 }
 
-/** A mission is loaded. Attack on Teufort plays normal maps, so it is not one. */
+/** A mission is loaded, also one of Attack on Teufort on a normal map. */
 bool SaxtonMvm_Here()
 {
 	return Gamemode_PlayingMvM();
@@ -74,7 +74,7 @@ int SaxtonMvm_Pick(int client)
 static bool SaxtonMvm_Fits(int robot)
 {
 	if (!IsClientInGame(robot) || !IsFakeClient(robot) || IsClientSourceTV(robot) || IsClientReplay(robot)
-		|| !IsPlayerAlive(robot) || TF2_GetClientTeam(robot) != TFTeam_Blue)
+		|| !IsPlayerAlive(robot) || GetClientTeam(robot) == Titan_HumanTeam())
 	{
 		return false;
 	}
@@ -159,7 +159,7 @@ bool SaxtonMvm_Still(int client)
 		SaxtonMvm_Yield(client);
 		return false;
 	}
-	if (!IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Blue)
+	if (!IsPlayerAlive(client) || GetClientTeam(client) == Titan_HumanTeam())
 	{
 		SaxtonMvm_Release(client, false);
 		return false;

@@ -19,6 +19,7 @@ import {
 	COMMUNITY_EVENT_CATEGORY_LEGACY_ID,
 	GamePresenceModel,
 	LawModuleModel,
+	LedgerEntryModel,
 	mongoose,
 	NotificationModel,
 	PostModel,
@@ -35,6 +36,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { failOnCall } from "../market/testing/failpoint";
 import { tournamentOf } from "./common";
 import { runTournaments } from "./run";
 import { cancelTournament, createTournament, startTournament } from "./staff";
@@ -99,13 +101,13 @@ async function online(): Promise<Player> {
 	return { steamId, userId };
 }
 
-/** Three rounds of a day each, on the calendar. */
-async function started(): Promise<string> {
+/** Three rounds of a day each, on the calendar `days` after the first start. */
+async function started(days = 0): Promise<string> {
 	const round = (name: string, i: number, keep: number) => ({
-		endsAt: at((i + 1) * ROUND_HOURS).toISOString(),
+		endsAt: at((days + i + 1) * ROUND_HOURS).toISOString(),
 		keep,
 		name,
-		startsAt: at(i * ROUND_HOURS).toISOString(),
+		startsAt: at((days + i) * ROUND_HOURS).toISOString(),
 		task: { code: "kill", goal: 20 },
 	});
 	const values = tournamentInputSchema.parse({
@@ -379,6 +381,33 @@ describe("a small tournament to its end", () => {
 		// Nobody could score in the later rounds: the better place before wins.
 		expect(await stateOf(id, a)).toMatchObject({ place: 1, status: "winner" });
 		expect(await stateOf(id, b)).toMatchObject({ place: 2, status: "out" });
+	});
+
+	test("a tournament that cannot pay does not keep back the rewards of the next (#4033)", async () => {
+		const player = await online();
+		const [broken, next] = [await started(), await started(4)];
+		/** A run in which the first reward cannot be given. */
+		const failing = async (now: Date) => {
+			const armed = failOnCall(LedgerEntryModel, "insertMany");
+			try {
+				await expect(runTournaments(now)).rejects.toThrow(
+					"1 steps of the tournaments failed"
+				);
+			} finally {
+				armed.restore();
+			}
+		};
+		await runTournaments(START);
+		await score(broken, 0, player, 20, at(1));
+		// Its reward fails while the next one starts, and again at the next's end.
+		await failing(at(4 * ROUND_HOURS));
+		expect(await creditsOf(player)).toBe(0);
+		await score(next, 0, player, 20, at(4 * ROUND_HOURS + 1));
+		await failing(countedAt(4));
+		expect(await creditsOf(player)).toBe(500);
+		expect(await stateOf(next, player)).toMatchObject({ status: "winner" });
+		expect(await runTournaments(countedAt(4))).toEqual({ ...NOTHING, paid: 1 });
+		expect(await creditsOf(player)).toBe(1000);
 	});
 });
 

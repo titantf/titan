@@ -2,10 +2,19 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { ITEM_EFFECTS } from "@hype/contracts/item-effects";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import { bubbleLines } from "./bubble-art";
-import { effectItemOf, namedEffectArt, shownText } from "./effect-art";
+import {
+	EffectItemArt,
+	effectItemOf,
+	namedEffectArt,
+	shownText,
+} from "./effect-art";
 import { readable, textPropOf } from "./text-prop-art";
+
+const LABEL = /aria-label="([^"]*)"/;
 
 describe("effectItemOf", () => {
 	test("reads a text item's colour and text", () => {
@@ -39,6 +48,20 @@ describe("shownText", () => {
 		expect(shownText("{name} is here")).toBe("Heavy is here");
 		expect(shownText("{name} is on {team} now")).toBe("Heavy is on BLU now");
 		expect(shownText("I was typing")).toBe("I was typing");
+	});
+});
+
+describe("EffectItemArt", () => {
+	const labelOf = (fn: string) =>
+		renderToStaticMarkup(
+			createElement(EffectItemArt, { item: { fn, type: "Leave Message" } })
+		).match(LABEL)?.[1];
+
+	test("the picture's label has a name in it too, never {name}", () => {
+		expect(labelOf("#FFD700|{name} left the server")).toBe(
+			"Heavy left the server"
+		);
+		expect(labelOf("#FFD700|")).toBe("Leave Message, your own text");
 	});
 });
 

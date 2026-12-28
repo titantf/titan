@@ -87,7 +87,7 @@ async function tellStaffOwed(
 		// biome-ignore lint/performance/noAwaitInLoops: writes share one transaction session
 		await notify(
 			{
-				message: `Steam reversed bot trade ${payment.tradeOfferId}, but the player had already spent ${owed} ${currency}. Their balance stays at 0; review it in Admin, Key payments, Trade cases.`,
+				message: `Steam reversed bot trade ${payment.tradeOfferId}, but the player had already spent ${owed} ${currency}. Their balance stays at 0; review it in Admin, Steam trade bot, Problem trades.`,
 				payload: {
 					href: "/admin/trade-bot/problem-trades?view=reversed",
 					keyPaymentId: String(payment._id),

@@ -996,7 +996,7 @@ WaveSchedule
 	{
 		StartWaveOutput
 			{
-				Target wave_start_relay_boss
+				Target wave_start_relay
 				Action Trigger
 			}
 		WaitWhenDone 65

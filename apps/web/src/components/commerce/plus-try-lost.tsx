@@ -26,7 +26,6 @@ import {
 import { LOST_EFFECTS } from "./plus-lost-effects";
 import { RESPAWN_EFFECTS } from "./plus-respawn-effects";
 import { ChipField } from "./plus-try-options";
-import "@/tf2-scene.css";
 
 /** Plays once and is gone, so it would leave the figure bare. */
 const SHOWSTOPPER = 3001;

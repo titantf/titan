@@ -5,7 +5,7 @@ import type {
 	Listing,
 } from "@hype/contracts/market";
 import { useQueryClient } from "@tanstack/react-query";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native/button";
 import { FlatList, Text, View } from "react-native";
 
@@ -29,6 +29,9 @@ import {
 	htmlToText,
 	timeAgo,
 } from "@/lib/format";
+import { copyMarks, copyName } from "@/lib/item-copy";
+import { forItemsNote } from "@/lib/listings";
+import { openTarget } from "@/lib/navigate";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -77,8 +80,40 @@ function useBuyListing(ref: string) {
 	});
 }
 
+/** The sellers who ask for items: this page has only the ones for credits. */
+function ForItems({ count, itemId }: { count: number; itemId: string }) {
+	const note = forItemsNote(count);
+	return note ? (
+		<View className="gap-2 px-4 pb-3">
+			<Text className="text-muted text-sm">{note}</Text>
+			<Button
+				accessibilityHint="Opens in the browser"
+				onPress={() => openTarget({ path: `/market/${itemId}`, type: "web" })}
+				size="sm"
+				variant="secondary"
+			>
+				<Button.Label>See them on the website</Button.Label>
+			</Button>
+		</View>
+	) : null;
+}
+
+/** What sets a listed copy apart from the plain item of this page. */
+function copyLines({ item }: Listing): string[] {
+	if (!item) {
+		return [];
+	}
+	const name = copyName(item);
+	return name === item.name ? copyMarks(item) : [name, ...copyMarks(item)];
+}
+
 export default function ItemListingsScreen() {
-	const { ref } = useLocalSearchParams<{ ref: string }>();
+	const { forItems, ref } = useLocalSearchParams<{
+		/** From the market list: how many sellers ask for items. */
+		forItems?: string;
+		ref: string;
+	}>();
+	const wantItems = Number(forItems ?? 0);
 	const me = useMe();
 	const now = useNow();
 	const page = useApi<ItemListings>(ref ? paths.itemListings(ref) : null, {
@@ -88,7 +123,8 @@ export default function ItemListingsScreen() {
 	const balance = me.data?.balances.credits;
 
 	const confirmBuy = (listing: Listing) => {
-		const name = listing.item?.name ?? page.data?.item.name ?? "this item";
+		const copy = listing.item ?? page.data?.item;
+		const name = copy ? copyName(copy) : "this item";
 		if (balance !== undefined && balance < listing.price) {
 			showAlert(
 				"Not enough credits",
@@ -111,6 +147,9 @@ export default function ItemListingsScreen() {
 	};
 
 	const item = page.data?.item;
+	const canSignIn =
+		!(me.signedIn || me.sessionPending || page.data?.stopped) &&
+		(page.data?.listings.length ?? 0) > 0;
 	return (
 		<FlatList
 			className="flex-1 bg-background"
@@ -118,7 +157,13 @@ export default function ItemListingsScreen() {
 			keyExtractor={(listing) => listing.id}
 			ListEmptyComponent={
 				<StateView
-					empty={{ icon: "pricetags-outline", title: "No active listings" }}
+					empty={{
+						icon: "pricetags-outline",
+						title:
+							wantItems > 0
+								? "Nobody sells this for credits"
+								: "No active listings",
+					}}
 					error={page.error}
 					loading={page.loading}
 					onRetry={page.refresh}
@@ -156,6 +201,18 @@ export default function ItemListingsScreen() {
 								{page.data.stopped}
 							</Text>
 						) : null}
+						<ForItems count={wantItems} itemId={item.id} />
+						{canSignIn ? (
+							<View className="px-4 pb-3">
+								<Button
+									onPress={() => router.push("/me")}
+									size="sm"
+									variant="secondary"
+								>
+									<Button.Label>Sign in to buy</Button.Label>
+								</Button>
+							</View>
+						) : null}
 					</View>
 				) : null
 			}
@@ -175,6 +232,11 @@ export default function ItemListingsScreen() {
 							<Text className="text-muted text-xs">
 								Listed {timeAgo(listing.createdAt, now)}
 							</Text>
+							{copyLines(listing).map((line) => (
+								<Text className="text-foreground text-xs" key={line}>
+									{line}
+								</Text>
+							))}
 						</View>
 						{listing.stopped ? null : (
 							<CurrencyAmount

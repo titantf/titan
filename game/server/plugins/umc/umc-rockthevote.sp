@@ -30,6 +30,8 @@ along with this plugin.  If not, see <http://www.gnu.org/licenses/>.
 
 //titan (#3124): the vote panel, optional. UMC itself only sees SourceMod's own votes.
 native bool:NativeVotes_IsVoteInProgress();
+//titan (#4036): the picked next map while titan-mapfetch still downloads it, optional.
+native bool:TitanMapfetch_Downloading(String:map[], maxlen);
 
 //Plugin Information
 public Plugin:myinfo =
@@ -111,6 +113,7 @@ new String:vote_start_sound[PLATFORM_MAX_PATH], String:vote_end_sound[PLATFORM_M
 public APLRes:AskPluginLoad2(Handle:myself, bool:late, String:error[], err_max)
 {
 	MarkNativeAsOptional("NativeVotes_IsVoteInProgress");
+	MarkNativeAsOptional("TitanMapfetch_Downloading");
 	return APLRes_Success;
 }
 
@@ -836,7 +839,12 @@ public StartRTV()
 	{
 		//Get the next map set by the vote.
 		decl String:temp[MAP_LENGTH];
-		GetNextMap(temp, sizeof(temp));
+		//titan (#4036): a winner that still downloads is not the next map yet. titan-mapfetch holds the change to it.
+		if (GetFeatureStatus(FeatureType_Native, "TitanMapfetch_Downloading") != FeatureStatus_Available
+			|| !TitanMapfetch_Downloading(temp, sizeof(temp)))
+		{
+			GetNextMap(temp, sizeof(temp));
+		}
 
 		LogUMCMessage("End of map vote has already been completed, changing map.");
 

@@ -5,7 +5,7 @@ import { strangeLine } from "@hype/contracts/strange";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { isBrokenWear } from "@hype/contracts/weapon-wear";
 import { cn } from "@hype/ui/lib/utils";
-import { BookCheckIcon, HeartIcon } from "lucide-react";
+import { HeartIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { headLabel } from "@/components/bounty-heads/head-text";
@@ -26,6 +26,7 @@ import { ItemPicture } from "./item-picture";
 import { asPresent, insideOf } from "./present";
 import { CARD_ONLY } from "./preview/hover-press";
 import type { SiteItem } from "./preview/preview-from";
+import { CornerWords, InBookMark } from "./tile-corners";
 import { type SaidBeside, tileName } from "./tile-words";
 
 /** An item of any API answer, with what your own backpack says about it. */
@@ -76,33 +77,6 @@ const tileDetails = (
 		.filter(Boolean)
 		.join(", ");
 
-/** Top left corner: "New" until it was opened, "Ltd". */
-function CornerWords({
-	limited,
-	unseen,
-}: {
-	limited: boolean;
-	unseen: boolean;
-}) {
-	if (!(limited || unseen)) {
-		return null;
-	}
-	return (
-		<span className="absolute top-0.5 left-0.5 flex items-center gap-0.5">
-			{unseen ? (
-				<span className="inline-flex h-4 items-center rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground leading-none">
-					New
-				</span>
-			) : null}
-			{limited ? (
-				<span className="rounded bg-foreground px-1 font-mono text-[9px] text-background uppercase">
-					Ltd
-				</span>
-			) : null}
-		</span>
-	);
-}
-
 /** Never had: dashed and grey. Had before (#1666): dimmed in its own frame. */
 const unownedLook = (missing = false, past = false): string => {
 	if (missing) {
@@ -110,18 +84,6 @@ const unownedLook = (missing = false, past = false): string => {
 	}
 	return past ? "opacity-60" : "";
 };
-
-/** Top right: the item is in your collection book. */
-function InBookMark() {
-	return (
-		<span
-			className="absolute top-0.5 right-0.5 rounded bg-background/90 p-0.5 text-success"
-			title="In your book"
-		>
-			<BookCheckIcon aria-hidden className="size-3" />
-		</span>
-	);
-}
 
 /** The marks of a tile with room for them, over its picture. */
 function TileMarks({
@@ -331,14 +293,14 @@ export function ItemTile({
 	/** The one large tile of an item's window or page: a coin turns. */
 	turning?: boolean;
 }) {
-	const copy = given ?? GONE;
-	const item = asPresent(shineOf(copy, missing));
+	const copy = shineOf(given ?? GONE, missing);
+	const item = asPresent(copy);
 	const inside = insideOf(copy);
 	// A present someone else wrapped hides what is inside, its card too.
 	const hidden = item !== copy && !inside;
-	// A tile without an action and without a tooltip (e.g. inside a link, or a
-	// missing card) is a picture, not a button: no no-op Tab stop, no
-	// interactive content nested in an <a>.
+	// A tile without an action and without a tooltip (e.g. inside a link) is a
+	// picture, not a button: no no-op Tab stop, no interactive content nested
+	// in an <a>.
 	const interactive = Boolean(onClick) || (tooltip && given !== null);
 	const Tag = interactive ? "button" : "span";
 	const many = count !== undefined && count > 1 ? count : undefined;
@@ -449,17 +411,29 @@ export function ItemStrip<T extends TileItem>({
 	);
 }
 
+/** A tile in an `ItemGrid` with `fill`. */
+export const FILL_TILE = { size: "fill", sizes: "96px" } as const;
+
 export function ItemGrid({
 	children,
 	className,
+	fill = false,
 }: {
 	children: ReactNode;
 	className?: string;
+	/** The tiles (`FILL_TILE`) share the whole row: no strip stays free (#3638). */
+	fill?: boolean;
 }) {
 	return (
 		// The tighter gap on a phone fits a fourth tile in a 390 px wide row.
 		<div
-			className={cn("flex flex-wrap gap-1.5 sm:gap-2", className)}
+			className={cn(
+				"gap-1.5 sm:gap-2",
+				fill
+					? "grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))]"
+					: "flex flex-wrap",
+				className
+			)}
 			data-long-list="tiles"
 		>
 			{children}
@@ -469,17 +443,20 @@ export function ItemGrid({
 
 export function ItemGridSkeleton({
 	count = 24,
+	fill = false,
 	label = "Loading items",
 }: {
 	count?: number;
+	/** For an `ItemGrid` with `fill`. */
+	fill?: boolean;
 	label?: string;
 }) {
 	return (
 		<LoadingPart label={label} loading>
-			<ItemGrid>
+			<ItemGrid fill={fill}>
 				{Array.from({ length: count }, (_, i) => (
 					<div
-						className="size-20 rounded-md"
+						className={cn("rounded-md", SIZE_CLASS[fill ? "fill" : "md"])}
 						// biome-ignore lint/suspicious/noArrayIndexKey: static skeleton
 						key={i}
 						{...SKULLET_BLOCK}

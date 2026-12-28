@@ -7,7 +7,7 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type { AdminUserDetail } from "@hype/contracts/admin";
 import type { ApplicationDetail } from "@hype/contracts/admin-applications";
-import { CARD_DESIGNER_POSITION } from "@hype/contracts/card-designers";
+import { CARD_DESIGNER_POSITION } from "@hype/contracts/card-designer-position";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";

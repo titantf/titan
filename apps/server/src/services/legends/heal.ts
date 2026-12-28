@@ -21,6 +21,7 @@ import {
 	legendHealConfig,
 	legendHealText,
 	legendOrderCodes,
+	legendOrderEndText,
 	legendSabotageDay,
 } from "@hype/contracts/legends-hunt";
 import {
@@ -200,7 +201,7 @@ export function legendSabotageCode(
 /** The bulletin when a day with a sabotage order opens (once a day). */
 export async function announceSabotage(
 	boss: HealBoss,
-	day: number,
+	{ day, endsAt }: { day: number; endsAt: Date },
 	now: Date
 ): Promise<void> {
 	const code = legendSabotageCode(boss._id, boss.slot, day);
@@ -212,7 +213,7 @@ export async function announceSabotage(
 		{
 			key: `${String(boss._id)}:${day}:sabotage`,
 			site: true,
-			text: `Sabotage! Fill "${LEGEND_ORDER_INFO[code].label}" today, or the ${regen.label} of ${legendTitle(boss)} works twice as fast until an order is filled.`,
+			text: `Sabotage! Fill "${LEGEND_ORDER_INFO[code].label}" before ${legendOrderEndText(endsAt)}, or the ${regen.label} of ${legendTitle(boss)} works twice as fast until an order is filled.`,
 			title: `Sabotage against ${legendTitle(boss)}`,
 		},
 		now

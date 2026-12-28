@@ -6,7 +6,7 @@
 // a bot joins and becomes the neutral legend there.
 // - An egg hatches any of the seven at any time, awake, asleep or beaten, with
 //   the event on or over (#1974): the legends come from egg-roster.sp, not from
-//   the awake ones of the poll. It stays until it is destroyed or its time is up.
+//   the awake ones of the poll. It stays until destroyed, out of time or the round ends.
 // - An egg legend never touches the shared pool (no `legend:<id>` counters,
 //   no `legend.killed`, no `legend.wave.lost`, no Law code for hitting it)
 //   and drops no robot loot (`legend.loot`) (#1974). Its Legend contract does

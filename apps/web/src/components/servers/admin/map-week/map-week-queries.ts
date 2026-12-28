@@ -7,7 +7,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 
-import { api, errorMessage } from "@/lib/api-client";
+import { ApiError, api, errorMessage } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
@@ -23,11 +23,19 @@ export const mapWeekQuery = queryOptions({
 
 /** A change of the page: `path` is "list", "live" or "weeks/<Monday>". */
 export interface MapWeekChange {
-	body: { live: boolean } | { map: string | null } | { maps: string[] };
+	/** `was` is the list the change started from. */
+	body:
+		| { live: boolean }
+		| { map: string | null }
+		| { maps: string[]; was: readonly string[] };
 	/** What the toast says once it is saved. */
 	done: string;
 	path: string;
 }
+
+/** Somebody else saved the list after this page read it. */
+export const isListChanged = (error: unknown): boolean =>
+	error instanceof ApiError && error.code === "MAP_WEEK_LIST_CHANGED";
 
 /** Saves one change and shows the answer on the whole page. */
 export function useMapWeekChange(onSaved?: (saved: StaffMapWeek) => void) {
@@ -35,7 +43,14 @@ export function useMapWeekChange(onSaved?: (saved: StaffMapWeek) => void) {
 	return useMutation({
 		mutationFn: ({ body, path }: MapWeekChange) =>
 			api.put<StaffMapWeek>(`${MAP_WEEK_API}/${path}`, body),
-		onError: (error) => toast.error(errorMessage(error, "Could not save this")),
+		onError: (error) => {
+			if (isListChanged(error)) {
+				// The panel of the list says so; Discard there loads the new one.
+				queryClient.invalidateQueries({ queryKey: mapWeekQuery.queryKey });
+				return;
+			}
+			toast.error(errorMessage(error, "Could not save this"));
+		},
 		onSuccess: (saved, { done }) => {
 			queryClient.setQueryData(mapWeekQuery.queryKey, saved);
 			toast.success(done);

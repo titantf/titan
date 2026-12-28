@@ -30,7 +30,7 @@ static const char g_TypeCommands[][][] =
 {
 	{ "sm_misc", "Miscellaneous", "Miscellaneous" }, { "sm_miscellaneous", "Miscellaneous", "Miscellaneous" },
 	{ "sm_passive", "Passive", "Passive" }, { "sm_consumables", "Consumable", "Consumable" },
-	{ "sm_em", "Emote", "Emote" }, { "sm_emote", "Emote", "Emote" }, { "sm_emotes", "Emote", "Emote" },
+	{ "sm_emotes", "Emote", "Emote" }, { "sm_em", "Emote", "Emote" }, { "sm_emote", "Emote", "Emote" },
 	{ "sm_bad", "Badge", "Badge" }, { "sm_badge", "Badge", "Badge" }, { "sm_badges", "Badge", "Badge" },
 	{ "sm_nt", "Name Tag", "Name Tag" }, { "sm_nd", "Name Paint", "Name Dye" }, { "sm_cd", "Chat Paint", "Chat Dye" },
 	{ "sm_bca", "Battle Cry", "Battle Call" }, { "sm_mc", "Medic Call", "Medic Cry" },
@@ -151,7 +151,7 @@ public Action Command_TypeShortcut(int client, int args)
 	if (s_Commands.GetString(command, type, sizeof(type)))
 	{
 		Backpack_LeaveLoadout(client);
-		Backpack_OpenTyped(client, args, View_Type, type); // "!em dance"
+		Backpack_OpenTyped(client, args, View_Type, type); // "!emotes dance"
 	}
 	return Plugin_Handled;
 }

@@ -3,6 +3,7 @@
 // in plain words and how much of a wanted set the viewer owns. Pure
 // functions, unit-tested in price-words.test.ts.
 
+import { isCraftedQuality } from "@hype/contracts/items";
 import { LISTING_PRICE_MULTIPLIER } from "@hype/contracts/market-limits";
 import { plainEnglish, type Translate } from "@/i18n/translate";
 
@@ -114,7 +115,8 @@ export const overCap = (cents: number | null, cap: number | null): boolean =>
 
 /**
  * The cap in plain words, for under the price field. A Titanium item has no
- * shop price of its own: the server caps it by the item it was made from.
+ * shop price of its own: the server caps it by the item it was made from. The
+ * same goes for a crafted item, and a Chemistry Set has a limit by its rarity.
  * `inGems`: the shop sells it for gems, and `shopPrice` is what they are worth.
  */
 export function capWords(
@@ -142,6 +144,11 @@ export function capWords(
 	if (quality === "Titanium") {
 		return t(
 			"A Titanium item can be listed for at most twice the shop price of the item it was made from."
+		);
+	}
+	if (isCraftedQuality(quality)) {
+		return t(
+			"A crafted item can be listed for at most twice the shop price of the item it was made from, a Chemistry Set for at most a fixed price set by its rarity."
 		);
 	}
 	return t(

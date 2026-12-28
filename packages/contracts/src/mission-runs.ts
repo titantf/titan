@@ -127,7 +127,8 @@ export interface MissionRunItem extends MissionPlayedOn {
 	players: MissionTimePlayer[];
 	/**
 	 * Its place on the board of its mission and mode, 1 for the record. Only the
-	 * best ranked run of a team has one.
+	 * best ranked run of a team has one. Absent in a list of one player when the
+	 * run does not count for them.
 	 */
 	rank?: number;
 	/**

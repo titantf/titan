@@ -38,6 +38,7 @@ import type { ChatActor } from "./emotes";
 import {
 	byName,
 	CHANNEL_MEMBERS_TTL_MS,
+	countUnnamed,
 	sharedChannelMembers,
 } from "./members";
 import { isNetworkGagged } from "./network-gags";
@@ -101,19 +102,23 @@ async function readViewers(channel: string, now: Date): Promise<ChatViewers> {
 
 /**
  * The web viewers of a server channel, shared by every stream and read of it
- * for a few seconds (as `sharedChannelMembers`). None in Global: its member
- * list already has everyone on the website.
+ * for a few seconds (as `sharedChannelMembers`). In Global the member list
+ * already names who is on the website: this is only the count of those with a
+ * private profile, and nothing at all without any.
  */
-export function sharedViewers(
+export async function sharedViewers(
 	channel: string
 ): Promise<ChatViewers | undefined> {
-	if (channel === GLOBAL_CHAT_CHANNEL) {
-		return Promise.resolve(undefined);
-	}
-	const key = `${CHANNEL_VIEWERS_CACHE}${channel}`;
-	return cached(key, CHANNEL_MEMBERS_TTL_MS, () =>
-		readViewers(channel, new Date())
+	const global = channel === GLOBAL_CHAT_CHANNEL;
+	const viewers = await cached<ChatViewers>(
+		`${CHANNEL_VIEWERS_CACHE}${channel}`,
+		CHANNEL_MEMBERS_TTL_MS,
+		async () =>
+			global
+				? { count: await countUnnamed(channel), people: [] }
+				: await readViewers(channel, new Date())
 	);
+	return global && viewers.count === 0 ? undefined : viewers;
 }
 
 /** The list without the people a reader blocked. */

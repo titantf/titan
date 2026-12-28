@@ -145,11 +145,19 @@ pub fn merged(account: &[AccountFavorite], settings: &Settings) -> Vec<FavoriteS
     list
 }
 
+/// What titan.tf refuses every change with until the player answered "Are you 16
+/// or older", or while a ban lasts.
+const NOT_YET: [&str; 2] = ["AGE_CONFIRMATION_REQUIRED", "BANNED"];
+
 /// The account said no for good (the server is gone, the list is full): asking
-/// again can't help. Signed out, throttled or down: the change waits.
+/// again can't help. Signed out, throttled or down: the change waits, and so it
+/// does while the account has to answer its age or is banned (#3892).
 pub(crate) fn is_refusal(error: &AppError) -> bool {
-    matches!(error, AppError::Api { status: 400..=499, .. })
-        && !matches!(error, AppError::Api { status: 401 | 408 | 429, .. })
+    match error {
+        AppError::Api { status: 401 | 408 | 429, .. } => false,
+        AppError::Api { status: 400..=499, code, .. } => !NOT_YET.contains(&code.as_str()),
+        _ => false,
+    }
 }
 
 /// Drops a change that is settled, unless a newer one took its place. A

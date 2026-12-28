@@ -179,7 +179,9 @@ export async function runStrikeBan(
 }
 
 /** Job: carry out the orders whose request did not get to it. */
-export async function sweepStrikeBans(now = new Date()): Promise<number> {
+export async function sweepStrikeBans(
+	now = new Date()
+): Promise<{ failed: number; written: number }> {
 	const rows = await StrikeModel.find(
 		{
 			createdAt: { $lte: new Date(now.getTime() - RETRY_AFTER_MS) },
@@ -191,12 +193,13 @@ export async function sweepStrikeBans(now = new Date()): Promise<number> {
 		.sort({ createdAt: 1 })
 		.limit(SWEEP_LIMIT)
 		.lean();
-	let written = 0;
+	const counts = { failed: 0, written: 0 };
 	for (const row of rows) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: a few bans, each its own transaction
-			written += (await runStrikeBan(row._id, now)) ? 1 : 0;
+			counts.written += (await runStrikeBan(row._id, now)) ? 1 : 0;
 		} catch (error) {
+			counts.failed += 1;
 			logEvent(
 				"error",
 				{ action: "admin.strike.ban_failed", strikeId: String(row._id) },
@@ -204,7 +207,7 @@ export async function sweepStrikeBans(now = new Date()): Promise<number> {
 			);
 		}
 	}
-	return written;
+	return counts;
 }
 
 /**

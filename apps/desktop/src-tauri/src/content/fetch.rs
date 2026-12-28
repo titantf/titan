@@ -1,5 +1,6 @@
 //! Downloads a pack's pending files into a staging folder, with progress
-//! events and the download speed (TF2 packs and Pictures packs alike).
+//! events and the download speed (TF2 packs and Pictures packs alike). Its
+//! file list comes first, and waits for a lost connection just as long.
 
 use std::path::Path;
 use std::sync::atomic::Ordering;
@@ -9,13 +10,42 @@ use std::time::Instant;
 use tauri::{AppHandle, Manager, Runtime};
 use tokio_util::sync::CancellationToken;
 
-use super::download::Counters;
-use super::manifest::ManifestFile;
+use super::download::{Counters, Patience};
+use super::manifest::{InstallMode, Manifest, ManifestFile};
 use super::speed::Meter;
-use super::{emit, lanes, Phase, ProgressEvent, TICK};
-use crate::error::AppResult;
+use super::{emit, fetch_manifest, lanes, until_cancelled, Phase, ProgressEvent, TICK};
+use crate::api;
+use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::steam::running::tf2_running;
+
+/// The file list for an install. While titan.tf can't be reached it is asked
+/// for again as long as a download would be (#3581), and only then is the saved
+/// one the answer. A repair takes that one at once: it has all a repair needs.
+pub async fn manifest_for(
+    state: &AppState,
+    key: &str,
+    mode: InstallMode,
+    cancel: &CancellationToken,
+) -> AppResult<api::Kept<Manifest>> {
+    let mut patience = Patience::default();
+    loop {
+        let answer = until_cancelled(cancel, fetch_manifest(state, key)).await;
+        let lost = match &answer {
+            Ok(kept) if mode != InstallMode::Repair => kept.stale.as_ref(),
+            Err(e) if e.is_unreachable() => Some(e),
+            _ => None,
+        };
+        let Some(delay) = lost.and_then(|e| patience.again(e, 0, key.len() as u64)) else {
+            return answer;
+        };
+        log::warn!("content {key}: no file list from titan.tf; again in {delay:?}");
+        tokio::select! {
+            () = tokio::time::sleep(delay) => {}
+            () = cancel.cancelled() => return Err(AppError::Cancelled),
+        }
+    }
+}
 
 /// Fetches `pending` into `staging` (large and small files in their own
 /// lanes) while a ticker reports bytes, files and speed every `TICK`.

@@ -29,6 +29,25 @@ pub async fn unless_stalled<T>(work: impl Future<Output = T>, heard: &Mutex<Inst
     }
 }
 
+/// What the app says about a failed step.
+pub fn advice(step: &str) -> &'static str {
+    match step {
+        "download" => "The update didn't finish downloading. Check your internet and try again.",
+        "signature" => "The update arrived damaged. Try again.",
+        "install" => "The update couldn't be installed. Restart the launcher and try again.",
+        _ => "Couldn't check for updates. Check your internet and try again.",
+    }
+}
+
+/// Download errors from a bad or missing minisign signature.
+pub fn download_step(error: &tauri_plugin_updater::Error) -> &'static str {
+    use tauri_plugin_updater::Error;
+    match error {
+        Error::Minisign(_) | Error::Base64(_) | Error::SignatureUtf8(_) => "signature",
+        _ => "download",
+    }
+}
+
 /// Why an update couldn't be installed, when the player can do something about
 /// it. `portable`: the launcher replaces its own file.
 pub fn install_advice(kind: Option<ErrorKind>, portable: bool) -> Option<&'static str> {

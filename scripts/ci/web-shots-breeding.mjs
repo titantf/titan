@@ -1,7 +1,7 @@
 // Test data of breeding (#2017) for the Web shots workflow: a made-up player
 // with 26 pets, among them a hungry one, one that rests and a baby.
-// - "breeding": /inventory/breeding with both places free, "Breed" gives an
-//   egg; /inventory/breeding?pet=<id of FIRST> starts with that pet, and
+// - "breeding": /pets/breeding with both places free, "Breed" gives an
+//   egg; /pets/breeding?pet=<id of FIRST> starts with that pet, and
 //   /inventory/me has the pets, each with its own window,
 // - "breeding-egg": the egg of two of them waits, two days to go,
 // - "breeding-ready": it can hatch, and "Hatch" brings the young.
@@ -10,7 +10,7 @@
 import { itemOf, LOOK, row, SANDVICH } from "./web-shots-pets.mjs";
 import { signedInPage } from "./web-shots-signed-in.mjs";
 
-const PAGE = "/inventory/breeding";
+const PAGE = "/pets/breeding";
 const DAY_MS = 86_400_000;
 const BREED = /^\/api\/pets\/breeding$/;
 const HATCH = /^\/api\/pets\/breeding\/[\w-]+\/hatch$/;
@@ -20,7 +20,7 @@ const PRICE = 35_000;
 const idOf = (at) => `6b17c15cc0fdef37b62c${String(at).padStart(4, "0")}`;
 /** The words after the page's own address in the card's props. */
 const CALLBACK =
-	/(\\"callbackURL\\":\\")\/inventory\/breeding(?:\?pet=([0-9a-f]{24}))?\\"/;
+	/(\\"callbackURL\\":\\")\/pets\/breeding(?:\?pet=([0-9a-f]{24}))?\\"/;
 
 const SPECIES = [
 	["Seal", "seal", 1],
@@ -43,7 +43,7 @@ const special = (soon) => ({
 	6: { food: 40, hunger: "hungry" },
 });
 
-function petAt(at) {
+export function petAt(at) {
 	const [speciesName, slug, species] = SPECIES[at % SPECIES.length];
 	const rarity = RARITIES[Math.min(Math.floor(at / 4), 4)];
 	const pet = {

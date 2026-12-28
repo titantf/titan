@@ -264,6 +264,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	"Blocked players": ACCOUNT,
 	friendsList: WHO_SEES,
 	"open-gifts": ACCOUNT,
+	privateContracts: WHO_SEES,
 	privateInventory: WHO_SEES,
 	privateMessages: WHO_WRITES,
 	privateMessagesInGame: "The messages show in the game, not on the website.",

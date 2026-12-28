@@ -6,6 +6,7 @@ import type {
 	ChatViewers,
 } from "@hype/contracts/chat";
 import { unnamedLabel } from "@hype/contracts/chat-view";
+import { playedMapName } from "@hype/contracts/map-names";
 import { Button } from "@hype/ui/components/button";
 import { PopoverSheet } from "@hype/ui/components/popover-sheet";
 import { SheetBody } from "@hype/ui/components/sheet-parts";
@@ -164,7 +165,11 @@ export function ChannelInfoPopover({
 							</span>
 						</Fact>
 					) : null}
-					<Fact label="Map">{channel.map || "Unknown"}</Fact>
+					<Fact label="Map">
+						<span title={channel.map || undefined}>
+							{playedMapName(channel.map) || "Unknown"}
+						</span>
+					</Fact>
 					<Fact label="Players">
 						<span aria-hidden="true" className="tabular-nums">
 							{slotsText(channel)}

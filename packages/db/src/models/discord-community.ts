@@ -2,7 +2,8 @@
 //
 // Small books for the community Discord server: which linked players the bot
 // keeps roles for and when each one is looked at next, which roles it made
-// itself, and how many credits each player got for being active there on a day.
+// itself, how many credits each player got for being active there on a day, and
+// how far global chat is posted in its channel.
 // All stay empty while the parts that fill them are off (DISCORD_ROLE_RULES,
 // DISCORD_ACTIVITY_CREDITS).
 import { type InferSchemaType, Schema } from "mongoose";
@@ -64,6 +65,25 @@ export const DiscordManiacRoleModel = defineModel(
 	discordManiacRoleSchema
 );
 export type DiscordManiacRole = InferSchemaType<typeof discordManiacRoleSchema>;
+
+/**
+ * How far the bot has posted global chat in the Discord channel: one row, id
+ * "global". A bot that restarted goes on from here (titantf/titan#3493).
+ */
+const discordChatPlaceSchema = new Schema(
+	{
+		_id: { required: true, type: String },
+		/** Id of the newest chat line that is posted. */
+		lastId: { required: true, type: String },
+	},
+	{ collection: "discord_chat_places", versionKey: false }
+);
+
+export const DiscordChatPlaceModel = defineModel(
+	"DiscordChatPlace",
+	discordChatPlaceSchema
+);
+export type DiscordChatPlace = InferSchemaType<typeof discordChatPlaceSchema>;
 
 /** The day's books are dropped this long after they were opened. */
 export const DISCORD_ACTIVITY_TTL_SECONDS = 3 * 24 * 60 * 60;

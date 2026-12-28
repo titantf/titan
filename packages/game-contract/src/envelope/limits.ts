@@ -48,8 +48,13 @@ export const LIMITS = {
 	privateGraceSeconds: 600,
 	/** Default `maxAttempts` of a type before an unexpected error becomes `rejected INTERNAL`. */
 	defaultMaxAttempts: 20,
+	/**
+	 * Batches per server and minute. The plugin has one batch in flight and sends
+	 * the next as soon as a player's action waits, so a full server sends several
+	 * a second. `eventsPerServerPerMinute` bounds what they carry.
+	 */
+	batchRequestsPerMinute: 600,
 	/** Per-server request limits (requests / minute). */
-	batchRequestsPerMinute: 120,
 	snapshotRequestsPerMinute: 600,
 	revsRequestsPerMinute: 120,
 	otherRequestsPerMinute: 300,

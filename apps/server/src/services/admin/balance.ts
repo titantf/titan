@@ -123,7 +123,7 @@ export async function adjustBalance(
 						amount > 0
 							? `${SUPPORT_SENDER} has credited ${abs} ${label} to your account.`
 							: `${SUPPORT_SENDER} has removed ${abs} ${label} from your account.`,
-					payload: { amount, currency },
+					payload: { amount, currency, href: "/bank/history" },
 					recipientId: targetUserId,
 					// Lucky coins and tickets are never sold, so adding them is only ever a correction (#1770).
 					title:

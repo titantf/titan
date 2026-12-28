@@ -61,10 +61,6 @@ ARGUMENTS = {
 }
 # Byte patterns known to be gone from the binary: the plugin runs without that patch (issue 613).
 KNOWN_STALE = {
-    "tank.txt": {
-        "Patch_FlagDropBonk", "Patch_FlagTauntBonk", "Patch_FlagTouchBonk", "Patch_FlagTouchUber",
-        "Patch_Knockback", "Patch_PhysicsSimulate",
-    },
     "thriller.plugin.txt": {"ThrillerTaunt"},
 }
 # Patches without a check of their own: the code that must be at the place, and the function that is called

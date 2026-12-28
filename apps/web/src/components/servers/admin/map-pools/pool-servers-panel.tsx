@@ -10,7 +10,7 @@ import {
 } from "@hype/contracts/staff-map-pools";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { Spinner } from "@hype/ui/components/spinner";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState } from "react";
 
@@ -18,13 +18,13 @@ import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { RelativeTime } from "@/components/site/relative-time";
-import { api, errorMessage } from "@/lib/api-client";
+import { ApiError, api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { LeaveGuard } from "../leave-guard";
 import { templateHref } from "../server-links";
 import { ServerPlaceName } from "../server-place-name";
 import { FlaggedMapList } from "./pool-map-flags";
-import { POOLS_API, useKeepPool } from "./pool-queries";
+import { POOLS_API, poolListQuery, useKeepPool } from "./pool-queries";
 import {
 	assignText,
 	playedPoolId,
@@ -119,6 +119,7 @@ export function PoolServersPanel({
 	pool: MapPool;
 }) {
 	const keep = useKeepPool();
+	const queryClient = useQueryClient();
 	/** What was ticked or cleared here and is not saved yet. */
 	const [ticked, setTicked] = useState<Record<string, boolean>>({});
 	const names = new Map(list.items.map((item) => [item.id, item.name]));
@@ -137,9 +138,17 @@ export function PoolServersPanel({
 		mutationFn: () =>
 			api.put<MapPool>(`${POOLS_API}/${pool.id}/servers`, {
 				serverIds: servers.filter(isOn).map((server) => server.id),
+				was: servers
+					.filter((server) => server.poolId === pool.id)
+					.map((server) => server.id),
 			}),
-		onError: (error) =>
-			toast.error(errorMessage(error, "Could not save the servers")),
+		onError: (error) => {
+			// Load what the other staff member saved, so the next try starts from it.
+			if (error instanceof ApiError && error.code === "POOL_CHANGED") {
+				queryClient.invalidateQueries({ queryKey: poolListQuery.queryKey });
+			}
+			toast.error(errorMessage(error, "Could not save the servers"));
+		},
 		onSuccess: async (saved) => {
 			await keep(saved);
 			setTicked({});

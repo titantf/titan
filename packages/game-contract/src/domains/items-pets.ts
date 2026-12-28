@@ -121,6 +121,12 @@ export const PetSlotSchema = z.object({
 	skin: z.number().int().min(0),
 	/** Its number in `configs/pets.cfg`. */
 	species: PetSpeciesNumber,
+	/** What it fights other pets with (#3611); it does nothing to players. */
+	stats: z.object({
+		attack: z.number().int().min(1),
+		defence: z.number().int().min(1),
+		health: z.number().int().min(1),
+	}),
 	/** The words of the title over it (#1949); empty: none. */
 	title: z.string(),
 	/** Colour of the title, "RRGGBB"; empty: none. */

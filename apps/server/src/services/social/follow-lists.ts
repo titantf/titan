@@ -16,6 +16,7 @@ import { type AuthorSummary, loadAuthors } from "./authors";
 import { SocialError, socialForbidden } from "./errors";
 import { followeeIds } from "./follows";
 import { canViewFriends, friendCount } from "./friends";
+import { rememberLarge } from "./large-counts";
 import { canViewProfile, loadProfileDoc } from "./profiles";
 import type { Viewer } from "./viewer";
 
@@ -27,6 +28,12 @@ interface FollowRow {
 	followeeId: ObjectId;
 	followerId: ObjectId;
 }
+
+const followerCount = rememberLarge((userId) =>
+	FollowModel.countDocuments({
+		followeeId: new mongoose.Types.ObjectId(userId),
+	})
+);
 
 /** The two counts are public; `friends` is null when the viewer may not see it. */
 export async function followCounts(
@@ -51,7 +58,7 @@ export async function followCounts(
 	}
 	const { userId } = profile;
 	const [followers, following, friends] = await Promise.all([
-		FollowModel.countDocuments({ followeeId: userId }),
+		followerCount(String(userId)),
 		FollowModel.countDocuments({ followerId: userId }),
 		canViewFriends(profile, viewer).then((shown) =>
 			shown ? friendCount(userId) : null

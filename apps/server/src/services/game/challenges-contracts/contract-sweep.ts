@@ -9,7 +9,8 @@
 //   its claim and never pays a late fee;
 // - an entry fee (#214) comes back when nothing of the run was ever counted.
 // Each run is claimed with a conditional update in its own transaction, so a
-// concurrent or repeated sweep never charges twice.
+// concurrent or repeated sweep never charges twice. A run that fails does not
+// stop the others: the sweep throws at the end, and the next one tries it again.
 import { CONTRACT_GRACE_SECONDS } from "@hype/contracts/contract-time";
 import { ContractRunModel, type mongoose, NotificationModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -19,6 +20,7 @@ import {
 	DEFAULT_CONTRACT_TIME_LIMIT_SECONDS,
 } from "@hype/game-contract";
 
+import { Failures } from "../../../lib/failures";
 import { releasePlayerSlots } from "../../player-contracts/slots";
 import { isUntouched, returnEntryFee } from "./contract-entry-fee";
 import {
@@ -133,7 +135,12 @@ async function chargeOverdue(
 }
 
 /** Unfinished job / class runs past their grace time: overdue + fee. */
-async function sweepLate(now: Date, limit: number, result: OverdueResult) {
+async function sweepLate(
+	now: Date,
+	limit: number,
+	result: OverdueResult,
+	failures: Failures
+) {
 	const candidates = await ContractRunModel.find(
 		{
 			acceptedAt: {
@@ -150,7 +157,8 @@ async function sweepLate(now: Date, limit: number, result: OverdueResult) {
 	for (const run of candidates) {
 		const info = infos.get(String(run.contractId));
 		const category = categoryOf(run.category);
-		if (!(run.userId && run.acceptedAt) || category === "side") {
+		const { userId } = run;
+		if (!(userId && run.acceptedAt) || category === "side") {
 			continue;
 		}
 		const { graceEndsAt } = runClock(run.acceptedAt, {
@@ -161,12 +169,11 @@ async function sweepLate(now: Date, limit: number, result: OverdueResult) {
 			continue;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction per run
-		const charged = await chargeOverdue(
-			{ ...run, userId: run.userId },
-			info,
-			now
+		const charged = await failures.run(
+			{ action: "contracts.overdue_failed", runId: String(run._id) },
+			() => chargeOverdue({ ...run, userId }, info, now)
 		);
-		if (charged !== null) {
+		if (typeof charged === "number") {
 			result.marked += 1;
 			if (charged > 0) {
 				result.charged += 1;
@@ -188,7 +195,12 @@ async function expirePaidSide(runId: Id, now: Date): Promise<boolean> {
 }
 
 /** Unfinished side runs past their deadline: expired, nothing charged. */
-async function sweepSide(now: Date, limit: number, result: OverdueResult) {
+async function sweepSide(
+	now: Date,
+	limit: number,
+	result: OverdueResult,
+	failures: Failures
+) {
 	const candidates = await ContractRunModel.find(
 		{ acceptedAt: { $lt: now }, category: "side", status: "active" },
 		{ acceptedAt: 1, contractId: 1, entryFee: 1 }
@@ -220,9 +232,11 @@ async function sweepSide(now: Date, limit: number, result: OverdueResult) {
 	}
 	for (const run of due.filter((r) => r.entryFee)) {
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction per run
-		if (await expirePaidSide(run._id, now)) {
-			result.expired += 1;
-		}
+		const done = await failures.run(
+			{ action: "contracts.expire_failed", runId: String(run._id) },
+			() => expirePaidSide(run._id, now)
+		);
+		result.expired += done ? 1 : 0;
 	}
 }
 
@@ -236,7 +250,9 @@ export async function sweepOverdueContracts(
 		expired: 0,
 		marked: 0,
 	};
-	await sweepSide(now, limit, result);
-	await sweepLate(now, limit, result);
+	const failures = new Failures();
+	await sweepSide(now, limit, result, failures);
+	await sweepLate(now, limit, result, failures);
+	failures.throwIfAny("contracts that ran out could not be closed");
 	return result;
 }

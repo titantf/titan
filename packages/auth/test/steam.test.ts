@@ -9,6 +9,7 @@ import {
 	beforeEach,
 	describe,
 	expect,
+	spyOn,
 	test,
 } from "bun:test";
 
@@ -101,6 +102,22 @@ describe("steam sign-in", () => {
 		const s = await begin();
 		const res = await callback(s, {}, "");
 		expect(errorOf(res)).toBe("steam_state_mismatch");
+	});
+
+	test("a refused return leaves one line in the log, without the SteamID", async () => {
+		const { logger } = await auth.$context;
+		const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+		try {
+			await callback(await begin(), {}, "");
+			steam.verdict = "is_valid:false";
+			await callback(await begin());
+			expect(warn.mock.calls.map(([message]) => message)).toEqual([
+				"steam callback refused: steam_state_mismatch",
+				"steam callback refused: steam_verification_failed",
+			]);
+		} finally {
+			warn.mockRestore();
+		}
 	});
 
 	test("rejects a state cookie from another sign-in", async () => {
@@ -391,6 +408,69 @@ describe("sign-in errors land on a page that shows them", () => {
 		expect(res.headers.get("location")).toBe(
 			"/login?callbackURL=%2Fafter&error=steam_verification_failed"
 		);
+	});
+});
+
+// Two tabs, or the website and the launcher, which opens the same browser.
+describe("more than one sign-in open in one browser (#3648)", () => {
+	/** The state cookie an answer sets, or undefined when it leaves it alone. */
+	const stateCookie = (res: Response) =>
+		res.headers
+			.getSetCookie()
+			.map((line) => line.split(";")[0] ?? "")
+			.find((pair) => pair.includes("steam_state="));
+
+	for (const order of ["first", "second"] as const) {
+		test(`both finish when the ${order} one comes back first`, async () => {
+			const a = await begin("/a");
+			const b = await begin("/b", a.cookie);
+			const [one, two] = order === "first" ? [a, b] : [b, a];
+			const pages = order === "first" ? ["/a", "/b"] : ["/b", "/a"];
+
+			const res = await callback(one, {}, b.cookie);
+			expect(res.headers.get("location")).toBe(pages[0] ?? "");
+			const left = stateCookie(res) ?? "";
+			expect(left).not.toContain(one.state);
+			expect(left).toContain(two.state);
+
+			const last = await callback(two, {}, left);
+			expect(last.headers.get("location")).toBe(pages[1] ?? "");
+			expect(last.headers.get("set-cookie") ?? "").toContain("session_token");
+			expect(stateCookie(last)?.endsWith("steam_state=")).toBe(true);
+		});
+	}
+
+	test("a state still works once", async () => {
+		const a = await begin("/a");
+		const b = await begin("/b", a.cookie);
+		await callback(a, {}, b.cookie);
+		// The browser sends the old cookie again, with both states in it.
+		const again = await callback(a, {}, b.cookie);
+		expect(errorOf(again)).toBe("steam_state_expired");
+	});
+
+	test("a return started elsewhere is refused and ends no other sign-in", async () => {
+		const mine = await begin("/mine");
+		const foreign = await begin("/foreign");
+		const refused = await callback(foreign, {}, mine.cookie);
+		expect(errorOf(refused)).toBe("steam_state_mismatch");
+		expect(stateCookie(refused)).toBeUndefined();
+		const res = await callback(mine);
+		expect(res.headers.get("location")).toBe("/mine");
+	});
+
+	test("the cookie keeps the last five", async () => {
+		const first = await begin("/first");
+		let last = first;
+		for (let i = 0; i < 5; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: each start sends the cookie of the one before
+			last = await begin(`/${i}`, last.cookie);
+		}
+		expect(errorOf(await callback(first, {}, last.cookie))).toBe(
+			"steam_state_mismatch"
+		);
+		const res = await callback(last);
+		expect(res.headers.get("location")).toBe("/4");
 	});
 });
 

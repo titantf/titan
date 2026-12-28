@@ -9,6 +9,7 @@ import { addContractTrophiesOnce } from "../services/game/challenges-contracts/r
 import { seedRankContractsOnce } from "../services/game/challenges-contracts/rank-contracts-seed";
 import { seedSideContractsOnce } from "../services/game/challenges-contracts/side-contracts-seed";
 import { hireSweepJob } from "../services/hire/jobs";
+import { partnerXpHeldJob } from "../services/partner-xp/jobs";
 import { playerContractsLifecycleJob } from "../services/player-contracts/jobs";
 import {
 	broadcastRestock,
@@ -308,4 +309,5 @@ export const progressionJobs: Job[] = [
 	seasonRolloverJob,
 	seasonPassJob,
 	seasonGoalJob,
+	partnerXpHeldJob,
 ];

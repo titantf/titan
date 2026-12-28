@@ -10,7 +10,7 @@ import { RememberedList } from "@/components/site/remembered-list";
 import { NewHere, SectionVisit } from "@/components/site/section-visit";
 import { useMe } from "@/hooks/use-me";
 import { CursorList, useCursorList } from "./cursor-list";
-import { formatDateTime, padTicket } from "./format";
+import { countLabel, formatDateTime, padTicket } from "./format";
 import {
 	HistoryControls,
 	type HistoryFilter,
@@ -33,6 +33,27 @@ const WHO: HistoryFilter<WonWho> = {
 	param: "who",
 };
 
+/** Who won, at the end of the row; on a phone a winner has a line of their own. */
+function LotteryOutcome({ lottery }: { lottery: LotteryHistoryItem }) {
+	if (!lottery.winner) {
+		return (
+			<span className="ml-auto text-muted-foreground text-sm">
+				{lottery.rolledOver ? "No tickets, rolled over" : "No winner"}
+			</span>
+		);
+	}
+	return (
+		<span className="ml-auto flex items-center gap-2 text-sm max-sm:order-2">
+			<UserChip user={lottery.winner} />
+			{lottery.winningTicket ? (
+				<Badge className="tabular-nums" variant="outline">
+					{padTicket(lottery.winningTicket)}
+				</Badge>
+			) : null}
+		</span>
+	);
+}
+
 /**
  * Drawn lotteries, newest or oldest first, searchable by winner (name or
  * SteamID) or lottery number; signed in, "Won by me" keeps your wins.
@@ -53,7 +74,7 @@ export function LotteryHistory() {
 					filter={WHO}
 					noun={["lottery", "lotteries"]}
 					path={PATH}
-					placeholder="Search by winner, SteamID or #lottery number"
+					placeholder="Winner, SteamID or #number"
 					showFilter={Boolean(me)}
 					total={list.first?.total}
 					view={view}
@@ -80,31 +101,11 @@ export function LotteryHistory() {
 												<span className="inline-flex items-center gap-1 tabular-nums">
 													<Credits cents={l.pot} />
 												</span>
-												<span className="text-muted-foreground text-xs">
+												<span className="text-muted-foreground text-xs max-sm:order-1">
 													{l.endedAt ? formatDateTime(l.endedAt) : ""} ·{" "}
-													<Num value={l.ticketCount} /> tickets
+													{countLabel(l.ticketCount, "ticket", "tickets")}
 												</span>
-												<span className="ml-auto flex items-center gap-2 text-sm">
-													{l.winner ? (
-														<>
-															<UserChip user={l.winner} />
-															{l.winningTicket ? (
-																<Badge
-																	className="tabular-nums"
-																	variant="outline"
-																>
-																	{padTicket(l.winningTicket)}
-																</Badge>
-															) : null}
-														</>
-													) : (
-														<span className="text-muted-foreground">
-															{l.rolledOver
-																? "No tickets, rolled over"
-																: "No winner"}
-														</span>
-													)}
-												</span>
+												<LotteryOutcome lottery={l} />
 											</div>
 											{l.items.length > 0 ? (
 												<ItemStrip

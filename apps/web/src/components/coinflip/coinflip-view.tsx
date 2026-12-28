@@ -140,6 +140,30 @@ function JoinBar({
 	);
 }
 
+/** Instead of the lobby, when there is none to show. */
+function Notice({ children }: { children: string }) {
+	return (
+		<Card>
+			<CardContent className="py-10 text-center text-muted-foreground">
+				{children}
+			</CardContent>
+		</Card>
+	);
+}
+
+const isNotFound = (error: unknown): boolean =>
+	error instanceof ApiError && error.status === 404;
+
+/**
+ * A flip that is cancelled or that nobody joined in time is deleted, and its
+ * host is paid back. The query keeps the open lobby it loaded before.
+ */
+const isGone = (cf: CoinflipDetail, error: unknown): boolean =>
+	!cf.ended && isNotFound(error);
+
+const goneText = (number: number, isHost: boolean): string =>
+	`Coinflip #${number} is no longer open. ${isHost ? "You got back what you" : "The host got back what they"} put in.`;
+
 export function CoinflipView({
 	number,
 	initial,
@@ -213,9 +237,7 @@ export function CoinflipView({
 		if (query.isPending) {
 			return <Skeleton className="h-64" />;
 		}
-		const missing =
-			query.error instanceof ApiError && query.error.status === 404;
-		if (query.error && !missing) {
+		if (query.error && !isNotFound(query.error)) {
 			return (
 				<QueryError
 					error={query.error}
@@ -224,13 +246,10 @@ export function CoinflipView({
 				/>
 			);
 		}
-		return (
-			<Card>
-				<CardContent className="py-10 text-center text-muted-foreground">
-					Coinflip lobby not found.
-				</CardContent>
-			</Card>
-		);
+		return <Notice>Coinflip lobby not found.</Notice>;
+	}
+	if (isGone(cf, query.error)) {
+		return <Notice>{goneText(cf.number, isHost)}</Notice>;
 	}
 
 	if (!(cf.ended || live)) {

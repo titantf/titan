@@ -52,12 +52,12 @@ void ChaosFx_HookAll()
 
 static bool ChaosFx_IsDefender(int client)
 {
-	return IsClientInGame(client) && !IsFakeClient(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red);
+	return IsClientInGame(client) && !IsFakeClient(client) && GetClientTeam(client) == Mvm_HumanTeam();
 }
 
 static bool ChaosFx_IsRobot(int client)
 {
-	return IsClientInGame(client) && IsFakeClient(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue);
+	return IsClientInGame(client) && IsFakeClient(client) && GetClientTeam(client) == Mvm_RobotTeam();
 }
 
 /** Effects that stay on the player end with Chaos (conditions run out on their own), also on who is a spectator by now. */
@@ -112,15 +112,20 @@ static void ChaosFx_TickDefender(int client, bool crits, bool uber)
 	}
 	if (Chaos_RedHas(CHAOS_RED_GRAVITY))
 	{
-		SetEntityGravity(client, CHAOS_RED_GRAVITY_SCALE);
+		// Who is lower already stays there: an Anomaly holds them (#3260). 0.0 is normal.
+		float gravity = GetEntityGravity(client);
+		if (gravity <= 0.0 || gravity > CHAOS_RED_GRAVITY_SCALE)
+		{
+			SetEntityGravity(client, CHAOS_RED_GRAVITY_SCALE);
+		}
 	}
 	if (crits)
 	{
-		TF2_AddCondition(client, TFCond_CritCanteen, CHAOS_RED_CRITS_LENGTH);
+		BuffsKeep_Give(client, TFCond_CritCanteen, CHAOS_RED_CRITS_LENGTH);
 	}
 	if (uber)
 	{
-		TF2_AddCondition(client, TFCond_UberchargedCanteen, CHAOS_RED_UBER_LENGTH);
+		BuffsKeep_Give(client, TFCond_UberchargedCanteen, CHAOS_RED_UBER_LENGTH);
 	}
 }
 
@@ -160,6 +165,22 @@ static void ChaosFx_Heal(int client, float share)
 	{
 		SetEntityHealth(client, healed);
 	}
+}
+
+/** A new tank (entities.sp): Power Surge counts against it too (#3939). */
+void ChaosFx_HookTank(int tank)
+{
+	SDKHook(tank, SDKHook_OnTakeDamage, ChaosFx_OnTankDamage);
+}
+
+public Action ChaosFx_OnTankDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+{
+	if (!g_bChaosOn || g_iChaosSurge == 0 || attacker < 1 || attacker > MaxClients || !ChaosFx_IsDefender(attacker))
+	{
+		return Plugin_Continue;
+	}
+	damage *= Chaos_BoostFactor(g_iChaosSurge);
+	return Plugin_Changed;
 }
 
 public Action ChaosFx_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)

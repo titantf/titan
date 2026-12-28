@@ -18,6 +18,7 @@ import {
 	RconCommandModel,
 } from "@hype/db";
 
+import { postToFeed } from "../discord-feeds/post";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import {
 	addChristmasEvent,
@@ -95,7 +96,8 @@ test("an event that starts is told once on every server that is on", async () =>
 		startAt: new Date(Date.now() - 30_000),
 		title: "Raid night",
 	});
-	const post = () => Promise.resolve("sent" as const);
+	const post: typeof postToFeed = (feed, key, body, options) =>
+		postToFeed(feed, key, body, options, { webhook: null });
 	await Promise.all([
 		reportLiveNow(new Date(), post),
 		reportLiveNow(new Date(), post),

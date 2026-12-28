@@ -5,9 +5,10 @@
  * segment). Request schemas come from `validate()` (zod → JSON Schema), auth
  * from `requireUser` / `requireRole()`, the `Idempotency-Key` header from
  * `idempotent()`, and optional summaries / response schemas (and the request
- * body of a route that parses it itself: `describe({ request })`) from
- * `describe()`. Nothing in the route files has to change; adding
- * `describe({ summary, response })` makes a route's entry richer. Auth
+ * body or query of a route that parses it itself: `describe({ request })`,
+ * `describe({ query })`) from `describe()`. Nothing in the route files has to
+ * change; adding `describe({ summary, response })` makes a route's entry
+ * richer. Auth
  * middleware mounted with `.use()` on a sub-router (`.use(requireUser)`,
  * `.use("*", requireRole("admin"))`, the game API's server-token check)
  * applies to the routes registered after it under its prefix, including the
@@ -28,7 +29,7 @@ import type { StaffAccessKey } from "@hype/contracts/staff-access";
 import type { Hono } from "hono";
 import { type ZodType, z } from "zod";
 import { AUTH_OPENAPI_PATHS } from "./openapi-auth";
-
+import { SECURITY_SCHEMES } from "./openapi-security";
 import {
 	type RouteDescription,
 	type RouteMeta,
@@ -199,7 +200,7 @@ function buildOperation(path: string, method: string, op: Operation) {
 	const pathParams = [...path.matchAll(PARAM_RE)].map((m) => m[1] ?? "");
 	const parameters = [
 		...objectParams(op.inputs.param, "path", pathParams),
-		...objectParams(op.inputs.query, "query", []),
+		...objectParams(op.inputs.query ?? op.description.query, "query", []),
 		...objectParams(op.inputs.header, "header", []),
 	];
 	if (op.idempotent) {
@@ -384,27 +385,7 @@ export function generateOpenApi(
 	return {
 		components: {
 			schemas: { Error: ERROR_SCHEMA, ...schemas },
-			securitySchemes: {
-				bearer: {
-					description:
-						"Machine token (`Authorization: Bearer …`): JOBS_SECRET, CI_PATCH_SECRET, DISCORD_API_KEY, SUPPORT_RSS_TOKEN or the trade bot's signed token, depending on the route.",
-					scheme: "bearer",
-					type: "http",
-				},
-				gameServer: {
-					description:
-						"Game API v1 server token (`Authorization: Bearer gs_…`), issued per game server in /admin/servers.",
-					scheme: "bearer",
-					type: "http",
-				},
-				session: {
-					description:
-						"Better Auth session cookie (`hype.session_token`), set by Steam sign-in.",
-					in: "cookie",
-					name: "hype.session_token",
-					type: "apiKey",
-				},
-			},
+			securitySchemes: SECURITY_SCHEMES,
 		},
 		info,
 		openapi: "3.1.0",

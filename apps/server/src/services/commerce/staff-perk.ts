@@ -15,18 +15,20 @@
 //  3. either `plusUntil` is not later than what the grant gives (its expiry,
 //     or the lifetime date for a permanent role), or nothing of their own is
 //     on record (no Donation, no promotion or trial claim, no Titan Plus
-//     coupon claim). The second half covers a role whose end date was moved
-//     earlier after the perk had been applied.
+//     coupon claim, no used Titan+ pass). The second half covers a role whose
+//     end date was moved earlier after the perk had been applied.
 import { staffRoleQuery } from "@hype/auth";
 import {
 	CouponClaimModel,
 	CouponModel,
 	DonationModel,
+	ItemHistoryModel,
 	PLUS_LIFETIME,
 	PlusSubscriptionModel,
 	ProfileModel,
 	PromotionClaimModel,
 	RoleGrantModel,
+	StoreItemModel,
 	UserModel,
 } from "@hype/db";
 
@@ -79,21 +81,52 @@ export async function plusCouponClaims(userIds: Id[]) {
 	});
 }
 
-/** Players with a Titan Plus record of their own (payment, grant, trial, coupon). */
+/**
+ * Titan+ passes these players used from their inventory (`applyPlusGift` in
+ * services/inventory/use.ts): who and when, one month each. The use itself
+ * only moves `plusUntil`; the item's history keeps it for good.
+ */
+export async function plusPassUses(userIds: Id[]) {
+	const passes = await StoreItemModel.find(
+		{ function: { $regex: "Item_Gift.*Plus" } },
+		{ _id: 1 }
+	).lean<{ _id: ObjectId }[]>();
+	if (passes.length === 0) {
+		return [];
+	}
+	const uses = await ItemHistoryModel.find(
+		{
+			event: "used",
+			fromUserId: { $in: userIds },
+			itemId: { $in: passes.map((p) => p._id) },
+			via: "applied",
+		},
+		{ at: 1, fromUserId: 1 }
+	).lean<{ at: Date; fromUserId: ObjectId }[]>();
+	return uses.map((u) => ({
+		at: u.at,
+		months: 1,
+		userId: String(u.fromUserId),
+	}));
+}
+
+/** Players with a Titan Plus record of their own (payment, grant, trial, coupon, pass). */
 async function usersWithOwnPlus(userIds: Id[]): Promise<Set<string>> {
 	if (userIds.length === 0) {
 		return new Set();
 	}
 	const filter = { userId: { $in: userIds } };
-	const [donors, claimers, coupons] = await Promise.all([
+	const [donors, claimers, coupons, passes] = await Promise.all([
 		DonationModel.distinct("userId", filter),
 		PromotionClaimModel.distinct("userId", filter),
 		plusCouponClaims(userIds),
+		plusPassUses(userIds),
 	]);
 	return new Set([
 		...donors.map(String),
 		...claimers.map(String),
 		...coupons.map((c) => c.userId),
+		...passes.map((p) => p.userId),
 	]);
 }
 

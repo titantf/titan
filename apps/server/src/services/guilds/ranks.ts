@@ -16,6 +16,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { dropGuildPlots } from "../farm/guild-plots";
+import { guildLeavesStadiums } from "../inventory/pets/stadium-exits";
 import { guildChatDeleted } from "../social/groups/guild-hooks";
 import { shareGuildMoment } from "../social/moment-events";
 import { clearCache } from "../stats/cache";
@@ -39,6 +40,7 @@ import {
 	targetMember,
 } from "./guards";
 import { afterMembershipChange, GUILD_LIST_CACHE } from "./stats";
+import { keepInEndedWeeks } from "./week-leavers";
 
 const KICK_TEXT: Record<GuildRank, string> = {
 	member: "remove members",
@@ -196,6 +198,7 @@ export async function kickMember(
 			throw rankTooLow(KICK_TEXT[target.rank]);
 		}
 		await removeMember(f, target, session);
+		await keepInEndedWeeks(f._id, target, session);
 		await logGuildEvent(
 			f._id,
 			"kicked",
@@ -236,6 +239,7 @@ export async function leaveGuild(
 			);
 		}
 		await removeMember(f, self, session);
+		await keepInEndedWeeks(f._id, self, session);
 		await logGuildEvent(f._id, "left", { userId: self.userId }, session);
 		await dropInvitesOf(f._id, self.userId, session);
 		return f;
@@ -286,6 +290,8 @@ export async function deleteGuild(
 	);
 	// Its land in the farm world is free again; shares of ripe crops stay.
 	await dropGuildPlots({ guildId: guild._id }, session);
+	// Its pet stadiums are free, and every pet comes home (#3613).
+	await guildLeavesStadiums(guild._id, session);
 	await guildChatDeleted(
 		guild._id,
 		members.map((m) => m.userId),
@@ -297,6 +303,8 @@ export async function deleteGuild(
 		members
 			.filter((m) => String(m.userId) !== ownerId)
 			.map((m) => ({
+				// Its own page is gone.
+				href: "/guilds",
 				message,
 				recipientId: m.userId,
 				tag: guild.tag,

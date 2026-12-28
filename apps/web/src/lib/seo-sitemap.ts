@@ -3,6 +3,8 @@
 // section pages and their dates, and the XML. The routes are
 // app/sitemap.xml/route.ts (the index) and app/sitemap/[name]/route.ts (one
 // file); the data comes from lib/seo-sitemap-data.ts.
+import { petPagePath } from "@hype/contracts/pets/picture";
+import { EGG_SPECIES } from "@hype/contracts/pets/species";
 import {
 	type SeoSitemapChunk,
 	SITEMAP_COLLECTIONS,
@@ -116,6 +118,7 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/leaderboards/missions": ["/leaderboards/missions/runs"],
 	"/titles": [TITLES_PAGES.weekly.path],
 	"/market": ["/market/bundles"],
+	"/pets": EGG_SPECIES.map(petPagePath),
 	"/shop": [SHOP_SEASONAL_PATH],
 	"/supply": ["/supply/exclusives", "/supply/stock"],
 	"/updates": ["/blog"],

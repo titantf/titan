@@ -26,6 +26,7 @@ import { savedStaffAccess } from "../services/core/staff-access";
 import { ownFlairRefOf } from "../services/flair/ref";
 import { activeDoubleXp } from "../services/game/economy/double-xp";
 import { newCopyCount } from "../services/inventory/new-copies";
+import { withoutDownServer } from "../services/social/down-server";
 import { playingOf } from "../services/social/playing";
 import { activeWelcomeBoost } from "../services/welcome-boost/active";
 import { accountDataRoutes } from "./core/account-data";
@@ -73,6 +74,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		contributors,
 		doubleXp,
 		newItems,
+		playing,
 		staffAccess,
 		unreadNotifications,
 		unviewedNotifications,
@@ -83,6 +85,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		activeDoubleXp(user.id),
 		// The count on the Inventory row (#226).
 		newCopyCount(user.id),
+		// The launcher's "Playing on" line (#758): the game session's status.
+		profile ? withoutDownServer(profile).then(playingOf) : null,
 		// Players never see it: the menus of the staff console need it (#498).
 		gate ? savedStaffAccess() : null,
 		NotificationModel.countDocuments({ read: false, recipientId: user.id }),
@@ -114,8 +118,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		level,
 		levelProgress: progress,
 		newItems,
-		// The launcher's "Playing on" line (#758): the game session's status.
-		playing: profile ? playingOf(profile) : null,
+		playing,
 		plus,
 		profile: profile ? toMeProfileDto(profile) : null,
 		...rebirthsOf(profile),

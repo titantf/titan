@@ -429,7 +429,7 @@ WaveSchedule
 		WaveSpawn
 		{
 			Name	scout_wave_2_support_pistol
-			WaitForAllDead	soldier_wave_2_rocket_lib
+			WaitForAllDead	soldier_wave_3_rocket_lib
 			TotalCurrency	0
 			TotalCount	6
 			MaxActive	6
@@ -986,7 +986,7 @@ WaveSchedule
 		}
 		WaveSpawn
 		{
-			Name	scouts_wave_7
+			Name	giant_scouts_wave_7
 			TotalCurrency	200
 			TotalCount	4
 			MaxActive	2

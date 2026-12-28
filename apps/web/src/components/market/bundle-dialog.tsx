@@ -18,6 +18,7 @@ import {
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemFullName } from "@/components/inventory/item-full-name";
 import { ItemTile } from "@/components/items/item-tile";
+import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { PetBrief } from "@/components/pets/pet-brief";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { useT } from "@/i18n/provider";
@@ -48,6 +49,9 @@ export function BundleItems({ contents }: { contents: BoxContent[] }) {
 							<p className="truncate text-muted-foreground text-xs">
 								{item.type}
 							</p>
+						) : null}
+						{item ? (
+							<MvmOnlyBadge className="h-4 px-1.5 text-[10px]" item={item} />
 						) : null}
 						<PetBrief pet={item?.pet} />
 					</div>
@@ -98,7 +102,7 @@ export function BundleDialog({
 								<CurrencyAmount amount={box.price} currency="credits" />.
 							</DialogDescription>
 						</DialogHeader>
-						<div className="-mx-1 max-h-[min(55dvh,32rem)] overflow-y-auto px-1">
+						<div className="-mx-1 max-h-[min(55dvh,32rem)] overflow-y-auto px-1 max-md:max-h-none max-md:shrink-0 max-md:overflow-visible">
 							<QueryState
 								empty={
 									<p className="py-6 text-center text-muted-foreground text-sm">

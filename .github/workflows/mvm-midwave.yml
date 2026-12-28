@@ -1,16 +1,25 @@
 # Players who join, leave, come back and go to the spectators in the middle of an MvM wave (titantf/titan#2760 to #2771,
-# #2804), on a real TF2 server with bots: cash, Fast mode, perks, robot scaling, No Respawns, Hardcore, low gravity and
-# invalid runs. The runner is the server: no players, gone when the job ends. It downloads the whole game (about 14 GB),
+# #2804) and modes voted on or off (#3255 to #3257), on a real TF2 server with bots: cash, Fast mode, perks, robot
+# scaling, No Respawns, Hardcore, low gravity, Chaos, invalid runs and runs that are not ranked. The runner is the server: no players, gone when the job ends. It downloads the whole game (about 14 GB),
 # so it runs only when that code changes, or by hand. Steps: game/tests/mvm-midwave.sh.
+#
+# `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
 name: MvM players in the middle of a wave
 
 on:
   workflow_dispatch:
+    inputs:
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
   push:
     branches: [main]
     paths:
       - game/tests/mvm-midwave*
+      - game/tf/addons/sourcemod/scripting/titan-mvm/chaos.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/chaos-effects.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/chaos-mission.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/fast.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/mods.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/mods-respawn.sp
@@ -18,6 +27,7 @@ on:
       - game/tf/addons/sourcemod/scripting/titan-mvm/perks-effects.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/perks-menu.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/scale-spend.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/times.sp
       - .github/workflows/mvm-midwave.yml
 
 permissions:
@@ -37,6 +47,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
       - name: Bots on a server
         run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/mvm-midwave.sh "$RUNNER_TEMP/mvm-midwave"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

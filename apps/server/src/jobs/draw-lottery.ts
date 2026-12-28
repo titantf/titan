@@ -12,7 +12,7 @@ export const job = defineJob({
 	name: "draw-lottery",
 	onTheMinute: true,
 	partFailed:
-		"After the weekly lottery draw, some players still have their old Lucky Coins. It tries them again every hour.",
+		"After the weekly lottery draw, some players still have their old Lucky Coins, or a game with Lucky Coins in it could not be ended. The wallets are tried again every hour.",
 	async run(ctx) {
 		const result = await drawDueLotteries();
 		ctx.log("lottery draw finished", {

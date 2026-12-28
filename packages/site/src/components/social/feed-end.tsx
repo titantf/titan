@@ -3,12 +3,14 @@
 import { Button } from "@hype/ui/components/button";
 import { useEffect, useRef } from "react";
 import { MoreSkeleton } from "@/components/site/load-more";
+import { useMoreByButton } from "@/components/updates/more-by-button";
 import { watchEnd } from "@/lib/scroll-area";
 
 /**
  * The end of the feed: the next page loads on its own as the reader nears
  * the last post (#353), with "Load more" kept for keyboards and for a page
- * that failed; then the note that the last post is shown.
+ * that failed or goes on below the feed (`MoreByButton`); then the note that
+ * the last post is shown.
  */
 export function FeedEnd({
 	hasMore,
@@ -30,7 +32,8 @@ export function FeedEnd({
 	const sentinel = useRef<HTMLDivElement>(null);
 	const more = useRef(onMore);
 	more.current = onMore;
-	const watching = hasMore && !loading && !failed;
+	const byButton = useMoreByButton();
+	const watching = hasMore && !(loading || failed || byButton);
 
 	// Watched inside the box that scrolls the feed (the window when none
 	// does). Set up again after each page, so a sentinel still in view asks

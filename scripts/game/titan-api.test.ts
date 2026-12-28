@@ -372,7 +372,7 @@ describe("titan-api r4 fixes (source pins)", () => {
 		const handle = body("Sync_HandleBatch");
 		const tail = handle.slice(handle.lastIndexOf("Sync_ApplyTuning(config)"));
 		expect(tail).toMatch(
-			/if \(g_bLastBatchFull\)\s*\{\s*g_bFlushRequested = true;/u
+			/if \(lane == LANE_MAIN && g_bLastBatchFull\)\s*\{\s*g_bFlushRequested = true;/u
 		);
 		expect(tail.match(/g_bFlushRequested = true/gu)).toHaveLength(1);
 	});

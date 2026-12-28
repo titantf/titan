@@ -10,7 +10,6 @@ import {
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
-
 import { useHuntInMenu } from "@/components/hunt/use-hunt-menu";
 import {
 	ICON_BOX,
@@ -31,6 +30,7 @@ import {
 	type FestiveNavId,
 	festiveNavAt,
 } from "@/lib/festive-nav";
+import { optionalPart } from "@/lib/optional-part";
 
 import { IntentLink } from "./intent-link";
 import { newDot, newWord, SpokenCount } from "./nav-row-parts";
@@ -38,14 +38,17 @@ import { newDot, newWord, SpokenCount } from "./nav-row-parts";
 // Every page ships the menu, so the drawings are a chunk of their own that
 // loads with the first row that shows one (#2280).
 const CalendarArt = dynamic(
-	() => import("./festive-art").then((m) => m.CalendarArt),
+	() => optionalPart(import("./festive-art").then((m) => m.CalendarArt)),
 	{ ssr: false }
 );
-const HuntArt = dynamic(() => import("./festive-art").then((m) => m.HuntArt), {
-	ssr: false,
-});
+const HuntArt = dynamic(
+	() => optionalPart(import("./festive-art").then((m) => m.HuntArt)),
+	{
+		ssr: false,
+	}
+);
 const PresentArt = dynamic(
-	() => import("./festive-art").then((m) => m.PresentArt),
+	() => optionalPart(import("./festive-art").then((m) => m.PresentArt)),
 	{ ssr: false }
 );
 

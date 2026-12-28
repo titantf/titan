@@ -78,3 +78,43 @@ describe("map objectives in the plugin and the API", () => {
 		}
 	});
 });
+
+describe("Jump maps", () => {
+	const plugins = join(LAW, "../../..");
+	const jump = 'Titan_MapStarts("jump_")';
+	const functionBody = (file: string, name: string) => {
+		const text = readFileSync(join(plugins, file), "utf8");
+		const from = text.indexOf(`${name}(`);
+		expect(from).toBeGreaterThan(-1);
+		return text.slice(from, text.indexOf("\n}", from));
+	};
+
+	test("the end of a course is no captured point: a class change sends it again", () => {
+		for (const [file, name, count] of [
+			[
+				"titan-law/objective.sp",
+				"void Objective_PointCaptured",
+				"LAW_CAPTURE_POINT",
+			],
+			[
+				"titan-economy/stats.sp",
+				"void Event_StatsPointCaptured",
+				"Progression_Stat",
+			],
+		] as const) {
+			const text = functionBody(file, name);
+			expect(text.indexOf(jump)).toBeGreaterThan(-1);
+			expect(text.indexOf(jump)).toBeLessThan(text.indexOf(count));
+		}
+	});
+
+	test("no contract asks for a capture there", () => {
+		const text = functionBody(
+			"include/titan/law/map.inc",
+			"LawMapMode Law_ReadMapMode"
+		);
+		expect(text).toContain(jump);
+		expect(text.indexOf(jump)).toBeLessThan(text.indexOf("aot_objective"));
+		expect(pluginNeeds("capture_point")).not.toContain("none");
+	});
+});

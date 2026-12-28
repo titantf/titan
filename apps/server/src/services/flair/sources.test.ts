@@ -229,6 +229,34 @@ describe("earned", () => {
 		expect(await ownedIds(steamId)).toEqual(["hat-hard-hat", "name-shine"]);
 	});
 
+	test("a level reached in a season's pass gives its looks after the season too (#3963)", async () => {
+		const { steamId, userId } = await player();
+		const [season] = await CampaignModel.create([
+			{
+				endsAt: new Date(Date.UTC(2026, 9, 31)),
+				name: "Season pass that ended",
+				seasonNumber: 7,
+				slug: "season-pass-ended-flair",
+				startsAt: new Date(Date.UTC(2026, 7, 1)),
+			},
+			{
+				endsAt: new Date(Date.UTC(2027, 5, 1)),
+				name: "Season pass to come",
+				seasonNumber: 8,
+				slug: "season-pass-to-come-flair",
+				startsAt: new Date(Date.UTC(2027, 2, 1)),
+			},
+		]);
+		await BattlepassProgressModel.create({
+			campaignId: season?._id,
+			level: 6,
+			userId,
+		});
+		// The level shown is the running pass, and none runs for this player.
+		expect((await getMyFlair(steamId, NOW)).progress.battlepassLevel).toBe(0);
+		expect(await ownedIds(steamId)).toEqual(["hat-hard-hat", "name-shine"]);
+	});
+
 	test("opening the Loadout five times at once gives each item once", async () => {
 		const { steamId } = await playerWithKills();
 		const { failed } = await race(5, () => getMyFlair(steamId, NOW));

@@ -5,6 +5,7 @@
 import type {
 	ConfigPlugin,
 	ResolvedConfig,
+	ResolvedValue,
 } from "@hype/contracts/staff-server-configs";
 import type { ServerPluginOffFrom } from "@hype/contracts/staff-server-plugins";
 import {
@@ -135,17 +136,37 @@ export function pluginSwitches(levels: PluginLevels): PluginSwitches {
 }
 
 /**
+ * Does a plugin that is off on the whole server stay off on a map that has it
+ * on? A feature flag that is off wins over everything, the server's exceptions
+ * win over the game mode, and any other level gives way to the map.
+ */
+const staysOff = (
+	off: OffPlugin | undefined,
+	level: ResolvedValue["from"]
+): boolean =>
+	off?.from === "flag" || (off?.from === "server" && level === "pack");
+
+/**
  * GET /configs/current from the resolved config of a server and map: every
  * setting, and only the plugins a game mode or a map line decides (what holds
- * for the whole server is in GET /plugins/wanted). Never a core plugin off.
+ * for the whole server is in GET /plugins/wanted). A server loads a plugin that
+ * is on here from `plugins/disabled/` when it is in `off`, what is off on the
+ * whole server. Never a core plugin off.
  */
 export function currentConfigs(
 	resolved: Pick<ResolvedConfig, "plugins" | "settings">,
-	template: TemplateRef | null
+	template: TemplateRef | null,
+	off: readonly OffPlugin[] = []
 ): ConfigsCurrentResponse {
+	const offOf = new Map(off.map((entry) => [pluginBase(entry.file), entry]));
 	return {
 		plugins: resolved.plugins
 			.filter((entry) => entry.from === "pack" || entry.from === "map")
+			.filter(
+				({ from, name, value }) =>
+					value !== "on" ||
+					!staysOff(offOf.get(pluginBase(`${name}.smx`)), from)
+			)
 			.map((entry) => ({ name: entry.name, on: entry.value === "on" }))
 			.filter(({ name, on }) => on || !isCorePlugin(`${name}.smx`)),
 		settings: resolved.settings.map(({ name, value }) => ({ name, value })),

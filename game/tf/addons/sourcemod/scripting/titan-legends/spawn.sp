@@ -310,7 +310,8 @@ void Spawn_SizeTick(int client)
 		return;
 	}
 	Spawn_TagSize(client, slot);
-	if (GetEntPropFloat(client, Prop_Send, "m_flModelScale") <= LEGENDS_GIANT_SCALE)
+	float scale = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
+	if (scale <= LEGENDS_GIANT_SCALE)
 	{
 		return;
 	}
@@ -327,7 +328,8 @@ void Spawn_SizeTick(int client)
 		return;
 	}
 	s_iStillTicks[slot] = 0;
-	if (Spawn_HullHits(client, 32.0, LEGENDS_MODEL_SCALE) && !Spawn_HullHits(client, 32.0, LEGENDS_GIANT_SCALE))
+	// Its own size: staff bring legends up to 3.0 (#3436).
+	if (Spawn_HullHits(client, 32.0, scale) && !Spawn_HullHits(client, 32.0, LEGENDS_GIANT_SCALE))
 	{
 		Spawn_SetScale(client, LEGENDS_GIANT_SCALE);
 		Spawn_TagSize(client, slot);

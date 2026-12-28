@@ -73,6 +73,7 @@ export function hudPicture(icon: string): string | undefined {
  * template name without its T_TFBot_. One that is not here has its class.
  */
 const STOCK_ICONS: Readonly<Record<string, string>> = {
+	chief_demo_atomic: "demo_bomber",
 	chief_gauntlet: "heavy_chief",
 	chief_heavyweapons_healonkill: "heavy_deflector_healonkill",
 	chief_soldier: "soldier_sergeant_crits",
@@ -125,12 +126,13 @@ const STOCK_ICONS: Readonly<Record<string, string>> = {
 	scout_bonk: "scout_bonk",
 	scout_fan: "scout_fan",
 	scout_jumping_sandman: "scout_jumping",
+	scout_melee: "scout_bat",
 	scout_sandman: "scout_stun",
 	scout_sandman_fastcharge: "scout_stun",
 	scout_shortstop: "scout_shortstop",
 	sentrybuster: "sentry_buster",
 	sniper_huntsman: "sniper_bow",
-	sniper_huntsman_spammer: "sniper_bow",
+	sniper_huntsman_spammer: "sniper_bow_multi",
 	sniper_sydney_sleeper: "sniper_sydneysleeper",
 	soldier_buff_banner: "soldier_buff",
 	soldier_burstfire: "soldier_burstfire",

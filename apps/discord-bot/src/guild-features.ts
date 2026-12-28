@@ -15,7 +15,11 @@
 // 4014; the gateway client then connects again without them and this turns
 // off the jobs that needed them, with one log line naming them. A wrong
 // setting turns off only its own job.
-import { createDiscordQueue, type DiscordSend } from "./discord-queue";
+import {
+	createDiscordQueue,
+	type DiscordSend,
+	trackSend,
+} from "./discord-queue";
 import { field, snowflake } from "./dm-reply";
 import { createGuildLogs, createPoster } from "./guild-logs";
 import { createHoneypot, HONEYPOT_REASON } from "./honeypot";
@@ -135,6 +139,8 @@ export interface GuildFeaturesDeps {
 }
 
 export interface GuildFeatures {
+	/** Sends the log posts and starboard updates that still wait, before a stop. */
+	drain: () => Promise<void>;
 	intents: number[];
 	onEvent: (type: string, data: unknown) => void;
 	/** Discord refused these privileged intents (4014): their jobs go off. */
@@ -147,9 +153,14 @@ export function createGuildFeatures(
 	config: GuildFeaturesConfig,
 	deps: GuildFeaturesDeps
 ): GuildFeatures {
-	const send =
+	const { idle, send } = trackSend(
 		deps.send ??
-		createDiscordQueue({ fetch: deps.fetch, log: deps.log, token: deps.token });
+			createDiscordQueue({
+				fetch: deps.fetch,
+				log: deps.log,
+				token: deps.token,
+			})
+	);
 	const post = createPoster(send, deps.log);
 	let botId: string | null = null;
 	const exclude = new Set(
@@ -198,7 +209,16 @@ export function createGuildFeatures(
 			})
 		: null;
 
+	async function settled(): Promise<void> {
+		await Promise.all([honeypot?.settled(), starboard?.settled()]);
+	}
+
 	return {
+		async drain() {
+			starboard?.readNow();
+			await settled();
+			await idle();
+		},
 		intents: featureIntents(config),
 		onEvent(type, data) {
 			if (type === "READY") {
@@ -225,8 +245,6 @@ export function createGuildFeatures(
 				);
 			}
 		},
-		async settled() {
-			await Promise.all([honeypot?.settled(), starboard?.settled()]);
-		},
+		settled,
 	};
 }

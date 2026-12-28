@@ -69,29 +69,8 @@ void SupplyChest_Create(const float origin[3])
 	{
 		return;
 	}
-	float pos[3];
-	pos = origin;
-	Util_CreatePushAway(pos, 3.0);
-	Titan_CreateParticleAt("merasmus_spawn", pos, 5.0);
-	float other[3], ang[3];
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (!Titan_IsValidClient(i) || !IsPlayerAlive(i))
-		{
-			continue;
-		}
-		GetEntPropVector(i, Prop_Send, "m_vecOrigin", other);
-		if (GetVectorDistance(pos, other) / 50.0 <= 5.0)
-		{
-			GetClientEyeAngles(i, ang);
-			pos[1] += 30.0;
-			TeleportEntity(i, pos, ang, NULL_VECTOR);
-			if (!IsFakeClient(i))
-			{
-				PrintToChat(i, "\x07FF4040You were pushed away due to a supply spawn. Please type /stuck if you are stuck in a wall or object.");
-			}
-		}
-	}
+	Util_CreatePushAway(origin, 3.0);
+	Titan_CreateParticleAt("merasmus_spawn", origin, 5.0);
 	DataPack pack = new DataPack();
 	pack.WriteFloat(origin[0]);
 	pack.WriteFloat(origin[1]);
@@ -157,6 +136,7 @@ public void Hook_SupplyChestLanded(int parent)
 	TE_SendToAll();
 	SDKUnhook(parent, SDKHook_VPhysicsUpdatePost, Hook_SupplyChestLanded);
 	EmitSoundToAll("player/fall_damage_dealt.wav", parent);
+	Util_UnstickPlayers("supply");
 	float loot[3];
 	Supply_LootPoint(parent, loot);
 	SupplyChest_Spill(loot);
@@ -232,6 +212,10 @@ public any Native_SpawnCrumpkins(Handle plugin, int numParams)
 
 void SupplyChest_Collect(int client, int pickup)
 {
+	if (g_iSupplyChestParent[pickup] == INVALID_ENT_REFERENCE || Floor_Doomed(pickup))
+	{
+		return; // somebody else took it in the same frame
+	}
 	float pos[3];
 	GetEntPropVector(pickup, Prop_Data, "m_vecAbsOrigin", pos);
 	pos[2] += 25.0;

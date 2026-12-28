@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import type { RhythmFinished, RhythmView } from "@hype/contracts/rhythm";
 import {
 	RHYTHM_MAX_PRESSES,
+	RHYTHM_PAYING_ROUNDS,
 	RHYTHM_ROUND_MS,
 } from "@hype/contracts/rhythm-rules";
 import { mongoose, RhythmRoundModel } from "@hype/db";
@@ -150,6 +151,15 @@ describe("a round", () => {
 });
 
 describe("practice and who sees what", () => {
+	test("a visitor sees the payouts of a player with every paying round left", async () => {
+		const res = await get("");
+		expect(res.status).toBe(200);
+		expect((await res.json()) as RhythmView).toEqual({
+			open: null,
+			paying: RHYTHM_PAYING_ROUNDS,
+		});
+	});
+
 	test("practice is free and leaves nothing behind", async () => {
 		const user = await makeUser({ luckycoins: 100 });
 		const res = await get("/practice", user.id);

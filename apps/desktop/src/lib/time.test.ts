@@ -113,7 +113,9 @@ describe("relative times", () => {
 	test("the website's long wording", () => {
 		expect(relativeTime(after(-3 * MIN), now)).toBe("3 minutes ago");
 		expect(relativeTime(after(2 * HOUR), now)).toBe("in 2 hours");
-		expect(relativeTime(after(-DAY), now)).toBe("yesterday");
+		expect(relativeTime(after(-DAY), now)).toBe("1 day ago");
+		expect(relativeTime(after(35 * HOUR), now)).toBe("in 1 day");
+		expect(relativeTime(after(0), now)).toBe("now");
 		expect(relativeTime("not a date", now)).toBe("");
 	});
 

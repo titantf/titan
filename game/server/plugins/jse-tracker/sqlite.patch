@@ -1,0 +1,126 @@
+diff --git a/scripting/include/jse_tracker.inc b/scripting/include/jse_tracker.inc
+index b019a68..7a4fd4c 100644
+--- a/scripting/include/jse_tracker.inc
++++ b/scripting/include/jse_tracker.inc
+@@ -188 +188 @@ enum struct Checkpoint {
+-	bool SetControlPoint() {
++	void SetControlPoint() {
+diff --git a/scripting/jse_tracker.sp b/scripting/jse_tracker.sp
+index 680379c..6ee4af2 100644
+--- a/scripting/jse_tracker.sp
++++ b/scripting/jse_tracker.sp
+@@ -0,0 +1 @@
++// Changed for titan.tf on 27 Dec 2026: the map layouts are kept in SQLite, not MySQL (game/server/plugins/jse-tracker).
+@@ -192,2 +193,2 @@ public void HTTPRequestCallback_FetchedLayout(HTTPResponse hResponse, any aValue
+-		LogError("Failed to fetch layout for map %s: $d %s", sMapName, hResponse.Status, sError);
+-		CreateTimer(10.0, Timer_Refetch);
++		LogError("Failed to fetch layout for map %s: %d %s", sMapName, hResponse.Status, sError);
++		CreateTimer(300.0, Timer_Refetch, _, TIMER_FLAG_NO_MAPCHANGE);
+@@ -250 +251,4 @@ public void HTTPRequestCallback_FetchedLayout(HTTPResponse hResponse, any aValue
+-		if (!hControlPointData.GetString("identifier", sBuffer, sizeof(sBuffer))) {
++		// A course without an end point (jump_fox) has null here: GetInt would stop the whole import.
++		bool bControlPoint = hControlPointData.GetString("identifier", sBuffer, sizeof(sBuffer));
++		if (!bControlPoint && hControlPointData.HasKey("x")) {
++			bControlPoint = true;
+@@ -256 +260,3 @@ public void HTTPRequestCallback_FetchedLayout(HTTPResponse hResponse, any aValue
+-		DB_AddControlPoint(hTxn, iCourseID, sBuffer, iX, iY, iZ);
++		if (bControlPoint) {
++			DB_AddControlPoint(hTxn, iCourseID, sBuffer, iX, iY, iZ);
++		}
+@@ -808 +814 @@ void SetupTimer() {
+-void TF2_GetClassName(TFClassType iClass, char[] sName, iLength) {
++void TF2_GetClassName(TFClassType iClass, char[] sName, int iLength) {
+@@ -813 +819 @@ void TF2_GetClassName(TFClassType iClass, char[] sName, iLength) {
+-void TF2_GetTeamName(TFTeam iTeam, char[] sName, iLength) {
++void TF2_GetTeamName(TFTeam iTeam, char[] sName, int iLength) {
+diff --git a/scripting/jse_tracker_database.sp b/scripting/jse_tracker_database.sp
+index 58fe2e7..bf8b8b3 100644
+--- a/scripting/jse_tracker_database.sp
++++ b/scripting/jse_tracker_database.sp
+@@ -14 +13,0 @@ public void DB_Callback_Connect(Handle hOwner, Handle hHandle, char[] sError, an
+-	g_hDatabase.SetCharset("utf8mb4");
+@@ -33,6 +32,2 @@ public void DB_Callback_AddMap(Database hDatabase, DBResultSet hResultSet, char[
+-	if (hResultSet.InsertId) {
+-		g_iMapID = hResultSet.InsertId;
+-		FetchMapData();
+-	} else {
+-		DB_LookupMapID();
+-	}
++	// SQLite's InsertId is that of an older row when the map was there already.
++	DB_LookupMapID();
+@@ -54,0 +50,3 @@ public void DB_Callback_LoadMapData(Database hDatabase, DBResultSet hResultSet,
++	g_iNormalCourses = 0;
++	g_iBonusCourses = 0;
++
+@@ -65,0 +64,6 @@ public void DB_Callback_LoadMapData(Database hDatabase, DBResultSet hResultSet,
++		// Nothing counted them, so every course without a name was called "Course".
++		if (iCourse.iNumber > 0) {
++			g_iNormalCourses++;
++		} else {
++			g_iBonusCourses++;
++		}
+@@ -209 +213 @@ void DB_Connect() {
+-	SQL_TConnect(DB_Callback_Connect, "jse");
++	SQL_TConnect(DB_Callback_Connect, "storage-local");
+@@ -215 +219 @@ void DB_CreateTables() {
+-	...		"`id` INT AUTO_INCREMENT,"
++	...		"`id` INTEGER PRIMARY KEY AUTOINCREMENT,"
+@@ -218 +221,0 @@ void DB_CreateTables() {
+-	...		"PRIMARY KEY(`id`),"
+@@ -220 +223 @@ void DB_CreateTables() {
+-	... ") ENGINE=INNODB");
++	... ")");
+@@ -224 +227 @@ void DB_CreateTables() {
+-	...		"`id` INT AUTO_INCREMENT,"
++	...		"`id` INTEGER PRIMARY KEY AUTOINCREMENT,"
+@@ -228 +230,0 @@ void DB_CreateTables() {
+-	...		"PRIMARY KEY(`id`),"
+@@ -232 +234 @@ void DB_CreateTables() {
+-	... ") ENGINE=INNODB");
++	... ")");
+@@ -236 +238 @@ void DB_CreateTables() {
+-	...		"`id` INT AUTO_INCREMENT,"
++	...		"`id` INTEGER PRIMARY KEY AUTOINCREMENT,"
+@@ -241,4 +243,3 @@ void DB_CreateTables() {
+-	...		"`x` FLOAT,"
+-	...		"`y` FLOAT,"
+-	...		"`z` FLOAT,"
+-	...		"PRIMARY KEY(`id`),"
++	...		"`x` INT,"
++	...		"`y` INT,"
++	...		"`z` INT,"
+@@ -250 +251 @@ void DB_CreateTables() {
+-	... ") ENGINE=INNODB");
++	... ")");
+@@ -254 +255 @@ void DB_CreateTables() {
+-	...		"`id` INT AUTO_INCREMENT,"
++	...		"`id` INTEGER PRIMARY KEY AUTOINCREMENT,"
+@@ -261 +261,0 @@ void DB_CreateTables() {
+-	...		"PRIMARY KEY(`id`),"
+@@ -267 +267 @@ void DB_CreateTables() {
+-	... ") ENGINE=INNODB");
++	... ")");
+@@ -280 +280 @@ void DB_AddMap() {
+-		"INSERT IGNORE INTO `jse_maps`(`filename`)"
++		"INSERT OR IGNORE INTO `jse_maps`(`filename`)"
+@@ -291 +291 @@ void DB_AddCourse(Transaction hTxn, int iCourse, char[] sName) {
+-			"INSERT IGNORE INTO `jse_map_courses`(`map_id`, `course`, `name`)"
++			"INSERT OR IGNORE INTO `jse_map_courses`(`map_id`, `course`, `name`)"
+@@ -295 +295 @@ void DB_AddCourse(Transaction hTxn, int iCourse, char[] sName) {
+-			"INSERT IGNORE INTO `jse_map_courses`(`map_id`, `course`)"
++			"INSERT OR IGNORE INTO `jse_map_courses`(`map_id`, `course`)"
+@@ -307 +307 @@ void DB_AddJump(Transaction hTxn, int iCourse, int iJump, char[] sIdentifier, in
+-			"INSERT IGNORE INTO `jse_map_jumps`(`map_id`, `course_id`, `jump`, `identifier`)"
++			"INSERT OR IGNORE INTO `jse_map_jumps`(`map_id`, `course_id`, `jump`, `identifier`)"
+@@ -311 +311 @@ void DB_AddJump(Transaction hTxn, int iCourse, int iJump, char[] sIdentifier, in
+-			"INSERT IGNORE INTO `jse_map_jumps`(`map_id`, `course_id`, `jump`, `x`, `y`, `z`)"
++			"INSERT OR IGNORE INTO `jse_map_jumps`(`map_id`, `course_id`, `jump`, `x`, `y`, `z`)"
+@@ -323 +323 @@ void DB_AddControlPoint(Transaction hTxn, int iCourse, char[] sIdentifier, int i
+-			"INSERT IGNORE INTO `jse_map_controlpoints`(`map_id`, `course_id`, `identifier`)"
++			"INSERT OR IGNORE INTO `jse_map_controlpoints`(`map_id`, `course_id`, `identifier`)"
+@@ -327 +327 @@ void DB_AddControlPoint(Transaction hTxn, int iCourse, char[] sIdentifier, int i
+-			"INSERT IGNORE INTO `jse_map_controlpoints`(`map_id`, `course_id`, `x`, `y`, `z`)"
++			"INSERT OR IGNORE INTO `jse_map_controlpoints`(`map_id`, `course_id`, `x`, `y`, `z`)"
+@@ -336 +336 @@ void DB_ExecuteAddMapInfoTX(Transaction hTxn) {
+-	g_hDatabase.Format(sQuery, sizeof(sQuery), "UPDATE `jse_maps` SET `lastupdate`=UTC_TIMESTAMP WHERE `id`=%d", g_iMapID);
++	g_hDatabase.Format(sQuery, sizeof(sQuery), "UPDATE `jse_maps` SET `lastupdate`=CURRENT_TIMESTAMP WHERE `id`=%d", g_iMapID);

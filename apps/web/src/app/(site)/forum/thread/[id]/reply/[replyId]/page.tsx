@@ -23,7 +23,7 @@ const load = async ({ params }: Props) => {
 export async function generateMetadata(props: Props): Promise<Metadata> {
 	const data = await load(props);
 	if (!data?.reply) {
-		return { title: "Forum" };
+		return { title: "Thread not found" };
 	}
 	const { detail, reply } = data;
 	const { main } = reply;

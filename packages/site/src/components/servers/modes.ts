@@ -65,7 +65,7 @@ export const MODES: readonly Mode[] = [
 	{
 		key: "deathrun",
 		label: "Deathrun",
-		prefixes: ["dr_", "deathrun_"],
+		prefixes: ["dr_", "deathrun_", "vsh_dr_"],
 		tags: ["deathrun"],
 	},
 	{

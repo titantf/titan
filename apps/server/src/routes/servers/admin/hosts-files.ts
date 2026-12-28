@@ -161,9 +161,10 @@ export const hostFileRoutes = new Hono<AppEnv>()
 	.post(
 		"/hosts/:id/files/move",
 		describe({
-			errors: [...WRITE_ERRORS, HIDDEN_PATH],
+			errors: [...WRITE_ERRORS, HIDDEN_PATH, FILE_EXISTS],
 			response: okResponse,
-			summary: "Rename or move a file or folder on a server",
+			summary:
+				"Rename or move a file or folder on a server. Refused when the new name is taken.",
 		}),
 		requireRole(ROLE.fileWrite),
 		requireHostScope,

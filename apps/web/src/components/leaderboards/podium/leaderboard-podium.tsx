@@ -3,9 +3,9 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { withCurrency } from "@/components/core/currency-amount";
+import { Flag } from "@/components/core/flag";
 import { PlayerRole } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { flagEmoji } from "@/components/stats/format";
 import { PodiumConfetti } from "./podium-confetti";
 import { PODIUM_METAL, type PodiumEntry, podiumOrdinal } from "./podium-model";
 import { PodiumStandee } from "./podium-standee";
@@ -193,7 +193,13 @@ function Figure({ entry }: { entry: PodiumEntry }): ReactNode {
 			<span aria-hidden="true" className="podium-flag">
 				<span className="podium-flag-pole" />
 				<span className="podium-flag-cloth">
-					<span className="podium-flag-emoji">{flagEmoji(entry.flagCode)}</span>
+					{/* No code: the plain cloth, a white flag. */}
+					{entry.flagCode ? (
+						<Flag
+							className="size-full rounded-none ring-0"
+							code={entry.flagCode}
+						/>
+					) : null}
 				</span>
 				<span className="podium-flag-base" />
 			</span>

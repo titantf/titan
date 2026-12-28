@@ -91,6 +91,9 @@ describe("words", () => {
 		expect(installedText("A", { ...done, turnedOff: ["toonhud"] })).toBe(
 			"A is installed. Turned off: toonhud."
 		);
+		expect(installedText("A", { ...done, savedEdits: 1 })).toBe(
+			"A is installed. Your version of 1 file is in its #your-edits folder."
+		);
 		expect(installedText("A", { ...done, upToDate: true })).toBe(
 			"A is up to date."
 		);

@@ -11,6 +11,7 @@ import {
 import { HireJobModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { Failures } from "../../lib/failures";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { hireError, jobNotFound } from "./errors";
 import { settleJob } from "./settle";
@@ -210,7 +211,8 @@ export const DUE_GRACE_MS = 60_000;
  * Every minute: close questions nobody answered, pause jobs the game server
  * went silent about (a crash is nobody's fault) and end those nobody came
  * back to. The end waits for one more sweep, so a game server that could not
- * reach the site for a while gets its reports in first.
+ * reach the site for a while gets its reports in first. A job that fails does
+ * not stop the others; the call throws at the end, and the next run tries it.
  */
 export async function sweepHireJobs(now: Date, signal?: AbortSignal) {
 	const expired = await HireJobModel.updateMany(
@@ -243,13 +245,18 @@ export async function sweepHireJobs(now: Date, signal?: AbortSignal) {
 		.sort({ waitUntil: 1 })
 		.limit(200)
 		.lean<{ _id: Id }[]>();
+	const failures = new Failures();
 	let ended = 0;
 	for (const { _id } of due) {
 		if (signal?.aborted) {
 			break;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction per job, few jobs
-		ended += (await endIfStillDue(_id, now)) ? 1 : 0;
+		const done = await failures.run(
+			{ action: "hire.end_failed", jobId: String(_id) },
+			() => endIfStillDue(_id, now)
+		);
+		ended += done ? 1 : 0;
 	}
 	await HireJobModel.updateMany(
 		{
@@ -260,6 +267,7 @@ export async function sweepHireJobs(now: Date, signal?: AbortSignal) {
 		},
 		{ $set: { dueSeenAt: now } }
 	);
+	failures.throwIfAny("hire jobs could not be ended");
 	return {
 		ended,
 		expired: expired.modifiedCount,

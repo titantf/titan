@@ -83,6 +83,18 @@ describe("titan-mapfetch and UMC votes", () => {
 		expect(QUEUE).toMatch(MAX_JOBS_16);
 	});
 
+	test("a newer map change replaces one that still downloads (#3948)", () => {
+		const newer = fn(QUEUE, "void NewerChange(const char[] map)");
+		expect(newer).toContain("job.kind = Job_Prefetch;");
+		expect(newer).toContain("g_hJobs.SetArray(i, job);");
+		for (const head of ["Listen_Changelevel(", "Listen_Admin("]) {
+			const listen = fn(PLUGIN, `public Action ${head}`);
+			const asked = listen.indexOf("NewerChange(maps[0]);");
+			expect(asked).toBeGreaterThan(-1);
+			expect(asked).toBeLessThan(listen.lastIndexOf("Hold("));
+		}
+	});
+
 	test("one download at a time, and a failed map ends only its own job", () => {
 		const pump = fn(QUEUE, "static void Pump()");
 		expect(pump).toContain("if (g_bRequest || g_bPumping)");

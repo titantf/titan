@@ -15,29 +15,39 @@ import { api } from "@/lib/api-client";
 import { GuildBanner } from "../banner/guild-banner";
 import { TagPlate } from "../parts";
 import type { BoardRow } from "../types";
+import { type JoinState, joinState, joinsAtOnce } from "./join-state";
+
+const LABELS: Record<JoinState, string> = {
+	accept: "Accept invite to",
+	ask: "Ask to join",
+	closed: "Invited players only:",
+	join: "Join",
+	sent: "Request sent to",
+};
 
 /** One guild that takes members: its banner, place, room left and the button. */
 export function Suggestion({
-	asked,
+	pending,
 	row,
 	signedIn,
 }: {
-	/** The viewer asked to join and an officer has not answered yet. */
-	asked: boolean;
+	/** The viewer's own invite from this guild, or their request to it. */
+	pending: "invite" | "request" | null;
 	row: BoardRow;
 	signedIn: boolean;
 }) {
 	const router = useRouter();
 	const { guild } = row;
-	const open = row.joinMode === "open";
+	const state = joinState(row.joinMode, pending);
+	const atOnce = joinsAtOnce(state);
 	const path = encodeURIComponent(guild.tag);
 	const join = useGuildAction(() => api.post(`/api/guilds/${path}/join`), {
 		onDone: () => {
-			if (open) {
+			if (atOnce) {
 				router.push(`/guilds/${path}` as Route);
 			}
 		},
-		success: open
+		success: atOnce
 			? `Welcome to [${guild.tag}].`
 			: "Request sent. An Officer will answer it.",
 	});
@@ -47,12 +57,12 @@ export function Suggestion({
 			className="w-full"
 			onClick={() => join.mutate()}
 		>
-			{open ? `Join ${guild.tag}` : `Ask to join ${guild.tag}`}
+			{`${LABELS[state]} ${guild.tag}`}
 		</Button>
 	);
 	if (!signedIn) {
 		action = <SteamSignInButton className="w-full" label="Sign in to join" />;
-	} else if (asked) {
+	} else if (state === "sent") {
 		action = (
 			<p className="flex h-9 items-center justify-center gap-1.5 font-semibold text-sm text-success">
 				<CheckIcon aria-hidden="true" className="size-4" />

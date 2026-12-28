@@ -10,12 +10,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useMemo, useState } from "react";
 
+import { Flag } from "@/components/core/flag";
 import { Num } from "@/components/core/num";
 import { filterChipClass } from "@/components/site/filter-chip";
 import { formatNumber } from "@/lib/format";
 
 import { boardHref, type CountryOption, filterCountries } from "./board-scope";
-import { flagEmoji } from "./format";
 
 /**
  * Country chip of the scope switch: opens a searchable list of the countries
@@ -111,7 +111,7 @@ export function CountryPicker({
 							prefetch={false}
 							scroll={false}
 						>
-							<span aria-hidden>{flagEmoji(country.code)}</span>
+							<Flag code={country.code} />
 							<span className="min-w-0 flex-1 truncate">{country.name}</span>
 							{active ? (
 								<CheckIcon aria-hidden className="size-3.5 shrink-0" />
@@ -135,7 +135,7 @@ export function CountryPicker({
 				<>
 					{selected ? (
 						<>
-							<span aria-hidden>{flagEmoji(selected)}</span>
+							<Flag code={selected} />
 							<span className="min-w-0 truncate">
 								{current?.name ?? selected}
 							</span>

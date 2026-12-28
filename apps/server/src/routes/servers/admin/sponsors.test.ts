@@ -23,6 +23,7 @@ import {
 	logMessages,
 	PLAYER_ID,
 	PLAYER_STEAM,
+	STAFF_ID,
 	send,
 } from "./maps-commands.testing";
 
@@ -88,6 +89,50 @@ describe("make sponsored", () => {
 			plan: "Biannually",
 		});
 		expect(again.status).toBe(200);
+		expect(
+			await SponsoredServerModel.countDocuments({ gameServerId: server._id })
+		).toBe(1);
+	});
+
+	test("an edit keeps the start of the owner's time; a new owner or a new start does not", async () => {
+		const server = await newServer();
+		const startedAt = new Date("2026-11-01T00:00:00.000Z");
+		const startOf = async () =>
+			(
+				await SponsoredServerModel.findOne({ gameServerId: server._id }).lean()
+			)?.startedAt?.getTime();
+		const backdate = () =>
+			SponsoredServerModel.updateOne(
+				{ gameServerId: server._id },
+				{ $set: { startedAt } }
+			);
+		const save = async (ownerId: unknown, note = "") => {
+			const res = await send(root, "PUT", path(server._id), {
+				note,
+				ownerId: String(ownerId),
+				paidUntil: "2027-03-01T00:00:00.000Z",
+			});
+			expect(res.status).toBe(200);
+			return (await res.json()) as RegistrySponsor;
+		};
+		await save(PLAYER_ID);
+		await backdate();
+
+		expect(await save(PLAYER_ID, "Paid for longer")).toMatchObject({
+			note: "Paid for longer",
+			paidUntil: "2027-03-01T00:00:00.000Z",
+			startedAt: startedAt.toISOString(),
+		});
+		expect(await startOf()).toBe(startedAt.getTime());
+
+		// The same player again after staff removed them: a new start.
+		await send(root, "DELETE", path(server._id));
+		await save(PLAYER_ID);
+		expect(await startOf()).toBeGreaterThan(startedAt.getTime());
+
+		await backdate();
+		await save(STAFF_ID);
+		expect(await startOf()).toBeGreaterThan(startedAt.getTime());
 		expect(
 			await SponsoredServerModel.countDocuments({ gameServerId: server._id })
 		).toBe(1);

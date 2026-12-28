@@ -4,13 +4,15 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
 import { useMe } from "@/hooks/use-me";
+import { optionalPart } from "@/lib/optional-part";
 
 import { SECURITY_PATH, SETUP_PATH } from "./destination";
 
 /* Only staff load what the banner shows, not every page's visitors
    (scripts/webperf/bundle-budget.ts). */
 const StaffNoticeCard = dynamic(
-	() => import("./staff-notice-card").then((m) => m.StaffNoticeCard),
+	() =>
+		optionalPart(import("./staff-notice-card").then((m) => m.StaffNoticeCard)),
 	// A boundary of its own: the page stays while this loads (#2081).
 	{ loading: () => null }
 );

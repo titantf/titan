@@ -2,6 +2,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { qualifiedName } from "@hype/contracts/items";
 import type {
 	BuyOrderBook,
+	ItemViewerState,
 	MarketSummary,
 	PriceHistory,
 	SaleRecord,
@@ -18,10 +19,12 @@ import type {
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGet, apiGetPublic, apiGetPublicForPage } from "@/lib/api";
 import { itemDescriptionLine } from "@/lib/item-description";
+import { optionalRead } from "@/lib/optional-read";
 import { describe, pageMetadata } from "@/lib/seo";
 import { productNode } from "@/lib/seo-schema";
 import { plural } from "@/lib/seo-schema-social";
 import { article, credits } from "@/lib/seo-schema-workshop";
+import { getMe } from "@/lib/session";
 
 interface Props {
 	params: Promise<{ item: string }>;
@@ -64,6 +67,21 @@ const readListings = (itemId: string) =>
 		() => undefined
 	);
 
+/**
+ * What the signed-in viewer has and ordered of the item. Its buttons are in
+ * the first paint: read by the browser they came late and pushed the page
+ * down on a phone (#3563).
+ */
+async function readViewer(itemId: string) {
+	if (!(await getMe())) {
+		return;
+	}
+	const viewer = await optionalRead(
+		apiGet<ItemViewerState>(`/api/market/items/${itemId}/me`)
+	);
+	return viewer ?? undefined;
+}
+
 /** The market's numbers for the description, when the summary could be read. */
 function marketFacts(summary: MarketSummary | undefined): string {
 	if (!summary) {
@@ -105,12 +123,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function MarketItemPage({ params }: Props) {
 	const { item } = await loadItem((await params).item);
 	const { id } = item;
-	const [listings, summary, history, sales, book] = await Promise.all([
+	const [listings, summary, history, sales, book, viewer] = await Promise.all([
 		readListings(id),
 		read<MarketSummary>(id, "summary"),
 		read<PriceHistory>(id, "history"),
 		read<{ items: SaleRecord[] }>(id, "sales"),
 		read<BuyOrderBook>(id, "orders"),
+		readViewer(id),
 	]);
 	const path = `/market/${id}`;
 	const name = qualifiedName(item.quality, plainText(item.name));
@@ -137,7 +156,7 @@ export default async function MarketItemPage({ params }: Props) {
 				extra={<ItemTradePosts itemId={id} itemName={name} />}
 				initial={listings}
 				item={item}
-				market={{ book, history, sales, summary }}
+				market={{ book, history, sales, summary, viewer }}
 			/>
 		</>
 	);

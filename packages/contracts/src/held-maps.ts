@@ -17,6 +17,15 @@ export interface HeldMap {
 
 export const HELD_MAPS: HeldMap[] = [
 	{ map: "mvm_ma_ep7_3_v3", reason: "it crashes the server" },
+	// titantf/titan#3419, a Workshop map: its name in a vote list, then the map's own name.
+	{
+		map: "workshop_2940990507",
+		reason: "it stops some players' games as they enter",
+	},
+	{
+		map: "mre_highschool_a8d2",
+		reason: "it stops some players' games as they enter",
+	},
 ];
 
 const MAP_PATH_RE = /^maps\/|\.bsp$/g;

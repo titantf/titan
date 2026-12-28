@@ -231,6 +231,18 @@ export function impliedCategory(search: string): string {
 }
 
 /**
+ * How many choices the Filters button counts. "Any" is where a search looks
+ * by itself, so it is no choice, and neither is the default category.
+ */
+export function shopFiltersOn(
+	category: string,
+	favouritesOnly: boolean
+): number {
+	const untouched = ["Any", DEFAULT_SHOP_FILTERS.category].includes(category);
+	return Number(favouritesOnly || !untouched);
+}
+
+/**
  * Query string for `filters`, leaving defaults out ("" when all default),
  * the open site look item (`look`) when there is one, and the kind shown
  * (`kind`, only in the category it is one of). A `chosen` category is always

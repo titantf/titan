@@ -36,6 +36,8 @@ public void OnPluginStart()
 	Tests_Run("BackoffCeiling", Test_BackoffCeiling);
 	Tests_Run("BackoffSeconds", Test_BackoffSeconds);
 	Tests_Run("BatchRetryAfter", Test_BatchRetryAfter);
+	Tests_Run("MissingWait", Test_MissingWait);
+	Tests_Run("ListAppend, ListFind, ListRemove", Test_Lists);
 	Tests_Run("BootstrapWait", Test_BootstrapWait);
 	Tests_Run("Sync_IsBenignRetry", Test_BenignRetry);
 	Tests_Run("SeqFromEventIdOf", Test_SeqFromEventId);
@@ -194,6 +196,54 @@ void Test_BatchRetryAfter()
 	AssertEq("503 asks for 2 s", BatchRetryAfter(503, 2), 2);
 	AssertEq("502 asks for a minute", BatchRetryAfter(502, 60), SERVER_ERROR_WAIT_CAP);
 	AssertEq("429 counts in full", BatchRetryAfter(429, 60), 60);
+}
+
+static bool WaitWithin(int tries, int low, int high)
+{
+	for (int i = 0; i < 200; i++)
+	{
+		int s = MissingWait(tries);
+		if (s < low || s > high)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/** A missing part is asked for again with about the next check for news, then less and less often (#3454). */
+void Test_MissingWait()
+{
+	AssertTrue("first about 20 s", WaitWithin(0, 15, 25));
+	AssertTrue("then about 40 s", WaitWithin(1, 30, 50));
+	AssertTrue("then about 80 s", WaitWithin(2, 60, 100));
+	AssertTrue("then about 160 s", WaitWithin(3, 120, 200));
+	AssertTrue("never longer", WaitWithin(50, 120, 200));
+}
+
+void Test_Lists()
+{
+	char list[32];
+	list[0] = '\0';
+	AssertEq("nothing in an empty list", ListFind(list, "quests"), -1);
+	ListRemove(list, "quests");
+	AssertTrue("still empty", StrEqual(list, ""));
+	ListAppend(list, sizeof(list), "groupquests");
+	ListAppend(list, sizeof(list), "quests");
+	ListAppend(list, sizeof(list), "bans");
+	AssertTrue("three", StrEqual(list, "groupquests,quests,bans"));
+	AssertEq("the whole name, not the end of another", ListFind(list, "quests"), 12);
+	AssertEq("not the start of another", ListFind(list, "group"), -1);
+	AssertEq("no name", ListFind(list, ""), -1);
+	ListRemove(list, "quests");
+	AssertTrue("the middle one is out", StrEqual(list, "groupquests,bans"));
+	ListRemove(list, "bans");
+	AssertTrue("the last one is out", StrEqual(list, "groupquests"));
+	ListAppend(list, sizeof(list), "bans");
+	ListRemove(list, "groupquests");
+	AssertTrue("the first one is out", StrEqual(list, "bans"));
+	ListRemove(list, "bans");
+	AssertTrue("empty again", StrEqual(list, ""));
 }
 
 /** A new community week reaches the server soon after the old one ends. */

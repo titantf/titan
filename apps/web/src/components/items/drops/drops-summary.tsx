@@ -1,7 +1,7 @@
 "use client";
 
 import type { DropRow, DropsSummary } from "@hype/contracts/item-history";
-import { shinyName } from "@hype/contracts/shiny";
+import { shownCopyName } from "@hype/contracts/shiny";
 import { cn } from "@hype/ui/lib/utils";
 import { ServerIcon } from "lucide-react";
 import { Num } from "@/components/core/num";
@@ -126,7 +126,7 @@ function BestCard({ row, lead }: { row: DropRow; lead: boolean }) {
 						lead && "sm:text-3xl"
 					)}
 				>
-					<ColouredText text={shinyName(item.shiny, item.name)} />
+					<ColouredText text={shownCopyName(item)} />
 				</p>
 				{/* A player with many badges: they go to a line of their own when the
 				    card is narrow, and the name stays whole beside the picture. */}

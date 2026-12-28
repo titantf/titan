@@ -11,6 +11,13 @@ static int s_iAutoHeldSaid[MAXPLAYERS + 1];   // bit per class: that the cash wa
 /** The answer to !autoupgrade. */
 void AutoSay_Switched(int client, bool on)
 {
+	if (on && Mvm_HumanTeam() == view_as<int>(TFTeam_Blue))
+	{
+		// Attack on Teufort: autoupgrade.sp buys only on RED (#3942).
+		Titan_PrintToChat(client, "Auto-upgrade is on, but it does not buy while the players are on BLU.");
+		Titan_PrintToChat(client, "Buy at an upgrade station, or type !upgrades there.");
+		return;
+	}
 	if (on)
 	{
 		Titan_PrintToChat(client, AUTO_TEXT_ON);

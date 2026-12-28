@@ -7,8 +7,9 @@ import { type mongoose, NovusMissionCompletionModel } from "@hype/db";
 
 import { NOT_AFK } from "../game/presentation-gamemodes/mvm-times";
 import { cached, STALE_MS } from "./cache";
+import { PLAYED, whoPlayed } from "./mission-played";
 import { mapKey, missionId, RANKED } from "./mission-records";
-import { runMissions, WITH_PAGE } from "./mission-run-item";
+import { runMissions, savedKey, WITH_PAGE } from "./mission-run-item";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -22,7 +23,7 @@ interface Timed {
 }
 
 /** Board order, as `byTime` of ./mission-times: faster, then first. */
-const faster = (a: Timed, b: Timed): number =>
+export const faster = (a: Timed, b: Timed): number =>
 	a.time - b.time || a.completedAt.getTime() - b.completedAt.getTime();
 
 interface Saved {
@@ -32,7 +33,10 @@ interface Saved {
 	x1000?: unknown;
 }
 
-const missionOf = ({ map, popfile }: Saved): string =>
+export const missionOf = ({
+	map,
+	popfile,
+}: Pick<Saved, "map" | "popfile">): string =>
 	missionId({ map, popfile: popfile ?? "" });
 
 /** The board of a run: its mission at its difficulty. */
@@ -43,7 +47,7 @@ const boardOf = (run: Saved): string =>
 
 interface RankedRun extends Saved, Timed {
 	_id: Id;
-	team: string[];
+	rows: { afk?: unknown; afkSec?: unknown; steamId: string }[];
 }
 
 /** The place of the best ranked run of each team, by run. 1 is the record. */
@@ -62,7 +66,9 @@ export const boardPlaces = (): Promise<ReadonlyMap<string, number>> =>
 						extendedUpgrades: { $first: "$extendedUpgrades" },
 						map: { $first: "$map" },
 						popfile: { $first: "$popfile" },
-						team: { $addToSet: "$steamId" },
+						rows: {
+							$push: { afk: "$afk", afkSec: "$afkSec", steamId: "$steamId" },
+						},
 						time: { $first: "$time" },
 						x1000: { $first: "$x1000" },
 					},
@@ -72,7 +78,12 @@ export const boardPlaces = (): Promise<ReadonlyMap<string, number>> =>
 			for (const board of Map.groupBy(runs, boardOf).values()) {
 				const teams = new Set<string>();
 				for (const run of board.sort(faster)) {
-					const team = run.team.sort().join(",");
+					// The team as the board names it: without who never played.
+					const team = [
+						...new Set(whoPlayed(run.rows).map((row) => row.steamId)),
+					]
+						.sort()
+						.join(",");
 					if (!teams.has(team)) {
 						teams.add(team);
 						places.set(String(run._id), teams.size);
@@ -101,6 +112,30 @@ interface OwnRun extends Saved {
 	sessionId: Id;
 }
 
+const OWN_FIELDS = {
+	_id: 0,
+	extendedUpgrades: 1,
+	map: 1,
+	popfile: 1,
+	sessionId: 1,
+	x1000: 1,
+} as const;
+
+/** Every run of a player with a page, the ones that do not count too. */
+export const ownRuns = (steamId: string): Promise<OwnRun[]> =>
+	NovusMissionCompletionModel.find(
+		{ ...WITH_PAGE, ...PLAYED, steamId },
+		{ ...OWN_FIELDS, afk: 1, invalid: 1 }
+	)
+		.limit(MAX_RUNS)
+		.lean<OwnRun[]>();
+
+/** A row whose `invalid` says nothing counts. */
+const counts = (run: OwnRun): boolean => typeof run.invalid !== "string";
+
+/** One of their finished runs: it counts, and they were not away for it. */
+export const isFinished = (run: OwnRun): boolean => counts(run) && !run.afk;
+
 interface OwnRankedRun extends OwnRun, Timed {
 	stars?: unknown;
 }
@@ -124,37 +159,23 @@ function bestOf(ranked: readonly OwnRankedRun[]) {
 /** Everything about a player's finished runs that is not one of them. */
 export const playerRuns = (steamId: string): Promise<PlayerRuns> =>
 	cached(`mission-runs:player:${steamId}`, CACHE_MS, async () => {
-		const fields = {
-			_id: 0,
-			extendedUpgrades: 1,
-			map: 1,
-			popfile: 1,
-			sessionId: 1,
-			x1000: 1,
-		} as const;
 		const [all, ranked, places, missions] = await Promise.all([
-			NovusMissionCompletionModel.find(
-				{ ...WITH_PAGE, steamId },
-				{ ...fields, afk: 1, invalid: 1 }
-			)
-				.limit(MAX_RUNS)
-				.lean<OwnRun[]>(),
+			ownRuns(steamId),
 			NovusMissionCompletionModel.find(
 				{ ...RANKED, ...NOT_AFK, map: WITH_PAGE.map, steamId },
-				{ ...fields, completedAt: 1, stars: 1, time: 1 }
+				{ ...OWN_FIELDS, completedAt: 1, stars: 1, time: 1 }
 			)
 				.limit(MAX_RUNS)
 				.lean<OwnRankedRun[]>(),
 			boardPlaces(),
 			runMissions(),
 		]);
-		// A row whose `invalid` says nothing counts.
-		const counting = all.filter((run) => typeof run.invalid !== "string");
-		const finished = counting.filter((run) => !run.afk);
+		const counting = all.filter(counts);
+		const finished = all.filter(isFinished);
 		const mapsOf = (runs: readonly OwnRun[]) => [
 			...new Set(
 				runs.map(
-					(run) => missions.get(missionOf(run))?.mission.map ?? mapKey(run.map)
+					(run) => missions.get(savedKey(run))?.mission.map ?? mapKey(run.map)
 				)
 			),
 		];

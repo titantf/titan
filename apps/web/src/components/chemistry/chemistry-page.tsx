@@ -41,7 +41,8 @@ export function ChemistryPage() {
 	if (query.isPending) {
 		return <Skeleton className="h-72 w-full" />;
 	}
-	if (query.error) {
+	// A refresh that failed keeps the bench on screen.
+	if (!query.data) {
 		return (
 			<QueryError
 				error={query.error}

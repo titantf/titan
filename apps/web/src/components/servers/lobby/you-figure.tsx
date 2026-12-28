@@ -126,6 +126,7 @@ export function YouFigure({
 				<span aria-hidden="true" className="lobby-floor" />
 				{models ? (
 					<WornLook3D
+						buttonClassName="inset-auto right-0 bottom-[8%] m-0 @min-[64rem]/play-stage:-right-12"
 						className="lobby-you-model"
 						fallback={picture}
 						label={`${label}, 3D model. Drag to turn.`}

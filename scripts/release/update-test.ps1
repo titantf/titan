@@ -307,6 +307,98 @@ Test-Update 'New setup over the old MSI' {
 	Invoke-Installer $setup '/P'
 } "$local\Titan Launcher"
 
+# The drive fills up while the new app is written, after the old one moved aside.
+# The old app has to be there again and open by itself, and the next update,
+# with space, has to work.
+$disk = Join-Path ([IO.Path]::GetTempPath()) 'titan-full.vhdx'
+function Invoke-DiskPart([string[]] $Lines) {
+	$file = New-TemporaryFile
+	Set-Content $file $Lines
+	$said = diskpart /s $file.FullName
+	if ($LASTEXITCODE) { throw "diskpart: $($said -join ' ')" }
+}
+function Get-AppHash { (Get-FileHash 'T:\Titan\titan-desktop.exe' -ErrorAction SilentlyContinue).Hash }
+try {
+	Invoke-DiskPart "create vdisk file=`"$disk`" maximum=300 type=expandable", "select vdisk file=`"$disk`"", 'attach vdisk', 'create partition primary', 'format fs=ntfs quick label=TITAN', 'assign letter=T'
+	Test-Update 'Auto-update with a full drive, then with space' {
+		Invoke-Installer $oldSetup '/S', '/D=T:\Titan'
+		$before = Get-AppHash
+		Assert-That ([bool] $before) 'the old app is on the small drive'
+		$filler = [IO.File]::Create('T:\filler')
+		try { $filler.SetLength(([IO.DriveInfo] 'T').AvailableFreeSpace - 1MB) } finally { $filler.Dispose() }
+
+		$run = Start-Process $setup -ArgumentList '/S', '/UPDATE' -PassThru
+		$null = $run.Handle
+		if (-not $run.WaitForExit(240000)) { $run.Kill($true); throw 'the update on a full drive did not finish' }
+		Assert-That ($run.ExitCode -eq 2) "the update on a full drive exited with $($run.ExitCode)"
+		Assert-That ((Get-AppHash) -eq $before) 'the old app is back, whole'
+		Assert-That (-not (Test-Path 'T:\Titan\titan-desktop.old')) 'nothing is left aside'
+
+		# As the launcher starts it: the installer waits on its message.
+		$run = Start-Process $setup -ArgumentList '/S', '/UPDATE', '/R' -PassThru
+		$app = $null
+		foreach ($try in 1..120) {
+			$app = Get-Process titan-desktop -ErrorAction SilentlyContinue
+			if ($app -or $run.HasExited) { break }
+			Start-Sleep -Milliseconds 500
+		}
+		Assert-That ([bool] $app) 'the old app opened again'
+		Start-Sleep -Seconds 2
+		Assert-That (-not $run.HasExited) 'the installer says that it failed'
+		$run.Kill($true)
+		Get-Process titan-desktop -ErrorAction SilentlyContinue | Stop-Process -Force
+		Assert-That ((Get-AppHash) -eq $before) 'the old app is back, whole, a second time'
+
+		Remove-Item 'T:\filler'
+		Invoke-Installer $setup '/S', '/UPDATE'
+	} 'T:\Titan'
+} catch {
+	Write-Host "::error::Full drive - $_"
+	$Failures.Add("Full drive - $_")
+} finally {
+	if (Test-Path $disk) {
+		try { Invoke-DiskPart "select vdisk file=`"$disk`"", 'detach vdisk' } catch { Write-Host "clean-up: $_" }
+		Remove-Item $disk -Force -ErrorAction SilentlyContinue
+	}
+}
+
+# Windows refuses to make the new app's file, as for an antivirus or Controlled
+# folder access: here a folder takes the name as soon as the old app has moved
+# aside. The update has to stop and put the old app back, and the next one works.
+Test-Update 'Auto-update with the new file refused, then allowed' {
+	$folder = "$local\Titan Desktop"
+	$exe = "$folder\titan-desktop.exe"
+	$aside = "$folder\titan-desktop.old"
+	$refused = $false
+	foreach ($try in 1..5) {
+		Invoke-Installer $oldSetup '/S'
+		$before = (Get-FileHash $exe).Hash
+		$run = Start-Process $setup -ArgumentList '/S', '/UPDATE' -PassThru
+		$null = $run.Handle
+		# No sleep: the installer writes the new file moments later.
+		while (-not [IO.File]::Exists($aside) -and -not $run.HasExited) { }
+		try {
+			$null = [IO.Directory]::CreateDirectory($exe)
+			$refused = $true
+		} catch {
+			Write-Host "  try $try`: the new file was there first"
+		}
+		if ($refused) {
+			# The installer tries for 5 seconds to give the old app its name back.
+			Start-Sleep -Seconds 2
+			[IO.Directory]::Delete($exe)
+		}
+		if (-not $run.WaitForExit(240000)) { $run.Kill($true); throw 'the refused update did not finish' }
+		if ($refused) { break }
+		Uninstall-App
+	}
+	Assert-That $refused 'the new file was refused'
+	Assert-That ($run.ExitCode -eq 2) "the refused update exited with $($run.ExitCode)"
+	Assert-That ((Test-Path $exe -PathType Leaf) -and (Get-FileHash $exe).Hash -eq $before) 'the old app is back, whole'
+	Assert-That (-not (Test-Path $aside)) 'nothing is left aside'
+	Invoke-Installer $setup '/S', '/UPDATE'
+} "$local\Titan Desktop"
+
 if ($Failures.Count) {
 	Write-Host "$($Failures.Count) failed:"
 	$Failures | ForEach-Object { Write-Host "  $_" }

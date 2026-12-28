@@ -12,6 +12,7 @@ import {
 	SiteAlertModel,
 	SitePromoModel,
 } from "@hype/db";
+import { linkFor } from "../core/notifications";
 import { makeUser, setupAdminDatabase } from "./admin.fixtures";
 import {
 	ALERTS_CACHE_MS,
@@ -50,9 +51,10 @@ describe("balance adjustments", () => {
 		expect(ledger).toHaveLength(1);
 		expect(ledger[0]?.reason).toBe(ADMIN_LEDGER_REASON);
 		expect(ledger[0]?.delta).toBe(500);
-		expect(
-			await NotificationModel.countDocuments({ recipientId: target.id })
-		).toBe(1);
+		const notes = await NotificationModel.find({
+			recipientId: target.id,
+		}).lean();
+		expect(notes.map((note) => linkFor(note))).toEqual(["/bank/history"]);
 		expect(await ServerLogModel.countDocuments({ actorId: admin.id })).toBe(1);
 	});
 

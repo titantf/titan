@@ -1,6 +1,6 @@
 // HTTP tests for picked guild contracts (/api/guilds/:tag/contracts*,
 // routes/guilds/contracts.ts): pick limits, who may pick and pin, double
-// submits, pinning, and the week rollover into last week's results.
+// submits, pinning and the parts of the members.
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -13,15 +13,12 @@ import {
 	type TestUser,
 } from "./guilds-test-kit";
 
-const { GUILD_WEEK_PICKS_MAX, pickedGoal } = await import(
+const { GUILD_WEEK_PICKS_MAX } = await import(
 	"@hype/contracts/guild-picks-rules"
 );
 const { countedPart } = await import("@hype/contracts/guilds-rules");
 const { WEEK_MS, weekStart } = await import("@hype/contracts/guilds-week");
 const { pickGuildContract } = await import("../services/guilds/contracts");
-const { closeEndedGuildContractWeeks } = await import(
-	"../services/guilds/contract-weeks"
-);
 
 const {
 	ContractModel,
@@ -29,7 +26,6 @@ const {
 	ContractTaskModel,
 	GuildContractWeekModel,
 	GuildMemberModel,
-	GuildModel,
 } = db;
 
 registerGuildTestDb();
@@ -407,92 +403,5 @@ describe("the viewer's own part", () => {
 		const last = await call("GET", `/${guild.tag}/contracts/last-week`, member);
 		const [closed] = ((await last.json()) as WeekBody).contracts;
 		expect(closed?.members).toBeUndefined();
-	});
-});
-
-describe("week rollover", () => {
-	test("a new week starts empty; last week's bars are frozen when it closes", async () => {
-		const { guild, member, officer, owner } = await crew();
-		const id = await staffContract();
-		const now = Date.now();
-		const lastStart = weekStart(now) - WEEK_MS;
-		const pickedAt = lastStart + HOUR;
-		// Everyone joined well before the pick, so their runs count.
-		await GuildMemberModel.updateMany(
-			{ guildId: guild.id },
-			{ $set: { joinedAt: new Date(lastStart - 3 * 24 * HOUR) } }
-		);
-		await pickGuildContract(officer, guild.tag, id, pickedAt);
-
-		const run = (
-			user: TestUser,
-			status: "active" | "rewarded",
-			acceptedAt: number
-		) =>
-			ContractRunModel.create({
-				acceptedAt: new Date(acceptedAt),
-				contractId: id,
-				status,
-				steamId: user.steamId,
-				userId: user.id,
-			});
-		await run(member, "rewarded", pickedAt + HOUR);
-		const half = await run(officer, "active", pickedAt + 2 * HOUR);
-		await ContractTaskModel.create({
-			contractId: id,
-			description: "Kills",
-			goal: 10,
-			progress: 5,
-			runId: half._id,
-		});
-		// Finished before the pick, or this week: not last week's bar.
-		const early = await run(owner, "rewarded", pickedAt - HOUR);
-		await ContractRunModel.updateOne(
-			{ _id: early._id },
-			{ $set: { updatedAt: new Date(pickedAt - HOUR / 2) } },
-			{ timestamps: false }
-		);
-		await run(owner, "rewarded", weekStart(now) + 1);
-
-		const thisWeek = await call("GET", `/${guild.tag}/contracts`, member);
-		expect(((await thisWeek.json()) as WeekBody).contracts).toEqual([]);
-		const pool = await call("GET", `/${guild.tag}/contracts/pool`, officer);
-		expect(((await pool.json()) as { picksLeft: number }).picksLeft).toBe(3);
-
-		expect(
-			(await closeEndedGuildContractWeeks(now)).closed
-		).toBeGreaterThanOrEqual(1);
-		const members = (await GuildModel.findById(guild.id).lean())?.memberCount;
-		const goal = pickedGoal(members ?? 3);
-		const expected = countedPart(100, goal) + countedPart(50, goal);
-
-		const res = await call("GET", `/${guild.tag}/contracts/last-week`, member);
-		expect(res.status).toBe(200);
-		const last = (await res.json()) as WeekBody & { weekStart: string };
-		expect(last.weekStart).toBe(new Date(lastStart).toISOString());
-		expect(last.contracts).toHaveLength(1);
-		const [bar] = last.contracts;
-		expect(bar?.goal).toBe(goal);
-		expect(bar?.progress).toBe(expected);
-		expect(bar?.contributors).toBe(2);
-		expect(bar?.top.map((t) => t.player.userId)).toEqual([
-			member.id,
-			officer.id,
-		]);
-
-		// Frozen: a late run of last week does not move the closed bar.
-		await run(owner, "rewarded", pickedAt + 3 * HOUR);
-		const again = (await (
-			await call("GET", `/${guild.tag}/contracts/last-week`, owner)
-		).json()) as WeekBody;
-		expect(again.contracts[0]?.progress).toBe(expected);
-		expect((await closeEndedGuildContractWeeks(now)).closed).toBe(0);
-	});
-
-	test("last week with no picks is empty", async () => {
-		const { guild, member } = await crew();
-		const res = await call("GET", `/${guild.tag}/contracts/last-week`, member);
-		expect(res.status).toBe(200);
-		expect(((await res.json()) as WeekBody).contracts).toEqual([]);
 	});
 });

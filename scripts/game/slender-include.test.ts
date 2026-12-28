@@ -94,6 +94,28 @@ describe("Slender Fortress in our plugins", () => {
 		);
 	});
 
+	test("who got out and goes AFK keeps the win (#3469)", () => {
+		const arena = read(`${SCRIPTING}/titan-players/arena_afk.sp`);
+		const away = arena.slice(
+			arena.indexOf("void ArenaAfk_OnAway("),
+			arena.indexOf("void ArenaAfk_OnBack(")
+		);
+		const stays = away.indexOf("if (ArenaAfk_GotOut(client))");
+		expect(stays).toBeGreaterThan(-1);
+		expect(away.indexOf("ArenaAfk_Bench(client,")).toBeGreaterThan(stays);
+		expect(read(`${SCRIPTING}/titan-players.sp`)).toContain(
+			"TitanSlender_MarkOptional();"
+		);
+	});
+
+	test("a ghost loots no supplies and sees no hint (#3470)", () => {
+		const looting = read(`${SCRIPTING}/titan-supply/looting.sp`);
+		expect(looting.split("Looting_IsGhost(client)").length).toBe(3);
+		expect(read(`${SCRIPTING}/titan-supply.sp`)).toContain(
+			"TitanSlender_MarkOptional();"
+		);
+	});
+
 	test("the XP line of a round waits for the last escape (#3225)", () => {
 		const round = read(`${SCRIPTING}/titan-economy/round.sp`);
 		const end = round.slice(

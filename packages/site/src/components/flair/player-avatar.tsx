@@ -3,6 +3,7 @@ import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
+import { optionalPart } from "@/lib/optional-part";
 
 import { BackdropArt, FrameArt, TeamWall } from "./art";
 import { type FlairContext, ownerAttr, wornId } from "./flair-model";
@@ -14,9 +15,12 @@ import { UnusualArt } from "./unusual-art";
  * chunk loads; a hat drawn later in the browser appears once it has. It sits
  * over the avatar (absolute), so nothing moves either way.
  */
-const HatArt = dynamic(() => import("./hat-art").then((m) => m.HatArt), {
-	loading: () => null,
-});
+const HatArt = dynamic(
+	() => optionalPart(import("./hat-art").then((m) => m.HatArt)),
+	{
+		loading: () => null,
+	}
+);
 
 /**
  * Wraps an existing avatar (the site's `<Avatar>` and its fallback, passed as

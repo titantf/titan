@@ -37,6 +37,7 @@ import {
 } from "@/components/inventory/equip-button";
 import { BoughtNow } from "@/components/inventory/item-now-button";
 import { ItemTile } from "@/components/items/item-tile";
+import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -393,6 +394,7 @@ function CartLineRow({
 					<ColouredText text={shownName(line.item)} />
 				</p>
 				<QualityTag quality={line.item.quality} />
+				<MvmOnlyBadge className="h-4 px-1.5 text-[10px]" item={line.item} />
 				<SaleRuleBadges rules={line.item.saleRules} small />
 			</div>
 			{/* A row of its own on a phone, under the item. */}

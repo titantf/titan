@@ -51,11 +51,7 @@ interface Mine {
 	pass: BattlepassStatus;
 }
 
-async function mineOf(
-	owner: QuestOwner | null,
-	defs: readonly GroupDef[],
-	now: Date
-): Promise<Mine> {
+async function mineOf(owner: QuestOwner | null, now: Date): Promise<Mine> {
 	if (!owner) {
 		return { paid: new Set(), parts: [], party: null, pass: NO_PASS };
 	}
@@ -67,9 +63,7 @@ async function mineOf(
 		)
 			.limit(MAX_PARTS)
 			.lean(),
-		defs.some((def) => def.scope === "party")
-			? groupPartyOf(userId, now)
-			: null,
+		groupPartyOf(userId, now),
 		GameGroupQuestPayoutModel.find(
 			{ day: groupDay(now), steamId },
 			{ questId: 1 }
@@ -136,14 +130,19 @@ export async function groupContracts(
 	owner: QuestOwner | null,
 	now: Date
 ): Promise<HubGroup[]> {
-	const defs = await openGroupQuests(now);
+	// What the player has does not wait for which contracts are open (#3182).
+	const open = openGroupQuests(now);
+	const [defs, mine, descriptions] = await Promise.all([
+		open,
+		mineOf(owner, now),
+		open.then((found) => moduleDescriptions(found.map((def) => def.code))),
+	]);
 	if (defs.length === 0) {
 		return [];
 	}
-	const mine = await mineOf(owner, defs, now);
 	const rows = defs.map((def) => ({ def, part: partOf(def, mine) }));
 	const keys = rows.flatMap(({ part }) => part?.runKey ?? []);
-	const [runs, names, descriptions] = await Promise.all([
+	const [runs, names] = await Promise.all([
 		keys.length > 0
 			? GameGroupQuestRunModel.find(
 					{ key: { $in: keys } },
@@ -151,7 +150,6 @@ export async function groupContracts(
 				).lean()
 			: [],
 		serverNames(keys),
-		moduleDescriptions(defs.map((def) => def.code)),
 	]);
 	const runOf = new Map(runs.map((run) => [run.key, run]));
 	const dayEnd = groupDayEnd(groupDay(now)).toISOString();

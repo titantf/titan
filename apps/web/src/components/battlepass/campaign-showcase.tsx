@@ -38,6 +38,7 @@ export function CampaignShowcase({
 	state,
 	reached,
 	onPick,
+	pops,
 	className,
 }: {
 	level: BattlepassLevel;
@@ -45,6 +46,12 @@ export function CampaignShowcase({
 	state: TierState;
 	reached: number | null;
 	onPick: (key: string) => void;
+	/**
+	 * The picture pops in, once the player picked something. On the page's first
+	 * draw it just stands there: from nothing, the largest picture of the page
+	 * counted as seen only seconds later on a slow phone (#1459).
+	 */
+	pops: boolean;
 	className?: string;
 }) {
 	const rim = qualityColor(item.quality);
@@ -66,7 +73,11 @@ export function CampaignShowcase({
 				<span aria-hidden="true" className="bpc-stage-slab" />
 				<span aria-hidden="true" className="bpc-stage-floor" />
 				{/* The words beside it say the rest: no card on the stage. */}
-				<span className="bpc-stage-art" key={item.key}>
+				<span
+					className="bpc-stage-art"
+					data-pop={pops ? "" : undefined}
+					key={item.key}
+				>
 					<ItemPicture item={item} preview={false} priority size={224} />
 				</span>
 				<span className="bpc-stage-tier">

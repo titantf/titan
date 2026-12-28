@@ -24,9 +24,17 @@ import {
 } from "@/components/workshop/vote-category-filter";
 import { VOTES_PAGES } from "@/config/workshop-pages";
 import { apiGet } from "@/lib/api";
+import {
+	type PageSearchParams,
+	paramOf,
+	searchQueryOf,
+} from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata(VOTES_PAGES.all);
+
+/** The longest search the API takes. */
+const SEARCH_MAX = 100;
 
 function Column({ title, votes }: { title: string; votes: VoteCardData[] }) {
 	return (
@@ -77,10 +85,11 @@ function Board({ board }: { board: VoteBoard }) {
 export default async function VotesPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ category?: string; search?: string }>;
+	searchParams: Promise<PageSearchParams>;
 }) {
-	const { category: picked, search } = await searchParams;
-	const category = parseVoteCategory(picked);
+	const params = await searchParams;
+	const search = searchQueryOf(params, "search").slice(0, SEARCH_MAX);
+	const category = parseVoteCategory(paramOf(params, "category"));
 	const board = await apiGet<VoteBoard>("/api/workshop/votes", {
 		category,
 		search: search || undefined,
@@ -105,8 +114,8 @@ export default async function VotesPage({
 				) : null}
 				<Input
 					aria-label="Search votes"
-					defaultValue={search ?? ""}
-					maxLength={100}
+					defaultValue={search}
+					maxLength={SEARCH_MAX}
 					name="search"
 					placeholder="Search votes…"
 				/>
@@ -119,7 +128,7 @@ export default async function VotesPage({
 				{narrowed && !found ? (
 					<NoMatches
 						clearHref={VOTES_PAGES.all.path as Route}
-						query={search ?? ""}
+						query={search}
 						what="votes"
 					/>
 				) : (

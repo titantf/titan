@@ -228,7 +228,13 @@ public Action Timer_CreateRareSpell(Handle timer, DataPack pack)
 	if (spell > MaxClients)
 	{
 		DispatchKeyValue(spell, "tier", "1");
+		// The place comes first: TF2 deletes a pickup that has no floor under it while it spawns.
+		DispatchKeyValueVector(spell, "origin", pos);
 		DispatchSpawn(spell);
+		if ((GetEntProp(spell, Prop_Data, "m_iEFlags") & (1 << 0)) != 0) // EFL_KILLME: deleted while it spawned
+		{
+			return Plugin_Stop;
+		}
 		TeleportEntity(spell, pos, NULL_VECTOR, NULL_VECTOR);
 		Titan_AttachParticle(spell, "utaunt_arcane_purple_parent");
 		SDKHook(spell, SDKHook_Touch, Spells_OnRareTouch);

@@ -29,6 +29,20 @@ const CHUNK = 50;
 /** Searched words, marked in the emote names. */
 type Words = readonly string[];
 
+/** A column that needs a wide table; a narrow one has it under the emote. */
+const WIDE = "hidden @3xl:table-cell";
+
+/** The emote's cell on a phone: all the width the other columns leave. */
+const REST = "w-full max-w-0 @3xl:w-auto @3xl:max-w-none";
+
+/** Who made the emote and when, under it where the columns do not fit. */
+const Made = ({ emote }: { emote: EmoteItem }) => (
+	<div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs @3xl:hidden">
+		<Submitter emote={emote} marks={false} />
+		<When iso={emote.createdAt} />
+	</div>
+);
+
 const EmptyRow = ({ children }: { children: ReactNode }) => (
 	<p className="p-6 text-center text-muted-foreground text-sm">{children}</p>
 );
@@ -123,30 +137,32 @@ export function FavouritesTable({
 			<TableHeader>
 				<TableRow>
 					<TableHead className="w-8" />
-					<TableHead>Submitter</TableHead>
+					<TableHead className={WIDE}>Submitter</TableHead>
 					<TableHead>Emote</TableHead>
 					<TableHead>Favourites</TableHead>
-					<TableHead>Created</TableHead>
-					<TableHead>Favourited</TableHead>
+					<TableHead className={WIDE}>Created</TableHead>
+					<TableHead className={WIDE}>Favourited</TableHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>
 				{items.map((emote) => (
 					<TableRow key={emote.id}>
 						<TableCell>{star(emote)}</TableCell>
-						<TableCell>
+						<TableCell className={WIDE}>
 							<Submitter emote={emote} />
 						</TableCell>
-						<TableCell>
-							<EmoteCell emote={emote} words={words} />
+						<TableCell className={REST}>
+							<EmoteCell emote={emote} words={words}>
+								<Made emote={emote} />
+							</EmoteCell>
 						</TableCell>
 						<TableCell>
 							<Favourites emote={emote} />
 						</TableCell>
-						<TableCell>
+						<TableCell className={WIDE}>
 							<When iso={emote.createdAt} />
 						</TableCell>
-						<TableCell>
+						<TableCell className={WIDE}>
 							{emote.favouritedAt ? <When iso={emote.favouritedAt} /> : null}
 						</TableCell>
 					</TableRow>
@@ -185,31 +201,33 @@ export function AllEmotesSection({
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<div className="overflow-x-auto rounded-lg bg-tint">
+				<div className="@container overflow-x-auto rounded-lg bg-tint">
 					<Table>
 						<TableHeader>
 							<TableRow>
 								{star ? <TableHead className="w-8" /> : null}
-								<TableHead>Submitter</TableHead>
+								<TableHead className={WIDE}>Submitter</TableHead>
 								<TableHead>Emote</TableHead>
 								<TableHead>Favourites</TableHead>
-								<TableHead>Created</TableHead>
+								<TableHead className={WIDE}>Created</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
 							{items.slice(0, reveal.shown).map((emote) => (
 								<TableRow key={emote.id}>
 									{star ? <TableCell>{star(emote)}</TableCell> : null}
-									<TableCell>
+									<TableCell className={WIDE}>
 										<Submitter emote={emote} />
 									</TableCell>
-									<TableCell>
-										<EmoteCell emote={emote} words={words} />
+									<TableCell className={REST}>
+										<EmoteCell emote={emote} words={words}>
+											<Made emote={emote} />
+										</EmoteCell>
 									</TableCell>
 									<TableCell>
 										<Favourites emote={emote} />
 									</TableCell>
-									<TableCell>
+									<TableCell className={WIDE}>
 										<When iso={emote.createdAt} />
 									</TableCell>
 								</TableRow>

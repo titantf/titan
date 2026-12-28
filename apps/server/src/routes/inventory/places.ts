@@ -9,7 +9,6 @@ import { describe } from "../../lib/route-meta";
 import { itemPlaces } from "../../services/inventory/item-places";
 
 const placesLimit = rateLimit({
-	by: "ip",
 	key: "inventory.places",
 	max: 240,
 	store: "memory",

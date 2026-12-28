@@ -2,8 +2,10 @@
 
 /** The item preview card's lines: every line from a real field, none made up. */
 import { describe, expect, test } from "bun:test";
+import { ITEM_QUALITIES } from "@hype/contracts/items";
 
 import { itemSound } from "@/lib/item-sounds";
+import { contrastRatio, MIN_CONTRAST } from "@/lib/name-color";
 
 import {
 	mergeCatalog,
@@ -12,6 +14,7 @@ import {
 	previewKindLine,
 	previewLines,
 	previewNameColor,
+	previewNameInk,
 	previewTitle,
 	TF2_UNIQUE,
 } from "./preview-data";
@@ -107,6 +110,26 @@ describe("title and name colour", () => {
 		expect(kindIn("Cosmetic 2")).toBe("Cosmetic item");
 		expect(kindIn("Taunt")).toBe("Taunt");
 		expect(kindIn("Watch")).toBe("Watch");
+	});
+
+	test("every name reads on the card, which is dark in both themes", () => {
+		// `--tip-bg` in item-preview.css.
+		const card = "#24201c";
+		const tf2 = (color: string) => ({
+			name: "Rocket Launcher",
+			tf2: { color, icon: "x", slot: "Primary" },
+		});
+		const items = [
+			...ITEM_QUALITIES.map((quality) => ({ name: "Party Hat", quality })),
+			// Collector's, Valve, Vintage and Unusual.
+			...["#aa0000", "#a50f79", "#476291", "#8650ac"].map(tf2),
+		];
+		for (const item of items) {
+			const ratio = contrastRatio(previewNameInk(item), card);
+			expect(ratio).toBeGreaterThanOrEqual(MIN_CONTRAST);
+		}
+		// A colour that already reads is not touched.
+		expect(previewNameInk({ name: "Hat", quality: "Mythic" })).toBe("#ffd700");
 	});
 
 	test("a level range is spelled out, a set level and the type are kept", () => {

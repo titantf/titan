@@ -123,6 +123,15 @@ fn only_a_final_no_is_a_refusal() {
         assert!(!is_refusal(&api(status)), "{status}");
     }
     assert!(!is_refusal(&AppError::NotSignedIn));
+    let refused = |code: &str| AppError::Api {
+        status: 403,
+        code: code.into(),
+        message: String::new(),
+    };
+    for code in ["AGE_CONFIRMATION_REQUIRED", "BANNED"] {
+        assert!(!is_refusal(&refused(code)), "{code} can change");
+    }
+    assert!(is_refusal(&refused("SETTING_LOCKED")));
 }
 
 /// The whole round trip with a running API: a first sign-in, a star set

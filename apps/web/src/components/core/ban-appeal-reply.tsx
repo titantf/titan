@@ -4,10 +4,13 @@ import { BAN_APPEAL_TEXT_MAX } from "@hype/contracts/ban-appeal";
 import { Button } from "@hype/ui/components/button";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
-import { useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { toast } from "@/lib/toast";
-import { useBanAppealSubmit } from "./use-ban-appeal-submit";
+import { SendError } from "./send-error";
+import { banAppealError, useBanAppealSubmit } from "./use-ban-appeal-submit";
+
+const EMPTY = { message: "" };
 
 /** The answer box under an open appeal. Plain text: uploads stay locked. */
 export function BanAppealReply({
@@ -17,13 +20,19 @@ export function BanAppealReply({
 	number: number;
 	token?: string;
 }) {
-	const [message, setMessage] = useState("");
+	// An appeal has one player, so its number keeps accounts apart.
+	const [{ message }, setDraft, clearDraft] = useSessionDraft(
+		`titan:ban-appeal-reply:${number}`,
+		EMPTY
+	);
 	const form = useFormErrors();
 	const reply = useBanAppealSubmit<
 		{ message: string; number: number; token?: string },
 		{ number: number }
 	>("/api/core/bans/appeal/replies", () => {
-		setMessage("");
+		// Both: the box may close now, before an empty draft is saved.
+		clearDraft();
+		setDraft(EMPTY);
 		toast.success("Your reply has been sent.");
 	});
 
@@ -43,7 +52,7 @@ export function BanAppealReply({
 				id="ban-appeal-reply"
 				maxLength={BAN_APPEAL_TEXT_MAX}
 				onChange={(e) => {
-					setMessage(e.target.value);
+					setDraft({ message: e.target.value });
 					form.clear("ban-appeal-reply");
 				}}
 				placeholder="Answer a question or add something staff should check."
@@ -52,6 +61,7 @@ export function BanAppealReply({
 				{...form.invalid("ban-appeal-reply")}
 			/>
 			{form.error("ban-appeal-reply")}
+			<SendError error={reply.error} say={banAppealError} />
 			<div className="flex justify-end">
 				<Button busy={reply.isPending} size="sm" type="submit">
 					{reply.isPending ? "Sending…" : "Send reply"}

@@ -44,6 +44,17 @@ addons_hire() {
 	if [[ ${TITAN_IDLE:-0} == 1 && " $TITAN_PLUGINS " != *" titan-hire "* ]]; then TITAN_PLUGINS+=" titan-hire"; fi
 }
 
+# Bunny hopping (fc, the x1000 servers' own) and hats on buildings go with every idle server too (titantf/titan#3577).
+# Hats on buildings also go with pets, on every server: they are one item, and the Loadout has slots for both (titantf/titan#1998).
+addons_idle() {
+	local p
+	if [[ " $TITAN_HUB_PLUGINS " == *" pets_tf2 "* && " $TITAN_HUB_PLUGINS " != *" buildinghats "* ]]; then TITAN_HUB_PLUGINS+=" buildinghats"; fi
+	[[ ${TITAN_IDLE:-0} == 1 ]] || return 0
+	for p in fc buildinghats; do
+		if [[ " $TITAN_HUB_PLUGINS " != *" $p "* ]]; then TITAN_HUB_PLUGINS+=" $p"; fi
+	done
+}
+
 # The Hunt goes with the item plugins (titantf/titan#387), also on a server whose settings file is older than it: the
 # nine cards are items. TITAN_HUNT=0 in that file keeps it off.
 addons_hunt() {
@@ -150,11 +161,11 @@ addons_fetch() {
 		M_GG_GD=$(pinned "$u/gamedata/tf2gungame.txt" 22f9b85622a3c211ba8f1cab6399375381324f7412eea6231a6204b60ec189d1) || exit 1
 		M_GG_TR=$(pinned "$u/translations/tfgungame.phrases.txt" 090f0c19eb19bf1531054409e1ea27cd62fdc858c51c115687e84ce1bac68ffb) || exit 1
 	fi
-	# TITAN_GAMEMODES=1 on x1000, and TITAN_IDLE=1: Bowling for bowl_ maps (titantf/Bowling v1.4.15, titantf/titan#322): plugin, lane
+	# TITAN_GAMEMODES=1 on x1000, and TITAN_IDLE=1: Bowling for bowl_ maps (titantf/Bowling v1.4.17, titantf/titan#322): plugin, lane
 	# positions and texts from the release's bowling-update.zip, which has no map and no sounds. The two sounds
 	# have not changed since the commit below; the map comes from FastDL like any other.
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 || ${TITAN_IDLE:-0} == 1 ]]; then
-		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.4.15/bowling-update.zip 90a48b274c1d3f0a41582b9530b42266ea9f51e462d167e204a6fb38e7d9bb00) || exit 1
+		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.4.17/bowling-update.zip 933cc42f6e38d02a23bba63f0879c52d66fc617e1e021858e9f40024c041e8e5) || exit 1
 		u=https://raw.githubusercontent.com/titantf/Bowling/e7a5d0a7f88f0bd3ac3cdf375523916de24de318/sound/bowling
 		B_HIT=$(pinned "$u/hit.wav" 5bebcef567a58213f89e4064404afda40016b517fa3d4f370c357c0fdced8bf8) || exit 1
 		B_ROLL=$(pinned "$u/roll.wav" eef5d7396eb367aa3c560a675aa677409cd24fec218690a7fb2ac6bccaec1be9) || exit 1
@@ -166,10 +177,10 @@ addons_fetch() {
 		P_NAMES=$(pinned "$u/prop_common.txt" 18d35f39f344d5d956a9ddc60b483c76745190fa92d9babe48e5794048c9990b) || exit 1
 		P_CFG=$(pinned "$u/prophunt_config.cfg" a8e70eb7b8bbcc28982d829e8f9e9af15043e107c9c8c914afa74a1a90420226) || exit 1
 	fi
-	# TITAN_GAMEMODES=1 on x1000: Deathrun Rebalance for dr_ maps (titantf/Deathrun-Rebalance v1.0.1, release of
-	# 20 Dec 2026, titantf/titan#1117): plugin, attribute limits and its cvars, all from the release zip.
+	# TITAN_GAMEMODES=1 on x1000: Deathrun Rebalance for dr_ maps (titantf/Deathrun-Rebalance v1.0.3, release of
+	# 28 Dec 2026, titantf/titan#1117): plugin, attribute limits and its cvars, all from the release zip.
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
-		D_ZIP=$(pinned https://github.com/titantf/Deathrun-Rebalance/releases/download/v1.0.1/deathrun-rebalance.zip 47ee2119e3c281c49adbf4b4f6df8f8c6d49541555a0a20c67d1da7df85b9557) || exit 1
+		D_ZIP=$(pinned https://github.com/titantf/Deathrun-Rebalance/releases/download/v1.0.3/deathrun-rebalance.zip c363fba727b72f61625b66d38e0a15eaa8304a6cc18cff08836fe47730b59281) || exit 1
 	fi
 	# TITAN_GAMEMODES=1 on x1000: Zombie Mod (titantf/Zombie-Mod v1.0.20, release of 24 Dec 2026, titantf/titan#110):
 	# plugin, class and weapon stats, gamedata and texts, all from the release zip.
@@ -234,6 +245,10 @@ addons_install() {
 		tf2_install "$a/addons/sourcemod/configs/aot/missions.cfg" "$SM/configs/aot/"
 		tf2_install "$a"/addons/sourcemod/configs/aot/maps/*.ini "$SM/configs/aot/maps/"
 		tf2_install "$a"/scripts/population/*.pop "$TF/scripts/population/"
+		# What players read, by language, new since 1.5.16. Without these files everybody reads English.
+		for p in "$a"/addons/sourcemod/translations/aot.phrases.txt "$a"/addons/sourcemod/translations/*/aot.phrases.txt; do
+			d=$(dirname "$SM/translations/${p#"$a/addons/sourcemod/translations/"}"); as_tf2 mkdir -p "$d"; tf2_install "$p" "$d/"
+		done
 	fi
 	# Machine Attacks weapon bans (A_MAWB): the Machine Attacks map configs load disabled/ma-weapon-bans and
 	# unload_gamemodes.cfg unloads it. A copy plugin-pull already put there is newer: leave it. The old servers'
@@ -292,13 +307,26 @@ addons_install() {
 		tf2_install "$p/translations/ff2_rewrite.phrases.txt" "$G/tf/addons/sourcemod/translations/goomba.phrases.txt" "$SM/translations/"
 		tf2_install "$p/translations/ru/ff2_rewrite.phrases.txt" "$SM/translations/ru/"
 		for a in "$f"/*/; do for x in models materials sound scripts; do [[ -d $a$x ]] && as_tf2 cp -r "$a$x" "$TF/"; done; done
+		# Ninja Spy's model names two eye materials that its pack lacks: they point at the eyes of TF2's Spy (#3720).
+		for x in l r; do
+			printf 'patch\n{\n\tinclude "materials/models/player/spy/eyeball_%s.vmt"\n}\n' "$x" >"$f/eyeball_$x.vmt"
+			tf2_install -D "$f/eyeball_$x.vmt" "$TF/materials/freak_fortress_2/ninjaspy/eyeball_$x.vmt"
+		done
 		# x10's own configs (titantf/Freak-Fortress-x10): vsh_.cfg sets sm_tf2x10_setmod vshff2.
 		tf2_install "$G"/tf/addons/sourcemod/configs/x10.{default,vshff2}.txt "$SM/configs/"
-		# The bots' walking plugin, built here (plugins/vshbots_move.sp): deathrun's copy has the same bug.
+		# Built here: the bots' walking (plugins/vshbots_move.sp, deathrun's copy has the same bug) and the boss
+		# abilities without slow motion (plugins/titan-ff2-abilities.sp, #3580).
 		s=$BUILD/sm/addons/sourcemod/scripting
-		"$s/spcomp64" "$G/server/plugins/vshbots_move.sp" -i"$s/include" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 -o"$f/vshbots_move.smx" >>"$LOG" 2>&1 \
-			|| { say "vshbots_move compile FAILED (see $LOG)"; exit 1; }
-		tf2_install "$f/vshbots_move.smx" "$d/freakfortress/"; tf2_install "$f/vshbots_move.smx" "$d/deathrun/"
+		for x in vshbots_move titan-ff2-abilities; do
+			"$s/spcomp64" "$G/server/plugins/$x.sp" -i"$s/include" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 -o"$f/$x.smx" >>"$LOG" 2>&1 \
+				|| { say "$x compile FAILED (see $LOG)"; exit 1; }
+			tf2_install "$f/$x.smx" "$d/freakfortress/"
+		done
+		tf2_install "$f/vshbots_move.smx" "$d/deathrun/"
+		# Deathrun's !freerun (plugins/freerun.sp, #4070): the archive's build left the traps on.
+		"$s/spcomp64" "$G/server/plugins/freerun.sp" -i"$s/include" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 -o"$f/freerun.smx" >>"$LOG" 2>&1 \
+			|| { say "freerun compile FAILED (see $LOG)"; exit 1; }
+		tf2_install "$f/freerun.smx" "$d/deathrun/"
 	fi
 	# TF2 Utils (U_SMX): map-cfg/load_base.cfg, freakfortress, mannvsmann and scp load plugins/disabled/tf2utils.
 	if [[ -n ${U_SMX:-} ]]; then
@@ -334,11 +362,20 @@ addons_install() {
 		tar -xzf "$M_SS" -C "$x/ss"; tar -xzf "$M_BC" -C "$x/bc"
 		unzip -qo "$M_MVM" -d "$x/mvm"; unzip -qo "$M_RND" -d "$x/rnd"; unzip -qo "$M_LSS" -d "$x/lss"; unzip -qo "$M_STT" -d "$x/stt"
 		chmod -R a+rX "$x"; a=addons/sourcemod
+		# tank.ext moves the start of the functions it hooks and knows "get my own address" calls (get_pc_thunk) only for
+		# eax to ebx. Three of its TF2 functions keep that address in edi, so it wrote eax and the server crashed in
+		# PassServerEntityFilter as soon as a map script traced a hull (#3579). Two compares go from 4 to all 8 registers,
+		# only in the file of the pinned release; another result gives a warning, a new release may not need it.
+		stt=$x/stt/$a/extensions/tank.ext.2.tf2.so
+		if echo "f8ecd61615f384e1fd9d6063e8942df6794c9579df3b215a5bec6f0ed267b96c  $stt" | sha256sum -c --status; then
+			for at in 0x7cad 0x8331; do printf '\010' | dd of="$stt" bs=1 seek=$((at)) conv=notrunc status=none; done
+		fi
+		echo "d2602066f87d2592442fed3fcc3d44744bae90b34361b862c8869a605c95aff8  $stt" | sha256sum -c --status || say "WARNING: tank.ext is not the file #3579 corrects, Stop That Tank can crash the server"
 		tf2_install "$x/ss/$a/extensions/sourcescramble.ext.so" "$x/bc/$a/extensions/botcontroller.ext.2.tf2.so" \
 			"$x/lss/$a/extensions/loadsoundscript.ext.2.tf2.so" "$x/stt/$a/extensions/tank.ext.2.tf2.so" "$SM/extensions/"
 		# Only where none is installed: the 13 Dec archive copy (socket 3.0.1) is on the x1000 server and loads.
 		[[ -f $SM/extensions/socket.ext.so ]] || tf2_install "$M_SOCK" "$SM/extensions/"
-		as_tf2 mkdir -p "$SM/plugins/disabled/mannvsmann" "$SM/plugins/disabled/randomizer" "$SM/plugins/disabled/gungame" \
+		as_tf2 mkdir -p "$SM/plugins/disabled/mannvsmann" "$SM/plugins/disabled/randomizer" "$SM/plugins/disabled/gungame" "$SM/plugins/disabled/jump" \
 			"$SM/configs/randomizer" "$SM/translations/ru" "$SM/translations/pt" "$TF/scripts/items"
 		tf2_install "$x/mvm/$a/plugins/mannvsmann.smx" "$SM/plugins/disabled/mannvsmann/"
 		tf2_install "$x/mvm/$a/translations/mannvsmann.phrases.txt" "$x/rnd/$a/translations/randomizer.phrases.txt" "$M_GG_TR" "$SM/translations/"
@@ -350,6 +387,13 @@ addons_install() {
 		tf2_install "$x/randomizer.smx" "$SM/plugins/disabled/randomizer/"
 		tf2_install "$x/rnd/$a"/configs/randomizer/*.cfg "$SM/configs/randomizer/"
 		for p in ru pt; do tf2_install "$x/rnd/$a/translations/$p/randomizer.phrases.txt" "$SM/translations/$p/"; done
+		# JSE Tracker is our build too: the archive's needs a MySQL database that no server has (plugins/jse-tracker, #3540).
+		bash "$G/scripts/compile-jse-tracker.sh" "$BUILD/sm/addons/sourcemod/scripting/spcomp64" "$x/jse_tracker.smx" >>"$LOG" 2>&1 \
+			|| { say "JSE Tracker compile FAILED (see $LOG)"; exit 1; }
+		chmod a+r "$x/jse_tracker.smx"
+		tf2_install "$x/jse_tracker.smx" "$SM/plugins/disabled/jump/"
+		# jse_core makes data/jse with mode 0x775, not 0775: tf2 can't write there, no jump bot recordings (#4143). chmod repairs it.
+		as_tf2 mkdir -p "$SM/data/jse"; as_tf2 chmod 755 "$SM/data/jse"; as_tf2 mkdir -p "$SM/data/jse/jumpbot/.cache"
 		tf2_install "$M_GG" "$SM/plugins/disabled/gungame/"
 		tf2_install "$M_GG_DATA" "$SM/data/"; tf2_install "$M_GG_GD" "$SM/gamedata/"
 		s=$BUILD/sm/addons/sourcemod/scripting
@@ -369,6 +413,15 @@ addons_install() {
 		tf2_install "$x/addons/sourcemod/translations/bowling.phrases.txt" "$SM/translations/"
 		tf2_install "$B_HIT" "$B_ROLL" "$TF/sound/bowling/"
 	fi
+	# Archive plugins corrected by dodgeball_maps.py, which says how: Dodgeball and Fort Wars on Workshop maps (#4086, #4096),
+	# MGE's error on the map after an MGE map (#4142), Deathrun's count of runners at the round end (#4144).
+	for x in dodgeball/tf2_dodgeball fortwars/fortwars mge/mgemod deathrun/saxtonhale_saxton; do
+		[[ -f $SM/plugins/disabled/$x.smx ]] || continue
+		n=${x#*/}.smx
+		if python3 -I "$G/server/dodgeball_maps.py" "$SM/plugins/disabled/$x.smx" "$BUILD/$n" >>"$LOG" 2>&1; then
+			chmod a+r "$BUILD/$n"; tf2_install "$BUILD/$n" "$SM/plugins/disabled/${x%/*}/"
+		elif [[ $? != 3 ]]; then say "WARNING: $n is not the file dodgeball_maps.py corrects (#4086, #4096, #4142, #4144)"; fi
+	done
 	# Prop Hunt (P_CFG): map-cfg/prophunt/ph_.cfg loads the archive's disabled/prophunt/prophunt, which turns itself off
 	# on a map without data/prophunt/maps/<first two parts of the map name>.cfg (data/prophunt/README.md).
 	if [[ -n ${P_CFG:-} ]]; then

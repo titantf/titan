@@ -133,7 +133,7 @@ export function UploadServersPanel({
 			) : (
 				<p className="mt-2 text-muted-foreground text-sm">
 					{upload.removed
-						? "Every server let go of it. Put it back to run it again."
+						? "Its files are off every server. One that had it loaded lets go of it at its next map change. Put it back to run it again."
 						: "Pick servers, a template or a game mode under Where it runs."}
 				</p>
 			)}

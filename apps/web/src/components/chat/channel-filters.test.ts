@@ -97,6 +97,8 @@ describe("dropdown search", () => {
 		expect(matchesChannel(busy, "upward")).toBe(true);
 		expect(matchesChannel(busy, "sg")).toBe(true);
 		expect(matchesChannel(busy, "badwater")).toBe(false);
+		const plaza = { ...busy, map: "restless_plaza_b2" };
+		expect(matchesChannel(plaza, "restless plaza")).toBe(true);
 	});
 
 	test("an empty query matches everything", () => {

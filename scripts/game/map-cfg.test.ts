@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	ALL,
-	CYCLE_RE,
 	configsFor,
 	cycleMaps,
 	DB_PLUGIN,
@@ -14,8 +13,8 @@ import {
 	exec,
 	FF2,
 	FF2_PLUGIN,
+	groupMaps,
 	isEngineCvar,
-	LINE_RE,
 	lines,
 	play,
 	ROOT,
@@ -29,18 +28,11 @@ import {
 /** The start of a classic zombie map's name: zm_ or zom_. */
 const CLASSIC_ZOMBIE = /^zo?m_/u;
 
-/** The maps of one group of the map rotation. */
-function groupMaps(group: string): string[] {
-	const cycle = readFileSync(
-		join(ROOT, "game/custom/hub/umc_mapcycle.txt"),
-		"utf8"
-	);
-	const body = cycle.split(`\n    "${group}"`)[1]?.split("\n    }")[0] ?? "";
-	return body.split(LINE_RE).flatMap((line) => {
-		const { map, display } = CYCLE_RE.exec(line)?.groups ?? {};
-		return map ? [display ?? map] : [];
-	});
-}
+/** Minigames maps in arena mode: a round ends when a whole team is dead. */
+const ARENA_MINIGAMES = ["arena_tankwar", "car_fall", "oitc_nuketown"];
+
+/** Minigames maps where players hit balls. */
+const BALL_MAPS = /^(?:billiards|pipeball_)/u;
 
 describe("hub map-cfg: x1000, Freak Fortress and Dodgeball (issue #40)", () => {
 	test("each mode is found from its map prefix", () => {
@@ -55,6 +47,20 @@ describe("hub map-cfg: x1000, Freak Fortress and Dodgeball (issue #40)", () => {
 		const s = play("vsh_dr_bank_v13");
 		expect(s.plugins.has(FF2_PLUGIN)).toBe(false);
 		expect(s.plugins.has("disabled/deathrun/deathrun")).toBe(true);
+	});
+
+	test("Deathrun: !freerun also keeps Death off the buttons of the traps (#4070)", () => {
+		expect(
+			play("dr_airbase_v4a").plugins.has("disabled/deathrun/freerun")
+		).toBe(true);
+		const plugin = readFileSync(
+			join(ROOT, "game/server/plugins/freerun.sp"),
+			"utf8"
+		);
+		expect(plugin).toContain("buttons &= ~(IN_USE | IN_ATTACK);");
+		expect(
+			readFileSync(join(ROOT, "game/server/setup-addons.sh"), "utf8")
+		).toContain('tf2_install "$f/freerun.smx" "$d/deathrun/"');
 	});
 
 	test("x1000 -> Freak Fortress: x1000 off, its cvars back, FF2 on", () => {
@@ -278,6 +284,43 @@ describe("hub map-cfg: Sandbox loads its build menu (issue #970)", () => {
 	});
 });
 
+describe("hub map-cfg: Sandbox keeps its prop limits (issues #3500, #3501, #3502)", () => {
+	const CORE = "disabled/sandbox/TF2Sandbox-Core";
+	const LIMITS = "disabled/sandbox-limits";
+	const PHYSGUN = "disabled/sandbox/TF2Sandbox-PhysicsGun";
+	const OLD_PHYSGUN = "disabled/sandbox/TF2_PhysicsGun";
+	const at = (rel: string, cmd: string) =>
+		lines(rel).findIndex((line) => tokens(line.trim()).join(" ") === cmd);
+
+	test("what needs TF2Sandbox-Core comes after it and unloads before it", () => {
+		const load = "sandbox/gm_.cfg";
+		const core = at(load, `sm plugins load ${CORE}`);
+		expect(core).toBeGreaterThanOrEqual(0);
+		// Core makes the setting: before it, the line does nothing.
+		expect(at(load, "sbox_maxpropsperplayer 200")).toBeGreaterThan(core);
+		const unload = "unload_gamemodes.cfg";
+		const coreOff = at(unload, `sm plugins unload ${CORE}`);
+		for (const plugin of [LIMITS, PHYSGUN]) {
+			expect(at(load, `sm plugins load ${plugin}`)).toBeGreaterThan(core);
+			const off = at(unload, `sm plugins unload ${plugin}`);
+			expect(off).toBeGreaterThanOrEqual(0);
+			expect(off).toBeLessThan(coreOff);
+		}
+	});
+
+	test("Sandbox maps run the physics gun that knows owners; the next map has none", () => {
+		for (const map of ["gm_worldwide_tf2_v2", "pk_bigcity_tf"]) {
+			const s = play(map);
+			expect(s.plugins.has(LIMITS)).toBe(true);
+			expect(s.plugins.has(PHYSGUN)).toBe(true);
+			expect(s.plugins.has(OLD_PHYSGUN)).toBe(false);
+			const next = play(map, X1000);
+			expect(next.plugins.has(LIMITS)).toBe(false);
+			expect(next.plugins.has(PHYSGUN)).toBe(false);
+		}
+	});
+});
+
 describe("hub map-cfg: mode plugins load after what they need (issue #593)", () => {
 	const NOOP = "disabled/steamtools-noop";
 	const GUN = "disabled/portalmod_gun";
@@ -366,9 +409,9 @@ describe("hub map-cfg: a map's own file ends what the mode before it left on (#2
 
 	test("the arena maps of Minigames and MW2 do not run Class Wars (#2363)", () => {
 		for (const [map, mode] of [
-			["arena_carfall", "Minigames"],
-			["arena_nuketown", "Minigames"],
 			["arena_tankwar", "Minigames"],
+			["car_fall", "Minigames"],
+			["oitc_nuketown", "Minigames"],
 			["arena_mw2_highrise", "MW2"],
 		] as const) {
 			const real = cycleMaps().find((name) => name.startsWith(map));
@@ -376,6 +419,28 @@ describe("hub map-cfg: a map's own file ends what the mode before it left on (#2
 			const s = play(X1000, real ?? "");
 			expect(s.cvars.get("sm_servertype")).toBe(mode);
 			expect(s.plugins.has(CLASS_WARS)).toBe(false);
+		}
+	});
+
+	test("the arena maps of Minigames give one life a round and their own ammo (#3516)", () => {
+		const real = cycleMaps().filter((map) =>
+			ARENA_MINIGAMES.some((name) => map.startsWith(name))
+		);
+		expect(real.length).toBe(ARENA_MINIGAMES.length);
+		for (const map of real) {
+			// coming from a map that has both plugins
+			const s = play("beerpong_b1", map);
+			expect(s.plugins.has("disabled/instantrespawn")).toBe(false);
+			expect(s.plugins.has("disabled/infiniteammo")).toBe(false);
+		}
+	});
+
+	test("billiards and pipeball get the ball push their maps ask for, the next map does not (#3515)", () => {
+		const maps = cycleMaps().filter((map) => BALL_MAPS.test(map));
+		expect(maps.length).toBeGreaterThan(3);
+		for (const map of maps) {
+			expect(play(X1000, map).cvars.get("phys_pushscale")).toBe("30");
+			expect(play(map, X1000).cvars.get("phys_pushscale")).toBe("1");
 		}
 	});
 

@@ -13,7 +13,6 @@ import { LOST_FX_BASE } from "@/components/commerce/plus-lost";
 import type { HatStand } from "@/components/worn-look/hat-place";
 import { WornStageScene } from "@/components/worn-look/worn-look-stage";
 import { itemImageUrl } from "@/lib/items";
-import "@/tf2-scene.css";
 
 /** What the hat can stand on, measured on the game's own models. */
 const STANDS: readonly {

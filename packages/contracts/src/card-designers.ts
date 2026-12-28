@@ -7,6 +7,8 @@
 // Pure data and functions: web, native and the server import this file.
 import { z } from "zod";
 
+import { CARD_DESIGNER_POSITION } from "./card-designer-position";
+
 /**
  * While true, players can apply, and the trading cards and collection pages
  * and the in-game chat tips show the call for designers. Set it to false to
@@ -15,8 +17,8 @@ import { z } from "zod";
  */
 export const CARD_DESIGNER_APPLICATIONS_OPEN: boolean = true;
 
-/** The position's id in STAFF_POSITIONS. */
-export const CARD_DESIGNER_POSITION = "card-designer";
+// Without zod, for client bundles: ./card-designer-position.
+export { CARD_DESIGNER_POSITION } from "./card-designer-position";
 
 /** The form, as the banner and the /apply card link to it. */
 export const CARD_DESIGNER_APPLY_HREF = `/apply/${CARD_DESIGNER_POSITION}`;

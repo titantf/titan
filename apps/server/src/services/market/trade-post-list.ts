@@ -27,8 +27,7 @@ import {
 	toPostViews,
 } from "./trade-post-views";
 
-/** Most catalogue items a name search expands to. */
-const SEARCH_ITEM_CAP = 200;
+/** Items the "Wants" picker shows for a search. */
 const CATALOG_PAGE = 30;
 
 export interface BoardQuery {
@@ -84,9 +83,16 @@ export async function searchCatalog(
 		.slice(0, limit);
 }
 
-/** Catalogue ids of the items a name search stands for. */
-export const searchedItemIds = async (search: string) =>
-	(await searchCatalog(search, SEARCH_ITEM_CAP)).map((h) => toObjectId(h.id));
+/**
+ * Catalogue ids of every item a name search stands for. No cap: "name tag" is
+ * hundreds of items, and a post with one left out would not be found.
+ */
+export async function searchedItemIds(search: string) {
+	const found = itemSearchMatcher(search);
+	return [...(await storeCatalog()).values()]
+		.filter((item) => found(item.searchName))
+		.map((item) => toObjectId(item.id));
+}
 
 /** The board's filter, or null when it cannot match anything. */
 async function boardFilter(

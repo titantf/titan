@@ -4,11 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import {
-	parseStamp,
-	publicEnvLines,
-	resolveBuildInfo,
-} from "../build-info/build-info";
+import { parseStamp, resolveBuildInfo } from "../build-info/build-info";
 
 const SHA = "357e37d7d0a1b2c3d4e5f60718293a4b5c6d7e8f";
 const OTHER = "0000000000000000000000000000000000000001";
@@ -56,9 +52,6 @@ describe("build info", () => {
 			source: "titantf/hype",
 			version: "0.1.0",
 		});
-		expect(publicEnvLines(info)).toBe(
-			`export NEXT_PUBLIC_BUILD_COMMIT=${SHA}\nexport NEXT_PUBLIC_BUILD_NUMBER=2212\nexport NEXT_PUBLIC_BUILD_SOURCE=titantf/hype\nexport NEXT_PUBLIC_BUILD_TIME=${NOW.toISOString()}\n`
-		);
 	});
 
 	test("the stamp alone is enough", () => {
@@ -92,6 +85,17 @@ describe("build info", () => {
 	test("an odd package version is left out", () => {
 		const info = resolveBuildInfo({ ...base, version: "1.0 $(x)" });
 		expect(info.version).toBeNull();
+	});
+
+	test("the web build never sees the commit: it would empty its cache (#991)", () => {
+		const root = join(import.meta.dir, "..", "..");
+		const dockerfile = readFileSync(join(root, "apps/web/Dockerfile"), "utf8");
+		const at = (text: string) => dockerfile.indexOf(text);
+		expect(at("unset HYPE_COMMIT HYPE_BUILD HYPE_SOURCE")).toBeGreaterThan(0);
+		expect(at("bun run build")).toBeGreaterThan(at("unset HYPE_COMMIT"));
+		expect(
+			readFileSync(join(root, "apps/web/.env.schema"), "utf8")
+		).not.toContain("NEXT_PUBLIC_BUILD_");
 	});
 
 	test("the stamp file is substituted by git archive", () => {

@@ -20,6 +20,7 @@ import { PingOutageNote } from "./ping-meter";
 import { ServerListHeader, ServerRow } from "./server-row";
 import type { ServerView } from "./types";
 import type { ListFavorites } from "./use-favorites";
+import { sameServersNow, useLiveServers } from "./use-live-servers";
 
 /** The list's card: the column names and one row per server. */
 export function ServerList({
@@ -27,11 +28,14 @@ export function ServerList({
 	onPick,
 	thumbnails,
 	favorites,
+	statusKnown,
 }: {
 	rows: readonly Row[];
 	onPick?: (row: Row) => void;
 	thumbnails?: ReadonlyMap<string, string>;
 	favorites?: ListFavorites;
+	/** The status check runs: a row without a state is down (server-row.tsx). */
+	statusKnown?: boolean;
 }) {
 	const outage = pingOutage(rows);
 	return (
@@ -46,6 +50,7 @@ export function ServerList({
 						onPick={onPick}
 						quietPing={outage !== null}
 						row={row}
+						statusKnown={statusKnown}
 						thumbnails={thumbnails}
 					/>
 				))}
@@ -54,14 +59,28 @@ export function ServerList({
 	);
 }
 
-/** A plain list of given servers with the player's ping (the map page). */
+/**
+ * A plain list of given servers with the player's ping (a map, a mission).
+ * They came with the page: from then on each row follows the server list, as
+ * on the Play page.
+ */
 export function ServerTable({ servers }: { servers: ServerView[] }) {
-	const targets = useMemo(() => pingTargets(servers), [servers]);
+	const list = useLiveServers();
+	const now = useMemo(
+		() => (list ? sameServersNow(servers, list.servers) : servers),
+		[servers, list]
+	);
+	const targets = useMemo(() => pingTargets(now), [now]);
 	const { readings } = usePings(targets);
 	const launcher = useLauncherPings();
 	const rows = useMemo(
-		() => visibleRows(toRows(servers, readings, launcher), NO_FILTERS),
-		[servers, readings, launcher]
+		() => visibleRows(toRows(now, readings, launcher), NO_FILTERS),
+		[now, readings, launcher]
 	);
-	return <ServerList rows={rows} />;
+	return (
+		<ServerList
+			rows={rows}
+			statusKnown={list !== null && list.statusKnown !== false}
+		/>
+	);
 }

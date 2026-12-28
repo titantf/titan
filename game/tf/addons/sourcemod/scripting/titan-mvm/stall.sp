@@ -8,10 +8,10 @@
 // - wave at 0: the wave counter at 0 for STALL_SECONDS (not during a run,
 //   whose endless batches have no wave count).
 // Each incident is reported once: a line in the server log and
-// `admin.log {kind: mvmStalled}` with the map and mission, the path of the
-// other staff alerts (titan-admin's fail-open checks), which opens the
-// server's `mvmStalled` alert on the staff game API page and pages the staff
-// Discord channel. A robot spawn, a new wave or a map change ends it.
+// a staff alert `mvmStalled` with the map and mission (titan/staff-alert.inc,
+// #3159), which opens the server's alert on the staff game API page and is
+// posted in the staff Discord channel. A robot spawn, a new wave or a map
+// change ends it.
 
 #define STALL_SECONDS 180.0
 #define STALL_CHECK 15.0
@@ -76,7 +76,7 @@ public void Stall_OnSpawn(Event event, const char[] name, bool dontBroadcast)
 		return;
 	}
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client > 0 && IsClientInGame(client) && IsFakeClient(client) && TF2_GetClientTeam(client) == TFTeam_Blue)
+	if (client > 0 && IsClientInGame(client) && IsFakeClient(client) && GetClientTeam(client) == Mvm_RobotTeam())
 	{
 		Stall_Seen(GetGameTime());
 	}
@@ -160,12 +160,12 @@ static int Stall_Humans()
 	return count;
 }
 
-/** A living BLU bot or a tank: the wave is not stalled, only slow. */
+/** A living robot or a tank: the wave is not stalled, only slow. */
 static bool Stall_RobotsAlive()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (IsClientInGame(client) && IsFakeClient(client) && IsPlayerAlive(client) && TF2_GetClientTeam(client) == TFTeam_Blue)
+		if (IsClientInGame(client) && IsFakeClient(client) && IsPlayerAlive(client) && GetClientTeam(client) == Mvm_RobotTeam())
 		{
 			return true;
 		}
@@ -197,75 +197,6 @@ static void Stall_Report(int kind, int humans, float idle)
 		FormatEx(reason, sizeof(reason), "wave stuck at 0 for %d s with %d human(s) on %s (%s)",
 			RoundToFloor(idle), humans, map, popfile);
 	}
-	int actor = Stall_Actor();
-	if (actor == 0 || !Stall_CanEmit())
-	{
-		char why[64] = "this server may not send staff events (no admin capability)";
-		if (!g_bApi)
-		{
-			strcopy(why, sizeof(why), "titan-api is not loaded");
-		}
-		else if (actor == 0)
-		{
-			strcopy(why, sizeof(why), "no player is on");
-		}
-		LogMessage("titan-mvm: MvM stalled, %s; staff alert not sent: %s", reason, why);
-		return;
-	}
-	LogMessage("titan-mvm: MvM stalled, %s; staff alert sent", reason);
-	char name[MAX_NAME_LENGTH];
-	GetClientName(actor, name, sizeof(name));
-	JSONObject payload = new JSONObject();
-	payload.SetString("kind", "mvmStalled");
-	payload.SetString("message", reason);
-	payload.SetString("name", name);
-	TitanAPI_Emit(actor, TITAN_EV_ADMIN_LOG, payload, TITAN_EV_ADMIN_LOG_FLAGS);
-	delete payload;
-}
-
-/** The event's player: a RED defender if there is one, else any human. */
-static int Stall_Actor()
-{
-	int any = 0;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (!Mvm_IsHuman(client))
-		{
-			continue;
-		}
-		if (TF2_GetClientTeam(client) == TFTeam_Red)
-		{
-			return client;
-		}
-		if (any == 0)
-		{
-			any = client;
-		}
-	}
-	return any;
-}
-
-/** `admin.*` events need the server's `admin` capability (official servers, §9.2). */
-static bool Stall_CanEmit()
-{
-	if (!g_bApi)
-	{
-		return false;
-	}
-	int count;
-	if (TitanAPI_GetServerInt("server.capabilities.length", count))
-	{
-		char path[48], value[16];
-		for (int i = 0; i < count; i++)
-		{
-			FormatEx(path, sizeof(path), "server.capabilities.%d", i);
-			if (TitanAPI_GetServerString(path, value, sizeof(value)) && StrEqual(value, "admin"))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-	char trust[16];
-	return TitanAPI_GetServerString("server.trust", trust, sizeof(trust)) && StrEqual(trust, "official");
+	LogMessage("titan-mvm: MvM stalled, %s", reason);
+	TitanStaffAlert_Send("mvmStalled", reason);
 }

@@ -80,6 +80,8 @@ export interface LiveState {
 	hostname: string;
 	lastSeenAt: Date | null;
 	left: Tombstone[];
+	/** The outage cleared the list and no full one came since; absent in old documents. */
+	listPartial?: boolean;
 	locked: boolean;
 	map: string;
 	/** When the current map came on; null when its start was not seen. */

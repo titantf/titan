@@ -1,5 +1,6 @@
 "use client";
 
+import { playedMapName } from "@hype/contracts/map-names";
 import type { CursorPage } from "@hype/contracts/pagination";
 import { isMvmMap } from "@hype/contracts/staff-map-pools";
 import {
@@ -40,19 +41,19 @@ export function formatSessionLength(seconds: number): string {
 	return m > 0 ? `${m}m` : `${Math.max(0, Math.floor(seconds))}s`;
 }
 
-/** The map; an MvM one opens its records (#1443). */
+/** The map's name, its file in the tooltip; an MvM one opens its records (#1443). */
 function SessionMap({ map }: { map: string }) {
 	return isMvmMap(map) ? (
 		<Link
 			className="rounded-sm underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 			href={missionMapHref(map)}
 			prefetch={false}
-			title="MvM records on this map"
+			title={`MvM records on ${map}`}
 		>
-			{map}
+			{playedMapName(map)}
 		</Link>
 	) : (
-		map || "—"
+		<span title={map || undefined}>{playedMapName(map) || "—"}</span>
 	);
 }
 
@@ -113,7 +114,7 @@ export function ProfileSessions({ steamId }: { steamId: string }) {
 												<SessionMap map={s.map} />
 											</span>
 										</TableCell>
-										<TableCell className="@max-2xl:hidden font-mono text-xs">
+										<TableCell className="@max-2xl:hidden">
 											<SessionMap map={s.map} />
 										</TableCell>
 										<TableCell className="text-right font-mono tabular-nums">

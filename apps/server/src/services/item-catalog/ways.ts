@@ -167,7 +167,7 @@ export const marketWay = (
 	listed: { lowest: number | null; n: number } | undefined
 ): CatalogWay | null =>
 	listed && listed.n > 0
-		? makeWay("market", "Marketplace", {
+		? makeWay("market", "Market", {
 				detail: `${listed.n} for sale`,
 				href: `/market/${itemId}`,
 				price:

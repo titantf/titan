@@ -1722,8 +1722,8 @@
 		"medigun bullet resist deployed"	"76"
 		"medigun blast resist passive"	"11"
 		"medigun blast resist deployed"	"76"
-		"medigun fire resist passive"	"76"
-		"medigun fire resist deployed"	"11"
+		"medigun fire resist passive"	"11"
+		"medigun fire resist deployed"	"76"
 		"uber duration bonus"	"30"
 	}
 	"1000" //Festive Axtinguisher

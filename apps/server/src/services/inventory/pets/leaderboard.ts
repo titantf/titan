@@ -24,7 +24,7 @@ import {
 	playerRef,
 } from "../../stats/player-ref";
 import { PUBLIC_WEALTH } from "../../stats/richest-leaderboard";
-import { historyOfItems, petFinds } from "./finds";
+import { findsBySpecies } from "./finds";
 import { type PetKind, petKinds } from "./pet-def";
 import { livePets } from "./worn";
 
@@ -122,15 +122,8 @@ async function speciesFound(
 	kinds: Map<string, PetKind>,
 	signal?: AbortSignal
 ): Promise<Map<string, number>> {
-	const items = new Map<number, string[]>();
-	for (const [itemId, { species }] of kinds) {
-		items.set(species.id, [...(items.get(species.id) ?? []), itemId]);
-	}
 	const counts = new Map<string, number>();
-	for (const itemIds of items.values()) {
-		signal?.throwIfAborted();
-		// biome-ignore lint/performance/noAwaitInLoops: one species at a time keeps the read of the history small
-		const finds = petFinds(await historyOfItems(itemIds.map(toObjectId)));
+	for await (const { finds } of findsBySpecies(kinds, signal)) {
 		for (const userId of new Set(finds.map((find) => find.userId))) {
 			counts.set(userId, (counts.get(userId) ?? 0) + 1);
 		}

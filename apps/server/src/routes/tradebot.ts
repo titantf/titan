@@ -189,12 +189,14 @@ tradebotRoutes.route("/farm-target", farmTargetRoutes(config));
 
 const bot = new Hono<AppEnv>();
 
+/** The two requests that name up to thousands of items. */
+const LONG_LISTS = /\/bot\/(?:stock|donations\/decide)$/;
+
 bot.use(
 	"*",
 	documentAuth({ role: "tradebot", schemes: ["bearer"] }),
 	botAuth({
-		maxBodyBytes: (path) =>
-			path.endsWith("/bot/stock") ? 1024 * 1024 : 64 * 1024,
+		maxBodyBytes: (path) => (LONG_LISTS.test(path) ? 1024 * 1024 : 64 * 1024),
 		nonces: mongoNonceStore,
 		onReject: (c, code) => {
 			c.get("log")?.set({

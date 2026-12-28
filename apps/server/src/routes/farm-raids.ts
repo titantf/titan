@@ -19,7 +19,6 @@ import { collectRaidRewards, farmRaids } from "../services/farm/raid-state";
 const TAGS = ["farm"];
 
 const readLimit = rateLimit({
-	by: "ip",
 	key: "farm.raids",
 	max: 120,
 	store: "memory",

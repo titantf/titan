@@ -34,11 +34,24 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { SendError } from "@/components/core/send-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useMe } from "@/hooks/use-me";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
+import { draftKey } from "@/lib/form-draft";
 
 import { ColorPicker, EmblemPicker, JoinModePicker } from "./pickers";
 import { useGuildAction } from "./use-guild-action";
+
+const START = {
+	color: GUILD_COLORS[5] as GuildColor,
+	description: "",
+	emblem: "shield" as GuildEmblem,
+	joinMode: "request" as GuildJoinMode,
+	name: "",
+	tag: "",
+};
 
 function tagProblem(raw: string): string | null {
 	const tag = normalizeGuildTag(raw);
@@ -56,25 +69,20 @@ export function CreateGuildDialog() {
 	const router = useRouter();
 	const form = useFormErrors();
 	const [open, setOpen] = useState(false);
-	const [name, setName] = useState("");
-	const [tag, setTag] = useState("");
-	const [description, setDescription] = useState("");
-	const [color, setColor] = useState<GuildColor>(GUILD_COLORS[5]);
-	const [emblem, setEmblem] = useState<GuildEmblem>("shield");
-	const [joinMode, setJoinMode] = useState<GuildJoinMode>("request");
+	const { data: me } = useMe();
+	const [draft, setDraft, clearDraft] = useSessionDraft(
+		draftKey("guild-draft", me?.user.id),
+		START
+	);
+	const { color, description, emblem, joinMode, name, tag } = draft;
+	const set = (part: Partial<typeof START>) =>
+		setDraft((now) => ({ ...now, ...part }));
 
 	const create = useGuildAction(
-		() =>
-			api.post<{ guild: GuildSummary }>("/api/guilds", {
-				color,
-				description,
-				emblem,
-				joinMode,
-				name,
-				tag,
-			}),
+		() => api.post<{ guild: GuildSummary }>("/api/guilds", draft),
 		{
 			onDone: () => {
+				clearDraft();
 				setOpen(false);
 				router.push(
 					`/guilds/${encodeURIComponent(normalizeGuildTag(tag))}` as Route
@@ -115,7 +123,7 @@ export function CreateGuildDialog() {
 							id="guild-name"
 							maxLength={GUILD_NAME_MAX}
 							onChange={(e) => {
-								setName(e.target.value);
+								set({ name: e.target.value });
 								form.clear("guild-name");
 							}}
 							value={name}
@@ -131,7 +139,7 @@ export function CreateGuildDialog() {
 							id="guild-tag"
 							maxLength={5}
 							onChange={(e) => {
-								setTag(e.target.value);
+								set({ tag: e.target.value });
 								form.clear("guild-tag");
 							}}
 							value={tag}
@@ -147,7 +155,7 @@ export function CreateGuildDialog() {
 						<Textarea
 							id="guild-description"
 							maxLength={GUILD_DESCRIPTION_MAX}
-							onChange={(e) => setDescription(e.target.value)}
+							onChange={(e) => set({ description: e.target.value })}
 							rows={3}
 							value={description}
 						/>
@@ -155,15 +163,20 @@ export function CreateGuildDialog() {
 					<EmblemPicker
 						color={color}
 						name="guild-emblem"
-						onChange={setEmblem}
+						onChange={(next) => set({ emblem: next })}
 						value={emblem}
 					/>
-					<ColorPicker name="guild-color" onChange={setColor} value={color} />
+					<ColorPicker
+						name="guild-color"
+						onChange={(next) => set({ color: next })}
+						value={color}
+					/>
 					<JoinModePicker
 						name="guild-join"
-						onChange={setJoinMode}
+						onChange={(next) => set({ joinMode: next })}
 						value={joinMode}
 					/>
+					<SendError error={create.error} />
 					<DialogFooter>
 						<Button
 							onClick={() => setOpen(false)}

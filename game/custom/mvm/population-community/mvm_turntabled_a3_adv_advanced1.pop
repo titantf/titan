@@ -750,6 +750,13 @@ WaveSchedule
 
 			Support Limited
 
+			FirstSpawnOutput // the nests of this map start off
+			{
+				Target gamerules
+				Action RunScriptCode
+				Param "EntFire(`sentry_nest_*`, `Enable`)"
+			}
+
 			TFBot
 			{
 				//Template T_TFBot_Engineer_Sentry_Battle
@@ -1741,6 +1748,13 @@ WaveSchedule
 			WaitBeforeStarting 0
 
 			Support 1
+
+			FirstSpawnOutput // the nests of this map start off
+			{
+				Target gamerules
+				Action RunScriptCode
+				Param "EntFire(`sentry_nest_*`, `Enable`)"
+			}
 
 			TFBot
 			{

@@ -26,10 +26,12 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 import { memo, useDeferredValue, useId, useState } from "react";
+import { toast } from "sonner";
 
 import { customMenuItems } from "../lib/element-menus";
 import { fileCount } from "../lib/files-tree";
 import { formatBytes, formatNumberFull } from "../lib/format";
+import { hudIsOn } from "../lib/huds";
 import {
 	aboutEntry,
 	type ContentType,
@@ -317,6 +319,7 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 	const row = useOpenRow(id);
 	const filesId = useId();
 	const toggle = useCommand("set_custom_entry_enabled", INVALIDATE);
+	const use = useCommand("use_hud", INVALIDATE);
 	const open = useCommand("open_custom_folder");
 	const menuFor = useContextMenu();
 	// Controlled so the right-click menu's Delete… opens the same question.
@@ -327,6 +330,17 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 	const mod = useModActions(entry);
 	const turn = (on: boolean) => {
 		carryRow(id, rowId({ enabled: on, name }));
+		// TF2 uses one HUD at a time, so the others make room.
+		if (on && entry.contentType === "hud") {
+			use.mutate(
+				{ enabled, name },
+				{
+					onSuccess: (others) =>
+						toast.success(hudIsOn(mod?.name ?? name, others)),
+				}
+			);
+			return;
+		}
 		toggle.mutate({ enabled: on, name });
 	};
 	const menuItems = () =>
@@ -348,7 +362,7 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 					<Switch
 						aria-label={enabled ? `Disable ${name}` : `Enable ${name}`}
 						checked={enabled}
-						disabled={toggle.isPending}
+						disabled={toggle.isPending || use.isPending}
 						onCheckedChange={turn}
 					/>
 				</td>

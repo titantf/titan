@@ -8,7 +8,8 @@ message, and a pool that still has the map is sent to its server without it.
 The list is in two files, because a game server gets only compiled plugins at a map change:
 `plugins/titan-mapfetch/held.sp` and `packages/contracts/src/held-maps.ts`. Add the map and the reason to
 both to hold it, delete it from both to lift the hold. The new list loads at each server's next map
-change. A test fails when the two differ. For a test of a held map on an empty test server, run
+change. A test fails when the two differ. A Workshop map needs two entries: `workshop_<id>`, its name in
+pools and vote lists, and the map's own name. For a test of a held map on an empty test server, run
 `sm plugins unload titan-mapfetch` there first.
 
 To let **one** server play a held map again for a watched trial, write the map's name in

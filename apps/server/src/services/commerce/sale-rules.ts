@@ -58,6 +58,32 @@ async function takeCopies(
 	}
 }
 
+/** Which of `itemIds` the shop sells a limited number of. */
+export async function limitedItems(
+	itemIds: ObjectId[],
+	session: ClientSession
+): Promise<Set<string>> {
+	const rows = await StoreItemModel.find(
+		{ _id: { $in: itemIds }, shopLimit: { $gt: 0 } },
+		"_id",
+		{ session }
+	).lean<{ _id: ObjectId }[]>();
+	return new Set(rows.map(({ _id }) => String(_id)));
+}
+
+/** Give back `n` copies a purchase took with `takeSaleRules`: it was undone. */
+export async function returnCopies(
+	itemId: ObjectId,
+	n: number,
+	session: ClientSession
+): Promise<void> {
+	await StoreItemModel.updateOne(
+		{ _id: itemId, limitSold: { $gte: n } },
+		{ $inc: { limitSold: -n } },
+		{ session, timestamps: false }
+	);
+}
+
 /**
  * Check the sale rules of everything in a purchase and take its limited
  * copies. The buyer needs Titan+, not the player who gets a gift.

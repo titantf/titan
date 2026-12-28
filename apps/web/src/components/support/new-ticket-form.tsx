@@ -1,6 +1,9 @@
 "use client";
 
-import type { TicketCategoryGroup } from "@hype/contracts/support";
+import {
+	type TicketCategoryGroup,
+	ticketCategoryLabel,
+} from "@hype/contracts/support";
 import { canBePublicTopic } from "@hype/contracts/support-topics";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -125,7 +128,10 @@ export function NewTicketForm({
 						{...form.invalid("ticket-category")}
 						options={groups.map((g) => ({
 							label: g.label,
-							options: g.options.map((o) => ({ label: o, value: o })),
+							options: g.options.map((o) => ({
+								label: ticketCategoryLabel(o),
+								value: o,
+							})),
 						}))}
 						placeholder="Select a category"
 						required

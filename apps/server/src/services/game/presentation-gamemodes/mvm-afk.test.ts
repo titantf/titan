@@ -16,6 +16,7 @@ import {
 	A,
 	B,
 	complete,
+	FIELD,
 	known,
 	mvmServer,
 	RUN,
@@ -253,6 +254,41 @@ describe("a player without a class (#3179)", () => {
 			rewards: [],
 			wavesPlayed: 0,
 		});
+	});
+
+	test("in an earlier run makes its team no second one on the board", async () => {
+		const sim = await mvmServer(app);
+		await known();
+		const [ahead, idle, behind] = ["5001", "5002", "5003"].map(
+			(end) => `7656119800000${end}`
+		);
+		const rows = [
+			{ sessionId: "a".repeat(24), steamId: ahead, time: 1000 },
+			{ sessionId: "b".repeat(24), steamId: ahead, time: 1100 },
+			{
+				afk: true,
+				afkSec: 0,
+				sessionId: "b".repeat(24),
+				steamId: idle,
+				time: 1100,
+			},
+			{ sessionId: "c".repeat(24), steamId: behind, time: 1300 },
+		];
+		await NovusMissionCompletionModel.insertMany(
+			rows.map((row) => ({
+				...FIELD,
+				completedAt: new Date(Date.now() - 86_400_000),
+				unranked: "",
+				waves: WAVES,
+				wavesPlayed: WAVES,
+				...row,
+			}))
+		);
+		const { rewards } = (await finish(sim, every({}))) as unknown as {
+			rewards: { lines: string[]; steamId: string }[];
+		};
+		const lines = rewards.find((row) => row.steamId === A)?.lines ?? [];
+		expect(lines.join("\n")).toContain("Passed 1 player, now 2nd:");
 	});
 
 	test("who picks one later has the waves after that", async () => {

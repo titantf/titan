@@ -25,18 +25,35 @@ const readable = (pathname: string) =>
  * Privacy and Rules. The API refuses everything else for them anyway
  * (apps/server lib/age-gate.ts). After "under 16" the player is signed out
  * and the explanation stays until they leave it.
+ *
+ * The question also stays while an answer is on its way (`answering`), until
+ * the page read again with that answer is there: the page behind it was read
+ * before, so what it holds is the API's refusal (#3455).
  */
 export function AgeGate({ children }: { children: ReactNode }) {
 	const { data: me } = useMe();
 	const pathname = usePathname();
 	const [restricted, setRestricted] = useState(false);
+	const [answering, setAnswering] = useState(false);
 	const bracket = me?.age?.bracket ?? null;
 	if (restricted || bracket === "under16") {
-		return <AgeConfirm onRestricted={() => setRestricted(true)} restricted />;
-	}
-	if (me && !isAgeConfirmed(bracket) && !readable(pathname)) {
 		return (
-			<AgeConfirm onRestricted={() => setRestricted(true)} restricted={false} />
+			<AgeConfirm
+				answering={answering}
+				onAnswering={setAnswering}
+				onRestricted={() => setRestricted(true)}
+				restricted
+			/>
+		);
+	}
+	if (answering || (me && !isAgeConfirmed(bracket) && !readable(pathname))) {
+		return (
+			<AgeConfirm
+				answering={answering}
+				onAnswering={setAnswering}
+				onRestricted={() => setRestricted(true)}
+				restricted={false}
+			/>
 		);
 	}
 	return children;

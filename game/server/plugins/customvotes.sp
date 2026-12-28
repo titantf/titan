@@ -1,13 +1,13 @@
 // Custom Votes: Yes/No votes that switch a cvar, one per section of configs/customvotes.cfg, called with their
 // chat word (!votemoneyregen on the MvM servers) or from !votemenu.
 // Written for titan (#1729) in place of ReFlexPoison's Custom Votes 1.9.3 binary, whose chat lines titan-chattag
-// could not see: they had no name loadout. Same commands, phrases and config keys for the "simple" votes with
-// "vote" "1", the only kind our config has; votes on players, maps and lists are not here.
+// could not see. Same commands, phrases and config keys for the "simple" votes with "vote" "1", the only kind here.
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
 #include <titan/common/tag>
+#include <titan/menu>
 #undef REQUIRE_PLUGIN
 #include <titan/afk>
 #define REQUIRE_PLUGIN
@@ -33,6 +33,7 @@ enum struct Vote
 ArrayList g_hVotes;
 int g_iCurrent = -1;            // the running vote
 bool g_bYes[MAXPLAYERS + 1];
+bool g_bAsked[MAXPLAYERS + 1];  // had the menu of the running or last vote: who joins later can not vote
 
 public Plugin myinfo =
 {
@@ -61,6 +62,7 @@ public void OnMapStart()
 public void OnClientDisconnect(int client)
 {
 	g_bYes[client] = false;
+	g_bAsked[client] = false;
 }
 
 void Config_Load()
@@ -197,6 +199,12 @@ void StartVote(int client, int index)
 		PrintToChat(client, "%s%t", TITAN_TAG, "Vote in Progress");
 		return;
 	}
+	int wait = CheckVoteDelay();
+	if (wait > 0)
+	{
+		PrintToChat(client, "%s%t", TITAN_TAG, "Vote Delay", wait);
+		return;
+	}
 	Vote vote;
 	g_hVotes.GetArray(index, vote);
 	int players[MAXPLAYERS + 1];
@@ -204,7 +212,8 @@ void StartVote(int client, int index)
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		g_bYes[i] = false;
-		if (IsClientInGame(i) && !IsFakeClient(i))
+		g_bAsked[i] = IsClientInGame(i) && !IsFakeClient(i);
+		if (g_bAsked[i])
 		{
 			players[total++] = i;
 		}
@@ -219,11 +228,8 @@ void StartVote(int client, int index)
 	Fill_OnOff(vote, name, sizeof(name));
 	Menu menu = new Menu(Menu_YesNo);
 	menu.SetTitle("%s", name);
+	Titan_MenuOffWeapons(menu); // nobody votes with a weapon key
 	menu.ExitButton = false;
-	// Yes and No are 4 and 5, so nobody votes with a weapon key.
-	menu.AddItem("", " ", ITEMDRAW_NOTEXT);
-	menu.AddItem("", " ", ITEMDRAW_NOTEXT);
-	menu.AddItem("", " ", ITEMDRAW_NOTEXT);
 	menu.AddItem("yes", "Yes");
 	menu.AddItem("no", "No");
 	if (!menu.DisplayVote(players, total, VOTE_SECONDS))
@@ -336,10 +342,18 @@ int CountYes()
 	return count;
 }
 
+/** Of the active players who got the vote. */
 int VotesNeeded(Vote vote)
 {
-	int afk;
-	int needed = TitanAfk_Needed(TitanAfk_Count(afk), vote.ratio);
+	int active = 0;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (g_bAsked[i] && IsClientInGame(i) && !TitanFarmTarget_Is(i) && !TitanAfk_Is(i))
+		{
+			active++;
+		}
+	}
+	int needed = TitanAfk_Needed(active, vote.ratio);
 	if (needed < vote.minimum)
 	{
 		needed = vote.minimum;

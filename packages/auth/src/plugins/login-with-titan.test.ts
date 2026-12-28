@@ -20,6 +20,7 @@ describe("refusedParameter", () => {
 			{ prompt: "login" },
 			{ prompt: "consent select_account" },
 			{ prompt: "create" },
+			{ prompt: "something-new" },
 		]) {
 			expect(refusedParameter(input)).toBeString();
 		}

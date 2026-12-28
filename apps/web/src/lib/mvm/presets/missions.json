@@ -103,7 +103,7 @@
     "file": "mvm_decoy_intermediate",
     "map": "mvm_decoy",
     "title": "Doe's Doom",
-    "faces": "scout giant-soldier pyro demoman tank heavy giant-scout sniper soldier medic giant-heavy buster spy",
+    "faces": "scout giant-soldier pyro demoman tank heavy giant-scout sniper soldier giant-heavy medic buster spy",
     "sha256": "88b6d80108009a8edd9574723b1395b0490e5574955bd9ca3cacfeb2ae58bc75",
     "waves": 7
   },

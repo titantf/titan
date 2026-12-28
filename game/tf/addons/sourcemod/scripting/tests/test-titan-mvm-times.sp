@@ -27,6 +27,7 @@ public void OnPluginStart()
 	Tests_Run("Times_TicksToMs", Test_Ticks);
 	Tests_Run("Times_Pack", Test_Pack);
 	Tests_Run("Times_IsLate, Times_IsSkip", Test_Start);
+	Tests_Run("Times_CarryAfterReset", Test_Carry);
 	Tests_Run("Times_ReasonId", Test_ReasonId);
 	Tests_Run("Times_IsAgain", Test_Again);
 	Tests_Run("Times_Compare", Test_Compare);
@@ -125,6 +126,17 @@ void Test_Start()
 	AssertTrue("a wave played again", Times_IsSkip(2, 2, true));
 	AssertTrue("wave 1 not seen is late", Times_IsLate(3, false));
 	AssertFalse("wave 1 not seen is no skip", Times_IsSkip(3, 0, false));
+}
+
+/** A jump back to wave 1 keeps the cash of the waves before, so the next run is marked (#3689). */
+void Test_Carry()
+{
+	AssertEq("the mission starts over", Times_CarryAfterReset(TIMES_CASH, false, 7), 0);
+	AssertEq("nothing to clear", Times_CarryAfterReset(0, false, 7), 0);
+	AssertEq("a jump marks it", Times_CarryAfterReset(0, true, 7), 7);
+	AssertEq("the first mark stays", Times_CarryAfterReset(3, true, 7), 3);
+	AssertEq("a jump alone uses no Cash Pack", Times_CarryAfterReset(TIMES_RANKED, true, TIMES_RANKED), TIMES_RANKED);
+	AssertEq("a Cash Pack before the jump counts", Times_CarryAfterReset(TIMES_CASH, true, TIMES_RANKED), TIMES_CASH);
 }
 
 void Test_ReasonId()

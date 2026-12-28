@@ -3,6 +3,7 @@
 // Services are free of lib/http and the server env, so they import statically.
 import { describe, expect, test } from "bun:test";
 import {
+	LedgerEntryModel,
 	NotificationModel,
 	PostLikeModel,
 	PostModel,
@@ -10,6 +11,7 @@ import {
 } from "@hype/db";
 
 import { calculateLevel } from "../core/level";
+import { failOnCall } from "../market/testing/failpoint";
 import { ACTIVITY_WEIGHTS, activityScore } from "./activity-score";
 import { createBlog, getBlog, recordBlogView } from "./blog";
 import { addComment, setCommentLike } from "./comments";
@@ -201,6 +203,32 @@ describe("temperature of love job", () => {
 		const again = await rewardTemperatureOfLove();
 		expect(again.gems).toBe(0);
 		expect(await gemsOf(author.id)).toBe(before + 10);
+	});
+
+	test("an author who cannot be paid does not keep back the gems of the next (#4033)", async () => {
+		const fan = await makeUser("love-fan");
+		const authors = [await makeUser("love-a"), await makeUser("love-b")];
+		for (const author of authors) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential setup
+			const { postId } = await createPost(author, "love");
+			await setPostLike(fan, postId, true);
+		}
+		const gems = async () => {
+			const each = await Promise.all(authors.map(({ id }) => gemsOf(id)));
+			return each.reduce((sum, n) => sum + n, 0);
+		};
+		const before = await gems();
+		const armed = failOnCall(LedgerEntryModel, "insertMany");
+		try {
+			await expect(rewardTemperatureOfLove()).rejects.toThrow(
+				"1 authors did not get their gems"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await gems()).toBe(before + 5);
+		expect(await rewardTemperatureOfLove()).toMatchObject({ gems: 5 });
+		expect(await gems()).toBe(before + 10);
 	});
 });
 

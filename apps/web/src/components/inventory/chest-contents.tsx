@@ -11,6 +11,7 @@ import {
 import type {
 	ChestContents,
 	ChestContentsPool,
+	ChestEggOdds,
 	ChestRandomWeapon,
 } from "@hype/contracts/chest-contents";
 import type { ChestKind, ItemDef } from "@hype/contracts/inventory";
@@ -37,6 +38,7 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useT } from "@/i18n/provider";
 import { type Translate, translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
+import { formatDayUtc } from "@/lib/format";
 import { qualityTextColor } from "@/lib/name-color";
 import { chestLabel } from "./chest-kinds";
 
@@ -75,6 +77,24 @@ function poolTitle(pool: ChestContentsPool, t: Translate): string {
 		: `${formatChance(pool.chancePct)} · ${count}`;
 }
 
+/** One item a chest can give, with its rarity and its chance. */
+function ItemRow({ chancePct, item }: { chancePct: number; item: ItemDef }) {
+	return (
+		<li className="flex items-center gap-2 px-3 py-1.5 text-sm">
+			<RewardItem className="flex-1 gap-2" item={shownItem(item)} size={32} />
+			<span
+				className="shrink-0 text-xs"
+				style={{ color: qualityTextColor(item.quality) }}
+			>
+				{item.quality}
+			</span>
+			<span className="w-14 shrink-0 text-right text-muted-foreground text-xs tabular-nums">
+				{formatChance(chancePct)}
+			</span>
+		</li>
+	);
+}
+
 function PoolList({ pool }: { pool: ChestContentsPool }) {
 	const t = useT();
 	const each = pool.total > 0 ? pool.chancePct / pool.total : 0;
@@ -93,25 +113,7 @@ function PoolList({ pool }: { pool: ChestContentsPool }) {
 					count={pool.items.length}
 				>
 					{pool.items.map((item) => (
-						<li
-							className="flex items-center gap-2 px-3 py-1.5 text-sm"
-							key={item.itemId}
-						>
-							<RewardItem
-								className="flex-1 gap-2"
-								item={shownItem(item)}
-								size={32}
-							/>
-							<span
-								className="shrink-0 text-xs"
-								style={{ color: qualityTextColor(item.quality) }}
-							>
-								{item.quality}
-							</span>
-							<span className="w-14 shrink-0 text-right text-muted-foreground text-xs tabular-nums">
-								{formatChance(each)}
-							</span>
-						</li>
+						<ItemRow chancePct={each} item={item} key={item.itemId} />
 					))}
 				</WindowList>
 			)}
@@ -230,6 +232,31 @@ export function RandomWeaponOdds({ odds }: { odds: ChestRandomWeapon }) {
 	);
 }
 
+/** The Pet Eggs of a plain rarity chest, and which chests have none (#3609). */
+export function EggOdds({ odds }: { odds: ChestEggOdds }) {
+	const t = useT();
+	return (
+		<div className="space-y-1.5">
+			<p className="font-medium text-muted-foreground text-xs">
+				{t("{chance} chance of a Pet Egg", {
+					chance: formatChance(odds.chancePct),
+				})}
+			</p>
+			<ul className="rounded-lg bg-muted py-1">
+				{odds.eggs.map(({ chancePct, item }) => (
+					<ItemRow chancePct={chancePct} item={item} key={item.itemId} />
+				))}
+			</ul>
+			<p className="text-muted-foreground text-xs">
+				{t(
+					"Chests made before {date} give no egg and keep their old chances.",
+					{ date: formatDayUtc(odds.since.slice(0, 10)) }
+				)}
+			</p>
+		</div>
+	);
+}
+
 /** "Holy 1 in 200, Divine 1 in 1,000, …": the bonus Chemistry Set, most likely first. */
 const BONUS_SET_ODDS = CHEMISTRY_RARITIES.map(
 	(rarity) => `${rarity} ${oneIn(CHEMISTRY_RULES.chestDrop.perMillion[rarity])}`
@@ -305,6 +332,7 @@ export function ChestContentsPanel({
 			{contents.data.randomWeapon ? (
 				<RandomWeaponOdds odds={contents.data.randomWeapon} />
 			) : null}
+			{contents.data.eggs ? <EggOdds odds={contents.data.eggs} /> : null}
 			{contents.data.pools.map((pool) => (
 				<PoolList key={pool.kind} pool={pool} />
 			))}

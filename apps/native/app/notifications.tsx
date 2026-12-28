@@ -9,7 +9,7 @@ import { LoadMore, Refresh, SignInPrompt, StateView } from "@/components/ui";
 import { rollback, snapshot } from "@/hooks/optimistic";
 import { useInfiniteApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
-import { useUserId } from "@/hooks/use-me";
+import { useMe, useUserId } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
 import {
 	type InfiniteData,
@@ -133,12 +133,15 @@ export default function NotificationsScreen() {
 		userId ? paths.notifications : null
 	);
 	const markRead = useMarkRead();
+	const me = useMe();
 
 	if (!userId) {
 		return <SignInPrompt message="Sign in to see your notifications." />;
 	}
 
-	const hasUnread = list.items.some((n) => !n.read);
+	// The badge counts all of them, also those on pages not loaded yet.
+	const hasUnread =
+		(me.data?.unreadNotifications ?? 0) > 0 || list.items.some((n) => !n.read);
 	const open = (item: NotificationItem) => {
 		if (!item.read) {
 			markRead.mutate({ ids: [item.id] });

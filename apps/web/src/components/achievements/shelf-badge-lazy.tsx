@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { optionalPart } from "@/lib/optional-part";
 import "@/achievements.css";
 
 /*
@@ -11,11 +12,19 @@ import "@/achievements.css";
 const Blank = () => <span aria-hidden="true" className="ach-shelf-blank" />;
 
 export const ShelfMedal = dynamic(
-	() => import("./shelf-badge").then((m) => m.ShelfMedal),
+	() =>
+		optionalPart(
+			import("./shelf-badge").then((m) => m.ShelfMedal),
+			Blank
+		),
 	{ loading: Blank }
 );
 
 export const ShelfLevel = dynamic(
-	() => import("./shelf-badge").then((m) => m.ShelfLevel),
+	() =>
+		optionalPart(
+			import("./shelf-badge").then((m) => m.ShelfLevel),
+			Blank
+		),
 	{ loading: Blank }
 );

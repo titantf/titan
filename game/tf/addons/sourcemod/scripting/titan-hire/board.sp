@@ -288,13 +288,13 @@ static void Board_TellDone(int job, int hirer, int target)
 		g_Jobs[job].refunded);
 	if (target != 0)
 	{
-		Titan_PrintToChat(target, "The job is over after %d minutes. You were paid %s%d gems%s.", minutes,
-			TITAN_COLOR_GOOD, g_Jobs[job].paid, TITAN_COLOR_DEFAULT);
+		Titan_PrintToChat(target, "The job is over after %d %s. You were paid %s%d %s%s.", minutes, minutes == 1 ? "minute" : "minutes",
+			TITAN_COLOR_GOOD, g_Jobs[job].paid, g_Jobs[job].paid == 1 ? "gem" : "gems", TITAN_COLOR_DEFAULT);
 	}
 	if (hirer != 0)
 	{
-		Titan_PrintToChat(hirer, "The job is over after %d minutes. %s%d gems%s came back to you.", minutes,
-			TITAN_COLOR_GOOD, g_Jobs[job].refunded, TITAN_COLOR_DEFAULT);
+		Titan_PrintToChat(hirer, "The job is over after %d %s. %s%d %s%s came back to you.", minutes, minutes == 1 ? "minute" : "minutes",
+			TITAN_COLOR_GOOD, g_Jobs[job].refunded, g_Jobs[job].refunded == 1 ? "gem" : "gems", TITAN_COLOR_DEFAULT);
 	}
 	Panel_Clear(hirer);
 	Panel_Clear(target);

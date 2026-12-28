@@ -124,14 +124,16 @@ pub(crate) struct Site {
     pub(crate) url: String,
     routes: Arc<Mutex<HashMap<String, Vec<u8>>>>,
     requests: Arc<Mutex<Vec<String>>>,
+    /// Where titan.tf doesn't work, and for how many more answers ([`Site::lose`]).
+    lost: Arc<Mutex<(String, usize)>>,
 }
 
 impl Site {
     pub(crate) async fn start() -> Self {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let url = format!("http://{}", listener.local_addr().expect("addr"));
-        let site = Self { url, routes: Arc::default(), requests: Arc::default() };
-        let (routes, requests) = (Arc::clone(&site.routes), Arc::clone(&site.requests));
+        let site = Self { url, routes: Arc::default(), requests: Arc::default(), lost: Arc::default() };
+        let (routes, requests, lost) = (Arc::clone(&site.routes), Arc::clone(&site.requests), Arc::clone(&site.lost));
         tokio::spawn(async move {
             while let Ok((mut socket, _)) = listener.accept().await {
                 let mut buf = vec![0u8; 4096];
@@ -140,9 +142,19 @@ impl Site {
                 let path = request.split(' ').nth(1).unwrap_or_default().to_owned();
                 // The query (`?targets=`) is not part of the route.
                 let route = path.split('?').next().unwrap_or_default();
-                let body = routes.lock().expect("lock").get(route).cloned();
+                let away = {
+                    let mut lost = lost.lock().expect("lock");
+                    let away = lost.1 > 0 && route.starts_with(&lost.0);
+                    lost.1 -= usize::from(away);
+                    away
+                };
+                let body = routes.lock().expect("lock").get(route).filter(|_| !away).cloned();
                 requests.lock().expect("lock").push(path);
-                let status = if body.is_some() { "200 OK" } else { "404 Not Found" };
+                let status = match body {
+                    Some(_) => "200 OK",
+                    None if away => "503 Service Unavailable",
+                    None => "404 Not Found",
+                };
                 let body = body.unwrap_or_default();
                 let head = format!("HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", body.len());
                 let _ = socket.write_all(head.as_bytes()).await;
@@ -183,7 +195,19 @@ impl Site {
         routes.insert("/api/content/packs".to_owned(), json!({ "packs": list }).to_string().into_bytes());
     }
 
-    fn lists_of(&self, key: &str) -> usize {
+    /// The next `answers` under `prefix` say that titan.tf doesn't work, which
+    /// counts as out of reach.
+    pub(crate) fn lose(&self, prefix: &str, answers: usize) {
+        *self.lost.lock().expect("lock") = (prefix.to_owned(), answers);
+    }
+
+    /// The file with these contents is gone until it is published again.
+    pub(crate) fn withhold(&self, contents: &str) {
+        let blob = format!("/blob/{}", hex::encode(Sha256::digest(contents)));
+        self.routes.lock().expect("lock").remove(&blob).expect("published");
+    }
+
+    pub(crate) fn lists_of(&self, key: &str) -> usize {
         let path = format!("/api/content/packs/{key}/manifest");
         self.requests.lock().expect("lock").iter().filter(|asked| asked.starts_with(&path)).count()
     }
@@ -340,6 +364,24 @@ async fn files_stay_in_the_old_pack_until_they_are_moved() {
     assert!(player.state.running_jobs().is_empty());
 
     site.routes.lock().expect("lock").insert(blob, body);
+    assert_eq!(player.install("core").await.expect("retry").moved.len(), 1);
+    assert!(player.has("custom/titan-mode-ff2/models/freak_fortress/boss.mdl"));
+}
+
+/// The saved list of the new pack's last version has none of the files yet.
+#[tokio::test]
+async fn an_old_list_does_not_decide_what_is_dropped() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    site.publish(&[("core", "1", &[SOUND, BOSS, THEME]), ("mode-ff2", "1", &[NEW_BOSS])]);
+    player.install("core").await.expect("first install");
+    fetch_manifest(&player.state, "mode-ff2").await.expect("saved");
+    site.publish(&[("core", "2", &[SOUND]), ("mode-ff2", "2", &[BOSS, THEME, NEW_BOSS])]);
+    site.lose("/api/content/packs/mode-ff2/", usize::MAX);
+    assert!(player.install("core").await.is_err_and(|e| e.is_unreachable()));
+    assert!(player.has("custom/titan-core/models/freak_fortress/boss.mdl"));
+
+    site.lose("", 0);
     assert_eq!(player.install("core").await.expect("retry").moved.len(), 1);
     assert!(player.has("custom/titan-mode-ff2/models/freak_fortress/boss.mdl"));
 }

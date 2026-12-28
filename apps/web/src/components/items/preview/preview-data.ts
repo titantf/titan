@@ -12,7 +12,11 @@ import type { ItemLevelRange } from "@hype/contracts/item-schema";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { type ItemStylesView, styledName } from "@hype/contracts/item-styles";
 import { quoted, realNameLine } from "@hype/contracts/item-tags";
-import { normalizeQuality, qualityColor } from "@hype/contracts/items";
+import {
+	normalizeQuality,
+	qualityColor,
+	qualityHex,
+} from "@hype/contracts/items";
 import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { petLines } from "@hype/contracts/pets/words";
 import { shinyName } from "@hype/contracts/shiny";
@@ -33,6 +37,7 @@ import type { ReactNode } from "react";
 import { headLines } from "@/components/bounty-heads/head-text";
 import type { WornFigure } from "@/components/tf2/worn-figure";
 import { itemDescriptionText } from "@/lib/item-description";
+import { readablePair } from "@/lib/name-color";
 
 import { opensInText } from "../../inventory/capsule-time";
 import {
@@ -186,6 +191,18 @@ export function previewDescription(item: PreviewItem): string | null {
  * yellow unless the place says another. */
 export const previewNameColor = (item: PreviewItem): string =>
 	item.tf2 ? (item.tf2.color ?? TF2_UNIQUE) : qualityColor(item.quality);
+
+/**
+ * That colour for the name itself. The card is dark in both site themes, so
+ * the dark qualities (Corrupted, Exotic) are lightened until they read; its
+ * frame and glow keep the true colour.
+ */
+export function previewNameInk(item: PreviewItem): string {
+	const raw = item.tf2
+		? previewNameColor(item)
+		: qualityHex(normalizeQuality(item.quality) ?? "Common");
+	return readablePair(raw)?.dark ?? previewNameColor(item);
+}
 
 /**
  * The name as the card shows it: the quality in front, as TF2 writes

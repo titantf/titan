@@ -31,7 +31,7 @@ halloween2017  title_scream_fortress_2017_widescreen.vtf
 
 October only, a Titan scene:
 
-halloween-titan  "Halloween", SFM by Sarah (23 October 2021), from the We Are
+halloween-titan  "Halloween", SFM by AstralFaif (23 October 2021), from the We Are
                  Titan picture wall: media.titan.tf/gallery/weare/orig/
                  8a18e43f6285.png, 1920x1080. Made in Source Filmmaker with
                  TF2's own models. No image here is AI generated.

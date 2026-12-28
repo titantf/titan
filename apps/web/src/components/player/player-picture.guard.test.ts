@@ -82,6 +82,8 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"only the face; the rows that use it put the level beside the name",
 	"apps/web/src/components/hunt/hunt-prize.tsx":
 		"the winner's bigger picture, given to PlayerCell, which shows the level",
+	"apps/web/src/components/pets/petdex/species-view.tsx":
+		"the first finder's line has room for a face and a name only",
 	"apps/web/src/components/servers/play/live-now.tsx":
 		"three tiny faces of the goal's top helpers, decorative, no names",
 	"apps/web/src/components/servers/player-faces.tsx":

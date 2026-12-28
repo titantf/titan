@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { sendCopy, takesBrotli, withCopies } from "./serve";
+import {
+	plainHints,
+	sendCopy,
+	sendPlainHints,
+	takesBrotli,
+	withCopies,
+} from "./serve";
 
 const COPIES = withCopies([
 	"chunks/a.js",
@@ -54,5 +60,53 @@ describe("the Brotli copies of the site's scripts and styles", () => {
 		expect(takesBrotli("gzip, br;q=0")).toBe(false);
 		expect(takesBrotli("gzip, brotli")).toBe(false);
 		expect(takesBrotli(undefined)).toBe(false);
+	});
+});
+
+describe("the files a page names ahead of itself", () => {
+	const FONT =
+		'</_next/static/media/a.woff2>; rel=preload; as="font"; crossorigin=""';
+	const STYLE = '</_next/static/chunks/a.css>; rel=preload; as="style"';
+	const SCRIPT =
+		'</_next/static/chunks/a.js>; rel=preload; as="script"; nonce="a+/1=="';
+	const PICTURE = '<https://cdn.example/a.jpg>; rel=preload; as="image"';
+
+	test("the font and the styles carry no nonce, which Chrome refuses", () => {
+		expect(
+			plainHints(
+				`${FONT}; nonce="a+/1=="; type="font/woff2", ${STYLE}; nonce="a+/1==", ${STYLE}; nonce="a+/1=="`
+			)
+		).toBe(`${FONT}; type="font/woff2", ${STYLE}, ${STYLE}`);
+	});
+
+	test("a script keeps its own, and a picture stays as it is", () => {
+		for (const link of [
+			SCRIPT,
+			PICTURE,
+			`${STYLE}, ${SCRIPT}`,
+			`${PICTURE}, ${SCRIPT}`,
+		]) {
+			expect(plainHints(link)).toBe(link);
+		}
+	});
+
+	test("only the Link header of a response changes", () => {
+		const headers: Record<string, unknown> = {};
+		const res = {
+			setHeader(name: string, value: unknown) {
+				headers[name] = value;
+				return this as never;
+			},
+		};
+		sendPlainHints(res);
+		const keyed = `${STYLE}; nonce="a"`;
+		res.setHeader("link", keyed);
+		res.setHeader("Link", [keyed, PICTURE]);
+		res.setHeader("X-Other", keyed);
+		expect(headers).toEqual({
+			Link: [STYLE, PICTURE],
+			link: STYLE,
+			"X-Other": keyed,
+		});
 	});
 });

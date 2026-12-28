@@ -139,26 +139,31 @@ export const OLD_STEP_TEXTS: ReadonlyMap<string, string> = new Map([
 		"Reach the final area without the robots ever winning.",
 	],
 	["wave30/adv_ep1/finish", "Finish all 30 waves, from wave 1."],
+	["wave30/adv_ep1/giant_hunter", "Kill 40 giants."],
 	[
 		"wave30/adv_ep1/iron_wall",
 		"Finish all 30 waves from wave 1 without a failed wave.",
 	],
 	["wave30/adv_ep2/finish", "Finish all 30 waves, from wave 1."],
+	["wave30/adv_ep2/giant_hunter", "Kill 40 giants."],
 	[
 		"wave30/adv_ep2/iron_wall",
 		"Finish all 30 waves from wave 1 without a failed wave.",
 	],
 	["wave30/adv_ep3/finish", "Finish all 30 waves, from wave 1."],
+	["wave30/adv_ep3/giant_hunter", "Kill 40 giants."],
 	[
 		"wave30/adv_ep3/iron_wall",
 		"Finish all 30 waves from wave 1 without a failed wave.",
 	],
 	["wave30/adv_ep4/finish", "Finish all 30 waves, from wave 1."],
+	["wave30/adv_ep4/giant_hunter", "Kill 40 giants."],
 	[
 		"wave30/adv_ep4/iron_wall",
 		"Finish all 30 waves from wave 1 without a failed wave.",
 	],
 	["wave30/adv_ep5/finish", "Finish all 30 waves, from wave 1."],
+	["wave30/adv_ep5/giant_hunter", "Kill 40 giants."],
 	[
 		"wave30/adv_ep5/iron_wall",
 		"Finish all 30 waves from wave 1 without a failed wave.",

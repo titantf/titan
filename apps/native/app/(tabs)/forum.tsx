@@ -4,9 +4,11 @@ import { useThemeColor } from "heroui-native/hooks";
 import { FlatList, Pressable, Text, View } from "react-native";
 
 import { Avatar, LoadMore, Refresh, StateView } from "@/components/ui";
-import { useInfiniteApi } from "@/hooks/use-api";
+import { useApi, useInfiniteApi } from "@/hooks/use-api";
 import { useNow } from "@/hooks/use-now";
 import { formatCompact, plural, timeAgo } from "@/lib/format";
+import { pinnedFirst } from "@/lib/forum";
+import { paths } from "@/lib/query-keys";
 import { nextPageParam } from "@/lib/request";
 import type { ThreadFeedPage, ThreadListItem } from "@/lib/types";
 
@@ -80,16 +82,22 @@ const FEED_QUERY = { feed: "recent", limit: 20 } as const;
 export default function ForumScreen() {
 	// Every loaded page lives in the (persisted) query cache: a refetch of
 	// page 1 or a pull-to-refresh keeps the pages below it.
+	const subscribed = useIsFocused();
 	const feed = useInfiniteApi<ThreadListItem, ThreadFeedPage>(
-		"/api/forum/threads",
+		paths.forumThreads,
 		FEED_QUERY,
-		{ nextPage: nextPageParam, subscribed: useIsFocused() }
+		{ nextPage: nextPageParam, subscribed }
+	);
+	const pinned = useApi<{ items: ThreadListItem[] }>(
+		paths.forumPinned,
+		undefined,
+		{ subscribed }
 	);
 
 	return (
 		<FlatList
 			className="flex-1 bg-background"
-			data={feed.items}
+			data={pinnedFirst(pinned.data?.items, feed.items)}
 			keyExtractor={(item) => item.id}
 			ListEmptyComponent={
 				<StateView
@@ -109,7 +117,12 @@ export default function ForumScreen() {
 			onEndReached={feed.loadMore}
 			onEndReachedThreshold={0.5}
 			refreshControl={
-				<Refresh onRefresh={feed.refresh} refreshing={feed.refreshing} />
+				<Refresh
+					onRefresh={async () => {
+						await Promise.all([feed.refresh(), pinned.refresh()]);
+					}}
+					refreshing={feed.refreshing}
+				/>
 			}
 			renderItem={({ item }) => <ThreadRow thread={item} />}
 		/>

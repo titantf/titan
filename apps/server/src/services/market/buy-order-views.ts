@@ -18,6 +18,7 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { NOT_BROKEN } from "../inventory/broken";
 import { wornCopyIds } from "../inventory/worn-now";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 import { cached } from "../stats/cache";
 import {
 	type Id,
@@ -174,8 +175,33 @@ export function bestOrderFor(
 	return pickOrder({ itemId, minPrice, now, sellerId, session }, 0);
 }
 
-/** Copies of an item the viewer could sell: never a favourited one. */
+/** Copies of an item the viewer could sell: never a favourited or wrapped one. */
 const SELLABLE_SCAN = 50;
+
+interface SellCopy {
+	_id: ObjectId;
+	heldUntil?: Date | null;
+	shiny?: boolean | null;
+	unusual?: number | null;
+}
+
+/**
+ * The copy "Sell now" takes: a plain one before a Shiny or Unusual one (an
+ * order pays the price of a plain copy), then one that is not on hold, then
+ * one that is not worn, so selling does not change the loadout. The oldest
+ * of those.
+ */
+function copyToSell(
+	copies: readonly SellCopy[],
+	worn: ReadonlySet<string>,
+	now: Date
+): SellCopy | null {
+	const rank = (copy: SellCopy): number =>
+		(copy.shiny || copy.unusual ? 4 : 0) +
+		(copy.heldUntil && copy.heldUntil > now ? 2 : 0) +
+		(worn.has(String(copy._id)) ? 1 : 0);
+	return copies.toSorted((a, b) => rank(a) - rank(b))[0] ?? null;
+}
 
 /** The viewer's own order on this item, what they own of it and the bid they could sell into. */
 export async function itemViewerState(
@@ -184,6 +210,7 @@ export async function itemViewerState(
 ): Promise<ItemViewerState> {
 	const owner = toObjectId(userId);
 	const itemId = toObjectId(item.id);
+	const now = new Date();
 	const [order, copies, best, refusals, worn] = await Promise.all([
 		MarketBuyOrderModel.findOne({
 			itemId,
@@ -191,20 +218,26 @@ export async function itemViewerState(
 			userId: owner,
 		}).lean<OrderLean>(),
 		InventoryItemModel.find(
-			{ ...NOT_BROKEN, favourite: { $ne: true }, itemId, userId: owner },
-			{ _id: 1 }
+			{
+				...NOT_BROKEN,
+				...NOT_WRAPPED,
+				favourite: { $ne: true },
+				itemId,
+				userId: owner,
+			},
+			{ heldUntil: 1, shiny: 1, unusual: 1 }
 		)
-			.sort({ _id: 1 })
+			.sort({ unusual: 1, shiny: 1, _id: 1 })
 			.limit(SELLABLE_SCAN)
-			.lean<{ _id: ObjectId }[]>(),
-		bestOrderFor(itemId, owner, new Date()),
+			.lean<SellCopy[]>(),
+		bestOrderFor(itemId, owner, now),
 		loadMoveRefusals([itemId]),
 		wornCopyIds(owner, [itemId]),
 	]);
-	// An unequipped copy goes first, so selling does not change the loadout.
 	// An item that cannot be sold (a medal, its switch is off) has none to sell.
-	const mine = refusals.get(item.id)?.market ? [] : copies;
-	const pick = mine.find((c) => !worn.has(String(c._id))) ?? mine[0];
+	const pick = refusals.get(item.id)?.market
+		? null
+		: copyToSell(copies, worn, now);
 	return {
 		myOrder: order ? toOrderView(order, item) : null,
 		owned: copies.length,

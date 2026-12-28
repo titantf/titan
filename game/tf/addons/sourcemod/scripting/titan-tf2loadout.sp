@@ -23,6 +23,7 @@
 // tf_econ_data.
 //
 // Bots, bosses, giants and players with a robot's model keep what they have.
+// A skin from !skins that is such a model (Horsemann, Skeleton) is no reason.
 // Modes with their own weapons and matches give the hats and the taunt, but no
 // weapons: the same list as for weapons kept from MvM (titan/loadout-off).
 //
@@ -35,7 +36,7 @@
 //
 // Modules (titan-tf2loadout/*.sp): pure (rules, tested), fetch (the loadouts of
 // each player, from the site; fetch_random their random slots), items (making
-// one item), weapons, hats, worn (what a player gets: chosen and random items;
+// one item), weapons (wrench: the swap keeps the sentry), hats, worn (what a player gets: chosen and random items;
 // slots_pure its rules, worn_tell who hears of it), give (after a spawn or
 // resupply; late: the loadout came after it; refused: why its weapons are off),
 // counts (what Strange weapons count; kills and parts: when a Strange Part counts;
@@ -49,6 +50,7 @@
 #include <sourcemod>
 #include <sdktools>
 #include <sdkhooks>
+#include <dhooks>
 #include <tf2>
 #include <tf2_stocks>
 #include <ripext>
@@ -68,6 +70,7 @@
 #include <titan/api>
 #include <titan/autoplay>
 #include <titan/events/items>
+#include <titan/gold-weapon>
 #include <titan/modes>
 #include <titan/mvm-upgrades>
 #include <titan/own-weapon>
@@ -107,6 +110,7 @@ GlobalForward g_hOnGiven;
 #include "titan-tf2loadout/fetch_random.sp"
 #include "titan-tf2loadout/items.sp"
 #include "titan-tf2loadout/weapons.sp"
+#include "titan-tf2loadout/wrench.sp"
 #include "titan-tf2loadout/counts.sp"
 #include "titan-tf2loadout/kills.sp"
 #include "titan-tf2loadout/parts.sp"
@@ -174,6 +178,7 @@ public void OnPluginStart()
 	Parts_Start();
 	Events_Start();
 	Give_Start();
+	Wrench_Start();
 	Menu_Start();
 	Random_Start();
 }

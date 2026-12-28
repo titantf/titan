@@ -65,6 +65,12 @@ describe("one rule for who is in the round", () => {
 		expect(match).toContain("Law_StillIn(Law_SideOf(i), Law_IsAlive(i))");
 	});
 
+	test("BLU plays the round where Attack on Teufort has the players (#3601)", () => {
+		expect(source("titan-law/round.sp")).toContain(
+			"QL_SingleTeam(), Titan_HumansOnBlu());"
+		);
+	});
+
 	test("Slender Fortress has one round check, that of titan/slender.inc", () => {
 		const round = source("titan-law/round.sp");
 		expect(round).toContain("TitanSlender_InRound(client, dying)");

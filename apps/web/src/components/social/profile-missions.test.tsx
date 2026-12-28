@@ -33,6 +33,7 @@ describe("the MvM records of a profile", () => {
 		expect(html).toContain("1 of 29 mission times");
 		expect(html).toContain(`/u/${ADA}/runs`);
 		expect(html).toContain("See every run");
+		expect(html).toContain(`/u/${ADA}/collection/mvm`);
 	});
 
 	test("a whole list has no such link", () => {

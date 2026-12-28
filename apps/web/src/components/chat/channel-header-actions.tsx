@@ -27,7 +27,8 @@ const ChannelInfoPopover = lazy(() =>
 
 /**
  * Players button with the count, then how many more read the chat on the
- * website; opens the list of who is in the channel.
+ * website (phones show those only in the list); opens the list of who is in
+ * the channel.
  */
 export function ChannelPlayersButton({
 	players,
@@ -40,7 +41,7 @@ export function ChannelPlayersButton({
 	const trigger = (
 		<Button
 			aria-label={membersLabel(players.length, watching)}
-			className={`${ICON_BUTTON} h-9 gap-1.5 px-3 tabular-nums`}
+			className={`${ICON_BUTTON} h-9 gap-1.5 px-2 tabular-nums md:px-3`}
 			variant="ghost"
 		/>
 	);
@@ -49,7 +50,7 @@ export function ChannelPlayersButton({
 			<UsersIcon aria-hidden="true" />
 			<Num value={players.length} />
 			{watching > 0 ? (
-				<span className="flex items-center gap-1.5 text-muted-foreground">
+				<span className="flex items-center gap-1.5 text-muted-foreground max-sm:hidden">
 					<GlobeIcon aria-hidden="true" />
 					<Num value={watching} />
 				</span>

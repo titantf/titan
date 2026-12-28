@@ -36,6 +36,7 @@
 #include <titan/events/presentation-gamemodes>
 
 #include "titan-mvm-challenges/globals.sp"
+#include "titan-mvm-challenges/run-pure.sp"
 #include "titan-mvm-challenges/spots.sp"
 #include "titan-mvm-challenges/config.sp"
 #include "titan-mvm-challenges/signals.sp"

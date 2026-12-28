@@ -40,9 +40,16 @@ const joinKey = (target: string) =>
 const readJoin = (target: string) =>
 	api.get<InterestedJoin>(`${INTERESTED_PATH}/join`, { target });
 
-/** Who wants to play `target` (an `interestedKey`) right now (#1922). */
-export const useInterested = (target: string) =>
+/**
+ * Who wants to play `target` (an `interestedKey`) right now (#1922); `initial`
+ * is the answer a server page read.
+ */
+export const useInterested = (
+	target: string,
+	initial?: InterestedState | undefined
+) =>
 	useQuery<InterestedState>({
+		initialData: initial,
 		queryFn: () => api.get<InterestedState>(INTERESTED_PATH, { target }),
 		queryKey: stateKey(target),
 		refetchInterval: livePoll<InterestedState>(() => INTERESTED_POLL_MS),

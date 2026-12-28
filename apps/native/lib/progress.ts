@@ -6,6 +6,7 @@ import type {
 	BattlepassProgressView,
 	CampaignSummary,
 	MyContract,
+	QuestSummary,
 } from "@hype/contracts/progression";
 
 import { formatCountdown } from "./format";
@@ -39,6 +40,24 @@ export function passStage(
 		return "empty";
 	}
 	return progress.level >= maxLevel ? "done" : "climbing";
+}
+
+const SCOPE_NOTE: Record<NonNullable<QuestSummary["scope"]>, string> = {
+	party: "Your party fills it together",
+	server: "The whole server fills it together",
+	team: "Your team fills it together",
+};
+
+/** Who fills a quest together, and that it is for Titan+; null: neither. */
+export function questNote({
+	plusOnly,
+	scope,
+}: Pick<QuestSummary, "plusOnly" | "scope">): string | null {
+	const notes = [
+		scope ? SCOPE_NOTE[scope] : null,
+		plusOnly ? "Titan+ only" : null,
+	].filter(Boolean);
+	return notes.length > 0 ? notes.join(" · ") : null;
 }
 
 export interface OpenContract {

@@ -459,7 +459,7 @@ export const publicRoutes = new Hono<AppEnv>()
 	/** GET /api/servers/:id — one server (live state + players) + charts. */
 	.get("/:id", validate("param", z.object({ id: objectId })), async (c) => {
 		const { id } = c.req.valid("param");
-		const { views } = await getServerViews();
+		const { statusKnown, views } = await getServerViews();
 		const server = views.find((v) => v.serverId === id);
 		if (!server) {
 			throw notFound("Server not found");
@@ -467,5 +467,6 @@ export const publicRoutes = new Hono<AppEnv>()
 		return c.json({
 			server,
 			stats: await getServerStats(server.address),
+			statusKnown,
 		});
 	});

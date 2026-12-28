@@ -1,13 +1,8 @@
 "use client";
 
 import { type OptionMark, OptionSign } from "@hype/ui/components/option-row";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+
+import { OnDemandSelect } from "@/components/core/on-demand-select";
 
 export interface SelectOption<T extends string> {
 	label: string;
@@ -16,7 +11,7 @@ export interface SelectOption<T extends string> {
 	value: T;
 }
 
-/** Thin wrapper over the Base UI select for flat option lists. */
+/** A select for flat option lists; its list loads when it is first opened. */
 export function SimpleSelect<T extends string>({
 	value,
 	onChange,
@@ -43,31 +38,24 @@ export function SimpleSelect<T extends string>({
 		</>
 	) : null;
 	return (
-		<Select
-			items={options.map((o) => ({ label: o.label, value: o.value }))}
-			onValueChange={(v) => {
-				if (v !== null) {
-					onChange(v as T);
-				}
-			}}
-			value={value}
-		>
-			<SelectTrigger
-				aria-label={ariaLabel}
-				className={className}
-				id={id}
-				size={size}
-			>
-				<SelectValue>{face}</SelectValue>
-			</SelectTrigger>
-			<SelectContent>
-				{options.map((o) => (
-					<SelectItem key={o.value} value={o.value}>
+		<OnDemandSelect
+			aria-label={ariaLabel}
+			className={className}
+			face={face ?? picked?.label ?? value}
+			id={id}
+			onChange={(next) => onChange(next as T)}
+			rows={options.map((o) => ({
+				content: (
+					<>
 						<OptionSign mark={o.mark} />
 						{o.label}
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
+					</>
+				),
+				label: o.label,
+				value: o.value,
+			}))}
+			size={size}
+			value={value}
+		/>
 	);
 }

@@ -31,7 +31,6 @@ import {
 	cleanHostname,
 	connectAliasSchema,
 	connectTarget,
-	isSeeding,
 	prettyMapName,
 	serverRegion,
 } from "./format";
@@ -186,13 +185,6 @@ describe("legacy formatting rules", () => {
 		expect(calculateLevel(5000)).toBe(5);
 		expect(calculateLevel(25_000)).toBe(25);
 		expect(calculateLevel(45_000)).toBe(26);
-	});
-
-	test("seeding bonus thresholds (mvm < 3, others < 5)", () => {
-		expect(isSeeding("mvm_coaltown", 2)).toBe(true);
-		expect(isSeeding("mvm_coaltown", 3)).toBe(false);
-		expect(isSeeding("pl_badwater", 4)).toBe(true);
-		expect(isSeeding("pl_badwater", 5)).toBe(false);
 	});
 
 	test("seed request date is printed in UTC", () => {

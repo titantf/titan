@@ -33,11 +33,9 @@ import { shareMissionDone } from "../../social/moment-events-more";
 import { missionNamed } from "../../stats/mission-records";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
-import { dropMissionArt } from "../economy/art-drops";
-import { dropMissionBlueprints } from "../economy/blueprint-drops";
-import { dropEggs } from "../economy/egg-drops";
 import { tellInvite } from "../players-chat/invite-tip";
 import { settleLostWave, settleMissionWon } from "../win-run/missions";
+import { dropWithBonus } from "./mvm-drops";
 import { forNobody, judged } from "./mvm-invalid";
 import { paidPlayers, payRating, rateMission } from "./mvm-rating";
 import { payRecords } from "./mvm-record-rewards";
@@ -56,6 +54,8 @@ import {
 	NOT_AFK,
 	runShare,
 	runTeamSize,
+	sameMission,
+	sentTeam,
 	toldBest,
 	waveSeconds,
 } from "./mvm-times";
@@ -151,7 +151,10 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 		await countEarlierWaves(ctx, sessionId);
 	}
 	const missionId = await resolveMission(ctx, p.map, p.popfile);
-	const field = fieldOf(p, await runTeamSize(ctx, sessionId, players.length));
+	const field = fieldOf(
+		p,
+		await runTeamSize(ctx, sessionId, sentTeam(p, players.length))
+	);
 	const best = await bestWave(ctx, field, p.wave);
 	const { stars, times } = await rateWave(ctx, field, {
 		...p,
@@ -248,8 +251,7 @@ async function newToMission(
 		// A row from before the rules counts as finished too.
 		...NOT_AFK,
 		$or: [{ unranked: "" }, { unranked: { $exists: false } }],
-		map: p.map,
-		popfile: p.popfile,
+		...sameMission(p),
 		steamId: { $in: players },
 	}).session(ctx.session);
 	const done = new Set(before.map(String));
@@ -302,7 +304,10 @@ export async function applyMvmMissionComplete(
 	if (!counts.invalid) {
 		await countEarlierWaves(ctx, sessionId);
 	}
-	const field = fieldOf(p, Math.max(share.teamSize, players.length));
+	const field = fieldOf(
+		p,
+		Math.max(share.teamSize, sentTeam(p, players.length))
+	);
 	const seconds = missionSeconds(p);
 	const best = await bestMission(ctx, field);
 	const rating = await rateMission(ctx, field, p);
@@ -331,9 +336,7 @@ export async function applyMvmMissionComplete(
 		...(firstStars.get(steamId) ?? []),
 	];
 	const lucky = rating.short ? [] : [...paid.keys()];
-	const blueprints = await dropMissionBlueprints(ctx, lucky);
-	const art = await dropMissionArt(ctx, lucky);
-	await dropEggs(ctx, "mission", lucky);
+	const { art, blueprints } = await dropWithBonus(ctx, lucky);
 	const winRuns = await settleMissionWon(ctx, {
 		due: rewarded,
 		map: p.map,

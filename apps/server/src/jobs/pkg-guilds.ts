@@ -9,6 +9,7 @@
 // sale, after a reminder (services/farm/guild-plots.ts), and robots raid the
 // rest once a day (services/farm/raids.ts).
 
+import { Failures } from "../lib/failures";
 import { runGuildLandUpkeep } from "../services/farm/guild-plots";
 import { runFarmRaids } from "../services/farm/raids";
 import { closeEndedGuildContractWeeks } from "../services/guilds/contract-weeks";
@@ -34,7 +35,8 @@ const guildStats = defineJob({
 /**
  * Freeze the bars of guild contract weeks that have ended, so last week's
  * results are fixed soon after Monday 00:00 UTC (the results page also
- * closes its own week on first read). Then score the closed weeks that have
+ * closes its own week on first read). It runs from a minute past, because a
+ * week stays open that long for late points (GUILD_WEEK_GRACE_MS). Then score the closed weeks that have
  * no score yet and give each guild its place once all are in. Once last
  * week is final, settle its rivalries and pair this week's rivals. A guild
  * whose week cannot be closed does not stop the others.
@@ -55,7 +57,7 @@ const guildContractWeeks = defineJob({
 		ctx.log("closed guild contract weeks", counts);
 		return counts;
 	},
-	schedule: "*/10 * * * *",
+	schedule: "1-59/10 * * * *",
 });
 
 /** Adds the guild XP earned since the last run, then pays new guild levels. */
@@ -63,12 +65,20 @@ const guildXp = defineJob({
 	name: "guild-xp",
 	async run(ctx) {
 		const now = new Date();
-		const { guilds, levels } = await applyGuildXp(now, ctx.signal);
+		// A guild whose XP fails does not hold back the rewards of the others.
+		const failures = new Failures();
+		const { guilds, levels } = (await failures.run(
+			{ action: "guilds.xp_run_failed" },
+			() => applyGuildXp(now, ctx.signal)
+		)) ?? { guilds: 0, levels: 0 };
 		const { members } = await payGuildLevels(now, ctx.signal);
 		const counts = { guilds, levels, paid: members };
 		if (guilds > 0 || members > 0) {
 			ctx.log("added guild XP", counts);
 		}
+		failures.throwIfAny(
+			"step of the guild XP failed: see the log for the guilds"
+		);
 		return counts;
 	},
 	schedule: "* * * * *",

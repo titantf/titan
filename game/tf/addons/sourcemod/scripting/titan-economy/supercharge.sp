@@ -8,19 +8,12 @@
 /** A first look later than this is a map change or a plugin reload, not a join. */
 #define SUPER_JOINED 90.0
 
-/** One for all news of titan-economy at TITAN_HUD_NEWS_Y, so a newer text takes the place of an older one (#2854). */
-Handle g_hLevelHud;
-
 static const char g_sSuperLabel[SUPERCHARGE_TIERS][] = { "1.25X", "1.5X", "2X", "4X", "6X", "8X" };
 static const char g_sSuperRarity[SUPERCHARGE_TIERS][] = { "Legendary", "Legendary", "Mythic", "Mythic", "Exotic", "Titanium" };
 static const char g_sSuperDuration[SUPERCHARGE_TIERS][] = { "30 minutes", "1 hour", "2 hours", "3 hours", "4 hours", "6 hours" };
 
 void Supercharge_OnMapStart()
 {
-	if (g_hLevelHud == null)
-	{
-		g_hLevelHud = CreateHudSynchronizer();
-	}
 	CreateTimer(1.0, Timer_Supercharge, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -74,7 +67,7 @@ void Supercharge_Announce(int client, int tier)
 	int mode = g_iLevelUpMode[client];
 	if (Display_NotInScore(client) && (mode == 1 || mode == 3))
 	{
-		SetHudTextParamsEx(-1.0, TITAN_HUD_NEWS_Y, 5.0, { 247, 247, 3, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
-		ShowSyncHudText(client, g_hLevelHud, "UNLOCKED %s Supercharge XP", g_sSuperLabel[tier]);
+		Format(text, sizeof(text), "UNLOCKED %s Supercharge XP", g_sSuperLabel[tier]);
+		TitanNews_Show(client, { 247, 247, 3, 255 }, text);
 	}
 }

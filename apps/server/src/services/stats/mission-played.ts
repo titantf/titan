@@ -5,6 +5,9 @@
 const satOut = ({ afk, afkSec }: { afk?: unknown; afkSec?: unknown }) =>
 	afk === true && afkSec === 0;
 
+/** The same rows in a query: a player's runs without the ones they sat out. */
+export const PLAYED = { $nor: [{ afk: true, afkSec: 0 }] };
+
 /** The rows of the players who played. */
 export const whoPlayed = <T extends { afk?: unknown; afkSec?: unknown }>(
 	rows: readonly T[]

@@ -52,8 +52,10 @@ export const settingAnchor = (key: string): string => `setting-${key}`;
 export const SETTING_NOTES: Partial<Record<PlayerSettingKey, string>> = {
 	fullWidth:
 		"Pages use the whole width of the window instead of a centred column.",
+	privateContracts:
+		"Only you and moderators can see the Contracts tab of your profile.",
 	privateInventory:
-		"Only you and moderators can see your inventory. Item history and the drops feed show you as a private player, and you cannot receive trade offers.",
+		"Only you and moderators can see your inventory and collection. Item history and the drops feed show you as a private player, and you cannot receive trade offers.",
 	privateProfile: "Only you and moderators can see your profile.",
 	walletLeather:
 		"The leather of your wallet, opened from the balances in the menu and shown on Gems.",

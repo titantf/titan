@@ -1,19 +1,23 @@
 // Vote Extend: !extend, !ve, !voteextend or "extend" in chat, a share of the players gives the map more time.
 // myst's Titan 2 plugin (2.0) from the old Hub, with its chat lines through titan-chattag (#1729): the tag, the
 // colours and the voter's name loadout. Same commands, cvars and phrases (extendmap.phrases.txt).
+// AFK players and their votes do not count, like in every other vote (#1408).
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
 #include <sdktools>
 #include <titan/common/tag>
+#undef REQUIRE_PLUGIN
+#define TITAN_AFK_WATCH
+#include <titan/afk>
+#define REQUIRE_PLUGIN
 
 ConVar g_cvMinutes;
 ConVar g_cvMaxExtends;
 ConVar g_cvMinPlayers;
 ConVar g_cvShare;
 ConVar g_cvRound;
-int g_iVotes;
 int g_iExtends;
 bool g_bVoted[MAXPLAYERS + 1];
 
@@ -22,7 +26,7 @@ public Plugin myinfo =
 	name = "Titan 2 - Vote Extend",
 	author = "myst",
 	description = "Players vote for more time on the map",
-	version = "2.1",
+	version = "2.2",
 	url = "https://titan.tf"
 };
 
@@ -47,16 +51,19 @@ public void OnMapStart()
 
 public void OnClientDisconnect(int client)
 {
-	if (g_bVoted[client])
-	{
-		g_bVoted[client] = false;
-		g_iVotes--;
-	}
-	int players = CountPlayers(client);
-	if (g_iVotes > 0 && players >= g_cvMinPlayers.IntValue && g_iVotes >= VotesNeeded(players))
-	{
-		ExtendCurrentMap();
-	}
+	g_bVoted[client] = false;
+	RequestFrame(Frame_Recount); // at a map change everybody has left by then
+}
+
+public void Frame_Recount()
+{
+	Recount();
+}
+
+/** <titan/afk>: somebody went AFK or came back. */
+public void TitanAfk_OnChanged(int client, bool afk)
+{
+	Recount();
 }
 
 public void OnClientSayCommand_Post(int client, const char[] command, const char[] sArgs)
@@ -84,8 +91,10 @@ void Vote(int client)
 	{
 		return;
 	}
-	int players = CountPlayers();
-	if (players < g_cvMinPlayers.IntValue)
+	TitanAfk_Touch(client);
+	int afk;
+	int active = TitanAfk_Count(afk);
+	if (active + afk < g_cvMinPlayers.IntValue) // a limit of the server, not of the vote
 	{
 		PrintToChat(client, "%s%t", TITAN_TAG, "Min Players To Extend");
 		return;
@@ -95,18 +104,25 @@ void Vote(int client)
 		PrintToChat(client, "%s%t", TITAN_TAG, "Max Extends Reached");
 		return;
 	}
-	int needed = VotesNeeded(players);
+	int needed = TitanAfk_Needed(active, g_cvShare.FloatValue);
 	if (g_bVoted[client])
 	{
-		PrintToChat(client, "%s%t", TITAN_TAG, "Already Voted for Extend", g_iVotes, needed);
+		PrintToChat(client, "%s%t", TITAN_TAG, "Already Voted for Extend", CountVotes(), needed);
 		return;
 	}
 	g_bVoted[client] = true;
-	g_iVotes++;
 	char name[MAX_NAME_LENGTH];
 	GetClientName(client, name, sizeof(name));
-	PrintToChatAll("%s%t", TITAN_TAG_NAMES, "Vote for Extend Accepted", name, g_iVotes, needed);
-	if (g_iVotes >= needed)
+	PrintToChatAll("%s%t", TITAN_TAG_NAMES, "Vote for Extend Accepted", name, CountVotes(), needed);
+	Recount();
+}
+
+/** Gives the map more time once enough of the active players want it. */
+void Recount()
+{
+	int afk;
+	int active = TitanAfk_Count(afk);
+	if (active + afk >= g_cvMinPlayers.IntValue && TitanAfk_Met(CountVotes(), TitanAfk_Needed(active, g_cvShare.FloatValue)))
 	{
 		ExtendCurrentMap();
 	}
@@ -130,24 +146,19 @@ void ExtendCurrentMap()
 
 void ResetVotes()
 {
-	g_iVotes = 0;
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		g_bVoted[i] = false;
 	}
 }
 
-int VotesNeeded(int players)
-{
-	return RoundToCeil(float(players) * g_cvShare.FloatValue);
-}
-
-int CountPlayers(int leaving = 0)
+/** Votes of the players who are not AFK. */
+int CountVotes()
 {
 	int count = 0;
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (i != leaving && IsClientInGame(i) && !IsFakeClient(i))
+		if (g_bVoted[i] && IsClientInGame(i) && !TitanAfk_Is(i))
 		{
 			count++;
 		}

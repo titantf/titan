@@ -18,6 +18,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
+import { joinState, joinsAtOnce } from "@/components/guilds-hq/join/join-state";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { api } from "@/lib/api-client";
 
@@ -106,13 +107,13 @@ function Confirm({
 function JoinButtons({ detail }: { detail: Detail }) {
 	const { guild, viewer } = detail;
 	const { tag } = guild;
+	const state = joinState(guild.joinMode, viewer.pending);
 	const join = useGuildAction(
 		() => api.post<{ status: "joined" | "requested" }>(`${base(tag)}/join`),
 		{
-			success:
-				viewer.pending === "invite" || guild.joinMode === "open"
-					? `Welcome to [${tag}].`
-					: "Request sent. An Officer will answer it.",
+			success: joinsAtOnce(state)
+				? `Welcome to [${tag}].`
+				: "Request sent. An Officer will answer it.",
 		}
 	);
 	const withdraw = useGuildAction(() => api.delete(`${base(tag)}/pending`), {
@@ -142,30 +143,29 @@ function JoinButtons({ detail }: { detail: Detail }) {
 			</>
 		);
 	}
-	if (viewer.pending === "request") {
-		return (
-			<Button
-				busy={withdraw.isPending}
-				onClick={() => withdraw.mutate()}
-				size="sm"
-				variant="outline"
-			>
-				Withdraw request
-			</Button>
-		);
-	}
-	if (guild.joinMode === "invite") {
-		return null;
-	}
 	return (
-		<Button
-			busy={join.isPending}
-			disabled={full}
-			onClick={() => join.mutate()}
-			size="sm"
-		>
-			{guild.joinMode === "open" ? "Join" : "Ask to join"}
-		</Button>
+		<>
+			{state === "join" || state === "ask" ? (
+				<Button
+					busy={join.isPending}
+					disabled={full}
+					onClick={() => join.mutate()}
+					size="sm"
+				>
+					{state === "join" ? "Join" : "Ask to join"}
+				</Button>
+			) : null}
+			{viewer.pending === "request" ? (
+				<Button
+					busy={withdraw.isPending}
+					onClick={() => withdraw.mutate()}
+					size="sm"
+					variant="outline"
+				>
+					Withdraw request
+				</Button>
+			) : null}
+		</>
 	);
 }
 

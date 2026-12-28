@@ -1,7 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import sharp from "sharp";
 
-import { resizedArt } from "@/lib/art-resize";
+import { mailPicture, resizedArt } from "@/lib/art-resize";
 
 // Uploaded pictures through /img (#1459): a photo gets smaller, a moving one
 // keeps moving (null: the caller sends the original).
@@ -64,4 +64,22 @@ test("a moving WebP is left alone", async () => {
 			.toBuffer()
 	);
 	expect(await resizedArt(upload("c"))).toBeNull();
+});
+
+test("an email gets a square PNG of a wide or moving picture", async () => {
+	host(await plain("#336699").webp().toBuffer());
+	const wide = await mailPicture(upload("d").path);
+	const still = await sharp(wide ?? undefined).metadata();
+	expect([still.format, still.width, still.height]).toEqual(["png", 96, 96]);
+	const frames = await Promise.all(
+		["#ff0000", "#0000ff"].map((color) => plain(color, 40).png().toBuffer())
+	);
+	host(
+		await sharp(frames, { join: { animated: true } })
+			.webp({ delay: [100, 100] })
+			.toBuffer()
+	);
+	const moving = await mailPicture(upload("e").path);
+	const first = await sharp(moving ?? undefined).metadata();
+	expect([first.format, first.width, first.height]).toEqual(["png", 96, 96]);
 });

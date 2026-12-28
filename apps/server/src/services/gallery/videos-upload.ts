@@ -24,6 +24,7 @@ import {
 	mongoose,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { log } from "evlog";
 
 import type { BucketBytes } from "../../lib/bucket-request";
 import { assertMaySend } from "./submissions";
@@ -326,8 +327,14 @@ export async function sweepVideoUploads(
 				await dropVideoUpload(row);
 				counts.dropped += 1;
 			}
-		} catch {
+		} catch (error) {
 			counts.failed += 1;
+			log.error({
+				action: "gallery.drop_video_upload",
+				error: error instanceof Error ? error.message : String(error),
+				message: "An unfinished video upload was not removed",
+				uploadId: String(_id),
+			});
 		}
 	}
 	return counts;

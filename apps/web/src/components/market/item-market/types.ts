@@ -55,6 +55,8 @@ export interface ItemMarketInitial {
 	history?: PriceHistory;
 	sales?: { items: SaleRecord[] };
 	summary?: MarketSummary;
+	/** What the signed-in viewer has and ordered of it. */
+	viewer?: ItemViewerState;
 }
 
 /** The viewer's state on this item, with the order type the panels use. */

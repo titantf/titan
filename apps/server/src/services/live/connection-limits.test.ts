@@ -8,14 +8,16 @@ import { LiveHub } from "./hub";
 import {
 	closeLiveConnections,
 	connectLive as connect,
+	framesOf,
 	oid,
 	sleep,
 	trackLiveConnection,
 	until,
 } from "./test-helpers";
 
-/** An id frame of a sealed cursor (./cursor.ts), then a heartbeat. */
-const SEALED_ID_THEN_HEARTBEAT = /\nid: [A-Za-z0-9_-]{22}\n: hb\n\n/;
+/** A `ping` with a sealed cursor (./cursor.ts). */
+const PING_WITH_SEALED_ID =
+	/\nevent: ping\nid: [A-Za-z0-9_-]{22}\ndata: \{\}\n\n/;
 
 afterEach(closeLiveConnections);
 
@@ -23,18 +25,18 @@ const ALICE = oid(0xa1);
 const alice: LiveViewer = { admin: false, userId: ALICE };
 
 describe("heartbeat and lifetime", () => {
-	test("a comment line keeps the stream open and moves the cursor", async () => {
+	test("a ping the page can hear keeps the stream open and moves the cursor", async () => {
 		const hub = new LiveHub();
 		const { sink } = connect(hub, ANONYMOUS_VIEWER, { heartbeatMs: 20 });
 		const before = sink.lastEventId();
 		// A hint this viewer does not receive still moves the hub on.
 		hub.hint({ topic: "me", users: [ALICE] });
-		await until(() => sink.text().includes(": hb\n\n"));
-		expect(sink.frames().length).toBe(1);
+		await until(() => framesOf(sink, "ping").length > 0);
+		expect(framesOf(sink, "hints")).toEqual([]);
 		expect(hub.parse(before)).toBe(hub.head() - 1);
 		expect(hub.parse(sink.lastEventId())).toBe(hub.head());
 		// The id says nothing a signed-out client can read (./cursor.ts).
-		expect(sink.text()).toMatch(SEALED_ID_THEN_HEARTBEAT);
+		expect(sink.text()).toMatch(PING_WITH_SEALED_ID);
 	});
 
 	test("the stream ends at its maximum age", async () => {

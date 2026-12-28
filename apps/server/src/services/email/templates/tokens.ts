@@ -1,6 +1,8 @@
 // Design tokens for every titan.tf email (Designer 2, 12 Dec 2026 spec:
 // Shared/design/titan-email-spec-1212.md). Titan blue always carries ink
 // text, never white. Every value that reaches the HTML goes through `esc`.
+import { mailArtPath } from "@hype/contracts/mail-art";
+
 import { escapeHtml } from "../../../lib/sanitize";
 import { absoluteSiteUrl } from "../../../lib/site";
 
@@ -71,9 +73,11 @@ const HTTPS_URL = /^https:\/\//i;
 const MAIL_IMAGE = /\.(png|jpe?g|gif)$/i;
 
 /**
- * An image every mail client shows: PNG, JPG or GIF (no SVG or webp, Outlook
- * shows neither), on https or a site path. Anything else is null, and the
- * block that wanted it drops the picture rather than show a broken one.
+ * An image every mail client shows: PNG, JPG or GIF (no SVG or WebP, Outlook
+ * shows neither), on https or a site path. The site's own WebP pictures and
+ * players' 3D avatars become the PNG copy the website makes of them. Anything
+ * else is null, and the block that wanted it drops the picture rather than
+ * show a broken one.
  */
 export function mailImageUrl(src: string | null | undefined): string | null {
 	const value = (src ?? "").trim();
@@ -87,6 +91,12 @@ export function mailImageUrl(src: string | null | undefined): string | null {
 		return null;
 	}
 	const site = new URL(absoluteSiteUrl("/")).origin;
+	const copy = mailArtPath(
+		url.origin === site ? url.pathname : `${url.origin}${url.pathname}`
+	);
+	if (copy) {
+		return absoluteSiteUrl(`${copy}${url.search}`);
+	}
 	const absolute =
 		HTTPS_URL.test(value) || value.startsWith("/") || url.origin === site;
 	if (!(absolute && MAIL_IMAGE.test(url.pathname))) {

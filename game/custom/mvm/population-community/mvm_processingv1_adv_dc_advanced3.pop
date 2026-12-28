@@ -90,6 +90,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Engineer_Sentry_Tele_Battle
+				Action FetchFlag [$SIGSEGV]
 				TeleportWhere spawnbot_invasion
 			}
 		}
@@ -190,6 +191,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Engineer_Sentry_Tele_Battle
+				Action FetchFlag [$SIGSEGV]
 			}
 		}	
 		WaveSpawn
@@ -211,6 +213,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Engineer_Sentry_Tele_Battle
+				Action FetchFlag [$SIGSEGV]
 			}
 		}
 		WaveSpawn 
@@ -412,6 +415,7 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Engineer_Sentry_Tele_Battle
+					Action FetchFlag [$SIGSEGV]
 				}
 				TFBot
 				{
@@ -541,6 +545,7 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Engineer_Sentry_Tele_Battle
+					Action FetchFlag [$SIGSEGV]
 				}
 				TFBot
 				{
@@ -778,6 +783,7 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Engineer_Sentry_Tele_Battle
+					Action FetchFlag [$SIGSEGV]
 				}
 				TFBot
 				{
@@ -890,6 +896,7 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Engineer_Sentry_Battle
+					Action FetchFlag [$SIGSEGV]
 				}
 				TFBot
 				{
@@ -916,6 +923,7 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Engineer_Sentry_Battle
+					Action FetchFlag [$SIGSEGV]
 				}
 				TFBot
 				{

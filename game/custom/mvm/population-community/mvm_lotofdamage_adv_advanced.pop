@@ -1083,14 +1083,17 @@ population
 			WaitBetweenSpawns	3
 			Where	spawnbot_a_door
 			Where	spawnbot_b
-			TFBot
+			Squad
 			{
-				Class	HeavyWeapons
-				Skill	Hard
-			}
-			TFBot
-			{
-				Template	T_TFBot_Medic_QuickUber
+				TFBot
+				{
+					Class	HeavyWeapons
+					Skill	Hard
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickUber
+				}
 			}
 		}
 		WaveSpawn

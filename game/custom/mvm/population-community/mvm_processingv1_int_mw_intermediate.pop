@@ -106,7 +106,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		WaveSpawn // Giant fist heavy
@@ -161,7 +161,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		WaveSpawn // 12 demomen
@@ -312,7 +312,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		WaveSpawn // tank
@@ -406,7 +406,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		WaveSpawn // 3 Baseball Scouts
@@ -498,7 +498,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		WaveSpawn // Tank 1
@@ -665,7 +665,7 @@ WaveSchedule
 		
 		DoneOutput
 		{
-			Target bombpath_wavefinished
+			Target wave_finished_relay
 			Action Trigger
 		}
 		WaveSpawn // 48 Pyro 

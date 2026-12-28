@@ -23,6 +23,7 @@ import { myGuildPartKey, serverBrowserKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
 import { WidgetEmpty, WidgetLoading } from "../widget-card";
+import { firstLoad, WidgetFailed } from "../widget-failed";
 import { useWidgetSeed } from "../widget-seed";
 import { friendsPlaying } from "./friends";
 
@@ -112,17 +113,24 @@ export function currentContract(
 /** The guild contract of the week and its bar (#797). */
 export function ContractLine({ guild }: { guild: GuildSummary }) {
 	const t = useT();
-	const { data, isError, isPending } = useContractWeek(guild.tag);
-	if (isPending) {
+	const week = useContractWeek(guild.tag);
+	if (firstLoad(week)) {
 		return <WidgetLoading rows={1} />;
 	}
-	const contract = currentContract(data);
+	if (!week.data) {
+		return (
+			<div className="mb-3">
+				<WidgetFailed queries={[week]}>
+					{t("Could not load the guild contract.")}
+				</WidgetFailed>
+			</div>
+		);
+	}
+	const contract = currentContract(week.data);
 	if (!contract) {
 		return (
 			<p className="mb-3 text-muted-foreground text-xs">
-				{isError
-					? t("Could not load the guild contract.")
-					: t("No guild contract picked this week.")}
+				{t("No guild contract picked this week.")}
 			</p>
 		);
 	}
@@ -173,18 +181,21 @@ export function ContractLine({ guild }: { guild: GuildSummary }) {
 /** The newest log lines, drawn as on the guild's own log (logLine), with time ago. */
 export function Activity({ guild }: { guild: GuildSummary }) {
 	const t = useT();
-	const { data, isError, isPending } = useLatestActivity(guild.tag);
-	if (isPending) {
+	const log = useLatestActivity(guild.tag);
+	if (firstLoad(log)) {
 		return <WidgetLoading rows={ACTIVITY_ROWS} />;
 	}
-	const entries = activityFrom(data?.items ?? []).slice(0, ACTIVITY_ROWS);
+	if (!log.data) {
+		return (
+			<WidgetFailed queries={[log]}>
+				{t("Could not load the guild log.")}
+			</WidgetFailed>
+		);
+	}
+	const entries = activityFrom(log.data.items).slice(0, ACTIVITY_ROWS);
 	if (entries.length === 0) {
 		return (
-			<WidgetEmpty>
-				{isError
-					? t("Could not load the guild log.")
-					: t("Nothing has happened in the guild yet.")}
-			</WidgetEmpty>
+			<WidgetEmpty>{t("Nothing has happened in the guild yet.")}</WidgetEmpty>
 		);
 	}
 	return (

@@ -7,6 +7,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OpenSection } from "@/components/core/open-section";
@@ -81,7 +82,10 @@ export function FilterEmpty({
 			<EmptyContent>
 				<button
 					className={buttonVariants({ size: "sm", variant: "outline" })}
-					onClick={onReset}
+					onClick={(event) => {
+						keepFocusNear(event);
+						onReset();
+					}}
 					type="button"
 				>
 					Clear filters

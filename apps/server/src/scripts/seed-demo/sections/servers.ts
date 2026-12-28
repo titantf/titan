@@ -176,7 +176,8 @@ export async function serverTokens(s: Seeder): Promise<Map<string, string>> {
 			root,
 			"POST",
 			`/servers/admin/registry/${server._id}/token`,
-			undefined,
+			// A second seed run may come within the grace period of the first.
+			{ again: true },
 			{ key: `token:${server._id}:${Date.now()}` }
 		);
 		tokens.set(server.address, res.token);

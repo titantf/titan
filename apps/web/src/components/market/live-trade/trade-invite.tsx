@@ -26,7 +26,6 @@ import {
 	type Seat,
 	type TradePlayer,
 } from "./types";
-import "@/live-trade.css";
 
 function SeatPicture({
 	className,

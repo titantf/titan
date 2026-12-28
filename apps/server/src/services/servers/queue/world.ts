@@ -5,6 +5,7 @@ import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 
 import { hasPlus } from "../../core/badges";
 import { buildHopList } from "../../game/server-admin/hop";
+import { challengePlaces, stillComing } from "../kept-seats";
 import { getServerViews } from "../live";
 import { ownSteamIds } from "../live-state/read";
 import { loadLive } from "../live-state/store";
@@ -42,33 +43,38 @@ export async function takesPlusSeat(
 export async function loadQueueServers(
 	now: Date
 ): Promise<Map<string, QueueServer>> {
-	const [{ views }, live] = await Promise.all([
+	const [{ views }, live, places] = await Promise.all([
 		getServerViews(now.getTime(), false),
 		loadLive(),
+		challengePlaces(now),
 	]);
 	const names = new Map(
 		buildHopList(views, "").servers.map((s) => [s.id, s.name])
 	);
 	const servers = new Map<string, QueueServer>();
-	for (const { connectUrl, serverId, state } of views) {
+	for (const { connectUrl, serverId, state, tags } of views) {
 		const doc = live.get(serverId);
 		if (!(state && doc) || state.locked) {
 			continue;
 		}
 		const own = ownSteamIds(doc, now);
+		const playing = new Set(own.steamIds);
+		const coming = stillComing(places, serverId, playing);
 		servers.set(serverId, {
 			complete: own.complete,
 			connecting: state.connecting,
 			connectUrl,
 			free:
 				state.slots - state.players - state.connecting - (state.reserved ?? 0),
+			held: coming.some(({ held }) => held),
 			id: serverId,
+			kept: coming.length,
 			map: state.mapName,
 			name: names.get(serverId) ?? state.hostname,
-			need: seedingTarget(state.map),
+			need: seedingTarget(state.map, tags),
 			packed: state.players >= state.slots,
 			people: state.players,
-			playing: new Set(own.steamIds),
+			playing,
 			plusOnly: state.players >= state.slots - (state.reserved ?? 0),
 		});
 	}

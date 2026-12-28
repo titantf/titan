@@ -23,6 +23,8 @@ import { mapItems } from "@/lib/cache";
 import { showAlert } from "@/lib/dialog";
 import { formatCredits, formatCreditsFull, parseDollars } from "@/lib/format";
 import { canList, listRefusal } from "@/lib/inventory";
+import { copyMarks, copyName } from "@/lib/item-copy";
+import { capHint, listingCap } from "@/lib/listings";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -46,16 +48,24 @@ function listingPriceError(
 	return null;
 }
 
-/** What the seller may ask for the item, in one line under the price field. */
-function capHint(item: InventoryEntry["item"], cap: number | null): string {
-	if (cap !== null) {
-		return `The most you can ask is ${formatCreditsFull(cap)}: ${LISTING_PRICE_MULTIPLIER} times the shop price of ${formatCreditsFull(item.price)}.`;
+/** What the shop asks for the item: credits, gems, or nothing. */
+function ShopPrice({ item }: { item: InventoryEntry["item"] }) {
+	if (item.shopValue !== undefined) {
+		return (
+			<View className="flex-row items-center gap-1">
+				<Text className="text-muted text-xs">Sold for gems, worth</Text>
+				<CurrencyAmount amount={item.shopValue} currency="credits" />
+			</View>
+		);
 	}
-	// The shop price of a Titanium item is that of the item it was made from,
-	// which this answer does not carry; the server checks it.
-	return item.quality === "Titanium"
-		? `A Titanium item can be listed for at most ${LISTING_PRICE_MULTIPLIER} times the shop price of the item it was made from.`
-		: "This item is not sold in the shop, so its price has no upper limit.";
+	return item.price > 0 ? (
+		<View className="flex-row items-center gap-1">
+			<Text className="text-muted text-xs">Shop price</Text>
+			<CurrencyAmount amount={item.price} currency="credits" />
+		</View>
+	) : (
+		<Text className="text-muted text-xs">Not sold in the shop</Text>
+	);
 }
 
 function useCreateListing() {
@@ -100,8 +110,8 @@ function PriceForm({
 }) {
 	const [price, setPrice] = useState("");
 	const cents = parseDollars(price);
-	const cap =
-		entry.item.price > 0 ? entry.item.price * LISTING_PRICE_MULTIPLIER : null;
+	const name = copyName(entry.item);
+	const cap = listingCap(entry.item);
 	const priceError = listingPriceError(price, cents, cap);
 
 	const submit = () => {
@@ -110,7 +120,7 @@ function PriceForm({
 		}
 		showAlert(
 			"List item",
-			`List ${entry.item.name} for ${formatCreditsFull(cents)} credits? It leaves your inventory until it sells or you remove the listing.`,
+			`List ${name} for ${formatCreditsFull(cents)} credits? It leaves your inventory until it sells or you remove the listing.`,
 			[
 				{ style: "cancel", text: "Cancel" },
 				{
@@ -130,15 +140,13 @@ function PriceForm({
 			<View className="flex-row items-center gap-3">
 				<ItemThumb item={entry.item} />
 				<View className="flex-1">
-					<Text className="font-medium text-foreground">{entry.item.name}</Text>
-					{entry.item.price > 0 ? (
-						<View className="flex-row items-center gap-1">
-							<Text className="text-muted text-xs">Shop price</Text>
-							<CurrencyAmount amount={entry.item.price} currency="credits" />
-						</View>
-					) : (
-						<Text className="text-muted text-xs">Not sold in the shop</Text>
-					)}
+					<Text className="font-medium text-foreground">{name}</Text>
+					{copyMarks(entry.item).map((mark) => (
+						<Text className="text-muted text-xs" key={mark}>
+							{mark}
+						</Text>
+					))}
+					<ShopPrice item={entry.item} />
 				</View>
 			</View>
 			<Input
@@ -159,7 +167,7 @@ function PriceForm({
 					{priceError}
 				</Text>
 			) : (
-				<Text className="text-muted text-xs">{capHint(entry.item, cap)}</Text>
+				<Text className="text-muted text-xs">{capHint(entry.item)}</Text>
 			)}
 			<Button
 				accessibilityLabel={
@@ -187,10 +195,16 @@ function EntryRow({
 }) {
 	const refusal = listRefusal(entry);
 	const listable = refusal === null;
+	const name = copyName(entry.item);
+	const about = [
+		entry.item.quality,
+		itemTypeName(entry.item.type),
+		...copyMarks(entry.item),
+	].join(" · ");
 	return (
 		<Pressable
 			accessibilityHint={refusal ?? undefined}
-			accessibilityLabel={entry.item.name}
+			accessibilityLabel={`${name}, ${about}`}
 			accessibilityRole="radio"
 			accessibilityState={{ checked: selected, disabled: !listable }}
 			className={cn(
@@ -205,11 +219,10 @@ function EntryRow({
 			<View className="flex-1">
 				<Text className="text-foreground text-sm" numberOfLines={1}>
 					{entry.favourite ? "★ " : ""}
-					{entry.item.name}
+					{name}
 				</Text>
-				<Text className="text-muted text-xs" numberOfLines={refusal ? 2 : 1}>
-					{refusal ??
-						`${entry.item.quality} · ${itemTypeName(entry.item.type)}`}
+				<Text className="text-muted text-xs" numberOfLines={2}>
+					{refusal ?? about}
 				</Text>
 			</View>
 			<View
@@ -246,7 +259,8 @@ export default function SellScreen() {
 	);
 	const needle = search.trim().toLowerCase();
 	const visible = entries.filter(
-		(e) => !needle || e.item.name.toLowerCase().includes(needle)
+		({ item }) =>
+			!needle || `${copyName(item)} ${item.name}`.toLowerCase().includes(needle)
 	);
 
 	return (

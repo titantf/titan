@@ -29,7 +29,7 @@ export function ItemDialog({
 }) {
 	const itemReveal = useItemReveal();
 	const equipDialog = useEquipDialog();
-	const buying = useItemPurchase(itemId, (res, loaded) => {
+	const buying = useItemPurchase(itemId, (res, loaded, shown) => {
 		const [bought] = res.items;
 		if (
 			loaded &&
@@ -63,7 +63,9 @@ export function ItemDialog({
 		} else {
 			toastBought(res);
 		}
-		onOpenChange(false);
+		if (shown) {
+			onOpenChange(false);
+		}
 	});
 
 	return (

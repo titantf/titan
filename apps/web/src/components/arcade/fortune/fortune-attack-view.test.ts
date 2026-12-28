@@ -1,0 +1,37 @@
+/// <reference types="bun" />
+// An attack on show follows the target's map until the rocket is fired.
+import { expect, test } from "bun:test";
+import type { FortunePendingAttack } from "@hype/contracts/fortune";
+import { fortuneTargetMap } from "@hype/contracts/fortune-board";
+
+import { newestAttack } from "./fortune-attack-view";
+
+const attackOn = (mapIndex: number, stage: number): FortunePendingAttack => ({
+	bet: 1,
+	canSwitch: [],
+	expiresInSeconds: 900,
+	kind: "attack",
+	map: fortuneTargetMap(
+		mapIndex,
+		Array.from({ length: 5 }, () => ({ damaged: false, stage }))
+	),
+	target: { avatarUrl: "", level: 1, name: "Scout", steamId: "1" },
+});
+
+const before = attackOn(0, 2);
+const after = attackOn(1, 1);
+
+test("a target who moved on to the next map shows on that map", () => {
+	const shown = { aimed: null, pending: before, since: 1000 };
+	expect(newestAttack(shown, after, 5000)).toEqual({
+		aimed: null,
+		pending: after,
+		since: 5000,
+	});
+	expect(newestAttack(shown, before, 5000)).toBe(shown);
+});
+
+test("a rocket under way keeps the map it was fired at", () => {
+	const fired = { aimed: "red-fort", pending: before, since: 1000 };
+	expect(newestAttack(fired, after, 5000)).toBe(fired);
+});

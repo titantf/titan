@@ -6,7 +6,7 @@
 //! renamed but not deleted, so it becomes `<name>.exe.old` and goes at the
 //! next start (`portable::prepare`).
 
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use crate::error::{AppError, AppResult};
@@ -64,10 +64,22 @@ fn sibling(exe: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(name)
 }
 
+/// Writes the new exe through to the drive: a PC that goes out after the
+/// renames must not come back with an empty one.
+fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut file = std::fs::File::create(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()
+}
+
 /// Puts `new_exe` in place of `exe`; on failure the old exe stays.
 pub fn swap(exe: &Path, new_exe: &[u8]) -> AppResult<()> {
     let staged = sibling(exe, ".new");
-    std::fs::write(&staged, new_exe)?;
+    if let Err(e) = write_whole(&staged, new_exe) {
+        // Half of it would keep a full drive full.
+        let _ = std::fs::remove_file(&staged);
+        return Err(e.into());
+    }
     let old = crate::portable::old_exe(exe);
     match std::fs::remove_file(&old) {
         Ok(()) => {}
@@ -97,8 +109,6 @@ pub fn install(zip_bytes: &[u8]) -> AppResult<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::io::Write;
-
     use super::*;
 
     fn zip_of(files: &[(&str, &[u8])]) -> Vec<u8> {
@@ -143,6 +153,20 @@ mod tests {
         swap(&exe, b"MZ newer").expect("swap again");
         assert_eq!(std::fs::read(&exe).expect("exe"), b"MZ newer");
         assert_eq!(std::fs::read(crate::portable::old_exe(&exe)).expect("old"), b"MZ new");
+    }
+
+    /// `/dev/full` says "no space left" to every write.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_full_drive_keeps_the_old_exe_and_no_half_one() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let exe = dir.path().join("Titan Launcher.exe");
+        std::fs::write(&exe, b"MZ old").expect("old");
+        let staged = sibling(&exe, ".new");
+        std::os::unix::fs::symlink("/dev/full", &staged).expect("link");
+        assert!(swap(&exe, b"MZ new").expect_err("full").is_drive_full());
+        assert_eq!(std::fs::read(&exe).expect("exe"), b"MZ old");
+        assert!(staged.symlink_metadata().is_err(), "nothing left of the new one");
     }
 
     #[test]

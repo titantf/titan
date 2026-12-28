@@ -10,30 +10,27 @@ import { countLabel } from "@/lib/format";
 import { afkText, isNamed, joinedMidway } from "./mission-times";
 import { PlayerCell, SteamName } from "./player-cell";
 
-/** Icons next to a name before the rest is a number. */
+/** Icons that have room beside a name; more stand under it. */
 const FEW = 3;
 
 /** The classes somebody had; nothing when they were not saved. */
 export function ClassIcons({
 	classes = [],
-	max = classes.length,
+	className,
 }: {
 	classes?: MissionTimePlayer["classes"];
-	/** More than this end in "+2". */
-	max?: number;
+	className?: string;
 }) {
 	if (classes.length === 0) {
 		return null;
 	}
-	const more = classes.length - max;
 	return (
-		<span className="inline-flex shrink-0 items-center gap-0.5">
-			{classes.slice(0, max).map((name) => (
+		<span
+			className={cn("flex shrink-0 flex-wrap items-center gap-0.5", className)}
+		>
+			{classes.map((name) => (
 				<ClassIcon className="size-4" key={name} named tfClass={name} />
 			))}
-			{more > 0 ? (
-				<span className="text-muted-foreground text-xs">+{more}</span>
-			) : null}
 		</span>
 	);
 }
@@ -41,53 +38,68 @@ export function ClassIcons({
 /** What stands under a name starts below the name, not below the picture. */
 export const UNDER_NAME = "pl-8";
 
-/** One player: picture and name, their classes, and under it time away and a note. */
+/** A line under a name. Table cells do not wrap, but its end must be read. */
+const NOTE = "block whitespace-normal text-muted-foreground text-xs";
+
+/**
+ * One player: picture and name, their classes, and under it time away and a
+ * note. The classes go under the name too when they would take its room.
+ */
 export function TeamMember({
-	fewIcons = false,
 	me,
 	member: { afk, classes, player, steamId },
+	narrow = false,
 	note,
 }: {
-	/** For a narrow place: the first classes only. */
-	fewIcons?: boolean;
 	me: string | null;
 	member: Pick<MissionTimePlayer, "afk" | "classes" | "player" | "steamId">;
+	/** In a list, where a phone has no room for any icon beside the name. */
+	narrow?: boolean;
 	note?: ReactNode;
 }) {
 	const under = player ? UNDER_NAME : undefined;
+	const many = (classes?.length ?? 0) > FEW;
+	const phoneUnder = narrow && !many;
 	return (
 		<>
-			<div className="flex min-w-0 items-center gap-2">
-				{player ? <PlayerCell player={player} showLevel={false} /> : null}
-				{player ? null : (
-					<span className="min-w-0 truncate text-muted-foreground">
-						{isNamed({ player, steamId }) ? (
-							<SteamName name={steamId} steamId={steamId} />
-						) : (
-							"Unknown player"
-						)}
-					</span>
+			<div
+				className={cn(
+					"flex min-w-0",
+					many ? "flex-col gap-1" : "items-center gap-2",
+					phoneUnder && "max-sm:flex-col max-sm:items-stretch max-sm:gap-1"
 				)}
-				{me === steamId ? (
-					<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
-						You
-					</span>
-				) : null}
-				<ClassIcons classes={classes} max={fewIcons ? FEW : undefined} />
+			>
+				<div className="flex min-w-0 items-center gap-2">
+					{player ? <PlayerCell player={player} showLevel={false} /> : null}
+					{player ? null : (
+						<span className="min-w-0 truncate text-muted-foreground">
+							{isNamed({ player, steamId }) ? (
+								<SteamName name={steamId} steamId={steamId} />
+							) : (
+								"Unknown player"
+							)}
+						</span>
+					)}
+					{me === steamId ? (
+						<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
+							You
+						</span>
+					) : null}
+				</div>
+				<ClassIcons
+					classes={classes}
+					className={cn(many && under, phoneUnder && player && "max-sm:pl-8")}
+				/>
 			</div>
 			{afk ? (
-				<span className={cn("block text-muted-foreground text-xs", under)}>
+				<span className={cn(NOTE, under)}>
 					<span className="mr-1 inline-block rounded-full bg-foreground/10 px-1.5 py-0.5 font-bold text-[10px] text-foreground leading-none">
 						AFK
 					</span>
 					{afkText(afk)}
 				</span>
 			) : null}
-			{note ? (
-				<span className={cn("block text-muted-foreground text-xs", under)}>
-					{note}
-				</span>
-			) : null}
+			{note ? <span className={cn(NOTE, under)}>{note}</span> : null}
 		</>
 	);
 }
@@ -114,9 +126,9 @@ export function Team({
 			{named.map((member) => (
 				<li className="min-w-0 sm:max-w-72" key={member.steamId}>
 					<TeamMember
-						fewIcons
 						me={me}
 						member={member}
+						narrow
 						note={joinedMidway(member, waves)}
 					/>
 				</li>

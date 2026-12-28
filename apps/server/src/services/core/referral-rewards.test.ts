@@ -8,6 +8,7 @@ import {
 	GamePlaytimeDayModel,
 	LedgerEntryModel,
 	mongoose,
+	NotificationModel,
 	ProfileModel,
 	REFERRAL_REWARD_GEMS,
 	ReferralModel,
@@ -19,11 +20,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
-import {
-	checkReferralsOf,
-	referralsOverview,
-	sweepReferrals,
-} from "./referral-rewards";
+import { checkReferralsOf, sweepReferrals } from "./referral-rewards";
 import {
 	REFERRAL_MAX_PAID_PER_30_DAYS,
 	REFERRAL_MAX_PAID_TOTAL,
@@ -31,6 +28,7 @@ import {
 	REFERRAL_MIN_PLAY_SECONDS,
 	REFERRAL_QUALIFY_DAYS,
 } from "./referral-rules";
+import { referralsOverview } from "./referral-view";
 import { claimReferral } from "./referrals";
 
 const DAY = 86_400_000;
@@ -251,6 +249,19 @@ describe("the bar", () => {
 		expect((await rowOf(referred))?.status).toBe("paid");
 	});
 
+	test("one that fails does not hold up the ones after it (#4056)", async () => {
+		const broken = await referral();
+		const next = await referral();
+		await Promise.all([reachBar(broken.referred), reachBar(next.referred)]);
+		await ProfileModel.deleteOne({ userId: broken.referrer.userId });
+		expect(await sweepReferrals()).toMatchObject({ failed: 1, paid: 1 });
+		expect((await rowOf(broken.referred))?.status).toBe("waiting");
+		expect(await gemsOf(broken.referred)).toBe(0);
+		expect(await gemsOf(next.referrer)).toBe(REFERRAL_REWARD_GEMS);
+		expect(await gemsOf(next.referred)).toBe(REFERRAL_REWARD_GEMS);
+		await ReferralModel.deleteOne({ referredSteamId: broken.referred.steamId });
+	});
+
 	test("a banned account is not paid", async () => {
 		const { referred, referrer } = await referral();
 		await reachBar(referred);
@@ -292,7 +303,25 @@ describe("caps", () => {
 		});
 		expect(view.items[0]?.state).toBe("capped");
 		expect(view.items[0]?.note).toContain("Not counted");
+		expect(view.items[0]?.note).toContain("you already had");
 		expect(view.totals.notCounted).toBe(1);
+		// The player who was invited reads whose limit it was, and hears of it.
+		const mine = await referralsOverview({
+			code: "y",
+			steamId: referred.steamId,
+		});
+		expect(mine.invitedBy?.note).toContain(
+			"the player who invited you already had"
+		);
+		for (const { userId } of [referrer, referred]) {
+			expect(
+				// biome-ignore lint/performance/noAwaitInLoops: two small reads
+				await NotificationModel.countDocuments({
+					recipientId: userId,
+					type: "referral.capped",
+				})
+			).toBe(1);
+		}
 	});
 
 	test("paid referrals older than 30 days free the monthly cap", async () => {

@@ -34,21 +34,30 @@ export const BOOK_LISTS = {
 	checklist: bookList("checklist"),
 };
 
-function bookList(view: CollectionView) {
+/** On a profile only the sort is kept, apart from your own book's (#3638). */
+export const PROFILE_BOOK_LISTS = {
+	book: bookList("book", true),
+	checklist: bookList("checklist", true),
+};
+
+function bookList(view: CollectionView, inProfile = false) {
 	return defineList<{
 		quality: string;
 		section: string;
 		sort: BookSort;
 		state: BookState | "";
 	}>(
-		`collection-${view}`,
+		`${inProfile ? "profile-" : ""}collection-${view}`,
 		{
 			quality: word(),
 			section: word(),
 			sort: oneOf(BOOK_SORTS, "given"),
 			state: oneOf(["", ...BOOK_STATES], ""),
 		},
-		{ linkedBy: ["item"] }
+		{
+			linkedBy: ["item"],
+			notKept: inProfile ? ["quality", "section", "state"] : [],
+		}
 	);
 }
 

@@ -27,14 +27,17 @@ interface RewardInput {
 
 /**
  * A reward without its number: "Epic Mystery Box", or "Epic Mystery Boxes"
- * when the quantity is > 1. No quality for a Display item.
+ * when the quantity is > 1. No quality for a Display item, or for one whose
+ * name starts with it already ("Common Pet Egg").
  */
 export function rewardName(input: RewardInput): string {
 	const name = cleanItemText(input.name);
 	const many =
 		input.quantity > 1 && !NO_PLURAL_ITEM_IDS.has(Number(input.legacyItemId));
 	const shown = many ? pluralName(name) : name;
-	return input.type === "Display" ? shown : `${input.quality} ${shown}`;
+	const quality = `${input.quality} `;
+	const named = shown.toLowerCase().startsWith(quality.toLowerCase());
+	return input.type === "Display" || named ? shown : quality + shown;
 }
 
 /** Reward label: "25,000 Legendary Name Tags", the quantity when it is > 1. */

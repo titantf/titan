@@ -157,7 +157,7 @@ Payload:
     "amountCents": {
       "type": "integer",
       "minimum": 10,
-      "maximum": 10000000
+      "maximum": 1000000
     },
     "targetSteamId": {
       "type": "string"

@@ -16,6 +16,9 @@ import { ArrowDownIcon, ArrowRightIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { ListingsUsed } from "@/components/market/posts/listings-used";
+import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
+import { draftKey } from "@/lib/form-draft";
 import { createTrade } from "@/lib/tf2/trading";
 
 import { BackpackItems } from "./backpack-items";
@@ -91,6 +94,14 @@ export function PostTrade({
 }) {
 	const client = useQueryClient();
 	const [draft, setDraft] = useState<TradeDraft>(EMPTY_DRAFT);
+	const { data: me } = useMe();
+	// Without the trade offer link: it holds a token of the Steam account.
+	const { tradeOfferUrl: _link, ...kept } = draft;
+	const clearDraft = useKeptDraft(
+		draftKey("outpost-trade", me?.user.id),
+		kept,
+		(saved) => setDraft((now) => ({ ...now, ...saved }))
+	);
 	const [problems, setProblems] = useState<DraftProblems>({});
 	const [failed, setFailed] = useState("");
 	const [picking, setPicking] = useState<"haves" | "wants" | null>(null);
@@ -103,6 +114,7 @@ export function PostTrade({
 		onError: (error) =>
 			setFailed(tradeError(error, "Couldn't post the trade.")),
 		onSuccess: (listing) => {
+			clearDraft();
 			onPosted(listing.id);
 			refreshTrades(client);
 		},
@@ -266,7 +278,14 @@ export function PostTrade({
 					<Button busy={post.isPending} type="submit">
 						Post trade
 					</Button>
-					<Button onClick={onCancel} type="button" variant="secondary">
+					<Button
+						onClick={() => {
+							clearDraft();
+							onCancel();
+						}}
+						type="button"
+						variant="secondary"
+					>
 						Cancel
 					</Button>
 					{usage.data ? (

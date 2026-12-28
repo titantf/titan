@@ -17,7 +17,10 @@ import {
 	MISSION_TIER_LABELS,
 	type MissionTier,
 } from "@hype/contracts/staff-map-pools";
-import type { MissionTarget } from "@hype/contracts/staff-mission-pools";
+import {
+	type MissionTarget,
+	missionKey,
+} from "@hype/contracts/staff-mission-pools";
 import { mongoose, WorkshopSubmissionModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -47,7 +50,6 @@ import {
 	type SubmissionWithFile,
 	sentMissions,
 	submissionGone,
-	testServers,
 	toRowWithFile,
 	WITH_FILE,
 } from "./shared";
@@ -141,25 +143,26 @@ const tellMaker = (
 		session
 	);
 
-/** Its test server stops playing it, unless a version of it was approved. */
-const endTest = async (
+/** Its test server stops playing it; an approved version of it plays on. */
+const endTest = (
 	staff: StaffActor,
 	row: SubmissionWithFile,
 	why: string,
 	session: Session
-) => {
-	if (!row.approvedVersion) {
-		await endMissionTest(
-			{
-				log: (text, s) => logStaffAction(staff, text, { session: s }),
-				serverIds: testServers(row),
-				submissionId: String(row._id),
-				why,
-			},
-			session
-		);
-	}
-};
+) =>
+	endMissionTest(
+		{
+			log: (text, s) => logStaffAction(staff, text, { session: s }),
+			submissionId: String(row._id),
+			why,
+		},
+		session
+	);
+
+/** It has the file name of its approved version, and so the same file. */
+const isNamedAsApproved = (row: SubmissionWithFile) =>
+	Boolean(row.approvedName) &&
+	missionKey(row.approvedName ?? "") === missionKey(row.missionName);
 
 /** What the staff vote on a mission is about. */
 export interface MissionProposal {
@@ -350,7 +353,8 @@ export async function acceptMission(
 /**
  * Saves the mission to the pool of one server; it goes on waiting. Servers
  * share one file of a mission, so a new version is refused while others play
- * an earlier one: they would play what nobody approved.
+ * an earlier one: they would play what nobody approved. It is refused over an
+ * approved version too, which no decline could bring back.
  */
 export async function testMission(
 	staff: StaffActor,
@@ -379,12 +383,13 @@ export async function testMission(
 		);
 		if (
 			result.newFile &&
-			result.serverIds.some((other) => other !== serverId)
+			(isNamedAsApproved(row) ||
+				result.serverIds.some((other) => other !== serverId))
 		) {
 			throw new HttpError(
 				409,
 				CODES.playsElsewhere,
-				"Other servers play an earlier version of this mission, and a test would replace it there too. Test it on your own computer, or let the staff vote decide."
+				"Staff approved an earlier version of this mission, or other servers play one, and a test would replace it. Test it on your own computer, or let the staff vote decide."
 			);
 		}
 		await logStaffAction(

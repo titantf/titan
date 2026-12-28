@@ -18,7 +18,7 @@ import { useConnection } from "../lib/connection";
 import { packMenuItems } from "../lib/element-menus";
 import { useTf2Open } from "../lib/game-run";
 import { entryName, isMod } from "../lib/mods";
-import { movedNote } from "../lib/moved-packs";
+import { editsNote, movedNote } from "../lib/moved-packs";
 import { packState, waitNote } from "../lib/pack-look";
 import { canFetchPack, isPicturesPack } from "../lib/pack-target";
 import {
@@ -101,6 +101,7 @@ export function usePackControls(
 						r.turnedOff.length > 0
 							? `Turned off: ${named(r.turnedOff)}.`
 							: undefined,
+						editsNote(r.savedEdits),
 						movedNote(r.moved),
 					]
 						.filter(Boolean)

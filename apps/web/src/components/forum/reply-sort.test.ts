@@ -9,6 +9,7 @@ import {
 	parseReplySort,
 	REPLY_SORT_OPTIONS,
 	uniqueById,
+	withoutReply,
 } from "./reply-sort";
 
 const reply = (id: string, replyTo: string | null = null) =>
@@ -80,5 +81,11 @@ describe("replies written on this visit", () => {
 			"b",
 			"a1",
 		]);
+	});
+
+	test("a deleted one leaves with the ones under it", () => {
+		expect(ids(withoutReply(posted, "a"))).toEqual(["b", "c", "d"]);
+		expect(ids(withoutReply(posted, "a1"))).toEqual(["b", "c", "d"]);
+		expect(ids(withoutReply(posted, "c"))).toEqual(["b", "a1", "d"]);
 	});
 });

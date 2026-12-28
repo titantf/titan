@@ -12,5 +12,9 @@ void Truce_Init()
 
 public Action Truce_OnRecalculate(Event event, const char[] name, bool dontBroadcast)
 {
+	if (FindEntityByClassname(-1, "tf_gamerules") == -1) // at a map start the event can come before the game rules (#3598)
+	{
+		return Plugin_Continue;
+	}
 	return Titan_IsMvM() ? Plugin_Handled : Plugin_Continue;
 }

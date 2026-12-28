@@ -1,8 +1,8 @@
 /*
  * The site's two faces (app/fonts.ts), each from two files: the one every page
- * preloads, then the rest of its letters, then the system's own font. The
- * first must stay first: it has the space, and a browser takes the height of a
- * line from the font that has it.
+ * uses, then the rest of its letters, then the system's own font. The first
+ * must stay first: it has the space, and a browser takes the height of a line
+ * from the font that has it.
  *
  * `:where()`: a look, a site theme and a member's own design each put their
  * own fonts in these two names.
@@ -12,8 +12,8 @@
 		var(--font-hanken-core), var(--font-hanken-rest), "Hanken Fallback",
 		ui-sans-serif, system-ui, sans-serif;
 	--font-mona-sans:
-		var(--font-mona-sans-core), var(--font-mona-sans-rest), ui-sans-serif,
-		system-ui, sans-serif;
+		var(--font-mona-sans-core), var(--font-mona-sans-rest), "Mona Fallback",
+		ui-sans-serif, system-ui, sans-serif;
 }
 
 /*
@@ -28,4 +28,24 @@
 	descent-override: 29.83%;
 	line-gap-override: 0%;
 	size-adjust: 101.56%;
+}
+
+/*
+ * Arial Bold, sized like Mona Sans as titles use it (weight 800, width 120%,
+ * capitals), for the moment before Mona Sans is in: it is not preloaded. Over 15
+ * titles of the site Mona Sans is 1.105 times as wide; its own ascent and
+ * descent are 1.09 and 0.32. Measure against `local("Arial Bold")`: the family
+ * name gives Arial Black at this weight on Windows. Linux has Liberation Sans,
+ * which is as wide as Arial.
+ */
+@font-face {
+	font-family: "Mona Fallback";
+	src:
+		local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+		local("LiberationSans-Bold"), local("Arial");
+	font-weight: 200 900;
+	ascent-override: 98.7%;
+	descent-override: 29%;
+	line-gap-override: 0%;
+	size-adjust: 110.5%;
 }

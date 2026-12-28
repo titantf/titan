@@ -196,11 +196,24 @@ describe("avatars", () => {
 		const path = "/assets/images/items/fixture_box.png";
 		expect(pictureUrl(path, site)).toBe(`${site}${path}`);
 		expect(pictureUrl(path)).toBeNull();
+		for (const webp of [
+			"/art/items/juggernaut-disc.webp",
+			"/wardrobe/a.webp?v=2",
+		]) {
+			expect(pictureUrl(webp, site)).toBe(`${site}${webp}`);
+		}
+		const portrait = `${site}/api/core/avatar/class/scout/red.png`;
+		expect(pictureUrl(portrait, site)).toBe(portrait);
+		expect(pictureUrl(portrait)).toBeNull();
 		expect(pictureUrl(AVATAR_URL)).toBe(AVATAR_URL);
 		for (const url of [
 			"//evil.example/a.png",
 			"/assets/../api/me.png",
 			"/api/me",
+			"/art/../api/me.webp",
+			"/art/items/a.webp?next=1",
+			`${site}/api/me`,
+			`${site}.evil.example/api/core/avatar/class/scout/red.png`,
 			"https://evil.example/assets/a.png",
 			"/assets/a.svg",
 			"/assets/a.png?next=//evil.example",

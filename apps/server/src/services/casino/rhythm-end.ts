@@ -13,6 +13,7 @@ import {
 import { mongoose, NotificationModel, RhythmRoundModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { Failures } from "../../lib/failures";
 import { awardCoins, returnCoins } from "../coinflip/escrow";
 import { CasinoError } from "./errors";
 import { type RhythmRow, rhythmRef } from "./rhythm";
@@ -234,7 +235,10 @@ async function refund(
 	return true;
 }
 
-/** End every open round with its coins given back; how many ended. */
+/**
+ * End every open round with its coins given back; how many ended. A round that
+ * fails does not stop the others; the call throws after them.
+ */
 export async function refundRhythmRounds(
 	now: Date,
 	message: string
@@ -242,12 +246,16 @@ export async function refundRhythmRounds(
 	const open = await RhythmRoundModel.find({ status: "open" })
 		.select("coins userId")
 		.lean<Pick<RhythmRow, "_id" | "coins" | "userId">[]>();
+	const failures = new Failures();
 	let ended = 0;
 	for (const round of open) {
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction per round
-		if (await withTransaction((s) => refund(round, now, message, s))) {
-			ended += 1;
-		}
+		const done = await failures.run(
+			{ action: "casino.rhythm_refund_failed", roundId: String(round._id) },
+			() => withTransaction((s) => refund(round, now, message, s))
+		);
+		ended += done ? 1 : 0;
 	}
+	failures.throwIfAny("rounds of Hold the Beat could not be refunded");
 	return ended;
 }

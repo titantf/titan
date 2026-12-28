@@ -2,7 +2,7 @@
 // whom), a player's profile (what they earned from legends) and the game read
 // of a beaten legend's drops (titan-legends prints them). A player who hides
 // their inventory or profile shows as "A private player" on the boss page,
-// and their profile list is empty to everyone else.
+// and their profile list is empty to everyone else but moderators.
 
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { PRIVATE_PLAYER_NAME } from "@hype/contracts/item-history";
@@ -20,6 +20,7 @@ import {
 import type { LegendLootGameResponse } from "@hype/game-contract";
 
 import {
+	type HistoryViewer,
 	hidesItems,
 	PRIVACY_FIELDS,
 	type PrivacySettings,
@@ -28,6 +29,7 @@ import { dropsText } from "./loot-grant";
 import { dropView, type LootDrop } from "./loot-items";
 import { legendTitle } from "./news";
 import { latestHunt } from "./roster";
+import { seesHidden } from "./stats-core";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -130,18 +132,20 @@ export async function bossLoot(slot: number): Promise<LegendBossLoot | null> {
 
 /**
  * A player's legend loot, newest first. Hidden (empty) when they keep their
- * inventory or profile private, unless the viewer is that player.
+ * inventory or profile private, unless the viewer is that player or a moderator.
  */
 export async function playerLoot(
 	steamId: string,
-	viewerId: string | null
+	viewer: HistoryViewer | null
 ): Promise<LegendPlayerLoot> {
 	const profile = await ProfileModel.findOne(
 		{ steamId },
 		{ steamId: 1, userId: 1, ...PRIVACY_FIELDS }
 	).lean<ProfileLean>();
-	const own = Boolean(viewerId && String(profile?.userId) === viewerId);
-	if (hidesItems(profile?.settings) && !own) {
+	if (
+		hidesItems(profile?.settings) &&
+		!seesHidden(profile ?? undefined, viewer)
+	) {
 		return { hidden: true, rows: [], steamId };
 	}
 	const rows = await LegendLootModel.find({ steamId }, ROW_FIELDS)

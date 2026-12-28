@@ -57,12 +57,8 @@ beforeEach(async () => {
 /** Half a minute more, so that a slow test does not change the hours left. */
 const inMs = (ms: number) => new Date(Date.now() + ms + MINUTE / 2);
 
-const dayText = (at: Date) =>
-	at.toLocaleDateString("en-GB", {
-		day: "numeric",
-		month: "short",
-		timeZone: "UTC",
-	});
+const dayText = (at: Date, timeZone = "UTC") =>
+	at.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone });
 
 async function seedEvent(more: Record<string, unknown> = {}): Promise<string> {
 	const startAt = inMs(3 * HOUR);
@@ -147,6 +143,30 @@ describe("the first page", () => {
 			"Trade night (in 3 h)",
 			`Later (${dayText(far)})`,
 		]);
+	});
+
+	test("a day is the player's own, as on the website", async () => {
+		// New Year starts at 16:00 UTC: midnight of the next day in Singapore.
+		const startAt = new Date(
+			Math.floor(Date.now() / DAY) * DAY + 5 * DAY + 16 * HOUR
+		);
+		const id = await seedEvent({
+			endAt: new Date(startAt.getTime() + 3 * DAY),
+			startAt,
+			title: "New Year",
+		});
+		const own = dayText(startAt, "Asia/Singapore");
+		expect(own).not.toBe(dayText(startAt));
+		expect(texts((await screenOf()).rows)).toEqual([
+			`New Year (${dayText(startAt)})`,
+		]);
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ $set: { "settings.timezone": "Asia/Singapore" } }
+		);
+		expect(texts((await screenOf()).rows)).toEqual([`New Year (${own})`]);
+		const { text } = await screenOf(`e:${id}`);
+		expect(text).toStartWith(`Starts on ${own}, in`);
 	});
 
 	test("hidden, rejected, past and far away events are left out, also the player's own", async () => {

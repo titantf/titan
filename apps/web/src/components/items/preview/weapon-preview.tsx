@@ -19,7 +19,6 @@ import { useCatalog } from "@/components/tf2/use-catalog";
 
 import { useStageControl } from "../inspect/stage-control";
 import { useItemDetails } from "../item-details";
-import "@/tf2-scene.css";
 
 /** The stage's height, the same while it loads. */
 const HEIGHT = "h-[var(--stage-h,18rem)] w-full";

@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Hud } from "./huds";
-import { hudName, hudSource, makesRoom, splitHuds } from "./huds";
+import { hudIsOn, hudName, hudSource, makesRoom, splitHuds } from "./huds";
 
 const hud = (
 	name: string,
@@ -51,6 +51,13 @@ describe("huds", () => {
 			parked: [c],
 		});
 		expect(splitHuds([])).toEqual({ alsoOn: [], inUse: null, parked: [] });
+	});
+
+	test("says which ones were turned off", () => {
+		expect(hudIsOn("rayshud", [])).toBe("rayshud is on.");
+		expect(hudIsOn("rayshud", ["a", "b"])).toBe(
+			"rayshud is on. Turned off: a, b."
+		);
 	});
 
 	test("says which ones make room", () => {

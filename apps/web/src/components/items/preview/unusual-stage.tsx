@@ -24,7 +24,6 @@ import {
 } from "@/components/wardrobe/wardrobe-models";
 import { WornStageRoom } from "@/components/worn-look/worn-look-stage";
 import { useMe } from "@/hooks/use-me";
-import "@/tf2-scene.css";
 
 /** The picks saved on this device; none when storage is blocked. */
 function savedLooks() {

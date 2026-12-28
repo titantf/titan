@@ -401,7 +401,7 @@ WaveSchedule
 			SpawnCount 5
 			WaitBeforeStarting 10
 			WaitBetweenSpawns 0
-			WaitForAllDead "wave03a"
+			WaitForAllDead "wave02a"
 			TotalCurrency 200
 			
 			TFBot

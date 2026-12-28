@@ -26,6 +26,7 @@ import {
 } from "./mission-run-item";
 import { runServers } from "./mission-servers";
 import { type AwayRow, afkOf, classNames, playerCards } from "./mission-times";
+import { boardPlaces } from "./player-runs";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -198,11 +199,13 @@ async function readRun(
 		throw notFound("No such run");
 	}
 	const [first] = saved;
-	const [rows, mission, servers] = await Promise.all([
+	const [rows, mission, servers, places] = await Promise.all([
 		readTries(sessionId, first),
 		missionOfRun(first),
 		runServers(),
+		boardPlaces(),
 	]);
+	const rank = places.get(String(sessionId));
 	const serverId = first.serverId ?? rows.find((row) => row.serverId)?.serverId;
 	const { players: team, ...run } = runItem(
 		[{ ...first, serverId }, ...saved.slice(1)],
@@ -236,6 +239,7 @@ async function readRun(
 	};
 	return {
 		...run,
+		...(rank === undefined ? {} : { rank }),
 		lostTries: tries.filter((one) => !one.won).length,
 		players: [...steamIds]
 			.map(playerOf)

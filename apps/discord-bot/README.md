@@ -205,7 +205,8 @@ connection and does nothing else. It is the same client as Renown's presence ser
   health check reads it. No port is published.
 - The token is only in the IDENTIFY and RESUME frames: never logged, never in an error,
   never in the health answer. SIGTERM closes the connection (the bot goes offline at
-  once) and exits 0.
+  once), finishes the work in hand (chat lines, counted activity, log posts, starboard)
+  for at most 6 seconds, and exits 0.
 
 | Variable | Required | Meaning |
 |---|---|---|
@@ -232,8 +233,8 @@ An invite the service fetched but never reported (it stopped in between) is trie
 a few minutes, while Discord still drops a repeat by its nonce, and then left out.
 
 **Global chat** (`src/chat-bridge.ts`, off until `DISCORD_CHAT_CHANNEL` is set; needs the
-backend settings, `GUILD_MESSAGES` and the privileged `MESSAGE_CONTENT` intent, View Channel
-and Send Messages): every line of global chat, from the game servers and the website, is
+backend settings, `GUILD_MESSAGES` and the privileged `MESSAGE_CONTENT` intent, View Channel,
+Send Messages and Read Message History): every line of global chat, from the game servers and the website, is
 posted in that channel, and what people write there shows in game and on the website, marked
 "Discord". Posts ping nobody and show no link previews. A member who
 linked their account appears as their titan.tf player, unless they turned that off or the
@@ -241,7 +242,9 @@ profile is private; everyone else under their Discord name with their username b
 without a profile. A ban, gag or mute of the linked player holds in both directions, shown
 or not. The bot's own messages,
 other bots and webhooks are never read back. Deleting a message in Discord takes it out of
-global chat. Commands (`!` or `/` first) are not sent.
+global chat. Commands (`!` or `/` first) are not sent. A restart loses no line of the last
+two minutes: the API keeps how far the channel is posted (`discord_chat_places`), and at a
+new session the bot reads the newest messages of the channel.
 
 **Community server** (`src/community.ts`), both parts off by default. Each needs its switch
 above, the backend settings, and its own setting in the API:
@@ -282,7 +285,7 @@ Run it locally with `bun run presence` (token in the environment, never in a fil
 repository). Image: `docker build -f apps/discord-bot/Dockerfile.presence -t
 hype-discord-presence .` from the repository root (one bundled script on the Bun base,
 nothing installed). Tests: `test/presence.test.ts`, `test/presence-gateway.test.ts`
-(fake socket and fake clock), `test/dm-relay.test.ts`,
+(fake socket and fake clock), `test/dm-relay.test.ts`, `test/drain.test.ts`,
 `test/community.test.ts`, `test/maniac-roles.test.ts` and `test/chat-bridge.test.ts`.
 
 ## Setup with Discord (once)

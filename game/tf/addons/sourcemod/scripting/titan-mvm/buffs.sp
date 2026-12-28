@@ -7,6 +7,7 @@
 //
 // Prices and limits: buffs-pure.sp. What they do: buffs-effects.sp. Paying: buffs-buy.sp.
 // The menu, !buffs and chipping in: buffs-menu.sp. Maps and missions without upgrades: buffs-station.sp.
+// Crits and uber that a canteen would end too early: buffs-keep.sp.
 //
 // Cash. TF2 has its own count of what each player spent, and sets their cash from it at a refund, a lost wave and
 // a rejoin. A buff is paid with TF2's own CTFPlayer::RemoveCurrency, which takes the cash and adds to that count:
@@ -44,6 +45,7 @@ int g_iBuffsTeam[BUFFS_COUNT];                   // team buffs bought this wave
 float g_fBuffsNext;                              // no team buff before this
 bool g_bBuffsRun;                                // one was bought in this run
 
+#include "buffs-keep.sp"
 #include "buffs-station.sp"
 #include "buffs-effects.sp"
 #include "buffs-buy.sp"
@@ -97,6 +99,7 @@ void Buffs_OnDisconnect(int client)
 {
 	BuffsMenu_Forget(client);
 	Buffs_Forget(client);
+	BuffsKeep_Forget(client);
 	BuffsStation_Forget(client);
 }
 
@@ -116,13 +119,14 @@ bool Buffs_On()
 	return g_cvBuffs.BoolValue && Mvm_Playing() && BuffsStation_On();
 }
 
-/** Whoever can buy: a human on RED. The server test builds with TITAN_BOTS_BUY, where bots can. */
+/** Whoever can buy: a human on the players' side (RED, or BLU on Attack on Teufort, #3560). The server test
+ * builds with TITAN_BOTS_BUY, where bots can. */
 bool Buffs_IsBuyer(int client)
 {
 #if defined TITAN_BOTS_BUY
-	return client > 0 && client <= MaxClients && IsClientInGame(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red);
+	return client > 0 && client <= MaxClients && IsClientInGame(client) && GetClientTeam(client) == Mvm_HumanTeam();
 #else
-	return Mods_IsDefender(client);
+	return Mvm_IsDefender(client);
 #endif
 }
 
@@ -176,7 +180,7 @@ void Buffs_OnMissionEnd()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (Mods_IsDefender(client))
+		if (Mvm_IsDefender(client))
 		{
 			LogMessage("buffs: mission over, %L has %d cash left", client, Buffs_Cash(client));
 		}
@@ -204,6 +208,7 @@ static void Buffs_EndAll()
 	{
 		bool had = Buffs_HasAny(client);
 		Buffs_Forget(client);
+		BuffsKeep_Forget(client);
 		if (had && IsClientInGame(client))
 		{
 			BuffsEffects_Apply(client);

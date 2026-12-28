@@ -24,7 +24,7 @@ export const MERCHANT_LINES_SP = join(
 /** The merchants in the game, with the name of what they sell. */
 const IN_GAME = [
 	{ merchant: merchantById("quartermaster"), sign: "Supply Store" },
-	{ merchant: merchantById("broker"), sign: "Marketplace" },
+	{ merchant: merchantById("broker"), sign: "Market" },
 	{ merchant: merchantById("handler"), sign: "Contracts" },
 ] as const;
 

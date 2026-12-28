@@ -29,9 +29,13 @@ export function ContractWant(props: ComponentProps<typeof ContractWantNow>) {
 	);
 }
 
-/** "I want to play this" on the page of a server, playlist, map or mission. */
+/**
+ * "I want to play this" on the page of a server, playlist, map or mission.
+ * Known to be not available, it holds no place: given up later, the page
+ * below it moved up (#3564).
+ */
 export function WantBlock(props: ComponentProps<typeof WantBlockNow>) {
-	return (
+	return props.initial?.available === false ? null : (
 		<Suspense
 			fallback={
 				<WantLoading

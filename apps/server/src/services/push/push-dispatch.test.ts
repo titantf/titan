@@ -16,6 +16,7 @@ const {
 	PushTokenModel,
 	RateLimitModel,
 	SessionModel,
+	UserModel,
 } = await import("@hype/db");
 const { notify } = await import("../core/notifications");
 const { pushTextFor } = await import("./content");
@@ -156,6 +157,24 @@ describe("notification → push dispatcher", () => {
 		expect(stats.expired).toBe(1);
 	});
 
+	test("a banned player gets no pushes until the ban ends (#3647)", async () => {
+		const [banned, ended] = [await makeUser(), await makeUser()];
+		await addDevice(banned);
+		const token = await addDevice(ended);
+		const until = async (id: string, ms: number) => {
+			await UserModel.updateOne(
+				{ _id: id },
+				{ $set: { banExpires: new Date(Date.now() + ms), banned: true } }
+			);
+			await notify({ message: "m", recipientId: id, title: "t", type: "x" });
+		};
+		await until(banned.id, 60_000);
+		await until(ended.id, -1000);
+		const expo = mockExpo();
+		await dispatchPendingPushes({}, expo.client);
+		expect(expo.messages.map((m) => m.to)).toEqual([token]);
+	});
+
 	test("signed-out, revoked and expired sessions get no pushes; their tokens are dropped", async () => {
 		const [signedOut, expired, live] = [
 			await makeUser(),
@@ -234,6 +253,26 @@ describe("notification → push dispatcher", () => {
 				type: "event.starting_soon",
 			}).body
 		).toContain("Saxton Hale");
+	});
+
+	test("only an item you got is announced as a new item", () => {
+		const titleOf = (category: string, type: string) =>
+			pushTextFor({ category, type }).title;
+		for (const type of [
+			"birthday.alert",
+			"birthday.gift_opened",
+			"hunt.card.leaves",
+			"hunt.card.left",
+			"pets.eggReady",
+			"progression.weeklyReady",
+		]) {
+			expect(titleOf("items", type)).not.toBe("You have a new item");
+		}
+		expect(titleOf("items", "hunt.won")).toBe("You have a new item");
+		// A stake that came back is not a finished game.
+		expect(titleOf("casino", "coinflip.returned")).toContain("returned");
+		expect(titleOf("casino", "jackpot.refunded")).toContain("returned");
+		expect(titleOf("casino", "casino.other")).toBe("Arcade update");
 	});
 
 	test("a burst becomes one summary push; the hourly budget caps the rest", async () => {

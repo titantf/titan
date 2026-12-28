@@ -15,10 +15,11 @@ const setup = read("game/server/setup-addons.sh");
 const pin = read("game/server/plugins/aot/pin.env");
 
 describe("Attack on Teufort release (#2938)", () => {
-	test("the release is pinned in one place, 1.5.15 or newer", () => {
+	test("the release is pinned in one place, 1.5.16 or newer", () => {
 		const [, major, minor, patch] = (pin.match(RELEASE) ?? []).map(Number);
-		// 1.5.15 has the small search steps that titan once patched in (#2204).
-		expect(major * 10_000 + minor * 100 + patch).toBeGreaterThanOrEqual(10_515);
+		// 1.5.15 has the small search steps that titan once patched in (#2204),
+		// 1.5.16 the translations that setup.sh installs.
+		expect(major * 10_000 + minor * 100 + patch).toBeGreaterThanOrEqual(10_516);
 		expect(pin).toMatch(SHA256);
 		expect(setup).not.toContain("AttackonTeufort/AOT/releases");
 		expect(setup).toContain("server/plugins/aot/pin.env");
@@ -33,6 +34,15 @@ describe("Attack on Teufort release (#2938)", () => {
 		);
 		expect(setup).not.toContain("compile-aot");
 		expect(existsSync(join(ROOT, "game/scripts/compile-aot.sh"))).toBe(false);
+	});
+
+	test("setup.sh installs the texts of every language", () => {
+		expect(setup).toContain(
+			'"$a"/addons/sourcemod/translations/aot.phrases.txt'
+		);
+		expect(setup).toContain(
+			'"$a"/addons/sourcemod/translations/*/aot.phrases.txt'
+		);
 	});
 
 	test("the capture settings of AOT#96 are in titan's file", () => {

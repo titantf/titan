@@ -5,20 +5,21 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { SwordsIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { OpenSection } from "@/components/core/open-section";
-import { ViewerDate } from "@/components/core/viewer-date";
 import { EventRange } from "@/components/events/event-range";
 import { EventsNav } from "@/components/events/events-nav";
+import {
+	PreviousRaids,
+	RaidRotation,
+	TodaysRaid,
+} from "@/components/events/raid-cards";
 import type { RaidsResponse } from "@/components/events/types";
 import { steamConnectUrl } from "@/components/events/utils";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { JoinLink } from "@/components/servers/join-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
-import { formatDayUtc } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -28,9 +29,8 @@ export const metadata: Metadata = pageMetadata({
 	title: "Daily Raid",
 });
 
-/** A raid runs from 00:01 UTC on its day ("2026-12-27") to 00:01 on the next. */
-const RAID_END_MS = 86_400_000 + 60_000;
-const raidEnd = (day: string): number => Date.parse(day) + RAID_END_MS;
+const HEADING =
+	"mb-3 font-display font-extrabold text-2xl uppercase leading-none";
 
 export default async function RaidsPage() {
 	// Failures reach (site)/error.tsx (retry) instead of a misleading empty state.
@@ -48,33 +48,12 @@ export default async function RaidsPage() {
 				description="A new raid starts every day. Play on the raid gamemode for a boost in gems and experience points."
 				title="Daily Raid"
 			/>
-			<div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-				<div className="space-y-5">
+			<div className="grid gap-8 lg:grid-cols-[1fr_300px]">
+				<div className="space-y-8">
 					{data.current ? (
-						<section className="rounded-lg bg-foreground p-6 text-background">
-							<p className="flex items-center gap-2 text-background/70 text-xs uppercase tracking-wider">
-								<SwordsIcon className="size-4" /> Today's raid ·{" "}
-								{formatDayUtc(data.current.day)}
-							</p>
-							<h2 className="mt-2 font-semibold text-4xl tracking-tight">
-								{data.current.gamemode}
-							</h2>
-							<p className="mt-2 text-background/80 text-sm">
-								2X gems and experience points on {data.current.gamemode}{" "}
-								servers, until{" "}
-								<ViewerDate at={raidEnd(data.current.day)} format="time" />.
-							</p>
-							<OpenSection href="/servers">
-								<Link
-									className="mt-4 inline-flex h-8 items-center rounded-lg bg-background px-3 font-medium text-foreground text-sm"
-									href="/servers"
-								>
-									Find a server
-								</Link>
-							</OpenSection>
-						</section>
+						<TodaysRaid raid={data.current} />
 					) : (
-						<Empty className="border border-dashed">
+						<Empty className="rounded-2xl bg-muted/50">
 							<EmptyHeader>
 								<EmptyTitle>No raid yet</EmptyTitle>
 								<EmptyDescription>
@@ -85,11 +64,11 @@ export default async function RaidsPage() {
 					)}
 					{data.scheduled.length > 0 ? (
 						<section>
-							<h2 className="mb-2 font-semibold text-sm">Scheduled raids</h2>
-							<ul className="divide-y rounded-lg bg-tint">
+							<h2 className={HEADING}>Scheduled raids</h2>
+							<ul className="grid gap-2">
 								{data.scheduled.map((r) => (
 									<li
-										className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+										className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card px-4 py-3 text-sm"
 										key={r.id}
 									>
 										<div className="min-w-0">
@@ -113,7 +92,7 @@ export default async function RaidsPage() {
 										<div className="flex items-center gap-2">
 											{r.live ? <Badge>Live now</Badge> : null}
 											<JoinLink
-												className="inline-flex h-7 items-center rounded-lg border px-2.5 font-medium text-xs"
+												className="inline-flex h-9 items-center rounded-lg bg-muted px-3 font-medium text-sm"
 												href={steamConnectUrl(r.address)}
 											>
 												Connect
@@ -125,39 +104,18 @@ export default async function RaidsPage() {
 						</section>
 					) : null}
 					<section>
-						<h2 className="mb-2 font-semibold text-sm">Previous raids</h2>
+						<h2 className={HEADING}>Previous raids</h2>
 						{data.history.length > 1 ? (
-							<ul className="divide-y rounded-lg bg-tint">
-								{data.history.slice(1).map((r) => (
-									<li
-										className="flex items-center justify-between px-3 py-2 text-sm"
-										key={r.id}
-									>
-										<span>{r.gamemode}</span>
-										<span className="text-muted-foreground text-xs tabular-nums">
-											{formatDayUtc(r.day)}
-										</span>
-									</li>
-								))}
-							</ul>
+							<PreviousRaids raids={data.history.slice(1)} />
 						) : (
 							<p className="text-muted-foreground text-sm">No history yet.</p>
 						)}
 					</section>
 				</div>
-				<aside className="rounded-lg bg-tint p-3">
-					<h2 className="mb-2 font-semibold text-sm">Raid rotation</h2>
-					<div className="flex flex-wrap gap-1">
-						{data.pool.map((g) => (
-							<Badge
-								key={g}
-								variant={g === data.current?.gamemode ? "default" : "outline"}
-							>
-								{g}
-							</Badge>
-						))}
-					</div>
-					<p className="mt-2 text-muted-foreground text-xs">
+				<aside>
+					<h2 className={HEADING}>Raid rotation</h2>
+					<RaidRotation current={data.current?.gamemode} pool={data.pool} />
+					<p className="mt-3 text-pretty text-muted-foreground text-sm">
 						A random gamemode is picked daily; the same mode never runs twice in
 						a row.
 					</p>

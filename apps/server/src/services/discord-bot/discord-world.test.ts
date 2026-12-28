@@ -35,6 +35,7 @@ const {
 	ProfileModel,
 	StoreItemModel,
 } = await import("@hype/db");
+const { clearCache } = await import("../stats/cache");
 
 const HOUR = 3_600_000;
 
@@ -291,6 +292,78 @@ describe("GET /item", () => {
 		});
 		const none = await get<ItemLookup>("/item?q=no%20such%20thing");
 		expect(none.body).toEqual({ status: "not_found" });
+	});
+
+	test("an exact name wins over any number of others (#3897)", async () => {
+		const base = { price: 0, quality: "Common", type: "Hat" };
+		await StoreItemModel.create([
+			..."ABCDEFGH"
+				.split("")
+				.map((letter) => ({ ...base, name: `${letter} Zebra Cap` })),
+			{ ...base, name: "Zebra" },
+		]);
+		clearCache();
+		const { body } = await get<ItemLookup>("/item?q=zebra");
+		expect(body).toMatchObject({
+			also: ["A", "B", "C", "D", "E"].map((letter) => `${letter} Zebra Cap`),
+			item: { name: "Zebra" },
+		});
+	});
+
+	test("finds what no trade may ask for, as the catalogue does (#3898)", async () => {
+		const base = { price: 0, quality: "Common" };
+		await StoreItemModel.create([
+			{
+				...base,
+				function: "Item_EXPPack500",
+				name: "Quokka EXP Pack",
+				type: "Consumable",
+			},
+			{
+				...base,
+				function: "Item_Gift25",
+				name: "Quokka Gift Card",
+				type: "Consumable",
+			},
+			{
+				...base,
+				isTradable: false,
+				name: "Quokka Bound Hat",
+				type: "Hat",
+			},
+			{ ...base, name: "Quokka Test", retiredAt: new Date(), type: "Hat" },
+		]);
+		clearCache();
+		const names = ["Quokka EXP Pack", "Quokka Gift Card", "Quokka Bound Hat"];
+		const answers = await Promise.all(
+			names.map((name) =>
+				get<ItemLookup>(`/item?q=${encodeURIComponent(name)}`)
+			)
+		);
+		expect(answers.map((answer) => answer.body)).toMatchObject(
+			names.map((name) => ({ item: { name }, status: "ok" }))
+		);
+		// Withdrawn, and nobody has one: the catalogue hides it too.
+		const hidden = await get<ItemLookup>("/item?q=quokka%20test");
+		expect(hidden.body).toEqual({ status: "not_found" });
+	});
+
+	test("the shop price is what the shop charges now", async () => {
+		const base = { price: 1000, quality: "Common", type: "Hat" };
+		const items = await StoreItemModel.create([
+			{ ...base, name: "Deal Cap", sale: 0.25 },
+			{ ...base, name: "Late Cap", saleEndsAt: Date.now() - HOUR },
+			{ ...base, name: "Open Cap", saleEndsAt: Date.now() + HOUR },
+			{ ...base, name: "Retired Cap", retiredAt: new Date() },
+			{ ...base, function: "Item_Gift_1000", name: "Card Cap", sale: 0.25 },
+		]);
+		const prices = await Promise.all(
+			items.map(async (item) => {
+				const { body } = await get<ItemLookup>(`/item?q=${item._id}`);
+				return body.status === "ok" ? body.item.shopPrice : "not found";
+			})
+		);
+		expect(prices).toEqual([750, null, 1000, null, 1000]);
 	});
 
 	test("a multi-line description arrives with real line breaks (#1257)", async () => {

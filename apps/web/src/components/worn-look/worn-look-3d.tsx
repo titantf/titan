@@ -48,6 +48,7 @@ export function WornLook3D({
 	fallback,
 	label,
 	className,
+	buttonClassName,
 	onReady,
 	onFail,
 	shared = false,
@@ -62,6 +63,8 @@ export function WornLook3D({
 	/** Accessible name; without one the figure is decorative. */
 	label?: string;
 	className?: string;
+	/** Moves the "Show in 3D" button of low performance mode off the figure. */
+	buttonClassName?: string;
 	onReady?: () => void;
 	/** The model could not be drawn; the fallback stays. */
 	onFail?: () => void;
@@ -228,7 +231,9 @@ export function WornLook3D({
 				</span>
 			)}
 			<span className="worn-look-stage" ref={stage} />
-			{button ? <ShowIn3dButton onClick={show} /> : null}
+			{button ? (
+				<ShowIn3dButton className={buttonClassName} onClick={show} />
+			) : null}
 		</span>
 	);
 }

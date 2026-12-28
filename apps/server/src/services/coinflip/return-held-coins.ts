@@ -6,6 +6,7 @@
 // a game.
 import { JackpotModel, type mongoose } from "@hype/db";
 
+import { Failures } from "../../lib/failures";
 import { refundBingoRounds } from "../casino/bingo-refund";
 import { refundBlackjackRounds } from "../casino/blackjack-refund";
 import { refundCrashRounds } from "../casino/crash-refund";
@@ -22,18 +23,9 @@ const WHY =
 
 const WITH_COINS = { coins: { $gt: 0 }, ended: false } as const;
 
-/** End every open game that holds Lucky Coins; returns how many ended. */
-export async function returnHeldCoins(now = new Date()): Promise<number> {
+/** End the super jackpot round that holds coins; how many ended. */
+async function refundJackpot(now: Date): Promise<number> {
 	let ended = 0;
-	let cancelled: number;
-	do {
-		// biome-ignore lint/performance/noAwaitInLoops: a limited number at a time
-		cancelled = await cancelOpenFlips(
-			{ ...WITH_COINS, participantId: null },
-			{ message: WHY, now }
-		);
-		ended += cancelled;
-	} while (cancelled > 0);
 	const rounds = await JackpotModel.find(WITH_COINS)
 		.select("_id")
 		.lean<{ _id: mongoose.Types.ObjectId }[]>();
@@ -43,15 +35,49 @@ export async function returnHeldCoins(now = new Date()): Promise<number> {
 			ended += 1;
 		}
 	}
-	ended += await refundRouletteRounds(now, WHY);
-	ended += await refundBlackjackRounds(now, WHY);
-	ended += await refundPokerTables(now, WHY);
-	ended += await refundBingoRounds(now, WHY);
-	ended += await refundCrashRounds(now, WHY);
-	ended += await refundVoteBets(now);
-	ended += await refundRhythmRounds(now, WHY);
-	if (ended > 0) {
-		invalidateCoinflipReads();
-	}
 	return ended;
 }
+
+/**
+ * End every open game that holds Lucky Coins; returns how many ended. A game
+ * that fails does not stop the others; the call throws once all were tried.
+ */
+export async function returnHeldCoins(now = new Date()): Promise<number> {
+	const games: [game: string, refund: () => Promise<number>][] = [
+		[
+			"coinflip",
+			() =>
+				cancelOpenFlips(
+					{ ...WITH_COINS, participantId: null },
+					{ message: WHY, now }
+				),
+		],
+		["jackpot", () => refundJackpot(now)],
+		["roulette", () => refundRouletteRounds(now, WHY)],
+		["blackjack", () => refundBlackjackRounds(now, WHY)],
+		["poker", () => refundPokerTables(now, WHY)],
+		["bingo", () => refundBingoRounds(now, WHY)],
+		["crash", () => refundCrashRounds(now, WHY)],
+		["vote bets", () => refundVoteBets(now)],
+		["rhythm", () => refundRhythmRounds(now, WHY)],
+	];
+	const failures = new Failures();
+	let ended = 0;
+	for (const [game, refund] of games) {
+		// biome-ignore lint/performance/noAwaitInLoops: one game after the other
+		const done = await failures.run(
+			{ action: "casino.held_coins_return_failed", game },
+			refund
+		);
+		ended += done ?? 0;
+	}
+	if (ended > 0 || failures.count > 0) {
+		invalidateCoinflipReads();
+	}
+	failures.throwIfAny("games with Lucky Coins could not be ended");
+	return ended;
+}
+
+/** The same for the weekly reset: null when a game failed (it is in the log). */
+export const tryReturnHeldCoins = (): Promise<number | null> =>
+	returnHeldCoins().catch(() => null);

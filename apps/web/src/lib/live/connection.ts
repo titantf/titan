@@ -4,9 +4,16 @@
  * `Last-Event-ID`; when it gives up (an HTTP error) the stream is reopened
  * with back-off, and after a few failed connects in a row the state turns
  * `fallback` (queries poll) and the stream is tried again about a minute
- * later. Platform objects come in as dependencies, so tests use fakes.
+ * later. A connection can also die without the browser telling (the device
+ * slept, the network changed): the server is heard every few seconds, so a
+ * silent stream is replaced. Platform objects come in as dependencies, so
+ * tests use fakes.
  */
-import type { LiveHint, LiveScope } from "@hype/contracts/live";
+import {
+	LIVE_HEARTBEAT_MS,
+	type LiveHint,
+	type LiveScope,
+} from "@hype/contracts/live";
 
 import type { LiveState } from "@/lib/live/status-store";
 import {
@@ -27,10 +34,17 @@ export interface EventSourceLike {
 
 /** Value of `EventSource.CLOSED` (the browser will not reconnect by itself). */
 const CLOSED = 2;
+/** Value of `EventSource.OPEN`. */
+const OPEN = 1;
+
+/** Silent for this long: three pings did not arrive, the connection is dead. */
+export const LIVE_SILENT_MS = 3 * LIVE_HEARTBEAT_MS;
 
 /** Timers and randomness (injected so tests control time). */
 export interface LiveClock {
 	clearTimeout: (id: ReturnType<typeof setTimeout> | undefined) => void;
+	/** The time in ms. It goes on while the device sleeps. */
+	now: () => number;
 	random: () => number;
 	setTimeout: (run: () => void, ms: number) => ReturnType<typeof setTimeout>;
 }
@@ -59,12 +73,17 @@ export interface LiveConnectionOptions {
 }
 
 export interface LiveConnection {
+	/** Replace the stream if it has been silent for too long. */
+	checkSilence: () => void;
 	close: () => void;
 	/** The current state (what the sink was last told). */
 	current: () => LiveState;
 	/** Last event id seen (the resume point). */
 	cursor: () => string | null;
-	/** Reopen at once (the session changed: the server must see the new cookie). */
+	/**
+	 * Reopen at once (the session changed: the server must see the new cookie;
+	 * or the network is back).
+	 */
 	reconnect: () => void;
 }
 
@@ -97,6 +116,10 @@ export function openLiveConnection({
 	let sentAge: number | null = null;
 	/** The browser may be telling it again by itself, when it is no longer true. */
 	let toldAge = false;
+	/** When this stream was opened or last gave a sign of life. */
+	let heardAt = clock.now();
+	/** This server sends pings (one from before them is silent while it works). */
+	let pings = false;
 
 	const report = (next: LiveState) => {
 		state = next;
@@ -104,6 +127,7 @@ export function openLiveConnection({
 	};
 
 	const remember = (event: Event) => {
+		heardAt = clock.now();
 		const id = (event as MessageEvent).lastEventId;
 		if (id) {
 			cursor = id;
@@ -146,6 +170,7 @@ export function openLiveConnection({
 	};
 
 	const onError = (es: EventSourceLike) => {
+		heardAt = clock.now();
 		sentAge = null;
 		failures += 1;
 		const fallback = fallsBack(failures);
@@ -180,6 +205,11 @@ export function openLiveConnection({
 		first = false;
 		const es = open(liveStreamUrl(cursor, sentAge));
 		source = es;
+		heardAt = clock.now();
+		es.addEventListener("ping", (event) => {
+			pings = true;
+			remember(event);
+		});
 		es.addEventListener("ready", (event) => {
 			remember(event);
 			onReady(event);
@@ -204,6 +234,22 @@ export function openLiveConnection({
 
 	connect();
 	return {
+		checkSilence() {
+			// Without a source a retry is on its way. The difference counts in both
+			// directions: the device's clock may have been set back.
+			if (!source || Math.abs(clock.now() - heardAt) < LIVE_SILENT_MS) {
+				return;
+			}
+			if (source.readyState === OPEN && !pings) {
+				return;
+			}
+			stopSource();
+			failures += 1;
+			if (fallsBack(failures)) {
+				report({ scopes: state.scopes, status: "fallback" });
+			}
+			connect();
+		},
 		close() {
 			stopped = true;
 			stopSource();

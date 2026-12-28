@@ -45,7 +45,7 @@ static void Round_RefreshKind()
 {
 	bool modes = GetFeatureStatus(FeatureType_Native, "TitanMode_HasSet") == FeatureStatus_Available;
 	bool slender = QL_IsSlender() || TitanSlender_IsRunning() || (modes && TitanMode_Is("slender-fortress"));
-	g_RoundKind = Law_KindFor(slender, modes && TitanMode_HasSet("redround"), QL_SingleTeam());
+	g_RoundKind = Law_KindFor(slender, modes && TitanMode_HasSet("redround"), QL_SingleTeam(), Titan_HumansOnBlu());
 }
 
 /** The mode is known a moment after the map starts, so it is read again every second. */

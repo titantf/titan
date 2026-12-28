@@ -3,6 +3,7 @@
 // and when the supply drop camera is on (looting_camera.sp). Taking damage cancels a supply
 // chest search (owner seq 2085, Looting_CancelsOnDamage). Loot sounds are
 // heard only by players with `lootSounds` on (Util_LootSound).
+// A ghost of Slender Fortress counts as alive, but loots nothing (#3470).
 
 #define LOOT_NONE 0
 #define LOOT_FRAGMENT 1
@@ -42,6 +43,12 @@ void Looting_Reset(int client)
 	g_bCameraWasOn[client] = false;
 	g_hLootTimer[client] = null;
 	g_flFragmentReady[client] = 0.0;
+}
+
+/** A ghost of Slender Fortress: the players in the hunt do not see them, the boss cannot hurt them. */
+static bool Looting_IsGhost(int client)
+{
+	return TitanSlender_IsRunning() && SF2_IsClientInGhostMode(client);
 }
 
 /** Stop a loot in progress and the drop camera, and give the player their own view back. */
@@ -238,7 +245,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	int last = g_iLastButtons[client];
 	int held = buttons;
 	if ((buttons & IN_RELOAD) && !(last & IN_RELOAD) && g_iPickupItem[client] == INVALID_ENT_REFERENCE && IsPlayerAlive(client)
-		&& !TitanAutoplay_Is(client)) // a bot's reload loots nothing (#1417)
+		&& !Looting_IsGhost(client) && !TitanAutoplay_Is(client)) // a bot's reload loots nothing (#1417)
 	{
 		int target = Util_GetAimTarget(client, LOOTING_DISTANCE);
 		float seconds;
@@ -385,7 +392,7 @@ public Action Timer_LootPanel(Handle timer)
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!Titan_IsValidClient(client, false) || !IsPlayerAlive(client) || g_iPickupItem[client] != INVALID_ENT_REFERENCE
-			|| GetEngineTime() < g_flLootCancelNotice[client])
+			|| GetEngineTime() < g_flLootCancelNotice[client] || Looting_IsGhost(client))
 		{
 			continue;
 		}

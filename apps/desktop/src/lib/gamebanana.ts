@@ -2,6 +2,7 @@
 // launcher asks for, and how a mod reads in a list (pure, unit tested). The
 // question before some installs is in mod-question.ts.
 import { formatNumber } from "./format";
+import { editsNote } from "./moved-packs";
 import type { PackView } from "./types";
 
 /** Where an installed mod comes from (record.rs). */
@@ -115,6 +116,8 @@ export interface ModQuestion {
 export interface ModInstalled {
 	key: string;
 	kind: "installed";
+	/** Edited files that this version replaced, now in `#your-edits`. */
+	savedEdits?: number;
 	/** Entries of `tf/custom` that made room. */
 	turnedOff: string[];
 	upToDate: boolean;
@@ -238,7 +241,13 @@ export function installedText(name: string, done: ModInstalled): string {
 	if (done.upToDate) {
 		return `${name} is up to date.`;
 	}
-	return done.turnedOff.length > 0
-		? `${name} is installed. Turned off: ${done.turnedOff.join(", ")}.`
-		: `${name} is installed.`;
+	return [
+		`${name} is installed.`,
+		done.turnedOff.length > 0
+			? `Turned off: ${done.turnedOff.join(", ")}.`
+			: undefined,
+		editsNote(done.savedEdits),
+	]
+		.filter(Boolean)
+		.join(" ");
 }

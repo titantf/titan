@@ -98,6 +98,30 @@ public Action OnStomp(int attacker, int victim, float &damageMultiplier, float &
 	return Plugin_Continue;
 }
 
+/**
+ * Zombie Mod forward (zombiemod.smx): `attacker` infected `client`, 0 when nobody did. It is a zombie's kill
+ * (#3817), but its player_death has the Dead Ringer flag as nobody died, so Combat_PlayerDeath skips it. The victim
+ * is alive and a zombie by now; one who really died had a player_death that counted. As they are on one team now,
+ * Law_Fire does not see an enemy nobody plays: that is asked here.
+ */
+public void ZM_OnInfected(int client, int attacker)
+{
+	if (client <= 0 || client > MaxClients || !IsClientInGame(client) || !IsPlayerAlive(client) || client == attacker
+		|| Law_IsUnplayed(LAW_KILL, TitanAutoplay_Is(client), TitanAfk_IsAway(client)))
+	{
+		return;
+	}
+	if (Law_Fire(attacker, client, LAW_KILL, 1, 0))
+	{
+		static bool said;
+		if (!said)
+		{
+			said = true;
+			LogMessage("titan-law: an infection in Zombie Mod counts as a kill");
+		}
+	}
+}
+
 /** Slender Fortress forwards (legacy Law_OnClientCollectPage / Law_OnClientEscape). */
 public void SF2_OnClientCollectPage(int pageEnt, int client)
 {

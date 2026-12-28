@@ -66,7 +66,8 @@ fn can_take_over(file_count: u64, leaving: usize) -> bool {
 
 /// The file list of a pack in the list. The saved copy will do while it is of
 /// the same version: titan.tf answers 60 lists a minute, and asking for all of
-/// them again for each pack made the third update in a row fail.
+/// them again for each pack made the third update in a row fail. One of another
+/// version won't do: files it doesn't have would be dropped.
 async fn file_list(state: &AppState, pack: &PackSummary) -> AppResult<Manifest> {
     let same = |saved: &Manifest| {
         saved.summary.key == pack.key
@@ -74,9 +75,13 @@ async fn file_list(state: &AppState, pack: &PackSummary) -> AppResult<Manifest> 
             && saved.summary.tree_hash == pack.tree_hash
             && validate_manifest(saved).is_ok()
     };
-    match api::saved::<Manifest>(state, &manifest_path(&pack.key)).await.filter(same) {
-        Some(saved) => Ok(saved),
-        None => Ok(fetch_manifest(state, &pack.key).await?.value),
+    if let Some(saved) = api::saved::<Manifest>(state, &manifest_path(&pack.key)).await.filter(same) {
+        return Ok(saved);
+    }
+    let kept = fetch_manifest(state, &pack.key).await?;
+    match kept.stale {
+        Some(e) => Err(e),
+        None => Ok(kept.value),
     }
 }
 

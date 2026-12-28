@@ -62,6 +62,7 @@ static float g_fBulletsLimit; // Bullets_Limit() at the last look
 static float g_fBulletsSet[MAXPLAYERS + 1][Bullets_Attributes];  // what is on the player from here, 0.0 = nothing
 static float g_fBulletsBase[MAXPLAYERS + 1][Bullets_Attributes]; // what was there before (a robot's own)
 static bool g_bBulletsTold[MAXPLAYERS + 1];
+static int g_iBulletsSeen[MAXPLAYERS + 1]; // the weapon in hand at the last switch (reference), 0 = look again
 static StringMap g_hBulletsLogged;
 
 /** Guns that fire bullets. Bullets per shot does nothing for the rest, so their damage must not change. */
@@ -120,6 +121,7 @@ void Bullets_Forget(int client)
 	{
 		g_fBulletsSet[client][which] = 0.0;
 	}
+	g_iBulletsSeen[client] = 0;
 }
 
 void Bullets_End()
@@ -133,9 +135,19 @@ void Bullets_End()
 	}
 }
 
+/**
+ * TF2's bots switch to the weapon they already hold in every frame (titantf/titan#3970). Only another weapon in the
+ * hands needs a look at once; what else can change, Timer_Bullets sees.
+ */
 public void Client_BulletsSwitchPost(int client, int weapon)
 {
-	Bullets_Check(client);
+	int active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	int seen = active > MaxClients ? EntIndexToEntRef(active) : 0;
+	if (seen == 0 || seen != g_iBulletsSeen[client])
+	{
+		g_iBulletsSeen[client] = seen;
+		Bullets_Check(client);
+	}
 }
 
 public Action Timer_Bullets(Handle timer)
@@ -157,6 +169,7 @@ public void Event_BulletsDeath(Event event, const char[] name, bool dontBroadcas
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client && IsClientInGame(client))
 	{
+		g_iBulletsSeen[client] = 0;
 		Bullets_Restore(client);
 	}
 }

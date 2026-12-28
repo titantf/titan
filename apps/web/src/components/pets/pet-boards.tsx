@@ -1,6 +1,6 @@
 "use client";
 
-// The tables of the pet boards (#2592) at /leaderboards/pets.
+// The tables of the pet boards (#2592) at /pets/leaderboards.
 import type {
 	PetBoardId,
 	PetBoardPet,
@@ -33,8 +33,8 @@ function PetCell({ pet }: { pet: PetBoardPet }) {
 		unusual ? unusualLine(unusual) : null,
 	].filter(Boolean);
 	return (
-		<span className="flex min-w-0 items-center gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-1">
-			{/* The narrowest phones keep the room for the names and the score. */}
+		<span className="flex min-w-0 items-center gap-2">
+			{/* The narrowest phones keep the room for the names. */}
 			<span className="shrink-0 max-[359px]:hidden">
 				<ItemTile
 					item={{
@@ -63,22 +63,43 @@ function PetCell({ pet }: { pet: PetBoardPet }) {
 	);
 }
 
+/**
+ * The player, and on a phone their pet on a line below: two columns side by
+ * side leave no room for the name of either.
+ */
+const ownerColumn = <T extends PetLevelRow | PetRarestRow>(
+	steamId: string | null
+): Column<T> => {
+	const owner = player<T>(steamId);
+	return {
+		...owner,
+		cell: (row, index) => (
+			<>
+				{owner.cell(row, index)}
+				<span className="mt-2 block whitespace-normal pl-8 sm:hidden">
+					<PetCell pet={row.pet} />
+				</span>
+			</>
+		),
+	};
+};
+
+/** From a tablet on. A phone has the pet under the player's name. */
 const petColumn = <T extends { pet: PetBoardPet }>(): Column<T> => ({
 	cell: (row) => <PetCell pet={row.pet} />,
-	className: "max-w-48 whitespace-normal max-sm:max-w-28 max-[359px]:max-w-20",
-	// The board is about the pet, so a phone shows it too.
+	className: "max-w-48 whitespace-normal max-sm:hidden",
 	fit: "always",
 	header: "Pet",
 	id: "pet",
 	sort: (row) => (row.pet.name || row.pet.speciesName).toLowerCase(),
-	width: 112,
+	width: 96,
 });
 
 function LevelTable({ rows }: { rows: PetLevelRow[] }) {
 	const me = useMySteamId();
 	const columns: Column<PetLevelRow>[] = [
 		rank(),
-		player(me),
+		ownerColumn(me),
 		petColumn(),
 		{
 			...num("level", "Level", (row: PetLevelRow) => row.level),
@@ -143,7 +164,7 @@ function RarestTable({ rows }: { rows: PetRarestRow[] }) {
 	const me = useMySteamId();
 	const columns: Column<PetRarestRow>[] = [
 		rank(),
-		player(me),
+		ownerColumn(me),
 		petColumn(),
 		{
 			...num(

@@ -147,8 +147,15 @@
 		rotate: 14deg;
 		translate: 10px 4px;
 	}
+	/* A third line for the name, as on a pass's own track (#3246): two cut
+	   "Tour of Destruction Battle Pass". */
 	.bpc-fan-stub .bp-stub-plate {
+		height: 3.2rem;
 		padding-inline: 0.55rem;
+	}
+	.bpc-fan-stub .bp-stub-name {
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 	}
 	.bpc-fan-stub .bp-art-img {
 		width: 4.25rem;
@@ -167,7 +174,18 @@
 		}
 		.bpc-fan-stub.bp-stub {
 			width: 6.25rem;
-			height: 8.25rem;
+			height: 8.75rem;
+		}
+		/* Narrower sides, and the outer cards a little out, so the middle card
+		   does not cover the longer lines. */
+		.bpc-fan-stub .bp-stub-plate {
+			padding-inline: 0.4rem;
+		}
+		.bpc-fan-stub:nth-child(1) {
+			translate: -4px 6px;
+		}
+		.bpc-fan-stub:nth-child(3) {
+			translate: 4px 6px;
 		}
 	}
 }

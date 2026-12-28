@@ -93,7 +93,7 @@ function NewsRow({ line }: { line: NewsLine }) {
 					src={bannerSrc(line.banner, WIDE_THUMB_PX) || null}
 				/>
 				<span className="min-w-0 flex-1">
-					<span className="block truncate font-semibold text-sm group-hover:underline">
+					<span className="line-clamp-2 font-semibold text-sm group-hover:underline">
 						{line.title}
 					</span>
 					<span className="mt-0.5 block text-muted-foreground text-xs">

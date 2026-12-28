@@ -39,8 +39,6 @@ export interface StatLinesProps {
 	label?: string;
 	/** Shows this many and counts the rest, where a tap means something else. */
 	max?: number;
-	/** Each stat on one line, cut at its end, where the full list is a tap away. */
-	oneLine?: boolean;
 	/** The place is TF2's dark panel already. */
 	onPanel?: boolean;
 	stats: readonly StatLine[];
@@ -73,7 +71,6 @@ export function StatLines({
 	label = "Weapon stats",
 	max,
 	onPanel = false,
-	oneLine = false,
 	stats,
 }: StatLinesProps) {
 	const [open, setOpen] = useState(false);
@@ -96,8 +93,7 @@ export function StatLines({
 				{shown.map((stat, at) => (
 					<li
 						className={cn(
-							"relative min-w-0",
-							oneLine ? "truncate" : "break-words",
+							"relative min-w-0 break-words",
 							TONES[stat.tone],
 							folds && !open && at >= FOLDED && "max-sm:hidden"
 						)}

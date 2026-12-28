@@ -132,6 +132,60 @@ test("an event stream never gives its connection back", () => {
 	expect(stream.headers.get("connection")).toBe("close");
 });
 
+test("posts to Discord under way are waited for before the database goes", async () => {
+	const steps: string[] = [];
+	const shutdown = createShutdown(
+		{
+			disconnect: () => {
+				steps.push("disconnect");
+				return Promise.resolve();
+			},
+			exit: () => {
+				steps.push("exit");
+			},
+			finishPosts: async () => {
+				steps.push("posting");
+				await sleep(50);
+				steps.push("posted");
+			},
+			server: slowServer(0),
+			stopJobs: () => {
+				steps.push("stopJobs");
+				return Promise.resolve();
+			},
+		},
+		{ lingerMs }
+	);
+	await shutdown("SIGTERM");
+	expect(steps).toEqual([
+		"stopJobs",
+		"posting",
+		"posted",
+		"disconnect",
+		"exit",
+	]);
+});
+
+test("a post to Discord that hangs holds the exit up to the deadline at most", async () => {
+	let exitCode: number | null = null;
+	const shutdown = createShutdown(
+		{
+			disconnect: () => Promise.resolve(),
+			exit: (code) => {
+				exitCode = code;
+			},
+			finishPosts: () => new Promise<void>(() => undefined),
+			server: slowServer(0),
+			stopJobs: () => Promise.resolve(),
+		},
+		{ deadlineMs: 300 }
+	);
+	const started = Date.now();
+	await shutdown("SIGTERM");
+	expect(Date.now() - started).toBeLessThan(2000);
+	expect(exitCode as number | null).toBe(0);
+});
+
 test("the deadline force-closes connections that do not finish", async () => {
 	const server = slowServer(5000);
 	let exitCode: number | null = null;

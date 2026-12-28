@@ -28,6 +28,7 @@ public void OnPluginStart()
 	Tests_Run("ReadyVote_CountingDown", Test_CountingDown);
 	Tests_Run("ReadyVote_StopsClock (#2097)", Test_StopsClock);
 	Tests_Run("ReadyVote_LeaverStopsClock", Test_LeaverStopsClock);
+	Tests_Run("ReadyVote_FastDue", Test_FastDue);
 	Tests_Run("ReadyVote_AfterWin", Test_AfterWin);
 	Tests_Run("ReadyVote_InSetup", Test_InSetup);
 	Tests_Run("ReadyVote_Parse", Test_Parse);
@@ -103,6 +104,23 @@ void Test_LeaverStopsClock()
 	AssertTrue("the only ready player left", ReadyVote_LeaverStopsClock(0, 640.0));
 	AssertFalse("another one is ready", ReadyVote_LeaverStopsClock(1, 640.0));
 	AssertFalse("no clock", ReadyVote_LeaverStopsClock(0, -1.0));
+}
+
+static int FastDue(bool fast, int active, bool firstWave, float due, float now)
+{
+	return RoundToNearest(ReadyVote_FastDue(fast, active, firstWave, due, now));
+}
+
+void Test_FastDue()
+{
+	AssertEq("the first wave", FastDue(true, 1, true, 0.0, 100.0), 130);
+	AssertEq("a later wave", FastDue(true, 3, false, 0.0, 100.0), 110);
+	AssertEq("it goes on counting", FastDue(true, 3, true, 130.0, 125.0), 130);
+	AssertEq("off", FastDue(false, 3, true, 0.0, 100.0), 0);
+	AssertEq("voted off while it counts", FastDue(false, 3, true, 130.0, 125.0), 0);
+	AssertEq("voted on late in the setup", FastDue(true, 3, true, 0.0, 400.0), 430);
+	AssertEq("nobody is there", FastDue(true, 0, true, 0.0, 100.0), 0);
+	AssertEq("everyone went AFK", FastDue(true, 0, false, 110.0, 105.0), 0);
 }
 
 void Test_AfterWin()

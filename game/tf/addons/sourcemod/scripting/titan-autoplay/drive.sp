@@ -37,6 +37,7 @@ void Drive_Reset(int client)
 	g_Walk[client].strafeDir = 1.0;
 	Nav_Forget(client);
 	g_Route[client].nextAsk = 0.0;
+	g_Route[client].fails = 0;
 	Sense_Reset(client);
 	Goal_Reset(client);
 	Class_Reset(client);
@@ -120,6 +121,12 @@ static bool Drive_Step(int client, const float origin[3], float step[3], int &ho
 		step = goal;
 		return true;
 	}
+	// Twice no way there: another goal, else it stands here until somebody is back.
+	if (g_Route[client].fails >= 2)
+	{
+		g_Route[client].fails = 0;
+		Goal_Shun(client);
+	}
 	return false;
 }
 
@@ -161,7 +168,7 @@ static void Drive_Unstick(int client, const float origin[3], bool walking)
 }
 
 /** One tick of play: overwrites the keys, the view and the movement of the command. */
-void Drive_Tick(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int mouse[2])
+void Drive_Tick(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int mouse[2])
 {
 	float now = GetGameTime();
 	float origin[3], eye[3];
@@ -301,4 +308,5 @@ void Drive_Tick(int client, int &buttons, int &impulse, float vel[3], float angl
 	angles[1] = g_Walk[client].aim[1];
 	angles[2] = 0.0;
 	weapon = act.weapon > MaxClients && act.weapon != GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") ? act.weapon : 0;
+	subtype = Class_Subtype(weapon);
 }

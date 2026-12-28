@@ -1,4 +1,5 @@
 import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
+import type { InterestedState } from "@hype/contracts/interested";
 import { missionDifficulty } from "@hype/contracts/mission-difficulty";
 import type { MissionStars } from "@hype/contracts/mission-stars";
 import {
@@ -29,6 +30,7 @@ import { countLabel, formatDayUtc } from "@/lib/format";
 
 import { ScopeChip } from "./board-scope-bar";
 import { MissionHeading } from "./mission-heading";
+import { NoTimes } from "./mission-no-times";
 import { missionMapHref } from "./mission-path";
 import { MissionRewards } from "./mission-rewards";
 import { missionRunsHref } from "./mission-runs";
@@ -193,7 +195,7 @@ function Choices({
 					href={href({ invalid: !invalid })}
 					label="Show invalid runs"
 				/>
-				<RememberedReset />
+				<RememberedReset className="self-start sm:self-auto" />
 			</div>
 			{groups.length > 1 ? (
 				<nav aria-label="Difficulty" className={CHIPS}>
@@ -234,6 +236,7 @@ export function MissionBoard({
 	cover,
 	stars,
 	timed,
+	want,
 }: {
 	board: MissionTimesBoard;
 	/** The map's picture; without it the browser looks it up. */
@@ -242,6 +245,8 @@ export function MissionBoard({
 	stars: MissionStars | null;
 	/** Every mission with a time, to step to. */
 	timed: MissionTimeMission[];
+	/** Who wants to play it; without it the browser asks. */
+	want?: InterestedState;
 }) {
 	const { extended, invalid, items, mission, older, season, team } = board;
 	const { version, waves, x1000 } = board;
@@ -305,6 +310,7 @@ export function MissionBoard({
 			</div>
 			<WantBlock
 				className="mb-4"
+				initial={want}
 				target={{ kind: "mission", map: mission.map, mission: mission.id }}
 			/>
 			<RememberedList
@@ -327,9 +333,11 @@ export function MissionBoard({
 						<MissionTimesTable
 							caption={`Fastest teams on ${name}`}
 							empty={
-								narrowed
-									? "No ranked time with these choices yet."
-									: `Nobody has a ranked time on ${name} yet.`
+								<NoTimes invalid={invalid !== undefined} mission={mission}>
+									{narrowed
+										? "No ranked time with these choices yet."
+										: `Nobody has a ranked time on ${name} yet.`}
+								</NoTimes>
 							}
 							invalid={invalid}
 							key={choice}

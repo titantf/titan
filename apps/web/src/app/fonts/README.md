@@ -13,9 +13,10 @@ License text: https://openfontlicense.org/open-font-license-official-text/
 
 The site sends Hanken Grotesk and Mona Sans in two files each, cut from the
 `Variable` file without changing a letter, an axis or a feature. `Core` has the
-letters, digits and marks of English text; every page preloads it. `Rest` has
-all the others; its `unicode-range` in `../fonts.ts` says which, so a browser
-fetches it only for a page that shows one.
+letters, digits and marks of English text; every page uses it. `Rest` has all
+the others; its `unicode-range` in `../fonts.ts` says which, so a browser
+fetches it only for a page that shows one. Only the core of Hanken Grotesk is
+preloaded: the larger one of Mona Sans held back the first paint on a phone.
 
 Made with fontTools (`pip install fonttools brotli`), here for Mona Sans:
 

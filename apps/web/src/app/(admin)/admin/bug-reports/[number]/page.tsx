@@ -22,7 +22,7 @@ function Conversation({ thread }: { thread: TicketThread }) {
 	const { ticket } = thread;
 	return (
 		<>
-			<TicketThreadView name="Bug report" staff thread={thread} />
+			<TicketThreadView facts={false} name="Bug report" staff thread={thread} />
 			{ticket.github ? (
 				<TicketGithubPanel
 					github={ticket.github}

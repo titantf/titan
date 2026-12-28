@@ -1,0 +1,44 @@
+// An item the site keeps now and adds later (its `BUDGET_HELD`) is not lost, so
+// the chat may not say so (#3690), and a jump back to wave 1 is no start over
+// (#3689). Source pins: there is no SourcePawn VM in CI.
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { HELD_CODE } from "../../apps/server/src/services/game/core/budget-text";
+import { itemsWeaponKeep } from "../../packages/game-contract/src/domains/items-weapons";
+
+const DIR = join(import.meta.dir, "../../game/tf/addons/sourcemod/scripting");
+const read = (path: string) =>
+	readFileSync(join(DIR, path), "utf8").replaceAll("\r\n", "\n");
+
+test("the plugins know the site's code for later", () => {
+	expect(read("include/titan/found-weapon-rules.inc")).toContain(
+		`#define TITAN_FOUND_LATER_CODE "${HELD_CODE}"`
+	);
+});
+
+test("a weapon and a robot head that come later say so", () => {
+	for (const path of ["include/titan/found-weapon.inc", "titan-mvm/heads.sp"]) {
+		const source = read(path);
+		expect(source).toContain("StrEqual(code, TITAN_FOUND_LATER_CODE)");
+		expect(source).toContain("comes into your Titan inventory a bit later");
+	}
+});
+
+test("a head that comes later counts as kept", () => {
+	expect(read("titan-mvm/heads.sp")).toContain(
+		"Heads_AddKept(account, later ? 0 : -1);"
+	);
+});
+
+test("nobody picks up more weapons in a minute than the site takes", () => {
+	expect(itemsWeaponKeep.limits.perPlayerPerMinute).toBeGreaterThanOrEqual(30);
+});
+
+test("the reset of a jump keeps the marks of the next run", () => {
+	const source = read("titan-mvm/times.sp");
+	expect(source).toContain("bool jump = CashCarry_Jumping();");
+	expect(source).toContain(
+		"Times_CarryAfterReset(s_iTimesCheatCarry, jump, CHEAT_SKIPPED)"
+	);
+});

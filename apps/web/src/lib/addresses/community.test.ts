@@ -50,6 +50,7 @@ const MOVED: readonly (readonly [string, string])[] = [
 		"/leaderboards/missions?mission=mvm_coaltown&team=1&x1000=1",
 		"/leaderboards/missions/mvm_coaltown?team=1&x1000=1",
 	],
+	["/arcade/lottery?round=57", "/arcade/lottery/history?q=%2357"],
 	["/servers?region=asia", "/servers/asia"],
 	["/servers?region=mars&connect=1.2.3.4", "/servers?connect=1.2.3.4"],
 ];
@@ -69,6 +70,8 @@ const KEPT = [
 	"/forum/new?feed=trending",
 	"/forum/thread/7?feed=trending",
 	"/leaderboards/missions?map=mvm_coaltown",
+	"/arcade/lottery",
+	"/arcade/lottery?round=now",
 	"/servers?favourites=1",
 ];
 

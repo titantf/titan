@@ -34,6 +34,8 @@ export interface FarmOptions {
 	bed?: number;
 	now?: Date;
 	rng?: FarmRng;
+	/** The player's role: a moderator sees the farms of private profiles. */
+	role?: string | null;
 }
 
 export function webTx<T>(
@@ -212,7 +214,8 @@ export const waterFarmFriend = (
 			ctx,
 			toObjectId(userId),
 			steamId,
-			amount
+			amount,
+			options.role
 		);
 		return {
 			friend,

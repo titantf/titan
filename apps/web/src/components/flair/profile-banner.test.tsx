@@ -11,11 +11,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import {
 	DEFAULT_BANNER,
+	DEFAULT_BANNER_PHONE,
 	ProfileBanner,
 } from "@/components/flair/profile-banner";
 
 const PRELOAD = /<link rel="preload"[^>]*>/g;
 const HREF = /href="([^"]+)"/;
+const MEDIA = /media="([^"]+)"/;
 const HIDDEN_UNDER =
 	/<span[^>]* hidden [^>]*data-flair-under=""[^>]*titan-hq\.webp/;
 const PRELOAD_IMPORT = /import \{[^}]*\bpreload\b[^}]*\} from "react-dom"/;
@@ -26,7 +28,23 @@ const asked = (banner: ReactElement) =>
 	);
 
 test("without flair it is the background", () => {
-	expect(asked(<ProfileBanner preload />)).toEqual([DEFAULT_BANNER]);
+	const own = "https://media.titan.tf/uploads/background.webp";
+	expect(asked(<ProfileBanner background={own} preload />)).toEqual([own]);
+});
+
+test("the default banner has a small copy for phones, and a screen asks for one", () => {
+	const html = renderToStaticMarkup(<ProfileBanner preload />);
+	const links = html.match(PRELOAD) ?? [];
+	expect(links.map((link) => link.match(HREF)?.[1])).toEqual([
+		DEFAULT_BANNER,
+		DEFAULT_BANNER_PHONE,
+	]);
+	expect(new Set(links.map((link) => link.match(MEDIA)?.[1])).size).toBe(2);
+	for (const file of [DEFAULT_BANNER, DEFAULT_BANNER_PHONE]) {
+		expect(existsSync(new URL(`../../../public${file}`, import.meta.url))).toBe(
+			true
+		);
+	}
 });
 
 test("a theme's banner comes instead of the background it covers", () => {

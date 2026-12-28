@@ -68,13 +68,17 @@ export function itemDelivery(order: ItemOrder): ItemOrderDelivery | null {
 		return null;
 	}
 	const { payout, status } = order;
-	if (status === "delivered") {
+	if (status === "delivered" && payout?.state !== "reversed") {
 		return { offerId: null, reason: null, step: "accepted" };
 	}
 	if (status === "refunded" || status === "cancelled") {
 		return { offerId: null, reason: returnReason(order), step: "returned" };
 	}
-	if (status === "failed" || payout?.state === "review") {
+	if (
+		status === "failed" ||
+		payout?.state === "review" ||
+		payout?.state === "reversed"
+	) {
 		return { offerId: null, reason: null, step: "checking" };
 	}
 	// Before the bot confirmed the offer, Steam does not show it to the player.

@@ -1,8 +1,9 @@
 // Staff take a saved MvM run off the records, or put one back (#1831). The run
 // is kept with its mark: the missions page shows it with "Show invalid runs".
 // XP the players got for it stays theirs, and a run that counts again pays what
-// it missed (#1982, ../game/presentation-gamemodes/mvm-valid-again.ts). A run
-// nobody finished has only its waves, which count for the records too.
+// it missed (#1982, ../game/presentation-gamemodes/mvm-valid-again.ts). The posts
+// about a first finish follow the mark (mvm-first-finish.ts there). A run nobody
+// finished has only its waves, which count for the records too.
 import {
 	mongoose,
 	NovusMissionCompletionModel,
@@ -10,6 +11,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { updateFirstFinish } from "../game/presentation-gamemodes/mvm-first-finish";
 import {
 	payMissed,
 	UNMARK,
@@ -77,6 +79,7 @@ export async function setRunValid(
 		if (valid) {
 			await payMissed(sessionId, session);
 		}
+		await updateFirstFinish(sessionId, valid, session);
 		await logStaffAction(
 			staff,
 			`marked a run of ${run.popfile || run.map} ${valid ? "valid" : "invalid"} (${id}): ${reason}`,

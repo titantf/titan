@@ -158,6 +158,7 @@ function Rows({
 	isEmpty,
 	empty,
 	errorTitle,
+	noun,
 	children,
 }: {
 	query: {
@@ -171,6 +172,8 @@ function Rows({
 	isEmpty: boolean;
 	empty: ReactNode;
 	errorTitle: string;
+	/** What the rows are: "Couldn't load more {noun}". */
+	noun: string;
 	children: ReactNode;
 }) {
 	if (query.isPending) {
@@ -204,7 +207,7 @@ function Rows({
 				{children}
 			</ul>
 			<div className="px-2 pb-2 empty:hidden">
-				<LoadMore query={query} />
+				<LoadMore noun={noun} query={query} />
 			</div>
 		</>
 	);
@@ -242,6 +245,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 			}
 			errorTitle={t("Couldn't load your buy orders")}
 			isEmpty={items.length === 0}
+			noun="orders"
 			query={query}
 		>
 			{newFirst(items, (order) => newIds.has(order.id)).map((order) => (
@@ -339,6 +343,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 					: t("Couldn't load your sales")
 			}
 			isEmpty={items.length === 0}
+			noun={side === "bought" ? "purchases" : "sales"}
 			query={query}
 		>
 			{newFirst(items, (sale) => newIds.has(sale.id)).map((sale) => {

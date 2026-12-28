@@ -15,6 +15,8 @@ const END = /^(?:::endgroup::|##\[endgroup\])/;
 const FAILED = /^\(fail\) (.+?)(?: \[[\d.]+m?s\])?$/;
 const COUNT = /^ *(\d+) fail$/;
 const ERRORS = /^ *\d+ errors?$/;
+/** test-shared.ts: the first run was not clean, the run after this line decides. */
+const AGAIN = /^One process: exit \S+\. Again with --isolate: /;
 const RAN = /^Ran \d+ tests? across \d+ files?\./;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: strips terminal colours
 const ANSI = /\u001b\[[0-9;]*m/g;
@@ -45,6 +47,12 @@ export function isPaperwork(list: Entry[], file: string, test: string) {
 	return found.length > 0 && !found.some((entry) => entry.not);
 }
 
+/** The lines of the run that decides: after the last AGAIN line, else all. */
+function decidingRun(log: string): string[] {
+	const lines = log.replace(ANSI, "").split("\n");
+	return lines.slice(lines.findLastIndex((line) => AGAIN.test(line)) + 1);
+}
+
 /**
  * The failed tests of a `bun test` log as "<file> | <test>" when all of them
  * are paperwork, else null. Null too when the run did not finish, had an error
@@ -55,7 +63,7 @@ export function onlyPaperwork(log: string, list: Entry[]): string[] | null {
 	let file: string | null = null;
 	let count = -1;
 	let finished = false;
-	for (const raw of log.replace(ANSI, "").split("\n")) {
+	for (const raw of decidingRun(log)) {
 		const line = raw.trimEnd();
 		const opened = FILE.exec(line)?.[1];
 		if (opened !== undefined) {

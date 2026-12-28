@@ -1,3 +1,4 @@
+import { shownName } from "@hype/contracts/colour-codes";
 import type { HistoryItem, HistoryPlayer } from "@hype/contracts/item-history";
 import { cn } from "@hype/ui/lib/utils";
 import { EyeOffIcon } from "lucide-react";
@@ -81,7 +82,7 @@ export function HistoryItemName({ item }: { item: HistoryItem }) {
 	return (
 		<span className="inline-flex items-center gap-1.5 align-bottom font-semibold">
 			<QualityDot quality={item.quality} />
-			<ColouredText text={item.name} />
+			<ColouredText text={shownName(item)} />
 		</span>
 	);
 }

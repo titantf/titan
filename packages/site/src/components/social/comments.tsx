@@ -149,7 +149,8 @@ export function Comments({
 	const { linked, marked } = useLinkedComment(
 		listId,
 		layout,
-		Boolean(comments.data)
+		comments.data?.items,
+		() => comments.refetch({ cancelRefetch: false })
 	);
 	const setItems = (fn: (items: FeedComment[]) => FeedComment[]) =>
 		queryClient.setQueryData<CommentsData>(query.queryKey, (old) => ({

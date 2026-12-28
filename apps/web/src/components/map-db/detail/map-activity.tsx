@@ -6,7 +6,7 @@ import { BarChart } from "@/components/stats/charts";
 import { useShownZone } from "@/hooks/use-viewer-zone";
 import { zonePlace } from "@/lib/zone";
 
-import { meanPlayers } from "./format";
+import { meanPlayers, tenths } from "./format";
 import { Panel, PanelEmpty } from "./panel";
 import { busiestHour, dailySeries, hourSeries } from "./view-model";
 
@@ -35,9 +35,7 @@ export function MapActivity({
 						<BarChart
 							data={hourSeries(byHour, zone)}
 							height={120}
-							series={[
-								{ decimals: true, key: "players", label: "Mean players" },
-							]}
+							series={[{ key: "players", label: "Mean players", text: tenths }]}
 							title={`Mean players by hour of day (${zonePlace(zone)}), last 30 days`}
 						/>
 					) : (
@@ -49,7 +47,8 @@ export function MapActivity({
 						<h3 className="font-medium text-sm">Day by day</h3>
 						{peak > 0 ? (
 							<p className="text-muted-foreground text-xs">
-								Peak <Num value={peak} /> players at once
+								Peak <Num value={peak} /> {peak === 1 ? "player" : "players"} at
+								once
 							</p>
 						) : null}
 					</div>
@@ -60,7 +59,7 @@ export function MapActivity({
 							series={
 								withHours
 									? [
-											{ decimals: true, key: "hours", label: "Hours played" },
+											{ key: "hours", label: "Hours played", text: tenths },
 											{ key: "peak", label: "Peak players", muted: true },
 										]
 									: [{ key: "peak", label: "Peak players" }]

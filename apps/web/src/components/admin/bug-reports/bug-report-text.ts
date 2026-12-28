@@ -16,7 +16,7 @@ import {
 	type BugReportSort,
 	type BugReportStatus,
 	type BugSeverity,
-} from "@hype/contracts/bug-reports";
+} from "@hype/contracts/bug-report-text";
 import type { Route } from "next";
 
 import type { Tone } from "@/components/admin/kit/status-pill";

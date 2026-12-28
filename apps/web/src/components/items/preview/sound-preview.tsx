@@ -34,7 +34,6 @@ import { SoundVolumeControl } from "./sound-volume";
 import { useMissingSound } from "./use-missing-sound";
 import { usePlayhead } from "./use-playhead";
 import { clock } from "./use-scrub";
-import "@/item-sound.css";
 
 /** Where a paused line stopped, to go on from there. */
 interface Cursor {

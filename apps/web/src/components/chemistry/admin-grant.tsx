@@ -19,10 +19,11 @@ import {
 	PlayerField,
 } from "@/components/admin/pickers/player-field";
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { toastError, useAttemptKey } from "@/components/inventory/hooks";
+import { toastError } from "@/components/inventory/hooks";
 import { CatalogPick, fromDef } from "@/components/items/picker/catalog-pick";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
+import { useAttemptKey } from "@/lib/attempt-keys";
 import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
 
@@ -44,19 +45,22 @@ export function AdminGrant({ me }: { me: { steamId: string } }) {
 	const [target, setTarget] = useState<ChemistryTarget | null>(null);
 	const [confirming, setConfirming] = useState(false);
 	const attempt = useAttemptKey();
+	const body = {
+		rarity,
+		reason: reason.trim(),
+		steamId: player?.steamId,
+		targetItemId: target?.item.itemId,
+	};
 	const grant = useMutation({
 		mutationFn: () =>
-			api.post<ChemistryGrantResult>(
-				"/api/chemistry/admin/grants",
-				{
-					rarity,
-					reason: reason.trim(),
-					steamId: player?.steamId,
-					targetItemId: target?.item.itemId,
-				},
-				{ idempotencyKey: attempt.current() }
-			),
-		onError: toastError,
+			api.post<ChemistryGrantResult>("/api/chemistry/admin/grants", body, {
+				idempotencyKey: attempt.keyFor(body),
+			}),
+		onError: (error) => {
+			// Refused: the next press is a new grant, also for another player.
+			attempt.settle(error);
+			toastError(error);
+		},
 		onSuccess: (res) => {
 			attempt.reset();
 			toast.success(`Granted ${res.recipient.name} a ${res.set.name}.`);

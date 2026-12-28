@@ -1,0 +1,146 @@
+use std::sync::Arc;
+
+use tauri::Listener;
+
+use super::*;
+use crate::content::moved::tests::{Player, Site};
+use crate::content::uninstall::uninstall;
+
+fn item(key: &str) -> Item {
+    Item { key: key.into(), auto: None, repair: false }
+}
+
+fn done(key: &str) -> Outcome {
+    Outcome::of(&item(key), &Err(AppError::Cancelled))
+}
+
+#[test]
+fn the_queue_installs_each_pack_once_in_order() {
+    let mut lane = Lane::default();
+    assert!(lane.push([item("core"), item("maps")]), "the first push starts the drain");
+    assert!(!lane.push([item("maps"), item("hud")]), "a running drain takes new packs along");
+    assert_eq!(lane.view().queued, ["core", "maps", "hud"]);
+    assert_eq!(lane.next(), Some(item("core")));
+    assert!(!lane.push([item("core")]), "the running pack is not queued again");
+    assert_eq!(lane.view(), QueueView { queued: vec!["maps".into(), "hud".into()], running: Some("core".into()) });
+    lane.drop_waiting(Some(&["maps".to_owned()][..]));
+    assert_eq!(lane.next(), Some(item("hud")));
+    assert_eq!(lane.next(), None);
+    assert!(!lane.draining);
+    assert!(lane.push([item("core")]), "a new push after the drain starts another");
+}
+
+#[test]
+fn cancel_all_empties_the_waiting_packs() {
+    let mut lane = Lane::default();
+    lane.push([item("core"), item("maps"), item("hud")]);
+    lane.next();
+    lane.drop_waiting(None);
+    assert_eq!(lane.view().queued, Vec::<String>::new());
+    assert_eq!(lane.view().running.as_deref(), Some("core"));
+}
+
+/// Update all, then an uninstall of a pack that still waits (#3780).
+#[tokio::test]
+async fn a_waiting_pack_that_is_uninstalled_is_not_installed() {
+    let site = Site::start().await;
+    let Player { dir, state, .. } = Player::new(&site);
+    let app = tauri::test::mock_app();
+    app.manage(state);
+    app.manage(Queue::default());
+    let app = app.handle();
+    let (state, queue) = (app.state::<AppState>(), app.state::<Queue>());
+    let packs = [("core", "1", &[("a.txt", "a")]), ("hud", "1", &[("b.txt", "b")]), ("maps", "1", &[("c.txt", "c")])];
+    site.publish_as(&packs.map(|(key, version, files)| (key, version, &files[..])), "tf");
+    install_pack(app, &state, "hud", InstallMode::Install).await.expect("install");
+
+    queue.lane().push([item("core"), item("hud"), item("maps")]);
+    let shown = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&shown);
+    app.listen(EVENT_QUEUE, move |event| seen.lock().expect("lock").push(event.payload().to_owned()));
+    uninstall(app, &state, "hud").await.expect("uninstall");
+    assert_eq!(*shown.lock().expect("lock"), [r#"{"queued":["core","maps"],"running":null}"#]);
+
+    drain(app.clone()).await;
+    let custom = dir.path().join("tf/custom");
+    assert!(custom.join("titan-core/a.txt").is_file() && custom.join("titan-maps/c.txt").is_file());
+    assert!(!custom.join("titan-hud").exists());
+    assert_eq!(state.settings.read().await.uninstalled_packs, ["hud"]);
+}
+
+#[test]
+fn results_wait_for_a_page() {
+    let mut lane = Lane::default();
+    assert_eq!(lane.settle(done("core")), None, "no page loaded");
+    lane.page = true;
+    assert_eq!(lane.settle(done("maps")).map(|o| o.key), Some("maps".into()));
+    assert_eq!(lane.missed.len(), 1);
+    lane.page = false;
+    for i in 0..MISSED_MAX + 5 {
+        lane.settle(done(&format!("p{i}")));
+    }
+    assert_eq!(lane.missed.len(), MISSED_MAX);
+    assert_eq!(lane.missed.last().map(|o| o.key.as_str()), Some("p24"));
+    lane.settle(done("p23"));
+    assert_eq!(lane.missed.len(), MISSED_MAX, "a pack's newest result replaces its older one");
+    assert_eq!(lane.missed.last().map(|o| o.key.as_str()), Some("p23"));
+}
+
+#[test]
+fn auto_update_leaves_stopped_packs_alone() {
+    let auto = |key: &str| Item { key: key.into(), auto: Some(key.into()), repair: false };
+    let queue = Queue::default();
+    queue.lane().push([auto("core"), auto("maps"), auto("hud")]);
+    queue.lane().next();
+    queue.decline("core");
+    queue.lane().drop_waiting(Some(&["maps".to_owned()][..]));
+    assert_eq!(queue.lane().next(), Some(auto("hud")));
+    queue.lane().settle(done("hud"));
+    queue.lane().push([auto("core"), auto("maps")]);
+    assert_eq!(queue.lane().view().queued, Vec::<String>::new());
+    queue.lane().push([item("core")]);
+    assert_eq!(queue.lane().view().queued, ["core"], "the player asked for it");
+    queue.forget_declined();
+    queue.lane().push([auto("maps")]);
+    assert_eq!(queue.lane().view().queued, ["core", "maps"]);
+}
+
+#[test]
+fn packs_tf2_waits_for_go_first_and_can_be_skipped() {
+    let auto = |key: &str| Item { key: key.into(), auto: Some(key.into()), repair: false };
+    let mut lane = Lane::default();
+    assert!(lane.push([item("maps"), item("hud"), item("core")]));
+    lane.next();
+    assert!(!lane.push_first(vec![auto("core"), auto("sounds")]), "the drain runs already");
+    assert_eq!(lane.view().queued, ["core", "sounds", "hud"]);
+    assert!(lane.has("maps") && lane.has("sounds") && !lane.has("voice"));
+    let keys = ["core".to_owned(), "sounds".to_owned()];
+    assert_eq!(lane.skip(&keys), None, "the player's own install goes on");
+    assert_eq!(lane.view().queued, ["core", "hud"], "the player asked for core too");
+    lane.push_first(vec![auto("voice")]);
+    assert_eq!(lane.next(), Some(auto("voice")));
+    assert_eq!(lane.skip(&["voice".to_owned()]).as_deref(), Some("voice"));
+    lane.settle(done("voice"));
+    lane.push_first(vec![auto("sounds"), auto("voice")]);
+    assert!(!lane.has("sounds") && !lane.has("voice"), "skipped until TF2 has closed");
+}
+
+#[test]
+fn an_outcome_names_auto_updates_and_errors() {
+    let auto = Item { key: "core".into(), auto: Some("Titan Core".into()), repair: false };
+    let failed = Outcome::of(&auto, &Err(AppError::GameRunning));
+    assert!(!failed.ok);
+    assert_eq!(failed.code.as_deref(), Some("GAME_RUNNING"));
+    let json = serde_json::to_value(&failed).expect("json");
+    assert_eq!(json["autoName"], "Titan Core");
+}
+
+#[test]
+fn the_board_keeps_only_running_packs() {
+    let mut event = ProgressEvent::new("board-test", Phase::Downloading);
+    record(&event);
+    assert!(content_progress().iter().any(|e| e.key == "board-test"));
+    event.phase = Phase::Done;
+    record(&event);
+    assert!(!content_progress().iter().any(|e| e.key == "board-test"));
+}

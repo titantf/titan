@@ -27,11 +27,11 @@ export const GeistMono = localFont({
 
 /*
  * The site's two faces, each in two files (fonts/README.md): the letters,
- * digits and marks of English text, which every page preloads, and the rest
+ * digits and marks of English text, which every page uses, and the rest
  * (accents, less common signs), which a browser fetches only for a page that
- * shows one. The preloaded files share a phone's line with the stylesheet, so
- * their size is time before the first paint (#1459). site-fonts.css puts the
- * two halves and the system fonts in one stack.
+ * shows one. A preloaded file shares a phone's line with the stylesheet, so its
+ * size is time before the first paint (#1459): only the small text face is.
+ * site-fonts.css puts the two halves and the system fonts in one stack.
  */
 
 /**
@@ -68,16 +68,15 @@ export const HankenRest = localFont({
  * Display face: Mona Sans (variable weight and width, SIL OFL 1.1), set wide
  * (see `.font-display` in @hype/ui globals.css). Heavy, wide capitals for page
  * titles, the wordmark and big figures. The `font-stretch` range must be
- * declared or the browser will not use the width axis. Preloaded (a <link
- * rel=preload crossorigin>, so the font request matches it): every page's
- * title is set in it, and found only after the stylesheet it was the last
- * request of the first paint, a second late on a phone.
+ * declared or the browser will not use the width axis. Not preloaded: its 67 KB
+ * held the stylesheet back, and with it the whole first paint of a phone. Until
+ * it is in, titles show in "Mona Fallback" (site-fonts.css), which is as wide.
  */
 export const MonaSans = localFont({
 	adjustFontFallback: false,
 	declarations: [{ prop: "font-stretch", value: "75% 125%" }],
 	display: "swap",
-	preload: true,
+	preload: false,
 	src: "./fonts/MonaSans-Core.woff2",
 	variable: "--font-mona-sans-core",
 	weight: "200 900",

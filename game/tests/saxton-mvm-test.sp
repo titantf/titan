@@ -13,6 +13,7 @@
 #undef REQUIRE_PLUGIN
 #include <titan/legends>
 #include <titan/robot-kind>
+#include <titan/common/aot-side>
 #include <titan/common/entity>
 #include <titan/common/tf2>
 
@@ -63,6 +64,12 @@ public Action World_OnBossDamage(int victim, int &attacker, int &inflictor, floa
 #include "titan-consumables/saxton_mvm.sp"
 
 public Plugin myinfo = { name = "saxton mvm test", author = "Titan", description = "", version = "1", url = "https://titan.tf" };
+
+public APLRes AskPluginLoad2(Handle self, bool late, char[] error, int length)
+{
+	Titan_MarkAotOptional(); // the test server has no Attack on Teufort
+	return APLRes_Success;
+}
 
 public void OnPluginStart()
 {

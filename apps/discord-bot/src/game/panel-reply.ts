@@ -40,7 +40,7 @@ const rowValues = ({ currency, values = [] }: PanelRow) =>
 
 const line = (r: PanelRow) =>
 	[
-		`${r.rank === undefined ? "" : `**${r.rank}.** `}${flag(r.flag)}${escapeName(r.text)}`,
+		`${r.rank === undefined ? "" : `**${r.rank}.** `}${flag(r.flag)}${(r.sentence ? escapeText : escapeName)(r.text)}`,
 		...rowValues(r),
 		...(r.note ? [escapeText(r.note)] : []),
 	].join(" · ");

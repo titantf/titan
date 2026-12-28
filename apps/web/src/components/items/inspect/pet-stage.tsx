@@ -10,7 +10,6 @@ import { PET_EFFECT_IDS, petModelOf } from "@/components/pets/pet-model";
 import { WornStageScene } from "@/components/worn-look/worn-look-stage";
 
 import { useStageFailed } from "./stage-control";
-import "@/tf2-scene.css";
 
 export function PetStage({
 	name,

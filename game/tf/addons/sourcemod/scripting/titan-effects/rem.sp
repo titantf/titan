@@ -142,7 +142,7 @@ static bool Rem_Play(int client, bool encore = false)
 	}
 	Format(message, sizeof(message), "%s%sPlaying %s's REM: \x07%s%s", C_WHITE, prefix, name, color, remName);
 
-	SetHudTextParams(-1.0, TITAN_HUD_NEWS_Y, 10.0, 255, 255, 255, 255, 1, 1.0, 0.5, 1.0);
+	SetHudTextParams(-1.0, TITAN_HUD_MUSIC_Y, 10.0, 255, 255, 255, 255, 1, 1.0, 0.5, 1.0);
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!Effects_IsHuman(i))

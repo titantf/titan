@@ -13,8 +13,11 @@ import { type PetSizeLimits, type PetSpecies, petSkins } from "./species";
 export { PET_COLOURS, PET_EFFECTS, PET_SIZE_NORMAL } from "./gene-looks";
 
 export const PET_GENE_KEYS = [
+	"attack",
 	"colour",
+	"defence",
 	"effect",
+	"health",
 	"mood",
 	"perk1",
 	"perk2",
@@ -159,6 +162,9 @@ const OTHER_SKIN = 35;
 const WITH_EFFECT = [2, 4, 8, 16, 35, 70] as const;
 const WITH_SECOND_PERK = [0, 15, 35, 60, 85, 100] as const;
 
+/** The highest roll of a battle stat (./battle-stats); the lowest is 1. */
+export const PET_BATTLE_ROLL_MAX = 15;
+
 /** The chances above in percent, for the published odds; lists go by rarity. */
 export const PET_ROLL_ODDS = {
 	colourPct: COLOURED,
@@ -225,9 +231,13 @@ function rollValues(
 ): Record<PetGeneKey, number> {
 	const strength = rollStrength(random, odds);
 	const first = 1 + pick(random, PET_ROLLED_PERKS.length);
+	const battle = () => 1 + pick(random, PET_BATTLE_ROLL_MAX);
 	return {
+		attack: battle(),
 		colour: maybe(random, COLOURED, PET_COLOURS.length - 1),
+		defence: battle(),
 		effect: maybe(random, WITH_EFFECT[strength] ?? 0, PET_EFFECTS.length - 1),
+		health: battle(),
 		mood: pick(random, PET_MOODS.length),
 		perk1: perkGene(first),
 		perk2: perkGene(rollSecondPerk(random, strength, first)),

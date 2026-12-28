@@ -197,7 +197,7 @@ void Bubbles_Use(int client, int slot)
 	Say_Log(client, g_sBubble[client][slot], false, teamOnly, _, _, true);
 }
 
-/** Who sees `speaker`'s bubble: near, bubbles on, and own team only for a hidden player. */
+/** Who sees `speaker`'s bubble: near, bubbles on, speaker not muted, and own team only for a hidden player. */
 static bool Bubbles_CanSee(int viewer, int speaker)
 {
 	if (!Chat_IsHuman(viewer))
@@ -208,7 +208,7 @@ static bool Bubbles_CanSee(int viewer, int speaker)
 	{
 		return true;
 	}
-	if (!g_Cache[viewer].bubbles || (g_bBubbleTeamOnly[speaker] && GetClientTeam(viewer) != GetClientTeam(speaker)))
+	if (!g_Cache[viewer].bubbles || IsClientMuted(viewer, speaker) || (g_bBubbleTeamOnly[speaker] && GetClientTeam(viewer) != GetClientTeam(speaker)))
 	{
 		return false;
 	}

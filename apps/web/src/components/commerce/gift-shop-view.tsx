@@ -278,6 +278,14 @@ function GiftRecipient({
 	);
 }
 
+/** The gift that was sent, whatever the window shows by now. */
+interface SentGift {
+	gift: { item: ShopItem; kind: Kind };
+	keepOff: boolean;
+	recipient: Recipient | null;
+	scope: string;
+}
+
 function GiftDialog({
 	selected,
 	onClose,
@@ -316,48 +324,50 @@ function GiftDialog({
 		? `${selected.kind}:${selected.item.id}:${giftPrice(selected.item, selected.kind)}:${recipient?.id ?? ""}:${keepOff}`
 		: "";
 	const buy = useMutation({
-		mutationFn: () => {
-			if (!selected) {
-				throw new Error("nothing selected");
-			}
-			return buyGift(selected, recipient, attempts.keyFor(what), keepOff);
-		},
-		onError: (e) => {
-			attempts.settle(what, e);
-			if (selected) {
-				showNewPrice(e, selected.item.id);
-			}
+		mutationFn: (sent: SentGift) =>
+			buyGift(
+				sent.gift,
+				sent.recipient,
+				attempts.keyFor(sent.scope),
+				sent.keepOff
+			),
+		onError: (e, { gift, scope }) => {
+			attempts.settle(scope, e);
+			showNewPrice(e, gift.item.id);
 			toastError(e);
 		},
-		onSuccess: (res) => {
+		onSuccess: (res, { gift, scope }) => {
+			// This gift is done, also when its window was closed meanwhile: the
+			// same one again is a new gift.
+			attempts.done(scope);
 			const words = boughtWords(res);
-			const card = selected
-				? brandCardOf(selected.item.image, selected.item.name)
-				: null;
-			if (selected && card) {
+			const card = brandCardOf(gift.item.image, gift.item.name);
+			if (card) {
 				// Our own cards turn over in front of the buyer before they go.
 				brandReveal.reveal({
 					line: res.recipient
 						? `On its way to ${res.recipient.name}`
 						: "Added to your inventory",
-					quality: selected.item.quality,
+					quality: gift.item.quality,
 					spec: card,
-					title: selected.item.name,
+					title: gift.item.name,
 				});
 			} else {
 				moment.celebrate({
 					// A Titan+ pass is a big buy.
-					big: selected?.kind === "plus",
+					big: gift.kind === "plus",
 					from: buyButton.current,
 					label: words.label,
 					stamp: words.stamp,
 				});
 			}
 			toast.success(words.toast);
-			attempts.done(what);
-			setRecipient(undefined);
-			setOffFeed(false);
-			onClose();
+			// Another gift can be open by now: it stays as it is.
+			if (!selected || what === scope) {
+				setRecipient(undefined);
+				setOffFeed(false);
+				onClose();
+			}
 			invalidate();
 		},
 	});
@@ -447,7 +457,12 @@ function GiftDialog({
 								kind={kind}
 								onBuy={(button) => {
 									buyButton.current = button;
-									buy.mutate();
+									buy.mutate({
+										gift: selected,
+										keepOff,
+										recipient,
+										scope: what,
+									});
 								}}
 							/>
 						) : (

@@ -23,7 +23,9 @@ const { AdminXpEventModel, BugReportModel, mongoose } = await import(
 	"@hype/db"
 );
 await import("../../services");
-const { sweepServerIssueXp } = await import("./sweep-server-issues");
+const { SERVER_ISSUE_BATCH, sweepServerIssueXp } = await import(
+	"./sweep-server-issues"
+);
 const { makeXpUser } = await import("./testing");
 
 const now = new Date("2026-12-20T20:00:00Z");
@@ -139,6 +141,20 @@ describe("sweepServerIssueXp", () => {
 		await sweepServerIssueXp(deps);
 		expect(calls).toHaveLength(0);
 		expect(await AdminXpEventModel.countDocuments({})).toBe(0);
+	});
+
+	test("more issues than one run can ask: every one gets its turn", async () => {
+		const mod = await makeXpUser("mod");
+		const count = SERVER_ISSUE_BATCH + 10;
+		for (let i = 0; i < count; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: the tickets are filed one after the other
+			await filed(mod, 200 + i);
+			issues.set(200 + i, { state: "open" });
+		}
+		const nextHour = new Date(now.getTime() + 3_600_000);
+		expect((await sweepServerIssueXp(deps)).checked).toBe(SERVER_ISSUE_BATCH);
+		await sweepServerIssueXp({ ...deps, now: nextHour });
+		expect(new Set(calls).size).toBe(count);
 	});
 
 	test("a bug sent from the game counts whatever its category", async () => {

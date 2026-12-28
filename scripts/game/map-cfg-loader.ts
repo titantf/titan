@@ -26,6 +26,7 @@ export const LINE_RE = /\r?\n/u;
 const NOT_ENGINE = [
 	"cv_bumpercar_",
 	"hale_",
+	"jm_",
 	"mgemod_",
 	"mtf2_",
 	"pb_",
@@ -184,4 +185,14 @@ export function cycleMaps(): string[] {
 		}
 	}
 	return [...maps];
+}
+
+/** The maps of one group of the map rotation. */
+export function groupMaps(group: string): string[] {
+	const cycle = readFileSync(MAP_CYCLE, "utf8");
+	const body = cycle.split(`\n    "${group}"`)[1]?.split("\n    }")[0] ?? "";
+	return body.split(LINE_RE).flatMap((line) => {
+		const { map, display } = CYCLE_RE.exec(line)?.groups ?? {};
+		return map ? [display ?? map] : [];
+	});
 }

@@ -26,6 +26,7 @@ import {
 	type EventPhase,
 	eventPerks,
 	eventPhase,
+	eventPlace,
 	eventTimes,
 	RSVP_LABEL,
 	shownTags,
@@ -156,7 +157,7 @@ function RsvpSection({
 				)}
 				{!started && (event.myRsvp === "yes" || event.myRsvp === "maybe") ? (
 					<Text className="pt-2 text-muted text-xs">
-						You'll get a push 30 minutes before it starts.
+						We will remind you 30 minutes before it starts.
 					</Text>
 				) : null}
 			</View>
@@ -176,7 +177,10 @@ function EventActions({
 	const reminder = useReminder(event);
 	const connector = useConnect();
 	const connect = connectUrlFor(event.serverIp);
-	const live = server?.online ? ` · ${server.players}/${server.slots}` : "";
+	const place = eventPlace(event);
+	const seats = server?.online
+		? ` · ${server.players}/${server.slots}`
+		: " · offline";
 	return (
 		<View className="gap-2 px-4 pt-5">
 			{/* Local reminders need a phone: none on the web target. */}
@@ -204,7 +208,17 @@ function EventActions({
 						connector.connect(connect).catch(() => undefined);
 					}}
 				>
-					<Button.Label>Join server{live}</Button.Label>
+					<Button.Label>Join server{server ? seats : ""}</Button.Label>
+				</Button>
+			) : null}
+			{place && phase !== "ended" && !event.deleted ? (
+				<Button
+					accessibilityHint={place.label}
+					onPress={() => {
+						Linking.openURL(place.url).catch(() => undefined);
+					}}
+				>
+					<Button.Label>Open link</Button.Label>
 				</Button>
 			) : null}
 		</View>
@@ -284,6 +298,7 @@ function EventWhen({
 	phase: EventPhase;
 }) {
 	const went = event.canRegister ? event.counts.yes : 0;
+	const place = eventPlace(event);
 	return (
 		<>
 			<SectionTitle>When</SectionTitle>
@@ -291,6 +306,7 @@ function EventWhen({
 				{eventTimes(event).map(({ label, value }) => (
 					<InfoRow key={label} label={label} value={value} />
 				))}
+				{place ? <InfoRow label="Where" value={place.label} /> : null}
 				{phase === "upcoming" ? (
 					<InfoRow
 						label="Starts in"

@@ -35,10 +35,10 @@ describe("resolveLink — push urls from the server", () => {
 		[`/market/${ID}`, `/market/item/${ID}`],
 		["/casino/giveaways/42", "/giveaways/42"],
 		["/casino/giveaways", "/giveaways"],
-		["/casino/lottery?round=17", "/lottery"],
+		["/casino/lottery", "/lottery"],
 		["/arcade/giveaways/42", "/giveaways/42"],
 		["/arcade/giveaways", "/giveaways"],
-		["/arcade/lottery/history", "/lottery"],
+		["/arcade/lottery", "/lottery"],
 		[`/events/${ID}`, `/events/${ID}`],
 		[`/servers/${ID}`, `/servers/${ID}`],
 		// Overcharge Storm notice (services/storms/notices.ts)
@@ -49,6 +49,8 @@ describe("resolveLink — push urls from the server", () => {
 		["/dailies", "/progress"],
 		["/battlepass/summer-2026", "/progress"],
 		["/inventory", "/inventory"],
+		// several items at once (services/inventory/found/record.ts FOUND_HREF)
+		["/inventory?new=1", "/inventory?new=1"],
 		["/market", "/market"],
 		[`/forum/thread/${ID}`, `/forum/${ID}`],
 		["/forum/thread/4512", "/forum/4512"],
@@ -85,6 +87,16 @@ describe("resolveLink — push urls from the server", () => {
 			path: "/servers?playlist=mvm-x1000",
 			type: "web",
 		});
+	});
+
+	test("a lottery that is over opens on the website, which has its page", () => {
+		// "You have won" (services/casino/lottery.ts), and its older link
+		for (const path of [
+			"/arcade/lottery/history?q=%2317",
+			"/casino/lottery?round=17",
+		]) {
+			expect(resolveLink(path, SITE)).toEqual({ path, type: "web" });
+		}
 	});
 
 	test("pages without an app screen open on the website", () => {

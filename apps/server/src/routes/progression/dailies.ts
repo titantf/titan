@@ -25,7 +25,10 @@ import { quoteOfTheDay } from "../../services/daily-quotes/daily-quotes";
 import { battleStreakOf } from "../../services/game/players-chat/battle-streak";
 import { secondsSince } from "../../services/game/players-chat/playtime";
 import { hoursOf } from "../../services/game/players-chat/util";
-import { claimWeeklyOnSite } from "../../services/game/players-chat/weekly-claim";
+import {
+	claimWeeklyOnSite,
+	isTierClaimed,
+} from "../../services/game/players-chat/weekly-claim";
 import {
 	claimDailyTask,
 	DAILY_TASK_DEFS,
@@ -119,7 +122,7 @@ async function loadState(userId: string): Promise<DailiesState> {
 		})),
 		// Granted in game when reached, or claimed here (#1206); reset every Monday.
 		weekly: WEEKLY_REWARD_TIERS.map((tier) => {
-			const claimed = Number(profile.weekly?.[tier.flag] ?? 0) !== 0;
+			const claimed = isTierClaimed(profile.weekly?.[tier.flag], now);
 			return {
 				claimable: !claimed && weekSeconds >= tier.hours * 3600,
 				claimed,

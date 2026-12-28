@@ -3,15 +3,13 @@
 // Capsule, ./time-capsule.ts; a title or building title can
 // come out Unusual, ./unusual.ts; a paintable item
 // painted, ./found-paint.ts; a plain chest can give a weapon with random
-// stats instead, ./random-weapons) and craft a full trading-card series into
+// stats or a Pet Egg instead, ./chest-instead.ts) and craft a full trading-card series into
 // supply crates.
 import type { ChestResult, CraftReward } from "@hype/contracts/inventory";
 import { qualityRankOf } from "@hype/contracts/item-history";
-import type { ItemPaint } from "@hype/contracts/item-paint";
 import { type StoreItem, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { KeptWeapon } from "@hype/game-contract";
 import { maybeDropSet } from "../chemistry/sources";
 import {
 	type HoldCopy,
@@ -30,6 +28,8 @@ import {
 	SEASONAL_CHESTS,
 	toItemDefView,
 } from "./catalog";
+import { type ChestEggs, copyEggs } from "./chest-eggs";
+import { type GrantedRoll, rollInstead } from "./chest-instead";
 import { assertNotCollectable } from "./collectables";
 import { poolOf } from "./drop-pool";
 import { InventoryError } from "./errors";
@@ -48,11 +48,7 @@ import {
 	pickRandomItem,
 	type StoreItemDoc,
 } from "./items";
-import { ensureKeptWeaponDef } from "./kept-weapon-def";
 import { pruneLoadout } from "./loadout";
-import { chestWeapons } from "./random-weapons/chest";
-import { chance, rollRandomWeapon } from "./random-weapons/roll";
-import { getRandomWeaponSettings } from "./random-weapons/settings";
 import { craftedBefore } from "./repeat-sets";
 import { sortSpec } from "./sort";
 import { openSupplyCrate } from "./supply-crate";
@@ -114,52 +110,17 @@ export function rollsNextRarity(chest: {
 	return rollsRarity(chest.function) && nextRarity(quality) !== quality;
 }
 
-/** What `openChest` grants for a roll. */
-interface GrantedRoll {
-	/** The paint a paintable item came out with (#309). */
-	paint?: ItemPaint;
-	reward: StoreItemDoc;
-	unusual?: number;
-	upgraded: boolean;
-	/** The weapon with random stats it gave (#1838); `reward` is its definition. */
-	weapon?: KeptWeapon;
-}
-
-/** The weapon with random stats this roll gives instead of an item, or null (#1838). */
-async function rollWeapon(
-	chest: Pick<StoreItem, "function" | "quality">,
-	session: ClientSession
-): Promise<GrantedRoll | null> {
-	if (chest.function !== "Chest") {
-		return null;
-	}
-	const settings = await getRandomWeaponSettings(session);
-	const odds = chestWeapons(chest, settings);
-	if (!(odds && chance(odds.chancePct))) {
-		return null;
-	}
-	const weapon = rollRandomWeapon({
-		settings,
-		source: "chest",
-		tiers: odds.tiers,
-	});
-	const def = await ensureKeptWeaponDef(weapon, session);
-	const reward = await StoreItemModel.findById(def._id, null, {
-		session,
-	}).lean<StoreItemDoc>();
-	return reward && { reward, upgraded: false, weapon };
-}
-
 /**
  * One roll of a chest: its own upgrade chance, one random item, and for a
  * title or building title the chance that it is Unusual. A weapon with random
- * stats takes the place of the item, so the items keep their share between
- * each other.
+ * stats or one of its `eggs` takes the place of the item, so the items keep
+ * their share between each other.
  */
 async function rollChest(
 	chest: Pick<StoreItem, "function" | "quality">,
 	session: ClientSession,
-	copy: HoldCopy
+	copy: HoldCopy,
+	eggs: ChestEggs | null
 ): Promise<GrantedRoll> {
 	// rand(1, 100) > 97
 	const upgraded =
@@ -176,9 +137,9 @@ async function rollChest(
 			"This chest has no possible contents right now. It was not consumed."
 		);
 	}
-	const weapon = await rollWeapon(chest, session);
+	const instead = await rollInstead(chest, eggs, session);
 	return (
-		weapon ?? {
+		instead ?? {
 			paint: rollPaint(reward),
 			reward,
 			unusual: rollUnusual(reward),
@@ -258,11 +219,13 @@ export function openChest(
 			await assertNoGoldenKey(owner, session);
 		}
 		const capsule = chest.function === TIME_CAPSULE_FUNCTION;
-		let roll = await rollChest(chest, session, row);
-		const second = capsule ? await rollChest(chest, session, row) : null;
+		// By the age of this copy: an older chest gives none (#3609).
+		const eggs = await copyEggs(chest, row, session);
+		let roll = await rollChest(chest, session, row, eggs);
+		const second = capsule ? await rollChest(chest, session, row, eggs) : null;
 		let goldenKey: ChestResult["goldenKey"] = null;
 		if (!capsule && (await takeGoldenKey(owner, session))) {
-			const again = await rollChest(chest, session, row);
+			const again = await rollChest(chest, session, row, eggs);
 			const kept = betterRoll(roll, again);
 			goldenKey = {
 				other: toItemDefView((kept === roll ? again : roll).reward),

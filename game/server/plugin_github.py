@@ -61,11 +61,11 @@ MAIN = {"titan", "Deathrun-Rebalance", "Freak-Fortress-x10", "Machine-Attacks", 
 # Repo -> the plugins it may replace. titan-*.smx and the server's own plugins (game/server/plugins) are titan's.
 REPOS = {
     "titan": {"Amplifier", "TF2_DrivableVehicles", "achievement_strange", "addcond", "brofist", "buildinghats", "cash", "customvotes", "default-dance", "engipads",
-              "extendmap", "gamevoting", "map-downloads", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "pose", "preventnsfwsprays", "randomizer", "rockthevote", "rtd", "sandbox-noupdater", "sf2", "sm_dev_cmds", "smugdance",
+              "extendmap", "freerun", "gamevoting", "jse_tracker", "map-downloads", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "pose", "preventnsfwsprays", "qswf", "randomizer", "rockthevote", "rtd", "sandbox-limits", "sandbox-noupdater", "sf2", "sm_dev_cmds", "smugdance",
               "steamtools-noop", "tf2attributes", "tf2x10", "tf2x1000", "tradechat", "translationhook",
               "umc-adminmenu", "umc-core", "umc-echonextmap", "umc-endvote", "umc-endvote-warnings", "umc-mapcommands",
               "umc-nominate", "umc-rockthevote", "umc-timelimits", "umc-votecommand", "unrestricted_fov",
-              "votemute", "vshbots_move"},
+              "votemute", "vshbots_move", "workshopbrowserstrip"},
     "1-vs-All-Respawn": {"respawn"},
     "Any-Headshot": {"headshots"},
     "Bowling": {"bowling"},
@@ -193,9 +193,9 @@ def load(source, sources, plugins_dir, timeout):
             # Never adds a plugin: what is in neither plugins/ nor plugins/disabled/ is not on this server. The copy in
             # plugins/disabled/ is kept current too: map configs load it by hand (tf2x10 on FF2 maps, #1144). It stays
             # disabled; only its file is replaced. So do Slender Fortress in plugins/disabled/slender/ (#1729)
-            # and Randomizer in plugins/disabled/randomizer/ (#2904).
+            # Randomizer in plugins/disabled/randomizer/ (#2904) and JSE Tracker in plugins/disabled/jump/ (#3540).
             if name[:-4] not in taken:
-                for rel in (name, f"disabled/{name}", f"disabled/slender/{name}", f"disabled/randomizer/{name}"):
+                for rel in (name, f"disabled/{name}", f"disabled/slender/{name}", f"disabled/randomizer/{name}", f"disabled/jump/{name}"):
                     if os.path.isfile(os.path.join(plugins_dir, rel)):
                         files.append({"name": rel, "size": size, "sha256": digest, "url": f"{base}/{tag}/{name}"})
         elif ((re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path)

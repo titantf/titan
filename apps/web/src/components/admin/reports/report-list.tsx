@@ -6,6 +6,7 @@
 // stay in the address bar; on a phone they open in a sheet from the bottom.
 import type { ReportRow } from "@hype/contracts/admin-reports";
 import type { BugReportPerson } from "@hype/contracts/bug-reports";
+import { ticketCategoryLabel } from "@hype/contracts/support";
 import { Button } from "@hype/ui/components/button";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { FlagIcon } from "lucide-react";
@@ -144,7 +145,7 @@ function Row({ row }: { row: ReportRow }) {
 					{row.subject}
 				</span>
 				<span className={`text-xs ${quiet}`}>
-					{row.category} ·{" "}
+					{ticketCategoryLabel(row.category)} ·{" "}
 					<StaffTime
 						className="inline-block align-top"
 						date={row.lastReplyAt ?? row.createdAt}

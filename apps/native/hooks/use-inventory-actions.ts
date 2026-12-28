@@ -4,6 +4,7 @@ import type {
 	SellResult,
 	UseResult,
 } from "@hype/contracts/inventory";
+import type { SellItemRequest } from "@hype/contracts/inventory-schemas";
 import { useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 
@@ -58,20 +59,25 @@ export function useFavouriteItem() {
 
 /**
  * Sell back to the shop; removes the copy from the grid right away. Navigate
- * with `mutate(id, { onSuccess })`, which only runs while the screen is open.
+ * with `mutate(vars, { onSuccess })`, which only runs while the screen is open.
+ * `expectedPayout` is what the player agreed to: never sold for less (#3885).
  */
 export function useSellItem() {
 	const queryClient = useQueryClient();
-	return useApiMutation<string, SellResult, Saved>({
-		// Refused: the copy may be gone, so its page asks again.
-		invalidate: (id, result) => [
+	return useApiMutation<
+		{ expectedPayout: number; id: string },
+		SellResult,
+		Saved
+	>({
+		// Refused: the copy may be gone or its price changed, so its page asks again.
+		invalidate: ({ id }, result) => [
 			keys.inventory(),
 			keys.me(),
 			keys.marketInventory(),
 			...(result ? [] : [keys.inventoryItem(id)]),
 		],
 		onError: (_error, _id, saved) => rollback(queryClient, saved),
-		onMutate: async (id) => {
+		onMutate: async ({ id }) => {
 			const saved = await snapshot(queryClient, [keys.inventory()]);
 			queryClient.setQueriesData({ queryKey: keys.inventory() }, (data) =>
 				mapListItems<InventoryRow>(data, (row) => (row.id === id ? null : row))
@@ -79,7 +85,11 @@ export function useSellItem() {
 			return saved;
 		},
 		once: true,
-		request: (id) => ({ method: "POST", path: paths.inventorySell(id) }),
+		request: ({ expectedPayout, id }) => ({
+			body: { expectedPayout } satisfies SellItemRequest,
+			method: "POST",
+			path: paths.inventorySell(id),
+		}),
 		successMessage: (result) =>
 			`Sold ${result.item.name} for ${formatCredits(result.payout)} credits`,
 	});

@@ -8,6 +8,7 @@
 #define FIX_SOLID_NONE 0   // SolidType_t SOLID_NONE
 #define FIX_EF_NODRAW  32  // EF_NODRAW
 #define FIX_ROUND_PREROUND 3   // RoundState_Preround
+#define FIX_ROUND_RUNNING  4   // RoundState_RoundRunning
 #define FIX_ROUND_BETWEEN  10  // RoundState_BetweenRounds
 
 // What TF2 can send at most (netlimits.sp, #1580).
@@ -63,12 +64,13 @@ bool FarmTarget_MayStay(bool wanted, int answered, int joined)
 }
 
 /**
- * Are there slots for the farm target? `left` are the free ones while it is here, and the last `reserved` are for
- * Titan+ and staff. It leaves one before players run out, and stays only when there are more than that.
+ * Are there slots for the farm target? `left` are the free ones while it is here, and the last `kept` are for
+ * Titan+ and staff. It leaves one before players run out, and stays only when there are more than that. With none
+ * kept it still leaves the last one free, or a player meets a full server before it is gone.
  */
-bool FarmTarget_HasRoom(bool stands, int left, int reserved)
+bool FarmTarget_HasRoom(bool stands, int left, int kept)
 {
-	return left > reserved + (stands ? 0 : 2);
+	return left > (kept > 1 ? kept : 1) + (stands ? 0 : 2);
 }
 
 /**
@@ -148,6 +150,12 @@ bool Join_ShouldWelcome(bool enabled, bool human, int userId, int shownUserId, i
 {
 	return enabled && human && alive && userId > 0 && userId != shownUserId
 		&& (team == JOIN_TEAM_RED || team == JOIN_TEAM_BLUE) && playerClass > 0;
+}
+
+/** Is a Mann vs. Machine wave on? The welcome page is never opened over one (#3423). */
+bool Join_WaveRuns(bool mvm, int roundState)
+{
+	return mvm && roundState == FIX_ROUND_RUNNING;
 }
 
 /** The team every player must join, from mp_humans_must_join_team ("red", "blue"), or 0 for any. */

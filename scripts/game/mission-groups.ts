@@ -1,5 +1,5 @@
 // Robot groups of a mission that TF2 can never send. The game says nothing about them: the wave waits for ever, or
-// its robots and their money are missing (titantf/titan#2930, #2931).
+// its robots and their money are missing (titantf/titan#2930, #2931, #4194).
 import { type PopNode, parsePopfile } from "./mvm-assets";
 
 /** Robots that fit on a server, when the mission sets no `RobotLimit` of its own. */
@@ -15,9 +15,10 @@ function amount(nodes: PopNode[], key: string, otherwise: number): number {
 }
 
 function groupFaults(group: PopNode[], limit: number): string[] {
-	const spawner = group.find(
+	const spawners = group.filter(
 		(node) => node.children && SPAWNERS.has(node.key.toLowerCase())
 	);
+	const spawner = spawners.at(-1);
 	const total = amount(group, "totalcount", 0);
 	const atOnce = amount(group, "spawncount", 1);
 	const paid = amount(group, "totalcurrency", 0) > 0;
@@ -27,6 +28,13 @@ function groupFaults(group: PopNode[], limit: number): string[] {
 		return [];
 	}
 	const faults: string[] = [];
+	// The game keeps the last robot that a group names. Several of the same kind side by side lose nothing.
+	const kept = JSON.stringify(spawner);
+	if (spawners.some((node) => JSON.stringify(node) !== kept)) {
+		faults.push(
+			`names ${spawners.length} robots without Squad or RandomChoice, so only the last one comes`
+		);
+	}
 	const active = amount(group, "maxactive", 999);
 	if (atOnce > active) {
 		faults.push(`SpawnCount ${atOnce} is over its MaxActive ${active}`);

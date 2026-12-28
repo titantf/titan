@@ -68,9 +68,11 @@ export function CraftConfirmDialog({
 						cannot be undone.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
+				{/* In a phone's drawer the list keeps its full height and the
+				    drawer scrolls: squeezed between the rest it had none. */}
 				<ul
 					aria-label="Items that will be destroyed"
-					className="max-h-[40vh] space-y-1.5 overflow-y-auto"
+					className="max-h-[40vh] space-y-1.5 overflow-y-auto max-md:max-h-none max-md:shrink-0 max-md:overflow-visible"
 				>
 					{stackCopies(items).map(({ key, items: copies }) => {
 						const item = copies[0] as OwnedItem;

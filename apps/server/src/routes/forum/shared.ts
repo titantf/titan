@@ -16,3 +16,16 @@ export const text = (max: number) =>
 		.string()
 		.max(max * 2)
 		.transform((s) => cleanText(s, max));
+
+/**
+ * What a player wrote, cleaned. More than `max` characters is refused: cut to
+ * size, the end of a long post was gone without a word.
+ */
+export const wholeText = (max: number) => {
+	const message = `Use at most ${max.toLocaleString("en-US")} characters.`;
+	return z
+		.string()
+		.max(max * 2, message)
+		.transform((s) => cleanText(s, max * 2))
+		.refine((s) => s.length <= max, { message });
+};

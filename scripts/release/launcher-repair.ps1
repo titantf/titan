@@ -147,7 +147,54 @@ Step uninstall 'the launcher comes off' {
 	& $remove '/S', '/CLEANTF2'
 	$took = Wait-For 90 $gone
 	Start-Sleep -Seconds 8
+	$stayed = Test-Path "$game\tf\custom\titan-mode-*"
 	Add-Note "silent with /CLEANTF2: the launcher is gone $took; in TF2: $(Get-Left $game); the player's own HUD: $(Test-Path $own)"
+	& $again
+
+	# Links to folders elsewhere (#3446): the link goes with the pack, what it
+	# points at is the player's.
+	$far = "$env:RUNNER_TEMP\far folder\mine.txt"
+	New-Item -ItemType Directory -Force (Split-Path $far) | Out-Null
+	Set-Content $far 'mine'
+	$null = Install-Pack 'mode-ff2'
+	$pack = "$game\tf\custom\titan-mode-ff2"
+	New-Item -ItemType Junction "$pack\linked" -Target (Split-Path $far) | Out-Null
+	$wasThere = (Test-Path "$pack\linked\mine.txt") -and (Test-Path "$pack\.titan-pack.json")
+	& $remove '/S', '/CLEANTF2'
+	$took = Wait-For 90 $gone
+	$null = Wait-For 30 { -not (Test-Path $pack) }
+	$packGone = -not (Test-Path $pack)
+	$kept = Test-Path $far
+	Add-Note "a link inside a pack (made: $wasThere): the launcher is gone $took; the pack is gone: $packGone; the files it points at stay: $kept"
+	& $again
+
+	$drive = New-Drive 'T' 1200
+	$folder = "$env:RUNNER_TEMP\tf2-far"
+	$hud = "$drive\custom\my hud\info.vdf"
+	New-Item -ItemType Directory -Force "$folder\tf", (Split-Path $hud) | Out-Null
+	Set-Content "$folder\tf\gameinfo.txt" "`"GameInfo`"`n{`n`tgame `"Team Fortress 2`"`n}"
+	Set-Content $hud 'mine'
+	New-Item -ItemType Junction "$folder\tf\custom" -Target "$drive\custom" | Out-Null
+	Use-Game $folder
+	$null = Install-Pack 'mode-dodgeball'
+	$linkedWasThere = Test-Path "$drive\custom\titan-mode-dodgeball\.titan-pack.json"
+	& $remove '/S', '/CLEANTF2'
+	$took = Wait-For 90 $gone
+	$linked = "$drive\custom\titan-mode-dodgeball"
+	$null = Wait-For 30 { -not (Test-Path $linked) }
+	$linkedGone = -not (Test-Path $linked)
+	$linkKept = (Get-Item "$folder\tf\custom" -Force -ErrorAction SilentlyContinue).LinkType -eq 'Junction'
+	$hudKept = Test-Path $hud
+	Add-Note "tf\custom is a link to another drive (pack there: $linkedWasThere): the launcher is gone $took; the pack is gone: $linkedGone; the link stays: $linkKept; the player's own HUD stays: $hudKept; there: $((Get-ChildItem "$drive\custom" -Force).Name -join ', '); left: $(Get-Left $folder)"
 	# The rest of the check reads the version of an installed launcher.
 	& $again
+	Use-Game $game
+
+	$wrong = @(
+		if ($stayed) { 'the packs are still in TF2 after /CLEANTF2' }
+		if (-not ($wasThere -and $linkedWasThere)) { 'a pack with a link was not there to begin with' }
+		if (-not ($packGone -and $linkedGone)) { 'a pack with a link is still there' }
+		if (-not ($kept -and $linkKept -and $hudKept)) { "something of the player's behind a link is gone" }
+	)
+	if ($wrong) { throw ($wrong -join '; ') }
 }

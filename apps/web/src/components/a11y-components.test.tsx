@@ -27,6 +27,7 @@ import { ariaSort, DataTable, statusText } from "@/components/stats/data-table";
 import { focusWasLost } from "@/hooks/use-refocus";
 
 const NATIVE_DISABLED = /\sdisabled=""/;
+const TALL_BUTTON = /<button class="[^"]*pointer-coarse:h-11/;
 const LOG_ROLE = /role="log"/;
 /** The whole of what is drawn is skipped by a screen reader. */
 const SKIPPED = /^<span[^>]*\saria-hidden="true"/;
@@ -177,6 +178,8 @@ describe("stats", () => {
 		);
 		expect(html).toContain('aria-sort="descending"');
 		expect(html).toContain('role="status"');
+		// A header that sorts is 44px high for a finger.
+		expect(html).toMatch(TALL_BUTTON);
 	});
 });
 

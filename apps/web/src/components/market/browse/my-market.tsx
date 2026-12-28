@@ -220,7 +220,7 @@ function MyListings({
 				</ul>
 			) : null}
 			<div className="px-2 pt-2 empty:hidden">
-				<LoadMore query={query} />
+				<LoadMore noun="listings" query={query} />
 			</div>
 		</Panel>
 	);

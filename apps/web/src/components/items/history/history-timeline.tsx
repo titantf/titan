@@ -126,7 +126,7 @@ export function HistoryTimeline({
 				</p>
 			) : null}
 			<div className="pt-2">
-				<LoadMore query={more} />
+				<LoadMore noun="events" query={more} />
 			</div>
 		</section>
 	);

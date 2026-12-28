@@ -58,21 +58,21 @@ export interface Artwork {
 export const ARTWORKS: readonly Artwork[] = [
 	{
 		alt: "Mercenaries in odd hats before a wall of fire, with a pumpkin-headed skeleton, a green ghost and a giant eyeball around them",
-		credit: "SFM by Sarah",
+		credit: "SFM by AstralFaif",
 		id: "halloween",
 		legacyId: 6200,
 		name: "Halloween",
 	},
 	{
 		alt: "A cinema full of mercenaries in 3D glasses and odd hats, one in a Santa hat in the middle",
-		credit: "SFM by Sarah",
+		credit: "SFM by AstralFaif",
 		id: "movie-night",
 		legacyId: 6210,
 		name: "Movie Night",
 	},
 	{
 		alt: "A crowd of mercenaries on the street at night under a full moon, with a megaphone and a banjo",
-		credit: "SFM by Sarah",
+		credit: "SFM by AstralFaif",
 		id: "gravel-pit-night",
 		legacyId: 6220,
 		name: "Gravel Pit Night",

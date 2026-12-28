@@ -35,12 +35,18 @@ void Sword_OnMapStart()
 	PrecacheSound(SWORD_SOUND);
 }
 
-void Sword_OnConfigsExecuted()
+/** Nobody has the sword: a new map, or a run that starts over with all its goals. */
+void Sword_TakeBack()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_bHasSword[client] = false;
 	}
+}
+
+void Sword_OnConfigsExecuted()
+{
+	Sword_TakeBack();
 	if (!g_bSword)
 	{
 		return;
@@ -191,7 +197,7 @@ Action Sword_Tick(Handle timer)
 		}
 		g_bHasSword[client] = true;
 		EmitSoundToClient(client, SWORD_SOUND);
-		Titan_PrintPlain(client, "\x07FFD700You took the sword!\x01 Your melee hits the boss harder for the rest of the map.");
+		Titan_PrintPlain(client, "\x07FFD700You took the sword!\x01 Your melee hits the boss harder for the rest of the mission.");
 		Sig_Fire("sword", client);
 	}
 	return Plugin_Continue;

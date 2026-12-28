@@ -25,6 +25,8 @@ import { playedMap } from "./session-map";
 
 const SLENDER = "slender-fortress";
 const MVM_MAP = /^mvm_/iu;
+/** The modes that run Attack on Teufort on a map of another mode. */
+const AOT_MODES = new Set(["attack-on-teufort", "mvm"]);
 const BOWLING_MAP = /^bowl_/iu;
 const TEAM = { blue: 3, red: 2 } as const;
 
@@ -47,7 +49,11 @@ export function modesOfMap(map: string): GameMode[] {
 	return best === 0 ? [] : GAME_MODES.filter((mode) => lengthOf(mode) === best);
 }
 
-/** Null where both teams play the round, or when the mode is not known. */
+/**
+ * Null where both teams play the round, or when the mode is not known. Also on a
+ * normal map of an MvM server: Attack on Teufort has the players on RED or on BLU
+ * there, and only the game server knows which (#3601).
+ */
 export function roundPlace({ map, tags }: GameServerAt): RoundPlace | null {
 	if (BOWLING_MAP.test(map)) {
 		return { other: "red", slender: false };
@@ -58,6 +64,9 @@ export function roundPlace({ map, tags }: GameServerAt): RoundPlace | null {
 	const tagged = serverModes(tags, map);
 	const modes = tagged.length > 0 ? tagged : modesOfMap(map);
 	if (modes.length === 0 || !modes.every((mode) => mode.redRound)) {
+		return null;
+	}
+	if (map && modes.some((mode) => AOT_MODES.has(mode.id))) {
 		return null;
 	}
 	return { other: "blue", slender: modes.every((mode) => mode.id === SLENDER) };

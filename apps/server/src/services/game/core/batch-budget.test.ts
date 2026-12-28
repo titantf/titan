@@ -222,6 +222,82 @@ describe("events:batch bounded requests (soak-batch-request-unbounded)", () => {
 		}
 	}, 60_000);
 
+	test("a player's own action does not wait for the batch in flight (#3468)", async () => {
+		const sim = await createSimServer(app);
+		const [a, b] = PLAYERS as [string, string];
+		sim.connect(a);
+		sim.connect(b);
+		await sim.heartbeat();
+		await sim.drain();
+		const { installId } = sim;
+		// The main batch is still being applied by another request.
+		await GameInstallModel.updateOne(
+			{ installId },
+			{
+				$set: {
+					batchLeaseId: "other",
+					batchLeaseUntil: new Date(Date.now() + 60_000),
+				},
+			}
+		);
+		const press = sim.emit("debug.testGrant", a, { cents: 1 });
+		const counters = sim.emit("debug.testGrant", b, { cents: 1 });
+		const pressed = await sim.postBatch({
+			...sim.batchBody([press]),
+			lane: "press",
+		});
+		expect(pressed.body?.results.map((r) => r.status)).toEqual(["applied"]);
+		expect(pressed.body?.config?.pressLane).toBe(true);
+		const waits = await sim.postBatch(sim.batchBody([counters]));
+		expect(waits.body?.results.map((r) => r.code)).toEqual([
+			"BATCH_IN_PROGRESS",
+		]);
+		// Its lease is free again, the other request keeps its own.
+		const install = await GameInstallModel.findOne({ installId }).lean();
+		expect(install).toMatchObject({
+			batchLeaseId: "other",
+			pressLeaseId: null,
+			pressLeaseUntil: null,
+		});
+	}, 30_000);
+
+	test("an overlapping copy of a press batch applies nothing", async () => {
+		const sim = await createSimServer(app);
+		const a = PLAYERS[0] as string;
+		sim.connect(a);
+		await sim.heartbeat();
+		await sim.drain();
+		await GameInstallModel.updateOne(
+			{ installId: sim.installId },
+			{ $set: { pressLeaseUntil: new Date(Date.now() + 60_000) } }
+		);
+		const row = sim.emit("debug.testGrant", a, { cents: 1 });
+		const copy = await sim.postBatch({
+			...sim.batchBody([row]),
+			lane: "press",
+		});
+		expect(copy.body?.results.map((r) => r.code)).toEqual([
+			"BATCH_IN_PROGRESS",
+		]);
+		// The same row in both lanes at once (a second try that came back in the
+		// other one) still counts once.
+		await GameInstallModel.updateOne(
+			{ installId: sim.installId },
+			{ $set: { pressLeaseUntil: null } }
+		);
+		const both = await Promise.all([
+			sim.postBatch({ ...sim.batchBody([row]), lane: "press" }),
+			sim.postBatch(sim.batchBody([row])),
+		]);
+		expect(both.map((r) => r.status)).toEqual([200, 200]);
+		await sim.drain();
+		expect(
+			await GameEventModel.countDocuments({ seq: row.seq, status: "applied" })
+		).toBe(1);
+		const profile = await ProfileModel.findOne({ steamId: a }).lean();
+		expect(profile?.credits).toBe(1);
+	}, 30_000);
+
 	test("no event starts once the request was aborted", async () => {
 		const sim = await createSimServer(app);
 		queue(sim);

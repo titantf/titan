@@ -2,7 +2,7 @@
 // (legacy hard-coded texts). DISPLAY ONLY: the server's reward kernel computes
 // every multiplier (economy domain). Inputs read here: cvars
 // `titan_xp_eventname` / `titan_gems_eventname` when they exist, the bootstrap
-// `boosts.dailyRaid.gamemode` (economy) and `sponsor.steamId` (server-admin).
+// `boosts.raid` (economy) and `sponsor.steamId` (server-admin).
 // The timed effects of the website's events (#381, #391, #392, #338) and the
 // weekend's item boxes come from titan-seasonal (natives of titan/seasonal.inc).
 
@@ -10,17 +10,18 @@
 #include <titan/seasonal>
 #define REQUIRE_PLUGIN
 
-static bool Events_Hour(int &hour)
+/**
+ * Hour and weekday (0 = Sunday) by the clock of the server's region, as the website pays the boosts (#4039).
+ * Never FormatTime(): the game machines run in UTC.
+ */
+static void Events_RegionTime(int &hour, int &weekday)
 {
-	char buffer[8];
-	FormatTime(buffer, sizeof(buffer), "%H", GetTime());
-	hour = StringToInt(buffer);
-	return true;
-}
-
-static void Events_Weekday(char[] out, int maxlen)
-{
-	FormatTime(out, maxlen, "%A", GetTime());
+	int offset, year, month, day, minute;
+	if (!g_bApi || !TitanAPI_GetServerInt("boosts.time.offsetSeconds", offset))
+	{
+		offset = 0;
+	}
+	Titan_UtcParts(GetTime() + offset, year, month, day, hour, minute, weekday);
 }
 
 static bool Events_HasTitanName(int client)
@@ -51,7 +52,16 @@ static bool Events_IsSponsor(int client)
 static bool Events_DailyRaid(char[] gamemode, int maxlen)
 {
 	gamemode[0] = '\0';
-	return g_bApi && TitanAPI_GetServerString("boosts.dailyRaid.gamemode", gamemode, maxlen) && gamemode[0] != '\0';
+	// The server also names today's raid where it is not on: `active` decides.
+	int active;
+	if (!g_bApi || !TitanAPI_GetServerInt("boosts.raid.active", active) || active == 0
+		|| !TitanAPI_GetServerString("boosts.raid.gamemode", gamemode, maxlen))
+	{
+		gamemode[0] = '\0';
+		return false;
+	}
+	TitanAPI_SanitizeRemoteText(gamemode, maxlen);
+	return gamemode[0] != '\0';
 }
 
 /** Supercharge tier by play time, servers before this one included (titan/supercharge.inc). */
@@ -174,10 +184,9 @@ static bool Events_PushEffects(EventCategory category, ArrayList labels, ArrayLi
 /** One line of at most TITAN_MENU_WIDTH characters per active boost/season for `client`, detail keys in `keys`. */
 void Events_BuildList(int client, EventCategory category, ArrayList labels, ArrayList keys)
 {
-	int hour;
-	Events_Hour(hour);
-	char weekday[16], text[128], value[64];
-	Events_Weekday(weekday, sizeof(weekday));
+	int hour, weekday;
+	Events_RegionTime(hour, weekday);
+	char text[128], value[64];
 	bool now = category == Category_HappeningNow;
 	bool upcoming = category == Category_Upcoming;
 	bool inactive = category == Category_Inactive;
@@ -235,8 +244,8 @@ void Events_BuildList(int client, EventCategory category, ArrayList labels, Arra
 	{
 		Events_Push(labels, keys, "Twilight 12-9 AM (4x XP, Gems)", "Twilight Hours");
 	}
-	bool friday = StrEqual(weekday, "Friday");
-	if (Events_InCategory(category, friday, StrEqual(weekday, "Thursday")))
+	bool friday = weekday == 5;
+	if (Events_InCategory(category, friday, weekday == 4))
 	{
 		Events_Push(labels, keys, "Double XP Friday (2x XP)", "Double XP Friday");
 		if (!inactive && Events_HasTitanName(client))
@@ -264,7 +273,7 @@ void Events_BuildList(int client, EventCategory category, ArrayList labels, Arra
 			Events_Push(labels, keys, text, "Supercharged XP");
 		}
 	}
-	bool weekend = StrEqual(weekday, "Saturday") || StrEqual(weekday, "Sunday");
+	bool weekend = weekday == 6 || weekday == 0;
 	if (Events_InCategory(category, weekend, friday))
 	{
 		Events_Push(labels, keys, "Weekend Gem Rush* (2x Gems)", "Weekend Gem Rush");
@@ -278,7 +287,7 @@ void Events_BuildList(int client, EventCategory category, ArrayList labels, Arra
 	{
 		Events_Push(labels, keys, "Titan Plus (2x Gems)", "Titan Plus");
 	}
-	if (Events_InCategory(category, StrEqual(weekday, "Monday"), StrEqual(weekday, "Sunday")))
+	if (Events_InCategory(category, weekday == 1, weekday == 0))
 	{
 		Events_Push(labels, keys, "Lucky Monday (2x Lucky Coins)", "Lucky Monday");
 	}

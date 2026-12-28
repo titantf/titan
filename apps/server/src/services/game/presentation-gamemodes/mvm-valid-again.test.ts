@@ -9,8 +9,11 @@ import {
 	test,
 } from "bun:test";
 import {
+	DELETED,
 	NovusMissionCompletionModel,
 	NovusWaveModel,
+	PostModel,
+	ProfileModel,
 	ServerLogModel,
 } from "@hype/db";
 
@@ -114,6 +117,53 @@ describe("a run that counts again", () => {
 			bonusXp: 0,
 			unranked: "settings",
 		});
+	});
+});
+
+describe("the post about a first finish", () => {
+	/** What the feed says A finished, by the ids of the missions. */
+	const toldOfA = async () => {
+		const profile = await ProfileModel.findOne({ steamId: A }).lean();
+		const posts = await PostModel.find({
+			authorId: profile?.userId,
+			deleted: DELETED.visible,
+			kind: "mission_done",
+		}).lean<{ payload: { things: { id: string }[] } }[]>();
+		return posts.flatMap(({ payload }) => payload.things.map(({ id }) => id));
+	};
+
+	test("goes with the run, and comes back with it", async () => {
+		const sim = await mvmServer(app);
+		const { id } = await finish(sim, "session-one");
+		expect(await toldOfA()).toEqual([RUN.popfile]);
+		await setValid(id, false);
+		expect(await toldOfA()).toEqual([]);
+		await setValid(id, true);
+		expect(await toldOfA()).toEqual([RUN.popfile]);
+	});
+
+	test("stays while another run of the mission counts", async () => {
+		const sim = await mvmServer(app);
+		const { id } = await finish(sim, "session-one");
+		await finish(sim, "session-two");
+		await setValid(id, false);
+		expect(await toldOfA()).toEqual([RUN.popfile]);
+		await setValid(id, true);
+		expect(await toldOfA()).toEqual([RUN.popfile]);
+	});
+
+	test("comes for a run that was invalid at its end, not for an unranked one", async () => {
+		const sim = await mvmServer(app);
+		const unranked = await finish(sim, "session-one", {
+			...INVALID,
+			unranked: "settings",
+		});
+		await setValid(unranked.id, true);
+		expect(await toldOfA()).toEqual([]);
+		const { id } = await finish(sim, "session-two", INVALID);
+		expect(await toldOfA()).toEqual([]);
+		await setValid(id, true);
+		expect(await toldOfA()).toEqual([RUN.popfile]);
 	});
 });
 

@@ -19,10 +19,17 @@ export function formatDuration(seconds: number): string {
 	return `${s}s`;
 }
 
+/** One decimal, never rounded down to 0: 0.04 -> "under 0.1", 1.24 -> "1.2". */
+export function tenths(value: number): string {
+	return value > 0 && value < 0.1
+		? "under 0.1"
+		: formatNumber(Math.round(value * 10) / 10);
+}
+
 /** Mean players: "18.5 players", never rounded down to 0 (#3177). */
 export function meanPlayers(players: number): string {
 	if (players > 0 && players < 0.1) {
-		return "under 0.1 players";
+		return `${tenths(players)} players`;
 	}
 	return countLabel(Math.round(players * 10) / 10, "player");
 }
@@ -122,6 +129,27 @@ const RECORD_TITLES: Record<string, { time: boolean; title: string }> = {
 	"longest-round": { time: true, title: "Longest round" },
 	"most-kills-life": { time: false, title: "Most kills in one life" },
 };
+
+const BOTH = new Set(["fastest-round", "longest-round"]);
+
+/**
+ * A map with one long enough round has it as its fastest and as its longest:
+ * one record then, not the same time twice.
+ */
+export function shownRecords<
+	T extends { at: string; kind: string; value: number },
+>(records: readonly T[]): (T & { title?: string })[] {
+	const [first, second] = records.filter((r) => BOTH.has(r.kind));
+	if (!(first && second) || first.at !== second.at) {
+		return [...records];
+	}
+	return records.flatMap((r) => {
+		if (r === second) {
+			return [];
+		}
+		return [r === first ? { ...r, title: "Fastest and longest round" } : r];
+	});
+}
 
 /** Title and value text of a record; unknown kinds get a readable title. */
 export function recordText(kind: string, value: number) {

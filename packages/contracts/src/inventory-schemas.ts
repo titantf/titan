@@ -40,6 +40,17 @@ export const chestReelSchema = z.object({
 	upgradeChancePct: z.number(),
 });
 
+/** Body of `POST /api/inventory/items/:id/sell`. */
+export const sellItemRequestSchema = z.object({
+	/**
+	 * The credits (cents) the seller was shown. When the shop pays less by now
+	 * the answer is 409 `PRICE_CHANGED` and nothing is sold; when it pays more,
+	 * the higher amount is paid.
+	 */
+	expectedPayout: z.number().int().nonnegative().optional(),
+});
+export type SellItemRequest = z.infer<typeof sellItemRequestSchema>;
+
 /** `POST /api/inventory/collection/:id/take-out`. */
 export const takeOutResultSchema = z.object({
 	id: z.string(),

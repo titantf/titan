@@ -5,6 +5,7 @@
 // draws: the list hands it what can be chosen and gets each choice back.
 
 import { Button } from "@hype/ui/components/button";
+import { keepFocusNear } from "@hype/ui/lib/focus-near";
 import { cn } from "@hype/ui/lib/utils";
 import { SlidersHorizontalIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -208,7 +209,10 @@ export function ClearFilters({ onClear }: { onClear: () => void }) {
 	return (
 		<button
 			className="rounded-full px-2.5 py-1 font-medium text-foreground hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-			onClick={onClear}
+			onClick={(event) => {
+				keepFocusNear(event);
+				onClear();
+			}}
 			type="button"
 		>
 			Clear filters
@@ -230,7 +234,15 @@ export function NoMatch({
 			<p className="mt-1 text-muted-foreground">
 				Try another word, or clear the filters to see everything again.
 			</p>
-			<Button className="mt-3" onClick={onClear} size="sm" variant="secondary">
+			<Button
+				className="mt-3"
+				onClick={(event) => {
+					keepFocusNear(event);
+					onClear();
+				}}
+				size="sm"
+				variant="secondary"
+			>
 				Clear filters
 			</Button>
 		</div>

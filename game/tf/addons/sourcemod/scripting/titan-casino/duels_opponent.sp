@@ -1,7 +1,16 @@
 // titan-casino duels: the challenge reaching the opponent. The create result
-// announces the duel and opens the opponent's 30 s menu (run away, or answer
-// with `casino.duel.accept`); the challenger's timer cancels an unanswered
-// challenge as "expired".
+// announces the duel and opens the opponent's 30 s panel. It opens by itself, so
+// it uses the keys 7, 8 and 0: 1 to 6 are weapon keys (#3918). Answer opens the
+// menu whose pick sends `casino.duel.accept`; the challenger's timer cancels an
+// unanswered challenge as "expired".
+
+#define DUEL_KEY_ANSWER 7
+#define DUEL_KEY_RUN    8
+
+/** What the challenger told this opponent: the side of the coin, or the claimed rps choice (0: nothing). */
+static int s_Told[MAXPLAYERS + 1];
+/** GetEngineTime() when the challenge to this opponent expires. */
+static float s_AnswerUntil[MAXPLAYERS + 1];
 
 void Duels_OnCreateResult(int challenger, TitanEventStatus status, const char[] code, JSONObject result)
 {
@@ -88,7 +97,9 @@ void Duels_OnCreateResult(int challenger, TitanEventStatus status, const char[] 
 	Casino_Chat(challenger, "%sThe challenge will expire in 30 seconds..", CASINO_GREY);
 	Casino_Chat(opponent, "%sThe challenge will expire in 30 seconds..", CASINO_GREY);
 
-	Duels_ShowOpponentMenu(opponent, challenger, coin, choice, bluff, amount);
+	s_Told[opponent] = coin ? choice : bluff;
+	s_AnswerUntil[opponent] = GetEngineTime() + DUEL_EXPIRE_SECONDS;
+	Duels_ShowChallenge(opponent);
 	Casino_SoundTo(challenger, SND_DUEL);
 	Casino_SoundTo(opponent, SND_DUEL);
 	Casino_ClearTimer(g_Duel[challenger].expireTimer);
@@ -96,25 +107,94 @@ void Duels_OnCreateResult(int challenger, TitanEventStatus status, const char[] 
 	Duels_ClearSetup(challenger);
 }
 
-static void Duels_ShowOpponentMenu(int opponent, int challenger, bool coin, int choice, int bluff, const char[] amount)
+/** What the opponent reads above the keys: who, for how much and what the challenger told them. */
+static void Duels_ChallengeText(int opponent, int challenger, char[] out, int maxlen)
 {
-	Menu menu = new Menu(Duels_OpponentHandler);
-	if (coin)
+	int told = s_Told[opponent];
+	char amount[40];
+	Duels_StakeText(g_Duel[opponent].stakeCoins, amount, sizeof(amount));
+	if (g_Duel[opponent].game == Duel_Coinflip)
 	{
-		Titan_MenuTitle(menu, "%N challenged you to a coinflip battle\nfor %s\n%N has chose %s!\n \n", challenger, amount, challenger, g_sCoinSideNames[choice]);
+		FormatEx(out, maxlen, "%N challenged you to a coinflip battle\nfor %s\n%N has chose %s!", challenger, amount, challenger, g_sCoinSideNames[told]);
 	}
-	else if (bluff > 0)
+	else if (told > 0)
 	{
-		Titan_MenuTitle(menu, "%N challenged you to a RPS battle\nfor %s\n%N has claimed that he chose %s!\nBut did he?\n \n", challenger, amount, challenger, g_sRpsUpper[bluff]);
+		FormatEx(out, maxlen, "%N challenged you to a RPS battle\nfor %s\n%N has claimed that he chose %s!\nBut did he?", challenger, amount, challenger, g_sRpsUpper[told]);
 	}
 	else
 	{
-		Titan_MenuTitle(menu, "%N challenged you to a RPS battle\nfor %s\n%N did not tell you what he chose.\n \n", challenger, amount, challenger);
+		FormatEx(out, maxlen, "%N challenged you to a RPS battle\nfor %s\n%N did not tell you what he chose.", challenger, amount, challenger);
 	}
-	menu.AddItem("withdraw", "Run Away (withdraw)");
-	if (coin)
+}
+
+/** The challenger of the open challenge to `client`, 0 when there is none left to answer. */
+static int Duels_ChallengerOf(int client)
+{
+	return g_Duel[client].role == Role_Opponent && !g_Duel[client].pending ? GetClientOfUserId(g_Duel[client].peerUserId) : 0;
+}
+
+/** The panel that opens by itself: Answer or Run Away, on keys that are not weapon keys. */
+static void Duels_ShowChallenge(int client)
+{
+	int challenger = Duels_ChallengerOf(client);
+	int left = RoundToFloor(s_AnswerUntil[client] - GetEngineTime());
+	if (challenger == 0 || left < 1)
 	{
-		int other = choice == 1 ? 2 : 1;
+		return;
+	}
+	char text[256];
+	Duels_ChallengeText(client, challenger, text, sizeof(text));
+	Panel panel = new Panel();
+	Titan_PanelTitle(panel, text);
+	panel.DrawText(" ");
+	panel.CurrentKey = DUEL_KEY_ANSWER;
+	panel.DrawItem("Answer");
+	panel.CurrentKey = DUEL_KEY_RUN;
+	panel.DrawItem("Run Away (withdraw)");
+	panel.DrawText(" ");
+	panel.CurrentKey = TITAN_MENU_KEY_EXIT;
+	panel.DrawItem("Close", ITEMDRAW_CONTROL);
+	panel.Send(client, Duels_ChallengeHandler, left);
+	delete panel;
+}
+
+public int Duels_ChallengeHandler(Menu menu, MenuAction action, int client, int key)
+{
+	if (action != MenuAction_Select || (key != DUEL_KEY_ANSWER && key != DUEL_KEY_RUN))
+	{
+		return 0;
+	}
+	int challenger = Duels_ChallengerOf(client);
+	if (challenger == 0)
+	{
+		Casino_Reply(client, "The opponent is no longer valid.");
+	}
+	else if (key == DUEL_KEY_RUN || !TitanArcade_CanPlay(client))
+	{
+		Duels_EmitCancel(client, "withdraw");
+	}
+	else
+	{
+		Duels_ShowAnswerMenu(client, challenger);
+	}
+	return 0;
+}
+
+static void Duels_ShowAnswerMenu(int opponent, int challenger)
+{
+	int left = RoundToFloor(s_AnswerUntil[opponent] - GetEngineTime());
+	if (left < 1)
+	{
+		return;
+	}
+	char text[256];
+	Duels_ChallengeText(opponent, challenger, text, sizeof(text));
+	Menu menu = new Menu(Duels_OpponentHandler);
+	Titan_MenuTitle(menu, "%s", text);
+	menu.AddItem("withdraw", "Run Away (withdraw)");
+	if (g_Duel[opponent].game == Duel_Coinflip)
+	{
+		int other = s_Told[opponent] == 1 ? 2 : 1;
 		menu.AddItem(g_sCoinSides[other], g_sCoinSideNames[other]);
 	}
 	else
@@ -122,7 +202,7 @@ static void Duels_ShowOpponentMenu(int opponent, int challenger, bool coin, int 
 		Duels_AddChoiceItems(menu, Duel_Rps, true);
 	}
 	menu.ExitBackButton = false;
-	menu.Display(opponent, RoundToFloor(DUEL_EXPIRE_SECONDS));
+	menu.Display(opponent, left);
 }
 
 public int Duels_OpponentHandler(Menu menu, MenuAction action, int client, int param)
@@ -138,8 +218,8 @@ public int Duels_OpponentHandler(Menu menu, MenuAction action, int client, int p
 	}
 	char info[16];
 	menu.GetItem(param, info, sizeof(info));
-	int challenger = GetClientOfUserId(g_Duel[client].peerUserId);
-	if (g_Duel[client].role != Role_Opponent || challenger == 0 || g_Duel[client].pending)
+	int challenger = Duels_ChallengerOf(client);
+	if (challenger == 0)
 	{
 		Casino_Reply(client, "The opponent is no longer valid.");
 		return 0;
@@ -152,6 +232,7 @@ public int Duels_OpponentHandler(Menu menu, MenuAction action, int client, int p
 	char challengerSteamId[32];
 	if (!TitanAPI_GetSteamId64(challenger, challengerSteamId, sizeof(challengerSteamId)) || !Casino_RequireOnline(client))
 	{
+		Duels_ShowChallenge(client);
 		return 0;
 	}
 	JSONObject payload = new JSONObject();
@@ -166,8 +247,24 @@ public int Duels_OpponentHandler(Menu menu, MenuAction action, int client, int p
 		// Instant feedback; the server settles the duel and the result shows who won.
 		Casino_Reply(client, "Accepting the battle…");
 	}
+	else
+	{
+		Duels_ShowChallenge(client);
+	}
 	delete payload;
 	return 0;
+}
+
+/** The server refused the answer: the player may answer again, or the challenge ends when its time ran out meanwhile. */
+void Duels_OnAnswerRefused(int client)
+{
+	int challenger = Duels_ChallengerOf(client);
+	if (challenger > 0 && g_Duel[challenger].expireTimer == null)
+	{
+		Duels_EmitCancel(challenger, "expired");
+		return;
+	}
+	Duels_ShowChallenge(client);
 }
 
 public Action Timer_DuelExpire(Handle timer, int userId)

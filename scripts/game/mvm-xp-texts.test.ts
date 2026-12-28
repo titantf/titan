@@ -26,6 +26,9 @@ const VOTES = /"(Turn Fast mode on\?[^"]*)"/gu;
 /** The first thing the end of a round asks (Event_ProgressionRoundWin). */
 const ROUND_LEAST =
 	/void Event_ProgressionRoundWin\([^)]*\)\s*\{\s*if \(Round_Seconds\(\) < ([\d.]+)\)/u;
+/** A win against nobody asks whether the mode turns the losers into zombies. */
+const NOBODY_BEATEN =
+	/emptyLoser = [^;]*Economy_NobodyBeaten\([^;]*Gamemode_IsZombie\(\)\);/u;
 const MISSIONS_A_DAY = /\bmissionCompleted: \{[^}]*?\bperDay: (\d+),/u;
 
 function found(pattern: RegExp, source: string): number {
@@ -90,9 +93,10 @@ describe("the guide's Base XP", () => {
 
 	test("which rounds pay nothing", () => {
 		expect(baseXp).toContain(
-			`A round shorter than **${found(ROUND_LEAST, progression)} seconds** pays no XP for the round. Neither does a win against an empty team, except in Slender Fortress.`
+			`A round shorter than **${found(ROUND_LEAST, progression)} seconds** pays no XP for the round. Neither does a win against an empty team, except in Slender Fortress and in zombie modes, where the last human joins the zombies.`
 		);
 		expect(progression).toContain("if (mvm || (emptyLoser && !slender))");
+		expect(progression).toMatch(NOBODY_BEATEN);
 	});
 
 	test("the daily limit of the mission's own XP", () => {

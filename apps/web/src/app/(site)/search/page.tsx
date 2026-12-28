@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { SearchView } from "@/components/core/search-view";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
 import { NOINDEX, pageMetadata } from "@/lib/seo";
 
 const ABOUT =
@@ -20,13 +21,13 @@ export const metadata: Metadata = {
 export default async function SearchPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ q?: string }>;
+	searchParams: Promise<PageSearchParams>;
 }) {
-	const { q } = await searchParams;
+	const q = searchQueryOf(await searchParams);
 	return (
 		<PageContainer>
 			<PageHeader description={ABOUT} title="Search" />
-			<SearchView initialQuery={(q ?? "").slice(0, 64)} />
+			<SearchView initialQuery={q.slice(0, 64)} />
 		</PageContainer>
 	);
 }

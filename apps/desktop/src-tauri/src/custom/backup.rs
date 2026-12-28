@@ -8,9 +8,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
-use self::restore::restore_blocking;
+use self::restore::{restore_blocking, MAX_ENTRIES};
 use super::archive;
-use crate::error::AppResult;
+use crate::content::manifest::{is_valid_key, PACK_PREFIX, STATE_FILE};
+use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::steam::running;
 use crate::tf2::{Tf2Install, CUSTOM_DIR, DISABLED_DIR};
@@ -54,20 +55,59 @@ fn backups_dir(app: &AppHandle) -> AppResult<PathBuf> {
     Ok(crate::portable::data_dir(app)?.join("backups"))
 }
 
-fn collect(tf_dir: &Path, include_titan: bool) -> Vec<(PathBuf, String)> {
+/// One of Titan's packs: the launcher can download it again. A folder of the
+/// player that is only named like one has no record in it. A stopped update can
+/// leave one set aside (`fsutil::beside`).
+fn is_titan_pack(entry: &walkdir::DirEntry) -> bool {
+    let name = entry.file_name().to_string_lossy();
+    let aside = name.strip_prefix(".titan-old-").or_else(|| name.strip_prefix(".titan-new-"));
+    aside.unwrap_or(&name).strip_prefix(PACK_PREFIX).is_some_and(is_valid_key)
+        && entry.path().join(STATE_FILE).is_file()
+}
+
+/// Whether a link points at a folder that holds TF2's own folders (`tf`, a
+/// whole drive): that is the game, not something the player installed.
+fn holds_tf2(link: &Path, tf2: &[PathBuf]) -> bool {
+    std::fs::canonicalize(link).is_ok_and(|target| tf2.iter().any(|dir| dir.starts_with(&target)))
+}
+
+/// The files of the custom folders, with their names in the zip. Linked folders
+/// count like normal ones, as the game sees them; a loop ends where it starts.
+fn collect(tf_dir: &Path, include_titan: bool) -> AppResult<Vec<(PathBuf, String)>> {
+    let own: Vec<PathBuf> = [tf_dir.to_path_buf(), tf_dir.join(CUSTOM_DIR), tf_dir.join(DISABLED_DIR)]
+        .iter()
+        .filter_map(|dir| std::fs::canonicalize(dir).ok())
+        .collect();
     let mut out = Vec::new();
+    let mut seen = 0usize;
     for top in [CUSTOM_DIR, DISABLED_DIR] {
-        let root = tf_dir.join(top);
-        for entry in walkdir::WalkDir::new(&root)
-            .follow_links(false)
-            .into_iter()
-            .filter_entry(|e| {
-                include_titan
-                    || e.depth() != 1
-                    || !e.file_name().to_string_lossy().starts_with(crate::content::manifest::PACK_PREFIX)
-            })
-            .filter_map(Result::ok)
-        {
+        let walk = walkdir::WalkDir::new(tf_dir.join(top)).follow_links(true).into_iter().filter_entry(|e| {
+            if e.depth() == 1 && !include_titan && is_titan_pack(e) {
+                return false;
+            }
+            let skip = e.depth() > 0 && e.path_is_symlink() && e.file_type().is_dir() && holds_tf2(e.path(), &own);
+            if skip {
+                log::warn!("backup: {} links to TF2's own folder, left out", e.path().display());
+            }
+            !skip
+        });
+        for entry in walk {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(e) => {
+                    if e.depth() > 0 {
+                        log::warn!("backup: left out: {e}");
+                    }
+                    continue;
+                }
+            };
+            // Links can make a small folder endless, and a restore refuses more.
+            seen += 1;
+            if seen >= MAX_ENTRIES {
+                return Err(AppError::invalid(
+                    "Your custom folders hold too many files for a backup. Folders they link to count too.",
+                ));
+            }
             if !entry.file_type().is_file() {
                 continue;
             }
@@ -81,7 +121,7 @@ fn collect(tf_dir: &Path, include_titan: bool) -> Vec<(PathBuf, String)> {
             }
         }
     }
-    out
+    Ok(out)
 }
 
 fn write_zip(
@@ -90,7 +130,7 @@ fn write_zip(
     include_titan: bool,
     progress: impl Fn(u64, u64),
 ) -> AppResult<u64> {
-    let files = collect(&tf2.tf_dir, include_titan);
+    let files = collect(&tf2.tf_dir, include_titan)?;
     let total = files.len() as u64;
     let marker = serde_json::json!({
         "app": "titan-desktop",

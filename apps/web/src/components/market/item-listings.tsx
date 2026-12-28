@@ -180,7 +180,7 @@ export function ItemListings({
 				}
 				extra={first?.stopped ? undefined : extra}
 				item={item}
-				listFooter={<LoadMore query={query} />}
+				listFooter={<LoadMore noun="listings" query={query} />}
 				listings={listingsBlock}
 				listRef={listRef}
 				market={{
@@ -210,7 +210,7 @@ export function ItemListings({
 							trades.query.refetch();
 						},
 					},
-					tradesFooter: <LoadMore query={trades.query} />,
+					tradesFooter: <LoadMore noun="listings" query={trades.query} />,
 					viewerState: market.viewer.data,
 				}}
 				onBuy={(listing) =>

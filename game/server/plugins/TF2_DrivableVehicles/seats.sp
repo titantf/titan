@@ -1,14 +1,21 @@
 // Seats: finding, taking and leaving one, spawning a vehicle, and where players stand.
 
+/** What stops a player of either team, so nobody gets out through the door of a spawn room. */
+#define WAY_OUT_MASK (MASK_PLAYERSOLID | CONTENTS_TEAM1 | CONTENTS_TEAM2)
+
+/** Places beside a vehicle: the cars reach 38 to 55 units to the side, 69 to 123 to the front and back. */
+static const float g_fWayOutReach[] = { 90.0, 125.0, 160.0 };
+static const float g_fWayOutTurn[] = { 0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0 };
+
 /** A player on foot: out of a vehicle they are stuck in, and into a free seat close by with duck + special attack. */
 void LookForSeat(int client, int buttons)
 {
 	float fOrigin[3];
 	GetClientAbsOrigin(client, fOrigin);
 
-	if (TF2_IsPlayerStuckInVehicle(client, fOrigin))
+	int iAround = VehicleAroundPlayer(client, fOrigin);
+	if (iAround != -1 && FindWayOut(client, iAround, fOrigin))
 	{
-		fOrigin[2] += 10.0;
 		TeleportEntity(client, fOrigin, NULL_VECTOR, NULL_VECTOR);
 	}
 
@@ -161,6 +168,10 @@ void TF2_SetClientLeaveSeat(int client)
 	if (iVehicle > MaxClients && iVehicle < MAX_HOOK_ENTITIES)
 	{
 		g_iVehicleData[iVehicle][g_iPlayerInVehicle[client][0]] = 0;
+		if (g_iPlayerInVehicle[client][0] == 1)
+		{
+			StopVehicleSounds(iVehicle);
+		}
 	}
 	int iSeat = EntRefToEntIndex(g_iPlayerInVehicle[client][2]);
 	ClearSeat(client);
@@ -193,18 +204,80 @@ void ClearSeat(int client)
 	g_iPlayerInVehicle[client][2] = INVALID_ENT_REFERENCE;
 }
 
-bool TF2_IsPlayerStuckInVehicle(int client, const float fOrigin[3])
+/** The vehicle this player stands in, or -1. Only vehicles are asked: a trace that starts in a wall names the wall. */
+int VehicleAroundPlayer(int client, const float fOrigin[3])
 {
 	float fMin[3], fMax[3];
 	GetClientMins(client, fMin);
 	GetClientMaxs(client, fMax);
-	TR_TraceHullFilter(fOrigin, fOrigin, fMin, fMax, MASK_PLAYERSOLID, Filter_NoPlayers);
-	return TF2_IsEntityVehicle(TR_GetEntityIndex());
+	Handle hTrace = TR_TraceHullFilterEx(fOrigin, fOrigin, fMin, fMax, MASK_PLAYERSOLID, Filter_VehiclesOnly, _, TRACE_ENTITIES_ONLY);
+	int iVehicle = TR_DidHit(hTrace) ? TR_GetEntityIndex(hTrace) : -1;
+	delete hTrace;
+	return TF2_IsEntityVehicle(iVehicle) ? iVehicle : -1;
 }
 
-public bool Filter_NoPlayers(int entity, int contentsMask)
+public bool Filter_VehiclesOnly(int entity, int contentsMask, any data)
 {
-	return entity > MaxClients;
+	return TF2_IsEntityVehicle(entity);
+}
+
+/**
+ * The next step out of the vehicle, in `fSpot`: a bit up while there is room, else a free place beside it that no wall
+ * separates from it, on the player's own side first. False when there is none.
+ */
+bool FindWayOut(int client, int iVehicle, float fSpot[3])
+{
+	float fMin[3], fMax[3], fTry[3];
+	GetClientMins(client, fMin);
+	GetClientMaxs(client, fMax);
+
+	fTry = fSpot;
+	fTry[2] += 10.0;
+	if (IsRoomForPlayer(fTry, fMin, fMax, Filter_NoPlayersNor, iVehicle))
+	{
+		fSpot = fTry;
+		return true;
+	}
+
+	float fCentre[3], fSide[3], fAngle[3], fForward[3], fChest[3];
+	GetEntPropVector(iVehicle, Prop_Send, "m_vecOrigin", fCentre);
+	MakeVectorFromPoints(fCentre, fSpot, fSide);
+	float fYaw = RadToDeg(ArcTangent2(fSide[1], fSide[0]));
+	for (int iReach = 0; iReach < sizeof(g_fWayOutReach); iReach++)
+	{
+		for (int iTurn = 0; iTurn < sizeof(g_fWayOutTurn); iTurn++)
+		{
+			fAngle[1] = fYaw + g_fWayOutTurn[iTurn];
+			GetAngleVectors(fAngle, fForward, NULL_VECTOR, NULL_VECTOR);
+			ScaleVector(fForward, g_fWayOutReach[iReach]);
+			AddVectors(fCentre, fForward, fTry);
+			fChest = fTry;
+			fChest[2] += fMax[2] * 0.5;
+			Handle hTrace = TR_TraceRayFilterEx(fCentre, fChest, WAY_OUT_MASK, RayType_EndPoint, Filter_NoPlayersNor, iVehicle);
+			bool bWall = TR_DidHit(hTrace);
+			delete hTrace;
+			if (!bWall && IsRoomForPlayer(fTry, fMin, fMax, Filter_NotSelf, client))
+			{
+				fSpot = fTry;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+bool IsRoomForPlayer(const float fSpot[3], const float fMin[3], const float fMax[3], TraceEntityFilter filter, any data)
+{
+	Handle hTrace = TR_TraceHullFilterEx(fSpot, fSpot, fMin, fMax, WAY_OUT_MASK, filter, data);
+	bool bRoom = !TR_DidHit(hTrace);
+	delete hTrace;
+	return bRoom;
+}
+
+/** Walls, props and brushes, but no player and not the vehicle in `data`. */
+public bool Filter_NoPlayersNor(int entity, int contentsMask, any data)
+{
+	return (entity <= 0 || entity > MaxClients) && entity != data;
 }
 
 /** The point `fDistance` units along `fAngle`, or the wall before it. */

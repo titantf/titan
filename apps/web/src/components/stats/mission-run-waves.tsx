@@ -13,7 +13,7 @@ import {
 } from "@hype/contracts/mission-runs";
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { countLabel, formatNumberFull } from "@/lib/format";
 
@@ -27,6 +27,10 @@ import {
 	missionTime,
 	wavesThere,
 } from "./mission-times";
+
+/** On a tablet: three in a row when four would leave one or two alone. */
+const tabletColumns = (count: number) =>
+	count % 4 === 1 || count === 6 ? "sm:grid-cols-3" : "sm:grid-cols-4";
 
 /** Side by side on a wide page, so the numbers of a team line up. */
 const COLUMNS: Record<number, string> = {
@@ -49,7 +53,8 @@ function Numbers({
 	return (
 		<dl
 			className={cn(
-				"grid flex-1 grid-cols-3 gap-x-4 gap-y-2 sm:grid-cols-4",
+				"grid flex-1 grid-cols-3 gap-x-4 gap-y-2",
+				tabletColumns(recorded.length),
 				COLUMNS[recorded.length]
 			)}
 		>
@@ -224,6 +229,10 @@ function namesOf(
 		.join(", ");
 }
 
+/**
+ * One wave. What it holds is drawn when it is first opened: all tries of a
+ * long run with everybody in them are tens of thousands of elements.
+ */
 function Wave({
 	cards,
 	me,
@@ -235,9 +244,25 @@ function Wave({
 	played: PlayedWave;
 	recorded: MissionRunStat[];
 }) {
+	const details = useRef<HTMLDetailsElement>(null);
+	const [drawn, setDrawn] = useState(false);
+	// One opened before the page was ready told nobody.
+	useEffect(() => {
+		if (details.current?.open) {
+			setDrawn(true);
+		}
+	}, []);
 	return (
 		<li className="overflow-hidden rounded-lg bg-card">
-			<details className="group">
+			<details
+				className="group"
+				onToggle={(event) => {
+					if (event.currentTarget.open) {
+						setDrawn(true);
+					}
+				}}
+				ref={details}
+			>
 				<summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 outline-none hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
 					<span className="min-w-0 flex-1">
 						<span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -265,22 +290,24 @@ function Wave({
 						className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
 					/>
 				</summary>
-				<div className="divide-y divide-border border-border/60 border-t">
-					{tries.map((one, index) => (
-						<Try
-							cards={cards}
-							key={one.playedAt}
-							me={me}
-							one={one}
-							recorded={recorded}
-							title={
-								tries.length > 1
-									? `Try ${index + 1}, ${one.won ? "won" : "lost"}`
-									: null
-							}
-						/>
-					))}
-				</div>
+				{drawn ? (
+					<div className="divide-y divide-border border-border/60 border-t">
+						{tries.map((one, index) => (
+							<Try
+								cards={cards}
+								key={one.playedAt}
+								me={me}
+								one={one}
+								recorded={recorded}
+								title={
+									tries.length > 1
+										? `Try ${index + 1}, ${one.won ? "won" : "lost"}`
+										: null
+								}
+							/>
+						))}
+					</div>
+				) : null}
 			</details>
 		</li>
 	);

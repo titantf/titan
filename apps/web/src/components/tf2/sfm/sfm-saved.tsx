@@ -119,7 +119,7 @@ function Group({
 					);
 				})}
 			</ul>
-			<LoadMore query={more} />
+			<LoadMore noun="loadouts" query={more} />
 		</section>
 	);
 }

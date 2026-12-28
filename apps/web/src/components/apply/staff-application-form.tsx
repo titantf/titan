@@ -283,46 +283,49 @@ export function StaffApplicationForm({
 			) : null}
 
 			{candidacy ? (
-				<FieldSet className="rounded-2xl bg-tint p-4 sm:p-5">
-					<FieldLegend>Your public pitch</FieldLegend>
-					<FieldDescription>
-						Players read this on the candidates board and can back you for{" "}
-						{SUPPORT_RULES.windowDays} days. Everything below it stays private
-						between you and staff.
-					</FieldDescription>
-					<FieldGroup>
-						<Field orientation="horizontal">
-							<Switch
-								checked={listed}
-								id="app-listed"
-								onCheckedChange={(v) => setListed(v === true)}
-							/>
-							<FieldLabel className="font-normal" htmlFor="app-listed">
-								List me on the candidates board
-							</FieldLabel>
-						</Field>
-						{listed ? (
-							<Field>
-								<FieldLabel htmlFor="app-pitch">
-									Why should players back you?
-								</FieldLabel>
-								<Textarea
-									id="app-pitch"
-									maxLength={PITCH_MAX}
-									onChange={(e) => setPitch(e.target.value)}
-									placeholder={`Who you are, where you play, and what you'd do as ${withArticle(title)}.`}
-									required
-									rows={4}
-									value={pitch}
+				// Not on the fieldset: browsers put its legend on the edge.
+				<div className="rounded-2xl bg-tint p-4 sm:p-5">
+					<FieldSet>
+						<FieldLegend>Your public pitch</FieldLegend>
+						<FieldDescription>
+							Players read this on the candidates board and can back you for{" "}
+							{SUPPORT_RULES.windowDays} days. Everything below it stays private
+							between you and staff.
+						</FieldDescription>
+						<FieldGroup>
+							<Field orientation="horizontal">
+								<Switch
+									checked={listed}
+									id="app-listed"
+									onCheckedChange={(v) => setListed(v === true)}
 								/>
-								<FieldDescription>
-									{pitch.length}/{PITCH_MAX}. No contact details: this is
-									public.
-								</FieldDescription>
+								<FieldLabel className="font-normal" htmlFor="app-listed">
+									List me on the candidates board
+								</FieldLabel>
 							</Field>
-						) : null}
-					</FieldGroup>
-				</FieldSet>
+							{listed ? (
+								<Field>
+									<FieldLabel htmlFor="app-pitch">
+										Why should players back you?
+									</FieldLabel>
+									<Textarea
+										id="app-pitch"
+										maxLength={PITCH_MAX}
+										onChange={(e) => setPitch(e.target.value)}
+										placeholder={`Who you are, where you play, and what you'd do as ${withArticle(title)}.`}
+										required
+										rows={4}
+										value={pitch}
+									/>
+									<FieldDescription>
+										{pitch.length}/{PITCH_MAX}. No contact details: this is
+										public.
+									</FieldDescription>
+								</Field>
+							) : null}
+						</FieldGroup>
+					</FieldSet>
+				</div>
 			) : null}
 
 			{APPLICATION_QUESTIONS[position].map((section) => (

@@ -214,7 +214,7 @@ static void Powers_KritzTick(int client, int ticks)
 			continue;
 		}
 		int health = GetClientHealth(robot);
-		int maxHealth = GetEntProp(robot, Prop_Data, "m_iMaxHealth");
+		int maxHealth = HitGuard_MaxHealth(robot); // the prop of the robot itself is only its class health (#3372)
 		if (health < maxHealth)
 		{
 			SetEntityHealth(robot, health + POWERS_KRITZ_HEAL < maxHealth ? health + POWERS_KRITZ_HEAL : maxHealth);

@@ -18,6 +18,12 @@
 // API opens a `rolesCheckSkipped` alert for staff. The API only sends the
 // flags meant for this server (a grant limited to other servers gives none).
 //
+// Late is not failed (#4174): while the API is online, a join can be faster
+// than the live answer (the API answers NOT_PRESENT until it knows the player's
+// session). Then the section is asked for again, its flags are applied when
+// they come, and staff hear of it only after ROLES_LATE_SECONDS without one
+// (late.sp).
+//
 // No root tier (#1312): admins and root get every flag but root (a-t) from the
 // API and the titan-admins group; a `z` from anywhere is never applied here.
 // `sm_adminflags` lists each admin's flags and the commands that still need
@@ -28,6 +34,9 @@
 
 bool g_bRolesPending[MAXPLAYERS + 1];
 bool g_bRolesSkipLogged[MAXPLAYERS + 1];
+/** Joined before the live answer; Timer_RolesLate looks for it. */
+bool g_bRolesLate[MAXPLAYERS + 1];
+int g_iRolesLateLooks[MAXPLAYERS + 1];
 float g_flRolesSince[MAXPLAYERS + 1];
 AdminId g_RolesAdmin[MAXPLAYERS + 1] = { INVALID_ADMIN_ID, ... };
 
@@ -41,12 +50,14 @@ void Roles_Reset(int client)
 {
 	g_bRolesPending[client] = false;
 	g_bRolesSkipLogged[client] = false;
+	g_bRolesLate[client] = false;
+	g_iRolesLateLooks[client] = 0;
 	g_flRolesSince[client] = 0.0;
 	// Temp admins are freed by SourceMod on disconnect.
 	g_RolesAdmin[client] = INVALID_ADMIN_ID;
 }
 
-static bool Roles_Available(int client)
+bool Roles_Available(int client)
 {
 	char role[16];
 	return g_bApi && TitanAPI_IsPlayerLoaded(client) && TitanAPI_GetString(client, "roles.siteRole", role, sizeof(role));
@@ -139,64 +150,6 @@ static void Roles_Finish(int client)
 	}
 	Roles_CheckLive(client);
 	NotifyPostAdminCheck(client);
-}
-
-/** Joined without a live `roles` section: log it once with the reason (cached flags stay). */
-static void Roles_CheckLive(int client)
-{
-	if (g_bRolesSkipLogged[client] || Bans_Restricted(client))
-	{
-		return;
-	}
-	char error[64];
-	JSONObject section = view_as<JSONObject>(TitanAPI_GetJSON(client, "roles"));
-	if (section != null)
-	{
-		if (section.HasKey("error"))
-		{
-			section.GetString("error", error, sizeof(error));
-		}
-		bool live = !section.HasKey("error");
-		delete section;
-		if (live)
-		{
-			return;
-		}
-	}
-	else if (TitanAPI_GetState() == TitanApi_Online && TitanAPI_IsPlayerFromCache(client))
-	{
-		return; // joined on the cached copy; the live answer is on its way
-	}
-	char reason[96];
-	if (error[0] != '\0')
-	{
-		strcopy(reason, sizeof(reason), error);
-	}
-	else
-	{
-		switch (TitanAPI_GetState())
-		{
-			case TitanApi_Degraded: strcopy(reason, sizeof(reason), "API unreachable (timeout or 5xx)");
-			case TitanApi_Misconfigured: strcopy(reason, sizeof(reason), "API refused the server (401/403)");
-			case TitanApi_Starting: strcopy(reason, sizeof(reason), "API not answered yet");
-			default: strcopy(reason, sizeof(reason), "section missing");
-		}
-	}
-	StrCat(reason, sizeof(reason), Roles_Available(client) ? ", cached flags kept" : ", no cached flags");
-	g_bRolesSkipLogged[client] = true;
-	LogMessage("rolesCheckSkipped: %L joined without a live roles answer (%s)", client, reason);
-	if (!Admin_CanEmit())
-	{
-		return;
-	}
-	char name[MAX_NAME_LENGTH];
-	GetClientName(client, name, sizeof(name));
-	JSONObject payload = new JSONObject();
-	payload.SetString("kind", "rolesCheckSkipped");
-	payload.SetString("message", reason);
-	payload.SetString("name", name);
-	TitanAPI_Emit(client, TITAN_EV_ADMIN_LOG, payload, TITAN_EV_ADMIN_LOG_FLAGS);
-	delete payload;
 }
 
 #define OWNERS_GROUP "titan-owners" // game/server/setup-admins.sh

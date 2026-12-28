@@ -51,6 +51,7 @@ describe("sums and totals", () => {
 			kills: 8,
 			roundSeconds: 900,
 			rounds: 3,
+			untimedRounds: 0,
 			wins: { blu: 1, red: 1, stalemate: 1 },
 		});
 		expect(sumEvents(rows, "2026-11-07").rounds).toBe(1);
@@ -85,6 +86,14 @@ describe("sums and totals", () => {
 			mapTotals(sumEvents([]), { peak: 0, seconds: 0 }, NO_JOINS)
 				.roundSecondsAvg
 		).toBe(0);
+		// Three of these four rounds ended without a length.
+		const some = [
+			{ day: "2026-12-14", roundSeconds: 94, rounds: 4, untimedRounds: 3 },
+		];
+		expect(
+			mapTotals(sumEvents(some), { peak: 0, seconds: 0 }, NO_JOINS)
+				.roundSecondsAvg
+		).toBe(94);
 	});
 });
 

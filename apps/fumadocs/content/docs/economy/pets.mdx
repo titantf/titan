@@ -1,6 +1,6 @@
 ---
 title: Pets
-description: Hatch a pet from an egg, feed it, wear it for its perks, give it a title, breed it and trade it. The odds, Unusual effects, titles, foods, levels and perks, the pet book, the pet leaderboards and Pet Week.
+description: Hatch a pet from an egg, feed it, wear it for its perks, give it a title, breed it and trade it. The odds, Unusual effects, titles, foods, levels and perks, the Petdex, the pet leaderboards and Pet Week.
 ---
 
 A pet is an item in your <SiteLink href="/inventory">inventory</SiteLink>. It follows you
@@ -46,6 +46,8 @@ Also rolled with each pet:
 - **A gender**: female in 50% of the hatches, male in the others.
 - **One perk** or two.
 - **A personality**: calm, playful, shy, brave, lazy or curious.
+- **Attack, Defence and Health**: 1 to 15 each, on top of the [battle stats](#battle-stats) of its
+  species.
 - **A size**, most often close to 100%. Most species stay between 80% and 125%.
 - **A colour** in 50% of the hatches, if the species can be coloured.
 - **Another skin** in 35% of the hatches, if the species has more than one.
@@ -148,6 +150,61 @@ or Mythic egg.
 
 You can trade, list, gift and wrap eggs like other items.
 
+### In chests
+
+A [rarity chest](/docs/economy/chests#rarity-chests) made since **29 December 2026** can give an egg in
+place of its item. The rarer the chest, the better the egg:
+
+| Chest | An egg | Common | Uncommon | Rare | Epic | Legendary | Mythic |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Common** | 1 in 200 | 62% | 25% | 9.5% | 2.8% | 0.6% | 0.1% |
+| **Uncommon** | 1 in 200 | 55% | 29% | 11.5% | 3.6% | 0.8% | 0.1% |
+| **Rare** | 1 in 200 | 45% | 31% | 16.5% | 5.8% | 1.4% | 0.3% |
+| **Epic** | 1 in 200 | 35% | 32% | 21% | 9% | 2.4% | 0.6% |
+| **Legendary** | 1 in 200 | 20% | 30% | 28% | 16% | 4.8% | 1.2% |
+
+These eggs do not count for the 3 a day. Chests made before that day give no egg, and themed chests
+and Time Capsules never do.
+
+## Stray pets
+
+Now and then a pet without an owner turns up on a game server, at a safe spot away from the
+spawn rooms and the objectives. It stays for **4 minutes**. A chat line tells you when one is
+near, with its species and rarity.
+
+Walk up to it and press your use key to give it one food. Each meal may win it over, and its
+favourite food counts double:
+
+| Rarity | One meal wins it over | Runs off after a failed meal |
+| --- | --- | --- |
+| Common | 60% | 0% |
+| Uncommon | 45% | 0% |
+| Rare | 30% | 10% |
+| Epic | 20% | 15% |
+| Legendary | 12% | 20% |
+| Mythic | 8% | 25% |
+
+Everyone on the server can try for the same pet, and the first one who wins it over keeps it.
+You can win over **2 pets a day**. The day starts at 00:00 UTC.
+
+A server gets one stray after **3 to 9 hours** of active play, added up over all its players.
+Standing idle does not count, and there is never more than one on a server. Most strays are
+Common: 70% are Common, 22% Uncommon, 6.5% Rare, 1.2% Epic, 0.2% Legendary and 0.1% Mythic.
+Some species turn up only on their own maps, such as robots in Mann vs. Machine and ghosts on
+Halloween maps. The [Petdex](#the-petdex) shows where, and where each species was seen last.
+There are no strays in Slender Fortress, on idle servers and on community servers.
+
+## Releasing a pet
+
+Open a pet in your inventory and press **Release** to let it go for good. It keeps its name,
+level and family, and turns up on a random game server later. Whoever wins it over first keeps
+it, and that can be you. While released pets wait for a home, one stray in **3** is one of them.
+A released pet never runs off, and it can turn up on any map.
+
+You can't release a pet that you wear in a loadout, that rests from a litter, that is one of
+your favourites, or that is listed, in a trade or on hold. A pet you adopted before pets were
+items stays with you too.
+
 ## Gender and age
 
 Every pet is **female** (♀) or **male** (♂). You see it with the other facts of the pet, also in a
@@ -166,7 +223,7 @@ start at 00:00 UTC.
 ## Breeding
 
 A **female** and a **male** pet of yours can have young. Go to
-<SiteLink href="/inventory/breeding">Pet breeding</SiteLink>, or press **Breed** on the page of a
+<SiteLink href="/pets/breeding">Pet breeding</SiteLink>, or press **Breed** on the page of a
 pet, and pick the pair. You see what the young can be and what it costs before you pay. You must
 be 18 or older to breed pets.
 
@@ -197,8 +254,8 @@ message when it is ready. You can have **one** such egg at a time.
 What comes out is one pet:
 
 - Its **species** is the one of its mother or its father, half and half.
-- Each **trait**, such as its colour, size, personality, perks or rarity, comes from one of its
-  parents. Each one has a **2%** chance to be a new one instead.
+- Each **trait**, such as its colour, size, personality, perks, rarity or the roll of a battle stat,
+  comes from one of its parents. Each one has a **2%** chance to be a new one instead.
 - It is **Unusual** in **1%** of the hatches, **5%** with one Unusual parent and **10%** with two.
   With an Unusual parent, half of the Unusual young have the effect of a parent.
 - It is a baby at level 1, **female** in 50% of the hatches and male in the others.
@@ -276,6 +333,33 @@ A pet with two perks shares this: 60% goes to the first and 40% to the second. T
 the pet shows what each perk gives. All numbers are rounded down to a tenth of a percent. All
 perks of a pet together never give more than **10%**.
 
+## Battle stats
+
+Every pet has **Attack**, **Defence** and **Health**. They decide how well an
+[expedition](/docs/economy/pet-expeditions) goes, and they decide the battles in the [pet stadiums](/docs/economy/pet-stadiums). They
+never change your own damage, health or speed.
+
+- Each species has its own numbers, which always add up to **150**. One hits hard, another one takes
+  more hits, so no species wins everything.
+- Each pet rolled **1 to 15** on top of each of them when it hatched. Pets from before battle stats
+  have their rolls too.
+- Every level after the first gives **5%** more of all three.
+- Every step of rarity above Common gives **2%** more of all three.
+- Its personality helps too:
+
+| Personality | More |
+| --- | --- |
+| Calm | 10% Defence |
+| Playful | 5% Attack and 5% Health |
+| Shy | 5% Defence and 5% Health |
+| Brave | 10% Attack |
+| Lazy | 10% Health |
+| Curious | 5% Attack and 5% Defence |
+
+The **Strength** of a pet is the three together. Sort your inventory, or the list where you pick an
+item for a trade or a listing, by **Strongest pets first** to see your best ones on top. In game,
+`!pets` and then **Check Health** shows the stats of the pet you wear.
+
 ## Food and hunger
 
 A pet gets hungry only while you wear it and play. A full pet lasts **8 hours** of play.
@@ -316,10 +400,31 @@ Your pet can wear up to **three** hats on each other. They are [Mini Hats](/docs
 the same items that go on Engineer buildings. Put them in **Pet Hat 1 to 3** of your
 <SiteLink href="/loadout">loadout</SiteLink>, or in game with `!loadout`. They are on whichever pet you have out.
 
+## The Petdex
+
+The <SiteLink href="/pets">Petdex</SiteLink> shows every species once, each with its own number that
+never changes. The newest ones are on top, with the day they were added. Search by name or number,
+or show only the species that:
+
+- you have found, or not found yet,
+- are new,
+- hatch from an egg you pick,
+- somebody has in a rarity you pick.
+
+Press a species to open its page. You can turn it in 3D and see its skins, its colours and how small
+or big it can be. The page also shows:
+
+- every way to get it, with the chance for each egg,
+- its favourite food,
+- how many there are of each rarity, how many players own one and who found the first one,
+- the ones for sale on the market, and your own.
+
+The numbers are counted again every hour. A player with a private profile is never named.
+
 ## The pet book
 
-The <SiteLink href="/collection/pets">pet book</SiteLink> has a place for every kind of pet, and
-fills in the ones you have had. It has four parts:
+Your pet book is part of the <SiteLink href="/pets">Petdex</SiteLink>. Sign in, and your progress
+is on top of it. A species you have not found yet is a dark outline. The book has four parts:
 
 | Part | Places |
 | --- | --- |
@@ -332,11 +437,11 @@ fills in the ones you have had. It has four parts:
 - A pet inside a present somebody gave you counts once you unwrap it.
 - A colour or an Unusual effect stays in the book while the pet still exists, whoever has it now.
 
-Other players can open your pet book from your collection book, unless your inventory is private.
+Other players can open your pet book from your collection book, on a page of its own, unless your inventory is private.
 
 ## Pet leaderboards
 
-The <SiteLink href="/leaderboards/pets">pet leaderboards</SiteLink> show the top 25 players in
+The <SiteLink href="/pets/leaderboards">pet leaderboards</SiteLink> show the top 25 players in
 three ways. Each player is on a board once.
 
 | Board | Order |
@@ -373,8 +478,8 @@ You get every reward at once, one time each. There is nothing to claim.
 ## Trading pets
 
 You can [trade](/docs/economy/trading), [list](/docs/economy/market), gift, wrap and stake a
-pet. The other side sees the exact pet: species, gender, age, rarity, name, level, hunger, personality,
-colour, skin, size, effect and perks, and its parents if it was bred. The pet keeps all of it when it changes hands, also its
+pet. The other side sees the exact pet: species, gender, age, rarity, name, level, battle stats, hunger,
+personality, colour, skin, size, effect and perks, and its parents if it was bred. The pet keeps all of it when it changes hands, also its
 Unusual effect and the titles it earned. If you were wearing it, your Pet slot is empty
 afterwards. A wrapped pet stays a surprise until it is unwrapped.
 

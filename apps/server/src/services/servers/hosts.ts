@@ -11,6 +11,7 @@ import {
 	type HostStatus,
 	hostCommandProblem,
 	isStoppingAction,
+	mayHavePlayers,
 	POWER_LABELS,
 	POWER_REASON_MIN,
 	type PowerAction,
@@ -18,7 +19,7 @@ import {
 	type ServerHost,
 	type ServerHostList,
 } from "@hype/contracts/staff-server-hosts";
-import { GameServerModel, type mongoose } from "@hype/db";
+import { GameServerModel, mongoose, TestServerModel } from "@hype/db";
 import type { ScopedServer } from "@hype/db/lib/server-scope";
 
 import { badRequest, HttpError, notFound } from "../../lib/errors";
@@ -30,6 +31,7 @@ import {
 	type Env,
 	type HostTarget,
 	resolveTarget,
+	testTarget,
 } from "./hosts/targets";
 import { getLivePings } from "./live";
 import { liveHostnames } from "./live-names";
@@ -49,7 +51,8 @@ export const HOST_READ_ONLY = {
 };
 export const PLAYERS_ONLINE = {
 	code: "PLAYERS_ONLINE",
-	description: "Players are on the server: stopping needs `force` and a reason",
+	description:
+		"Players are on the server, or their number is not known: this needs `force` and a reason",
 	status: 409,
 };
 
@@ -111,13 +114,41 @@ export interface Managed {
 	target: HostTarget;
 }
 
+/** A test server (titantf/titan#667): it is not in the registry. */
+async function managedTestServer(id: string): Promise<Managed> {
+	const target = testTarget(env(), id);
+	const row = target
+		? await TestServerModel.findOne({ serverId: target.remoteId.toLowerCase() })
+				.select("name")
+				.lean<{ name: string }>()
+		: null;
+	if (!(target && row)) {
+		throw notFound("Server not found");
+	}
+	return {
+		host: {
+			address: "",
+			countryId: "",
+			flagId: "",
+			id,
+			kind: target.kind,
+			name: row.name,
+			problem: null,
+			region: "",
+			writes: target.writes,
+		},
+		serverId: new mongoose.Types.ObjectId(id),
+		target,
+	};
+}
+
 /** The server and its panel; 404 / 409 in words when it cannot be managed. */
 export async function managed(id: string, write = false): Promise<Managed> {
 	const server = await GameServerModel.findById(id)
 		.select(FIELDS)
 		.lean<ServerRow>();
 	if (!server) {
-		throw notFound("Server not found");
+		return managedTestServer(id);
 	}
 	const { problem, target } = resolveTarget(server, env());
 	const host = toHost(server);
@@ -219,30 +250,57 @@ export async function sendCommand(
 	);
 }
 
+/** What a member says when players would be thrown off. */
+export interface ForceInput {
+	force: boolean;
+	reason: string;
+}
+
+const whyOf = (input: ForceInput): string => {
+	const reason = input.reason.trim();
+	return reason ? ` (reason: ${reason})` : "";
+};
+
+/**
+ * Before anything that takes the game down: refused while people play, or
+ * while their number is not known, unless forced with a reason.
+ */
+async function assertNobodyPlays(
+	{ host, serverId, target }: Managed,
+	input: ForceInput
+): Promise<void> {
+	const { state, stats } = await hostCall<PanelStats>(target, "GET", "/stats", {
+		timeoutMs: CHECK_TIMEOUT_MS,
+	});
+	const players = await playersOn(serverId, stats);
+	const forced = input.force && input.reason.trim().length >= POWER_REASON_MIN;
+	if (forced || !mayHavePlayers(players, state ?? null)) {
+		return;
+	}
+	const who =
+		players === null
+			? `The number of players on ${host.name} is unknown`
+			: `${players} ${players === 1 ? "player is" : "players are"} on ${host.name}`;
+	throw new HttpError(
+		409,
+		PLAYERS_ONLINE.code,
+		`${who}. Give a reason to do it anyway.`
+	);
+}
+
 export async function setPower(
 	id: string,
-	input: { action: PowerAction; force: boolean; reason: string },
+	input: ForceInput & { action: PowerAction },
 	log: LogHost
 ): Promise<HostChange> {
-	const { host, serverId, target } = await managed(id, true);
-	const reason = input.reason.trim();
+	const server = await managed(id, true);
+	const { host, target } = server;
 	if (isStoppingAction(input.action)) {
-		const { stats } = await hostCall<PanelStats>(target, "GET", "/stats", {
-			timeoutMs: CHECK_TIMEOUT_MS,
-		});
-		const players = (await playersOn(serverId, stats)) ?? 0;
-		if (players > 0 && !(input.force && reason.length >= POWER_REASON_MIN)) {
-			throw new HttpError(
-				409,
-				PLAYERS_ONLINE.code,
-				`${players} ${players === 1 ? "player is" : "players are"} on ${host.name}. Give a reason to do it anyway.`
-			);
-		}
+		await assertNobodyPlays(server, input);
 	}
-	const why = reason ? ` (reason: ${reason})` : "";
 	return runChange(
 		log,
-		`${POWER_LABELS[input.action].toLowerCase()}: ${host.name}${why}`,
+		`${POWER_LABELS[input.action].toLowerCase()}: ${host.name}${whyOf(input)}`,
 		() =>
 			hostCall(target, "POST", "/power", {
 				json: { action: input.action },
@@ -314,23 +372,39 @@ export async function createBackup(
 
 const BACKUP_ID_RE = /^[A-Za-z0-9_.-]{1,80}$/;
 
-export async function changeBackup(
-	id: string,
-	backupId: string,
-	action: "delete" | "restore",
-	log: LogHost
-): Promise<HostChange> {
+function backupPath(backupId: string): string {
 	if (!BACKUP_ID_RE.test(backupId)) {
 		throw badRequest("Not a backup id");
 	}
+	return `/backups/${encodeURIComponent(backupId)}`;
+}
+
+/** Puts a backup's files back. The game stops for it, as with a power action. */
+export async function restoreBackup(
+	id: string,
+	backupId: string,
+	input: ForceInput,
+	log: LogHost
+): Promise<HostChange> {
+	const path = `${backupPath(backupId)}/restore`;
+	const server = await managed(id, true);
+	await assertNobodyPlays(server, input);
+	return runChange(
+		log,
+		`restored backup ${backupId} of ${server.host.name}${whyOf(input)}`,
+		() =>
+			hostCall(server.target, "POST", path, { timeoutMs: BACKUP_TIMEOUT_MS })
+	);
+}
+
+export async function deleteBackup(
+	id: string,
+	backupId: string,
+	log: LogHost
+): Promise<HostChange> {
+	const path = backupPath(backupId);
 	const { host, target } = await managed(id, true);
-	const path = `/backups/${encodeURIComponent(backupId)}`;
-	const timeoutMs = BACKUP_TIMEOUT_MS;
-	return action === "restore"
-		? runChange(log, `restored backup ${backupId} of ${host.name}`, () =>
-				hostCall(target, "POST", `${path}/restore`, { timeoutMs })
-			)
-		: runChange(log, `deleted backup ${backupId} of ${host.name}`, () =>
-				hostCall(target, "DELETE", path, { timeoutMs })
-			);
+	return runChange(log, `deleted backup ${backupId} of ${host.name}`, () =>
+		hostCall(target, "DELETE", path, { timeoutMs: BACKUP_TIMEOUT_MS })
+	);
 }

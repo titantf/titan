@@ -72,6 +72,9 @@
 		.ann[data-tier="banner"] .ann-copy {
 			padding-right: 34%;
 		}
+		.ann[data-picture] > * {
+			--ann-words: 66%;
+		}
 		.ann[data-tier="banner"] .ann-art {
 			right: -14%;
 			width: 52%;

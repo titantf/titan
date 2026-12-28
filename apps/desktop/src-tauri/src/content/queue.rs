@@ -60,6 +60,8 @@ pub fn content_progress() -> Vec<ProgressEvent> {
 pub(super) struct Item {
     pub key: String,
     pub auto: Option<String>,
+    /// Auto-update found it damaged, not older (`damage.rs`).
+    pub repair: bool,
 }
 
 /// How a queued pack ended, for the page's toast.
@@ -71,6 +73,8 @@ pub struct Outcome {
     pub auto_name: Option<String>,
     pub ok: bool,
     pub moved: Vec<MovedPack>,
+    /// See [`InstallReport::saved_edits`].
+    pub saved_edits: u64,
     /// The error's code (`CANCELLED`, `GAME_RUNNING`, ...) and words.
     pub code: Option<String>,
     pub message: Option<String>,
@@ -87,6 +91,7 @@ impl Outcome {
             auto_name: item.auto.clone(),
             ok,
             moved,
+            saved_edits: result.as_ref().map_or(0, |report| report.saved_edits),
             code,
             message,
         }
@@ -114,6 +119,8 @@ struct Lane {
     /// Packs whose install the player stopped: auto-update leaves them alone
     /// until TF2 has closed once more or the player installs them.
     declined: BTreeSet<String>,
+    /// Packs auto-update has repaired. A repair that failed doesn't count.
+    repaired: BTreeSet<String>,
 }
 
 impl Lane {
@@ -186,7 +193,8 @@ impl Lane {
 
     /// Whether the result goes to the page now (`true`) or waits for one.
     fn settle(&mut self, outcome: Outcome) -> Option<Outcome> {
-        self.running = None;
+        let repaired = self.running.take().filter(|item| item.repair && outcome.ok);
+        self.repaired.extend(repaired.map(|item| item.key));
         if self.page {
             return Some(outcome);
         }
@@ -224,6 +232,11 @@ impl Queue {
     /// Whether the pack waits or installs.
     pub(super) fn has(&self, key: &str) -> bool {
         self.lane().has(key)
+    }
+
+    /// Whether auto-update repaired this pack since the launcher started.
+    pub(super) fn was_repaired(&self, key: &str) -> bool {
+        self.lane().repaired.contains(key)
     }
 
     /// The player stopped this pack's install.
@@ -280,6 +293,19 @@ pub(super) fn skip_updates<R: Runtime>(app: &AppHandle<R>, keys: &[String]) -> O
     installing
 }
 
+/// Takes waiting packs out of the queue (all of them without `keys`) and shows
+/// the page what is left.
+pub(super) fn drop_waiting<R: Runtime>(app: &AppHandle<R>, keys: Option<&[String]>) -> QueueView {
+    let queue = app.state::<Queue>();
+    let view = {
+        let mut lane = queue.lane();
+        lane.drop_waiting(keys);
+        lane.view()
+    };
+    announce(app, view.clone());
+    view
+}
+
 /// Installs the queued packs one after another.
 async fn drain<R: Runtime>(app: AppHandle<R>) {
     let queue = app.state::<Queue>();
@@ -307,20 +333,14 @@ pub fn enqueue_installs(app: AppHandle, keys: Vec<String>) -> AppResult<QueueVie
     if keys.iter().any(|key| !is_valid_key(key)) {
         return Err(AppError::invalid("invalid pack key"));
     }
-    Ok(push(&app, keys.into_iter().map(|key| Item { key, auto: None }).collect()))
+    Ok(push(&app, keys.into_iter().map(|key| Item { key, auto: None, repair: false }).collect()))
 }
 
 /// Takes packs that have not started out of the queue (all of them without
 /// `keys`); Cancel all then cancels the running one.
 #[tauri::command]
-pub fn drop_installs(app: AppHandle, queue: State<'_, Queue>, keys: Option<Vec<String>>) -> QueueView {
-    let view = {
-        let mut lane = queue.lane();
-        lane.drop_waiting(keys.as_deref());
-        lane.view()
-    };
-    announce(&app, view.clone());
-    view
+pub fn drop_installs(app: AppHandle, keys: Option<Vec<String>>) -> QueueView {
+    drop_waiting(&app, keys.as_deref())
 }
 
 /// The queue for a page that just loaded, and the results it missed.
@@ -344,117 +364,4 @@ pub fn install_queue(queue: State<'_, Queue>) -> QueueStart {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn item(key: &str) -> Item {
-        Item { key: key.into(), auto: None }
-    }
-
-    fn done(key: &str) -> Outcome {
-        Outcome::of(&item(key), &Err(AppError::Cancelled))
-    }
-
-    #[test]
-    fn the_queue_installs_each_pack_once_in_order() {
-        let mut lane = Lane::default();
-        assert!(lane.push([item("core"), item("maps")]), "the first push starts the drain");
-        assert!(!lane.push([item("maps"), item("hud")]), "a running drain takes new packs along");
-        assert_eq!(lane.view().queued, ["core", "maps", "hud"]);
-        assert_eq!(lane.next(), Some(item("core")));
-        assert!(!lane.push([item("core")]), "the running pack is not queued again");
-        assert_eq!(lane.view(), QueueView { queued: vec!["maps".into(), "hud".into()], running: Some("core".into()) });
-        lane.drop_waiting(Some(&["maps".to_owned()][..]));
-        assert_eq!(lane.next(), Some(item("hud")));
-        assert_eq!(lane.next(), None);
-        assert!(!lane.draining);
-        assert!(lane.push([item("core")]), "a new push after the drain starts another");
-    }
-
-    #[test]
-    fn cancel_all_empties_the_waiting_packs() {
-        let mut lane = Lane::default();
-        lane.push([item("core"), item("maps"), item("hud")]);
-        lane.next();
-        lane.drop_waiting(None);
-        assert_eq!(lane.view().queued, Vec::<String>::new());
-        assert_eq!(lane.view().running.as_deref(), Some("core"));
-    }
-
-    #[test]
-    fn results_wait_for_a_page() {
-        let mut lane = Lane::default();
-        assert_eq!(lane.settle(done("core")), None, "no page loaded");
-        lane.page = true;
-        assert_eq!(lane.settle(done("maps")).map(|o| o.key), Some("maps".into()));
-        assert_eq!(lane.missed.len(), 1);
-        lane.page = false;
-        for i in 0..MISSED_MAX + 5 {
-            lane.settle(done(&format!("p{i}")));
-        }
-        assert_eq!(lane.missed.len(), MISSED_MAX);
-        assert_eq!(lane.missed.last().map(|o| o.key.as_str()), Some("p24"));
-        lane.settle(done("p23"));
-        assert_eq!(lane.missed.len(), MISSED_MAX, "a pack's newest result replaces its older one");
-        assert_eq!(lane.missed.last().map(|o| o.key.as_str()), Some("p23"));
-    }
-
-    #[test]
-    fn auto_update_leaves_stopped_packs_alone() {
-        let auto = |key: &str| Item { key: key.into(), auto: Some(key.into()) };
-        let queue = Queue::default();
-        queue.lane().push([auto("core"), auto("maps"), auto("hud")]);
-        queue.lane().next();
-        queue.decline("core");
-        queue.lane().drop_waiting(Some(&["maps".to_owned()][..]));
-        assert_eq!(queue.lane().next(), Some(auto("hud")));
-        queue.lane().settle(done("hud"));
-        queue.lane().push([auto("core"), auto("maps")]);
-        assert_eq!(queue.lane().view().queued, Vec::<String>::new());
-        queue.lane().push([item("core")]);
-        assert_eq!(queue.lane().view().queued, ["core"], "the player asked for it");
-        queue.forget_declined();
-        queue.lane().push([auto("maps")]);
-        assert_eq!(queue.lane().view().queued, ["core", "maps"]);
-    }
-
-    #[test]
-    fn packs_tf2_waits_for_go_first_and_can_be_skipped() {
-        let auto = |key: &str| Item { key: key.into(), auto: Some(key.into()) };
-        let mut lane = Lane::default();
-        assert!(lane.push([item("maps"), item("hud"), item("core")]));
-        lane.next();
-        assert!(!lane.push_first(vec![auto("core"), auto("sounds")]), "the drain runs already");
-        assert_eq!(lane.view().queued, ["core", "sounds", "hud"]);
-        assert!(lane.has("maps") && lane.has("sounds") && !lane.has("voice"));
-        let keys = ["core".to_owned(), "sounds".to_owned()];
-        assert_eq!(lane.skip(&keys), None, "the player's own install goes on");
-        assert_eq!(lane.view().queued, ["core", "hud"], "the player asked for core too");
-        lane.push_first(vec![auto("voice")]);
-        assert_eq!(lane.next(), Some(auto("voice")));
-        assert_eq!(lane.skip(&["voice".to_owned()]).as_deref(), Some("voice"));
-        lane.settle(done("voice"));
-        lane.push_first(vec![auto("sounds"), auto("voice")]);
-        assert!(!lane.has("sounds") && !lane.has("voice"), "skipped until TF2 has closed");
-    }
-
-    #[test]
-    fn an_outcome_names_auto_updates_and_errors() {
-        let auto = Item { key: "core".into(), auto: Some("Titan Core".into()) };
-        let failed = Outcome::of(&auto, &Err(AppError::GameRunning));
-        assert!(!failed.ok);
-        assert_eq!(failed.code.as_deref(), Some("GAME_RUNNING"));
-        let json = serde_json::to_value(&failed).expect("json");
-        assert_eq!(json["autoName"], "Titan Core");
-    }
-
-    #[test]
-    fn the_board_keeps_only_running_packs() {
-        let mut event = ProgressEvent::new("board-test", Phase::Downloading);
-        record(&event);
-        assert!(content_progress().iter().any(|e| e.key == "board-test"));
-        event.phase = Phase::Done;
-        record(&event);
-        assert!(!content_progress().iter().any(|e| e.key == "board-test"));
-    }
-}
+mod tests;

@@ -7,11 +7,15 @@
 
 import type { PlayerSeasonsResponse } from "@hype/contracts/progression";
 import dynamic from "next/dynamic";
+import { optionalPart } from "@/lib/optional-part";
 
 import { useSeasonRanks } from "./season-ranks-read";
 
 const SeasonRankBadges = dynamic(
-	() => import("./season-rank-badges").then((m) => m.SeasonRankBadges),
+	() =>
+		optionalPart(
+			import("./season-rank-badges").then((m) => m.SeasonRankBadges)
+		),
 	{ loading: () => null }
 );
 

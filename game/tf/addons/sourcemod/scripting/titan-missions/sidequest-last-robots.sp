@@ -53,7 +53,7 @@ static int SideQuestHud_LastRobots(int[] robots, int limit)
 	int count = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!IsClientInGame(client) || !IsPlayerAlive(client) || g_bSqBot[client] || GetClientTeam(client) != view_as<int>(TFTeam_Blue))
+		if (!IsClientInGame(client) || !IsPlayerAlive(client) || g_bSqBot[client] || GetClientTeam(client) != SideQuest_RobotTeam())
 		{
 			continue;
 		}
@@ -71,7 +71,7 @@ static int SideQuestHud_LastRobots(int[] robots, int limit)
 	return count;
 }
 
-/** Every 2 s on MvM: a "Last robot" marker for RED over each robot when the wave is nearly done. */
+/** Every 2 s on MvM: a "Last robot" marker for the players over each robot when the wave is nearly done. */
 public Action SideQuestHud_RobotsTimer(Handle timer)
 {
 	int limit = g_cvSqHudLastRobots != null ? g_cvSqHudLastRobots.IntValue : 0;
@@ -85,7 +85,7 @@ public Action SideQuestHud_RobotsTimer(Handle timer)
 	float none[3];
 	for (int index = 0; index < count; index++)
 	{
-		SideQuestHud_MarkFor(SQ_ANNOTATION_ID + SQ_ANNOTATION_ROBOTS + index, robots[index], none, "Last robot", view_as<int>(TFTeam_Red));
+		SideQuestHud_MarkFor(SQ_ANNOTATION_ID + SQ_ANNOTATION_ROBOTS + index, robots[index], none, "Last robot", Titan_HumanTeam());
 	}
 	for (int index = count; index < g_iSqHudRobots; index++)
 	{

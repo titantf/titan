@@ -15,7 +15,7 @@ import {
 	windowOf,
 } from "./kit";
 
-const BREEDING = "/inventory/breeding";
+const BREEDING = "/pets/breeding";
 const FILTERS = /filters/i;
 const PET = /Seal|Balloonicorn|Touch/;
 

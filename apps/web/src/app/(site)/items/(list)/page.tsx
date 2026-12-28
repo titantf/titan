@@ -1,6 +1,13 @@
+import { PET_ITEM_TYPE } from "@hype/contracts/pets";
+import { PETDEX_PATH } from "@hype/contracts/pets/picture";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { CatalogBrowser } from "@/components/item-catalog/catalog-browser";
+import {
+	CatalogPets,
+	petsMatching,
+} from "@/components/item-catalog/catalog-pets";
 import { loadCatalogPage } from "@/components/item-catalog/load-catalog";
 import {
 	catalogQuery,
@@ -43,7 +50,12 @@ export default async function ItemCatalogPage({
 	searchParams: Promise<SearchParams>;
 }) {
 	const state = parseCatalogState(await searchParams);
+	if (state.type === PET_ITEM_TYPE) {
+		// Every species once, not one item for each of its rarities (#3608).
+		redirect(PETDEX_PATH);
+	}
 	const data = await loadCatalogPage(state);
+	const pets = petsMatching(state);
 	return (
 		<PageContainer className="max-w-7xl">
 			<JsonLd
@@ -55,9 +67,17 @@ export default async function ItemCatalogPage({
 			/>
 			<RememberedList
 				choices="type quality source season tradable sort"
-				name="items"
+				name="item-catalog"
 			>
-				<CatalogBrowser data={data} state={state} />
+				<CatalogBrowser
+					data={data}
+					pets={
+						pets.length > 0 ? (
+							<CatalogPets pets={pets} q={state.q} />
+						) : undefined
+					}
+					state={state}
+				/>
 			</RememberedList>
 		</PageContainer>
 	);

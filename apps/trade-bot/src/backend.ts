@@ -1,8 +1,16 @@
 // Signed client for the backend bot API (/api/tradebot/bot/*).
+import type {
+	DonationBackend,
+	DonationDecision,
+	DonationOffer,
+	PendingDonation,
+} from "./donation-backend";
 import type { OrderOfferBackend } from "./order-offer-backend";
 import { OrderOfferClient } from "./order-offer-client";
 import type {
 	ClaimedPayout,
+	DeliveredBackend,
+	DeliveredPayout,
 	LeftoverOffer,
 	OpenPayouts,
 	PayoutAnswer,
@@ -106,42 +114,6 @@ export interface PaymentToVerify {
 	tradeOfferId: string;
 }
 
-/** An offer that names no order, as the backend wants to see it. */
-export interface DonationOffer {
-	items: { assetId: string; kind: BotItem | "other"; name: string }[];
-	message: string;
-	partner: string;
-	tradeOfferId: string;
-}
-
-export interface DonationDecision {
-	/** "done" = recorded earlier, nothing left to do. */
-	action: "accept" | "decline" | "done";
-	reason?: string;
-}
-
-export interface PendingDonation {
-	createdAt: string;
-	partner: string;
-	tradeOfferId: string;
-}
-
-/** Gifts: the backend decides and keeps the record. */
-export interface DonationBackend {
-	completeDonation: (input: {
-		receivedAt: string;
-		tradeId: string;
-		tradeOfferId: string;
-		tradeStatus: number;
-	}) => Promise<{ duplicate: boolean }>;
-	decideDonation: (input: DonationOffer) => Promise<DonationDecision>;
-	pendingDonations: () => Promise<PendingDonation[]>;
-	releaseDonation: (input: {
-		reason: string;
-		tradeOfferId: string;
-	}) => Promise<{ released: boolean }>;
-}
-
 /** What the offer processor needs from the backend (faked in tests). */
 export interface Backend extends DonationBackend {
 	claim: (input: {
@@ -236,7 +208,12 @@ const PREFIX = "/api/tradebot/bot";
 const TRAILING_SLASHES = /\/+$/;
 
 export class BackendClient
-	implements Backend, LeaseBackend, PayoutBackend, StockBackend
+	implements
+		Backend,
+		DeliveredBackend,
+		LeaseBackend,
+		PayoutBackend,
+		StockBackend
 {
 	private readonly baseUrl: string;
 	private readonly fetchImpl: typeof fetch;
@@ -495,5 +472,21 @@ export class BackendClient
 		input: Parameters<PayoutBackend["releasePayout"]>[0]
 	): Promise<void> {
 		await this.request("POST", "/payouts/release", input);
+	}
+
+	async deliveredPayouts(): Promise<DeliveredPayout[]> {
+		const res = await this.request<{ payouts: DeliveredPayout[] }>(
+			"GET",
+			"/payouts/delivered"
+		);
+		return res.payouts;
+	}
+
+	verifyPayout(input: Parameters<DeliveredBackend["verifyPayout"]>[0]) {
+		return this.request<{ reversed: boolean }>(
+			"POST",
+			"/payouts/verify",
+			input
+		);
 	}
 }

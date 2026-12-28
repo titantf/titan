@@ -220,7 +220,10 @@ export interface ChatPresence<D = string> {
 	web?: boolean;
 }
 
-/** Who has a server's chat open on the website (titantf/titan#842). */
+/**
+ * Who has a server's chat open on the website (titantf/titan#842). In Global:
+ * how many people on the website have a private profile, `people` is empty.
+ */
 export interface ChatViewers {
 	/** All of them, each person once however many tabs they have open. */
 	count: number;
@@ -337,10 +340,13 @@ export interface OpenChannelResponse<D = string> extends ChatReadMarks<D> {
 	/**
 	 * Everyone in the channel, by name: the players on its server; in the
 	 * global channel every player on a server plus everyone online on the
-	 * website.
+	 * website whose profile is not private.
 	 */
 	players: ChatAuthor[];
-	/** A server channel: who has it open on the website and is not playing there. */
+	/**
+	 * A server channel: who has it open on the website and is not playing there.
+	 * The global channel: who `players` leaves out, absent without anybody.
+	 */
 	viewers?: ChatViewers;
 }
 

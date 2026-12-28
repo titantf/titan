@@ -27,14 +27,15 @@ import {
 } from "@hype/db";
 
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
+import { failOnCall } from "../market/testing/failpoint";
 import {
 	ensureLegendOrders,
-	foldLegendOrderTicks,
 	settleLegendOrders,
 	settleLegendVotes,
 	voteOnLegend,
 } from "./fight";
 import { requestLegendFold } from "./fold";
+import { foldLegendOrderTicks } from "./order-ticks";
 import { payLegendTiers } from "./tiers";
 
 setDefaultTimeout(30_000);
@@ -66,13 +67,14 @@ beforeEach(async () => {
 });
 
 /**
- * A hunt launched a day and an hour ago: the rotation's target now (#871) and
- * the legend of the slot after it.
+ * A hunt launched a day and an hour (or `into`) ago: the rotation's target
+ * now (#871) and the legend of the slot after it.
  */
 async function seed(
-	now: number
+	now: number,
+	into = HOUR
 ): Promise<{ front: Id; launchAt: Date; nextSlot: number; slot: number }> {
-	const launchAt = new Date(now - DAY - HOUR);
+	const launchAt = new Date(now - DAY - into);
 	const hunt = await LegendHuntModel.create({
 		endsAt: new Date(now + 10 * DAY),
 		launchAt,
@@ -123,7 +125,7 @@ describe("orders", () => {
 		expect(orders.map((o) => o.code).sort()).toEqual([...codes].sort());
 		expect(orders.every((o) => o.day === 1 && o.status === "open")).toBe(true);
 
-		// 100 robot kills (one late tick of a legend without orders is dropped)
+		// 100 robot kills (those of a legend without orders wait a day for them)
 		await LegendOrderTickModel.insertMany([
 			{ amount: 60, bossId: front, code: "robot", day: 1 },
 			{ amount: 40, bossId: front, code: "robot", day: 1 },
@@ -134,8 +136,8 @@ describe("orders", () => {
 				day: 1,
 			},
 		]);
-		expect(await foldLegendOrderTicks()).toBe(3);
-		expect(await LegendOrderTickModel.countDocuments()).toBe(0);
+		expect(await foldLegendOrderTicks(new Date(now))).toBe(2);
+		expect(await LegendOrderTickModel.countDocuments()).toBe(1);
 		expect(await settleLegendOrders(new Date(now))).toEqual({
 			filled: 1,
 			missed: 0,
@@ -151,6 +153,8 @@ describe("orders", () => {
 
 		// The day ends with the other two short of their goals.
 		const later = new Date(now + DAY);
+		expect(await foldLegendOrderTicks(new Date(now + DAY + HOUR))).toBe(1);
+		expect(await LegendOrderTickModel.countDocuments()).toBe(0);
 		expect(await settleLegendOrders(later)).toEqual({ filled: 0, missed: 2 });
 		expect(await poolOf(front)).toBe(0);
 		const statuses = await LegendOrderModel.find({ bossId: front })
@@ -181,6 +185,36 @@ describe("orders", () => {
 		expect(
 			heals.every((t) => t.includes(" healed 10,000 HP: missed order ("))
 		).toBe(true);
+	});
+
+	test("robots beaten before the legend's turn count when its orders come (#4091)", async () => {
+		const now = Date.now();
+		const { nextSlot } = await seed(now);
+		const next = await LegendBossModel.findOne({ slot: nextSlot }).lean();
+		const order = { bossId: next?._id, code: "robot", day: 1 };
+		await LegendOrderTickModel.create({ ...order, amount: 7 });
+		await ensureLegendOrders(new Date(now));
+		expect(await foldLegendOrderTicks(new Date(now))).toBe(0);
+		const endsAt = new Date(now + 23 * HOUR);
+		await LegendOrderModel.create({ ...order, endsAt, goal: 100 });
+		expect(await foldLegendOrderTicks(new Date(now))).toBe(1);
+		const row = await LegendOrderModel.findOne(order).lean();
+		expect(row?.progress).toBe(7);
+	});
+
+	test("an order that came late in its day closes: no heal, no news, no sabotage", async () => {
+		const now = Date.now();
+		const { front } = await seed(now, 7 * HOUR);
+		expect(await ensureLegendOrders(new Date(now))).toBe(3);
+		expect(await settleLegendOrders(new Date(now + DAY))).toEqual({
+			filled: 0,
+			missed: 0,
+		});
+		expect(
+			await LegendOrderModel.countDocuments({ bossId: front, status: "closed" })
+		).toBe(3);
+		expect(await LegendNewsModel.countDocuments()).toBe(0);
+		expect(await poolOf(front)).toBe(0);
 	});
 
 	test("an order of a legend that fell closes without a heal", async () => {
@@ -263,5 +297,36 @@ describe("contributor tiers", () => {
 		expect(
 			await NotificationModel.countDocuments({ recipientId: silver })
 		).toBe(1);
+	});
+
+	test("a player who cannot be paid does not keep back the XP of the next (#4033)", async () => {
+		const now = new Date();
+		const { front } = await seed(now.getTime());
+		await LegendDamageModel.insertMany(
+			[1, 2].map((n) => ({
+				bossId: front,
+				damage: 12_000,
+				steamId: `7656119800000030${n}`,
+				userId: new mongoose.Types.ObjectId(),
+			}))
+		);
+		await LegendBossModel.updateOne(
+			{ _id: front },
+			{ $set: { beatenAt: now } }
+		);
+		const unpaid = () => LegendDamageModel.countDocuments({ tierPaidAt: null });
+		const armed = failOnCall(NotificationModel, "create");
+		try {
+			await expect(payLegendTiers(now)).rejects.toThrow(
+				"1 legends are not fully paid"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await unpaid()).toBe(1);
+		// The legend is not marked as paid, so the next run pays the rest.
+		expect(await payLegendTiers(now)).toBe(1);
+		expect(await unpaid()).toBe(0);
+		expect(await payLegendTiers(now)).toBe(0);
 	});
 });

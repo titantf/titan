@@ -13,6 +13,7 @@ import {
 	NotificationModel,
 	ProfileModel,
 	ServerLogModel,
+	StoreItemModel,
 	SupplyBuyerCountModel,
 	SupplyOrderModel,
 } from "@hype/db";
@@ -186,6 +187,28 @@ describe("cancelling", () => {
 		// The freed unit and slot can be ordered again.
 		await buySupplyOffer(u, offerId, credits, key());
 		expect((await offerOf(offerId))?.stockRemaining).toBe(0);
+	});
+
+	test("copies of a limited item go back on sale, once, and only those the order took", async () => {
+		const u = await makeUser({ credits: 1000 });
+		const sold = async (id: string) =>
+			(await StoreItemModel.findById(id).lean())?.limitSold;
+		const itemId = await makeItem({ limitSold: 1, shopLimit: 3 });
+		const items = [{ itemId, quantity: 2 }];
+		const { orderId } = await queuedOrder(u, { items });
+		expect(await sold(itemId)).toBe(3);
+		await cancelSupplyOrder(u, orderId);
+		await cancelSupplyOrder(u, orderId);
+		expect(await sold(itemId)).toBe(1);
+		// Limited only after the order: its copies were never counted.
+		const late = await makeItem();
+		const second = await queuedOrder(u, {
+			items: [{ itemId: late, quantity: 1 }],
+		});
+		const rule = { limitSold: 1, shopLimit: 3 };
+		await StoreItemModel.updateOne({ _id: late }, { $set: rule });
+		await cancelSupplyOrder(u, second.orderId);
+		expect(await sold(late)).toBe(1);
 	});
 
 	test("10 cancels at once refund once", async () => {

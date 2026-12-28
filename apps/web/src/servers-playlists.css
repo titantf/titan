@@ -42,7 +42,12 @@
 				"title card"
 				"you card"
 				"rail rail";
-			grid-template-rows: auto 1fr auto;
+			/* YOU's place, held from the start (the figure and the name under
+			   it): the page comes in parts, and YOU comes last (#3561). */
+			grid-template-rows: auto minmax(
+					calc(clamp(14rem, 36vh, 26rem) + 6rem),
+					1fr
+				) auto;
 		}
 		.play-hero-grid[data-rail] .play-hero-card {
 			align-self: start;
@@ -54,6 +59,10 @@
 				"title title title card"
 				"left you right card"
 				"rail rail rail card";
+			grid-template-rows: auto minmax(
+					calc(clamp(13rem, 32vh, 24rem) + 6rem),
+					1fr
+				) auto;
 		}
 		.play-hero-grid[data-rail] .play-hero-card {
 			align-self: end;

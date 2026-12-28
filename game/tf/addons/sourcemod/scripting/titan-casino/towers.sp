@@ -378,7 +378,7 @@ void Towers_OnStepResult(int client, TitanEventStatus status, const char[] code,
 	}
 	else
 	{
-		Towers_ShowPanel(client);
+		Towers_RefreshPanel(client);
 	}
 }
 

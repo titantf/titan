@@ -253,7 +253,7 @@ static void Menu_ShowRules(int client)
 			panel.DrawText("Game Type: Passive");
 			panel.DrawText("Entry Type: -");
 			panel.DrawText("Winners: 1");
-			panel.DrawText("Betting Range: $0.10 - $100,000");
+			panel.DrawText("Betting Range: $0.10 - $10,000");
 		}
 		case Game_Jackpot:
 		{

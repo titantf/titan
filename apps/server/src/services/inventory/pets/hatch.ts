@@ -1,18 +1,12 @@
 // Hatching a pet egg (#1608): the egg is used up and one rolled pet comes out,
 // both in one transaction, the way a chest opens. The egg leaves by a
 // conditional delete, so it hatches once however often it is asked for.
-import { PET_EGG_ITEM_TYPE, type PetCopy } from "@hype/contracts/pets";
+import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 import { petGrownAt } from "@hype/contracts/pets/age";
 import type { HatchPetResponse } from "@hype/contracts/pets/api";
-import { PET_FOOD_MAX } from "@hype/contracts/pets/care";
-import { type PetEggPool, petEggPool } from "@hype/contracts/pets/egg-pools";
-import { rollPetGender } from "@hype/contracts/pets/gender";
-import { petRarity, rollPetGenes } from "@hype/contracts/pets/genes";
-import type { PetSpecies } from "@hype/contracts/pets/species";
-import {
-	rollUnusualPet,
-	withoutSmallEffect,
-} from "@hype/contracts/pets/unusual-list";
+import { petEggPool } from "@hype/contracts/pets/egg-pools";
+import { petRarity } from "@hype/contracts/pets/genes";
+import { rollUnusualPet } from "@hype/contracts/pets/unusual-list";
 import { pick, randomFloat } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -31,29 +25,8 @@ import {
 import { assertNotWrapped } from "../wrapped";
 import { earnedAtHatch } from "./first-mythic";
 import { ownPet } from "./list";
+import { newPet } from "./new-pet";
 import { ensurePetDef } from "./pet-def";
-
-/** A pet nobody bred, just out of its egg: a baby, full, level 1 and without a name. */
-const newPet = (
-	species: PetSpecies,
-	odds: PetEggPool["odds"],
-	unusual: boolean
-): PetCopy => {
-	const born = new Date();
-	const genes = rollPetGenes(randomFloat, species, odds);
-	return {
-		born,
-		food: PET_FOOD_MAX,
-		gender: rollPetGender(randomFloat),
-		generation: 1,
-		genes: unusual ? withoutSmallEffect(genes) : genes,
-		grownAt: petGrownAt(born),
-		name: "",
-		parents: [],
-		species: species.id,
-		xp: 0,
-	};
-};
 
 /** The effect of an Unusual pet (#1949), rolled apart from the genes. */
 const rollEffect = () => rollUnusualPet(randomFloat);
@@ -92,6 +65,7 @@ export function hatchEgg(
 		const rarity = petRarity(born.genes);
 		const pet = {
 			...born,
+			grownAt: petGrownAt(born.born),
 			...(await earnedAtHatch(owner.userId, rarity, session)),
 		};
 		const def = await ensurePetDef(species, rarity, session);

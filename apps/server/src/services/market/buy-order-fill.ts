@@ -10,6 +10,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { handOver, pruneLoadout } from "../inventory";
+import { brokenMessage, ITEM_BROKEN, isBroken } from "../inventory/broken";
 import { inventoryCopies } from "../inventory/item-copies";
 import {
 	ITEM_WRAPPED,
@@ -53,7 +54,7 @@ async function noteOwnSale(
 				payload,
 				push: false,
 				recipientId: toObjectId(sellerId),
-				title: "Item Sold on Marketplace",
+				title: "Item Sold on the Market",
 				type: "market.listing.sold",
 			},
 		],
@@ -89,6 +90,10 @@ async function sellInTransaction(
 	// A wrapped present (#1351) is traded or sent, never sold.
 	if (isWrapped(inv)) {
 		throw new MarketError(409, ITEM_WRAPPED, wrappedMessage("sold"));
+	}
+	// It can wear out in game after the page picked it: say why.
+	if (isBroken(inv)) {
+		throw new MarketError(409, ITEM_BROKEN, brokenMessage("sold"));
 	}
 	// Earned and season Flair never turns into credits.
 	await assertItemMarketable(inv.itemId, session);

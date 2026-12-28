@@ -99,7 +99,7 @@ export function ThanksPage({
 					Thank you <span className="thx-title-year">for 2026</span>
 				</h1>
 				<p className="thx-lead">
-					We got together one last time this year: on the titan.tf HK x1000
+					We got together one last time in 2026: on the titan.tf HK x1000
 					server, in the Discord's Plaza Lounge and over a small Christmas
 					campaign contract. Here is everyone who came, in one photo.
 				</p>
@@ -182,7 +182,7 @@ export function ThanksPage({
 
 			<section aria-labelledby="thx-year" className="thx-section thx-year">
 				<h2 className={cn(DISPLAY, "thx-h2")} id="thx-year">
-					To everyone who played this year
+					To everyone who played in 2026
 				</h2>
 				<p>
 					Every match, trade, bug report and idea you sent made Titan better.
@@ -193,7 +193,7 @@ export function ThanksPage({
 					Next: Titan 3's first full year
 				</h2>
 				<p>
-					Titan 3 came this December with the Return of the Legends update.
+					Titan 3 came in December 2026 with the Return of the Legends update.
 					Season 1 runs until 28 February, and 2027 is the first whole year on
 					the new Titan. See you on the servers.
 				</p>

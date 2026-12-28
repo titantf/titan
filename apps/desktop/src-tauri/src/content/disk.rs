@@ -19,6 +19,8 @@ pub(super) struct PackPaths {
     pub(super) enabled: PathBuf,
     pub(super) disabled: PathBuf,
     pub(super) staging: PathBuf,
+    /// Where the last version of a pack that is turned on waits during a swap
+    /// ([`PackPaths::aside`]). Launchers before #3781 put every pack there.
     pub(super) old: PathBuf,
 }
 
@@ -43,8 +45,20 @@ impl PackPaths {
         }
     }
 
-    /// What a move to another drive that was stopped leaves beside the pack
-    /// (`fsutil::move_across`): TF2 loads those folders too.
+    /// Where the last version waits while a new one goes to `target`. One that
+    /// is turned off waits beside it in `tf/custom_disabled`, which TF2 doesn't
+    /// load, so [`PackPaths::recover`] puts it back turned off (#3781).
+    pub(super) fn aside(&self, target: &Path) -> PathBuf {
+        if target == self.disabled {
+            fsutil::beside(target, "old")
+        } else {
+            self.old.clone()
+        }
+    }
+
+    /// What a stopped swap of a pack that is turned off leaves beside it, and a
+    /// stopped move to another drive beside any pack (`fsutil::move_across`):
+    /// TF2 loads the ones in `tf/custom` too.
     fn left_beside(&self) -> [PathBuf; 4] {
         let of = |pack: &Path| ["old", "new"].map(|what| fsutil::beside(pack, what));
         let ([a, b], [c, d]) = (of(&self.enabled), of(&self.disabled));
@@ -52,13 +66,14 @@ impl PackPaths {
     }
 
     /// Undoes a swap interrupted between its two renames (crash / power
-    /// loss): the pack folder is gone but `<key>.old` still holds it, or on
-    /// another drive a folder beside it.
+    /// loss): the pack folder is gone but `<key>.old` still holds it, or a
+    /// folder beside it when it is turned off or on another drive.
     pub(super) async fn recover(&self) -> AppResult<()> {
         let exists = |p: &Path| p.try_exists().unwrap_or(true);
         if !exists(&self.enabled) && !exists(&self.disabled) {
             let beside = [&self.enabled, &self.disabled].map(|pack| (fsutil::beside(pack, "old"), pack));
-            let mut places = [(self.old.clone(), &self.enabled)].into_iter().chain(beside);
+            // Beside the pack first: `<key>.old` can be left of an older update.
+            let mut places = beside.into_iter().chain([(self.old.clone(), &self.enabled)]);
             if let Some((old, pack)) = places.find(|(old, _)| old.is_dir()) {
                 log::warn!("recovering {} from an interrupted update", pack.display());
                 if let Some(parent) = pack.parent() {
@@ -235,6 +250,14 @@ pub(super) fn take_off(tf2: &Tf2Install, key: &str) -> AppResult<()> {
     Ok(())
 }
 
+/// `result`, after [`drop_staging`] when the install filled the drive.
+pub(super) async fn free_if_full<T>(staging: &Path, result: AppResult<T>) -> AppResult<T> {
+    if result.as_ref().is_err_and(AppError::is_drive_full) {
+        drop_staging(staging).await;
+    }
+    result
+}
+
 /// Drops what an install that filled the drive has downloaded: it would keep
 /// the drive full, where no player looks. Writes that were still going on may
 /// hold a file for a moment.
@@ -262,9 +285,10 @@ pub(super) fn check_replace(target: &Path, disabled: bool, running: Running) -> 
     }
 }
 
-/// Atomic swap: target → old, staging → target, delete old. Renames retry
-/// briefly while TF2 / antivirus hold files and fail with the path. When
-/// `tf/custom` is a link to another drive, the old copy stays there.
+/// Atomic swap: target → old ([`PackPaths::aside`]), staging → target, delete
+/// old. Renames retry briefly while TF2 / antivirus hold files and fail with
+/// the path. When the target's folder is a link to another drive, the old copy
+/// stays there.
 pub(super) async fn swap_into_place(staging: &Path, target: &Path, old: &Path) -> AppResult<()> {
     for parent in [target.parent(), old.parent()].into_iter().flatten() {
         fsutil::create_dir_all(parent).await?;
@@ -274,26 +298,31 @@ pub(super) async fn swap_into_place(staging: &Path, target: &Path, old: &Path) -
         // Leftover from an earlier run; the current install is in `target`.
         remove_dir_if_exists(old).await?;
         let (from, target, old) = (staging.to_path_buf(), target.to_path_buf(), old.to_path_buf());
-        let across = tokio::task::spawn_blocking(move || match fsutil::rename_only(&target, &old) {
-            Err(e) if fsutil::is_other_drive(&e) => fsutil::move_across(&from, &target).map(|()| true),
-            done => done.map(|()| false),
-        });
-        if across.await?? {
-            return Ok(());
-        }
-    }
-    if let Err(e) = fsutil::rename_retry_async(staging, target).await {
-        if had_target {
-            if let Err(rollback) = fsutil::rename_retry_async(old, target).await {
-                // `put_back` (auto_update.rs) and the next install try again.
-                log::error!("rollback failed: {rollback}");
-            }
-        }
-        return Err(e);
+        tokio::task::spawn_blocking(move || replace(&from, &target, &old)).await??;
+    } else {
+        fsutil::rename_retry_async(staging, target).await?;
     }
     // Only now that the new version is in place is the old copy dropped.
     if let Err(e) = remove_dir_if_exists(old).await {
         log::warn!("could not remove {}: {e}", old.display());
     }
     Ok(())
+}
+
+/// The two renames of a swap. When one fails, `target` is what it was.
+fn replace(staging: &Path, target: &Path, old: &Path) -> AppResult<()> {
+    let placed = fsutil::rename_only(target, old).and_then(|()| {
+        fsutil::rename_only(staging, target).inspect_err(|_| {
+            if let Err(rollback) = fsutil::rename_only(old, target) {
+                // `put_back` (auto_update.rs) and the next install try again.
+                log::error!("rollback failed: {rollback}");
+            }
+        })
+    });
+    match placed {
+        // Only once the last version is back in `target`: `move_across` keeps it
+        // itself, and clears what lies beside it first.
+        Err(e) if fsutil::is_other_drive(&e) && target.is_dir() => fsutil::move_across(staging, target),
+        done => done,
+    }
 }

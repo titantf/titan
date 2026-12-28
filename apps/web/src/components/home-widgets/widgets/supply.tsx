@@ -18,6 +18,7 @@ import {
 	WidgetLink,
 	WidgetLoading,
 } from "../widget-card";
+import { firstLoad, WidgetFailed } from "../widget-failed";
 
 const endsAtMs = (offer: SupplyOffer): number =>
 	offer.endsAt ? Date.parse(offer.endsAt) : Number.POSITIVE_INFINITY;
@@ -29,7 +30,7 @@ const rotationRank = (offer: SupplyOffer): number =>
 
 /**
  * The offers on sale now, at most `limit`: today's daily drop, then the daily
- * deals, then exclusive offers (only sold here, the "rare" ones), then the
+ * deals, then exclusive offers (only sold here), then the
  * soonest ending; offers without an end come last, in the store's own order.
  */
 export function todaysDeals(offers: SupplyOffer[], limit = 3): SupplyOffer[] {
@@ -88,16 +89,16 @@ function DealText({
 	const t = useT();
 	return (
 		<span className="min-w-0 flex-1">
-			<span className="flex items-center gap-1.5">
+			<span className="line-clamp-2 font-semibold text-sm">
 				{offer.exclusive ? (
 					<span
-						className="shrink-0 rounded-full bg-brand px-1.5 py-px font-semibold text-[10px] text-brand-foreground uppercase"
+						className="mr-1.5 rounded-full bg-brand px-1.5 py-px font-semibold text-[10px] text-brand-foreground uppercase"
 						title={t("Only sold here")}
 					>
-						{t("Rare")}
+						{t("Only here")}
 					</span>
 				) : null}
-				<span className="truncate font-semibold text-sm">{offer.title}</span>
+				{offer.title}
 			</span>
 			<span className="block truncate text-muted-foreground text-xs tabular-nums">
 				{offer.compareAtPrice ? (
@@ -137,15 +138,21 @@ function DealText({
  */
 export function SupplyWidget() {
 	const t = useT();
-	const { data: page, isError, refetch } = useSupplyPage();
+	const store = useSupplyPage();
 	// Typed as always there (the hook's `initialData` overload), but nothing
 	// is there until the first read answers.
-	const data = page as SupplyPage | undefined;
+	const data = store.data as SupplyPage | undefined;
 	const deals = data ? todaysDeals(data.offers) : [];
 	let body: ReactNode;
-	if (!(data || isError)) {
+	if (firstLoad(store)) {
 		body = <WidgetLoading rows={3} />;
-	} else if (!data || deals.length === 0) {
+	} else if (!data) {
+		body = (
+			<WidgetFailed queries={[store]}>
+				{t("Could not load the deals.")}
+			</WidgetFailed>
+		);
+	} else if (deals.length === 0) {
 		body = (
 			<WidgetEmpty>{t("No deals in the Supply Store right now.")}</WidgetEmpty>
 		);
@@ -156,7 +163,7 @@ export function SupplyWidget() {
 					<DealRow
 						key={offer.id}
 						offer={offer}
-						onExpire={() => refetch()}
+						onExpire={() => store.refetch()}
 						serverNow={data.now}
 					/>
 				))}

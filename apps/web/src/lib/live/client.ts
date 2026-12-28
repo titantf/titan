@@ -2,18 +2,21 @@
  * The live layer of one tab. With Web Locks and BroadcastChannel the
  * browser holds ONE stream: the leading tab opens it and relays what it
  * reports; the others follow the relay and take over (resuming from the
- * last cursor) when the leader closes. Without them every tab opens its own
- * stream; without EventSource the tab stays on polling (`fallback`).
+ * last cursor) when the leader closes, or when it does not answer a tab that
+ * is on screen (the browser put the leader to sleep). Without them every tab
+ * opens its own stream; without EventSource the tab stays on polling
+ * (`fallback`).
  * React-free: `LiveProvider` passes the browser's objects, tests pass fakes.
  */
 import {
 	type EventSourceLike,
+	LIVE_SILENT_MS,
 	type LiveClock,
 	type LiveConnection,
 	type LiveStreamSink,
 	openLiveConnection,
 } from "./connection";
-import { electLeader, type LockManagerLike } from "./leader";
+import { type Election, electLeader, type LockManagerLike } from "./leader";
 import {
 	type LiveRelayMessage,
 	type RelayChannel,
@@ -24,6 +27,8 @@ export interface LiveClientOptions {
 	/** Null when this tab is alone (no BroadcastChannel). */
 	channel: RelayChannel | null;
 	clock: LiveClock;
+	/** Whether this tab is in the background now. */
+	hidden?: () => boolean;
 	/** Null when this browser has no Web Locks. */
 	locks: LockManagerLike | null;
 	/** Opens the stream; null when this browser has no EventSource. */
@@ -34,10 +39,19 @@ export interface LiveClientOptions {
 }
 
 export interface LiveClient {
+	/** The network is back. */
+	online: () => void;
 	/** This tab's viewer (user id, null when signed out), on load and on change. */
 	setViewer: (viewer: string | null) => void;
+	/** This tab is on screen again. */
+	shown: () => void;
 	stop: () => void;
 }
+
+/** How often a tab looks whether its live updates still arrive. */
+const CHECK_MS = 5000;
+/** A leading tab that needs longer to answer is asleep. */
+const ANSWER_MS = 5000;
 
 /** A viewer not reported yet. */
 const UNKNOWN = Symbol("unknown viewer");
@@ -46,6 +60,7 @@ type Viewer = string | null | typeof UNKNOWN;
 export function startLiveClient({
 	channel,
 	clock,
+	hidden,
 	locks,
 	openStream,
 	pageAge,
@@ -53,7 +68,13 @@ export function startLiveClient({
 }: LiveClientOptions): LiveClient {
 	if (!openStream) {
 		sink.state({ scopes: [], status: "fallback" });
-		return { setViewer: () => undefined, stop: () => undefined };
+		const nothing = () => undefined;
+		return {
+			online: nothing,
+			setViewer: nothing,
+			shown: nothing,
+			stop: nothing,
+		};
 	}
 	const open = openStream;
 	// Leader election only helps when the leader can relay to the others.
@@ -63,9 +84,20 @@ export function startLiveClient({
 	let viewer: Viewer = UNKNOWN;
 	/** The viewer the leader's stream was opened for. */
 	let streamViewer: Viewer = UNKNOWN;
+	let stopped = false;
+	let check: ReturnType<typeof setTimeout> | undefined;
+	/** Follower: when the leading tab was last heard. */
+	let heardAt = clock.now();
+	/** Follower: when it asked the leading tab, while no answer has come. */
+	let askedAt: number | null = null;
 
 	const post = (message: LiveRelayMessage) => relay?.postMessage(message);
 	const cursorNow = () => connection?.cursor() ?? cursor;
+	/** Follower: ask the leading tab for its state. */
+	const ask = () => {
+		askedAt = clock.now();
+		post({ kind: "ask" });
+	};
 
 	const leaderSink: LiveStreamSink = {
 		hints(hints) {
@@ -115,6 +147,12 @@ export function startLiveClient({
 			cursor = cursorNow();
 			connection?.close();
 			connection = null;
+			if (!stopped) {
+				// Another tab took over while this one was asleep: what that tab
+				// passed on meanwhile did not count here.
+				sink.resync();
+				ask();
+			}
 		};
 	};
 
@@ -125,6 +163,7 @@ export function startLiveClient({
 		}
 		if (connection) {
 			if (message.kind === "ask") {
+				connection.checkSilence();
 				post({
 					cursor: cursorNow(),
 					kind: "state",
@@ -134,6 +173,10 @@ export function startLiveClient({
 				viewerSeen(message.viewer);
 			}
 			return;
+		}
+		if (message.kind !== "ask" && message.kind !== "viewer") {
+			heardAt = clock.now();
+			askedAt = null;
 		}
 		switch (message.kind) {
 			case "state":
@@ -153,16 +196,49 @@ export function startLiveClient({
 		}
 	};
 
+	let election: Election | null = null;
 	let resign: () => void;
 	if (relay && locks) {
 		relay.addEventListener("message", onMessage);
-		resign = electLeader(locks, lead);
-		post({ kind: "ask" });
+		election = electLeader(locks, lead);
+		resign = election.leave;
+		ask();
 	} else {
 		resign = lead();
 	}
 
+	/** Follower: is the leading tab still there? Only a tab on screen asks. */
+	const checkLeader = () => {
+		if (hidden?.()) {
+			askedAt = null;
+			return;
+		}
+		const now = clock.now();
+		if (askedAt === null) {
+			if (Math.abs(now - heardAt) >= LIVE_SILENT_MS) {
+				ask();
+			}
+		} else if (Math.abs(now - askedAt) >= ANSWER_MS) {
+			askedAt = null;
+			election?.take();
+		}
+	};
+
+	const look = () => {
+		clock.clearTimeout(check);
+		check = clock.setTimeout(look, CHECK_MS);
+		if (connection) {
+			connection.checkSilence();
+		} else {
+			checkLeader();
+		}
+	};
+	check = clock.setTimeout(look, CHECK_MS);
+
 	return {
+		online() {
+			connection?.reconnect();
+		},
 		setViewer(next) {
 			viewer = next;
 			if (connection) {
@@ -171,7 +247,15 @@ export function startLiveClient({
 				post({ kind: "viewer", viewer: next });
 			}
 		},
+		shown() {
+			if (!connection) {
+				ask();
+			}
+			look();
+		},
 		stop() {
+			stopped = true;
+			clock.clearTimeout(check);
 			resign();
 			channel?.close();
 		},

@@ -645,7 +645,7 @@ WaveSchedule
 			TotalCount 1
 			Name "Wave05tank"
 			WaitBeforeStarting 30
-			WaitForAllSpawned "Wave0a5_conch_soldiers"
+			WaitForAllSpawned "Wave05a_conch_soldiers"
 			TotalCurrency 300
 		
 			Tank

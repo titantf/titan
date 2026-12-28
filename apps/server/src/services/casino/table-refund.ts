@@ -9,6 +9,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { Failures } from "../../lib/failures";
 import { type GameRef, returnCoins } from "../coinflip/escrow";
 import type { ObjectId, Session } from "./types";
 
@@ -99,7 +100,10 @@ async function refund<Table extends string>(
 	return true;
 }
 
-/** End every open round with bets in it, coins given back; how many ended. */
+/**
+ * End every open round with bets in it, coins given back; how many ended. A
+ * round that fails does not stop the others; the call throws after them.
+ */
 export async function refundTableRounds<Table extends string>(
 	game: RefundGame<Table>,
 	now: Date,
@@ -112,13 +116,21 @@ export async function refundTableRounds<Table extends string>(
 	})
 		.select("_id")
 		.lean<{ _id: ObjectId }[]>();
+	const failures = new Failures();
 	let ended = 0;
 	for (const { _id } of open) {
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction per round
-		if (await withTransaction((s) => refund(game, _id, now, message, s))) {
-			ended += 1;
-		}
+		const done = await failures.run(
+			{
+				action: "casino.table_refund_failed",
+				game: game.game,
+				roundId: String(_id),
+			},
+			() => withTransaction((s) => refund(game, _id, now, message, s))
+		);
+		ended += done ? 1 : 0;
 	}
 	game.invalidate();
+	failures.throwIfAny(`${game.name} rounds could not be refunded`);
 	return ended;
 }

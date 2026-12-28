@@ -11,15 +11,16 @@
 // times-cheats.sp, the website's answers are in times-answer.sp.
 //
 // A run is off the ranked boards in two ways:
-//   unranked   a Cash Pack, Fast mode, Chaos, a modifier, or a start after wave 1 (TIMES_*). The first
-//              reason stays until the next start of wave 1. What happens while wave 1 is set up counts
+//   unranked   a Cash Pack, Fast mode or its cash, Chaos, a modifier, or a start after wave 1 (TIMES_*). The
+//              first reason stays until the next start of wave 1. What happens while wave 1 is set up counts
 //              for the run it starts.
 //   invalid    a cheat did something in it (#1831): sv_cheats, another game speed, cash by command, a
 //              skipped wave, or a command of titan/cheat-commands.inc. The run is still saved, with
 //              the reason and the wave, and never counts for a record, stars or bonus XP. It stays
 //              invalid to its end, unless staff make it count again (times-ask.sp, #1982).
 // Cash and every cheat before or in wave 1 count for each new try of wave 1 too, as what they did
-// stays after a lost wave (cash-keep.sp), until the mission starts over.
+// stays after a lost wave (cash-keep.sp), until the mission starts over. A jump back to wave 1 is no
+// start over: everyone keeps the cash and upgrades of the waves before, so its run is invalid (#3689).
 //
 // Log lines (grep "time:"), with times as "1:02.345":
 //   time: run invalid, <reason> (<what>), wave <n>          (wave 0: before wave 1)
@@ -76,12 +77,16 @@ static void Times_Clear()
 	}
 }
 
-/** The mission starts over or another one loads: given cash is gone. */
+/** The mission starts over or another one loads: given cash is gone. A jump to another wave sends this too, and keeps it. */
 public void Times_OnReset(Event event, const char[] name, bool dontBroadcast)
 {
-	s_iTimesCarry = TIMES_RANKED;
-	s_iTimesCheatCarry = CHEAT_NONE;
+	bool jump = CashCarry_Jumping();
+	s_iTimesCarry = Times_CarryAfterReset(s_iTimesCarry, jump, TIMES_RANKED);
+	s_iTimesCheatCarry = Times_CarryAfterReset(s_iTimesCheatCarry, jump, CHEAT_SKIPPED);
 }
+
+/** What an unranked run costs the team, after the reason. */
+#define TIMES_UNPAID "No records, bonus XP or star chests for the team."
 
 /** Something that takes the run off the ranked boards. The first reason stays. */
 void Times_Flaw(int why)
@@ -97,6 +102,10 @@ void Times_Flaw(int why)
 		s_iTimesCarry = why;
 		Times_ReasonText(why, text, sizeof(text));
 		LogMessage("time: the next run is not ranked: %s", text);
+		if (why == TIMES_CASH && !g_bWaveActive) // not said again when the run starts (#3763)
+		{
+			Titan_PrintToChatAll("This run will not be ranked: %s. %s", text, TIMES_UNPAID);
+		}
 	}
 	if (!s_bTimesRun || s_iTimesWhy != TIMES_RANKED || (setup && !g_bWaveActive))
 	{
@@ -105,7 +114,7 @@ void Times_Flaw(int why)
 	s_iTimesWhy = why;
 	Times_ReasonText(why, text, sizeof(text));
 	LogMessage("time: the run is no longer ranked: %s", text);
-	Titan_PrintToChatAll("This run is no longer ranked: %s.", text);
+	Titan_PrintToChatAll("This run is no longer ranked: %s. %s", text, TIMES_UNPAID);
 }
 
 /** A cheat did something: the run is invalid to its end. The first reason stays. `what` is for the log. */
@@ -171,11 +180,11 @@ void Times_StaffTest(const char[] what, int reason = CHEAT_COMMAND)
 	Times_Cheat(reason, what);
 }
 
-/** Fast mode, Chaos, a run modifier or another weapon list is on: the run is not ranked. */
+/** Fast mode (or its extra cash, #3255), Chaos, a run modifier or another weapon list is on: the run is not ranked. */
 void Times_CheckSettings()
 {
 	TimesCheats_Check();
-	if (Fast_On() || g_bChaosOn || g_iMods != 0 || !Versions_Same())
+	if (Fast_Counts() || g_bChaosOn || g_iMods != 0 || !Versions_Same())
 	{
 		Times_Flaw(TIMES_SETTINGS);
 	}
@@ -208,6 +217,10 @@ bool Times_OnWaveStart(int wave)
 			char text[64];
 			Times_ReasonText(s_iTimesWhy, text, sizeof(text));
 			LogMessage("time: this run starts not ranked: %s", text);
+			if (s_iTimesWhy == TIMES_SETTINGS) // a Cash Pack said so in the setup
+			{
+				Titan_PrintToChatAll("This run is not ranked: %s. %s", text, TIMES_UNPAID);
+			}
 		}
 		if (wave <= 1 && s_iTimesCheatCarry != CHEAT_NONE)
 		{

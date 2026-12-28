@@ -13,6 +13,7 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { PageLinks, pageParam } from "@/components/support/page-links";
 import { apiGet } from "@/lib/api";
+import type { PageSearchParams } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
 const TITLE = "Art contests";
@@ -29,7 +30,7 @@ export const metadata: Metadata = pageMetadata({
 export default async function ArtContestsPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ page?: string }>;
+	searchParams: Promise<PageSearchParams>;
 }) {
 	const contests = await apiGet<ContestsPage>(CONTESTS_PATH, {
 		page: pageParam((await searchParams).page),

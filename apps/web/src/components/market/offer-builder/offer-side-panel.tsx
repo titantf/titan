@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { Button } from "@hype/ui/components/button";
 import { XIcon } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 
@@ -45,6 +46,7 @@ export function OfferSidePanel({
 	entries,
 	side,
 	taxPercent,
+	unlisted,
 	onRemove,
 	onClearCredits,
 	onClearGems,
@@ -57,6 +59,8 @@ export function OfferSidePanel({
 	/** The trade tax on what this side gives, in percent. */
 	taxPercent?: number;
 	title: string;
+	/** Offered ids without a tile (unlistedItems). */
+	unlisted: string[];
 	user: MarketUser | null;
 }) {
 	const t = useT();
@@ -111,7 +115,7 @@ export function OfferSidePanel({
 						badge={
 							<XIcon
 								aria-hidden="true"
-								className="absolute top-0 right-0 hidden size-3 rounded-full bg-background group-hover:block group-focus-visible:block"
+								className="absolute top-0 right-0 pointer-coarse:block hidden size-3 rounded-full bg-background group-hover:block group-focus-visible:block"
 							/>
 						}
 						item={e.item}
@@ -121,12 +125,38 @@ export function OfferSidePanel({
 						size={40}
 					/>
 				))}
-				{entries.length === 0 && !(credits || gems) ? (
+				{side.items.length === 0 && !(credits || gems) ? (
 					<span className="self-center text-muted-foreground text-xs">
 						{t("Nothing added yet.")}
 					</span>
 				) : null}
 			</section>
+			{unlisted.length > 0 ? (
+				<div
+					className="flex flex-wrap items-center gap-2 text-xs"
+					role="status"
+				>
+					<span className="min-w-0 flex-1">
+						{t(
+							"Not in the item list: {count}. Take them out if the offer cannot be sent.",
+							{ count: unlisted.length }
+						)}
+					</span>
+					<Button
+						onClick={() => {
+							for (const id of unlisted) {
+								onRemove(id);
+							}
+							listRef.current?.focus();
+						}}
+						size="sm"
+						type="button"
+						variant="outline"
+					>
+						{t("Remove")}
+					</Button>
+				</div>
+			) : null}
 			<TradeTaxNote
 				amounts={{
 					credits: credits ? Math.round(Number(side.credits) * 100) : 0,

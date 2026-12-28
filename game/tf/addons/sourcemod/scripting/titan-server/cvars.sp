@@ -360,12 +360,13 @@ void Cvars_OnConfigsExecuted()
 
 	// gameplay
 	Cvars_SetInt("mp_forcecamera", Server_IsPlayingMvM() ? 0 : 1);
-	Cvars_SetInt("mp_autoteambalance", 0);
 	Cvars_SetInt("mp_friendlyfire", 0);
 	Cvars_SetInt("mp_idledealmethod", 0);
 	Cvars_SetInt("mp_idlemaxtime", 0);
+	// On a Multi-Mod server the map's config decides these: this runs after it (#3346, #4149).
 	if (!g_cvMultiMod.BoolValue)
 	{
+		Cvars_SetInt("mp_autoteambalance", 0);
 		Cvars_SetInt("mp_match_end_at_timelimit", 0);
 		Cvars_SetInt("mp_stalemate_timelimit", 0);
 	}

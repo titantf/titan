@@ -31,6 +31,8 @@ export interface PanelRow {
 	picture?: string | null;
 	/** Place in a ranking. */
 	rank?: number;
+	/** `text` is a sentence, such as an event's title, and no player's name. */
+	sentence?: boolean;
 	/** A progress bar under the line, 0 to 1. */
 	share?: number;
 	text: string;

@@ -28,6 +28,7 @@ export function RememberedList({
 	name,
 	choices,
 	linkedBy = "q",
+	notKept = "",
 	at,
 	go,
 	className = "contents",
@@ -39,6 +40,8 @@ export function RememberedList({
 	choices: string;
 	/** Params that are not kept but make an address a link to one view. */
 	linkedBy?: string;
+	/** Those of `choices` that Reset clears too but no visit starts with. */
+	notKept?: string;
 	/** The list's path, when the page shows other sections under other paths. */
 	at?: string;
 	/** For a list that keeps its view itself: shows the view of an address. */
@@ -53,9 +56,10 @@ export function RememberedList({
 			addressList(
 				name,
 				Object.fromEntries(choices.split(" ").map((key) => [key, ""])),
-				linkedBy.split(" ")
+				linkedBy.split(" "),
+				notKept.split(" ")
 			),
-		[name, choices, linkedBy]
+		[name, choices, linkedBy, notKept]
 	);
 	const { changed, reset, state } = useAddressMemory(
 		list,

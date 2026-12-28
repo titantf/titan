@@ -21,7 +21,7 @@
 // the item numbers of the weapons, * = in the hands: a Scout's game can hang
 // right after the spawn, and only some weapons seem to do it (#2073).
 // cl_ragdoll_physics_enable=0 is the setting of the game that crashed while it
-// made a dead body (#1453).
+// made a dead body (#1453). Three or more players at once also get one "[Drop] group:" line (dropgroup.sp).
 
 #define DROPWATCH_TICK 1.0
 // CNetChan::IsTimingOut: the engine's own limit for "connection problem".
@@ -122,6 +122,7 @@ public Action Timer_DropWatch(Handle timer)
 	// Counted once, also when many players go silent together.
 	char scene[512];
 	float now = GetEngineTime();
+	bool dropped = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!IsClientInGame(client) || IsFakeClient(client))
@@ -132,6 +133,7 @@ public Action Timer_DropWatch(Handle timer)
 		if (silent && s_fDropSilent[client] == 0.0)
 		{
 			s_fDropSilent[client] = now - DROPWATCH_QUIET;
+			dropped = true;
 			if (scene[0] == '\0')
 			{
 				DropWatch_Scene(scene, sizeof(scene));
@@ -146,6 +148,11 @@ public Action Timer_DropWatch(Handle timer)
 			s_fDropSilent[client] = 0.0;
 		}
 	}
+	if (dropped)
+	{
+		DropGroup_OnSilent(s_fDropSilent, now - DROPWATCH_QUIET, now);
+	}
+	DropGroup_Tick(now);
 	return Plugin_Continue;
 }
 

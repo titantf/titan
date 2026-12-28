@@ -14,7 +14,7 @@
 // A jump of several levels (#1701) announces the highest tier it passed.
 
 static const char g_sTierNames[6][] = { "Civilian", "Freelance", "Mercenary", "Commando", "Assassin", "Elite" };
-static const char g_sTierColors[6][] = { "5E98D9", "5E98D9", "4B69FF", "8847FF", "D32CE6", "EB4B4B" };
+static const char g_sTierColors[6][] = { "B0C3D9", "5E98D9", "4B69FF", "8847FF", "D32CE6", "EB4B4B" };
 static const char g_sTierNumerals[9][] = { "", "", "II", "III", "IV", "V", "VI", "VII", "VIII" };
 static const char g_sPrestigeNames[5][] = { "Bronze", "Silver", "Gold", "Platinum", "Diamond" };
 static const char g_sPrestigeColors[5][] = { "9f5538", "afbdc3", "FECE20", "cca917", "BBD3FF" };
@@ -35,10 +35,6 @@ static const char g_sRankSounds[6][] =
 
 void LevelUp_Precache()
 {
-	if (g_hLevelHud == null)
-	{
-		g_hLevelHud = CreateHudSynchronizer();
-	}
 	for (int i = 0; i < sizeof(g_sRankSounds); i++)
 	{
 		PrecacheSound(g_sRankSounds[i]);
@@ -282,8 +278,8 @@ void LevelUp_OnNotice(int client, JSONObject data)
 	int mode = g_iLevelUpMode[client];
 	if (Display_NotInScore(client) && (mode == 1 || mode == 3))
 	{
-		SetHudTextParamsEx(-1.0, TITAN_HUD_NEWS_Y, 5.0, { 255, 255, 255, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
-		ShowSyncHudText(client, g_hLevelHud, "UNLOCKED %s", levelText);
+		Format(text, sizeof(text), "UNLOCKED %s", levelText);
+		TitanNews_Show(client, { 255, 255, 255, 255 }, text);
 	}
 	int rank = LevelUp_RankPassed(from, level);
 	LevelUp_Sound(client, rank >= 0 ? g_sRankSounds[rank] : LEVELUP_SOUND_DEFAULT);
@@ -353,8 +349,9 @@ void LevelUp_OnRebirth(int client, JSONObject data)
 	int mode = g_iLevelUpMode[client];
 	if (Display_NotInScore(client) && (mode == 1 || mode == 3))
 	{
-		SetHudTextParamsEx(-1.0, TITAN_HUD_NEWS_Y, 5.0, { 255, 255, 255, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
-		ShowSyncHudText(client, g_hLevelHud, "REBORN: %s", name);
+		char text[TITAN_REBIRTH_NAME + 8];
+		Format(text, sizeof(text), "REBORN: %s", name);
+		TitanNews_Show(client, { 255, 255, 255, 255 }, text);
 	}
 	LevelUp_Sound(client, g_sRankSounds[sizeof(g_sRankSounds) - 1]);
 	LevelUp_PlayVoice(client);

@@ -12,6 +12,7 @@ import {
 	MapWeekModel,
 	type MapWeekRow,
 	MapWeekSettingsModel,
+	type mongoose,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
@@ -24,10 +25,14 @@ export interface MapWeekSettings {
 }
 
 /** Before staff saved anything: no list, and pools are left alone. */
-export async function mapWeekSettings(): Promise<MapWeekSettings> {
+export async function mapWeekSettings(
+	session?: mongoose.ClientSession
+): Promise<MapWeekSettings> {
 	const doc = await MapWeekSettingsModel.findOne({
 		key: MAP_WEEK_SETTINGS_KEY,
-	}).lean<Partial<MapWeekSettings>>();
+	})
+		.session(session ?? null)
+		.lean<Partial<MapWeekSettings>>();
 	return { list: doc?.list ?? [], live: doc?.live === true };
 }
 

@@ -2,24 +2,6 @@
 // g_Sections) and its SQLite cache (§7.1): loaded at connect, replaced per
 // section by a snapshot response, patched by batch `hot` values (§7.2).
 
-static void Players_RemoveSection(int client, const char[] section)
-{
-	char prefix[PATH_LEN], key[PATH_LEN];
-	Format(prefix, sizeof(prefix), "%s.", section);
-	int len = strlen(prefix);
-	StringMapSnapshot snap = g_Flat[client].Snapshot();
-	for (int i = 0; i < snap.Length; i++)
-	{
-		snap.GetKey(i, key, sizeof(key));
-		if (strncmp(key, prefix, len) == 0)
-		{
-			g_Flat[client].Remove(key);
-		}
-	}
-	delete snap;
-	ClassPicks_OnSectionRemoved(client, section);
-}
-
 void Players_LoadCache(int client)
 {
 	DBStatement stmt = Store_Prepare("SELECT path, value FROM snapshot_values WHERE steamid = ?");
@@ -95,10 +77,31 @@ void Players_MoveStoredRows()
 	Wal_Checkpoint();
 }
 
-/** Replace one section's flat values (memory + cache) and record its rev. Inside a transaction. */
+/** Takes the old values of every section that `flat` brings out of memory. */
+static void Players_RemoveOld(int client, JSONObject flat)
+{
+	StringMap names = new StringMap();
+	char section[64];
+	JSONObjectKeys keys = flat.Keys();
+	while (keys.ReadKey(section, sizeof(section)))
+	{
+		JSONObject values = view_as<JSONObject>(flat.Get(section));
+		if (values == null)
+		{
+			continue;
+		}
+		delete values;
+		names.SetValue(section, true);
+		ClassPicks_OnSectionRemoved(client, section);
+	}
+	delete keys;
+	SnapFlat_Remove(g_Flat[client], names);
+	delete names;
+}
+
+/** Store one section's new flat values (memory + cache) and its rev. The old ones are out of memory. Inside a transaction. */
 static void Players_CacheSection(int client, const char[] section, JSONObject values, JSONObject revs, int now)
 {
-	Players_RemoveSection(client, section);
 	char path[PATH_LEN], value[VALUE_LEN], rev[REV_LEN];
 	StringMap rows = new StringMap();
 	JSONObjectKeys keys = values.Keys();
@@ -216,6 +219,7 @@ void Players_ApplySnapshot(int client, JSONObject data, bool full)
 	Store_Begin();
 	if (flat != null)
 	{
+		Players_RemoveOld(client, flat);
 		JSONObjectKeys sectionKeys = flat.Keys();
 		while (sectionKeys.ReadKey(section, sizeof(section)))
 		{
@@ -236,7 +240,9 @@ void Players_ApplySnapshot(int client, JSONObject data, bool full)
 	}
 	Store_Commit();
 
+	Missing_OnAnswer(client, sections, flat); // before the next line takes `sections`
 	Players_KeepSections(client, sections, flat, full);
+	Slow_AnswerKept();
 
 	bool firstLive = !g_bLoaded[client] || g_bFromCache[client];
 	g_bLoaded[client] = true;

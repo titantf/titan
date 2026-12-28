@@ -9,13 +9,14 @@
 
 /**
  * Humans on RED or BLU who play (in Slender only those in the round): no bots,
- * spectators, SourceTV, replay or unassigned. Keeps the most AFK ones seen in
- * g_iPeakAfk: the server takes them off its own head-count (#1957).
+ * spectators, SourceTV, replay or unassigned. Keeps in g_iPeakAfk the most humans
+ * seen who do not play: AFK (#1957), spectating or without a team (#3759). The
+ * server sees them too and takes them off its own head-count.
  */
 int Scale_CountTeamHumans()
 {
 	int count = 0;
-	int afk = 0;
+	int idle = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!QL_IsHuman(client) || !SlenderGoal_Counts(client))
@@ -23,21 +24,19 @@ int Scale_CountTeamHumans()
 			continue;
 		}
 		int team = GetClientTeam(client);
-		if (team == view_as<int>(TFTeam_Red) || team == view_as<int>(TFTeam_Blue))
+		bool onTeam = team == view_as<int>(TFTeam_Red) || team == view_as<int>(TFTeam_Blue);
+		if (onTeam && !TitanAfk_Is(client))
 		{
-			if (TitanAfk_Is(client))
-			{
-				afk++;
-			}
-			else
-			{
-				count++;
-			}
+			count++;
+		}
+		else
+		{
+			idle++;
 		}
 	}
-	if (afk > g_iPeakAfk)
+	if (idle > g_iPeakAfk)
 	{
-		g_iPeakAfk = afk;
+		g_iPeakAfk = idle;
 	}
 	return count;
 }

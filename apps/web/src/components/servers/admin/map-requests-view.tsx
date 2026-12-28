@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+	MapRequestStatus,
 	StaffMapRequest,
 	StaffMapRequestList,
 } from "@hype/contracts/staff-maps-commands";
@@ -26,7 +27,7 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
-import { api, errorMessage } from "@/lib/api-client";
+import { ApiError, api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { MapRequestDialog, type RequestDecision } from "./map-request-dialog";
@@ -105,19 +106,35 @@ export function MapRequestsView({
 	}>();
 	const reopen = useDialogTarget<StaffMapRequest>();
 
+	const refresh = () => {
+		queryClient.invalidateQueries({ queryKey: MAP_REQUESTS_KEY });
+		queryClient.invalidateQueries({ queryKey: STAFF_QUEUES_KEY });
+	};
 	const update = useMutation({
-		mutationFn: (v: { id: string; note: string; status: RequestAction }) =>
+		mutationFn: (v: {
+			id: string;
+			note: string;
+			status: RequestAction;
+			/** What the page showed when the decision was made. */
+			was: MapRequestStatus;
+		}) =>
 			api.patch<StaffMapRequest>(`/api/servers/admin/map-requests/${v.id}`, {
 				note: v.note,
 				status: v.status,
+				was: v.was,
 			}),
-		onError: (error) =>
-			toast.error(errorMessage(error, "Could not update the request")),
+		onError: (error) => {
+			// Somebody else was first: show what they decided.
+			if (error instanceof ApiError && error.code === "MAP_REQUEST_DECIDED") {
+				decide.close();
+				refresh();
+			}
+			toast.error(errorMessage(error, "Could not update the request"));
+		},
 		onSuccess: (_data, v) => {
 			toast.success(DONE_TOAST[v.status]);
 			decide.close();
-			queryClient.invalidateQueries({ queryKey: MAP_REQUESTS_KEY });
-			queryClient.invalidateQueries({ queryKey: STAFF_QUEUES_KEY });
+			refresh();
 		},
 	});
 
@@ -213,6 +230,7 @@ export function MapRequestsView({
 							id: decide.target.request.id,
 							note,
 							status: decide.target.decision,
+							was: decide.target.request.status,
 						})
 					}
 					onOpenChange={decide.setOpen}
@@ -227,7 +245,12 @@ export function MapRequestsView({
 					description="It goes back to the open queue. The earlier decision and its note are cleared, for the player too."
 					onConfirm={() =>
 						reopen.target &&
-						update.mutate({ id: reopen.target.id, note: "", status: "open" })
+						update.mutate({
+							id: reopen.target.id,
+							note: "",
+							status: "open",
+							was: reopen.target.status,
+						})
 					}
 					onOpenChange={reopen.setOpen}
 					open={reopen.open}

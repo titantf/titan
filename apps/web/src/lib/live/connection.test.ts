@@ -169,6 +169,62 @@ describe("live connection", () => {
 		expect(t.resyncs()).toBe(2);
 	});
 
+	test("a stream that died in sleep is replaced from its cursor", () => {
+		const t = setup();
+		const dead = t.streams.latest();
+		dead.emit("ready", ready(false), "c1");
+		dead.emit("ping", {}, "c2");
+		t.time.sleep(44_000);
+		t.connection.checkSilence();
+		expect(t.streams.opened).toHaveLength(1);
+		t.time.sleep(3_600_000);
+		t.connection.checkSilence();
+		expect(dead.closed).toBe(true);
+		expect(t.status()).toBe("connecting");
+		expect(t.streams.latest().url).toBe("/api/live?presence=1&live=c2");
+		t.streams.latest().emit("ready", ready(true), "c3");
+		expect(t.status()).toBe("open");
+		// Resumed: the server sent what was missed.
+		expect(t.resyncs()).toBe(1);
+	});
+
+	test("every event is a sign of life; a server without pings is left alone", () => {
+		const t = setup();
+		const source = t.streams.latest();
+		source.emit("ready", ready(false), "c1");
+		t.time.sleep(120_000);
+		t.connection.checkSilence();
+		expect(t.streams.opened).toHaveLength(1);
+		source.emit("ping", {}, "c2");
+		t.time.sleep(40_000);
+		source.emit("hints", { hints: [{ topic: "servers" }] }, "c3");
+		t.time.sleep(40_000);
+		t.connection.checkSilence();
+		expect(t.streams.opened).toHaveLength(1);
+	});
+
+	test("connects that never answer end in the fallback, which keeps trying", () => {
+		const t = setup();
+		for (const status of ["connecting", "connecting", "fallback"]) {
+			t.time.sleep(45_000);
+			t.connection.checkSilence();
+			expect(t.status()).toBe(status as LiveState["status"]);
+		}
+		expect(t.streams.opened).toHaveLength(4);
+		t.streams.latest().emit("ready", ready(true));
+		expect(t.status()).toBe("open");
+	});
+
+	test("a retry that waits is not started a second time", () => {
+		const t = setup();
+		t.streams.latest().fail(true);
+		t.time.sleep(60_000);
+		t.connection.checkSilence();
+		expect(t.streams.opened).toHaveLength(1);
+		t.time.advance(0);
+		expect(t.streams.opened).toHaveLength(2);
+	});
+
 	test("close stops retries and ignores the old source", () => {
 		const t = setup();
 		const source = t.streams.latest();

@@ -2,7 +2,8 @@
 // times, or with the old times that were the same for every mission (#1483).
 // Run by the hourly job `mvm-star-times`. Stars only go up, and the bonus XP
 // that was missing is paid once: a run keeps the star times it was rated with
-// (`starTimes`) and is never looked at again.
+// (`starTimes`) and is never looked at again. A run that had no bonus before
+// also gets the rolls that come with one (./mvm-drops.ts).
 import {
 	type mongoose,
 	NovusMissionCompletionModel,
@@ -19,6 +20,8 @@ import {
 } from "@hype/game-contract";
 
 import { grantProfileXp } from "../../core/grant-xp";
+import { siteCtxIn } from "../core/site-ctx";
+import { dropWithBonus } from "./mvm-drops";
 import { dayIsPaid, ratingMilliXp, runStars } from "./mvm-rating";
 import { isTooShort } from "./mvm-short-missions";
 import { starPlanOf } from "./mvm-star-times";
@@ -70,11 +73,32 @@ async function missingXp(
 		: missing;
 }
 
+/** The rolls of a bonus that is paid for the first time now. */
+async function rollDrops(
+	run: Run,
+	userId: mongoose.Types.ObjectId,
+	drop: typeof dropWithBonus,
+	session: mongoose.ClientSession
+): Promise<void> {
+	const ctx = await siteCtxIn(
+		{
+			ledgerRef: { id: run._id, type: "NovusMissionCompletion" },
+			type: "site.mvm.rateAgain",
+			userId,
+		},
+		session
+	);
+	if (ctx) {
+		await drop(ctx, [run.steamId], run.completedAt);
+	}
+}
+
 /** False when the mission has no star times for a run with these modifiers. */
 async function rateRun(
 	run: Run,
 	unmodded: MvmStarPlan,
-	short: boolean
+	short: boolean,
+	drop: typeof dropWithBonus
 ): Promise<boolean> {
 	const plan = run.mods?.length
 		? await starPlanOf(run, { mods: run.mods })
@@ -123,6 +147,9 @@ async function rateRun(
 			{ $inc: { bonusXp: paid ?? 0 } },
 			{ session }
 		);
+		if (paid && !run.bonusXp && !short) {
+			await rollDrops(run, profile.userId, drop, session);
+		}
 	});
 	return true;
 }
@@ -166,7 +193,10 @@ async function rateWaves(field: TimeField, plan: MvmStarPlan): Promise<number> {
 	return modifiedCount;
 }
 
-export async function rateAgain(): Promise<{ runs: number; waves: number }> {
+/** `drop` gives what comes with a bonus; tests give their own. */
+export async function rateAgain(
+	drop: typeof dropWithBonus = dropWithBonus
+): Promise<{ runs: number; waves: number }> {
 	const result = { runs: 0, waves: 0 };
 	const fields = await NovusStarTimesModel.find(
 		{},
@@ -189,7 +219,7 @@ export async function rateAgain(): Promise<{ runs: number; waves: number }> {
 		const short = runs.length > 0 && (await isTooShort(field));
 		for (const run of runs) {
 			// biome-ignore lint/performance/noAwaitInLoops: one run after the other, off the request path.
-			result.runs += (await rateRun(run, plan, short)) ? 1 : 0;
+			result.runs += (await rateRun(run, plan, short, drop)) ? 1 : 0;
 		}
 	}
 	return result;

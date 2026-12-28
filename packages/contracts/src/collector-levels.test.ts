@@ -59,5 +59,10 @@ describe("collector levels", () => {
 			setsDone: 1,
 			unique: 3,
 		});
+		// One of them is in both sections: the same points, one item less.
+		expect(collectorStanding("items", sets, 2)).toMatchObject({
+			points: 28,
+			unique: 2,
+		});
 	});
 });

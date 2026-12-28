@@ -19,6 +19,7 @@ import { SearchField } from "@/components/site/search-field";
 import { useKeptText } from "@/components/site/use-kept-text";
 import { useListRestore } from "@/components/site/use-list-restore";
 import { formatNumber } from "@/lib/format";
+import { optionalPart } from "@/lib/optional-part";
 
 import { type FitColumn, fitColumns } from "./data-table-fit";
 import { LinkedRow } from "./linked-row";
@@ -27,7 +28,7 @@ import { type SortState, useTableSort } from "./use-table-sort";
 // A list picker of its own chunk: only tables with a column that has no room
 // show it (web bundle budget, #966).
 const TableSortMenu = dynamic(() =>
-	import("./table-sort-menu").then((m) => m.TableSortMenu)
+	optionalPart(import("./table-sort-menu").then((m) => m.TableSortMenu))
 );
 
 export interface Column<T> extends FitColumn {
@@ -37,6 +38,13 @@ export interface Column<T> extends FitColumn {
 	/** Sort key; omit for unsortable columns. */
 	sort?: (row: T) => number | string | null;
 }
+
+/**
+ * The button in a column's header. It reaches to the sides of its cell, and
+ * for a finger it is 44px high (the row of headers grows with it).
+ */
+export const HEADER_BUTTON =
+	"-mx-2 inline-flex h-6.5 pointer-coarse:h-11 items-center gap-1 px-2 hover:text-foreground";
 
 /** `aria-sort` of a header: only on sortable columns, "none" until sorted. */
 export function ariaSort(
@@ -168,7 +176,7 @@ export function DataTable<T>({
 			>
 				{search ? (
 					<SearchField
-						className="min-w-40 max-w-xs flex-1"
+						className="min-w-40 flex-1 @sm:max-w-xs"
 						label={searchPlaceholder}
 						onChange={setQuery}
 						placeholder={searchPlaceholder}
@@ -208,7 +216,7 @@ export function DataTable<T>({
 										{c.sort ? (
 											<button
 												className={cn(
-													"inline-flex h-6.5 items-center gap-1 hover:text-foreground",
+													HEADER_BUTTON,
 													active && "text-foreground"
 												)}
 												onClick={() => toggle(c.id)}

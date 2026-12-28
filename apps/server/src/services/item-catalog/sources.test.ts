@@ -2,10 +2,15 @@
 // pass tiers, chest pools, the Supply Store, and the staff list of items no
 // source gives.
 import { beforeEach, describe, expect, test } from "bun:test";
+import {
+	CHEMISTRY_RULES,
+	CHEMISTRY_SET_TYPE,
+} from "@hype/contracts/chemistry-rules";
 import { PETS_PUBLIC } from "@hype/contracts/pets";
 import {
 	BattlepassRewardModel,
 	CampaignModel,
+	ItemHistoryModel,
 	mongoose,
 	StoreItemModel,
 	SupplyOfferModel,
@@ -18,7 +23,12 @@ import {
 	setupInventoryDatabase,
 } from "../inventory/inventory.fixtures";
 import { clearCache } from "../stats/cache";
-import { catalogHowToGet, listCatalogItems, noSourceItemIds } from "./index";
+import {
+	catalogDetail,
+	catalogHowToGet,
+	listCatalogItems,
+	noSourceItemIds,
+} from "./index";
 import { loadItemSources } from "./sources";
 import { CATALOG_FIELDS, type CatalogDoc } from "./view";
 import { statusOf } from "./ways";
@@ -55,6 +65,18 @@ async function makePass(
 	const { _id } = await CampaignModel.create(pass);
 	await BattlepassRewardModel.create({ campaignId: _id, itemId, level: 12 });
 }
+
+/** The first line of a copy's history: a drop, a moment ago. */
+const wasDropped = (itemId: mongoose.Types.ObjectId, serial: number) =>
+	ItemHistoryModel.create({
+		at: new Date(),
+		event: "created",
+		itemId,
+		location: "inventory",
+		origin: "drop",
+		seq: 0,
+		serial,
+	});
 
 const OLD_PASS = {
 	endsAt: inDays(-300),
@@ -180,6 +202,97 @@ test("an item without a source is on the staff list, a coming one is not", async
 	// Players are not told about the pass before it opens.
 	expect(await waysOf(coming)).toEqual([]);
 	expect(await noSourceItemIds()).toEqual([String(lost._id)]);
+});
+
+describe("an item made after the snapshot (#3722)", () => {
+	const UNKNOWN = { more: 0, status: "unknown" as const, way: null };
+
+	test("a new Chemistry Set names its chests, on its card and its page", async () => {
+		const lost = await makeItem({ price: 0 });
+		expect(await catalogHowToGet(String(lost._id))).toEqual(UNKNOWN);
+		const set = await makeItem({
+			price: 0,
+			quality: "Grand",
+			type: CHEMISTRY_SET_TYPE,
+		});
+		const label = `Rare bonus of ${CHEMISTRY_RULES.chestDrop.chestQuality} chests`;
+		expect(await catalogHowToGet(String(set._id))).toMatchObject({
+			status: "now",
+			way: { label, source: "chest" },
+		});
+		const page = await catalogDetail(String(set._id));
+		expect(page?.item.status).toBe("now");
+		expect(page?.ways.map((way) => way.label)).toEqual([label]);
+		// An item the snapshot holds and has no source for still says so.
+		expect(await catalogHowToGet(String(lost._id))).toEqual(UNKNOWN);
+	});
+
+	test("a new Titanium copy is known by the item it was made of", async () => {
+		const base = await makeItem({ price: 500 });
+		await catalogHowToGet(String(base._id));
+		const copy = await makeItem({
+			parentId: base._id,
+			price: 0,
+			quality: "Titanium",
+		});
+		expect(await catalogHowToGet(String(copy._id))).toMatchObject({
+			status: "now",
+			way: { source: "staff" },
+		});
+	});
+
+	test("the history of a new item is read before the shared one ends", async () => {
+		const [old, later] = [
+			await makeItem({ price: 0 }),
+			await makeItem({ price: 0 }),
+		];
+		await wasDropped(old._id, 990_000_001);
+		const drops = { status: "now", way: { label: "Drops" } };
+		expect(await catalogHowToGet(String(old._id))).toMatchObject(drops);
+		expect(await catalogHowToGet(String(later._id))).toEqual(UNKNOWN);
+
+		const item = await makeItem({ price: 0 });
+		await wasDropped(item._id, 990_000_002);
+		expect(await catalogHowToGet(String(item._id))).toMatchObject(drops);
+		// The next snapshot, still with the shared history from before.
+		clearCache("items:catalog:snapshot");
+		expect(await catalogHowToGet(String(old._id))).toMatchObject(drops);
+		expect(await catalogHowToGet(String(item._id))).toMatchObject(drops);
+	});
+
+	test("one that tells no source says nothing until the snapshot has it", async () => {
+		await catalogHowToGet(String((await makeItem({ price: 500 }))._id));
+		const blank = await makeItem({ price: 0 });
+		expect(await catalogHowToGet(String(blank._id))).toBeNull();
+		clearCache("items:catalog:");
+		expect(await catalogHowToGet(String(blank._id))).toEqual(UNKNOWN);
+	});
+});
+
+test("pets are not listed, but their type stays in the filter (#3608)", async () => {
+	const hat = await makeItem({ price: 500 });
+	const pet = await makeItem({ price: 0, type: "Pet" });
+	const query = {
+		limit: 10,
+		order: "newest" as const,
+		page: 1,
+		quality: "",
+		search: "",
+		season: "",
+		source: "" as const,
+		status: "" as const,
+		tradable: "" as const,
+		type: "",
+	};
+	const page = await listCatalogItems(query);
+	expect(page.items.map((item) => item.id)).toEqual([String(hat._id)]);
+	// The item picker of the text boxes asks for them.
+	const picker = await listCatalogItems({ ...query, pets: "yes" });
+	expect(picker.items.some((item) => item.id === String(pet._id))).toBe(
+		PETS_PUBLIC
+	);
+	expect(page.facets.types.includes("Pet")).toBe(PETS_PUBLIC);
+	expect(await noSourceItemIds()).not.toContain(String(pet._id));
 });
 
 test("the Source filter finds the Titanium copies staff give", async () => {

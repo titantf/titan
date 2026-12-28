@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { ViewerDate } from "@/components/core/viewer-date";
 import { formatNumber } from "@/lib/format";
+import { lastSaleMoment } from "./sale-block";
 
 /** "3 of 25 left"; "Limited to 25" where the copies sold are not known. */
 function limitText({ left, limit }: SaleRules): string | null {
@@ -69,7 +70,11 @@ export function SaleRuleBadges({
 					) : (
 						<>
 							Until{" "}
-							<ViewerDate at={rules.endsAt} format={small ? "day" : "time"} />
+							{small ? (
+								<ViewerDate at={lastSaleMoment(rules.endsAt)} format="day" />
+							) : (
+								<ViewerDate at={rules.endsAt} format="time" />
+							)}
 						</>
 					)}
 				</Badge>

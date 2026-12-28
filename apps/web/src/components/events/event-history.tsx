@@ -20,6 +20,7 @@ import { countLabel } from "@/lib/format";
 
 import { DateTile } from "./date-tile";
 import { EventBanner } from "./event-banner";
+import { EVENT_PICTURE } from "./utils";
 
 const fetchPage = (page: number) =>
 	api.get<UpdatesPage>("/api/updates", {
@@ -60,7 +61,7 @@ export function PastEventCard({ item }: { item: UpdateCard }) {
 			<Link href={href} prefetch={false} tabIndex={-1}>
 				<EventBanner
 					className="aspect-[2/1] w-full"
-					event={{ banner: item.cover?.url ?? "", id: item.id }}
+					event={{ banner: item.cover?.url || EVENT_PICTURE, id: item.id }}
 				>
 					<DateTile
 						at={item.date}

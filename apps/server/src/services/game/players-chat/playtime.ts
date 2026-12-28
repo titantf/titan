@@ -47,7 +47,7 @@ import {
 	settleBattleDay,
 } from "./battle-streak";
 import { bucketExpiresAt, daysBefore, hoursOf, utcDay } from "./util";
-import { claimEarnedTiers } from "./weekly-claim";
+import { claimEarnedTiers, isTierClaimed } from "./weekly-claim";
 
 /** Seconds per day that may count (24 h across every server). */
 export const MAX_SECONDS_PER_DAY = 86_400;
@@ -93,13 +93,14 @@ export async function secondsSince(
 	return rows.reduce((sum, r) => sum + (r.total ?? 0), 0);
 }
 
-/** Weekly reward tiers claimed this week (`Profile.weekly`). */
+/** Weekly reward tiers claimed in the week of `now` (`Profile.weekly`). */
 export function weeklyClaims(
-	weekly: Record<string, unknown> | null | undefined
+	weekly: Record<string, unknown> | null | undefined,
+	now: Date
 ): Record<(typeof WEEKLY_REWARD_TIERS)[number]["key"], boolean> {
 	const out = { h10: false, h25: false, h50: false };
 	for (const tier of WEEKLY_REWARD_TIERS) {
-		out[tier.key] = Number(weekly?.[tier.flag] ?? 0) !== 0;
+		out[tier.key] = isTierClaimed(weekly?.[tier.flag], now);
 	}
 	return out;
 }

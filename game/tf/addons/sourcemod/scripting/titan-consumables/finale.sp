@@ -3,18 +3,12 @@
 // rtdall.sp (#1340): RTD servers only (Slots_ModeAllows), never in boss modes
 // or Slender Fortress, and the shared server cooldown of the RTD items
 // (titan_consumables_rtdall_cooldown). On top of that it goes off once per map
-// on each server, and never during setup or between MvM waves. Each player is
-// forced through RTD2_Force when RTD's natives are there (so the log counts the
-// players RTD really launched: someone already in a roll keeps theirs), else
-// through `sm_forcertd` like the other RTD items.
+// on each server, and never during setup or between MvM waves. Players
+// already in a roll keep theirs and are not counted (RtdAll_Force).
 
 #define FINALE_TOKEN "firework"
 #define FINALE_SOUND "ui/itemcrate_smash_ultrarare_short.wav"
 #define FINALE_COLOR "FFB52E"
-
-// From RTD 2.5.5 scripting/include/rtd2.inc, without the include (optional: gamemode.sp).
-native int RTD2_Force(int client, const char[] sQuery, int iTime = -1, int iInitiator = 0);
-#define FINALE_FORCE_SUCCESS 0 // RTDForce_Success
 
 static bool s_bFinaleUsed; // once per map on each server, reset in Finale_Precache
 
@@ -81,16 +75,10 @@ bool Finale_Apply(int client)
 	{
 		return false;
 	}
-	bool rtdNative = GetFeatureStatus(FeatureType_Native, "RTD2_Force") == FeatureStatus_Available;
 	int launched = 0;
 	for (int i = 0; i < count; i++)
 	{
-		if (!rtdNative)
-		{
-			RtdAll_Force(targets[i], perk.token);
-			launched++;
-		}
-		else if (RTD2_Force(targets[i], perk.token) == FINALE_FORCE_SUCCESS)
+		if (RtdAll_Force(targets[i], perk.token))
 		{
 			launched++;
 		}

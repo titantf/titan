@@ -2,8 +2,8 @@ import {
 	WORKSHOP_REVIEW_KIND_TEXT,
 	WORKSHOP_REVIEW_OUTCOME_TEXT,
 	type WorkshopReviewOutcome,
-	type WorkshopReviewSummary,
-} from "@hype/contracts/workshop-reviews";
+} from "@hype/contracts/workshop-review-text";
+import type { WorkshopReviewSummary } from "@hype/contracts/workshop-reviews";
 import { cn } from "@hype/ui/lib/utils";
 
 import { VoteSide } from "@/components/admin/kit/staff-vote";

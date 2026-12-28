@@ -176,6 +176,12 @@ export * from "./party";
 export * from "./party-message";
 // The eggs two pets of a player have, and the family of every bred pet (#2017).
 export * from "./pet-breedings";
+// Pets that are out on a map (#3612).
+export * from "./pet-expeditions";
+// The pet stadiums of the maps (#3613).
+export * from "./pet-stadiums";
+// Pets without an owner on the game servers, and when the next one comes (#3610).
+export * from "./pet-strays";
 export * from "./platform";
 export * from "./player-contracts";
 // Whether new players get in, stay and come back, per day (#2091).
@@ -220,6 +226,8 @@ export * from "./servers/map-weeks";
 export * from "./servers/mission-loads";
 // Plugins admins upload, and how they stand on each server (titantf/titan#1749).
 export * from "./servers/plugin-uploads";
+// Who gets the second download address, for all servers (titantf/titan#3421).
+export * from "./servers/second-addresses";
 // Boosts Titan+ members placed on servers (titantf/titan#429).
 export * from "./servers/server-boosts";
 export * from "./servers/server-console";
@@ -233,6 +241,8 @@ export * from "./servers/server-templates";
 export * from "./servers/server-theme-presets";
 // What each server said about the theme of its map (#330).
 export * from "./servers/server-themes";
+// Test servers staff made to try plugins on (#667).
+export * from "./servers/test-servers";
 export * from "./servers-heartbeat";
 export * from "./servers-registry";
 export * from "./shadow-bans";

@@ -404,7 +404,9 @@ describe("opening a gift", () => {
 		await moveTo("open");
 		await finalMatch(event._id, new Date());
 		const home = await screenOf();
-		expect(home.text).toStartWith("Joining is closed. 2 players joined");
+		expect(home.text).toStartWith(
+			"Joining is closed. 2 players joined in 2026."
+		);
 		expect(idsOf(home)).toEqual(["how"]);
 		expect(await codeOf(await pick("open"))).toBe("404 NO_PARCEL");
 		expectNoSecrets(await allPages());

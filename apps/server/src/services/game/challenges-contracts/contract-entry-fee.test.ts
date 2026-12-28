@@ -20,7 +20,7 @@ import {
 	GameContractMetaModel,
 	LawModuleModel,
 	LedgerEntryModel,
-	type mongoose,
+	mongoose,
 	NotificationModel,
 	ProfileModel,
 } from "@hype/db";
@@ -239,6 +239,33 @@ describe("return of the entry fee", () => {
 		expect(notices).toHaveLength(1);
 		expect(notices[0]?.message).toStartWith(
 			"You got $5.00 credits back. The time ran out"
+		);
+	});
+
+	test("a run that cannot be closed does not keep back the fee of the next (#4032)", async () => {
+		await join({ credits: 2000 });
+		const { offerIds } = await seed(FEE);
+		const runId = await taken(offerIds[0], FEE);
+		// An older run of a player who has no profile any more.
+		const run = await ContractRunModel.findById(runId).lean();
+		const gone = new mongoose.Types.ObjectId();
+		await ContractRunModel.collection.insertOne({
+			...run,
+			_id: gone,
+			acceptedAt: new Date(Date.now() - DAY),
+			userId: new mongoose.Types.ObjectId(),
+		});
+		const later = new Date(Date.now() + DAY);
+		await expect(sweepOverdueContracts(later)).rejects.toThrow(
+			"1 contracts that ran out could not be closed"
+		);
+		expect(await credits()).toBe(2000);
+		expect((await ContractRunModel.findById(runId).lean())?.status).toBe(
+			"expired"
+		);
+		// Not marked as closed: the next sweep finds it again.
+		expect((await ContractRunModel.findById(gone).lean())?.status).toBe(
+			"active"
 		);
 	});
 

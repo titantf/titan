@@ -171,13 +171,14 @@ describe("classRows", () => {
 
 describe("hours and days", () => {
 	test("hourSeries has 24 UTC points", () => {
-		const points = hourSeries([1.24, 3]);
+		const points = hourSeries([1.24, 0.04]);
 		expect(points).toHaveLength(24);
 		expect(points[0]).toEqual({
 			key: "h0",
 			label: "00:00 UTC",
-			values: { players: 1.2 },
+			values: { players: 1.24 },
 		});
+		expect(points[1]?.values.players).toBe(0.04);
 		expect(points[23]?.values.players).toBe(0);
 	});
 
@@ -211,7 +212,7 @@ describe("hours and days", () => {
 		).toEqual([
 			{
 				key: "2026-12-01",
-				label: "2026-12-01",
+				label: "Dec 1, 2026",
 				values: { hours: 1.5, peak: 9 },
 			},
 		]);

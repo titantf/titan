@@ -27,6 +27,22 @@ describe("the pages of a profile", () => {
 		expect(ids.indexOf("runs")).toBe(ids.indexOf("sessions") + 1);
 	});
 
+	test("Inventory, Collection and Contracts come right after Activity", () => {
+		const ids: string[] = PROFILE_PAGES.map(({ id }) => id);
+		expect(ids.slice(0, 4)).toEqual([
+			"activity",
+			"inventory",
+			"collection",
+			"contracts",
+		]);
+	});
+
+	test("the checklist, the pets and the MvM Book are on the Collection tab", () => {
+		expect(profileTabOf(`/u/${ID}/collection/checklist`)).toBe("collection");
+		expect(profileTabOf(`/u/${ID}/collection/pets`)).toBe("collection");
+		expect(profileTabOf(`/u/${ID}/collection/mvm`)).toBe("collection");
+	});
+
 	test("the Staff view is not a tab", () => {
 		expect(isProfileTab("staff")).toBe(false);
 		expect(profileTabOf(`/u/${ID}/staff`)).toBe("activity");

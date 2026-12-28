@@ -16,6 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { playTf2Sound } from "@/lib/tf2-sound-player";
+import { newestAttack } from "./fortune-attack-view";
 import type { FortuneRaidCrate } from "./fortune-raid";
 import {
 	FORTUNE_KEY,
@@ -101,8 +102,19 @@ export function useFortuneMoment({
 		});
 	}, [held, moment, live]);
 
+	// The target may build, repair or finish their map while an attack waits.
+	useEffect(() => {
+		const attack = live?.kind === "attack" ? live : null;
+		if (attack && !held) {
+			setMoment((m) =>
+				m?.kind === "attack" ? newestAttack(m, attack, Date.now()) : m
+			);
+		}
+	}, [held, live]);
+
 	// The server closed a moment that was not played to the end (its time ran
-	// out): an attack not fired goes; a raid shows what it took.
+	// out, or an attack had nothing left to hit): an attack not fired goes; a
+	// raid shows what it took.
 	useEffect(() => {
 		if (!moment || held || live) {
 			return;

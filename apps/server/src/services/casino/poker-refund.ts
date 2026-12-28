@@ -13,6 +13,7 @@ import {
 	UserModel,
 } from "@hype/db";
 
+import { Failures } from "../../lib/failures";
 import { returnCoins } from "../coinflip/escrow";
 import { load, openRound } from "./poker-rounds";
 import { pokerRef, step, touchTable } from "./poker-stacks";
@@ -121,19 +122,24 @@ async function closeTable(
 
 /**
  * Give every coin at the poker tables back; how many tables were closed.
- * Without `keep` that is every table.
+ * Without `keep` that is every table. A table that fails does not stop the
+ * others; the call throws after them.
  */
 export async function refundPokerTables(
 	now: Date,
 	message: string,
 	keep?: Keep
 ): Promise<number> {
+	const failures = new Failures();
 	let closed = 0;
 	for (const table of POKER_TABLES) {
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction per table
-		if (await step((s) => closeTable(table, now, message, keep, s))) {
-			closed += 1;
-		}
+		const done = await failures.run(
+			{ action: "casino.poker_refund_failed", table },
+			() => step((s) => closeTable(table, now, message, keep, s))
+		);
+		closed += done ? 1 : 0;
 	}
+	failures.throwIfAny("poker tables could not be closed");
 	return closed;
 }

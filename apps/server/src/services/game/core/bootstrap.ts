@@ -1,15 +1,14 @@
 // `GET /bootstrap` (ARCHITECTURE.md §7.3) and `GET /ping`: server identity,
-// live tuning, the event catalogue and every registered server section. The
-// ETag ignores the clock so an unchanged bootstrap answers 304.
+// live tuning, the event catalogue and every registered server section (each
+// with a time limit, section-times.ts). The ETag ignores the clock so an
+// unchanged bootstrap answers 304.
 import {
 	type BootstrapResponse,
 	DEFAULT_TUNING,
 	eventCatalogueForPlugin,
-	LIMITS,
-	SECTION_ERROR,
 } from "@hype/game-contract";
-import { logGameError } from "./log";
 import { registeredServerSections } from "./registry";
+import { sectionTimes } from "./section-times";
 import { flatten, weakEtag } from "./snapshot";
 import type { GameServerCtx } from "./types";
 
@@ -33,35 +32,17 @@ export function ping(server: GameServerCtx, now = new Date()) {
 
 export async function buildBootstrap(
 	server: GameServerCtx,
-	options: { log?: (m: string, e?: unknown) => void; now?: Date } = {}
+	options: { now?: Date } = {}
 ): Promise<{ body: BootstrapResponse; etag: string | null }> {
 	const now = options.now ?? new Date();
-	const log = options.log ?? logGameError;
-	let failed = false;
+	const times = sectionTimes("bootstrap");
 	const loaded = await Promise.all(
 		registeredServerSections().map(async (s) => {
-			try {
-				const raw = await Promise.race([
-					s.load({ server }),
-					new Promise((_, reject) =>
-						setTimeout(
-							() => reject(new Error("section timeout")),
-							LIMITS.sectionTimeoutMs
-						)
-					),
-				]);
-				const parsed = s.schema.safeParse(raw);
-				if (!parsed.success) {
-					throw parsed.error;
-				}
-				return [s.name, parsed.data] as const;
-			} catch (error) {
-				failed = true;
-				log(`[game] bootstrap section ${s.name} failed`, error);
-				return [s.name, { error: SECTION_ERROR }] as const;
-			}
+			const body = await times.load(s.name, s.schema, () => s.load({ server }));
+			return [s.name, body] as const;
 		})
 	);
+	times.log();
 	const serverTime = Math.floor(now.getTime() / 1000);
 	const flat: Record<string, string> = {};
 	for (const [name, value] of loaded) {
@@ -77,8 +58,13 @@ export async function buildBootstrap(
 		serverTime,
 		time: { serverTime, utcOffsetSeconds: 0 },
 	};
-	const etag = failed
-		? null
-		: weakEtag({ api: body.api, sections: body.sections, server: body.server });
+	const etag =
+		times.missing.length > 0
+			? null
+			: weakEtag({
+					api: body.api,
+					sections: body.sections,
+					server: body.server,
+				});
 	return { body, etag };
 }

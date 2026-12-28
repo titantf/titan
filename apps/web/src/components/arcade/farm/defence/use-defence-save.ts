@@ -17,7 +17,7 @@ import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 import { FARM_KEY } from "../use-farm";
 import { DEFENCE_BOARD_KEY, startRun } from "./defence-api";
-import { isSending, sendDefence } from "./defence-send";
+import { isSending, sendDefence, statusOf } from "./defence-send";
 import { goalsText, raidText } from "./defence-text";
 import { keepUnsent, readUnsent, type UnsentDefence } from "./defence-unsent";
 
@@ -121,19 +121,12 @@ export function useDefenceSave() {
 			land({ kind: "saving" });
 			keepUnsent(unsent);
 			const sent = await sendDefence(unsent);
+			land(statusOf(sent, defenceFailure));
 			if (sent.kind === "saved") {
-				land({ kind: "saved", result: sent.result });
 				showPlayReward(sent.result.play);
+			}
+			if (sent.kind === "saved" || sent.kind === "stored") {
 				refresh();
-			} else if (sent.kind === "stored") {
-				land({ kind: "stored" });
-				refresh();
-			} else {
-				land({
-					kept: sent.kind === "waiting",
-					kind: "unsaved",
-					why: defenceFailure(sent.error),
-				});
 			}
 		},
 		[refresh]
@@ -151,26 +144,41 @@ export function useDefenceSave() {
 
 	/** Sends what an earlier visit or a lost connection left behind. */
 	useEffect(() => {
+		const sendAgain = async (left: UnsentDefence) => {
+			// The run may still be the one the result panel is about.
+			const onPanel = () => issued.current?.id === left.runId;
+			if (onPanel()) {
+				setStatus({ kind: "saving" });
+			}
+			const sent = await sendDefence(left);
+			if (onPanel()) {
+				setStatus(statusOf(sent, defenceFailure));
+				if (sent.kind === "saved") {
+					showPlayReward(sent.result.play);
+				}
+			} else if (sent.kind === "saved") {
+				const { result } = sent;
+				toast.success(
+					[
+						`Your earlier run of ${countLabel(result.waves, "wave")} is saved.`,
+						goalsText(result),
+						raidText(result),
+					]
+						.filter(Boolean)
+						.join(" ")
+				);
+			} else if (sent.kind === "refused") {
+				toast.error(
+					`Your earlier run was not saved. ${defenceFailure(sent.error)}`
+				);
+			}
+			if (sent.kind === "saved" || sent.kind === "stored") {
+				refresh();
+			}
+		};
 		const resend = () => {
 			for (const left of readUnsent().filter((r) => !isSending(r.runId))) {
-				sendDefence(left)
-					.then((sent) => {
-						if (sent.kind !== "saved") {
-							return;
-						}
-						const { result } = sent;
-						toast.success(
-							[
-								`Your earlier run of ${countLabel(result.waves, "wave")} is saved.`,
-								goalsText(result),
-								raidText(result),
-							]
-								.filter(Boolean)
-								.join(" ")
-						);
-						refresh();
-					})
-					.catch(() => undefined);
+				sendAgain(left).catch(() => undefined);
 			}
 		};
 		resend();

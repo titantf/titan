@@ -8,8 +8,12 @@
 // the post goes through the feed's webhook instead. When that is refused too,
 // or there is no webhook, the post waits in the queue until it is out of date,
 // so it still goes out once the rights or the webhook are repaired (#1583).
+// What marks a thing as told is saved together with its post (`claim`), and the
+// post starts out queued: a restart right after that delays it by a minute.
 import { type DiscordFeed, DiscordFeedPostModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { withTransaction } from "@hype/db/lib/tx";
+import { trackPost } from "../../lib/discord-work";
 import { incCounter } from "../../lib/metrics";
 import { logEvent } from "../../lib/request-log";
 import { botRequest, crosspost, type FetchLike } from "./bot";
@@ -66,7 +70,16 @@ function fallbackOf(feed: DiscordFeed, deps: PostDeps): string | null {
 	return fromSettings ? (deps.webhooks?.[feed] ?? feedWebhook(feed)) : null;
 }
 
+/** Notes in `session` that a thing is told; false when it was before. */
+export type PostClaim = (session: mongoose.ClientSession) => Promise<boolean>;
+
 export interface PostOptions {
+	/**
+	 * Saved in one transaction with the post, so there is never one without the
+	 * other. False or a duplicate key: told before, nothing is posted. Also runs
+	 * when the feed is off, so switching it on later brings up nothing old.
+	 */
+	claim?: PostClaim;
 	/** Too late to post after this moment. Default: a day from now. */
 	staleAt?: Date;
 }
@@ -263,19 +276,66 @@ async function deliver(
 	return state;
 }
 
-/**
- * Posts `body` (card.ts) to a feed, once per `key`. Call it after the
- * transaction that made the thing committed.
- */
-export async function postToFeed(
+/** Saves a claim and its post together. False when it was told before. */
+async function writeClaimed(
+	claim: PostClaim,
+	post: Record<string, unknown> | null
+): Promise<boolean> {
+	try {
+		return await withTransaction(async (session) => {
+			if (!(await claim(session))) {
+				return false;
+			}
+			if (post) {
+				await DiscordFeedPostModel.create([post], { session });
+			}
+			return true;
+		});
+	} catch (error) {
+		if (isDuplicateKeyError(error)) {
+			return false;
+		}
+		throw error;
+	}
+}
+
+/** Sends a post saved with its claim. On an error the retry job has it. */
+async function sendWritten(
+	row: PostRow,
+	target: FeedTarget,
+	deps: PostDeps
+): Promise<PostResult> {
+	let taken = false;
+	try {
+		const { modifiedCount } = await DiscordFeedPostModel.updateOne(
+			{ _id: row._id, attempts: 0, state: "queued" },
+			{
+				$inc: { attempts: 1 },
+				$set: { state: "sending", updatedAt: deps.now ?? new Date() },
+			}
+		);
+		taken = modifiedCount > 0;
+		return taken ? await deliver(row, target, deps) : "queued";
+	} catch (error) {
+		logEvent(
+			"error",
+			{ action: "discord-feed.error", feed: { name: row.feed } },
+			error
+		);
+		return taken ? "unknown" : "queued";
+	}
+}
+
+async function postOnce(
 	feed: DiscordFeed,
 	key: string,
 	body: Record<string, unknown>,
-	options: PostOptions = {},
-	deps: PostDeps = {}
+	options: PostOptions,
+	deps: PostDeps
 ): Promise<PostResult> {
 	const target = targetOf(feed, deps);
-	if (!target) {
+	const { claim } = options;
+	if (!(target || claim)) {
 		return "off";
 	}
 	const now = deps.now ?? new Date();
@@ -286,6 +346,26 @@ export async function postToFeed(
 		feed,
 		staleAt: options.staleAt ?? new Date(now.getTime() + STALE_AFTER_MS),
 	};
+	if (claim) {
+		const post = {
+			...row,
+			attempts: 0,
+			createdAt: now,
+			key,
+			nextAttemptAt: new Date(now.getTime() + MINUTE_MS),
+			state: "queued",
+			updatedAt: now,
+		};
+		if (!(await writeClaimed(claim, target ? post : null))) {
+			return "duplicate";
+		}
+	}
+	if (!target) {
+		return "off";
+	}
+	if (claim) {
+		return await sendWritten(row, target, deps);
+	}
 	try {
 		await DiscordFeedPostModel.create({
 			...row,
@@ -301,6 +381,21 @@ export async function postToFeed(
 		throw error;
 	}
 	return await deliver(row, target, deps);
+}
+
+/**
+ * Posts `body` (card.ts) to a feed, once per `key`. Call it after the
+ * transaction that made the thing committed. A shutdown waits for it, also
+ * when the caller does not.
+ */
+export function postToFeed(
+	feed: DiscordFeed,
+	key: string,
+	body: Record<string, unknown>,
+	options: PostOptions = {},
+	deps: PostDeps = {}
+): Promise<PostResult> {
+	return trackPost(postOnce(feed, key, body, options, deps));
 }
 
 /** `postToFeed` for a request that must not wait for, or fail with, Discord. */

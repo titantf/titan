@@ -118,6 +118,20 @@ stock int Buffs_Pledge(int amount, int cash, int already, int missing)
 	return pledge > 0 ? pledge : 0;
 }
 
+#define BUFFS_KEEP_LEAST 0.1 // a shorter rest is not worth giving back
+
+/** When a boost of `seconds` given now ends, next to one that lasts until `until`: the longer one counts, as in TF2. */
+stock float Buffs_KeepUntil(float until, float now, float seconds)
+{
+	return now + seconds > until ? now + seconds : until;
+}
+
+/** Seconds of a boost to give back when something ended it at `now`, 0.0 for none. */
+stock float Buffs_KeepLeft(float until, float now)
+{
+	return until - now >= BUFFS_KEEP_LEAST ? until - now : 0.0;
+}
+
 /** Whole seconds left, rounded up, 0 when it is over. */
 stock int Buffs_Left(float until, float now)
 {

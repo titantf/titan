@@ -27,6 +27,8 @@ public void OnPluginStart()
 	Tests_Run("a loop", Test_Loop);
 	Tests_Run("a loop that hits three per step", Test_Fan);
 	Tests_Run("a hit without its end", Test_Reset);
+	Tests_Run("a reflected hit", Test_Reflect);
+	Tests_Run("two players who reflect", Test_ReflectLoop);
 	Tests_End();
 }
 
@@ -104,4 +106,41 @@ void Test_Reset()
 	HitLoop_Reset();
 	HitLoop_Leave();
 	AssertEq("never below 0", g_iHitDepth, 0);
+}
+
+void Test_Reflect()
+{
+	Start();
+	AssertTrue("the shot is fine", HitLoop_Enter() == HitLoop_Fine);
+	AssertTrue("it goes back once", HitLoop_Enter(true) == HitLoop_Fine);
+	AssertTrue("a normal hit inside the reflected one is fine", HitLoop_Enter() == HitLoop_Fine);
+	AssertTrue("a reflected one, deeper, is not", HitLoop_Enter(true) == HitLoop_Reflected);
+	HitLoop_Leave();
+	HitLoop_Leave();
+	AssertTrue("nor is one right after it", HitLoop_Enter(true) == HitLoop_Reflected);
+	HitLoop_Leave();
+	HitLoop_Leave();
+	AssertTrue("the same shot can come back from another player", HitLoop_Enter(true) == HitLoop_Fine);
+	HitLoop_Leave();
+	HitLoop_Leave();
+	AssertEq("depth is back", g_iHitDepth, 0);
+	AssertTrue("a hit that is reflected without a shot around it", HitLoop_Enter(true) == HitLoop_Fine);
+	HitLoop_Reset();
+	AssertTrue("the next frame knows of none", HitLoop_Enter(true) == HitLoop_Fine);
+}
+
+/** Every hit is sent back, as the crash had it: over after the second time, far from the limit. */
+void Test_ReflectLoop()
+{
+	Start();
+	int hits = 1;
+	HitLoopStep step = HitLoop_Enter();
+	while (step == HitLoop_Fine && hits < 1000)
+	{
+		hits++;
+		step = HitLoop_Enter(true);
+	}
+	AssertTrue("stopped as a reflected hit", step == HitLoop_Reflected);
+	AssertEq("the shot, one back, one blocked", hits, 3);
+	AssertFalse("not a loop to report", g_bHitLoop);
 }

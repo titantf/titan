@@ -45,10 +45,16 @@ describe("which team plays the round", () => {
 		});
 	});
 
-	test("RED on every map of an MvM server, BLU on a bowling map", () => {
-		expect(at("pl_upward", ["mvm"])?.other).toBe("blue");
+	test("RED on an MvM server, BLU on a bowling map", () => {
+		expect(at("mvm_decoy", ["mvm"])?.other).toBe("blue");
 		expect(at("", ["mvm"])?.other).toBe("blue");
 		expect(at("bowl_alley")?.other).toBe("red");
+	});
+
+	// The players are on RED or BLU there, and only the game server knows which.
+	test("not known on Attack on Teufort's maps (#3601)", () => {
+		expect(at("pl_upward", ["mvm"])).toBeNull();
+		expect(at("koth_harvest_final", ["attack-on-teufort"])).toBeNull();
 	});
 
 	test("a Dustbowl map is no bowling map", () => {

@@ -1,15 +1,20 @@
 // What the social pages post in Discord: a blog post when it is first
 // published (legacy blog.php), and new activity posts and replies (legacy
-// add_post.php / post_comment.php). A blog post is announced once: the first publish claims `announcedAt`, so later edits never
-// repost; a post given up at once (Discord calls it invalid) releases the claim
-// so the next publish tries again.
+// add_post.php / post_comment.php). A blog post is announced once: the first
+// publish claims `announcedAt`, saved together with the Discord post, so later
+// edits never repost; a post given up at once (Discord calls it invalid) releases
+// the claim so the next publish tries again.
 import { BlogPostModel, type mongoose } from "@hype/db";
 
 import { ENV } from "../../env.server";
 import { type Card, cardMessage } from "../discord-feeds/card";
-import { postInBackground, postToFeed } from "../discord-feeds/post";
+import {
+	type PostDeps,
+	postInBackground,
+	postToFeed,
+	targetOf,
+} from "../discord-feeds/post";
 import { discordText } from "../discord-feeds/text";
-import { feedTarget } from "../discord-feeds/webhooks";
 import { previewText } from "../events/queries";
 
 /** The card, with a ping of the configured role (only that role may ping). */
@@ -29,43 +34,58 @@ export function announcementBody(card: Card, roleId?: string | null) {
  * publishing transaction committed. True when it is posted, or will be.
  */
 export async function announcePublished(
-	id: mongoose.Types.ObjectId | string
+	id: mongoose.Types.ObjectId | string,
+	deps: PostDeps = {}
 ): Promise<boolean> {
-	if (!feedTarget("announcements")) {
+	if (!targetOf("announcements", deps)) {
 		return false;
 	}
 	const now = new Date();
-	const claimed = await BlogPostModel.findOneAndUpdate(
-		{ _id: id, announcedAt: { $exists: false }, visible: true },
-		{ $set: { announcedAt: now } },
-		{ projection: { banner: 1, content: 1, title: 1 } }
-	).lean<{
-		_id: mongoose.Types.ObjectId;
-		banner?: string;
-		content?: string;
-		title?: string;
-	}>();
-	if (!claimed) {
+	const unannounced = {
+		_id: id,
+		announcedAt: { $exists: false },
+		visible: true,
+	};
+	const blog = await BlogPostModel.findOne(unannounced)
+		.select("banner content title")
+		.lean<{
+			_id: mongoose.Types.ObjectId;
+			banner?: string;
+			content?: string;
+			title?: string;
+		}>();
+	if (!blog) {
 		return false;
 	}
 	const result = await postToFeed(
 		"announcements",
 		// The claim is what makes it once; the time lets a refused post go again.
-		`blog:${String(claimed._id)}:${now.getTime()}`,
+		`blog:${String(blog._id)}:${now.getTime()}`,
 		announcementBody(
 			{
 				author: "New blog post",
-				description: discordText(previewText(claimed.content ?? ""), 600),
-				image: claimed.banner,
-				title: discordText(claimed.title || "titan.tf", 256),
-				url: `/blog/${String(claimed._id)}`,
+				description: discordText(previewText(blog.content ?? ""), 600),
+				image: blog.banner,
+				title: discordText(blog.title || "titan.tf", 256),
+				url: `/blog/${String(blog._id)}`,
 			},
 			ENV.DISCORD_ANNOUNCEMENTS_ROLE_ID
-		)
+		),
+		{
+			claim: async (session) => {
+				const { modifiedCount } = await BlogPostModel.updateOne(
+					unannounced,
+					{ $set: { announcedAt: now } },
+					{ session }
+				);
+				return modifiedCount > 0;
+			},
+		},
+		deps
 	);
 	if (result === "failed") {
 		await BlogPostModel.updateOne(
-			{ _id: claimed._id, announcedAt: now },
+			{ _id: blog._id, announcedAt: now },
 			{ $unset: { announcedAt: 1 } }
 		);
 	}

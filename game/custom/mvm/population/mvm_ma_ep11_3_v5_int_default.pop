@@ -942,7 +942,7 @@ WaveSpawn // Point 4
 			Item "The Iron Bomber"
 			ItemAttributes
 			{
-				ItemName "TF_WEAPON_GRENADELAUNCHER"
+				ItemName "The Iron Bomber"
 				"faster reload rate" 0.65 //35% faster reload
 				"fire rate bonus" 0.1
 				"clip size upgrade atomic" 16.0

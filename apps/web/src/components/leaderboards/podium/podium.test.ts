@@ -169,7 +169,17 @@ describe("LeaderboardPodium markup", () => {
 		]);
 		expect(html).toContain('<img alt="" src="/w.png"/>');
 		expect(html).toContain("podium-flag");
+		// A picture: Windows has no flag emoji and would show the letters.
+		expect(html).toContain("/flags/sg.svg");
 		expect(html).not.toContain("podium-standee");
+	});
+
+	test("a country without a code flies a plain cloth", () => {
+		const html = render([
+			{ flagCode: null, name: "Unknown", rank: 1, value: "1 score" },
+		]);
+		expect(html).toContain("podium-flag-cloth");
+		expect(html).not.toContain("data-flag");
 	});
 });
 

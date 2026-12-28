@@ -23,6 +23,7 @@ on:
       - .github/workflows/slender-bosses.yml
 
 permissions:
+  actions: read # which runs tested what (scripts/ci/replaced.ts)
   contents: read
 
 # A test of a change that is not pushed yet has its own place in line: else the next push throws it out (#2948).
@@ -40,6 +41,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # After hours in the line: the newest main, which has the later pushes too (#2980).
+          ref: ${{ github.event_name == 'push' && 'main' || '' }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: github.event_name == 'push'
+        with: { bun-version-file: package.json }
+      - name: Was this change tested already
+        id: before
+        if: github.event_name == 'push' && github.run_attempt == 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun scripts/ci/replaced.ts tested slender-bosses.yml "Run the bosses on a server" | tee -a "$GITHUB_OUTPUT"
       - name: Apply the change
         if: ${{ inputs.patch != '' }}
         env:
@@ -47,9 +59,10 @@ jobs:
           PATCH: ${{ inputs.patch }}
         run: bash scripts/ci/apply-patch.sh "$PATCH"
       - name: Run the bosses on a server
+        if: steps.before.outputs.tested != 'true'
         run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/slender-bosses.sh "$RUNNER_TEMP/slender-bosses"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && steps.before.outputs.tested != 'true'
         with:
           name: slender-bosses
           path: ${{ runner.temp }}/slender-bosses

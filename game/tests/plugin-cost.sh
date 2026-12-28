@@ -2,7 +2,7 @@
 # What our SourceMod plugins cost a TF2 server, and which functions take it (titantf/titan#2204).
 # .github/workflows/plugin-cost.yml runs it as root on a throwaway GitHub-hosted runner, never on a live server.
 #
-#   plugin-cost.sh <mvm | x1000 | slender | aot> <rounds> <seconds> <out dir>
+#   plugin-cost.sh <case> <rounds> <seconds> <out dir> [<commit before the change>]
 #
 # mvm      mvm_decoy, 10 bots on RED against 22 robots in a wave without an end
 # x1000    ctf_2fort with the map config of the x1000 server, 24 bots
@@ -10,6 +10,15 @@
 # aot      cp_badlands on the mvm server: Attack on Teufort makes it Mann vs. Machine. Its question is which code makes the
 #          slow map script calls there, so instead of a session without our plugins it has one in which titan-autoplay
 #          plays the 10 bots, as it does for AFK players
+# mvm-scenes, ma-scenes, slender-scenes, x1000-scenes: the busiest moments of such a server (plugin-cost/scenes.sh)
+# slender-rounds  the frame in which a Slender Fortress round starts, before and after a change (#2632). Machines differ by
+#          more than a change gives, so both builds run on this one: a round has one session with each, in turn first, and
+#          in a session one round start follows the other. After: the plugins of this checkout. Before: those of the given
+#          commit, or of HEAD, which is without the change when apply-patch.sh put it on. Without either both are the same
+#          code, and the result is the noise.
+#
+# A change to the Slender fork that is not pinned yet is tested as plugin-cost/sf2.patch (from the fork's root), on top of
+# the pinned commit.
 #
 # game/server/setup.sh itself installs the server, with the settings of the live ones, so the plugins, configs and
 # extensions are theirs. Each session is a new server: WARM seconds of play, then <seconds> are measured. A round has one
@@ -19,11 +28,13 @@
 # Nothing here reaches a live service: the API is plugin-cost/api.py, and while a server runs it reaches only this machine.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
-CASE=$1 ROUNDS=$2 WINDOW=$3 OUT=$4
-[[ $CASE =~ ^(mvm|x1000|slender|aot)$ && $ROUNDS =~ ^[1-9]$ && $WINDOW =~ ^[1-9][0-9]{1,2}$ ]] || { echo "usage: plugin-cost.sh <mvm | x1000 | slender | aot> <1-9 rounds> <10-999 seconds> <out dir>"; exit 2; }
+CASE=$1 ROUNDS=$2 WINDOW=$3 OUT=$4 BEFORE=${5:-HEAD}
+[[ $CASE =~ ^((mvm|x1000|slender)(-scenes)?|ma-scenes|aot|slender-rounds)$ && $BEFORE =~ ^(HEAD|[0-9a-f]{40})$ && $ROUNDS =~ ^[1-9]$ && $WINDOW =~ ^[1-9][0-9]{1,2}$ ]] || { echo "usage: plugin-cost.sh <mvm | x1000 | slender | aot | {mvm,ma,x1000,slender}-scenes | slender-rounds> <1-9 rounds> <10-999 seconds> <out dir> [<commit>]"; exit 2; }
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 HERE=$ROOT/game/tests/plugin-cost
 WARM=45 LAST_START=$((105 * 60)) # no new round after this; the job has 130 minutes
+LAST_SCENE=$((112 * 60)) # no new scene after this
+[[ $CASE != slender-rounds ]] || LAST_START=$((122 * 60 - 2 * (WINDOW + 240))) # two long sessions have to fit
 FIFO=/run/cost-console WORK=/tmp/plugin-cost TRACE=/sys/kernel/tracing LOG=/dev/null PID= API_PORT=27480
 R=/srv/titan OFF=/srv/tf2/plugins-off
 SOURCEMOD=b1761f4405394c7e92bfe8734b48e03953e13ba4 # alliedmodders/sourcemod, branch 1.12-dev: the interfaces prof.cpp uses
@@ -34,6 +45,15 @@ say() { echo; echo "=== $*"; }
 collect() {
 	sort $WORK/requests.log 2>/dev/null | uniq -c | sort -rn >"$OUT/requests.txt" || true
 	cat "$OUT"/*.errors 2>/dev/null | sed -E 's/^L [^ ]+ - [^ ]+ //' | sort | uniq -c | sort -rn | cut -c1-220 | head -n 60 >"$OUT/errors.txt" || true
+	if [[ $CASE == *-scenes ]]; then
+		[[ -s $OUT/scenes.txt ]] || return 1
+		python3 "$HERE/scenes.py" "$OUT" "$CASE" "$WINDOW" "$R/src/game" "$R/src/build/game" >"$OUT/report.md"
+		return
+	fi
+	if [[ $CASE == slender-rounds ]]; then
+		python3 "$HERE/cost.py" rounds "$OUT" "$WINDOW" >"$OUT/report.md"
+		return
+	fi
 	python3 "$HERE/cost.py" report "$OUT" "$CASE" "$WINDOW" "$R/src/game" "$R/src/build/game" >"$OUT/report.md" || return 1
 	python3 "$HERE/longframes.py" report "$OUT" >>"$OUT/report.md" || echo "no table of the long frames"
 }
@@ -44,18 +64,21 @@ die() {
 	chmod -R a+rX "$OUT"; exit 1
 }
 . "$ROOT/game/tests/tf2-server.sh"
+. "$HERE/scenes.sh"
 SM=$TF/addons/sourcemod
 
 # The settings of the live servers (game/server/README.md). setup.sh names what it cannot install: the closed and archived
 # plugins are only on the servers' own disks.
 STOCK="admin-flatfile adminmenu antiflood basebans basechat basecomm basecommands basetriggers basevotes funcommands funvotes nextmap playercommands reservedslots sounds mapchooser nominations rockthevote clientprefs adminhelp"
-if [[ $CASE == mvm || $CASE == aot ]]; then
-	MAP=mvm_decoy SLOTS=32; [[ $CASE == mvm ]] || MAP=cp_badlands
+MVM=; [[ $CASE != mvm* && $CASE != ma-scenes && $CASE != aot ]] || MVM=1
+if [[ -n $MVM ]]; then
+	MAP=mvm_decoy SLOTS=32
+	case $CASE in aot) MAP=cp_badlands ;; mvm-scenes) MAP=mvm_copper_rc2a ;; ma-scenes) MAP=mvm_ma_ep8_3_v4 ;; esac
 	SETTINGS='TITAN_GAMEMODES=mvm
 TITAN_MVM_DEFENDERS=10'
 	HUB="cash comcycle mvm_killfeed mvm_mobileupgrades fc customvotes gamevoting overflow mvm_norefunds dynamictargeting default-dance smugdance tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem"
 else
-	MAP=ctf_2fort SLOTS=24; [[ $CASE == x1000 ]] || MAP=slender_mansion_b3b
+	MAP=ctf_2fort SLOTS=24; [[ $CASE == x1000* ]] || MAP=slender_mansion_b3b
 	SETTINGS='TITAN_GAMEMODES=1
 TITAN_CBASENPC=1'
 	HUB="unrestricted_fov umc-core umc-nominate umc-rockthevote umc-endvote umc-endvote-warnings umc-echonextmap umc-mapcommands umc-timelimits umc-votecommand umc-adminmenu killstreak sheens footprints pets_tf2 engipads EdictLimiter extendmap votemute voicepitch spec list_disconnections adminsmite tf2spafixer tf_botclassfix GiveBotsMoreCosmetics workshopbrowserstrip setspawn SetSpell GiveItem tf_tauntem default-dance smugdance idlesystem gamevoting nativevotes supersprayhandler preventnsfwsprays trailgun GiveBotsMoreWeapons TF2_DrivableVehicles tfforceholidays destroybuildings necromash balls BeMerasmus wheelofdoom dynamictargeting pose rainbowglow noisemaker buildinghats win-panel tradechat bot_crash_fix csrd_bot_swap SendFileExploitFixV2 tf2-comp-fixes voiceannounce_ex voice_amount downloadtable_statistics listcmd nuke addcond"
@@ -64,8 +87,7 @@ CLASSES=(scout soldier pyro demoman heavyweapons engineer medic sniper spy soldi
 
 say "the timing extension and the test plugin" # first, as TF2 takes minutes to download
 dpkg --add-architecture i386
-timeout -k 15 600 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 update -qq
-DEBIAN_FRONTEND=noninteractive timeout -k 15 600 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 install -y -qq g++-multilib >/dev/null
+tf2_apt g++-multilib
 # perf samples the game thread, for what runs in the longest frames. Without it the rest is measured all the same.
 DEBIAN_FRONTEND=noninteractive timeout -k 15 300 apt-get -o DPkg::Lock::Timeout=300 install -y -qq "linux-tools-$(uname -r)" >/dev/null || true
 PERF=; if perf version; then PERF=1; else echo "no perf for $(uname -r)"; fi
@@ -83,9 +105,35 @@ export VENDOR_CACHE=/var/cache/titan-vendor
 mkdir -p $WORK/compiler
 bash "$ROOT/game/scripts/vendor.sh" fetch compiler $WORK/compiler
 SPCOMP=$WORK/compiler/addons/sourcemod/scripting/spcomp64
-(cd $WORK && $SPCOMP "$HERE/plugin-cost.sp" -i"${SPCOMP%/*}/include" -o$WORK/plugin-cost.smx) || die "the test plugin does not compile"
+for i in plugin-cost scenes; do
+	(cd $WORK && $SPCOMP "$HERE/$i.sp" -i"${SPCOMP%/*}/include" -o$WORK/$i.smx) || die "the test plugin $i does not compile"
+done
 at_commit sapphonie/sourcemod-nativevotes-updated $NATIVEVOTES $WORK/nativevotes
 (cd $WORK/nativevotes/addons/sourcemod/scripting && $SPCOMP nativevotes.sp -i"${SPCOMP%/*}/include" -v0 -o$WORK/nativevotes.smx) || die "NativeVotes does not compile"
+if [[ -f $HERE/sf2.patch ]]; then
+	say "the change to the Slender fork"
+	SOURCE=$ROOT/game/server/plugins/slender/source
+	bash "$ROOT/game/scripts/fetch-sf2.sh"
+	if patch -d "$SOURCE" -p4 -R -f --dry-run <"$HERE/sf2.patch" >/dev/null; then
+		die "the pinned commit has sf2.patch: delete the file"
+	fi
+	patch -d "$SOURCE" -p4 --no-backup-if-mismatch <"$HERE/sf2.patch" || die "sf2.patch does not fit the pinned commit"
+	# fetch-sf2.sh, which setup.sh runs again, keeps a source that fits its sums
+	(cd "$SOURCE" && find . -type f ! -name .sha256 ! -name .commit -print0 | sort -z | xargs -0 sha256sum >$WORK/sums && mv $WORK/sums .sha256)
+fi
+if [[ $CASE == slender-rounds ]]; then
+	say "our plugins before the change ($BEFORE)"
+	git config --global --add safe.directory "$ROOT"
+	mkdir -p $WORK/{old,before,after}
+	git -C "$ROOT" archive "$BEFORE" game/scripts game/plugins.txt game/server/plugins game/tf/addons/sourcemod/scripting | tar -x -C $WORK/old || die "no commit $BEFORE"
+	{
+		SPCOMP=$SPCOMP bash $WORK/old/game/scripts/compile.sh --out $WORK/before &&
+			bash $WORK/old/game/scripts/compile-server-plugins.sh $SPCOMP $WORK/before &&
+			bash $WORK/old/game/scripts/compile-sf2.sh $SPCOMP $WORK/before/sf2.smx
+	} >$WORK/before.log 2>&1 || { tail -n 40 $WORK/before.log; die "the plugins before the change do not compile"; }
+	git -C "$ROOT" diff --stat "$BEFORE" -- game | tail -n 20 | tee "$OUT/change.txt"
+	[[ ! -f $HERE/sf2.patch ]] || echo "and plugin-cost/sf2.patch on the Slender fork" | tee -a "$OUT/change.txt"
+fi
 
 tf2_server binutils bzip2 iptables
 
@@ -114,7 +162,16 @@ sed -i 's/^sv_lan 0/sv_lan 1/' $TF/cfg/server.cfg
 echo 'exec plugin-cost.cfg' >>$TF/cfg/server.cfg
 printf 'sv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_timelimit 0\nmp_idledealmethod 0\nmp_autoteambalance 0\ntf_bot_auto_vacate 0\ntf_bot_join_after_player 0\nlog on\nsv_logecho 1\n' >$TF/cfg/plugin-cost.cfg
 cp $WORK/{nativevotes,plugin-cost}.smx $SM/plugins/
+[[ $CASE != *-scenes ]] || cp $WORK/scenes.smx $SM/plugins/
 cp $WORK/titan_cost.ext.so $SM/extensions/
+if [[ $CASE == slender-rounds ]]; then
+	for file in $WORK/before/*.smx; do # only what this server has: setup.sh built and installed the other side
+		at=$(find $SM/plugins -name "${file##*/}" -print -quit)
+		if [[ -n $at ]]; then cp "$at" $WORK/after/; else rm "$file"; fi
+	done
+	for file in sf2 titan-server titan-ware; do [[ -s $WORK/after/$file.smx ]] || die "$file is not on the server"; done
+	echo "$(find $WORK/before -name '*.smx' | wc -l) of our plugins are on the server in both builds"
+fi
 mkdir -p $OFF $SM/logs $TF/scripts/population
 if [[ $CASE == aot ]]; then # live takes a random mission for each map; most slow calls came with this one
 	[[ -s $SM/plugins/aot.smx ]] || die "Attack on Teufort is not on the server"
@@ -174,14 +231,26 @@ probes() { # the kernel notes when a frame of the engine starts and ends, and wh
 		at=$(python3 "$HERE/cost.py" offset "$lib" _Z14_Host_RunFramef _Z13Host_RunFramef) || return 0
 		echo "p:pc/frame_in $lib:$at" >>$TRACE/uprobe_events && echo "r:pc/frame_out $lib:$at" >>$TRACE/uprobe_events && PROBES=frame
 		echo "p:pc/sync_in ext4_sync_file" >>$TRACE/kprobe_events && echo "r:pc/sync_out ext4_sync_file" >>$TRACE/kprobe_events && PROBES+=" sync"
+		if [[ $CASE == slender-rounds ]]; then # runs once in the frame of a round start; no plugin detours it
+			lib=$(awk '/\/tf\/bin\/server(_srv)?\.so/ { print $6; exit }' /proc/$PID/maps)
+			at=$(python3 "$HERE/cost.py" offset "$lib" _ZN12CTFGameRules12RoundRespawnEv) && echo "p:pc/round $lib:$at" >>$TRACE/uprobe_events && PROBES+=" round"
+		fi
 		echo "times: ${PROBES:-not measured} ($lib)"
 	fi
 	echo $PID >$TRACE/set_event_pid || true
 }
 probe() { [[ -z $PROBES ]] || echo "$1" >$TRACE/events/pc/enable || true; }
 
-session() { # number, with | without | timed | autoplay, round
+install_side() { # before | after
+	local file at
+	for file in $WORK/"$1"/*.smx; do
+		while read -r at; do cat "$file" >"$at"; done < <(find $SM/plugins -name "${file##*/}") # the file keeps its owner
+	done
+}
+
+session() { # number, with | without | timed | autoplay | scenes | before | after, round
 	local mode=$2 window=$WINDOW i file side ready='on=1'
+	[[ $CASE != slender-rounds ]] || install_side "$mode"
 	[[ $mode != autoplay ]] || window=$((WINDOW < 105 ? WINDOW : 105)) # titan-autoplay plays for 120 s
 	NAME=$(printf 's%02d-%s' "$1" "$mode") LOG=$OUT/$NAME.log
 	say "session $NAME"
@@ -203,7 +272,7 @@ session() { # number, with | without | timed | autoplay, round
 	sleep 15 # the map's config has run
 	probes
 	send 'sm plugins list'; send 'sm exts list'
-	if [[ $CASE == mvm || $CASE == aot ]]; then
+	if [[ -n $MVM ]]; then
 		if [[ $CASE == mvm ]]; then send 'tf_mvm_popfile mvm_decoy_plugincost'; sleep 8; fi
 		send 'sm_cvar tf_bot_reevaluate_class_in_spawnroom 0'; send 'sm_cvar tf_bot_keep_class_after_death 1'
 		for i in "${CLASSES[@]}"; do send "tf_bot_add 1 $i red noquota"; done
@@ -217,17 +286,25 @@ session() { # number, with | without | timed | autoplay, round
 			if ((i % 2)); then side=blue; else side=red; fi
 			send "tf_bot_add 1 ${CLASSES[i / 2 % 9]} $side noquota"
 		done
-		if [[ $CASE == slender && $mode != without ]]; then ready='on=1 boss=[1-9]'; else ready='alive=([6-9]|[12][0-9]) on=1'; send 'sm_cvar mp_waitingforplayers_cancel 1'; fi
+		if [[ $CASE == slender* && $mode != without ]]; then ready='on=1 boss=[1-9]'; else ready='alive=([6-9]|[12][0-9]) on=1'; send 'sm_cvar mp_waitingforplayers_cancel 1'; fi
 	fi
 	mark; wait_new 240 "PC state .*$ready" || { send status; sleep 3; failed "the game does not run"; return 1; }
 	sleep $WARM
 	alive || { failed "in the first $WARM s"; return 1; }
+	if [[ $mode == scenes ]]; then
+		scenes || { failed "in its scenes"; return 1; }
+		stop_server
+		return
+	fi
 
 	if [[ $mode == autoplay ]]; then # its own test with bots (#1417): 27 s, 120 s without it, then 120 s with it
 		mark; send 'sm_autoplay_trial 1 120'
 		wait_new 240 'trial phase 4 begins' || { failed "titan-autoplay does not play"; return 1; }
 	fi
 	[[ $mode != timed && $mode != autoplay ]] || send 'sm exts load titan_cost'
+	if [[ $CASE == slender-rounds ]]; then # less waiting between two round starts
+		send 'sm_cvar mp_bonusroundtime 6'; send 'sm_cvar sf2_gracetime 10'; send pc_rounds
+	fi
 	send 'pc_say start'
 	: >$TRACE/trace || true
 	probe 1
@@ -252,7 +329,7 @@ session() { # number, with | without | timed | autoplay, round
 	i=-; [[ ! -s $WORK/perf.data ]] || i=$WORK/perf.data
 	[[ ! -s $OUT/$NAME.trace ]] || timeout -k 10 300 python3 "$HERE/longframes.py" finish "$OUT/$NAME.trace" "$i" "$OUT/$NAME.long.json" || echo "$NAME: the long frames cannot be read"
 	python3 "$HERE/cost.py" finish "$NAME" "$OUT" || die "the numbers of $NAME cannot be read"
-	python3 -c 'import json, sys; print({k: round(v, 2) for k, v in json.load(open(sys.argv[1])).items()})' "$OUT/$NAME.json"
+	python3 -c 'import json, sys; print({k: [round(n, 1) for n in v] if isinstance(v, list) else round(v, 2) for k, v in json.load(open(sys.argv[1])).items()})' "$OUT/$NAME.json"
 	stop_server
 }
 
@@ -260,7 +337,7 @@ n=0 bad=0
 for ((round = 1; round <= ROUNDS; round++)); do
 	((SECONDS < LAST_START)) || { echo "no time for round $round"; break; }
 	other=without; [[ $CASE != aot ]] || other=autoplay
-	case $((round % 3)) in 1) order=(with $other timed) ;; 2) order=(timed with $other) ;; 0) order=($other timed with) ;; esac
+	if [[ $CASE == *-scenes ]]; then order=(scenes); elif [[ $CASE == slender-rounds ]]; then order=(before after); ((round % 2)) || order=(after before); else case $((round % 3)) in 1) order=(with $other timed) ;; 2) order=(timed with $other) ;; 0) order=($other timed with) ;; esac; fi
 	for mode in "${order[@]}"; do
 		n=$((n + 1))
 		session $n $mode $round && continue

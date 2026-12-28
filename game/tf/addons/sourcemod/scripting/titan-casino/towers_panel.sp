@@ -12,6 +12,10 @@
 #define TOWERS_THREE_COLUMNS "     4              5              6"
 
 static Handle s_hTowerHud;
+/** The live tower is in front of the player. */
+static bool s_bTowerOpen[MAXPLAYERS + 1];
+/** We are drawing it again: the old panel's end is not another menu taking its place. */
+static bool s_bTowerSending[MAXPLAYERS + 1];
 
 void Towers_OnMapStart()
 {
@@ -64,6 +68,15 @@ static void Towers_DrawRows(Panel panel, int client, bool markCurrent)
 	}
 }
 
+/** Draw the live tower again, unless a vote or another menu is in front of the player (#3920). */
+void Towers_RefreshPanel(int client)
+{
+	if (s_bTowerOpen[client] || GetClientMenu(client) == MenuSource_None)
+	{
+		Towers_ShowPanel(client);
+	}
+}
+
 void Towers_ShowPanel(int client)
 {
 	if (!g_TowerRun[client].playing || g_TowerRun[client].hidden)
@@ -100,12 +113,18 @@ void Towers_ShowPanel(int client)
 	panel.DrawText(" ");
 	panel.CurrentKey = TITAN_MENU_KEY_EXIT;
 	panel.DrawItem("Close (!towers opens it)", ITEMDRAW_CONTROL);
-	panel.Send(client, Towers_PanelHandler, MENU_TIME_FOREVER);
+	s_bTowerSending[client] = true;
+	s_bTowerOpen[client] = panel.Send(client, Towers_PanelHandler, MENU_TIME_FOREVER);
+	s_bTowerSending[client] = false;
 	delete panel;
 }
 
 public int Towers_PanelHandler(Menu menu, MenuAction action, int client, int key)
 {
+	if ((action == MenuAction_Cancel || action == MenuAction_Select) && !s_bTowerSending[client])
+	{
+		s_bTowerOpen[client] = false;
+	}
 	if (action != MenuAction_Select || !g_TowerRun[client].playing)
 	{
 		return 0;
@@ -141,7 +160,7 @@ public Action Timer_TowerHud(Handle timer)
 	{
 		if (Casino_IsHuman(i) && g_TowerRun[i].playing && !g_TowerRun[i].pending && !g_TowerRun[i].hidden)
 		{
-			Towers_ShowPanel(i);
+			Towers_RefreshPanel(i);
 		}
 	}
 	return Plugin_Continue;

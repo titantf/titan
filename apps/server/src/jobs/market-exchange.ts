@@ -7,9 +7,11 @@ import { defineJob } from "./types";
 /** Close buy orders past their 30 days: refund what they hold, tell the buyer. */
 export const expireBuyOrdersJob = defineJob({
 	name: "expire-buy-orders",
+	partFailed:
+		"Some buy orders on the Marketplace that ran out are still open, and their buyers did not get their credits back. It tries again every 15 minutes.",
 	async run(ctx) {
 		const result = await expireBuyOrders(new Date());
-		ctx.log("expired buy orders", result);
+		ctx.log("expired buy orders", { ...result });
 		return result;
 	},
 	schedule: "*/15 * * * *",

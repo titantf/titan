@@ -20,6 +20,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { setupTestDb } from "../commerce/test-helpers";
+import { failOnCall } from "../market/testing/failpoint";
 import { finishDefence, startDefence } from "./defence-runs";
 import { playDefence } from "./defence-test-helpers";
 import { buyGuildPlot, plantGuildCrop, waterGuildCrop } from "./guild-land";
@@ -50,10 +51,10 @@ const AFTER = new Date(DAY_END.getTime() + RAID.graceMs);
 type Crew = Awaited<ReturnType<typeof guildCrew>>;
 type Player = Crew["owner"];
 
-/** A crew that bought plot `number` at T0. */
-async function settled(number: number): Promise<Crew> {
+/** A crew that bought plot `number` at `now`. */
+async function settled(number: number, now = T0): Promise<Crew> {
 	const team = await guildCrew(GUILD_LAND.priceCents);
-	await buyGuildPlot(team.owner.id, number, opts(T0));
+	await buyGuildPlot(team.owner.id, number, opts(now));
 	return team;
 }
 
@@ -315,6 +316,39 @@ describe("a row that does not hold", () => {
 		await FarmGuildPlotModel.deleteMany({});
 		await FarmRaidModel.deleteMany({});
 		expect((await lost(100, DAY_END)).water).toBe(100);
+	});
+
+	test("one that cannot be settled stops neither the others nor today's raids (#4031)", async () => {
+		// A month on: the days before the first challenge all have number 1.
+		const bought = at(30 * DAY_MS);
+		const raidDay = at(31 * DAY_MS);
+		const after = new Date(defenceDayEndsAt(raidDay).getTime() + RAID.graceMs);
+		const teams = [await settled(1, bought), await settled(7, bought)];
+		await Promise.all(
+			teams.map(({ officer }) =>
+				plantGuildCrop(officer.id, "corn", opts(bought))
+			)
+		);
+		await FarmGuildPlotModel.updateMany({}, { $set: { "crop.water": 100 } });
+		expect((await runFarmRaids(raidDay)).opened).toBe(2);
+		const armed = failOnCall(NotificationModel, "insertMany");
+		try {
+			await expect(runFarmRaids(after)).rejects.toThrow(
+				"1 farm raids could not be settled"
+			);
+		} finally {
+			armed.restore();
+		}
+		const open = (day: number) =>
+			FarmRaidModel.countDocuments({ day, settledAt: null });
+		expect(await open(defenceDay(raidDay))).toBe(1);
+		expect(await open(defenceDay(after))).toBe(2);
+		expect(await runFarmRaids(after)).toEqual({ opened: 0, settled: 1 });
+		const plots = await FarmGuildPlotModel.find({}).lean();
+		expect(plots.map((plot) => plot.crop?.water)).toEqual([
+			100 - raidDamage(100),
+			100 - raidDamage(100),
+		]);
 	});
 });
 

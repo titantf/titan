@@ -13,18 +13,18 @@ export const SERIES_4_RANGES = [
 	[3955, 3989],
 ] as const;
 
-/** Shipped in Sarah's Main Menu Backgrounds mod, as one map's background. */
+/** Shipped in AstralFaif's Main Menu Backgrounds mod, as one map's background. */
 const menuScene = (map: string): string =>
-	`It shipped as the ${map} background of her Main Menu Backgrounds mod, ported into TF2 by myst in 2021.`;
+	`It shipped as the ${map} background of their Main Menu Backgrounds mod, ported into TF2 by myst in 2021.`;
 
 /** One of the scenes of the "This is Titan" reel on titan.tf's front page. */
 const REEL = `It plays in the "This is Titan" reel on titan.tf's front page.`;
 
 /**
- * Series 4: Titan EX (#1053), Sarah's own Titan scenes made in Source
- * Filmmaker: the four of her Main Menu Backgrounds mod and "Meanwhile at
- * titan HQ" from the front page, her In the Park and EX renders and scenes
- * from the old front page's banners, her full-size originals that were never
+ * Series 4: Titan EX (#1053), AstralFaif's own Titan scenes made in Source
+ * Filmmaker: the four of their Main Menu Backgrounds mod and "Meanwhile at
+ * titan HQ" from the front page, their In the Park and EX renders and scenes
+ * from the old front page's banners, their full-size originals that were never
  * banners, and the "This is Titan" reel scenes no other card uses (the
  * reel's Engineer, Scout, Heavy and Sniper are Series 1, its Veterans is
  * Gravel Pit Night). A premium set, so nothing below Rare:
@@ -36,7 +36,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3873,
 		"the-start",
 		"The Start",
-		"Sarah's Titan SFM scene of Titan players from both teams lined up in a white light, their darker EX selves looming in black and white above them.",
+		"AstralFaif's Titan SFM scene of Titan players from both teams lined up in a white light, their darker EX selves looming in black and white above them.",
 		BANNER,
 		"Epic"
 	),
@@ -44,7 +44,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3874,
 		"meet-the-team",
 		"Meet the Team",
-		"Sarah's Titan SFM scene of a mercenary in a pinstripe suit and a Santa hat, legs crossed on a sofa before a bookcase, Titan players on either side.",
+		"AstralFaif's Titan SFM scene of a mercenary in a pinstripe suit and a Santa hat, legs crossed on a sofa before a bookcase, Titan players on either side.",
 		ORIGINAL,
 		"Epic"
 	),
@@ -52,7 +52,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3875,
 		"celebrations",
 		"Celebrations",
-		"Sarah's Titan SFM scene of a Titan Christmas party: players in Santa hats and a knitted jumper crowd together, mugs in hand.",
+		"AstralFaif's Titan SFM scene of a Titan Christmas party: players in Santa hats and a knitted jumper crowd together, mugs in hand.",
 		BANNER,
 		"Epic"
 	),
@@ -60,7 +60,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3876,
 		"ex-traordinaires",
 		"EX-traordinaires",
-		"Sarah's Titan SFM scene of the EX characters massed in pink and blue light behind two big letters, EX.",
+		"AstralFaif's Titan SFM scene of the EX characters massed in pink and blue light behind two big letters, EX.",
 		ORIGINAL,
 		"Epic"
 	),
@@ -68,7 +68,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3877,
 		"vs-titan",
 		"Vs Titan",
-		"Sarah's Titan SFM scene of a Scout in a Santa hat and headset pointing the way above a crowd of Titan players, a BAN hammer up front.",
+		"AstralFaif's Titan SFM scene of a Scout in a Santa hat and headset pointing the way above a crowd of Titan players, a BAN hammer up front.",
 		BANNER,
 		"Epic"
 	),
@@ -76,7 +76,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3878,
 		"in-the-park",
 		"In the Park",
-		"Sarah's Titan SFM scene of her In the Park players together under a willow: a RED Spy with a husky on his shoulder, a Demoman and a mercenary in BLU.",
+		"AstralFaif's Titan SFM scene of their In the Park players together under a willow: a RED Spy with a husky on his shoulder, a Demoman and a mercenary in BLU.",
 		BANNER,
 		"Rare"
 	),
@@ -84,7 +84,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3879,
 		"headquarters-cafeteria",
 		"HQ Cafeteria",
-		"Sarah's Titan SFM scene of the Titan HQ cafeteria: a grinning Heavy in a press hat and sunglasses, BLU players behind him.",
+		"AstralFaif's Titan SFM scene of the Titan HQ cafeteria: a grinning Heavy in a press hat and sunglasses, BLU players behind him.",
 		BANNER,
 		"Rare"
 	),
@@ -92,7 +92,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3880,
 		"ex-trio",
 		"EX Trio",
-		"Sarah's Titan SFM scene of three EX characters side by side on blue: a long red coat, a pinstripe suit and a BLU Sniper's scarf.",
+		"AstralFaif's Titan SFM scene of three EX characters side by side on blue: a long red coat, a pinstripe suit and a BLU Sniper's scarf.",
 		BANNER,
 		"Rare"
 	),
@@ -100,7 +100,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3881,
 		"movie-night",
 		"Movie Night",
-		"Sarah's Titan SFM scene of a full cinema: Titan players in 3D glasses and Santa hats, popcorn in hand, watching the big screen.",
+		"AstralFaif's Titan SFM scene of a full cinema: Titan players in 3D glasses and Santa hats, popcorn in hand, watching the big screen.",
 		menuScene("2Fort"),
 		"Epic"
 	),
@@ -108,7 +108,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3882,
 		"gravel-pit-night",
 		"Gravel Pit Night",
-		"Sarah's Titan SFM scene of Titan players out on the street at night under the moon, with a megaphone, a banjo and a Santa hat up front.",
+		"AstralFaif's Titan SFM scene of Titan players out on the street at night under the moon, with a megaphone, a banjo and a Santa hat up front.",
 		menuScene("Gravel Pit"),
 		"Rare"
 	),
@@ -116,7 +116,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3883,
 		"the-long-table",
 		"The Long Table",
-		"Sarah's Titan SFM scene of Titan players at a long dinner table, a Scout in a Santa hat at its head.",
+		"AstralFaif's Titan SFM scene of Titan players at a long dinner table, a Scout in a Santa hat at its head.",
 		menuScene("Upward"),
 		"Epic"
 	),
@@ -124,7 +124,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3884,
 		"control-room",
 		"Control Room",
-		"Sarah's Titan SFM scene of a Scout in a Santa hat lounging in a chair before a wall of screens.",
+		"AstralFaif's Titan SFM scene of a Scout in a Santa hat lounging in a chair before a wall of screens.",
 		menuScene("Mann vs. Machine"),
 		"Rare"
 	),
@@ -132,7 +132,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3885,
 		"titan-hq",
 		"Titan HQ",
-		'Sarah\'s Titan SFM scene "Meanwhile at Titan HQ": two mercenaries at a desk with a chessboard, a calculator and a megaphone.',
+		'AstralFaif\'s Titan SFM scene "Meanwhile at Titan HQ": two mercenaries at a desk with a chessboard, a calculator and a megaphone.',
 		"It hangs on titan.tf's front page.",
 		"Legendary"
 	),
@@ -140,7 +140,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3886,
 		"hibiki-ex",
 		"Hibiki EX",
-		"Sarah's Titan SFM render Hibiki EX, from her In the Park set: a mercenary in a steel visor helmet and plated armour gives a thumbs-up by the speakers of a lit dance floor.",
+		"AstralFaif's Titan SFM render Hibiki EX, from their In the Park set: a mercenary in a steel visor helmet and plated armour gives a thumbs-up by the speakers of a lit dance floor.",
 		BANNER,
 		"Rare"
 	),
@@ -148,7 +148,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3887,
 		"faith-ex",
 		"Faith EX",
-		"Sarah's Titan SFM render Faith EX, from her In the Park set: a mercenary in a flowered cap and headset, pen in hand, in a neon-lit park at night.",
+		"AstralFaif's Titan SFM render Faith EX, from their In the Park set: a mercenary in a flowered cap and headset, pen in hand, in a neon-lit park at night.",
 		BANNER,
 		"Rare"
 	),
@@ -156,7 +156,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3888,
 		"fk-ex",
 		"fk456 EX",
-		"Sarah's Titan SFM render fk456 EX, from her In the Park set: a RED Spy in a beret, a dog in tactical gear at his side, on a cobbled seafront at sunset.",
+		"AstralFaif's Titan SFM render fk456 EX, from their In the Park set: a RED Spy in a beret, a dog in tactical gear at his side, on a cobbled seafront at sunset.",
 		BANNER,
 		"Rare"
 	),
@@ -164,7 +164,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3889,
 		"lecubon-itp-ex",
 		"Lecubon ITP EX",
-		"Sarah's Titan SFM render Lecubon ITP EX, from her In the Park set: a RED Soldier in a skull beret, rifle in hand, in a dark park at dusk.",
+		"AstralFaif's Titan SFM render Lecubon ITP EX, from their In the Park set: a RED Soldier in a skull beret, rifle in hand, in a dark park at dusk.",
 		BANNER,
 		"Rare"
 	),
@@ -172,7 +172,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3890,
 		"lecubon-ex",
 		"Lecubon EX",
-		"Sarah's Titan SFM render Lecubon EX: a mercenary in a flying helmet and a long red coat stands in the flames.",
+		"AstralFaif's Titan SFM render Lecubon EX: a mercenary in a flying helmet and a long red coat stands in the flames.",
 		BANNER,
 		"Rare"
 	),
@@ -180,7 +180,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3891,
 		"jun-ex-reboot",
 		"Jun EX Reboot",
-		"Sarah's Titan SFM render Jun EX Reboot: a RED Pyro in a medic's helmet and a long red coat by a sunlit window.",
+		"AstralFaif's Titan SFM render Jun EX Reboot: a RED Pyro in a medic's helmet and a long red coat by a sunlit window.",
 		BANNER,
 		"Rare"
 	),
@@ -188,7 +188,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3892,
 		"leeroy-ex",
 		"Leeroy EX",
-		"Sarah's Titan SFM render Leeroy EX: a BLU Sniper in a fedora, gas mask and scarf, mug in hand, against a sunset sky.",
+		"AstralFaif's Titan SFM render Leeroy EX: a BLU Sniper in a fedora, gas mask and scarf, mug in hand, against a sunset sky.",
 		BANNER,
 		"Rare"
 	),
@@ -196,7 +196,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3893,
 		"myst-ex",
 		"Myst EX",
-		"Sarah's Titan SFM render Myst EX: a mercenary in a pinstripe suit, sunglasses and a Santa hat holds up a pistol wrapped in fairy lights under a full moon.",
+		"AstralFaif's Titan SFM render Myst EX: a mercenary in a pinstripe suit, sunglasses and a Santa hat holds up a pistol wrapped in fairy lights under a full moon.",
 		BANNER,
 		"Rare"
 	),
@@ -204,7 +204,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3894,
 		"camo-ex",
 		"Camo EX",
-		"Sarah's Titan SFM render Camo EX: a RED Sniper in a cowboy hat, glasses and scarf, rifle in hand, in a supply shop.",
+		"AstralFaif's Titan SFM render Camo EX: a RED Sniper in a cowboy hat, glasses and scarf, rifle in hand, in a supply shop.",
 		BANNER,
 		"Rare"
 	),
@@ -212,7 +212,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3895,
 		"green-ex",
 		"Green EX",
-		"Sarah's Titan SFM render Green EX: a BLU Spy in a fedora and a buttoned blue tunic, hands folded, in an office with a world map.",
+		"AstralFaif's Titan SFM render Green EX: a BLU Spy in a fedora and a buttoned blue tunic, hands folded, in an office with a world map.",
 		BANNER,
 		"Rare"
 	),
@@ -220,7 +220,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3896,
 		"poot-man-ex",
 		"Poot Man EX",
-		"Sarah's Titan SFM render Poot Man EX: a boxer in a Mann Co. headguard and big red gloves, an ammo belt across his chest, in the ring.",
+		"AstralFaif's Titan SFM render Poot Man EX: a boxer in a Mann Co. headguard and big red gloves, an ammo belt across his chest, in the ring.",
 		BANNER,
 		"Rare"
 	),
@@ -228,7 +228,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3897,
 		"poot-man-ex-ii",
 		"Poot Man EX II",
-		"Sarah's Titan SFM render Poot Man EX II: the boxer again, in gold gloves, ringside under an Upgrades sign.",
+		"AstralFaif's Titan SFM render Poot Man EX II: the boxer again, in gold gloves, ringside under an Upgrades sign.",
 		BANNER,
 		"Rare"
 	),
@@ -236,7 +236,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3898,
 		"grim-ex",
 		"Grim EX",
-		"Sarah's Titan SFM render Grim EX: a BLU Pyro in a fedora and gas mask, hand on chin, in a kitchen with a checkered counter.",
+		"AstralFaif's Titan SFM render Grim EX: a BLU Pyro in a fedora and gas mask, hand on chin, in a kitchen with a checkered counter.",
 		`${REEL} It was also a banner on the old one.`,
 		"Rare"
 	),
@@ -244,7 +244,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3899,
 		"the-crown",
 		"The Crown",
-		"Sarah's Titan SFM render of a RED Demoman in a gold crown and a bomb vest, a grenade launcher wrapped in fairy lights on his shoulder.",
+		"AstralFaif's Titan SFM render of a RED Demoman in a gold crown and a bomb vest, a grenade launcher wrapped in fairy lights on his shoulder.",
 		BANNER,
 		"Rare"
 	),
@@ -252,7 +252,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3900,
 		"red-coat",
 		"Red Coat",
-		"Sarah's Titan SFM render of a mercenary in a long red coat, a medic's cross helmet and a steel face mask.",
+		"AstralFaif's Titan SFM render of a mercenary in a long red coat, a medic's cross helmet and a steel face mask.",
 		BANNER,
 		"Rare"
 	),
@@ -260,7 +260,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3955,
 		"snowy-owl",
 		"Snowy Owl",
-		"Sarah's Titan SFM render of a BLU Sniper in a feathered hat and scarf, a snowy owl on his shoulder and a bow in hand.",
+		"AstralFaif's Titan SFM render of a BLU Sniper in a feathered hat and scarf, a snowy owl on his shoulder and a bow in hand.",
 		BANNER,
 		"Rare"
 	),
@@ -268,7 +268,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3956,
 		"bleachers",
 		"The Bleachers",
-		"Sarah's Titan SFM scene of a crowd of Titan players in RED, Santa hats among them, sitting and sprawling across the stadium stands.",
+		"AstralFaif's Titan SFM scene of a crowd of Titan players in RED, Santa hats among them, sitting and sprawling across the stadium stands.",
 		`${REEL} It was also a banner on the old one.`,
 		"Epic"
 	),
@@ -276,7 +276,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3957,
 		"halloween",
 		"Halloween",
-		"Sarah's Titan SFM scene of Titan players in Halloween gear before a sea of fire, a pumpkin-headed skeleton and a giant eyeball looming behind.",
+		"AstralFaif's Titan SFM scene of Titan players in Halloween gear before a sea of fire, a pumpkin-headed skeleton and a giant eyeball looming behind.",
 		`${REEL} It was also a banner on the old one.`,
 		"Epic"
 	),
@@ -284,7 +284,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3958,
 		"winter-trio",
 		"Winter Trio",
-		"Sarah's Titan SFM scene of three Titan players under a pink, starry sky, the one in the middle in a Santa hat and headset, reaching out.",
+		"AstralFaif's Titan SFM scene of three Titan players under a pink, starry sky, the one in the middle in a Santa hat and headset, reaching out.",
 		`${REEL} It was also a banner on the old one.`,
 		"Rare"
 	),
@@ -292,7 +292,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3959,
 		"ammo-crate",
 		"Ammo Crate",
-		"Sarah's Titan SFM scene of Titan players in winter coats and odd hats lined up together, one standing on a Big Arms Ammunition crate.",
+		"AstralFaif's Titan SFM scene of Titan players in winter coats and odd hats lined up together, one standing on a Big Arms Ammunition crate.",
 		`${REEL} It was also a banner on the old one.`,
 		"Epic"
 	),
@@ -300,7 +300,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3960,
 		"excitement-scrapped",
 		"EXcitement Scrapped",
-		"Sarah's Titan SFM scene of a crowd of Titan players around a glowing dome, a crowned Soldier and a mercenary in sunglasses and a Santa hat up front.",
+		"AstralFaif's Titan SFM scene of a crowd of Titan players around a glowing dome, a crowned Soldier and a mercenary in sunglasses and a Santa hat up front.",
 		`${REEL} It was also a banner on the old one.`,
 		"Epic"
 	),
@@ -308,7 +308,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3961,
 		"the-line-up",
 		"The Line-Up",
-		"Sarah's Titan SFM scene of a crowd of RED Titan players posing against a bare wall, guns up.",
+		"AstralFaif's Titan SFM scene of a crowd of RED Titan players posing against a bare wall, guns up.",
 		REEL,
 		"Epic"
 	),
@@ -316,7 +316,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3962,
 		"fireplace",
 		"Fireplace",
-		"Sarah's Titan SFM scene of a Christmas tree, presents and stockings by a roaring fireplace.",
+		"AstralFaif's Titan SFM scene of a Christmas tree, presents and stockings by a roaring fireplace.",
 		REEL,
 		"Rare"
 	),
@@ -324,7 +324,7 @@ export const SERIES_4_CARDS: CardDef[] = [
 		3963,
 		"noticeboard",
 		"Noticeboard",
-		"Sarah's Titan SFM scene of a Heavy studying the posters on a corkboard, a Movie Night flyer among them.",
+		"AstralFaif's Titan SFM scene of a Heavy studying the posters on a corkboard, a Movie Night flyer among them.",
 		REEL,
 		"Rare"
 	),

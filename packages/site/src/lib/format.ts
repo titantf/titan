@@ -77,7 +77,8 @@ export function formatBytes(bytes: number): string {
 	return `${Math.max(1, Math.round(bytes / KIB))} KiB`;
 }
 
-const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+// Spans, not calendar days: 35 hours is "in 1 day". "Tomorrow" could be wrong.
+const rtf = new Intl.RelativeTimeFormat("en");
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 	["year", 31_536_000],
 	["month", 2_592_000],
@@ -110,7 +111,10 @@ export function timeAgo(
 	}
 	for (const [unit, size] of UNITS) {
 		if (Math.abs(seconds) >= size || unit === "second") {
-			return rtf.format(Math.round(seconds / size), unit);
+			// Years that are over: 6 years and 8 months is "6 years ago".
+			const whole = unit === "year" && seconds < 0 ? Math.ceil : Math.round;
+			const count = whole(seconds / size);
+			return count ? rtf.format(count, unit) : "now";
 		}
 	}
 	return "";

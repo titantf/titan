@@ -68,7 +68,9 @@ export const contentRoutes = new Hono<AppEnv>()
 		rateLimit({
 			by: "ip",
 			key: "content.manifest",
-			max: 60,
+			// The launcher asks once per pack, signed in or not: a player who
+			// installs them all takes over 20, and a home or a LAN has several.
+			max: 300,
 			store: "memory",
 			windowMs: 60_000,
 		}),

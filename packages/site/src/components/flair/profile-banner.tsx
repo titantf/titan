@@ -5,6 +5,7 @@ import {
 	themePieceId,
 } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
+import type { CSSProperties } from "react";
 
 import { EarlyPicture } from "@/components/site/early-picture";
 import { siteArt } from "@/lib/platform";
@@ -20,6 +21,48 @@ import { ThemeBannerMotion } from "./theme-scene";
  * apps/web/ART-CREDITS.md), never an empty box.
  */
 export const DEFAULT_BANNER = "/art/banners/titan-hq.webp";
+/** The same, 960 pixels wide: a third of the bytes on a slow phone (#1459). */
+export const DEFAULT_BANNER_PHONE = "/art/banners/titan-hq-phone.webp";
+
+/** The two screens, as Tailwind's `sm:` splits them. */
+const WIDER = "(min-width: 40rem)";
+const PHONE = `not all and ${WIDER}`;
+/** Draws `--banner-phone` or `--banner-wide`. */
+const TWO_PICTURES =
+	"bg-(image:--banner-phone) bg-center bg-cover sm:bg-(image:--banner-wide)";
+
+/**
+ * Asks for the picture that shows. The banner of a theme covers the
+ * background, so that one comes first: by night, as the site is unless the
+ * viewer chose the light look (#1459).
+ */
+function EarlyBanner({
+	cover,
+	phone,
+	wide,
+}: {
+	/** The theme whose banner covers the background. */
+	cover: string | undefined;
+	phone: string;
+	wide: string;
+}) {
+	if (cover) {
+		return (
+			<EarlyPicture
+				src={siteArt(`/themes/${flairSlug(cover)}/banner-night.webp`)}
+			/>
+		);
+	}
+	if (phone === wide) {
+		return <EarlyPicture src={wide} />;
+	}
+	return (
+		<>
+			<EarlyPicture media={WIDER} src={wide} />
+			<EarlyPicture media={PHONE} src={phone} />
+		</>
+	);
+}
 
 /**
  * The banner strip of a profile header. Without flair it is the Titan+
@@ -61,17 +104,17 @@ export function ProfileBanner({
 			? theme
 			: undefined;
 	const src = siteArt(background || DEFAULT_BANNER);
-	// The banner of a theme covers the background, so that one comes first: by
-	// night, as the site is unless the viewer chose the light look (#1459).
+	const phone = background ? src : siteArt(DEFAULT_BANNER_PHONE);
 	const cover = banner ? themeOfSetItem(banner) : undefined;
-	const first = cover
-		? siteArt(`/themes/${flairSlug(cover.id)}/banner-night.webp`)
-		: src;
-	const picture = { backgroundImage: `url(${JSON.stringify(src)})` };
+	const picture = {
+		"--banner-phone": `url(${JSON.stringify(phone)})`,
+		"--banner-wide": `url(${JSON.stringify(src)})`,
+	} as CSSProperties;
 	return (
 		<div
 			className={cn(
-				"relative h-40 overflow-hidden bg-center bg-cover bg-muted md:h-56",
+				"relative h-40 overflow-hidden bg-muted md:h-56",
+				!cover && TWO_PICTURES,
 				className
 			)}
 			data-flair-context={banner || effect ? "profile" : undefined}
@@ -82,12 +125,14 @@ export function ProfileBanner({
 			{cover ? (
 				<span
 					aria-hidden="true"
-					className="absolute inset-0 hidden bg-center bg-cover"
+					className={cn("absolute inset-0 hidden", TWO_PICTURES)}
 					data-flair-under=""
 					style={picture}
 				/>
 			) : null}
-			{preload ? <EarlyPicture src={first} /> : null}
+			{preload ? (
+				<EarlyBanner cover={cover?.id} phone={phone} wide={src} />
+			) : null}
 			{banner ? <BannerArt id={banner} /> : null}
 			{moving ? <ThemeBannerMotion theme={moving} /> : null}
 			{effect && !effectOver ? <ProfileEffect id={effect} /> : null}

@@ -110,6 +110,7 @@ import {
 	type GameEnv,
 	gameServer,
 	longPollSlots,
+	motdLinkLimit,
 	perServerLimit,
 	requireCapability,
 } from "../auth";
@@ -216,7 +217,7 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 	)
 	.get(
 		"/players/:steamId64/motd-link",
-		defaultLimit,
+		motdLinkLimit,
 		requireCapability("sso"),
 		playerParam,
 		validate("query", z.object({ redirect: z.string().max(256).optional() })),

@@ -20,7 +20,6 @@ import { UrgentNotices, urgentKey } from "./trade-notices";
 import type { Swap } from "./trade-safety";
 import { TEAM_BUTTON } from "./trade-side";
 import { type LiveTradeSession, otherSeat } from "./types";
-import "@/live-trade.css";
 
 const BIG =
 	"h-11 min-w-32 px-5 font-display font-extrabold text-lg uppercase tracking-wide sm:min-w-36";

@@ -9,6 +9,7 @@
 #include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
+#include <tf2attributes>
 
 #define SETTLE 1.6 // seconds until a weapon is out, and a minigun spins
 
@@ -43,6 +44,7 @@ public void OnPluginStart()
 	RegServerCmd("fp_leave", Command_Leave);
 	RegServerCmd("fp_kill", Command_Kill);     // the player kills the target
 	RegServerCmd("fp_away", Command_Away);     // the target leaves
+	RegServerCmd("fp_attr", Command_Attr);     // "give": the player gets what a Mega Hulk or a boss has; then what is on them
 	RegServerCmd("fp_look", Command_Look);     // where the player and the target are, and the room around the target
 }
 
@@ -97,6 +99,31 @@ public Action Command_Kill(int args)
 		SDKHooks_TakeDamage(target, client, client, 5000.0, DMG_BULLET);
 	}
 	return Plugin_Handled;
+}
+
+public Action Command_Attr(int args)
+{
+	int client = Player();
+	if (client == 0)
+	{
+		return Plugin_Handled;
+	}
+	if (args > 0)
+	{
+		TF2Attrib_SetByName(client, "fire rate bonus", 0.5);
+		TF2Attrib_SetByName(client, "Reload time decreased", 0.5);
+		TF2Attrib_SetByName(client, "move speed bonus", 1.5); // a value a float holds exactly: 1.3 is logged as 1.29
+	}
+	LogMessage("FP attr: fire %.2f reload %.2f speed %.2f", Attribute(client, "fire rate bonus"),
+		Attribute(client, "Reload time decreased"), Attribute(client, "move speed bonus"));
+	return Plugin_Handled;
+}
+
+/** 0.0 when it is not on the player. */
+float Attribute(int client, char[] name)
+{
+	Address found = TF2Attrib_GetByName(client, name);
+	return found == Address_Null ? 0.0 : TF2Attrib_GetValue(found);
 }
 
 public Action Command_Look(int args)

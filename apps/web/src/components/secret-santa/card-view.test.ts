@@ -188,7 +188,7 @@ describe("santaCardView", () => {
 		});
 		expect(santaCardView(back)?.line).toContain("came back");
 		expect(santaCardView(stateAt("waiting", {}))?.line).toBe(
-			"Joining is closed. 12 players have joined this year."
+			"Joining is closed. 12 players joined in 2026."
 		);
 	});
 });

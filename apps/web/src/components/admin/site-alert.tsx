@@ -3,6 +3,8 @@
 import type { SiteAlerts } from "@hype/contracts/admin";
 import dynamic from "next/dynamic";
 
+import { optionalPart } from "@/lib/optional-part";
+
 import { useSiteAlertsQuery } from "./site-alerts-query";
 
 /*
@@ -12,7 +14,8 @@ import { useSiteAlertsQuery } from "./site-alerts-query";
  * the page, so nothing moves when it comes to life.
  */
 const Float = dynamic(
-	() => import("./site-alert-float").then((m) => m.SiteAlertFloat),
+	() =>
+		optionalPart(import("./site-alert-float").then((m) => m.SiteAlertFloat)),
 	{ loading: () => null }
 );
 

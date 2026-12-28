@@ -29,6 +29,7 @@ import { toast } from "@/lib/toast";
 
 import type { NewMapItem } from "../types";
 import { bulkAddMessage } from "./bulk-add-message";
+import { mapEdit } from "./map-edit";
 import { MapThumb } from "./map-library-card";
 import type { MapFacts } from "./map-library-facts";
 
@@ -184,11 +185,8 @@ export function EditMapDialog({
 	// The preview waits for a pause in typing, so half an address is not fetched.
 	const previewUrl = useDebouncedValue(cleanUrl, 300);
 	const save = useMutation({
-		mutationFn: () =>
-			api.patch<StaffMap>(`/api/servers/admin/maps/${map.id}`, {
-				map: cleanName,
-				thumbnailUrl: cleanUrl,
-			}),
+		mutationFn: (edit: NonNullable<ReturnType<typeof mapEdit>>) =>
+			api.patch<StaffMap>(`/api/servers/admin/maps/${map.id}`, edit),
 		onError: (error) =>
 			toast.error(errorMessage(error, "Could not save the map")),
 		onSuccess: (saved) => {
@@ -197,22 +195,27 @@ export function EditMapDialog({
 			queryClient.invalidateQueries({ queryKey: MAPS_KEY });
 		},
 	});
+	const submit = () => {
+		const edit = mapEdit(map, { map: cleanName, thumbnailUrl: cleanUrl });
+		if (edit) {
+			save.mutate(edit);
+		} else {
+			onOpenChange(false);
+		}
+	};
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-md">
 				<form
 					className="space-y-4"
 					noValidate
-					onSubmit={form.onSubmit(
-						() => save.mutate(),
-						() => ({
-							"map-name": MAP_NAME_RE.test(cleanName) ? null : NAME_RULE,
-							"map-thumb":
-								cleanUrl === "" || (isHttps(cleanUrl) && cleanUrl.length <= 500)
-									? null
-									: "Use a full https:// address, up to 500 characters.",
-						})
-					)}
+					onSubmit={form.onSubmit(submit, () => ({
+						"map-name": MAP_NAME_RE.test(cleanName) ? null : NAME_RULE,
+						"map-thumb":
+							cleanUrl === "" || (isHttps(cleanUrl) && cleanUrl.length <= 500)
+								? null
+								: "Use a full https:// address, up to 500 characters.",
+					}))}
 				>
 					<DialogHeader>
 						<DialogTitle className="break-all leading-snug">

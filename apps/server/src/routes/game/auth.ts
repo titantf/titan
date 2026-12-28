@@ -273,6 +273,16 @@ export const defaultLimit = perServerLimit(
 );
 
 /**
+ * The sign-in link of the in-game page, asked for every player who joins. Its
+ * own count: when the other routes of a full server used up `game.other`, the
+ * page opened signed out.
+ */
+export const motdLinkLimit = perServerLimit(
+	"game.motd-link",
+	LIMITS.otherRequestsPerMinute
+);
+
+/**
  * Open `GET /rcon` or `POST /players:revs` calls of one server: one in
  * steady state, a second while an old call still times out.
  */

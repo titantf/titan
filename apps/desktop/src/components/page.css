@@ -57,6 +57,21 @@ main:has(> .ln-notice) {
 	height: var(--ln-header-room);
 }
 
+/* Without a header the window buttons lie right on what scrolls by: solid
+   down to their lower edge, so a dark picture never takes the dark buttons
+   of the light theme away. */
+:is([data-caption="custom"], [data-caption="overlay"])
+	.ln-page:not([data-under-header])
+	> .ln-page-veil {
+	background: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		color-mix(in oklch, var(--background) 92%, transparent)
+			var(--ln-caption-room),
+		transparent 100%
+	);
+}
+
 .ln-page-veil::before,
 .ln-page-veil::after {
 	position: absolute;
@@ -93,6 +108,17 @@ main:has(> .ln-notice) {
 	.ln-page-veil::before,
 	.ln-page-veil::after {
 		display: none;
+	}
+}
+
+/* The page body keeps the scrollbar's room (10px, @hype/ui scrollbars.css)
+   while nothing scrolls, and the header ends where the content does. */
+@media (pointer: fine) {
+	.ln-page[data-under-header] > [data-slot="page-body"] {
+		scrollbar-gutter: stable;
+	}
+	.ln-header {
+		padding-right: calc(2rem + 10px);
 	}
 }
 

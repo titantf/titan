@@ -15,7 +15,14 @@ import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { HeartIcon, PenLineIcon, SparklesIcon, TagIcon } from "lucide-react";
+import {
+	DoorOpenIcon,
+	HeartIcon,
+	MapIcon,
+	PenLineIcon,
+	SparklesIcon,
+	TagIcon,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
@@ -26,6 +33,7 @@ import { QueryError } from "@/components/site/query-state";
 import { useFeedPet, useOwnPets } from "./pet-api";
 import { PetLookDialog } from "./pet-look-dialog";
 import { PetNameDialog } from "./pet-name-dialog";
+import { PetReleaseDialog } from "./pet-release-dialog";
 import { PetTitleDialog, PetTitleWords } from "./pet-title-dialog";
 import { PetWearButton } from "./pet-wear-button";
 
@@ -123,18 +131,22 @@ const ownOf = (pets: PetsResponse, id: string): OwnPet | null =>
 	pets.pets.find((pet) => pet.id === id) ??
 	(pets.worn?.id === id ? pets.worn : null);
 
-/** What an owner does with a pet (#1608): wear, name, title, feed and breed it, and change its look (#366). */
+/** What an owner does with a pet (#1608): wear, name, title, feed and breed it, send it out (#3612), change its look (#366), and let it go (#3610). */
 export function PetCare({
 	item,
 	pet,
+	stays,
 }: {
 	item: InventoryRow;
 	pet: PetCopyView;
+	/** It can't leave its owner (now), so it can't be released either. */
+	stays: boolean;
 }) {
 	const pets = useOwnPets();
 	const minor = useIsMinor();
 	const [looking, setLooking] = useState(false);
 	const [naming, setNaming] = useState(false);
+	const [releasing, setReleasing] = useState(false);
 	const [titling, setTitling] = useState(false);
 	if (pets.error && !pets.data) {
 		return (
@@ -150,15 +162,12 @@ export function PetCare({
 	}
 	const own = ownOf(pets.data, item.id);
 	const { titles } = pets.data;
+	const worn = pets.data.worn?.id === item.id;
 	const title = own?.title ?? titles.find(({ onPet }) => onPet === item.id);
 	return (
 		<div className="grid gap-3 rounded-lg bg-tint p-3">
 			<div className="flex flex-wrap gap-2">
-				<PetWearButton
-					copyId={item.id}
-					item={item}
-					worn={pets.data.worn?.id === item.id}
-				/>
+				<PetWearButton copyId={item.id} item={item} worn={worn} />
 				<Button onClick={() => setNaming(true)} size="sm" variant="outline">
 					<PenLineIcon />
 					{pet.name ? "Change name" : "Give a name"}
@@ -174,14 +183,31 @@ export function PetCare({
 				{minor ? null : (
 					<Button
 						nativeButton={false}
-						render={
-							<Link href={`/inventory/breeding?pet=${item.id}` as Route} />
-						}
+						render={<Link href={`/pets/breeding?pet=${item.id}` as Route} />}
 						size="sm"
 						variant="outline"
 					>
 						<HeartIcon />
 						Breed
+					</Button>
+				)}
+				<Button
+					nativeButton={false}
+					render={<Link href={`/pets/expeditions?pet=${item.id}` as Route} />}
+					size="sm"
+					variant="outline"
+				>
+					<MapIcon />
+					Send out
+				</Button>
+				{worn || stays ? null : (
+					<Button
+						onClick={() => setReleasing(true)}
+						size="sm"
+						variant="outline"
+					>
+						<DoorOpenIcon />
+						Release
 					</Button>
 				)}
 			</div>
@@ -204,6 +230,14 @@ export function PetCare({
 					open
 					petId={item.id}
 					speciesName={pet.speciesName}
+				/>
+			) : null}
+			{releasing ? (
+				<PetReleaseDialog
+					name={pet.name || pet.speciesName}
+					onOpenChange={setReleasing}
+					open
+					petId={item.id}
 				/>
 			) : null}
 			{titling ? (

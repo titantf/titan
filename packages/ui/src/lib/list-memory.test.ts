@@ -86,6 +86,23 @@ describe("restore", () => {
 	});
 });
 
+describe("choices for one visit", () => {
+	test("they show and can be reset, but are never saved", () => {
+		const visited = defineList(
+			"visited",
+			{ sale: flag(), sort: oneOf(["new", "price"], "new") },
+			{ notKept: ["sale"] }
+		);
+		const store = memory();
+		visited.save({ sale: true, sort: "price" }, store);
+		expect(visited.read(store)).toEqual({ sort: "price" });
+		expect(visited.isDefault({ sale: true, sort: "new" })).toBe(false);
+		expect(visited.fromLink(new URLSearchParams("sale=1"))).toEqual({
+			sale: true,
+		});
+	});
+});
+
 describe("a link wins", () => {
 	test("it gives its own view and leaves what is saved alone", () => {
 		const store = memory();

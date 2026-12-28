@@ -30,6 +30,10 @@ on:
         description: "Files to leave out, to see what the page gains: patterns such as *.woff2, split by spaces"
         required: false
         default: ""
+      style:
+        description: "CSS to try: each page is measured in turns as it is and with these rules added, on one machine"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -57,6 +61,7 @@ jobs:
           SPEED_MODES: ${{ inputs.modes }}
           SPEED_PAGES: ${{ inputs.pages }}
           SPEED_RUNS: ${{ inputs.runs }}
+          SPEED_STYLE: ${{ inputs.style }}
           SPEED_WHY: ${{ inputs.why && '1' || '' }}
           SPEED_WITHOUT: ${{ inputs.without }}
         run: |

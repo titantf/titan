@@ -3,6 +3,7 @@
 // for Titan+ members (titantf/titan#370).
 import {
 	fillPlusRulesOnce,
+	fixPlusBossOnce,
 	seedPlusDailiesOnce,
 } from "../services/game/quests-law/plus-dailies";
 import { seedSlenderGoalsOnce } from "../services/game/quests-law/slender-goals";
@@ -59,7 +60,11 @@ const plusDailiesJob = defineJob({
 		if (rules) {
 			ctx.log("Titan+ daily contracts got their rules", { ...rules });
 		}
-		return result ?? rules;
+		const boss = await fixPlusBossOnce();
+		if (boss) {
+			ctx.log("Titan+ boss damage contract corrected", { ...boss });
+		}
+		return result ?? rules ?? boss;
 	},
 	runOnStart: true,
 	schedule: "31 * * * *",

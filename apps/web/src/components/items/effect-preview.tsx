@@ -9,6 +9,7 @@
 // really shown.
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
+import { optionalPart } from "@/lib/optional-part";
 
 import { BubbleArt } from "./bubble-art";
 import { type EffectItem, effectItemOf } from "./effect-art";
@@ -17,7 +18,10 @@ import { CHAT_WHITE } from "./preview/chat-lines";
 import { useViewerName } from "./preview/viewer-name";
 
 const UnusualBackdrop = dynamic(
-	() => import("./preview/unusual-backdrop").then((m) => m.UnusualBackdrop),
+	() =>
+		optionalPart(
+			import("./preview/unusual-backdrop").then((m) => m.UnusualBackdrop)
+		),
 	// A boundary of its own: the page stays while this loads (#2081).
 	{ loading: () => null }
 );

@@ -2,7 +2,7 @@
 // by ./legends.ts.
 //
 //   GET /:slot              anyone  the boss page: the loot of the legend in `slot` (cached 30 s)
-//   GET /players/:steamId   anyone  a profile: the loot a player earned from legends (hidden when private)
+//   GET /players/:steamId   anyone  a profile: the loot a player earned from legends (hidden when private, but not from them and moderators)
 
 import { legendSlotParamSchema } from "@hype/contracts/legends-hunt";
 import {
@@ -36,12 +36,7 @@ export const legendsLootRoutes = new Hono<AppEnv>()
 		playerLimit,
 		validate("param", legendLootPlayerParamSchema),
 		async (c) =>
-			c.json(
-				await playerLoot(
-					c.req.valid("param").steamId,
-					c.get("user")?.id ?? null
-				)
-			)
+			c.json(await playerLoot(c.req.valid("param").steamId, c.get("user")))
 	)
 	.get(
 		"/:slot",

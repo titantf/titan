@@ -18,6 +18,7 @@ export interface BoardRun {
 	at: Date;
 	/** The ones of the team it does not count for: they were AFK (#1985). */
 	away?: string[];
+	/** Without who never played: they do not make it another team (#3179). */
 	team: string[];
 	time: number;
 }
@@ -47,7 +48,15 @@ export const boardBefore = (
 						$cond: [{ $eq: ["$afk", true] }, "$steamId", "$$REMOVE"],
 					},
 				},
-				team: { $addToSet: "$steamId" },
+				team: {
+					$addToSet: {
+						$cond: [
+							{ $and: [{ $eq: ["$afk", true] }, { $eq: ["$afkSec", 0] }] },
+							"$$REMOVE",
+							"$steamId",
+						],
+					},
+				},
 				time: { $min: "$time" },
 			},
 		},

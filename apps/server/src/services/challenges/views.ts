@@ -20,13 +20,13 @@ interface RewardRow {
 	quantity: number;
 }
 
-/** Reward rows with their items, grouped by the id each row has under `key`. */
-export async function rewardViews<K extends string>(
-	rows: (RewardRow & Record<K, Id>)[],
-	key: K
-): Promise<Map<string, RewardView[]>> {
-	const itemIds = [...new Set(rows.map((r) => String(r.itemId)))];
-	const items = itemIds.length
+const itemIdsOf = (rows: readonly RewardRow[]) => [
+	...new Set(rows.map((r) => String(r.itemId))),
+];
+
+/** The items of reward rows, with what a reward shows of them. */
+export const rewardItems = async (itemIds: string[]) =>
+	itemIds.length > 0
 		? await StoreItemModel.find(
 				{ _id: { $in: itemIds } },
 				{
@@ -40,6 +40,14 @@ export async function rewardViews<K extends string>(
 				}
 			).lean()
 		: [];
+
+/** Reward rows with their items, grouped by the id each row has under `key`. */
+export async function rewardViews<K extends string>(
+	rows: (RewardRow & Record<K, Id>)[],
+	key: K,
+	known: Awaited<ReturnType<typeof rewardItems>> | null = null
+): Promise<Map<string, RewardView[]>> {
+	const items = known ?? (await rewardItems(itemIdsOf(rows)));
 	const byId = new Map(items.map((i) => [String(i._id), i]));
 	const out = new Map<string, RewardView[]>();
 	for (const row of rows) {
@@ -96,40 +104,74 @@ async function rowsShown<K extends string, R extends RewardRow & Record<K, Id>>(
 			];
 }
 
+/** What each challenge pays. */
+export const challengeRewardRows = async (challengeIds: (Id | string)[]) =>
+	await ChallengeRewardModel.find(
+		{ challengeId: { $in: challengeIds } },
+		{ challengeId: 1, itemId: 1, quantity: 1 }
+	).lean();
+
+/** What finishing each set pays. */
+export const setRewardRows = async (setIds: (Id | string)[]) =>
+	await ChallengeSetRewardModel.find(
+		{ setId: { $in: setIds } },
+		{ itemId: 1, quantity: 1, setId: 1 }
+	).lean();
+
+/** The rewards of these rows for a player who has the ids in `fixed` that way. */
+async function viewsShown<
+	K extends string,
+	R extends RewardRow & Record<K, Id>,
+>(
+	rows: R[],
+	key: K,
+	fixed: ReadonlySet<string>,
+	readItems: typeof rewardItems
+) {
+	const shown = await rowsShown(rows, key, fixed);
+	// The stored items too, so that each player asks for the same ones.
+	const items = await readItems(itemIdsOf([...rows, ...shown]));
+	return rewardViews(shown, key, items);
+}
+
+/** Who reads the rows and their items; the hub started both (pack-reads.ts). */
+interface RewardReads<R> {
+	items: typeof rewardItems;
+	rows: (ids: Id[]) => Promise<R[]>;
+}
+
 /**
  * challenge_reward rows keyed by challenge id. The challenges in `fixed` show
  * what they pay after an unlock with gems.
  */
 export async function challengeRewards(
 	challengeIds: Id[],
-	fixed: ReadonlySet<string> = new Set()
+	fixed: ReadonlySet<string> = new Set(),
+	reads: RewardReads<
+		Awaited<ReturnType<typeof challengeRewardRows>>[number]
+	> = { items: rewardItems, rows: challengeRewardRows }
 ) {
 	if (challengeIds.length === 0) {
 		return new Map<string, RewardView[]>();
 	}
-	const rows = await ChallengeRewardModel.find(
-		{ challengeId: { $in: challengeIds } },
-		{ challengeId: 1, itemId: 1, quantity: 1 }
-	).lean();
-	return rewardViews(
-		await rowsShown(rows, "challengeId", fixed),
-		"challengeId"
-	);
+	const rows = await reads.rows(challengeIds);
+	return viewsShown(rows, "challengeId", fixed, reads.items);
 }
 
-/** challenge_set_reward rows keyed by set id; `fixed` as in challengeRewards. */
+/** challenge_set_reward rows keyed by set id; the rest as in challengeRewards. */
 export async function setRewards(
 	setIds: Id[],
-	fixed: ReadonlySet<string> = new Set()
+	fixed: ReadonlySet<string> = new Set(),
+	reads: RewardReads<Awaited<ReturnType<typeof setRewardRows>>[number]> = {
+		items: rewardItems,
+		rows: setRewardRows,
+	}
 ) {
 	if (setIds.length === 0) {
 		return new Map<string, RewardView[]>();
 	}
-	const rows = await ChallengeSetRewardModel.find(
-		{ setId: { $in: setIds } },
-		{ itemId: 1, quantity: 1, setId: 1 }
-	).lean();
-	return rewardViews(await rowsShown(rows, "setId", fixed), "setId");
+	const rows = await reads.rows(setIds);
+	return viewsShown(rows, "setId", fixed, reads.items);
 }
 
 /** Public display info for users, keyed by user id. */

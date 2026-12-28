@@ -43,6 +43,7 @@
 #include <titan/rolemenu>
 #include <titan/search>
 #include <titan/disguise>
+#include <titan/lowperf>
 #include <titan/events/presentation-gamemodes>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>

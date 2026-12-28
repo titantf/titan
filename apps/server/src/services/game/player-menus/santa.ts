@@ -117,7 +117,7 @@ function joinText(side: Side): string[] {
 }
 
 const closedText = (event: SantaEventView): string =>
-	`Joining is closed. ${players(event.joinedCount)} joined this year.`;
+	`Joining is closed. ${players(event.joinedCount)} joined in ${event.year}.`;
 
 const cameBack = ({ outgoing }: SantaViewer): boolean =>
 	outgoing?.returnedReason === "solo";

@@ -4,6 +4,7 @@ import {
 	isFar,
 	isNewWidth,
 	shownWidth,
+	waitsForSight,
 } from "@/components/name-tags/shown-width";
 
 interface Box {
@@ -53,6 +54,24 @@ describe("isFar: rows out of sight wait their turn (#1459)", () => {
 	test("the rest of a long board is far, above and below", () => {
 		expect(isFar(row(1700), 844)).toBe(true);
 		expect(isFar(row(-900), 844)).toBe(true);
+	});
+});
+
+describe("waitsForSight: an undrawn row is not measured (#1459)", () => {
+	const inRow = (late: boolean) => ({
+		closest: (selector: string) =>
+			late && selector === "[data-late-row]" ? {} : null,
+	});
+
+	test("a name in a late row waits until it is near the screen", () => {
+		const row = inRow(true) as unknown as Element;
+		expect(waitsForSight(row, false)).toBe(true);
+		expect(waitsForSight(row, true)).toBe(false);
+	});
+
+	test("every other name is measured before the next frame", () => {
+		const row = inRow(false) as unknown as Element;
+		expect(waitsForSight(row, false)).toBe(false);
 	});
 });
 

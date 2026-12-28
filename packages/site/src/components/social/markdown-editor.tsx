@@ -477,8 +477,8 @@ export function MarkdownEditor({
 			>
 				<RichEditor
 					{...editorProps}
-					// The same box as a Textarea.
-					className="min-h-(--editor-min) w-full rounded-lg border border-transparent bg-input px-2.5 py-2 text-base leading-6 transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+					// The same box as a Textarea; a long hint goes on to the next line.
+					className="min-h-(--editor-min) w-full rounded-lg border border-transparent bg-input px-2.5 py-2 text-base leading-6 transition-colors placeholder:whitespace-normal focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
 				/>
 			</div>
 			{maxLength ? (

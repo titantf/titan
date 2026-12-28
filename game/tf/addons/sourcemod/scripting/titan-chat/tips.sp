@@ -82,9 +82,11 @@ bool Tips_ModeTag(const char[] tag)
 	if (StrEqual(tag, "MA")) return Chat_MapContains("mvm_ma_");
 	if (StrEqual(tag, "SF2")) return Chat_ServerTypeContains("Slender Fortress");
 	if (StrEqual(tag, "AOT")) return Chat_ServerTypeContains("Attack on Teufort");
+	if (StrEqual(tag, "BLU")) return Titan_HumansOnBlu();
 	if (StrEqual(tag, "x10")) return Chat_ServerTypeContains("x10");
 	if (StrEqual(tag, "MINI")) return Tips_IsMinigames();
 	if (StrEqual(tag, "IDLE")) return TitanNoPay_Is();
+	if (StrEqual(tag, "TFDB")) return Chat_ServerTypeContains("Dodgeball");
 	if (StrEqual(tag, "REG")) return !Chat_IsMvM() && !Tips_IsMinigames();
 	return false;
 }

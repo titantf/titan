@@ -16,6 +16,10 @@ static bool s_bOwn[MAXPLAYERS + 1];
 static char s_sLogged[MAXPLAYERS + 1][GIVE_LOG];
 /* The log said on this map that tf_econ_data is missing. */
 static bool s_bToldEcon;
+/* The charge of our Medi Gun that a resupply took just now, its item number, and until when that counts. */
+static float s_fCharge[MAXPLAYERS + 1];
+static int s_iChargeItem[MAXPLAYERS + 1];
+static float s_fChargeUntil[MAXPLAYERS + 1];
 
 void Give_Start()
 {
@@ -48,6 +52,8 @@ void Give_Forget(int client)
 	Worn_ForgetTell(client);
 	Worn_Forget(client);
 	Weapons_Forget(client);
+	s_fChargeUntil[client] = 0.0;
+	Wrench_Forget(client);
 	Hats_Forget(client);
 	Late_Set(client, false);
 	Refused_Forget(client);
@@ -57,7 +63,27 @@ public void Give_OnSpawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	s_sLogged[client][0] = '\0';
+	s_fChargeUntil[client] = 0.0; // comes after the items of this spawn: a new life starts without charge
 	Worn_OnSpawn(client);
+}
+
+/** TF2 took this weapon of ours at a resupply, as it is none of the player's own; it is there until the end of the frame. */
+void Charge_Keep(int client, int weapon)
+{
+	if (weapon > MaxClients && HasEntProp(weapon, Prop_Send, "m_flChargeLevel"))
+	{
+		s_fCharge[client] = GetEntPropFloat(weapon, Prop_Send, "m_flChargeLevel");
+		s_iChargeItem[client] = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
+		s_fChargeUntil[client] = GetGameTime() + 1.0;
+	}
+}
+
+/** The charge for our new Medi Gun: the kept one when it is the same item (another one starts empty, as in TF2), else `charge`. */
+float Charge_Take(int client, int defindex, float charge)
+{
+	bool kept = GetGameTime() < s_fChargeUntil[client] && s_iChargeItem[client] == defindex && s_fCharge[client] > charge;
+	s_fChargeUntil[client] = 0.0;
+	return kept ? s_fCharge[client] : charge;
 }
 
 public void Give_OnInventory(Event event, const char[] name, bool dontBroadcast)
@@ -113,6 +139,12 @@ static void Give_Schedule(int client, bool own)
 	s_hTimer[client] = CreateTimer(TF2L_GIVE_DELAY, Timer_Give, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
+/** The loadout comes in a moment. */
+bool Give_IsDue(int client)
+{
+	return s_hTimer[client] != null;
+}
+
 public Action Timer_Give(Handle timer, any userId)
 {
 	// By handle: TF2 can give a leaving player their items after OnClientDisconnect,
@@ -125,31 +157,36 @@ public Action Timer_Give(Handle timer, any userId)
 		}
 	}
 	int client = GetClientOfUserId(userId);
-	if (client == 0)
+	if (client != 0)
 	{
-		return Plugin_Stop;
+		Give_Now(client);
+		Wrench_After(client, WRENCH_SLOT);
 	}
+	return Plugin_Stop;
+}
+
+static void Give_Now(int client)
+{
 	Late_Set(client, !Fetch_HasAnswer(client));
 	Random_CheckClock();
 	if (Random_Runs())
 	{
 		Give_Random(client);
-		return Plugin_Stop;
+		return;
 	}
 	Tf2Loadout loadout;
 	PvpOff off = Tf2L_Off();
 	if (!Give_Fits(client, off)
 		|| !Fetch_Loadout(client, view_as<int>(TF2_GetPlayerClass(client)), loadout))
 	{
-		return Plugin_Stop;
+		return;
 	}
 	if (!Tf2L_Ready())
 	{
 		Give_TellMissing();
-		return Plugin_Stop;
+		return;
 	}
 	Give_Loadout(client, loadout, off);
-	return Plugin_Stop;
 }
 
 /** The loadout of the class they play, over what TF2 gave them (Weapons_Remember). Also from late.sp. */
@@ -219,7 +256,7 @@ static void Give_TellMissing()
 	}
 }
 
-/** A living player in their own body: no giant, boss or robot. A mode with its own rules may give them another one. */
+/** A living player in their own body: no giant, boss or robot; a skin from !skins is their own. A mode with its own rules may give them another one. */
 bool Give_Fits(int client, PvpOff off)
 {
 	if (!Tf2L_IsHuman(client) || !IsPlayerAlive(client) || Titan_IsGiant(client))
@@ -230,14 +267,10 @@ bool Give_Fits(int client, PvpOff off)
 	{
 		return false;
 	}
-	char model[PLATFORM_MAX_PATH];
-	GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
-	if (StrContains(model, "models/bots/", false) == 0 || (off == PvpOff_Mode && model[0] != '\0'))
-	{
-		return false;
-	}
-	GetClientModel(client, model, sizeof(model));
-	return off == PvpOff_Mode ? StrContains(model, "models/player/", false) == 0 : StrContains(model, "models/bots/", false) != 0;
+	char custom[PLATFORM_MAX_PATH], body[PLATFORM_MAX_PATH];
+	GetEntPropString(client, Prop_Send, "m_iszCustomModel", custom, sizeof(custom));
+	GetClientModel(client, body, sizeof(body));
+	return Tf2L_FitsBody(custom, body, Titan_IsSkinModel(client), off == PvpOff_Mode);
 }
 
 /** "Rocket Launcher (205, Strange, Australium, style 1, 12 counted), Team Captain (378, Unique, paint 8289918)" for the log. `entity`: the item itself, to say how it looks. */

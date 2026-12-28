@@ -287,7 +287,11 @@ void Players_EndStaleMapChanges()
 	Players_EndSessionsWhere(where, "mapchange-timeout");
 }
 
-/** Plugin (re)load: sessions of players no longer connected end with reason "reload". */
+/**
+ * Plugin (re)load: sessions of players no longer connected end with reason "reload".
+ * Their length stops when the plugin was last alive, so the time a crashed server
+ * was down is not play time (#3337).
+ */
 void Players_CloseStaleSessions()
 {
 	Players_EndSessionsWhere("1 = 1", "reload");
@@ -321,7 +325,8 @@ static void Players_EndSessionsWhere(const char[] where, const char[] reason)
 			}
 			ids.PushString(steamid);
 			sessions.PushString(session);
-			seconds.Push((ended > 0 ? ended : TitanAPI_NowInternal()) - started);
+			// Only Players_CloseStaleSessions ends sessions without a map end.
+			seconds.Push((ended > 0 ? ended : Clock_LastAlive()) - started);
 		}
 	}
 	delete stmt;

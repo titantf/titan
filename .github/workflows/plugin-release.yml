@@ -24,6 +24,7 @@ on:
       - game/plugins.txt
       - game/vendor/**
       - game/scripts/compile.sh
+      - game/scripts/compile-jse-tracker.sh
       - game/scripts/compile-randomizer.sh
       - game/scripts/compile-rtd.sh
       - game/scripts/compile-sf2.sh

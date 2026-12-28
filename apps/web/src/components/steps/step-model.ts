@@ -35,6 +35,8 @@ export interface StepView {
 	title: string;
 	/** When a locked step opens; null when it opens with something else. */
 	unlockAt: string | null;
+	/** Its state in words, when `STATE_WORDS` doesn't fit. */
+	words?: string;
 }
 
 export const isFinished = (progress: number, goal: number) =>

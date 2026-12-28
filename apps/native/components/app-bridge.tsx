@@ -188,12 +188,14 @@ function useNotificationRouting(
 		) {
 			return;
 		}
-		const id = response.notification.request.identifier;
+		// Summary pushes share one identifier: the time tells them apart.
+		const { date, request } = response.notification;
+		const id = `${request.identifier}:${date}`;
 		if (handled.current.has(id)) {
 			return;
 		}
 		handled.current.add(id);
-		const data: unknown = response.notification.request.content.data;
+		const data: unknown = request.content.data;
 		const notificationId = notificationIdOf(data);
 		if (notificationId) {
 			// Flushed by the effect below (now, or once signed in).

@@ -48,6 +48,26 @@ export interface ExportAccount {
 
 type ExportCollection = z.infer<typeof exportCollectionSchema>;
 
+type Row = Record<string, unknown>;
+
+/** Fields that the site shows from a moment on: the file has them from then on too. */
+const SHOWN_FROM: Readonly<
+	Record<string, { at: string; fields: readonly string[] }>
+> = {
+	pet_expeditions: { at: "returnsAt", fields: ["log", "rewards", "success"] },
+};
+
+/** The row without the fields that the site does not show yet. */
+function shownNow(collection: string, row: Row, now: Date): Row {
+	const later = SHOWN_FROM[collection];
+	const from = later ? row[later.at] : null;
+	return later && from instanceof Date && from > now
+		? Object.fromEntries(
+				Object.entries(row).filter(([field]) => !later.fields.includes(field))
+			)
+		: row;
+}
+
 async function readCollection(
 	plan: CollectionPlan,
 	subject: Subject,
@@ -62,12 +82,15 @@ async function readCollection(
 		.find(filter, { maxTimeMS: QUERY_MS, projection })
 		.sort({ _id: 1 })
 		.limit(ROW_LIMIT + 1)
-		.toArray()) as Record<string, unknown>[];
+		.toArray()) as Row[];
 	if (docs.length === 0) {
 		return null;
 	}
 	const truncated = docs.length > ROW_LIMIT;
-	const rows = docs.slice(0, ROW_LIMIT).map((doc) => redactDocument(doc, ctx));
+	const now = new Date();
+	const rows = docs
+		.slice(0, ROW_LIMIT)
+		.map((doc) => redactDocument(shownNow(plan.collection, doc, now), ctx));
 	return { count: rows.length, rows, truncated };
 }
 

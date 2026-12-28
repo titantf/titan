@@ -276,6 +276,11 @@ pub fn is_on() -> bool {
     with_phase(|phase| phase.is_some())
 }
 
+/// Whether Steam still holds a start: forgotten here, TF2 can open later.
+pub fn is_starting() -> bool {
+    with_phase(|phase| matches!(phase, Some(Phase::Starting(..))))
+}
+
 /// Whether the TF2 running now is Idle mode's, for its own Stop.
 pub fn is_running() -> bool {
     with_phase(|phase| matches!(phase, Some(Phase::Open(_))))

@@ -70,6 +70,8 @@ function SelectContent({
 	align = "center",
 	alignOffset = 0,
 	alignItemWithTrigger = true,
+	"aria-label": label,
+	"aria-labelledby": labelledBy,
 	...props
 }: SelectPrimitive.Popup.Props &
 	Pick<
@@ -107,7 +109,10 @@ function SelectContent({
 				>
 					<MenuGrip />
 					<SelectScrollUpButton />
-					<SelectPrimitive.List>{children}</SelectPrimitive.List>
+					{/* The list is what a screen reader names, not the box around it. */}
+					<SelectPrimitive.List aria-label={label} aria-labelledby={labelledBy}>
+						{children}
+					</SelectPrimitive.List>
 					<SelectScrollDownButton />
 				</SelectPrimitive.Popup>
 			</SelectPrimitive.Positioner>

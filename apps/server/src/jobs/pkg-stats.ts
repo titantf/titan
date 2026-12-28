@@ -1,5 +1,6 @@
 // Work package: stats — extra scheduled jobs owned by this package (append here).
 import { ENV } from "../env.server";
+import { refreshPetDex } from "../services/inventory/pets/dex";
 import { refreshPetBoards } from "../services/inventory/pets/leaderboard";
 import { saveRecentDays } from "../services/player-return/days";
 import { parseRetentionMode } from "../services/retention/switch";
@@ -109,8 +110,9 @@ const richestBoard = defineJob({
 });
 
 /**
- * The pet boards (#2592): reads every pet and the history of every pet item,
- * at most once an hour, like the Richest board.
+ * The pet boards (#2592) and the numbers of the Petdex (#3608): reads every pet
+ * and the history of every pet item, at most once an hour, like the Richest
+ * board.
  */
 const petsBoard = defineJob({
 	name: "pets-board",
@@ -119,7 +121,11 @@ const petsBoard = defineJob({
 		if (result.refreshed) {
 			ctx.log("pet boards worked out", { ...result });
 		}
-		return result;
+		const dex = await refreshPetDex(new Date(), ctx.signal);
+		if (dex.refreshed) {
+			ctx.log("petdex numbers worked out", { ...dex });
+		}
+		return { boards: result, dex };
 	},
 	runOnStart: true,
 	schedule: "*/15 * * * *",

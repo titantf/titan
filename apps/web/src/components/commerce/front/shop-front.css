@@ -18,32 +18,42 @@
 	.shop-tile:hover .shop-art img {
 		transform: scale(1.06);
 	}
+	/*
+	 * Mythic goes from pink to yellow to blue. The colours lie over each other
+	 * and fade, which the graphics card does alone (#1459, item-frame.css).
+	 */
 	.shop-art[data-quality="mythic"] {
-		animation: shop-art-mythic 6s infinite;
+		position: relative;
+		background-color: color-mix(
+			in oklab,
+			#ff66d9 var(--shop-art-mix),
+			var(--card)
+		);
+		isolation: isolate;
 	}
-	@keyframes shop-art-mythic {
-		0%,
-		100% {
-			background-color: color-mix(
-				in oklab,
-				#ff66d9 var(--shop-art-mix),
-				var(--card)
-			);
-		}
-		33% {
-			background-color: color-mix(
-				in oklab,
-				#ffff33 var(--shop-art-mix),
-				var(--card)
-			);
-		}
-		66% {
-			background-color: color-mix(
-				in oklab,
-				#33ccff var(--shop-art-mix),
-				var(--card)
-			);
-		}
+	.shop-art[data-quality="mythic"]::before,
+	.shop-art[data-quality="mythic"]::after {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		content: "";
+		background-color: color-mix(
+			in oklab,
+			#ffff33 var(--shop-art-mix),
+			var(--card)
+		);
+		border-radius: inherit;
+		opacity: 0;
+		animation: item-frame-mythic-2 6s linear infinite;
+	}
+	.shop-art[data-quality="mythic"]::after {
+		background-color: color-mix(
+			in oklab,
+			#33ccff var(--shop-art-mix),
+			var(--card)
+		);
+		animation-name: item-frame-mythic-3;
 	}
 	/* Still rays behind the large deal. */
 	.shop-rays {
@@ -67,7 +77,8 @@
 		mask-composite: intersect;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.shop-art[data-quality="mythic"] {
+		.shop-art[data-quality="mythic"]::before,
+		.shop-art[data-quality="mythic"]::after {
 			animation: none;
 		}
 		.shop-tile:hover .shop-art img {

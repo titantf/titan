@@ -3,8 +3,8 @@
 //
 //   DISCORD_CHAT_CHANNEL   the channel's id; off when unset. Needs the backend
 //                          settings and the Message Content intent (Developer
-//                          Portal > Bot). The bot needs View Channel and Send
-//                          Messages there.
+//                          Portal > Bot). The bot needs View Channel, Send
+//                          Messages and Read Message History there.
 //
 // - Out: the API hands over each line of global chat as safe text; lines that
 //   came together go out as one message. It pings nobody and makes no sound.
@@ -12,14 +12,20 @@
 //   it in game and on the website. Bots, webhooks and system messages are left
 //   out, so the bot never reads its own messages back. A message deleted in
 //   Discord is taken out of global chat too.
+// - A restart loses no line under two minutes old (titantf/titan#3493). The API
+//   keeps the last cursor the bot sent, which stands for lines it has posted,
+//   and goes on from there when a call has none. In the other direction the bot
+//   reads the channel's newest messages at each new session; the API knows the
+//   ones it has.
 //
 // Who may write, gags, bans and limits are the API's to decide
 // (apps/server/src/services/chat/discord-bridge.ts). Ids, names and texts are
 // never logged.
-import { type BackendPost, backendPost } from "./backend-post";
+import { BackendError, type BackendPost, backendPost } from "./backend-post";
 import { createDiscordQueue, type DiscordSend } from "./discord-queue";
 import type { RelayConfig } from "./dm-relay";
 import { field, snowflake, USER_MESSAGE_TYPES } from "./dm-reply";
+import { createdAt } from "./guild-logs";
 import { Intent } from "./intents";
 import { cleanText, NAME_MAX } from "./text";
 
@@ -35,8 +41,13 @@ const RETRY_MS = 5000;
 const MAX_RETRY_MS = 60_000;
 /** Tries to post one message while Discord does not answer. */
 const POST_TRIES = 3;
+/** Waits between the tries to hand something to the API (a site release). */
+const HAND_WAITS_MS = [1000, 4000];
 /** Line ids kept to drop a line the API hands over twice. */
 const MAX_KNOWN = 500;
+/** Messages read at a new session, and how old they may be (the API's limit). */
+const MISSED_LIMIT = 50;
+const MISSED_MS = 2 * 60_000;
 /** Messages waiting for the API before new ones are dropped. */
 const MAX_WAITING = 50;
 /** Messages one delete call may name (the API's limit). */
@@ -56,6 +67,11 @@ export interface ChatBridgeDeps {
 }
 
 export interface ChatBridge {
+	/**
+	 * The end of the bridge: finishes what it has in hand and tells the API how
+	 * far it came. Never throws.
+	 */
+	drain: () => Promise<void>;
 	intents: readonly number[];
 	/** Gateway dispatch events (GatewayOptions.onEvent). */
 	onEvent: (type: string, data: unknown) => void;
@@ -65,7 +81,6 @@ export interface ChatBridge {
 	/** Resolves when every message seen so far is handed in (for tests). */
 	settled: () => Promise<void>;
 	start: () => void;
-	stop: () => void;
 }
 
 /** The channel's id, null when the bridge is off, or why it cannot run. */
@@ -170,8 +185,15 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	const problems = new Map<string, string>();
 	let cursor: string | undefined;
 	let running = false;
+	/** The listen call under way, with the posts of its lines. */
+	let passing: Promise<unknown> = Promise.resolve();
+	const closing = new AbortController();
 	let waiting = 0;
 	let inbound: Promise<void> = Promise.resolve();
+	/** The newest messages being read, at a new session. */
+	let missed: Promise<void> = Promise.resolve();
+	/** Discord messages handed in, newest last. */
+	const handed = new Set<string>();
 
 	function note(part: string, problem: string): void {
 		if (problems.get(part) === problem) {
@@ -189,20 +211,22 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	const problemOf = (error: unknown): string =>
 		error instanceof Error ? error.message : "failed";
 
-	/** The lines not posted before; they count as posted from now on. */
-	function fresh(lines: Line[]): Line[] {
-		const left = lines.filter(({ id }) => !known.has(id));
-		for (const { id } of left) {
-			known.add(id);
+	/** Adds an id; false when it was there. */
+	function remember(ids: Set<string>, id: string): boolean {
+		if (ids.has(id)) {
+			return false;
 		}
-		for (const id of known) {
-			if (known.size <= MAX_KNOWN) {
-				break;
-			}
-			known.delete(id);
+		ids.add(id);
+		const [oldest] = ids;
+		if (ids.size > MAX_KNOWN && oldest) {
+			ids.delete(oldest);
 		}
-		return left;
+		return true;
 	}
+
+	/** The lines not posted before; they count as posted from now on. */
+	const fresh = (lines: Line[]): Line[] =>
+		lines.filter(({ id }) => remember(known, id));
 
 	async function post({ id, line }: Line): Promise<void> {
 		for (let attempt = 1; ; attempt += 1) {
@@ -232,9 +256,15 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	async function pass(): Promise<boolean> {
 		let answer: unknown;
 		try {
-			answer = await call("/chat/listen", cursor ? { cursor } : {});
+			answer = await call(
+				"/chat/listen",
+				cursor ? { cursor } : {},
+				closing.signal
+			);
 		} catch (error) {
-			note("reading global chat", problemOf(error));
+			if (!closing.signal.aborted) {
+				note("reading global chat", problemOf(error));
+			}
 			return false;
 		}
 		note("reading global chat", "");
@@ -249,11 +279,30 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	async function run(): Promise<void> {
 		let wait = RETRY_MS;
 		while (running) {
+			const next = pass();
+			passing = next;
 			// biome-ignore lint/performance/noAwaitInLoops: one call at a time
-			const ok = await pass();
+			const ok = await next;
 			await sleep(ok ? GAP_MS : wait);
 			wait = ok ? RETRY_MS : Math.min(wait * 2, MAX_RETRY_MS);
 		}
+	}
+
+	/** One call, again when the API is away. Twice is safe: ids name the lines. */
+	async function handIn(path: string, body: unknown): Promise<void> {
+		for (const wait of HAND_WAITS_MS) {
+			try {
+				// biome-ignore lint/performance/noAwaitInLoops: one try after the other
+				await call(path, body);
+				return;
+			} catch (error) {
+				if (error instanceof BackendError && error.status < 500) {
+					throw error;
+				}
+			}
+			await sleep(wait);
+		}
+		await call(path, body);
 	}
 
 	/** Hands something in, one after the other, in Discord's order. */
@@ -264,7 +313,7 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 		}
 		waiting += 1;
 		inbound = inbound
-			.then(() => call(path, body))
+			.then(() => handIn(path, body))
 			.then(
 				() => note("sending to global chat", ""),
 				(error: unknown) => note("sending to global chat", problemOf(error))
@@ -288,10 +337,49 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 			return;
 		}
 		const text = plainMessage(data);
-		if (text) {
+		if (text && remember(handed, messageId)) {
 			const name = nameOf(author, field(data, "member"));
 			const username = cleanText(textOf(field(author, "username")), NAME_MAX);
 			hand("/chat/post", { discordId, messageId, name, text, username });
+		}
+	}
+
+	/**
+	 * What people wrote while no session was open. These carry no nickname, so
+	 * they show under the display name.
+	 */
+	async function readMissed(): Promise<void> {
+		const { json, status } = await send({
+			method: "GET",
+			path: `/channels/${channelId}/messages?limit=${MISSED_LIMIT}`,
+		});
+		const ok = status >= 200 && status < 300;
+		note("reading the channel", ok ? "" : `Discord answered ${status}`);
+		const since = Date.now() - MISSED_MS;
+		// Discord answers newest first.
+		for (const message of listOf(ok ? json : null).reverse()) {
+			const id = snowflake(field(message, "id"));
+			if (id && createdAt(id) * 1000 > since) {
+				onMessage(message);
+			}
+		}
+	}
+
+	async function settled(): Promise<void> {
+		await missed;
+		await inbound;
+	}
+
+	/** The last lines are posted; the API hears that they are. */
+	async function endOutbound(): Promise<void> {
+		await passing;
+		if (!cursor) {
+			return;
+		}
+		try {
+			await call("/chat/listen", { cursor, done: true });
+		} catch (error) {
+			note("saving the place in global chat", problemOf(error));
 		}
 	}
 
@@ -306,8 +394,19 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	}
 
 	return {
+		async drain() {
+			running = false;
+			closing.abort();
+			await Promise.all([endOutbound(), settled()]);
+		},
 		intents: [Intent.GuildMessages, Intent.MessageContent],
 		onEvent: (type, data) => {
+			if (type === "READY") {
+				missed = readMissed().catch(() =>
+					note("reading the channel", "failed")
+				);
+				return;
+			}
 			if (field(data, "channel_id") !== channelId) {
 				return;
 			}
@@ -328,15 +427,12 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 			}
 		},
 		pass,
-		settled: () => inbound,
+		settled,
 		start: () => {
 			if (!running) {
 				running = true;
 				run().catch(() => log("presence: warning: global chat stopped"));
 			}
-		},
-		stop: () => {
-			running = false;
 		},
 	};
 }

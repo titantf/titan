@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChatChannel } from "@hype/contracts/chat";
+import { playedMapName } from "@hype/contracts/map-names";
 import {
 	Tooltip,
 	TooltipContent,
@@ -130,7 +131,7 @@ export function ChannelRow({
 	const [tip, setTip] = useState(false);
 	const picture = useRef<HTMLSpanElement>(null);
 	const size = compact ? "sm" : "lg";
-	const { map } = channel;
+	const map = playedMapName(channel.map);
 	if (!channel.joinable) {
 		return (
 			<li

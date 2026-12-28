@@ -24,6 +24,7 @@ import {
 	TF2_RED,
 	TF2_WHITE,
 } from "./chat-colors";
+import { footerName } from "./footer-name";
 import { drawPaintCan, paintAcross } from "./thumbnail-paint";
 import { drawPiece } from "./thumbnail-piece";
 
@@ -403,7 +404,7 @@ function drawFooter(
 	channels: [number, number, number],
 	family: string
 ) {
-	const shown = spec.name.trim() || spec.kind.label;
+	const shown = footerName(spec);
 	const face = (px: number) => `800 ${px}px ${family}`;
 	ctx.textAlign = "center";
 	ctx.textBaseline = "alphabetic";

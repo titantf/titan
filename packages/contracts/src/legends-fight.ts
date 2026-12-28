@@ -261,12 +261,18 @@ export const LEGEND_ORDERS_PER_DAY = 3;
 export const LEGEND_ORDER_FILL_SHARE = 0.02;
 /** A missed order heals this share of the bar. */
 export const LEGEND_ORDER_MISS_SHARE = 0.01;
+/**
+ * An order made more than this many hours after its day began (the legend's
+ * turn came late, or the one before it fell mid-day) closes without a heal
+ * when it is missed: a short day is no fair miss.
+ */
+export const LEGEND_ORDER_LATE_HOURS = 6;
 
 export const LEGEND_ORDER_STATUSES = [
 	"open",
 	"filled",
 	"missed",
-	/** The legend fell (or the season ended) before the day was over. */
+	/** Not reached, and no heal: it came late, the legend fell or the event ended. */
 	"closed",
 ] as const;
 export type LegendOrderStatus = (typeof LEGEND_ORDER_STATUSES)[number];
@@ -279,6 +285,17 @@ export function legendOrderDay(launchAt: Date, at: Date): number {
 /** When an order day ends. */
 export function legendOrderDayEnd(launchAt: Date, day: number): Date {
 	return new Date(launchAt.getTime() + (day + 1) * DAY_MS);
+}
+
+/** The clock time an order day ends at ("00:00 UTC"); progress after it is not counted. */
+export function legendOrderEndText(endsAt: Date | string): string {
+	return `${new Date(endsAt).toISOString().slice(11, 16)} UTC`;
+}
+
+/** Whether an order made at `madeAt` came too late in its day to heal when missed. */
+export function legendOrderIsLate(madeAt: Date, endsAt: Date): boolean {
+	const late = LEGEND_ORDER_LATE_HOURS * 3_600_000;
+	return madeAt.getTime() - (endsAt.getTime() - DAY_MS) > late;
 }
 
 const HASH_MOD = 2_147_483_647;

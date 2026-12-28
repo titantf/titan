@@ -26,14 +26,15 @@ const newPair = () => {
 /** The server's key pair of this run. */
 export const serverKeys = newPair();
 
-setTestEnv({
+const SETTINGS = {
 	CLIENT_IP_HEADER: "x-real-ip",
 	DATABASE_URL:
 		testEnvOverride("MOBILE_TEST_DATABASE_URL") ?? SERVER_TEST_DB_URL,
 	JOBS_ENABLED: "false",
 	VAPID_PRIVATE_KEY: serverKeys.own,
 	VAPID_PUBLIC_KEY: serverKeys.shared,
-});
+};
+setTestEnv(SETTINGS);
 
 export const db = await import("@hype/db");
 const { IDEMPOTENCY_HEADER } = await import("@hype/contracts");
@@ -223,6 +224,9 @@ export const errorCode = async (res: Response) =>
 
 /** A clean database for the suite and an empty push queue for every test. */
 export function setupPushDatabase(): void {
+	// This file loads once in a process that runs many test files, and the
+	// settings are put back before each of them (testing/shared-process.ts).
+	setTestEnv(SETTINGS);
 	beforeAll(async () => {
 		await resetTestDatabase();
 		await Promise.all(

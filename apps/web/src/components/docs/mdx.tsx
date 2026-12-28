@@ -13,6 +13,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 import { CodeBlock } from "./code-block";
+import { DocsTable } from "./docs-table";
 import { DocsTab, DocsTabs } from "./docs-tabs";
 import { Figure } from "./figure";
 import { GemWithdrawals } from "./gem-withdrawals";
@@ -88,15 +89,6 @@ function heading(Tag: "h2" | "h3" | "h4") {
 			</Tag>
 		);
 	};
-}
-
-/** A table scrolls sideways inside its panel; the page never does. */
-function Table(props: ComponentProps<"table">) {
-	return (
-		<div className="docs-table scroll-fade-x">
-			<table {...props} />
-		</div>
-	);
 }
 
 const CALLOUT_ICON = {
@@ -248,5 +240,5 @@ export const docsMdxComponents = {
 	Steps,
 	Tab: DocsTab,
 	Tabs: DocsTabs,
-	table: Table,
+	table: DocsTable,
 } satisfies MDXComponents;

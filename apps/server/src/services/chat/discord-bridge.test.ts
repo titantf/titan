@@ -20,6 +20,7 @@ const {
 	AccountModel,
 	BanModel,
 	ChatMessageModel,
+	DiscordChatPlaceModel,
 	GLOBAL_CHAT_CHANNEL,
 	RateLimitModel,
 } = await import("@hype/db");
@@ -37,6 +38,7 @@ beforeEach(async () => {
 	await Promise.all([
 		BanModel.deleteMany({}),
 		ChatMessageModel.deleteMany({}),
+		DiscordChatPlaceModel.deleteMany({}),
 		RateLimitModel.deleteMany({}),
 	]);
 });
@@ -200,10 +202,16 @@ describe("Discord to global chat", () => {
 		expect(await say(ID.nobody, "hi all", { id })).toBe("duplicate");
 		expect(await say(ID.nobody, "!rtv")).toBe("empty");
 		expect(await say(ID.nobody, "\u0003 ")).toBe("empty");
-		expect(await say(ID.nobody, "old", { id: messageId(90_000) })).toBe("late");
+		expect(await say(ID.nobody, "a gap", { id: messageId(90_000) })).toBe(
+			"posted"
+		);
+		expect(await say(ID.nobody, "old", { id: messageId(130_000) })).toBe(
+			"late"
+		);
 		const rows = await stored();
-		expect(rows.map((row) => row.message)).toEqual(["hi all"]);
-		expect(String(rows[0]?._id)).toBe(String(discordLineId(id)));
+		// By id, and so by when they were written.
+		expect(rows.map((row) => row.message)).toEqual(["a gap", "hi all"]);
+		expect(String(rows[1]?._id)).toBe(String(discordLineId(id)));
 	});
 
 	test("a ban or a gag of the linked player holds, shown or not", async () => {
@@ -220,12 +228,15 @@ describe("Discord to global chat", () => {
 
 	test("too many lines of one member are left out", async () => {
 		const results: (string | undefined)[] = [];
+		const id = messageId();
 		for (let i = 0; i < 6; i += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: one after the other
-			results.push(await say(ID.nobody, `line ${i}`));
+			results.push(await say(ID.nobody, `line ${i}`, i === 0 ? { id } : {}));
 		}
 		expect(results.filter((r) => r === "posted")).toHaveLength(5);
 		expect(results.at(-1)).toBe("limited");
+		// A bot that restarted hands in again what it already had.
+		expect(await say(ID.nobody, "line 0", { id })).toBe("duplicate");
 		expect(await say(ID.bravo, "someone else")).toBe("posted");
 	});
 
@@ -291,6 +302,37 @@ describe("global chat to Discord", () => {
 		expect(first?.line).not.toContain("FF0000");
 		const after = await listenForDiscord({ cursor: next, wait: 50 });
 		expect(after.lines).toEqual([]);
+	});
+
+	test("after a restart the bot goes on after the last line it posted", async () => {
+		const texts = (answer: { lines: { line: string }[] }) =>
+			answer.lines.map(({ line }) => line.split(": ").at(-1));
+		const cursor = await start();
+		await globalLine({ message: "one" });
+		const first = await listenForDiscord({ cursor, wait: 5000 });
+		expect(texts(first)).toEqual(["one"]);
+		// It stopped before it said that "one" is posted.
+		expect(texts(await listenForDiscord({}))).toEqual(["one"]);
+		expect(
+			await listenForDiscord({ cursor: first.cursor, done: true })
+		).toEqual({ cursor: first.cursor, lines: [] });
+		expect(texts(await listenForDiscord({}))).toEqual([]);
+		await globalLine({ message: "two" });
+		expect(texts(await listenForDiscord({}))).toEqual(["two"]);
+		// A late call of the bot before it does not turn the place back.
+		await listenForDiscord({ cursor, done: true });
+		expect(texts(await listenForDiscord({}))).toEqual(["two"]);
+	});
+
+	test("more missed lines than one answer holds come with the next call", async () => {
+		await listenForDiscord({ cursor: await start(), done: true });
+		await Promise.all(
+			Array.from({ length: 31 }, (_, i) => globalLine({ message: `n${i}` }))
+		);
+		const first = await listenForDiscord({});
+		expect(first.lines).toHaveLength(30);
+		const rest = await listenForDiscord({ cursor: first.cursor, wait: 5000 });
+		expect(rest.lines.map(({ line }) => line)).toEqual(["**Web** Bravo: n30"]);
 	});
 
 	test("a gagged player's website lines stay out", async () => {

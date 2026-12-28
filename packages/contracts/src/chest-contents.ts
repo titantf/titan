@@ -50,8 +50,20 @@ export interface ChestRandomWeapon {
 	weapons: number;
 }
 
+/** The Pet Eggs a plain rarity chest can give instead of an item (#3609). */
+export interface ChestEggOdds {
+	/** Chance in percent that an opening gives an egg. */
+	chancePct: number;
+	/** Each egg with its own chance per opening, the plainest first. */
+	eggs: { chancePct: number; item: ItemDef }[];
+	/** Chests made before this moment (ISO) give none. */
+	since: string;
+}
+
 export interface ChestContents {
 	chest: ItemDef;
+	/** Null for a chest that gives none; the pools have the rest of the chance. */
+	eggs: ChestEggOdds | null;
 	/**
 	 * Chance in percent that a paintable item from it comes out painted (#309);
 	 * null when the chest holds none.
@@ -66,6 +78,13 @@ export interface ChestContents {
 
 export const chestContentsSchema = z.object({
 	chest: itemDefSchema,
+	eggs: z
+		.object({
+			chancePct: z.number(),
+			eggs: z.array(z.object({ chancePct: z.number(), item: itemDefSchema })),
+			since: z.string(),
+		})
+		.nullable(),
 	paintedChancePct: z.number().nullable(),
 	pools: z.array(
 		z.object({

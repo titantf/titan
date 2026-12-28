@@ -1,5 +1,5 @@
 // A plan check runs its reads again when the profiler kept none of them
-// (#2200), and still fails when there are none to keep.
+// (#2200) or too few (#966), and still fails when there are none to keep.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mongoose } from "@hype/db";
 
@@ -40,6 +40,20 @@ describe("profileReads", () => {
 		});
 		expect(ops.length).toBeGreaterThan(0);
 		expect(result).toBe(late.calls());
+	});
+
+	test("runs again when fewer reads were recorded than asked for", async () => {
+		const late = readsFrom(2);
+		const { ops } = await profileReads(
+			async () => {
+				await mongoose.connection.collection(COLLECTION).findOne({});
+				await late.read();
+			},
+			{ ns: namespaceOf(COLLECTION) },
+			(found) => found.length >= 2
+		);
+		expect(ops.length).toBe(2);
+		expect(late.calls()).toBeGreaterThan(1);
 	});
 
 	test("gives up after three tries", async () => {

@@ -190,7 +190,7 @@ export const CHAPTERS: readonly Chapter[] = [
 	},
 	{
 		// titan-bounty.sp: the board (!bounty), placing (pick a player, then
-		// !setbounty, $0.10 to $100,000, held by the server) and the claim (the
+		// !setbounty, $0.10 to $10,000, held by the server) and the claim (the
 		// killer collects every open bounty; suicides and feign deaths never do).
 		body: "Someone keeps backstabbing you? Put money on their head. Type !bounty to see every open bounty on the server, press 7, pick the player and name your price with !setbounty. Whoever takes them out collects every open bounty on them. Suicides and Dead Ringer fake deaths do not count.",
 		cta: { href: "/servers", label: "Find a server" },

@@ -10,6 +10,7 @@ import { avatarSrc } from "@/components/market/user-chip";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
 import { PlayerBadges } from "@/components/player/row-badges";
+import { QueryError } from "@/components/site/query-state";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import type { InviteCandidate, TradePlayer } from "./types";
@@ -79,18 +80,24 @@ const HOW = [
 export function LiveTradeLobby({
 	busy = false,
 	candidates,
+	error,
 	loading = false,
 	onInvite,
 	onInviteByName,
+	onRetry,
 }: {
 	/** An invite is on its way: the form waits. */
 	busy?: boolean;
 	candidates: InviteCandidate[];
+	/** The list could not be loaded: nobody knows who is online. */
+	error?: unknown;
 	/** The first answer is not here yet. */
 	loading?: boolean;
 	onInvite: (user: TradePlayer) => void;
 	/** Looks the player up, then invites them. */
 	onInviteByName: (query: string) => void;
+	/** Loads the list again after `error`. */
+	onRetry?: () => void;
 }) {
 	const form = useFormErrors();
 	const [query, setQuery] = useState("");
@@ -143,13 +150,22 @@ export function LiveTradeLobby({
 							Friends and earlier trade partners who take offers from you
 						</span>
 					</div>
-					{candidates.length === 0 ? (
+					{error ? (
+						<QueryError
+							className="py-8"
+							error={error}
+							onRetry={onRetry}
+							title="Couldn't load who is online"
+						/>
+					) : null}
+					{!error && candidates.length === 0 ? (
 						<p className="px-4 py-8 text-center text-muted-foreground text-sm">
 							{loading
 								? "Looking who is online…"
 								: "Nobody who takes offers from you is online. Invite a player with their trade URL above."}
 						</p>
-					) : (
+					) : null}
+					{!error && candidates.length > 0 ? (
 						<ul className="divide-y">
 							{candidates.map(({ busy: seated, note, user }) => (
 								<li
@@ -185,7 +201,7 @@ export function LiveTradeLobby({
 								</li>
 							))}
 						</ul>
-					)}
+					) : null}
 				</section>
 			</div>
 			<ol className="space-y-3 rounded-2xl bg-card p-4">

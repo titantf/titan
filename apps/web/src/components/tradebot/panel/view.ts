@@ -258,7 +258,7 @@ export function closedNotice(
 			return {
 				message:
 					order.lastDecline?.message ??
-					"No trade offer with your code arrived in time. Start a new order to try again.",
+					"No trade offer for this order arrived in time. Start a new order to try again.",
 				title: "Your last order has expired",
 			};
 		case "failed":

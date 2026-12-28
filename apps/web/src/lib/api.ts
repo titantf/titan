@@ -21,6 +21,7 @@ import {
 	withQuery,
 } from "@/lib/api-client";
 import { needsFullSignIn } from "@/lib/full-sign-in";
+import { asAgeRequired, needsAgeAnswer } from "./age-required";
 import { asApiDown } from "./api-down";
 import {
 	answerWithin,
@@ -105,7 +106,7 @@ async function serverFetch<T>(path: string, init?: RequestInit): Promise<T> {
 		if (isBannedError(error)) {
 			redirect(BANNED_PATH as Route);
 		}
-		throw error;
+		throw asAgeRequired(error);
 	}
 }
 
@@ -181,7 +182,8 @@ export const apiGetPublicForPage = <T>(path: string, query?: Query) =>
  * GET for page data: 401 → redirect to /login (back to `callbackURL`),
  * 403/404 and a malformed id (400 `VALIDATION_ERROR`) → `notFound()`
  * (rendered inside the site shell). A 403 the normal Steam sign-in lifts (in
- * game, #1561) reaches the boundary, which offers it. Other errors
+ * game, #1561) or the 16+ answer (#3455) reaches the boundary, which offers
+ * it. Other errors
  * bubble to the nearest error boundary. Use this in server pages instead of
  * letting an ApiError surface as a generic 500.
  */
@@ -193,7 +195,10 @@ export async function apiGetForPage<T>(
 	try {
 		return await apiGet<T>(path, query);
 	} catch (error) {
-		if (error instanceof ApiError && !needsFullSignIn(error)) {
+		if (
+			error instanceof ApiError &&
+			!(needsFullSignIn(error) || needsAgeAnswer(error))
+		) {
 			if (error.status === 401) {
 				redirect(
 					`/login?callbackURL=${encodeURIComponent(callbackURL ?? "/")}` as Route

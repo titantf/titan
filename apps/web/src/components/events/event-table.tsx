@@ -29,7 +29,8 @@ import {
 import { QueryState } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
-import { RsvpIcon } from "./event-card";
+import { RsvpIcon, TagList } from "./event-card";
+import { EventRange } from "./event-range";
 import { HostAvatar } from "./host-avatar";
 import type { EventItem, EventPage } from "./types";
 import { formatDateTime } from "./utils";
@@ -44,6 +45,88 @@ export function StatusBadge({ event }: { event: EventItem }) {
 	return null;
 }
 
+function RepeatMark() {
+	return (
+		<RepeatIcon
+			aria-label="Recurring"
+			className="size-3.5 shrink-0 text-muted-foreground"
+		/>
+	);
+}
+
+function EditLink({ id }: { id: string }) {
+	return (
+		<Link
+			aria-label="Edit"
+			className={buttonVariants({ size: "icon-sm", variant: "ghost" })}
+			href={`/events/${id}/edit`}
+		>
+			<PencilIcon />
+		</Link>
+	);
+}
+
+interface EventColumns {
+	editable?: boolean;
+	showHost?: boolean;
+	showRsvp?: boolean;
+}
+
+/**
+ * The same events where the table has no room (a phone, a tablet): the whole
+ * title, then its dates, host and tags under it. A tap on a row opens it.
+ */
+export function EventRows({
+	editable = false,
+	events,
+	showHost = false,
+	showRsvp = false,
+}: EventColumns & { events: EventItem[] }) {
+	return (
+		<ul className="overflow-hidden rounded-lg bg-tint xl:hidden">
+			{events.map((e) => (
+				<li
+					className="relative flex items-center gap-3 px-4 py-3 even:bg-tint"
+					key={e.id}
+				>
+					<div className="min-w-0 flex-1 space-y-1">
+						<div className="flex items-center gap-1.5">
+							<Link
+								className="wrap-anywhere min-w-0 font-medium outline-none after:absolute after:inset-0 hover:underline focus-visible:underline"
+								href={`/events/${e.id}`}
+								prefetch={false}
+							>
+								{e.title}
+							</Link>
+							{e.recurring ? <RepeatMark /> : null}
+							{showRsvp ? <RsvpIcon response={e.myRsvp} /> : null}
+							<StatusBadge event={e} />
+						</div>
+						<p className="text-muted-foreground text-xs">
+							<EventRange event={e} />
+						</p>
+						{showHost ? (
+							<div className="flex min-w-0">
+								<HostAvatar
+									className="relative z-1"
+									profile={e.host}
+									showName
+								/>
+							</div>
+						) : null}
+						<TagList tags={e.tags} />
+					</div>
+					{editable ? (
+						<div className="relative z-1 shrink-0">
+							<EditLink id={e.id} />
+						</div>
+					) : null}
+				</li>
+			))}
+		</ul>
+	);
+}
+
 /** Endless table of events (My Events / Participated / admin review). */
 export function EventTable({
 	endpoint,
@@ -52,12 +135,9 @@ export function EventTable({
 	showRsvp = false,
 	editable = false,
 	empty,
-}: {
+}: EventColumns & {
 	endpoint: string;
 	query?: Record<string, string>;
-	showHost?: boolean;
-	showRsvp?: boolean;
-	editable?: boolean;
 	empty: { title: string; description: React.ReactNode };
 }) {
 	// Endless (#873): the next 20 load as the end of the table nears.
@@ -99,7 +179,13 @@ export function EventTable({
 	}
 	return (
 		<div className="space-y-3">
-			<div className="rounded-lg bg-tint">
+			<EventRows
+				editable={editable}
+				events={data.items}
+				showHost={showHost}
+				showRsvp={showRsvp}
+			/>
+			<div className="rounded-lg bg-tint max-xl:hidden">
 				<Table>
 					<TableHeader>
 						<TableRow>
@@ -129,12 +215,7 @@ export function EventTable({
 										>
 											{e.title}
 										</Link>
-										{e.recurring ? (
-											<RepeatIcon
-												aria-label="Recurring"
-												className="size-3.5 shrink-0 text-muted-foreground"
-											/>
-										) : null}
+										{e.recurring ? <RepeatMark /> : null}
 										{showRsvp ? <RsvpIcon response={e.myRsvp} /> : null}
 										<StatusBadge event={e} />
 									</div>
@@ -163,16 +244,7 @@ export function EventTable({
 								</TableCell>
 								{editable ? (
 									<TableCell>
-										<Link
-											aria-label="Edit"
-											className={buttonVariants({
-												size: "icon-sm",
-												variant: "ghost",
-											})}
-											href={`/events/${e.id}/edit`}
-										>
-											<PencilIcon />
-										</Link>
+										<EditLink id={e.id} />
 									</TableCell>
 								) : null}
 							</TableRow>

@@ -2,20 +2,15 @@
 
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon, LockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { MapPicture } from "@/components/servers/map-picture";
 import { coverOf } from "@/components/servers/modes";
 import { mapHref } from "@/components/servers/rotation-model";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useMe } from "@/hooks/use-me";
 import { BoostBadge } from "./boosts/boost-badge";
 import type { Row } from "./browser-model";
 import { FavoriteStar } from "./favorite-toggle";
@@ -30,8 +25,9 @@ import {
 	TimeOnMap,
 	useRotations,
 } from "./server-rotation";
-import { plusSeats } from "./server-status";
+import { noWayIn, plusSeats } from "./server-status";
 import { SponsorChip } from "./sponsor-chip";
+import { TapHint } from "./tap-hint";
 import type { ListFavorites } from "./use-favorites";
 import { serverHref, serverName } from "./utils";
 
@@ -48,24 +44,13 @@ const MAX_FACES = 5;
 export const ROW_GRID =
 	"@3xl:grid-cols-[minmax(0,1fr)_11.5rem_6.5rem_minmax(7.625rem,auto)]";
 
-function Hint({ children, tip }: { children: ReactNode; tip: ReactNode }) {
-	return (
-		<Tooltip>
-			<TooltipTrigger render={<span className="inline-flex shrink-0" />}>
-				{children}
-			</TooltipTrigger>
-			<TooltipContent>{tip}</TooltipContent>
-		</Tooltip>
-	);
-}
-
 function Seats({ row }: { row: Row }) {
 	const { humans, connecting, bots, slots, occupancy } = row;
 	const full = occupancy === "full";
 	const kept = plusSeats(row);
 	let note: string | null = null;
 	if (full) {
-		note = "Full";
+		note = connecting > 0 ? `Full, ${connecting} joining` : "Full";
 	} else if (kept > 0) {
 		note = `Last ${kept} for Titan+`;
 	} else if (connecting > 0) {
@@ -138,21 +123,21 @@ function Badges({ row }: { row: Row }) {
 				</Badge>
 			) : null}
 			{row.server.dailyRaid ? (
-				<Hint tip="Today's daily raid gamemode: double gems and experience points.">
+				<TapHint tip="Today's daily raid gamemode: double gems and experience points.">
 					<Badge className="bg-brand/20 text-foreground" variant="secondary">
 						Daily raid 2X
 					</Badge>
-				</Hint>
+				</TapHint>
 			) : null}
 			{s?.seeding ? (
-				<Hint tip="Seeding: few players on it, so everyone earns 50% more XP.">
+				<TapHint tip="Seeding: few players on it, so everyone earns 50% more XP.">
 					<Badge
 						className={cn(row.humans === 0 && "opacity-60")}
 						variant="outline"
 					>
 						+50% XP
 					</Badge>
-				</Hint>
+				</TapHint>
 			) : null}
 		</>
 	);
@@ -171,15 +156,11 @@ function SponsorLine({ sponsor }: { sponsor: Row["server"]["sponsor"] }) {
 /**
  * What is on: the map, for how long, the mission, the wave, what is next. On a
  * phone it is a line of its own beside the ping, from the row's left edge:
- * under the name it had room for one or two words a line (#994).
+ * under the name it had room for one or two words a line (#994). An idle
+ * server plays no rounds: its round status ("Setup") would say nothing.
  */
-function MapLine({
-	className,
-	server,
-}: {
-	className: string;
-	server: Row["server"];
-}) {
+function MapLine({ className, row }: { className: string; row: Row }) {
+	const { server } = row;
 	const s = server.state;
 	if (!s) {
 		return (
@@ -198,7 +179,9 @@ function MapLine({
 		s.currentWave !== 0 || s.totalWaves !== 0
 			? `Wave ${s.currentWave} / ${s.totalWaves}`
 			: "";
-	const mission = s.mission ? s.missionName : "";
+	// A map's own mission has the map's name, which is said already.
+	const mission = s.mission && s.missionName !== s.mapName ? s.missionName : "";
+	const status = row.mode.key === "idle" ? "" : s.status;
 	return (
 		<p
 			className={cn(
@@ -213,7 +196,7 @@ function MapLine({
 				{s.mapName}
 			</Link>
 			<TimeOnMap since={s.mapSince} />
-			{[mission, wave, s.status]
+			{[mission, wave, status]
 				.filter(Boolean)
 				.map((part) => ` · ${part}`)
 				.join("")}
@@ -229,17 +212,24 @@ export function ServerRow({
 	thumbnails,
 	favorites,
 	quietPing = false,
+	statusKnown = false,
 }: {
 	row: Row;
 	/** The list explains a missing ping once above the rows (#942). */
 	quietPing?: boolean;
-	/** The lobby: the name puts this server on the stage instead of opening its page. */
+	/**
+	 * The lobby: the name puts this server on the stage instead of opening its
+	 * page. One that is down has no place there: its name opens the page.
+	 */
 	onPick?: (row: Row) => void;
 	/** Staff map thumbnails by map (use-map-thumbnails.ts), for the cover. */
 	thumbnails?: ReadonlyMap<string, string>;
 	/** The player's favourites: a star leads the row (none without). */
 	favorites?: ListFavorites;
+	/** The status check runs: a server without a state is down, and Join says so. */
+	statusKnown?: boolean;
 }) {
+	const { data: viewer } = useMe();
 	const { server } = row;
 	const s = server.state;
 	const dead = !s;
@@ -277,7 +267,7 @@ export function ServerRow({
 				/>
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-						<Hint
+						<TapHint
 							tip={
 								<>
 									{place} · server {server.id}
@@ -287,13 +277,16 @@ export function ServerRow({
 							<span className="rounded bg-tint-strong px-1.5 py-0.5 font-semibold text-[11px] leading-none">
 								{server.countryId}
 							</span>
-						</Hint>
+						</TapHint>
 						{s?.locked ? (
-							<Hint tip="This server is locked with a password">
+							<TapHint
+								label="Locked"
+								tip="This server is locked with a password"
+							>
 								<LockIcon className="size-3.5 text-warning" />
-							</Hint>
+							</TapHint>
 						) : null}
-						{onPick ? (
+						{onPick && s ? (
 							<button
 								className="min-h-6 wrap-anywhere min-w-0 max-w-full rounded-sm text-left font-medium text-[15px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 								onClick={() => onPick(row)}
@@ -314,10 +307,10 @@ export function ServerRow({
 							<PlaylistButton rotation={rotation} server={server} />
 						) : null}
 					</div>
-					<MapLine className="@md:block hidden" server={server} />
+					<MapLine className="@md:block hidden" row={row} />
 				</div>
 			</div>
-			<MapLine className="@md:hidden" server={server} />
+			<MapLine className="@md:hidden" row={row} />
 
 			<div className="@3xl:order-4">
 				{dead ? null : (
@@ -336,7 +329,11 @@ export function ServerRow({
 			<div className="@3xl:order-5 flex items-center justify-end gap-1">
 				<ConnectButton
 					href={server.connectUrl}
-					label={server.alias || server.address}
+					label={serverName(server)}
+					noWay={noWayIn(server, {
+						statusKnown,
+						steamId: viewer?.profile?.steamId,
+					})}
 					size="sm"
 					text="Join"
 				/>

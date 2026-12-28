@@ -1,21 +1,19 @@
-import type { Metadata } from "next";
-
-import {
-	PlayerCollection,
-	playerCollectionMetadata,
-} from "@/components/inventory/player-collection";
+import { type OldPlayerSearch, toPlayerTab } from "@/lib/player-tab-redirect";
 
 interface Props {
 	params: Promise<{ user: string }>;
+	searchParams: OldPlayerSearch;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+/** The old address of a tab of the player's profile (#3638). */
+export default async function OldChecklistPage({
+	params,
+	searchParams,
+}: Props) {
 	const { user } = await params;
-	return playerCollectionMetadata(decodeURIComponent(user), "checklist");
-}
-
-/** collection/{id}/checklist: what a player owns right now, slotted or not. */
-export default async function UserChecklistPage({ params }: Props) {
-	const { user } = await params;
-	return <PlayerCollection user={decodeURIComponent(user)} view="checklist" />;
+	return toPlayerTab(
+		decodeURIComponent(user),
+		"collection/checklist",
+		searchParams
+	);
 }

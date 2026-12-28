@@ -278,6 +278,7 @@ export const decidedApplicationRule: RetentionRule = {
 		"support_replies",
 		"support_reports",
 		"support_tickets",
+		"support_topics",
 	],
 	days: DECIDED_APPLICATION_RETENTION_DAYS,
 	expired: (cutoff) => ({ _id: { $lt: idBefore(cutoff) } }),

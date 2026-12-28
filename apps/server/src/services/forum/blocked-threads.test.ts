@@ -20,6 +20,7 @@ import {
 import { setBlock } from "../social/blocks";
 import { listUserThreads } from "../social/profile-extras";
 import { createComment } from "./comments";
+import { getThreadDetail } from "./detail";
 import {
 	latestThreadId,
 	listThreads,
@@ -161,6 +162,24 @@ describe("threads by blocked players", () => {
 		expect(ids((await search("quickiebomb", null)).items)).toEqual([
 			byFriend[0] ?? "",
 		]);
+	});
+
+	test("their replies leave the thread's list of who commented", async () => {
+		const id = byFriend[1] ?? "";
+		await createComment(friend, id, { content: "ask me anything" });
+		await createComment(blockedPlayer, id, { content: "first" });
+		const names = async (viewer: Player | null) => {
+			const { stats } = await getThreadDetail(id, viewer);
+			return {
+				names: stats.commenters.map((c) => c.author.name).sort(),
+				users: stats.users,
+			};
+		};
+		expect(await names(null)).toEqual({
+			names: [blockedPlayer.name, friend.name].sort(),
+			users: 2,
+		});
+		expect(await names(reader)).toEqual({ names: [friend.name], users: 1 });
 	});
 
 	test("leave their profile's Forum tab", async () => {

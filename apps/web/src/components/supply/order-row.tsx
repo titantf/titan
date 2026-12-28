@@ -36,7 +36,7 @@ function Outcome({ order }: { order: SupplyOrder }) {
 	if (order.status === "refunded") {
 		return (
 			<p className="text-muted-foreground text-sm">
-				Staff refunded it. {amount} went back to your balance.
+				This order was refunded. {amount} went back to your balance.
 			</p>
 		);
 	}

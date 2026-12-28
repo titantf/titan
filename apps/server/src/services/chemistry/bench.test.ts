@@ -203,6 +203,32 @@ describe("add", () => {
 		expect(await LoadoutSlotModel.countDocuments()).toBe(0);
 	});
 
+	test("the copy a slot wears stays, however old it is (#4089)", async () => {
+		const { owner, run, target } = await startedRun(5);
+		const rows = await InventoryItemModel.find({ itemId: target._id })
+			.sort({ _id: 1 })
+			.lean();
+		const worn = rows.slice(0, 2).map((row) => row._id);
+		for (const [preset, inventoryId] of worn.entries()) {
+			// biome-ignore lint/performance/noAwaitInLoops: setup
+			await LoadoutSlotModel.create({
+				inventoryId,
+				itemId: target._id,
+				preset,
+				slot: 10,
+				userId: owner.userId,
+			});
+		}
+		const counts = await countEligible(owner, [target._id]);
+		expect(counts.get(String(target._id))).toBe(3);
+		const res = await addCopies(owner, run.id, 2, false);
+		expect(res.progress.eligible).toBe(1);
+		// With the box ticked the last spare copy still goes first.
+		await addCopies(owner, run.id, 1, true);
+		const left = await InventoryItemModel.find().sort({ _id: 1 }).lean();
+		expect(left.map((row) => String(row._id))).toEqual(worn.map(String));
+	});
+
 	test("an Unusual copy is never counted or poured in (#1724)", async () => {
 		const { owner, run, target } = await startedRun(3);
 		const [first] = await InventoryItemModel.find({

@@ -78,6 +78,33 @@ test("an error outside a test runs its own file again, not the whole shard", () 
 	]);
 });
 
+test("without a report the output says which files run again", () => {
+	const named = ["./src/a.test.ts", "./src/slow.test.ts", "./src/gone.test.ts"];
+	const output = [
+		"##[group]src/a.test.ts:",
+		"(pass) a [1.00ms]",
+		"##[endgroup]",
+		"##[group]src/slow.test.ts:",
+		"(fail) slow [30000.10ms]",
+		"  ^ this test timed out after 30000ms.",
+		"# Unhandled error between tests",
+		"##[endgroup]",
+		"1 tests failed:",
+		"(fail) slow [30000.10ms]",
+	];
+	const end = "Ran 2 tests across 3 files. [31.00s]";
+	expect(secondRun(1, "", named, [...output, end].join("\n"))).toEqual([
+		"./src/gone.test.ts",
+		"./src/slow.test.ts",
+	]);
+	// Cut off before its end: any file may be the one.
+	expect(secondRun(1, "", named, output.join("\n"))).toEqual([
+		"./src/a.test.ts",
+		"./src/gone.test.ts",
+		"./src/slow.test.ts",
+	]);
+});
+
 test("every file is in exactly one shard, and the slow files are apart", () => {
 	const files = Array.from({ length: 50 }, (_, i) => `src/${i}.test.ts`);
 	const slow = {

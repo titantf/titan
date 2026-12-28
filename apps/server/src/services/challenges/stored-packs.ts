@@ -3,52 +3,14 @@
 // The same for every player.
 import {
 	ChallengeCategoryModel,
-	ChallengeModel,
-	ChallengeRequirementModel,
 	ChallengeSetModel,
-	EventModel,
 	type mongoose,
 } from "@hype/db";
 
-import {
-	OBJECTIVE_FIELDS,
-	type WithObjectives,
-} from "../game/challenges-contracts/challenge-objectives";
+import { type PackReads, startPackReads } from "./pack-reads";
 import { shownNow } from "./season-preview";
-import { userViews } from "./views";
 
 type Id = mongoose.Types.ObjectId;
-
-export interface ChallengeDoc extends WithObjectives {
-	_id: Id;
-	description?: string | null;
-	/** Titan Law filter and the legacy columns it is read from (step rules). */
-	filter?: unknown;
-	lawModuleId?: Id | null;
-	map?: string | null;
-	name: string;
-	/** Counts from this many hours after the player got the pack (#2089). */
-	opensAfterHours?: number | null;
-	parameters?: string | null;
-	points: number;
-	/** Its place in the pack. */
-	position?: number | null;
-	setId: Id;
-	/** Absent or null on 189 challenges of the legacy import. */
-	unlockAt?: Date | null;
-}
-
-export interface RequirementDoc {
-	_id: Id;
-	requiredSetId: Id;
-	setId: Id;
-}
-
-export interface EventDoc {
-	_id: Id;
-	banner?: string | null;
-	title: string;
-}
 
 export interface SetDoc {
 	_id: Id;
@@ -74,7 +36,10 @@ export interface SetDoc {
 	unlockAt?: Date | null;
 }
 
-export async function storedPacks(now: Date) {
+export async function storedPacks(
+	now: Date,
+	reads: PackReads = startPackReads()
+) {
 	// Both at once (#3182); a pack in a category that is off is left out below.
 	const [categories, live] = await Promise.all([
 		ChallengeCategoryModel.find({ enabled: true })
@@ -88,36 +53,17 @@ export async function storedPacks(now: Date) {
 	const enabled = live.filter((s) => shown.has(String(s.categoryId)));
 	const setIds = enabled.map((s) => s._id);
 	const [allSteps, requirements, hosts, events] = await Promise.all([
-		ChallengeModel.find(
-			{ setId: { $in: setIds } },
-			{
-				...OBJECTIVE_FIELDS,
-				description: 1,
-				filter: 1,
-				lawModuleId: 1,
-				map: 1,
-				name: 1,
-				opensAfterHours: 1,
-				parameters: 1,
-				points: 1,
-				position: 1,
-				setId: 1,
-				unlockAt: 1,
-			}
-		).lean<ChallengeDoc[]>(),
-		ChallengeRequirementModel.find(
-			{ setId: { $in: setIds } },
-			{ requiredSetId: 1, setId: 1 }
-		).lean<RequirementDoc[]>(),
-		userViews(enabled.map((s) => s.authorId)),
-		EventModel.find(
-			{
-				_id: {
-					$in: enabled.flatMap((s) => (s.eventId ? [s.eventId] : [])),
-				},
-			},
-			{ banner: 1, title: 1 }
-		).lean<EventDoc[]>(),
+		reads.steps(setIds),
+		reads.requirements(setIds),
+		reads.hosts(enabled.map((s) => s.authorId)),
+		reads.events(enabled.map((s) => s.eventId)),
 	]);
-	return { allSteps, categories, enabled, events, hosts, requirements };
+	return {
+		allSteps,
+		categories,
+		enabled,
+		events,
+		hosts: new Map(hosts.map((host) => [host.userId, host])),
+		requirements,
+	};
 }

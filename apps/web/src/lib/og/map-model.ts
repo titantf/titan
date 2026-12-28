@@ -7,6 +7,7 @@ import type { MapDetail } from "@hype/contracts/maps";
 
 import { recordText } from "@/components/map-db/detail/format";
 import { MODE_LABEL } from "@/components/map-db/mode-meta";
+import { monthYear } from "@/lib/seo-schema-social";
 import {
 	joinNames,
 	mapImage,
@@ -33,6 +34,17 @@ function recordFact(map: MapDetail) {
 	return [{ label: title, value }];
 }
 
+/** What a card says of a map nobody played or rated yet. */
+function untriedFacts({ addedAt, rotationServers }: MapDetail) {
+	const added = monthYear(addedAt);
+	return [
+		...(added ? [{ label: "Added", value: added }] : []),
+		...(rotationServers > 0
+			? [{ label: "In rotation", value: countOf(rotationServers, "server") }]
+			: []),
+	];
+}
+
 /** The card of a map. A map without a picture gets the Titan mark. */
 export function mapCard(map: MapDetail): DetailCardModel {
 	const kind = mapKind(map, MODE_LABEL[map.mode]);
@@ -57,7 +69,7 @@ export function mapCard(map: MapDetail): DetailCardModel {
 	return {
 		alt: `${map.title}${file}, a Team Fortress 2 map${makers ? ` by ${makers}` : ""}${known.length > 0 ? `, ${known.join(", ")}` : ""}, on titan.tf.`,
 		art: { kind: "cover", src: mapImage(map)?.url ?? null },
-		facts,
+		facts: facts.length > 0 ? facts : untriedFacts(map),
 		kind,
 		text:
 			clampText(

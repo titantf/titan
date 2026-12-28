@@ -39,6 +39,11 @@ export interface MissionStars {
 
 /** GET /api/stats/leaderboards/missions/mine: the viewer's best stars. */
 export interface MyMissionStars {
-	/** The missions with stars. */
-	items: { id: string; stars: MissionBestStars }[];
+	/** The missions with stars or with a chest for them. */
+	items: {
+		id: string;
+		/** The star counts (2 to 5) whose chest they got, lowest first. */
+		paid: number[];
+		stars: MissionBestStars;
+	}[];
 }

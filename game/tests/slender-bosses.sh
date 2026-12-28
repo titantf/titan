@@ -139,6 +139,10 @@ ALL=$(played new | only | wc -l) OLD=$(hit old | only | wc -l) NEW=$(hit new | o
 MISS=$(comm -23 <(played new | only) <(hit new))
 echo "of $MUST bosses with attacks $ALL were played: $OLD hit with the old files and $NEW with the new ones; not:"
 echo "$MISS"
+SLOW=$(sed -nE 's/^boss (\S+) pass .* slowed [1-9][0-9]* hits [0-9]+$/\1/p' "$OUT/new-log.txt" | sort -u)
+NOSLOW=$(comm -23 /tmp/new/slow.txt <(echo "$SLOW"))
+echo "bosses that slow the player with an electric hit: $(echo $(</tmp/new/slow.txt)); not: $NOSLOW"
+[[ -s /tmp/new/slow.txt && -z $NOSLOW ]] || die "an electric hit does not slow the player: $NOSLOW"
 ((MUST >= 100)) || die "only $MUST bosses have attacks"
 ((ALL >= MUST * 9 / 10)) || die "only $ALL of $MUST bosses with attacks were played"
 ((OLD < ALL / 2)) || die "the old files hit as well, so this test does not see the fault"
@@ -150,4 +154,5 @@ cat >>"$GITHUB_STEP_SUMMARY" <<END
 
 - $NEW of $ALL bosses that kill with attacks hit a bot that stands still. With the files from before the fix: $OLD.
 - No hit: $(echo $MISS)
+- Slowed the bot with an electric hit: $(echo $(</tmp/new/slow.txt))
 END

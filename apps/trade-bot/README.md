@@ -98,7 +98,7 @@ stops that as well, so it is not the switch for this.
 With all four on: staff approve a withdrawal, the backend hands it out **once**,
 the bot sends exactly that much metal to the trade link of the order, and staff
 **confirm the offer in the Steam mobile app** (the bot has no `identity_secret`).
-Only then is the player told. The withdrawal is paid when the trade is Complete.
+Only then is the player told. It is read again daily for 30 days: `reversed` = Steam took it back.
 Declined, expired, countered, cancelled or not confirmed (3 days) gives the gems
 back. Everything unclear goes to staff (`review`): the bot never sends twice.
 
@@ -405,7 +405,7 @@ instead of flapping.
 - **Logs**: `event` field on audit lines (`audit: true`): `offer.claimed`,
   `offer.accept_sent`, `offer.fulfilled`, `offer.declined` (with `reason`),
   `offer.held`, `offer.released`, `offer.in_escrow`, `offer.trade_failed`,
-  plus the alert events above. Backend wide events carry `tradebot.action`.
+  `payout.reversed`, plus the alert events above. Backend: `tradebot.action`.
 - **Stuck "accepted" orders** (admin filter **stuck**, the expiry job warns,
   the user sees "taking longer than expected" after 10 min): the bot
   reconciles them automatically. If the keys arrived and the trade is

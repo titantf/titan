@@ -153,6 +153,7 @@ void Hooks_AfterReset()
 	}
 	g_bLost = false;
 	g_bWaveOn = false;
+	Sword_TakeBack();
 	Hooks_StartOver(true);
 }
 
@@ -182,13 +183,18 @@ void Hooks_WaveBegin(Event event, const char[] name, bool dontBroadcast)
 {
 	Hooks_NewMission();
 	int wave = event.GetInt("wave_index") + 1;
+	bool open = g_bLost || g_bWaveOn;
 	// A run that starts past wave 1 or jumps ahead (mvm_jumptowave) is not a full run.
-	if (wave > g_iWave + 1)
+	if (Run_Skips(wave, g_iWave, open))
 	{
 		g_bSkipped = true;
 	}
+	if (!Run_IsNext(wave, g_iWave, open))
+	{
+		Sig_BreakStreaks();
+	}
 	g_iWave = wave;
-	if (g_bLost || g_bWaveOn)
+	if (open)
 	{
 		Sig_Retry();
 	}

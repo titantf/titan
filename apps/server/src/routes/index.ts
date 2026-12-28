@@ -72,6 +72,8 @@ import { pageBackgroundRoutes } from "./page-background";
 import { partnerRoutes } from "./partner";
 import { petsRoutes } from "./pets";
 import { petsBreedingRoutes } from "./pets-breeding";
+import { petsExpeditionsRoutes } from "./pets-expeditions";
+import { petsStadiumsRoutes } from "./pets-stadiums";
 import { playRoutes } from "./play";
 import { playerContractsRoutes } from "./player-contracts";
 import { progressionRoutes } from "./progression";
@@ -169,6 +171,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.use("/pets/hatch/*", arcadeGate)
 	.use("/pets/breeding/*", arcadeGate)
 	.route("/pets", petsBreedingRoutes)
+	.route("/pets", petsExpeditionsRoutes)
+	.route("/pets", petsStadiumsRoutes)
 	.route("/pets", petsRoutes)
 	// Login with Titan and the public API for registered apps (#539).
 	.route("/oauth-apps", oauthAppsRoutes)

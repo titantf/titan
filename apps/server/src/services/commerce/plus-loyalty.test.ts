@@ -10,6 +10,7 @@ import {
 	CouponClaimModel,
 	CouponModel,
 	DonationModel,
+	ItemHistoryModel,
 	LedgerEntryModel,
 	mongoose,
 	PLUS_LIFETIME,
@@ -27,7 +28,13 @@ import {
 	loyaltyMonths,
 	plusLoyalty,
 } from "./plus-loyalty";
-import { makeUser, type Oid, profileOf, setupTestDb } from "./test-helpers";
+import {
+	makeItem,
+	makeUser,
+	type Oid,
+	profileOf,
+	setupTestDb,
+} from "./test-helpers";
 
 setupTestDb("plus-loyalty");
 
@@ -185,6 +192,35 @@ describe("plusLoyalty (records)", () => {
 			userId: u,
 		});
 		expect(await monthsOf(u)).toBe(5);
+	});
+
+	test("a used Titan+ pass counts as one month, another used gift does not", async () => {
+		const u = await makeUser();
+		const pass = await makeItem({ function: "Item_GiftPlus" });
+		const card = await makeItem({ function: "Item_Gift5" });
+		const used = (itemId: string, at: Date, serial: number) =>
+			ItemHistoryModel.create({
+				at,
+				event: "used",
+				fromUserId: u,
+				itemId,
+				location: "gone",
+				seq: 1,
+				serial,
+				userIds: [u],
+				via: "applied",
+			});
+		await pay(u, 2, ago(10 * M));
+		await used(card, ago(5 * M), 900_000_001);
+		expect(await monthsOf(u)).toBe(2);
+		// A pass that ran out: one month more.
+		await extendPlus(u, M, null, ago(5 * M));
+		await used(pass, ago(5 * M), 900_000_002);
+		expect(await monthsOf(u)).toBe(3);
+		// One that still runs takes nothing off the months before it.
+		await extendPlus(u, M, null, ago(10 * DAY));
+		await used(pass, ago(10 * DAY), 900_000_003);
+		expect(await monthsOf(u)).toBe(3);
 	});
 
 	test("the free trial does not count, and is used up first", async () => {

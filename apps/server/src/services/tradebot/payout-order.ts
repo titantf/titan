@@ -30,6 +30,7 @@ interface PayoutLean {
 	claimedAt?: Date;
 	offerIds?: string[];
 	reason?: string;
+	reversedAt?: Date;
 	sentAt?: Date;
 	state: BotPayoutState;
 	steamWaitSince?: Date;
@@ -37,6 +38,7 @@ interface PayoutLean {
 	tradeId?: string;
 	tradeOfferId?: string;
 	tradeStatus?: number;
+	verifiedAt?: Date;
 }
 
 export type PayoutOrderLean = Omit<ExchangeOrderLean, "payout"> & {

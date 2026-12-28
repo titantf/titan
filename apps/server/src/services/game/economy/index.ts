@@ -185,9 +185,12 @@ export function register(): void {
 		sections: ["stats"],
 	});
 	// Season XP from the website (EXP packs, collection book) and the first
-	// XP of a new season (row insert) reach the game.
+	// XP of a new season (row insert) reach the game. The season's stats are in
+	// no section: they are written with every batch of a server, and each one
+	// made it ask for the section of every player again (#3454).
 	registerRevWatch({
 		collection: "season_players",
+		fields: ["xp"],
 		keyOf: profileKey,
 		sections: ["season"],
 	});

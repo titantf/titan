@@ -19,6 +19,7 @@ import { BanAppealForm } from "./ban-appeal-form";
 import { OtherBanAppeals } from "./ban-appeal-status";
 import { BanAppealThreadView } from "./ban-appeal-thread";
 import { BanSignOut } from "./ban-sign-out";
+import { noBanText } from "./no-ban-text";
 import { StatusScreen } from "./status-screen";
 import { ViewerDate } from "./viewer-date";
 
@@ -82,6 +83,7 @@ export async function BannedScreen({
 			<NoBan
 				expired={expired}
 				here={here}
+				known={Boolean(token || me)}
 				otherPlayer={Boolean(valid)}
 				signedIn={!!me}
 			>
@@ -207,6 +209,7 @@ function NoBan({
 	children,
 	expired,
 	here,
+	known,
 	otherPlayer,
 	signedIn,
 }: {
@@ -214,26 +217,18 @@ function NoBan({
 	expired: boolean;
 	/** Where the sign-in returns to. */
 	here: Route;
+	/** The API was asked about this viewer: they are signed in or have a link. */
+	known: boolean;
 	otherPlayer: boolean;
 	signedIn: boolean;
 }) {
-	const linkExpired = expired && !signedIn;
-	let description =
-		"If your account was banned, sign-in is blocked. Sign in with Steam to see your ban's reason and expiry, your appeal and what staff answered.";
-	if (otherPlayer) {
-		description = "This account has no active ban.";
-	} else if (signedIn) {
-		description = "Your account has no active ban.";
-	} else if (linkExpired) {
-		description =
-			"The link from a refused sign-in works for one hour. Sign in with Steam again to see your ban, your appeal and what staff answered.";
-	}
+	const { description, title } = noBanText({ expired, known, otherPlayer });
 	return (
 		<StatusScreen
 			content={children}
 			description={description}
 			icon={<GavelIcon />}
-			title={linkExpired ? "This link expired" : "No active ban"}
+			title={title}
 		>
 			{signedIn || otherPlayer ? null : (
 				<SteamSignInButton callbackURL={here} />

@@ -441,6 +441,23 @@ export function PlayHero({
 						{friends}
 					</div>
 				</div>
+				{/* The phone's order (servers-play.css), not the desktop's: the page
+				    comes in parts, and YOU first stood in the card's place until the
+				    card came and pushed it off the screen (#3561). */}
+				{rail ? <div className="play-hero-rail">{rail}</div> : null}
+				<div className="play-hero-card">
+					{card ??
+						(row === null ? (
+							fallback
+						) : (
+							<HeroCard
+								favorites={favorites}
+								pool={pool}
+								quick={quick}
+								row={row}
+							/>
+						))}
+				</div>
 				<div className="play-hero-left">
 					<SquadFlanks
 						live3d={figure.live3d}
@@ -461,20 +478,6 @@ export function PlayHero({
 						side="right"
 						slots={slots}
 					/>
-				</div>
-				{rail ? <div className="play-hero-rail">{rail}</div> : null}
-				<div className="play-hero-card">
-					{card ??
-						(row === null ? (
-							fallback
-						) : (
-							<HeroCard
-								favorites={favorites}
-								pool={pool}
-								quick={quick}
-								row={row}
-							/>
-						))}
 				</div>
 			</div>
 		</section>

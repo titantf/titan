@@ -124,7 +124,7 @@ export const marketExchangeRoutes = new Hono<AppEnv>()
 		describe({
 			response: marketItemPageSchema,
 			summary:
-				"One item of the Marketplace (ObjectId or legacy item_id), without its listings",
+				"One item of the Market (ObjectId or legacy item_id), without its listings",
 		}),
 		validate("param", refParam),
 		validate("query", exchangeReadQuerySchema),

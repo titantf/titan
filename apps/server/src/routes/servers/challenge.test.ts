@@ -35,6 +35,7 @@ const { seedLive } = await import("../../services/servers/live-state/testing");
 const { checkChallenge } = await import(
 	"../../services/servers/challenge-now/service"
 );
+const { loadQueueServers } = await import("../../services/servers/queue/world");
 const { RESERVE_MS } = await import(
 	"../../services/servers/challenge-now/steps"
 );
@@ -249,6 +250,22 @@ describe("from the press to the game", () => {
 		expect(await told()).toEqual([]);
 	});
 
+	test("the last seat: kept while they load in, given up when it is taken (#4040)", async () => {
+		const id = await makeServer();
+		const nine = Array.from({ length: 9 }, (_, n) =>
+			String(BigInt(STRANGER) + BigInt(n))
+		);
+		await live(id, { ...LOADED, steamIds: nine });
+		const [user] = users as [TestUser];
+		const ready = await start(user);
+		expect(ready.state).toBe("ready");
+		await live(id, { ...LOADED, connecting: 1, steamIds: nine });
+		expect(await check(user)).toEqual(ready);
+		const ten = [...nine, String(BigInt(STRANGER) + 9n)];
+		await live(id, { ...LOADED, steamIds: ten });
+		expect((await check(user)).state).toBe("waiting");
+	});
+
 	test("pressed twice at once it is one request", async () => {
 		await makeServer();
 		await makeServer();
@@ -339,6 +356,54 @@ describe("what is left alone", () => {
 		);
 		clearCache();
 		expect((await check(user)).state).toBe("changing");
+	});
+});
+
+describe("seats kept in the server queue and here (#4041)", () => {
+	const queued = (serverId: ObjectId, steamId: string, ms = 60_000) =>
+		ServerQueueModel.create({
+			joinedAt: new Date(),
+			matchId: "m",
+			reservedUntil: new Date(Date.now() + ms),
+			seenAt: new Date(),
+			serverId,
+			serverIds: [serverId],
+			steamId,
+			title: "Coaltown",
+			userId: new mongoose.Types.ObjectId(),
+		});
+
+	test("a server the queue sent people to is not changed under them", async () => {
+		const id = await makeServer();
+		const place = await queued(id, STRANGER);
+		const [user] = users as [TestUser];
+		expect((await start(user)).state).toBe("waiting");
+		expect(await told()).toEqual([]);
+		// They never came.
+		await ServerQueueModel.updateOne(
+			{ _id: place._id },
+			{ $set: { reservedUntil: new Date(Date.now() - 1000) } }
+		);
+		expect((await check(user)).state).toBe("changing");
+	});
+
+	test("the player's own place from the queue does not stand in the way", async () => {
+		const id = await makeServer();
+		const [user] = users as [TestUser];
+		await queued(id, user.steamId);
+		expect((await start(user)).state).toBe("changing");
+	});
+
+	test("the queue sees a kept server until the player is on it", async () => {
+		const id = await makeServer();
+		const [user] = users as [TestUser];
+		const seen = async () =>
+			(await loadQueueServers(new Date())).get(String(id));
+		expect(await seen()).toMatchObject({ held: false, kept: 0 });
+		expect((await start(user)).state).toBe("changing");
+		expect(await seen()).toMatchObject({ held: true, kept: 1 });
+		await live(id, { ...LOADED, steamIds: [user.steamId] });
+		expect(await seen()).toMatchObject({ held: false, kept: 0 });
 	});
 });
 

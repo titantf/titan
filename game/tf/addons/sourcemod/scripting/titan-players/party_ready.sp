@@ -104,6 +104,7 @@ void PartyReady_OnNotice(int client, JSONObject data)
 	Titan_ResetLoading(client);
 	Menu menu = new Menu(Menu_PartyReady, MENU_ACTIONS_DEFAULT);
 	Titan_MenuTitle(menu, "Your server is ready\n \n%s\n \n%s\nMap: %s\n \nWe keep your place for %s.", wait, name, map, left);
+	Titan_MenuOffWeapons(menu);
 	menu.AddItem("go", "Go there now");
 	menu.AddItem("stop", "Not now");
 	Titan_FitMenu(menu, "party-ready");
@@ -119,7 +120,9 @@ public int Menu_PartyReady(Menu menu, MenuAction action, int client, int item)
 	}
 	else if (action == MenuAction_Select && Players_IsHuman(client))
 	{
-		if (item == 0)
+		char info[8];
+		menu.GetItem(item, info, sizeof(info));
+		if (StrEqual(info, "go"))
 		{
 			PartyReady_Go(client);
 		}

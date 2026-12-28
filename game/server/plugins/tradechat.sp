@@ -32,6 +32,7 @@ ConVar g_cvTriggers[3];
 Handle g_hTimer;
 bool g_bHidden[MAXPLAYERS + 1];
 bool g_bGagged[MAXPLAYERS + 1];
+int g_iUser[MAXPLAYERS + 1]; // whose the values here are: a map change connects the same player again
 int g_iLastTime[MAXPLAYERS + 1];
 int g_iSpam[MAXPLAYERS + 1];
 char g_sLast[MAXPLAYERS + 1][MESSAGE];
@@ -96,6 +97,11 @@ public void OnIntervalChanged(ConVar cvar, const char[] oldValue, const char[] n
 public void OnClientConnected(int client)
 {
 	g_bHidden[client] = false;
+	if (g_iUser[client] == GetClientUserId(client))
+	{
+		return;
+	}
+	g_iUser[client] = GetClientUserId(client);
 	g_bGagged[client] = false;
 	g_iLastTime[client] = 0;
 	g_iSpam[client] = 0;
@@ -107,7 +113,10 @@ public void OnClientCookiesCached(int client)
 	char hidden[8];
 	g_hHidden.Get(client, hidden, sizeof(hidden));
 	g_bHidden[client] = StrEqual(hidden, "on");
-	g_hLastMessage.Get(client, g_sLast[client], sizeof(g_sLast[]));
+	if (g_sLast[client][0] == '\0') // the saved copy of a long offer is cut
+	{
+		g_hLastMessage.Get(client, g_sLast[client], sizeof(g_sLast[]));
+	}
 }
 
 public Action OnClientSayCommand(int client, const char[] command, const char[] sArgs)

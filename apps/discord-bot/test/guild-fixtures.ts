@@ -12,6 +12,22 @@ export const MODERATION = "100000000000000013";
 export const STARS = "100000000000000014";
 export const HONEYPOT = "100000000000000015";
 export const SECRET_TEXT = "my secret words";
+const CHANNEL = /^\/channels\/\d+$/;
+
+/** An answer about who sees what: everybody sees every channel of the server. */
+export function openServer(
+	call: DiscordCall
+): { json: object; status: number } | null {
+	if (call.path === `/guilds/${GUILD}`) {
+		return {
+			json: { roles: [{ id: GUILD, permissions: "1024" }] },
+			status: 200,
+		};
+	}
+	return call.method === "GET" && CHANNEL.test(call.path)
+		? { json: { permission_overwrites: [], type: 0 }, status: 200 }
+		: null;
+}
 
 /** A fake Discord: records calls and answers with `answer`. */
 export function fakeDiscord(

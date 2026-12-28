@@ -17,6 +17,7 @@ import { blockedEitherWay } from "../../social/block-checks";
 import { leaveChallenge } from "../challenge-now/service";
 import { tellAfter } from "../interested/fill";
 import { findPlace } from "../interested/places";
+import { noteMoves } from "./contracts";
 import { postParty } from "./feed";
 import { tellRequest } from "./notices";
 import {
@@ -167,6 +168,7 @@ export async function createParty(
 		...fields,
 	};
 	await PartyModel.create([party], { session });
+	noteMoves(null, party, session);
 	// They queue already: that place is the party's now.
 	await ServerQueueModel.updateOne(
 		{ userId },

@@ -74,6 +74,11 @@ describe("listingCap and the cap in words", () => {
 		// Titanium items are capped by the server from their base item.
 		expect(capWords(0, "Titanium")).toContain("the item it was made from");
 		expect(capWords(1000, "Titanium")).toContain("$20.00");
+		// So are crafted copies; a Chemistry Set has a limit by its rarity.
+		for (const quality of ["Holy", "Divine", "Grand", "Sacred"]) {
+			expect(capWords(0, quality)).toContain("A crafted item");
+		}
+		expect(capWords(1000, "Sacred")).toContain("$20.00");
 	});
 });
 

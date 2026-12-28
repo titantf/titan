@@ -4,6 +4,8 @@
 // can't win. Who helped and was caught later keeps the reward. A map with one
 // page a round gets no page contract, and a map without an exit no escape one.
 
+#include <titan/slender-map>
+
 /** Seconds between two "ignored" log lines of one player. */
 #define SLENDER_LOG_GAP 30.0
 
@@ -20,9 +22,7 @@ bool SlenderGoal_Counts(int client)
 
 /**
  * Can the players in the round do this on this map? Pages need a map that has more
- * than one a round, an escape needs an exit. SF2 has no native for either, so this
- * reads what SF2 itself reads at the start of a round: the map's sf2_gamerules, then
- * the names of its info_targets.
+ * than one a round, an escape needs an exit (titan/slender-map.inc).
  */
 bool SlenderGoal_FitsMap(const char[] code)
 {
@@ -36,27 +36,7 @@ bool SlenderGoal_FitsMap(const char[] code)
 		return true;
 	}
 	int pages;
-	bool escape;
-	int entity = FindEntityByClassname(-1, "sf2_gamerules");
-	if (entity != -1 && HasEntProp(entity, Prop_Data, "sf2_iMaxPages") && HasEntProp(entity, Prop_Data, "sf2_bEscapeToWin"))
-	{
-		pages = GetEntProp(entity, Prop_Data, "sf2_iMaxPages");
-		escape = GetEntProp(entity, Prop_Data, "sf2_bEscapeToWin") != 0;
-	}
-	char name[64];
-	entity = -1;
-	while ((entity = FindEntityByClassname(entity, "info_target")) != -1)
-	{
-		GetEntPropString(entity, Prop_Data, "m_iName", name, sizeof(name));
-		if (StrContains(name, "sf2_maxpages_", false) == 0)
-		{
-			pages = StringToInt(name[13]); // after "sf2_maxpages_"
-		}
-		else if (StrContains(name, "sf2_logic_escape", false) == 0)
-		{
-			escape = true;
-		}
-	}
+	bool escape = TitanSlender_MapGoals(pages);
 	return pageGoal ? pages > 1 : escape;
 }
 

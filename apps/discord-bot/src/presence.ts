@@ -57,6 +57,7 @@ import {
 	relayConfig,
 } from "./dm-relay";
 import { createDmHelp } from "./dm-reply";
+import { drainAll } from "./drain";
 import {
 	createGuildFeatures,
 	describeFeatures,
@@ -411,13 +412,28 @@ function main(): void {
 	board?.start();
 	chat?.start();
 
-	const shutdown = (signal: string) => {
+	let closing = false;
+	const shutdown = async (signal: string) => {
+		if (closing) {
+			return;
+		}
+		closing = true;
 		log(`presence: ${signal}, going offline`);
-		relay?.stop();
-		community?.stop();
-		board?.stop();
-		chat?.stop();
+		// First, so nothing new comes in. What people write in the chat channel
+		// from here on is read by the next start.
 		client.stop();
+		relay?.stop();
+		board?.stop();
+		const done = await drainAll(
+			[community, chat, features].flatMap((part) =>
+				part ? [() => part.drain()] : []
+			)
+		);
+		log(
+			done
+				? "presence: all work is done"
+				: "presence: warning: stopping with work left"
+		);
 		server.stop(true);
 		// A moment for the close frame to leave, so Discord shows the bot
 		// offline at once instead of after its session times out.

@@ -7,6 +7,7 @@ import type { GuildDetail } from "@hype/contracts/guilds";
 import type { GuildXpSource } from "@hype/contracts/guilds-rules";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { failOnCall } from "../services/market/testing/failpoint";
 import {
 	call,
 	createGuild,
@@ -34,6 +35,7 @@ const {
 	GuildModel,
 	GuildXpModel,
 	mongoose,
+	NotificationModel,
 } = db;
 
 registerGuildTestDb();
@@ -168,6 +170,33 @@ describe("the guild's level", () => {
 		]);
 	});
 
+	test("a guild whose XP fails does not keep back the XP of the next (#4033)", async () => {
+		const crews = [await crew(), await crew()];
+		for (const { guild, member } of crews) {
+			// biome-ignore lint/performance/noAwaitInLoops: one after another by design
+			await settled(guild.id);
+			await earn(member, "contract");
+		}
+		const waiting = () => GuildXpModel.countDocuments({ pending: true });
+		expect(await waiting()).toBe(2);
+		const armed = failOnCall(GuildXpModel, "updateMany");
+		try {
+			await expect(applyGuildXp(NOON)).rejects.toThrow(
+				"1 guilds did not get their guild XP"
+			);
+		} finally {
+			armed.restore();
+		}
+		expect(await waiting()).toBe(1);
+		expect((await applyGuildXp(NOON)).guilds).toBe(1);
+		for (const { guild } of crews) {
+			// biome-ignore lint/performance/noAwaitInLoops: test assertions
+			expect((await GuildModel.findById(guild.id).lean())?.xp).toBe(
+				GUILD_XP_PER.contract
+			);
+		}
+	});
+
 	test("a disbanded guild takes its rows with it", async () => {
 		const owner = await makeUser();
 		const guild = await createGuild(owner);
@@ -233,6 +262,45 @@ describe("level rewards", () => {
 		);
 		expect((await payGuildLevels(NOON)).members).toBe(0);
 		expect(await passXpOf(member)).toBe(50);
+	});
+
+	test("a member with a full pass is not told they got XP (#3966)", async () => {
+		const { guild, member, owner } = await crew();
+		await settled(guild.id);
+		await GuildModel.updateOne(
+			{ _id: guild.id },
+			{ $set: { level: 6, xp: 15_000 } }
+		);
+		await GuildMemberModel.updateMany(
+			{ userId: { $in: [member.id, owner.id] } },
+			{ $set: { xp: 500 } }
+		);
+		await CampaignModel.updateMany({}, { $set: { enabled: false } });
+		const pass = await CampaignModel.create({
+			enabled: true,
+			endsAt: new Date(NOON.getTime() + 10 * DAY),
+			name: "Full Pass",
+			slug: "guildfullpass",
+			startsAt: new Date(NOON.getTime() - 10 * DAY),
+		});
+		// No rewards on the track: the last level is 101.
+		await BattlepassProgressModel.create({
+			campaignId: pass._id,
+			level: 101,
+			userId: member.id,
+			xp: 100,
+		});
+		expect((await payGuildLevels(NOON)).members).toBe(2);
+		const messageTo = async (user: TestUser) =>
+			(
+				await NotificationModel.findOne({
+					recipientId: user.id,
+					type: "guild.level",
+				}).lean()
+			)?.message;
+		expect(await messageTo(owner)).toContain("You got 50 battle pass XP.");
+		expect(await messageTo(member)).toContain("Your battle pass is full");
+		expect(await passXpOf(member)).toBe(100);
 	});
 
 	test("the owner picks a banner pattern the level has", async () => {

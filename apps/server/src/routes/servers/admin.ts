@@ -4,7 +4,8 @@
 // to all servers (./admin/console-messages); in-game news, plugin version, commands, newest
 // maps, map requests (./admin/content); server registry + plugin tokens,
 // integration config (./admin/registry); the machines the servers run on:
-// status, console, power, files, backups (./admin/hosts, ./admin/hosts-files);
+// status, console, power, files, backups (./admin/hosts, ./admin/hosts-files),
+// and the test servers staff make for a plugin (./admin/test-servers);
 // seed + connect logs (./admin/logs);
 // the plugin build each server reports (./admin/builds); map pools: rotation
 // and missions per server (./admin/map-pools); game modes and server configs
@@ -52,6 +53,7 @@ import { sponsoredMapReviewRoutes } from "./admin/sponsored-maps";
 import { sponsoredPluginReviewRoutes } from "./admin/sponsored-plugins";
 import { sponsorRoutes } from "./admin/sponsors";
 import { templateRoutes } from "./admin/templates";
+import { testServerRoutes } from "./admin/test-servers";
 import { themePresetRoutes } from "./admin/theme-presets";
 import { themeRoutes } from "./admin/themes";
 
@@ -83,5 +85,6 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", balanceRoutes)
 	.route("/", hostRoutes)
 	.route("/", hostFileRoutes)
+	.route("/", testServerRoutes)
 	.route("/", buildsRoutes)
 	.route("/", logsRoutes);

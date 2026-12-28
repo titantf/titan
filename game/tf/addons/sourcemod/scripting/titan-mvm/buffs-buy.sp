@@ -32,7 +32,7 @@ bool Buffs_Closed(int client, char[] why, int maxlen)
 	}
 	else if (!Buffs_IsBuyer(client))
 	{
-		strcopy(why, maxlen, "Only defenders can buy buffs.");
+		Format(why, maxlen, "Only players on %s can buy buffs.", Mvm_HumanTeam() == view_as<int>(TFTeam_Blue) ? "BLU" : "RED");
 	}
 	else if (!Mods_WaveRunning() && !Mission_BetweenWaves())
 	{
@@ -67,7 +67,7 @@ bool Buffs_Allowed(int client, int item, char[] why, int maxlen)
 	}
 	else if (Buffs_IsTeam(item) && Buffs_TeamWait() > 0)
 	{
-		FormatEx(why, maxlen, "The next team buff can be bought in %d seconds.", Buffs_TeamWait());
+		FormatEx(why, maxlen, "The next team buff can be bought in %d %s.", Buffs_TeamWait(), Buffs_TeamWait() == 1 ? "second" : "seconds");
 	}
 	else
 	{

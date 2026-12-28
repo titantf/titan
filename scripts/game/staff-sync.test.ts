@@ -28,6 +28,7 @@ const cache = read("titan-api/snapshot_cache.sp");
 const rows = read("titan-api/snapshot_rows.sp");
 const roles = read("titan-admin/roles.sp");
 const bans = read("titan-admin/bans.sp");
+const late = read("titan-admin/late.sp");
 
 /** Body of the function whose definition starts with `header` (to the next top-level brace). */
 function fn(source: string, header: string): string {
@@ -65,7 +66,7 @@ const STEAM_ID = "76561198000000042";
 describe("roles with the API down (titan-api SQLite cache)", () => {
 	const held = sql(
 		rows,
-		"SELECT path, value FROM snapshot_values WHERE steamid = ? AND substr("
+		"SELECT path, value FROM snapshot_values WHERE steamid = ? AND path >= ?"
 	);
 	const del = sql(rows, "DELETE FROM snapshot_values WHERE steamid = ?");
 	const ins = sql(rows, "INSERT INTO snapshot_values");
@@ -162,14 +163,45 @@ describe("titan-admin staff sync (source pins)", () => {
 		expect(finish.indexOf("Roles_CheckLive(client);")).toBeGreaterThan(
 			finish.indexOf("Bans_Check(client, true)")
 		);
-		const check = fn(roles, "static void Roles_CheckLive(int client)");
-		expect(check).toContain('TitanAPI_GetJSON(client, "roles")');
-		expect(check).toContain("g_bRolesSkipLogged[client] = true;");
-		expect(check).toContain('payload.SetString("kind", "rolesCheckSkipped");');
-		expect(check).toContain("TitanAPI_Emit(client, TITAN_EV_ADMIN_LOG");
+		expect(fn(late, "static bool Roles_IsLive(int client")).toContain(
+			'TitanAPI_GetJSON(client, "roles")'
+		);
+		const skip = fn(late, "static void Roles_Skip(int client");
+		expect(skip).toContain("g_bRolesSkipLogged[client] = true;");
+		expect(skip).toContain('payload.SetString("kind", "rolesCheckSkipped");');
+		expect(skip).toContain("TitanAPI_Emit(client, TITAN_EV_ADMIN_LOG");
+		// Without the `admin` capability the alert goes on its own (#3159).
+		expect(skip).toContain(
+			'TitanStaffAlert_Send("rolesCheckSkipped", reason);'
+		);
 		// The join is never refused for missing roles.
-		expect(check).not.toContain("KickClient");
 		expect(roles).not.toContain("KickClient");
+	});
+
+	test("a late live answer sends no alert, one that stays away does (#4174)", () => {
+		const check = fn(late, "void Roles_CheckLive(int client)");
+		// The API is down: staff hear of it at once.
+		expect(check).toContain(
+			"if (TitanAPI_GetState() != TitanApi_Online)\n\t{\n\t\tRoles_Skip(client, reason);\n\t\treturn;"
+		);
+		expect(check.match(/Roles_Skip\(/g)).toHaveLength(1);
+		expect(check).toContain("Timer_RolesLate");
+		const look = fn(late, "public Action Timer_RolesLate(Handle timer");
+		const live = look.indexOf("if (Roles_IsLive(");
+		const over = look.indexOf("if (waited >= ROLES_LATE_SECONDS)");
+		expect(live).toBeGreaterThan(-1);
+		expect(over).toBeGreaterThan(live);
+		expect(look.indexOf("Roles_Skip(")).toBeGreaterThan(over);
+		expect(look).toContain('TitanAPI_RefreshPlayer(client, "roles");');
+		// The flags of the late answer are applied by the section update.
+		expect(
+			fn(
+				read("titan-admin.sp"),
+				"public void TitanAPI_OnPlayerSectionUpdated(int client"
+			)
+		).toContain(
+			'if (StrEqual(section, "roles"))\n\t{\n\t\tRoles_Apply(client);'
+		);
 	});
 
 	test("sm_reloadadmins (queued by the website) refetches roles and bans of every player", () => {

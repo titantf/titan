@@ -371,7 +371,7 @@ export const legendPlayerStatsBodySchema = z.object({
 	lastAt: z.string().nullable(),
 	/** One row per legend hit in the scope, by season then slot. */
 	legends: z.array(legendPlayerLegendSchema),
-	/** Null (hidden) when their items or profile are private. */
+	/** Null (hidden) when their items or profile are private, except to them and moderators. */
 	loot: legendPlayerLootTallySchema.nullable(),
 	maps: z.array(legendBreakdownRowSchema),
 	/** Rank among everyone over the season's legends. */
@@ -386,7 +386,7 @@ export const legendPlayerStatsBodySchema = z.object({
 
 /** `GET /api/legends/stats/players/:steamId`: a player's legend stats. */
 export const legendPlayerStatsSchema = z.object({
-	/** True when the profile is private (and `stats` null), except to them. */
+	/** True when the profile is private (and `stats` null), except to them and moderators. */
 	hidden: z.boolean(),
 	player: legendStatsPlayerSchema,
 	/** What the stats cover: all legends (both null), a season, or one legend. */

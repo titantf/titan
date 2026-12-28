@@ -16,6 +16,7 @@ import { QUESTS, type QuestReward } from "@hype/game-contract";
 
 import { isPlusActive } from "../../core/badges";
 import type { QuestSponsorRow } from "../../sponsored-quests/offers";
+import { isStepOnHold } from "../challenges-contracts/game-fit";
 import type { ClientSession, ObjectId } from "../core/types";
 import { type BattlepassStatus, battlepassOpen } from "./battlepass";
 import { playerQuest, plusWords, sponsorWords } from "./quest-text";
@@ -222,12 +223,17 @@ export async function hasPlusAt(
 export const isPlusOnly = (a: ActiveQuest): boolean =>
 	a.quest?.plusOnly === true;
 
+/** Its rule is on hold (#776): it counts in no mode until it is put back. */
+export const isOnHold = (a: ActiveQuest): boolean =>
+	isStepOnHold(a.quest?.filter);
+
 /**
  * A Titan+ contract waits while its player has no Titan+ (#370): it keeps its
  * progress, counts nothing, takes no slot, and goes on once Titan+ is back.
+ * One on hold waits the same way, for everyone, until its rule is back.
  */
 export const isPaused = (a: ActiveQuest, member: boolean): boolean =>
-	isPlusOnly(a) && !member;
+	isOnHold(a) || (isPlusOnly(a) && !member);
 
 /**
  * The held quests the game shows and progresses (at most the Titan+ limit).

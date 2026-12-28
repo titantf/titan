@@ -9,6 +9,7 @@ import type {
 	PetLooksResponse,
 	PetOddsResponse,
 	PetsResponse,
+	ReleasePetResponse,
 	RenamePetRequest,
 	RenamePetResponse,
 	SetPetLookRequest,
@@ -17,7 +18,12 @@ import type {
 	SetPetTitleResponse,
 } from "@hype/contracts/pets/api";
 import { petEggFunction, petEggOf } from "@hype/contracts/pets/eggs";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 
 import { isAdultGateClosed } from "@/components/age/adult-check";
 import {
@@ -28,6 +34,7 @@ import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
+import { missingPets, withRest } from "./pet-choice";
 import { type PetAction, petRefusal } from "./pet-words";
 
 /** Below the inventory's key: whatever changes the inventory reloads it. */
@@ -40,6 +47,42 @@ export const useOwnPets = (enabled = true) =>
 		queryFn: () => api.get<PetsResponse>("/api/pets", { page: 1 }),
 		queryKey: PETS_KEY,
 	});
+
+/** Most pages of pets a picker reads: a thousand pets. */
+const PICKER_PAGES = 10;
+
+/**
+ * Every pet, for a picker: the first page at once, then the others. `note`
+ * says which pets are not in the list, null when all of them are.
+ */
+export function useEveryOwnPet() {
+	const first = useOwnPets();
+	const all = first.data?.pages ?? 1;
+	const pages = Math.min(all, PICKER_PAGES);
+	const rest = useQuery({
+		enabled: pages > 1,
+		placeholderData: keepPreviousData,
+		queryFn: () =>
+			Promise.all(
+				Array.from({ length: pages - 1 }, (_, at) =>
+					api.get<PetsResponse>("/api/pets", { page: at + 2 })
+				)
+			),
+		queryKey: [...PETS_KEY, "rest", pages],
+	});
+	const more = pages > 1 ? rest.data : undefined;
+	return {
+		data: first.data && withRest(first.data, more ?? []),
+		error: first.error,
+		loadingRest: rest.isLoading,
+		note: missingPets({
+			loading: rest.isLoading,
+			pages: all,
+			read: more ? pages : 1,
+		}),
+		refetch: first.refetch,
+	};
+}
 
 const LOOKS_KEY = [...PETS_KEY, "look"] as const;
 
@@ -145,6 +188,21 @@ export function useRenamePet(petId: string, onRenamed: () => void) {
 		({ pet }) => {
 			toast.success(pet.name ? "Your pet has a new name" : "Name taken off");
 			onRenamed();
+			refresh();
+		}
+	);
+}
+
+/** Let a pet go for good (#3610). */
+export function useReleasePet(petId: string, onReleased: () => void) {
+	const refresh = useInvalidateInventory();
+	return usePetWrite<Record<string, never>, ReleasePetResponse>(
+		"release",
+		(body, options) =>
+			api.post<ReleasePetResponse>(`/api/pets/${petId}/release`, body, options),
+		() => {
+			toast.success("Your pet is free");
+			onReleased();
 			refresh();
 		}
 	);

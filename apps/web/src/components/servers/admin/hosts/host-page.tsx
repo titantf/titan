@@ -10,6 +10,7 @@ import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, StaffPage } from "@/components/admin/kit/surface";
 import { Flag } from "@/components/core/flag";
 import { SubNav } from "@/components/site/sub-nav";
+import { ApiError } from "@/lib/api-client";
 
 import { ConsoleLink } from "../console/console-link";
 import { placeFlag, placeLine } from "../server-place";
@@ -31,6 +32,10 @@ interface HostView {
 	/** The folder or file of the files pages. */
 	path: string;
 }
+
+/** Neither a game server nor a test server. */
+const isUnknown = (error: unknown): boolean =>
+	error instanceof ApiError && error.status === 404;
 
 function BackToHosts() {
 	return (
@@ -123,7 +128,11 @@ function Connected({
 /** One game server's machine: status for mods; console, files and backups for admins. */
 export function HostPage({ id, ...view }: HostView & { id: string }) {
 	const list = useQuery(hostListQuery);
-	const host = list.data?.items.find((item) => item.id === id);
+	const listed = list.data?.items.find((item) => item.id === id);
+	// A test server is not in the list: its own status says what it is.
+	const unlisted = view.canAdmin && list.data !== undefined && !listed;
+	const status = useQuery({ ...hostStatusQuery(id), enabled: unlisted });
+	const host = listed ?? (unlisted ? status.data?.host : undefined);
 	if (!host) {
 		let body = <SkeletonRows className="h-24 rounded-xl" count={3} />;
 		if (list.error) {
@@ -134,7 +143,15 @@ export function HostPage({ id, ...view }: HostView & { id: string }) {
 					title="Could not load the servers"
 				/>
 			);
-		} else if (list.data) {
+		} else if (status.error && !isUnknown(status.error)) {
+			body = (
+				<LoadError
+					error={status.error}
+					onRetry={() => status.refetch()}
+					title="Could not reach this server's machine"
+				/>
+			);
+		} else if (list.data && !(unlisted && status.isPending)) {
 			body = (
 				<EmptyState icon={ServerOffIcon} title="No game server has this id" />
 			);

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { Flag } from "@/components/core/flag";
 import { Credits } from "@/components/core/num";
 import { CountryPodium } from "@/components/leaderboards/podium/board-podiums";
 import { FilterChip } from "@/components/site/filter-chip";
@@ -21,7 +22,7 @@ import {
 	placeCountries,
 } from "./board-scope";
 import { type Column, DataTable } from "./data-table";
-import { flagEmoji, fmt2 } from "./format";
+import { fmt2 } from "./format";
 import { PlayerCell } from "./player-cell";
 import { statNum } from "./stat-num";
 
@@ -61,12 +62,12 @@ const COLUMNS: Column<Placed>[] = [
 					prefetch={false}
 					title={`Players of ${r.name}`}
 				>
-					<span aria-hidden>{flagEmoji(r.code)}</span>
+					<Flag code={r.code} />
 					<span className="truncate">{r.name}</span>
 				</Link>
 			) : (
 				<span className="flex min-w-0 items-center gap-1.5 font-medium">
-					<span aria-hidden>{flagEmoji(r.code)}</span>
+					<Flag code={r.code} />
 					<span className="truncate">{r.name}</span>
 				</span>
 			),

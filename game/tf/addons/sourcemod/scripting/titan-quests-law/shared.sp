@@ -3,6 +3,7 @@
 // titan/stock/gamemode.sp and titan/item/function/message.sp they used.
 // Stateless; every plugin keeps its own copy at compile time.
 
+#include <titan/common/aot-side>
 #include <titan/common/chat>
 #include <titan/common/mapname>
 #include <titan/nopay>
@@ -85,10 +86,17 @@ stock bool QL_IsZombie()
 	return QL_ServerTypeContains("Zombie");
 }
 
-/** Team every human plays on in one-team modes (legacy g_iGetSingleTeam), else -1. */
+/**
+ * Team every human plays on in one-team modes (legacy g_iGetSingleTeam), else -1. MvM: RED, or BLU where Attack on
+ * Teufort has them (#3606). A plugin that calls this calls Titan_MarkAotOptional() too.
+ */
 stock int QL_SingleTeam()
 {
-	if (QL_IsMvM() || QL_IsBossMode() || QL_IsSlender())
+	if (QL_IsMvM())
+	{
+		return Titan_HumanTeam();
+	}
+	if (QL_IsBossMode() || QL_IsSlender())
 	{
 		return view_as<int>(TFTeam_Red);
 	}

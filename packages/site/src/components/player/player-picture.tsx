@@ -3,16 +3,19 @@ import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import dynamic from "next/dynamic";
 import type { ComponentProps, ReactNode } from "react";
-
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import type { FlairContext } from "@/components/flair/flair-model";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { avatarFor } from "@/lib/avatar";
+import { optionalPart } from "@/lib/optional-part";
 import { ReadFlairAvatar } from "./read-flair-avatar";
 
 const LookMotion = dynamic(
-	() => import("@/components/flair/look-motion").then((m) => m.LookMotion),
+	() =>
+		optionalPart(
+			import("@/components/flair/look-motion").then((m) => m.LookMotion)
+		),
 	{ loading: () => null }
 );
 

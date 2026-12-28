@@ -237,3 +237,52 @@ mvm_winterbridge_rc4c_adv_rusted_retribution:2995	Target botattributes_revertdef
 mvm_coaltown_int_challenge_v6:6668	"spies "	"spies"
 mvm_mannhattan_int_mechanic_metropolis:377	armouredfan	armourefan
 mvm_mannhattan_int_mechanic_metropolis:933	deflector	scoutdeflector
+
+// A weapon name without its quotes, and a setting under a name the game does not have (titantf/titan#3993)
+mvm_rottenburg_int_wrath_of_the_robotic_mega_lamb:4028	ItemName blood botkiller rocket launcher mk.i	ItemName "blood botkiller rocket launcher mk.i"
+robot_herp_giant_new	"ubercharge duration bonus"	"uber duration bonus"
+
+// Groups that name several robots without RandomChoice around them, so only the last one came, and Snipers without an
+// Objective, whom the game never sends (titantf/titan#4194)
+mvm_coaltown_int_highlander:802	TotalCurrency 100	TotalCurrency "100" RandomChoice {
+mvm_coaltown_int_highlander:811	Template T_TFBot_Demoman_LochnLoad	Template "T_TFBot_Demoman_LochnLoad" }
+mvm_mannhattan_int_gate_invaders:945	Support 1	Support "1" RandomChoice {
+mvm_mannhattan_int_gate_invaders:974	Skill Hard	Skill "Hard" }
+mvm_mannhattan_adv_circuit_crunch:157	DesiredCount 3	Objective Sniper DesiredCount "3"
+
+// Groups that wait for a name no group of their wave has, so they came at the start of the wave (titantf/titan#4228)
+mvm_bigrock_adv_operation_steeljaw:1059	WaitForAllDead beggar	WaitForAllDead "beggars"
+mvm_bigrock_exp_expert:288	WaitForAllDead "Squad 2 "	WaitForAllDead "Squad 2"
+mvm_bigrock_exp_invasion:4024	WaitForAllDead boss	WaitForAllDead "boss1"
+mvm_bigrock_exp_scrap_metal:1806	WaitForAllDead w3_tank_suppport_delayed	WaitForAllDead "w3_tank_support_delayed"
+mvm_coaltown_int_highlander:792	WaitForAllSpawned "demowave2"	WaitForAllSpawned "bigdemo"
+mvm_coaltownxma_int_intermediate2:257	WaitForAllSpawned "wave01_heavy_rush"	WaitForAllSpawned "wave02_heavy_rush"
+mvm_decoy_adv_drill_destroyer:1215	WaitForAllDead bosschoice1	WaitForAllDead "bosschoice"
+mvm_decoy_adv_drill_destroyer:1301	WaitForAllDead rampage	WaitForAllDead "rampage3"
+mvm_estate_rc1_adv_marina_mayhem:2241	WaitForAllDead Wave4a	WaitForAllDead "Wave4a2"
+mvm_estate_rc3_adv_marina_mayhem:2241	WaitForAllDead Wave4a	WaitForAllDead "Wave4a2"
+mvm_ghost_town_adv_a_horror_tale_chapter_i:217	WaitForAllDead tank	WaitForAllDead "tank1"
+mvm_ghost_town_adv_a_horror_tale_chapter_i:236	WaitForAllDead tank	WaitForAllDead "tank1"
+mvm_ghost_town_adv_one_by_one:100	WaitForAllDead FanScout	WaitForAllDead "GiantFanScout"
+mvm_ghost_town_exp_a_horror_tale_chapter_ii:291	WaitForAllSpawned tank	WaitForAllSpawned "tank1"
+mvm_ghost_town_exp_a_horror_tale_chapter_ii:311	WaitForAllDead tank	WaitForAllDead "tank1"
+mvm_ghost_town_exp_a_horror_tale_chapter_iv:233	WaitForAllDead racer	WaitForAllDead "racers"
+mvm_ghost_town_exp_a_horror_tale_chapter_iv:429	WaitForAllDead heavycrit	WaitForAllDead "heavyshotguncrit"
+mvm_ghost_town_exp_the_true_nightmare:489	WaitForAllSpawned secondpush	WaitForAllSpawned "secondquickpush"
+mvm_ghost_town_exp_the_true_nightmare:511	WaitForAllDead secondpush	WaitForAllDead "secondquickpush"
+mvm_mannhattan_adv_city_crasher:1052	WaitForAllDead giantboostednuke	WaitForAllDead "giantboostnuke"
+mvm_mannhattan_adv_city_crasher:591	WaitForAllDead scouts	WaitForAllDead "scout"
+mvm_mannhattan_adv_city_crasher:613	WaitForAllDead scouts	WaitForAllDead "scout"
+mvm_mannhattan_adv_deity_dance:1956	WaitForAllDead atomicgiant	WaitForAllDead "atomicgiants"
+mvm_mannhattan_adv_deity_dance:1978	WaitForAllDead atomicgiant	WaitForAllDead "atomicgiants"
+mvm_mannhattan_adv_deity_dance:2221	WaitForAllDead shortstopgiantcrit	WaitForAllDead "shorstopgiantcrit"
+mvm_mannhattan_adv_purgatory:1411	WaitForAllDead brutalgatepush	WaitForAllDead "brutalgatepushIII"
+mvm_mannhattan_adv_purgatory:925	WaitForAllSpawned giantdemonknightcrit	WaitForAllSpawned "giantdemoknightcrit"
+mvm_mannhattan_adv_short_fuse:758	WaitForAllSpawned healonkillsoldier	WaitForAllSpawned "healonkillsoldiercrit"
+mvm_mannworks_adv_condemned_craziness:2724	WaitForAllDead giantblaststrike	WaitForAllDead "giantblaststrikes"
+mvm_mannworks_int_mechanical_march:578	WaitForAllDead "W4_E"	WaitForAllDead "W4_B"
+mvm_rottenburg_adv_cobalt_carver:874	WaitForAllDead giantheavy	WaitForAllDead "giantheavycrit"
+mvm_rottenburg_adv_the_machine_complex:393	TotalCount 24	TotalCount "24" Name scout
+mvm_rottenburg_adv_vergessenheit:1001	WaitForAllSpawned tank	WaitForAllSpawned "tank2"
+mvm_rottenburg_adv_vergessenheit:1046	WaitForAllSpawned tank	WaitForAllSpawned "tank2"
+mvm_rustvalley_rc4_adv_roadblock_retaliation:404	WaitForAllDead "wave03a"	WaitForAllDead "wave02a"

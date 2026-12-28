@@ -2,6 +2,7 @@
 
 import "./shop-front.css";
 
+import type { ShopBundles } from "@hype/contracts/shop-bundles";
 import type { ShopFront } from "@hype/contracts/shop-front";
 import type { ShopSeasonal } from "@hype/contracts/shop-seasonal";
 import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
@@ -25,6 +26,8 @@ import { ThemesShelf } from "./themes-shelf";
 
 /** What the server page fetched; a part that failed is left out. */
 export interface InitialShelves {
+	/** Only what the shelves show (./front-bundles.ts). */
+	bundles?: ShopBundles;
 	front?: ShopFront;
 	seasonal?: ShopSeasonal;
 	supply?: SupplyPage;
@@ -130,8 +133,8 @@ export function ShopShelves({
 				/>
 			) : null}
 			{newOnTop === false ? newShelf : null}
-			<BundlesShelf />
-			<ThemesShelf />
+			<BundlesShelf initial={initial.bundles} />
+			<ThemesShelf initial={initial.bundles} />
 			{front && front.popular.length > 0 ? (
 				<PopularShelf items={front.popular} onInspect={onInspect} />
 			) : null}

@@ -415,6 +415,8 @@ export const BoostsSectionSchema = z.object({
 	/** Local time of the server's region used for twilight/weekday rules. */
 	time: z.object({
 		hour: z.number().int(),
+		/** Seconds the region is ahead of UTC now; the plugin adds them to the time it is. */
+		offsetSeconds: z.number().int(),
 		timeZone: z.string(),
 		weekday: z.string(),
 	}),

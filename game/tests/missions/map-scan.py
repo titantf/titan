@@ -8,7 +8,7 @@ and names only spawns of the map. <out folder> gets scan.json, table.md and, in 
 that the rotation does not have, as they go to FastDL and the servers: names in lower case, the mesh and the missions
 taken out of the map, missions named mvm_<map>_<nor|int|adv|exp>_<mission> (#1151; `nor` when the old name does not
 say), and the materials, models and sounds that lie next to the map. map-try.sh then plays the missions.
-logic/<map>/ holds the entities and scripts of every map, of any mode: what it does when a round or a boss ends.
+logic/<map>/ holds the entities, their boxes and the scripts of every map, of any mode: what it does when a round or a boss ends.
 fd: is a map we already have, as players get it from our FastDL: ready/ then gets the missions that its authors packed in
 the map and that game/custom/mvm does not have (titantf/titan#2082).
 Nothing of a download is run. Needs steamcmd's 32-bit libraries and unar.
@@ -220,6 +220,10 @@ def logic(bsp, to):
     os.makedirs(to, exist_ok=True)
     with open(f"{to}/entities.txt", "wb") as f:
         f.write(bspio.lump_bytes(data, 0).rstrip(b"\0"))
+    # the box of every brush model, "*<n>" in the entities: where a trigger is and how big (titantf/titan#4164)
+    models = bspio.lump_bytes(data, 14)
+    with open(f"{to}/models.json", "w", encoding="utf-8") as f:
+        json.dump([struct.unpack_from("<6f", models, at) for at in range(0, len(models), 48)], f)
     pak = bspio.pak(data)
     for i in pak.infolist() if pak else []:
         if i.filename.lower().endswith((".nut", ".cfg")) and i.file_size < 4 << 20:
@@ -228,7 +232,7 @@ def logic(bsp, to):
 
 
 def main(out, *ids):
-    bad = [i for i in ids if not re.fullmatch(r"(ws|gb):\d+|fd:mvm_[a-z0-9_-]+", i)]
+    bad = [i for i in ids if not re.fullmatch(r"(ws|gb):\d+|fd:(mvm|dr|vsh_dr)_[a-z0-9_-]+", i)]
     if bad or not ids:
         sys.exit(f"want ws:<id>, gb:<id> or fd:<map>, not {bad}")
     with open(ROTATION, encoding="utf-8") as f:

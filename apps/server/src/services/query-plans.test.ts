@@ -87,20 +87,34 @@ afterAll(async () => {
 
 /**
  * The queries and commands `fn` runs (no updates). It can run `fn` again when
- * the profiler kept nothing, so `fn` clears the caches itself: a second run
- * that reads from the cache would count too few.
+ * the profiler kept fewer than `min` reads of `collection`, so `fn` clears the
+ * caches itself: a second run that reads from the cache would count too few.
  */
-const profiled = async (fn: () => Promise<unknown>) =>
-	(await profileReads(fn, { op: { $in: ["query", "command"] } })).ops;
+const profiled = async (
+	fn: () => Promise<unknown>,
+	collection: string,
+	min = 1
+) =>
+	(
+		await profileReads(
+			fn,
+			{ op: { $in: ["query", "command"] } },
+			(ops) => readsOn(ops, collection).length >= min
+		)
+	).ops;
 
 describe("leaderboards sort from an index", () => {
 	test("score leaderboards (site and game) have no blocking sort", async () => {
-		const ops = await profiled(async () => {
-			clearCache();
-			await topProfilesByScore(25);
-			await leaderboardPlayers({ page: 40, size: 6 });
-			await leaderboardPlayers({ country: "SG", page: 3, size: 6 });
-		});
+		const ops = await profiled(
+			async () => {
+				clearCache();
+				await topProfilesByScore(25);
+				await leaderboardPlayers({ page: 40, size: 6 });
+				await leaderboardPlayers({ country: "SG", page: 3, size: 6 });
+			},
+			"profiles",
+			3
+		);
 		const found = readsOn(ops, "profiles");
 		expect(found.length).toBeGreaterThanOrEqual(3);
 		for (const op of found) {
@@ -114,19 +128,23 @@ describe("leaderboards sort from an index", () => {
 			clearCache();
 			await leaderboardPlayers({ page: 7, size: 6 });
 			await leaderboardPlayers({ page: 7, size: 6 });
-		});
+		}, "profiles");
 		expect(readsOn(ops, "profiles")).toHaveLength(1);
 	});
 
 	test("dodgeball leaderboards and records use the partial indexes", async () => {
-		const ops = await profiled(async () => {
-			resetDodgeballCaches();
-			for (const metric of ["sr", "speed", "high"] as const) {
-				// biome-ignore lint/performance/noAwaitInLoops: profiled one at a time
-				await dodgeballLeaderboard({ metric, page: 1, season: 2 });
-			}
-			await dodgeballRecords();
-		});
+		const ops = await profiled(
+			async () => {
+				resetDodgeballCaches();
+				for (const metric of ["sr", "speed", "high"] as const) {
+					// biome-ignore lint/performance/noAwaitInLoops: profiled one at a time
+					await dodgeballLeaderboard({ metric, page: 1, season: 2 });
+				}
+				await dodgeballRecords();
+			},
+			"profiles",
+			4
+		);
 		const found = readsOn(ops, "profiles");
 		expect(found.length).toBeGreaterThanOrEqual(4);
 		for (const op of found) {
@@ -138,11 +156,15 @@ describe("leaderboards sort from an index", () => {
 
 describe("market", () => {
 	test("listing cursors sort from {…, _id} indexes", async () => {
-		const ops = await profiled(async () => {
-			const page = await listingsForItem(itemId, undefined, 20);
-			await listingsForItem(itemId, page.nextCursor ?? undefined, 20);
-			await listingsOfUser(seller, undefined, 20);
-		});
+		const ops = await profiled(
+			async () => {
+				const page = await listingsForItem(itemId, undefined, 20);
+				await listingsForItem(itemId, page.nextCursor ?? undefined, 20);
+				await listingsOfUser(seller, undefined, 20);
+			},
+			"market_listings",
+			3
+		);
 		const found = readsOn(ops, "market_listings");
 		expect(found.length).toBeGreaterThanOrEqual(3);
 		for (const op of found) {
@@ -159,7 +181,7 @@ describe("market", () => {
 			const b = await listingOverview();
 			expect(b).toEqual(a);
 			expect(a[0]?.count).toBe(320);
-		});
+		}, "market_listings");
 		expect(
 			ops.filter(
 				(op) =>
@@ -171,7 +193,10 @@ describe("market", () => {
 
 describe("directory and community stats", () => {
 	test("an unfiltered directory page counts from metadata, not a scan", async () => {
-		const ops = await profiled(() => searchProfiles(undefined, 10, 24));
+		const ops = await profiled(
+			() => searchProfiles(undefined, 10, 24),
+			"profiles"
+		);
 		for (const op of readsOn(ops, "profiles")) {
 			expect(op.planSummary ?? "").not.toContain("COLLSCAN");
 		}
@@ -181,7 +206,7 @@ describe("directory and community stats", () => {
 	});
 
 	test("a name search stays inside the {name} index ranges", async () => {
-		const ops = await profiled(() => searchProfiles("P12", 1, 24));
+		const ops = await profiled(() => searchProfiles("P12", 1, 24), "profiles");
 		const found = readsOn(ops, "profiles");
 		for (const op of found) {
 			expect(op.planSummary).not.toContain("COLLSCAN");
@@ -193,11 +218,15 @@ describe("directory and community stats", () => {
 	});
 
 	test("community stats are computed once per TTL", async () => {
-		const ops = await profiled(async () => {
-			clearCache();
-			await communityStats();
-			await communityStats();
-		});
+		const ops = await profiled(
+			async () => {
+				clearCache();
+				await communityStats();
+				await communityStats();
+			},
+			"profiles",
+			6
+		);
 		// Three windows × (joined, logged in), once.
 		expect(readsOn(ops, "profiles")).toHaveLength(6);
 	});

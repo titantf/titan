@@ -2,10 +2,7 @@
 import { colouredName, plainText } from "@hype/contracts/colour-codes";
 import type { SaleRules } from "@hype/contracts/commerce";
 import { failChanceOf } from "@hype/contracts/item-fail-chance";
-import {
-	itemLevelRange,
-	itemTypeExplanation,
-} from "@hype/contracts/item-schema";
+import { itemLevelRange } from "@hype/contracts/item-schema";
 import { MOMENT_QUALITIES, STAFF_QUALITIES } from "@hype/contracts/items";
 import { tagColourCode } from "@hype/contracts/name-tags";
 import { titleColourCode } from "@hype/contracts/player-titles";
@@ -18,6 +15,7 @@ import {
 } from "@hype/contracts/shop-currency";
 import { TF2_WARDROBE_FUNCTION } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
+import { itemExplanation } from "../inventory/item-mode-lines";
 import { withoutFiller } from "../inventory/legacy-explanations";
 import { PREVIEWABLE_TYPES } from "./constants";
 import { CommerceError } from "./errors";
@@ -327,8 +325,8 @@ export function serializeItem(item: StoreItemLean) {
 		salePrice: salePrice(price, sale),
 		...(saleRules ? { saleRules } : {}),
 		type: item.type ?? "",
-		/** Shared text for the item's type (item-schema), shown once per type. */
-		typeExplanation: itemTypeExplanation(item.type, item.function),
+		/** Shared text for the item's type, with its MvM and Slender rules (item-mode-lines). */
+		typeExplanation: itemExplanation(item),
 	};
 }
 export type SerializedItem = ReturnType<typeof serializeItem>;

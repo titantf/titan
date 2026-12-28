@@ -64,6 +64,12 @@ void Test_Kind()
 	AssertTrue("the server type", Law_KindFor(false, false, RED) == LawRound_Red);
 	AssertTrue("a bowling map", Law_KindFor(false, false, BLU) == LawRound_Blue);
 	AssertTrue("any other", Law_KindFor(false, false, -1) == LawRound_Both);
+	// Attack on Teufort with all players on BLU (#3601), on a server where RED plays the round.
+	LawRoundKind blu = Law_KindFor(false, true, RED, true);
+	AssertTrue("the players are on BLU", blu == LawRound_Blue);
+	AssertTrue("a BLU player's kill", Counts(blu, Law_SideFor(blu, BLU), BLU, "kill"));
+	AssertTrue("a BLU player's wave", Counts(blu, Law_SideFor(blu, BLU), BLU, "win_wave"));
+	AssertFalse("a kill on RED, the robots' side", Counts(blu, Law_SideFor(blu, RED), RED, "kill"));
 }
 
 void Test_Both()

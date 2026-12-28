@@ -8,6 +8,7 @@ import {
 	backpackNotice,
 	extraNotice,
 	LET_BOT_SEND,
+	lastOrderNotice,
 	linkInDoubt,
 	NO_OFFER_TEXT,
 	offerView,
@@ -103,14 +104,21 @@ describe("the bot's offer in the order window", () => {
 		expect(gone("STEAM_DECLINED")).toMatchObject({
 			ask: "Ask for a new offer",
 			byCode: false,
-			description: "Why.",
+			description:
+				"Your items were not taken. Ask for a new offer, or send the items yourself.",
 			title: "You declined the trade offer",
 		});
 		expect(gone("STEAM_EXPIRED")?.title).toBe("The trade offer has expired");
-		expect(gone("OTHER")?.title).toBe("The trade offer is gone");
+		expect(gone("STEAM_COUNTERED")?.description).toContain("changed offer");
+		expect(gone("OTHER")).toMatchObject({
+			description: "Why.",
+			title: "The trade offer is gone",
+		});
 		expect(gone("STEAM_DECLINED", false)).toMatchObject({
 			ask: null,
 			byCode: true,
+			description:
+				"Your items were not taken. Send the items yourself with the code.",
 		});
 	});
 
@@ -143,6 +151,56 @@ describe("the bot's offer in the order window", () => {
 			"Staff will check your payment"
 		);
 		expect(extraNotice(order({ message: "Why.", state: "closed" }))).toBeNull();
+	});
+});
+
+describe("the last order once it is closed", () => {
+	const sentAt = new Date().toISOString();
+	const expired = { status: "expired" } as const;
+
+	test("ran out with the bot's offer unanswered: no word of a code", () => {
+		for (const state of ["cancelling", "closed"] as const) {
+			const notice = lastOrderNotice(order({ sentAt, state }, expired));
+			expect(notice?.title).toBe("Your last order has expired");
+			expect(notice?.message).toContain("did not accept the bot's trade offer");
+		}
+	});
+
+	test("ran out without any offer, or after one that was refused", () => {
+		expect(lastOrderNotice(order(null, expired))?.message).toContain(
+			"No trade offer for this order arrived in time"
+		);
+		const lastDecline = {
+			at: null,
+			code: "X",
+			kind: "declined",
+			message: "Why.",
+		} as const;
+		expect(
+			lastOrderNotice(
+				order({ sentAt, state: "closed" }, { ...expired, lastDecline })
+			)?.message
+		).toBe("Why.");
+	});
+
+	test("accepted after the order's end: never says that nothing was taken", () => {
+		const late = {
+			message: "Staff will check it.",
+			reason: "PAID_LATE",
+			sentAt,
+			state: "extra",
+		} as const;
+		for (const status of ["cancelled", "expired", "failed"] as const) {
+			expect(lastOrderNotice(order(late, { status }))).toEqual({
+				message: "Staff will check it.",
+				title: "Staff will check your payment",
+			});
+		}
+	});
+
+	test("nothing while an order is open or paid", () => {
+		expect(lastOrderNotice(order(null))).toBeNull();
+		expect(lastOrderNotice(order(null, { status: "fulfilled" }))).toBeNull();
 	});
 });
 

@@ -30,7 +30,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { renderServerCommands, renderSiteCommands } from "./commands-site";
+import {
+	chatCommands,
+	renderServerCommands,
+	renderSiteCommands,
+} from "./commands-site";
 import { allCommands, assertOneOwnerPerName } from "./docs-gen-commands";
 import { allConvars, serverConvars } from "./docs-gen-convars";
 import { devPages } from "./docs-gen-dev-commands";
@@ -102,19 +106,17 @@ export function generate(): Map<string, string> {
 	const known = new Set(
 		commands.flatMap((c) => c.names.map((n) => n.toLowerCase()))
 	);
+	const inChat = chatCommands(commands);
 	const convars = allConvars();
 	const page = readFileSync(join(ROOT, OUTPUTS.commandsMdx), "utf8");
 	return new Map([
-		[
-			OUTPUTS.commandsMdx,
-			spliceGenerated(page, renderPlayerCommands(commands)),
-		],
+		[OUTPUTS.commandsMdx, spliceGenerated(page, renderPlayerCommands(inChat))],
 		[OUTPUTS.staff, renderStaffCommands(commands)],
 		[OUTPUTS.convars, renderConvars([...convars, ...serverConvars()])],
-		[OUTPUTS.serverCommands, renderServerCommands(commands, usage)],
+		[OUTPUTS.serverCommands, renderServerCommands(inChat, usage)],
 		[
 			OUTPUTS.siteCommands,
-			renderSiteCommands([...commands, ...liveOnlyCommands(known)], usage),
+			renderSiteCommands([...inChat, ...liveOnlyCommands(known)], usage),
 		],
 		...idPages(),
 		...nativePages(),

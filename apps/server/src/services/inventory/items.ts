@@ -5,9 +5,11 @@
 // Rows are created and removed through the item gateway (./item-gateway.ts),
 // which writes the item history in the same transaction.
 import type { SellResult } from "@hype/contracts/inventory";
+import type { SellItemRequest } from "@hype/contracts/inventory-schemas";
 import type { ItemPaint } from "@hype/contracts/item-paint";
 import { isKeepsakeItem } from "@hype/contracts/item-schema";
 import type { PetCopy } from "@hype/contracts/pets";
+import { shopAmountText } from "@hype/contracts/shop-currency";
 import {
 	InventoryItemModel,
 	type mongoose,
@@ -15,10 +17,11 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
-import { withTransaction } from "@hype/db/lib/tx";
+import { ambientSession, withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 import type { KeptWeapon } from "@hype/game-contract";
 
+import { queuePerKey } from "../../lib/queue-per-key";
 import { assertNotBroken, refuseIfBroken } from "./broken";
 import { sellPrice, toItemDefView } from "./catalog";
 import { InventoryError, itemNotFound } from "./errors";
@@ -246,11 +249,33 @@ export async function consumeAndRelease(
 
 /* ---------------------------------- sell ---------------------------------- */
 
+const inQueue = queuePerKey();
+
+/**
+ * One player's sells and deletes, one after another (#3590). They change the
+ * same rows, so at once they only push each other out ("Write conflict").
+ * Inside a transaction of the caller there is nothing to wait for.
+ */
+const inOwnersTurn = <T>(owner: Owner, run: () => Promise<T>): Promise<T> =>
+	ambientSession() ? run() : inQueue(String(owner.userId), run);
+
 /**
  * sell_item.php: 60% of the current shop price (capped by the price paid),
- * never for favourites/unsellables.
+ * never for favourites/unsellables. Never for less than `expectedPayout`, the
+ * amount the seller was shown: PRICE_CHANGED (#3885).
  */
-export function sellItem(owner: Owner, inventoryId: Id): Promise<SellResult> {
+export const sellItem = (
+	owner: Owner,
+	inventoryId: Id,
+	shown: SellItemRequest = {}
+): Promise<SellResult> =>
+	inOwnersTurn(owner, () => sellNow(owner, inventoryId, shown));
+
+function sellNow(
+	owner: Owner,
+	inventoryId: Id,
+	{ expectedPayout = 0 }: SellItemRequest
+): Promise<SellResult> {
 	return withTransaction(async (session) => {
 		const { item, row } = await loadOwned(owner, inventoryId, session);
 		if (row.favourite) {
@@ -269,6 +294,13 @@ export function sellItem(owner: Owner, inventoryId: Id): Promise<SellResult> {
 				400,
 				"NOT_SELLABLE",
 				"This item cannot be sold back to the shop."
+			);
+		}
+		if (payout < expectedPayout) {
+			throw new InventoryError(
+				409,
+				"PRICE_CHANGED",
+				`The shop now pays ${shopAmountText("credits", payout)} for this item. Nothing was sold.`
 			);
 		}
 		await consumeAndRelease(
@@ -296,7 +328,13 @@ export function sellItem(owner: Owner, inventoryId: Id): Promise<SellResult> {
  * a bounty head (#1469), a pet (#1608) or an awarded title (#2019) is never
  * deleted, favourited or not: NOT_DELETABLE.
  */
-export function deleteItem(
+export const deleteItem = (
+	owner: Owner,
+	inventoryId: Id
+): Promise<{ item: SellResult["item"] }> =>
+	inOwnersTurn(owner, () => deleteNow(owner, inventoryId));
+
+function deleteNow(
 	owner: Owner,
 	inventoryId: Id
 ): Promise<{ item: SellResult["item"] }> {

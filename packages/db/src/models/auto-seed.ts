@@ -32,5 +32,23 @@ autoSeedSchema.index({ targetServerId: 1, reservedUntil: 1 });
 autoSeedSchema.index({ currentServerId: 1, askedAt: 1 });
 autoSeedSchema.index({ updatedAt: 1 }, { expireAfterSeconds: 30 * 86_400 });
 
+/**
+ * One row per server that got an Auto seed player. Everyone who takes a place
+ * there writes it first, so they take their turn (titantf/titan#3907).
+ */
+const autoSeedTurnSchema = new Schema(
+	{
+		/** The server. */
+		_id: { ref: "GameServer", type: ObjectId },
+		/** Goes up with every question for a place; nothing reads it. */
+		turn: { default: 0, type: Number },
+	},
+	{ collection: "auto_seed_turns" }
+);
+
+export const AutoSeedTurnModel = defineModel(
+	"AutoSeedTurn",
+	autoSeedTurnSchema
+);
 export const AutoSeedModel = defineModel("AutoSeed", autoSeedSchema);
 export type AutoSeed = InferSchemaType<typeof autoSeedSchema>;

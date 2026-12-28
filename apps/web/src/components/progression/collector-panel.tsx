@@ -16,19 +16,21 @@ import {
 
 const WORDS: Record<
 	CollectorKind,
-	{ title: string; thing: string; set: string; sets: string }
+	{ title: string; thing: string; set: string; sets: string; where: string }
 > = {
 	cards: {
 		set: "series",
 		sets: "series",
 		thing: "cards",
 		title: "Card collector",
+		where: "",
 	},
 	items: {
 		set: "section",
 		sets: "sections",
 		thing: "items",
 		title: "Item collector",
+		where: " in every section it is in",
 	},
 };
 
@@ -40,13 +42,16 @@ const WORDS: Record<
 export function CollectorPanel({
 	kind,
 	sets,
+	unique,
 	className,
 }: {
 	kind: CollectorKind;
 	sets: readonly CollectorSet[];
+	/** Different things owned, when one can be in more than one set. */
+	unique?: number;
 	className?: string;
 }) {
-	const p = collectorProgress(kind, sets);
+	const p = collectorProgress(kind, sets, unique);
 	const w = WORDS[kind];
 	const real = sets.filter((s) => s.total > 0).length;
 	const nextRank = COLLECTOR_RANKS[p.rank + 1];
@@ -79,8 +84,8 @@ export function CollectorPanel({
 				/>
 				<p className="text-muted-foreground text-xs">
 					<Num value={p.unique} /> unique {w.thing} · {p.setsDone} of {real}{" "}
-					{w.sets} complete. Each new {w.thing.slice(0, -1)} is 1 point, each
-					finished {w.set} {COLLECTOR_SET_BONUS[kind]}.
+					{w.sets} complete. Each new {w.thing.slice(0, -1)} is 1 point
+					{w.where}, each finished {w.set} {COLLECTOR_SET_BONUS[kind]}.
 					{nextRank && !p.complete
 						? ` ${nextRank} in ${levelsToRank} ${levelsToRank === 1 ? "level" : "levels"}.`
 						: ""}

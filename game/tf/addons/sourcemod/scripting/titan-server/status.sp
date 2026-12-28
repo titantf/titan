@@ -11,6 +11,11 @@ static int s_iClass[MAXPLAYERS + 1];
 static bool s_bListed[MAXPLAYERS + 1];
 static bool s_bMapEnding;
 static char s_sRoundState[32];
+static bool s_bMapSent;                    // `server.map` of this map went out
+static char s_sMission[PLATFORM_MAX_PATH]; // the mission the website was told last
+
+// titan-mvm puts the file name back within a second when a mission wrote a title over it (#1981).
+#define STATUS_MISSION_SECONDS 2.0
 
 void Status_Init()
 {
@@ -24,6 +29,7 @@ void Status_Init()
 	HookEvent("mvm_wave_complete", Status_OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_failed", Status_OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("mvm_mission_complete", Status_OnRoundEnd, EventHookMode_PostNoCopy);
+	HookEventEx("mvm_reset_stats", Status_OnMissionReset, EventHookMode_PostNoCopy);
 	HookEvent("player_team", Status_OnPlayerTeam);
 	HookEvent("player_spawn", Status_OnPlayerSpawn);
 }
@@ -31,6 +37,7 @@ void Status_Init()
 void Status_OnMapStart()
 {
 	s_bMapEnding = false;
+	s_bMapSent = false;
 	s_sRoundState[0] = '\0';
 	// The MvM popfile and the configs are loaded a moment after OnMapStart.
 	CreateTimer(3.0, Timer_StatusMap, _, TIMER_FLAG_NO_MAPCHANGE);
@@ -45,6 +52,7 @@ void Status_OnMapEnd()
 public Action Timer_StatusMap(Handle timer)
 {
 	Status_SendMap();
+	s_bMapSent = true;
 	Status_SendRound(false);
 	return Plugin_Stop;
 }
@@ -148,6 +156,34 @@ void Status_SetPlayer(JSONObject row, int client)
 
 /* --------------------------------- events ---------------------------------- */
 
+/** `mission` is on its way to the website (`server.map` or a snapshot). */
+void Status_MissionSent(const char[] mission)
+{
+	strcopy(s_sMission, sizeof(s_sMission), mission);
+}
+
+/** The mission was restarted or another one was loaded on this map (at the map start, or by a vote). */
+public void Status_OnMissionReset(Event event, const char[] name, bool dontBroadcast)
+{
+	CreateTimer(STATUS_MISSION_SECONDS, Timer_StatusMission, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+/** `server.round` has no mission in it: a new one goes out with a snapshot. */
+public Action Timer_StatusMission(Handle timer)
+{
+	if (!s_bMapSent)
+	{
+		return Plugin_Stop; // the map's own report is about to name it
+	}
+	char map[PLATFORM_MAX_PATH], mission[PLATFORM_MAX_PATH];
+	Status_GetMapAndMission(map, sizeof(map), mission, sizeof(mission));
+	if (!StrEqual(mission, s_sMission))
+	{
+		Heartbeat_Send();
+	}
+	return Plugin_Stop;
+}
+
 void Status_SendMap()
 {
 	if (!g_bApi)
@@ -156,12 +192,13 @@ void Status_SendMap()
 	}
 	char map[PLATFORM_MAX_PATH], mission[PLATFORM_MAX_PATH];
 	Status_GetMapAndMission(map, sizeof(map), mission, sizeof(mission));
+	Status_MissionSent(mission);
 	JSONObject payload = new JSONObject();
 	payload.SetString("map", map);
 	payload.SetString("mission", mission);
 	payload.SetString("hostname", g_sHostnameNoRegion);
 	payload.SetInt("slots", Status_Slots());
-	payload.SetInt("reserved", Reserved_Slots());
+	payload.SetInt("reserved", Reserved_Kept());
 	payload.SetBool("locked", Status_Locked());
 	payload.SetInt("totalWaves", Server_IsPlayingMvM() ? Server_MvMTotalWaves() : 0);
 	Status_SetVersions(payload);

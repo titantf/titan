@@ -11,7 +11,8 @@
 // it with the exact stats it had on the legend (weapon-pickup.sp, weapon-hold.sp); walking
 // over it does nothing (#1348). A weapon a player let go of (weapon-letgo.sp,
 // #1468) lies here the same way; at most WEAPONDROP_MAX at once (a new one replaces the oldest). A drop nobody takes vanishes after
-// LEGEND_WEAPON_LIFETIME; a round or wave end clears it.
+// LEGEND_WEAPON_LIFETIME, also when the wave or mission is won meanwhile (#3725); a
+// lost wave and any other round end clear it.
 // Server side only: a stock weapon entity with item attributes (tf2attributes,
 // like the legend's own loadout), a prop with the stock model, a tf_glow and
 // an annotation event. No client file or setting is involved.
@@ -50,9 +51,9 @@ void WeaponDrop_Start()
 {
 	// Pre: runs before Fight_OnPlayerDeath clears the legend's slot (g_iBoss[], g_Boss[]).
 	HookEvent("player_death", WeaponDrop_OnPlayerDeath, EventHookMode_Pre);
-	HookEvent("teamplay_round_win", WeaponDrop_OnRoundEnd, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_win", WeaponDrop_OnRoundWin);
 	HookEvent("teamplay_round_start", WeaponDrop_OnRoundEnd, EventHookMode_PostNoCopy);
-	HookEventEx("mvm_wave_complete", WeaponDrop_OnRoundEnd, EventHookMode_PostNoCopy);
+	HookEventEx("mvm_wave_complete", WeaponDrop_OnWaveWon, EventHookMode_PostNoCopy);
 	HookEventEx("mvm_wave_failed", WeaponDrop_OnRoundEnd, EventHookMode_PostNoCopy);
 	RegAdminCmd("sm_legendweapon", WeaponDrop_Command, ADMFLAG_CHEATS,
 		"sm_legendweapon <legend number 1-7> <player>: drop that awake legend's signature weapon in front of the player (a test; no fight, kill or reward)");
@@ -457,6 +458,22 @@ public void WeaponDrop_OnRoundEnd(Event event, const char[] name, bool dontBroad
 {
 	WeaponDrop_ClearAll();
 	RequestFrame(WeaponDrop_LoseFrame);
+}
+
+/** The robot that ended the wave can be the legend: its weapon stays for its normal time. */
+public void WeaponDrop_OnWaveWon(Event event, const char[] name, bool dontBroadcast)
+{
+	RequestFrame(WeaponDrop_LoseFrame);
+}
+
+public void WeaponDrop_OnRoundWin(Event event, const char[] name, bool dontBroadcast)
+{
+	if (GameRules_GetProp("m_bPlayingMannVsMachine") != 0 && event.GetInt("team") == view_as<int>(TFTeam_Red))
+	{
+		WeaponDrop_OnWaveWon(event, name, dontBroadcast); // a won mission
+		return;
+	}
+	WeaponDrop_OnRoundEnd(event, name, dontBroadcast);
 }
 
 public void WeaponDrop_LoseFrame(any data)

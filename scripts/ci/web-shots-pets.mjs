@@ -47,6 +47,7 @@ export const LOOK = {
 	parents: [],
 	size: 100,
 	skin: 0,
+	stats: { attack: 62, defence: 55, health: 71 },
 	title: "",
 };
 const PETS = {

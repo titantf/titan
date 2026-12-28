@@ -51,6 +51,33 @@ fn the_stub_of_a_minimized_window_is_never_its_size() {
 }
 
 #[test]
+fn a_place_on_no_monitor_is_not_used() {
+    let screen = |x, y, width, height| (PhysicalPosition::new(x, y), PhysicalSize::new(width, height));
+    let at = |x, y| Frame {
+        rect: Some((PhysicalSize::new(1180, 760), PhysicalPosition::new(x, y))),
+        maximized: false,
+    };
+    let laptop = screen(0, 0, 1920, 1080);
+    let right = screen(1920, 0, 2560, 1440);
+    let left = screen(-1920, 200, 1920, 1080);
+
+    let second = at(2400, 300);
+    assert_eq!(second.reachable(&[laptop, right]), second.rect);
+    assert_eq!(second.reachable(&[laptop]), None, "unplugged");
+    assert_eq!(at(-1500, 400).reachable(&[laptop, left]), at(-1500, 400).rect);
+    assert_eq!(at(-1500, 400).reachable(&[laptop]), None);
+
+    for (x, y) in [(-7, -7), (1700, 100), (-900, 100), (100, 1000)] {
+        assert_eq!(at(x, y).reachable(&[laptop]), at(x, y).rect, "{x}, {y}: partly off the edge");
+    }
+    for (x, y) in [(1900, 100), (-1170, 100), (100, 1075), (100, -700)] {
+        assert_eq!(at(x, y).reachable(&[laptop]), None, "{x}, {y}: no title bar to move it by");
+    }
+    assert_eq!(second.reachable(&[]), second.rect, "no answer about the monitors");
+    assert_eq!(Frame::default().reachable(&[laptop]), None);
+}
+
+#[test]
 fn the_window_goes_once_the_game_has_the_focus() {
     let mut game = Game::default();
     assert!(!game.tick(Some(true), false, Some(SHOWN)), "the player just pressed Play");

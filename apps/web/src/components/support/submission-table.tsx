@@ -12,7 +12,33 @@ import Link from "next/link";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { TicketStatusBadge } from "./status-badge";
 
-/** "My Reports" / "My Applications" / "My Sponsorships" (ID links to the ticket). */
+/** What the row is, and the way to its ticket. */
+function TypeCell({ item: r }: { item: SubmissionRow }) {
+	return (
+		<TableCell className="relative w-full max-w-0">
+			{r.ticketNumber ? (
+				// On a phone the whole cell opens the ticket.
+				<Link
+					className="block truncate font-medium hover:underline max-sm:whitespace-normal max-sm:break-words max-sm:after:absolute max-sm:after:inset-0"
+					href={`/tickets/${r.ticketNumber}` as Route}
+				>
+					{r.type}
+				</Link>
+			) : (
+				<span className="block truncate max-sm:whitespace-normal max-sm:break-words">
+					{r.type}
+				</span>
+			)}
+			{/* Phones have no Date column: the date gets its own line. */}
+			<ViewerDate
+				at={r.createdAt}
+				className="block text-muted-foreground text-xs sm:hidden"
+			/>
+		</TableCell>
+	);
+}
+
+/** "My Reports" / "My Applications" / "My Sponsorships". */
 export function SubmissionTable({
 	items,
 	empty,
@@ -41,21 +67,10 @@ export function SubmissionTable({
 				<TableBody>
 					{items.map((r) => (
 						<TableRow key={r.id}>
-							<TableCell className="text-xs tabular-nums">
-								{r.ticketNumber ? (
-									<Link
-										className="hover:underline"
-										href={`/tickets/${r.ticketNumber}` as Route}
-									>
-										#{r.ticketNumber}
-									</Link>
-								) : (
-									"—"
-								)}
+							<TableCell className="text-muted-foreground text-xs tabular-nums">
+								{r.ticketNumber ? `#${r.ticketNumber}` : "—"}
 							</TableCell>
-							<TableCell className="w-full max-w-0 truncate max-sm:whitespace-normal">
-								{r.type}
-							</TableCell>
+							<TypeCell item={r} />
 							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
 								<ViewerDate at={r.createdAt} />
 							</TableCell>

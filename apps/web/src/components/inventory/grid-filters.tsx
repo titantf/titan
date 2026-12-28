@@ -7,6 +7,7 @@ import {
 	kindsOfType,
 } from "@hype/contracts/item-type-filter";
 import { qualityColor } from "@hype/contracts/items";
+import { PET_ITEM_TYPE } from "@hype/contracts/pets";
 import { PET_GENDER_LABELS, type PetGender } from "@hype/contracts/pets/gender";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
@@ -25,7 +26,7 @@ import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
 
 import { ANY, type GridFilters } from "./category-url";
-import { INVENTORY_ORDERS } from "./constants";
+import { INVENTORY_ORDERS, STRONGEST_PETS } from "./constants";
 import { useGroupItems, writeGroupItems } from "./group-items";
 import { countedCategories } from "./type-counts";
 import type { InventoryFacets } from "./types";
@@ -33,6 +34,13 @@ import type { InventoryFacets } from "./types";
 const SORTS = sortList(
 	INVENTORY_ORDERS.map(([value, label]) => ({ label, value: String(value) }))
 );
+
+/** The sorts there is a use for: the one for pets needs a pet. */
+const sortsFor = (facets: InventoryFacets | undefined, order: number) =>
+	order === STRONGEST_PETS ||
+	facets?.types.some(({ value }) => value === PET_ITEM_TYPE)
+		? SORTS.options
+		: SORTS.options.filter((value) => value !== String(STRONGEST_PETS));
 
 const BOOK_NAMES: Record<string, string> = {
 	in: "In your book",
@@ -311,7 +319,7 @@ export function InventoryFilters({
 									])
 								),
 								onChange: (order) => onChange({ order: Number(order) }),
-								options: SORTS.options,
+								options: sortsFor(facets, filters.order),
 								value: String(filters.order),
 							}
 						: undefined

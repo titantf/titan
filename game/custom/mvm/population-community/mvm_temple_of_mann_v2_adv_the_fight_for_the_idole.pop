@@ -547,7 +547,7 @@ population
 		WaveSpawn
 		{
 			Name	Wave_2_Last
-			WaitForAllDead	Wave_2_Round_5_2
+			WaitForAllDead	Wave_2_Round_4
 			TotalCurrency	1000
 			TotalCount	8
 			MaxActive	8

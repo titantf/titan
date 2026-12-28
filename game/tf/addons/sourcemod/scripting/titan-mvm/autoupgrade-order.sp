@@ -3,8 +3,9 @@
 // Titan's plan of a class (autoupgrade-plans.sp) says what is bought first. A player can change that per
 // class, with !upgradeorder (autoupgrade-order-menu.sp) or on the website: which of weapons, body and
 // canteen comes first, and up to 10 upgrades that are bought before the others. The choice is the account
-// setting mvmUpgradeOrder (autoupgrade-order-pure.sp has its form). While titan-api's settings lack the
-// key, the order is kept until the player leaves.
+// setting mvmUpgradeOrder (autoupgrade-order-pure.sp has its form). While titan-api does not have the
+// player's settings, or they lack the key, the order is kept until the player leaves; once they are there,
+// the classes changed until then go to the setting.
 //
 // The player's order is the same plan in another order, so nothing drops out of it. What the player put
 // first is also paid first: a picked upgrade that costs more than the cash holds back the steps after it,
@@ -15,6 +16,7 @@
 //
 // Log line (grep "autoupgrade:"):
 //   autoupgrade: <steamid> <class> order is now "<entry>" (kept in setting|session), "" is Titan's order
+//   autoupgrade: <steamid> order chosen before the settings were there is saved now: "<setting>"
 
 #include "autoupgrade-order-pure.sp"
 #include "autoupgrade-order-steps.sp"
@@ -22,6 +24,7 @@
 #define AUTO_ORDER_SETTING "mvmUpgradeOrder"
 
 static char s_sOrderSession[MAXPLAYERS + 1][AUTO_ORDER_LEN];
+static int s_iOrderPending[MAXPLAYERS + 1];                    // bits (1 << class): changed in the session's order only
 static char s_sOrderEntry[MAXPLAYERS + 1][AUTO_ORDER_ENTRY];   // what s_hOrderPlan is made of
 static int s_iOrderClass[MAXPLAYERS + 1];
 static ArrayList s_hOrderPlan[MAXPLAYERS + 1];                  // AutoStep, null until it is needed
@@ -30,15 +33,39 @@ static ArrayList s_hOrderPlan[MAXPLAYERS + 1];                  // AutoStep, nul
 void AutoOrder_Forget(int client)
 {
 	s_sOrderSession[client][0] = '\0';
+	s_iOrderPending[client] = 0;
 	s_sOrderEntry[client][0] = '\0';
 	s_iOrderClass[client] = 0;
 	delete s_hOrderPlan[client];
 }
 
+/** What was chosen before titan-api had the player's settings goes there once it does. From autoupgrade.sp every second. */
+void AutoOrder_Move(int client)
+{
+	char text[AUTO_ORDER_LEN], steamid[32];
+	if (s_iOrderPending[client] == 0 || !AutoOrder_Setting(client, text, sizeof(text)))
+	{
+		return;
+	}
+	AutoOrder_Merge(text, sizeof(text), s_sOrderSession[client], s_iOrderPending[client]);
+	s_iOrderPending[client] = 0;
+	s_sOrderSession[client][0] = '\0';
+	TitanAPI_SetSettingString(client, AUTO_ORDER_SETTING, text);
+	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
+	LogMessage("autoupgrade: %s order chosen before the settings were there is saved now: \"%s\"", steamid, text);
+}
+
+/** The account setting. False while titan-api does not have it. */
+static bool AutoOrder_Setting(int client, char[] text, int size)
+{
+	return g_bApi && TitanAPI_IsPlayerLoaded(client) && TitanAPI_GetSettingString(client, AUTO_ORDER_SETTING, text, size);
+}
+
 /** The order of all classes as stored. True when it is the account setting, false when it is this session's. */
 bool AutoOrder_Text(int client, char[] text, int size)
 {
-	if (g_bApi && TitanAPI_IsPlayerLoaded(client) && TitanAPI_GetSettingString(client, AUTO_ORDER_SETTING, text, size))
+	AutoOrder_Move(client);
+	if (AutoOrder_Setting(client, text, size))
 	{
 		return true;
 	}
@@ -70,6 +97,7 @@ void AutoOrder_Save(int client, int class, AutoOrder order)
 	{
 		// Not sent to titan-api: an API without the key would drop it with the rest of the patch.
 		strcopy(s_sOrderSession[client], sizeof(s_sOrderSession[]), text);
+		s_iOrderPending[client] |= 1 << class;
 	}
 	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
 	LogMessage("autoupgrade: %s %s order is now \"%s\" (kept in %s)", steamid, g_AutoClassNames[class], entry, setting ? "setting" : "session");

@@ -97,7 +97,7 @@ This is what each action pays before your boosts:
 | Mission completed | 2,000 |
 
 - A round shorter than **60 seconds** pays no XP for the round. Neither does a win against an empty
-  team, except in Slender Fortress.
+  team, except in Slender Fortress and in zombie modes, where the last human joins the zombies.
 - The XP for completed missions stops at **16,000 XP a day** (UTC), which is 8 full missions. Waves, kills
   and tanks keep paying after that.
 - In MvM Fast mode (`!fastmode`) waves and missions pay **half**: 100 XP for a completed wave, 50 XP
@@ -206,13 +206,15 @@ A mission whose robots drop no money has no grade.
   wave, with the best runs and your own best time.
 - Only the robots' money counts for the grade. Cash Packs and other extra credits don't raise it.
 - You get the bonus if you played in at least half of the waves, for up to **8 missions a day**
-  (UTC). Your [boosts](#boosts) count for it.
+  (UTC). Your [boosts](#boosts) count for it. A run that gets its stars later, because the mission
+  had no star times yet, is paid then, without boosts other than a rebirth.
 - [Unranked runs](/docs/community/leaderboards#ranked-unranked-and-invalid-runs) get stars and a
   grade, but no bonus. Invalid runs get only a grade.
-- Each bonus also comes with a 1 in 4 chance of a [blueprint](/docs/economy/inventory#blueprints).
+- Each bonus also comes with a 1 in 4 chance of a [blueprint](/docs/economy/inventory#blueprints), and
+  a chance of art and a Pet Egg. That is also so for a bonus that is paid later.
 - A mission whose robots ask for a 5-star time under **3 minutes** is too short for rewards. It pays
-  **10%** of the XP for the mission and its rating, and no blueprints, record rewards, chests or
-  places of the week. Its times and stars still count on the boards. How fast you finish a mission
+  **10%** of the XP for the mission and its rating, and no blueprints, art, Pet Eggs, record
+  rewards, chests or places of the week. Its times and stars still count on the boards. How fast you finish a mission
   never changes this.
 - The XP for the mission itself also has a daily limit: **16,000 XP** (UTC), before boosts. That is
   8 whole missions. When it is used up, the game tells you after the mission.
@@ -223,7 +225,7 @@ A mission whose robots drop no money has no grade.
 
 A [ranked](/docs/community/leaderboards#ranked-unranked-and-invalid-runs) run pays more
 on top of the 2,000 XP for the mission and its rating. The page of a mission lists its rewards and
-the stars you still miss.
+the star chests you still miss.
 
 | What you did | You get |
 | --- | --- |
@@ -353,9 +355,9 @@ name gets the `AFK | ` tag, and your next input clears it.
 | You kill an AFK player, or assist on the kill | **0 XP**. The kill or assist still counts in your stats, contracts and achievements |
 
 In Mann vs. Machine your AFK time starts at your last input, once there was none for 30 seconds, and a
-wave counts only the seconds you are alive in the fight. Breaks, dead time and the first 15 seconds
-after you join don't count. If you leave and come back during the same wave, your time from before still
-counts. Playing from one spot is not AFK: an Engineer at a sentry, a Medic who
+wave counts only the seconds you are alive in the fight or watch it from the spectators, which counts as
+AFK time. Breaks, dead time and the first 15 seconds after you join don't count. If you leave and come
+back during the same wave, your time and stats from before still count. Playing from one spot is not AFK: an Engineer at a sentry, a Medic who
 holds the beam or a Sniper who looks around still gives input. Chat tells you when a wave or a mission
 does not count for you, and why.
 

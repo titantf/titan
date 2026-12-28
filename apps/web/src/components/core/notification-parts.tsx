@@ -7,6 +7,7 @@ import { type ReactNode, useState } from "react";
 import { withCurrency } from "@/components/core/currency-amount";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useOpenHref } from "@/hooks/use-feature-switches";
+import { followOnPage } from "@/lib/follow-on-page";
 import type { NotificationEntry } from "./notification-groups";
 import { NotificationQuote } from "./notification-quote";
 import { notificationText } from "./notification-text";
@@ -84,7 +85,10 @@ function Part({
 		<Link
 			className={PART}
 			href={href as Route}
-			onClick={onOpen}
+			onClick={(event) => {
+				followOnPage(event, href);
+				onOpen();
+			}}
 			prefetch={false}
 		>
 			{body}

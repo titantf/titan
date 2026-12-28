@@ -30,8 +30,12 @@ describe("contracts", () => {
 		expect(fn(actions, "Actions_ShowTaken")).toMatch(
 			/MenuSource_None\)\s*\{\s*Actions_OpenHeld\(client, runId\);/u
 		);
+		// On key 7 of a panel: 1 to 6 are weapon keys.
 		expect(fn(actions, "Actions_OnCompleted")).toContain(
-			"Actions_OpenHeld(client, runId);"
+			"Actions_ShowDone(client, runId, name);"
+		);
+		expect(fn(turnin, "Actions_DoneHandler")).toContain(
+			"Actions_OpenHeld(client, s_sDoneRun[client]);"
 		);
 	});
 
@@ -131,6 +135,13 @@ describe("MvM and raids", () => {
 		const handler = fn(records, "Menu_RecordsMission");
 		expect(handler).toContain("Records_OtherTeam(client)");
 		expect(handler).toContain("Records_OtherGroup(client)");
+	});
+
+	test("the raid line waits until a player is in the game (#4046)", () => {
+		const raids = read("titan-legends/raids.sp");
+		expect(raids).toContain('HookEvent("player_spawn", Raids_OnPlayerSpawn);');
+		expect(fn(raids, "Raids_Tell")).toContain("GetClientTeam(client) <= 0");
+		expect(fn(raids, "Raids_Update")).not.toContain("is on this server");
 	});
 
 	test("a raid with nothing to join can not be picked", () => {

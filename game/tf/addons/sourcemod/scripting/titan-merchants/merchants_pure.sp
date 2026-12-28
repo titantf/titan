@@ -50,29 +50,6 @@ bool Merchants_Aims(const float feet[3], const float angles[3], const float him[
 	return GetVectorDotProduct(look, way) >= MERCHANT_AIM;
 }
 
-/** How far `at` is from the straight line between `a` and `b`. */
-float Merchants_LineDistance(const float at[3], const float a[3], const float b[3])
-{
-	float along[3], to[3], close[3];
-	SubtractVectors(b, a, along);
-	SubtractVectors(at, a, to);
-	float length = GetVectorDotProduct(along, along);
-	float share = length > 0.0 ? GetVectorDotProduct(to, along) / length : 0.0;
-	if (share < 0.0)
-	{
-		share = 0.0;
-	}
-	if (share > 1.0)
-	{
-		share = 1.0;
-	}
-	for (int i = 0; i < 3; i++)
-	{
-		close[i] = a[i] + along[i] * share;
-	}
-	return GetVectorDistance(at, close);
-}
-
 /**
  * One more poke, `since` seconds after the last one. True when it is the last
  * of a row: his easter egg turns on, or off again.

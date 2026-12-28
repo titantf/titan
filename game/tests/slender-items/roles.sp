@@ -27,18 +27,48 @@ void Role(int client, const char[] role)
 			ChangeClientTeam(client, 1); // as titan-players does with somebody of the round who is AFK
 		}
 	}
-	else if (StrEqual(role, "proxy"))
+	else if (StrEqual(role, "deathcam"))
 	{
-		int boss = SF2_AddBoss(BOSS, BOSS_STAYS_AWAY, false, false);
+		int boss = AddBoss(BOSS_CAMERA);
 		if (boss == -1)
 		{
-			Result(false, "the mode has no boss %s", BOSS);
+			return;
+		}
+		KeepAlone(boss);
+		float at[3];
+		GetClientAbsOrigin(client, at);
+		at[0] += 60.0;
+		SF2_ClientStartDeathCam(client, boss, at, false);
+		Result(SF2_IsClientInDeathCam(client), "%N is in the death cam", client);
+	}
+	else if (StrEqual(role, "proxy"))
+	{
+		int boss = AddBoss(BOSS);
+		if (boss == -1)
+		{
 			return;
 		}
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
 		SF2_ClientForceProxy(client, SF2_BossIndexToBossID(boss), pos, -1);
-		SF2_SetBossFlags(boss, SF2_GetBossFlags(boss) & ~(BOSS_PROXIES | BOSS_COPIES));
-		// or the mode makes a proxy of everybody who is caught or waits, and copies of the boss that kill the people
+		KeepAlone(boss); // after it: the mode makes no proxy for a boss without that flag
 	}
+}
+
+/** A boss that never comes out, or -1. */
+static int AddBoss(const char[] profile)
+{
+	int boss = SF2_AddBoss(profile, BOSS_STAYS_AWAY, false, false);
+	if (boss == -1)
+	{
+		Result(false, "the mode has no boss %s", profile);
+		return -1;
+	}
+	return boss;
+}
+
+/** Or the mode makes a proxy of everybody who is caught or waits, and copies of the boss that kill the people. */
+static void KeepAlone(int boss)
+{
+	SF2_SetBossFlags(boss, SF2_GetBossFlags(boss) & ~(BOSS_PROXIES | BOSS_COPIES));
 }

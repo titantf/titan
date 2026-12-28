@@ -8,10 +8,7 @@ import {
 	type MissionCheck,
 	type MissionNeedsFixes,
 } from "@hype/contracts/mission-submissions";
-import {
-	checkMission,
-	usesNonStockKeys,
-} from "@hype/contracts/mvm/mission-checks";
+import { checkMission } from "@hype/contracts/mvm/mission-checks";
 import { missionSafetyChecks } from "@hype/contracts/mvm/mission-safety";
 import { importPop } from "@hype/contracts/mvm/pop-import";
 import type { NewServerMission } from "@hype/contracts/staff-mission-pools";
@@ -84,12 +81,7 @@ export function checkedMission(
 	if (errors.length > 0) {
 		throw needsFixes(file, errors);
 	}
-	const base = missionOf(map, name, text);
-	return {
-		...base,
-		needsRafmod:
-			base.needsRafmod || mission.needsRafmod || usesNonStockKeys(mission),
-	};
+	return missionOf(map, name, text);
 }
 
 /** Checks the file, stores the mission and switches it on in the pools. */

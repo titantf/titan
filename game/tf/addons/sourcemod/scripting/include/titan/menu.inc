@@ -120,6 +120,24 @@ stock void TitanMenu_SetTitle(Menu menu, const char[] path, const char[] subtitl
 	Titan_MenuTitle(menu, "%s", title);
 }
 
+/** Blank keys in front of a menu that opens by itself. */
+#define TITAN_MENU_OFF_KEYS 6
+
+/**
+ * For a menu that opens by itself: call it before the first item, which gets
+ * key 7, because 1 to 6 are weapon keys. Room for three items (7, 8 and 9)
+ * above "0. Exit"; set ExitButton to false after this call.
+ */
+stock void Titan_MenuOffWeapons(Menu menu)
+{
+	for (int key = 0; key < TITAN_MENU_OFF_KEYS; key++)
+	{
+		menu.AddItem("", " ", ITEMDRAW_NOTEXT | ITEMDRAW_DISABLED);
+	}
+	menu.Pagination = MENU_NO_PAGINATION;
+	menu.ExitButton = true; // the line above took it away
+}
+
 /**
  * A one-screen page: the shared header with "Page n of m" as its subtitle
  * when there is more than one page. Draw text and up to TITAN_MENU_PAGE_ITEMS

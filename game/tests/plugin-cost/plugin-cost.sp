@@ -6,7 +6,8 @@
 // For game/tests/plugin-cost.sh: says every second who plays, starts the MvM wave with only bots on RED (as
 // mvm-invalid-test.sp does), and puts a Slender Fortress boss that is in the round but not on the map near a player:
 // bots collect no pages, which is what brings a boss out. In the MvM case the bomb goes back every 40 s: the robots go
-// for it and fight, and the wave is never lost.
+// for it and fight, and the wave is never lost. After pc_rounds BLU wins each Slender Fortress round ROUND_SECONDS after it
+// begins, so that one round start follows the other.
 
 native bool SF2_IsRunning();
 native int SF2_GetRoundState();
@@ -17,8 +18,11 @@ native int SF2_BossIndexToEntIndex(int bossIndex);
 native void SF2_SpawnBoss(int bossIndex, const float position[3]);
 
 #define SF2_ACTIVE 3 // SF2RoundState_Active
+#define ROUND_SECONDS 12
 
 bool g_bWave;
+bool g_bRounds;
+int g_iActive;
 int g_iWait;
 int g_iDeaths;
 int g_iBombTicks;
@@ -41,6 +45,7 @@ public void OnPluginStart()
 {
 	RegServerCmd("pc_wave", Command_Wave);
 	RegServerCmd("pc_say", Command_Say);
+	RegServerCmd("pc_rounds", Command_Rounds);
 	HookEvent("player_death", Event_Death);
 }
 
@@ -59,6 +64,27 @@ Action Command_Wave(int args)
 	g_bWave = true;
 	g_iWait = 0;
 	return Plugin_Handled;
+}
+
+Action Command_Rounds(int args)
+{
+	g_bRounds = true;
+	return Plugin_Handled;
+}
+
+// As ForceTeamWin of Slender Fortress does it.
+void EndRound()
+{
+	int master = FindEntityByClassname(-1, "team_control_point_master");
+	if (master == -1)
+	{
+		master = CreateEntityByName("team_control_point_master");
+		DispatchSpawn(master);
+		AcceptEntityInput(master, "Enable");
+	}
+	SetVariantInt(3);
+	AcceptEntityInput(master, "SetWinner");
+	PrintToServer("PC the round is ended");
 }
 
 Action Command_Say(int args)
@@ -189,6 +215,12 @@ Action Tick(Handle timer)
 	{
 		on = SF2_GetRoundState() == SF2_ACTIVE;
 		bosses = on ? Bosses() : 0;
+		g_iActive = on ? g_iActive + 1 : 0;
+		if (g_bRounds && g_iActive >= ROUND_SECONDS)
+		{
+			g_iActive = 0;
+			EndRound();
+		}
 	}
 	else if (g_bWave)
 	{

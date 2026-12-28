@@ -31,8 +31,11 @@
  * their own (#1430): `--frame-fx` is drawn over the fade, and the rule moves
  * between `--rule-a` and `--rule-b`. An effect that stands still is soft on
  * every side: no stripes and no edge that looks like a stuck reflection
- * (#1612). `--q` is the quality colour (itemFrame()
- * in components/items/item-image.tsx). A tile takes the old corner, 15px on
+ * (#1612). A rule never changes its own colour: the next colour lies over it
+ * and fades in and out, which the graphics card does alone. A colour that
+ * changes made the browser work out and draw 48 rare tiles again on every
+ * frame (#1459). `--q` is the quality colour (itemFrame() in
+ * components/items/item-image.tsx). A tile takes the old corner, 15px on
  * its 93px tile; a card that names its own `rounded-*` keeps that.
  */
 @layer components {
@@ -70,9 +73,6 @@
 		filter: drop-shadow(0 0 2px rgb(255 255 255 / 0.7))
 			drop-shadow(0 0 6px rgb(255 255 255 / 0.35));
 	}
-	.item-frame[data-quality="mythic"] {
-		animation: item-frame-mythic 6s infinite;
-	}
 	.item-frame:is(
 		[data-quality="holy"],
 		[data-quality="divine"],
@@ -85,7 +85,54 @@
 		[data-quality="titanium"]
 	) {
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--q) 40%, transparent);
+		position: relative;
+		overflow-clip-margin: border-box;
+		border-bottom-color: var(--rule-a);
+	}
+	/*
+	 * The rule's other colour, a layer of its own over the rule. A tile cuts off
+	 * what leaves it, and the rule is its border: it is cut at the outside of
+	 * that border. A browser that cannot do that shows a rule that stands still.
+	 * An Unusual copy has its own light, so its rule stands still too.
+	 */
+	.item-frame.overflow-hidden {
+		overflow: clip !important;
+	}
+	.item-frame:not([data-unusual]):is(
+		[data-quality="mythic"],
+		[data-quality="holy"],
+		[data-quality="divine"],
+		[data-quality="grand"],
+		[data-quality="sacred"],
+		[data-quality="exotic"],
+		[data-quality="corrupted"],
+		[data-quality="lost"],
+		[data-quality="iconic"],
+		[data-quality="titanium"]
+	)::after,
+	.item-frame:not([data-unusual])[data-quality="mythic"]::before {
+		position: absolute;
+		inset: 0 0 -2px;
+		pointer-events: none;
+		content: "";
+		border-bottom: 2px solid var(--rule-b);
+		border-radius: inherit;
+		opacity: 0;
 		animation: item-frame-rule 5s ease-in-out infinite;
+	}
+	/* Pink, then yellow over it, then blue over that. */
+	.item-frame[data-quality="mythic"] {
+		position: relative;
+		overflow-clip-margin: border-box;
+		border-bottom-color: #ff66d9;
+	}
+	.item-frame:not([data-unusual])[data-quality="mythic"]::before {
+		--rule-b: #ffff33;
+		animation: item-frame-mythic-2 6s linear infinite;
+	}
+	.item-frame:not([data-unusual])[data-quality="mythic"]::after {
+		--rule-b: #33ccff;
+		animation: item-frame-mythic-3 6s linear infinite;
 	}
 	/* A halo of light from above. */
 	.item-frame[data-quality="holy"] {
@@ -283,61 +330,73 @@
 		}
 	}
 	@keyframes item-frame-rule {
-		0%,
-		100% {
-			border-bottom-color: var(--rule-a);
-		}
 		50% {
-			border-bottom-color: var(--rule-b);
+			opacity: 1;
 		}
 	}
-	@keyframes item-frame-mythic {
-		0%,
-		100% {
-			border-bottom-color: #ff66d9;
+	@keyframes item-frame-mythic-2 {
+		33%,
+		66% {
+			opacity: 1;
 		}
+		67% {
+			opacity: 0;
+		}
+	}
+	@keyframes item-frame-mythic-3 {
 		33% {
-			border-bottom-color: #ffff33;
+			opacity: 0;
 		}
 		66% {
-			border-bottom-color: #33ccff;
+			opacity: 1;
 		}
 	}
 	/*
 	 * An Unusual copy (#1449, #1724): TF2's Unusual purple all round, inside the
-	 * rarity's own colours, with a slow light that passes and rests. The same
-	 * border goes round the picture on the item card (item-preview.css). It
+	 * rarity's own colours, with a slow light that comes up in it and rests. The
+	 * same border goes round the picture on the item card (item-preview.css). It
 	 * stands still with reduced motion and in low performance mode (lite.css).
 	 */
 	:is(.item-frame, .item-tip-art)[data-unusual] {
 		position: relative;
 		isolation: isolate;
 	}
-	:is(.item-frame, .item-tip-art)[data-unusual]::after {
+	:is(.item-frame, .item-tip-art)[data-unusual]::after,
+	:is(.item-frame, .item-tip-art)[data-unusual]:not(
+		[data-quality="titanium"]
+	)::before {
 		position: absolute;
 		inset: 0;
-		padding: 2px;
 		pointer-events: none;
 		content: "";
-		background:
-			linear-gradient(115deg, #8650ac 40%, #d9b8f0 50%, #8650ac 60%) 0 0 / 300%
-			100%;
+		border: 2px solid #8650ac;
 		border-radius: inherit;
-		mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
-		mask-clip: content-box, border-box;
-		mask-composite: exclude;
-		animation: item-frame-unusual 7s linear infinite;
+	}
+	/* The light. A Titanium copy has the light of its steel instead. */
+	:is(.item-frame, .item-tip-art)[data-unusual]:not(
+		[data-quality="titanium"]
+	)::before {
+		z-index: 1;
+		border-color: #d9b8f0;
+		opacity: 0;
+		mask-image: linear-gradient(
+			115deg,
+			transparent 20%,
+			#000 50%,
+			transparent 80%
+		);
+		animation: item-frame-unusual 7s ease-in-out infinite;
 	}
 	.item-tip-art[data-unusual] {
 		border-radius: 16px;
 	}
 	@keyframes item-frame-unusual {
-		0% {
-			background-position: 100% 0;
+		30% {
+			opacity: 1;
 		}
 		60%,
 		100% {
-			background-position: 0 0;
+			opacity: 0;
 		}
 	}
 	/*
@@ -383,11 +442,10 @@
 		.shiny-mark::before {
 			animation: none;
 		}
-		.item-frame[data-quality] {
-			animation: none;
-		}
-		:is(.item-frame, .item-tip-art)[data-unusual]::after {
-			animation: none;
+		.item-frame[data-quality]::before,
+		.item-frame[data-quality]::after,
+		.item-tip-art[data-unusual]::before {
+			animation: none !important;
 		}
 		.item-frame:hover :is(img, [data-coin] canvas) {
 			transform: none;

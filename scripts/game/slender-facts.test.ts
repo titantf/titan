@@ -7,6 +7,8 @@ import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const MISSIONS = "game/tf/addons/sourcemod/scripting/titan-missions";
+const SLENDER_MAP =
+	"game/tf/addons/sourcemod/scripting/include/titan/slender-map.inc";
 const PACKS_CFG = "game/tf/addons/sourcemod/configs/sf2/profiles_packs.cfg";
 
 const COMMENT_LINES = /^\s*\/\/.*$/gm;
@@ -30,16 +32,18 @@ describe("goal contracts in Slender Fortress", () => {
 	test("pages need more than one a round, an escape needs an exit", () => {
 		const body = read(`${MISSIONS}/slender.sp`).match(SLENDER_FITS)?.[1] ?? "";
 		expect(body).toContain("TitanSlender_GoalCode(code)");
+		expect(body).toContain("bool escape = TitanSlender_MapGoals(pages);");
 		expect(body).toContain("return pageGoal ? pages > 1 : escape;");
 		// What SF2 reads for them (InitializeMapEntities in the fork's sf2.sp): new maps have
 		// sf2_gamerules, older ones name their info_targets.
+		const map = read(SLENDER_MAP);
 		for (const name of [
 			"sf2_iMaxPages",
 			"sf2_bEscapeToWin",
 			"sf2_maxpages_",
 			"sf2_logic_escape",
 		]) {
-			expect(body).toContain(`"${name}"`);
+			expect(map).toContain(`"${name}"`);
 		}
 	});
 });

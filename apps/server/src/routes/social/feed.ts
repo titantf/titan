@@ -423,7 +423,6 @@ export const feedRoutes = new Hono<AppEnv>()
 	.post(
 		"/preview",
 		rateLimit({
-			by: "ip",
 			key: "social.preview",
 			max: 60,
 			store: "memory",

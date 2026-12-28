@@ -42,13 +42,7 @@ export const bootstrapRoutes = new Hono<GameEnv>()
 		describe({ summary: "Server configuration and catalogs (ETag/304)" }),
 		perServerLimit("game.bootstrap", 60),
 		async (c) => {
-			const log = c.get("log");
-			const { body, etag } = await buildBootstrap(gameServer(c), {
-				log: (message, error) =>
-					log.error(error instanceof Error ? error : new Error(message), {
-						message,
-					}),
-			});
+			const { body, etag } = await buildBootstrap(gameServer(c));
 			if (etag) {
 				c.header("ETag", etag);
 				c.header("Cache-Control", "no-cache");

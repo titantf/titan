@@ -1291,23 +1291,26 @@ population
 			WaitBeforeStarting	16
 			WaitBetweenSpawns	10
 			Where	spawnbot_front
-			TFBot
+			Squad
 			{
-				Template	T_TFBot_Giant_ZombieSoldier_Spitter
-				Tag	"bot_squad_member"
-				Tag "nav_avoid_pit"
-			}
-			TFBot
-			{
-				Template	T_TFBot_ZombieDemoman_PukeBomb
-				Tag	"bot_squad_member"
-				Tag "nav_avoid_pit"
-			}
-			TFBot
-			{
-				Template	T_TFBot_ZombieDemoman_PukeBomb
-				Tag	"bot_squad_member"
-				Tag "nav_avoid_pit"
+				TFBot
+				{
+					Template	T_TFBot_Giant_ZombieSoldier_Spitter
+					Tag	"bot_squad_member"
+					Tag "nav_avoid_pit"
+				}
+				TFBot
+				{
+					Template	T_TFBot_ZombieDemoman_PukeBomb
+					Tag	"bot_squad_member"
+					Tag "nav_avoid_pit"
+				}
+				TFBot
+				{
+					Template	T_TFBot_ZombieDemoman_PukeBomb
+					Tag	"bot_squad_member"
+					Tag "nav_avoid_pit"
+				}
 			}
 		}
 		WaveSpawn

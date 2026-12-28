@@ -9,6 +9,8 @@
 #define KEY_LEN 128
 #define BACKOFF_CAP_SECONDS 60
 #define SERVER_ERROR_WAIT_CAP 5
+#define MISSING_WAIT_SECONDS 20
+#define MISSING_WAIT_CAP 160
 
 /* -------------------------------- grammars --------------------------------- */
 
@@ -145,6 +147,64 @@ void SanitizeRemoteText(char[] text, int maxlen)
 	text[out] = '\0';
 }
 
+/* --------------------------------- lists ---------------------------------- */
+
+/** Append `item` to the comma-separated `list`. */
+void ListAppend(char[] list, int maxlen, const char[] item)
+{
+	if (list[0] != '\0')
+	{
+		StrCat(list, maxlen, ",");
+	}
+	StrCat(list, maxlen, item);
+}
+
+/** Where `item` starts in the comma-separated `list`, -1 when it is not there. Part of a longer name does not count. */
+int ListFind(const char[] list, const char[] item)
+{
+	int len = strlen(item);
+	int from = 0;
+	while (len > 0)
+	{
+		int at = StrContains(list[from], item);
+		if (at == -1)
+		{
+			return -1;
+		}
+		at += from;
+		if ((at == 0 || list[at - 1] == ',') && (list[at + len] == ',' || list[at + len] == '\0'))
+		{
+			return at;
+		}
+		from = at + 1;
+	}
+	return -1;
+}
+
+/** Take `item` out of the comma-separated `list`. */
+void ListRemove(char[] list, const char[] item)
+{
+	int at = ListFind(list, item);
+	if (at == -1)
+	{
+		return;
+	}
+	int next = at + strlen(item);
+	if (list[next] == ',')
+	{
+		next++;
+	}
+	else if (at > 0)
+	{
+		at--; // the last one: the comma before it goes too
+	}
+	while (list[next] != '\0')
+	{
+		list[at++] = list[next++];
+	}
+	list[at] = '\0';
+}
+
 /* --------------------------------- retry ---------------------------------- */
 
 /** Upper bound of the full-jitter backoff: min(cap, 2^attempts) seconds. */
@@ -166,6 +226,22 @@ int BackoffCeiling(int attempts)
 int BackoffSeconds(int attempts)
 {
 	return GetRandomInt(0, BackoffCeiling(attempts));
+}
+
+/**
+ * Seconds until a part (section) that was missing in a snapshot answer is asked
+ * for again after `tries` tries (#3454): about 20, the time of a check for news,
+ * then 40, 80 and at most 160, each a quarter more or less, so that the players
+ * of one slow moment do not ask together.
+ */
+int MissingWait(int tries)
+{
+	int wait = MISSING_WAIT_SECONDS;
+	for (int i = 0; i < tries && wait < MISSING_WAIT_CAP; i++)
+	{
+		wait *= 2;
+	}
+	return wait * 3 / 4 + GetRandomInt(0, wait / 2);
 }
 
 /**

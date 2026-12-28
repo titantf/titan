@@ -418,6 +418,26 @@ describe("GET /api/pets/book/:user", () => {
 		expect((await get(path, user)).status).toBe(200);
 		expect((await get(path, staff)).status).toBe(200);
 	});
+
+	test("answers 403 for a private profile, not for its owner and staff", async () => {
+		const user = await makeUser("Closed Profile");
+		await ProfileModel.updateOne(
+			{ steamId: user.steamId },
+			{ $set: { "settings.privateProfile": true } }
+		);
+		const path = `/api/pets/book/${user.steamId}`;
+		for (const viewer of [undefined, other]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one viewer at a time keeps failures readable
+			const { body, status } = await get<{ error?: { code?: string } }>(
+				path,
+				viewer
+			);
+			expect(status).toBe(403);
+			expect(body.error?.code).toBe("PRIVATE_PROFILE");
+		}
+		expect((await get(path, user)).status).toBe(200);
+		expect((await get(path, staff)).status).toBe(200);
+	});
 });
 
 describe("GET /api/pets/:id", () => {

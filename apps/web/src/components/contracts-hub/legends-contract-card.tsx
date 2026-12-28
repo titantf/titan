@@ -104,7 +104,7 @@ function TodaysOrders({ awake, legend }: { awake: boolean; legend: Legend }) {
 			) : (
 				<p className="mt-3 text-muted-foreground text-sm">
 					{awake ? (
-						"New orders come with the next order day."
+						"Its orders start with its next turn as the target."
 					) : (
 						<>
 							Three orders a day start when {legend.name} wakes,{" "}

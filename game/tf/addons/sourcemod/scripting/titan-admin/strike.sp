@@ -209,17 +209,8 @@ public Action Admin_Strike(int client, int args)
 		ReplyToCommand(client, "%sGive a strike in game or on the website.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
-	char pattern[MAX_NAME_LENGTH], reason[256], arg[128];
-	GetCmdArg(1, pattern, sizeof(pattern));
-	for (int i = 2; i <= args; i++)
-	{
-		GetCmdArg(i, arg, sizeof(arg));
-		if (i > 2)
-		{
-			StrCat(reason, sizeof(reason), " ");
-		}
-		StrCat(reason, sizeof(reason), arg);
-	}
+	char pattern[MAX_NAME_LENGTH], reason[256];
+	Admin_ReadReason(pattern, sizeof(pattern), reason, sizeof(reason));
 	char name[MAX_TARGET_LENGTH];
 	bool ml;
 	int targets[1];
@@ -279,6 +270,10 @@ static void Strike_Give(int actor, int target, const char[] reason)
 		PrintToChat(actor, "%sThe strike was not sent. Give it on the website.", TITAN_CHAT_TAG);
 		return;
 	}
+	// The website may be down: without a word the strike is given again, and both count later.
+	char styled[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(target, styled, sizeof(styled));
+	Titan_PrintNamed(actor, "%sStrike for %s sent. You read here when the website has it, so do not give it again.", TITAN_CHAT_TAG, styled);
 	LogMessage("\"%L\" sent a strike for \"%L\" (reason \"%s\")", actor, target, text);
 }
 

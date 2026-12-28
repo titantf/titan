@@ -22,6 +22,7 @@ describe("modeOf", () => {
 		);
 		expect(modeOf(server(1, { map: "vsh_military_area" })).key).toBe("freak");
 		expect(modeOf(server(1, { map: "dr_overgrown" })).key).toBe("deathrun");
+		expect(modeOf(server(1, { map: "vsh_dr_office_v2" })).key).toBe("deathrun");
 		expect(modeOf(server(1, { map: "slender_forest" })).key).toBe("slender");
 		expect(modeOf(server(1, { map: "zf_farm" })).key).toBe("zombie");
 		expect(modeOf(server(1, { map: "trade_plaza" })).key).toBe("chill");

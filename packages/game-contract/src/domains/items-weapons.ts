@@ -174,7 +174,8 @@ export const itemsWeaponKeep = defineEvent({
 		"A player picked up a weapon an MvM robot, giant robot or Legend dropped (titan-robotweapons, titan-legends): add it to their Titan inventory as a real copy. The definition is the StoreItem of `weaponKey` `<source>:<defindex>:<title>:<rarity>` (type `Custom Weapon`, created on first keep); the copy carries the weapon as dropped (`KeptWeapon`) as its per-copy `weapon`, and the found-items inbox shows it once. Returns the new inventory row and the name and rarity for the chat line.",
 	domain: "items",
 	emitters: ["titan-robotweapons", "titan-legends"],
-	limits: { perPlayerPerMinute: 6 },
+	// Refused is final for a picked-up weapon, so more than anybody can pick up (#3690).
+	limits: { perPlayerPerMinute: 30 },
 	payload: KeptWeapon.omit({ rolls: true })
 		.extend({ source: z.enum(DROPPED_WEAPON_SOURCES) })
 		.strict(),

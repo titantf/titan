@@ -29,7 +29,7 @@ import { EventCover } from "./event-cover";
 import { HostAvatar, HostName } from "./host-avatar";
 import { RegisterButton } from "./register-button";
 import type { EventItem, RsvpResponse } from "./types";
-import { countdown, steamConnectUrl, whenLines } from "./utils";
+import { countdown, endTime, steamConnectUrl, whenLines } from "./utils";
 
 const RSVP_ICON: Record<RsvpResponse, typeof CheckIcon> = {
 	maybe: StarIcon,
@@ -53,9 +53,10 @@ export function RsvpIcon({ response }: { response: RsvpResponse | null }) {
 	);
 }
 
+/** Joins the event's server until the event is over, or opens its link. */
 export function EventActions({ event }: { event: EventItem }) {
 	if (event.serverIp) {
-		return (
+		return endTime(event) < Date.now() ? null : (
 			<a
 				className={buttonVariants({ size: "sm", variant: "secondary" })}
 				href={steamConnectUrl(event.serverIp)}
@@ -184,9 +185,7 @@ export function EventCard({
 						>
 							<HostName className="text-xs" profile={event.host} />
 						</PlayerLink>
-					) : (
-						<span>titan.tf</span>
-					)}
+					) : null}
 				</div>
 				<div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
 					<div className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">

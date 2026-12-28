@@ -37,6 +37,7 @@ import {
 	giveTestTradeBan,
 	rateTestPlayer,
 } from "../commerce/testing/trade-standing";
+import { linkFor } from "../core/notifications";
 import { offerLink, scattergun } from "../tf2/trading/testing/board";
 import { DEFINDEX } from "../tf2/trading/testing/fixture-catalog";
 import { reservedAssetIds } from "./payout-order";
@@ -291,6 +292,8 @@ describe("the offer", () => {
 			type: "exchange.offer",
 		}).lean();
 		expect(told).toMatchObject({ title: "Your items are ready" });
+		// The page with the button to the offer; a Steam address opens nothing.
+		expect(linkFor(told ?? {})).toBe("/orders");
 
 		await settlePayout({
 			orderId: order.id,

@@ -29,6 +29,8 @@ bool Showdown_Apply(int client, int targetUserId, const char[] eventId)
 	g_iDownLeft = SHOWDOWN_SECONDS;
 	strcopy(s_sDownConsume, sizeof(s_sDownConsume), eventId);
 	s_bDownSameNetwork = Showdown_SameNetwork(client, target);
+	Trick_End(client, true); // a Mirror or Black Hole from before it (#3943)
+	Trick_End(target, true);
 	ShowGuard_Start(client, target);
 	Showdown_Brief(client, target);
 	Showdown_Brief(target, client);

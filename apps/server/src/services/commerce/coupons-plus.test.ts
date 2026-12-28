@@ -19,7 +19,13 @@ import {
 	parseCouponReward,
 	redeemCoupon,
 } from "./coupons";
-import { claimFreeTrial, extendPlus, grantPlus, monthlyGoal } from "./plus";
+import {
+	claimFreeTrial,
+	extendPlus,
+	grantPlus,
+	monthlyGoal,
+	plusEndLine,
+} from "./plus";
 import {
 	ledgerOf,
 	makeUser,
@@ -144,6 +150,13 @@ describe("redeem", () => {
 });
 
 describe("titan plus", () => {
+	test("a notice says when Titan+ ends, or that it never does", () => {
+		expect(plusEndLine(new Date("2026-11-01T00:00:00.000Z"))).toBe(
+			"Your Titan+ now ends on Sun, 1 Nov 2026, 00:00 UTC."
+		);
+		expect(plusEndLine(PLUS_LIFETIME)).toBe("Your Titan+ never ends.");
+	});
+
 	test("lifetime is never shortened or extended", async () => {
 		const u = await makeUser();
 		await ProfileModel.updateOne({ userId: u }, { plusUntil: PLUS_LIFETIME });

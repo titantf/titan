@@ -41,6 +41,15 @@ export function PageLinks({
 	);
 }
 
-/** `?page=` search param → page number ≥ 1. */
-export const pageParam = (raw: string | undefined) =>
-	Math.max(1, Number.parseInt(raw ?? "1", 10) || 1);
+/** The lowest page limit of the lists; the API refuses a higher number. */
+const LAST_PAGE = 1000;
+
+/**
+ * `?page=` search param → page number from 1 to 1000 (titantf/titan#3906). A
+ * repeated param keeps the first value.
+ */
+export const pageParam = (raw: string | string[] | undefined) => {
+	const first = Array.isArray(raw) ? raw[0] : raw;
+	const page = Number.parseInt(first ?? "1", 10) || 1;
+	return Math.min(LAST_PAGE, Math.max(1, page));
+};

@@ -9,12 +9,14 @@ import type { ReactNode } from "react";
 
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SubNav } from "@/components/site/sub-nav";
+import { SubNavMore } from "@/components/site/sub-nav-more";
 import { useBlockedProfile } from "@/components/social/block-queries";
 import {
 	PullToRefresh,
 	RefreshingCircle,
 } from "@/components/social/pull-to-refresh";
 import type { FeedPage } from "@/components/social/types";
+import { collectionPageOf, collectionTitle } from "@/config/collection-views";
 import {
 	PROFILE_PAGES,
 	PROFILE_TABS_ID,
@@ -28,6 +30,7 @@ import { roleOf } from "@/lib/staff-role";
 import { ActivityFeedChunk } from "./feed-chunk";
 import { useOfferGuestbook } from "./guestbook-target";
 import { ProfileBlocked } from "./profile-blocked";
+import type { ProfileFirst } from "./profile-first";
 import { useTabRefresh } from "./use-tab-refresh";
 
 // Only the open tab mounts, so the other tabs load as their own chunks when
@@ -40,6 +43,21 @@ function TabLoading() {
 		</LoadingPart>
 	);
 }
+const InventoryBrowser = dynamic(
+	() =>
+		import("@/components/inventory/inventory-browser").then(
+			(m) => m.InventoryBrowser
+		),
+	{ loading: TabLoading }
+);
+const ProfileCollection = dynamic(
+	() => import("./profile-collection").then((m) => m.ProfileCollection),
+	{ loading: TabLoading }
+);
+const ProfileContracts = dynamic(
+	() => import("./profile-contracts").then((m) => m.ProfileContracts),
+	{ loading: TabLoading }
+);
 const ProfileAnalysisTab = dynamic(
 	() => import("./profile-analysis").then((m) => m.ProfileAnalysisTab),
 	{ loading: TabLoading }
@@ -87,6 +105,7 @@ export function ProfileTabs({
 	achievements,
 	runs,
 	statistics,
+	first,
 	initialFeed,
 }: {
 	steamId: string;
@@ -98,12 +117,19 @@ export function ProfileTabs({
 	/** Their finished MvM runs added up; `null` when it could not be read. */
 	runs: PlayerRunsSummary | null;
 	statistics: ReactNode;
+	/** What the server read for the Inventory or Collection tab it opened on. */
+	first?: ProfileFirst;
 	/** First page of the activity feed, when the page opened on that tab. */
 	initialFeed?: FeedPage;
 }) {
 	const me = useMe();
-	const tab = profileTabOf(usePathname());
-	usePageTitle(profileTitle(name, tab));
+	const pathname = usePathname();
+	const tab = profileTabOf(pathname);
+	usePageTitle(
+		tab === "collection"
+			? `${name} · ${collectionTitle(collectionPageOf(pathname))}`
+			: profileTitle(name, tab)
+	);
 	const blocked = useBlockedProfile(steamId, initialBlocked);
 	const notice = blocked ? (
 		<ProfileBlocked name={name} steamId={steamId} />
@@ -141,6 +167,7 @@ export function ProfileTabs({
 					};
 				})}
 				label="Profile"
+				more={SubNavMore}
 				scroll={false}
 			/>
 			<PullToRefresh atScreenTop onRefresh={refresh.reload} />
@@ -156,6 +183,25 @@ export function ProfileTabs({
 						initial={initialBlocked ? undefined : initialFeed}
 					/>
 				)}
+			</TabsContent>
+			<TabsContent value="inventory">
+				{tab === "inventory" ? (
+					<InventoryBrowser
+						initialPage={first?.inventory}
+						inProfile
+						user={steamId}
+					/>
+				) : null}
+			</TabsContent>
+			<TabsContent value="collection">
+				{tab === "collection" ? (
+					<ProfileCollection first={first?.collection} steamId={steamId} />
+				) : null}
+			</TabsContent>
+			<TabsContent value="contracts">
+				{tab === "contracts" ? (
+					<ProfileContracts name={name} steamId={steamId} />
+				) : null}
 			</TabsContent>
 			<TabsContent value="replies">
 				{notice ?? <ProfileReplies steamId={steamId} />}

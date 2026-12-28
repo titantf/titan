@@ -12,7 +12,8 @@
 //   `items.loadout.count` (./loadout-counts, #1911),
 //   `items.loadout.worn` (./random-worn, #2285),
 //   `items.pet.feed`, `items.pet.rename` (./pets, #1608),
-//   `items.pet.title` (./pets, #1949);
+//   `items.pet.title` (./pets, #1949),
+//   `items.stray.next`, `items.stray.feed`, `items.stray.gone` (./strays, #3610);
 // - snapshot sections `inventory` (private) (./sections) and `loadout`
 //   (public, ./loadout-section) plus rev watches so website changes reach the game;
 // - the active TF2 loadouts (./tf2-loadouts, #1726), told through `loadout`;
@@ -42,6 +43,7 @@ import { loadLoadoutSection } from "./loadout-section";
 import { registerPetEvents } from "./pets";
 import { registerLoadoutWornEvent } from "./random-worn";
 import { loadInventorySection } from "./sections";
+import { registerStrayEvents } from "./strays";
 import { registerTradeEvents } from "./trade";
 import { registerWeaponFindEvent } from "./weapon-finds";
 import { registerWeaponWearEvent } from "./weapon-wear";
@@ -75,6 +77,7 @@ export function register(): void {
 	registerWeaponFindEvent();
 	registerWeaponWearEvent();
 	registerPetEvents();
+	registerStrayEvents();
 
 	// A sale can never pay more than the shop's buy-back ceiling; the zod schema
 	// already bounds it, the hook keeps a defensive cap on client-supplied price

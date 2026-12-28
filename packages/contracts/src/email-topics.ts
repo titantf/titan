@@ -58,7 +58,7 @@ export const EMAIL_TOPIC_LABELS: Record<
 	{ description: string; label: string }
 > = {
 	activity: { description: "Comments, likes and mentions", label: "Activity" },
-	casino: { description: "Results of your casino games", label: "Casino" },
+	casino: { description: "Results of your arcade games", label: "Arcade" },
 	forum: { description: "Replies to your threads and posts", label: "Forum" },
 	items: {
 		description: "Items that reach you while you are away",

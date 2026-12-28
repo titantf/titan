@@ -230,15 +230,20 @@ async function SeasonBoard({
 	);
 }
 
+/**
+ * No `loading.tsx` here: with one, the first HTML holds only its grey boxes,
+ * and on a slow phone the banner took their place more than a second later.
+ */
 export default async function SeasonsPage({
 	searchParams,
 }: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
 	const query = await searchParams;
-	const overview = await apiGetPublic<SeasonsResponse>(
-		"/api/progression/seasons"
-	);
+	const [overview, me] = await Promise.all([
+		apiGetPublic<SeasonsResponse>("/api/progression/seasons"),
+		getMe(),
+	]);
 	const { current } = overview;
 	if (!current) {
 		return (
@@ -257,7 +262,6 @@ export default async function SeasonsPage({
 	const country = pickCountry(one(query.country));
 	const stat = pickStat(one(query.stat));
 
-	const me = await getMe();
 	const mine = me
 		? await apiGetOrNull<MySeasonResponse>("/api/progression/seasons/me", {
 				season: season.number,

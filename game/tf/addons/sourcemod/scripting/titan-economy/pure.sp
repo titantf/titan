@@ -83,6 +83,18 @@ void Economy_MissionXpNote(int baseMilli, int paidMilli, char[] note, int maxlen
 	strcopy(note, maxlen, paidMilli > 0 ? " (last mission XP for today)" : " (today's mission XP is used up)");
 }
 
+/* ------------------------------- a won round -------------------------------- */
+
+/**
+ * Nobody was there to beat, so the win pays nothing: the losing team is empty. Not in a zombie
+ * mode (#3816): there the last human changes to the zombies' team before the round is won. One
+ * player alone on the winning team infected nobody.
+ */
+bool Economy_NobodyBeaten(int losers, int winners, bool zombieMode)
+{
+	return losers == 0 && !(zombieMode && winners > 1);
+}
+
 /** The career stat counter `stat:<key>`. */
 void Economy_StatCounterKey(const char[] stat, char[] key, int maxlen)
 {

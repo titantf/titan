@@ -17,6 +17,7 @@
 #     wrong folder (#2406). The servers have it from game/custom/mvm/scripts.
 #   - release:content-20261227-mvm-upgrade-lists: the upgrade lists that eight other maps, or missions on them, name
 #     (#3147). The servers have them in tf/custom/titan-mvm-archive.
+#   - content-20261228-skangus-upgrade-lists holds the two lists of Collateral Damage for the FastDL (#4140).
 # A file several maps use is listed once per map. Change a file only under a new name (FastDL never replaces one).
 mvm_4_5_3_15_25_a42	1532dc31463fdf1ed0e7c1e911448450a5d340e3	56752940	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	maps/mvm_4_5_3_15_25_a42.bsp
 mvm_coastrock_rc3	5d612485e2e11b47531c38ee27433d66011fbb2a	21983295	potato-tf/BB2Assets@e49f56ce20c4eca8656f9bff0b20d673774f556f	maps/mvm_coastrock_rc3.bsp
@@ -1017,6 +1018,8 @@ mvm_skangus_rc9	089ceac521c63ed46188a907bc2283c645355a86	164032	potato-tf/MemesA
 mvm_skangus_rc9	38934eab7bf3d6297c0e9ad383eaa00bd6e337d5	58200	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	models/bots/demo/bot_sentry_buster_skunkface.dx90.vtx
 mvm_skangus_rc9	97a4451d8ddef9d1e4f3c8129a65a45668b5cef0	36280	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	models/bots/demo/bot_sentry_buster_skunkface.mdl
 mvm_skangus_rc9	d2ca14177ae273cc6e2f24d3e2b15b93be14013f	263296	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	models/bots/demo/bot_sentry_buster_skunkface.vvd
+mvm_skangus_rc9	5bd6551e6630dd926eea1381b43fd375b3b1ea81	13016	titan	scripts/items/mvm_upgrades_stinky.txt
+mvm_skangus_rc9	cdaa64d705153e843d6b417fac2d809a34608292	13183	titan	scripts/items/mvm_upgrades_stinky_3.txt
 mvm_skangus_rc9	7f5dc614a78c9e5c4e8cb60eba03f11e25972f1c	696310	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/busterparty/frustration.wav
 mvm_skangus_rc9	e84c4405fcf9004b1fcdee96cc37760d17d9cee7	502780	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/busterparty/frustrationend.wav
 mvm_skangus_rc9	3257065df82d88490f9e141d65de1a40b479a3a8	705522	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/busterparty/normalend.wav

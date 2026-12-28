@@ -26,8 +26,10 @@ public void OnPluginStart()
 	Tests_Run("Farm_Cost", Test_Cost);
 	Tests_Run("Farm_NextRate", Test_Rate);
 	Tests_Run("Farm_Active", Test_Active);
+	Tests_Run("Farm_Effect", Test_Effect);
 	Tests_Run("Farm_Running", Test_Running);
 	Tests_Run("Farm_Line", Test_Line);
+	Tests_Run("Farm_LeftText", Test_LeftText);
 	Tests_Run("Farm_MinutesText", Test_Minutes);
 	Tests_Run("Farm_TargetTeam", Test_TargetTeam);
 	Tests_Run("Farm_TargetText", Test_TargetText);
@@ -46,6 +48,15 @@ void Test_Rate()
 	AssertEq("the next one", Farm_NextRate(5), 7);
 	AssertEq("a rate that is not in the list", Farm_NextRate(4), 5);
 	AssertEq("from the last to the first", Farm_NextRate(10), 2);
+}
+
+void Test_Effect() // #3249, in tenths
+{
+	AssertEq("a perk that works", RoundToNearest(Farm_Effect(FarmPerk_Rate, 0, RATE, 0.2) * 10.0), 2);
+	AssertEq("it still works", RoundToNearest(Farm_Effect(FarmPerk_Rate, RATE, RATE | GOD, 0.2) * 10.0), 2);
+	AssertEq("it ended: off", RoundToNearest(Farm_Effect(FarmPerk_Rate, RATE | GOD, GOD, 0.2) * 10.0), 10);
+	AssertEq("only another perk works: left alone", RoundToNearest(Farm_Effect(FarmPerk_Rate, GOD, GOD, 0.2) * 10.0), 0);
+	AssertEq("another perk ended: left alone", RoundToNearest(Farm_Effect(FarmPerk_Rate, GOD, 0, 0.2) * 10.0), 0);
 }
 
 void Test_Active()
@@ -90,6 +101,22 @@ void Test_Line()
 	AssertStrEq("Titan+", text, "Farm perks on (Titan+)");
 	Farm_Line(0, true, left, text, sizeof(text));
 	AssertStrEq("no perk works", text, "");
+}
+
+void Test_LeftText()
+{
+	int left[FARM_POOLS];
+	char text[64];
+	left[FarmPerk_God + 1] = 600;
+	Farm_LeftText(FarmPerk_God + 1, left, text, sizeof(text));
+	AssertStrEq("its own time", text, "Time left: 10:00");
+	left[FARM_POOL_ALL] = 545;
+	Farm_LeftText(FarmPerk_God + 1, left, text, sizeof(text));
+	AssertStrEq("time for all runs first", text, "All perks: 9:05 left, then 10:00");
+	Farm_LeftText(FarmPerk_Rate + 1, left, text, sizeof(text));
+	AssertStrEq("only time for all", text, "All perks: 9:05 left");
+	Farm_LeftText(FARM_POOL_ALL, left, text, sizeof(text));
+	AssertStrEq("the page of all perks", text, "Time left: 9:05");
 }
 
 void Test_Minutes()

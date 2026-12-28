@@ -164,6 +164,15 @@ describe("rules", () => {
 		).toBe("Epic Hat's");
 	});
 
+	test("a reward named after its quality says it once", () => {
+		const egg = { name: "Common Pet Egg", quality: "Common", type: "Pet Egg" };
+		expect(rewardLabel({ ...egg, quantity: 1 })).toBe("Common Pet Egg");
+		expect(rewardLabel({ ...egg, quantity: 2 })).toBe("2 Common Pet Eggs");
+		expect(rewardLabel({ ...egg, quality: "Rare", quantity: 1 })).toBe(
+			"Rare Common Pet Egg"
+		);
+	});
+
 	test("buckets", () => {
 		const now = new Date();
 		const live = {

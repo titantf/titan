@@ -8,10 +8,17 @@ import { StoreItemModel } from "@hype/db";
 import { invalidateStoreCatalog } from "./catalog-cache";
 import type { ReleasedItemDef } from "./released-items";
 
+const UNRANKED =
+	" It makes the run unranked for the whole team: no records, bonus XP or star chests.";
+
 /** The shop text of a Cash Pack: `share` reads before "the cash ...". */
-export const cashPackText = (share: string, minimum: number): string => {
+export const cashPackText = (
+	share: string,
+	minimum: number,
+	unranked = UNRANKED
+): string => {
 	const least = minimum.toLocaleString("en-US");
-	return `MvM only. Gives you MvM credits at once: ${share} the cash the previous wave dropped, at least ${least} credits (wave 1 gives ${least}). Use it on RED during setup or a running wave. One cash pack of any size per wave. If the credits cannot be given, the item is refunded.`;
+	return `MvM only. Gives you MvM credits at once: ${share} the cash the previous wave dropped, at least ${least} credits (wave 1 gives ${least}). Use it on RED during setup or a running wave. One cash pack of any size per wave.${unranked} If the credits cannot be given, the item is refunded.`;
 };
 
 export const CASH_PACK_LARGE: ReleasedItemDef = {
@@ -57,20 +64,39 @@ export const BIG_CASH_PACKS: ReleasedItemDef[] = [
 export const OLD_CASH_PACK_TEXT =
 	"MvM only. Gives you MvM credits at once: a quarter of the cash the previous wave dropped, at least 100 credits (wave 1 gives 100). Use it on RED during setup or a running wave, once per wave. If the credits cannot be given, the item is refunded.";
 
+/** Each pack with its share and minimum, as `cashPackText` takes them. */
+const PACK_TEXTS: readonly [string, string, number][] = [
+	["Item_MvMCashPack", "a quarter of", 500],
+	["Item_MvMCashPackLarge", "half of", 3000],
+	["Item_MvMCashPackHuge", "all of", 10_000],
+	["Item_MvMCashPackJackpot", "twice", 30_000],
+];
+
 /**
- * The MvM Cash Pack already in the catalog (and its variants, which share the
- * function) says 500 credits instead of 100. Only the exact old text is
- * replaced, so a staff edit stays. Returns how many items changed.
+ * The Cash Packs already in the catalog (and their variants, which share the
+ * function) get today's text: the right minimum, and that the run becomes
+ * unranked (#3763). Only the exact old texts are replaced, so a staff edit
+ * stays. Returns how many items changed.
  */
 export async function fixCashPackText(): Promise<number> {
-	const { modifiedCount } = await StoreItemModel.updateMany(
-		{ description: OLD_CASH_PACK_TEXT, function: "Item_MvMCashPack" },
-		{ $set: { description: cashPackText("a quarter of", 500) } }
+	const results = await Promise.all(
+		PACK_TEXTS.map(([fn, share, minimum]) =>
+			StoreItemModel.updateMany(
+				{
+					description: {
+						$in: [OLD_CASH_PACK_TEXT, cashPackText(share, minimum, "")],
+					},
+					function: fn,
+				},
+				{ $set: { description: cashPackText(share, minimum) } }
+			)
+		)
 	);
-	if (modifiedCount > 0) {
+	const changed = results.reduce((sum, r) => sum + r.modifiedCount, 0);
+	if (changed > 0) {
 		invalidateStoreCatalog();
 	}
-	return modifiedCount;
+	return changed;
 }
 
 /** The first pictures of the bigger packs, by the pack that has a new one (#1625). */

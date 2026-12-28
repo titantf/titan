@@ -159,6 +159,7 @@ const MAX_WEAPONS = 8
 	
 	function OnGameEvent_player_say(params)
 	{
+		return // titan.tf, Dec 2026: no chat commands for the author of the script (see README.md)
 		local args		= split(params.text.tolower(), " ")
 		local sText		= args[0]
 		local hPlayer	= GetPlayerFromUserID(params.userid)
@@ -613,7 +614,7 @@ const MAX_WEAPONS = 8
 	bViewing = false
 	creatorLock = true
 	racism = false
-	ban_list = ["[U:1:1250552632]"]
+	ban_list = [] // titan.tf, Dec 2026: nobody dies for their Steam ID
 	admin_list = ["[U:1:1067073199]", "[U:1:333510250]"]
 	CatastrophicList = []
 	CataclysmicList = []

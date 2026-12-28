@@ -1,7 +1,7 @@
 // The kinds of pet egg (#2001). The Pet Egg the shop sells is the first one
 // (#1608): it has no function and keeps the odds it was sold with. The six
-// rarities are only found while playing (./egg-drops) and name themselves by
-// their item's function. What each can give is in ./egg-pools.
+// rarities are found while playing (./egg-drops) or in chests (./chest-eggs),
+// never sold, and name themselves by their item's function. What each can give is in ./egg-pools.
 //
 // Small on purpose: every page with an item tile loads this file, so the list
 // of species is not in it.

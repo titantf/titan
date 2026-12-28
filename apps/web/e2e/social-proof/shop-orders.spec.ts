@@ -201,14 +201,11 @@ async function expectGone(buyer: Screen, name: string, slug: string) {
 	expect(refused.status).toBe(404);
 	expect(await creditsOf(api)).toBe(credits);
 	await expect(async () => {
-		// The page has its answer: an empty shop on the way there proves nothing.
-		const [answer] = await Promise.all([
-			page.waitForResponse((res) => new URL(res.url()).pathname === BUNDLES, {
-				timeout: 10_000,
-			}),
-			page.goto("/shop"),
-		]);
-		expect(await answer.text()).not.toContain(slug);
+		// The page comes with its bundles (#3562); an empty shop on the way there
+		// proves nothing, so its items must be in it.
+		const html = await (await page.goto("/shop"))?.text();
+		expect(html).toContain('src="/assets/');
+		expect(html).not.toContain(slug);
 		await expect(inShop(page, slug)).toHaveCount(0, { timeout: 3000 });
 	}).toPass(SHARED);
 	await shoot("314-gone");

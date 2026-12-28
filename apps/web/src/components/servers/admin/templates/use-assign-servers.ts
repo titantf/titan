@@ -3,12 +3,13 @@
 import type { ServerTemplate } from "@hype/contracts/staff-server-templates";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { api, errorMessage } from "@/lib/api-client";
+import { ApiError, api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import type { ServerAssignment } from "./template-assign";
 import {
 	TEMPLATES_API,
+	templateListQuery,
 	templateQuery,
 	useKeepTemplate,
 } from "./template-queries";
@@ -35,14 +36,21 @@ export function useAssignServers({
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: async () => {
-			const { serverIds, templateId } = await assignment();
+			const { serverIds, templateId, was } = await assignment();
 			return await api.put<ServerTemplate>(
 				`${TEMPLATES_API}/${templateId}/servers`,
-				{ serverIds }
+				{ serverIds, was }
 			);
 		},
-		onError: (error) =>
-			toast.error(errorMessage(error, "Could not save the servers")),
+		onError: (error) => {
+			// Load what the other staff member saved, so the next try starts from it.
+			if (error instanceof ApiError && error.code === "TEMPLATE_CHANGED") {
+				queryClient.invalidateQueries({
+					queryKey: templateListQuery.queryKey,
+				});
+			}
+			toast.error(errorMessage(error, "Could not save the servers"));
+		},
 		onSuccess: async (saved) => {
 			await keep(saved);
 			if (leaves && leaves !== saved.id) {

@@ -297,7 +297,7 @@ The rules are in `titan-missions/sidequest-afk.sp` and `sidequest-afk-rules.sp`.
   start, and a running one is called off: nobody is paid and it is a loss for nobody. A race needs
   both teams; a co-op contract and a goal contract stop only when every player is AFK.
 - AFK players do not count toward the players a contract needs, and nobody waits for their answer
-  or for them to reach the extraction point. A goal contract's goal skips them too (`afkHumans`).
+  or for them to reach the extraction point. A goal contract's goal skips them and spectators (`afkHumans`).
 
 ## Contributors and reward
 
@@ -312,7 +312,7 @@ pays a player at most 4 of the kinds below an hour, and one goal contract a serv
 minutes. A win also counts for the "win a team contract" objectives. Bots and the quest's own NPCs never count. In a race both teams' players contribute by
 standing in the zone, taking a pickup, carrying the briefcase or staying within 600 units of
 their carrier, pushing the cart, or by the kills and guarding above, and only the winning
-team's contributors are paid.
+team's contributors are paid. Who drops out and is back before the end still counts, in Slender Fortress too (#3340).
 
 ## Settings (`cfg/sourcemod/titan-missions.cfg`)
 

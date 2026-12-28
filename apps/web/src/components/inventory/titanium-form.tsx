@@ -24,10 +24,11 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { CatalogPick, fromDef } from "@/components/items/picker/catalog-pick";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
+import { useAttemptKey } from "@/lib/attempt-keys";
 import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
 
-import { toastError, useAttemptKey } from "./hooks";
+import { toastError } from "./hooks";
 import type { ItemDef } from "./types";
 
 async function searchCatalog(q: string) {
@@ -52,14 +53,19 @@ export function TitaniumForm({
 	// Retrying the same grant (e.g. after a timeout) reuses its key, so the
 	// server replays it instead of granting a second copy.
 	const attempt = useAttemptKey();
+	const body = { itemId: item?.itemId, steamId: player?.steamId };
 	const grant = useMutation({
 		mutationFn: () =>
 			api.post<{ item: ItemDef; recipient: { name: string } }>(
 				"/api/inventory/admin/titanium",
-				{ itemId: item?.itemId, steamId: player?.steamId },
-				{ idempotencyKey: attempt.current() }
+				body,
+				{ idempotencyKey: attempt.keyFor(body) }
 			),
-		onError: toastError,
+		onError: (error) => {
+			// Refused: the next press is a new grant, also for another player.
+			attempt.settle(error);
+			toastError(error);
+		},
 		onSuccess: (res) => {
 			attempt.reset();
 			const to = player;

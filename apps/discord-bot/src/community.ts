@@ -53,11 +53,12 @@ export function communityConfig(
 }
 
 export interface Community {
+	/** The end of both parts: hands in what is counted so far. Never throws. */
+	drain: () => Promise<void>;
 	/** Gateway events for the activity count, null when that is off. */
 	onEvent: ActivityCounter["onEvent"] | null;
 	/** Runs both parts every COMMUNITY_POLL_MS from now on. */
 	start: () => void;
-	stop: () => void;
 }
 
 export function createCommunity(
@@ -89,15 +90,16 @@ export function createCommunity(
 	}
 
 	return {
-		onEvent: counter?.onEvent ?? null,
-		start() {
-			timer = setTimeout(tick, COMMUNITY_POLL_MS);
-		},
-		stop() {
+		async drain() {
 			stopped = true;
 			if (timer) {
 				clearTimeout(timer);
 			}
+			await counter?.flush(true);
+		},
+		onEvent: counter?.onEvent ?? null,
+		start() {
+			timer = setTimeout(tick, COMMUNITY_POLL_MS);
 		},
 	};
 }

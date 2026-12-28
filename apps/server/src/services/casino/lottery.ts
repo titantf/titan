@@ -21,7 +21,7 @@ import { formatUtcDateTime } from "@hype/db/lib/utc-week";
 import { applyDeltas } from "@hype/db/lib/wallet";
 
 import { logEvent } from "../../lib/request-log";
-import { returnHeldCoins } from "../coinflip/return-held-coins";
+import { tryReturnHeldCoins } from "../coinflip/return-held-coins";
 import {
 	ACTIVITY_TYPES,
 	announce,
@@ -29,6 +29,7 @@ import {
 	nextRoundNumber,
 	nextSunday,
 	recordActivity,
+	recordDailyReport,
 	siteUrl,
 } from "./common";
 import { isDuplicateKey } from "./errors";
@@ -221,7 +222,7 @@ async function drawLottery(
 					category: "casino",
 					message: `You have won $${dollars(lottery.pot, 2)} with ticket number ${winning.ticket}.`,
 					payload: {
-						href: `/casino/lottery?round=${lottery.number}`,
+						href: `/arcade/lottery/history?q=%23${lottery.number}`,
 						lottery: lottery.number,
 						lotteryId: String(lottery._id),
 					},
@@ -395,19 +396,24 @@ async function beginReset(
  * the wallets were being emptied. The lottery is marked `luckyCoinsResetAt`
  * only when every profile was reset; otherwise the next job run retries, takes
  * only the coins from before the first try, and ends no games a second time.
+ * A game that could not be ended counts as failed and goes on by its own rules.
  */
 export async function resetLuckyCoins(
 	lotteryId: ObjectId
 ): Promise<LuckyCoinReset> {
 	const { returned, since } = await beginReset(lotteryId);
 	if (!returned) {
-		await returnHeldCoins();
+		await tryReturnHeldCoins();
 	}
 	let { failed, reset } = await emptyWallets(lotteryId, since);
-	if (!returned && (await returnHeldCoins()) > 0) {
+	const ended = returned ? 0 : await tryReturnHeldCoins();
+	if (ended !== 0) {
 		const again = await emptyWallets(lotteryId, since);
 		failed += again.failed;
 		reset += again.reset;
+	}
+	if (ended === null) {
+		failed += 1;
 	}
 	const now = new Date();
 	await LotteryModel.updateOne(
@@ -463,13 +469,13 @@ export async function drawDueLotteries(now = new Date()) {
 	return { drawn: results, resetFailures, resetProfiles };
 }
 
-/** lottery_report.php: activity + Discord status (skipped on Sundays, draw day). */
+/** lottery_report.php: activity + Discord status, once per UTC day (skipped on Sundays, draw day). */
 export async function lotteryReport(now = new Date()) {
 	if (now.getUTCDay() === 0) {
 		return null;
 	}
 	const lottery = await ensureOpenLottery();
-	await recordActivity({
+	const key = await recordDailyReport(now, {
 		payload: {
 			number: lottery.number,
 			pot: lottery.pot,
@@ -479,11 +485,12 @@ export async function lotteryReport(now = new Date()) {
 		refType: "Lottery",
 		type: ACTIVITY_TYPES.lotteryReport,
 	});
-	announce({
+	const embed = {
 		color: 0xcf_73_36,
 		description: `Lottery #${lottery.number.toLocaleString("en-US")} currently has $${dollars(lottery.pot)} with a total of ${lottery.ticketCount.toLocaleString("en-US")} tickets. Earn lucky coins by playing on the servers and spend them on lottery tickets before it draws on ${formatUtcDateTime(lottery.drawAt)}.`,
 		title: "Lottery Report",
 		url: siteUrl("/arcade/lottery"),
-	});
+	};
+	announce(embed, key);
 	return lottery;
 }

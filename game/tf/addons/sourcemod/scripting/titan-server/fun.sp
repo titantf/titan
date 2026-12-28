@@ -7,8 +7,8 @@
 #define FUN_REPLY_SECONDS 35.0
 
 float g_flLastFun[MAXPLAYERS + 1];
-int g_iHugTarget[MAXPLAYERS + 1];   // userid hugged last (35 s window for "hugs back")
-int g_iKissTarget[MAXPLAYERS + 1];
+// GetEngineTime() until which the hug [of][to] can be answered with "hugs back"; 0: none.
+float g_flAffectionUntil[2][MAXPLAYERS + 1][MAXPLAYERS + 1];   // 0 kiss, 1 hug
 
 static const char g_sMelonVerbs[][] = { "slapped", "threw", "chopped", "hugged", "kicked", "dropped", "shot", "pet", "punched", "ate", "licked", "smashed", "squeezed" };
 static const char g_sLikeVerbs[][] = { "smashed", "dropped", "hit", "slapped", "punched", "dropped" };
@@ -152,8 +152,14 @@ void Fun_Init()
 void Fun_OnClientDisconnect(int client)
 {
 	g_flLastFun[client] = 0.0;
-	g_iHugTarget[client] = 0;
-	g_iKissTarget[client] = 0;
+	for (int kind = 0; kind < sizeof(g_flAffectionUntil); kind++)
+	{
+		for (int other = 0; other <= MAXPLAYERS; other++)
+		{
+			g_flAffectionUntil[kind][client][other] = 0.0;
+			g_flAffectionUntil[kind][other][client] = 0.0;
+		}
+	}
 }
 
 /** Shared cooldown; replies and returns false while it runs. */
@@ -285,10 +291,7 @@ public Action Command_PayRespect(int client, int args)
 
 public Action Command_Emoji(int client, int args)
 {
-	if (Server_IsHuman(client))
-	{
-		FakeClientCommand(client, "say %s", g_sEmojis[GetRandomInt(0, sizeof(g_sEmojis) - 1)]);
-	}
+	Fun_SayLine(client, g_sEmojis[GetRandomInt(0, sizeof(g_sEmojis) - 1)]);
 	return Plugin_Handled;
 }
 
@@ -395,6 +398,13 @@ public Action Command_Civilian(int client, int args)
 	return Plugin_Handled;
 }
 
+/** Gagged by staff or a vote: a new name is a chat line for everyone too. */
+static bool Fun_Gagged(int client)
+{
+	return GetFeatureStatus(FeatureType_Native, "BaseComm_IsClientGagged") == FeatureStatus_Available
+		&& BaseComm_IsClientGagged(client);
+}
+
 public Action Command_ChangeName(int client, int args)
 {
 	if (!Server_IsHuman(client))
@@ -415,7 +425,17 @@ public Action Command_ChangeName(int client, int args)
 		ReplyToCommand(client, "%sYou cannot leave your name empty.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
+	if (Fun_Gagged(client))
+	{
+		ReplyToCommand(client, "%sYou cannot change your name while you are gagged.", TITAN_TAG_PLAIN);
+		return Plugin_Handled;
+	}
+	if (!Fun_Ready(client)) // everyone reads the change (#3944)
+	{
+		return Plugin_Handled;
+	}
 	SetClientName(client, name);
+	Fun_Used(client);
 	ReplyToCommand(client, "%sUpdated your name.", TITAN_TAG_PLAIN);
 	return Plugin_Handled;
 }

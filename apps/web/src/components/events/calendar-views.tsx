@@ -23,7 +23,11 @@ import {
 } from "@/components/site/infinite-list";
 import { PageHeader } from "@/components/site/page-header";
 import { Prose } from "@/components/site/prose";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { roleOf } from "@/lib/staff-role";
@@ -91,7 +95,7 @@ export function CalendarList({
 						</EmptyContent>
 					</Empty>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				errorTitle="Couldn't load the calendar"
 				isEmpty={items.length === 0}
 				loading={query.isPending}

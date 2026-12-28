@@ -113,12 +113,21 @@ export const GALLERY_SUBMISSION_FIELDS = {
 /** TF2 came out in 2007: no screenshot of it is older. */
 export const GALLERY_FIRST_YEAR = 2007;
 
+/** The first time zone to reach a new year is 14 hours ahead of UTC. */
+const FIRST_ZONE_MS = 14 * 3_600_000;
+
+/** The newest year a post can have: the one it already is somewhere on Earth. */
+export const galleryLastYear = (now = new Date()): number =>
+	new Date(now.getTime() + FIRST_ZONE_MS).getUTCFullYear();
+
 /** Every year a post can have, newest first. */
-export const galleryYears = (now = new Date()): number[] =>
-	Array.from(
-		{ length: now.getUTCFullYear() - GALLERY_FIRST_YEAR + 1 },
-		(_, i) => now.getUTCFullYear() - i
+export const galleryYears = (now = new Date()): number[] => {
+	const last = galleryLastYear(now);
+	return Array.from(
+		{ length: last - GALLERY_FIRST_YEAR + 1 },
+		(_, i) => last - i
 	);
+};
 
 /** What the player sees. "accepting" on the server reads as pending. */
 export const GALLERY_SUBMISSION_STATUSES = [

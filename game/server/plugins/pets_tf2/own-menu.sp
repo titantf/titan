@@ -3,6 +3,8 @@
 // A player without a pet reads where eggs come from.
 
 #define EVENT_ID_LEN 80
+#define TRIPS_ROW    "trips" // the row of the expeditions (#3612); no copy is called that
+#define STADIUM_ROW  "stadium" // the row of the map's stadium (#3613)
 #define OWN_LINE     192 // bytes of a row before it is cut to the width of a menu
 #define LITTERS_MAX  5   // litters a pet can have in its life (PET_LITTER_LIMIT of the website)
 
@@ -24,7 +26,7 @@ void ShowOwn(int client)
 		Own_NoList(client);
 		return;
 	}
-	FormatEx(path, sizeof path, "players/%s/pets", steamId);
+	FormatEx(path, sizeof path, "/players/%s/pets", steamId);
 	Titan_ShowLoading(client, "Loading your pets");
 	Titan_LoadingRetry(client, Own_Retry);
 	TitanAPI_Get(path, null, Own_OnList, GetClientUserId(client));
@@ -83,11 +85,18 @@ public void Own_OnList(int httpStatus, JSON body, const char[] error, any data)
 		if (egg[0] != '\0') // its parents have another owner now
 			PrintToChat(client, TITAN_TAG ... "%s", egg);
 		PrintToChat(client, TITAN_TAG ... "You have no pet yet. Pets hatch from Pet Eggs: find one while you play, buy one in the shop, or get one every month with Titan+.");
+		PrintToChat(client, TITAN_TAG ... "Are your pets out on an expedition? Type !pets trips to see them.");
 		PrintToChat(client, TITAN_TAG ... "All about eggs and pets: titan.tf/docs/economy/pets");
+		if (Stray_Live())
+			PrintToChat(client, TITAN_TAG ... "Or adopt a stray one: now and then one stands on the map. Go to it and press E to feed it.");
 		if (staff)
 			ShowStaff(client, 0);
 		return;
 	}
+	menu.AddItem(TRIPS_ROW, "Expeditions");
+	menu.AddItem(STADIUM_ROW, "Pet Stadium");
+	if (Stray_Live())
+		menu.AddItem(STRAY_ROW, "Stray Pets");
 	if (staff)
 		menu.AddItem(STAFF_ROW, "Staff Pets");
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -175,6 +184,12 @@ public int Own_Handler(Menu menu, MenuAction action, int client, int item)
 		menu.GetItem(item, info, sizeof info);
 		if (StrEqual(info, STAFF_ROW))
 			ShowStaff(client, 0);
+		else if (StrEqual(info, TRIPS_ROW))
+			ShowTrips(client);
+		else if (StrEqual(info, STADIUM_ROW))
+			ShowStadium(client);
+		else if (StrEqual(info, STRAY_ROW))
+			StrayMenu_Help(client);
 		else
 			Own_Wear(client, info);
 	}

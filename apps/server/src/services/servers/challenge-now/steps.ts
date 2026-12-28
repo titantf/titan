@@ -100,6 +100,57 @@ async function send(row: Row, now: Date): Promise<Row | null> {
 	return next;
 }
 
+/** Seats the party of a player whose server is ready, and tells them. */
+async function seatParty(
+	row: Row,
+	server: WorldServer,
+	reservedUntil: Date,
+	now: Date
+): Promise<void> {
+	if (!(row.partyId && row.serverId)) {
+		return;
+	}
+	// Not told is no reason to stop: they still see the server listed.
+	await bringParty(
+		{
+			matchId: row.matchId ?? "",
+			partyId: row.partyId,
+			reservedUntil,
+			serverId: row.serverId,
+			steamId: row.steamId,
+			title: row.title,
+			userId: row.userId,
+		},
+		server,
+		now
+	).catch((error: unknown) =>
+		logEvent("warn", { action: "servers.challenge.party_failed" }, error)
+	);
+}
+
+/** The player is on a server that plays it already: the party goes there. */
+async function partyFollows(
+	row: Row,
+	server: WorldServer,
+	now: Date
+): Promise<void> {
+	// Once ready, the party has its places.
+	if (!row.partyId || row.state === "ready") {
+		return;
+	}
+	const until = later(now, RESERVE_MS);
+	// The step first: two pages never tell the party twice.
+	const next = await step(row, {
+		matchId: randomBytes(6).toString("hex"),
+		reservedUntil: until,
+		serverId: new mongoose.Types.ObjectId(server.id),
+		state: "ready",
+	});
+	if (next) {
+		await seatParty(next, server, until, now);
+	}
+}
+
 /** The server is ready: the player connects, the party hears of it. */
 async function ready(
 	row: Row,
@@ -123,24 +174,7 @@ async function ready(
 			until,
 			now
 		);
-		if (next.partyId && next.serverId) {
-			// Not told is no reason to stop: they still see the server listed.
-			await bringParty(
-				{
-					matchId: next.matchId ?? "",
-					partyId: next.partyId,
-					reservedUntil: until,
-					serverId: next.serverId,
-					steamId: next.steamId,
-					title: next.title,
-					userId: next.userId,
-				},
-				server,
-				now
-			).catch((error: unknown) =>
-				logEvent("warn", { action: "servers.challenge.party_failed" }, error)
-			);
-		}
+		await seatParty(next, server, until, now);
 	}
 	return next;
 }
@@ -298,6 +332,7 @@ export async function advance(
 ): Promise<ChallengeState> {
 	const there = playingIt(world, first.target, first.steamId);
 	if (there) {
+		await partyFollows(first, there, now);
 		return await finish(first, "arrived", there, now);
 	}
 	let row: Row | null = first;

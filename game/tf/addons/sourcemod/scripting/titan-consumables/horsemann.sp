@@ -210,7 +210,7 @@ bool Horsemann_CheckUsable(int client)
 	}
 	else if (Horsemann_CooldownLeft() > 0)
 	{
-		Titan_PrintPlain(client, "\x07FF4040The Horsemann rests for %d more seconds. The item was not consumed.", Horsemann_CooldownLeft());
+		Titan_PrintPlain(client, "\x07FF4040The Horsemann rests for %d more %s. The item was not consumed.", Horsemann_CooldownLeft(), Horsemann_CooldownLeft() == 1 ? "second" : "seconds");
 	}
 	else if (!Horsemann_Spot(client, spot, reason, sizeof(reason)))
 	{

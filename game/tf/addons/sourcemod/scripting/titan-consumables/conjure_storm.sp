@@ -141,14 +141,14 @@ static int Conjure_NextTarget(const float from[3], float range, int team, const 
 	return best;
 }
 
-/** A living enemy of `team` that shows itself and can be hurt. */
+/** A living enemy of `team` that shows itself and can be hurt: not the two of a Showdown (#3943). */
 bool Conjure_CanStrike(int client, int team)
 {
 	if (!Cons_IsValid(client) || !IsPlayerAlive(client) || GetClientTeam(client) < 2 || GetClientTeam(client) == team)
 	{
 		return false;
 	}
-	return !Titan_IsHidden(client) && !TF2_IsPlayerInCondition(client, TFCond_Ubercharged)
+	return ShowGuard_Side(client) == -1 && !Titan_IsHidden(client) && !TF2_IsPlayerInCondition(client, TFCond_Ubercharged)
 		&& !TF2_IsPlayerInCondition(client, TFCond_UberchargedHidden) && !TF2_IsPlayerInCondition(client, TFCond_UberchargedCanteen)
 		&& !TF2_IsPlayerInCondition(client, TFCond_UberchargedOnTakeDamage) && !TF2_IsPlayerInCondition(client, TFCond_Bonked)
 		&& !TF2_IsPlayerInCondition(client, TFCond_HalloweenGhostMode);

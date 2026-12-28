@@ -78,7 +78,8 @@ const call = (
 	method: string,
 	path: string,
 	as: { cookie: string },
-	body?: unknown
+	body?: unknown,
+	headers: Record<string, string> = {}
 ) =>
 	app.request(path, {
 		...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -86,6 +87,7 @@ const call = (
 			"content-type": "application/json",
 			cookie: as.cookie,
 			origin: ORIGIN,
+			...headers,
 		},
 		method,
 	});
@@ -161,6 +163,38 @@ describe("/api/core/sessions", () => {
 		}).lean();
 		expect(device?.name).toBe("My phone");
 		expect(String(device?.userId)).toBe(a.id);
+	});
+
+	test("a device keeps its own country when another one names it", async () => {
+		const pc = await makeUser();
+		const phone = await login(pc.id);
+		const from = (country: string) => ({ "cf-ipcountry": country });
+		const countries = async (as: Login, country: string) => {
+			const res = await call(
+				"GET",
+				"/api/core/sessions",
+				as,
+				undefined,
+				from(country)
+			);
+			const { items } = (await res.json()) as {
+				items: { country: string; id: string }[];
+			};
+			return new Map(items.map((item) => [item.id, item.country]));
+		};
+		const path = `/api/core/sessions/${phone.sessionId}`;
+		const named = await call("PATCH", path, pc, { name: "Phone" }, from("DE"));
+		expect(named.status).toBe(200);
+		const onPc = await countries(pc, "DE");
+		expect(onPc.get(pc.sessionId)).toBe("DE");
+		// Nobody knows yet where the phone is.
+		expect(onPc.get(phone.sessionId)).toBe("");
+
+		const onPhone = await countries(phone, "FR");
+		expect(onPhone.get(phone.sessionId)).toBe("FR");
+		expect(onPhone.get(pc.sessionId)).toBe("DE");
+		// The first country stays.
+		expect((await countries(phone, "NL")).get(phone.sessionId)).toBe("FR");
 	});
 
 	test("revoking my own session signs that device out", async () => {

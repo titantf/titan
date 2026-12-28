@@ -36,6 +36,7 @@ import { api } from "@/lib/api-client";
 import { formatCredits, formatCreditsFull, formatNumber } from "@/lib/format";
 import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
+import { TAP_TALL } from "@/lib/tap-area";
 import { toast } from "@/lib/toast";
 import { Countdown } from "./countdown";
 import { countLabel, padTicket } from "./format";
@@ -74,7 +75,7 @@ function ContributeDialog({
 		onError: (error) => toast.error(error.message),
 		onSuccess: (res) => {
 			toast.success("Thank you!", {
-				description: `${res.items} items (${formatCredits(res.sum, { unit: true })}) were contributed into this lottery.`,
+				description: `${countLabel(res.items, "item", "items")} (${formatCredits(res.sum, { unit: true })}) ${res.items === 1 ? "was" : "were"} contributed into this lottery.`,
 				icon: creditsToastIcon,
 			});
 			setSelected([]);
@@ -167,7 +168,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 				}
 			} else {
 				toast.success(
-					`${formatNumber(res.purchased.length)} lottery tickets purchased (${formatNumber(res.taken.length)} failed)`
+					`${formatNumber(res.purchased.length)} lottery ${res.purchased.length === 1 ? "ticket" : "tickets"} purchased (${formatNumber(res.taken.length)} failed)`
 				);
 				setAutoOpen(false);
 			}
@@ -205,12 +206,13 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 						<CardTitle>
 							Lottery #<Num value={view.lottery.number} />
 						</CardTitle>
-						<CardDescription>
-							<Num value={view.lottery.itemCount} /> items · draws on{" "}
+						<CardDescription className="max-sm:col-span-full max-sm:row-start-2">
+							<Num value={view.lottery.itemCount} />{" "}
+							{view.lottery.itemCount === 1 ? "item" : "items"} · draws on{" "}
 							<ViewerDate at={view.lottery.drawAt} format="time" /> (in{" "}
 							<Countdown endedLabel="drawing…" to={view.lottery.drawAt} />)
 						</CardDescription>
-						<CardAction className="flex gap-2">
+						<CardAction className="flex gap-2 max-sm:row-span-1">
 							<Button
 								disabled={!signedIn}
 								onClick={() => setAutoOpen(true)}
@@ -282,17 +284,23 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 						</p>
 						<p className="text-muted-foreground">
 							<Num value={view.myTickets} /> of{" "}
-							<Num value={view.lottery.ticketCount} /> tickets are yours.
+							<Num value={view.lottery.ticketCount} />{" "}
+							{view.lottery.ticketCount === 1
+								? "ticket is yours."
+								: "tickets are yours."}
 						</p>
 						<p className="text-muted-foreground text-xs">
 							Lucky coins reset to zero after every draw.
 						</p>
 						<div className="flex gap-3 pt-1 text-xs">
-							<Link className="hover:underline" href="/arcade/lottery/history">
+							<Link
+								className={cn(TAP_TALL, "hover:underline")}
+								href="/arcade/lottery/history"
+							>
 								History
 							</Link>
 							<Link
-								className="hover:underline"
+								className={cn(TAP_TALL, "hover:underline")}
 								href={`/arcade/lottery/fair?hash=${view.lottery.serverSeedHash}`}
 							>
 								Provably fair
@@ -306,8 +314,8 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 				<CardHeader>
 					<CardTitle>Buy tickets</CardTitle>
 					<CardDescription>
-						Click a ticket number to buy it. These are the numbers available
-						now; later numbers open up once these are bought.
+						Pick a ticket number to buy it. These are the numbers available now;
+						later numbers open up once these are bought.
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="space-y-3">
@@ -338,7 +346,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 								<button
 									aria-busy={n === buying}
 									className={cn(
-										"h-8 rounded border font-mono text-xs tabular-nums transition-colors",
+										"h-8 pointer-coarse:h-11 rounded border font-mono text-xs tabular-nums transition-colors",
 										owner === true &&
 											"border-success/50 bg-success/10 text-success",
 										owner === true &&

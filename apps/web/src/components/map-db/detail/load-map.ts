@@ -9,6 +9,7 @@ import { cache } from "react";
 
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
 import { apiGet, apiGetPublicOrNull } from "@/lib/api";
+import { optionalRead } from "@/lib/optional-read";
 
 import { serversOnMap, serversRotating } from "./view-model";
 
@@ -22,16 +23,16 @@ export interface LoadedMap {
 
 /**
  * The map's page and its live servers; null for a map the API does not know
- * (404) or a name that cannot be a map (400). A failing server list leaves
- * the page up without its servers. Cached per request (metadata and page).
+ * (404) or a name that cannot be a map (400). A failing or slow server list
+ * leaves the page up without its servers. Cached per request (metadata and page).
  */
 export const loadMap = cache(async function loadMapPage(
 	map: string
 ): Promise<LoadedMap | null> {
 	const [detail, browser, rotations] = await Promise.all([
 		apiGetPublicOrNull<MapDetail>(`/api/maps/${encodeURIComponent(map)}`),
-		apiGet<BrowserResponse>("/api/servers").catch(() => null),
-		apiGet<ServerRotations>("/api/servers/rotations").catch(() => null),
+		optionalRead(apiGet<BrowserResponse>("/api/servers")),
+		optionalRead(apiGet<ServerRotations>("/api/servers/rotations")),
 	]);
 	if (!detail) {
 		return null;

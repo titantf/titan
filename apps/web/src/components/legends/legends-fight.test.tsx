@@ -219,6 +219,10 @@ describe("LegendsFight", () => {
 		expect(html).toContain("Its weak point hurts it more.");
 		expect(html).toContain("rotl-fight-bar-mark");
 		expect(html).toContain("Today&#x27;s orders");
+		// The rules of late orders and of the day's end are told (#3681).
+		const words = html.replaceAll("<!-- -->", "");
+		expect(words).toContain("more than 6 hours into its day");
+		expect(words).toContain("Progress for the day stops at 12:00 UTC.");
 		expect(html).toContain("1 of 2 filled");
 		expect(html).toContain("Beat its robot 100 times");
 		expect(html).toContain("38 of 100");

@@ -126,7 +126,7 @@ describe("/guild accept", () => {
 		[{ status: "no_invite" }, "no open invite for you"],
 		[{ status: "not_linked" }, "not linked"],
 		[{ status: "not_found" }, 'No guild has the tag "fix"'],
-		[{ status: "banned" }, "banned account"],
+		[{ status: "banned" }, `appeal it at ${SITE}/banned`],
 		[
 			{ message: "This guild already has 20 members.", status: "refused" },
 			"already has 20 members",
@@ -277,6 +277,22 @@ describe("/events", () => {
 			},
 		]);
 		expect(res.embed?.description).toContain("\\@every");
+	});
+
+	test("a long title is a sentence, not a name: whole, colour code and all", async () => {
+		const title = "Winter payload marathon with the #ef8141 team";
+		const [first] = events().events;
+		if (!first) {
+			throw new Error("no fixture event");
+		}
+		const { run } = bot({
+			events: () => Promise.resolve(events({ events: [{ ...first, title }] })),
+		});
+		const res = await run("events");
+		const whole = "Winter payload marathon with the \\#ef8141 team";
+		expect(res.content).toContain(`**${whole}**`);
+		// The embed stands in for a card that cannot be drawn.
+		expect(res.embed?.description).toContain(whole);
 	});
 
 	test("nothing planned", async () => {

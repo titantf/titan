@@ -21,7 +21,8 @@ export const forumMarkdownClassName = cn(
 	"[&_img.fm-emote]:my-0 [&_img.fm-emote]:size-6 [&_img.fm-emote]:align-text-bottom",
 	"[&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5",
 	"[&_p]:my-1.5",
-	"[&_table]:my-2 [&_table]:w-full [&_table]:text-left [&_td]:border-t [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1",
+	// A wide table scrolls in itself, not the page (phones).
+	"[&_table]:my-2 [&_table]:block [&_table]:overflow-x-auto [&_table]:text-left [&_td]:border-t [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1",
 	"[&_.fm-center]:block [&_.fm-center]:text-center",
 	"[&_.fm-spoiler]:rounded [&_.fm-spoiler]:bg-foreground [&_.fm-spoiler]:text-transparent [&_.fm-spoiler]:transition-colors hover:[&_.fm-spoiler]:bg-muted hover:[&_.fm-spoiler]:text-foreground",
 	"[&_.fm-color-blue]:text-blue-500 [&_.fm-color-dark]:text-neutral-800 dark:[&_.fm-color-dark]:text-neutral-400 [&_.fm-color-green]:text-green-500 [&_.fm-color-light]:text-neutral-400 dark:[&_.fm-color-light]:text-neutral-200 [&_.fm-color-orange]:text-orange-500 [&_.fm-color-red]:text-red-500"

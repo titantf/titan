@@ -71,7 +71,7 @@ stock void Perks_Line(int perk, int level, char[] out, int maxlen)
 		case PERKS_SCAVENGER: FormatEx(out, maxlen, "%d%% of your kills drop ammo", PERKS_SCAVENGER_PERCENT * level);
 		case PERKS_GLASS_CANNON: strcopy(out, maxlen, "+35% damage, -30% max health");
 		case PERKS_KILLING_SPREE: strcopy(out, maxlen, "3 quick kills give mini-crits");
-		case PERKS_PHOENIX: strcopy(out, maxlen, "Explode on death, back in 10 s");
+		case PERKS_PHOENIX: strcopy(out, maxlen, "Explode, back in 10 s, 1x a wave");
 		default: out[0] = '\0';
 	}
 }
@@ -163,6 +163,25 @@ stock int Perks_RollOffer(const int[] levels, const bool[] excluded, const int[]
 		offers[count++] = candidates[picks[slot] % found];
 	}
 	return count;
+}
+
+/** The perk in `slot` of an offer does nothing by now (`excluded`), and another one of the offer does something (#3258). */
+stock bool Perks_IsWasted(const bool[] excluded, const int[] offers, int count, int slot)
+{
+	return slot >= 0 && slot < count && excluded[offers[slot]] && Perks_DefaultSlot(excluded, offers, count) != slot;
+}
+
+/** The slot of an offer nobody picked from: the first perk that is not `excluded` by now, 0 when all are. */
+stock int Perks_DefaultSlot(const bool[] excluded, const int[] offers, int count)
+{
+	for (int slot = 0; slot < count; slot++)
+	{
+		if (!excluded[offers[slot]])
+		{
+			return slot;
+		}
+	}
+	return 0;
 }
 
 /** Scale of the damage a player does; the bonuses add up. `big`: a giant or a tank. */

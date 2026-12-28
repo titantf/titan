@@ -1,0 +1,25 @@
+/*
+ * The bar over the home feed has no colour of its own while the page is at its
+ * top: it lies on what the page has there, such as the glow of the New Year.
+ * It fills as soon as posts pass under it. A browser that cannot tie this to
+ * the scroll shows it filled all the time.
+ */
+@supports (animation-timeline: scroll()) {
+	.feed-bar {
+		animation: feed-bar-fill linear both;
+		animation-timeline: scroll(nearest);
+		animation-range: 0 6rem;
+	}
+	@keyframes feed-bar-fill {
+		from {
+			background-color: transparent;
+		}
+		to {
+			background-color: color-mix(
+				in oklab,
+				var(--background) var(--feed-bar-fill, 85%),
+				transparent
+			);
+		}
+	}
+}

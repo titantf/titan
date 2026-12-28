@@ -200,11 +200,12 @@ describe("the trade-ups on the Blueprints page", () => {
 
 	test("a player sees the plain copies with what they count for", async () => {
 		const ann = await makeUser();
-		const [plain = "", painted = "", shiny = ""] = await give(
+		const [plain = "", painted = "", shiny = "", worn = ""] = await give(
 			ann,
 			(await makeItem({ price: PRICE }))._id,
-			3
+			4
 		);
+		await change(worn, { onPet: new mongoose.Types.ObjectId() });
 		await change(shiny, { shiny: true });
 		await change(painted, { customName: { at: new Date(), text: "Mine" } });
 		const { json } = await call(ann, "/api/blueprints/me");
@@ -283,7 +284,13 @@ describe("trading up", () => {
 		await makeResults();
 		const common = await makeItem({ price: PRICE });
 		const ids = await give(ann, common._id, 9);
-		const [favourite = "", painted = ""] = await give(ann, common._id, 2);
+		const [favourite = "", painted = "", worn = ""] = await give(
+			ann,
+			common._id,
+			3
+		);
+		// A pet title that a pet wears.
+		await change(worn, { onPet: new mongoose.Types.ObjectId() });
 		await change(favourite, { favourite: true });
 		await change(painted, { customName: { at: new Date(), text: "Mine" } });
 		const [bobs = ""] = await give(bob, common._id);
@@ -295,14 +302,15 @@ describe("trading up", () => {
 			ann,
 			(await makeItem({ isTradable: false }))._id
 		);
-		for (const bad of [favourite, painted, bobs, rare, bound, ids[0] ?? ""]) {
+		const twice = ids[0] ?? "";
+		for (const bad of [favourite, painted, worn, bobs, rare, bound, twice]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one try after the other
 			const tried = await tradeUp(ann, [...ids, bad], AVERAGE);
 			expect(tried.status).toBe(409);
 			expect(tried.json.error.code).toBe("CRAFT_INPUTS_CHANGED");
 		}
 		expect((await tradeUp(ann, ids, AVERAGE)).status).toBe(409);
-		expect(await left(ids)).toBe(9);
+		expect(await left([...ids, worn])).toBe(10);
 		expect(await BlueprintCraftModel.countDocuments({})).toBe(0);
 	});
 

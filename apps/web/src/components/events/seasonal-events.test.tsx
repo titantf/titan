@@ -9,7 +9,11 @@ import {
 } from "@hype/contracts/secret-santa";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { SeasonalEventsView, SeasonOnNow } from "./seasonal-events";
+import {
+	SeasonalEventsView,
+	SeasonComingUp,
+	SeasonOnNow,
+} from "./seasonal-events";
 
 const NOW = Date.parse("2026-12-22T12:00:00.000Z");
 
@@ -62,7 +66,7 @@ describe("SeasonalEventsView", () => {
 			}),
 		]);
 		expect(html).not.toContain("On now");
-		expect(html).toContain("Starts in 10 days");
+		expect(html).toContain("Starts in 9 days");
 		expect(html.indexOf("Next year")).toBeLessThan(html.indexOf("Past events"));
 		expect(html.indexOf("Past events")).toBeLessThan(html.indexOf("Long ago"));
 	});
@@ -131,5 +135,58 @@ describe("SeasonOnNow, at the top of /events (#1892)", () => {
 		expect(top([smissmas], "open")).toContain("Secret Santa gifts are open.");
 		expect(top([smissmas], "done")).not.toContain("Secret Santa gifts");
 		expect(top([event({})])).not.toContain("Secret Santa gifts");
+	});
+});
+
+describe("SeasonComingUp, on /events before a season starts", () => {
+	const newYear = event({
+		endsAt: "2027-01-02T16:00:00.000Z",
+		id: "e".repeat(24),
+		kind: "other",
+		links: [{ href: "/contracts/campaign", label: "New Year campaign" }],
+		rewards: ["3 Party Poppers"],
+		startsAt: "2026-12-30T16:00:00.000Z",
+		status: "upcoming",
+		title: "New Year 2027",
+	});
+	const soon = (events: SeasonalEvent[], at: string) =>
+		renderToStaticMarkup(
+			<SeasonComingUp events={events} now={Date.parse(at)} />
+		);
+
+	test("shows an event from a week before its start, with its link", () => {
+		const html = soon([newYear], "2026-12-23T00:00:00.000Z");
+		expect(html).toContain("Coming up");
+		expect(html).toContain("New Year 2027");
+		expect(html).toContain("Starts in 7 days");
+		expect(html).toContain('href="/contracts/campaign"');
+		// The rewards are on /events/seasonal: the card stays short here.
+		expect(html).not.toContain("Party Poppers");
+	});
+
+	test("is nothing more than a week before", () => {
+		expect(soon([newYear], "2026-12-22T23:59:59.000Z")).toBe("");
+	});
+
+	test("leaves out what is on now and what has been", () => {
+		const at = "2026-12-31T12:00:00.000Z";
+		expect(soon([{ ...newYear, status: "current" }], at)).toBe("");
+		expect(soon([{ ...newYear, status: "past" }], at)).toBe("");
+		expect(soon([], at)).toBe("");
+	});
+
+	test("the event that starts first stands first", () => {
+		const petWeek = event({
+			endsAt: "2027-01-09T16:00:00.000Z",
+			id: "f".repeat(24),
+			startsAt: "2027-01-02T16:00:00.000Z",
+			status: "upcoming",
+			title: "Pet Week",
+		});
+		const html = soon([petWeek, newYear], "2026-12-28T00:00:00.000Z");
+		expect(html.indexOf("New Year 2027")).toBeLessThan(
+			html.indexOf("Pet Week")
+		);
+		expect(html).toContain("Pet Week");
 	});
 });

@@ -6,14 +6,32 @@ const TIMEOUT_MS = 10_000;
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** Resolves with the answer. Throws a message that holds no value or token. */
-export type BackendPost = (path: string, body: unknown) => Promise<unknown>;
+/**
+ * Resolves with the answer. Throws a message that holds no value or token.
+ * `signal` gives the call up early.
+ */
+export type BackendPost = (
+	path: string,
+	body: unknown,
+	signal?: AbortSignal
+) => Promise<unknown>;
+
+/** The backend answered, but not with a 2xx. */
+export class BackendError extends Error {
+	readonly status: number;
+
+	constructor(status: number) {
+		super(`backend answered ${status}`);
+		this.status = status;
+	}
+}
 
 export function backendPost(
 	{ baseUrl, token }: RelayConfig,
 	fetchImpl: FetchLike = fetch
 ): BackendPost {
-	return async (path, body) => {
+	return async (path, body, signal) => {
+		const timeout = AbortSignal.timeout(TIMEOUT_MS);
 		const res = await fetchImpl(`${baseUrl}/api/discord/bot${path}`, {
 			body: JSON.stringify(body),
 			headers: {
@@ -22,11 +40,11 @@ export function backendPost(
 			},
 			method: "POST",
 			redirect: "error",
-			signal: AbortSignal.timeout(TIMEOUT_MS),
+			signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
 		});
 		if (!res.ok) {
 			await res.body?.cancel();
-			throw new Error(`backend answered ${res.status}`);
+			throw new BackendError(res.status);
 		}
 		return res.json();
 	};

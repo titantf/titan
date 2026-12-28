@@ -144,7 +144,7 @@ async function views(switches: typeof OFF) {
 		hub: render(<HubEmpty />),
 		landing: render(landing),
 		legends: chapterView(SERVERS_CHAPTER, switches),
-		map: render(<MapServers servers={[SERVER]} />),
+		map: render(<MapServers map="pl_badwater" servers={[SERVER]} />),
 		rail: railView(switches),
 	};
 }

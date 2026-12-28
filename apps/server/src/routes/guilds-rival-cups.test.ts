@@ -51,6 +51,8 @@ const DAY = 24 * HOUR;
 const FRIDAY = Date.UTC(2026, 11, 18, 12);
 const MONDAY = Date.UTC(2026, 11, 21);
 const CLOSE = Date.UTC(2026, 11, 28);
+/** The first job after the end: a week stays open for a minute (#3679). */
+const FIRST_RUN = CLOSE + 67 * SECOND;
 const NOTHING = {
 	closed: 0,
 	failed: 0,
@@ -204,7 +206,7 @@ afterEach(() => {
 });
 
 describe("the week of 21 to 27 December 2026", () => {
-	test("gives one cup at midnight, and both pages show it", async () => {
+	test("gives one cup a minute after midnight, and both pages show it", async () => {
 		const { contractId, made } = await playedWeek([3, 1]);
 		const [winner, loser] = made;
 		// The last second of Sunday counts, the first of Monday does not: with
@@ -214,7 +216,7 @@ describe("the week of 21 to 27 December 2026", () => {
 
 		expect(await tick(CLOSE - SECOND)).toEqual(NOTHING);
 		expect(await cupHolders()).toEqual([]);
-		expect(await tick(CLOSE + 7 * SECOND)).toEqual({
+		expect(await tick(FIRST_RUN)).toEqual({
 			...NOTHING,
 			closed: 2,
 			matched: 2,
@@ -253,7 +255,7 @@ describe("the week of 21 to 27 December 2026", () => {
 		// One of them may give up on a row another has just written: what is
 		// stored in the end counts.
 		await Promise.allSettled([
-			tick(CLOSE + 7 * SECOND),
+			tick(FIRST_RUN),
 			// Two more without the lock, as from a server whose lock ran out.
 			job.run(bareContext(job)),
 			job.run(bareContext(job)),
@@ -285,7 +287,7 @@ describe("the week of 21 to 27 December 2026", () => {
 
 	test("goes on where a restart cut the run off", async () => {
 		const { made } = await playedWeek([2, 1]);
-		setSystemTime(new Date(CLOSE + 7 * SECOND));
+		setSystemTime(new Date(FIRST_RUN));
 		// The server stops after the first guild's week.
 		let looks = 0;
 		const signal = {
@@ -313,11 +315,11 @@ describe("the week of 21 to 27 December 2026", () => {
 	test("a results page opened before the job shows the rival's real score", async () => {
 		const { made } = await playedWeek([2, 1]);
 		const [winner, loser] = made;
-		setSystemTime(new Date(CLOSE + SECOND));
+		setSystemTime(new Date(CLOSE + 61 * SECOND));
 		const early = await lastWeek(loser);
 		expect(early.rival).toMatchObject({ ourScore: 100, theirScore: 200 });
 		expect(early.trophies.map((t) => t.kind)).not.toContain("rival-cup");
-		expect(await tick(CLOSE + 7 * SECOND)).toMatchObject({
+		expect(await tick(FIRST_RUN)).toMatchObject({
 			closed: 0,
 			settled: 2,
 		});
@@ -334,7 +336,7 @@ describe("a week that does not go as planned", () => {
 		await weeks.updateOne(week, { $unset: { "picks.0.pickedAt": "" } });
 
 		const { events, result } = await warnedBy("guilds.week_close_failed", () =>
-			tick(CLOSE + 7 * SECOND)
+			tick(FIRST_RUN)
 		);
 		expect(result).toEqual({ ...NOTHING, closed: 3, failed: 1 });
 		expect(events.map((e) => e.guildId)).toEqual([stuck.guild.id]);
@@ -378,7 +380,7 @@ describe("a week that does not go as planned", () => {
 			theirScore: 0,
 		});
 
-		expect(await tick(CLOSE + 7 * SECOND)).toEqual({
+		expect(await tick(FIRST_RUN)).toEqual({
 			...NOTHING,
 			closed: 1,
 			placed: 1,
@@ -399,7 +401,7 @@ describe("a week that does not go as planned", () => {
 			{ _id: them.guild.id },
 			{ $set: { name: "New name", tag: "NEWT" } }
 		);
-		expect(await tick(CLOSE + 7 * SECOND)).toMatchObject({ settled: 2 });
+		expect(await tick(FIRST_RUN)).toMatchObject({ settled: 2 });
 		expect(await cupHolders()).toEqual([]);
 		expect((await lastWeek(us)).rival).toMatchObject({
 			guild: { name: "New name", tag: "NEWT" },

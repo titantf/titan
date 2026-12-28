@@ -11,6 +11,8 @@
 !settings [name]|!set, !setting, !titan|Open the settings menu, or find a setting: sm_settings [name]|Profile, settings and stats
 !fov <number>||Set your field of view on every server: !fov <number>, 0 = your game's own|Profile, settings and stats
 !bhop [on/off]|!bunnyhop|Turn bunny hopping on or off for you: !bhop [on/off]|Profile, settings and stats
+!save||Jump maps: save your position. !tele brings you back to it|Profile, settings and stats
+!tele||Jump maps: go back to your saved position|Profile, settings and stats
 !profiles [name]|!p, !pro, !prof, !profile|View player profiles: sm_profile [name]|Profile, settings and stats
 !rank [name]|!pos, !position, !place, !xp, !exp, !level|Show your rank, or another player's: sm_rank [name]|Profile, settings and stats
 !nr [name]|!nrank|Show your national rank, or another player's: sm_nr [name]|Profile, settings and stats
@@ -79,7 +81,7 @@
 !misc|!miscellaneous|Backpack items of one type: Miscellaneous|Backpack and loadout
 !passive||Backpack items of one type: Passive|Backpack and loadout
 !consumables||Backpack items of one type: Consumable|Backpack and loadout
-!em|!emote, !emotes|Backpack items of one type: Emote|Backpack and loadout
+!emotes||Backpack items of one type: Emote|Backpack and loadout
 !bad|!badge, !badges|Backpack items of one type: Badge|Backpack and loadout
 !nt||Backpack items of one type: Name Tag|Backpack and loadout
 !nd||Backpack items of one type: Name Paint|Backpack and loadout
@@ -152,8 +154,8 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !ma|!mahelp|Machine Attacks help.|Server, links and fun
 !ad|!ads|How to mute ads.|Server, links and fun
 !slpacks||Slender Fortress boss packs.|Server, links and fun
-!stuck||Join RED if you are stuck in spectator.|Server, links and fun
-!joinblu|!joinblue, !bwr|How to play on BLU in MvM.|Server, links and fun
+!stuck||Join your team if you are stuck in spectator.|Server, links and fun
+!joinblu|!joinblue, !bwr|How to join BLU, where the mode lets you.|Server, links and fun
 !online||Players online on every Titan server.|Server, links and fun
 !hug [player]||Hug a player: sm_hug [player]|Server, links and fun
 !kiss [player]||Kiss a player: sm_kiss [player]|Server, links and fun
@@ -169,7 +171,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !scareme <seconds>||Scare yourself: sm_scareme <seconds>|Server, links and fun
 !civilian|!civ|Strip all your weapons.|Server, links and fun
 !changename <name>|!name, !myname|Change your name in the game: sm_name <name>|Server, links and fun
-!fix|!stats|Restore your weapon stats (before the round starts).|Server, links and fun
+!fix|!stats|Restore your weapon stats (before the round starts, or between MvM waves).|Server, links and fun
 !hop [name]|!servers, !server, !serverhop|Join another Titan server, or find one by name, map, mode or region: sm_hop [name]|Server hop
 !autoseed [on/off]||Go to a server that needs players while you are AFK, for extra XP: sm_autoseed [on/off]|Server hop
 !call|!calladmin|Call staff to this server about a player|Administration

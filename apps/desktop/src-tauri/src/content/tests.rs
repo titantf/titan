@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use super::moved::tests::{Player, Site};
 use super::staged::is_staged;
 use super::*;
 use crate::tf2::Tf2Install;
@@ -20,6 +21,36 @@ async fn swap_replaces_target_and_cleans_old() {
     assert!(!target.join("old.txt").exists());
     assert!(!staging.exists());
     assert!(!old.exists());
+}
+
+#[tokio::test]
+async fn a_pack_that_is_turned_off_is_swapped_inside_its_own_folder() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf = dir.path().join("tf");
+    let tf2 = Tf2Install {
+        game_dir: dir.path().to_path_buf(),
+        custom_dir: tf.join("custom"),
+        tf_dir: tf.clone(),
+        patch_version: None,
+        source: "manual",
+    };
+    let paths = PackPaths::new(&tf2, "core");
+    let (target, old) = (&paths.disabled, paths.aside(&paths.disabled));
+    assert_eq!(paths.aside(&paths.enabled), paths.old);
+    // The second folder is what an earlier swap could not delete.
+    for folder in [target, &old] {
+        std::fs::create_dir_all(folder).expect("mkdir");
+        std::fs::write(folder.join("a.vtf"), "old").expect("write");
+    }
+    swap_into_place(&paths.staging, target, &old).await.expect_err("no staging");
+    assert_eq!(std::fs::read_to_string(target.join("a.vtf")).expect("restored"), "old");
+    assert!(!old.exists());
+
+    std::fs::create_dir_all(&paths.staging).expect("mkdir");
+    std::fs::write(paths.staging.join("a.vtf"), "new").expect("write");
+    swap_into_place(&paths.staging, target, &old).await.expect("swap");
+    assert_eq!(std::fs::read_to_string(target.join("a.vtf")).expect("read"), "new");
+    assert!(!old.exists() && !paths.staging.exists() && !paths.enabled.exists());
 }
 
 #[tokio::test]
@@ -93,7 +124,8 @@ fn a_pack_comes_off_whole_or_not_at_all() {
         source: "manual",
     };
     let paths = PackPaths::new(&tf2, "core");
-    for folder in [&paths.enabled, &paths.disabled, &paths.staging, &paths.old] {
+    let aside = paths.aside(&paths.disabled);
+    for folder in [&paths.enabled, &paths.disabled, &paths.staging, &paths.old, &aside] {
         std::fs::create_dir_all(folder).expect("mkdir");
         std::fs::write(folder.join("a.vtf"), "a").expect("write");
         std::fs::write(folder.join("b.vtf"), "b").expect("write");
@@ -108,7 +140,7 @@ fn a_pack_comes_off_whole_or_not_at_all() {
         drop(held);
     }
     disk::take_off(&tf2, "core").expect("off");
-    for folder in [&paths.enabled, &paths.disabled, &paths.staging, &paths.old] {
+    for folder in [&paths.enabled, &paths.disabled, &paths.staging, &paths.old, &aside] {
         assert!(!folder.exists(), "{}", folder.display());
     }
     assert!(tf2.custom_dir.is_dir());
@@ -222,4 +254,95 @@ async fn comparing_staged_files_stops_on_cancel() {
     // "not staged", so the install went on).
     let result = is_staged(&staging.join("big.vpk"), &file, &cancelled).await;
     assert!(matches!(result, Err(AppError::Cancelled)), "{result:?}");
+}
+
+/// A mod whose install fills the drive frees it again; after any other error
+/// the download stays for the next try.
+#[tokio::test]
+async fn only_a_full_drive_drops_what_was_downloaded() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let staging = dir.path().join("gamebanana-5");
+    std::fs::create_dir_all(staging.join("raw")).expect("mkdir");
+    std::fs::write(staging.join("1.archive"), "x").expect("write");
+    let after = |kind: std::io::ErrorKind| disk::free_if_full::<()>(&staging, Err(std::io::Error::from(kind).into()));
+    assert!(after(std::io::ErrorKind::TimedOut).await.is_err());
+    assert!(staging.join("1.archive").is_file());
+    assert!(after(std::io::ErrorKind::StorageFull).await.is_err());
+    assert!(!staging.exists());
+}
+
+/// Titan Core 1 is installed, and 2 is out.
+async fn one_behind(site: &Site) -> Player {
+    let player = Player::new(site);
+    site.publish_as(&[("core", "1", &[("sound/ui/hit.wav", "one")])], "tf");
+    player.install("core").await.expect("first install");
+    site.publish_as(&[("core", "2", &[("sound/ui/hit.wav", "second")])], "tf");
+    player
+}
+
+fn sound(player: &Player) -> std::path::PathBuf {
+    player.dir.path().join("tf/custom/titan-core/sound/ui/hit.wav")
+}
+
+/// The recorded version, and what the file says.
+async fn installed(player: &Player) -> (String, String) {
+    let local = read_local(&player.dir.path().join("tf/custom/titan-core")).await.expect("record");
+    (local.version, std::fs::read_to_string(sound(player)).expect("file"))
+}
+
+/// It said "done" and stayed on the old version (#3581).
+#[tokio::test]
+async fn an_update_without_titan_tf_says_so() {
+    let site = Site::start().await;
+    let player = one_behind(&site).await;
+    site.lose("/api/", usize::MAX);
+    let error = player.install("core").await.expect_err("titan.tf is away");
+    assert!(error.is_unreachable(), "{error}");
+    assert_eq!(installed(&player).await, ("1".to_owned(), "one".to_owned()));
+
+    site.lose("", 0);
+    player.install("core").await.expect("titan.tf is back");
+    assert_eq!(installed(&player).await, ("2".to_owned(), "second".to_owned()));
+}
+
+#[tokio::test]
+async fn an_update_waits_for_the_connection() {
+    let site = Site::start().await;
+    let player = one_behind(&site).await;
+    site.lose("/api/", 1);
+    player.install("core").await.expect("back within the wait");
+    assert_eq!(installed(&player).await, ("2".to_owned(), "second".to_owned()));
+}
+
+#[tokio::test]
+async fn cancel_ends_the_wait_for_the_connection() {
+    let site = Site::start().await;
+    let player = one_behind(&site).await;
+    let before = site.lists_of("core");
+    site.lose("/api/", usize::MAX);
+    let cancel = async {
+        while site.lists_of("core") < before + 2 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(player.state.cancel_job("content:core"));
+    };
+    let both = async { tokio::join!(player.install("core"), cancel) };
+    let (result, ()) = tokio::time::timeout(Duration::from_secs(20), both).await.expect("it waits, then stops");
+    assert!(matches!(result, Err(AppError::Cancelled)), "{result:?}");
+    assert_eq!(installed(&player).await, ("1".to_owned(), "one".to_owned()));
+}
+
+#[tokio::test]
+async fn a_repair_works_without_titan_tf() {
+    let site = Site::start().await;
+    let player = one_behind(&site).await;
+    let app = tauri::test::mock_app();
+    let repair = || install_pack(app.handle(), &player.state, "core", InstallMode::Repair);
+    site.lose("/api/", usize::MAX);
+    std::fs::write(sound(&player), "xxx").expect("break");
+    let before = site.lists_of("core");
+    assert_eq!(repair().await.expect("repair").downloaded_files, 1);
+    assert_eq!(site.lists_of("core"), before + 1, "it doesn't wait");
+    assert_eq!(installed(&player).await, ("1".to_owned(), "one".to_owned()));
+    assert!(repair().await.expect("nothing to repair").up_to_date);
 }

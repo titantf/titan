@@ -171,7 +171,7 @@ static int Spawn_Place()
 	TitanSpots_Summary("merchants", found, SPAWN_CANDIDATES, sources, line, sizeof(line));
 	LogMessage("%s", line);
 
-	Track_Read();
+	TitanTrack_Read();
 	int next, track, standing;
 	for (int who = 0; who < MERCHANT_COUNT; who++)
 	{
@@ -179,7 +179,7 @@ static int Spawn_Place()
 		{
 			float at[3];
 			at = spots[next++];
-			if (Track_Near(at))
+			if (TitanTrack_Near(at))
 			{
 				track++;
 				continue;

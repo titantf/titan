@@ -43,6 +43,12 @@ export const uniqueById = <T extends { id: string }>(
 	items: readonly T[]
 ): T[] => [...new Map(items.map((item) => [item.id, item])).values()];
 
+/** The viewer's new replies without a deleted one and what was under it. */
+export const withoutReply = (
+	posted: readonly FeedComment[],
+	id: string
+): FeedComment[] => posted.filter((c) => c.id !== id && c.replyTo !== id);
+
 /**
  * The loaded replies and the viewer's new ones (`posted`, oldest first) that
  * are not in them: at the end, or with the newest first a new top-level reply

@@ -25,7 +25,7 @@ export const discordTicketRoutes = (authNote: string, idNote: string) =>
 		.post(
 			"/tickets",
 			describe({
-				description: `${authNote} ${idNote} Opens a bug report or a support ticket for the website account linked to this Discord account, as if it was written on the website (same limit of new tickets). Files are fetched from Discord and kept with the ticket: up to three pictures, short videos (MP4, MOV, WebM) or text logs of at most 10 MiB each, recognised by their content; any other file is left out and named in skipped. Without a linked account the answer is status "not_linked" and nothing is stored. With an Idempotency-Key header, a retry of the same request opens nothing new and gets the first answer again.`,
+				description: `${authNote} ${idNote} Opens a bug report or a support ticket for the website account linked to this Discord account, as if it was written on the website (same limit of new tickets). Files are fetched from Discord and kept with the ticket: up to three pictures, short videos (MP4, MOV, WebM) or text logs of at most 10 MiB each, recognised by their content; any other file is left out and named in skipped. Without a linked account the answer is status "not_linked", for a banned account "banned", and nothing is stored. With an Idempotency-Key header, a retry of the same request opens nothing new and gets the first answer again.`,
 				response: chatTicketAnswer,
 				summary: "Open a ticket or bug report from Discord",
 				tags: ["discord"],

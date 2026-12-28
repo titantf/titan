@@ -13,6 +13,7 @@ import {
 	BulkJobModel,
 	CalendarPostModel,
 	EventModel,
+	GameServerModel,
 	GlobalLineModel,
 	HeartbeatSeedModel,
 	MapAddModel,
@@ -126,16 +127,20 @@ export function seedingTransitions() {
 			{ _id: { $in: ids } },
 			{ serverId: 1 }
 		).lean();
-		const rows = await liveRows(
-			new Date(),
-			changed.map((doc) => doc.serverId)
-		);
+		const serverIds = changed.map((doc) => doc.serverId);
+		const [rows, servers] = await Promise.all([
+			liveRows(new Date(), serverIds),
+			GameServerModel.find({ _id: { $in: serverIds } }, { tags: 1 }).lean(),
+		]);
+		const tags = new Map(servers.map((s) => [String(s._id), s.tags]));
 		const up = new Map(rows.map((row) => [String(row.serverId), row]));
 		let fire = false;
 		for (const { serverId } of changed) {
 			const server = String(serverId);
 			const row = up.get(server);
-			const state = row ? isSeedingAlertState(row) : false;
+			const state = row
+				? isSeedingAlertState(row, tags.get(server) ?? [])
+				: false;
 			if (state && seeding.get(server) !== true) {
 				fire = true;
 			}

@@ -11,6 +11,7 @@ import {
 } from "@hype/contracts/item-type-filter";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
+import { petPower } from "@hype/contracts/pets/battle";
 import { SHINY_LABEL } from "@hype/contracts/shiny";
 
 import { asKnown } from "../present";
@@ -53,7 +54,8 @@ export type PickerSort =
 	| "value-desc"
 	| "value-asc"
 	| "name"
-	| "rarity";
+	| "rarity"
+	| "strength";
 
 export const SORT_LABELS: Record<PickerSort, string> = {
 	given: "Suggested order",
@@ -63,6 +65,7 @@ export const SORT_LABELS: Record<PickerSort, string> = {
 	oldest: "Oldest first",
 	popular: "Popular",
 	rarity: "Rarest first",
+	strength: "Strongest pets first",
 	"value-asc": "Lowest value",
 	"value-desc": "Highest value",
 	worn: "Most worn first",
@@ -216,6 +219,7 @@ const SORT_KEY: Record<PickerSort, ((item: PickerItem) => number) | null> = {
 	oldest: time,
 	popular: popularRank,
 	rarity: (item) => -rarityRank(item.quality),
+	strength: ({ pet }) => (pet?.stats ? -petPower(pet.stats) : 0),
 	"value-asc": (item) => item.valueCents ?? 0,
 	"value-desc": (item) => -(item.valueCents ?? 0),
 	worn: durability,
@@ -351,6 +355,7 @@ export function pickerSorts(
 	const hasTime = items.some((i) => i.addedAt);
 	const hasLevel = items.some((i) => asKnown(i).level);
 	const hasWear = items.some((i) => asKnown(i).wear);
+	const hasPet = items.some((i) => asKnown(i).pet);
 	const hasValue = items.some((i) => (i.valueCents ?? 0) > 0);
 	return [
 		...(given ? (["given"] as const) : []),
@@ -358,6 +363,7 @@ export function pickerSorts(
 		...(hasTime ? (["newest", "oldest"] as const) : []),
 		...(hasLevel ? (["level"] as const) : []),
 		...(hasWear ? (["worn"] as const) : []),
+		...(hasPet ? (["strength"] as const) : []),
 		...(hasValue ? (["value-desc", "value-asc"] as const) : []),
 		"rarity",
 		"name",

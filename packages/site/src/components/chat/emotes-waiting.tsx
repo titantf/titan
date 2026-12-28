@@ -111,7 +111,7 @@ function StaffList({
 						src={emote.image}
 					/>
 					<div className="grid min-w-0 content-start gap-1.5 text-sm">
-						<p className="wrap-anywhere font-medium font-mono">
+						<p className="wrap-anywhere font-medium">
 							:<Highlight text={emote.name} words={words} />:
 						</p>
 						<p className="wrap-anywhere whitespace-pre-wrap">

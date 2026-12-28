@@ -50,7 +50,15 @@ function missionRecords(query: URLSearchParams, pathname: string) {
 	return mission ? `${pathname}/${encodeURIComponent(mission)}` : null;
 }
 
-/** Old addresses (#1637) of news, votes, the workshop, events, titles, the forum, MvM records and servers. */
+const ROUND = /^\d{1,10}$/;
+
+/** `?round=57` of the lottery, in notifications sent until December 2026 (#3739). */
+function lotteryRound(query: URLSearchParams): string | null {
+	const round = query.get("round") ?? "";
+	return ROUND.test(round) ? `/arcade/lottery/history?q=%23${round}` : null;
+}
+
+/** Old addresses (#1637) of news, votes, the workshop, events, titles, the forum, MvM records, the lottery and servers. */
 export const COMMUNITY_ADDRESSES: readonly AddressRule[] = [
 	{ from: "/updates", keys: ["type"], to: updatesOf },
 	pageByKey(VOTES_PAGES.all.path, "scope", { mine: VOTES_PAGES.mine.path }),
@@ -79,6 +87,7 @@ export const COMMUNITY_ADDRESSES: readonly AddressRule[] = [
 		keys: ["mission", "map"],
 		to: missionRecords,
 	},
+	{ from: "/arcade/lottery", keys: ["round"], to: lotteryRound },
 	pageByKey(
 		"/servers",
 		"region",

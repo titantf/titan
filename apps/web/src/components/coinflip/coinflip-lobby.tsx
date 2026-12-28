@@ -60,8 +60,9 @@ function CoinflipRow({
 		viewerId !== null &&
 		cf.host?.userId !== viewerId;
 	return (
-		<li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
-			<div className="flex min-w-0 items-center gap-3 sm:w-52">
+		// On a phone the player has the first line, everything else the second.
+		<li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap">
+			<div className="flex w-full min-w-0 items-center gap-3 sm:w-52">
 				<SideDot
 					side={cf.hostSide}
 					title={`The host chose ${SIDE_LABEL[cf.hostSide].toLowerCase()}. The participant automatically gets ${SIDE_LABEL[cf.participantSide].toLowerCase()}.`}
@@ -77,7 +78,7 @@ function CoinflipRow({
 				/>
 			</div>
 			<p
-				className="text-right font-semibold sm:w-40"
+				className="shrink-0 text-right font-semibold sm:w-40"
 				title={
 					cf.coins > 0
 						? `Both players put in ${coinsText(cf.coins)}`
@@ -86,7 +87,7 @@ function CoinflipRow({
 			>
 				<StakeAmount cents={cf.hostSum} coins={cf.coins} />
 			</p>
-			<div className="flex items-center justify-end gap-2 sm:w-40">
+			<div className="flex shrink-0 items-center justify-end gap-2 sm:w-40">
 				<CommentCount value={cf.commentCount} />
 				{cf.ended ? (
 					<Badge variant="secondary">Closed</Badge>
@@ -352,7 +353,7 @@ export function CoinflipLobbyView({
 			<div className="max-w-xl space-y-2">
 				<ListSearch
 					label="Search coinflips"
-					placeholder="Search by player, SteamID or #number"
+					placeholder="Player, SteamID or #number"
 				/>
 				<SearchSummary
 					clearHref="/arcade/coinflips"

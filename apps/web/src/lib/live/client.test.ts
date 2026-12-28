@@ -167,11 +167,102 @@ describe("one live stream per browser", () => {
 	});
 });
 
+describe("a tab that slept", () => {
+	test("the stream is checked by itself, when shown, and when the network is back", () => {
+		const b = browser();
+		const a = b.tab();
+		b.streams.latest().emit("ready", READY, "c1");
+		b.streams.latest().emit("ping", {}, "c2");
+		b.time.advance(50_000);
+		expect(b.streams.opened).toHaveLength(2);
+
+		b.streams.latest().emit("ready", { ...READY, resumed: true }, "c3");
+		b.time.sleep(3_600_000);
+		a.client.shown();
+		expect(b.streams.opened).toHaveLength(3);
+
+		b.streams.latest().emit("ready", { ...READY, resumed: true }, "c4");
+		a.client.online();
+		expect(b.streams.opened).toHaveLength(4);
+		expect(b.streams.latest().url).toBe("/api/live?presence=1&live=c4");
+		a.client.stop();
+		b.time.advance(120_000);
+		expect(b.streams.opened).toHaveLength(4);
+	});
+
+	test("a tab on screen takes over from a leading tab that sleeps", async () => {
+		const b = browser();
+		const channel = b.channels.create();
+		const a = b.tab({ channel, clock: fakeClock().clock });
+		const c = b.tab();
+		await flush();
+		b.streams.latest().emit("ready", READY, "c1");
+		channel.sleep();
+		b.time.advance(60_000);
+		await flush();
+		expect(b.streams.opened).toHaveLength(2);
+		expect(b.streams.latest().url).toBe("/api/live?presence=1&live=c1");
+		b.streams.latest().emit("ready", { ...READY, resumed: true }, "c2");
+		expect(c.status()).toBe("open");
+
+		// The other tab gave its stream up. Awake again, it follows and
+		// refreshes what it may have missed.
+		expect(b.streams.opened[0]?.closed).toBe(true);
+		expect(a.seen.resyncs).toBe(2);
+		channel.wake();
+		b.streams.latest().emit("hints", { hints: [{ topic: "servers" }] }, "c3");
+		expect(a.seen.hints).toEqual([[{ topic: "servers" }]]);
+		expect(b.streams.opened).toHaveLength(2);
+		// It leads again when the new leader closes.
+		c.client.stop();
+		await flush();
+		expect(b.streams.opened).toHaveLength(3);
+	});
+
+	test("shown again, a tab waits only seconds for the leading tab", async () => {
+		const b = browser();
+		const channel = b.channels.create();
+		b.tab({ channel, clock: fakeClock().clock });
+		const c = b.tab();
+		await flush();
+		b.streams.latest().emit("ready", READY, "c1");
+		channel.sleep();
+		c.client.shown();
+		b.time.advance(4000);
+		expect(b.streams.opened).toHaveLength(1);
+		b.time.advance(1000);
+		expect(b.streams.opened).toHaveLength(2);
+	});
+
+	test("a leading tab that answers keeps the stream, also when nothing happens", async () => {
+		const b = browser();
+		b.tab();
+		const c = b.tab();
+		await flush();
+		b.streams.latest().emit("ready", READY, "c1");
+		b.time.advance(600_000);
+		c.client.shown();
+		b.time.advance(600_000);
+		expect(b.streams.opened).toHaveLength(1);
+	});
+
+	test("a tab in the background does not take over", async () => {
+		const b = browser();
+		const channel = b.channels.create();
+		b.tab({ channel, clock: fakeClock().clock });
+		b.tab({ hidden: () => true });
+		await flush();
+		channel.sleep();
+		b.time.advance(600_000);
+		expect(b.streams.opened).toHaveLength(1);
+	});
+});
+
 describe("leader election", () => {
 	test("leading ends and the lock passes on when the leader resigns", async () => {
 		const { locks, waiting } = fakeLocks();
 		const log: string[] = [];
-		const resignA = electLeader(locks, () => {
+		const a = electLeader(locks, () => {
 			log.push("a leads");
 			return () => log.push("a resigns");
 		});
@@ -180,8 +271,8 @@ describe("leader election", () => {
 			return () => log.push("b resigns");
 		});
 		expect(waiting()).toBe(1);
-		resignA();
-		resignA();
+		a.leave();
+		a.leave();
 		await flush();
 		expect(log).toEqual(["a leads", "a resigns", "b leads"]);
 	});

@@ -111,10 +111,13 @@ export function defineList<T extends object>(
 	choices: Choices<T>,
 	{
 		linkedBy = [],
+		notKept = [],
 		old,
 	}: {
 		/** Other parameters that make an address a link to one view (`q`). */
 		linkedBy?: readonly string[];
+		/** Choices for this visit only: never saved. */
+		notKept?: readonly (string & keyof T)[];
 		/** Choices saved before this helper, as texts of `choices`. */
 		old?: (store: Store) => Record<string, string | null>;
 	} = {}
@@ -123,6 +126,7 @@ export function defineList<T extends object>(
 	// writes it.
 	const kinds = Object.entries(choices) as [string, Choice<unknown>][];
 	const storageKey = LIST_MEMORY_PREFIX + key;
+	const visitOnly = new Set<string>(notKept);
 
 	/** The text of a value that is not the default; null for the default. */
 	const textOf = (choice: Choice<unknown>, value: unknown) => {
@@ -166,7 +170,9 @@ export function defineList<T extends object>(
 	/** Defaults are left out, so a default that changes later is followed. */
 	const write = (values: Partial<T>, store: Store | null) => {
 		const texts = Object.fromEntries(
-			Object.entries(toParams(values)).filter(([, text]) => text !== null)
+			Object.entries(toParams(values)).filter(
+				([name, text]) => text !== null && !visitOnly.has(name)
+			)
 		);
 		try {
 			store?.setItem(storageKey, JSON.stringify(texts));

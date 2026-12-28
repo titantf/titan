@@ -82,7 +82,6 @@ const historyQuery = z.object({
 // The reads browsers make themselves. The feed routes are shared through
 // caches instead, and an item's page (PUBLIC_READS) has a limit of its own.
 const readLimit = rateLimit({
-	by: "ip",
 	key: "items.read",
 	max: 240,
 	store: "memory",

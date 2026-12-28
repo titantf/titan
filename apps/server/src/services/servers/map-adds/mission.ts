@@ -3,6 +3,7 @@
 // waves from the text. The same rules as the in-game menu
 // (titan-mvm/catalog.sp) and scripts/game/gen-missions.ts, which the API
 // server cannot import; ./mission.test.ts holds them against its list.
+import { importPop } from "@hype/contracts/mvm/pop-import";
 import {
 	MISSION_TIER_LABELS,
 	type MissionTier,
@@ -119,6 +120,15 @@ function withoutComment(line: string): string {
 	return line;
 }
 
+/** By its text, or by keys that the stock game does not read. */
+function needsRafmod(map: string, popfile: string): boolean {
+	if (RAFMOD.test(popfile)) {
+		return true;
+	}
+	const read = importPop(popfile, { map });
+	return read.ok && read.mission.needsRafmod;
+}
+
 /** The mission as the mission pools take it. */
 export function missionOf(
 	map: string,
@@ -131,7 +141,7 @@ export function missionOf(
 		makerId: null,
 		map,
 		name,
-		needsRafmod: RAFMOD.test(popfile),
+		needsRafmod: needsRafmod(map, popfile),
 		popfile,
 		source: "upload",
 		submissionId: null,

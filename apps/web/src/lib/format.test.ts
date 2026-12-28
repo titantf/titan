@@ -44,6 +44,24 @@ describe("timeAgo", () => {
 		expect(timeAgo(at(-30), { past: true })).toBe("30 seconds ago");
 		expect(timeAgo(at(-180), { past: true })).toBe("3 minutes ago");
 	});
+
+	test("never names a calendar day, month or year it only counted", () => {
+		const hour = 3600;
+		const day = 24 * hour;
+		// 35 hours from 18:00 is 05:00 of the day after tomorrow.
+		expect(timeAgo(at(35 * hour))).toBe("in 1 day");
+		expect(timeAgo(at(-35 * hour))).toBe("1 day ago");
+		expect(timeAgo(at(-8 * day))).toBe("1 week ago");
+		expect(timeAgo(at(-40 * day))).toBe("1 month ago");
+		expect(timeAgo(at(-400 * day))).toBe("1 year ago");
+		expect(timeAgo(at(0))).toBe("now");
+	});
+
+	test("counts only the years that are over", () => {
+		const day = 86_400;
+		expect(timeAgo(at(-700 * day))).toBe("1 year ago");
+		expect(timeAgo(at(-2431 * day))).toBe("6 years ago");
+	});
 });
 
 describe("formatCredits", () => {

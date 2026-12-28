@@ -28,7 +28,7 @@ bool WaveAway_NoClass(int classes)
 
 enum struct WaveAway
 {
-	/** Of the wave: seconds alive in the fight, and the ones of them without input. */
+	/** Of the wave: seconds alive in the fight or watching it, and the ones of them without input or watching. */
 	int alive;
 	int afk;
 	/** Seconds since the last input, breaks and dead time too. */
@@ -50,6 +50,18 @@ enum struct WaveAway
 	{
 		this.idle = 0;
 		this.pending = 0;
+	}
+
+	/** One second of a fight in the spectators (#3585): away. The first ones after joining the server do not count. */
+	void Watch()
+	{
+		if (this.joined < WAVE_AFK_JOIN)
+		{
+			this.joined++;
+			return;
+		}
+		this.alive++;
+		this.afk++;
 	}
 
 	/** One second. `fights`: alive while a wave runs. `away`: the bot plays for them, or they typed !afk. */

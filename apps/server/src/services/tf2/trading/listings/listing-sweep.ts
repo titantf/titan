@@ -8,6 +8,7 @@
 // which some item could not be read proves nothing and changes nothing.
 
 import { type Tf2ListingDoc, Tf2ListingModel } from "@hype/db";
+import type { UpdateQuery } from "mongoose";
 
 import { defaultSteamReader } from "../../steam/default-reader";
 import { isTf2SteamError, type Tf2SteamFailure } from "../../steam/errors";
@@ -28,12 +29,13 @@ const QUEUE_LIMIT = 1200;
 
 type SweptListing = Pick<
 	Tf2ListingDoc,
-	"_id" | "itemsGoneAt" | "ownerSteamId" | "updatedAt"
+	"_id" | "itemsGoneAt" | "itemsMissingAt" | "ownerSteamId" | "updatedAt"
 > & { haves: { assetId: string }[] };
 
 const FIELDS = {
 	"haves.assetId": 1,
 	itemsGoneAt: 1,
+	itemsMissingAt: 1,
 	ownerSteamId: 1,
 	updatedAt: 1,
 };
@@ -118,6 +120,25 @@ async function markChecked(ownerSteamId: string, now: Date): Promise<void> {
 	);
 }
 
+/**
+ * What a read that shows some or all items of a listing changes: it is not
+ * gone, and auto-bump leaves it alone while one item is missing (#3965).
+ */
+function leftUpdate(
+	listing: SweptListing,
+	left: number,
+	readAt: Date
+): UpdateQuery<Tf2ListingDoc> | null {
+	// A read from before the last edit says nothing about a missing item.
+	const missing = left < listing.haves.length && readAt > listing.updatedAt;
+	if (!listing.itemsGoneAt && missing === Boolean(listing.itemsMissingAt)) {
+		return null;
+	}
+	return missing
+		? { $set: { itemsMissingAt: readAt }, $unset: { itemsGoneAt: 1 } }
+		: { $unset: { itemsGoneAt: 1, itemsMissingAt: 1 } };
+}
+
 /** Applies one good read to one listing; true when it closed it. */
 async function applyRead(
 	listing: SweptListing,
@@ -131,13 +152,11 @@ async function applyRead(
 		status: LIVE_FILTER,
 		updatedAt: listing.updatedAt,
 	});
-	if (listing.haves.some((have) => assets.has(have.assetId))) {
-		if (listing.itemsGoneAt) {
-			await Tf2ListingModel.updateOne(
-				same,
-				{ $unset: { itemsGoneAt: 1 } },
-				{ timestamps: false }
-			);
+	const left = listing.haves.filter((have) => assets.has(have.assetId)).length;
+	if (left > 0) {
+		const update = leftUpdate(listing, left, readAt);
+		if (update) {
+			await Tf2ListingModel.updateOne(same, update, { timestamps: false });
 		}
 		return false;
 	}

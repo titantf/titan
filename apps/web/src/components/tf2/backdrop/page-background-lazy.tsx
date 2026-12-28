@@ -7,7 +7,12 @@
 
 import dynamic from "next/dynamic";
 
+import { optionalPart } from "@/lib/optional-part";
+
 export const PageBackgroundLayer = dynamic(
-	() => import("./page-background").then((m) => m.PageBackgroundLayer),
+	() =>
+		optionalPart(
+			import("./page-background").then((m) => m.PageBackgroundLayer)
+		),
 	{ ssr: false }
 );

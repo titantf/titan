@@ -33,6 +33,7 @@ import {
 	lettering,
 	MOTION_LAYERS,
 	ownThemeColours,
+	scenePicture,
 	sceneVars,
 } from "@/components/flair/own-theme";
 import { PAINTERS } from "@/components/flair/scene-effects/paint";
@@ -233,5 +234,22 @@ describe("own theme", () => {
 		expect(sceneVars({ kind: "theme", theme: "theme-mvm" })).toMatchObject({
 			"--night-phone": 'url("/themes/mvm/night-phone.webp")',
 		});
+	});
+
+	test("the picture asked for early is the one a computer shows", () => {
+		const blend = { from: "#000000", to: "#ffffff" };
+		expect(
+			scenePicture({ angle: 90, day: blend, kind: "blend", night: blend })
+		).toBeUndefined();
+		for (const scene of [
+			{ kind: "theme", theme: "theme-mvm" },
+			...READY_SCENES.map(({ id }) => ({ id, kind: "ready" }) as const),
+		] as const) {
+			const picture = scenePicture(scene) ?? "";
+			expect(inPublic(picture)).toBe(true);
+			expect(sceneVars(scene)).toMatchObject({
+				"--night": `url("${picture}")`,
+			});
+		}
 	});
 });

@@ -41,7 +41,7 @@ void Floor_Precache()
 /** A tf_halloween_pickup that kills itself on pickup or after `lifetime`. */
 static int Floor_CreatePickup(const char[] model, const char[] scale, const char[] particle, const char[] sound)
 {
-	if (!Titan_CanSpawnEntity() || !Util_IsRoundActive())
+	if (!Titan_CanSpawnEntity() || !Util_IsLootTime())
 	{
 		return -1;
 	}
@@ -378,7 +378,7 @@ void Floor_SpawnGold(const float origin[3], int count, float offset = 20.0)
 		pos[2] += GetRandomFloat(10.0, 50.0);
 		int roll = GetRandomInt(1, 100);
 		int tier = roll >= 95 ? 3 : (roll >= 80 ? 2 : (roll >= 50 ? 1 : 0));
-		if (!Titan_CanSpawnEntity() || !Util_IsRoundActive())
+		if (!Titan_CanSpawnEntity() || !Util_IsLootTime())
 		{
 			return;
 		}

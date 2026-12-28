@@ -4,17 +4,15 @@
 // approve panel (it gives the YouTuber tag), the sponsor's sponsored servers
 // (owner only, their own pages), edit and delete. The page shows its
 // conversation below (#1629).
-import {
-	type SponsorshipDetail as Detail,
-	SPONSORSHIP_STATUS_TEXT,
-} from "@hype/contracts/admin-sponsorships";
+import type { SponsorshipDetail as Detail } from "@hype/contracts/admin-sponsorships";
+import { SPONSORSHIP_STATUS_TEXT } from "@hype/contracts/sponsorship-text";
 import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { Fact } from "@/components/admin/bug-reports/bug-report-detail";
+import { Fact } from "@/components/admin/kit/fact";
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel } from "@/components/admin/kit/surface";
@@ -129,7 +127,7 @@ export function SponsorshipDetailView({
 				<SponsorshipVideo link={s.link} />
 				<SponsorshipFacts sponsorship={s}>
 					{isOwner ? (
-						<Fact label="Sponsored servers">
+						<Fact label="Sponsored servers" long>
 							<SponsoredServers servers={s.sponsoredServers} />
 						</Fact>
 					) : null}

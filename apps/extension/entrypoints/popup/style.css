@@ -1,24 +1,33 @@
+/* The look of titan.tf (packages/ui/src/styles/globals.css): its font, its
+   colours, filled surfaces instead of lines. */
+@font-face {
+	font-display: swap;
+	font-family: "Hanken Grotesk";
+	font-style: normal;
+	font-weight: 100 900;
+	src: url("../../assets/fonts/HankenGrotesk-Variable.woff2") format("woff2");
+}
+
 :root {
-	--bg: #ffffff;
-	--fg: #0a0a0a;
-	--muted: #737373;
-	--border: #e5e5e5;
-	--surface: #fafafa;
-	font-family:
-		"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-	font-size: 13px;
-	-webkit-font-smoothing: antialiased;
-	line-height: 1.45;
+	--bg: oklch(1 0 0);
+	--fg: oklch(0.21 0.02 245);
+	--muted: oklch(0.47 0.02 245);
+	--surface: oklch(0.971 0.005 245);
+	--raised: oklch(0.945 0.008 245);
+	--raised-hover: oklch(0.91 0.01 245);
+	--focus: oklch(0.6 0.12 216);
 	color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
 	:root {
-		--bg: #000000;
-		--fg: #fafafa;
-		--muted: #a3a3a3;
-		--border: #262626;
-		--surface: #0a0a0a;
+		--bg: oklch(0 0 0);
+		--fg: oklch(0.965 0.008 245);
+		--muted: oklch(0.72 0.02 245);
+		--surface: oklch(0.185 0.006 245);
+		--raised: oklch(0.24 0.008 245);
+		--raised-hover: oklch(0.3 0.01 245);
+		--focus: oklch(0.837 0.129 216);
 	}
 }
 
@@ -26,9 +35,15 @@
 	box-sizing: border-box;
 }
 
+/* The size stands on the body: Chrome gives the body of an extension page a
+   small size of its own, which wins over one on the root. */
 body {
 	width: 340px;
 	margin: 0;
+	font-family: "Hanken Grotesk", system-ui, sans-serif;
+	font-size: 14px;
+	-webkit-font-smoothing: antialiased;
+	line-height: 1.45;
 	color: var(--fg);
 	background: var(--bg);
 }
@@ -36,19 +51,14 @@ body {
 main {
 	display: flex;
 	flex-direction: column;
-}
-
-header,
-section,
-footer {
-	padding: 12px 14px;
-	border-bottom: 1px solid var(--border);
+	gap: 18px;
+	padding: 14px;
 }
 
 header,
 .row {
 	display: flex;
-	gap: 8px;
+	gap: 12px;
 	align-items: center;
 	justify-content: space-between;
 }
@@ -57,35 +67,43 @@ section > .row {
 	margin-bottom: 8px;
 }
 
+section > .row:last-child {
+	margin-bottom: 0;
+}
+
 h2 {
 	margin: 0;
-	font-size: 11px;
-	font-weight: 600;
-	color: var(--muted);
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
+	font-size: 16px;
+	font-weight: 700;
 }
 
 button {
-	padding: 4px 10px;
+	padding: 7px 12px;
 	font: inherit;
+	font-weight: 600;
 	color: inherit;
 	cursor: pointer;
-	background: none;
-	border: 1px solid var(--border);
-	border-radius: 6px;
+	background: var(--raised);
+	border: 0;
+	border-radius: 10px;
 }
 
 button:hover {
-	background: var(--surface);
+	background: var(--raised-hover);
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
 }
 
 .brand {
 	padding: 0;
-	font-size: 15px;
-	font-weight: 700;
+	font-size: 19px;
+	font-weight: 800;
 	letter-spacing: -0.02em;
-	border: 0;
+	background: none;
+	border-radius: 4px;
 }
 
 .brand:hover {
@@ -96,7 +114,6 @@ button:hover {
 .primary {
 	color: var(--bg);
 	background: var(--fg);
-	border-color: var(--fg);
 }
 
 .primary:hover {
@@ -105,7 +122,9 @@ button:hover {
 }
 
 .pill {
-	font-size: 12px;
+	flex: none;
+	padding: 5px 12px;
+	font-size: 13px;
 	border-radius: 999px;
 }
 
@@ -115,12 +134,14 @@ button:hover {
 
 .center {
 	padding: 16px;
+	margin: 0;
 	text-align: center;
 }
 
-.mono {
-	font-family: "Geist Mono", ui-monospace, monospace;
+.count {
+	flex: none;
 	font-variant-numeric: tabular-nums;
+	color: var(--muted);
 }
 
 .truncate {
@@ -128,6 +149,10 @@ button:hover {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.name {
+	font-size: 16px;
 }
 
 .grid {
@@ -139,92 +164,83 @@ button:hover {
 .stat {
 	display: flex;
 	flex-direction: column;
-	padding: 8px 10px;
+	padding: 9px 12px;
 	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 6px;
+	border-radius: 12px;
 }
 
 .stat span {
-	font-size: 11px;
+	font-size: 13px;
 }
 
 .stat strong {
 	display: flex;
-	gap: 5px;
+	gap: 6px;
 	align-items: center;
+	font-size: 16px;
 	font-variant-numeric: tabular-nums;
 }
 
 ul {
-	padding: 0;
+	padding: 4px;
 	margin: 0;
 	list-style: none;
+	background: var(--surface);
+	border-radius: 12px;
 }
 
 li a {
 	display: flex;
 	gap: 12px;
 	justify-content: space-between;
-	padding: 6px 0;
+	padding: 7px 8px;
+	font-weight: 500;
 	color: inherit;
 	text-decoration: none;
-	border-top: 1px solid var(--border);
-}
-
-li:first-child a {
-	border-top: 0;
+	border-radius: 8px;
 }
 
 li a:hover {
-	text-decoration: underline;
+	background: var(--raised);
 }
 
 footer {
 	display: grid;
 	grid-template-columns: repeat(4, 1fr);
 	gap: 6px;
-	border-bottom: 0;
 }
 
 footer button {
-	padding: 6px 0;
-	font-size: 12px;
+	padding: 8px 0;
+	font-size: 13px;
 }
 
 .notice {
 	display: flex;
-	gap: 8px;
+	gap: 12px;
 	align-items: center;
 	justify-content: space-between;
-	padding: 10px 14px;
+	padding: 10px 12px;
 	margin: 0;
 	background: var(--surface);
-	border-bottom: 1px solid var(--border);
+	border-radius: 12px;
 }
 
-section .notice {
-	padding: 0;
-	background: none;
-	border: 0;
-}
-
-.notice .pill {
-	flex: none;
+.empty {
+	margin: 0;
 }
 
 .legal {
-	padding: 0 14px 10px;
-	margin: 0;
+	margin: -8px 0 0;
 	text-align: center;
 }
 
 .legal button {
 	padding: 0;
-	font-size: 11px;
+	font-size: 12px;
+	font-weight: 400;
 	color: var(--muted);
 	text-decoration: underline;
-	cursor: pointer;
 	background: none;
-	border: 0;
+	border-radius: 4px;
 }

@@ -31,8 +31,8 @@ tradeChat trailGun unreadNotifications voiceChat waveNotifications`;
 const OFF = `amplifier autoConvert autoHatchEggs autoOpenChests autoSeed chatRainbowMessage chatRainbowName
 chatRainbowTag engineerPads fullWidth glow hideAdminLevel hideChat
 hideContributorLevel hideEffects hideRoleIcons hideSprays levelHudPercent
-lowPerformance mute navDock navbarInverse privateInventory privateProfile
-pyroVision quietLook reloadConsumable respawnEffectUntilDeath
+lowPerformance mute navDock navbarInverse privateContracts privateInventory
+privateProfile pyroVision quietLook reloadConsumable respawnEffectUntilDeath
 shortChatPrefix skipChestRoll thirdPerson undercover zombieSkin`;
 
 const VALUES = {

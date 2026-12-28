@@ -10,7 +10,8 @@
 // (cash.sp, titan_mvm_cash_uncapped): a pack that would pass 30,000 without the
 // lift is refused, and refunded if that happens after the consume.
 //
-// Only on MvM servers, during a mission (setup or a running wave), on RED. One
+// Only on MvM servers, during a mission (setup or a running wave), on the players' side
+// (RED, or BLU on Attack on Teufort, #3560). One
 // per player per wave, shared by all sizes, keyed by SteamID so a reconnect keeps
 // it; a lost wave starts a fresh attempt. The consume waits for the server
 // (results.sp): the credits are given only on `applied`, and refunded as
@@ -125,9 +126,9 @@ bool CashPack_CheckUsable(int client, int size)
 		Titan_PrintPlain(client, "\x07FF4040Use the MvM Cash Pack during a mission, in setup or while a wave runs. The item was not consumed.");
 		return false;
 	}
-	if (GetClientTeam(client) != view_as<int>(TFTeam_Red))
+	if (GetClientTeam(client) != Titan_HumanTeam())
 	{
-		Titan_PrintPlain(client, "\x07FF4040Join RED to use the MvM Cash Pack. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040Join %s to use the MvM Cash Pack. The item was not consumed.", Titan_HumansOnBlu() ? "BLU" : "RED");
 		return false;
 	}
 	if (CashPack_UsedThisWave(client))
@@ -233,9 +234,9 @@ static void CashPack_Give(int client, int before, int amount)
 /** Applied consume: the credits, the sound and the call-out. False = refund. */
 bool CashPack_Apply(int client, int size)
 {
-	if (!Gamemode_MvMMissionOpen() || GetClientTeam(client) != view_as<int>(TFTeam_Red) || CashPack_UsedThisWave(client))
+	if (!Gamemode_MvMMissionOpen() || GetClientTeam(client) != Titan_HumanTeam() || CashPack_UsedThisWave(client))
 	{
-		return false; // the mission ended, the player left RED, or a second use slipped in
+		return false; // the mission ended, the player left the team, or a second use slipped in
 	}
 	char auth[24];
 	if (!CashPack_SteamId(client, auth, sizeof(auth)))

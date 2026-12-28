@@ -1,4 +1,5 @@
-// The shop's Poses (#1968): one kind for what is stored as three.
+// The shop's Poses (#1968): one kind for what is stored as three. And a kind
+// asked for without its category.
 // Requires the local replica set: bun test apps/server/src/services/commerce
 import { describe, expect, test } from "bun:test";
 
@@ -35,5 +36,31 @@ describe("the kinds of pose in the shop's list", () => {
 		expect(await find("still")).toEqual(["Winner"]);
 		// Old links ask for a stored kind.
 		expect(await find("stance")).toEqual(["Winner"]);
+	});
+});
+
+describe("a kind without a category", () => {
+	test("lists that kind only, not the whole shop", async () => {
+		await probe("Kindonly Winner", "stance-2");
+		await makeItem({ name: "Kindonly Drink" });
+		await makeItem({ name: "Kindonly Counter", type: "Strangifier" });
+		await makeItem({ name: "Kindonly Colour", type: "Paint Can" });
+		const named = async (kind?: "hat" | "paint" | "pose" | "tool") => {
+			const { items, total } = await listCatalog({
+				category: "Any",
+				kind,
+				limit: 10,
+				order: 1,
+				page: 1,
+				search: "Kindonly",
+			});
+			expect(total).toBe(items.length);
+			return items.map((item) => item.name.replace("Kindonly ", ""));
+		};
+		expect(await named()).toEqual(["Colour", "Counter", "Drink", "Winner"]);
+		expect(await named("tool")).toEqual(["Counter"]);
+		expect(await named("paint")).toEqual(["Colour"]);
+		expect(await named("pose")).toEqual(["Winner"]);
+		expect(await named("hat")).toEqual([]);
 	});
 });

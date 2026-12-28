@@ -5,7 +5,12 @@ import { z } from "zod";
 
 import { rotationMapCount, sameMap } from "./server-rotation-rules";
 
-export { bareMap, rotationMapCount, sameMap } from "./server-rotation-rules";
+export {
+	bareMap,
+	rotationHas,
+	rotationMapCount,
+	sameMap,
+} from "./server-rotation-rules";
 
 /** A run of maps of one group, in play order. */
 export const rotationGroupSchema = z.object({
@@ -40,12 +45,6 @@ export const serverPlaylistSchema = z.object({
 	name: z.string(),
 });
 export type ServerPlaylist = z.infer<typeof serverPlaylistSchema>;
-
-/** Whether the rotation has `map`, whatever the case. */
-export const rotationHas = (rotation: ServerRotation, map: string): boolean =>
-	rotation.groups.some((group) =>
-		group.maps.some((name) => sameMap(name, map))
-	);
 
 /** The playlist of a rotation while `map` is on. */
 export function playlistOf(

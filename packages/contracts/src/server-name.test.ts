@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { cleanServerName, placedServerName } from "./server-name";
+import {
+	cleanServerName,
+	placedServerName,
+	serverNameParts,
+} from "./server-name";
 
 describe("cleanServerName", () => {
 	test("drops the network's name and region, in any case", () => {
@@ -44,6 +48,23 @@ describe("cleanServerName", () => {
 		expect(cleanServerName(cleanServerName("titan.tf HK | x1000"))).toBe(
 			"x1000"
 		);
+	});
+});
+
+describe("serverNameParts", () => {
+	test("the place and the name apart; no place is empty", () => {
+		expect(serverNameParts("titan.tf HK | x1000")).toEqual({
+			name: "x1000",
+			place: "HK",
+		});
+		expect(serverNameParts("titan.tf | TTT")).toEqual({
+			name: "TTT",
+			place: "",
+		});
+		expect(serverNameParts("Dodgeball 1")).toEqual({
+			name: "Dodgeball 1",
+			place: "",
+		});
 	});
 });
 

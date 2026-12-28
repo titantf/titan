@@ -98,6 +98,39 @@ bool Emote_IsAfkSprite(const char[] sprite)
 	return StrContains(sprite, EMOTE_AFK_PREFIX, false) == 0;
 }
 
+/** The emote each player's AFK sprite took the place of, "" for none (#3875). */
+static char s_sAfkEmote[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
+
+/** Before `sprite` takes the place of what the player shows: keep their emote for when they are back. */
+void AfkSprite_Keep(int client, const char[] sprite)
+{
+	if (Emote_IsAfkSprite(sprite) && g_sCurrentEmote[client][0] != '\0' && !Emote_IsAfkSprite(g_sCurrentEmote[client]))
+	{
+		strcopy(s_sAfkEmote[client], sizeof(s_sAfkEmote[]), g_sCurrentEmote[client]);
+	}
+}
+
+/** The player picked or removed an emote, or is new: nothing comes back. */
+void AfkSprite_Forget(int client)
+{
+	s_sAfkEmote[client][0] = '\0';
+}
+
+/** The player is not AFK any more: the sprite goes, their emote comes back (dead or hidden: later). */
+void AfkSprite_Gone(int client)
+{
+	if (Emote_HasAfk(client))
+	{
+		Emote_Remove(client, true);
+	}
+	if (s_sAfkEmote[client][0] != '\0' && g_sCurrentEmote[client][0] == '\0')
+	{
+		strcopy(g_sCurrentEmote[client], sizeof(g_sCurrentEmote[]), s_sAfkEmote[client]);
+		Emote_Show(client);
+	}
+	AfkSprite_Forget(client);
+}
+
 /** <titan/afk>: the player went AFK or came back, one frame ago. */
 void TitanAfk_OnChanged(int client, bool afk)
 {
@@ -107,16 +140,12 @@ void TitanAfk_OnChanged(int client, bool afk)
 	}
 	if (!afk)
 	{
-		if (Emote_HasAfk(client))
-		{
-			Emote_Remove(client, true);
-		}
+		AfkSprite_Gone(client);
 	}
 	else if (Emote_MayDraw(client, EMOTE_AFK_SPRITE))
 	{
 		char sprite[PLATFORM_MAX_PATH];
 		AfkSprite_For(client, sprite, sizeof(sprite));
-		Emote_Remove(client, true);
 		Emote_Create(client, sprite);
 	}
 }

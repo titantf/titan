@@ -184,7 +184,7 @@ export async function todayFeed(
 		battleStreakOf(steamId, now),
 	]);
 	const [latest] = news;
-	const claims = weeklyClaims(profile?.weekly);
+	const claims = weeklyClaims(profile?.weekly, now);
 	return {
 		battleStreak,
 		events: {

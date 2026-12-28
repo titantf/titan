@@ -8,7 +8,7 @@ import type { CatalogWay } from "@hype/contracts/item-catalog-schemas";
 
 import { containerWays, loadContainers } from "./container-ways";
 import { givenWays } from "./given-ways";
-import { historyWays } from "./history-ways";
+import { type HistoryReader, historyWays } from "./history-ways";
 import { itemWays } from "./item-ways";
 import { campaignWays, contractWays, passWays } from "./reward-ways";
 import {
@@ -69,9 +69,14 @@ const openItems = (table: WayTable): Set<string> =>
 			.map(([id]) => id)
 	);
 
+/**
+ * The ways of `docs`. For a few items only, pass `readHistory`: the shared
+ * read is the one of every definition.
+ */
 export async function loadItemSources(
 	docs: readonly CatalogDoc[],
-	now: Date
+	now: Date,
+	history?: HistoryReader
 ): Promise<ItemSources> {
 	const byId = new Map(docs.map((doc) => [String(doc._id), doc]));
 	const [containers, fromSupply, ...tables] = await Promise.all([
@@ -103,7 +108,8 @@ export async function loadItemSources(
 		await historyWays(
 			unnamed.map((doc) => doc._id),
 			byId,
-			now
+			now,
+			history
 		),
 	]);
 	return {

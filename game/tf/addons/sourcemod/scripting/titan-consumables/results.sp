@@ -24,7 +24,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Spells_Apply(client, TitanSpell_Index(fn)); // already on (Spells_Use), any time
 	}
-	if (!Slots_IgnoresRound(fn) && !Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
+	if (!Slots_IgnoresRound(fn) && (StrEqual(fn, "Item_Reanimate") || !Gamemode_IsDodgeball()) && !Gamemode_IsRoundActive())
 	{
 		return false; // the round ended while the consume was in flight
 	}

@@ -18,5 +18,12 @@ export const TAP_AREA =
 export const TAP_LINE =
 	"pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[min(0px,calc((100%-24px)/2))]";
 
+/**
+ * Touch screens: 44px high and as wide as it looks, for a small switch or a
+ * link that has room above and below it and a neighbour at its side.
+ */
+export const TAP_TALL =
+	"pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:inset-y-[min(0px,calc((100%-44px)/2))]";
+
 /** `TAP_LINE` that only grows down: a line right under another link. */
 export const TAP_LINE_DOWN = `${TAP_LINE} pointer-coarse:after:top-0 pointer-coarse:after:bottom-[min(0px,calc(100%-24px))]`;

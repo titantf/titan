@@ -248,6 +248,14 @@ bool Slots_CheckUsable(int client, const char[] fn)
 	{
 		Cons_Refuse(client, fn, false, "boss", "You cannot use this item as a boss.");
 	}
+	else if (Gamemode_RespawnEndsVip(client, fn))
+	{
+		Cons_Refuse(client, fn, false, "vip", "You are the VIP: this item would end that. The item was not consumed.");
+	}
+	else if (Gamemode_RespawnEndsGiant(client, fn))
+	{
+		Cons_Refuse(client, fn, false, "giant", "You are the giant robot: this item would end that. The item was not consumed.");
+	}
 	else if (StrEqual(fn, "Item_SpaceWarp") && Player_IsTeleporting(client))
 	{
 		Cons_Refuse(client, fn, false, "teleporting", "You are already phasing away..");
@@ -264,7 +272,7 @@ bool Slots_CheckUsable(int client, const char[] fn)
 	{
 		// told and logged by the entity-limit check (Slots_Use already tried to make room)
 	}
-	else if (!Slots_IgnoresRound(fn) && !Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
+	else if (!Slots_IgnoresRound(fn) && (reanimate || !Gamemode_IsDodgeball()) && !Gamemode_IsRoundActive())
 	{
 		if (!Slender_RefuseRound(client, fn))
 		{

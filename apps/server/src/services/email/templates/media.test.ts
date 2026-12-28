@@ -85,11 +85,29 @@ describe("email frame, round 2", () => {
 		expect(mailImageUrl("https://cdn.example.test/a.jpg?v=2")).toBe(
 			"https://cdn.example.test/a.jpg?v=2"
 		);
-		expect(mailImageUrl("/art/currency/credits-96.webp")).toBeNull();
+		expect(mailImageUrl("https://cdn.example.test/a.webp")).toBeNull();
 		expect(mailImageUrl("https://cdn.example.test/a.svg")).toBeNull();
 		expect(mailImageUrl("http://cdn.example.test/a.png")).toBeNull();
 		expect(mailImageUrl("javascript:alert(1)//.png")).toBeNull();
 		expect(mailImageUrl("")).toBeNull();
+	});
+
+	test("the site's own WebP pictures are sent as their PNG copy", () => {
+		expect(mailImageUrl("/art/items/juggernaut-disc.webp")).toEndWith(
+			"/img/mail/art/items/juggernaut-disc.png"
+		);
+		expect(mailImageUrl("/wardrobe/pose-1.webp?v=2")).toEndWith(
+			"/img/mail/wardrobe/pose-1.png?v=2"
+		);
+		const avatar = `looks/${"a1".repeat(16)}/red-wall`;
+		expect(mailImageUrl(`https://media.titan.tf/${avatar}.webp`)).toEndWith(
+			`/img/mail/media/${avatar}.png`
+		);
+		const [panel] = items([
+			{ imageUrl: "/art/items/juggernaut-disc.webp", name: "Disc" },
+			{ imageUrl: "/assets/images/items/anomaly.png", name: "Anomaly" },
+		]);
+		expect(panel?.html.match(/<img /g)).toHaveLength(2);
 	});
 
 	test("item rows: six shown, the rest counted; no icon, no tile", () => {

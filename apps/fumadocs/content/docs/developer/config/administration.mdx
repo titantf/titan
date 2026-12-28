@@ -9,6 +9,10 @@ Configuration of `titan-admin`: 3 convars. Overview: [Config](/docs/developer/co
 
 ## titan-admin
 
+Files under `addons/sourcemod` it builds a path to (`BuildPath`; `*` is filled in at run time):
+
+- `data/titan-holds-*-*.txt` ([`include/titan/common/hold-file.inc:16`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/include/titan/common/hold-file.inc#L16))
+
 Config file: `cfg/sourcemod/titan-admin.cfg`, written with the defaults on the plugin's first start (`AutoExecConfig`) and run after `server.cfg`: set these convars there.
 
 | Convar | Default | Range | Description |

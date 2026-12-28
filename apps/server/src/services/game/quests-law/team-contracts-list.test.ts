@@ -91,4 +91,38 @@ describe("running team contracts (#1251)", () => {
 		const after = await runningTeamContracts(new Date());
 		expect(after.contracts.map((c) => c.kind)).toEqual(["ducks", "goal"]);
 	});
+
+	test("a contract that a crash cut off goes when the server starts the next one (#3336)", async () => {
+		const server = await createSimServer(app);
+		const startedAt = server.now() - 60;
+		const start = async (runKey: string, entry: string, at: number) => {
+			server.emit("teamcontracts.start", null, {
+				endsAt: at + 900,
+				entry,
+				goal: "Get kills",
+				runKey,
+				startedAt: at,
+				team: "red",
+			});
+			await server.flush();
+		};
+		const kinds = async () =>
+			(await runningTeamContracts(new Date())).contracts.map((c) => c.kind);
+		await start("tc-cut", "ducks", startedAt);
+		expect(await kinds()).toEqual(["ducks"]);
+
+		await start("tc-next", "escort", startedAt + 30);
+		expect(await kinds()).toEqual(["escort"]);
+
+		server.emit("teamcontracts.complete", null, {
+			contributors: [],
+			entry: "escort",
+			outcome: "failed",
+			runKey: "tc-next",
+			startedAt: startedAt + 30,
+			team: "red",
+		});
+		await server.flush();
+		expect(await kinds()).toEqual([]);
+	});
 });

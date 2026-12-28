@@ -26,9 +26,20 @@ const SITE = process.env.MEMORY_SITE || "https://titan.tf";
 const PAGE = /^\/[\w\-/?=&.%{}]*$/;
 const PRIVATE = /^Private_(?:Clean|Dirty):\s+(\d+) kB/gm;
 const STEAM_ID = /\d{17}/;
+const GIT_BASH_ROOT = /(?<!\S)[A-Z]:\/(?:Program Files\/)?Git\//g;
+const GIT_BASH_DRIVE = /(?<!\S)([A-Z]):\//g;
 const MB = 1_048_576;
 const SETTLE_MS = 8000;
 const WATCH_MS = 10_000;
+
+/**
+ * Git Bash on Windows rewrites a path before `gh` sends it: `/shop` arrives as
+ * `C:/Program Files/Git/shop` and `/u/1` as `U:/1`. This gives the path back.
+ */
+const sitePaths = (text) =>
+	text
+		.replace(GIT_BASH_ROOT, "/")
+		.replace(GIT_BASH_DRIVE, (_, letter) => `/${letter.toLowerCase()}/`);
 
 const plan = process.env.MEMORY_PLAN || "pages";
 const lite = process.env.MEMORY_LITE === "on" ? "on" : "off";
@@ -36,7 +47,9 @@ const changes = Number(process.env.MEMORY_CHANGES || 20);
 const drawing = process.env.MEMORY_DRAWING === "plain" ? "plain" : "card";
 const minutes = Number(process.env.MEMORY_MINUTES || 30);
 const maxGrowth = Number(process.env.MEMORY_MAX_GROWTH_MB || 0);
-let pages = (process.env.MEMORY_PAGES ?? "").split(/\s+/).filter(Boolean);
+let pages = sitePaths(process.env.MEMORY_PAGES ?? "")
+	.split(/\s+/)
+	.filter(Boolean);
 if (pages.length === 0 || !pages.every((path) => PAGE.test(path))) {
 	console.error("MEMORY_PAGES must be paths on titan.tf, such as / /shop");
 	process.exit(64);

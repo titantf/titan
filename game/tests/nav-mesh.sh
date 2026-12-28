@@ -11,6 +11,11 @@
 #
 # The mesh covers what can be walked to from the first spawn point. Where the only way out of the spawn room is a teleport
 # (achievement_engineer), it starts at the other end of that teleport instead: a mesh of the spawn room alone is no use.
+# Where that spawn point only pushes its player off a ledge (vsh_manncohq_v14), it starts at the next one that does not.
+# Where one team stands off the mesh, a second try starts at that team's spawn: a boss who drops down into the arena from
+# a room that nobody can climb up to (titantf/titan#3707).
+#
+# On a vsh_ map a bot boss and a lone bot player must then meet in a round (nav-mesh/boss-round.sh).
 #
 # The second part runs titan-server with `titan_idle 1`, built with TITAN_LIVETEST: a bot named "AFK dummy" that does not
 # count toward the quota stands in for a player who is AFK. It passes when the match fills to 8 over both teams, a bot
@@ -66,174 +71,14 @@ until_log() { # seconds, regex
 	while ((SECONDS < end)); do { cat $LOG; smlog; } | grep -aE "$2" >/dev/null && return 0; sleep 2; done
 	return 1
 }
+. "$ROOT/game/tests/nav-mesh/boss-round.sh"
 alive() { pgrep -x srcds_linux >/dev/null; }
 mkfifo $FIFO; : >$LOG
 exec 9<>$FIFO
 
 mkdir -p $TF/scripts/vscripts
-cat >$TF/scripts/vscripts/navstart.nut <<'END'
-// The game starts a mesh at the first spawn point: put that one where its spawn room's teleport goes.
-local spawn = Entities.FindByClassname(null, "info_player_teamspawn")
-local best = 128.0, dest = null, door = null
-while (spawn && (door = Entities.FindByClassname(door, "trigger_teleport")))
-{
-	local far = (door.GetOrigin() - spawn.GetOrigin()).Length()
-	local to = Entities.FindByName(null, NetProps.GetPropString(door, "m_target"))
-	if (far < best && to) { best = far; dest = to.GetOrigin() }
-}
-foreach (name in ["info_player_teamspawn", "info_player_start"])
-{
-	local first = Entities.FindByClassname(null, name)
-	if (first && dest) first.SetAbsOrigin(dest)
-	if (first) printl("Mesh start: " + name + " at " + first.GetOrigin())
-}
-END
-cat >$TF/scripts/vscripts/navcheck.nut <<'END'
-// Every area that can be walked to from this one, by id.
-::Flood <- function(start)
-{
-	local seen = {}, queue = [start]
-	seen[start.GetID()] <- start
-	while (queue.len())
-	{
-		local from = queue.pop()
-		for (local dir = 0; dir < 4; dir++)
-		{
-			local next = {}
-			from.GetAdjacentAreas(dir, next)
-			foreach (to in next)
-			{
-				if (to.GetID() in seen) continue
-				seen[to.GetID()] <- to
-				queue.append(to)
-			}
-		}
-	}
-	return seen
-}
-// The areas that spawn points stand on, by id. Team 0: of all teams. A spawn point off the mesh gives the id -1.
-::SpawnAreas <- function(team)
-{
-	local areas = {}, spawn = null
-	while (spawn = Entities.FindByClassname(spawn, "info_player_teamspawn"))
-	{
-		if (team && spawn.GetTeam() != team) continue
-		local area = NavMesh.GetNearestNavArea(spawn.GetOrigin(), 256.0, false, false)
-		if (area) areas[area.GetID()] <- area
-		else areas[-1] <- null
-	}
-	return areas
-}
-// How many areas of the mesh each team can walk to from its best spawn point. In some payload race maps every spawn point
-// belongs to one team until a round starts: then the other team gets the worst of all spawn points.
-::MeshCheck <- function(team)
-{
-	local all = {}
-	NavMesh.GetAllAreas(all)
-	local spawns = SpawnAreas(team), own = spawns.len() > 0, result = -1
-	if (!own) spawns = SpawnAreas(0)
-	foreach (area in spawns)
-	{
-		local count = area ? Flood(area).len() : 0
-		if (result < 0 || (own ? count > result : count < result)) result = count
-	}
-	if (result < 0) result = 0
-	printl("Mesh check: team " + team + " reaches " + result + " of " + all.len() + " areas" + (own ? "" : ", the worst of all spawn points"))
-}
-// Only doors between two points: they open for the team that spawns there.
-::Blocker <- "nothing"
-::OnlyDoors <- function(from, to)
-{
-	local ignore = null
-	for (local i = 0; i < 6; i++)
-	{
-		local trace = { start = from, end = to, mask = 81931, ignore = ignore } // MASK_PLAYERSOLID_BRUSHONLY
-		TraceLineEx(trace)
-		if (!trace.hit) return true
-		if (!("enthit" in trace) || !trace.enthit) return false
-		local what = trace.enthit.GetClassname()
-		if (what == "prop_dynamic" && trace.enthit.GetModelName().find("door") != null) what = "func_door" // the door you see
-		::Blocker <- what + " at " + trace.pos
-		if (what != "func_door" && what != "func_door_rotating" && what != "func_respawnroomvisualizer") return false
-		ignore = trace.enthit
-		ignore.AddSolidFlags(4) // not solid: a door and the brush that moves it can fill the same place
-		from = trace.pos
-	}
-	return false
-}
-::Box <- function(area)
-{
-	local a = area.GetCorner(0), b = area.GetCorner(2)
-	return { area = area, x0 = a.x, y0 = a.y, x1 = b.x, y1 = b.y, z = area.GetCenter().z }
-}
-::JoinRooms <- function()
-{
-	local all = {}, done = {}
-	NavMesh.GetAllAreas(all)
-	foreach (id, area in SpawnAreas(0))
-	{
-		if (!area || id in done) continue
-		local room = Flood(area)
-		if (room.len() * 2 >= all.len()) continue
-		local inside = [], x0 = 99999.0, y0 = 99999.0, x1 = -99999.0, y1 = -99999.0
-		foreach (roomId, part in room)
-		{
-			done[roomId] <- true
-			local a = Box(part)
-			inside.append(a)
-			if (a.x0 < x0) x0 = a.x0
-			if (a.y0 < y0) y0 = a.y0
-			if (a.x1 > x1) x1 = a.x1
-			if (a.y1 > y1) y1 = a.y1
-		}
-		local reach = 80.0, near = 0, doors = 0
-		foreach (other in all)
-		{
-			if (other.GetID() in room) continue
-			local b = Box(other)
-			if (b.x0 > x1 + reach || b.x1 < x0 - reach || b.y0 > y1 + reach || b.y1 < y0 - reach) continue
-			foreach (a in inside)
-			{
-				local z = b.z - a.z
-				if (z > 40 || z < -200) continue // a way out can be a drop
-				// The gap on each axis. Below zero they overlap there, by that much.
-				local gx = b.x0 - a.x1 > a.x0 - b.x1 ? b.x0 - a.x1 : a.x0 - b.x1
-				local gy = b.y0 - a.y1 > a.y0 - b.y1 ? b.y0 - a.y1 : a.y0 - b.y1
-				// "gx > gy" alone is never stored when the next thing tests it: a slip in the script language's compiler.
-				local alongX = gx > gy ? true : false, gap = alongX ? gx : gy, overlap = alongX ? -gy : -gx
-				if (gap < -1 || gap > reach || overlap < 20) continue
-				near++
-				local p, q
-				if (alongX)
-				{
-					local y = ((a.y0 > b.y0 ? a.y0 : b.y0) + (a.y1 < b.y1 ? a.y1 : b.y1)) / 2
-					local east = b.x0 >= a.x1 - 1
-					p = Vector(east ? a.x1 - 8 : a.x0 + 8, y, a.z + 40)
-					q = Vector(east ? b.x0 + 8 : b.x1 - 8, y, b.z + 40)
-				}
-				else
-				{
-					local x = ((a.x0 > b.x0 ? a.x0 : b.x0) + (a.x1 < b.x1 ? a.x1 : b.x1)) / 2
-					local south = b.y0 >= a.y1 - 1
-					p = Vector(x, south ? a.y1 - 8 : a.y0 + 8, a.z + 40)
-					q = Vector(x, south ? b.y0 + 8 : b.y1 - 8, b.z + 40)
-				}
-				// Out through the door first, then down to the floor behind it.
-				local over = Vector(q.x, q.y, p.z > q.z ? p.z : q.z)
-				p.z = over.z
-				if (!OnlyDoors(p, over) || !OnlyDoors(over, q)) continue
-				local side = alongX ? (b.x0 >= a.x1 - 1 ? 1 : 3) : (b.y0 >= a.y1 - 1 ? 2 : 0) // north 0, east 1, south 2, west 3
-				a.area.ConnectTo(b.area, side)
-				if (z >= -40) b.area.ConnectTo(a.area, (side + 2) % 4) // nobody walks back up a drop
-				doors++
-				printl("Join: " + p + " to " + q + ", gap " + gap)
-			}
-		}
-		if (doors) printl("Rooms joined: " + room.len() + " areas at " + area.GetCenter() + ", in " + doors + " places")
-		else printl("Room apart: " + room.len() + " areas at " + area.GetCenter() + ", no way out found, " + near + " areas are near, blocked by " + Blocker)
-	}
-}
-END
+cat "$ROOT"/game/tests/nav-mesh/{pushed,navstart}.nut >$TF/scripts/vscripts/navstart.nut
+cat "$ROOT"/game/tests/nav-mesh/{pushed,navcheck}.nut >$TF/scripts/vscripts/navcheck.nut
 chmod -R a+rX $TF/scripts
 
 fetch_map() {
@@ -244,10 +89,11 @@ fetch_map() {
 	fi
 	rm -f "$TF/maps/$MAP.nav"
 }
+TEAM= # the team whose spawn the mesh starts at, empty for the first spawn point
 make_mesh() {
 	say "make the mesh of $MAP"
 	echo 'tf_bot_quota 0' | start
-	send "sv_cheats 1"; send "script_execute navstart"; sleep 2; send "nav_quicksave 0"; send "nav_generate"
+	send "sv_cheats 1"; [[ -z $TEAM ]] || send "script ::StartTeam <- $TEAM"; send "script_execute navstart"; sleep 2; send "nav_quicksave 0"; send "nav_generate"
 	end=$((SECONDS + 1500))
 	while [[ ! -s $TF/maps/$MAP.nav ]] && ((SECONDS < end)); do alive || die "the server stopped while it made the mesh"; sleep 3; done
 	[[ -s $TF/maps/$MAP.nav ]] || die "no mesh after 25 minutes"
@@ -291,15 +137,38 @@ if [[ $ONLY == mesh ]]; then
 	mkdir -p "$OUT"
 	BAD=() ROWS=
 	for MAP in "${MAPS[@]}"; do
-		set +e # a map that fails must not end the loop
-		(set -e; fetch_map; make_mesh; check_mesh)
-		RC=$?
-		set -e
-		stop
-		cp $LOG "$OUT/$MAP.log"
+		for TEAM in "" again; do
+			if [[ $TEAM == again ]]; then
+				((RC != 0)) || break
+				TEAM= # the first try failed: is it that one team stands off the mesh?
+				for t in 2 3; do [[ $(reach $t) != "0 of "* ]] || TEAM=$t; done
+				[[ -n $TEAM ]] || break
+				mkdir -p "$OUT/failed"
+				cp $LOG "$OUT/failed/$MAP-first.log"; cp "$TF/maps/$MAP.nav" "$OUT/failed/$MAP-first.nav" 2>/dev/null || true
+				: >$LOG
+				say "$MAP again, from the spawn of team $TEAM"
+			fi
+			set +e # a map that fails must not end the loop
+			(set -e; fetch_map; make_mesh; check_mesh)
+			RC=$?
+			set -e
+			stop
+			cp $LOG "$OUT/$MAP.log"
+		done
 		if ((RC == 0)); then
 			cp "$TF/maps/$MAP.nav" "$OUT/"
 			ROWS+="| $MAP | passed | $(reach 2) | $(reach 3) | \`$(sha256sum "$OUT/$MAP.nav" | cut -d' ' -f1)\` |"$'\n'
+			if [[ $MAP == vsh_* ]]; then
+				: >$LOG
+				set +e
+				(set -e; boss_round)
+				RC=$?
+				set -e
+				stop
+				cp $LOG "$OUT/$MAP-round.log"
+				rm -rf "$TF/addons"
+				((RC == 0)) || BAD+=("$MAP (the round)")
+			fi
 		else
 			BAD+=("$MAP")
 			mkdir -p "$OUT/failed"; cp "$TF/maps/$MAP.nav" "$OUT/failed/" 2>/dev/null || true

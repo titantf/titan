@@ -6,14 +6,20 @@
 // right before the contract ends are paid too; with one team playing everyone
 // who is right is paid (sidequest-coop.sp, #1663). Only an answer or closing the
 // menu uses up the chance: when another menu took its place, it comes back.
+// The question comes by itself, so it is a panel on 7 and 0 first: 1 to 6 are
+// weapon keys. Key 7 opens the menu with the answers.
 
 #define SQ_ASK_MOST 7
 #define SQ_ASK_TEXT 128
+#define SQ_ASK_KEY_ANSWERS 7
 
 static Menu s_hSqAsk;
 static char s_sSqAsk[SQ_ASK_MOST][SQ_ASK_TEXT]; // the right answer first, as added
 static int s_iSqAskCount;
 static bool s_bSqAskDone[MAXPLAYERS + 1];
+static char s_sSqAskTitle[400];
+static bool s_bSqAskPanel[MAXPLAYERS + 1];   // the panel is on this player's screen
+static bool s_bSqAskAnswers[MAXPLAYERS + 1]; // pressed 7: from now on the menu itself
 
 /** Closes the menu for everyone and forgets the question. */
 void SideQuestAsk_Clear()
@@ -22,8 +28,55 @@ void SideQuestAsk_Clear()
 	s_iSqAskCount = 0;
 	for (int client = 0; client <= MaxClients; client++)
 	{
-		s_bSqAskDone[client] = false;
+		bool panel = s_bSqAskPanel[client];
+		SideQuestAsk_OnClientDisconnect(client);
+		if (panel && client > 0 && IsClientInGame(client))
+		{
+			CancelClientMenu(client);
+		}
 	}
+}
+
+/** The question for one player: the panel, or the answers after their key 7. */
+static void SideQuestAsk_Show(int client, int seconds)
+{
+	if (s_bSqAskAnswers[client])
+	{
+		s_hSqAsk.Display(client, seconds);
+		return;
+	}
+	Panel panel = new Panel();
+	Titan_PanelTitle(panel, s_sSqAskTitle);
+	panel.DrawText(" ");
+	panel.CurrentKey = SQ_ASK_KEY_ANSWERS;
+	panel.DrawItem("Show the answers");
+	TitanMenu_PageEnd(panel, false, false);
+	s_bSqAskPanel[client] = panel.Send(client, SideQuestAsk_PanelHandler, seconds);
+	delete panel;
+}
+
+public int SideQuestAsk_PanelHandler(Menu menu, MenuAction action, int client, int key)
+{
+	if (action != MenuAction_Select && action != MenuAction_Cancel)
+	{
+		return 0;
+	}
+	s_bSqAskPanel[client] = false;
+	if (s_hSqAsk == null || s_bSqAskDone[client])
+	{
+		return 0;
+	}
+	int left = SideQuest_Left();
+	if (action == MenuAction_Select && key == SQ_ASK_KEY_ANSWERS && left > 0)
+	{
+		s_bSqAskAnswers[client] = true;
+		SideQuestAsk_Show(client, left);
+	}
+	else if (action == MenuAction_Select || key == MenuCancel_Timeout)
+	{
+		s_bSqAskDone[client] = true; // closed, as in the menu
+	}
+	return 0;
 }
 
 /** One more answer; the first one added is the right one. */
@@ -48,7 +101,10 @@ bool SideQuestAsk_Has(const char[] text)
 	return false;
 }
 
-/** Shows `question` with the answers added, shuffled, for `seconds`. */
+/**
+ * Shows `question` with the answers added, shuffled, for `seconds`. Who has a menu open keeps it (#3423): SideQuestAsk_Tick
+ * shows the question when that one is closed, and the answer can be typed in chat all the time.
+ */
 void SideQuestAsk_Open(const char[] question, int seconds)
 {
 	int order[SQ_ASK_MOST];
@@ -61,7 +117,8 @@ void SideQuestAsk_Open(const char[] question, int seconds)
 	char title[400] = "";
 	Titan_Wrap(question, title, sizeof(title), 44, 6);
 	s_hSqAsk = new Menu(SideQuestAsk_Handler);
-	Titan_MenuTitle(s_hSqAsk, "Team Contract\n \n%s\n ", title);
+	FormatEx(s_sSqAskTitle, sizeof(s_sSqAskTitle), "Team Contract\n \n%s", title);
+	Titan_MenuTitle(s_hSqAsk, "%s", s_sSqAskTitle);
 	for (int i = 0; i < s_iSqAskCount; i++)
 	{
 		// "1" marks the right one.
@@ -71,9 +128,9 @@ void SideQuestAsk_Open(const char[] question, int seconds)
 	s_hSqAsk.ExitButton = true;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (QL_IsHuman(client) && SideQuestKills_Team(client) != 0)
+		if (QL_IsHuman(client) && SideQuestKills_Team(client) != 0 && GetClientMenu(client) == MenuSource_None)
 		{
-			s_hSqAsk.Display(client, seconds);
+			SideQuestAsk_Show(client, seconds);
 		}
 	}
 }
@@ -97,7 +154,7 @@ bool SideQuestAsk_Tick()
 		// Never 0 seconds: that is a menu without an end.
 		if (s_hSqAsk != null && left > 0 && GetClientMenu(client) == MenuSource_None)
 		{
-			s_hSqAsk.Display(client, left);
+			SideQuestAsk_Show(client, left);
 		}
 	}
 	return done;
@@ -107,6 +164,8 @@ bool SideQuestAsk_Tick()
 void SideQuestAsk_OnClientDisconnect(int client)
 {
 	s_bSqAskDone[client] = false;
+	s_bSqAskPanel[client] = false;
+	s_bSqAskAnswers[client] = false;
 }
 
 /** The one answer of `client`. */

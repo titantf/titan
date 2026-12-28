@@ -15,6 +15,7 @@
 #define HIRE_SWITCH_SECONDS 3.0     // a clock that starts and stops reports no faster than this
 #define HIRE_TRUST_SECONDS 20.0     // this long after a report the site may still answer with the state before it
 #define HIRE_PLACE_GRACE 5.0        // off the spot this long is a death or a step, not leaving it
+#define HIRE_WAIT_SECONDS 300       // a job whose clock stands still ends after this (awaySeconds there)
 #define HIRE_MIN_MINUTES 5          // HIRE_LIMITS of packages/contracts/src/hire-rules.ts
 #define HIRE_MAX_MINUTES 240
 

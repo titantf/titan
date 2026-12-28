@@ -188,7 +188,7 @@ Config file: `cfg/sourcemod/titan-missions.cfg`.
 | `titan_sidequests_chance` | `50` | 0 … 100 | Percent chance that a random draw starts a team contract. |
 | `titan_sidequests_min_players` | `2` | 1 … ∞ | Humans on RED or BLU needed for a random team contract. |
 | `titan_sidequests_weights` | `""` |  | How often the random draws pick each team contract kind: kind=weight, comma-separated, such as quiz=200,math=0. 0 turns the kind off; a kind not named keeps its default (100, the quick kinds 25, crits 0). |
-| `titan_sidequests_blocked` | `deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_` |  | Game modes (part of the mode name) and map prefixes (ending in _) where team contracts never run. |
+| `titan_sidequests_blocked` | `deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_,bhop_,slide,racing,hangout` |  | Game modes (part of the mode name) and map prefixes (ending in _) where team contracts never run. |
 | `titan_sidequests_seconds` | `240` | 30 … 1800 | Seconds on a team contract's clock (a kind's own titan_sidequests_<kind>_seconds wins). |
 | `titan_sidequests_civilian_model` | `models/player/civilian/civilian_engineer.mdl` |  | Model of the escorted Civilian. Without this file on the server the escort quest does not run. |
 | `titan_sidequests_escort_seconds` | `0` | 0 … 1800 | Seconds on the escort team contract's clock (0: titan_sidequests_seconds). |
@@ -301,7 +301,7 @@ Config file: `cfg/sourcemod/titan-server.cfg`.
 | `titan_empty_reload` | `1` | 0 … 1 | 1 = change map 30 s after the last player left (legacy core.sp). |
 | `titan_join_welcome` | `1` | 0 … 1 | 1 = open the welcome page in the MOTD once per connection, after the first class pick. |
 | `titan_custom_broadcasts` | `1` | 0 … 1 | 1 = replace stock connect/team/cvar/disconnect/buyback/canteen/autobalance broadcasts (legacy core.sp). |
-| `titan_edicts_locked` | `0` |  | Edicts freed in the last 1.3 s, still unusable for the engine. Set by titan-server on every free and every 0.1 s; read by Titan_EntityRoom(). |
+| `titan_edicts_locked` | `0` |  | Edicts freed in the last 1.3 s, still unusable for the engine. Set by titan-server on a free, in steps of 16 and never too low, and exactly every 0.1 s; read by Titan_EntityRoom(). |
 | `titan_fix_team_lists` | `1` | 0 … 1 | 1 = before a team change or a leave, put back a team number that a script or plugin wrote without a real team change, so no team keeps a dead player entry (crash fix #1124). |
 | `titan_bots_red` | `1` | 0 … 2 | Bots that spawn on BLU move to RED without a death, next to a random RED teammate (#173): 0 = off, 1 = only while mp_humans_must_join_team is red, 2 = on every map. Never in MvM. |
 | `titan_bots_unstick` | `1` | 0 … 1 | 1 = a bot that the game reports stuck for 20 seconds goes back to where it last spawned (#2301). Never in MvM or Slender Fortress. |

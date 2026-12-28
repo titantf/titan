@@ -1,7 +1,8 @@
 // Player snapshot (ARCHITECTURE.md §7.1) and `players:revs` (§7.2). Sections
 // come from the registered section providers, each loaded in parallel with a
-// 2 s timeout; a failing section is `{ error: "UNAVAILABLE" }` and the
-// response then carries no ETag. Private sections are only served to servers
+// 2 s timeout (section-times.ts, which also logs the missing and the slow
+// ones); a failing section is `{ error: "UNAVAILABLE" }` and the response then
+// carries no ETag. Private sections are only served to servers
 // that may read them (`privateReadsAllowed`, never community) while the player
 // has an open session on the calling server (or ended < 10 min ago); before
 // that they are `{ error: "NOT_PRESENT" }` (no ETag, never cached), so a
@@ -21,8 +22,6 @@ import { DomainError } from "@hype/contracts/errors";
 import {
 	DEV_RESTRICTED_ERROR,
 	type FlatValues,
-	LIMITS,
-	SECTION_ERROR,
 	type SnapshotResponse,
 } from "@hype/game-contract";
 
@@ -37,6 +36,7 @@ import {
 	registeredSnapshotSections,
 } from "./registry";
 import { getRevs, ZERO_REV } from "./revs";
+import { sectionTimes } from "./section-times";
 import { steamIdAllowed } from "./trust";
 import type { GameServerCtx, ObjectId } from "./types";
 
@@ -97,22 +97,6 @@ function stable(value: unknown): string {
 
 export const weakEtag = (value: unknown) =>
 	`W/"${createHash("sha256").update(stable(value)).digest("base64url")}"`;
-
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
-	return new Promise<T>((resolve, reject) => {
-		const timer = setTimeout(() => reject(new Error("section timeout")), ms);
-		p.then(
-			(v) => {
-				clearTimeout(timer);
-				resolve(v);
-			},
-			(e: unknown) => {
-				clearTimeout(timer);
-				reject(e);
-			}
-		);
-	});
-}
 
 /** Unknown section requested → HTTP 400 UNKNOWN_SECTION. */
 export class UnknownSection extends DomainError {
@@ -297,32 +281,24 @@ export async function buildSnapshot(
 		steamId,
 		userId: (profile?.userId as ObjectId | undefined) ?? null,
 	};
-	let failed = false;
+	const times = sectionTimes("snapshot");
+	let stubbed = false;
 	const loaded = await Promise.all(
 		visible.map(async (p) => {
 			const own = fixed.has(p.name);
 			const allowPrivate = present || own || suspendedBanLookup;
 			if (p.visibility === "private" && (restricted || !allowPrivate)) {
-				failed = true;
+				stubbed = true;
 				const error = restricted ? DEV_RESTRICTED_ERROR : NOT_PRESENT_ERROR;
 				return [p.name, { error }] as const;
 			}
-			try {
-				const raw = own
-					? fixed.get(p.name)
-					: await withTimeout(p.load(ctx), LIMITS.sectionTimeoutMs);
-				const parsed = p.schema.safeParse(raw);
-				if (!parsed.success) {
-					throw parsed.error;
-				}
-				return [p.name, parsed.data] as const;
-			} catch (error) {
-				failed = true;
-				log(`[game] snapshot section ${p.name} failed`, error);
-				return [p.name, { error: SECTION_ERROR }] as const;
-			}
+			const body = await times.load(p.name, p.schema, () =>
+				own ? fixed.get(p.name) : p.load(ctx)
+			);
+			return [p.name, body] as const;
 		})
 	);
+	times.log();
 	const sections = Object.fromEntries(loaded) as Record<string, unknown>;
 	const revs: Record<string, string> = {};
 	const flat: Record<string, FlatValues> = {};
@@ -332,8 +308,8 @@ export async function buildSnapshot(
 			flat[name] = flatten(body, name);
 		}
 	}
-	const etag =
-		failed || suspendedBanLookup ? null : snapshotEtag(held, revs, sections);
+	const partial = stubbed || times.missing.length > 0 || suspendedBanLookup;
+	const etag = partial ? null : snapshotEtag(held, revs, sections);
 	return {
 		body: {
 			flat,

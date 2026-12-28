@@ -22,6 +22,7 @@ import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { ContractWant } from "./contract-want";
 import { InterestedAnswer } from "./interested-answer";
 import { InterestedJoin as Join } from "./interested-join";
+import { WantBlock as PageWantBlock } from "./want-later";
 
 const TARGET: InterestedTarget = { kind: "mode", playlist: "mvm-x1000" };
 const KEY = interestedKey(TARGET);
@@ -99,6 +100,16 @@ describe("the button", () => {
 
 	test("shows nothing where no server can run it", () => {
 		expect(block({ state: { available: false } })).toBe("");
+	});
+
+	test("holds no place on a page that knows no server can run it", () => {
+		const page = (available: boolean) =>
+			PageWantBlock({
+				initial: { ...STATE, available },
+				target: TARGET,
+			});
+		expect(page(false)).toBeNull();
+		expect(page(true)).not.toBeNull();
 	});
 
 	test("switches off, and is Join now once there are enough", () => {

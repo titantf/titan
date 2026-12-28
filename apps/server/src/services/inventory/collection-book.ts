@@ -15,6 +15,7 @@ import { type StoreItemLike, toItemDefView } from "./catalog";
 import { type CatalogItem, storeCatalog } from "./catalog-cache";
 import {
 	type BookDef,
+	bookItemIds,
 	COLLECTION_SECTIONS,
 	inCollectionBook,
 	sectionMembers,
@@ -104,6 +105,7 @@ async function bookEntries(
  * inventory. The definitions come from the in-process catalogue, sectioned once
  * per copy of it. Each item the player has or had says how many (#1666); kept
  * weapons are a list of their own that counts for nothing in the percentage.
+ * `count` and `total` are different items: one in two sections counts once.
  */
 export async function collectionBook(
 	userId: Id,
@@ -150,8 +152,12 @@ export async function collectionBook(
 			};
 		}
 	);
-	const count = sections.reduce((s, x) => s + x.count, 0);
-	const total = sections.reduce((s, x) => s + x.total, 0);
+	const count = new Set(
+		sections.flatMap(({ items }) =>
+			items.filter((item) => item.owned).map((item) => item.itemId)
+		)
+	).size;
+	const total = bookItemIds(catalog).size;
 	return {
 		count,
 		percent: total === 0 ? 100 : (count / total) * 100,

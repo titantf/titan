@@ -3,6 +3,8 @@
 //
 //   bufftest       the cash first: buy, refund, class change, rejoin, lost wave. Then what each buff does.
 //   bufftest team  a full team, one of each class: buffs-test-team.sp
+//   bufftest sentries   at most two disposable sentries (titantf/titan#3467): buffs-test-sentries.sp
+//   bufftest hud   a too long on-screen text (titantf/titan#3504): buffs-test-hud.sp
 //   bufftest off   titan_mvm_buffs 0: nothing can be bought
 //
 // TF2 keeps what a player spent by Steam id and gives a bot that comes back a new one, so its cash starts over. A
@@ -40,6 +42,8 @@ Handle g_hTimer;
 
 #include "buffs-test-help.sp"
 #include "buffs-test-team.sp"
+#include "buffs-test-sentries.sp"
+#include "buffs-test-hud.sp"
 
 public Plugin myinfo =
 {
@@ -53,6 +57,13 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	RegServerCmd("bufftest", Command_Test);
+	// SourceMod tells of a condition that ended when the game makes a snapshot, and there is one for a bot only with this.
+	ConVar stress = FindConVar("sv_stressbots");
+	if (stress != null)
+	{
+		stress.Flags &= ~FCVAR_CHEAT;
+		stress.IntValue = 1;
+	}
 }
 
 public void OnMapStart()
@@ -76,7 +87,8 @@ Action Command_Test(int args)
 	{
 		GetCmdArg(1, g_sMode, sizeof(g_sMode));
 	}
-	g_iStep = StrEqual(g_sMode, "off") ? 90 : StrEqual(g_sMode, "team") ? 60 : 0;
+	g_iStep = StrEqual(g_sMode, "off") ? 90 : StrEqual(g_sMode, "team") ? 60 : StrEqual(g_sMode, "sentries") ? 80
+		: StrEqual(g_sMode, "hud") ? 76 : 0;
 	g_iWait = 0;
 	g_iFails = 0;
 	g_iTries = 0;
@@ -110,6 +122,14 @@ Action Tick(Handle timer)
 	{
 		Off();
 		return End();
+	}
+	if (step >= 80)
+	{
+		return SentrySteps(step);
+	}
+	if (step >= 76)
+	{
+		return HudSteps(step);
 	}
 	if (step >= 60)
 	{
@@ -329,6 +349,7 @@ Action EffectSteps(int step)
 			Check(scout - Cash(g_iScout) == 3000, "the Scout pays the 3000 they put in: %d", scout - Cash(g_iScout));
 			Check(engineer - Cash(g_iEngineer) == 5000, "the Engineer pays the missing 5000: %d", engineer - Cash(g_iEngineer));
 			Check(TF2_IsPlayerInCondition(g_iScout, TFCond_CritCanteen) && TF2_IsPlayerInCondition(g_iEngineer, TFCond_CritCanteen), "crits for both");
+			CanteenEnds(TFCond_CritCanteen);
 			g_iWait = 10;
 		}
 		case 43:
@@ -356,6 +377,7 @@ Action EffectSteps(int step)
 		{
 			Buy(g_iScout, "uber", 10000);
 			Check(TF2_IsPlayerInCondition(g_iScout, TFCond_UberchargedCanteen) && TF2_IsPlayerInCondition(g_iEngineer, TFCond_UberchargedCanteen), "uber for both");
+			CanteenEnds(TFCond_UberchargedCanteen);
 			g_iWait = 46;
 		}
 		case 47:
@@ -371,6 +393,38 @@ Action EffectSteps(int step)
 		}
 	}
 	return Plugin_Continue;
+}
+
+/**
+ * What TF2 does when a canteen of this kind runs out: the condition ends, however long it had left. A second after
+ * the buy: SourceMod compares what goes over the network, so it does not see one that comes and ends in one tick.
+ */
+void CanteenEnds(TFCond condition)
+{
+	CreateTimer(1.0, Timer_CanteenEnds, condition, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+Action Timer_CanteenEnds(Handle timer, TFCond condition)
+{
+	Check(TF2_IsPlayerInCondition(g_iScout, condition), "condition %d: on until the canteen ends", condition);
+	TF2_RemoveCondition(g_iScout, condition);
+	Check(!TF2_IsPlayerInCondition(g_iScout, condition), "condition %d: the canteen ends it", condition);
+	CreateTimer(2.0, Timer_Kept, condition, TIMER_FLAG_NO_MAPCHANGE);
+	CreateTimer(8.0, Timer_NotLonger, condition, TIMER_FLAG_NO_MAPCHANGE);
+	return Plugin_Stop;
+}
+
+/** The buff was bought for longer: the Scout has the rest of it. */
+Action Timer_Kept(Handle timer, TFCond condition)
+{
+	Check(TF2_IsPlayerInCondition(g_iScout, condition), "condition %d: the bought buff goes on after the canteen", condition);
+	return Plugin_Stop;
+}
+
+Action Timer_NotLonger(Handle timer, TFCond condition)
+{
+	Check(!TF2_IsPlayerInCondition(g_iScout, condition), "condition %d: and ends with its own time", condition);
+	return Plugin_Stop;
 }
 
 /** A sentry of the Engineer that is hurt and empty, as nextdeath.sp makes one. */

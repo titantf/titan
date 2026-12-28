@@ -192,7 +192,16 @@ export default function LotteryScreen() {
 				{ style: "cancel", text: "Cancel" },
 				{
 					onPress: () =>
-						buy.mutate({ amount, lotteryId: lottery.id, start: first }),
+						buy.mutate(
+							{ amount, lotteryId: lottery.id, start: first },
+							{
+								// Never more than the coins that are left can pay for.
+								onSuccess: ({ luckycoins }) =>
+									setAmount((picked) =>
+										Math.max(1, Math.min(picked, luckycoins))
+									),
+							}
+						),
 					text: "Buy",
 				},
 			]

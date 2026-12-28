@@ -8,8 +8,8 @@
 //   the crits, also go to his robots within 450 units (allies only on robot
 //   servers; nobody elsewhere).
 // - Death: a ring of 128 units around him (a stock beam ring, redrawn every
-//   second); every 3 s each enemy player inside loses 20% of their own max
-//   health. Players only: never buildings or allies.
+//   second); every 3 s each enemy player inside loses 20% of their own health
+//   (Sig_HealthBase). Players only: never buildings or allies.
 // - Tryhard: every 15 s another primary from the list, with a sound; the Ham
 //   Shank while an enemy player is within 150 units, the primary when they
 //   leave (a 0.25 s check).
@@ -228,7 +228,8 @@ static void Larper_Announce(int client, int slot)
 		}
 		case LARPER_MODE_MAD:
 		{
-			PrintToChatAll("\x07%s%s\x01 is \x07%sMAD\x01: below half health he crits, and his robots get every banner.", color, title, color);
+			PrintToChatAll("\x07%s%s\x01 is \x07%sMAD\x01: below half health he crits and %s every banner.", color, title, color,
+				g_bRobotServer ? "he and the robots near him get" : "gets");
 			EmitSoundToAll(LARPER_SOUND_MAD);
 		}
 		case LARPER_MODE_DEATH:
@@ -238,7 +239,8 @@ static void Larper_Announce(int client, int slot)
 		}
 		case LARPER_MODE_TRYHARD:
 		{
-			PrintToChatAll("\x07%s%s\x01 is \x07%sTRYHARDING\x01: a new launcher every 15 s, and the Ham Shank up close.", color, title, color);
+			PrintToChatAll("\x07%s%s\x01 is \x07%sTRYHARDING\x01: %s up close.", color, title, color,
+				Larper_IsSoldier(client) ? "a new launcher every 15 s, and the Ham Shank" : "he goes for his melee weapon");
 			EmitSoundToAll(LARPER_SOUND_TRYHARD);
 		}
 	}
@@ -316,20 +318,6 @@ static void Larper_MadTick(int client, int slot)
 
 /* --------------------------------- death ---------------------------------- */
 
-static int Larper_MaxHealth(int client)
-{
-	int resource = GetPlayerResourceEntity();
-	if (resource > MaxClients && HasEntProp(resource, Prop_Send, "m_iMaxHealth"))
-	{
-		int max = GetEntProp(resource, Prop_Send, "m_iMaxHealth", _, client);
-		if (max > 0)
-		{
-			return max;
-		}
-	}
-	return GetEntProp(client, Prop_Data, "m_iMaxHealth");
-}
-
 static void Larper_DeathTick(int client, int slot)
 {
 	float pos[3], target[3];
@@ -359,7 +347,7 @@ static void Larper_DeathTick(int client, int slot)
 		GetClientAbsOrigin(victim, target);
 		if (GetVectorDistance(pos, target) <= LARPER_DEATH_RADIUS)
 		{
-			float damage = float(Larper_MaxHealth(victim)) * LARPER_DEATH_SHARE;
+			float damage = float(Sig_HealthBase(victim)) * LARPER_DEATH_SHARE;
 			SDKHooks_TakeDamage(victim, client, client, damage, DMG_GENERIC | DMG_PREVENT_PHYSICS_FORCE);
 		}
 	}

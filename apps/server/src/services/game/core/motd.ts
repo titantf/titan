@@ -28,6 +28,7 @@ import {
 	RoleGrantModel,
 	UserModel,
 } from "@hype/db";
+import { userMirrorBanned } from "@hype/db/lib/bans";
 
 import { ENV } from "../../../env.server";
 import { logEvent } from "../../../lib/request-log";
@@ -95,7 +96,9 @@ export function logMotdSignIn(fields: {
 }
 
 interface MotdAccount {
+	banExpires?: Date | null;
 	banned?: boolean;
+	movedAt?: Date | null;
 	role?: string;
 	steamId?: string | null;
 }
@@ -103,7 +106,8 @@ interface MotdAccount {
 /** Why `user` may not sign in as `steamId` through the MOTD, or null. */
 export function motdAccountRefusal(
 	user: MotdAccount | null,
-	steamId: string
+	steamId: string,
+	now = new Date()
 ): MotdRefusal | null {
 	if (!user) {
 		return "no_account";
@@ -111,7 +115,7 @@ export function motdAccountRefusal(
 	if (user.steamId !== steamId) {
 		return "steam_mismatch";
 	}
-	if (user.banned) {
+	if (userMirrorBanned(user, now)) {
 		return "banned";
 	}
 	return null;
@@ -135,9 +139,9 @@ export async function checkMotdAccount(
 	now = new Date()
 ): Promise<MotdStanding> {
 	const user = await UserModel.findById(userId)
-		.select("role banned steamId")
+		.select("role banned banExpires movedAt steamId")
 		.lean<MotdAccount>();
-	const refusal = motdAccountRefusal(user, steamId);
+	const refusal = motdAccountRefusal(user, steamId, now);
 	if (refusal) {
 		return { refusal, staff: false };
 	}

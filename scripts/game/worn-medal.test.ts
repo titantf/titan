@@ -105,6 +105,12 @@ describe("worn level medal", () => {
 		}
 	});
 
+	test("it also takes the place of a medal of the TF2 loadout, which comes later", () => {
+		expect(body(main, "public void TitanTf2Loadout_OnGiven(")).toContain(
+			"Medal_Later(client);"
+		);
+	});
+
 	test("one wearable, through the shared item code that counts entities", () => {
 		expect(medal.split("SkinApply_GiveItem(client").length).toBe(2);
 		expect(medal).not.toContain("CreateEntityByName");

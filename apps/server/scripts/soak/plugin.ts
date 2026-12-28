@@ -59,6 +59,7 @@ const RECOVERY_REFRESH_SPREAD = 30;
 const REV_POLL_SECONDS = 20;
 const BOOTSTRAP_SECONDS = 300;
 const REVALIDATE_SECONDS = 600;
+const REVALIDATE_SPREAD = 120;
 
 export interface Row {
 	attempts: number;
@@ -328,7 +329,7 @@ export class PluginBox {
 		}
 		if (wall >= this.nextRevalidate) {
 			this.nextRevalidate = wall + REVALIDATE_SECONDS;
-			this.roster.refreshAll();
+			this.roster.refreshAllSpread(REVALIDATE_SPREAD);
 		}
 		if (wall >= this.nextBootstrap) {
 			this.nextBootstrap = wall + BOOTSTRAP_SECONDS;

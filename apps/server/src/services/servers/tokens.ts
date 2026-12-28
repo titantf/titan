@@ -6,6 +6,8 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { GameServerModel, type mongoose } from "@hype/db";
 
+import { HttpError } from "../../lib/errors";
+
 type ObjectId = mongoose.Types.ObjectId;
 
 export const hashServerToken = (token: string): string =>
@@ -14,15 +16,27 @@ export const hashServerToken = (token: string): string =>
 /** Seconds the previous token stays valid after a rotation (game API §9.1). */
 export const TOKEN_GRACE_SECONDS = 15 * 60;
 
+export const TOKEN_IN_GRACE = {
+	code: "TOKEN_IN_GRACE",
+	description:
+		"A token was made a short time ago and the one before it still works: send `again` or `revoke`",
+	status: 409,
+};
+
 /**
  * New plugin token (shown once to the admin); stores only its hash. The
  * previous hash stays valid for `graceSeconds` (default 15 min) so in-flight
  * batches and the operator's deploy window never see a 401 (§9.1).
+ *
+ * Only one previous hash is kept, and nothing says which of the two the server
+ * uses. A second rotation in the grace period may therefore end the token the
+ * live server still runs with: `keepGrace` refuses it (409 `TOKEN_IN_GRACE`).
  */
 export async function rotateServerToken(
 	serverId: ObjectId | string,
 	graceSeconds = TOKEN_GRACE_SECONDS,
-	now = new Date()
+	now = new Date(),
+	{ keepGrace = false }: { keepGrace?: boolean } = {}
 ) {
 	const token = `gs_${randomBytes(32).toString("base64url")}`;
 	const current = await GameServerModel.findById(serverId)
@@ -34,7 +48,17 @@ export async function rotateServerToken(
 	const keepPrevious = Boolean(current.apiKeyHash) && graceSeconds > 0;
 	try {
 		const res = await GameServerModel.updateOne(
-			{ _id: serverId },
+			{
+				_id: serverId,
+				...(keepGrace
+					? {
+							$or: [
+								{ previousKeyExpiresAt: null },
+								{ previousKeyExpiresAt: { $lte: now } },
+							],
+						}
+					: {}),
+			},
 			keepPrevious
 				? {
 						$set: {
@@ -50,7 +74,17 @@ export async function rotateServerToken(
 						$unset: { previousApiKeyHash: 1, previousKeyExpiresAt: 1 },
 					}
 		);
-		return res.matchedCount === 1 ? token : null;
+		if (res.matchedCount === 1) {
+			return token;
+		}
+		if (keepGrace && (await GameServerModel.exists({ _id: serverId }))) {
+			throw new HttpError(
+				409,
+				TOKEN_IN_GRACE.code,
+				"A new token was made a short time ago, and the server may still use the one before it. Another new token can cut the server off at once."
+			);
+		}
+		return null;
 	} finally {
 		// A rotated or revoked token must not live on in this process's cache,
 		// also when the outcome of the write is unknown.

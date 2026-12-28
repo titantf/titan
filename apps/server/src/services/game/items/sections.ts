@@ -29,8 +29,10 @@ const isPassive = (def: ItemDefLike): boolean =>
 	def.type === "Passive" || def.legacyId === PERK_ITEM_IDS.spoiler;
 
 /**
- * How many copies of each item the player has, and how many of those are
- * presents. The counts come from the index and the presents from a small one
+ * How many copies the player has (`used`), and how many of each item work: a
+ * present does nothing until its owner unwraps it (#1351). The plugins read
+ * their lists again when a count changes, so a present is in none (#4060). The
+ * counts come from the index and the presents from a small one
  * of their own: a sum over `wrap` opened every copy of the backpack, on every
  * join (#2928).
  */
@@ -45,7 +47,16 @@ async function ownCopies(userId: ObjectId) {
 		const key = String(itemId);
 		wrapped.set(key, (wrapped.get(key) ?? 0) + 1);
 	}
-	return { counts, wrapped };
+	const working = new Map<string, number>();
+	let used = 0;
+	for (const [itemId, n] of counts) {
+		used += n;
+		const left = n - (wrapped.get(itemId) ?? 0);
+		if (left > 0) {
+			working.set(itemId, left);
+		}
+	}
+	return { used, working };
 }
 
 export async function loadInventorySection(
@@ -62,9 +73,9 @@ export async function loadInventorySection(
 			used: 0,
 		};
 	}
-	const { counts, wrapped } = await ownCopies(ctx.userId);
+	const { used, working } = await ownCopies(ctx.userId);
 	const defs = await StoreItemModel.find(
-		{ _id: { $in: [...counts.keys()].map(oid) } },
+		{ _id: { $in: [...working.keys()].map(oid) } },
 		{
 			failChance: 1,
 			function: 1,
@@ -85,10 +96,8 @@ export async function loadInventorySection(
 	const consumables = new Map<string, number>();
 	const failChances = new Map<string, number>();
 	const passives = new Map<string, number>();
-	let used = 0;
 	let spoiler = false;
-	for (const [itemId, n] of counts) {
-		used += n;
+	for (const [itemId, n] of working) {
 		const def = defById.get(itemId);
 		if (!def) {
 			continue;
@@ -104,10 +113,8 @@ export async function loadInventorySection(
 				failChances.set(ref, failChance);
 			}
 		}
-		// A present does nothing until its owner unwraps it (#1351).
-		const working = n - (wrapped.get(itemId) ?? 0);
-		if (working > 0 && isPassive(def)) {
-			passives.set(itemRefOf(def), working);
+		if (isPassive(def)) {
+			passives.set(itemRefOf(def), n);
 			spoiler ||= def.legacyId === PERK_ITEM_IDS.spoiler;
 		}
 	}

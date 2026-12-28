@@ -1,0 +1,41 @@
+# The Freak Fortress 2 boss goes AFK or leaves on a real TF2 server (titantf/titan#3268): the round ends, the next round
+# has one new boss, and the old boss can come back. The runner is the server: no players, gone when the job ends. It
+# downloads the whole game (about 14 GB), so it runs only when these files change, or by hand.
+# Steps: game/tests/ff2-boss-afk.sh.
+name: AFK boss on a server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/tests/ff2-boss-afk*
+      - game/tests/ff2-server.sh
+      - game/tf/addons/sourcemod/scripting/titan-players/arena_afk.sp
+      - .github/workflows/ff2-boss-afk.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ff2-boss-afk
+
+jobs:
+  boss:
+    # In turn with the game server tests of all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-2, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The boss goes AFK in every part of a round
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/ff2-boss-afk.sh "$RUNNER_TEMP/ff2-boss-afk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ff2-boss-afk
+          path: ${{ runner.temp }}/ff2-boss-afk
+          retention-days: 14

@@ -68,7 +68,10 @@ export function SignInPanel({
 				</p>
 			</div>
 			{error ? (
-				<p className="rounded-md border border-destructive/40 px-3 py-2 text-destructive text-sm">
+				<p
+					className="rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm"
+					role="alert"
+				>
 					{ERRORS[error] ?? "Sign-in failed. Please try again."}
 					{error === "banned_user" ? (
 						<>

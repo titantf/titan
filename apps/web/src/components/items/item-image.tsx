@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	chemistrySetOf,
 	generatedArtKind,
 	itemArtKind,
 	paintedArt,
@@ -31,6 +32,7 @@ import { itemImageUrl, normalizeQuality, qualityColor } from "@/lib/items";
 
 import { isPaintCanType } from "../paint/paint-look";
 import { artTone } from "./art-tone";
+import { LateBrandCard } from "./brand-cards/late-brand-card";
 import { brandCardOf } from "./brand-cards/spec";
 import {
 	type EffectItem,
@@ -45,13 +47,9 @@ import { InItemHover, ItemHover } from "./preview/item-hover";
 import type { ShownItem } from "./preview/preview-data";
 import { tagColours } from "./preview/tag-colours";
 
-// These four load with the first one of their kind. `dynamic` alone puts no
+// These three load with the first one of their kind. `dynamic` alone puts no
 // boundary around them, and React would hide all of the page up to the next one
 // meanwhile (#2081): draw them only inside <Suspense>.
-// titan.tf's own cards.
-const BrandCard = dynamic(() =>
-	import("./brand-cards/brand-card").then((m) => m.BrandCard)
-);
 // A bounty head (#52) is drawn in 3D.
 const HeadArt = dynamic(() =>
 	import("@/components/bounty-heads/head-art").then((m) => m.HeadArt)
@@ -77,6 +75,11 @@ const PaintTint = lazy(() =>
 	import("./paint-tint").then((m) => ({ default: m.PaintTint }))
 );
 
+// The flask on the picture of a Chemistry Set, loaded with the first set.
+const Flask = lazy(() =>
+	import("@/components/chemistry/flask").then((m) => ({ default: m.Flask }))
+);
+
 /**
  * Item art, with the default picture (no-picture.tsx) when the image is missing
  * or fails to load. `image` may be a raw legacy path or an already-resolved URL.
@@ -92,7 +95,8 @@ const PaintTint = lazy(() =>
  * paint-tint.tsx). A site look is drawn as it is worn (site-look-art.tsx), a
  * Bounty Head with `effect.head` as the head itself (#52). An item that is a
  * currency (Credits, Gems) is the 3D coin: it turns under the mouse, or all the
- * time with `turning`.
+ * time with `turning`. A Chemistry Set has the picture of the item it makes, so
+ * a flask in the set's rarity stands in its corner: the two are not the same item.
  * `preview` says which item it is: hovering, focusing or long-pressing the
  * picture opens the TF2 style item preview card (preview/item-hover.tsx).
  */
@@ -145,9 +149,10 @@ export function ItemImg({
 	/** The one large picture of an item's own window or page: a coin turns. */
 	turning?: boolean;
 }) {
-	const art = useItemArt({
+	const set = chemistrySetOf(alt || (preview ? preview.name : ""));
+	const picture = useItemArt({
 		alt,
-		className,
+		className: set ? undefined : className,
 		color: color ?? (preview ? tagColours(preview) : undefined),
 		drawn,
 		effect: effect ?? previewEffect(preview),
@@ -158,6 +163,18 @@ export function ItemImg({
 		sizes,
 		turning,
 	});
+	const art = set ? (
+		<span className={cn("relative block size-full select-none", className)}>
+			{picture}
+			<span className="pointer-events-none absolute right-0 bottom-0 w-[30%] drop-shadow-md">
+				<Suspense>
+					<Flask added={2} needed={3} rarity={set.rarity} />
+				</Suspense>
+			</span>
+		</span>
+	) : (
+		picture
+	);
 	const nested = useContext(InItemHover);
 	if (nested || !preview) {
 		return art;
@@ -281,9 +298,7 @@ function useItemArt({
 	if (brand) {
 		return (
 			<span className={cn("block size-full select-none", className)}>
-				<Suspense>
-					<BrandCard label={alt} spec={brand} />
-				</Suspense>
+				<LateBrandCard label={alt} now={priority} spec={brand} />
 			</span>
 		);
 	}

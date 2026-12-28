@@ -25,6 +25,56 @@ void FightLog_AddYours(int slot, int client, int points, int dealt)
 	}
 }
 
+/** What players who left did to the legend of each slot, by account: {points, dealt} (#3726). */
+static StringMap s_Left[MAX_LEGENDS_ACTIVE];
+
+/** The player leaves: their counts wait for them until this legend is gone. */
+void FightLog_KeepYours(int client)
+{
+	char steamId[32];
+	if (IsFakeClient(client) || !GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId)))
+	{
+		return;
+	}
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		int counts[2];
+		counts[0] = g_iBossDamage[slot][client];
+		counts[1] = g_iBossDealt[slot][client];
+		if (g_iBoss[slot] == 0 || (counts[0] <= 0 && counts[1] <= 0))
+		{
+			continue;
+		}
+		if (s_Left[slot] == null)
+		{
+			s_Left[slot] = new StringMap();
+		}
+		s_Left[slot].SetArray(steamId, counts, sizeof(counts));
+	}
+}
+
+/** They are back while the legend still fights: the counts go on from there. */
+void FightLog_GiveBack(int client)
+{
+	char steamId[32];
+	if (IsFakeClient(client) || !GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId)))
+	{
+		return;
+	}
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		int counts[2];
+		if (g_iBoss[slot] == 0 || s_Left[slot] == null || !s_Left[slot].GetArray(steamId, counts, sizeof(counts)))
+		{
+			continue;
+		}
+		s_Left[slot].Remove(steamId);
+		g_iBossDamage[slot][client] += counts[0];
+		g_iBossDealt[slot][client] += counts[1];
+		LogMessage("Legends: a player came back to the fight, %d points on slot %d count again", counts[0], slot);
+	}
+}
+
 /** A player who left takes their counts with them (the client index is reused). */
 void FightLog_ClearYours(int client)
 {
@@ -43,6 +93,7 @@ void FightLog_ClearYours(int client)
 void FightLog_Start(int slot, int client)
 {
 	s_iShieldedHits[slot] = 0;
+	delete s_Left[slot]; // of the legend before
 	SDKHook(client, SDKHook_OnTakeDamage, FightLog_OnTakeDamage);
 }
 

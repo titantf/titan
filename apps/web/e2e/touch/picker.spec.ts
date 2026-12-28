@@ -19,7 +19,7 @@ for (const size of [PHONE, UPRIGHT]) {
 	test(`the last pet can be reached and picked at ${size.width}`, async ({
 		browser,
 	}) => {
-		const page = await open(browser, "/inventory/breeding", size);
+		const page = await open(browser, "/pets/breeding", size);
 		const picker = await openPicker(page);
 		await expect(picker.locator(".drawer-grip")).toBeVisible();
 		const height = () =>

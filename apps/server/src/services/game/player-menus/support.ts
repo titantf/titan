@@ -3,6 +3,7 @@
 // account and under the same limits (routes/support/tickets.ts).
 import { formatSpan } from "@hype/contracts/contract-time";
 import { htmlToPlainText } from "@hype/contracts/html-text";
+import { ticketCategoryLabel } from "@hype/contracts/support";
 import { ProfileModel, TICKET_STATUS } from "@hype/db";
 
 import { badRequest, notFound, tooManyRequests } from "../../../lib/errors";
@@ -139,10 +140,10 @@ function topicScreen(label: string): MenuScreen {
 	}
 	return {
 		rows: group.options.map((category) => ({
-			confirm: `${category}: type in chat what happened, in one message. You can add more to the ticket later. ${PRIVATE_CHAT}`,
+			confirm: `${ticketCategoryLabel(category)}: type in chat what happened, in one message. You can add more to the ticket later. ${PRIVATE_CHAT}`,
 			id: `${OPEN}${category}`,
 			kind: "say",
-			text: category,
+			text: ticketCategoryLabel(category),
 		})),
 		site: "/tickets/new",
 		text: ["Pick one, then type your message in chat."],

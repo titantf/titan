@@ -73,6 +73,7 @@ export default async function AdminLayout({
 				<SkipLink />
 				<HashReveal />
 				<AdminSidebar role={me.user.role} />
+				<RailBalance />
 				<div
 					className="relative flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0"
 					data-shell=""
@@ -83,7 +84,6 @@ export default async function AdminLayout({
 					</ShellColumn>
 					<RouteDialogHost>{modal}</RouteDialogHost>
 				</div>
-				<RailBalance />
 				<AdminBottomTabs role={me.user.role} />
 			</RailSidebarProvider>
 		</SkulletShell>

@@ -48,9 +48,17 @@ const PROMISES_LOOT = /\b(?:chests?|crates?|loot)\b/iu;
 
 /**
  * Their text may name a chest or loot, but they give no item: the pinata spills
- * gems, gold and XP badges, the magnet pulls in what already lies on the floor.
+ * gems, gold and XP badges, the magnet pulls in what already lies on the floor,
+ * and a Cash Pack says that its run gives no star chests.
  */
-const NO_ITEM_INSIDE = new Set(["Item_CashMagnet", "Item_Pinata"]);
+const NO_ITEM_INSIDE = new Set([
+	"Item_CashMagnet",
+	"Item_MvMCashPack",
+	"Item_MvMCashPackHuge",
+	"Item_MvMCashPackJackpot",
+	"Item_MvMCashPackLarge",
+	"Item_Pinata",
+]);
 
 describe("which items give a random item", () => {
 	test.each(RANDOM)("%s is on no shop's list", (fn) => {

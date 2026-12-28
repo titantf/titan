@@ -5,6 +5,7 @@ import {
 	chestReelSchema,
 	craftBatchResultSchema,
 	fragmentOpenSchema,
+	sellItemRequestSchema,
 } from "@hype/contracts/inventory-schemas";
 import { INVENTORY_ITEM_TYPES } from "@hype/contracts/inventory-types";
 import { MAX_PAGE } from "@hype/contracts/pagination";
@@ -12,7 +13,7 @@ import { PET_GENDERS } from "@hype/contracts/pets/gender";
 import { SHINY_FILTERS } from "@hype/contracts/shiny";
 import { BROKEN_FILTERS } from "@hype/contracts/weapon-wear";
 import { ProfileModel, StoreItemModel } from "@hype/db";
-import { type Context, Hono } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
 
 import {
@@ -61,6 +62,7 @@ import { itemOwnership } from "../../services/inventory/ownership-counts";
 import { refreshMedalItems } from "../../services/medals/items";
 import { cardSetsOf } from "../../services/medals/progress";
 import { updatedResponse } from "../core/schemas";
+import { viewerOf } from "../social/context";
 import {
 	findProfile,
 	idParam,
@@ -79,12 +81,6 @@ const CRAFT_LIMIT = { key: "inventory.craft", max: 20, windowMs: 60_000 };
 const CHEST_LIST_MAX = 500;
 /** Copies one `POST /items/seen` names at most; without ids it clears all. */
 const SEEN_MAX = 200;
-
-/** Who is looking, for the giver of a gift (#1053): masked like the item history. */
-const viewerOf = (c: Context<AppEnv>) => {
-	const user = c.get("user");
-	return user ? { id: user.id, role: user.role } : null;
-};
 
 export const itemRoutes = new Hono<AppEnv>()
 	/** Static metadata: categories, sort orders, modes, loadout slots, card series. */
@@ -135,7 +131,7 @@ export const itemRoutes = new Hono<AppEnv>()
 				// Kept weapons of one map, by its readable name (#1652).
 				map: z.string().max(80).optional(),
 				mode: z.enum(INVENTORY_MODES).default("inspect"),
-				order: z.coerce.number().int().min(1).max(8).default(1),
+				order: z.coerce.number().int().min(1).max(9).default(1),
 				page: z.coerce.number().int().min(1).max(10_000).default(1),
 				// Grouped: presents from others too, each on its own (#1624).
 				presents: z.enum(["1"]).optional(),
@@ -221,12 +217,19 @@ export const itemRoutes = new Hono<AppEnv>()
 	/** sell_item.php */
 	.post(
 		"/items/:id/sell",
-		describe({ summary: "Sell an item back to the shop (60%)" }),
+		describe({
+			errors: [{ code: "PRICE_CHANGED", status: 409 }],
+			summary: "Sell an item back to the shop (60%)",
+		}),
 		requireUser,
 		itemActionLimit,
 		idempotent(),
 		validate("param", idParam),
-		async (c) => c.json(await sellItem(me(c), c.req.valid("param").id))
+		validate("json", sellItemRequestSchema),
+		async (c) =>
+			c.json(
+				await sellItem(me(c), c.req.valid("param").id, c.req.valid("json"))
+			)
 	)
 
 	/** delete_item.php */

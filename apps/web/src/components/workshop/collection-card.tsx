@@ -12,12 +12,20 @@ import { countLabel } from "@/lib/format";
 /** Tint of the player's accent: the mark of a staff pick. */
 export const FEATURED_BADGE = "bg-brand/15 text-brand-text";
 
-function Tile({ src, priority }: { src: string; priority: boolean }) {
+function Tile({
+	className,
+	src,
+	priority,
+}: {
+	className?: string;
+	src: string;
+	priority: boolean;
+}) {
 	return (
 		// biome-ignore lint/performance/noImgElement: arbitrary user-provided image hosts
 		<img
 			alt=""
-			className="size-full object-cover"
+			className={cn("size-full min-h-0 min-w-0 object-cover", className)}
 			fetchPriority={priority ? "high" : undefined}
 			height={200}
 			loading={priority ? "eager" : "lazy"}
@@ -28,8 +36,9 @@ function Tile({ src, priority }: { src: string; priority: boolean }) {
 }
 
 /**
- * The face of a collection: the owner's cover when they set one, else a 2x2
- * mosaic of the first four thumbnails (one thumbnail fills the square).
+ * The face of a collection: the owner's cover when they set one, else a mosaic
+ * of the first four thumbnails. Fewer pictures still fill the square: one takes
+ * all of it, two a half each, of three the first a half.
  */
 export function CollectionMosaic({
 	card,
@@ -40,7 +49,8 @@ export function CollectionMosaic({
 	priority?: boolean;
 	className?: string;
 }) {
-	const { cover, thumbnails } = card;
+	const { cover } = card;
+	const thumbnails = card.thumbnails.filter(Boolean).slice(0, 4);
 	const frame = cn(
 		"relative aspect-square overflow-hidden rounded-lg bg-muted",
 		className
@@ -61,18 +71,17 @@ export function CollectionMosaic({
 			</div>
 		);
 	}
-	const cells = [0, 1, 2, 3].map((n) => thumbnails[n] ?? "");
 	return (
 		<div className={cn(frame, "grid grid-cols-2 grid-rows-2 gap-0.5")}>
-			{cells.map((src, n) =>
-				src ? (
-					// biome-ignore lint/suspicious/noArrayIndexKey: four fixed cells, the same thumbnail may repeat
-					<Tile key={n} priority={priority} src={src} />
-				) : (
-					// biome-ignore lint/suspicious/noArrayIndexKey: four fixed cells
-					<div className="bg-tint-strong" key={n} />
-				)
-			)}
+			{thumbnails.map((src, n) => (
+				<Tile
+					className={cn(n < 4 - thumbnails.length && "row-span-2")}
+					// biome-ignore lint/suspicious/noArrayIndexKey: fixed cells, the same thumbnail may repeat
+					key={n}
+					priority={priority}
+					src={src}
+				/>
+			))}
 		</div>
 	);
 }

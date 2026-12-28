@@ -3,6 +3,7 @@
 import { GALLERY_MAP_SET } from "@hype/contracts/gallery-submissions";
 import type { GallerySubmission } from "@hype/contracts/gallery-submissions-schemas";
 import { Button } from "@hype/ui/components/button";
+import { goToNew } from "@hype/ui/lib/focus-near";
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 
@@ -166,6 +167,7 @@ export function MapScreenshotGrid({
 				<div className="pt-4 text-center">
 					<Button
 						onClick={() => setAll(true)}
+						onFocus={goToNew}
 						size="sm"
 						type="button"
 						variant="secondary"

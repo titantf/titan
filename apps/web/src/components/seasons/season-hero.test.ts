@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
-import { titleFit } from "./season-hero";
+import { SeasonHero, titleFit } from "./season-hero";
 
 /** The word's width in em, at the end of the `calc()`. */
 const EMS = /\/ ([\d.]+)\)$/;
@@ -20,5 +22,29 @@ describe("titleFit: the Seasons title stays clear of the banner (#746)", () => {
 
 	test("an empty name never divides by zero", () => {
 		expect(titleFit("")).toContain("/ 0.80)");
+	});
+});
+
+describe("SeasonHero: nothing jumps while its HTML comes in (#1459)", () => {
+	const html = renderToStaticMarkup(
+		createElement(SeasonHero, {
+			season: {
+				endsAt: "2026-12-31T00:00:00.000Z",
+				name: "",
+				number: 1,
+				startsAt: "2026-12-01T00:00:00.000Z",
+				status: "frozen",
+			},
+			signedIn: true,
+			standing: null,
+		})
+	);
+
+	test("the drift on the floor comes after every word of the banner", () => {
+		const lastWords = html.indexOf("You earned no XP in this season.");
+		expect(lastWords).toBeGreaterThan(html.indexOf("season-hero-title"));
+		for (const scenery of ["xmas-drift", "xmas-garland", "season-hero-crest"]) {
+			expect(html.indexOf(scenery)).toBeGreaterThan(lastWords);
+		}
 	});
 });

@@ -66,7 +66,7 @@ export const inventoryCommand =
 		}
 		return panelReply(ctx, {
 			blocks: inventoryBlocks(inv),
-			buttons: [["Inventory", `/inventory/${inv.steamId}`]],
+			buttons: [["Inventory", `/u/${inv.steamId}/inventory`]],
 			name: "inventory",
 			private: true,
 			title: "Your inventory",
