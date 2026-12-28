@@ -113,7 +113,7 @@
 	{
 		"maxammo primary increased" "10" //+900% Primary Ammo
 		"aiming movespeed increased" "3.50"
-		"damage bonus" "1.5" //+50% Damage
+		"damage bonus" "1.5"
 		"headshot damage increase" "1"
 	}	
 	"tf_weapon_minigun"
@@ -266,10 +266,11 @@
 	{
 		"hidden primary max ammo bonus" "5" //+400% Primary Ammo
 		"disable fancy class select anim" "1" //Disables certain class animations 
-		"faster reload rate" "0.5" //50% Faster Reload (above 1 is slower)
+		"faster reload rate" "0.7" //-20% Reload speed
 		"parachute attribute" "1" //Parachute Ability
 		"mod stun waist high airborne" "1" //Stuns Hale if Shot at Waist
-		"damage bonus" "1.5" //+50% Damage
+		"damage bonus" "1"
+		"faster reload rate" "1.5" // 50% Reload speed
 	}
 	"tf_weapon_jar" //Jarate
 	{
@@ -451,9 +452,9 @@
 	{
 		"Blast radius decreased" "0.01" //-99% Explosive Radius
 		"Projectile speed increased" "2.6" //+160% Projectile Speed
-		"damage bonus" "3.5" //+250% Damage
+		"damage bonus" "2" // +100% Damage
 		"mod mini-crit airborne deploy" "99999.0" //minicrit airborne targets
-		"minicrits become crits" "1.0" //no idea
+		"minicrits become crits" "1.0" // airshots become crits
 		"mod crit while airborne" "1"
 	}
 	"128" //Equalizer
@@ -649,14 +650,6 @@
 		"apply z velocity on damage" "50" //Vertical Swing
 		"melee attack rate bonus" "0.7" //+30% Faster Swing Speed
 	}
-	"999" //Festive Holy Mackerel
-	{
-		"damage bonus" "1.1" //10% Damage Bonus
-		"hit self on miss" "1" //Hit yourself if you Miss
-		"apply look velocity on damage" "200" //Horizontal Swing
-		"apply z velocity on damage" "50" //Vertical Swing
-		"melee attack rate bonus" "0.7" //+30% Faster Swing Speed
-	}
 	"572" //Unarmed Combat
 	{
 		"damage bonus" "1.1" //10% Damage Bonus
@@ -810,8 +803,9 @@
 	}
 	"307" //Ullapool Caber
 	{
-		"damage bonus" "30" //playtest: a last resort
-		"deploy time increased" "4" //300% Longer Deploy Time
+		"damage bonus" "5" // playtest 'last resort'
+		"fire rate penalty" "3" // -200% Slower Swing Speed
+		"deploy time increased" 5
 		"Blast radius increased" "5"
 		"SET BONUS: dmg taken from fire reduced set bonus" "0.05" //-100% Fire Vulnerability
 		"cancel falling damage" "1" //Cancel falling damage
@@ -856,7 +850,9 @@
 	"317" //Candy Cane
 	{
 		"drop health pack on kill" "0" //Remove attribute
+		"heal on hit for rapidfire" "12"
 		"healing received bonus"	"1.5"
+		"fire rate bonus" "0.65"
 		"health regen" "5"
 	}
 	"325" //Boston Basher
@@ -992,7 +988,7 @@
 		"explosive sniper shot" "2"
 		"mult sniper charge after headshot" "10"
 		"headshot damage increase" "1"
-		"damage bonus" "1.5" //+50% Damage, until every sniper rifle can crit all the time
+		"damage bonus" "1.5" // buff to all snipers, but temporary until able to make all sniper rifles crit 24/7
 	}
 	"404" //The Persian Persuader
 	{
@@ -1074,9 +1070,9 @@
 	}
 	"416" //Market Gardener
 	{
-		"melee range multiplier" "7" //7x range
+		"melee range multiplier" "7" // 7x range
 		"fire rate penalty" "4"
-		"damage bonus" "2" //+100% Damage
+		"damage bonus" "2" // +100% Damage
 		"mod crit while airborne" "1" //Crits while Rocket/Sticky jumping
 	}
 	"424" //Tomislav
@@ -1108,6 +1104,7 @@
 	}
 	"441" //Cow Mangler 5000
 	{
+		"weapon burn dmg increased" "3" //Crit Afterburn damage
 		"Reload time decreased" "0.25" //+50% reload speed
 		"aiming movespeed increased" "2.50" //+50% movement speed while revved
 		"Set DamageType Ignite" "1"
@@ -1174,7 +1171,7 @@
 	}
 	"460" //Enforcer
 	{
-		"damage bonus" "1.5" //+50% Damage
+		"damage bonus" "1" // +50% Damage
 		"Reload time decreased" "2"
 		"damage bonus while disguised" "3" // +200% Damage while disguised
 		"dmg pierces resists absorbs"	"1"	//??
@@ -1221,17 +1218,17 @@
 	}
 	"526" //Machina
 	{
-		"sniper full charge damage bonus" "5" //+400% Damage at full charge
+		"sniper full charge damage bonus" "5" // +300% Damage at full charge
 		"SRifle Charge rate decreased" "0.75"
 		"headshot damage increase" "1"
-		"damage bonus" "1" //no bonus on purpose: this rifle is about the full charge
+		"damage bonus" "1" // buff to all snipers, but temporary until able to make all sniper rifles crit 24/7
 	}
 	"30665" //Shooting Star
 	{
-		"sniper full charge damage bonus" "5" //+400% Damage at full charge
+		"sniper full charge damage bonus" "5" // +300% Damage at full charge
 		"SRifle Charge rate decreased" "0.75"
 		"headshot damage increase" "1"
-		"damage bonus" "1" //no bonus on purpose: this rifle is about the full charge
+		"damage bonus" "1" // buff to all snipers, but temporary until able to make all sniper rifles crit 24/7
 	}
 	"527" //Widowmaker
 	{
@@ -1396,7 +1393,7 @@
 		"maxammo primary reduced" "0.2"
 		"sniper fires tracer" "1"
 		"damage bonus" "5"
-		"move speed penalty" "0.95" //-5% Speed
+		"move speed penalty" "0.95" // -5% Speed
 	}
 	"773"
 	{
@@ -1419,37 +1416,14 @@
 		"maxammo primary increased" "2.5" //+500% max ammo
 		"damage bonus vs burning" "3.5"
 	}
-	"832" //Huo Long Heatmaker
-	{
-		"damage penalty" "0.5"
-		"uses ammo while aiming" "30" //30 Ammo for fire
-		"weapon burn dmg increased" "5" //10x Afterburn damage	
-		"maxammo primary increased" "2.5" //+500% max ammo
-		"damage bonus vs burning" "3.5"
-	}
 	"812" //Flying Guillotine
 	{
 		"crit vs stunned players" "65536" //Crit vs Stunned Players
 		"effect bar recharge rate increased" "0.05" //10x Faster recharge speed
 		"fire rate bonus" "0.1"
-		"damage penalty" "0.6" //-40% Damage
-	}
-	"833" //Flying Guillotine
-	{
-		"crit vs stunned players" "65536" //Crit vs Stunned Players
-		"effect bar recharge rate increased" "0.05" //10x Faster recharge speed
-		"fire rate bonus" "0.1"
-		"damage penalty" "0.6" //-40% Damage
+		"damage bonus penalty" "0.6" // -40% damage decrease
 	}
 	"813" //Neon Annihilator
-	{
-		"damage penalty" "0.4" //-70% damage
-		"dmg penalty vs players" "1"
-		"fire rate bonus" "0.3"
-		"max health additive penalty" "-75" //-50 Health
-		"move speed bonus" "1.4"	//140% more run speed
-	}
-	"834" //Neon Annihilator
 	{
 		"damage penalty" "0.4" //-70% damage
 		"dmg penalty vs players" "1"
@@ -1463,7 +1437,7 @@
 		"maxammo primary reduced" "1" //Reduce ammo
 		"hidden primary max ammo bonus" "0.5"
 		"building cost reduction" "0"
-		"engineer teleporter build rate multiplier" "4" //4x Teleporter build speed
+		"engineer teleporter build rate multiplier" "4" // 400% 
 		"maxammo secondary reduced" "0"
 		"mod teleporter cost" "0"
 	}
