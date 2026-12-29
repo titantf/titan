@@ -40,6 +40,7 @@ export const GAME_SETTINGS_SHAPE = {
 	botChat: flag,
 	buildingHats: flag,
 	bunnyHop: flag,
+	campaignNotifications: flag,
 	challengeNotifications: flag,
 	chatBubbles: flag,
 	chatPrefix: z.string().max(32),

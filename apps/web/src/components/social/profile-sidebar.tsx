@@ -164,7 +164,7 @@ function BadgeShowcase({
 				<CardTitle>Badge Showcase</CardTitle>
 			</CardHeader>
 			<CardContent className="w-24">
-				<ItemTile item={{ ...badge, itemId: badge.id }} />
+				<ItemTile copyId={badge.copyId} item={{ ...badge, itemId: badge.id }} />
 			</CardContent>
 		</Card>
 	);

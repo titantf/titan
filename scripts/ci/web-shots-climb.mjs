@@ -4,6 +4,8 @@
 // hats and the saved look by itself, so no "refetch" is needed. A run is not
 // saved: its writes are blocked, and the page climbs a tower of its own.
 
+import { climbMidnight } from "./web-shots-climb-midnight.mjs";
+
 const CLASSES = [
 	"scout",
 	"soldier",
@@ -32,7 +34,7 @@ const STEAM_ID = "76561199999999999";
 const LOOK = /^\/api\/climb\/look$/;
 
 /** The set for one test player. */
-export const climbHat = () => {
+const climbHat = () => {
 	let look = { cls: "pyro", team: "red" };
 	return {
 		reads: {
@@ -56,4 +58,10 @@ export const climbHat = () => {
 			},
 		],
 	};
+};
+
+/** The sets of the Climb by name, for web-shots-fixtures.mjs. */
+export const climbSets = {
+	"climb-hat": climbHat,
+	"climb-midnight": climbMidnight,
 };

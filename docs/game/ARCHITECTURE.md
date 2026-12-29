@@ -1265,14 +1265,14 @@ Each event goes through these checks:
    computed by the server.
 7. **In-game staff actions** (`admin.ban`, `admin.unban`): capability `admin` (official
    only); the **actor's** role is checked server-side (`User.role` / `RoleGrant` flags),
-   the actor's session on the calling server must be open for ≥ 2 min (not started in the
-   same breath as the ban), the target must be present or have left that server < 1 h ago,
-   at most 10 in-game bans per actor and hour, and in-game bans are **capped to 7 days**
-   (permanent or longer bans are a website action). An in-game unban only lifts the actor's
-   **own** bans (`WEB_UNBAN_REQUIRED` otherwise). The actor is **notified** (website
-   notification + Discord admin channel) of every ban issued in their name. Presence alone
-   is forgeable by a token holder, so these limits bound what a compromised official token
-   can do in a staff member's name.
+   the actor's session on the calling server must be open for ≥ 2 min (a younger one may
+   give one `admin.ban` an hour, without an address, while the server has < 3 in-game bans
+   that hour), the target must be present or have left that server < 1 h ago, at most 10
+   in-game bans per actor and hour, and in-game bans are **capped to 7 days** (permanent or
+   longer bans are a website action). An in-game unban only lifts the actor's **own** bans
+   (`WEB_UNBAN_REQUIRED` otherwise). The actor is **notified** (website notification +
+   Discord admin channel) of every ban issued in their name. Presence alone is forgeable by
+   a token holder, so these limits bound what a stolen official token can do in their name.
 8. **`ensureGamePlayer`** only accepts individual public-universe SteamID64s
    (`76561197960265729` ≤ id ≤ `76561202255233023`) and counts against the server's
    `newUsers` budget.

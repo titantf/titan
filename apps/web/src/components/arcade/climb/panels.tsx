@@ -45,23 +45,23 @@ function GameButton({
 /** On a phone the bottom quarter is solid: the scene is slid up there
  * (climb-game.tsx), and its lower edge must not show. */
 const SCRIM =
-	"absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-25% from-[#0b1020] via-60% via-transparent to-transparent p-4 text-white sm:justify-center sm:bg-gradient-to-r sm:from-0% sm:from-black/70 sm:via-50% sm:via-black/30 sm:p-10";
+	"absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-25% from-[#0b1020] via-60% via-transparent to-transparent p-4 text-white sm:justify-center sm:bg-gradient-to-r sm:from-0% sm:from-black/70 sm:via-50% sm:via-black/30 sm:p-5 xl:p-10";
 
 const TITLE =
-	"font-display font-extrabold text-[clamp(2.75rem,9vw,5.5rem)] uppercase leading-[0.88]";
+	"font-display font-extrabold text-[clamp(2.75rem,9vw,5.5rem)] uppercase leading-[0.88] sm:max-xl:text-6xl";
 
 /**
- * The 3D stage's loading line inside a panel, on phones only: there the
- * panel fills the game to its bottom edge, where wider screens show the
- * same line as a pill over the scene.
+ * The 3D stage's loading line inside a panel, on phones and tablets: there
+ * the panel fills the game to its bottom edge, where wider screens show the
+ * same line as a pill over the scene (climb-game.tsx, #5074).
  */
-function PhoneStageNote({ text }: { text: string | null }) {
+function StageNote({ text }: { text: string | null }) {
 	if (!text) {
 		return null;
 	}
 	return (
 		<p
-			className="font-semibold text-white/80 text-xs tabular-nums sm:hidden"
+			className="font-semibold text-white/80 text-xs tabular-nums xl:hidden"
 			role="status"
 		>
 			{text}
@@ -96,7 +96,7 @@ export function ReadyPanel({
 		<div className={SCRIM}>
 			{/* On a phone the rules stand at the top and the controls at the
 			    bottom, with the climber between them. */}
-			<div className="flex max-w-md flex-1 flex-col gap-3 sm:flex-none sm:gap-5">
+			<div className="flex max-w-md flex-1 flex-col gap-3 sm:flex-none xl:gap-5">
 				<div className="-mx-4 -mt-4 mb-auto space-y-1.5 bg-gradient-to-b from-black/75 via-65% via-black/60 to-transparent p-4 pb-10 sm:m-0 sm:space-y-3 sm:bg-none sm:p-0">
 					<p className="font-semibold text-[11px] text-white/80 uppercase tracking-[0.25em]">
 						Titan arcade, daily #{day}
@@ -141,7 +141,7 @@ export function ReadyPanel({
 								{starting === "free" ? "Getting a tower" : "Free climb"}
 							</GameButton>
 						</div>
-						<PhoneStageNote text={loading} />
+						<StageNote text={loading} />
 						<p
 							className={cn(
 								"text-white/70 text-xs",
@@ -223,8 +223,8 @@ export function OverPanel({
 		<div className={SCRIM}>
 			{/* As on the start panel: on a phone the result stands at the top and
 			    the controls at the bottom, with the climber between them. */}
-			<div className="flex max-w-md flex-1 flex-col gap-3 sm:flex-none sm:gap-5">
-				<div className="-mx-4 -mt-4 mb-auto space-y-3 bg-gradient-to-b from-black/75 via-65% via-black/60 to-transparent p-4 pb-8 sm:m-0 sm:space-y-5 sm:bg-none sm:p-0">
+			<div className="flex max-w-md flex-1 flex-col gap-3 sm:flex-none xl:gap-5">
+				<div className="-mx-4 -mt-4 mb-auto space-y-3 bg-gradient-to-b from-black/75 via-65% via-black/60 to-transparent p-4 pb-8 sm:m-0 sm:space-y-3 sm:bg-none xl:space-y-5 sm:p-0">
 					<div className="space-y-2">
 						<p className="font-semibold text-[11px] text-white/80 uppercase tracking-[0.25em]">
 							{hud.death === "time" ? "Out of time" : "Wrong way"}
@@ -277,7 +277,7 @@ export function OverPanel({
 						{mode === "daily" ? "Free climb" : "Today's tower"}
 					</GameButton>
 				</div>
-				<PhoneStageNote text={loading} />
+				<StageNote text={loading} />
 			</div>
 		</div>
 	);

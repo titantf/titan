@@ -39,7 +39,7 @@ import { PetProgress } from "./pet-progress";
 import { SPECIES_GRID, SpeciesCard } from "./species-card";
 import { usePetBook } from "./use-pet-book";
 
-/** Cards whose picture loads first, when no new pets are above: a phone's first row. */
+/** Cards whose picture loads first: a phone shows this row under the new pets too. */
 const PRIORITY_CARDS = 2;
 
 const SORTS = sortList(DEX_SORTS);
@@ -153,7 +153,6 @@ export function Petdex({
 
 	const shown = dexCardsFor(cards, filters, mine);
 	const filtered = isDexFiltered(filters);
-	const newestOnTop = !filtered && cards.some((card) => card.isNew);
 	return (
 		<RememberedList
 			choices="egg found new rarity sort"
@@ -229,7 +228,7 @@ export function Petdex({
 										isNew={isNew}
 										mine={mine?.get(id)}
 										name={name}
-										priority={!newestOnTop && index < PRIORITY_CARDS}
+										priority={index < PRIORITY_CARDS}
 									>
 										{existLine(exist)}
 									</SpeciesCard>

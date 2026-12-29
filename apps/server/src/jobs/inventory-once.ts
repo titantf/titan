@@ -3,9 +3,10 @@
 import { givePlaytimeLooksOnce } from "../services/flair/playtime-looks";
 import { moveStarredTagsOnce } from "../services/inventory/name-tag-release";
 import { moveRevolversOnce } from "../services/inventory/random-weapons/revolver-slot";
+import { fixItemLooksOnce } from "../services/inventory/staff-items/fix-item-looks";
 import { switchItemRulesOnce } from "../services/inventory/staff-items/switch-item-rules";
 import { switchItemsOnOnce } from "../services/inventory/staff-items/switch-items-on";
-import { defineJob } from "./types";
+import { defineJob, type Job } from "./types";
 
 /**
  * Eight shop items made with every trade switch off by the old default get
@@ -13,7 +14,7 @@ import { defineJob } from "./types";
  * (a marker in `data_migrations`), so a switch the owner turns off later stays
  * off; after that every run is a single read.
  */
-export const switchItemsOnJob = defineJob({
+const switchItemsOnJob = defineJob({
 	name: "switch-items-on",
 	async run(ctx) {
 		const report = await switchItemsOnOnce();
@@ -31,7 +32,7 @@ export const switchItemsOnJob = defineJob({
  * each with its item history row. Runs until it finishes once, like the job
  * above; an item that is not as expected is left alone and is in the log.
  */
-export const switchItemRulesJob = defineJob({
+const switchItemRulesJob = defineJob({
 	name: "switch-item-rules",
 	async run(ctx) {
 		const report = await switchItemRulesOnce();
@@ -45,11 +46,29 @@ export const switchItemRulesJob = defineJob({
 });
 
 /**
+ * Gives the text items without a picture one and corrects two item names
+ * (#4808), each with its item history row. Runs until it finishes once, like
+ * the jobs above, so a later edit by staff stays.
+ */
+const fixItemLooksJob = defineJob({
+	name: "fix-item-looks",
+	async run(ctx) {
+		const report = await fixItemLooksOnce();
+		if (report) {
+			ctx.log("corrected pictures and names of items", { ...report });
+		}
+		return report ?? { done: true };
+	},
+	runOnStart: true,
+	schedule: "41 * * * *", // hourly until it has run once
+});
+
+/**
  * Looks that hours on Titan servers gave, sold in the Shop since #438: every
  * player who had the hours by then keeps them. Runs until it finishes once (a
  * marker in `data_migrations`); after that every run is a single read.
  */
-export const playtimeLooksJob = defineJob({
+const playtimeLooksJob = defineJob({
 	name: "playtime-looks",
 	async run(ctx) {
 		const report = await givePlaytimeLooksOnce();
@@ -70,7 +89,7 @@ export const playtimeLooksJob = defineJob({
  * nothing left (a marker in `data_migrations`); after that every run is a
  * single read.
  */
-export const revolverSlotJob = defineJob({
+const revolverSlotJob = defineJob({
 	name: "revolver-slot",
 	async run(ctx) {
 		const report = await moveRevolversOnce();
@@ -92,7 +111,7 @@ export const revolverSlotJob = defineJob({
  * so a tag a player puts back in front stays there; after that every run is a
  * single read.
  */
-export const starredNameTagsJob = defineJob({
+const starredNameTagsJob = defineJob({
 	name: "starred-name-tags",
 	async run(ctx) {
 		const result = await moveStarredTagsOnce({ signal: ctx.signal });
@@ -106,3 +125,12 @@ export const starredNameTagsJob = defineJob({
 	runOnStart: true,
 	schedule: "31 * * * *", // hourly until it has run once
 });
+
+export const inventoryOnceJobs: Job[] = [
+	switchItemRulesJob,
+	switchItemsOnJob,
+	fixItemLooksJob,
+	playtimeLooksJob,
+	revolverSlotJob,
+	starredNameTagsJob,
+];

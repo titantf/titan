@@ -1,5 +1,6 @@
 // Request/response contracts of /api/support/* (server: apps/server/src/routes/support,
 // services/support). Shared by web and native.
+import type { OwnerAccess } from "./owner-access";
 import type { TicketPriority } from "./support-bulk";
 import type { TicketTopic } from "./support-topics";
 
@@ -236,7 +237,8 @@ export interface Billing {
 	dueSoon: boolean;
 	invoiceOn: string;
 	nextPaymentAt: string;
-	pay: PayOptions;
+	/** Null for root on somebody else's: the owner pays. */
+	pay: PayOptions | null;
 }
 
 export interface InvoiceRow {
@@ -258,6 +260,7 @@ export interface InvoiceRow {
 }
 
 export interface ServerDetail {
+	access: OwnerAccess;
 	billing: Billing | null;
 	canCancel: boolean;
 	canEdit: boolean;
@@ -269,6 +272,7 @@ export interface ServerDetail {
 }
 
 export interface InvoiceView {
+	access: OwnerAccess;
 	canEdit: boolean;
 	display: "unpaid" | "paid" | "expired";
 	invoice: InvoiceRow & {
@@ -281,6 +285,7 @@ export interface InvoiceView {
 	};
 	order: SponsoredServer | null;
 	owner: Person;
+	/** Null when paid or expired, and for root on somebody else's. */
 	pay: PayOptions | null;
 	/** Unpaid: when it expires (#2065). Null when paid or expired. */
 	payBy: string | null;

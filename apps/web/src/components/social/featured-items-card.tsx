@@ -68,6 +68,7 @@ export function FeaturedItemsCard({
 					<div className="grid grid-cols-4 gap-1.5">
 						{items.map((item) => (
 							<ItemTile
+								copyId={item.copyId}
 								item={{ ...item, itemId: item.itemId ?? item.id }}
 								key={item.id}
 								size="sm"

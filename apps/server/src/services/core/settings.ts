@@ -136,6 +136,7 @@ export const gameSettingsSchema = z
 		// Center panel
 		challengeNotifications: z.boolean(),
 		// Notifications
+		campaignNotifications: z.boolean(),
 		connectNotifications: z.boolean(),
 		contractSummary: z.boolean(),
 		dropGems: zeroTo(3),

@@ -14,7 +14,7 @@ import { bulkSets } from "./web-shots-bulk-jobs.mjs";
 import { chat } from "./web-shots-chat.mjs";
 import { chemistry } from "./web-shots-chemistry.mjs";
 import { CHEST_PULLS, chestOpen } from "./web-shots-chest.mjs";
-import { climbHat } from "./web-shots-climb.mjs";
+import { climbSets } from "./web-shots-climb.mjs";
 import { coinflipSettles } from "./web-shots-coinflip.mjs";
 import { consumables } from "./web-shots-consumables.mjs";
 import { contractSets } from "./web-shots-contracts.mjs";
@@ -389,7 +389,7 @@ export const FIXTURES = {
 	chat: chat(TEST_VIEWER),
 	chemistry: chemistry(TEST_VIEWER),
 	"chest-open": chestOpen,
-	"climb-hat": climbHat,
+	...climbSets,
 	"coinflip-settles": coinflipSettles,
 	consumables: consumables(TEST_VIEWER),
 	"contract-item": contractItem,

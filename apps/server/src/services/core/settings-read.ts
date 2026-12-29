@@ -135,6 +135,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		autoHatchEggs: stored?.autoHatchEggs ?? false,
 		autoOpenChests: stored?.autoOpenChests ?? false,
 		buildingHats: stored?.buildingHats ?? true,
+		campaignNotifications: stored?.campaignNotifications ?? true,
 		contractSummary: stored?.contractSummary ?? true,
 		footprints: stored?.footprints ?? 0,
 		killstreakAmount: stored?.killstreakAmount ?? 0,

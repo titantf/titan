@@ -14,6 +14,7 @@ import {
 import { PictureUploadButton } from "@/components/core/picture-upload-button";
 import { usePictureUpload } from "@/hooks/use-picture-upload";
 import { picturesOf } from "@/lib/media-upload";
+import { pictureBox } from "@/lib/picture-hold";
 
 const SHOWABLE_RE = /^(?:https?:\/\/|\/(?!\/))\S+$/u;
 
@@ -58,7 +59,7 @@ export function PictureField({
 	const box = useRef<HTMLDivElement>(null);
 	const upload = usePictureUpload(
 		({ url }) => onChange(url),
-		() => box.current?.closest("form")
+		() => pictureBox(box.current)
 	);
 	const [over, setOver] = useState(false);
 	const shown = value.trim();

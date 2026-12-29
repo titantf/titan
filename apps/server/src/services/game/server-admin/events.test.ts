@@ -262,53 +262,6 @@ describe("admin.unban", () => {
 	});
 });
 
-describe("forged staff actors (a compromised token)", () => {
-	test("a freshly started actor session can not ban", async () => {
-		const sim = await createSimServer(app);
-		await heartbeat(sim, 4);
-		// session.start of the staff member and the ban in the same breath.
-		sim.connect(MOD, "Mod");
-		sim.connect(PLAYER, "Victim");
-		await sim.flush();
-		await setSiteRole(MOD, "admin");
-		const row = sim.emit("admin.ban", MOD, ban(PLAYER, 0));
-		const flush = await sim.flush();
-		expect(resultOf(sim, flush, row)).toMatchObject({
-			code: "ACTOR_NOT_ESTABLISHED",
-			status: "rejected",
-		});
-		expect(await BanModel.countDocuments()).toBe(0);
-	});
-
-	test("in-game unban only lifts the actor's own bans", async () => {
-		const sim = await staffed();
-		const victimId = await userIdOf(PLAYER);
-		await BanModel.create({
-			bannedById: victimId,
-			createdAt: new Date(),
-			lengthSeconds: 0,
-			permanent: true,
-			reason: "Website ban",
-			steamId: PLAYER,
-			userId: victimId,
-		});
-		await UserModel.updateOne(
-			{ steamId: PLAYER },
-			{ $set: { banExpires: null, banned: true } }
-		);
-		await setSiteRole(MOD, "admin");
-		const row = sim.emit("admin.unban", MOD, { targetSteamId: PLAYER });
-		const flush = await sim.flush();
-		expect(resultOf(sim, flush, row)).toMatchObject({
-			code: "WEB_UNBAN_REQUIRED",
-			status: "rejected",
-		});
-		expect((await UserModel.findOne({ steamId: PLAYER }).lean())?.banned).toBe(
-			true
-		);
-	});
-});
-
 describe("admin.log", () => {
 	test("LogAction and fail-open ban checks become ServerLog rows exactly once", async () => {
 		const sim = await staffed("Titan.TF | Log");

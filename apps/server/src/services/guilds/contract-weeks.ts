@@ -15,6 +15,7 @@ import { WEEK_MS, weekStart } from "@hype/contracts/guilds-week";
 import { GuildContractWeekModel, GuildRivalModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import type { OwnerPageViewer } from "../../lib/owner-or-root";
 import { logEvent } from "../../lib/request-log";
 import {
 	type Bar,
@@ -27,8 +28,9 @@ import {
 } from "./contract-bars";
 import { shareGuildContracts } from "./contract-news";
 import { logGuildEvent } from "./events";
-import { loadGuildByTag, type ObjectId, requireMember } from "./guards";
+import { loadGuildByTag, type ObjectId } from "./guards";
 import { guildRivalResult, guildTrophies } from "./rivals";
+import { requireReader } from "./root-access";
 import { guildWeekResults, recordGuildWeekScore } from "./week-scores";
 
 /**
@@ -157,16 +159,16 @@ async function closeRivalWeek(
 /**
  * GET /:tag/contracts/last-week: last week's frozen bars, the guild's place,
  * score and best member (week-scores.ts), and its rivalry and the trophies
- * that week won (rivals.ts), members only. In the first minute of the new
+ * that week won (rivals.ts), members and root only. In the first minute of the new
  * week the bars are the running ones, and nothing is closed or decided yet.
  */
 export async function guildContractLastWeek(
 	tag: string,
-	viewerId: string,
+	viewer: OwnerPageViewer,
 	nowMs = Date.now()
 ): Promise<GuildContractLastWeek> {
 	const guild = await loadGuildByTag(tag);
-	await requireMember(guild, viewerId);
+	await requireReader(guild, viewer);
 	const start = weekStart(nowMs) - WEEK_MS;
 	const end = start + WEEK_MS;
 	const waiting = nowMs - end < GUILD_WEEK_GRACE_MS;
@@ -188,7 +190,7 @@ export async function guildContractLastWeek(
 				);
 	const [contracts, scores, rival, trophies] = await Promise.all([
 		week ? toDtos(week, bars) : [],
-		guildWeekResults(guild._id, start, viewerId),
+		guildWeekResults(guild._id, start, viewer.id),
 		waiting ? null : guildRivalResult(guild._id, start),
 		guildTrophies(guild._id, start),
 	]);

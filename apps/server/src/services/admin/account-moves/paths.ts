@@ -13,7 +13,7 @@
 import { mongoose } from "@hype/db";
 import type { Model, Schema, SchemaType } from "mongoose";
 
-import { PAYMENT_COLLECTIONS } from "../../core/account-data/policy";
+import { PAYMENT_COLLECTIONS } from "../../core/account-data/kept";
 
 /** The switch handles these by hand (./switch.ts). */
 export const SWITCHED_COLLECTIONS = new Set<string>([

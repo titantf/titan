@@ -2,7 +2,7 @@
 
 import { Button } from "@hype/ui/components/button";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useDialogGuard } from "@/components/site/route-dialog/context";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import {
@@ -14,6 +14,7 @@ import { useSubmit } from "@/components/support/use-submit";
 import { useMe } from "@/hooks/use-me";
 import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
+import { sendWithPictures } from "@/lib/picture-hold";
 
 const EMPTY = { message: "" };
 
@@ -66,11 +67,14 @@ export function TicketReplyBox({
 			success: "Your reply has been posted.",
 		}
 	);
+	const box = useRef<HTMLDivElement>(null);
+	const post = (body: { close?: boolean }) =>
+		sendWithPictures(box.current, () => reply.mutate(body));
 	const empty = message.trim().length === 0;
 	useDialogGuard({ busy: reply.isPending, dirty: !empty });
 
 	return (
-		<div className="space-y-3">
+		<div className="space-y-3" data-picture-box ref={box}>
 			<MarkdownEditor
 				maxLength={8000}
 				onChange={(next) => setDraft({ message: next })}
@@ -95,7 +99,7 @@ export function TicketReplyBox({
 						busy={reply.isPending}
 						className="pointer-coarse:h-11 max-sm:h-11"
 						disabled={empty}
-						onClick={() => reply.mutate({ close: true })}
+						onClick={() => post({ close: true })}
 						variant="outline"
 					>
 						Post & close
@@ -105,7 +109,7 @@ export function TicketReplyBox({
 					busy={reply.isPending}
 					className="pointer-coarse:h-11 max-sm:h-11"
 					disabled={empty}
-					onClick={() => reply.mutate({})}
+					onClick={() => post({})}
 				>
 					{reply.isPending ? "Posting…" : "Post reply"}
 				</Button>

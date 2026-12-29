@@ -35,11 +35,11 @@ const STATUSES: [ServerStatus, string][] = [
 export function ServerEditForm({
 	server,
 	regions,
-	cycleSeconds,
+	nextCycleAt,
 }: {
 	server: SponsoredServer;
 	regions: string[];
-	cycleSeconds: number;
+	nextCycleAt: string;
 }) {
 	const router = useRouter();
 	const [v, setV] = useState({
@@ -213,9 +213,8 @@ export function ServerEditForm({
 					</Field>
 					<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tint p-3 text-sm">
 						<span className="text-muted-foreground">
-							Mark the current cycle as paid: push the next payment by one{" "}
-							{server.plan.toLowerCase()} period (
-							{Math.round(cycleSeconds / 86_400)} days).
+							Mark the current cycle as paid: move the next payment by one{" "}
+							{server.plan.toLowerCase()} period, to {dateTime(nextCycleAt)}.
 						</span>
 						<ReasonDialog
 							confirmLabel="Advance"

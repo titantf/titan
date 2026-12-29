@@ -1,19 +1,23 @@
 // Who may run a sponsored server from the site (titantf/titan#672): its live
-// owner, and the co-admins the owner picked. Read again on every request, so a
-// sponsor that ended, a new owner or a removed co-admin counts at once. A
-// server staff switched off in the registry has no panel. Everybody else, staff
-// included, gets the answer of a server that does not exist.
+// owner, the co-admins the owner picked, and root (#5077, lib/owner-or-root).
+// Read again on every request, so a sponsor that ended, a new owner or a
+// removed co-admin counts at once. A server staff switched off in the registry
+// has no panel. Everybody else, admins and mods included, gets the answer of a
+// server that does not exist.
 import type { SponsoredRole } from "@hype/contracts/sponsored-server-panel";
 import { GameServerModel, SponsoredServerModel } from "@hype/db";
-import type { Types } from "mongoose";
+import type { QueryFilter, Types } from "mongoose";
 
 import { notFound } from "../../../lib/errors";
+import { opensEveryPage, ownerOrRoot } from "../../../lib/owner-or-root";
 import { STAFF_PLACE_FIELDS } from "../format";
 import { liveSponsorRows } from "./live-rows";
 
 /** The signed-in person, from their session. */
 export interface SponsorCaller {
 	id: string;
+	/** Of this request. Left out: root counts as anybody. */
+	role?: string | null;
 	steamId: string | null;
 }
 
@@ -37,20 +41,23 @@ export interface SponsoredAccess {
 	startedAt: Date;
 }
 
-/** The live sponsored servers of a person; `serverId` looks at that one only. */
-export async function sponsoredServersOf(
+type SponsorFilter = QueryFilter<InstanceType<typeof SponsoredServerModel>>;
+
+/** What the person owns or runs with its owner. */
+const partOf = (caller: SponsorCaller): SponsorFilter => ({
+	$or: [
+		{ userId: caller.id },
+		...(caller.steamId ? [{ coAdminSteamIds: caller.steamId }] : []),
+	],
+});
+
+/** The live ones among `filter`, with the rights of `caller` on each. */
+async function liveServers(
 	caller: SponsorCaller,
-	serverId?: string,
-	now = Date.now()
+	filter: SponsorFilter,
+	now: number
 ): Promise<SponsoredAccess[]> {
-	const found = await SponsoredServerModel.find({
-		active: true,
-		...(serverId ? { gameServerId: serverId } : {}),
-		$or: [
-			{ userId: caller.id },
-			...(caller.steamId ? [{ coAdminSteamIds: caller.steamId }] : []),
-		],
-	})
+	const found = await SponsoredServerModel.find({ ...filter, active: true })
 		.select({
 			coAdminSteamIds: 1,
 			gameServerId: 1,
@@ -83,10 +90,7 @@ export async function sponsoredServersOf(
 						ownerId: row.userId,
 						ownerSteamId: row.steamId ?? "",
 						paidUntil: row.paidUntil ?? null,
-						role:
-							String(row.userId) === caller.id
-								? ("owner" as const)
-								: ("co-admin" as const),
+						role: ownerOrRoot(caller, row.userId) ?? "co-admin",
 						server,
 						startedAt: row.startedAt,
 					},
@@ -95,12 +99,36 @@ export async function sponsoredServersOf(
 	});
 }
 
-/** The caller's rights on one server, or 404. */
+/**
+ * The live sponsored servers a person owns or runs with their owner, root like
+ * anybody else; `serverId` looks at that one only.
+ */
+export const sponsoredServersOf = (
+	{ id, steamId }: SponsorCaller,
+	serverId?: string,
+	now = Date.now()
+): Promise<SponsoredAccess[]> => {
+	const caller = { id, steamId };
+	return liveServers(
+		caller,
+		{ ...(serverId ? { gameServerId: serverId } : {}), ...partOf(caller) },
+		now
+	);
+};
+
+/** The caller's rights on one server, or 404. Root gets into each. */
 export async function sponsoredAccess(
 	caller: SponsorCaller,
 	serverId: string
 ): Promise<SponsoredAccess> {
-	const [access] = await sponsoredServersOf(caller, serverId);
+	const [access] = await liveServers(
+		caller,
+		{
+			gameServerId: serverId,
+			...(opensEveryPage(caller.role) ? {} : partOf(caller)),
+		},
+		Date.now()
+	);
 	if (!access) {
 		throw notFound("Server not found");
 	}

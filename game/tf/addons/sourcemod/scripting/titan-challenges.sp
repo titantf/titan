@@ -16,7 +16,8 @@
 // Modules (titan-challenges/*.sp): globals, codes-pure (which contracts count a law module), objectives (contracts that ask for
 // several things, #248), cache (snapshot → contracts),
 // community, progress (Titan_OnLaw), summary (contracts that moved, at round end), community_page
-// (menu of the community goal), community_overtime (its stages after the goal, #1970), rewards (reward lines), reward_limit (rewards per day and week,
+// (menu of the community goal), community_overtime (its stages after the goal, #1970), rewards (reward lines), together (one line for
+// everyone when several players finish the same step, #5080), reward_limit (rewards per day and week,
 // #219), notices, cards (challenge cards players
 // make, #111: progress), cards_actions (their events), cards_create, cards_menu, menus, search
 // (!challenges <text>), first_steps (the First steps of a new player, #2089), panel (titan-hud lines).
@@ -70,6 +71,8 @@
 #include "titan-challenges/summary.sp"
 #include "titan-challenges/progress.sp"
 #include "titan-challenges/rewards-pure.sp"
+#include "titan-challenges/together-pure.sp"
+#include "titan-challenges/together.sp"
 #include "titan-challenges/rewards.sp"
 #include "titan-challenges/reward_limit.sp"
 #include "titan-challenges/first_steps-pure.sp"
@@ -109,6 +112,7 @@ public void OnPluginStart()
 	Overtime_Init();
 	LogMessage("titan-challenges: menu sweep, no list of one pack, a card stays open after a refusal (#2029)");
 	LogMessage("titan-challenges: First steps of a new player ready on the side panel (#2089)");
+	LogMessage("titan-challenges: players who finish a campaign step together share one chat line (#5080)");
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bHud = LibraryExists("titan-hud");
@@ -135,6 +139,7 @@ public void OnPluginEnd()
 		Cache_Clear(client);
 		Cards_Clear(client);
 	}
+	Together_Flush();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -172,6 +177,7 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
+	Together_Flush();
 	Summary_ResetMap();
 }
 

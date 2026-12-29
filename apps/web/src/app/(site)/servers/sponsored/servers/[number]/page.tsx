@@ -14,6 +14,7 @@ import { ViewerDate } from "@/components/core/viewer-date";
 import { JoinLink } from "@/components/servers/join-link";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RootAccessBar } from "@/components/site/root-access-bar";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { usd } from "@/components/support/format";
 import { InvoiceTable } from "@/components/support/invoice-table";
@@ -45,9 +46,13 @@ export default async function ServerPage({
 	if (!res.ok && res.status === 404) {
 		notFound();
 	}
+	const asRoot = res.ok && res.data.access === "root";
 	const back = (
-		<BackLink className="mb-3" href="/servers/sponsored/servers">
-			My servers
+		<BackLink
+			className="mb-3"
+			href={asRoot ? "/admin/support/servers" : "/servers/sponsored/servers"}
+		>
+			{asRoot ? "Sponsored servers" : "My servers"}
 		</BackLink>
 	);
 	if (!res.ok) {
@@ -58,10 +63,11 @@ export default async function ServerPage({
 			</PageContainer>
 		);
 	}
-	const { server: s, invoices, canCancel } = res.data;
+	const { server: s, invoices, canCancel, owner } = res.data;
 	return (
 		<PageContainer>
 			{back}
+			{asRoot && owner ? <RootAccessBar owner={owner} readOnly /> : null}
 			<PageHeader
 				actions={
 					<>
@@ -183,7 +189,7 @@ function BillingColumn({ detail }: { detail: ServerDetail }) {
 									</strong>{" "}
 									· {usd(s.amountCents)}
 								</p>
-								<PayWith pay={billing.pay} />
+								{billing.pay ? <PayWith pay={billing.pay} /> : null}
 							</>
 						) : (
 							<p className="text-muted-foreground">

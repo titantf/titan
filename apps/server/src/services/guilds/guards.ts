@@ -7,6 +7,7 @@
 // inside the same transaction as the write):
 // - the actor must be a member of THIS guild (`requireRank`), else 403
 //   NOT_A_MEMBER; a rank that may not do the action is 403 GUILD_RANK_TOO_LOW;
+// - root is let in without a seat by ./root-access, never here;
 // - writes that depend on a rank or owner read filter on it again
 //   (`{ rank }`, `{ ownerId }`), so a concurrent promotion, kick or transfer
 //   makes them match nothing (409 GUILD_CHANGED) instead of acting on stale
@@ -61,6 +62,8 @@ export type Session = mongoose.ClientSession;
 export interface GuildActor {
 	id: string;
 	name: string;
+	/** The role of the request: root opens every guild (#5077). */
+	role?: string | null;
 	steamId: string;
 }
 
@@ -208,17 +211,26 @@ export async function loadGuildByTag(
 	return guild;
 }
 
-/** The actor's member row in `guild`, or 403 NOT_A_MEMBER (reads pass no session). */
+/** The player's member row in `guild`, null without one (reads pass no session). */
+export async function findMember(
+	guild: GuildLean,
+	userId: string,
+	session?: Session
+): Promise<MemberLean | null> {
+	return await GuildMemberModel.findOne(
+		{ guildId: guild._id, userId: oid(userId) },
+		null,
+		session ? opts(session) : {}
+	).lean<MemberLean>();
+}
+
+/** The actor's member row in `guild`, or 403 NOT_A_MEMBER. */
 export async function requireMember(
 	guild: GuildLean,
 	userId: string,
 	session?: Session
 ): Promise<MemberLean> {
-	const member = await GuildMemberModel.findOne(
-		{ guildId: guild._id, userId: oid(userId) },
-		null,
-		session ? opts(session) : {}
-	).lean<MemberLean>();
+	const member = await findMember(guild, userId, session);
 	if (!member) {
 		throw notAMember();
 	}

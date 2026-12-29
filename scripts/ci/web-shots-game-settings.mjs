@@ -10,7 +10,7 @@ const all = (names, value) =>
 	Object.fromEntries(names.split(WORDS).map((name) => [name, value]));
 
 const ON = `afkAutoplay afkServerOffer autoUpdateContent botChat buildingHats bunnyHop
-challengeNotifications chatBubbles connectNotifications contractSummary
+campaignNotifications challengeNotifications chatBubbles connectNotifications contractSummary
 entranceThemes
 feedAchievements feedAdvent feedAnniversaries feedBattlepass feedBirthday
 feedBounties feedCards feedClimb feedCoinflips feedCollection feedCommunity

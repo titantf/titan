@@ -428,6 +428,7 @@ describe("policy", () => {
 		expect(mode.get("ledger_entries")).toBe("keep");
 		expect(mode.get("bans")).toBe("keep");
 		expect(mode.get("shadow_bans")).toBe("keep");
+		expect(mode.get("welcome_boosts")).toBe("keep");
 		expect(mode.get("anticheat_detections")).toBe("keep");
 		expect(mode.get("account_deletions")).toBe("keep");
 		expect(mode.get("notifications")).toBe("delete");

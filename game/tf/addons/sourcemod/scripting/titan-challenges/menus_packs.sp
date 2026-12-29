@@ -45,7 +45,8 @@ void Packs_NoneRow(Menu menu)
 
 /**
  * The parts of a contract's page with the server's words: what to do or where,
- * under the name, and the reward after an empty line; "" for none. Marked for
+ * under the name, and the reward after an empty line; "" for none. A reward with
+ * XP says that boosts do not count for it (#5085). Marked for
  * Titan_FitMenu, which shortens them first: the page is one TF2 menu.
  */
 void Packs_StepText(int client, const ChallengeSlot slot, char[] what, int whatLen, char[] pays, int paysLen)
@@ -64,6 +65,7 @@ void Packs_StepText(int client, const ChallengeSlot slot, char[] what, int whatL
 	{
 		FormatEx(line, sizeof(line), "Reward: " ... FIT_DETAIL, reward);
 		Titan_WrapText(line, line, sizeof(line), TITAN_MENU_WIDTH);
-		FormatEx(pays, paysLen, "\n \n%s", line);
+		FormatEx(pays, paysLen, "\n \n%s%s", line,
+			StrContains(reward, " XP") != -1 ? "\nXP boosts do not count." : "");
 	}
 }

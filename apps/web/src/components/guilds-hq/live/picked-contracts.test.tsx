@@ -11,7 +11,12 @@ import type {
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ContractTaskList } from "./contract-tasks";
-import { ContractContributors, PickedContractCard } from "./picked-contracts";
+import {
+	ContractContributors,
+	PickedContractCard,
+	PickedContracts,
+} from "./picked-contracts";
+import { withoutViewer } from "./without-viewer";
 
 const BARS = /role="progressbar"/g;
 
@@ -221,5 +226,42 @@ describe("ContractTaskList", () => {
 		expect(html.match(BARS)).toHaveLength(1);
 		expect(html).toContain('aria-valuenow="40"');
 		expect(html).toContain("Made up task 2");
+	});
+});
+
+describe("root in a guild of somebody else (#5083)", () => {
+	const week = (contracts: GuildPickedContract[]) => ({
+		canManage: false,
+		contracts,
+		picksMax: 3,
+		weekEnd: "2026-12-28T00:00:00.000Z",
+		weekStart: "2026-12-21T00:00:00.000Z",
+	});
+	const nowMs = Date.parse("2026-12-22T00:00:00.000Z");
+	const cards = (contracts: GuildPickedContract[], own: boolean) =>
+		renderToStaticMarkup(
+			<PickedContracts
+				members={5}
+				nowMs={nowMs}
+				own={own}
+				week={own ? week(contracts) : withoutViewer(week(contracts))}
+			/>
+		);
+
+	test("no pick yet: only a member has officers of their own", () => {
+		expect(cards([], true)).toContain("Your officers have not picked");
+		expect(cards([], false)).toContain("The officers have not picked");
+	});
+
+	test("the cards list the tasks without a run or a share of the reader", () => {
+		const picks = [contract({ run: run({ status: null, taken: 1 }) })];
+		expect(cards(picks, true)).toContain("Take it on the Contracts page");
+		expect(cards(picks, true)).toContain("Your share");
+		const html = cards(picks, false);
+		expect(html).toContain("Made up task 1");
+		expect(html).not.toContain("Your");
+		expect(html).not.toContain("Not started yet");
+		expect(html).not.toContain("Take it on the Contracts page");
+		expect(html).not.toContain("taken this week");
 	});
 });

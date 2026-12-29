@@ -382,7 +382,7 @@ export interface ProfileView extends ProfileBirthday {
 	/** Staff rank, level and XP total from admin XP (#1164, #1203); null for players. */
 	adminBadge?: AdminBadge | null;
 	background: string;
-	badgeShowcase: ItemCard | null;
+	badgeShowcase: FeaturedItem | null;
 	bio: { html: string; markdown: string };
 	canComment: boolean;
 	canEdit: boolean;

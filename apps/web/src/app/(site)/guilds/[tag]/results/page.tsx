@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { ResultsView } from "@/components/guilds-hq/results/results-view";
+import { RootAccessBar } from "@/components/site/root-access-bar";
 import { SectionVisit } from "@/components/site/section-visit";
 import { apiGetForPage } from "@/lib/api";
 import { NOINDEX, pageMetadata } from "@/lib/seo";
@@ -42,13 +43,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * /guilds/[tag]/results: the week that ended, for the guild's own members
- * (anyone else gets the not-found page, as the API answers 403): the guild's
+ * and root (anyone else gets the not-found page, as the API answers 403): the guild's
  * place and score, the contract medals, the best member and the final bars.
  */
 export default async function GuildResultsPage({ params }: Props) {
 	const detail = await load((await params).tag);
 	const { guild, viewer } = detail;
-	if (!viewer.rank) {
+	if (!(viewer.rank || viewer.staff.manage)) {
 		notFound();
 	}
 	const results = await apiGetForPage<GuildContractLastWeek>(
@@ -69,13 +70,19 @@ export default async function GuildResultsPage({ params }: Props) {
 				}}
 				links={{
 					board: "/guilds",
+					foreign: !viewer.rank,
 					hq,
 					manage: `${hq}/manage`,
 					results: `${hq}/results`,
 				}}
 				members={guild.memberCount}
+				notice={
+					!viewer.rank && guild.owner ? (
+						<RootAccessBar owner={guild.owner} readOnly />
+					) : null
+				}
 				results={results}
-				viewerId={viewer.userId ?? null}
+				viewerId={viewer.rank ? viewer.userId : null}
 			/>
 		</SectionVisit>
 	);

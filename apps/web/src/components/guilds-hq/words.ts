@@ -68,14 +68,17 @@ export function ago(at: string, now: string): string {
 	return `${Math.floor(minutes / 1440)} d ago`;
 }
 
-/** "You lead by 1,650", "Behind by 400", "Level". */
-export function leadLine(ours: number, theirs: number): string {
+/**
+ * "You lead by 1,650", "Behind by 400", "Level". With a `tag` the reader is not
+ * in the guild: "OWL leads by 1,650", "OWL is behind by 400".
+ */
+export function leadLine(ours: number, theirs: number, tag?: string): string {
 	if (ours === theirs) {
 		return "Level";
 	}
 	return ours > theirs
-		? `You lead by ${formatNumber(ours - theirs)}`
-		: `Behind by ${formatNumber(theirs - ours)}`;
+		? `${tag ? `${tag} leads` : "You lead"} by ${formatNumber(ours - theirs)}`
+		: `${tag ? `${tag} is behind` : "Behind"} by ${formatNumber(theirs - ours)}`;
 }
 
 /** "Week 47 · 2026", as a trophy is engraved. The year is its Thursday's (ISO). */

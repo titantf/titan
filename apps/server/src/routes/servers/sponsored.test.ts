@@ -1,7 +1,7 @@
-// The panel of a sponsored server (titantf/titan#672): only its live owner and
-// co-admins get in and only on that server, a co-admin cannot change the
-// co-admins, only marked templates can be picked, only the listed settings can
-// be changed, and every change is in the staff log.
+// The panel of a sponsored server (titantf/titan#672): only its live owner, its
+// co-admins (only on that server) and root (#5077) get in, a co-admin cannot
+// change the co-admins, only marked templates can be picked, only the listed
+// settings can be changed, and every change is in the staff log.
 import {
 	afterAll,
 	beforeAll,
@@ -66,6 +66,11 @@ function appOf(id: unknown, steamId: string, name: string, role = "user") {
 const owner = appOf(PLAYER_ID, PLAYER_STEAM, "Requester");
 const friend = appOf(FRIEND_ID, FRIEND_STEAM, "Friend");
 const staff = appOf(STAFF_ID, STAFF_STEAM, "Staff", "root");
+const adminStaff = appOf(STAFF_ID, STAFF_STEAM, "Staff", "admin");
+const modStaff = appOf(STAFF_ID, STAFF_STEAM, "Staff", "mod");
+const signedOut = new Hono<AppEnv>();
+signedOut.route("/sponsored", sponsoredRoutes);
+signedOut.onError(onError);
 
 beforeAll(connect, 60_000);
 beforeEach(async () => {
@@ -139,7 +144,7 @@ const mine = async (app: typeof owner) =>
 	).items.map(({ id, role }) => ({ id, role }));
 
 describe("who gets in", () => {
-	test("the owner sees it; others, staff included, get 404 on every route", async () => {
+	test("the owner sees it; players, mods and admins get 404 on every route", async () => {
 		const id = await sponsoredServer();
 		const other = String(new db.mongoose.Types.ObjectId());
 		expect(await panel(id)).toMatchObject({
@@ -163,19 +168,77 @@ describe("who gets in", () => {
 			],
 			["PUT", "/co-admins", { steamIds: [] }],
 		];
-		for (const app of [friend, staff]) {
-			// biome-ignore lint/performance/noAwaitInLoops: sequential sweep
-			expect(await mine(app)).toEqual([]);
+		for (const [app, refused] of [
+			[friend, 404],
+			[modStaff, 404],
+			[adminStaff, 404],
+			[signedOut, 401],
+		] as const) {
+			if (refused === 404) {
+				// biome-ignore lint/performance/noAwaitInLoops: sequential sweep
+				expect(await mine(app)).toEqual([]);
+			}
 			for (const [method, path, body] of ROUTES) {
 				// biome-ignore lint/performance/noAwaitInLoops: sequential sweep
 				const res = await send(app, method, `/sponsored/${id}${path}`, body);
 				expect({ method, path, status: res.status }).toEqual({
 					method,
 					path,
-					status: 404,
+					status: refused,
 				});
 			}
 		}
+	});
+
+	test("root sees every part of it, and it is not among their own servers", async () => {
+		const id = await sponsoredServer();
+		expect(await panel(id, staff)).toMatchObject({
+			id,
+			owner: { name: "Requester", steamId: PLAYER_STEAM },
+			role: "root",
+		});
+		for (const part of ["/machine", "/maps", "/plugins"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential sweep
+			const res = await send(staff, "GET", `/sponsored/${id}${part}`);
+			expect({ part, status: res.status }).toEqual({ part, status: 200 });
+		}
+		expect(await mine(staff)).toEqual([]);
+	});
+
+	test("root who is a co-admin still counts as root there", async () => {
+		const id = await sponsoredServer();
+		await setCoAdmins(id, [FRIEND_STEAM]);
+		const both = appOf(FRIEND_ID, FRIEND_STEAM, "Friend", "root");
+		expect((await panel(id, both)).role).toBe("root");
+		expect(await mine(both)).toEqual([{ id, role: "co-admin" }]);
+	});
+
+	test("a change by root is logged under root's own name, for staff and on the page", async () => {
+		const id = await sponsoredServer();
+		await template("Open", true, [id]);
+		const { settingsRevision } = await panel(id, staff);
+		const saved = await send(staff, "PUT", `/sponsored/${id}/settings`, {
+			revision: settingsRevision,
+			values: [{ name: "mp_timelimit", value: "60" }],
+		});
+		expect(saved.status).toBe(200);
+		expect((await setCoAdmins(id, [FRIEND_STEAM], staff)).status).toBe(200);
+
+		const added = `added co-admin Friend (${FRIEND_STEAM})`;
+		const row = (await logMessages()).find((m) => m.includes(added));
+		expect(row).toStartWith(`"Staff <${STAFF_STEAM}>`);
+		expect(row).toContain(`as root: ${added}`);
+		const seen = await panel(id);
+		expect(seen.changes.map(({ by, text }) => ({ by, text }))).toEqual([
+			{ by: "Staff", text: added },
+			{
+				by: "Staff",
+				text: "changed settings: Time per map from standard to 60",
+			},
+		]);
+		expect(seen.coAdmins).toHaveLength(1);
+		// Still the server of its owner.
+		expect(seen.role).toBe("owner");
 	});
 
 	test("an owner has no rights on another sponsored or plain server", async () => {
@@ -194,7 +257,10 @@ describe("who gets in", () => {
 		const id = await sponsoredServer();
 		const res = await send(root, "DELETE", `/admin/registry/${id}/sponsor`);
 		expect(res.status).toBe(200);
-		expect((await send(owner, "GET", `/sponsored/${id}`)).status).toBe(404);
+		for (const app of [owner, staff]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential sweep
+			expect((await send(app, "GET", `/sponsored/${id}`)).status).toBe(404);
+		}
 		expect(await mine(owner)).toEqual([]);
 	});
 });
@@ -235,7 +301,10 @@ describe("co-admins", () => {
 		await sponsor(id, STAFF_ID);
 		expect((await send(friend, "GET", `/sponsored/${id}`)).status).toBe(404);
 		expect((await send(owner, "GET", `/sponsored/${id}`)).status).toBe(404);
-		expect((await panel(id, staff)).coAdmins).toEqual([]);
+		expect(await panel(id, staff)).toMatchObject({
+			coAdmins: [],
+			role: "owner",
+		});
 	});
 
 	test("saving the same owner again keeps the co-admins", async () => {

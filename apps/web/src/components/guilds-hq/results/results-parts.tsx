@@ -182,12 +182,13 @@ export function ContractMedals({
 	);
 }
 
-/** The member with the most points, and the viewer's own week below. */
+/** The member with the most points, and a member's own week below. */
 export function BestMemberTile({
 	scores,
 	viewerId,
 }: {
 	scores: GuildWeekResults;
+	/** Null for a viewer who is not in the guild: no line about them. */
 	viewerId: string | null;
 }) {
 	const { best, you } = scores;
@@ -225,7 +226,7 @@ export function BestMemberTile({
 					Nobody scored that week.
 				</p>
 			)}
-			{best ? (
+			{best && viewerId ? (
 				<p className="mt-3 border-t pt-3 text-center text-muted-foreground text-xs">
 					{you ? (
 						<>

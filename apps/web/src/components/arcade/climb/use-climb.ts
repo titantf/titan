@@ -155,7 +155,7 @@ export function useClimb(opts: {
 				});
 				return;
 			}
-			const playStage = await tf.createPlayStage(canvas);
+			const playStage = await tf.createPlayStage(canvas, { fromAbove: true });
 			if (gone) {
 				playStage.dispose();
 				return;

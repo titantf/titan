@@ -37,6 +37,7 @@ import {
 	sendPart,
 	sponsoredServer,
 	staff,
+	staffAs,
 	start,
 	started,
 	submit,
@@ -87,7 +88,7 @@ const age = async (id: string, days: number) => {
 };
 
 describe("who gets in", () => {
-	test("strangers and staff get 404 on every route, and send nothing", async () => {
+	test("strangers, mods and admins get 404 on every route, and send nothing", async () => {
 		const serverId = await sponsoredServer();
 		const { id } = await started(serverId);
 		const everyRoute = async (app: typeof owner) => [
@@ -99,9 +100,28 @@ describe("who gets in", () => {
 		];
 		const nothing = [404, 404, 404, 404, 404];
 		expect(await everyRoute(friend)).toEqual(nothing);
-		expect(await everyRoute(staff)).toEqual(nothing);
+		expect(await everyRoute(staffAs("mod"))).toEqual(nothing);
+		expect(await everyRoute(staffAs("admin"))).toEqual(nothing);
 		expect(fake.parts.size).toBe(0);
 		expect(await SponsoredMapUploadModel.countDocuments({})).toBe(1);
+	});
+
+	test("root uploads and deletes as root, not into the upload of the owner", async () => {
+		const serverId = await sponsoredServer();
+		const { id } = await started(serverId);
+		expect(
+			await refusalOf(await sendPart(serverId, id, fakeBsp(), { app: staff }))
+		).toEqual({ code: "FORBIDDEN", status: 403 });
+		const theirs = await started(serverId, "koth_root_b1", staff);
+		expect(theirs.uploadedBy).toBe("Staff");
+		const row = await SponsoredMapUploadModel.findById(theirs.id).lean();
+		expect(row?.uploader.role).toBe("root");
+		expect(
+			(await logMessages()).some((line) =>
+				line.includes("as root: started to upload the map koth_root_b1")
+			)
+		).toBe(true);
+		expect((await withdraw(serverId, id, staff)).status).toBe(200);
 	});
 
 	test("a co-admin uploads too, but not into the upload of the owner", async () => {

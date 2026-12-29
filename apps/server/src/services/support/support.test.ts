@@ -189,7 +189,15 @@ describe("sponsored server orders", () => {
 			status: 404,
 		});
 		const master = await getInvoice(res.invoiceNumber, actor("root"));
-		expect(master.canEdit).toBe(true);
+		// Root reads it at the same address; only the owner pays it (#5077).
+		expect(master).toMatchObject({ access: "root", canEdit: true, pay: null });
+		expect(view.access).toBe("owner");
+		for (const role of ["mod", "admin"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential sweep
+			await expect(
+				getInvoice(res.invoiceNumber, actor(role))
+			).rejects.toMatchObject({ status: 404 });
+		}
 	});
 });
 
@@ -345,6 +353,33 @@ describe("billing jobs", () => {
 		);
 	});
 
+	test("a new order is billed on the day of its order (#4867)", async () => {
+		const { number } = await placeOrder(actor(), {
+			files: "x",
+			gamemode: "Surf",
+			plan: "Monthly",
+			region: "Tokyo, Japan",
+			slots: 32,
+		});
+		const root = actor("root", "Owner");
+		const due = async () => {
+			const order = await StartupOrderModel.findOne({ number }).lean();
+			if (!order?.billedFrom) {
+				throw new Error("the order has no billing day");
+			}
+			return { from: order.billedFrom, next: order.nextPaymentAt };
+		};
+		const first = await due();
+		await adminAdvanceBillingCycle(number, root, first.next);
+		const second = await due();
+		const months = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
+		expect(months(second.next) - months(first.from)).toBe(1);
+		await adminAdvanceBillingCycle(number, root, second.next);
+		const third = await due();
+		expect(months(third.next) - months(first.from)).toBe(2);
+		expect(third.from).toEqual(first.from);
+	});
+
 	test("the list has only servers that also open", async () => {
 		for (const status of ["pending_payment", "pending_setup"] as const) {
 			// biome-ignore lint/performance/noAwaitInLoops: one order at a time
@@ -362,6 +397,29 @@ describe("billing jobs", () => {
 		expect((await getServer(live.number, owner)).server.number).toBe(
 			live.number
 		);
+	});
+
+	test("root opens the server of somebody else, and cannot pay or cancel it", async () => {
+		const order = await activeOrder(5);
+		const owner: Actor = { ...actor(), userId: String(order.userId) };
+		const own = await getServer(order.number, owner);
+		expect(own).toMatchObject({ access: "owner", canCancel: true });
+		expect(own.billing?.pay).not.toBeNull();
+		const seen = await getServer(order.number, actor("root"));
+		expect(seen).toMatchObject({
+			access: "root",
+			billing: { dueSoon: true, pay: null },
+			canCancel: false,
+		});
+		await expect(
+			setCancellation(order.number, actor("root"), true)
+		).rejects.toMatchObject({ status: 404 });
+		for (const role of ["user", "mod", "admin"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential sweep
+			await expect(getServer(order.number, actor(role))).rejects.toMatchObject({
+				status: 404,
+			});
+		}
 	});
 
 	test("owner can request and withdraw cancellation", async () => {

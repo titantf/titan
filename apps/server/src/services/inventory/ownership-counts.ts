@@ -1,7 +1,8 @@
 // How many of each item a player has now and has ever had (#1666).
 //
 // Worked out from the items and the item history when it is asked for;
-// nothing is stored. A total is the number of different copies that can be
+// nothing is stored, and only a long history is kept in memory until its next
+// entry (long-histories.ts). A total is the number of different copies that can be
 // proven to have been theirs:
 //
 //   1. every copy in the inventory (most have not moved since the history
@@ -24,6 +25,7 @@ import {
 	type mongoose,
 } from "@hype/db";
 
+import { keepLongHistories } from "./long-histories";
 import { oid, ownedCounts } from "./owned-counts";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -149,8 +151,13 @@ function historyCounts(userId: ObjectId, itemId?: ObjectId) {
 			},
 		},
 	] as mongoose.PipelineStage[];
-	return ItemHistoryModel.aggregate<HistoryCount>(stages);
+	return ItemHistoryModel.aggregate<HistoryCount>(stages).exec();
 }
+
+/** The same for every item of the player: the whole history. */
+const wholeHistoryCounts = keepLongHistories((userId: ObjectId) =>
+	historyCounts(userId)
+);
 
 /** Copies held by a game or listed since before they had a serial, per item. */
 async function heldBeforeHistory(
@@ -311,7 +318,7 @@ export async function ownershipCounts(
 		hiddenPresents(userId, viewerId, itemId),
 		ownedCounts(CollectionSlotModel, userId, only),
 		heldBeforeHistory(userId, itemId),
-		historyCounts(userId, itemId),
+		itemId ? historyCounts(userId, itemId) : wholeHistoryCounts(userId),
 	]);
 	const presents = await neverOpened(
 		userId,

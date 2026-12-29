@@ -29,6 +29,7 @@ import {
 
 import type { App } from "../../../app";
 import { setValueStakesForTests } from "../../../lib/value-stakes";
+import { ensureOpenLottery, resetLuckyCoins } from "../../casino/lottery";
 import { bumpWindowCount, DAY_MS, windowStart } from "../core/rate-windows";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
@@ -323,6 +324,27 @@ test("towers: leaving before the first row, or starting again, gives the coins b
 	).toBe(15);
 	expect(await luckycoins(A)).toBe(0);
 	expect(await credits(A)).toBe(100_000);
+});
+
+test("the weekly reset takes no coins that are in an open game (#4541)", async () => {
+	const sim = await createSimServer(app);
+	await join(sim, [A, B]);
+	ok(await deposit(sim, B, 20));
+	ok(await challenge(sim, "rock", 25));
+	ok(await start(sim, "easy"));
+	const { _id } = await ensureOpenLottery();
+	expect((await resetLuckyCoins(_id)).failed).toBe(0);
+	expect(await luckycoins(A)).toBe(0);
+	expect(await luckycoins(B)).toBe(0);
+
+	const end = ok<MapEndResult>(
+		await run(sim, "casino.mapEnd", null, { map: "pl_upward" })
+	);
+	expect(end.refundedCoins).toBe(60);
+	// A later try of the same reset leaves them too.
+	await resetLuckyCoins(_id);
+	expect(await luckycoins(A)).toBe(40);
+	expect(await luckycoins(B)).toBe(20);
 });
 
 test("map end gives every open coin back, once", async () => {

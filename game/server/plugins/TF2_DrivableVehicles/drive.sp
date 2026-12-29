@@ -48,7 +48,12 @@ void DriveVehicle(int client, int iVehicle, int buttons)
 
 	if (fSpeed == 0.0)
 	{
-		StopSound(iVehicle, SNDCHAN_AUTO, g_strVehicleSound[0]);
+		// Once: every stop is a message to all players.
+		if (g_fPlayerData[client][2] != 0.0)
+		{
+			StopSound(iVehicle, SNDCHAN_AUTO, g_strVehicleSound[0]);
+			g_fPlayerData[client][2] = 0.0;
+		}
 	}
 	else if (g_fPlayerData[client][2] <= fNow)
 	{
@@ -89,9 +94,10 @@ void DriveVehicle(int client, int iVehicle, int buttons)
 				g_fPlayerData[client][4] = fNow + 0.05;
 			}
 		}
-		else
+		else if (g_fPlayerData[client][4] != 0.0)
 		{
 			StopSound(iVehicle, SNDCHAN_AUTO, g_strVehicleSound[2]);
+			g_fPlayerData[client][4] = 0.0;
 		}
 	}
 

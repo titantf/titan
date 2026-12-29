@@ -21,6 +21,7 @@ export const gameSettingsSchema = new Schema(
 		bunnyHop: { default: true, type: Boolean }, // (new) bunny hopping on servers that have it (!bhop)
 		// No default for the choices of #1494 and #416, so only a choice is stored.
 		buildingHats: { type: Boolean }, // (new) hats on the player's buildings, on unless turned off
+		campaignNotifications: { type: Boolean }, // (new) other players' finished campaign contracts, told unless turned off (#5080)
 		chatBubbles: { default: true, type: Boolean }, // (new) other players' chat bubbles shown
 		chatPrefix: { default: "", type: String }, // chatprefix (legacy code referenced a non-existent column; kept for the game plugin)
 		connectNotifications: { default: true, type: Boolean }, // connectnotifications

@@ -20,6 +20,7 @@ import {
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { GuildEventModel, GuildMemberModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { type OwnerPageViewer, opensEveryPage } from "../../lib/owner-or-root";
 import { copyStates } from "../core/item-links";
 import { loadUserCards } from "../core/user-cards";
 import { loadHistoryItems } from "../inventory/history-items";
@@ -101,15 +102,22 @@ async function backfillJoins(guild: GuildLean): Promise<void> {
 }
 
 /** The viewer is a member of `guild`. */
-async function isMember(
+/** Who reads the members' lines of the log too: a member, and root (#5077). */
+async function readsAll(
 	guild: GuildLean,
-	viewerId: string | null
+	viewer: OwnerPageViewer | null
 ): Promise<boolean> {
-	if (!viewerId) {
+	if (!viewer) {
 		return false;
 	}
-	return Boolean(
-		await GuildMemberModel.exists({ guildId: guild._id, userId: oid(viewerId) })
+	return (
+		opensEveryPage(viewer.role) ||
+		Boolean(
+			await GuildMemberModel.exists({
+				guildId: guild._id,
+				userId: oid(viewer.id),
+			})
+		)
 	);
 }
 
@@ -165,18 +173,18 @@ async function dropsOf(
 
 export async function guildActivity(
 	tag: string,
-	viewerId: string | null,
+	viewer: OwnerPageViewer | null,
 	{ cursor, limit }: { cursor?: string; limit: number }
 ): Promise<GuildActivity> {
 	const guild = await loadGuildByTag(tag);
-	const [member] = await Promise.all([
-		isMember(guild, viewerId),
+	const [all] = await Promise.all([
+		readsAll(guild, viewer),
 		cursor ? undefined : backfillJoins(guild),
 	]);
 	const rows = await GuildEventModel.find({
 		guildId: guild._id,
 		...(cursor ? { _id: { $lt: oid(cursor) } } : {}),
-		...(member ? {} : { kind: { $nin: [...GUILD_MEMBER_EVENT_KINDS] } }),
+		...(all ? {} : { kind: { $nin: [...GUILD_MEMBER_EVENT_KINDS] } }),
 	})
 		.sort({ _id: -1 })
 		.limit(limit + 1)

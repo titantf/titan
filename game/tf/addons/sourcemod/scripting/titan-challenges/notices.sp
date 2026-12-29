@@ -8,7 +8,7 @@
 //   { userChallengeId, name, rewards[{label, quality, itemId?, many?, quantity?}],
 //     set: { name, rewards[] } | null,
 //     limited?: { limit, resetsAt, span: "day" | "week" } } (it paid nothing, #219)
-// The reward lines are in rewards.sp, the limit in reward_limit.sp.
+// The reward lines are in rewards.sp, the lines for everyone in together.sp, the limit in reward_limit.sp.
 
 void Notices_OnChallengeCompleted(int client, JSONObject data)
 {
@@ -16,10 +16,9 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	{
 		return;
 	}
-	char name[128], who[TITAN_CHAT_NAME_BYTES];
+	char name[128];
 	data.GetString("name", name, sizeof(name));
 	TitanAPI_SanitizeRemoteText(name, sizeof(name));
-	Objective_ChatName(client, who, sizeof(who));
 
 	char id[32];
 	data.GetString("userChallengeId", id, sizeof(id));
@@ -31,9 +30,15 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	int pos = Cache_Find(client, id, slot);
 	bool first = pos != -1 && slot.firstStep > 0;
 	// A new player's First steps (#2089): the small steps are for them alone, everyone hears of the whole pack.
-	Titan_PrintNamed(first ? client : 0, "%s completed the campaign contract '%s'", who, name);
-	if (first)
+	if (!first)
 	{
+		Together_Add(client, Together_Contract, name);
+	}
+	else
+	{
+		char who[TITAN_CHAT_NAME_BYTES];
+		Objective_ChatName(client, who, sizeof(who));
+		Titan_PrintNamed(client, "%s completed the campaign contract '%s'", who, name);
 		First_OnCompleted(client, data);
 	}
 	Rewards_Add(client, data, "rewards", false);
@@ -47,7 +52,7 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 			char pack[128];
 			set.GetString("name", pack, sizeof(pack));
 			TitanAPI_SanitizeRemoteText(pack, sizeof(pack));
-			Titan_PrintNamed(0, "%s completed the campaign pack '%s'", who, pack);
+			Together_Add(client, Together_Pack, pack);
 			Rewards_Add(client, set, "rewards", true);
 			delete set;
 		}

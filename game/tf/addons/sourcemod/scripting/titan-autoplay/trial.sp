@@ -31,6 +31,7 @@ static float s_flOwnWorst;    // most in one tick
 static float s_flOwnTick;
 static int s_iKills;
 static int s_iDeaths;
+static int s_iFalls;
 static int s_iCaps;
 static float s_flWalked;
 static float s_vLast[MAXPLAYERS + 1][3];
@@ -126,6 +127,9 @@ public Action Command_Trial(int args)
 	s_flUntil = GetEngineTime() + 12.0;
 	char map[64];
 	GetCurrentMap(map, sizeof(map));
+	char check[192];
+	Nav_Check(check, sizeof(check));
+	LogMessage("trial mesh: %s", check);
 	LogMessage("trial start map=%s bots=%d seconds=%.0f nav areas=%d mvm=%d", map, s_iBots, s_flSeconds, Nav_Areas(), mvm);
 	return Plugin_Handled;
 }
@@ -270,6 +274,10 @@ static void Trial_Begin(TrialPhase phase)
 	g_flNavMs = 0.0;
 	g_flNavMaxMs = 0.0;
 	g_iStuckCount = 0;
+	g_iLostCount = 0;
+	g_iNavAround = 0;
+	g_iNavDrops = 0;
+	s_iFalls = 0;
 	LogMessage("trial phase %d begins", view_as<int>(phase));
 }
 
@@ -282,10 +290,11 @@ static void Trial_Report(const char[] name)
 		alive += Trial_IsBot(i) && IsPlayerAlive(i) ? 1 : 0;
 	}
 	float ticks = float(s_iTicks > 0 ? s_iTicks : 1);
-	LogMessage("trial %s: bots=%d alive=%d robots=%d ticks=%d tickrate=%.1f late=%d worst gap=%.1fms | autoplay %.3fms/tick, worst tick %.2fms | routes %d (failed %d) avg %.2fms max %.2fms | walked %.0f per bot, kills %d deaths %d caps %d stuck %d",
+	LogMessage("trial %s: bots=%d alive=%d robots=%d ticks=%d tickrate=%.1f late=%d worst gap=%.1fms | autoplay %.3fms/tick, worst tick %.2fms | routes %d (failed %d) avg %.2fms max %.2fms | walked %.0f per bot, kills %d deaths %d caps %d stuck %d | lost the way %d, falls %d, routes around a deep drop %d, down one %d",
 		name, playing, alive, Trial_Robots(), s_iTicks, ticks / (GetEngineTime() - s_flStart), s_iLateFrames, s_flWorstGap * 1000.0,
 		s_flOwnMs / ticks, s_flOwnWorst, g_iNavAsks, g_iNavFails, g_iNavAsks > 0 ? g_flNavMs / float(g_iNavAsks) : 0.0, g_flNavMaxMs,
-		s_flWalked / float(playing > 0 ? playing : 1), s_iKills, s_iDeaths, s_iCaps, g_iStuckCount);
+		s_flWalked / float(playing > 0 ? playing : 1), s_iKills, s_iDeaths, s_iCaps, g_iStuckCount,
+		g_iLostCount, s_iFalls, g_iNavAround, g_iNavDrops);
 	if (StrEqual(name, "driven"))
 	{
 		for (int i = 1; i <= MaxClients; i++)
@@ -322,6 +331,7 @@ public void Event_TrialDeath(Event event, const char[] name, bool dontBroadcast)
 	}
 	int victim = GetClientOfUserId(event.GetInt("userid")), attacker = GetClientOfUserId(event.GetInt("attacker"));
 	s_iDeaths += victim > 0 && Trial_IsBot(victim) ? 1 : 0;
+	s_iFalls += victim > 0 && Trial_IsBot(victim) && (event.GetInt("damagebits") & DMG_FALL) != 0 ? 1 : 0;
 	s_iKills += attacker > 0 && attacker != victim && Trial_IsBot(attacker) ? 1 : 0;
 }
 

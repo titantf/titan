@@ -12,12 +12,7 @@ import { type ReactNode, useState } from "react";
 import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
 import { PlayRewardPop } from "@/components/arcade/play-reward";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
-import {
-	FILL_TILE,
-	ItemGrid,
-	ItemGridSkeleton,
-	ItemTile,
-} from "@/components/items/item-tile";
+import { ItemGrid, ItemGridSkeleton } from "@/components/items/item-tile";
 import { MyPetsLink } from "@/components/pets/mine/my-pets-link";
 import { firstLoadError, QueryState } from "@/components/site/query-state";
 import { RememberedList } from "@/components/site/remembered-list";
@@ -43,6 +38,7 @@ import { useDebounced } from "./hooks";
 import { InventoryUnavailable, NoItems } from "./inventory-empty";
 import { ModeAlert, ModeToggles, useQuickAction } from "./inventory-modes";
 import { InventoryFrame, OneItemChip, resultText } from "./inventory-parts";
+import { InventoryTile } from "./inventory-tile";
 import {
 	ItemWindows,
 	openItem,
@@ -51,7 +47,12 @@ import {
 } from "./item-windows";
 import { LoadMoreItems } from "./load-more-items";
 import { NewItemsBar, useNewItems } from "./new-items";
-import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
+import type {
+	InventoryMode,
+	InventoryOwner,
+	InventoryPage,
+	InventoryRow,
+} from "./types";
 import { useScrollToShown, useShownItem } from "./use-asked-item";
 import { useFiltersInAddress } from "./use-filters-in-address";
 import { rowsOf, useItemPages } from "./use-item-pages";
@@ -233,6 +234,7 @@ export function InventoryBrowser({
 								? openItem(row, grouped, copies, fresh)
 								: quick.run(row);
 						}}
+						owner={owner}
 						query={query}
 						shownId={shown.id}
 						view={view}
@@ -262,6 +264,7 @@ function ItemsView({
 	onEveryItem,
 	onEverything,
 	onPick,
+	owner,
 	query,
 	shownId,
 	view,
@@ -277,6 +280,8 @@ function ItemsView({
 	/** Clears the type, the search and every filter. */
 	onEverything: () => void;
 	onPick: (row: InventoryRow) => void;
+	/** Whose items these are; the page asked for by Steam ID can be your own. */
+	owner: InventoryOwner | undefined;
 	query: ReturnType<typeof useItemPages>;
 	/** "Show in inventory": this item is marked. */
 	shownId: string;
@@ -338,17 +343,15 @@ function ItemsView({
 			>
 				<ItemGrid fill>
 					{items.map((row, index) => (
-						<ItemTile
-							copyId={isMine ? row.id : undefined}
-							count={grouped ? row.count : undefined}
-							disabled={leaving.has(row.id)}
-							favourite={row.favourite}
-							item={row}
+						<InventoryTile
+							grouped={grouped}
 							key={row.id}
-							onClick={() => pick(row)}
+							leaving={leaving.has(row.id)}
+							onPick={pick}
+							owner={owner}
 							priority={index < PRIORITY_TILES}
+							row={row}
 							selected={row.id === shownId}
-							{...FILL_TILE}
 						/>
 					))}
 				</ItemGrid>

@@ -20,6 +20,7 @@ import {
 import { PictureUploadButton } from "@/components/core/picture-upload-button";
 import { usePictureUpload } from "@/hooks/use-picture-upload";
 import { mediaUploadStatusQuery } from "@/lib/media-upload";
+import { pictureBox } from "@/lib/picture-hold";
 
 import { PictureDrawer, PictureSources } from "./picture-sources";
 import { AddressForm } from "./url-popover";
@@ -40,8 +41,8 @@ function PictureTool({
 	onFiles,
 	phone,
 }: PickHandlers & {
-	/** The form the picture is for; the popover itself is outside of it. */
-	form: () => HTMLFormElement | null;
+	/** What the picture is for; the popover itself is outside of it. */
+	form: () => HTMLElement | null;
 	phone: boolean;
 }) {
 	const upload = usePictureUpload(({ url }) => onPick(url), form);
@@ -127,9 +128,9 @@ export function PicturePopover({
 	const queryClient = useQueryClient();
 	const status = useQuery({ ...mediaUploadStatusQuery, enabled: uploadsOnly });
 	// Known before the popover opens, so it does not grow under the finger.
-	const form = useRef<HTMLFormElement | null>(null);
+	const form = useRef<HTMLElement | null>(null);
 	const warm = (event: SyntheticEvent<HTMLElement>) => {
-		form.current = event.currentTarget.closest("form");
+		form.current = pictureBox(event.currentTarget);
 		queryClient.prefetchQuery(mediaUploadStatusQuery);
 	};
 	const change = (next: boolean) => {

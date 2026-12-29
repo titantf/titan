@@ -41,9 +41,9 @@ import {
 	opts,
 	PENDING_MS,
 	requireFreeSeat,
-	requireRank,
 	type Session,
 } from "./guards";
+import { logRootChange, rankOrRoot } from "./root-access";
 import { afterMembershipChange } from "./stats";
 
 const WINDOW_MS = GUILD_INVITE_WINDOW_MINUTES * 60_000;
@@ -293,7 +293,7 @@ export async function invitePlayer(
 	return { status: result.status };
 }
 
-/** Officer or owner withdraws an invite. */
+/** Officer or owner (or root) withdraws an invite. */
 export async function revokeInvite(
 	actor: GuildActor,
 	tag: string,
@@ -301,13 +301,22 @@ export async function revokeInvite(
 ): Promise<void> {
 	await withTransaction(async (session) => {
 		const guild = await loadGuildByTag(tag, session);
-		await requireRank(guild, actor.id, "invite", session);
+		const access = await rankOrRoot(guild, actor, "invite", session);
 		if (!mongoose.isObjectIdOrHexString(userId)) {
 			return;
 		}
-		await GuildPendingModel.deleteOne(
+		const gone = await GuildPendingModel.deleteOne(
 			{ guildId: guild._id, kind: "invite", userId: oid(userId) },
 			opts(session)
 		);
+		if (gone.deletedCount > 0) {
+			await logRootChange(
+				access,
+				actor,
+				guild,
+				`withdrew the invite of ${userId} to`,
+				session
+			);
+		}
 	});
 }

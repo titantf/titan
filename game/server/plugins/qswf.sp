@@ -15,7 +15,8 @@
 #define LIFT      30.0   // units up when a weapon comes to rest
 #define BOB_SPEED 5.0
 #define BOB_SIZE  20.0
-#define FULL_MOVE 8      // a real teleport in every 8th frame, see Move
+#define CHECK     8      // the physics engine is asked in every 8th frame whether a thing still lies still
+#define FULL_MOVE 16     // a real teleport in every 16th frame, see Move; a multiple of 4
 #define END_GAME  "EndGame_"   // in the name of an oddity that ends the game (titan-supply/oddity.sp)
 
 // From the VPhysics extension's own include (asherkin), only what is used here.
@@ -35,7 +36,10 @@ public Extension __ext_vphysics =
 ConVar g_cvEnabled;
 ConVar g_cvMotion;
 ConVar g_cvSpeed;
-ArrayList g_hThings;   // references of what floats once it lies still
+ArrayList g_hThings;   // what floats once it lies still: its reference, and whether it lay still at the last look
+int g_iOrigin;         // where every entity keeps these three; by name each read and write is a search
+int g_iAngles;
+int g_iFrame;
 
 public Plugin myinfo =
 {
@@ -51,7 +55,14 @@ public void OnPluginStart()
 	g_cvEnabled = CreateConVar("sm_qswf_enabled", "1", "Dropped weapons float and turn", _, true, 0.0, true, 1.0);
 	g_cvMotion = CreateConVar("sm_qswf_motion", "1", "1 = a floating weapon can still be pushed, 0 = it stays where it is", _, true, 0.0, true, 1.0);
 	g_cvSpeed = CreateConVar("sm_qswf_speed", "5.0", "How fast they turn");
-	g_hThings = new ArrayList();
+	g_hThings = new ArrayList(2);
+	g_iOrigin = FindSendPropInfo("CBaseEntity", "m_vecOrigin");
+	g_iAngles = FindSendPropInfo("CBaseEntity", "m_angRotation");
+	g_iFrame = FindSendPropInfo("CBaseEntity", "m_ubInterpolationFrame");
+	if (g_iOrigin <= 0 || g_iAngles <= 0 || g_iFrame <= 0)
+	{
+		SetFailState("The place, angles or frame number of an entity was not found");
+	}
 }
 
 public void OnMapStart()
@@ -108,7 +119,7 @@ void Keep(int ref)
 {
 	if (g_hThings.FindValue(ref) == -1)
 	{
-		g_hThings.Push(ref);
+		g_hThings.Set(g_hThings.Push(ref), false, 1);
 	}
 }
 
@@ -131,6 +142,11 @@ void Frame_Lift(int ref)
 		GetEntPropVector(entity, Prop_Send, "m_vecOrigin", origin);
 		origin[2] += LIFT;
 		TeleportEntity(entity, origin, NULL_VECTOR, NULL_VECTOR);
+		int i = g_hThings.FindValue(ref);
+		if (i != -1)
+		{
+			g_hThings.Set(i, true, 1);   // floats from the next frame on, not from the next look
+		}
 	}
 }
 
@@ -150,18 +166,24 @@ public void OnGameFrame()
 	float turn = now * g_cvSpeed.FloatValue * 5.0;
 	angles[1] = turn - 360.0 * RoundToFloor(turn / 360.0);
 	float bob = Cosine(BOB_SPEED * now) * BOB_SIZE * GetTickInterval();
+	int tick = GetGameTickCount();
 	for (int i = g_hThings.Length - 1; i >= 0; i--)
 	{
 		int entity = EntRefToEntIndex(g_hThings.Get(i));
 		if (entity == INVALID_ENT_REFERENCE)
 		{
 			g_hThings.Erase(i);
+			continue;
 		}
-		else if (LiesStill(entity))
+		if ((tick + entity) % CHECK == 0)
 		{
-			GetEntPropVector(entity, Prop_Send, "m_vecOrigin", origin);
+			g_hThings.Set(i, LiesStill(entity), 1);
+		}
+		if (g_hThings.Get(i, 1))
+		{
+			GetEntDataVector(entity, g_iOrigin, origin);
 			origin[2] += bob;
-			Move(entity, origin, angles);
+			Move(entity, tick + entity, origin, angles);
 		}
 	}
 }
@@ -169,18 +191,17 @@ public void OnGameFrame()
 /**
  * One step of a floating thing. A teleport also moves the body in the physics engine, which nobody sees: a few
  * things at a time get one, the others only the three values that a teleport sends to the players. The body is
- * never more than 2.4 units and 3 degrees behind.
+ * never more than 4.8 units and 6 degrees behind.
  */
-void Move(int entity, const float origin[3], const float angles[3])
+void Move(int entity, int turn, const float origin[3], const float angles[3])
 {
-	int turn = GetGameTickCount() + entity;
 	if (turn % FULL_MOVE == 0)
 	{
 		TeleportEntity(entity, origin, angles, NULL_VECTOR);
 		return;
 	}
-	SetEntPropVector(entity, Prop_Send, "m_vecOrigin", origin);
-	SetEntPropVector(entity, Prop_Send, "m_angRotation", angles);
+	SetEntDataVector(entity, g_iOrigin, origin, true);
+	SetEntDataVector(entity, g_iAngles, angles, true);
 	// Another number than in the frame before = no smoothing on the player's side, as after a teleport.
-	SetEntProp(entity, Prop_Send, "m_ubInterpolationFrame", turn % 4);
+	SetEntData(entity, g_iFrame, turn % 4, 1, true);
 }

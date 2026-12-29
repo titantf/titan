@@ -24,6 +24,7 @@ import {
 	ServerPlaytimeModel,
 } from "@hype/db";
 
+import { opensEveryPage } from "../../lib/owner-or-root";
 import { shownRole } from "../../lib/staff-buttons";
 import { loadUserCards, type UserCard } from "../core/user-cards";
 import {
@@ -236,8 +237,11 @@ export async function getGuildDetail(
 	const inThis =
 		viewerMember && String(viewerMember.guildId) === String(guild._id);
 	const rank = inThis ? viewerMember.rank : null;
-	// Officers and the owner see the open invites and requests.
-	const showPending = guildCan(rank, "invite") || guildCan(rank, "requests");
+	// Root runs the members and settings of every guild (#5077); the owner does already.
+	const manage = rank !== "owner" && opensEveryPage(shownRole(viewer?.role));
+	// Officers, the owner and root see the open invites and requests.
+	const showPending =
+		manage || guildCan(rank, "invite") || guildCan(rank, "requests");
 	const owner = members.find((m) => m.rank === "owner");
 	return {
 		guild: {
@@ -262,6 +266,7 @@ export async function getGuildDetail(
 			signedIn: Boolean(viewer),
 			staff: {
 				disband: hasRole(shownRole(viewer?.role), "admin"),
+				manage,
 				rename: hasRole(shownRole(viewer?.role), "mod"),
 			},
 			userId: viewer?.id ?? null,

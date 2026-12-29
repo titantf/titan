@@ -95,7 +95,11 @@ async function contractsOf(
 	userId: string,
 	now: Date
 ): Promise<GameGuildContract[]> {
-	const { contracts } = await guildContractWeek(tag, userId, now.getTime());
+	const { contracts } = await guildContractWeek(
+		tag,
+		{ id: userId },
+		now.getTime()
+	);
 	return contracts
 		.map(({ completed, goal, name, pinned, progress, run }) => ({
 			completed,

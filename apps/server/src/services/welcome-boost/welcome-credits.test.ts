@@ -129,6 +129,27 @@ describe("the starting credits", () => {
 		expect(await payouts()).toBe(1);
 	});
 
+	test("a deleted account that comes back is no new player again", async () => {
+		await turnOn();
+		// What a deletion leaves: the row, with the user id of the old account.
+		const gone = new mongoose.Types.ObjectId();
+		await boost({ steamId: A, userId: gone }, { activeSeconds: 595 });
+		const sim = await createSimServer(app);
+		sim.connect(A);
+		await sim.flush();
+		expect(await play(sim, { red: 8 })).toBeUndefined();
+		expect(await creditsOf(A)).toBe(0);
+		expect(await payouts()).toBe(0);
+		expect(await boostOf(A)).toMatchObject({
+			activeSeconds: 595,
+			startPaidAt: null,
+			userId: gone,
+		});
+		expect(
+			await NotificationModel.countDocuments({ type: "boost.welcome" })
+		).toBe(0);
+	});
+
 	test("a returning player gets the XP boost and no credits", async () => {
 		await turnOn();
 		await ProfileModel.create({
@@ -280,6 +301,8 @@ describe("the launch", () => {
 			{ steamId: B, userId: new mongoose.Types.ObjectId() },
 			{ ...off, kind: "returning" }
 		);
+		// A deleted account keeps its row, and there is nobody to pay.
+		await boost({ steamId: A, userId: new mongoose.Types.ObjectId() }, off);
 		const counts = { due: 1, dueCents: START_CENTS, players: 2, waiting: 1 };
 		expect(await launchWelcomeCredits()).toMatchObject({ ...counts, paid: 0 });
 		expect(await payouts()).toBe(0);
@@ -305,5 +328,32 @@ describe("the launch", () => {
 			players: 1,
 		});
 		expect(await payouts()).toBe(1);
+	});
+
+	test("with a limit it ends there, and the next run pays the rest", async () => {
+		const off = { creditPct: 0, startCents: 0 };
+		for (const name of ["a", "b", "c"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one trader at a time
+			const trader = await makeTrader(name);
+			await boost(trader, off);
+			await GamePlaytimeDayModel.create({
+				afk: 0,
+				day: "2026-12-24",
+				expiresAt: new Date(Date.now() + DAY_MS),
+				red: 700,
+				steamId: String(trader.steamId),
+				total: 700,
+			});
+		}
+		expect(await launchWelcomeCredits({ limit: 1, write: true })).toMatchObject(
+			{ left: 2, paid: 1, players: 3 }
+		);
+		expect(await payouts()).toBe(1);
+		expect(await launchWelcomeCredits({ write: true })).toMatchObject({
+			already: 1,
+			left: 0,
+			paid: 2,
+		});
+		expect(await payouts()).toBe(3);
 	});
 });

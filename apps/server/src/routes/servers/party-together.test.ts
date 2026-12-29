@@ -1,7 +1,7 @@
 // A party ends up on one server, over HTTP (titantf/titan#2202): some of it is
 // there already, seats are short, or a member has no page open. Real app, real
 // MongoDB, live server state as the plugin sends it.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import type { ChallengeState } from "@hype/contracts/challenge-now";
 import { PARTY_AWAY_MS, type PartyState } from "@hype/contracts/party";
 import type { ServerQueueState } from "@hype/contracts/server-queue";
@@ -56,8 +56,13 @@ const strangers = (count: number, from = 0) =>
 		String(76_561_198_900_000_000n + BigInt(from + n))
 	);
 
-/** What a server for 10 says now: who is on it. */
-async function live(id: ObjectId, steamIds: string[], mission = "") {
+/** What a server says now: who is on it. */
+async function live(
+	id: ObjectId,
+	steamIds: string[],
+	mission = "",
+	slots = 10
+) {
 	await seedLive(id, {
 		hostname: "[SG] Dustbowl #1",
 		map: mission ? "mvm_decoy" : "cp_dustbowl",
@@ -71,7 +76,7 @@ async function live(id: ObjectId, steamIds: string[], mission = "") {
 			team: 2,
 		})),
 		players: steamIds.length,
-		slots: 10,
+		slots,
 	});
 	clearCache();
 }
@@ -117,6 +122,15 @@ const check = async (user: TestUser) =>
 	).json()) as ServerQueueState;
 const leave = (user: TestUser) =>
 	call("POST", "/servers/queue/leave", { user });
+
+const longAgo = () => new Date(Date.now() - PARTY_AWAY_MS - 1000);
+
+/** Their page is closed for so long that they count as away. */
+const away = async ({ steamId }: TestUser) =>
+	await PartyModel.updateOne(
+		{ "members.steamId": steamId },
+		{ $set: { "members.$.seenAt": longAgo() } }
+	);
 
 /** The server that is kept for them. */
 async function serverOf(user: TestUser) {
@@ -210,6 +224,22 @@ describe("the leader plays there already", () => {
 		expect((await check(leader)).state).toBe("matched");
 	});
 
+	test("a member who left pulls nobody to their server (#5030)", async () => {
+		const first = await makeServer([leader.steamId, ...strangers(9)]);
+		const second = await makeServer(strangers(10, 50));
+		await together(friend, other);
+		await queue(first, second);
+		expect((await leave(friend)).status).toBe(200);
+		await live(second, [friend.steamId, ...strangers(9, 50)]);
+		expect(await check(other)).toMatchObject({
+			state: "waiting",
+			waitingFor: "seat",
+		});
+		await live(first, [leader.steamId, ...strangers(8)]);
+		expect((await check(other)).state).toBe("matched");
+		expect(await serverOf(other)).toBe(String(first));
+	});
+
 	test("Challenge now: the members wait for seats next to the leader", async () => {
 		await setFlag("challengeNow", true, new mongoose.Types.ObjectId());
 		const id = await makeServer([leader.steamId, ...strangers(8)], "advanced2");
@@ -224,6 +254,51 @@ describe("the leader plays there already", () => {
 		expect((await check(friend)).state).toBe("matched");
 		expect(await serverOf(other)).toBe(String(id));
 	});
+
+	test("Challenge now: nobody waits for a server that never has room for all", async () => {
+		await setFlag("challengeNow", true, new mongoose.Types.ObjectId());
+		const on = [leader.steamId, ...strangers(1)];
+		const id = await makeServer(on, "advanced2");
+		await live(id, on, "advanced2", 2);
+		await together(friend, other);
+		expect(await challenge("")).toBe("arrived");
+		expect(await ServerQueueModel.countDocuments()).toBe(0);
+	});
+});
+
+test("a member plays on a full server: they go along to the next one (#4950)", async () => {
+	const first = await makeServer([friend.steamId, ...strangers(9)]);
+	const second = await makeServer(strangers(8, 50));
+	await together(friend, other);
+	await queue(first, second);
+	// Their own server asks first: they still belong to the party that waits.
+	expect((await check(friend)).state).toBe("waiting");
+	expect((await check(leader)).state).toBe("waiting");
+	await live(second, strangers(6, 50));
+	expect((await check(leader)).state).toBe("matched");
+	expect(await Promise.all([leader, friend, other].map(serverOf))).toEqual([
+		String(second),
+		String(second),
+		String(second),
+	]);
+});
+
+test("a member who never came sends nobody to an empty server (#4943)", async () => {
+	const id = await makeServer(strangers(3));
+	await together(friend);
+	await queue(id);
+	expect(await serverOf(friend)).toBe(String(id));
+	// The leader played there; the friend never came. Now it is empty.
+	await ServerQueueModel.deleteOne({ steamId: leader.steamId });
+	await ServerQueueModel.updateOne(
+		{ steamId: friend.steamId },
+		{ $set: { reservedUntil: longAgo() } }
+	);
+	await away(friend);
+	await live(id, []);
+	await queue(id);
+	expect((await check(leader)).state).toBe("waiting");
+	expect(await serverOf(leader)).toBeNull();
 });
 
 test("Challenge now counts who joined and left since the press", async () => {
@@ -242,20 +317,67 @@ test("Challenge now counts who joined and left since the press", async () => {
 	expect(await counted()).toBe(1);
 });
 
-test("a member with no page open is told that the server is ready", async () => {
-	const id = await makeServer(strangers(2));
-	await together(friend);
-	await queue(id);
-	const longAgo = new Date(Date.now() - PARTY_AWAY_MS - 1000);
-	await PartyModel.updateOne(
-		{ "members.steamId": friend.steamId },
-		{ $set: { "members.$.seenAt": longAgo } }
-	);
-	await live(id, strangers(3));
-	expect((await check(leader)).state).toBe("matched");
+test("Challenge now: with one more member two seats are too few (#4952)", async () => {
+	await setFlag("challengeNow", true, new mongoose.Types.ObjectId());
+	const id = await makeServer(strangers(10), "advanced2");
+	const code = await together(friend);
+	expect(await challenge("")).toBe("waiting");
+	await ok("/join", other, { code });
+	await live(id, strangers(8), "advanced2");
+	expect(await challenge("/check")).toBe("waiting");
+	await live(id, strangers(7), "advanced2");
+	expect(await challenge("/check")).toBe("ready");
 	expect(await serverOf(friend)).toBe(String(id));
-	const told = await NotificationModel.find({
-		type: "servers.challenge",
-	}).lean();
-	expect(told.map((one) => String(one.recipientId))).toEqual([friend.id]);
+	expect(await serverOf(other)).toBe(String(id));
+});
+
+test("Challenge now: alone again, one seat is enough (#4952)", async () => {
+	await setFlag("challengeNow", true, new mongoose.Types.ObjectId());
+	const id = await makeServer(strangers(10), "advanced2");
+	await together(friend);
+	expect(await challenge("")).toBe("waiting");
+	await live(id, strangers(9), "advanced2");
+	expect(await challenge("/check")).toBe("waiting");
+	await ok("/leave", friend);
+	expect(await challenge("/check")).toBe("ready");
+});
+
+describe("a member with no page open (#4953)", () => {
+	/** Three wait, the friend's page is closed, and now it can start. */
+	async function closedPage() {
+		const id = await makeServer(strangers(1));
+		await together(friend, other);
+		await queue(id);
+		await away(friend);
+		await live(id, strangers(2));
+		return id;
+	}
+
+	test("is told that the server is ready, the others see it", async () => {
+		const id = await closedPage();
+		expect((await check(leader)).state).toBe("matched");
+		expect(await serverOf(friend)).toBe(String(id));
+		const told = await NotificationModel.find({
+			type: "servers.challenge",
+		}).lean();
+		expect(told.map((one) => String(one.recipientId))).toEqual([friend.id]);
+	});
+
+	test("a notice that fails takes nobody's place away", async () => {
+		const id = await closedPage();
+		const create = spyOn(NotificationModel, "create").mockRejectedValue(
+			new Error("no notice")
+		);
+		try {
+			expect((await check(leader)).state).toBe("matched");
+			expect(create).toHaveBeenCalled();
+		} finally {
+			create.mockRestore();
+		}
+		expect(await Promise.all([leader, friend, other].map(serverOf))).toEqual([
+			String(id),
+			String(id),
+			String(id),
+		]);
+	});
 });

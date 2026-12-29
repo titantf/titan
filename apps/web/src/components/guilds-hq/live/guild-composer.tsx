@@ -4,7 +4,7 @@ import type { PostGuild } from "@hype/contracts/guild-social";
 import { Button } from "@hype/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AuthorAvatar } from "@/components/social/author";
 import { POST_MAX_LENGTH } from "@/components/social/composer-card";
 import { errorToast, rewardToast } from "@/components/social/feedback";
@@ -24,6 +24,7 @@ import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { useStoredValue } from "@/hooks/use-stored-value";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { sendWithPictures } from "@/lib/picture-hold";
 import { toast } from "@/lib/toast";
 
 /** A feed post as the guild page reads it. */
@@ -76,6 +77,7 @@ export function GuildComposer({
 		rulesAgreementKey(me.data?.user.id ?? "guest")
 	);
 	const attempt = useAttemptKey();
+	const box = useRef<HTMLDivElement>(null);
 	// Who can reply and quote, and approval (#788): sent only when changed.
 	const [settings, setSettings] = useState<ReplySettings>(
 		DEFAULT_REPLY_SETTINGS
@@ -121,12 +123,13 @@ export function GuildComposer({
 	if (!me.data) {
 		return null;
 	}
+	const publish = () => sendWithPictures(box.current, () => create.mutate());
 	const submit = () => {
 		if (rulesAgreementDue(agreedAt, Date.now())) {
 			setRulesMounted(true);
 			setRulesOpen(true);
 		} else {
-			create.mutate();
+			publish();
 		}
 	};
 
@@ -142,7 +145,7 @@ export function GuildComposer({
 				}}
 				size="lg"
 			/>
-			<div className="min-w-0 flex-1">
+			<div className="min-w-0 flex-1" data-picture-box ref={box}>
 				<MarkdownEditor
 					actions={
 						<>
@@ -179,7 +182,7 @@ export function GuildComposer({
 					minimal
 					onChange={setContent}
 					pictures={linkCard.preview}
-					placeholder="Write to your guild. Type @ to mention a player or a page"
+					placeholder="Write to your guild. @ to mention"
 					rows={1}
 					value={content}
 				/>
@@ -188,7 +191,7 @@ export function GuildComposer({
 				<PostingRulesDialog
 					onAccept={() => {
 						setAgreedAt(String(Date.now()));
-						create.mutate();
+						publish();
 					}}
 					onOpenChange={setRulesOpen}
 					open={rulesOpen}

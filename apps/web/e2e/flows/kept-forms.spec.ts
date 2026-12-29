@@ -1,7 +1,7 @@
 // What is typed in a long form is still there after a refresh, after Back and
 // after signing in again, and another account in the same tab does not see it
-// (#3395, #3396, #3397, #3399). The two ban appeals (#3394) are in the ban and the
-// trade-trust suites. Nothing is sent.
+// (#3395, #3396, #3397, #3399, #4764, #5082). The two ban appeals (#3394) are in the
+// ban and the trade-trust suites. Nothing is sent.
 import { readFileSync } from "node:fs";
 
 import {
@@ -12,8 +12,9 @@ import {
 	test,
 } from "@playwright/test";
 
-import { type SessionRole, storageStateFor } from "../env";
+import { ROLE_USERS, type SessionRole, storageStateFor } from "../env";
 import { quietNetwork } from "../quiet-network";
+import { inDatabase } from "../two-step/kit";
 import { clickUntil, openSession, runId } from "./helpers";
 
 const DESKTOP = { height: 900, width: 1440 };
@@ -28,8 +29,23 @@ interface KeptForm {
 	/** Opens the form when it is not on the page yet. */
 	open?: (page: Page) => Promise<void>;
 	path: string;
+	/** Gives the two players what the page asks for. */
+	prepare?: (role: SessionRole) => void;
 	roles: readonly [SessionRole, SessionRole];
 }
+
+const MAKE_WRITER = `
+	await db.BlogWriterModel.updateOne(
+		{ userId: user._id },
+		{ $setOnInsert: { steamId: user.steamId } },
+		{ upsert: true }
+	);
+`;
+
+/** Only a community writer has the page of blog drafts (#232). */
+const makeWriter = (role: SessionRole) => {
+	inDatabase("make a writer", MAKE_WRITER, { KEY: ROLE_USERS[role] });
+};
 
 async function openGuildDialog(page: Page) {
 	await clickUntil(
@@ -97,6 +113,17 @@ const FORMS: readonly KeptForm[] = [
 		path: "/workshop/balance/new?weapon=tf_weapon_bat",
 		roles: ["mod", "modNew"],
 	},
+	{
+		fields: {
+			"#content": `Kept post text ${word}`,
+			"#title": `Kept post ${word}`,
+		},
+		key: "titan:blog-draft:",
+		name: "a writer's blog post (#4764)",
+		path: "/blog/drafts/new",
+		prepare: makeWriter,
+		roles: ["mod", "modNew"],
+	},
 ];
 
 /** The same tab, now signed in as another player. */
@@ -127,7 +154,7 @@ async function look(page: Page, info: TestInfo, field: string, name: string) {
 	});
 }
 
-for (const { fields, key, name, open, path, roles } of FORMS) {
+for (const { fields, key, name, open, path, prepare, roles } of FORMS) {
 	const typed = Object.entries(fields);
 	const [firstField = ""] = Object.keys(fields);
 	test(`kept forms: ${name} outlives a refresh, Back and a new sign-in`, async ({
@@ -135,8 +162,13 @@ for (const { fields, key, name, open, path, roles } of FORMS) {
 	}, info) => {
 		test.setTimeout(150_000);
 		const [owner, other] = roles;
+		for (const role of roles) {
+			prepare?.(role);
+		}
 		const { context, page } = await openSession(browser, owner);
 		await page.setViewportSize(DESKTOP);
+		// "Leave site?", which some forms ask on a refresh: yes.
+		page.on("dialog", (dialog) => dialog.accept());
 
 		const show = async (go: () => Promise<unknown>) => {
 			await go();
@@ -248,4 +280,110 @@ test("kept forms: the text of a profile outlives a refresh, Reset drops it (#476
 		.getByRole("button", { exact: true, name: "Reset" })
 		.click();
 	await expect.poll(() => savedText(page, key)).toBe("");
+});
+
+test("kept forms: a saved blog draft keeps what is typed over it, never over a newer version (#4764)", async ({
+	browser,
+}) => {
+	test.setTimeout(150_000);
+	makeWriter("mod");
+	const { api, page } = await openSession(browser, "mod");
+	page.on("dialog", (dialog) => dialog.accept());
+	const DRAFTS = "/api/social/blog-drafts";
+	const text = { content: "Two medics, one plan.", title: `Wave ${runId()}` };
+	const made = await api.send<{ id: string }>("POST", DRAFTS, text);
+	expect(made.status).toBe(201);
+	const { id } = made.body;
+	const key = "titan:blog-draft:";
+	const title = page.locator("#title");
+	const kept = { timeout: 20_000 };
+	const type = async (value: string) => {
+		await title.fill(value);
+		await expect.poll(() => savedText(page, key)).toContain(value);
+	};
+
+	await page.goto(`/blog/drafts/${id}`);
+	await quietNetwork(page, 6000);
+	await expect(title).toHaveValue(text.title);
+
+	// Back inside the site, where the browser asks nothing.
+	const typed = `${text.title} typed`;
+	await type(typed);
+	await page.evaluate(() => {
+		const { next } = window as unknown as {
+			next: { router: { push: (href: string) => void } };
+		};
+		next.router.push("/rules");
+	});
+	await page.waitForURL("**/rules");
+	await expect(title).toHaveCount(0);
+	await page.goBack();
+	await expect(title).toHaveValue(typed, kept);
+
+	// Saved with a space at the end, which the server cuts off: what is typed
+	// after that is still there after a refresh.
+	const saved = `${text.title} saved`;
+	await quietNetwork(page, 6000);
+	await title.fill(`${saved} `);
+	await page.getByRole("button", { exact: true, name: "Save draft" }).click();
+	await expect(title).toHaveValue(saved, kept);
+	const after = `${saved} and more`;
+	await type(after);
+	await page.reload();
+	await expect(title).toHaveValue(after, kept);
+
+	// Saved somewhere else since: that version shows, and the kept text goes.
+	const newer = `${text.title} newer`;
+	const patched = await api.send("PATCH", `${DRAFTS}/${id}`, {
+		...text,
+		title: newer,
+	});
+	expect(patched.status).toBe(200);
+	await page.reload();
+	await expect(title).toHaveValue(newer, kept);
+	await expect.poll(() => savedText(page, key)).toBe("");
+	await expect(title).toHaveValue(newer);
+	await api.send("DELETE", `${DRAFTS}/${id}`);
+});
+
+test("kept forms: what is typed during the first save of a blog post is still there after it (#5082)", async ({
+	browser,
+}) => {
+	test.setTimeout(90_000);
+	makeWriter("mod");
+	const { api, page } = await openSession(browser, "mod");
+	const DRAFTS = "/api/social/blog-drafts";
+	const title = page.locator("#title");
+	const first = `First save ${runId()}`;
+	const typed = `${first} and more`;
+
+	await page.goto("/blog/drafts/new");
+	await quietNetwork(page, 6000);
+	await title.fill(first);
+	await page.locator("#content").fill("Two medics, one plan.");
+
+	// The save takes as long as the writer needs to type on.
+	const slow = Promise.withResolvers<void>();
+	await page.route(`**${DRAFTS}`, async (route) => {
+		if (route.request().method() === "POST") {
+			await slow.promise;
+		}
+		await route.continue();
+	});
+	const sent = page.waitForRequest(
+		(request) => request.method() === "POST" && request.url().endsWith(DRAFTS)
+	);
+	await page.getByRole("button", { exact: true, name: "Save draft" }).click();
+	expect((await sent).postDataJSON()).toMatchObject({ title: first });
+	await title.fill(typed);
+	slow.resolve();
+
+	await page.waitForURL(/\/blog\/drafts\/(?!new)[^/]+$/);
+	await expect(page.getByRole("button", { name: "Delete" })).toBeVisible();
+	await expect(title).toHaveValue(typed, { timeout: 20_000 });
+	// Only the text of the first save is on the server; the rest is not lost.
+	await page.reload();
+	await expect(title).toHaveValue(typed, { timeout: 20_000 });
+	const id = new URL(page.url()).pathname.split("/").pop();
+	await api.send("DELETE", `${DRAFTS}/${id}`);
 });

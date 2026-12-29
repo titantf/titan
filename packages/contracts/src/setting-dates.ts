@@ -109,7 +109,10 @@ export const SETTING_DATES = {
 			"skipChestRoll",
 		],
 	},
-	notifications: { "2026-12-24": ["contractSummary"] },
+	notifications: {
+		"2026-12-24": ["contractSummary"],
+		"2026-12-29": ["campaignNotifications"],
+	},
 	plus: {
 		"2026-12-23": ["chatPrefixColor"],
 		"2026-12-24": [

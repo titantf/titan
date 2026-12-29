@@ -1,7 +1,9 @@
 "use client";
 
+import { hasRole } from "@hype/auth/role-rank";
 import { serverPlaceCode } from "@hype/game-contract/server-places";
 import { Badge } from "@hype/ui/components/badge";
+import { Button } from "@hype/ui/components/button";
 import {
 	Card,
 	CardContent,
@@ -17,6 +19,7 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
+import { SlidersHorizontalIcon } from "lucide-react";
 import Link from "next/link";
 import { ClassIcon } from "@/components/core/class-icon";
 import { Flag } from "@/components/core/flag";
@@ -183,6 +186,18 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 			<PageHeader
 				actions={
 					<>
+						{server.sponsor && hasRole(viewer?.user.role, "root") ? (
+							<Button
+								nativeButton={false}
+								render={
+									<Link href={`/servers/sponsored/manage/${server.serverId}`} />
+								}
+								size="sm"
+								variant="outline"
+							>
+								<SlidersHorizontalIcon /> Manage
+							</Button>
+						) : null}
 						<CopyAddressButton address={server.address} />
 						<ConnectButton
 							href={server.connectUrl}

@@ -4,7 +4,7 @@
 // framed round what it drew. For an item's backdrop (apps/web,
 // unusual-backdrop-stage.ts) and an avatar (flair/unusual-particles.ts).
 import { effectGroupOf } from "@hype/contracts/wardrobe-tf2";
-import { createPace } from "@hype/tf-stage";
+import { createPace, isLeaving } from "@hype/tf-stage";
 import {
 	type InstancedBufferGeometry,
 	type Mesh,
@@ -166,7 +166,8 @@ export function frameEffect(effect: Effect) {
 
 /**
  * Moves an effect on from second `from` and draws it, until the answer is
- * called. On a slow device less often, or not at all (tf-stage pace.ts).
+ * called. On a slow device less often, or not at all (tf-stage pace.ts), and
+ * not on a page the player leaves (tf-stage leaving.ts).
  */
 export function keepPlaying(
 	effect: Effect,
@@ -181,6 +182,11 @@ export function keepPlaying(
 	let owed = 0;
 	const tick = (now: number) => {
 		frame = window.requestAnimationFrame(tick);
+		if (isLeaving()) {
+			// The wait is not a slow frame.
+			last = 0;
+			return;
+		}
 		// A tab that was hidden goes on where it was: a step is short.
 		owed += pace.step(last === 0 ? 0 : (now - last) / 1000, false) ?? 0;
 		last = now;

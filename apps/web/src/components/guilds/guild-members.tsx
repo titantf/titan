@@ -91,12 +91,12 @@ function MemberMenu({
 	member,
 	onAsk,
 	tag,
-	viewerRank,
+	viewer,
 }: {
 	member: GuildMemberDto;
 	onAsk: (p: Pending) => void;
 	tag: string;
-	viewerRank: GuildRank | null;
+	viewer: GuildDetail["viewer"];
 }) {
 	const setRank = useGuildAction(
 		(rank: "officer" | "member") =>
@@ -109,10 +109,13 @@ function MemberMenu({
 					: `${member.name} is now a ${RANK_LABELS.member}.`,
 		}
 	);
-	const canPromote = guildCan(viewerRank, "promote") && member.rank !== "owner";
-	const canKick = canKickRank(viewerRank, member.rank);
+	// Root has the owner's tools (#5077), but not the guild to hand over.
+	const actsAs: GuildRank | null = viewer.staff.manage ? "owner" : viewer.rank;
+	const canPromote = guildCan(actsAs, "promote") && member.rank !== "owner";
+	const canKick =
+		canKickRank(actsAs, member.rank) && member.userId !== viewer.userId;
 	const canTransfer =
-		guildCan(viewerRank, "transfer") && member.rank !== "owner";
+		guildCan(viewer.rank, "transfer") && member.rank !== "owner";
 	if (!(canPromote || canKick || canTransfer)) {
 		return null;
 	}
@@ -309,7 +312,7 @@ function PendingRows({
 	);
 }
 
-/** Member list with rank actions, plus open requests and invites for officers. */
+/** Member list with rank actions, plus open requests and invites for officers and root. */
 export function GuildMembers({ detail }: { detail: GuildDetail }) {
 	const { guild, members, pending, viewer } = detail;
 	const [ask, setAsk] = useState<Pending>(null);
@@ -365,7 +368,7 @@ export function GuildMembers({ detail }: { detail: GuildDetail }) {
 								member={m}
 								onAsk={setAsk}
 								tag={guild.tag}
-								viewerRank={viewer.rank}
+								viewer={viewer}
 							/>
 						</li>
 					))}

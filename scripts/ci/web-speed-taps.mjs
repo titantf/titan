@@ -10,10 +10,12 @@
 // of the built files took the most time.
 // `SPEED_MODES` and `SPEED_WITHOUT` are those of web-speed.mjs: with "auto" the
 // site itself leaves the 3D out on a weak phone, as on a player's first visit.
+// "on" is without 3D, "off" is with all of it.
 import { appendFileSync } from "node:fs";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
 import { chromium } from "playwright-core";
 
+import { hearTap, tapSeen } from "./web-speed-heard.mjs";
 import { slowLine } from "./web-speed-line.mjs";
 import { functionTimes } from "./web-speed-why.mjs";
 
@@ -37,8 +39,9 @@ const TAPS = [
 	{ from: "/", name: "Petdex", to: "/pets" },
 	{
 		from: "/leaderboards",
-		// A player's row, not one that holds its place while the board loads.
-		link: 'main a[href^="/u/"]:not([href^="/u/sample-"])',
+		// A player's name: not a row that holds its place while the board loads,
+		// and not the picture that goes when the figure in 3D is there.
+		link: 'main a[href^="/u/"]:not([href^="/u/sample-"], [aria-hidden])',
 		name: "A profile",
 	},
 	{
@@ -166,6 +169,9 @@ async function tap(browser, { from, link, to }, mode, isWatched = false) {
 		]);
 		const page = await context.newPage();
 		await page.addInitScript(`window.__watchTap = ${watchTap}`);
+		if (link) {
+			await page.addInitScript(hearTap, { link, longest: LONGEST_MS });
+		}
 		const cdp = await context.newCDPSession(page);
 		await cdp.send("Network.enable");
 		if (without.length > 0) {
@@ -186,22 +192,10 @@ async function tap(browser, { from, link, to }, mode, isWatched = false) {
 		}
 		const target = page.locator(link).filter({ visible: true }).first();
 		await target.scrollIntoViewIfNeeded();
-		// The clock starts in the page, with the finger's own click.
-		await target.evaluate((element, longest) => {
-			element.addEventListener(
-				"click",
-				() => {
-					window.__tap = window.__watchTap({ longest });
-				},
-				{ capture: true, once: true }
-			);
-		}, LONGEST_MS);
 		const seen = await watched(cdp, isWatched, async () => {
 			await target.tap();
-			await page.waitForFunction(() => window.__tap !== undefined, undefined, {
-				timeout: 90_000,
-			});
-			return await page.evaluate(() => window.__tap);
+			// The clock starts in the page, with the finger's own click.
+			return await tapSeen(page, nameOf, 90_000);
 		});
 		return { ...seen, ...loads };
 	} finally {
@@ -309,7 +303,10 @@ for (const { mode, step } of steps) {
 	const cells = COLUMNS.map(([, key, show]) =>
 		show(median(results.map((result) => result[key])))
 	);
-	const each = results.map(({ ready }) => seconds(ready)).join(", ");
+	const each = [
+		...results.map(({ ready }) => seconds(ready)),
+		...new Array(runs - results.length).fill("no number"),
+	].join(", ");
 	const line = `| ${step.name} | ${mode} | ${cells.join(" | ")} | ${each} |`;
 	console.log(line);
 	lines.push(line);

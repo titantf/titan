@@ -13,7 +13,8 @@ import {
 import { logStaffAction } from "../../admin/logs";
 import { registerEvent } from "../core/registry";
 import type { ObjectId } from "../core/types";
-import { actorOf, assertActorEstablished } from "./bans";
+import { assertActorEstablished } from "./ban-limit";
+import { actorOf } from "./bans";
 import {
 	activeIpBanStages,
 	createIpBan,

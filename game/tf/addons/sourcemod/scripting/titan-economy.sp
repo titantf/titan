@@ -18,7 +18,7 @@
 // boosts (display mirror, sm_boosts, daily raid), boosts_cheat (the Double XP code, #264), awards, natives,
 // progression (kills/rounds/waves), multikill (double, triple and quad kills, #348), stats (season board stats: damage,
 // healing, headshots, buildings, captures, #472), round, supercharge, levelup (also the
-// rebirth notice), rebirth (!rebirth), breakthroughs (#150: streaks that pay XP),
+// rebirth notice), levels (who reached a new level, #5080), rebirth (!rebirth), breakthroughs (#150: streaks that pay XP),
 // wallet (drop notices + commands),
 // botlevel (#55: bots on PvP maps level up just for show, never sent to the API).
 #pragma semicolon 1
@@ -74,6 +74,8 @@
 #include "titan-economy/stats.sp"
 #include "titan-economy/round.sp"
 #include "titan-economy/supercharge.sp"
+#include "titan-economy/levels-pure.sp"
+#include "titan-economy/levels.sp"
 #include "titan-economy/levelup.sp"
 #include "titan-economy/levelreward.sp"
 #include "titan-economy/rebirth.sp"
@@ -112,6 +114,7 @@ public void OnPluginStart()
 	Breakthroughs_Init();
 	TitanNews_Init(); // one for all news of this plugin, so a newer text takes the place of an older one (#2854)
 	BotLevel_Init();
+	LogMessage("titan-economy: players who level up together share one chat line (#5080)");
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -173,8 +176,14 @@ public void OnMapStart()
 	Breakthroughs_OnMapStart();
 }
 
+public void OnPluginEnd()
+{
+	Levels_Flush();
+}
+
 public void OnMapEnd()
 {
+	Levels_Flush();
 	Awards_OnMapEnd();
 }
 

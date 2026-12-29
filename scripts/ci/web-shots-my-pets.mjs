@@ -4,11 +4,12 @@
 //   eggs of all six rarities on top,
 // - "my-pets-many": 400 pets,
 // - "my-pets-none": no pet and no egg.
-// The hearts, a meal for several and a sale of several work: the two jobs take
-// a few seconds and the toast follows them. Writes are answered here and never
-// reach titan.tf.
+// The hearts, "Put on" and "Take off", a meal for several and a sale of several
+// work: the two jobs take a few seconds and the toast follows them. Writes are
+// answered here and never reach titan.tf.
 
 import { petAt } from "./web-shots-breeding.mjs";
+import { gameSettings } from "./web-shots-game-settings.mjs";
 import { EGG_KINDS } from "./web-shots-hatch.mjs";
 import { SANDVICH } from "./web-shots-pets.mjs";
 import { signedInPage } from "./web-shots-signed-in.mjs";
@@ -19,6 +20,7 @@ const JOB_MS = 5000;
 const JOB = /^\/api\/pets\/mine\/(feed|sell)-jobs$/;
 const HEART = /^\/api\/pets\/mine\/favourite$/;
 const SEEN = /^\/api\/bulk-jobs\/test-my-pets\/seen$/;
+const PET_SLOT = /^\/api\/inventory\/loadout\/0\/84$/;
 const CALLBACK = `\\"callbackURL\\":\\"${PAGE}\\"`;
 const NO_FILTERS = {
 	favourite: false,
@@ -101,10 +103,31 @@ const myPets =
 			pets[1].own.favourite = true;
 		}
 		let job = null;
+		const settings = gameSettings(viewer)();
+		const wornPet = () => pets.find(({ own }) => own.equipped);
+		const slot = () => ({
+			category: "Pet",
+			favourite: false,
+			group: "Cosmetics",
+			item: wornPet()?.row ?? null,
+			label: "Pet",
+			poolSize: null,
+			random: false,
+			rolled: null,
+			slot: 84,
+		});
+		/** Puts on this pet, or none. */
+		const wear = (id) => {
+			for (const { own } of pets) {
+				own.equipped = own.id === id;
+			}
+			return { slot: { ...slot(), movedFrom: null } };
+		};
 		const rows = () => inventory(pets.map((pet) => pet.row)).reads;
 		return {
 			pages: [myPetsPage],
 			reads: {
+				...settings.reads,
 				"/api/bulk-jobs": () => ({
 					jobs: job && !job.seen ? [jobOf(job)] : [],
 				}),
@@ -112,7 +135,10 @@ const myPets =
 					detail: null,
 					job: jobOf(job),
 				}),
-				"/api/core/viewer": () => viewer,
+				"/api/inventory/loadout": () => ({
+					activePreset: 0,
+					presets: [{ preset: 0, slots: [slot()] }],
+				}),
 				"/api/inventory/users/me/items": (live, query) =>
 					rows()["/api/inventory/users/me/items"](live, query),
 				"/api/market/inventory": () => ({ items: pets.map(entryOf) }),
@@ -134,11 +160,18 @@ const myPets =
 					pets: pets.map(({ own }) => own),
 					titles: [],
 					total: pets.length,
-					worn: pets[0]?.own ?? null,
+					worn: wornPet()?.own ?? null,
 				}),
 				"/api/pets/mine/away": () => ({ pets: gone() }),
 			},
 			writes: [
+				...settings.writes,
+				{
+					answer: (_path, { inventoryId }) => wear(inventoryId),
+					method: "PUT",
+					path: PET_SLOT,
+				},
+				{ answer: () => wear(null), method: "DELETE", path: PET_SLOT },
 				{
 					answer: (_path, { favourite, ids }) => {
 						for (const { own } of pets) {

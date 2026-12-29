@@ -48,12 +48,12 @@ import {
 	opts,
 	PENDING_MS,
 	requireFreeSeat,
-	requireRank,
 	type Session,
 	tagClash,
 	tagTaken,
 } from "./guards";
 import { recordDecline } from "./invites";
+import { logRootChange, rankOrRoot } from "./root-access";
 import { afterMembershipChange, GUILD_LIST_CACHE } from "./stats";
 
 export type { GuildActor } from "./guards";
@@ -133,7 +133,7 @@ export async function createGuild(
 
 /* -------------------------------- settings -------------------------------- */
 
-/** Owner: description, join mode, emblem, colour, banner pattern (by level). */
+/** Owner (or root): description, join mode, emblem, colour, banner pattern (by level). */
 export async function updateGuild(
 	actor: GuildActor,
 	tag: string,
@@ -141,7 +141,7 @@ export async function updateGuild(
 ): Promise<void> {
 	await withTransaction(async (session) => {
 		const guild = await loadGuildByTag(tag, session);
-		await requireRank(guild, actor.id, "edit", session);
+		const access = await rankOrRoot(guild, actor, "edit", session);
 		if (input.pattern) {
 			const needed = patternLevel(input.pattern);
 			if (guildLevel(guild.xp ?? 0).level < needed) {
@@ -161,13 +161,20 @@ export async function updateGuild(
 			}
 		}
 		const result = await GuildModel.updateOne(
-			{ _id: guild._id, ownerId: oid(actor.id) },
+			{ _id: guild._id, ownerId: guild.ownerId },
 			{ $set: set },
 			opts(session)
 		);
 		if (result.matchedCount === 0) {
 			throw guildChanged();
 		}
+		await logRootChange(
+			access,
+			actor,
+			guild,
+			"changed the settings of",
+			session
+		);
 	});
 	clearCache(GUILD_LIST_CACHE);
 }
@@ -342,7 +349,7 @@ export async function dropOwnPending(
 
 /* ------------------------------ join requests ----------------------------- */
 
-/** Officer or owner accepts a player's open join request. */
+/** Officer or owner (or root) accepts a player's open join request. */
 export async function acceptRequest(
 	actor: GuildActor,
 	tag: string,
@@ -351,7 +358,7 @@ export async function acceptRequest(
 	const now = new Date();
 	const guild = await withTransaction(async (session) => {
 		const f = await loadGuildByTag(tag, session);
-		await requireRank(f, actor.id, "requests", session);
+		const access = await rankOrRoot(f, actor, "requests", session);
 		const request = mongoose.isObjectIdOrHexString(userId)
 			? await GuildPendingModel.findOne(
 					{
@@ -391,12 +398,19 @@ export async function acceptRequest(
 			],
 			session
 		);
+		await logRootChange(
+			access,
+			actor,
+			f,
+			`let ${String(request.userId)} into`,
+			session
+		);
 		return f;
 	});
 	await afterMembershipChange(guild._id);
 }
 
-/** Officer or owner declines a join request (the player is not notified). */
+/** Officer or owner (or root) declines a join request (the player is not notified). */
 export async function declineRequest(
 	actor: GuildActor,
 	tag: string,
@@ -404,13 +418,22 @@ export async function declineRequest(
 ): Promise<void> {
 	await withTransaction(async (session) => {
 		const guild = await loadGuildByTag(tag, session);
-		await requireRank(guild, actor.id, "requests", session);
+		const access = await rankOrRoot(guild, actor, "requests", session);
 		if (!mongoose.isObjectIdOrHexString(userId)) {
 			return;
 		}
-		await GuildPendingModel.deleteOne(
+		const gone = await GuildPendingModel.deleteOne(
 			{ guildId: guild._id, kind: "request", userId: oid(userId) },
 			opts(session)
 		);
+		if (gone.deletedCount > 0) {
+			await logRootChange(
+				access,
+				actor,
+				guild,
+				`declined the request of ${userId} to join`,
+				session
+			);
+		}
 	});
 }

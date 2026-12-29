@@ -8,7 +8,7 @@ import {
 	createPace,
 	dropFlyaways,
 	isLeaving,
-	untilStaying,
+	stayingWith,
 } from "@hype/tf-stage";
 import {
 	AnimationMixer,
@@ -330,6 +330,7 @@ function startClip(
 
 export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 	const { canvas } = options;
+	const staying = stayingWith(canvas);
 	const bust = options.view === "bust";
 	// Throws when WebGL is missing; the component then shows its fallback.
 	const shared =
@@ -395,8 +396,9 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 	};
 
 	try {
-		await untilStaying();
+		await staying();
 		const { anchor, group, player } = await loadFigure(options, owned);
+		await staying();
 		framed = group;
 		scene.add(group);
 		const { duration, moveTo } = startClip(options, player);

@@ -22,8 +22,8 @@ import type { ClientSession } from "../mongo";
 import { notifyUser } from "../notify";
 import { loadPeople, personOrUnknown } from "../people";
 import type { Actor } from "../tickets";
+import { nextBillingDate } from "./billing-dates";
 import {
-	BILLING_CYCLE_SECONDS,
 	createInvoiceDoc,
 	type InvoiceDoc,
 	invoiceHref,
@@ -270,7 +270,7 @@ export async function adminGetServer(number: number) {
 	}
 	const people = await loadPeople([order.userId]);
 	return {
-		cycleSeconds: BILLING_CYCLE_SECONDS[order.plan],
+		nextCycleAt: nextBillingDate(order),
 		owner: personOrUnknown(people, order.userId),
 		server: toServer(order),
 	};
@@ -334,8 +334,8 @@ export async function adminSetNextPayment(
 
 /**
  * _edit_server.php "Next Billing Cycle": push next payment by one plan period
- * (+2629746 s monthly, +15778476 s biannually, +31556952 s annually). The
- * expected current value guards against a double click advancing twice.
+ * (./billing-dates.ts). The expected current value guards against a double
+ * click advancing twice.
  */
 export async function adminAdvanceBillingCycle(
 	number: number,
@@ -347,9 +347,7 @@ export async function adminAdvanceBillingCycle(
 	if (!order) {
 		throw supportNotFound("Sponsored server not found.");
 	}
-	const next = new Date(
-		order.nextPaymentAt.getTime() + BILLING_CYCLE_SECONDS[order.plan] * 1000
-	);
+	const next = nextBillingDate(order);
 	const doc = await StartupOrderModel.findOneAndUpdate(
 		{ _id: order._id, nextPaymentAt: expectedNextPaymentAt },
 		{ $set: { nextPaymentAt: next } },

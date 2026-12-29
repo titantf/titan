@@ -147,7 +147,7 @@ export function RequestList({ section }: { section: RequestSection }) {
 				<SearchField
 					label={`Search ${noun}`}
 					onChange={setSearch}
-					placeholder="Subject, category or #number"
+					placeholder="Subject or #number"
 					value={search}
 				/>
 				<PhoneFilters filters={filters} noun={noun} setFilters={setFilters} />

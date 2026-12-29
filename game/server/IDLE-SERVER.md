@@ -45,7 +45,8 @@ changes by itself: there is no time limit, and an empty server, the daily restar
 - The RED spawn points of `bowl_alley_rc1` are in closed rooms, where the pins stand, so an idle server moves them into
   the alley (`titan-server/idle-maps.sp`). The log says `Idle server: 9 RED spawn points moved out of the closed rooms`.
 - `gmodtech_hotel_v1` has spawn rooms that only teleports lead out of. Its round ends after 6 hours and starts again
-  on the same map. Buttons that need the old server's plugins do nothing.
+  on the same map. Buttons that need the old server's plugins do nothing. The supply cabinets of its spawn rooms push
+  people away, so an idle server switches that off: `Idle server: 2 push points in supply cabinets switched off`.
 - `trade_what_fix` and `trade_houseofchaos2` come with a `.nav` that was made for an older build of the map, on FastDL and
   inside `trade_houseofchaos2.bsp`. An idle server does not use such a mesh, and the log says so.
 - No code is tied to one map: farm perks, `!farmspot` and strange farming learn each team's spawn on every map start.

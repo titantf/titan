@@ -121,6 +121,20 @@ describe("the leader waits on a full server, a member left the queue", () => {
 			{ serverId: "a", steamIds: ["boss", "p1"] },
 		]);
 	});
+
+	test("who left decides nothing, wherever they play (#5030)", () => {
+		for (const [first, second] of [
+			[24, 24],
+			[24, 9],
+			[23, 24],
+			[23, 9],
+		] as const) {
+			const gone = worldOf(server("a", first, "boss"), server("b", second));
+			expect(planMatches(world(first, second), rows, NOW)).toEqual(
+				planMatches(gone, rows, NOW)
+			);
+		}
+	});
 });
 
 describe("a member who plays there already", () => {

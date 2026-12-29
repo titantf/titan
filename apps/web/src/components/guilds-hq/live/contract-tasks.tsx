@@ -191,7 +191,7 @@ export function ContractDetails({
 					</DialogTitle>
 					<DialogDescription className="whitespace-pre-line">
 						{contract.description ||
-							"Finish the tasks to add points to your guild's bar."}
+							`Finish the tasks to add points to ${contract.run ? "your" : "the"} guild's bar.`}
 					</DialogDescription>
 				</DialogHeader>
 				<ContractTaskList contract={contract} />

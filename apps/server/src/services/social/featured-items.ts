@@ -92,6 +92,12 @@ interface OwnCopy extends StoredCopy {
 }
 
 /**
+ * What the viewer sees of the copies: nothing, what they have, or as their
+ * owner which copy each one is as well (#5084).
+ */
+export type CopiesShown = boolean | "own";
+
+/**
  * `items` (definitions) with what the player's copy of each has (#1621). Of
  * several copies it is the one they would wear, never a present. With `marks`
  * only the copies that have one are read; `picked` is the copy a slot holds.
@@ -99,12 +105,21 @@ interface OwnCopy extends StoredCopy {
 export async function withOwnCopies(
 	userId: ObjectIdT,
 	items: readonly FeaturedItem[],
-	marks: readonly Mark[] = [],
-	picked?: unknown
+	{
+		copies = true,
+		marks = [],
+		picked,
+	}: { copies?: CopiesShown; marks?: readonly Mark[]; picked?: unknown } = {}
 ): Promise<FeaturedItem[]> {
+	const idOf = (id: unknown) =>
+		copies === "own" ? { copyId: String(id) } : {};
+	// A bounty head is its copy already.
+	const heads = items.map((item) =>
+		item.itemId ? { ...item, ...idOf(item.id) } : item
+	);
 	const ids = items.flatMap((item) => (item.itemId ? [] : [item.id]));
 	if (ids.length === 0) {
-		return [...items];
+		return heads;
 	}
 	const own = {
 		itemId: { $in: ids },
@@ -120,12 +135,15 @@ export async function withOwnCopies(
 					.lean<OwnCopy[]>();
 	const best = [
 		...Map.groupBy(rows, (row) => String(row.itemId)).values(),
-	].flatMap((copies) => wornCopyOf(copies, picked) ?? []);
+	].flatMap((same) => wornCopyOf(same, picked) ?? []);
 	const views = await copyViews(best, null);
 	const viewOf = new Map(
-		best.map((row, i) => [String(row.itemId), views[i]] as const)
+		best.map(
+			(row, i) =>
+				[String(row.itemId), { ...views[i], ...idOf(row._id) }] as const
+		)
 	);
-	return items.map((item) =>
+	return heads.map((item) =>
 		item.itemId ? item : { ...item, ...viewOf.get(item.id) }
 	);
 }
@@ -275,12 +293,13 @@ async function pickedOf(
 /**
  * What a profile's Featured Items card shows. `copies` is false for a visitor
  * of a player whose inventory is private (not for staff): they see the items,
- * and of a bounty head whose it is, but nothing else about the copies.
+ * and of a bounty head whose it is, but nothing else about the copies. The
+ * owner is told which copy each one is, for what its card can do with it.
  */
 export async function featuredItems(
 	userId: ObjectIdT,
 	saved: readonly string[] | null | undefined,
-	copies: boolean
+	copies: CopiesShown
 ): Promise<FeaturedItem[]> {
 	const picked = await pickedOf(userId, saved);
 	const items =
@@ -288,7 +307,7 @@ export async function featuredItems(
 			? picked
 			: featuredItemsShown(await automaticItems(userId), null);
 	return copies
-		? await withOwnCopies(userId, items)
+		? await withOwnCopies(userId, items, { copies })
 		: items.map(({ gift: _gift, level: _level, ...item }) => item);
 }
 
@@ -325,10 +344,11 @@ async function settingsOf(
 	];
 	const [choices, shown] = await Promise.all([
 		// The whole backpack: only the copies that look different are read.
-		withOwnCopies(userId, rarestFirst(owned), CHANGED_LOOK),
+		withOwnCopies(userId, rarestFirst(owned), { marks: CHANGED_LOOK }),
 		withOwnCopies(
 			userId,
-			featuredItemsShown(owned, saved, owned.filter(isAutomatic))
+			featuredItemsShown(owned, saved, owned.filter(isAutomatic)),
+			{ copies: "own" }
 		),
 	]);
 	return { choices, items: picked.map(({ id }) => id), shown };

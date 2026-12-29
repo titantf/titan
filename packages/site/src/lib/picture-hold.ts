@@ -12,10 +12,38 @@ const sayWait = () =>
 		id: HOLD_TOAST_ID,
 	});
 
+/** How many pictures are on their way, for each form or box that waits. */
+const waiting = new Map<EventTarget, number>();
+
+/**
+ * What a picture put in at `element` is for: its form, or the box of an editor
+ * that has none and sends from its buttons. Such a box has `data-picture-box`,
+ * and its buttons send through `sendWithPictures`.
+ */
+export function pictureBox(
+	element: Element | null | undefined
+): HTMLElement | null {
+	return element?.closest<HTMLElement>("form, [data-picture-box]") ?? null;
+}
+
+/** Runs `send`, or says to wait while a picture for `box` is on its way. */
+export function sendWithPictures(
+	box: EventTarget | null,
+	send: () => void,
+	onHeld: () => void = sayWait
+): void {
+	if (box && waiting.has(box)) {
+		onHeld();
+	} else {
+		send();
+	}
+}
+
 /**
  * Stops every try to send `form` until the answer is called. It listens on
  * the window, before the form's own handler sees the try, so a form needs no
- * code of its own. `form` null: the picture is not in a form.
+ * code of its own. A box without a form asks `sendWithPictures`. `form` null:
+ * the picture is in neither.
  */
 export function holdForm(
 	form: EventTarget | null | undefined,
@@ -34,5 +62,19 @@ export function holdForm(
 		}
 	};
 	target.addEventListener("submit", stop, true);
-	return () => target.removeEventListener("submit", stop, true);
+	waiting.set(form, (waiting.get(form) ?? 0) + 1);
+	let on = true;
+	return () => {
+		if (!on) {
+			return;
+		}
+		on = false;
+		target.removeEventListener("submit", stop, true);
+		const left = (waiting.get(form) ?? 1) - 1;
+		if (left > 0) {
+			waiting.set(form, left);
+		} else {
+			waiting.delete(form);
+		}
+	};
 }

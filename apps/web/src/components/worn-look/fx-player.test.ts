@@ -437,4 +437,39 @@ describe("the sprites of an effect (#1459)", () => {
 	test("without both the effect fails, as before", async () => {
 		expect(await load(WEBP, PNG)).toEqual({ loaded: false, urls: [WEBP, PNG] });
 	});
+
+	test("wait while the player goes to another page (#4584)", async () => {
+		const page = globalThis as unknown as Record<string, unknown>;
+		const before = {
+			document: page.document,
+			MutationObserver: page.MutationObserver,
+		};
+		let leaving = true;
+		let arrive: () => void = () => undefined;
+		page.document = { documentElement: { hasAttribute: () => leaving } };
+		page.MutationObserver = class {
+			readonly #tell: () => void;
+			constructor(tell: () => void) {
+				this.#tell = tell;
+			}
+			disconnect() {
+				arrive = () => undefined;
+			}
+			observe() {
+				arrive = this.#tell;
+			}
+		};
+		try {
+			const loading = load();
+			await new Promise((resolve) => {
+				setTimeout(resolve, 10);
+			});
+			expect(globalThis.fetch).not.toHaveBeenCalled();
+			leaving = false;
+			arrive();
+			expect(await loading).toEqual({ loaded: true, urls: [WEBP] });
+		} finally {
+			Object.assign(page, before);
+		}
+	});
 });

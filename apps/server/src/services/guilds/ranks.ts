@@ -15,6 +15,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { opensEveryPage } from "../../lib/owner-or-root";
 import { dropGuildPlots } from "../farm/guild-plots";
 import { guildLeavesStadiums } from "../inventory/pets/stadium-exits";
 import {
@@ -24,10 +25,11 @@ import {
 import { shareGuildMoment } from "../social/moment-events";
 import { clearCache } from "../stats/cache";
 import type { GuildLean, MemberLean } from "./dto";
-import { GuildError, guildChanged, rankTooLow } from "./errors";
+import { GuildError, guildChanged, notAMember, rankTooLow } from "./errors";
 import { deleteGuildSocial, dropInvitesOf, logGuildEvent } from "./events";
 import { withdrawAnnouncement } from "./founding-post";
 import {
+	findMember,
 	type GuildActor,
 	loadGuildByTag,
 	notifyAll,
@@ -42,6 +44,7 @@ import {
 	sameAccount,
 	targetMember,
 } from "./guards";
+import { logRootChange, rankOrRoot } from "./root-access";
 import { afterMembershipChange, GUILD_LIST_CACHE } from "./stats";
 import { keepInEndedWeeks } from "./week-leavers";
 
@@ -53,7 +56,7 @@ const KICK_TEXT: Record<GuildRank, string> = {
 
 /* ---------------------------------- ranks --------------------------------- */
 
-/** Owner makes a member an officer or an officer a member. */
+/** Owner (or root) makes a member an officer or an officer a member. */
 export async function setMemberRank(
 	actor: GuildActor,
 	tag: string,
@@ -62,7 +65,7 @@ export async function setMemberRank(
 ): Promise<void> {
 	await withTransaction(async (session) => {
 		const guild = await loadGuildByTag(tag, session);
-		await requireRank(guild, actor.id, "promote", session);
+		const access = await rankOrRoot(guild, actor, "promote", session);
 		const target = await targetMember(guild, userId, session);
 		if (target.rank === "owner") {
 			throw new GuildError(
@@ -91,6 +94,13 @@ export async function setMemberRank(
 		if (rank === "member") {
 			await dropInvitesOf(guild._id, target.userId, session);
 		}
+		await logRootChange(
+			access,
+			actor,
+			guild,
+			`made ${String(target.userId)} ${RANK[rank]} in`,
+			session
+		);
 	});
 }
 
@@ -181,7 +191,10 @@ export async function transferOwnership(
 
 /* ------------------------------ kick / leave ------------------------------ */
 
-/** Owner kicks officers and members; an officer kicks members (`canKickRank`). */
+/**
+ * Owner (or root) kicks officers and members; an officer kicks members
+ * (`canKickRank`).
+ */
 export async function kickMember(
 	actor: GuildActor,
 	tag: string,
@@ -189,7 +202,11 @@ export async function kickMember(
 ): Promise<void> {
 	const guild = await withTransaction(async (session) => {
 		const f = await loadGuildByTag(tag, session);
-		const self = await requireMember(f, actor.id, session);
+		const root = opensEveryPage(actor.role);
+		const self = await findMember(f, actor.id, session);
+		if (!(self || root)) {
+			throw notAMember();
+		}
 		if (sameAccount(userId, actor.id)) {
 			throw new GuildError(
 				400,
@@ -198,7 +215,9 @@ export async function kickMember(
 			);
 		}
 		const target = await targetMember(f, userId, session);
-		if (!canKickRank(self.rank, target.rank)) {
+		const byRank = canKickRank(self?.rank ?? null, target.rank);
+		// Root removes whom the owner may remove, so never the owner.
+		if (!(byRank || (root && canKickRank("owner", target.rank)))) {
 			throw rankTooLow(KICK_TEXT[target.rank]);
 		}
 		await removeMember(f, target, session);
@@ -220,6 +239,13 @@ export async function kickMember(
 					type: "guild.kicked",
 				},
 			],
+			session
+		);
+		await logRootChange(
+			byRank ? "rank" : "root",
+			actor,
+			f,
+			`removed ${String(target.userId)} from`,
 			session
 		);
 		return f;

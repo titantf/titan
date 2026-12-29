@@ -2,17 +2,22 @@
 // their bans on the website never stop them on a server.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { BanModel, GameEventModel, IpBanModel, mongoose } from "@hype/db";
-import { ADMIN_BANS_PER_ACTOR_PER_HOUR } from "@hype/game-contract";
+import {
+	ADMIN_BANS_PER_ACTOR_PER_HOUR,
+	ADMIN_FRESH_ACTOR_SERVER_BANS_PER_HOUR,
+} from "@hype/game-contract";
 
 import type { App } from "../../../app";
-import type { SimServer } from "../testing/sim";
+import { createSimServer, type SimServer } from "../testing/sim";
 import {
 	banPayload,
+	heartbeat,
 	MOD,
 	OTHER,
 	PLAYER,
 	resetServerAdmin,
 	resultOf,
+	setSiteRole,
 	setupServerAdmin,
 	staffed,
 	userIdOf,
@@ -45,12 +50,17 @@ const ipBan = (ip: string) => ({
 	reason: "Ban evasion",
 });
 
-/** As many in-game bans as an hour allows, all `ago` ms old. */
-async function bannedInGame(sim: SimServer, ago: number): Promise<void> {
+/** `count` in-game bans by `steamId` (as many as an hour allows), all `ago` ms old. */
+async function bannedInGame(
+	sim: SimServer,
+	ago: number,
+	steamId = MOD,
+	count = ADMIN_BANS_PER_ACTOR_PER_HOUR
+): Promise<void> {
 	const at = new Date(Date.now() - ago);
 	const userId = await userIdOf(MOD);
 	await GameEventModel.insertMany(
-		upToLimit((i) => ({
+		Array.from({ length: count }, (_, i) => ({
 			class: "admin",
 			eventId: `earlier:${i}`,
 			expiresAt: new Date(Date.now() + HOUR_MS),
@@ -61,7 +71,7 @@ async function bannedInGame(sim: SimServer, ago: number): Promise<void> {
 			seq: i,
 			serverId: new mongoose.Types.ObjectId(sim.serverId),
 			status: "applied" as const,
-			steamId: MOD,
+			steamId,
 			type: "admin.ban",
 			userId,
 		}))
@@ -97,6 +107,27 @@ describe("the hourly limit of in-game bans", () => {
 			status: "rejected",
 		});
 		expect(await BanModel.countDocuments({ steamId: PLAYER })).toBe(1);
+	});
+
+	test("someone who just joined bans only while the server has few in-game bans", async () => {
+		const sim = await createSimServer(app);
+		await heartbeat(sim, 4);
+		sim.connect(MOD, "Mod");
+		sim.connect(PLAYER, "Victim");
+		await sim.flush();
+		await setSiteRole(MOD, "mod");
+		await bannedInGame(
+			sim,
+			HOUR_MS / 2,
+			OTHER,
+			ADMIN_FRESH_ACTOR_SERVER_BANS_PER_HOUR
+		);
+		expect(await send(sim, "admin.ban", banPayload())).toMatchObject({
+			code: "ACTOR_NOT_ESTABLISHED",
+			status: "rejected",
+		});
+		await GameEventModel.deleteOne({ eventId: "earlier:0" });
+		expect((await send(sim, "admin.ban", banPayload())).status).toBe("applied");
 	});
 
 	test("IP bans: the ones set on the website do not count, in-game ones do", async () => {

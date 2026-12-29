@@ -189,7 +189,7 @@ export function ReportList({ viewerId }: { viewerId: string }) {
 				<SearchField
 					label="Search reports"
 					onChange={setSearch}
-					placeholder="Subject, category or #number"
+					placeholder="Subject or #number"
 					value={search}
 				/>
 				<PhoneFilters {...controls} />

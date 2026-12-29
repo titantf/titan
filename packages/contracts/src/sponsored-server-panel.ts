@@ -1,7 +1,8 @@
 /**
  * The panel of a sponsored server (`/api/servers/sponsored*`, titantf/titan#672):
  * its owner and co-admins start and stop it, pick its template and change a
- * short list of game settings; the owner picks the co-admins.
+ * short list of game settings; the owner picks the co-admins. Root opens every
+ * panel as `root` (titantf/titan#5077) and does what the owner can.
  *
  * Response types plus the rules both sides must agree on. No zod here: the web
  * panel imports this file. A person who is not on the server gets 404.
@@ -11,7 +12,7 @@ import type { StaffServerPlace } from "./staff-server-place";
 import type { SponsorTemplate } from "./staff-server-templates";
 
 /** The owner's own page; staff make it one (staff-sponsored-servers.ts). */
-export const SPONSORED_ROLES = ["owner", "co-admin"] as const;
+export const SPONSORED_ROLES = ["owner", "co-admin", "root"] as const;
 export type SponsoredRole = (typeof SPONSORED_ROLES)[number];
 
 /** Power actions of the panel: a force stop stays with staff. */
@@ -181,7 +182,7 @@ export interface MySponsoredServers {
 	items: MySponsoredServer[];
 }
 
-/** A change an owner or co-admin made. */
+/** A change the owner, a co-admin or root made. */
 export interface SponsoredChange {
 	at: string;
 	by: string;

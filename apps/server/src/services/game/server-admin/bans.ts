@@ -18,7 +18,6 @@ import {
 import { activeBanFilter, raiseUserBan } from "@hype/db/lib/bans";
 import { isAllServers, type ScopedServer } from "@hype/db/lib/server-scope";
 import {
-	ADMIN_ACTOR_MIN_SESSION_SECONDS,
 	ADMIN_BAN_TARGET_WINDOW_SECONDS,
 	ADMIN_INGAME_BAN_MAX_MINUTES,
 	adminBan,
@@ -37,7 +36,7 @@ import { emailBanNotice } from "../../email/triggers";
 import { banCleanupNote, closeTradingOnBan } from "../../market/ban-cleanup";
 import type { EventCtx } from "../core/registry";
 import { registerEvent, storePayloadAs } from "../core/registry";
-import { assertUnderBanLimit } from "./ban-limit";
+import { assertActorEstablished } from "./ban-limit";
 import { banStaffJoinIp, hideIps, hidePayloadIps } from "./ip-bans";
 import { refuseMovedAccount } from "./moved-account";
 import { notifyActor, postAdminDiscord } from "./notify";
@@ -110,34 +109,6 @@ export async function assertTargetWasHere(
 	}
 }
 
-/**
- * Presence alone does not prove a staff actor (any token can emit
- * `session.start`): the actor's session on this server must already be
- * established (not opened in the same breath as the ban), and one actor may
- * only issue a few in-game bans per hour (./ban-limit.ts).
- */
-export async function assertActorEstablished(
-	ctx: EventCtx,
-	actor: Pick<Actor, "steamId">
-): Promise<void> {
-	const at = ctx.occurredAt.getTime();
-	const established = await GamePresenceModel.exists({
-		endedAt: null,
-		serverId: ctx.server._id,
-		sessionId: ctx.sessionId,
-		startedAt: {
-			$lte: new Date(at - ADMIN_ACTOR_MIN_SESSION_SECONDS * 1000),
-		},
-	}).session(ctx.session);
-	if (!established) {
-		ctx.reject(
-			"ACTOR_NOT_ESTABLISHED",
-			"Staff actions need the actor connected for a few minutes"
-		);
-	}
-	await assertUnderBanLimit(ctx, actor.steamId);
-}
-
 function lengthText(minutes: number): string {
 	return minutes === 0 ? "permanently" : `for ${minutes} minutes`;
 }
@@ -179,13 +150,15 @@ type Actor = ReturnType<typeof actorOf>;
 /**
  * Who may ban whom: not yourself, only with a ban right here, only a target
  * the actor outranks who was on this server lately, and only from an
- * established session. Returns the actor's rights and the target's account.
+ * established session (`freshBan`: see assertActorEstablished). Returns the
+ * actor's rights and the target's account.
  */
 export async function assertMayBan(
 	ctx: EventCtx,
 	actor: Actor,
 	targetSteamId: string,
-	session: mongoose.ClientSession
+	session: mongoose.ClientSession,
+	freshBan = false
 ) {
 	if (targetSteamId === actor.steamId) {
 		ctx.reject("SELF", "You cannot ban yourself");
@@ -210,7 +183,7 @@ export async function assertMayBan(
 		ctx.reject("TARGET_IMMUNE", "The target is immune to this actor");
 	}
 	await assertTargetWasHere(ctx, targetSteamId);
-	await assertActorEstablished(ctx, actor);
+	await assertActorEstablished(ctx, actor, freshBan);
 	return { rights, targetUserId: targetUser?._id };
 }
 
@@ -343,7 +316,8 @@ export function registerBanEvents(): void {
 			ctx,
 			actor,
 			p.targetSteamId,
-			session
+			session,
+			!p.withIp
 		);
 
 		// Staff limited to some servers ban on those servers only: the ban takes

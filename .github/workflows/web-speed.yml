@@ -64,6 +64,7 @@ jobs:
             scripts/ci/web-speed-net.mjs
             scripts/ci/web-speed-restyle.mjs
             scripts/ci/web-speed-taps.mjs
+            scripts/ci/web-speed-heard.mjs
           sparse-checkout-cone-mode: false
       - name: Measure
         env:

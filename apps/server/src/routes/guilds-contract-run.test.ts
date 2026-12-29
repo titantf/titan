@@ -80,11 +80,7 @@ describe("the tasks of a picked contract", () => {
 			took("rewarded", start + 3_600_002),
 		]);
 		const takenBy = async (user: TestUser) => {
-			const week = await guildContractWeek(
-				guild.tag,
-				user.id,
-				start + 7_200_000
-			);
+			const week = await guildContractWeek(guild.tag, user, start + 7_200_000);
 			return week.contracts[0]?.run?.taken;
 		};
 		expect(await takenBy(member)).toBe(2);
@@ -219,7 +215,7 @@ describe("the tasks of a picked contract", () => {
 		const contracts = spyOn(ContractModel, "find");
 		const members = spyOn(GuildMemberModel, "find");
 		const tasks = spyOn(ContractTaskModel, "find");
-		const shared = await guildContractWeek(guild.tag, member.id, now);
+		const shared = await guildContractWeek(guild.tag, member, now);
 		const rosters = members.mock.calls.filter((args) =>
 			JSON.stringify(args).includes('"guildId":"')
 		);

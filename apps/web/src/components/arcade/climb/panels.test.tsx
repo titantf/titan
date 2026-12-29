@@ -11,6 +11,7 @@ const ALL = climbClassSchema.options;
 const LOOK = { cls: "pyro", team: "blu" } as const;
 const nothing = () => undefined;
 const BUTTON = /<button[^>]*>/g;
+const STAGE_LINE = /<p class="([^"]*)" role="status">Setting up the map</;
 const LABEL = /<dt[^>]*>([^<]+)<\/dt>/g;
 
 const start = renderToStaticMarkup(
@@ -77,6 +78,46 @@ describe("changing class between runs (#514)", () => {
 		expect(result).toContain("Free climb");
 		expect(result).toContain("Share");
 	});
+});
+
+describe("the loading line of the 3D stage (#5074)", () => {
+	const LINE = "Setting up the map";
+	const panels = {
+		result: (
+			<OverPanel
+				best={{ all: 12, today: 12 }}
+				day={1}
+				hud={{ coins: 3, death: "fall", floor: 9 }}
+				loading={LINE}
+				look={LOOK}
+				mode="daily"
+				onLook={nothing}
+				onStart={nothing}
+				save={null}
+				starting={null}
+			/>
+		),
+		start: (
+			<ReadyPanel
+				bestToday={0}
+				blocked={null}
+				day={1}
+				loading={LINE}
+				look={LOOK}
+				onLook={nothing}
+				onStart={nothing}
+				starting={null}
+			/>
+		),
+	};
+	for (const [name, panel] of Object.entries(panels)) {
+		test(`the ${name} panel says it itself up to the pill's width`, () => {
+			const [, line = ""] = renderToStaticMarkup(panel).match(STAGE_LINE) ?? [];
+			// climb-game.tsx shows its pill from `xl`, off the panel's words.
+			expect(line).toContain("xl:hidden");
+			expect(line).not.toContain("sm:hidden");
+		});
+	}
 });
 
 describe("the numbers of a result", () => {

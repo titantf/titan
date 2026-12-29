@@ -11,7 +11,7 @@ import type { SponsoredAccess } from "./access";
 const SHOWN = 20;
 const targetOf = (serverId: string) => `sponsored:${serverId}`;
 /** Ends the part that names the server, before what was done. */
-const DONE_RE = /, as (?:owner|co-admin): /;
+const DONE_RE = /, as (?:owner|co-admin|root): /;
 /** A machine's own words about a late failure: for staff only. */
 const FAILED_RE = / \(failed: [\s\S]*\)$/;
 
@@ -30,7 +30,7 @@ export const sponsorLog =
 			{ on: { target: targetOf(String(server._id)) }, session }
 		);
 
-/** What the owner and co-admins changed since this owner's time began. */
+/** What was changed on the panel since this owner's time began. */
 export async function sponsorChanges({
 	server,
 	startedAt,

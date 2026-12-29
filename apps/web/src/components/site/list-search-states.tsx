@@ -10,7 +10,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 /**
- * "3 patch notes match “medic”" above a searched list, with a way back to the
+ * "3 patch notes match “medic”" ("1 patch note matches") above a searched list, with a way back to the
  * whole list. Renders nothing without a query.
  */
 export function SearchSummary({
@@ -35,7 +35,8 @@ export function SearchSummary({
 			role="status"
 		>
 			<span>
-				{count} {count === 1 ? noun[0] : noun[1]} match “{query.trim()}”
+				{count} {count === 1 ? `${noun[0]} matches` : `${noun[1]} match`} “
+				{query.trim()}”
 			</span>
 			<Link
 				className="underline underline-offset-4 hover:text-foreground"

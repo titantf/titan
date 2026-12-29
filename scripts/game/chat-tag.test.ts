@@ -48,7 +48,7 @@ const PLAIN: [file: string, text: string][] = [
 	["titan-missions/notices.sp", "Team contract rewards need more players"],
 	["titan-mvm/scale-wave.sp", "Robots at %d%% health"],
 	["titan-hop/advert.sp", "Type %s!hop%s to join."],
-	["titan-admin/bans.sp", "has been struck by the ban hammer"],
+	["titan-admin/ban_texts.sp", "has been struck by the ban hammer"],
 	["titan-server/version.sp", "A mandatory server patch has been released"],
 ];
 // Command answers and errors: "[SM]" or "[Titan]" in the old plugins.

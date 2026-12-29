@@ -40,7 +40,7 @@ export function SponsoredTemplatePanel({
 	const next = choices.find((item) => item.id === picked);
 	const save = useSavePanel(server.id, {
 		done: (panel) =>
-			`Your server is now on ${panel.template?.name ?? "the new template"}`,
+			`The server is now on ${panel.template?.name ?? "the new template"}`,
 		failed: "Could not switch the template",
 		request: (templateId: string) =>
 			api.put<SponsoredServerPanel>(sponsoredApi(server.id, "/template"), {

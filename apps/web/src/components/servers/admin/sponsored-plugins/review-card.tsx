@@ -192,8 +192,7 @@ export function PluginReviewCard({
 						{version ? ` ${version}` : ""}
 					</h3>
 					<p className="break-words text-muted-foreground text-sm">
-						{uploadedBy.name},{" "}
-						{uploadedBy.role === "owner" ? "owner" : "co-admin"},{" "}
+						{uploadedBy.name}, {uploadedBy.role},{" "}
 						<RelativeTime date={item.createdAt} />
 					</p>
 				</div>

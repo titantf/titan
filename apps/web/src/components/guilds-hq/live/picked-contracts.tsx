@@ -347,6 +347,7 @@ export function PickedContracts({
 	nowMs,
 	onPick,
 	onPin,
+	own = true,
 	week,
 }: {
 	/** What the viewer can do with a pick: take it, claim it. */
@@ -356,6 +357,8 @@ export function PickedContracts({
 	nowMs: number;
 	onPick?: () => void;
 	onPin?: (contractId: string, pinned: boolean) => void;
+	/** The viewer is in this guild. */
+	own?: boolean;
 	week: GuildContractWeek;
 }) {
 	const manage = week.canManage;
@@ -384,7 +387,7 @@ export function PickedContracts({
 			</div>
 			{cards === 0 ? (
 				<p className="rounded-2xl bg-card p-5 text-center text-muted-foreground text-sm">
-					Your officers have not picked a contract this week.
+					{own ? "Your" : "The"} officers have not picked a contract this week.
 				</p>
 			) : (
 				<div className={cn("grid gap-4", COLUMNS[Math.min(cards, 3)])}>

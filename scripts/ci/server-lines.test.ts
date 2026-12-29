@@ -6,6 +6,7 @@ import {
 	asksFor,
 	chooseServerLines,
 	inLines,
+	isOlder,
 	type OpenRun,
 } from "./server-lines";
 
@@ -96,6 +97,25 @@ describe("the line of a game server test", () => {
 		const next = run(3, "cost.yml", "Choose: in_progress");
 		expect(choose([cost, next], 100, 1, "long")).toEqual(["long"]);
 		expect(choose([cost, next])).toEqual(["1"]);
+	});
+
+	test("counts a run from before its workflow chose a line in its old line", () => {
+		const old = {
+			...run(1, "cost.yml", "ma-scenes: in_progress"),
+			workflow: "concurrency: { group: game-server-tests-long, queue: max }",
+		};
+		expect(choose([old], 100, 1, "long")).toEqual(["long-2"]);
+		const cost = WORKFLOWS.get("cost.yml") ?? "";
+		expect(isOlder(cost, old.jobs)).toBe(true);
+		for (const jobs of [
+			run(2, "cost.yml", "line / Choose: queued").jobs,
+			run(3, "cost.yml", "line / Choose: completed", "aot, line long").jobs,
+			run(4, "cost.yml", "ma-scenes: completed").jobs,
+			run(5, "cost.yml").jobs,
+		]) {
+			expect(isOlder(cost, jobs)).toBe(false);
+		}
+		expect(isOlder(WORKFLOWS.get("fixed-1.yml") ?? "", old.jobs)).toBe(false);
 	});
 
 	test("a run that waits for an older one of its workflow has no line yet", () => {

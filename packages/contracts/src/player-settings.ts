@@ -235,6 +235,10 @@ export const PLAYER_SETTINGS = [
 			description:
 				"Which of your contracts moved, and by how much, in chat at the end of a round or wave.",
 		}),
+		flag("campaignNotifications", "Others' Campaign Contracts", true, {
+			description:
+				"When other players finish a campaign contract or pack, in chat.",
+		}),
 		flag("waveNotifications", "Current Wave", true),
 		pick("levelUpNotifications", "Level Up", 1, [
 			"Off",

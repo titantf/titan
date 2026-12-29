@@ -183,8 +183,7 @@ export function ReviewCard({
 				<div className="min-w-0 flex-1 basis-48">
 					<h3 className="break-all font-semibold text-sm">{map}</h3>
 					<p className="break-words text-muted-foreground text-sm">
-						{uploadedBy.name},{" "}
-						{uploadedBy.role === "owner" ? "owner" : "co-admin"}
+						{uploadedBy.name}, {uploadedBy.role}
 						{item.submittedAt ? (
 							<>
 								, <RelativeTime date={item.submittedAt} />

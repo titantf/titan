@@ -313,6 +313,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "unreadNotifications", "Unread Inbox", 5, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "roundNotifications", "Round/Wave End Summary", 5, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "contractSummary", "Contract Summary", 5, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "campaignNotifications", "Others' Campaign Contracts", 5, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "waveNotifications", "Current Wave", 5, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "levelUpNotifications", "Level Up", 5, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 73, 4, "", 0 },
 	{ "tankNotifications", "Tank Health", 5, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },

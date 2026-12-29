@@ -139,7 +139,7 @@ describe("in-game bans", () => {
 
 	test("sm_addban leaves no local ban behind a website ban", () => {
 		expect(fn(bans, "public Action OnBanIdentity(")).toContain(
-			'"titan", identity, false, true);'
+			'"titan", identity, false, true)'
 		);
 		expect(fn(bans, "public void Bans_OnBanResult(")).toContain(
 			"RemoveBan(fallback, BANFLAG_AUTHID, BAN_FALLBACK_COMMAND, actor);"

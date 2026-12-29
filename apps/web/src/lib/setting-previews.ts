@@ -167,6 +167,7 @@ export const SETTING_PREVIEWS: Readonly<Record<string, PreviewDrawing>> = {
 	tradeChat: "chatLine",
 	voiceChat: "chatLine",
 	// Game, Notifications
+	campaignNotifications: "notice",
 	connectNotifications: "notice",
 	contractSummary: "roundSummary",
 	itemNotifications: "notice",

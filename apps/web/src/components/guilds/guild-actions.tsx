@@ -173,7 +173,7 @@ function JoinButtons({ detail }: { detail: Detail }) {
 	);
 }
 
-/** Header buttons of a guild page; what shows follows the viewer's rank. */
+/** Header buttons of a guild page; what shows follows the viewer's rank and role. */
 export function GuildActions({ detail }: { detail: Detail }) {
 	const router = useRouter();
 	const { guild, viewer } = detail;
@@ -198,7 +198,7 @@ export function GuildActions({ detail }: { detail: Detail }) {
 	if (guildCan(viewer.rank, "invite")) {
 		buttons.push(<InviteDialog key="invite" tag={tag} />);
 	}
-	if (guildCan(viewer.rank, "edit")) {
+	if (guildCan(viewer.rank, "edit") || viewer.staff.manage) {
 		buttons.push(<SettingsDialog detail={detail} key="settings" />);
 	}
 	if (guildCan(viewer.rank, "leave")) {

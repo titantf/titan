@@ -500,6 +500,21 @@ Payload:
             }
           ]
         },
+        "campaignNotifications": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "challengeNotifications": {
           "anyOf": [
             {
@@ -2195,6 +2210,9 @@ Hot paths: none
     "bunnyHop": {
       "type": "boolean"
     },
+    "campaignNotifications": {
+      "type": "boolean"
+    },
     "challengeNotifications": {
       "type": "boolean"
     },
@@ -2578,6 +2596,7 @@ Hot paths: none
     "botChat",
     "buildingHats",
     "bunnyHop",
+    "campaignNotifications",
     "challengeNotifications",
     "chatBubbles",
     "chatPrefix",

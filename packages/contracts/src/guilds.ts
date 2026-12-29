@@ -232,7 +232,7 @@ export const guildDetailSchema = z.object({
 		owner: guildPlayerSchema.nullable(),
 	}),
 	members: z.array(guildMemberSchema),
-	/** Open invites and requests; null unless the viewer is an officer or the owner. */
+	/** Open invites and requests; null unless the viewer is an officer, the owner or root. */
 	pending: z
 		.object({
 			invites: z.array(guildPendingSchema),
@@ -249,8 +249,12 @@ export const guildDetailSchema = z.object({
 		/** The viewer's rank here; null when not a member. */
 		rank: rankEnum.nullable(),
 		signedIn: z.boolean(),
-		/** Staff tools: rename (mod) and disband (admin). */
-		staff: z.object({ disband: z.boolean(), rename: z.boolean() }),
+		/** Staff tools: rename (mod), disband (admin) and `manage`, the owner's tools for root in a guild of somebody else. */
+		staff: z.object({
+			disband: z.boolean(),
+			manage: z.boolean(),
+			rename: z.boolean(),
+		}),
 		/** The signed-in viewer's user id (marks "you" on the HQ); null signed out. */
 		userId: z.string().nullable(),
 	}),

@@ -274,7 +274,7 @@ export function BugReportList() {
 				<SearchField
 					label="Search bug reports"
 					onChange={setSearch}
-					placeholder="Subject, category or #number"
+					placeholder="Subject or #number"
 					value={search}
 				/>
 				<PhoneFilters {...controls} />

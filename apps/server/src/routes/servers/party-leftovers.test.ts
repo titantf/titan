@@ -204,6 +204,38 @@ test("a party that outgrew what it plays can still change who may join", async (
 	expect(party?.joinMode).toBe("invite");
 });
 
+test("eight in a party for six: who may join can change, a mission cannot be picked (#4945)", async () => {
+	const { code } = await start();
+	const more = await Promise.all(Array.from({ length: 5 }, () => makeUser()));
+	for (const user of [friend, other, ...more]) {
+		// biome-ignore lint/performance/noAwaitInLoops: one after the other
+		await ok("/join", user, { code });
+	}
+	await PartyModel.updateOne(
+		{ "members.steamId": leader.steamId },
+		{ $set: { size: 6 } }
+	);
+	const { party } = await ok("/settings", leader, { joinMode: "ask" });
+	expect(party?.joinMode).toBe("ask");
+	expect(party?.members).toHaveLength(8);
+	const { _id } = await GameServerModel.create({
+		address: "203.0.113.13:29500",
+		tags: ["mvm"],
+	});
+	await seedLive(_id, {
+		hostname: "[SG] Mann vs. Machine #1",
+		map: "mvm_decoy",
+		mission: "advanced2",
+		slots: 10,
+	});
+	clearCache();
+	const refused = await post("/settings", leader, {
+		target: "mission:mvm_decoy/mvm_decoy_advanced2",
+	});
+	expect(refused.status).toBe(409);
+	expect(await codeOf(refused)).toBe("PARTY_TOO_BIG");
+});
+
 test("a removed member's invites open nothing any more", async () => {
 	const { code, id } = await start({ joinMode: "invite" });
 	await ok("/join", friend, { code });

@@ -16,6 +16,7 @@ import { promiseCache } from "./cache";
 import { createClipLibrary } from "./clips";
 import { createFirstDraws } from "./first-draws";
 import { runInSlices } from "./idle";
+import { createMapBacks, type MapBacks } from "./map-backs";
 import { createMapSet, type MapSet } from "./map-set";
 import { fetchMaps, type MapInfo, mapUrl } from "./maps";
 import { paintItem, tameMetal } from "./materials";
@@ -114,7 +115,12 @@ function placeKey(where: PlayPlace, at: At): string {
 
 export async function createPlayStage(
 	canvas: HTMLCanvasElement,
-	options: { assetBase?: string; fov?: number } = {}
+	options: {
+		assetBase?: string;
+		fov?: number;
+		/** The camera goes high over the map (map-backs.ts). */
+		fromAbove?: boolean;
+	} = {}
 ): Promise<PlayStage> {
 	const core = await createStageCore(canvas, options.fov ?? 32, {
 		assetBase: options.assetBase,
@@ -138,6 +144,7 @@ export async function createPlayStage(
 	let pending: { key: string; work: Promise<string | null> } | null = null;
 	const warmed = new Set<string>();
 	const firstDraws = createFirstDraws(THREE, scene);
+	const mapBacks = new WeakMap<Three.Group, MapBacks>();
 	const blob = shadowTexture(THREE);
 	const tickers = new Set<{ tick: (dt: number) => void }>();
 	const props = promiseCache((model) => core.load(itemModelUrl(base, model)));
@@ -199,6 +206,17 @@ export async function createPlayStage(
 			if (under && !sheet.water) {
 				sheet.mesh.visible = false;
 			}
+		}
+	}
+
+	/** Stands the backs of a hidden map's walls, in idle time. */
+	async function standBacks(map: Three.Group) {
+		const [root] = map.children;
+		if (options.fromAbove && root) {
+			const backs = createMapBacks(THREE, root);
+			const budget = mapSets[live].group ? undefined : FIRST_BAKE_MS;
+			await runInSlices(backs.jobs, undefined, budget);
+			mapBacks.set(map, backs);
 		}
 	}
 
@@ -316,7 +334,11 @@ export async function createPlayStage(
 			group.position.add(new THREE.Vector3(...at));
 			group.updateMatrixWorld(true);
 			calmWater(group);
-			await warmUp(set);
+			await standBacks(group);
+			// Not when another map took its place meanwhile: this one is freed.
+			if (set.group === group) {
+				await warmUp(set);
+			}
 		}
 		return problem;
 	}
@@ -444,6 +466,10 @@ export async function createPlayStage(
 		frame(dt) {
 			for (const ticker of tickers) {
 				ticker.tick(dt);
+			}
+			const { group } = mapSets[live];
+			if (group) {
+				mapBacks.get(group)?.follow(camera.position);
 			}
 			const drawn = firstDraws.next();
 			renderer.render(scene, camera);

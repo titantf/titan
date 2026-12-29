@@ -31,6 +31,8 @@ export interface OpenRun {
 	file: string;
 	id: number;
 	jobs: TrialJob[];
+	/** The workflow file the run started with, when that one had a fixed line. */
+	workflow?: string;
 }
 
 export interface Ask {
@@ -52,6 +54,15 @@ export const inLines = (workflow: string): boolean =>
 	workflow.includes(CHOOSES) || IN_LINE.test(workflow);
 
 /**
+ * True for a run from before its workflow chose a line: its open job shows none. Counted
+ * as "no line yet", two long tests waited 2 and 4 hours in a line that looked empty (#2980).
+ */
+export const isOlder = (workflow: string, jobs: TrialJob[]): boolean =>
+	asksFor(workflow) !== undefined &&
+	!jobs.some(({ name }) => name.endsWith("Choose")) &&
+	jobs.some(({ name, status }) => status !== "completed" && !NAMED.test(name));
+
+/**
  * The lines for the jobs of run `own`. A push starts several tests at once, which do
  * not see each other's choice yet: all give the older runs their lines first, by number.
  */
@@ -65,7 +76,7 @@ export function chooseServerLines(
 		work.set(line, (work.get(line) ?? 0) + share);
 	const undecided: OpenRun[] = [];
 	for (const run of runs) {
-		const workflow = workflows.get(run.file) ?? "";
+		const workflow = run.workflow ?? workflows.get(run.file) ?? "";
 		const fixed = asksFor(workflow) ? undefined : FIXED.exec(workflow)?.[1];
 		const lines = run.jobs.map(({ name }) => NAMED.exec(name)?.[1] ?? fixed);
 		if (run.id === own) {
@@ -99,11 +110,27 @@ export function chooseServerLines(
 	return take(ask);
 }
 
+/** A workflow file as it was at a commit; undefined when GitHub does not give it. */
+async function workflowAt(
+	file: string,
+	commit: string
+): Promise<string | undefined> {
+	try {
+		// `api` starts in the repository's actions/.
+		const { content } = await api<{ content: string }>(
+			`../contents/${FOLDER}/${file}?ref=${commit}`
+		);
+		return Buffer.from(content, "base64").toString();
+	} catch (error) {
+		console.error(`::warning::line of an older ${file} not known: ${error}`);
+	}
+}
+
 /** The runs that have not ended of the workflows in these lines, with their jobs. */
 async function openRuns(workflows: Map<string, string>): Promise<OpenRun[]> {
 	const lists = await Promise.all(
 		OPEN.map((status) =>
-			api<{ workflow_runs: { id: number; path: string }[] }>(
+			api<{ workflow_runs: { head_sha: string; id: number; path: string }[] }>(
 				`runs?status=${status}&per_page=100`
 			)
 		)
@@ -112,17 +139,23 @@ async function openRuns(workflows: Map<string, string>): Promise<OpenRun[]> {
 	const files = new Map(
 		lists
 			.flatMap((list) => list.workflow_runs)
-			.map(({ id, path }) => [id, path.split("/").at(-1)?.split("@")[0] ?? ""])
+			.map(({ head_sha, id, path }) => [
+				id,
+				{ commit: head_sha, file: path.split("/").at(-1)?.split("@")[0] ?? "" },
+			])
 	);
 	return Promise.all(
 		[...files]
-			.filter(([, file]) => inLines(workflows.get(file) ?? ""))
-			.map(async ([id, file]) => ({
-				file,
-				id,
-				jobs: (await api<{ jobs: TrialJob[] }>(`runs/${id}/jobs?per_page=100`))
-					.jobs,
-			}))
+			.filter(([, { file }]) => inLines(workflows.get(file) ?? ""))
+			.map(async ([id, { commit, file }]) => {
+				const { jobs } = await api<{ jobs: TrialJob[] }>(
+					`runs/${id}/jobs?per_page=100`
+				);
+				const workflow = isOlder(workflows.get(file) ?? "", jobs)
+					? await workflowAt(file, commit)
+					: undefined;
+				return { file, id, jobs, workflow };
+			})
 	);
 }
 

@@ -12,6 +12,7 @@ import { PlayerRole } from "@/components/player/player-level";
 import { ReadFlairName } from "@/components/player/read-flair-name";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
+import { RootAccessBar } from "@/components/site/root-access-bar";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { apiGetForPage } from "@/lib/api";
 
@@ -58,8 +59,9 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 
 /**
  * /guilds/[tag]/manage: the guild's members with rank tools, open invites and
- * requests (officers, owner), settings, leave and disband, staff tools. The
- * guild HQ itself is /guilds/[tag].
+ * requests (officers, owner), settings, leave and disband, staff tools. Root
+ * has the owner's tools in every guild (#5077). The guild HQ itself is
+ * /guilds/[tag].
  */
 export default async function GuildManagePage({ params }: Props) {
 	const detail = await load((await params).tag);
@@ -73,6 +75,9 @@ export default async function GuildManagePage({ params }: Props) {
 				>
 					Guild HQ
 				</BackLink>
+				{detail.viewer.staff.manage && guild.owner ? (
+					<RootAccessBar owner={guild.owner} />
+				) : null}
 				<header className="flex flex-wrap items-end justify-between gap-4">
 					<div className="flex min-w-0 items-start gap-4">
 						<GuildEmblem

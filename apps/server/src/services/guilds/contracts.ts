@@ -23,6 +23,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import type { OwnerPageViewer } from "../../lib/owner-or-root";
 import { loadUserCards } from "../core/user-cards";
 import {
 	contractInfos,
@@ -47,10 +48,10 @@ import {
 	type ObjectId,
 	oid,
 	opts,
-	requireMember,
 	requireRank,
 	type Session,
 } from "./guards";
+import { requireReader } from "./root-access";
 
 /** Contracts the pool lists at most (the staff pool is small; a safe bound). */
 const POOL_MAX = 200;
@@ -125,21 +126,21 @@ async function runningPicks(
 	}));
 }
 
-/** GET /:tag/contracts: this week's picks and bars (members only). */
+/** GET /:tag/contracts: this week's picks and bars (members, and root). */
 export async function guildContractWeek(
 	tag: string,
-	viewerId: string,
+	viewer: OwnerPageViewer,
 	nowMs = Date.now()
 ): Promise<GuildContractWeekDto> {
 	const guild = await loadGuildByTag(tag);
 	const start = weekStart(nowMs);
-	const [member, week] = await Promise.all([
-		requireMember(guild, viewerId),
+	const [rank, week] = await Promise.all([
+		requireReader(guild, viewer),
 		weekRow(guild._id, start),
 	]);
 	return {
-		canManage: guildCan(member.rank, "contracts"),
-		contracts: week ? await runningPicks(week, viewerId, nowMs) : [],
+		canManage: guildCan(rank, "contracts"),
+		contracts: week ? await runningPicks(week, viewer.id, nowMs) : [],
 		picksMax: GUILD_WEEK_PICKS_MAX,
 		weekEnd: iso(start + WEEK_MS),
 		weekStart: iso(start),
@@ -298,7 +299,7 @@ export async function pickGuildContract(
 			session
 		);
 	});
-	return await guildContractWeek(tag, actor.id, nowMs);
+	return await guildContractWeek(tag, actor, nowMs);
 }
 
 /** PUT /:tag/contracts/:contractId/pin: pin or unpin a pick (officer, owner). */
@@ -334,5 +335,5 @@ export async function pinGuildContract(
 			opts(session)
 		);
 	});
-	return await guildContractWeek(tag, actor.id, nowMs);
+	return await guildContractWeek(tag, actor, nowMs);
 }

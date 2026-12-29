@@ -77,12 +77,15 @@ export const SUPERCHARGE_TIERS = [
 
 /**
  * XP rewards granted without boosts (legacy `bIgnoreBoost = true`), the
- * Auto seed extra, which is a share of the base XP by itself (#1691), and
- * breakthroughs, which pay the XP they name (#150).
+ * Auto seed extra, which is a share of the base XP by itself (#1691),
+ * breakthroughs, which pay the XP they name (#150), and the goals and set
+ * bonuses of campaigns ("challenge"), where boosts made one goal pay hundreds
+ * of levels (#5085).
  */
 export const UNBOOSTED_REASONS = new Set([
 	"autoSeed",
 	"breakthrough",
+	"challenge",
 	"loot:xpVial",
 	"loot:faucet",
 ]);
