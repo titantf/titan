@@ -3,7 +3,7 @@
 // its tier only and the join date its day; nothing of the account (ids,
 // email, amounts) is in the answer; a private profile answers only its owner;
 // commits count only while the player shows their GitHub account (#489).
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 
 import {
 	clearTestDatabase,
@@ -172,6 +172,47 @@ describe("GET /api/medals/players/:steamId", () => {
 		const unlink = await changeGitHub("DELETE", cookie);
 		expect(await unlink.json()).toEqual({ removed: true });
 		expect(await commits(path)).toBe(0);
+	});
+
+	test("the roster and the GitHub account are read once each (#4616)", async () => {
+		const player = await makeUser(env, "user", "medals-reads");
+		const now = new Date();
+		await AccountModel.collection.insertOne({
+			accountId: "gh-medals-reads",
+			contributions: [{ commits: 4, repo: "titantf/titan" }],
+			createdAt: now,
+			providerId: "github",
+			updatedAt: now,
+			userId: new mongoose.Types.ObjectId(player.id),
+			username: "octo-reads",
+		});
+		await LegacyVeteranModel.create({
+			joinedAt: new Date("2018-06-03T10:20:30.000Z"),
+			legacyId: 4616,
+			steamId: player.steamId,
+		});
+		const spies = {
+			account: spyOn(AccountModel, "findOne"),
+			accounts: spyOn(AccountModel, "find"),
+			roster: spyOn(LegacyVeteranModel, "findOne"),
+		};
+		try {
+			const res = await get(`/api/medals/players/${player.steamId}`);
+			const body = playerMedalsSchema.parse(await res.json());
+			expect(body.progress.commits).toBe(4);
+			expect(body.progress.memberSince).toBe("2018-06-03T00:00:00.000Z");
+			expect(body.flair).toEqual({
+				badgeYear: 2018,
+				owned: [LEGACY_BADGE_TITAN2],
+			});
+			expect(spies.roster).toHaveBeenCalledTimes(1);
+			expect(spies.account).toHaveBeenCalledTimes(1);
+			expect(spies.accounts).not.toHaveBeenCalled();
+		} finally {
+			for (const spy of Object.values(spies)) {
+				spy.mockRestore();
+			}
+		}
 	});
 
 	test("an unknown player is 404, a malformed id 400", async () => {

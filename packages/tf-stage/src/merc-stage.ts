@@ -13,6 +13,7 @@ import type { Vec3 } from "./camera";
 import { CLASS_HEIGHTS, CLASS_YAW, ROBOT_HEIGHTS, STAGE_YAW } from "./classes";
 import { cutHead, type HeadView } from "./head-view";
 import { eyesOf } from "./killstreaks";
+import { isLeaving, untilStaying } from "./leaving";
 import { actOf } from "./merc-act";
 import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
 import { createMercCamera, FOV, FRAME_HEIGHT, roomOf } from "./merc-camera";
@@ -243,9 +244,12 @@ export async function createMercStage(
 		if (reducedMotion) {
 			return dirty || turned ? delta : null;
 		}
-		// Without him the frames are slow from loading him; a taunt was asked
-		// for, so it plays on every device.
-		if (!(pace && current) || current.reach) {
+		// Without him there is nothing that moves.
+		if (!current) {
+			return dirty ? delta : null;
+		}
+		// A taunt was asked for, so it plays on every device.
+		if (!pace || current.reach) {
 			return delta;
 		}
 		return pace.step(gap, dirty || turned || jumping !== null);
@@ -255,7 +259,7 @@ export async function createMercStage(
 	renderer.setAnimationLoop(() => {
 		const gap = clock.getDelta();
 		const delta = Math.min(gap, 0.1);
-		if (!visible || document.hidden) {
+		if (!visible || document.hidden || isLeaving()) {
 			return;
 		}
 		const yaw = turner.step(delta);
@@ -351,6 +355,7 @@ export async function createMercStage(
 				spec,
 				pose
 			);
+			await untilStaying();
 			if (!live()) {
 				return false;
 			}

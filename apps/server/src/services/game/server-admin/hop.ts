@@ -61,6 +61,7 @@ export function toHopServer(view: ServerView, callerId: string): HopServer {
 		players,
 		region: view.region,
 		regionName: REGION_TITLES[view.region] ?? view.region,
+		reserved: state?.reserved ?? 0,
 		slots,
 	};
 }

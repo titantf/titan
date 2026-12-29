@@ -214,7 +214,7 @@ CREATE TABLE IF NOT EXISTS dead_letter (            -- rejected/expired/dropped 
   seq INTEGER PRIMARY KEY, type TEXT, steamid TEXT, payload TEXT, status TEXT, code TEXT, at INTEGER
 );
 -- schema v2: ordering chains by `chain` (the steamid, or '#<type>' for server-scoped rows,
--- so a retrying heartbeat never blocks a jackpot draw; an MvM mission's end is in '#mvm.wave' with its waves); player_chain.steamid holds that key.
+-- so a retrying heartbeat never blocks a jackpot draw; an MvM mission's end and the money after a wave are in '#mvm.wave' with the waves); player_chain.steamid holds that key.
 ALTER TABLE outbox ADD COLUMN chain TEXT NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS outbox_chain ON outbox(chain, seq);
 CREATE INDEX IF NOT EXISTS outbox_chain_ready ON outbox(chain, immediate, attempts);  -- index-only ready queries
@@ -237,8 +237,8 @@ Caps and overflow:
 - `outbox` holds at most **50 000 rows**. At ~2 rows/s per busy server that is only ~7 h, so
   the cap is defended by **compaction first, then dropping**:
   1. While not `Online` (Degraded, Misconfigured, Starting) and above 10 000 rows,
-     **never-sent** rows (`attempts = 0`) are compacted every minute: all never-sent
-     `counters.delta` rows of one **session** merge into its **newest** one (deltas summed per
+     **never-sent** rows (`attempts = 0`) are compacted to 5 000, 25 a second (#4719):
+     `counters.delta` rows of one **session**, each in turn, merge into its **newest** one (deltas summed per
      key, `from` = min, `to` = max; the newest row's `occurredAt` covers every merged window,
      so the server credits the whole span). Rows that may have reached the server
      (`attempts > 0`) are never merged, because their id may already be applied. The merged
@@ -251,7 +251,7 @@ Caps and overflow:
      those remain, new emits of classes `social`, `settings` and `debug` fail fast and the
      server logs `LogError` once per minute.
   3. Every drop relinks the per-player chain in the same SQLite transaction
-     (`UPDATE outbox SET prev_seq = :dropped.prev_seq WHERE prev_seq = :dropped.seq`), copies
+     (`UPDATE outbox SET prev_seq = ? WHERE chain = ? AND prev_seq = ?`, by the index), copies
      the row to `dead_letter` and fires `TitanAPI_OnEventResult(..., TitanEvent_Dropped)`.
 - With time rewards derived from `playtime:*` counters (§6) there is no `economy.tick` and
   no `playtime.tick` event any more, so the row rate is dominated by one `counters.delta` per
@@ -295,7 +295,7 @@ applies an in-game effect (consumable, purchase, casino animation) does so from
 `TitanAPI_OnEventResult`, using only data in the event's `result` (which carries everything
 needed: `itemRef`, slot, outcome). If the player is no longer in the same session when an
 `applied` consume arrives, the plugin emits `store.consume.undelivered {consumeEventId}` and
-the server refunds once (§13).
+the server refunds once (§13). A use that is not finished is also in a file (`data/titan-consumables-open-<port>.txt`): after a crash or restart it is refunded when the player is back.
 
 ### 4.3 Sync worker
 
@@ -817,7 +817,7 @@ Presence is keyed by the **connection-scoped session**, not by time windows alon
     it (`endedAt = max(endedAt, occurredAt)`, `lastSeenAt` refreshed), unless another
     session of the same player started on another server before `occurredAt`
     (→ `rejected NOT_PRESENT`). Replays after a partition, an outage or hibernation
-    therefore still apply;
+    therefore still apply. An event at most 2 min old **opens the session again** (`endedAt: null`), unless a later session exists: the player never left and still needs revs;
   - unknown `sessionId` and the event is fresh (< 5 min) → `retry NOT_PRESENT` (the chain
     normally prevents this); otherwise `rejected NOT_PRESENT`.
 - Events that name **another** player (bounty target, duel opponent, mission winners, ban
@@ -987,7 +987,7 @@ sections). Headers: `If-None-Match`.
   change through an event.
 - The route loads every requested section in parallel with a 2 s timeout each; a failing one
   is `{ "error": "UNAVAILABLE" }`. The plugin **never** overwrites a good cached section with
-  an error stub; it keeps the cached copy and asks for that section again after about 20 s, then 40, 80 and at most 160 s (`titan-api/missing.sp`; only while the breaker is closed). A request with missing or slow (500 ms) sections, `/bootstrap` too, has one line in the log with each name, time and reason (`services/game/core/section-times.ts`).
+  an error stub; it keeps the cached copy and asks for that section again after about 20 s, then 40, 80 and at most 160 s (`titan-api/missing.sp`; only while the breaker is closed). A snapshot request that failed as a whole (timeout, network error, 5xx) is sent again after about 5 s, then 10, 20, 40, 80 and at most 160 s (`titan-api/fetch_retry.sp`). A request with missing or slow (500 ms) sections, `/bootstrap` too, has one line in the log with each name, time and reason (`services/game/core/section-times.ts`).
 - **Visibility.** Sections marked `private` (`wallet`, `inventory`, `settings`, `roles`,
   `bans`, `quests`, `challenges`, `contracts`, `bounty`) are returned only to servers that
   may read private data (official, or with the `value` capability — never community, whose
@@ -1003,7 +1003,7 @@ sections). Headers: `If-None-Match`.
   the older rev and is refetched. `players:revs` lists every readable section (`ZERO_REV`
   when it never changed), so a section the plugin never received is always fetched.
 - Rate limit: 600 requests/min per server.
-- The plugin caches each section in SQLite `snapshot_cache` together with its rev. One snapshot GET runs per player: a `TitanAPI_RefreshPlayer` asked meanwhile runs right after it, also after a 304. A 304 counts only while the plugin still holds the complete live answer it stands for; otherwise (a map change freed it) it fetches everything again.
+- The plugin caches each section in SQLite `snapshot_cache` together with its rev. An answer is compared with the values in memory, and only changed ones are written; the file is read at the join, and again only after a save failed or for a player without that first read (`snapshot_save.sp`, #2834). One snapshot GET runs per player: a `TitanAPI_RefreshPlayer` asked meanwhile runs right after it, also after a 304. A 304 counts only while the plugin still holds the complete live answer it stands for; otherwise (a map change freed it) it fetches everything again.
 
 ### 7.2 Invalidation (hot values and revs)
 
@@ -1657,6 +1657,7 @@ These field names are the **cross-domain contract**. Other plugins read them by 
 | `profile` | foundation | public | `steamId, userId, name, country, score, level, levelProgress, rebirth{count, boost, lifetimeLevel, spentXp}, joinedAt, siteRole, description, plus{active, expiresAt}, username` |
 | `settings` | foundation | private | every `Profile.gameSettings` key (camelCase, as in `core.ts`), incl. `autoConvert` |
 | `social` | players-chat | public | `unreadNotifications, creator{youtube, twitch}, weeklyHours, discordInvited, guildInvites, contentInstalled, rank{global, national}` (rank cached 10 min server-side) |
+| `party` | players-chat | private | `here[]` (SteamID64 of the other members of the player's party on the calling server, official servers only, for the team on join, #4954) |
 | `wallet` | economy | private | `credits` (cents), `gems, luckycoins` |
 | `stats` | economy | public | `kills, assists, deaths, robotKills, robotAssists, robotDeaths, roundsWon, questsCompleted` |
 | `limits` | economy | private | `missionXpLeft` (base milli-XP of finished missions still paid today, UTC), `resetsAt` (next UTC midnight, unix seconds) (#2943) |
@@ -1681,8 +1682,7 @@ These field names are the **cross-domain contract**. Other plugins read them by 
 
 Hot paths (§7.2) that handlers may patch without a rev bump: `profile.score`, `profile.level`,
 `profile.levelProgress`, `wallet.*`, `stats.*`, `quests.items.<i>.progress`,
-`challenges.items.<i>.progress`, `contracts.active.score`, `contracts.active.tasks.<i>.progress`,
-`community.contribution`, `community.overtimePoints`, `community.weekId`, `social.weeklyHours`, `bounty.openCents`, `limits.*`.
+`challenges.items.<i>.progress`, `contracts.active.score`, `contracts.active.tasks.<i>.progress`, `community.contribution`, `community.overtimePoints`, `community.weekId`, `social.weeklyHours`, `bounty.openCents`, `limits.*`.
 
 Server sections (bootstrap):
 
@@ -1816,7 +1816,7 @@ is in brackets where it is not obvious.
     into `admin.ban` so both stay in sync.
 - **presentation-gamemodes**
   - events: `cosmetics.set`, `plus.set`, `plus.lostTrails.copy`, `dodgeball.kill`,
-    `dodgeball.speed`, `mvm.wave {sessionKey, popfile, map, wave, players[stats]}`,
+    `dodgeball.speed`, `mvm.wave {sessionKey, popfile, map, wave, players[stats]}`, `mvm.wave.cash {sessionKey, wave, startTick, players[{steamId, cash}]}` (money picked up after a won wave, added to its `NovusWave` rows, #4723),
     `mvm.mission.complete {…, creditsAcquired, creditsDropped}` (→ `NovusSession`/`NovusWave`/`NovusMissionCompletion`; both also send the mission's robots as `load`, the run modifiers as `mods` and `extendedUpgrades` while the extended upgrade list is on (#1640); the answers add `stars` and `times`, the mission also `creditGrade` and the paid `bonus`, #1483),
     `seasonal.boss.defeated {boss, participants[]}` [value] (boss XP computed server-side
     through the kernel instead of `Client_AddXP(…, 300.0, sBoss)`), `hunt.card.placed {placement, side, cover, near}` (imm, server-scoped: the card is out, the clues start) and `hunt.card.claim {placement}` (imm) [value]: the first player who touches a card gets its one copy (#387)
@@ -1831,7 +1831,7 @@ is in brackets where it is not obvious.
 - **maps** (map database, `titan-maps`)
   - events: `maps.loaded`, `maps.playtime`, `maps.round.end`, `maps.kills`, `maps.objective`
     [progress; only official servers' reports are counted], `maps.rate` (imm) [social],
-    `maps.rate.prompt` [settings], `maps.feedback` (imm) [social] (`!feedback`, #421)
+    `maps.rate.prompt` [settings], `maps.feedback` (imm) [social] (`!feedback`, #421); job `game-maps-fold` (every 10 min): events only insert a `MapPlayDelta` row for the numbers all players of a map share, the API adds the rows to `MapDay` and `MapEntry` about five seconds later in one short transaction (`services/maps/play-fold.ts`, #4612), and the job counts what a restart left
   - endpoints: `GET /maps/rating?map=&steamId=` (may the rating menu open for this player:
     `canRate` once they have `MAP_RATING_MIN_MINUTES` on the map, their stars and prompt
     choice, the map's average and count), `GET /maps/pool` (the server's rotation from the admin panel, read by titan-server: maps in play order, vote groups for UMC; the missions of a server are `GET /mvm/missions`, a mission file that titan keeps comes in parts from `GET /mvm/missions/file`, and once per map the server says what it plays with `POST /mvm/missions/report`, #1488; `null` = its own files; docs/game/MAP-POOL-AND-PLUGINS.md)

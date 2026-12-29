@@ -27,3 +27,7 @@ describe("forum thread page reads", () => {
 		expect(page).toContain("reads.catch(() => undefined)");
 	});
 });
+
+test("a deleted thread, which still answers, stays out of search", () => {
+	expect(page).toContain('return { ...NOINDEX, title: "Deleted thread" };');
+});

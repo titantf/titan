@@ -10,7 +10,6 @@ import type {
 	PrivateMessage,
 } from "@hype/contracts/private-messages";
 import {
-	type InfiniteData,
 	type QueryKey,
 	useInfiniteQuery,
 	useMutation,
@@ -24,6 +23,8 @@ import { api } from "@/lib/api-client";
 import { MESSAGES_KEY, NEWS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { tellHere } from "@/lib/told-here";
+
+import { type Emotes, type MessagePage, showSent } from "./sent-message";
 
 export type InboxPage = ConversationPage<AuthorSummary>;
 export type InboxRow = InboxPage["items"][number];
@@ -72,41 +73,10 @@ export function useConversation(steamId: string, initial?: ConversationView) {
 	});
 }
 
-type Emotes = Record<string, string>;
-
 /** The emote images of every loaded page. */
 export const emotesOf = (
 	pages: readonly { emotes: Emotes }[] | undefined
 ): Emotes => Object.assign({}, ...(pages ?? []).map((page) => page.emotes));
-
-/** A page of any conversation, newest message first. */
-interface MessagePage<Message> {
-	emotes: Emotes;
-	items: Message[];
-}
-
-/** Puts a sent message at the end of the open conversation. */
-export function withMessage<
-	Message extends { id: string },
-	Page extends MessagePage<Message>,
->(
-	data: InfiniteData<Page, number | undefined> | undefined,
-	sent: Message & { emotes: Emotes }
-): InfiniteData<Page, number | undefined> | undefined {
-	const [newest, ...older] = data?.pages ?? [];
-	// The live refresh can be faster than the answer to the send.
-	if (!(data && newest) || newest.items.some(({ id }) => id === sent.id)) {
-		return data;
-	}
-	const items: Message[] = [sent, ...newest.items];
-	return {
-		...data,
-		pages: [
-			{ ...newest, emotes: { ...newest.emotes, ...sent.emotes }, items },
-			...older,
-		],
-	};
-}
 
 /** One attempt at sending a message. */
 export interface SendInput {
@@ -147,15 +117,8 @@ export function useSendTo<
 			// A block or a changed setting: the page then says so.
 			queryClient.invalidateQueries({ queryKey });
 		},
-		onSuccess: async (sent) => {
-			// A refresh that is under way was asked for before this message.
-			await queryClient.cancelQueries({ queryKey });
-			queryClient.setQueryData<InfiniteData<Page, number | undefined>>(
-				queryKey,
-				(data) => withMessage<Message, Page>(data, sent)
-			);
-			queryClient.invalidateQueries({ queryKey: listKey });
-		},
+		onSuccess: (sent) =>
+			showSent<Message, Page>(queryClient, { listKey, queryKey }, sent),
 	});
 }
 

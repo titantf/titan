@@ -43,8 +43,10 @@ const EXTERNAL_COMMANDS: Record<string, string> = {
 	dp: "old Novus HUD command, documented as gone",
 	farmshop: "Idle server (game/server/plugins/achievement_strange.sp)",
 	farmspot: "Idle server (game/server/plugins/achievement_strange.sp)",
+	fr: "!freerun (game/server/plugins/freerun.sp)",
 	freerun: "Deathrun maps only (game/server/plugins/freerun.sp)",
 	glow: "rainbowglow.smx, without source (titan-cosmetics/glow.sp listens to it)",
+	hide: "Trails Chroma (titan-effects/hidetrails.sp listens to it)",
 	hudpos: "old Novus HUD command, documented as gone",
 	nominate: "Ultimate Mapchooser (compile-umc.sh)",
 	pets: "Pets (pets_tf2, game/vendor/plugins.json)",
@@ -202,9 +204,9 @@ describe("hand-written docs name only registered commands", () => {
 		expect(manual).not.toContain("`sm_hud` | `[0");
 	});
 
-	test("!freerun is attributed to the deathrun plugin", () => {
+	test("!freerun is listed as a Deathrun command", () => {
 		expect(registered.has("sm_freerun")).toBe(false);
-		expect(manual).toContain("Comes from the deathrun gamemode plugin");
+		expect(manual).toContain("`!freerun` (or `!fr`): On Deathrun maps");
 	});
 });
 

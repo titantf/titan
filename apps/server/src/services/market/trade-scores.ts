@@ -30,6 +30,10 @@ export async function ratingSums(
 	const raters = await TradeRatingModel.distinct("raterId", match).session(
 		session ?? null
 	);
+	// Most players were never rated: nothing to look up or add.
+	if (raters.length === 0) {
+		return [];
+	}
 	const blocked = await transferBlocked(
 		raters.map((userId) => ({ userId })),
 		new Date(),

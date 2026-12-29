@@ -5,7 +5,9 @@
 //
 // Safe to repeat: the request names the rebirth count the player saw. Only one
 // confirm can start from a count (conditional update, and the unique index of
-// the history), and a repeat answers with that confirm's result.
+// the history), and a repeat answers with that confirm's result. The player
+// says how many (#4587): never more than asked, and more than the XP pays for
+// is refused as a whole.
 //
 // The game hears of it within seconds: a confirm in game (`economy.rebirth`)
 // answers with the `profile.*` hot values and the `economy.rebirth` notice; a
@@ -14,6 +16,7 @@
 import {
 	REBIRTH_CHEST_TIER,
 	REBIRTH_HISTORY_MAX,
+	type RebirthInput,
 	type RebirthRecord,
 	type RebirthResult,
 	type RebirthStatus,
@@ -127,7 +130,7 @@ async function tellGame(
 /** The confirm itself, inside the transaction of a site action or game event. */
 async function applyRebirth(
 	ctx: EventCtx,
-	from: number,
+	{ count: times = 1, from }: RebirthInput,
 	rowId: mongoose.Types.ObjectId
 ): Promise<RebirthRecord> {
 	const { profile, session, userId } = ctx;
@@ -147,11 +150,17 @@ async function applyRebirth(
 				);
 	}
 	const { level } = shownLevel(profile);
-	const plan = planRebirth(count, shownXp(profile));
+	const plan = planRebirth(count, shownXp(profile), times);
 	if (!plan) {
 		return ctx.reject(
 			"LEVEL_TOO_LOW",
 			`Rebirth ${count + 1} needs level ${nextRebirth(count).level}. You are level ${level}.`
+		);
+	}
+	if (plan.chests < times) {
+		return ctx.reject(
+			"REBIRTH_CHANGED",
+			`Your XP pays for ${plan.chests === 1 ? "1 rebirth" : `${plan.chests} rebirths`}, not ${times}. Nothing changed.`
 		);
 	}
 	const row: RebirthDoc = {
@@ -223,9 +232,9 @@ async function applyRebirth(
  */
 export async function rebirthInGame(
 	ctx: EventCtx,
-	from: number
+	input: RebirthInput
 ): Promise<GameRebirthResult> {
-	const record = await applyRebirth(ctx, from, new mongoose.Types.ObjectId());
+	const record = await applyRebirth(ctx, input, new mongoose.Types.ObjectId());
 	return {
 		at: Math.floor(Date.parse(record.at) / 1000),
 		boostPct: rebirthBoostPct(record.to),
@@ -238,10 +247,11 @@ export async function rebirthInGame(
 	};
 }
 
-/** `POST /api/me/rebirth`: every rebirth the player's XP pays for. */
+/** `POST /api/me/rebirth`: `count` rebirths, 1 when the caller names no number. */
 export async function confirmRebirth(
 	userId: string,
 	from: number,
+	count = 1,
 	now = new Date()
 ): Promise<RebirthResult> {
 	const rowId = new mongoose.Types.ObjectId();
@@ -252,7 +262,7 @@ export async function confirmRebirth(
 			type: "site.rebirth",
 			userId,
 		},
-		(ctx) => applyRebirth(ctx, from, rowId)
+		(ctx) => applyRebirth(ctx, { count, from }, rowId)
 	);
 	return { rebirth, status: await rebirthStatus(userId) };
 }

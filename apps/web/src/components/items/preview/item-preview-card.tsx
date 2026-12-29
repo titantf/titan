@@ -6,6 +6,7 @@
 // own description, and how it looks or sounds in game (the compact
 // ItemPreview, the same choice as the dialogs make). Fields the place
 // showing the item did not have are read from the item catalog.
+import type { ItemPlaces } from "@hype/contracts/item-places";
 import { quoted } from "@hype/contracts/item-tags";
 import { isBrokenWear } from "@hype/contracts/weapon-wear";
 import { BookCheckIcon } from "lucide-react";
@@ -15,6 +16,7 @@ import { withCurrency } from "@/components/core/currency-amount";
 import { BrokenMark, brokenArt } from "@/components/items/broken-mark";
 import { ShinyMark } from "@/components/items/shiny-mark";
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
+import { WishButton } from "@/components/wishlist/wish-button";
 import { GiftGlyph } from "../gift-badge";
 import { InsideRow } from "../inside-row";
 import { ItemInspectButton } from "../inspect/item-inspect-button";
@@ -116,6 +118,25 @@ function CardPicture({
 	);
 }
 
+/** The heart of the wishlist; none on a copy of an item you have already. */
+function CardWish({
+	copy,
+	itemId,
+	places,
+}: {
+	copy: number | string | null | undefined;
+	itemId: string | null | undefined;
+	places: ItemPlaces | undefined;
+}) {
+	return !itemId || (copy && places?.owned) ? null : (
+		<WishButton
+			// On a phone below the drawer's handle and its close button.
+			className="dark absolute top-2 right-2 z-10 bg-[#776b5f]/35 hover:bg-[#8c7f71] max-md:top-12 max-md:size-11"
+			itemId={itemId}
+		/>
+	);
+}
+
 export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	const { filling, item } = useCatalogFill(given);
 	const waiting = useCardWait(filling, given.itemId);
@@ -139,7 +160,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			: unusualCopiesText(places.owned, places.unusual);
 	return (
 		<div
-			className="item-tip"
+			className="item-tip relative"
 			data-filling={waiting || undefined}
 			data-quality={frame["data-quality"]}
 			ref={frame.ref}
@@ -150,6 +171,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 				item={item}
 				unusual={frame["data-unusual"]}
 			/>
+			<CardWish copy={copy} itemId={placed} places={places} />
 			<p className="item-tip-name" style={{ color: previewNameInk(item) }}>
 				<ColouredText text={previewTitle(item)} />
 			</p>

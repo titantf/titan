@@ -1,6 +1,7 @@
 // A new best time of a mission is told in the chat of every other game server
 // (#1980). The server it was played on says it itself. Players who keep first
 // finishes out of the feed are not named.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { missionWithMap } from "@hype/contracts/map-names";
 import { ProfileModel } from "@hype/db";
 import { fasterText } from "@hype/game-contract";
@@ -14,6 +15,10 @@ import type { TimeField } from "./mvm-times";
 /** Names in one line; the others are counted. */
 const MOST_NAMES = 3;
 const NAME_LENGTH = 24;
+
+/** A name as its reader sees it, without colour codes, cut to fit the line. */
+export const nameInLine = (name: string | undefined): string =>
+	[...rconSafe(plainPlayerName(name))].slice(0, NAME_LENGTH).join("").trim();
 
 /** "1:02:03.456", "12:03.4" cut to what is known: a whole second has no part. */
 export function clockText(seconds: number): string {
@@ -82,9 +87,7 @@ export async function tellRecord(
 	>();
 	const names = profiles
 		.filter((player) => sharesMoment(player, "mission_done"))
-		.map((player) =>
-			[...rconSafe(player.name ?? "")].slice(0, NAME_LENGTH).join("").trim()
-		)
+		.map((player) => nameInLine(player.name))
 		.filter(Boolean);
 	const { name } = await missionNamed(field);
 	const told = missionWithMap({ map: field.map, name });

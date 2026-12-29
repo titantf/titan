@@ -192,6 +192,8 @@ let prefs: NotificationPreferences = {
 	showPrivateText: true,
 	stormReminders: false,
 	voteResults: true,
+	wishlistBack: true,
+	wishlistSale: true,
 };
 
 function viewer() {

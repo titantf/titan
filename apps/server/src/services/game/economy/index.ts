@@ -8,8 +8,8 @@
 // - snapshot sections `wallet`, `stats` (+ rev watches on Profile), `season`
 //   (+ rev watch on season_players), `limits` and the server section `boosts`.
 //
-// Time-based rewards (§6.1): subscribes to the players-chat `onPlaytime`
-// listener (that domain owns the `playtime` prefix) and converts the
+// Time-based rewards (§6.1): subscribes to the play time of players-chat with
+// `onPlaytimeCount` (that domain owns the `playtime` prefix) and converts the
 // connected seconds (`total`, AFK included, #799) into gems, lucky coins and
 // "Time Played" XP. The worn pet hears of the same seconds first (./pet-playtime,
 // #1608), so what they pay out already knows whether the player is AFK.
@@ -37,6 +37,7 @@ import {
 } from "../core/registry";
 import { registerLevelUpHook, registerXpBoostProvider } from "../core/rewards";
 import { onPlaytime } from "../players-chat";
+import { onPlaytimeCount } from "../players-chat/playtime";
 import {
 	buildBoostsSection,
 	economyXpBoost,
@@ -66,7 +67,7 @@ export {
 	startPartyPack,
 } from "./party-pack";
 export { hangPinata, unhangPinata } from "./pinata";
-export { applyPlaytimeRewards, type PlaytimeRewardSummary } from "./playtime";
+export { applyPlaytimeRewards } from "./playtime";
 
 // Daily tokens are retired (#1000): stored, but not sent to the game.
 const WALLET_FIELDS = ["credits", "gems", "luckycoins"];
@@ -94,19 +95,15 @@ export function register(): void {
 		applyBreakthrough(ctx, payload)
 	);
 	registerEvent(economyLoot, (ctx, payload) => applyLoot(ctx, payload));
-	registerEvent(economyRebirth, (ctx, payload) =>
-		rebirthInGame(ctx, payload.from)
-	);
+	registerEvent(economyRebirth, (ctx, payload) => rebirthInGame(ctx, payload));
 	// Before the rewards below: it decides whether the pet's perks count (#1608).
-	onPlaytime(countPetPlay);
+	onPlaytimeCount(countPetPlay);
 	// A chance of a pet egg, with the luck of the pet they wear (#2001).
-	onPlaytime((ctx, input) => countEggPlay(ctx, input));
+	onPlaytimeCount((ctx, input) => countEggPlay(ctx, input));
 	// The items they wear gain levels (#300).
-	onPlaytime(countItemPlay);
+	onPlaytimeCount(countItemPlay);
 	// AFK seconds count in full (#799).
-	onPlaytime(async (ctx, { total, window }) => {
-		await applyPlaytimeRewards(ctx, total, window);
-	});
+	onPlaytimeCount(applyPlaytimeRewards);
 	// Season time played (#472): red and blu seconds, spectators excluded.
 	onPlaytime(async (ctx, { team }) => {
 		await addSeasonPlaytime(ctx, team);

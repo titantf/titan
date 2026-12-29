@@ -64,7 +64,11 @@ export function CampaignSwitch({
 				<button
 					aria-expanded={open}
 					aria-haspopup="dialog"
-					aria-label={`Change campaign, now ${campaign.set.name}, ${campaign.done} of ${campaign.steps.length} steps done`}
+					aria-label={`Change campaign, now ${campaign.set.name}, ${
+						campaign.locked
+							? "locked"
+							: `${campaign.done} of ${campaign.steps.length} steps done`
+					}`}
 					className={cn(
 						// The page keeps this much at the top free of what gets the
 						// focus (globals.css): the bar stands there, so it counts as

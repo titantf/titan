@@ -200,6 +200,49 @@ describe("mvm (Novus ingestion)", () => {
 		]);
 	});
 
+	test("money picked up after a won wave is added once, to the right player, wave and try (#4723)", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A, B]);
+		const played = (n: number, startTick: number, success: boolean) => ({
+			...wave(n, success, []),
+			players: [A, B].map((steamId) => ({ cash: 100, class: 1, steamId })),
+			startTick,
+		});
+		ok(await run(sim, "mvm.wave", null, played(1, 100, true)));
+		ok(await run(sim, "mvm.wave", null, played(2, 200, false)));
+		ok(await run(sim, "mvm.wave", null, played(2, 300, true)));
+		// The answer is lost, so it is sent again. D has no row of the wave.
+		const late = {
+			players: [
+				{ cash: 30, steamId: A },
+				{ cash: 15, steamId: A },
+				{ cash: 500, steamId: D },
+			],
+			sessionKey: SESSION,
+			startTick: 300,
+			wave: 2,
+		};
+		const row = sim.emit("mvm.wave.cash", null, late);
+		await sim.flush({ dropResponse: true });
+		const again = (await sim.flush()).results.get(sim.eventId(row.seq));
+		expect(again?.status).toBe("duplicate");
+		expect(ok<{ rows: number }>(again as EventResult).rows).toBe(1);
+		// A lost try gets nothing, and neither does a game the site does not know.
+		for (const other of [{ startTick: 200 }, { sessionKey: "another-game" }]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one event after the other.
+			const none = await run(sim, "mvm.wave.cash", null, { ...late, ...other });
+			expect(ok<{ rows: number }>(none).rows).toBe(0);
+		}
+		const cashOf = async (steamId: string) =>
+			(
+				await NovusWaveModel.find({ steamId }).sort({ startTick: 1 }).lean()
+			).map(({ cash }) => cash);
+		expect(await cashOf(A)).toEqual([100, 100, 145]);
+		expect(await cashOf(B)).toEqual([100, 100, 100]);
+		expect(await cashOf(D)).toEqual([]);
+		expect(await NovusSessionModel.countDocuments({})).toBe(1);
+	});
+
 	test("a lost response is retried without duplicate rows; absent players reject the wave", async () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A]);

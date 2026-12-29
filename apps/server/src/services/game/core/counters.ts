@@ -11,11 +11,12 @@
 // neither reach back before the session nor overlap / replay. The per-key
 // allowance is cumulative per session (`perMinute × session seconds + burst −
 // already credited`), so many tiny events never multiply the burst.
-import { GamePlayerStateModel, GamePresenceModel } from "@hype/db";
+import { GamePresenceModel } from "@hype/db";
 import { catalogue, countersDelta, LIMITS } from "@hype/game-contract";
 
 import { dayLimits, MISSION_XP_KEY } from "./day-limits";
 import { refuseIdleCounters } from "./idle-server";
+import { type PlayerState, playerStateOf } from "./player-state";
 import {
 	type CounterEntryInput,
 	type CounterWindow,
@@ -84,6 +85,13 @@ export interface CreditWindow {
 	to: number;
 }
 
+/** The credit of the acting session, and what its presence row says. */
+interface SessionCredit extends CreditWindow {
+	presenceId: unknown;
+	/** When the session began; null when it is not known. */
+	startedAt: Date | null;
+}
+
 /**
  * Bound a payload window by the event time, the session start and the
  * session's credit cursor. Pure (exported for tests).
@@ -120,7 +128,7 @@ export function boundWindow(input: {
 async function loadCreditWindow(
 	ctx: EventCtx,
 	payload: { from: number; to: number }
-): Promise<CreditWindow & { presenceId: unknown }> {
+): Promise<SessionCredit> {
 	const presence = ctx.sessionId
 		? await GamePresenceModel.findOne(
 				{ installId: ctx.install.installId, sessionId: ctx.sessionId },
@@ -146,6 +154,7 @@ async function loadCreditWindow(
 		...bounded,
 		credited: { ...(presence?.credited ?? {}) },
 		presenceId: presence?._id ?? null,
+		startedAt: presence?.startedAt ?? null,
 	};
 }
 
@@ -153,12 +162,13 @@ async function loadCreditWindow(
  * Clamp deltas to the session's cumulative allowance
  * (`perMinute × session seconds + burst − credited`) and to what is left of
  * the per wall-clock-day cap (UTC day of `receivedAt`); updates the day
- * totals and the session credit in the event transaction.
+ * totals (saved with `state`) and the session credit in the event transaction.
  */
 async function clampEntries(
 	ctx: EventCtx,
 	entries: (CounterEntryInput & { prefix: string })[],
-	credit: CreditWindow & { presenceId: unknown }
+	credit: CreditWindow,
+	state: PlayerState
 ): Promise<{
 	clamped: string[];
 	ignored: string[];
@@ -166,13 +176,9 @@ async function clampEntries(
 }> {
 	const steamId = ctx.steamId as string;
 	const day = utcDay(ctx.receivedAt);
-	const state = await GamePlayerStateModel.findOne(
-		{ steamId },
-		{ daily: 1 },
-		{ session: ctx.session }
-	).lean<{ daily?: { day?: string; totals?: Record<string, number> } }>();
+	const { daily } = await state.load();
 	const totals: Record<string, number> =
-		state?.daily?.day === day ? { ...(state.daily.totals ?? {}) } : {};
+		daily.day === day ? { ...(daily.totals ?? {}) } : {};
 	const { credited } = credit;
 	const clamped: string[] = [];
 	const ignored: string[] = [];
@@ -205,14 +211,7 @@ async function clampEntries(
 			kept.push({ ...e, delta });
 		}
 	}
-	await GamePlayerStateModel.updateOne(
-		{ steamId },
-		{
-			$set: { daily: { day, totals }, userId: ctx.userId },
-			$setOnInsert: { steamId },
-		},
-		{ session: ctx.session, upsert: true }
-	);
+	state.setDaily({ day, totals });
 	// The game shows only the mission XP that is paid (#2943).
 	if (entries.some((e) => e.key === MISSION_XP_KEY)) {
 		const left = dayLimits(totals, ctx.receivedAt);
@@ -270,11 +269,22 @@ function splitEntries(counters: { delta: number; key: string }[]): {
 	return { entries, ignored };
 }
 
-/** Hand each prefix's entries to its handler (in prefix order, one transaction). */
+/**
+ * Prefixes whose handler may run while the day totals are not saved yet
+ * (#4610): `playtime` saves them itself, with what its parts counted, and
+ * `amount` uses nothing of the player's state row. All others get them saved
+ * first, because what they pay can read and write the same row.
+ */
+const STATE_CAN_WAIT: ReadonlySet<string> = new Set(["amount", "playtime"]);
+
+/**
+ * Hand each prefix's entries to its handler (in prefix order, one transaction).
+ * The player's state is saved at the end at the latest.
+ */
 async function dispatchPrefixes(
 	ctx: EventCtx,
 	kept: PrefixedEntry[],
-	window: CounterWindow
+	window: CounterWindow & { state: PlayerState }
 ): Promise<string[]> {
 	const byPrefix = new Map<string, CounterEntryInput[]>();
 	for (const e of kept) {
@@ -291,10 +301,14 @@ async function dispatchPrefixes(
 		x.localeCompare(y)
 	)) {
 		const handler = getCounterPrefixHandler(prefix);
-		// biome-ignore lint/performance/noAwaitInLoops: prefix handlers run in order in one transaction
+		if (!STATE_CAN_WAIT.has(prefix)) {
+			// biome-ignore lint/performance/noAwaitInLoops: prefix handlers run in order in one transaction
+			await window.state.save();
+		}
 		const res = handler ? await handler(ctx, list, shared) : undefined;
 		ignored.push(...(res?.ignored ?? []));
 	}
+	await window.state.save();
 	return ignored;
 }
 
@@ -306,16 +320,19 @@ export function registerCounters(): void {
 		// The window can not extend past the event's own (monotonic, §5.1)
 		// time, before the session, or over an already credited window.
 		const credit = await loadCreditWindow(ctx, payload);
+		const state = playerStateOf(ctx);
 		const {
 			clamped,
 			ignored: unknownKeys,
 			kept,
-		} = await clampEntries(ctx, allowed, credit);
+		} = await clampEntries(ctx, allowed, credit, state);
 		ignored.push(...unknownKeys);
 		ignored.push(
 			...(await dispatchPrefixes(ctx, kept, {
 				allow: allowFrom(credit),
 				from: new Date(credit.from * 1000),
+				sessionStartedAt: credit.startedAt,
+				state,
 				to: new Date(credit.to * 1000),
 			}))
 		);

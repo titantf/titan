@@ -34,3 +34,10 @@ export function listed(names: readonly string[]): string {
 		? `${names.slice(0, -1).join(", ")} and ${last}`
 		: last;
 }
+
+/** Words that already close themselves: "Welcome!", "Who is in?". */
+const CLOSED = /[.!?\u2026]["')\]]?$/;
+
+/** The words as a sentence: a full stop only where none of these stands. */
+export const sentence = (words: string): string =>
+	!words || CLOSED.test(words) ? words : `${words}.`;

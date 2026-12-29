@@ -228,12 +228,21 @@ bool RobotWeapon_IsHoldable(const char[] classname)
 }
 
 /**
- * Whether a player may pick up the weapon: alive, a human defender (RED) of the
- * robot's class. One they hold already goes to the ground for it (#1348).
+ * The team of who died is the robots' one: `humans` is the players' side (Titan_HumanTeam),
+ * RED, or BLU when Attack on Teufort has them there and the robots are on RED (#4887).
  */
-bool RobotWeapon_CanPick(int playerClass, int weaponClass, int team, bool alive, bool bot)
+bool RobotWeapon_IsRobotSide(int team, int humans)
 {
-	return alive && !bot && team == 2 && weaponClass >= 1 && weaponClass <= 9 && playerClass == weaponClass;
+	return team == (humans == 3 ? 2 : 3);
+}
+
+/**
+ * Whether a player may pick up the weapon: alive, a human on the players' side
+ * (`humans`) of the robot's class. One they hold already goes to the ground for it (#1348).
+ */
+bool RobotWeapon_CanPick(int playerClass, int weaponClass, int team, int humans, bool alive, bool bot)
+{
+	return alive && !bot && team == humans && weaponClass >= 1 && weaponClass <= 9 && playerClass == weaponClass;
 }
 
 /** Where the weapon came from, as the titan inventory names it (`items.weapon.keep`). */

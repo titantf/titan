@@ -90,8 +90,9 @@ steps, or on the community contract of the week.
 - If a server has it on and has room for you, you go there.
 - If not, an empty server changes to that map and mission. This takes about a minute, and
   the server is kept for 4 minutes once it is ready. The site connects you by itself.
-- In a [party](/docs/community/lfg) the leader presses it, and every member who is ready gets a
-  place on that server too.
+- In a [party](/docs/community/lfg) the leader presses it, and every member who is not away when
+  the server is ready gets a place there too. If the leader plays on that server already and it
+  has too few free places, the others wait in the server queue for places there.
 - If no server is free, you wait in line and get the next one. Keep the site open while you
   wait.
 - Servers where people play, or where an event starts within the hour, are never changed.
@@ -139,7 +140,7 @@ server menu. It lists the same servers as the website and updates every 15 secon
 
 | Menu | Shows |
 | --- | --- |
-| Recommended | The server you are on, then servers with free slots: the region nearest to you first (from your country), then the most players |
+| Recommended | The server you are on, then servers with free slots: the region nearest to you first (from your country), then the most players. Without Titan+, servers with only Titan+ slots left are not here |
 | By region | Servers online in each region, with their player counts |
 | By mode | Servers online for each game mode (MvM, Dodgeball, Payload and so on), nearest region first |
 | Favourites | The servers you starred on the server list |
@@ -150,7 +151,8 @@ example `[HK] MvM x1000 · Teien · 3/10`. Two servers with the same name in one
 their number (`MvM x1000 #2`). Map names drop their version tail (`Teien`, not `Teien Rc6`);
 the full name is on the next screen. **(full)** servers and the server you are on
 (**(you're here)**) cannot be picked; **(password)** servers ask for their password when you
-join. Pick a server, check the map, players and region, then choose **Join**. That screen also
+join. **(Titan+ only)** means the last free slots are kept for Titan+ members and staff: anyone else is
+sent away, usually while the map still loads. Pick a server, check the map, players and region, then choose **Join**. That screen also
 lists who is playing there with their levels, highest first; **(away)** marks AFK players, and
 **Next** shows more names on a full server.
 
@@ -238,6 +240,8 @@ A [Map Ballot](/docs/economy/inventory) cannot be used there.
   same daily limit, gems, lucky coins, farm seeds and the
   [rolls for an item, a card and a blueprint](/docs/economy/where-to-get-it#every-kind-of-item). Contracts
   and challenges for time played count too.
+- **Bowling pins count:** a pin you knock down in a [Bowling](/docs/servers/game-modes#bowling) match counts for
+  contracts, quests and challenges. It gives no XP.
 - **No loot on the map:** there are no [supply drops or chests](/docs/servers/supplies), and
   [weapons from play time](/docs/servers/robot-weapons#weapons-from-play-time-and-chests) do not drop.
 - **Party items that only give XP stay in your inventory:** the Bounty Balloon, Trivia Blitz, Medal Shower

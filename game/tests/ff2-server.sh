@@ -28,12 +28,15 @@ ff2_plugins() { # plugin sources without .sp, compiled into /tmp/plugins: first,
 }
 
 ff2_install() { # the only boss, a file of configs/freak_fortress_2: all of it into the server, as setup-addons.sh does it
-	local a d own=$ROOT/game/tf/addons/sourcemod
+	local a d x own=$ROOT/game/tf/addons/sourcemod
 	for a in metamod sourcemod tf2items; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
 	rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
 	unzip -qo /tmp/ff2/ff2.zip -d /tmp/ff2/zip
 	mkdir -p $SM/logs $SM/{configs,data}/freak_fortress_2 $TF/cfg/sourcemod
 	cp $FF2/addons/sourcemod/plugins/*.smx /tmp/ff2/{tf2utils,tf_econ_data}.smx /tmp/plugins/*.smx $SM/plugins/
+	for x in ff2r_gray_abilities ff2r_danmaku_abilities; do # corrected as on our servers (#4540, #4750)
+		python3 -I "$ROOT/game/server/dodgeball_maps.py" "$FF2/addons/sourcemod/plugins/$x.smx" "$SM/plugins/$x.smx" || die "$x is not the file dodgeball_maps.py corrects"
+	done
 	cp $FF2/addons/sourcemod/data/freak_fortress_2/maps.cfg "$own"/data/freak_fortress_2/{loadout,modifiers}.cfg $SM/data/freak_fortress_2/
 	cp $FF2/addons/sourcemod/configs/freak_fortress_2/*.cfg $SM/configs/freak_fortress_2/
 	cp "$own"/configs/freak_fortress_2/*.cfg $SM/configs/freak_fortress_2/

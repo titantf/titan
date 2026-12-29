@@ -10,14 +10,16 @@ import { PlayRewardPop } from "@/components/arcade/play-reward";
  * The 18+ rule is per game: each game of chance has a layout with ChanceGames
  * (components/age); the Arcade and the games without a stake are open to every
  * player (#1753).
- * PlayRewardPop shows what each play paid in XP (#989).
+ * PlayRewardPop shows what each play paid in XP (#989). It floats, and stands
+ * first here so that the page stays the last child: that one keeps room for the
+ * round buttons at its end (components/site/corner.css).
  */
 export default function ArcadeLayout({ children }: { children: ReactNode }) {
 	return (
 		<div className="relative">
+			<PlayRewardPop />
 			<ArcadeBack />
 			{children}
-			<PlayRewardPop />
 		</div>
 	);
 }

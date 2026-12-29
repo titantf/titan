@@ -7,8 +7,9 @@
 //      bun test src/services/game/challenges-contracts
 import { describe, expect, spyOn, test } from "bun:test";
 
-import { UserChallengeModel } from "@hype/db";
+import { ChallengeSetModel, ProfileModel, UserChallengeModel } from "@hype/db";
 
+import { stepsDuring, timesOf } from "../testing/steps";
 import {
 	A,
 	counters,
@@ -49,6 +50,45 @@ describe("challenge progress writes", () => {
 		const open = await UserChallengeModel.findById(u2).lean();
 		expect(open?.status).toBe("active");
 		expect(open?.progress).toBe(400);
+		expect(await credits(A)).toBe(500);
+	});
+
+	test("a completion waits for no other challenge and counts its pack in one read (#4611)", async () => {
+		const userId = await join(A);
+		const { set, u1, u2 } = await seedChallenges(userId, A);
+		counters(A, { [`challenge:${u2}`]: 400, [`challenge:${u1}`]: 50 });
+		const first = await stepsDuring(() => suite.sim.flush());
+		expect(timesOf(first, "user_challenges.bulkWrite")).toBe(1);
+		expect(timesOf(first, "challenges.countDocuments")).toBe(0);
+		expect((await UserChallengeModel.findById(u2).lean())?.progress).toBe(400);
+
+		// A pack without a bonus: its steps are not read for one.
+		await ChallengeSetModel.updateOne(
+			{ _id: set._id },
+			{ $set: { rewardRequirement: -1 } }
+		);
+		counters(A, { [`challenge:${u2}`]: 600 });
+		const second = await stepsDuring(() => suite.sim.flush());
+		expect((await UserChallengeModel.findById(u2).lean())?.status).toBe(
+			"completed"
+		);
+		expect(timesOf(second, "challenges.find")).toBe(
+			timesOf(first, "challenges.find") - 1
+		);
+		const profile = await ProfileModel.findOne({ steamId: A }).lean();
+		expect(profile?.gems ?? 0).toBe(0);
+	});
+
+	test("both challenges done in one report pay the pack's bonus once (#4611)", async () => {
+		const userId = await join(A);
+		const { u1, u2 } = await seedChallenges(userId, A);
+		counters(A, { [`challenge:${u1}`]: 50, [`challenge:${u2}`]: 1000 });
+		await suite.sim.flush({ duplicate: true });
+		expect(
+			await UserChallengeModel.countDocuments({ status: "completed" })
+		).toBe(2);
+		const profile = await ProfileModel.findOne({ steamId: A }).lean();
+		expect(profile?.gems).toBe(25);
 		expect(await credits(A)).toBe(500);
 	});
 });

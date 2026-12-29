@@ -147,7 +147,7 @@ static bool AfkOffer_Pick(int client, int active, HopServer best)
 	for (int i = 0; i < g_Servers.Length; i++)
 	{
 		g_Servers.GetArray(i, server, sizeof(server));
-		if (!Hop_IsJoinable(server) || !AfkOffer_IsBusier(server.players, active)
+		if (!Hop_IsJoinableFor(client, server) || !AfkOffer_IsBusier(server.players, active)
 			|| StrContains(server.name, "Idle", false) != -1)
 		{
 			continue;
@@ -220,7 +220,7 @@ public int Menu_AfkOfferHandler(Menu menu, MenuAction action, int client, int ke
 		return 0;
 	}
 	HopServer server;
-	if (!Cache_FindServer(s_sOfferId[client], server) || !Hop_IsJoinable(server))
+	if (!Cache_FindServer(s_sOfferId[client], server) || !Hop_IsJoinableFor(client, server))
 	{
 		Titan_PrintToChat(client, "That server has no free slot any more. Here are the others.");
 		FakeClientCommand(client, "sm_hop");

@@ -29,11 +29,14 @@ import {
 	dropPost,
 	FIRST_PAGE,
 	isShortRead,
+	type ListPage,
 	newestOf,
 	newsTo,
 	PROFILE_READ,
 	postsOf,
 	shownAt,
+	withNews,
+	withPosted,
 } from "./feed-posts";
 import { FeedSkeleton } from "./feed-skeleton";
 import { feedKey, TAB_SCOPE } from "./feed-tabs";
@@ -261,7 +264,7 @@ export function ActivityFeed({
 	const settled = !feed.isPlaceholderData;
 
 	// `initialData` is only set for its own scope, so data can be undefined.
-	const data = feed.data as InfiniteData<FeedPage> | undefined;
+	const data = feed.data as InfiniteData<ListPage> | undefined;
 	const [firstPage] = data?.pages ?? [];
 	const newest = newestOf(firstPage);
 	const fresh = useQuery({
@@ -278,23 +281,24 @@ export function ActivityFeed({
 		refetchIntervalInBackground: false,
 	});
 	const viewerId = useMe().data?.user.id;
-	const pending = newsTo(viewerId, fresh.data?.items);
+	const pending = newsTo(viewerId, fresh.data?.items, firstPage?.posted);
 
-	const update = (fn: (items: FeedPost[], pageIndex: number) => FeedPost[]) =>
-		queryClient.setQueryData<InfiniteData<FeedPage>>(key, (old) =>
+	const updateFirst = (fn: (page: ListPage) => ListPage) =>
+		queryClient.setQueryData<InfiniteData<ListPage>>(key, (old) =>
 			old
-				? {
-						...old,
-						pages: old.pages.map((p, i) => ({ ...p, items: fn(p.items, i) })),
-					}
+				? { ...old, pages: old.pages.map((p, i) => (i === 0 ? fn(p) : p)) }
 				: old
 		);
 
 	const showPending = () => {
-		const ids = new Set(pending.map((p) => p.id));
-		update((list, i) =>
-			i === 0 ? [...pending, ...list.filter((p) => !ids.has(p.id))] : list
-		);
+		const { data: news } = fresh;
+		if (news?.nextCursor) {
+			// More came in than one answer holds: on top of the list they would
+			// leave a gap, so the list is read again.
+			feed.refetch();
+		} else if (news) {
+			updateFirst((page) => withNews(page, news, pending));
+		}
 	};
 
 	const drop = (id: string) => dropPost(queryClient, id);
@@ -335,11 +339,7 @@ export function ActivityFeed({
 			) : null}
 			{showComposer ? (
 				<Box
-					onPosted={(post) =>
-						update((list, i) =>
-							i === 0 ? [post, ...list.filter((p) => p.id !== post.id)] : list
-						)
-					}
+					onPosted={(post) => updateFirst((page) => withPosted(page, post))}
 				/>
 			) : null}
 			<PendingPosts

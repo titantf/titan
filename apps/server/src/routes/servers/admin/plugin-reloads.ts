@@ -29,6 +29,7 @@ import { reloadStatus, sendReload } from "../../../services/servers/reload";
 
 const reloadBody = z.object({
 	cfg: z.string().max(RELOAD_CFG_MAX).default(""),
+	duringRun: z.boolean().default(false),
 	phrases: z.boolean().default(false),
 	plugin: z.string().max(200).default(""),
 	serverIds: z.array(objectId).min(1).max(RELOAD_SERVERS_MAX),
@@ -48,6 +49,7 @@ const sentResponse = z.object({
 		z.object({
 			...staffPlaceShape,
 			commandIds: z.array(z.string()),
+			held: z.boolean(),
 			id: z.string(),
 		})
 	),

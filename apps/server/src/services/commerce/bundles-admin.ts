@@ -8,6 +8,7 @@
 import {
 	type AdminBundle,
 	BUNDLE_LIMITS,
+	type BundleEdit,
 	type BundleInput,
 	type BundleItemSearch,
 } from "@hype/contracts/shop-bundles";
@@ -35,6 +36,7 @@ import {
 	shopCatalogFilter,
 } from "./items";
 import { sortBy } from "./sort";
+import type { ClientSession } from "./types";
 
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
@@ -91,7 +93,8 @@ const refuse = (code: string, message: string) =>
 
 /** The items staff asked for, checked: what a bundle may hold. */
 async function checkedItems(
-	input: BundleInput["items"]
+	input: BundleInput["items"],
+	session?: ClientSession
 ): Promise<LoadedBundle["items"]> {
 	const units = input.reduce((sum, { quantity }) => sum + quantity, 0);
 	if (units > BUNDLE_LIMITS.units) {
@@ -100,14 +103,14 @@ async function checkedItems(
 			`A bundle gives at most ${BUNDLE_LIMITS.units} copies in all`
 		);
 	}
-	const found = await Promise.all(
-		input.map(async ({ itemId, quantity }) => ({
-			item: await StoreItemModel.findOne(
-				itemRefFilter(itemId)
-			).lean<StoreItemLean>(),
-			quantity,
-		}))
-	);
+	const found: { item: StoreItemLean | null; quantity: number }[] = [];
+	for (const { itemId, quantity } of input) {
+		// biome-ignore lint/performance/noAwaitInLoops: a transaction takes one query at a time
+		const item = await StoreItemModel.findOne(itemRefFilter(itemId), null, {
+			session,
+		}).lean<StoreItemLean>();
+		found.push({ item, quantity });
+	}
 	const seen = new Set<string>();
 	return found.map(({ item, quantity }) => {
 		if (!item) {
@@ -209,6 +212,9 @@ export async function createBundle(
 	return await listAdminBundles();
 }
 
+const itemsAsSent = ({ items }: LoadedBundle): BundleInput["items"] =>
+	items.map(({ item, quantity }) => ({ itemId: String(item._id), quantity }));
+
 /** Staff sent the items the bundle has already, as the editor lists them. */
 const sameItems = (
 	input: BundleInput["items"],
@@ -223,47 +229,85 @@ const sameItems = (
 		);
 	});
 
+/** What a change does, part by part; empty when it does nothing. */
+function changesOf(
+	row: BundleRow,
+	next: Omit<BundleInput, "items">,
+	items: LoadedBundle["items"]
+): string {
+	const sameContents =
+		items.length === row.items.length &&
+		row.items.every(
+			({ itemId, quantity }, i) =>
+				String(items[i]?.item._id) === String(itemId) &&
+				items[i]?.quantity === quantity
+		);
+	return [
+		next.name === row.name ? "" : `name "${next.name}"`,
+		next.description === (row.description ?? "") ? "" : "a new description",
+		next.active === row.active ? "" : `switched ${next.active ? "on" : "off"}`,
+		next.price === row.price
+			? ""
+			: `${dollars(row.price)} → ${dollars(next.price)}`,
+		sameContents ? "" : contentsOf(items),
+	]
+		.filter(Boolean)
+		.join(", ");
+}
+
 /**
- * PUT /admin/bundles/:id. The address stays, whatever the new name. Items that
- * change are always checked and stored, also when the bundle is off.
+ * PUT /admin/bundles/:id. What is not sent stays as it is stored now, and the
+ * whole result is checked (#5052). The address stays, whatever the new name.
+ * Items that change are always checked and stored, also when the bundle is off.
  */
 export async function updateBundle(
 	actor: StaffActor,
 	id: string,
-	input: BundleInput
+	{ items: sent, ...fields }: BundleEdit
 ): Promise<AdminBundle[]> {
-	const [before] = await loadBundles({ _id: id });
-	if (!before) {
-		throw new CommerceError(404, "BUNDLE_NOT_FOUND", "No such bundle");
-	}
-	const { row } = before;
-	// Switching off must work even when an item in it can no longer be sold.
-	const keep =
-		Boolean(row.theme) || (!input.active && sameItems(input.items, before));
-	const items = keep ? before.items : await checkedItems(input.items);
-	if (input.active) {
-		assertSaves(input.price, items);
-	}
 	await withTransaction(async (session) => {
+		const [before] = await loadBundles({ _id: id }, session);
+		if (!before) {
+			throw new CommerceError(404, "BUNDLE_NOT_FOUND", "No such bundle");
+		}
+		const { row } = before;
+		const next = {
+			active: row.active,
+			description: row.description ?? "",
+			name: row.name,
+			price: row.price,
+			...fields,
+		};
+		// Switching off must work even when an item in it can no longer be sold.
+		const keep =
+			Boolean(row.theme) ||
+			(!next.active && (!sent || sameItems(sent, before)));
+		const items = keep
+			? before.items
+			: await checkedItems(sent ?? itemsAsSent(before), session);
+		if (next.active) {
+			assertSaves(next.price, items);
+		}
+		// A deleted item is not in `before.items`: kept items are no change.
+		const changes = changesOf(
+			keep ? { ...row, items: storedItems(items) } : row,
+			next,
+			items
+		);
+		if (!changes) {
+			return;
+		}
 		await ShopBundleModel.updateOne(
 			{ _id: row._id },
-			{
-				$set: {
-					...stored(input),
-					...(keep ? {} : { items: storedItems(items) }),
-				},
-			},
+			{ $set: { ...fields, ...(keep ? {} : { items: storedItems(items) }) } },
 			{ session }
 		);
-		await logStaffAction(actor, changeText(row, input, items), { session });
+		await logStaffAction(
+			actor,
+			`changed the shop bundle "${row.name}": ${changes}`,
+			{ session }
+		);
 	});
 	invalidateItemCaches();
 	return await listAdminBundles();
 }
-
-const changeText = (
-	row: BundleRow,
-	input: BundleInput,
-	items: LoadedBundle["items"]
-): string =>
-	`changed the shop bundle "${row.name}": "${input.name}", ${input.active ? "on" : "off"}, ${dollars(row.price)} → ${dollars(input.price)}, ${contentsOf(items)}`;

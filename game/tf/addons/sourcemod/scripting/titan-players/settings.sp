@@ -112,7 +112,7 @@ static bool Settings_IsServed(int client, int def)
 	}
 	static const char keys[][] = {
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
-		"skinWeapons", "glow", "bodySize", "headSize", "torsoSize", "handSize", "tradeAds", "seasonalMusic", "entranceThemes", "roundStartMusic", "music", "tradeChat", "zombieSkin", "voicePitch",
+		"skinWeapons", "glow", "bodySize", "headSize", "torsoSize", "handSize", "tradeAds", "seasonalMusic", "entranceThemes", "roundStartMusic", "roundEndMusic", "music", "tradeChat", "zombieSkin", "voicePitch",
 		"afkAutoplay", "afkServerOffer", "autoSeed", "lowPerformance", "strangeHud", "contractSummary", "levelHudX", "levelHudY", "mentionSounds", "mentionSoundVolume", "mentionSound",
 		"mvmTimer", "mvmTimerClock", "mvmTimes", "mvmTimesPr", "mvmTimesWr", "mvmTimesStars", "maHints", "engineerPads", "amplifier", "trailGun", "autoOpenChests", "autoHatchEggs"
 	};

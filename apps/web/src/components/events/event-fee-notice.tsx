@@ -55,8 +55,8 @@ export function EventFeeNotice({
 				</p>
 			)}
 			<p className="text-muted-foreground">
-				If staff reject it, you get all your gems back. If you delete it
-				yourself, you don't.
+				If staff reject your new event, you get all your gems back. Once it was
+				approved, or if you delete it yourself, you don't.
 			</p>
 		</div>
 	);

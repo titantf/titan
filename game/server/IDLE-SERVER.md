@@ -160,6 +160,9 @@ credits, drops, or contract, quest and challenge progress, on players and on bot
 Still paid: time played (XP with its daily cap, gems, lucky coins, the item timer, "play for" contracts),
 strange weapon levels, `!giveall` and `!giveitems`.
 
+One kind of play counts: a pin knocked down in a Bowling match (`bowl_pin`, titantf/titan#4916) moves contracts,
+quests and challenges, because `bowl_alley_rc1` is in no other map list. It gives no XP, credits or drops.
+
 - **Plugins:** one rule, `TitanNoPay_Is` (`include/titan/nopay.inc`): `titan_idle 1`, or `sm_servertype` with
   "Idle" or "Sandbox" in it. A plugin that pays for play asks it and never reads the cvar itself.
 - **API:** refuses the same for a server with the tag `idle` or `sandbox` (`services/game/core/idle-server.ts`),

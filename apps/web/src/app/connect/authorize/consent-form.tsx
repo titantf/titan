@@ -104,7 +104,7 @@ export function ConsentForm({
 									{player.avatar ? (
 										<AvatarImage alt="Your avatar" src={player.avatar} />
 									) : null}
-									<AvatarFallback>{player.name.slice(0, 1)}</AvatarFallback>
+									<AvatarFallback>{[...player.name][0]}</AvatarFallback>
 								</Avatar>
 							</Shared>
 						</>

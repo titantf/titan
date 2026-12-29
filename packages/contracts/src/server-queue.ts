@@ -59,6 +59,11 @@ export const serverQueueStateSchema = z.object({
 	joinedAt: z.string().nullable(),
 	/** Set for `matched`, `arrived` and `expired`. */
 	match: serverQueueMatchSchema.nullable(),
+	/**
+	 * Set while waiting. False: the leader of the player's party waits too, and
+	 * only they take everybody out.
+	 */
+	mayLeave: z.boolean().optional(),
 	/** Players still missing before the nearest server starts (`waitingFor` "players"). */
 	needed: z.number().int().nonnegative(),
 	/** People of the player's party in the queue for the same servers, the player included. */

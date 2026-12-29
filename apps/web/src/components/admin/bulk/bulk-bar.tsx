@@ -17,6 +17,8 @@ import type { BulkSelection } from "./use-bulk-selection";
 
 export interface BulkAction<T extends string> {
 	destructive?: boolean;
+	/** Not for this selection; the hint says why. */
+	disabled?: boolean;
 	/** Shown in the phone drawer under the label. */
 	hint?: string;
 	icon: ReactNode;
@@ -169,9 +171,11 @@ export function BulkActionBar<T extends string>({
 				actions.map((a) => (
 					<Button
 						busy={busy}
+						disabled={a.disabled}
 						key={a.id}
 						onClick={() => run(a.id)}
 						size="sm"
+						title={a.disabled ? a.hint : undefined}
 						variant={a.destructive ? "destructive" : "secondary"}
 					>
 						{a.icon}
@@ -204,9 +208,10 @@ export function BulkActionBar<T extends string>({
 								<li key={a.id}>
 									<button
 										className={cn(
-											"flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left active:bg-muted [&_svg]:size-5",
+											"flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left active:bg-muted disabled:opacity-50 [&_svg]:size-5",
 											a.destructive ? "text-destructive" : null
 										)}
+										disabled={a.disabled}
 										onClick={() => run(a.id)}
 										type="button"
 									>

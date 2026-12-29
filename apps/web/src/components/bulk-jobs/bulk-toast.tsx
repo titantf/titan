@@ -16,7 +16,9 @@ import {
 	type LucideIcon,
 	PackageOpenIcon,
 	ScrollTextIcon,
+	TagIcon,
 	TicketIcon,
+	UtensilsIcon,
 	XIcon,
 } from "lucide-react";
 
@@ -32,8 +34,10 @@ const ICONS: Record<BulkKind, LucideIcon> = {
 	collection: BookCheckIcon,
 	contracts: ScrollTextIcon,
 	eggs: EggIcon,
+	feed: UtensilsIcon,
 	lottery: TicketIcon,
 	safe: DicesIcon,
+	sell: TagIcon,
 	takeout: BookUpIcon,
 };
 

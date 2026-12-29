@@ -1,5 +1,6 @@
 import type { WeaponDexPage } from "@hype/contracts/weapons/dex";
 
+import { chestLabel } from "@/components/inventory/chest-label";
 import { PANEL, PANEL_TITLE } from "@/components/item-catalog/panel";
 import { HowToGetList } from "@/components/items/ways/how-to-get-list";
 
@@ -13,9 +14,9 @@ const tierRows = ({ chests, find, mvm }: WeaponDexPage): ChanceRow[] => [
 	...(find
 		? [{ cells: tierCells(find.tiers), label: "Found while playing" }]
 		: []),
-	...chests.map(({ name, tiers }) => ({
-		cells: tierCells(tiers),
-		label: name,
+	...chests.map((chest) => ({
+		cells: tierCells(chest.tiers),
+		label: chestLabel(chest),
 	})),
 	...mvm.map(({ mode, tiers }) => ({
 		cells: tierCells(tiers),

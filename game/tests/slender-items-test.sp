@@ -200,6 +200,10 @@ public Action Timer_Run(Handle timer)
 		}
 		g_iNext++;
 		RunStep(step.text);
+		if (strncmp(step.text, "heavy", 5) == 0)
+		{
+			break; // the item answers a jump in the next frame, so a look must not come in this one (#5043)
+		}
 	}
 	for (int i = 0; i < g_uses.Length; i++)
 	{

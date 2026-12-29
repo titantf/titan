@@ -341,6 +341,24 @@ test.describe("home", () => {
 		).toBeVisible();
 	});
 
+	test("in light, the numbers that ask for attention can be read", async ({
+		page,
+	}) => {
+		await page.addInitScript(() => localStorage.setItem("theme", "light"));
+		await open(page, "home", ["no-auto-update", "signed-in"]);
+		await expect(
+			page
+				.getByRole("region", { name: "Downloads" })
+				.getByText("update waiting")
+		).toBeVisible();
+		await expect(
+			page
+				.getByRole("region", { name: "Account" })
+				.getByText(/^new notifications?$/u)
+		).toBeVisible();
+		expect(await seriousViolations(page)).toEqual([]);
+	});
+
 	test("signed in and out: no serious axe violations", async ({ page }) => {
 		for (const mocks of [["no-auto-update"], ["no-auto-update", "signed-in"]]) {
 			await open(page, "home", mocks);

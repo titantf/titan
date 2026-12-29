@@ -102,6 +102,8 @@ export interface WornModels {
 	player: string;
 	/** Turn of a model that does not stand by itself: x, y, z in radians. */
 	pose?: readonly [number, number, number];
+	/** The colour variant of `player` where the variants are no teams. */
+	skin?: number;
 	team: "red" | "blu";
 }
 

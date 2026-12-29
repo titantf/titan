@@ -1,7 +1,7 @@
 // Turns a stored document into what the account export shows: plain JSON,
 // without secrets, and without other players' ids. Rows where the player is
 // one side of a trade or a game still name the other side, so those ids are
-// replaced; the player's own ids stay.
+// replaced, and the name next to a SteamID with it; the player's own stay.
 import { mongoose } from "@hype/db";
 
 /** Keys never exported: credentials, provably-fair seeds and the like. */
@@ -37,6 +37,27 @@ function redactString(value: string, path: string, ctx: RedactContext) {
 		return value === ctx.userId ? value : OTHER_PLAYER;
 	}
 	return value;
+}
+
+/**
+ * True for the name of another player: `name` next to their `steamId`, or
+ * `victimName` next to `victimSteamId`.
+ */
+function namesOther(
+	doc: Record<string, unknown>,
+	key: string,
+	ctx: RedactContext
+): boolean {
+	if (!((key === "name" || key.endsWith("Name")) && doc[key])) {
+		return false;
+	}
+	const steamId =
+		doc[key === "name" ? "steamId" : `${key.slice(0, -"Name".length)}SteamId`];
+	return (
+		typeof steamId === "string" &&
+		STEAM_ID64.test(steamId) &&
+		steamId !== ctx.steamId
+	);
 }
 
 /** BSON values with no JSON form of their own; undefined when not one. */
@@ -95,7 +116,9 @@ function redactObject(
 			continue;
 		}
 		const path = prefix ? `${prefix}.${key}` : key;
-		out[key] = redactValue(value, path, ctx);
+		out[key] = namesOther(doc, key, ctx)
+			? OTHER_PLAYER
+			: redactValue(value, path, ctx);
 	}
 	return out;
 }

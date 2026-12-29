@@ -27,6 +27,7 @@ import {
 } from "./nav";
 import { NAV_ENTRIES, NAV_RULES, submenuOf } from "./nav-places";
 import type { NavChild, NavItem } from "./nav-types";
+import { PET_PAGES } from "./pet-pages";
 import { sectionAt } from "./section-tabs";
 import { findNavLink } from "./site-links";
 
@@ -136,10 +137,7 @@ describe("site navigation", () => {
 			["/orders", "Bank"],
 			["/inventory/tickets", "Inventory"],
 			["/pets", "Petdex"],
-			["/pets/breeding", "Petdex"],
-			["/pets/expeditions", "Petdex"],
-			["/pets/stadiums", "Petdex"],
-			["/pets/leaderboards", "Petdex"],
+			...PET_PAGES.map(({ href }) => [href, "Petdex"] as const),
 			["/items", "Shop"],
 			["/supply/stock", "Shop"],
 			["/outpost", "Outpost"],

@@ -30,7 +30,7 @@ export const HopServer = z
 		bots: z.number().int().min(0),
 		/** Location code of the box (`SG`, `DE`, `VA`, ...), "" when unknown. */
 		country: z.string(),
-		/** Free slots for humans: slots minus players and connecting, never negative. */
+		/** Free slots for humans, `reserved` too: slots minus players and connecting, never negative. */
 		free: z.number().int().min(0),
 		/** Online and no free slot left. */
 		full: z.boolean(),
@@ -59,6 +59,11 @@ export const HopServer = z
 		/** Region id (`SEA`, `EU`, `US`, `BR`, `UK`, `AU`, `RU`). */
 		region: z.string(),
 		regionName: z.string(),
+		/**
+		 * The last free slots, kept for Titan+ members and staff (#1479); `free`
+		 * counts them. Optional so a list from an older website still parses.
+		 */
+		reserved: z.number().int().min(0).optional(),
 		slots: z.number().int().min(0),
 	})
 	.strict();

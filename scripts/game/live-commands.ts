@@ -22,6 +22,7 @@ import { ROOT } from "./plugin-deps";
 export const LIVE_COMMAND_FILES = [
 	"docs/game/live-commands/titan.md",
 	"docs/game/live-commands/third-party.md",
+	"docs/game/live-commands/server-plugins.md",
 ] as const;
 
 /** The /commands type of the player commands of these plugins. */

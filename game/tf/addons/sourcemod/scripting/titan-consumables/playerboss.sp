@@ -114,6 +114,10 @@ bool PlayerBoss_CheckUsable(int client, const char[] fn)
 	{
 		strcopy(why, sizeof(why), "Join a team first.");
 	}
+	else if (Gamemode_ChangesClassMidLife())
+	{
+		strcopy(why, sizeof(why), "Class Wars changes your class during the round, which would end the boss early.");
+	}
 	else if (g_iPBossUser != 0)
 	{
 		FormatEx(why, sizeof(why), "Someone is already %s.", s_sBossName);

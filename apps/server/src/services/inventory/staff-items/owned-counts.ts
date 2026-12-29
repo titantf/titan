@@ -6,7 +6,7 @@
 // every search, filter and page wait more than a second. This process keeps
 // each count: OWNED_FRESH_MS long it is the answer, up to OWNED_MAX_AGE_MS it
 // still is while a new count runs, and after that the list waits for the new
-// one. The page of one item always counts live (./facts.ts ownedOf).
+// one. The page of one item keeps its count for a minute (./facts.ts ownedKept).
 import { InventoryItemModel, type mongoose } from "@hype/db";
 
 type ObjectId = mongoose.Types.ObjectId;

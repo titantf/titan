@@ -20,15 +20,21 @@ process.env.JOBS_ENABLED = "false";
 
 const {
 	BanAppealModel,
+	BirthdayGiftModel,
 	BlockModel,
 	ChatMessageModel,
+	ExchangeOrderModel,
 	FollowModel,
 	FortuneBoardModel,
+	GameJackpotRoundModel,
 	InventoryItemModel,
 	ItemHistoryModel,
 	mongoose,
+	PlayerContractModel,
+	SponsoredServerModel,
 	StrikeModel,
 	SupportTicketModel,
+	UserModel,
 } = await import("@hype/db");
 const { auth } = await import("../../../services");
 const { createProfileUser } = await import("../../../testing/session-users");
@@ -113,6 +119,42 @@ describe("an export", () => {
 		);
 	});
 
+	test("has a gift, a sponsored server and the account without staff's notes", async () => {
+		const [user, other] = [await makeUser(), await makeUser()];
+		await BirthdayGiftModel.collection.insertOne({
+			birthdayYear: 2026,
+			items: [],
+			note: "happy birthday",
+			receiverId: oid(other.id),
+			receiverSteamId: other.steamId,
+			returnedNote: STAFF_ONLY,
+			returnedReason: "staff",
+			senderId: oid(user.id),
+			senderSteamId: user.steamId,
+			state: "returned",
+		});
+		await SponsoredServerModel.collection.insertOne({
+			active: true,
+			gameServerId: new mongoose.Types.ObjectId(),
+			note: STAFF_ONLY,
+			source: "adopted",
+			steamId: user.steamId,
+			userId: oid(user.id),
+		});
+		await UserModel.collection.updateOne(
+			{ _id: oid(user.id) },
+			{ $set: { seasonExcluded: true, seasonExcludedReason: STAFF_ONLY } }
+		);
+		const file = await exportOf(user);
+		expect(file.failed).toEqual([]);
+		for (const name of ["birthday_gifts", "sponsored_servers", "user"]) {
+			expect(file.collections[name]?.count).toBe(1);
+		}
+		const text = JSON.stringify(file);
+		expect(text).toContain("happy birthday");
+		expect(text).not.toContain(STAFF_ONLY);
+	});
+
 	test("has rows with only one of the player's two ids, and gifts they gave", async () => {
 		const [user, other] = [await makeUser(), await makeUser()];
 		const [me, them] = [oid(user.id), oid(other.id)];
@@ -144,6 +186,62 @@ describe("an export", () => {
 		expect(file.collections.chat_messages?.count).toBe(2);
 		expect(file.collections.item_history?.count).toBe(1);
 		expect(JSON.stringify(file)).not.toContain(other.id);
+	});
+
+	test("does not name the staff who checked an order or a contract", async () => {
+		const user = await makeUser();
+		const now = new Date();
+		const staffId = new mongoose.Types.ObjectId();
+		await ExchangeOrderModel.collection.insertOne({
+			createdAt: now,
+			steamId: user.steamId,
+			tradeLookup: {
+				at: now,
+				byId: staffId,
+				byName: STAFF_ONLY,
+				note: STAFF_ONLY,
+			},
+			userId: oid(user.id),
+		});
+		await PlayerContractModel.collection.insertOne({
+			authorId: oid(user.id),
+			authorSteamId: user.steamId,
+			review: {
+				reason: "the goal is too high",
+				reviewedAt: now,
+				reviewerId: staffId,
+				reviewerName: STAFF_ONLY,
+			},
+		});
+		const file = await exportOf(user);
+		expect(file.failed).toEqual([]);
+		expect(file.collections.exchange_orders?.count).toBe(1);
+		const text = JSON.stringify(file);
+		expect(text).toContain("the goal is too high");
+		expect(text).not.toContain(STAFF_ONLY);
+	});
+
+	test("has the player's jackpot rounds without the names of the others", async () => {
+		const [user, other] = [await makeUser(), await makeUser()];
+		const entry = ({ id, steamId }: typeof user, name: string) => ({
+			cents: 0,
+			coins: 5,
+			name,
+			steamId,
+			userId: oid(id),
+		});
+		await GameJackpotRoundModel.collection.insertOne({
+			entries: [entry(user, "My own name"), entry(other, "Somebody else")],
+			status: "drawn",
+		});
+		const file = await exportOf(user);
+		expect(file.failed).toEqual([]);
+		const round = file.collections.game_jackpot_rounds?.rows[0];
+		expect(round?.entries).toMatchObject([
+			{ coins: 5, name: "My own name", steamId: user.steamId },
+			{ coins: 5, name: "another player", steamId: "another player" },
+		]);
+		expect(JSON.stringify(file)).not.toContain("Somebody else");
 	});
 
 	test("does not give away a raid that still runs", async () => {

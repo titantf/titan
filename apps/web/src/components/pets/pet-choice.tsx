@@ -32,6 +32,7 @@ export const choiceOf = (own: OwnPet): PetChoice => ({
 	own,
 	pet: petCopyOf(own),
 	serial: own.serial,
+	shiny: own.shiny,
 	unusual: own.unusual,
 });
 

@@ -176,6 +176,30 @@ describe("changing one", () => {
 		expect(await contents()).toEqual([[key, 3]]);
 	});
 
+	test("what a save does not send stays as others set it (#5052)", async () => {
+		const items = [{ itemId: await makeItem(), quantity: 2 }];
+		const [made] = await createBundle(actor, input(items));
+		const id = made?.id ?? "";
+		// Switched off while another form was open; that form sends its new name.
+		await updateBundle(actor, id, { active: false });
+		const [renamed] = await updateBundle(actor, id, { name: "Better Pack" });
+		expect(renamed).toMatchObject({
+			active: false,
+			name: "Better Pack",
+			price: 800,
+		});
+		expect(renamed?.items.map(({ quantity }) => quantity)).toEqual([2]);
+		const log = await ServerLogModel.findOne({}).sort({ _id: -1 }).lean();
+		expect(log?.message).toEndWith('"Starter Pack": name "Better Pack"');
+
+		// The price and the switch come from two forms: together they must fit.
+		await updateBundle(actor, id, { price: 5000 });
+		await expect(
+			updateBundle(actor, id, { active: true })
+		).rejects.toMatchObject({ code: "NO_SAVING" });
+		expect((await listAdminBundles())[0]?.active).toBe(false);
+	});
+
 	test("a theme's bundle takes a new price, never other items", async () => {
 		await ensureSiteItems();
 		await ensureThemeBundles();

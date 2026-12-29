@@ -6,10 +6,10 @@
 //
 // Sources: players and hours from the network-wide "all" player-count
 // samples (raw and hourly rollups, ../stats/samples.ts); new players from
-// profile join dates; staff actions from the Team levels ledger (one row per
-// ban, mute, gag, kick and decided appeal, paid or not) and staff ticket
-// replies. The range numbers are kept CACHE_MS per range and zone; the servers
-// and the queues are read on every call.
+// profile join dates; staff actions from the Team levels ledger (bans, mutes,
+// gags, kicks and decided appeals, paid or not; one action can have several
+// rows) and staff ticket replies. The range numbers are kept CACHE_MS per
+// range and zone; the servers and the queues are read on every call.
 import { staffRoleQuery } from "@hype/auth";
 import {
 	ADMIN_OVERVIEW_RANGE_DAYS,
@@ -33,12 +33,14 @@ import {
 	UserModel,
 } from "@hype/db";
 
+import { ONE_PER_ACTION } from "../admin-xp/staff-profile";
 import { loadProfileCards } from "../core/user-cards";
 import { chartZone, dayIn, dayKey, dayOf, dayStart } from "../core/zone-days";
 import { getServerViews } from "../servers/live";
 import { aggregateSamples, DAY_MS, HOUR_MS, hourStart } from "../stats/samples";
 import { SERVER_STAT_SLOT_MS } from "../stats/server-stat";
 import { copiedTicketIds, MOVED_STORES } from "../support/cases";
+import { SITE_AUTHOR_ID } from "../support/people";
 import { STATUS_VALUES } from "../support/ticket-query";
 import { countWaitingAppeals } from "./ban-appeals";
 
@@ -52,11 +54,10 @@ const TEAM_WEEK_SIZE = 5;
 const ALL_IPS = { $in: [SERVER_STAT_ALL, "All", "ALL"] };
 
 type ActionKind = Exclude<keyof OverviewActionsDay, "day">;
-/** Ledger source (or "ticket") → chart series; a gag counts with the mutes. */
+/** Counted source (or "ticket") → chart series; a gag counts with the mutes. */
 const ACTION_OF: Record<string, ActionKind> = {
 	appeal: "appeal",
 	ban: "ban",
-	gag: "mute",
 	kick: "kick",
 	mute: "mute",
 	ticket: "ticket",
@@ -217,7 +218,15 @@ async function readActions(w: Windows) {
 	// The replies of a ticket that got a record of its own count there (#1629).
 	const copied = await copiedTicketIds();
 	const staffReplies = (where: { ticketId?: { $nin: typeof copied } }) => [
-		{ $match: { ...where, createdAt: span, staff: true } },
+		{
+			$match: {
+				...where,
+				createdAt: span,
+				staff: true,
+				// What the site posts itself (an appeal's outcome, an idle close).
+				userId: { $ne: SITE_AUTHOR_ID },
+			},
+		},
 		facetsOf(w, "createdAt", {
 			day: dayOf("$createdAt", w.zone),
 			source: { $literal: "ticket" },
@@ -232,9 +241,10 @@ async function readActions(w: Windows) {
 					source: { $in: LEDGER_SOURCES },
 				},
 			},
+			ONE_PER_ACTION,
 			facetsOf(w, "createdAt", {
 				day: dayOf("$createdAt", w.zone),
-				source: "$source",
+				source: "$_id.source",
 			}),
 		]),
 		SupportReplyModel.aggregate<ActionFacets>(

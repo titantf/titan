@@ -22,9 +22,28 @@ public void Misc_SoulCollected(Event event, const char[] name, bool dontBroadcas
 	Law_Fire(GetClientOfUserId(event.GetInt("collecting_player")), 0, LAW_COLLECT_SOUL, event.GetInt("soul_count"));
 }
 
+/** The tick of a player's last `kill_skeleton` from another plugin (titan-seasonal's damage hook), 0 once its event came. */
+static int s_iSkeletonTold[MAXPLAYERS + 1];
+
+/** Another plugin reported a skeleton for `client`: TF2's own event of that kill follows in this tick. */
+void Misc_SkeletonTold(int client)
+{
+	if (client > 0 && client <= MaxClients)
+	{
+		s_iSkeletonTold[client] = GetGameTickCount();
+	}
+}
+
+/** A skeleton counts once: here only when titan-seasonal's damage hook did not see it fall. */
 public void Misc_SkeletonKilled(Event event, const char[] name, bool dontBroadcast)
 {
-	Law_Fire(GetClientOfUserId(event.GetInt("player")), 0, LAW_KILL_SKELETON);
+	int client = GetClientOfUserId(event.GetInt("player"));
+	if (client > 0 && s_iSkeletonTold[client] == GetGameTickCount())
+	{
+		s_iSkeletonTold[client] = 0;
+		return;
+	}
+	Law_Fire(client, 0, LAW_KILL_SKELETON);
 }
 
 void Misc_OnEntityCreated(int entity, const char[] classname)

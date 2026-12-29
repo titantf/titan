@@ -121,7 +121,7 @@ export function WeeklyGoal({
 				{goal.players === 1 ? "player helped" : "players helped"}
 			</p>
 
-			<div className="mt-5 grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+			<div className="mt-5 grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-start">
 				<YourPart goal={goal} />
 				<TopContributors top={goal.top} unit={goal.unit} />
 			</div>

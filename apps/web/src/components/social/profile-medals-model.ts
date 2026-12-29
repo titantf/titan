@@ -69,6 +69,19 @@ export function profileMedalSources({
 	};
 }
 
+/** A medal for a final season place: the collection lists those best first. */
+const isPlace = (m: Medal) =>
+	m.family === "season-rank" || m.id.startsWith("season-end-top");
+
+/** A family's earned medals, the highest first. */
+function bestFirst(group: MedalGroup): Medal[] {
+	const earned = group.medals.filter((m) => m.earned);
+	return [
+		...earned.filter(isPlace),
+		...earned.filter((m) => !isPlace(m)).reverse(),
+	];
+}
+
 /** A card series badge levels up (#207): only its highest level is shown. */
 function topCardLevels(highestFirst: Medal[]): Medal[] {
 	const series = highestFirst.map((m) => m.id.slice(0, m.id.lastIndexOf("-")));
@@ -89,7 +102,7 @@ export function earnedShelves(
 			(g) => g.family !== "rebirth" && !(hasDonorLevel && g.family === "donor")
 		)
 		.map((g) => {
-			const medals = g.medals.filter((m) => m.earned).reverse();
+			const medals = bestFirst(g);
 			return {
 				family: g.family,
 				group: g,
@@ -112,10 +125,7 @@ export interface EarnedMedal {
  */
 export const earnedMedals = (sources: MedalSources): EarnedMedal[] =>
 	medalCollection(sources).flatMap((group) =>
-		group.medals
-			.filter((m) => m.earned)
-			.reverse()
-			.map((medal) => ({ group, medal }))
+		bestFirst(group).map((medal) => ({ group, medal }))
 	);
 
 /**

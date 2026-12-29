@@ -2,6 +2,7 @@
 
 import type { PetBookResponse } from "@hype/contracts/pets/api";
 import { PET_EGG_KEYS, petEggName } from "@hype/contracts/pets/eggs";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -38,7 +39,7 @@ import { PetProgress } from "./pet-progress";
 import { SPECIES_GRID, SpeciesCard } from "./species-card";
 import { usePetBook } from "./use-pet-book";
 
-/** Cards whose picture loads first: the phone's first row. */
+/** Cards whose picture loads first, when no new pets are above: a phone's first row. */
 const PRIORITY_CARDS = 2;
 
 const SORTS = sortList(DEX_SORTS);
@@ -111,16 +112,19 @@ function filterMenus(
 export function Petdex({
 	book,
 	cards,
-	initialFilters,
 	signedIn,
 }: {
 	/** The viewer's own pet book, when the server could read it. */
 	book?: PetBookResponse;
 	cards: readonly DexCard[];
-	initialFilters: DexFilters;
 	signedIn: boolean;
 }) {
-	const [filters, setFilters] = useState(initialFilters);
+	// Not from the server: Back brings the page as it was first sent, while
+	// the address has the choices made since.
+	const params = useSearchParams();
+	const [filters, setFilters] = useState(() =>
+		parseDexFilters(Object.fromEntries(params))
+	);
 	const own = usePetBook("me", { enabled: signedIn, initial: book });
 	const species = signedIn ? own.data?.species : undefined;
 	const mine = useMemo(
@@ -149,6 +153,7 @@ export function Petdex({
 
 	const shown = dexCardsFor(cards, filters, mine);
 	const filtered = isDexFiltered(filters);
+	const newestOnTop = !filtered && cards.some((card) => card.isNew);
 	return (
 		<RememberedList
 			choices="egg found new rarity sort"
@@ -224,7 +229,7 @@ export function Petdex({
 										isNew={isNew}
 										mine={mine?.get(id)}
 										name={name}
-										priority={index < PRIORITY_CARDS}
+										priority={!newestOnTop && index < PRIORITY_CARDS}
 									>
 										{existLine(exist)}
 									</SpeciesCard>

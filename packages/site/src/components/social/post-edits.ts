@@ -1,7 +1,8 @@
 import type { PostOptionsResponse } from "@hype/contracts/social";
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { isPostPage } from "./post-href";
 import type { FeedPage, FeedPost } from "./types";
 
 /**
@@ -115,6 +116,21 @@ export function linkCardEdit({
 	wasOff: boolean;
 }): { linkCard?: boolean } {
 	return url === null || off === wasOff ? {} : { linkCard: !off };
+}
+
+/**
+ * After a repost or a subscription: has a post's own page read again. The
+ * server drew it, and Back would bring it as it was before. The feeds hold
+ * their posts themselves, so there it does nothing.
+ */
+export function useRefreshPostPage() {
+	const path = usePathname();
+	const router = useRouter();
+	return () => {
+		if (isPostPage(path)) {
+			router.refresh();
+		}
+	};
 }
 
 /**

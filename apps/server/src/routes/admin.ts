@@ -83,6 +83,7 @@ import { Hono } from "hono";
 
 import { type AppEnv, currentUser, requireRole } from "../lib/http";
 import { describe } from "../lib/route-meta";
+import { RATED_LOG } from "../services/admin/logs";
 import { accessAdminRoutes } from "./admin/access";
 import { accountMoveRoutes } from "./admin/account-moves";
 import { activityRoutes } from "./admin/activity";
@@ -152,8 +153,9 @@ export const adminRoutes = new Hono<AppEnv>()
 						status: { $in: ["required", "rejected", "not_accepted"] },
 					}),
 					isRoot(c)
-						? ServerLogModel.countDocuments({
-								createdAt: { $gte: week },
+						? // Of any age, like the list it opens (listTeamActivity).
+							ServerLogModel.countDocuments({
+								message: { $not: RATED_LOG },
 								status: "submitted",
 							})
 						: Promise.resolve(0),

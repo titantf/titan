@@ -53,7 +53,7 @@ export function FortuneFace({
 				<FortunePic height={64} src={player.avatarUrl} width={64} />
 			) : (
 				<span className="font-display font-extrabold uppercase">
-					{player.name.slice(0, 1)}
+					{[...player.name][0]}
 				</span>
 			)}
 		</span>

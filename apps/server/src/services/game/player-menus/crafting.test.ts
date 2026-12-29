@@ -187,7 +187,7 @@ async function offer(id: string) {
 describe("the pages", () => {
 	test("without parts: every recipe in the website's order", async () => {
 		const screen = await read();
-		expect(screen).toMatchObject({ site: "/blueprints", title: "Crafting" });
+		expect(screen).toMatchObject({ site: "/blueprints", title: "Blueprints" });
 		expect(textsOf(screen)).toEqual([
 			"0 of 4: Repair Kit",
 			"0 of 6: Reinforcement Kit",
@@ -234,7 +234,7 @@ describe("the pages", () => {
 		const screen = await read("r:weapon-repair-kit");
 		expect(screen).toMatchObject({
 			site: "/blueprints/weapon-repair-kit",
-			title: "Crafting -> Repair Kit",
+			title: "Blueprints -> Repair Kit",
 		});
 		expect(screen.text).toContain("You get 1 Weapon Repair Kit.");
 		expect(screen.text).toContain("The blueprint drops while you play");
@@ -308,6 +308,25 @@ describe("items that stay safe", () => {
 		expect(textsOf(await read("c:weapon-repair-kit")).slice(1, 4)).toEqual([
 			"80% Gun 1",
 			"90% Gun 2",
+			"100% Gun 3",
+		]);
+	});
+
+	test("one the player named is never picked, however worn it is", async () => {
+		await giveBlueprint();
+		const named = await giveWeapon("Named Gun", 1);
+		await InventoryItemModel.updateOne(
+			{ _id: named },
+			{ $set: { customName: { at: new Date(), text: "Old Friend" } } }
+		);
+		await giveWeapons(2);
+		expect((await read("r:weapon-repair-kit")).text).toContain(
+			"1 more kept safe"
+		);
+		await giveWeapon("Gun 3", 100);
+		expect(textsOf(await read("c:weapon-repair-kit")).slice(1, 4)).toEqual([
+			"5% Gun 1",
+			"10% Gun 2",
 			"100% Gun 3",
 		]);
 	});

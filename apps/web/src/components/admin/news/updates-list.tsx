@@ -29,8 +29,9 @@ import {
 	type FilterOption,
 	SearchField,
 } from "../kit/controls";
+import { LoadError } from "../kit/load-error";
 import { EmptyState, Panel } from "../kit/surface";
-import { ListError, ListSkeleton } from "./list-state";
+import { ListSkeleton } from "./list-state";
 import { STAFF_UPDATES_KEY, type UpdateEditor } from "./update-dialog";
 import { UpdateRow } from "./update-row";
 import { useSearchText } from "./use-search";
@@ -142,7 +143,7 @@ export function UpdatesList({
 	let body: ReactNode;
 	if (!data) {
 		body = query.isError ? (
-			<ListError
+			<LoadError
 				error={query.error}
 				onRetry={() => query.refetch()}
 				title="Could not load the updates"

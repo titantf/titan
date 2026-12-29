@@ -51,14 +51,17 @@ export async function getTicketSettingsView(): Promise<RewardTicketSettingsRespo
 	return { ...pick(row), updatedAt: row?.updatedAt?.toISOString() ?? null };
 }
 
-/** PUT /api/admin/tickets/settings (admin+, logged with the reason). */
+/**
+ * PUT /api/admin/tickets/settings (admin+, logged with the reason). What is
+ * not sent stays as it is stored now (#5052).
+ */
 export async function saveTicketSettings(
 	actor: StaffActor,
-	input: RewardTicketSettingsInput
+	{ reason, ...changes }: RewardTicketSettingsInput
 ): Promise<RewardTicketSettingsResponse> {
-	const next = pick(input);
 	await withTransaction(async (session) => {
 		const before = pick(await readRow(session));
+		const next = { ...before, ...changes };
 		await RewardTicketSettingsModel.updateOne(
 			{ key: REWARD_TICKET_SETTINGS_KEY },
 			{ $set: { ...next, updatedBy: actor.id } },
@@ -70,7 +73,7 @@ export async function saveTicketSettings(
 			.join(", ");
 		await logStaffAction(
 			actor,
-			`changed reward ticket settings (${change || "no change"}): ${input.reason.trim()}`,
+			`changed reward ticket settings (${change || "no change"}): ${reason.trim()}`,
 			{ session }
 		);
 	});

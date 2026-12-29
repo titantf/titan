@@ -55,6 +55,7 @@ void Sync_Tick()
 			Players_EndStaleMapChanges();
 		}
 	}
+	Outbox_CompactStep();
 
 	Sync_TryFlush(false);
 

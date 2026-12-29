@@ -122,6 +122,47 @@ int Economy_RebirthEstimate(int milli, int pct)
 	return RoundToFloor(float(milli) * float(pct - 100) / 100.0);
 }
 
+/* ---------------------------- rebirths (#4587) ----------------------------- */
+
+// Display mirror of REBIRTH_BADGES in packages/contracts/src/rebirth.ts.
+stock const int TITAN_REBIRTH_BADGES[8] = { 1, 2, 3, 4, 5, 10, 25, 50 };
+
+/**
+ * How many rebirths `xp` (since the last one) pays for after `rebirths` done
+ * ones, at most `times` (0: no limit). `left` is the XP that stays. Mirror of
+ * planRebirth (packages/contracts/src/rebirth-plan.ts): the API decides, this
+ * only fills the !rebirth panel.
+ */
+int Rebirth_Plan(int rebirths, int xp, int times, int &left)
+{
+	int done = 0;
+	left = xp;
+	while (times < 1 || done < times)
+	{
+		int level = TITAN_REBIRTH_LEVELS[TitanLevel_RuleIndex(rebirths + done + 1)];
+		if (TitanLevel_FromXp(left) < level)
+		{
+			break;
+		}
+		left -= TitanLevel_XpOf(level);
+		done++;
+	}
+	return done;
+}
+
+/** "R1, R2": the badges that going from `from` to `to` rebirths earns; empty without one. */
+void Rebirth_NewBadges(int from, int to, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	for (int i = 0; i < sizeof(TITAN_REBIRTH_BADGES); i++)
+	{
+		if (TITAN_REBIRTH_BADGES[i] > from && TITAN_REBIRTH_BADGES[i] <= to)
+		{
+			Format(out, maxlen, "%s%sR%d", out, out[0] == '\0' ? "" : ", ", TITAN_REBIRTH_BADGES[i]);
+		}
+	}
+}
+
 /* --------------------------- multi-kills (#348) ---------------------------- */
 
 /** Most seconds between two kills of one multi-kill. */

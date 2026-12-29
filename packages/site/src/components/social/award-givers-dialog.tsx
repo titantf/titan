@@ -25,7 +25,7 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 import { MoreSkeleton } from "@/components/site/load-more";
-import { QueryView } from "@/components/site/query-state";
+import { QueryError, QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { AuthorAvatar, AuthorLine } from "./author";
@@ -127,7 +127,15 @@ function GiversList({ address, open }: { address: string; open: boolean }) {
 					{list.isFetchingNextPage ? (
 						<MoreSkeleton className="h-11 rounded-lg" />
 					) : null}
-					{list.hasNextPage && !list.isFetchingNextPage ? (
+					{list.isFetchNextPageError && !list.isFetchingNextPage ? (
+						<QueryError
+							error={list.error}
+							onRetry={() => list.fetchNextPage()}
+							title="Couldn't load more awards"
+						/>
+					) : null}
+					{list.hasNextPage &&
+					!(list.isFetchingNextPage || list.isFetchNextPageError) ? (
 						<MoreWhenSeen onMore={() => list.fetchNextPage()} />
 					) : null}
 				</>

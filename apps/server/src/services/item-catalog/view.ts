@@ -27,6 +27,8 @@ import { sourcesOf, statusOf } from "./ways";
 /** A lean StoreItem with the fields the catalog reads. */
 export interface CatalogDoc extends StoreItemLean {
 	createdAt?: Date | null;
+	/** Made by enchanting a copy (#298). */
+	enchanted?: boolean | null;
 	isGiftable?: boolean | null;
 	isMarketable?: boolean | null;
 	isTradable?: boolean | null;
@@ -41,6 +43,7 @@ export const CATALOG_FIELDS = {
 	currency: 1,
 	currencyPrice: 1,
 	description: 1,
+	enchanted: 1,
 	featured: 1,
 	function: 1,
 	image: 1,

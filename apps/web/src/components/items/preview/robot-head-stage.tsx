@@ -41,6 +41,7 @@ export function RobotHeadStage({
 					items: [],
 					player: `${ROBOT_HEAD_MODEL_DIR}${look.model}`,
 					pose: look.pose,
+					skin: look.skin,
 					team: "blu",
 				}}
 				turn="spin"

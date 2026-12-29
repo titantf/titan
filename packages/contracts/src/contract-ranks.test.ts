@@ -4,12 +4,14 @@ import { readFileSync } from "node:fs";
 import {
 	CLASS_TIERS,
 	highestRank,
+	needText,
 	noClears,
 	priorName,
 	RANK_DEFAULTS,
 	RANK_LIMITS,
 	RANK_NAMES,
 	rankLockReason,
+	rankNeeds,
 	rankPrior,
 	rankRequirement,
 	rankTimeLimitSeconds,
@@ -90,6 +92,47 @@ describe("rankLockReason", () => {
 		expect(
 			rankLockReason("ss", rule, { clears: { ...noClears(), s: 3 }, level: 35 })
 		).toBeNull();
+	});
+});
+
+describe("rankNeeds", () => {
+	const rule = { clears: 3, minLevel: 35, timeLimitDays: 10 };
+
+	test("lists what is met next to what is missing, level first", () => {
+		const needs = rankNeeds("ss", rule, {
+			clears: { ...noClears(), s: 1 },
+			contractMinLevel: 40,
+			level: 50,
+		});
+		expect(needs).toEqual([
+			{ by: "level", have: 50, need: 40 },
+			{ by: "s", have: 1, need: 3 },
+		]);
+		expect(needs.map(needText)).toEqual([
+			"Reach level 40",
+			"Finish 3 S Class contracts",
+		]);
+	});
+
+	test("leaves out what a rank does not ask for", () => {
+		expect(
+			rankNeeds(
+				"year10",
+				{ clears: 1, minLevel: 0, timeLimitDays: 60 },
+				{ clears: noClears(), level: 1 }
+			).map(needText)
+		).toEqual(["Finish 1 Grand Contract"]);
+	});
+
+	test("something is missing exactly when there is a lock reason", () => {
+		for (const level of [1, 34, 35, 80]) {
+			for (const s of [0, 2, 3, 9]) {
+				const input = { clears: { ...noClears(), s }, level };
+				expect(rankNeeds("ss", rule, input).some((n) => n.have < n.need)).toBe(
+					rankLockReason("ss", rule, input) !== null
+				);
+			}
+		}
 	});
 });
 

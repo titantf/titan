@@ -15,7 +15,12 @@ import {
 	itemArt,
 	tilePictures,
 } from "./detail-item";
-import { GRID_MAX, itemGrid, DETAIL_PANEL as WIDTH } from "./detail-layout";
+import {
+	GRID_MAX,
+	itemGrid,
+	LEAD_TILES,
+	DETAIL_PANEL as WIDTH,
+} from "./detail-layout";
 import { Mark, PanelMark, Tag } from "./frame";
 import { GuildFlagArt } from "./guild-flag";
 import { picture, pictures } from "./images";
@@ -45,7 +50,13 @@ export type DetailArt =
 			src: string | null;
 	  }
 	| { flag: GuildFlag; kind: "flag" }
-	| { caption?: string; items: DetailItem[]; kind: "items" }
+	| {
+			caption?: string;
+			items: DetailItem[];
+			kind: "items";
+			/** The first item large, the next three beside it. */
+			lead?: boolean;
+	  }
 	| { kind: "versus"; sides: readonly [DetailSide, DetailSide] };
 
 interface Panel {
@@ -193,6 +204,61 @@ async function itemsPanel(
 					))}
 				</div>
 				{caption ? <Caption text={caption} /> : null}
+			</div>
+		),
+		panel: <DarkSlab />,
+	};
+}
+
+/** The first item large and the next ones in a column beside it. */
+async function leadPanel(items: readonly DetailItem[]): Promise<Panel> {
+	const { beside, gap, large, small } = LEAD_TILES;
+	const [first, rest] = await Promise.all([
+		tilePictures(items.slice(0, 1), large),
+		tilePictures(items.slice(1, beside + 1), small),
+	]);
+	return {
+		content: (
+			<div
+				style={{
+					alignItems: "center",
+					display: "flex",
+					gap,
+					height: HEIGHT,
+					justifyContent: "center",
+					left: LEFT,
+					position: "absolute",
+					top: 0,
+					width: INNER,
+				}}
+			>
+				{first.map(({ color, effect, key, src }) => (
+					<ItemTile
+						color={color}
+						effect={effect}
+						key={key}
+						size={large}
+						src={src}
+					/>
+				))}
+				<div
+					style={{
+						display: "flex",
+						flexDirection: "column",
+						gap,
+						height: large,
+					}}
+				>
+					{rest.map(({ color, effect, key, src }) => (
+						<ItemTile
+							color={color}
+							effect={effect}
+							key={key}
+							size={small}
+							src={src}
+						/>
+					))}
+				</div>
 			</div>
 		),
 		panel: <DarkSlab />,
@@ -359,7 +425,9 @@ export function panelOf(art: DetailArt, text: Drawable): Promise<Panel> {
 		case "item":
 			return itemPanel(art);
 		case "items":
-			return itemsPanel(art.items, text(art.caption ?? ""));
+			return art.lead && art.items.length > 1
+				? leadPanel(art.items)
+				: itemsPanel(art.items, text(art.caption ?? ""));
 		case "versus":
 			return versusPanel(art.sides, text);
 		default:

@@ -3,6 +3,7 @@
 # titan.tf, nothing else. Runs when a list changes, and every day, because a pack is published outside this repository.
 # No pack may replace one of TF2's own files either (titantf/titan#2083): the job `stock` compares the packs with the
 # listings of the free dedicated server (app 232250, anonymous). Game files stay on the runner: never upload them.
+# The job `fastdl` compares the default files with the download server (titantf/titan#5037), which never replaces a file.
 # When it fails: publish the pack that it names. Files a pack may not hold: scripts/game/launcher-pack-files.ts.
 name: Launcher packs hold the servers' files
 
@@ -15,6 +16,8 @@ on:
       - game/server/*.sha256
       - scripts/game/launcher-pack-files.ts
       - scripts/game/launcher-pack-stock.ts
+      - scripts/game/fastdl-check.ts
+      - game/tf/addons/sourcemod/configs/titan/content-defaults.txt
       - apps/server/src/services/content/stock-files.ts
       - apps/server/src/services/content/mode-packs.ts
       - .github/workflows/launcher-packs.yml
@@ -39,6 +42,18 @@ jobs:
         with: { bun-version-file: package.json }
       - name: Compare the lists with the live packs
         run: bun scripts/game/launcher-pack-files.ts
+
+  fastdl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - name: Compare the default files with the download server
+        run: bun scripts/game/fastdl-check.ts
 
   stock:
     runs-on: ubuntu-24.04

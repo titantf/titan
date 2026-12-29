@@ -176,6 +176,25 @@ export function availableEntries(
 }
 
 /**
+ * What "Auto add" may put on `side`, in the order of the list: entries that
+ * match `search` and can be traded. Your own favourites are left out (#5008):
+ * you only give one away when you pick it yourself.
+ */
+export const autoAddEntries = (
+	entries: InventoryEntry[],
+	selected: string[],
+	search: string,
+	side: Side
+): InventoryEntry[] =>
+	availableEntries(
+		entries.filter(
+			(e) => !(e.refusals?.trade || (side === "mine" && e.favourite))
+		),
+		selected,
+		search
+	);
+
+/**
  * Why "Auto add" cannot add `raw` items out of `available` to a side that
  * holds `count` already, or null when it can.
  */

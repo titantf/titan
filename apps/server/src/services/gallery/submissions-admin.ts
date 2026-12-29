@@ -224,7 +224,13 @@ export async function banSubmitter(
 	}
 	await GallerySubmitBanModel.updateOne(
 		{ userId },
-		{ $set: { byId: staff.id, reason } },
+		{
+			$set: {
+				byId: staff.id,
+				reason,
+				...(profile.steamId ? { steamId: profile.steamId } : {}),
+			},
+		},
 		{ upsert: true }
 	);
 	await logStaffAction(

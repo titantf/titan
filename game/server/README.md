@@ -326,7 +326,7 @@ The old Titan Hub ran every game mode on one server: on each map, a loader ran t
 
 - `plugins/titan-mapconfigs.sp` is the loader (myst's Map Configs, self-contained). On every map it
   runs `map-cfg/unload_gamemodes.cfg` first, then every matching config in path order. A match is
-  left out when a longer match from another folder starts with `unload_gamemodes.cfg` (#708).
+  left out when a longer match from another folder starts with `unload_gamemodes.cfg` (#708). Before the map changes, `map-cfg/unload_downloads.cfg` unloads plugins that add downloads, or the next map sends their files too (#4882).
 - `game/custom/hub/map-cfg` is installed as `cfg/sourcemod/map-cfg`, replaced as a whole on each run.
 - The plugins themselves are third-party builds from the server archive and are not in this repo: [NEW-SERVER.md](NEW-SERVER.md) copies them from a running server.
   They are installed once into `plugins/disabled/` (setup.sh never moves anything inside it), with
@@ -365,14 +365,14 @@ The old Titan Hub ran every game mode on one server: on each map, a loader ran t
 - Freak Fortress 2 (`vsh_` and `ff2_` maps, titantf/titan#626) is FF2 Rewrite 1.3.319 (Batfoxkid) with
   its Blitzkrieg, Epic Scout and Gray Mann packs, pinned releases replaced on every run with
   `TITAN_MODE=x1000` into `plugins/disabled/freakfortress/`. The boss list is
-  `data/freak_fortress_2/characters.cfg` (FF2 picks 5 of the 13 for each map, #3448) and Titan's boss balance `configs/freak_fortress_2/*.cfg`,
+  `data/freak_fortress_2/characters.cfg` (all 12 on every map, Gray Mann is out for now, #4710) and Titan's boss balance `configs/freak_fortress_2/*.cfg`,
   both from this repo (the release's configs with Titan's values, marked `// titan`). The three packs
   get Titan's health and rage curves times their own ratio to the release's standard boss, so Blitzkrieg
   stays a five-life boss and Gray Mann keeps his cash-menu rage. Titan Launcher's Freak Fortress pack
   (`mode-ff2`, titantf/titan#629) is built from the same two files: every file FF2 Rewrite sends for
   the listed bosses, plus the arena dome, so a new boss lands in the pack with its config. The release's
   player weapon rebalance (`loadout.cfg`, `weapons_*.cfg`) stays out: x10 is the only one. tf2x10 builds
-  its FF2 code with `plugins/include/freak_fortress_2.inc`, so it leaves the boss team's weapons alone; Snipers climb walls there (`plugins/tf2x10/climb.sp`). `plugins/titan-ff2-abilities.sp` has FF2's slow motion abilities at normal speed: theirs turn achievements off (#3580). It also takes off the second body that FF2 leaves on Epic Scout (#4298), lets Seeman walk after two rages in a row (#4536), and gives the Blitzkrieg his damage settings (#4538) and rocket patterns (#4539) without two more add-ons.
+  its FF2 code with `plugins/include/freak_fortress_2.inc`, so it leaves the boss team's weapons alone; Snipers climb walls there (`plugins/tf2x10/climb.sp`), and a Soldier's banner charges by the list's `rage giving scale` (`plugins/tf2x10/banner.sp`). `plugins/titan-ff2-abilities.sp` has FF2's slow motion abilities at normal speed: theirs turn achievements off (#3580). It also takes off the second body that FF2 leaves on Epic Scout (#4298), lets Seeman walk after two rages in a row (#4536), and gives the Blitzkrieg his damage settings (#4538) and rocket patterns (#4539) without two more add-ons.
   `plugins/vshbots_move.sp` (the bots' walking, built into `freakfortress/` and `deathrun/`) finds
   `vshbots_logic` in its subfolder; the archive's build never did; `freerun.sp` goes into `deathrun/`. Valve's own `vsh_maul` and
   `vsh_outburst` run as official VS Saxton Hale (`map-cfg/vsh/`), without FF2.

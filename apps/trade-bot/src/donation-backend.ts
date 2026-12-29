@@ -6,6 +6,8 @@ export interface DonationOffer {
 	items: { assetId: string; kind: BotItem | "other"; name: string }[];
 	message: string;
 	partner: string;
+	/** When it was made on Steam, if known: it may have waited while the bot was away. */
+	sentAt?: string;
 	tradeOfferId: string;
 }
 

@@ -50,9 +50,16 @@ export type WeareRebuild =
 			version: string;
 	  };
 
-/** Every shown picture of the wall, in the pack's order. */
+/**
+ * Every shown picture of the wall, in the pack's order. Videos stay out: the
+ * key of one is not of its still, so the check below would always fail.
+ */
 async function wallPictures(): Promise<WearePicture[]> {
-	const rows = await GalleryImageModel.find({ hidden: false, set: WEARE_SET })
+	const rows = await GalleryImageModel.find({
+		hidden: false,
+		set: WEARE_SET,
+		video: null,
+	})
 		.select("ext key name takenAt")
 		.lean();
 	return sortPictures(

@@ -90,6 +90,15 @@ describe("donations", () => {
 		expect(audits("offer.donation_received")).toHaveLength(1);
 	});
 
+	test("the backend hears when the offer was made, not when the bot saw it", async () => {
+		const { backend, processor, steam } = setup();
+		const createdAt = Date.now() - 2 * 86_400_000;
+		await processor.handle(steam.add(offer({ createdAt, message: "" })));
+		expect(backend.callsOf("decideDonation")[0]?.args).toMatchObject({
+			sentAt: new Date(createdAt).toISOString(),
+		});
+	});
+
 	test("an offer the backend calls a failed order is declined with that reason", async () => {
 		const { backend, processor, steam } = setup();
 		backend.donationRefusal = "MISSING_CODE";

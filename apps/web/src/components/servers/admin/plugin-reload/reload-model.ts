@@ -29,6 +29,10 @@ export interface ServerResult {
 export const reloadIds = ({ servers }: ServerReloadSent): string[] =>
 	servers.flatMap(({ commandIds }) => commandIds);
 
+/** The servers that got nothing because players are in a run there. */
+export const heldServers = ({ servers }: ServerReloadSent): string[] =>
+	servers.filter(({ held }) => held).map(({ id }) => id);
+
 export const allAnswered = (
 	items: readonly ReloadCommandStatus[] | undefined
 ): boolean => items?.every(({ answer }) => answer !== null) ?? false;
@@ -37,8 +41,12 @@ export const allAnswered = (
 export function serverResult(
 	commandIds: readonly string[],
 	commands: readonly string[],
-	items: readonly ReloadCommandStatus[]
+	items: readonly ReloadCommandStatus[],
+	held = false
 ): ServerResult {
+	if (held) {
+		return { lines: [], pill: { label: "In a run, not sent", tone: "wait" } };
+	}
 	if (commandIds.length === 0) {
 		return { lines: [], pill: { label: "Offline, not sent", tone: "neutral" } };
 	}

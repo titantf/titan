@@ -35,6 +35,7 @@ import {
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
+import { successLimit } from "../lib/success-limit";
 import {
 	renderContentMarkdown,
 	renderMarkdownWithTokens,
@@ -201,7 +202,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 			summary: "Create an event",
 		}),
 		requireUser,
-		rateLimit({ key: "events.create", max: 5, windowMs: 60 * 60_000 }),
+		successLimit({ key: "events.create", max: 5, windowMs: 60 * 60_000 }),
 		idempotent(),
 		validate("json", eventInputSchema),
 		async (c) => {

@@ -123,11 +123,14 @@ function ServerItem({
 								{left ? `${BOOST_XP}, ${left} left` : "Boosted"}
 							</span>
 						</Badge>
-						<span>{regionName(server.region)}</span>
-						<span className="tabular-nums">
-							{server.players === null
-								? down
-								: `${server.players} of ${server.slots} playing`}
+						{/* One part: beside the boost, or both on the line under it. */}
+						<span className="flex min-w-0 flex-wrap gap-x-2">
+							<span>{regionName(server.region)}</span>
+							<span className="tabular-nums">
+								{server.players === null
+									? down
+									: `${server.players} of ${server.slots} playing`}
+							</span>
 						</span>
 					</div>
 				</div>

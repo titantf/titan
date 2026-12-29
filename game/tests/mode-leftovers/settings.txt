@@ -3,17 +3,17 @@
 # when: start = OnPluginStart, map = OnMapStart, configs = OnConfigsExecuted, late = later in the map.
 # kind: cheat = a cheat or developer cvar, which TF2 refuses in a config without sm_cvar.
 # plugin in plugins/disabled        map of the test            when     cvar                                    mode     TF2   kind
-warioware/AS-MicroTF2               warioware_redux_leftovers  late     mp_respawnwavetime                      9999     10    normal
+warioware/AS-MicroTF2               warioware_redux_leftovers  late     mp_respawnwavetime                      9999     10.0  normal
 warioware/AS-MicroTF2               warioware_redux_leftovers  late     tf_max_health_boost                     1        1.5   cheat
 warioware/AS-MicroTF2               warioware_redux_leftovers  late     tf_airblast_cray_ground_minz            268.328  100   cheat
 warioware/AS-MicroTF2               warioware_redux_leftovers  late     tf_player_movement_restart_freeze       0        1     normal
-jump/jse_core                       jump_leftovers             map      mp_respawnwavetime                      0        10    normal
+jump/jse_core                       jump_leftovers             map      mp_respawnwavetime                      0        10.0  normal
 jump/jse_core                       jump_leftovers             configs  tf_fastbuild                            1        0     cheat
 jump/jse_core                       jump_leftovers             configs  tf_cheapobjects                         1        0     cheat
 deathrun/saxtonhale_saxton          dr_leftovers               map      tf_fastbuild                            1        0     cheat
 deathrun/saxtonhale_saxton          dr_leftovers               map      tf_cheapobjects                         1        0     cheat
 deathrun/saxtonhale_saxton          dr_leftovers               map      tf_obj_upgrade_per_hit                  200      25    cheat
-gungame/tfgungame                   gg_2fort_leftovers         start    mp_respawnwavetime                      0        10    normal
+gungame/tfgungame                   gg_2fort_leftovers         start    mp_respawnwavetime                      0        10.0  normal
 gungame/tfgungame                   gg_2fort_leftovers         start    tf_use_fixed_weaponspreads              1        0     normal
 jailbreak/TF2Jail_Redux             jb_leftovers               configs  phys_pushscale                          1000     1     normal
 jailbreak/TF2JailLRModule_PH        jb_leftovers               late     sv_gravity                              500      800   normal

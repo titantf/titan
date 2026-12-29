@@ -25,6 +25,11 @@ export interface PayoutOrder {
 }
 
 export interface OpenPayout extends PayoutOrder {
+	/**
+	 * The server knows that the player accepted, and Steam has not finished the
+	 * trade. Missing: a server from before this, which is told nothing.
+	 */
+	accepted?: boolean;
 	/** The player was told that the offer waits for them. */
 	active: boolean;
 	claimedAt: string | null;
@@ -71,6 +76,12 @@ export interface PayoutAnswer {
 
 /** Withdrawals the bot sends (nothing is handed out while the server's switch is off). */
 export interface PayoutBackend {
+	/** The player accepted, and the trade has no end yet. `held`: Steam holds it. */
+	acceptedPayout: (input: {
+		held: boolean;
+		orderId: string;
+		tradeOfferId: string;
+	}) => Promise<void>;
 	claimPayout: () => Promise<ClaimedPayout>;
 	leftoverOffers: () => Promise<LeftoverOffer[]>;
 	openPayouts: () => Promise<OpenPayouts>;

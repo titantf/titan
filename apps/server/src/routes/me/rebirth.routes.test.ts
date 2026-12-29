@@ -1,166 +1,37 @@
 // /api/me/rebirth through the real app and Better Auth sessions (#675): the
-// level gate, one confirm for every rebirth the XP pays for, what stays, and
-// that double clicks and retries never rebirth twice.
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createHmac, randomUUID } from "node:crypto";
+// level gate, what a confirm gives, what stays, and that double clicks and
+// retries never rebirth twice. How many: rebirth-count.routes.test.ts.
+import { describe, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
 
 import { REBIRTH_PATH } from "@hype/contracts/rebirth";
-import {
-	rebirthResultSchema,
-	rebirthStatusSchema,
-} from "@hype/contracts/rebirth-schema";
+import { rebirthResultSchema } from "@hype/contracts/rebirth-schema";
 import { withTransaction } from "@hype/db/lib/tx";
 import {
-	clearTestDatabase,
-	resetTestDatabase,
-	SERVER_TEST_DB_URL,
-} from "../../testing/db";
-
-process.env.DATABASE_URL = SERVER_TEST_DB_URL;
-process.env.JOBS_ENABLED = "false";
-
-const {
-	GameServerModel,
+	call,
+	chatLines,
+	chest,
+	chestsOf,
+	confirm,
+	errorOf,
 	GlobalLineModel,
+	grantProfileXp,
 	InventoryItemModel,
-	LedgerEntryModel,
+	makePlayer,
 	mongoose,
-	ProfileModel,
+	profileOf,
 	RateLimitModel,
 	RebirthModel,
 	SeasonBadgeModel,
-	SessionModel,
 	StoreItemModel,
-	UserModel,
+	setupRebirthRoutes,
+	status,
+	type TestUser,
 	XpEntryModel,
-} = await import("@hype/db");
-const { createApp } = await import("../../app");
-const { auth } = await import("../../services");
-const { ENV } = await import("../../env.server");
-const { grantProfileXp } = await import("../../services/core/grant-xp");
-const { xpForLevel } = await import("../../services/core/level");
+	xpForLevel,
+} from "./rebirth.fixtures";
 
-const app = createApp();
-const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
-
-interface TestUser {
-	cookie: string;
-	id: string;
-	steamId: string;
-}
-
-let chestId: string;
-let seq = 0;
-
-async function makePlayer(
-	score: number,
-	extra: Record<string, unknown> = {}
-): Promise<TestUser> {
-	seq += 1;
-	const steamId = String(76_561_198_330_000_000n + BigInt(seq));
-	const ctx = await auth.$context;
-	const user = await ctx.internalAdapter.createUser(
-		{
-			email: `${steamId}@steam.invalid`,
-			emailVerified: false,
-			name: `rebirth-${seq}`,
-			steamId,
-		},
-		{ method: "admin" }
-	);
-	await ProfileModel.create({
-		credits: 12_300,
-		gems: 45,
-		name: `rebirth-${seq}`,
-		score,
-		steamId,
-		userId: new mongoose.Types.ObjectId(user.id),
-		...extra,
-	});
-	const session = await ctx.internalAdapter.createSession(user.id);
-	const signature = createHmac("sha256", ENV.BETTER_AUTH_SECRET)
-		.update(session.token)
-		.digest("base64");
-	return {
-		cookie: `hype.session_token=${encodeURIComponent(`${session.token}.${signature}`)}`,
-		id: user.id,
-		steamId,
-	};
-}
-
-const call = (
-	method: string,
-	as?: TestUser,
-	body?: unknown,
-	path: string = REBIRTH_PATH,
-	headers: Record<string, string> = {}
-) =>
-	app.request(path, {
-		...(body === undefined ? {} : { body: JSON.stringify(body) }),
-		headers: {
-			"content-type": "application/json",
-			origin: ORIGIN,
-			...(as ? { cookie: as.cookie } : {}),
-			...headers,
-		},
-		method,
-	});
-
-const status = async (as: TestUser) => {
-	const res = await call("GET", as);
-	expect(res.status).toBe(200);
-	return rebirthStatusSchema.strict().parse(await res.json());
-};
-const confirm = async (as: TestUser, from: number) => {
-	const res = await call("POST", as, { from });
-	expect(res.status).toBe(200);
-	return rebirthResultSchema.strict().parse(await res.json());
-};
-const errorOf = async (res: Response) =>
-	((await res.json()) as { error: { code: string; message: string } }).error;
-const profileOf = (as: TestUser) =>
-	ProfileModel.findOne({ userId: as.id }).lean();
-const chestsOf = async (as: TestUser) => {
-	const rows = await InventoryItemModel.find({
-		itemId: chestId,
-		userId: as.id,
-	}).lean<{ quantity?: number }[]>();
-	return rows.reduce((sum, r) => sum + (r.quantity ?? 1), 0);
-};
-const chatLines = () => GlobalLineModel.find().lean();
-
-beforeAll(async () => {
-	await resetTestDatabase();
-	await Promise.all([
-		UserModel.init(),
-		ProfileModel.init(),
-		SessionModel.init(),
-		GlobalLineModel.init(),
-		RebirthModel.init(),
-		SeasonBadgeModel.init(),
-		XpEntryModel.init(),
-		InventoryItemModel.init(),
-		LedgerEntryModel.init(),
-	]);
-	const chest = await StoreItemModel.create({
-		legacyId: 2518,
-		name: "Legendary Chest",
-		quality: "legendary",
-		type: "chest",
-	});
-	chestId = String(chest._id);
-	await GameServerModel.create({
-		address: "203.0.113.20:27015",
-		alias: "rebirth",
-		host: "titan",
-		region: "asia",
-	});
-}, 60_000);
-
-afterAll(async () => {
-	await clearTestDatabase();
-	await mongoose.disconnect();
-});
+setupRebirthRoutes();
 
 describe("who can rebirth", () => {
 	test("needs a session and a body of its own shape", async () => {
@@ -242,7 +113,7 @@ describe("a confirm", () => {
 		]);
 	});
 
-	test("level 1200 becomes R4 at level 245 with four chests", async () => {
+	test("level 1200, all four: R4 at level 245 with four chests", async () => {
 		const player = await makePlayer(xpForLevel(1200));
 		expect((await status(player)).plan).toEqual({
 			boost: 3,
@@ -251,7 +122,7 @@ describe("a confirm", () => {
 			spentXp: 19_100_000,
 			to: 4,
 		});
-		const { status: after } = await confirm(player, 0);
+		const { status: after } = await confirm(player, 0, 4);
 		expect(after).toMatchObject({ count: 4, level: 245, lifetimeLevel: 1200 });
 		expect(after.badges.filter((b) => b.earnedAt)).toHaveLength(4);
 		expect(await chestsOf(player)).toBe(4);
@@ -273,7 +144,7 @@ describe("a confirm", () => {
 
 	test("every name shows the new level and mark, boards keep lifetime XP", async () => {
 		const player = await makePlayer(xpForLevel(1200));
-		await confirm(player, 0);
+		await confirm(player, 0, 4);
 		const me = (await (
 			await call("GET", player, undefined, "/api/core/me")
 		).json()) as Record<string, unknown>;
@@ -338,7 +209,7 @@ describe("a repeated confirm", () => {
 			players.map(async (player) => {
 				const pair = await Promise.all(
 					[randomUUID(), randomUUID()].map((key) =>
-						call("POST", player, { from: 0 }, REBIRTH_PATH, {
+						call("POST", player, { count: 4, from: 0 }, REBIRTH_PATH, {
 							"idempotency-key": key,
 						})
 					)
@@ -388,7 +259,10 @@ describe("a repeated confirm", () => {
 	});
 
 	test("a missing chest item undoes everything", async () => {
-		await StoreItemModel.updateOne({ _id: chestId }, { $set: { legacyId: 1 } });
+		await StoreItemModel.updateOne(
+			{ _id: chest.id },
+			{ $set: { legacyId: 1 } }
+		);
 		try {
 			const player = await makePlayer(xpForLevel(150));
 			expect((await call("POST", player, { from: 0 })).status).toBe(422);
@@ -396,7 +270,7 @@ describe("a repeated confirm", () => {
 			expect(await RebirthModel.countDocuments({ userId: player.id })).toBe(0);
 		} finally {
 			await StoreItemModel.updateOne(
-				{ _id: chestId },
+				{ _id: chest.id },
 				{ $set: { legacyId: 2518 } }
 			);
 		}
@@ -439,7 +313,7 @@ describe("player progress", () => {
 		});
 		await InventoryItemModel.create([
 			{ itemId: hat._id, quantity: 3, userId },
-			{ itemId: chestId, quantity: 2, userId },
+			{ itemId: chest.id, quantity: 2, userId },
 		]);
 		await SeasonBadgeModel.create({
 			kind: "top10",

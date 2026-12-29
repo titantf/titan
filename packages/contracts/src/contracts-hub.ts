@@ -8,6 +8,7 @@
 import { z } from "zod";
 
 import { EntryFeeSchema } from "./contract-entry-fee";
+import { LockNeedSchema } from "./contract-lock";
 import {
 	CLASS_TIERS,
 	CONTRACT_CATEGORIES,
@@ -325,8 +326,9 @@ export const HubContractSchema = z.object({
 	lateUnpaid: z.boolean().optional(),
 	/** Difficulty 1 to 5 (the stars in game). 0: none. */
 	level: z.number().int().min(0),
-	/** Why the player cannot take it. Only for `locked`. */
+	/** Why the player cannot take it, and each requirement with its count. Only for `locked`. */
 	lockedReason: z.string().nullable(),
+	lockNeeds: z.array(LockNeedSchema).optional(),
 	/** tasks: every task has its own goal. score: tasks add CP to one goal. */
 	mode: z.enum(["tasks", "score"]),
 	/** Empty for quests: the objective is the title. */

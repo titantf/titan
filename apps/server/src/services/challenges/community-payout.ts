@@ -29,6 +29,7 @@ import {
 	communityRewardText,
 	communityRewardTier,
 	multiplyCommunityReward,
+	rankByPoints,
 } from "@hype/contracts/community-rewards";
 import type { ItemSource } from "@hype/contracts/item-source";
 import {
@@ -64,6 +65,12 @@ type Id = mongoose.Types.ObjectId;
 
 /** How long after a week's end its places wait for points sent late. */
 export const COMMUNITY_PAYOUT_GRACE_MS = 10 * 60_000;
+/**
+ * After an outage the game servers send what they kept, a minute apart at
+ * most. No week is settled before the API was up this long: the points that
+ * are still to come can meet the goal or change the places (#5003).
+ */
+const SETTLE_AFTER_UP_MS = 5 * 60_000;
 
 interface PayoutWeek {
 	_id: Id;
@@ -92,20 +99,6 @@ export interface CommunityPayoutResult {
 	/** What the week came to: paid by place, its goal missed, or still waiting. */
 	state: "missed" | "paid" | "waiting";
 	week: number;
-}
-
-/** Give rows with points their place: ties share one, the next is skipped. */
-export function rankByPoints<T extends { points: number }>(
-	rows: readonly T[]
-): (T & { rank: number })[] {
-	const sorted = [...rows].sort((a, b) => b.points - a.points);
-	let rank = 0;
-	return sorted.map((row, i) => {
-		if (i === 0 || row.points !== sorted[i - 1]?.points) {
-			rank = i + 1;
-		}
-		return { ...row, rank };
-	});
 }
 
 /** Fix the places of a finished week, once: a row for each player owed more. */
@@ -412,10 +405,16 @@ async function settleWeek(
 export async function settleCommunityWeeks({
 	now = new Date(),
 	signal,
+	upMs = SETTLE_AFTER_UP_MS,
 }: {
 	now?: Date;
 	signal?: AbortSignal;
+	/** How long the API has been up; long enough when left out. */
+	upMs?: number;
 } = {}): Promise<CommunityPayoutResult[]> {
+	if (upMs < SETTLE_AFTER_UP_MS) {
+		return [];
+	}
 	const weeks = await CommunityChallengeWeekModel.find(
 		{
 			expiresAt: { $lte: new Date(now.getTime() - COMMUNITY_PAYOUT_GRACE_MS) },

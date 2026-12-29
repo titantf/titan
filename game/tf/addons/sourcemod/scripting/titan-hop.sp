@@ -19,7 +19,7 @@
 // No SQL, no sockets: only through titan-api (TitanAPI_Get, TitanAPI_Post). Text from
 // the website goes through TitanAPI_SanitizeRemoteText.
 //
-// Modules (titan-hop/*.sp): globals, nearest (region order per player), cache (shared hop list), favorites,
+// Modules (titan-hop/*.sp): slots_pure (the slots kept for Titan+), globals, nearest (region order per player), cache (shared hop list), favorites,
 // partners (partner rows and their panel), menu (menus and the server search), confirm (join panel),
 // roster_pure and roster (the player names on that panel), join (redirect), advert, auto_seed_pure and auto_seed (Auto seed), afk_pure and
 // afk_offer (the offer to AFK players).
@@ -47,6 +47,7 @@
 #include <titan/hud>
 #define REQUIRE_PLUGIN
 
+#include "titan-hop/slots_pure.sp"
 #include "titan-hop/globals.sp"
 #include "titan-hop/nearest.sp"
 #include "titan-hop/cache.sp"

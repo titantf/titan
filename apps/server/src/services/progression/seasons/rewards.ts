@@ -37,7 +37,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
 import { Failures } from "../../../lib/failures";
-import { MILLI_XP, raiseCareerXp } from "../../core/career-xp";
+import { grantProfileXp } from "../../core/grant-xp";
 import { notify } from "../../core/notifications";
 import { recordXpDay } from "../../core/xp-day";
 import { CHEST_ITEM_IDS } from "../../game/economy/levelup";
@@ -190,17 +190,17 @@ async function payPlace(
 			if (tier.xp > 0) {
 				// Career XP only: no addSeasonXp, so it is no head start in the
 				// next season.
-				const career = await raiseCareerXp({
-					line: {
+				const xp = await grantProfileXp(
+					userId,
+					tier.xp,
+					{
 						meta,
 						reason: "season.reward",
 						ref: { id: String(row?._id), type: "SeasonReward" },
 					},
-					milliXp: tier.xp * MILLI_XP,
-					session,
-					userId,
-				});
-				await recordXpDay(steamId, career?.xp ?? 0, "other", session);
+					session
+				);
+				await recordXpDay(steamId, xp ?? 0, "other", session);
 			}
 			const chestId = chests.get(tier.chests.tier);
 			if (chestId && tier.chests.count > 0) {

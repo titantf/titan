@@ -72,12 +72,15 @@ const SEARCH_FROM = 20;
 const INVALIDATE = [keys.custom, keys.content];
 
 /*
- * Columns that a narrow window hides. They shrink and their text goes, but the
- * cell stays: a file tree spans every column, and a missing one would come back
- * as an empty strip.
+ * Columns that go when the list (an `@container`) is narrow, so that names keep
+ * their room next to the sidebar. They shrink and their text goes, but the cell
+ * stays: a file tree spans every column, and a missing one would come back as an
+ * empty strip.
  */
-export const MODIFIED_CELL = "max-lg:w-px max-lg:p-0";
-export const TYPE_CELL = "max-md:w-px max-md:p-0";
+export const MODIFIED_CELL = "@max-[52rem]:w-px @max-[52rem]:p-0";
+export const MODIFIED_TEXT = "@max-[52rem]:hidden";
+export const TYPE_CELL = "@max-[44rem]:w-px @max-[44rem]:p-0";
+export const TYPE_TEXT = "@max-[44rem]:hidden";
 
 function TypeChip({ type }: { type: ContentType }) {
 	const team = TYPE_TEAM[type];
@@ -142,7 +145,7 @@ function EntryName({ entry }: { entry: CustomEntry }) {
 					title={about}
 				>
 					{about}
-					<span className="md:hidden">
+					<span className="@min-[44rem]:hidden">
 						{` · ${TYPE_LABEL[entry.contentType]} · ${formatBytes(entry.size)}`}
 					</span>
 				</span>
@@ -375,15 +378,15 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 					/>
 				</td>
 				<td className={cn("py-2 pr-3", TYPE_CELL)}>
-					<span className="max-md:hidden">
+					<span className={TYPE_TEXT}>
 						<TypeChip type={entry.contentType} />
 					</span>
 				</td>
 				<td className={cn(NUMBER_CELL, TYPE_CELL)}>
-					<span className="max-md:hidden">{formatBytes(entry.size)}</span>
+					<span className={TYPE_TEXT}>{formatBytes(entry.size)}</span>
 				</td>
 				<td className={cn(NUMBER_CELL, MODIFIED_CELL)}>
-					<span className="max-lg:hidden">
+					<span className={MODIFIED_TEXT}>
 						{entry.modified ? timeAgo(entry.modified) : "-"}
 					</span>
 				</td>

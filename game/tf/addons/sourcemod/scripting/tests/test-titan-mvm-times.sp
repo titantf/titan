@@ -28,6 +28,7 @@ public void OnPluginStart()
 	Tests_Run("Times_Pack", Test_Pack);
 	Tests_Run("Times_IsLate, Times_IsSkip", Test_Start);
 	Tests_Run("Times_CarryAfterReset", Test_Carry);
+	Tests_Run("Times_JumpSkips", Test_Jump);
 	Tests_Run("Times_ReasonId", Test_ReasonId);
 	Tests_Run("Times_IsAgain", Test_Again);
 	Tests_Run("Times_Compare", Test_Compare);
@@ -137,6 +138,18 @@ void Test_Carry()
 	AssertEq("the first mark stays", Times_CarryAfterReset(3, true, 7), 3);
 	AssertEq("a jump alone uses no Cash Pack", Times_CarryAfterReset(TIMES_RANKED, true, TIMES_RANKED), TIMES_RANKED);
 	AssertEq("a Cash Pack before the jump counts", Times_CarryAfterReset(TIMES_CASH, true, TIMES_RANKED), TIMES_CASH);
+}
+
+/** Attack on Teufort jumps to the wave that is next anyway: a side change, a wave won by objective (#4897). */
+void Test_Jump()
+{
+	AssertFalse("a side change between waves", Times_JumpSkips(4, 4, 0));
+	AssertFalse("a side change before wave 1", Times_JumpSkips(1, 1, 0));
+	AssertFalse("on to the next wave after a won one", Times_JumpSkips(5, 4, 4));
+	AssertTrue("a wave left out", Times_JumpSkips(5, 4, 0));
+	AssertTrue("a wave left out after a won one", Times_JumpSkips(6, 4, 4));
+	AssertTrue("the won wave again", Times_JumpSkips(4, 4, 4));
+	AssertTrue("back to wave 1", Times_JumpSkips(1, 5, 0));
 }
 
 void Test_ReasonId()

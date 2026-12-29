@@ -4,12 +4,15 @@ import { Dialog, DialogContent, DialogTitle } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
+import { LockBadge } from "@/components/contract-lock/lock-art";
+import { lockStepsOf } from "@/components/contract-lock/lock-model";
+import { LockLine } from "@/components/contract-lock/lock-panel";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { NewMark } from "@/components/site/new-mark";
 
 import { ClaimButton } from "./claim-button";
 import { contractTitle, PinButton } from "./contract-card";
-import { displayState, isOpen } from "./hub-model";
+import { type DisplayState, displayState, isOpen } from "./hub-model";
 import { clockLine, nextReward } from "./hub-sections";
 import { KindTab, kindVars, Stars } from "./kind-meta";
 import { PlusLink } from "./plus-link";
@@ -58,6 +61,55 @@ function EntryFeeNote({ contract }: { contract: HubContract }) {
 	) : null;
 }
 
+/** Its kind, how hard it is, and that it is new. */
+function RowKind({
+	contract,
+	isNew,
+	locked,
+}: {
+	contract: HubContract;
+	isNew: boolean;
+	locked: boolean;
+}) {
+	return (
+		<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+			<KindTab
+				className={cn("rounded-md", locked && "saturate-[.35]")}
+				contract={contract}
+			/>
+			<Stars level={contract.tier ? 0 : contract.level} />
+			{isNew ? <NewMark /> : null}
+		</div>
+	);
+}
+
+/** Its clock, or what a locked one waits for, and its entry fee. */
+function RowClock({
+	contract,
+	nowMs,
+	state,
+}: {
+	contract: HubContract;
+	nowMs: number;
+	state: DisplayState;
+}) {
+	return (
+		<p
+			className={cn(
+				"mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs tabular-nums",
+				state === "late" && "text-destructive"
+			)}
+		>
+			{state === "locked" ? (
+				<LockLine steps={lockStepsOf(contract)} />
+			) : (
+				<CurrencyText>{clockLine(contract, nowMs)}</CurrencyText>
+			)}
+			<EntryFeeNote contract={contract} />
+		</p>
+	);
+}
+
 /**
  * One contract as a row of the list (#990): what it is, what it pays next, its
  * clock and its one action. The name opens the whole card in a window, a
@@ -86,6 +138,7 @@ export function ContractRow({
 	const state = displayState(contract, nowMs);
 	const title = contractTitle(contract);
 	const pending = actions.pending.includes(contract.id);
+	const locked = state === "locked";
 	const running = state === "active" || state === "late";
 	// The same rule as on the card: only what the player holds can be tracked.
 	const trackable =
@@ -103,7 +156,7 @@ export function ContractRow({
 				state={state}
 			/>
 		);
-	} else if (state === "locked" && contract.plusOnly) {
+	} else if (locked && contract.plusOnly) {
 		action = <PlusLink compact />;
 	} else if (state === "ready" && signedIn) {
 		action = (
@@ -128,12 +181,9 @@ export function ContractRow({
 			)}
 			style={kindVars(contract.kind)}
 		>
+			{locked ? <LockBadge /> : null}
 			<div className="min-w-0 flex-1 basis-56">
-				<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-					<KindTab className="rounded-md" contract={contract} />
-					<Stars level={contract.tier ? 0 : contract.level} />
-					{isNew ? <NewMark /> : null}
-				</div>
+				<RowKind contract={contract} isNew={isNew} locked={locked} />
 				<h3 className="mt-1.5">
 					<button
 						className="text-left font-display font-extrabold text-lg uppercase leading-tight underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -143,15 +193,7 @@ export function ContractRow({
 						{title}
 					</button>
 				</h3>
-				<p
-					className={cn(
-						"mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs tabular-nums",
-						state === "late" && "text-destructive"
-					)}
-				>
-					<CurrencyText>{clockLine(contract, nowMs)}</CurrencyText>
-					<EntryFeeNote contract={contract} />
-				</p>
+				<RowClock contract={contract} nowMs={nowMs} state={state} />
 				{running ? (
 					<div className="mt-2">
 						<RowProgress contract={contract} />

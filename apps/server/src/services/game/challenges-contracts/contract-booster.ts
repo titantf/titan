@@ -49,22 +49,6 @@ export const boostsRun = (
 export const boostDelta = (n: number, factor: number) =>
 	n > 0 ? n * factor : n;
 
-/**
- * Counter multiplier on run `runId` (#1066): 2 while a Contract Booster runs on
- * it, else 1. Never on player jobs (the booster is refused there).
- */
-export async function contractBoostFactor(
-	ctx: EventCtx,
-	runId: Id,
-	playerJob: boolean
-): Promise<number> {
-	if (playerJob || !ctx.userId) {
-		return 1;
-	}
-	const boost = await contractBoostOf(ctx.userId as Id, ctx.session);
-	return boostsRun(boost, runId, ctx.occurredAt) ? 2 : 1;
-}
-
 /** The player's Contract Booster, if any (read by the counters). */
 export async function contractBoostOf(
 	userId: Id | ObjectId,

@@ -1,8 +1,10 @@
 // Notifications of player contracts: the author on approve, reject, takedown,
 // review timeout, every paid completion and the final refund; a completer
-// whose run a takedown closed. The copy is built by pure functions
+// whose run a takedown closed, or whose finished run was paid or closed by
+// itself (./auto-claim.ts). The copy is built by pure functions
 // (services/notification-copy.test.ts checks them) and written inside the
 // caller's transaction.
+import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
 import type { mongoose } from "@hype/db";
 
 import { notify } from "../core/notifications";
@@ -10,6 +12,12 @@ import { usd } from "./money";
 
 type Id = mongoose.Types.ObjectId | string;
 type Session = mongoose.ClientSession;
+
+interface Paid {
+	cents: number;
+	/** Labels of the reward items ("2 x Name Tag"). */
+	items?: readonly string[];
+}
 
 interface Refund {
 	refundCents: number;
@@ -19,21 +27,19 @@ interface Refund {
 
 export type PlayerContractEvent =
 	| { kind: "approved" }
+	| { kind: "autoClosed" }
+	| ({ kind: "autoPaid" } & Paid)
 	| ({ kind: "rejected"; reason: string } & Refund)
 	| ({ kind: "expired" } & Refund)
 	| ({ kind: "takenDown"; reason: string } & Refund)
-	| {
-			completer: string;
-			cents: number;
-			/** Labels of the reward items ("2 x Name Tag"). */
-			items?: readonly string[];
-			kind: "completed";
-	  }
+	| ({ completer: string; kind: "completed" } & Paid)
 	| ({ kind: "settled" } & Refund)
 	| { kind: "runClosed" };
 
 const TYPES: Record<PlayerContractEvent["kind"], string> = {
 	approved: "player_contract.approved",
+	autoClosed: "player_contract.run_closed",
+	autoPaid: "player_contract.completed",
 	completed: "player_contract.completed",
 	expired: "player_contract.expired",
 	rejected: "player_contract.rejected",
@@ -66,6 +72,10 @@ export function givenText(cents: number, items = 0): string {
 const refundText = (event: Refund) =>
 	givenText(event.refundCents, event.refundItems);
 
+/** "$20.00", "2 x Name Tag" or "$20.00 and 2 x Name Tag". */
+const paidText = ({ cents, items = [] }: Paid) =>
+	listed([...(cents > 0 || items.length === 0 ? [usd(cents)] : []), ...items]);
+
 /** Title and message of a player contract notification. */
 export function playerContractCopy(
 	name: string,
@@ -93,17 +103,21 @@ export function playerContractCopy(
 				message: `Staff took down your contract ${job}: ${sentence(event.reason)} The unpaid ${refundText(event)} went back to you. The listing fee is kept.`,
 				title: "Contract taken down",
 			};
-		case "completed": {
-			const items = event.items ?? [];
-			const paid = listed([
-				...(event.cents > 0 || items.length === 0 ? [usd(event.cents)] : []),
-				...items,
-			]);
+		case "autoClosed":
 			return {
-				message: `${event.completer} completed your contract ${job} and was paid ${paid} from its escrow.`,
+				message: `You finished the contract ${job} but did not turn it in for ${L.autoClaimDays} days. You could not be paid, so it was closed without a reward.`,
+				title: "Contract closed",
+			};
+		case "autoPaid":
+			return {
+				message: `You finished the contract ${job} but did not turn it in for ${L.autoClaimDays} days, so its reward was paid to you by itself: ${paidText(event)}.`,
+				title: "Contract paid",
+			};
+		case "completed":
+			return {
+				message: `${event.completer} completed your contract ${job} and was paid ${paidText(event)} from its escrow.`,
 				title: "Contract completed",
 			};
-		}
 		case "settled":
 			return {
 				message:
@@ -120,6 +134,12 @@ export function playerContractCopy(
 	}
 }
 
+/** A closed run sends its player to their own list: a taken down contract has no page for them. */
+const hrefOf = (id: Id, kind: PlayerContractEvent["kind"]) =>
+	kind === "runClosed" || kind === "autoClosed"
+		? "/contracts"
+		: `/workshop/contracts/${String(id)}`;
+
 /** Notify `recipientId` about the player contract `pc`. */
 export async function notifyPlayerContract(
 	recipientId: Id,
@@ -130,7 +150,7 @@ export async function notifyPlayerContract(
 	await notify(
 		{
 			category: "system",
-			href: `/workshop/contracts/${String(pc._id)}`,
+			href: hrefOf(pc._id, event.kind),
 			...playerContractCopy(pc.name, event),
 			payload: { playerContractId: String(pc._id) },
 			recipientId,

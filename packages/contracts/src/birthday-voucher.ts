@@ -16,12 +16,18 @@ const ruleSchema = z.object({
 	value: z.number().int().min(1),
 });
 
+/** Only what changes. `value` counts in its `kind`, so they come together. */
 export const birthdayVoucherInputSchema = ruleSchema
+	.partial()
 	.extend({ reason: z.string().trim().min(3).max(500) })
-	.refine(({ kind, value }) => value <= birthdayVoucherMax(kind), {
-		message: "That is more than a birthday gift can be",
+	.refine(({ kind, value }) => (kind === undefined) === (value === undefined), {
+		message: "Send the kind and the value together",
 		path: ["value"],
-	});
+	})
+	.refine(
+		({ kind, value }) => !(kind && value) || value <= birthdayVoucherMax(kind),
+		{ message: "That is more than a birthday gift can be", path: ["value"] }
+	);
 export type BirthdayVoucherInput = z.infer<typeof birthdayVoucherInputSchema>;
 
 /** The setting as staff see it. `updatedAt` is null until it is saved once. */

@@ -300,6 +300,29 @@ export function recordPayoutActive(
 	});
 }
 
+/**
+ * The player accepted, and Steam has not finished the trade. Counted from the
+ * first report; a trade that Steam holds has its own end date, so it stops.
+ */
+export async function recordPayoutAccepted(
+	input: { held: boolean; orderId: string; tradeOfferId: string },
+	now = new Date()
+): Promise<{ recorded: boolean }> {
+	const { modifiedCount } = await ExchangeOrderModel.updateOne(
+		{
+			_id: input.orderId,
+			...WITHDRAWAL,
+			"payout.acceptedAt": { $exists: input.held },
+			"payout.state": "sent",
+			"payout.tradeOfferId": input.tradeOfferId,
+		},
+		input.held
+			? { $unset: { "payout.acceptedAt": "" } }
+			: { $set: { "payout.acceptedAt": now } }
+	);
+	return { recorded: modifiedCount === 1 };
+}
+
 export type PayoutResult = "delivered" | "failed";
 
 /**

@@ -31,6 +31,19 @@ export const becameGranted = (
 ): boolean => next === "granted" && previous !== "granted";
 
 /**
+ * Back in the app: register now? When the permission just became granted, or
+ * when the last try failed (no connection…): this phone gets no push until
+ * one succeeds.
+ */
+export const shouldRegisterOnReturn = (input: {
+	lastTryFailed: boolean;
+	next: PushPermissionState;
+	previous: PushPermissionState | null;
+}): boolean =>
+	becameGranted(input.previous, input.next) ||
+	(input.next === "granted" && input.lastTryFailed);
+
+/**
  * Notifications opened from a push before the session was ready (cold start
  * from a tap): remembered and marked read once a user is signed in.
  */

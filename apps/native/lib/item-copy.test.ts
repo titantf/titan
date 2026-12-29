@@ -1,5 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
+import type { CasinoItem } from "@hype/contracts/casino";
 
 import { copyMarks, copyName } from "./item-copy";
 
@@ -11,6 +12,16 @@ describe("one copy of an item", () => {
 
 	test("Shiny and Unusual are part of the name, the effect is a mark", () => {
 		const item = {
+			name: "Party Hat",
+			shiny: true,
+			unusual: { id: 13, name: "Burning Flames" },
+		};
+		expect(copyName(item)).toBe("Shiny Unusual Party Hat");
+		expect(copyMarks(item)).toEqual(["Unusual Effect: Burning Flames"]);
+	});
+
+	test("an item in a giveaway or the lottery has the same words", () => {
+		const item: Pick<CasinoItem, "name" | "shiny" | "unusual"> = {
 			name: "Party Hat",
 			shiny: true,
 			unusual: { id: 13, name: "Burning Flames" },

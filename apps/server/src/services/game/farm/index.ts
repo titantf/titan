@@ -38,6 +38,7 @@ export function farmCtxOf(ctx: EventCtx, steamId: string): FarmCtx {
 	return {
 		game: {
 			budget: (field, n) => ctx.budget(field, n),
+			event: ctx,
 			hot: (path, value) => ctx.hot(steamId, path, value),
 			touch: (section) => ctx.touch(steamId, section),
 		},

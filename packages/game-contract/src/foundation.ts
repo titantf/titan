@@ -111,6 +111,8 @@ export const GAME_SETTINGS_SHAPE = {
 	reanimators: small,
 	reloadConsumable: flag,
 	respawnEffectUntilDeath: flag,
+	roundEndMusic: flag,
+	roundEndMusicTold: flag,
 	roundNotifications: flag,
 	roundStartMusic: flag,
 	saySounds: flag,

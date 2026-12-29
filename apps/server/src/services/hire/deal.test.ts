@@ -14,6 +14,7 @@ import {
 	BlockModel,
 	GamePresenceModel,
 	HireJobModel,
+	HireOfferModel,
 	mongoose,
 	ProfileModel,
 	SessionModel,
@@ -24,6 +25,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { giveTestTradeBan } from "../commerce/testing/trade-standing";
 import { answerJob, askForJob } from "./deal";
 import { closeOffer, saveOffer } from "./offers";
 import { hireBoard, myHire } from "./read";
@@ -85,9 +87,17 @@ describe("offers", () => {
 			offerInput({ kind: "hirer", note: "<b>Scout only</b>" }),
 			ctx
 		);
-		expect(String(second._id)).toBe(String(first._id));
+		// Who pays changed: that is another offer, with its own id.
+		expect(String(second._id)).not.toBe(String(first._id));
 		expect(second.kind).toBe("hirer");
 		expect(second.note).toBe("Scout only");
+		const third = await saveOffer(
+			player.userId,
+			offerInput({ kind: "hirer", pricePerMinute: 20 }),
+			ctx
+		);
+		expect(String(third._id)).toBe(String(second._id));
+		expect(await HireOfferModel.countDocuments({})).toBe(1);
 		await closeOffer(player.userId, ctx);
 		expect((await offerOf(player))?.active).toBe(false);
 	});
@@ -107,6 +117,18 @@ describe("offers", () => {
 			const code = await refusal(saveOffer(player.userId, offerInput(), ctx));
 			expect(code).toBe("HIRE_NOT_ALLOWED");
 		}
+	});
+
+	test("a player with a trade ban cannot make one until it is over", async () => {
+		const player = await makePlayer();
+		await giveTestTradeBan(player.userId, player.steamId, {
+			expiresAt: later(3600),
+		});
+		const save = (kind: "hirer" | "target", now: Date) =>
+			refusal(saveOffer(player.userId, offerInput({ kind }), { now }));
+		expect(await save("hirer", NOW)).toBe("HIRE_NOT_ALLOWED");
+		expect(await save("target", NOW)).toBe("HIRE_NOT_ALLOWED");
+		expect(await save("target", later(3601))).toBe("");
 	});
 
 	test("the board shows who is on the Idle server first and hides busy players", async () => {
@@ -154,6 +176,39 @@ describe("asking", () => {
 		await saveHireSettings(STAFF, { feePercent: 20, reason: "Test" });
 		expect(await ask({})).toBe("HIRE_OFFER_CHANGED");
 		expect(await ask({ feePercent: 20 })).toBe("");
+	});
+
+	test("an offer whose owner changed sides is not the one the player saw", async () => {
+		const serverId = await makeServer();
+		const viewer = await makePlayer({ gems: 5000 });
+		const owner = await makePlayer({ gems: 5000 });
+		await joinServer(owner, serverId);
+		const seen = await saveOffer(
+			owner.userId,
+			offerInput({ kind: "hirer" }),
+			ctx
+		);
+		const changed = await saveOffer(owner.userId, offerInput(), ctx);
+		const ask = (id: typeof seen._id) =>
+			refusal(askForJob(viewer.userId, askInput(id), ctx));
+		expect(await ask(seen._id)).toBe("HIRE_NOT_FOUND");
+		expect(await HireJobModel.countDocuments({})).toBe(0);
+		expect(await ask(changed._id)).toBe("");
+	});
+
+	test("not with a trade ban on either side", async () => {
+		const serverId = await makeServer();
+		const banned = await makePlayer({ gems: 5000 });
+		const fine = await makePlayer({ gems: 5000 });
+		const target = await makePlayer();
+		await joinServer(target, serverId);
+		const { _id } = await saveOffer(target.userId, offerInput(), ctx);
+		await giveTestTradeBan(banned.userId, banned.steamId);
+		const ask = (userId: typeof fine.userId) =>
+			refusal(askForJob(userId, askInput(_id), ctx));
+		expect(await ask(banned.userId)).toBe("HIRE_NOT_ALLOWED");
+		await giveTestTradeBan(target.userId, target.steamId);
+		expect(await ask(fine.userId)).toBe("HIRE_NOT_ALLOWED");
 	});
 
 	test("not without the gems, not for yourself, not when they left", async () => {
@@ -293,6 +348,16 @@ describe("the answer", () => {
 		);
 		expect((await jobOf(job._id)).status).toBe("asked");
 		expect(await gemsOf(hirer)).toBe(100);
+		await expectBalanced(job._id);
+	});
+
+	test("a trade ban since the question: no job, nothing taken", async () => {
+		const { hirer, job, target } = await askedDeal();
+		await giveTestTradeBan(hirer.userId, hirer.steamId);
+		expect(await refusal(answerJob(target.userId, job._id, true, ctx))).toBe(
+			"HIRE_NOT_ALLOWED"
+		);
+		expect(await gemsOf(hirer)).toBe(2000);
 		await expectBalanced(job._id);
 	});
 

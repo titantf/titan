@@ -46,6 +46,7 @@ function bookList(view: CollectionView, inProfile = false) {
 		section: string;
 		sort: BookSort;
 		state: BookState | "";
+		wished: "" | "yes";
 	}>(
 		`${inProfile ? "profile-" : ""}collection-${view}`,
 		{
@@ -53,10 +54,11 @@ function bookList(view: CollectionView, inProfile = false) {
 			section: word(),
 			sort: oneOf(BOOK_SORTS, "given"),
 			state: oneOf(["", ...BOOK_STATES], ""),
+			wished: oneOf(["", "yes"], ""),
 		},
 		{
 			linkedBy: ["item"],
-			notKept: inProfile ? ["quality", "section", "state"] : [],
+			notKept: inProfile ? ["quality", "section", "state", "wished"] : [],
 		}
 	);
 }
@@ -68,11 +70,29 @@ export interface BookQuery {
 	section: string;
 	sort: BookSort;
 	state: BookState | "";
+	/** The items on your wishlist, to show only those (#4987). */
+	wished?: ReadonlySet<string> | null;
 }
 
 /** Whether anything besides the order is asked for. */
 export const isBookFiltered = (query: BookQuery): boolean =>
-	Boolean(query.search.trim() || query.quality || query.section || query.state);
+	Boolean(
+		query.search.trim() ||
+			query.quality ||
+			query.section ||
+			query.state ||
+			query.wished
+	);
+
+/**
+ * Whether the kept "On my wishlist" has nothing left to show. Its chip is gone
+ * by then, so a choice left on would hide the book at the next heart (#4987).
+ * `count` is null while the wishlist is not read.
+ */
+export const isWishedOver = (
+	wished: "" | "yes",
+	count: number | null
+): boolean => wished === "yes" && count === 0;
 
 const inState = (item: CollectionItem, state: BookQuery["state"]): boolean => {
 	if (state === "") {
@@ -88,11 +108,13 @@ const NO_PICKS: ReadonlySet<string> = new Set();
 /** The items that pass, in order: the item picker's own search and sort. */
 export const bookItems = (
 	items: readonly CollectionItem[],
-	{ quality, search, sort, state }: BookQuery
+	{ quality, search, sort, state, wished }: BookQuery
 ): CollectionItem[] =>
 	pickerResults(
 		items
-			.filter((item) => inState(item, state))
+			.filter(
+				(item) => inState(item, state) && (wished?.has(item.itemId) ?? true)
+			)
 			.map((item) => ({
 				id: item.itemId,
 				image: item.image,
@@ -122,21 +144,46 @@ export const bookWeapons = (
 	weapons: readonly CollectionItem[],
 	query: BookQuery
 ): CollectionItem[] =>
-	query.state === "" && inSection(WEAPONS_SECTION, query.section)
+	query.state === "" &&
+	!query.wished &&
+	inSection(WEAPONS_SECTION, query.section)
 		? bookItems(weapons, query)
 		: [];
+
+/** Items in these sections, each once: one item can be in several (#3383). */
+export const differentItems = (
+	sections: readonly { items: readonly CollectionItem[] }[]
+): CollectionItem[] => [
+	...new Map(
+		sections.flatMap(({ items }) =>
+			items.map((item) => [item.itemId, item] as const)
+		)
+	).values(),
+];
+
+/** How many items each choice of "Show" has, as the page counts (#4679). */
+export const bookStates = (
+	sections: readonly CollectionSection[]
+): Record<BookState, number> => {
+	const items = differentItems(sections);
+	const count = (state: BookState) =>
+		items.filter((item) => inState(item, state)).length;
+	return {
+		available: count("available"),
+		missing: count("missing"),
+		owned: count("owned"),
+	};
+};
 
 /** The rarities in the book and how many items have each. */
 export const bookQualities = (
 	sections: readonly CollectionSection[]
 ): Facet[] =>
 	pickerFacets(
-		sections.flatMap(({ items }) =>
-			items.map(({ image, itemId, name, quality }) => ({
-				id: itemId,
-				image,
-				name,
-				quality,
-			}))
-		)
+		differentItems(sections).map(({ image, itemId, name, quality }) => ({
+			id: itemId,
+			image,
+			name,
+			quality,
+		}))
 	).qualities;

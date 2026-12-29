@@ -61,15 +61,27 @@ export function dailyRewardLabel(gems: DailyTask["gems"]): string {
 	return `${gems} ${gems === 1 ? "gem" : "gems"}`;
 }
 
-/** The wait of a claimed task is over, so the loaded state is out of date. */
-export const taskReopened = (
-	tasks: readonly Pick<DailyTask, "available" | "resetsAt">[],
+/**
+ * The wait of a claimed task is over, or a new week of playtime rewards has
+ * begun, so the loaded state is out of date.
+ */
+export function resetPassed(
+	{
+		tasks,
+		weeklyResetsAt,
+	}: {
+		tasks: readonly Pick<DailyTask, "available" | "resetsAt">[];
+		weeklyResetsAt?: string;
+	},
 	now: number
-): boolean =>
-	tasks.some(
-		({ available, resetsAt }) =>
-			!available && resetsAt !== null && Date.parse(resetsAt) <= now
+): boolean {
+	const passed = (at: string | null | undefined) =>
+		Boolean(at) && Date.parse(at ?? "") <= now;
+	return (
+		passed(weeklyResetsAt) ||
+		tasks.some(({ available, resetsAt }) => !available && passed(resetsAt))
 	);
+}
 
 /** Claims a weekly playtime reward (once per tier per week). */
 export const weeklyClaimPath = (tier: WeeklyPlaytimeTier["key"]): string =>

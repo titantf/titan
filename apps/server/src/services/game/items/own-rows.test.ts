@@ -85,6 +85,50 @@ describe("the backpack in game", () => {
 		]);
 	});
 
+	test("presents first, then by type and name; marked copies never count as plain", async () => {
+		const other = new mongoose.Types.ObjectId();
+		const cap = await makeItem({ name: "Cap", type: "Hat" });
+		const gone = new mongoose.Types.ObjectId();
+		const kept = await give({ favourite: true, unusual: 13 });
+		const second = await give({ unusual: 13 });
+		await give({ shiny: true });
+		await give({ wrap: { at, by: userId() } });
+		await give({ unusual: 13, wrap: { at, by: other } });
+		await give({ itemId: cap._id, wrap: { at, by: other } });
+		await give({ favourite: true, itemId: cap._id });
+		await give({ itemId: gone });
+		const list = async (query: Record<string, unknown>) =>
+			(await inventoryPage(userId(), 0, InventoryQuery.parse(query))).items;
+
+		const all = await list({});
+		expect(
+			all.map(({ count, favourite, type }) => [type, count, favourite])
+		).toEqual([
+			["Present", 2, false],
+			["Present", 1, false],
+			["Hat", 1, true],
+			["Trail", 2, false],
+			["Trail", 1, false],
+			["Trail", 1, false],
+			["Trail", 1, false],
+			["Trail", 1, false],
+			["Trail", 2, true],
+		]);
+		expect(all[3]?.inventoryId).toBe(ids.plain);
+		expect(all.at(-1)?.inventoryId).toBe(kept);
+		expect(kept < second).toBe(true);
+
+		// A filter never tells what is inside a present.
+		const hats = await list({ type: "Hat" });
+		expect(hats.map(({ count, type }) => [type, count])).toEqual([["Hat", 1]]);
+		const trails = await list({ type: "Trail" });
+		expect(trails).toEqual(all.slice(3));
+		const unusual = await list({ kind: "unusual" });
+		expect(unusual).toEqual(all.slice(-1));
+		const first = await list({ order: "unusual" });
+		expect(first).toEqual([...all.slice(-1), ...all.slice(0, -1)]);
+	});
+
 	test("only the row of the worn copy is marked", async () => {
 		await wear(ids.named);
 		expect(await wornRows()).toEqual([ids.named]);

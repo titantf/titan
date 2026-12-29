@@ -5,7 +5,7 @@
 // (#41: applied from the local count, refunded when it cannot be delivered).
 // Delay by rarity: Rare 120 s, Epic 10 s, Legendary 3 s, Titanium 1 s: the shop texts (#2458).
 // FF2 / VSH / Dodgeball: 5 reanimations per round and one per player.
-// When the wait ends without a respawn (the target came back another way or left, the
+// When the wait ends without a respawn (the target came back another way, left or changed team, the
 // round or the map ended) the user gets the item back and it does not count for the round.
 // Not in an MvM run that keeps the downed down (Hardcore, No Respawns; #2893): refused before
 // the use, and one that is counting down when that starts is given back.
@@ -19,6 +19,7 @@ float g_flReanimateTime[MAXPLAYERS + 1];     // seconds left (HUD)
 Handle g_hReanimateTimer[MAXPLAYERS + 1];
 static int s_iReanimateUser[MAXPLAYERS + 1];      // who used it on this player: a client, 0 = nothing to give back or they left
 static char s_sReanimateEvent[MAXPLAYERS + 1][80]; // its consume
+static int s_iReanimateTeam[MAXPLAYERS + 1];      // the team this player was on when it was used
 Handle g_hReanimateHud;
 
 void Reanimate_Init()
@@ -80,6 +81,7 @@ void Reanimate_OnLeaving(int client, bool mapChange)
 		else if (s_iReanimateUser[target] == client)
 		{
 			s_iReanimateUser[target] = 0;
+			Keep_Drop(s_sReanimateEvent[target]);
 		}
 	}
 }
@@ -243,6 +245,8 @@ bool Reanimate_Apply(int client, int targetUserId, const char[] quality, const c
 	}
 	s_iReanimateUser[target] = client;
 	strcopy(s_sReanimateEvent[target], sizeof(s_sReanimateEvent[]), eventId);
+	Results_Keep(client, eventId, "Item_Reanimate");
+	s_iReanimateTeam[target] = GetClientTeam(target);
 	g_flReanimateTime[target] = delay;
 	g_hReanimateTimer[target] = CreateTimer(delay, Timer_Reanimate, GetClientUserId(target), TIMER_FLAG_NO_MAPCHANGE);
 	if (target != client)
@@ -265,12 +269,13 @@ public Action Timer_Reanimate(Handle timer, int userid)
 	}
 	g_hReanimateTimer[client] = null;
 	g_flReanimateTime[client] = 0.0;
-	if (IsPlayerAlive(client) || GetClientTeam(client) < 2 || Reanimate_IsHeld(client))
+	if (IsPlayerAlive(client) || GetClientTeam(client) != s_iReanimateTeam[client] || Reanimate_IsHeld(client))
 	{
 		Reanimate_GiveBack(client);
 		return Plugin_Stop;
 	}
 	s_iReanimateUser[client] = 0; // delivered
+	Keep_Drop(s_sReanimateEvent[client]);
 	if ((Gamemode_IsFF2() || Gamemode_IsVSH()) && TF2_GetClientTeam(client) == TFTeam_Blue)
 	{
 		ChangeClientTeam(client, view_as<int>(TFTeam_Red));
@@ -293,7 +298,7 @@ public Action Timer_ReanimateHud(Handle timer)
 	bool active = Gamemode_IsRoundActive();
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!Cons_IsHuman(client) || g_flReanimateTime[client] <= 0.0)
+		if (!Cons_IsValid(client) || g_flReanimateTime[client] <= 0.0) // a bot too: it can be brought back by a team mate
 		{
 			continue;
 		}
@@ -318,6 +323,14 @@ public Action Timer_ReanimateHud(Handle timer)
 			g_flReanimateTime[client] = 0.0;
 			Titan_ClearTimer(g_hReanimateTimer[client]);
 			Titan_PrintPlain(client, "\x07FF4040The reanimator was cancelled because you respawned.");
+			Reanimate_GiveBack(client);
+			continue;
+		}
+		if (GetClientTeam(client) != s_iReanimateTeam[client])
+		{
+			g_flReanimateTime[client] = 0.0;
+			Titan_ClearTimer(g_hReanimateTimer[client]);
+			Titan_PrintPlain(client, "\x07FF4040The reanimator was cancelled because you changed team.");
 			Reanimate_GiveBack(client);
 			continue;
 		}

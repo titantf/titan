@@ -2,7 +2,12 @@
 // parts of the reward, chest and history sources. No database.
 import { describe, expect, test } from "bun:test";
 import { findFlairItem } from "@hype/contracts/flair-catalog";
-import { SITE_FLAIR_IDS, siteItemLegacyId } from "@hype/contracts/site-items";
+import { LOOKALIKE_IDS } from "@hype/contracts/pose-lookalikes";
+import {
+	SITE_FLAIR_IDS,
+	siteItemFunction,
+	siteItemLegacyId,
+} from "@hype/contracts/site-items";
 import { mongoose, VOTING_TICKET_LEGACY_ITEM_ID } from "@hype/db";
 import { STACK_OF_CHESTS_TABLE } from "@hype/game-contract";
 
@@ -54,6 +59,36 @@ describe("itemWays", () => {
 		});
 	});
 
+	test("a rarity players enchant items to names enchanting (#298)", () => {
+		const made = { enchanted: true, price: 0, quality: "Epic" };
+		const { ways } = itemWays(doc(made), NOW);
+		expect(ways).toHaveLength(1);
+		expect(ways[0]).toMatchObject({
+			href: "/docs/economy/upgrades#enchanting",
+			label: "Enchanting",
+			source: "craft",
+			state: "now",
+		});
+		const retired = itemWays(doc({ ...made, retiredAt: NOW }), NOW).ways;
+		expect(statusOf(retired)).toBe("gone");
+	});
+
+	test("a pose no longer sold was in the Shop, sold before or not (#1968)", () => {
+		for (const id of LOOKALIKE_IDS) {
+			const pose = {
+				function: siteItemFunction({ id, source: "wardrobe" }),
+				price: 6000,
+				type: "Site Look",
+			};
+			for (const sold of [0, 2]) {
+				const { ways } = itemWays(doc({ ...pose, sold }), NOW);
+				expect(ways.map(({ label, state }) => [label, state])).toEqual([
+					["Was sold in the Shop", "past"],
+				]);
+			}
+		}
+	});
+
 	test("a weapon with random stats is found and unboxed (#1838)", () => {
 		const { ways } = itemWays(doc({ weaponKey: "random:18:Rare" }), NOW);
 		expect(ways.map((way) => way.label)).toEqual([
@@ -70,6 +105,17 @@ describe("itemWays", () => {
 			expect(ways.length).toBeGreaterThan(0);
 			expect(new Set(ways.map((way) => way.href))).toEqual(new Set([page]));
 		}
+	});
+
+	test("a head names the mode it was kept from (#4163, #4593)", () => {
+		const from = (weaponKey: string) =>
+			itemWays(doc({ price: 0, type: "Robot Head", weaponKey }), NOW).ways.map(
+				(way) => way.label
+			);
+		expect(from("head:giant:3")).toEqual(["Kept from Mann vs. Machine"]);
+		expect(from("head:buster")).toEqual(["Kept from Mann vs. Machine"]);
+		expect(from("head:ff2:saxtonhale")).toEqual(["Kept from Freak Fortress"]);
+		expect(from("head:sf:scp096")).toEqual(["Kept from Slender Fortress"]);
 	});
 
 	test("a pet comes from an egg or its parents, never from a chest (#3608)", () => {

@@ -288,7 +288,7 @@ function SessionRow({
 					description={
 						session.current
 							? t(
-									"This is the device you are using now — you will be signed out."
+									"This is the device you are using now. You will be signed out."
 								)
 							: t("This device will be signed out.")
 					}

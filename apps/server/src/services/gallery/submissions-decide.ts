@@ -18,7 +18,7 @@ import {
 	type GalleryRejectReason,
 	galleryRejectLabel,
 } from "@hype/contracts/gallery-submissions";
-import { GallerySubmissionModel, mongoose } from "@hype/db";
+import { GalleryImageModel, GallerySubmissionModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
@@ -110,6 +110,33 @@ const fileGone = () =>
 		CODES.fileGone,
 		"The file is gone (pending files are deleted after 7 days). Reject it instead."
 	);
+
+/**
+ * The same picture was there before this accept (two players sent it in): it
+ * must be shown, and for a map in the gallery of that map. Else the player
+ * would read that it is up while nobody can see it.
+ */
+async function assertShown(
+	imageId: string,
+	row: SubmissionRow,
+	map: string | undefined
+): Promise<void> {
+	const image = await GalleryImageModel.findById(imageId, {
+		hidden: 1,
+		map: 1,
+	}).lean();
+	const elsewhere = placeOf(row) === "map" && image?.map !== map;
+	if (image && !image.hidden && !elsewhere) {
+		return;
+	}
+	throw new GallerySubmissionError(
+		409,
+		CODES.alreadyDecided,
+		image && !image.hidden
+			? `The same ${nounOf(row)} is in the gallery of ${image.map ?? "another map"} already. Reject this one.`
+			: `The same ${nounOf(row)} was taken down before. Reject this one.`
+	);
+}
 
 /** Copies a waiting video to its public place. Takes a while for a big one. */
 async function publishVideo(id: string, galleryKey: string): Promise<void> {
@@ -227,6 +254,9 @@ export async function acceptSubmission(
 			...wallDate(claimed, year, now),
 		});
 		added = image.created ? image.id : null;
+		if (!image.created) {
+			await assertShown(image.id, claimed, map);
+		}
 		const row = await withTransaction(async (session) => {
 			const done = await GallerySubmissionModel.findOneAndUpdate(
 				lease,

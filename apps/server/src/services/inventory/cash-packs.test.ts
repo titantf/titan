@@ -8,10 +8,10 @@ import { StoreItemModel } from "@hype/db";
 import { SERVER_SIDE_CONSUMABLES } from "@hype/game-contract";
 import {
 	BIG_CASH_PACKS,
-	cashPackText,
 	fixCashPackPictures,
 	fixCashPackText,
 	OLD_CASH_PACK_TEXT,
+	oldCashPackText,
 } from "./cash-packs";
 import { makeItem, setupInventoryDatabase } from "./inventory.fixtures";
 import { renameCashPacks } from "./item-name-prefixes";
@@ -72,10 +72,10 @@ describe("MvM Cash Packs (#1437)", () => {
 
 	test("every listed pack learns that it makes the run unranked (#3763)", async () => {
 		const packs = [
-			[MVM_CASH_PACK, cashPackText("a quarter of", 500, "")],
-			[BIG_CASH_PACKS[0], cashPackText("half of", 3000, "")],
-			[BIG_CASH_PACKS[1], cashPackText("all of", 10_000, "")],
-			[BIG_CASH_PACKS[2], cashPackText("twice", 30_000, "")],
+			[MVM_CASH_PACK, oldCashPackText("a quarter of", 500, "")],
+			[BIG_CASH_PACKS[0], oldCashPackText("half of", 3000, "")],
+			[BIG_CASH_PACKS[1], oldCashPackText("all of", 10_000, "")],
+			[BIG_CASH_PACKS[2], oldCashPackText("twice", 30_000, "")],
 		] as const;
 		const rows = await Promise.all(
 			packs.map(([pack, old]) =>
@@ -92,6 +92,30 @@ describe("MvM Cash Packs (#1437)", () => {
 			// biome-ignore lint/performance/noAwaitInLoops: four rows
 			expect(await description(row._id)).toBe(packs[i]?.[0]?.description);
 		}
+		expect(await fixCashPackText()).toBe(0);
+	});
+
+	test("every listed pack names BLU on Attack on Teufort (#4904)", async () => {
+		const packs = [
+			[MVM_CASH_PACK, oldCashPackText("a quarter of", 500)],
+			[BIG_CASH_PACKS[0], oldCashPackText("half of", 3000)],
+			[BIG_CASH_PACKS[1], oldCashPackText("all of", 10_000)],
+			[BIG_CASH_PACKS[2], oldCashPackText("twice", 30_000)],
+		] as const;
+		expect(packs[0][1]).toContain("Use it on RED during setup");
+		const rows = await Promise.all(
+			packs.map(([pack, old]) =>
+				makeItem({
+					description: old,
+					function: pack?.function,
+					type: "Consumable",
+				})
+			)
+		);
+		expect(await fixCashPackText()).toBe(4);
+		const texts = await Promise.all(rows.map((row) => description(row._id)));
+		expect(texts).toEqual(packs.map(([pack]) => pack?.description));
+		expect(texts[0]).toContain("RED, or BLU after a side vote");
 		expect(await fixCashPackText()).toBe(0);
 	});
 

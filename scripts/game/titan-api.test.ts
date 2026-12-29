@@ -8,9 +8,8 @@
 //    soak/r4 fixes added are executed (negative dead-letter seqs, the deferred
 //    chain upsert, the outbox health query, the seq floor update).
 // 2. Source pins for the r4 findings (game/soak review), on extracted
-//    function bodies: each would fail on the code before its fix. The fleet
-//    behaviour of the same rules is exercised by the soak harness model
-//    (apps/server/scripts/soak/plugin.ts, `bun run game:soak`).
+//    function bodies: each would fail on the code before its fix. The soak
+//    harness (apps/server/scripts/soak/plugin.ts) runs a model of the fleet.
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -43,6 +42,7 @@ const API_FILES = [
 	"titan-api/settings.sp",
 	"titan-api/snapshot.sp",
 	"titan-api/snapshot_cache.sp",
+	"titan-api/snapshot_save.sp",
 	"titan-api/revs.sp",
 	"titan-api/store.sp",
 	"titan-api/sync.sp",

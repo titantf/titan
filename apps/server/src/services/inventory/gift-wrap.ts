@@ -25,6 +25,7 @@ import {
 	NOT_FAVOURITE,
 	type TradableDef,
 } from "../market/tradable";
+import { tradedCopies } from "./auto-slot-rules";
 import { wrapViews } from "./copy-marks";
 import { InventoryError } from "./errors";
 import { GIFT_WRAP_ID } from "./gift-wrap-item";
@@ -95,6 +96,31 @@ const countWraps = (userId: Id, giftWrapId: ObjectId) =>
 const nameOf = (item: { name?: string | null; quality?: string | null }) =>
 	`${item.quality ?? ""} ${plainText(item.name ?? "")}`.trim();
 
+/**
+ * The Gift Wrap that is spent on `target`, or undefined without one: a plain
+ * one that is in no trade offer or trade post, so wrapping does not break a
+ * trade. Then the others, a favourited one (#4322) last.
+ */
+async function wrapToSpend(
+	userId: ObjectId,
+	giftWrapId: ObjectId,
+	target: Id,
+	session: mongoose.ClientSession
+): Promise<{ _id: ObjectId } | undefined> {
+	const papers = await InventoryItemModel.find(
+		{ _id: { $ne: oid(target) }, itemId: giftWrapId, userId, wrap: null },
+		{ favourite: 1 },
+		{ session }
+	)
+		.sort({ favourite: 1, _id: 1 })
+		.lean<{ _id: ObjectId; favourite?: boolean | null }[]>();
+	const traded = await tradedCopies(userId, session);
+	const spare = papers.find(
+		({ _id, favourite }) => !(favourite || traded.has(String(_id)))
+	);
+	return spare ?? papers[0];
+}
+
 /** Wrap one of the owner's copies, spending one of their Gift Wraps. */
 export async function wrapItem(
 	owner: Owner,
@@ -116,14 +142,7 @@ export async function wrapItem(
 			throw new InventoryError(409, "NOT_WRAPPABLE", blocked);
 		}
 		const userId = oid(owner.userId);
-		const paper = await InventoryItemModel.findOne(
-			{ _id: { $ne: row._id }, itemId: giftWrapId, userId, wrap: null },
-			{ _id: 1 },
-			{ session }
-		)
-			// A favourited Gift Wrap goes last: only when there is no plain one.
-			.sort({ favourite: 1, _id: 1 })
-			.lean<{ _id: ObjectId }>();
+		const paper = await wrapToSpend(userId, giftWrapId, row._id, session);
 		if (!paper) {
 			throw new InventoryError(
 				409,

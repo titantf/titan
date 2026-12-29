@@ -6,6 +6,7 @@
 //
 // Run: TEST_DATABASE_URL=mongodb://127.0.0.1:27017/hype_test_game_exp_pack?replicaSet=rs0 bun test src/services/game/store/exp-pack-limits.test.ts
 import {
+	afterAll,
 	beforeAll,
 	beforeEach,
 	describe,
@@ -64,13 +65,19 @@ const ALMOST_FULL = {
 };
 
 let app: App;
+let removeBoost: (() => void) | undefined;
 
 setDefaultTimeout(30_000);
 
 beforeAll(async () => {
 	app = await setupGameTests([...STORE_MODELS], { rewardPlugins: true });
-	registerXpBoostProvider(({ reason }) => (reason === "expPack" ? BOOST : 1));
+	removeBoost = registerXpBoostProvider(({ reason }) =>
+		reason === "expPack" ? BOOST : 1
+	);
 }, 120_000);
+
+// Other files of this process give XP too.
+afterAll(() => removeBoost?.());
 
 beforeEach(async () => {
 	await resetStore();

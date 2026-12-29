@@ -239,8 +239,7 @@ int Scale_PopLeast()
 		return g_iScalePopLeast;
 	}
 	strcopy(g_sScalePop, sizeof(g_sScalePop), path);
-	File file = OpenFile(path, "r", true, NULL_STRING);
-	if (file == null)
+	if (!PopLines_Open(path, NULL_STRING))
 	{
 		g_iScalePopLeast = 1000;
 		LogMessage("MvM scale: cannot read %s, robots alive at once stay at the server's limit", path);
@@ -248,7 +247,7 @@ int Scale_PopLeast()
 	}
 	int most = 0;
 	char line[256];
-	while (file.ReadLine(line, sizeof(line)))
+	while (PopLines_Next(line, sizeof(line)))
 	{
 		int count = Scale_SpawnCountOf(line);
 		if (count > most)
@@ -256,7 +255,7 @@ int Scale_PopLeast()
 			most = count;
 		}
 	}
-	delete file;
+	PopLines_Close();
 	g_iScalePopLeast = most + 1;
 	return g_iScalePopLeast;
 }

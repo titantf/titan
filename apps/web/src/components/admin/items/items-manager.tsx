@@ -19,6 +19,7 @@ import { useMemo, useState } from "react";
 
 import { chipTabStop } from "@/components/admin/kit/chip-keys";
 import { FilterReset, pickByKey } from "@/components/admin/kit/controls";
+import { LoadError } from "@/components/admin/kit/load-error";
 import {
 	EmptyState,
 	Panel,
@@ -53,7 +54,7 @@ import {
 } from "./items-filters";
 import { ItemsGrid } from "./items-grid";
 import { ItemsTable } from "./items-table";
-import { ItemRowsSkeleton, LoadError } from "./list-states";
+import { ItemRowsSkeleton } from "./list-states";
 import { SubmissionPicker } from "./submission-picker";
 
 const VIEWS = [

@@ -122,6 +122,7 @@
 #include "titan-server/broadcast.sp"
 #include "titan-server/sponsor.sp"
 #include "titan-server/join-pure.sp"
+#include "titan-server/join-party.sp"
 #include "titan-server/join.sp"
 #include "titan-server/contentoff.sp"
 #include "titan-server/packwarn.sp"
@@ -162,6 +163,7 @@
 #include "titan-server/afkvotes.sp"
 #include "titan-server/votetally.sp"
 #include "titan-server/reserved-pure.sp"
+#include "titan-server/reserved-early-pure.sp"
 #include "titan-server/reserved.sp"
 #include "titan-server/door.sp"
 #include "titan-server/netlimits.sp"
@@ -323,7 +325,6 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
-	Status_OnMapEnd();
 	Edicts_OnMapEnd();
 	Plugins_OnMapEnd();
 	Template_OnMapEnd();
@@ -379,6 +380,7 @@ public bool OnClientConnect(int client, char[] rejectmsg, int maxlen)
 
 public void OnClientConnected(int client)
 {
+	Status_OnClientConnected(client);
 	DropWatch_OnClientConnected(client);
 	TeamGuard_OnClientConnected(client);
 	LauncherLog_OnClientConnected(client);
@@ -387,6 +389,7 @@ public void OnClientConnected(int client)
 public void OnClientAuthorized(int client, const char[] auth)
 {
 	LauncherLog_OnClientAuthorized(client);
+	Reserved_OnClientAuthorized(client, auth);
 }
 
 public void OnClientPutInServer(int client)
@@ -418,7 +421,6 @@ public void OnClientDisconnect(int client)
 	Fun_OnClientDisconnect(client);
 	Commands_OnClientDisconnect(client);
 	Join_OnClientDisconnect(client);
-	Status_OnClientDisconnect(client);
 	Version_OnClientDisconnect(client);
 	Setspawn_OnClientDisconnect(client);
 	TeamGuard_OnClientDisconnect(client);
@@ -428,6 +430,11 @@ public void OnClientDisconnect(int client)
 	ContentOff_OnClientDisconnect(client);
 	FarmTarget_OnClientDisconnect(client);
 	AfkVotes_OnClientDisconnect(client); // last: an error in NativeVotes would stop the rest
+}
+
+public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
+{
+	Status_OnPlayerUnloading(client, mapChange);
 }
 
 public void TitanAPI_OnBootstrap()

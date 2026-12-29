@@ -104,6 +104,8 @@ function assertSpecKind(
 
 interface EditMeta {
 	action: StaffItemChangeAction;
+	/** The change a revert undoes ended a daily deal. */
+	dailyDeal?: boolean;
 	revertOf?: mongoose.Types.ObjectId;
 }
 
@@ -134,7 +136,9 @@ async function applyEdit(
 				throw new StaffItemError(
 					409,
 					"NOTHING_TO_REVERT",
-					"The item already has these values."
+					meta.dailyDeal
+						? "The sale was a daily deal, and a daily deal does not come back."
+						: "The item already has these values."
 				);
 			}
 			return { changes, doc: doc.toObject() };
@@ -199,7 +203,9 @@ const REVERTABLE: readonly string[] = ["edit", "bulk", "revert"];
 /**
  * POST /items/:id/changes/:changeId/revert: put the changed fields back to
  * their values before that change. It is an edit like any other: the same
- * checks, confirmations and reason, and its own history row.
+ * checks, confirmations and reason, and its own history row. A daily deal does
+ * not come back: the change took the item out of the deals, so nothing would
+ * ever end it again (./audit). The item then has no sale.
  */
 export async function revertStaffItemChange(
 	actor: ItemActor,
@@ -228,14 +234,18 @@ export async function revertStaffItemChange(
 			"Only edits can be undone. Use Restore for a retired item."
 		);
 	}
+	const dailyDeal = change.dailyDeal === true;
 	const values = Object.fromEntries(
-		fields.map((entry) => [entry.field, entry.before])
+		fields.map((entry) => [
+			entry.field,
+			dailyDeal && entry.field === "sale" ? 0 : entry.before,
+		])
 	) as Partial<StaffItemValues>;
 	return applyEdit(
 		actor,
 		id,
 		{ flags, spec: undefined, values },
-		{ action: "revert", revertOf: change._id }
+		{ action: "revert", dailyDeal, revertOf: change._id }
 	);
 }
 

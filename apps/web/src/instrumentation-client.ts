@@ -15,6 +15,8 @@
 // gzip) in the first load of every route, most of which never parse with zod.
 // instrumentation-client.test.ts proves zod still reads the flag.
 
+import { keepNextHistory } from "@/lib/next-history";
+
 type ZodGlobal = typeof globalThis & {
 	__zod_globalConfig?: Record<string, unknown>;
 };
@@ -23,6 +25,11 @@ const zodGlobal = globalThis as ZodGlobal;
 // Mutate, never replace: a zod copy that is already loaded holds this object.
 zodGlobal.__zod_globalConfig ??= {};
 zodGlobal.__zod_globalConfig.jitless = true;
+
+// Before any page can rewrite its address, so Back always finds its way.
+if (typeof window !== "undefined") {
+	keepNextHistory(window.history);
+}
 
 /**
  * Next.js calls this at the start of every page change of its router: a link,

@@ -2,7 +2,7 @@
 
 // The calls of the weapon kits (#1658, #1844): the weapons each kind works on,
 // and using one up on a weapon.
-import type { InventoryPage, InventoryRow } from "@hype/contracts/inventory";
+import type { InventoryRow } from "@hype/contracts/inventory";
 import {
 	reinforcedDurability,
 	type WeaponKitKind,
@@ -11,6 +11,7 @@ import type { WeaponRepair, WeaponWear } from "@hype/contracts/weapon-wear";
 import { useQuery } from "@tanstack/react-query";
 
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
+import { readOwnCopies } from "@/components/tool-items/use-owned-copies";
 import { api } from "@/lib/api-client";
 
 /** A custom weapon with the durability it has left. */
@@ -32,15 +33,10 @@ export const isKitWeapon = (
 export const useKitWeapons = (kind: WeaponKitKind, search: string) =>
 	useQuery({
 		queryFn: () =>
-			api.get<InventoryPage>("/api/inventory/users/me/items", {
-				category: "Weapon",
-				limit: 500,
-				mode: "inspect",
-				...(search ? { search } : {}),
-			}),
+			readOwnCopies({ category: "Weapon", ...(search ? { search } : {}) }),
 		queryKey: [...INVENTORY_KEY, "kit-weapons", search],
-		select: (page) =>
-			page.items.filter((row): row is WearingWeapon => isKitWeapon(kind, row)),
+		select: (rows) =>
+			rows.filter((row): row is WearingWeapon => isKitWeapon(kind, row)),
 	});
 
 /** The weapon as it is after a kit. */

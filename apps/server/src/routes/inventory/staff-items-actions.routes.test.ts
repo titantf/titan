@@ -294,6 +294,44 @@ describe("POST /items/:id/changes/:changeId/revert", () => {
 		expect(await errorCode(again)).toBe("NOTHING_TO_REVERT");
 	});
 
+	test("a daily deal does not come back, a sale of staff does", async () => {
+		const deal = await seedItem({ name: "Deal", price: 1000, sale: 0.2 });
+		const own = await seedItem({ name: "Own Sale", price: 1000, sale: 0.2 });
+		await db.ShopDailySaleModel.create({
+			day: "2031-05-01",
+			endsAt: new Date("2031-05-02T00:00:00.000Z"),
+			picks: [{ itemId: deal, sale: 0.2 }],
+			startsAt: new Date("2031-05-01T00:00:00.000Z"),
+		});
+		const undo = async (id: string) => {
+			const [change] = (await detailOf(id, cast.admin)).history;
+			return await revert(id, change?.id ?? "", { reason: "undo" });
+		};
+		for (const id of [deal, own]) {
+			const edit = { price: 900, reason: "new price", sale: 0.5 };
+			// biome-ignore lint/performance/noAwaitInLoops: two items in turn
+			expect((await patchItem(id, cast.root, edit)).status).toBe(200);
+			expect((await undo(id)).status).toBe(200);
+		}
+		expect(await valuesOf(deal)).toMatchObject({ price: 1000, sale: 0 });
+		expect(await valuesOf(own)).toMatchObject({ price: 1000, sale: 0.2 });
+	});
+
+	test("undoing the end of a daily deal changes nothing and says so", async () => {
+		const id = await seedItem({ name: "Ended Deal", price: 1000, sale: 0.3 });
+		await db.ShopDailySaleModel.create({
+			day: "2031-05-03",
+			endsAt: new Date("2031-05-04T00:00:00.000Z"),
+			picks: [{ itemId: id, sale: 0.3 }],
+			startsAt: new Date("2031-05-03T00:00:00.000Z"),
+		});
+		await patchItem(id, cast.root, { reason: "no deal", sale: 0 });
+		const [change] = (await detailOf(id, cast.admin)).history;
+		const res = await revert(id, change?.id ?? "", { reason: "undo" });
+		expect(await errorCode(res)).toBe("NOTHING_TO_REVERT");
+		expect((await valuesOf(id)).sale).toBe(0);
+	});
+
 	test("a revert passes the same checks as an edit", async () => {
 		const id = await seedItem({ isTradable: true, name: "Revert Checks" });
 		const saved = await savedOf(

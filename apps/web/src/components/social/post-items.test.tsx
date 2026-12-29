@@ -211,6 +211,13 @@ describe("the cards of a trade post", () => {
 		expect(html).toContain("ann-action");
 	});
 
+	test("a TF2 item is a plain picture without the site's tile", () => {
+		const medal = { image: hat.image, name: "Strange Medal" };
+		const html = cards(trade({ wants: { list: [medal], more: 0 } }));
+		expect(html).toContain('class="item-frame ann-trade-tf2"');
+		expect(html).toContain('alt="Strange Medal"');
+	});
+
 	test("say so when it is closed or gone", () => {
 		const html = cards(trade({ closed: true }));
 		expect(html).toContain(">Closed</span>");

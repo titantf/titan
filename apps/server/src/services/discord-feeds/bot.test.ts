@@ -101,6 +101,24 @@ describe("where a feed posts", () => {
 		expect(feedChannels(undefined)).toEqual({});
 	});
 
+	test("the staff log and the announcement channels are placed like feeds", () => {
+		const env = {
+			DISCORD_FEED_CHANNELS: `staff-log=${CHANNEL}, news=${CHANNEL_A}`,
+			DISCORD_WEBHOOK_RULES: WEBHOOK,
+		};
+		expect(feedTarget("staff-log", env, "t")).toEqual(
+			expect.objectContaining({ channelId: CHANNEL })
+		);
+		expect(feedTarget("news", env, "t")).toMatchObject({
+			channelId: CHANNEL_A,
+		});
+		expect(feedTarget("rules", env, "t")).toEqual({
+			kind: "webhook",
+			url: WEBHOOK,
+		});
+		expect(feedTarget("updates", env, "t")).toBeNull();
+	});
+
 	test("the bot, when it has a token and the feed a channel", () => {
 		const env = {
 			DISCORD_ACTIVITY_WEBHOOK_URL: WEBHOOK,

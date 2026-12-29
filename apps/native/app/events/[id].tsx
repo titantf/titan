@@ -5,6 +5,7 @@ import { useToast } from "heroui-native/toast";
 import { useEffect, useState } from "react";
 import { Image, Linking, Platform, ScrollView, Text, View } from "react-native";
 
+import { ForumText } from "@/components/forum/forum-text";
 import {
 	Avatar,
 	InfoRow,
@@ -31,12 +32,7 @@ import {
 	RSVP_LABEL,
 	shownTags,
 } from "@/lib/events";
-import {
-	formatCountdown,
-	formatDateTime,
-	htmlToText,
-	plural,
-} from "@/lib/format";
+import { formatCountdown, formatDateTime, plural } from "@/lib/format";
 import {
 	cancelEventReminder,
 	followEvent,
@@ -393,9 +389,12 @@ export default function EventScreen() {
 			{event.descriptionHtml ? (
 				<>
 					<SectionTitle>About</SectionTitle>
-					<Text className="px-4 text-foreground text-sm leading-5">
-						{htmlToText(event.descriptionHtml)}
-					</Text>
+					<View className="px-4">
+						<ForumText
+							className="text-foreground text-sm leading-5"
+							html={event.descriptionHtml}
+						/>
+					</View>
 				</>
 			) : null}
 		</ScrollView>

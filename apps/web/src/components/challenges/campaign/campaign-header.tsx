@@ -6,17 +6,23 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
-import { CheckIcon, ClockIcon, LockIcon, TrophyIcon } from "lucide-react";
+import { cn } from "@hype/ui/lib/utils";
+import { CheckIcon, ClockIcon, TrophyIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
+import { LockBadge } from "@/components/contract-lock/lock-art";
+import { LockOpening } from "@/components/contract-lock/lock-opening";
+import { LockPanel } from "@/components/contract-lock/lock-panel";
+import { useJustUnlocked } from "@/components/contract-lock/use-just-unlocked";
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
 import { CurrencyText } from "@/components/core/currency-amount";
 
-import { startsAt } from "../hub-search";
+import { startsAt, waitsForEvent } from "../hub-search";
 import { formatDateTime } from "../utils";
 import { artOf, CampaignArt } from "./campaign-art";
 import { CampaignChallenge } from "./campaign-challenge";
+import { useCampaignLock } from "./campaign-lock-line";
 import {
 	bonusEarned,
 	type Campaign,
@@ -25,15 +31,16 @@ import {
 	hasBonus,
 	leftWords,
 	segmentsOf,
-	startWords,
 	unlockPrice,
-	waitWords,
 } from "./campaign-model";
 import { LaterRewardTile, LaterUserChip } from "./later-pictures";
 import { SegmentBar } from "./segment-bar";
 import { UnlockBar } from "./unlock-bar";
 
-/** When it starts or ends, with the date in the viewer's time in a tooltip. */
+/** A campaign has one colour everywhere: the brand's. */
+const ACCENT = { "--kind": "var(--brand)" } as CSSProperties;
+
+/** When it ends, with the date in the viewer's time in a tooltip. */
 function When({ at, words }: { at: string; words: ReactNode }) {
 	return (
 		<Tooltip>
@@ -71,14 +78,17 @@ function Glance({ campaign }: { campaign: Campaign }) {
 	const bonus = hasBonus(campaign);
 	const earned = bonusEarned(campaign);
 	const [first] = campaign.set.rewards;
+	// Nothing to count yet: only how long it is and what it pays.
+	const idle = campaign.locked && campaign.done === 0;
 	return (
 		<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 			<p className="flex items-baseline gap-1.5 font-display">
 				<span className="font-semibold text-3xl tabular-nums leading-none">
-					{campaign.done}
+					{idle ? total : campaign.done}
 				</span>
 				<span className="text-muted-foreground text-sm">
-					of {total} {total === 1 ? "step" : "steps"}
+					{idle ? null : `of ${total} `}
+					{total === 1 ? "step" : "steps"}
 				</span>
 				{campaign.ordered ? null : (
 					<span className="ml-1 rounded-full bg-tint px-2 py-0.5 font-sans text-muted-foreground text-xs">
@@ -87,11 +97,13 @@ function Glance({ campaign }: { campaign: Campaign }) {
 				)}
 			</p>
 			<div className="flex min-w-48 flex-1 items-center gap-3">
-				<SegmentBar
-					className="flex-1"
-					label={`${campaign.done} of ${total} steps done`}
-					segments={segmentsOf(campaign)}
-				/>
+				{idle ? null : (
+					<SegmentBar
+						className="flex-1"
+						label={`${campaign.done} of ${total} steps done`}
+						segments={segmentsOf(campaign)}
+					/>
+				)}
 				{bonus && first ? (
 					<span className="relative inline-flex shrink-0">
 						<LaterRewardTile amount reward={first} size={32} />
@@ -103,24 +115,42 @@ function Glance({ campaign }: { campaign: Campaign }) {
 						) : null}
 					</span>
 				) : null}
-				<span
-					className={
-						earned && bonus
-							? "shrink-0 font-medium text-sm text-success"
-							: "shrink-0 text-muted-foreground text-sm"
-					}
-				>
-					{leftWords(campaign)}
-				</span>
+				{idle ? null : (
+					<span
+						className={
+							earned && bonus
+								? "shrink-0 font-medium text-sm text-success"
+								: "shrink-0 text-muted-foreground text-sm"
+						}
+					>
+						{leftWords(campaign)}
+					</span>
+				)}
 			</div>
 		</div>
 	);
 }
 
+/** What opens a locked campaign: a price to pay here, or its requirements. */
+function Lock({ nowMs, set }: { nowMs: number; set: Campaign["set"] }) {
+	const steps = useCampaignLock(set, nowMs);
+	const price = unlockPrice(set);
+	const start = startsAt(set);
+	if (price !== null) {
+		return <UnlockBar nowMs={nowMs} price={price} set={set} />;
+	}
+	return (
+		<LockPanel
+			note={start ? <LocalTime date={start} nowMs={nowMs} /> : null}
+			steps={steps}
+		/>
+	);
+}
+
 /**
  * The open campaign's head: its art with the group and name on it, its
- * description, when it starts and ends, who hosts it, its leaderboard, what unlocks it, its
- * progress at a glance and a server for its next step.
+ * description, when it ends, who hosts it, its leaderboard, what unlocks it,
+ * its progress at a glance and a server for its next step.
  */
 export function CampaignHeader({
 	campaign,
@@ -131,16 +161,20 @@ export function CampaignHeader({
 	nowMs: number;
 	onLeaderboard: () => void;
 }) {
-	const { category, set } = campaign;
+	const { category, locked, set } = campaign;
 	const art = artOf(category, set);
-	const start = startsAt(set);
-	const price = campaign.locked ? unlockPrice(set) : null;
-	const wait = campaign.locked ? waitWords(set) : "";
+	const [opening, stopOpening] = useJustUnlocked(set.id, {
+		locked,
+		open: !(locked || set.expired),
+	});
 	return (
-		<header className="space-y-4">
+		<header className="space-y-4" style={ACCENT}>
 			<div className="relative overflow-hidden rounded-xl">
 				<CampaignArt
-					className="aspect-[3/2] w-full sm:aspect-[16/7] lg:@md:aspect-[16/5]"
+					className={cn(
+						"aspect-[3/2] w-full sm:aspect-[16/7] lg:@md:aspect-[16/5]",
+						locked && "brightness-75 saturate-[.35]"
+					)}
 					eager
 					key={art ?? ""}
 					src={art}
@@ -154,6 +188,12 @@ export function CampaignHeader({
 						{set.name}
 					</h2>
 				</div>
+				{locked ? (
+					<LockBadge className="absolute top-3 right-3 lg:top-4 lg:right-4" />
+				) : null}
+				{opening ? (
+					<LockOpening className="bg-black/60" onDone={stopOpening} />
+				) : null}
 			</div>
 			{/* Under the picture and in full: it holds the campaign's rules and reward. */}
 			{set.description ? (
@@ -162,19 +202,9 @@ export function CampaignHeader({
 				</p>
 			) : null}
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-				{start ? (
-					<When
-						at={start}
-						words={
-							<>
-								{startWords(start, nowMs)},{" "}
-								<LocalTime date={start} nowMs={nowMs} />
-							</>
-						}
-					/>
-				) : null}
 				<End nowMs={nowMs} set={set} />
-				{set.event ? (
+				{/* The lock panel leads there while the campaign waits for it. */}
+				{set.event && !waitsForEvent(set) ? (
 					<Link
 						className="text-sm underline-offset-4 hover:underline"
 						href={`/events/${set.event.id}`}
@@ -205,13 +235,7 @@ export function CampaignHeader({
 					Leaderboard
 				</Button>
 			</div>
-			{price ? <UnlockBar nowMs={nowMs} price={price} set={set} /> : null}
-			{wait ? (
-				<p className="flex items-center gap-1.5 text-destructive text-sm">
-					<LockIcon aria-hidden="true" className="size-3.5 shrink-0" />
-					{wait}
-				</p>
-			) : null}
+			{locked ? <Lock nowMs={nowMs} set={set} /> : null}
 			{campaign.steps.length > 0 ? <Glance campaign={campaign} /> : null}
 			<CampaignChallenge campaign={campaign} />
 		</header>

@@ -7,13 +7,14 @@ import {
 	GameDuelModel,
 	GameJackpotRoundModel,
 	GameTowerRunModel,
+	ProfileModel,
 } from "@hype/db";
 import type { JackpotRefund, JackpotRefundReason } from "@hype/game-contract";
 import { log } from "evlog";
 
 import { presentOnServer } from "../core/presence";
 import type { ObjectId } from "../core/types";
-import { payOut, type Settlement, type Stake } from "./common";
+import { type Player, payOut, type Settlement, type Stake } from "./common";
 
 export interface RefundTotals extends Stake {
 	count: number;
@@ -26,6 +27,25 @@ const add = (a: RefundTotals, b: RefundTotals): RefundTotals => ({
 });
 
 export const NO_REFUND: RefundTotals = { cents: 0, coins: 0, count: 0 };
+
+/**
+ * Give a stake back. False for a player who deleted their account: there is no
+ * balance to pay to, and that must not stop the refunds of everybody else.
+ */
+async function giveBack(
+	s: Settlement,
+	player: Player,
+	stake: Stake
+): Promise<boolean> {
+	const account = await ProfileModel.exists({
+		userId: player.userId,
+	}).session(s.session);
+	if (!account) {
+		return false;
+	}
+	await payOut(s, player, stake);
+	return true;
+}
 
 /** Jackpot refunds with the refunded entries (log and chat lines). */
 export interface JackpotRefundTotals extends RefundTotals {
@@ -92,7 +112,10 @@ export async function refundJackpotRound(
 	if (!round) {
 		return NO_JACKPOT_REFUND;
 	}
-	const steamIds = [...new Set(round.entries.map((e) => e.steamId))];
+	// The Steam id of a deleted account is empty.
+	const steamIds = [
+		...new Set(round.entries.map((e) => e.steamId).filter(Boolean)),
+	];
 	const here =
 		AWAY_REASONS.has(why) || steamIds.length === 0
 			? new Set<string>()
@@ -110,7 +133,7 @@ export async function refundJackpotRound(
 		// `coins` is missing on entries from before #1770.
 		const stake = { cents: entry.cents, coins: entry.coins ?? 0 };
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction, ordered ledger
-		await payOut(
+		const paid = await giveBack(
 			{
 				...s,
 				meta: {
@@ -123,6 +146,9 @@ export async function refundJackpotRound(
 			{ steamId: entry.steamId, userId: entry.userId },
 			stake
 		);
+		if (!paid) {
+			continue;
+		}
 		totals = {
 			...add(totals, { ...stake, count: 1 }),
 			refunds: [
@@ -190,12 +216,12 @@ export async function refundTowerRun(
 		cents: run.stakeCents,
 		coins: run.stakeCents > 0 ? 0 : run.luckyCoins,
 	};
-	await payOut(
+	const paid = await giveBack(
 		{ ...s, meta: { ...s.meta, runId: String(run._id), why } },
 		{ steamId: run.steamId, userId: run.userId },
 		stake
 	);
-	return { ...stake, count: 1 };
+	return paid ? { ...stake, count: 1 } : NO_REFUND;
 }
 
 /** Cancel an open duel and refund the challenger's escrowed stake (status → cancelled). */
@@ -221,12 +247,12 @@ export async function cancelDuel(
 		return NO_REFUND;
 	}
 	const stake = { cents: duel.stakeCents, coins: duel.stakeCoins ?? 0 };
-	await payOut(
+	const paid = await giveBack(
 		{ ...s, meta: { ...s.meta, duelId: String(duel._id), why } },
 		{ steamId: duel.challengerSteamId, userId: duel.challengerUserId },
 		stake
 	);
-	return { ...stake, count: 1 };
+	return paid ? { ...stake, count: 1 } : NO_REFUND;
 }
 
 /** Apply `fn` to every id in order, summing the refunds. */

@@ -23,6 +23,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleAlertIcon } from "lucide-react";
 import { useState } from "react";
 
+import { withCurrency } from "@/components/core/currency-amount";
 import { useKeptDraft } from "@/hooks/use-session-draft";
 import { ApiError, api, attemptFinished } from "@/lib/api-client";
 import { draftKey } from "@/lib/form-draft";
@@ -169,6 +170,7 @@ export function ContractDesigner({
 		/>
 	);
 	const blocked = gates.length > 0 || problems.length > 0 || !money.ok;
+	const total = money.lines.find((l) => l.label === "Total")?.value;
 	const submit = (
 		<div className="space-y-2">
 			{create.error ? (
@@ -190,9 +192,11 @@ export function ContractDesigner({
 				onClick={post}
 				size="lg"
 			>
-				{create.isPending
-					? "Paying..."
-					: `Pay ${money.lines.find((l) => l.label === "Total")?.value} and post`}
+				<span>
+					{create.isPending
+						? "Paying..."
+						: withCurrency(`Pay ${total} and post`)}
+				</span>
 			</Button>
 			<p className="text-muted-foreground text-xs">
 				{options.trusted
@@ -224,7 +228,7 @@ export function ContractDesigner({
 					<button
 						aria-selected={view === v}
 						className={cn(
-							"flex-1 rounded-md py-1.5 font-medium text-sm",
+							"pointer-coarse:min-h-[44px] flex-1 rounded-md py-1.5 font-medium text-sm",
 							view === v ? "bg-background shadow-sm" : "text-muted-foreground"
 						)}
 						key={v}

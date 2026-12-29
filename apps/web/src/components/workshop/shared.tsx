@@ -4,7 +4,6 @@ import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import { BugIcon, LightbulbIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { StarRow } from "@/components/core/star-row";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
 import { PlayerBadges } from "@/components/player/row-badges";
@@ -198,22 +197,6 @@ export function StatChip({
 			</span>
 			<span className="font-medium text-sm tabular-nums">{value}</span>
 		</div>
-	);
-}
-
-export function Stars({
-	stars,
-	className,
-}: {
-	stars: number;
-	className?: string;
-}) {
-	return (
-		<StarRow
-			className={cn("text-foreground", className)}
-			label={`${stars} of 5 stars`}
-			on={stars}
-		/>
 	);
 }
 

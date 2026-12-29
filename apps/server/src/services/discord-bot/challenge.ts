@@ -5,6 +5,7 @@ import {
 	type CommunityOvertime,
 	nextOvertimeStage,
 } from "@hype/contracts/community-overtime";
+import { rankByPoints } from "@hype/contracts/community-rewards";
 
 import { communityPartOf, currentCommunityWeek } from "../challenges/community";
 import { findAsker } from "./asker";
@@ -38,10 +39,10 @@ export async function challengeView(
 	const part = asker ? await communityPartOf(week.id, asker.steamId) : null;
 	return {
 		// Places count every contributor, also one whose account is gone.
-		top: week.topContributors
+		top: rankByPoints(week.topContributors)
 			.slice(0, TOP)
-			.flatMap((t, i) =>
-				t.user ? [{ name: t.user.name, points: t.points, rank: i + 1 }] : []
+			.flatMap(({ points, rank, user }) =>
+				user ? [{ name: user.name, points, rank }] : []
 			),
 		week: {
 			completedAt: week.completedAt,

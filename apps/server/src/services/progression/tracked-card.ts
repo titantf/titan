@@ -35,6 +35,17 @@ const hrefOf = (card: HubContract, title: string): string =>
 		? `${TAB[card.kind]}?q=${encodeURIComponent(title)}`
 		: "/contracts/guild";
 
+/** The Team Contract of a server: it has no card, only its own tab. */
+export const trackedTeam = (ref: TrackedItemRef): TrackedItem => ({
+	...ref,
+	expiresAt: null,
+	goal: 0,
+	href: "/contracts/team",
+	name: "Team Contract",
+	progress: 0,
+	rewards: [],
+});
+
 /** The card as a tracked item. A daily contract is named by its objective. */
 export function trackedCard(
 	ref: TrackedItemRef,

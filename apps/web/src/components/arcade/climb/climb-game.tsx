@@ -49,7 +49,9 @@ function stageLabel(stage: Stage): string {
 }
 
 export function ClimbGame() {
-	const day = dailyNumber();
+	/** The day of the climb on now: past midnight it stays on its own tower. */
+	const [climbDay, setClimbDay] = useState<number | null>(null);
+	const day = climbDay ?? dailyNumber();
 	const clockRef = useRef<HTMLDivElement | null>(null);
 	const signedIn = Boolean(useMe().data);
 	const { look, pick } = useClimbLook(signedIn);
@@ -130,6 +132,7 @@ export function ClimbGame() {
 			const today = dailyNumber();
 			const go = (seed: number) => {
 				climbing.current = { cls: look.cls, seed };
+				setClimbDay(today);
 				setMode(next);
 				setLast(null);
 				start(next, seed);

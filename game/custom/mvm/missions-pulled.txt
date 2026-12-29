@@ -54,13 +54,18 @@ mvm_flatground_night_adv_advanced // empty flat land at night, no layout to defe
 
 // Newer map versions found broken in a load check on three servers (titantf/titan#703, 22 Dec): out of the rotation
 // (game/server/rotations/mvm.txt); their old versions and missions stay.
+mvm_akure_rc2a_adv_thermal_thunder // the map's tank scripts fail on every load (it packs tankextensions_main_packed without .nut)
 mvm_akure_rc2a_exp_tidalwave_torment // the map's tank scripts fail on every load (it packs tankextensions_main_packed without .nut)
 mvm_akure_rc2a_int_algorithm_adversity // the map's tank scripts fail on every load (it packs tankextensions_main_packed without .nut)
+mvm_autumnull_rc4a_adv_dynamic_disaster // the map's tank scripts fail on every load (it packs tankextensions_main_packed without .nut)
+mvm_autumnull_rc4a_adv_tincan_termination // the map's tank scripts fail on every load (it packs tankextensions_main_packed without .nut)
 mvm_autumnull_rc4a_adv_tincan_termination_lite // the map's tank scripts fail on every load (it packs tankextensions_main_packed without .nut)
 mvm_autumnull_rc4a_int_urban_uprising // the map's tank scripts fail on every load (it packs tankextensions_main_packed without .nut)
+mvm_estate_rc3_adv_carbureted_clash // the map packs an empty navigation mesh (0 nav areas), so robots cannot walk
 mvm_estate_rc3_adv_downtown_showdown // the map packs an empty navigation mesh (0 nav areas), so robots cannot walk
 mvm_estate_rc3_adv_enclave_eviction // the map packs an empty navigation mesh (0 nav areas), so robots cannot walk
 mvm_estate_rc3_adv_eviction_notice // the map packs an empty navigation mesh (0 nav areas), so robots cannot walk
+mvm_estate_rc3_adv_marina_mayhem // the map packs an empty navigation mesh (0 nav areas), so robots cannot walk
 mvm_estate_rc3_adv_silicon_society // the map packs an empty navigation mesh (0 nav areas), so robots cannot walk
 mvm_estate_rc3_exp_peaceful_paradise // the map packs an empty navigation mesh (0 nav areas), so robots cannot walk
 mvm_estate_rc3_int_purple_flurp // the map packs an empty navigation mesh (0 nav areas), so robots cannot walk

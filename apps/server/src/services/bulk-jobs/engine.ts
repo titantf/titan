@@ -57,7 +57,7 @@ interface Work extends WorkOptions {
 /** One group in one transaction, or an error and nothing of it is kept. */
 async function workUnits(work: Work, units: readonly string[]): Promise<void> {
 	const { claim, handler, owner } = work;
-	const results = await withTransaction(async (session) => {
+	const { after, results } = await withTransaction(async (session) => {
 		// Read in here: a repeated transaction must count from what is saved.
 		const job = await loadHeld(claim, session);
 		const worked = await handler.work(job, owner, units, session);
@@ -81,9 +81,10 @@ async function workUnits(work: Work, units: readonly string[]): Promise<void> {
 			},
 			session
 		);
-		return worked.results ?? [];
+		return { after: worked.after, results: worked.results ?? [] };
 	});
 	work.onResults?.(results);
+	await after?.();
 }
 
 function withFailure(

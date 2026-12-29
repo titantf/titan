@@ -1,37 +1,11 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { TriangleAlertIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { EmptyState } from "@/components/admin/kit/surface";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { errorMessage } from "@/lib/api-client";
 
-/** A list that did not load: what went wrong and a way to try again. */
-export function LoadError({
-	title,
-	error,
-	onRetry,
-}: {
-	title: string;
-	error: unknown;
-	onRetry: () => void;
-}) {
-	return (
-		<EmptyState
-			action={
-				<Button onClick={onRetry} variant="outline">
-					Try again
-				</Button>
-			}
-			hint={errorMessage(error, "Check your connection and try again.")}
-			icon={TriangleAlertIcon}
-			title={title}
-		/>
-	);
-}
+export { LoadError } from "@/components/admin/kit/load-error";
 
 /** Placeholder blocks while a list loads; `layout` lays them out (rows by default). */
 export function SkeletonRows({

@@ -90,6 +90,13 @@ const FORMS: readonly KeptForm[] = [
 		// Neither of the two is in a guild.
 		roles: ["mod", "modNew"],
 	},
+	{
+		fields: { "#balance-reason": `Kept reason ${word}` },
+		key: "titan:balance-suggestion:",
+		name: "a balance suggestion (#4762)",
+		path: "/workshop/balance/new?weapon=tf_weapon_bat",
+		roles: ["mod", "modNew"],
+	},
 ];
 
 /** The same tab, now signed in as another player. */
@@ -181,3 +188,64 @@ for (const { fields, key, name, open, path, roles } of FORMS) {
 		await context.close();
 	});
 }
+
+const formOf = (page: Page, field: string) =>
+	page.locator("form").filter({ has: page.locator(field) });
+
+/** Types in `field` of an edit form, and finds it there after a refresh. */
+async function outlivesRefresh(
+	page: Page,
+	{ field, key, path }: { field: string; key: string; path: string }
+) {
+	const text = `Kept edit ${runId()}`;
+	await page.goto(path);
+	await quietNetwork(page, 6000);
+	await page.locator(field).fill(text);
+	await expect.poll(() => savedText(page, key)).toContain(text);
+	await page.reload();
+	await expect(page.locator(field)).toHaveValue(text, { timeout: 20_000 });
+}
+
+test("kept forms: the edit of a forum thread outlives a refresh, Cancel drops it (#4760)", async ({
+	browser,
+}) => {
+	test.setTimeout(90_000);
+	const { api, page } = await openSession(browser, "mod");
+	const made = await api.send<{ id: string }>("POST", "/api/forum/threads", {
+		message: "Which map should the next cup start with?",
+		tagIds: [],
+		title: `Cup map ${runId()}`,
+	});
+	expect(made.status).toBe(201);
+	const key = "titan:thread-edit:";
+	const thread = `/forum/thread/${made.body.id}`;
+	// Cancel goes back to where the edit was opened.
+	await page.goto(thread);
+	await outlivesRefresh(page, {
+		field: "#thread-title",
+		key,
+		path: `${thread}/edit`,
+	});
+	await formOf(page, "#thread-title")
+		.getByRole("button", { exact: true, name: "Cancel" })
+		.click();
+	await expect(page).not.toHaveURL(/\/edit$/);
+	await expect.poll(() => savedText(page, key)).toBe("");
+});
+
+test("kept forms: the text of a profile outlives a refresh, Reset drops it (#4763)", async ({
+	browser,
+}) => {
+	test.setTimeout(90_000);
+	const { page } = await openSession(browser, "mod");
+	const key = "titan:profile-draft:";
+	await outlivesRefresh(page, {
+		field: "#status",
+		key,
+		path: "/settings/general",
+	});
+	await formOf(page, "#status")
+		.getByRole("button", { exact: true, name: "Reset" })
+		.click();
+	await expect.poll(() => savedText(page, key)).toBe("");
+});

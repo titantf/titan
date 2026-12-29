@@ -5,7 +5,7 @@
 import { ContractRunModel, type mongoose, PlayerContractModel } from "@hype/db";
 
 import { transferBlocked } from "../market/transfer-guard";
-import { recentPayouts } from "./game";
+import { payoutsAndHeld } from "./game";
 import { completerReasons, standingOf } from "./gates";
 import {
 	jobIsOpen,
@@ -46,7 +46,7 @@ async function viewerOf(
 	);
 	const keys = [...authors.keys()];
 	const paying = [...authors.values()].map((author) =>
-		recentPayouts(author.userId, userId, now)
+		payoutsAndHeld(author.userId, userId, now)
 	);
 	const [standing, taken, paid, blocked] = await Promise.all([
 		standingOf(userId, now),

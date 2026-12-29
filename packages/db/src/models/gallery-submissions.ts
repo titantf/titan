@@ -104,6 +104,8 @@ const gallerySubmitBanSchema = new Schema(
 	{
 		byId: { ref: "User", required: true, type: ObjectId },
 		reason: { maxlength: 300, required: true, type: String },
+		/** Finds the ban again when the player comes back after a deletion. */
+		steamId: { type: String },
 		userId: { ref: "User", required: true, type: ObjectId, unique: true },
 	},
 	{
@@ -112,6 +114,7 @@ const gallerySubmitBanSchema = new Schema(
 		versionKey: false,
 	}
 );
+gallerySubmitBanSchema.index({ steamId: 1 }, { sparse: true });
 
 export const GallerySubmitBanModel = defineModel(
 	"GallerySubmitBan",

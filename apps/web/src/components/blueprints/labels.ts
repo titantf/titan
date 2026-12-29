@@ -82,7 +82,7 @@ export const takesWeapons = ({ inputs }: Blueprint): boolean =>
 
 /** Why items that fit stay out until the player picks them. */
 export const BY_HAND_TEXT =
-	"Mythic, Exotic and Legend weapons go in only when you pick them yourself.";
+	"Mythic, Exotic and Legend weapons, and those you named or described, go in only when you pick them yourself.";
 
 /** 6 → "No. 06". */
 export const sheetNumber = (n: number): string =>

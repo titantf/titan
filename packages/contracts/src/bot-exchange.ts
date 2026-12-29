@@ -166,6 +166,8 @@ export type BotPayoutOrder = z.infer<typeof botPayoutOrderSchema>;
 
 /** A withdrawal the bot still has to finish. */
 export const botPayoutOpenSchema = botPayoutOrderSchema.extend({
+	/** The player accepted, and Steam has not finished the trade. */
+	accepted: z.boolean(),
 	active: z.boolean(),
 	claimedAt: z.iso.datetime().nullable(),
 	state: z.enum(["sending", "sent"]),
@@ -229,6 +231,8 @@ export const botPayoutRowSchema = z.object({
 	/** Withdrawal requirements not met or not checked now (open orders only). */
 	missing: z.array(withdrawalRequirementSchema),
 	name: z.string(),
+	/** The player accepted then, and a day later Steam still shows no end of the trade. */
+	noEndSince: z.iso.datetime().nullable(),
 	/** Every Steam offer known for it. */
 	offerIds: z.array(z.string()),
 	/** What the player still owes from payments that were taken back. */

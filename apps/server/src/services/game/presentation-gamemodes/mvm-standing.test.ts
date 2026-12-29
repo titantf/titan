@@ -7,7 +7,7 @@ import {
 	placeText,
 } from "@hype/game-contract";
 
-import { clockText, teamText } from "./mvm-record-told";
+import { clockText, nameInLine, teamText } from "./mvm-record-told";
 import { recordOf, standingOf } from "./mvm-standing";
 
 const DAY = 86_400_000;
@@ -20,6 +20,15 @@ const runOf = (time: number, ...team: string[]) => ({
 const later = (run: ReturnType<typeof runOf>, days = 1) => ({
 	...run,
 	at: new Date(run.at.getTime() + days * DAY),
+});
+
+describe("a name in the line of a new record", () => {
+	test("has no colour code and nothing that ends the line", () => {
+		expect(nameInLine("<#ef8141>Poot Man")).toBe("Poot Man");
+		expect(nameInLine("Ann // twitch")).toBe("Ann / twitch");
+		expect(nameInLine('Evil"; quit /;/')).toBe("Evil quit /");
+		expect(nameInLine(undefined)).toBe("");
+	});
 });
 
 describe("a new best time", () => {

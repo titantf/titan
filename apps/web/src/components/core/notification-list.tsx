@@ -30,6 +30,7 @@ import type { CoreNotification } from "@/components/core/types";
 import { GuildNoticeAnswer } from "@/components/guilds/guild-notice-answer";
 import { InterestedAnswer } from "@/components/servers/interested/interested-answer";
 import { MoreSkeleton } from "@/components/site/load-more";
+import { QueryError } from "@/components/site/query-state";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import { useHydrated } from "@/hooks/use-hydrated";
 import type { CursorPage } from "@/lib/types";
@@ -58,6 +59,7 @@ export function NotificationList({
 }) {
 	const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 	const groups = groupByDay(items, !useHydrated());
+	const moreFailed = list.isFetchNextPageError && !list.isFetchingNextPage;
 	return (
 		<>
 			{list.isPending ? <ListSkeleton /> : null}
@@ -128,7 +130,14 @@ export function NotificationList({
 			{list.isFetchingNextPage ? (
 				<MoreSkeleton label="Loading more notifications" />
 			) : null}
-			{list.hasNextPage && !list.isFetchingNextPage ? (
+			{moreFailed ? (
+				<QueryError
+					error={list.error}
+					onRetry={() => list.fetchNextPage()}
+					title="Couldn't load more notifications"
+				/>
+			) : null}
+			{list.hasNextPage && !list.isFetchingNextPage && !moreFailed ? (
 				<div className="flex justify-center">
 					<Button onClick={() => list.fetchNextPage()} variant="outline">
 						Load more

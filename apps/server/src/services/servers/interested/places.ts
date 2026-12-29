@@ -47,8 +47,8 @@ import {
 	type Servers,
 } from "../challenge-now/rules";
 import { loadWorld } from "../challenge-now/world";
-import { getServerViews, type ServerView } from "../live";
-import { loadQueueServers } from "../queue/world";
+import type { ServerView } from "../live";
+import { loadQueueWorld } from "../queue/world";
 import { findContract, type WantedContract } from "./contracts";
 
 /** A list of players asks about the same servers: they are read this often. */
@@ -99,10 +99,7 @@ export function playlistOf({
 /** The servers a player can queue for, each with the file name of its map. */
 export const openServers = (now: Date) =>
 	cached("servers:interested:open", TTL_MS, async () => {
-		const [queue, { views }] = await Promise.all([
-			loadQueueServers(now),
-			getServerViews(now.getTime(), false),
-		]);
+		const { servers: queue, views } = await loadQueueWorld(now);
 		const servers = new Map(
 			views.flatMap(({ serverId, state }) => {
 				const server = queue.get(serverId);

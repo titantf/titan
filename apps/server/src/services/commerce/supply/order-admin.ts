@@ -37,8 +37,6 @@ import { deliverOrder, describeLines, refundAndRelease } from "./delivery";
 import { type Id, type OrderLean, serializeAdminOrders } from "./dto";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
-/** Players a name search may match. */
-const NAME_MATCHES = 20;
 
 const ACTION_FROM: Record<SupplyOrderAction, SupplyOrderStatus[]> = {
 	deliver: ["queued", "failed"],
@@ -51,19 +49,31 @@ const amountText = (order: Pick<OrderLean, "currency" | "price">) =>
 		? `${order.price.toLocaleString("en-US")} gems`
 		: `$${(order.price / 100).toFixed(2)} credits`;
 
-/** User ids a staff search term names: a user id, a Steam ID or a name prefix. */
+/**
+ * User ids a staff search term names: a user id, a Steam ID or a name prefix.
+ * A name is looked up among the players who have an order, so the players
+ * without one who share the start of that name never push a buyer out.
+ */
 async function playersMatching(term: string): Promise<Id[]> {
 	const q = term.trim();
 	if (OBJECT_ID.test(q)) {
 		return [q];
 	}
 	const steamId = tryToSteamId64(q);
-	const rows = await ProfileModel.find(
-		steamId ? { steamId } : caseInsensitivePrefix("name", q),
-		"userId"
-	)
-		.limit(NAME_MATCHES)
-		.lean<{ userId: Id }[]>();
+	let filter: Record<string, unknown> = { steamId };
+	if (!steamId) {
+		const [buyers, recipients] = await Promise.all([
+			SupplyOrderModel.distinct("buyerId"),
+			SupplyOrderModel.distinct("recipientId"),
+		]);
+		filter = {
+			...caseInsensitivePrefix("name", q),
+			userId: { $in: [...buyers, ...recipients] },
+		};
+	}
+	const rows = await ProfileModel.find(filter, "userId").lean<
+		{ userId: Id }[]
+	>();
 	return rows.map((r) => r.userId);
 }
 

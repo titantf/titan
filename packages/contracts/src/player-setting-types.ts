@@ -156,7 +156,7 @@ export const TRADE_OFFER_SETTINGS = [
 	{
 		default: "unlisted",
 		description:
-			"Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam.",
+			"Everyone and Friends only show Send trade offer on your profile. Unlisted: only players whose trade request you accept in game get your Steam link. Private: nobody. A link someone already has keeps working until you make a new one on Steam.",
 		key: "tradeOffersSteam" as const,
 		label: "Who can send me offers on Steam",
 		options: OFFER_CHOICES,
@@ -453,6 +453,19 @@ export const PRIVACY_SETTINGS = [
 			"Your friends, followers and following lists. A private profile hides them from everyone but you.",
 		key: "friendsList" as const,
 		label: "Who can see my friends and follows",
+		options: [
+			{ label: "Everyone", value: "everyone" },
+			{ label: "Friends only", value: "friends" },
+			{ label: "Only me", value: "private" },
+		] as readonly SettingOption<string>[],
+		type: "choice" as const,
+	},
+	{
+		default: "friends",
+		description:
+			"A private profile hides your wishlist from everyone but you and moderators, and players you blocked never see it.",
+		key: "wishlist" as const,
+		label: "Who can see my wishlist",
 		options: [
 			{ label: "Everyone", value: "everyone" },
 			{ label: "Friends only", value: "friends" },

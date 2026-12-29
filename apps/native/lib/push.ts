@@ -17,12 +17,12 @@ import { apiFetch } from "@/lib/api";
 import { finishOwedSignOuts } from "@/lib/auth-client";
 import {
 	badgeCount,
-	becameGranted,
 	type FollowedEvent,
 	type PushPermissionState,
 	type ReminderFailure,
 	reminderChange,
 	SOFT_ASK_KEY,
+	shouldRegisterOnReturn,
 	shouldRegisterPush,
 	shouldSoftAsk,
 } from "@/lib/push-state";
@@ -48,6 +48,8 @@ export type PushPermission = PushPermissionState;
 
 /** Last permission seen, to notice when it becomes granted. */
 let lastPermission: PushPermission | null = null;
+/** The last registration failed: tried again on return to the app. */
+let lastTryFailed = false;
 
 /** Show pushes as banners while the app is open too. */
 export function configureNotificationHandler(): void {
@@ -124,23 +126,38 @@ export async function requestPushPermission(): Promise<PushPermission> {
 const isOptedOut = async () =>
 	(await AsyncStorage.getItem(OPT_OUT_KEY).catch(() => null)) === "1";
 
+interface RegistrationOptions {
+	deviceToken?: Notifications.DevicePushToken;
+	force?: boolean;
+}
+
 /**
  * Register this device's Expo push token with the API. The endpoint is an
  * upsert, so it is called on every start, whenever the token rotates and
  * when permission is granted. Returns null when push is unavailable, not
- * permitted, or turned off for this phone (removed from the device list) —
- * `force` (the user turning push on here) clears that.
+ * permitted, or turned off for this phone (removed from the device list, here
+ * or on another device) — `force` (the user turning push on here) clears that.
  *
  * `deviceToken`: the token a rotation event came with. Asking iOS for it
  * again raises the next event, without end (#2468).
  */
-export async function syncPushRegistration({
+export async function syncPushRegistration(
+	options: RegistrationOptions = {}
+): Promise<RegisterPushTokenResponse | null> {
+	try {
+		const result = await registerDevice(options);
+		lastTryFailed = false;
+		return result;
+	} catch (error) {
+		lastTryFailed = true;
+		throw error;
+	}
+}
+
+async function registerDevice({
 	deviceToken,
 	force = false,
-}: {
-	deviceToken?: Notifications.DevicePushToken;
-	force?: boolean;
-} = {}): Promise<RegisterPushTokenResponse | null> {
+}: RegistrationOptions): Promise<RegisterPushTokenResponse | null> {
 	const permission = await getPushPermission();
 	lastPermission = permission;
 	if (
@@ -158,6 +175,7 @@ export async function syncPushRegistration({
 		deviceName: Device.deviceName?.slice(0, 100) ?? undefined,
 		platform: (Platform.OS === "ios" ? "ios" : "android") as PushPlatform,
 		token,
+		turnOn: force,
 	};
 	// The server refuses this phone while an account that signed out here
 	// offline still has its session.
@@ -166,6 +184,10 @@ export async function syncPushRegistration({
 		body,
 		method: "POST",
 	});
+	if (result.removed) {
+		await optOutThisDevice();
+		return null;
+	}
 	await AsyncStorage.multiSet([
 		[TOKEN_KEY, token],
 		[DEVICE_ID_KEY, result.device.id],
@@ -178,14 +200,17 @@ export async function syncPushRegistration({
 
 /**
  * Re-read the permission (app returned to the foreground, a prompt was
- * answered) and register the token when it just became granted — instead of
- * waiting for the next cold start. Returns the registration, or null.
+ * answered) and register the token when it just became granted, or when the
+ * last try failed — instead of waiting for the next cold start. Returns the
+ * registration, or null.
  */
 export async function syncIfPermissionGranted(): Promise<RegisterPushTokenResponse | null> {
 	const previous = lastPermission;
 	const next = await getPushPermission();
 	lastPermission = next;
-	return becameGranted(previous, next) ? syncPushRegistration() : null;
+	return shouldRegisterOnReturn({ lastTryFailed, next, previous })
+		? syncPushRegistration()
+		: null;
 }
 
 /** Push is turned off for this phone (it was removed from the device list). */

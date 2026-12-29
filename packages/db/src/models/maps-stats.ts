@@ -1,7 +1,8 @@
 // Work package: maps. Play statistics of the map database: per map and UTC
 // day, per player (all time and per day), the heatmap sample, records and
 // the per-session playtime cursor. Written by the game events of the maps
-// domain (inside their transaction) and by the maps-rollup job (server_stats
+// domain (inside their transaction, but for MapDay, which gets the sum of the
+// MapPlayDelta rows they leave) and by the maps-rollup job (server_stats
 // samples and server_connects, recomputed, never added twice).
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -71,6 +72,41 @@ mapDaySchema.index(
 
 export const MapDayModel = defineModel("MapDay", mapDaySchema);
 export type MapDay = InferSchemaType<typeof mapDaySchema>;
+
+/* -------------------------------------------------------------------------- */
+/* MapPlayDelta: what one game event adds to its map and day, not added yet.  */
+/* -------------------------------------------------------------------------- */
+// A row lives for seconds: services/maps/play-fold.ts adds it to MapDay and
+// MapEntry and deletes it (#4612). Read in `_id` order, so it needs no index.
+const mapPlayDeltaSchema = new Schema(
+	{
+		/** MapDay counters by path ("classes.scout.seconds") and what to add. */
+		add: {
+			default: [],
+			type: [
+				new Schema(
+					{
+						delta: { required: true, type: Number },
+						key: { required: true, type: String },
+					},
+					{ _id: false }
+				),
+			],
+		},
+		/** When it was played: says the day, and when the map was last played. */
+		at: { required: true, type: Date },
+		mapName: { required: true, type: String },
+		/** Humans at a round end. */
+		peakPlayers: { default: 0, type: Number },
+	},
+	{ collection: "map_play_deltas", versionKey: false }
+);
+
+export const MapPlayDeltaModel = defineModel(
+	"MapPlayDelta",
+	mapPlayDeltaSchema
+);
+export type MapPlayDelta = InferSchemaType<typeof mapPlayDeltaSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* MapPlayerStat: one player on one map, all time.                            */

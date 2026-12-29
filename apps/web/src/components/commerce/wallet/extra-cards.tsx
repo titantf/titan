@@ -70,7 +70,7 @@ function xpCard(
 	const steamId = me?.profile?.steamId ?? me?.user.steamId ?? null;
 	const level = me?.level ?? 0;
 	const progress = me?.levelProgress ?? 0;
-	const percent = Math.round(Math.min(1, Math.max(0, progress)) * 100);
+	const percent = Math.floor(Math.min(1, Math.max(0, progress)) * 100);
 	const series = me && activity ? xpSeries(activity) : [];
 	const today = series.at(-1) ?? 0;
 	const total = series.reduce((sum, xp) => sum + xp, 0);

@@ -13,7 +13,7 @@ Decided 1 Dec 2026 (owner seq 2077). Code: `apps/server/src/services/servers/liv
 | --- | --- | --- |
 | A2S poller (job `server-status-poll`) | Liveness, server name, map, players, bots, max players, password, game version; player names, scores and times (A2S_PLAYER) when the plugin has not listed the players recently | Every 15 s, every enabled server in parallel, 1 s timeout per packet, with the challenge handshake |
 | Plugin events (`server.map`, `server.round`, `server.player`) | Map and MvM mission, round state, waves, SteamIDs, teams, classes, names, scores, who is AFK, plugin and SourceMod versions | The moment something changes, through the titan-api outbox |
-| Plugin snapshot (`server.heartbeat`) | Everything above in one event: the reconcile; also the entity slots in use, the uptime of the server process and how the one before it ended | Every 5 minutes, and 60 s after a map start; also when another mission is loaded on the same map and 2 s after the API answers again |
+| Plugin snapshot (`server.heartbeat`) | Everything above in one event: the reconcile; also the entity slots in use, the uptime of the server process and how the one before it ended | Every 5 minutes, and 60 s after a map start; also when another mission is loaded on the same map, 2 s after the API answers again, and within 5 s of a change in the number of slots kept for Titan+ (#4821) |
 | Legacy `POST /heartbeat` | The same snapshot, from plugins deployed before these events | Every 60 s, until every server runs the new plugin |
 
 Steam's Web API (`IGameServersService/GetServerList`) was rejected: it returns a delayed copy of
@@ -150,7 +150,7 @@ minute and checks each enabled server with a game API key that is not `dev` or s
   claim as job alerts; `playersHigh` starts again when it closes), and what one run finds is one
   message. The post is noted before it is sent, so a restart never sends it twice.
 - **The host's own alerts.** `game/server/staff-alert.py` sends what only the server's machine can
-  see (StAC is off: `stac-watch.py`; the gamedata check failed after a TF2 update:
+  see (StAC is off: `stac-watch.py`; our gamedata or SourceMod's own does not fit a TF2 update:
   `tf2-update.sh`; a TF2 update does not install for 30 minutes: `tf2-update.sh`, #3188; the disk is 92% full: `health-check.sh`, #2422) to `POST /server/staff-alert` with the server's API key, and the API posts it in
   the same channel as the titan.tf bot (#1339). No game server holds the bot's token.
 - **The plugins' alerts** (#3159). A stalled MvM wave (`titan-mvm/stall.sp`) and a join without a ban or

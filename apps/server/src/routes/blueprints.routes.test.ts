@@ -256,6 +256,38 @@ describe("the Blueprints page", () => {
 	});
 });
 
+test("a weapon the player named or described goes in only by hand", async () => {
+	const ann = await makeUser();
+	const [named = "", described = "", plain = ""] = await threeWeapons(ann);
+	const at = new Date();
+	await InventoryItemModel.updateOne(
+		{ _id: named },
+		{ $set: { customName: { at, text: "Old Friend" } } }
+	);
+	await InventoryItemModel.updateOne(
+		{ _id: described },
+		{ $set: { customText: { at, text: "From my first giant" } } }
+	);
+	const { json } = await call(ann, "/api/blueprints/me");
+	const itemOf = (id: string) =>
+		(json.inventory as { id: string }[]).find((item) => item.id === id);
+	expect(itemOf(named)).toMatchObject({
+		byHand: true,
+		name: `"Old Friend" (Giant Heavy's Minigun ${defs - 2})`,
+	});
+	expect(itemOf(described)).toMatchObject({ byHand: true });
+	expect(itemOf(plain)).toMatchObject({ byHand: false });
+
+	// Picked by the player it still goes in.
+	const blueprint = await giveBlueprint(ann);
+	const made = await call(
+		ann,
+		CRAFT,
+		picksOf([named, described, plain], blueprint)
+	);
+	expect(made.status).toBe(200);
+});
+
 describe("crafting a Weapon Repair Kit", () => {
 	test("uses its parts up once, also when it is sent twice", async () => {
 		const ann = await makeUser();

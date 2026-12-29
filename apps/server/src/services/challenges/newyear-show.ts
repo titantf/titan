@@ -10,16 +10,29 @@ const COUNTS_MS = 15 * 60_000;
 const FIRST_ZONE = 14;
 const LAST_ZONE = -12;
 
-/** Is `at` in the first quarter of an hour after one of the 27 midnights? */
-export function isNewYearShowTime(at: Date): boolean {
-	const time = at.getTime();
-	const near = new Date(time + 7 * 24 * HOUR_MS);
+/** Does the time from `from` to `to` touch the first quarter of a show's hour? */
+function touchesShow(from: Date, to: Date): boolean {
+	const end = to.getTime();
+	const near = new Date(end + 7 * 24 * HOUR_MS);
 	const newYear = Date.UTC(near.getUTCFullYear(), 0, 1);
-	const since = time - (newYear - FIRST_ZONE * HOUR_MS);
-	const shows = FIRST_ZONE - LAST_ZONE + 1;
-	return since >= 0 && since < shows * HOUR_MS && since % HOUR_MS < COUNTS_MS;
+	const first = newYear - FIRST_ZONE * HOUR_MS;
+	// The last show that began by then: any earlier one was over before it.
+	const last = Math.min(
+		FIRST_ZONE - LAST_ZONE,
+		Math.floor((end - first) / HOUR_MS)
+	);
+	const start = Math.min(from.getTime(), end);
+	return last >= 0 && start < first + last * HOUR_MS + COUNTS_MS;
 }
 
-/** Can progress of this objective happen at `at`? Any time, but for the shows. */
-export const countsAtTime = (module: string, at: Date): boolean =>
-	module !== NEWYEAR_SHOW || isNewYearShowTime(at);
+/** Is `at` in the first quarter of an hour after one of the 27 midnights? */
+export const isNewYearShowTime = (at: Date): boolean => touchesShow(at, at);
+
+/**
+ * Can progress of this objective have happened from `from` to `at`? Any time,
+ * but for the shows. The two are far apart when a server could not reach the
+ * API for long and put its waiting counters together (titan-api
+ * outbox_upkeep.sp): the show is then somewhere in between.
+ */
+export const countsAtTime = (module: string, at: Date, from = at): boolean =>
+	module !== NEWYEAR_SHOW || touchesShow(from, at);

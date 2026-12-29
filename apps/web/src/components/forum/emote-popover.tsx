@@ -239,7 +239,7 @@ export function EmotePopover({
 		<>
 			<Popover onOpenChange={setOpen} open={open}>
 				<PopoverTrigger render={trigger}>{children}</PopoverTrigger>
-				<PopoverContent align="start" className="w-80 p-2">
+				<PopoverContent align="start" aria-label="Emotes" className="w-80 p-2">
 					<ScrollArea className="max-h-72">{content}</ScrollArea>
 				</PopoverContent>
 			</Popover>

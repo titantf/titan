@@ -79,6 +79,7 @@ import {
 import { TabPlugin } from "./tab";
 import type { RichEditorHandle, RichEditorProps } from "./types";
 import { usePicturePaste } from "./use-picture-paste";
+import { wrapSelection } from "./wrap-selection";
 
 const ImagePlugin = createPlatePlugin({
 	key: KEYS.img,
@@ -262,7 +263,7 @@ function createHandle(editor: PlateEditor): RichEditorHandle {
 		},
 		wrapText: (before, after, fallback) => {
 			focus();
-			editor.tf.insertText(`${before}${selectedText() || fallback}${after}`);
+			wrapSelection(editor, before, after, fallback);
 		},
 	};
 }

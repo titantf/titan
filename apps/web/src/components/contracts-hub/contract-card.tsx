@@ -6,6 +6,11 @@ import { PinIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LockBadge } from "@/components/contract-lock/lock-art";
+import { lockStepsOf } from "@/components/contract-lock/lock-model";
+import { LockOpening } from "@/components/contract-lock/lock-opening";
+import { LockPanel } from "@/components/contract-lock/lock-panel";
+import { useJustUnlocked } from "@/components/contract-lock/use-just-unlocked";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
@@ -22,7 +27,7 @@ import { RewardRow } from "./reward-row";
 import { RuleDetails } from "./rule-details";
 import { TakeAction } from "./take-action";
 import { entryFeeLine, takesFromBoard } from "./take-words";
-import { Count, FillBar, TaskBar } from "./task-bar";
+import { Count, FillBar, Target, TaskBar } from "./task-bar";
 import { TimeStrip } from "./time-strip";
 import type { ContractsHub, HubActions, HubContract } from "./types";
 
@@ -36,6 +41,13 @@ const FRAME: Record<DisplayState, string> = {
 	ready: "bg-card ring-2 ring-success/60",
 };
 
+/** What a locked card tones down: less colour, the same contrast. */
+const TONED = "saturate-[.35]";
+
+/** A daily contract with one task is named by its objective. */
+const isSolo = (contract: HubContract): boolean =>
+	contract.kind === "quest" && contract.tasks.length === 1;
+
 const isRunning = (state: DisplayState): boolean =>
 	state === "active" || state === "late";
 
@@ -47,7 +59,10 @@ function TierStamp({ contract }: { contract: HubContract }) {
 	return (
 		<span
 			aria-hidden="true"
-			className="mr-1.5 -rotate-6 rounded-md border-(--kind-text) border-2 px-1.5 py-0.5 font-display font-extrabold text-(--kind-text) text-lg uppercase leading-none"
+			className={cn(
+				"mr-1.5 -rotate-6 rounded-md border-(--kind-text) border-2 px-1.5 py-0.5 font-display font-extrabold text-(--kind-text) text-lg uppercase leading-none",
+				contract.status === "locked" && TONED
+			)}
 		>
 			{TIERS[contract.tier].stamp}
 		</span>
@@ -87,18 +102,31 @@ export function PinButton({
 }
 
 /** Score contracts: one bar for the score, then what adds to it. */
-function ScoreBody({ contract }: { contract: HubContract }) {
+function ScoreBody({
+	contract,
+	locked,
+}: {
+	contract: HubContract;
+	locked: boolean;
+}) {
 	return (
 		<div className="space-y-2">
-			<div className="flex items-center gap-3">
-				<FillBar
-					className="flex-1"
-					label="Contract score"
-					max={contract.scoreGoal}
-					value={contract.score}
-				/>
-				<Count max={contract.scoreGoal} unit="CP" value={contract.score} />
-			</div>
+			{locked ? (
+				<p className="flex items-baseline justify-between gap-3 text-sm">
+					Contract score
+					<Target max={contract.scoreGoal} unit="CP" />
+				</p>
+			) : (
+				<div className="flex items-center gap-3">
+					<FillBar
+						className="flex-1"
+						label="Contract score"
+						max={contract.scoreGoal}
+						value={contract.score}
+					/>
+					<Count max={contract.scoreGoal} unit="CP" value={contract.score} />
+				</div>
+			)}
 			<ul className="space-y-1 text-sm">
 				{contract.tasks.map((task) => (
 					<li className="flex items-baseline gap-2" key={task.id}>
@@ -115,12 +143,91 @@ function ScoreBody({ contract }: { contract: HubContract }) {
 	);
 }
 
+/** The tasks of a contract: its score, its steps, or a line for each. */
+function CardBody({
+	contract,
+	nowMs,
+	state,
+}: {
+	contract: HubContract;
+	nowMs: number;
+	state: DisplayState;
+}) {
+	const locked = state === "locked";
+	if (contract.mode === "score") {
+		return <ScoreBody contract={contract} locked={locked} />;
+	}
+	if (contract.pack) {
+		return <PackSteps contract={contract} nowMs={nowMs} pack={contract.pack} />;
+	}
+	return (
+		<ul className="space-y-3 empty:hidden">
+			{contract.tasks.map((task) => (
+				<TaskBar
+					bare={isSolo(contract)}
+					key={task.id}
+					locked={locked}
+					plain={locked || state === "offered"}
+					task={task}
+				/>
+			))}
+		</ul>
+	);
+}
+
+/**
+ * The button of a contract from the board, with the lock panel over it while
+ * it is locked. When the last requirement is met, the lock springs open here.
+ */
+function BoardAction({
+	children,
+	contract,
+	full,
+	locked,
+	onTake,
+	pending,
+	signedIn,
+	state,
+}: {
+	/** Under the button, for one that is open. */
+	children: ReactNode;
+	contract: HubContract;
+	full: string | null;
+	locked: boolean;
+	onTake: HubActions["onTake"];
+	pending: boolean;
+	signedIn: boolean;
+	state: DisplayState;
+}) {
+	// Only a requirement the player worked on opens with the animation, not a
+	// daily limit that starts again.
+	const [opening, stopOpening] = useJustUnlocked(
+		signedIn ? contract.id : null,
+		{ locked: locked && Boolean(contract.lockNeeds), open: !locked }
+	);
+	return (
+		<div className="relative flex flex-col gap-2">
+			{locked ? <LockPanel steps={lockStepsOf(contract)} /> : null}
+			<TakeAction
+				contract={contract}
+				full={full}
+				onTake={onTake}
+				pending={pending}
+				signedIn={signedIn}
+				state={state}
+			/>
+			{children}
+			{opening ? <LockOpening onDone={stopOpening} /> : null}
+		</div>
+	);
+}
+
 /**
  * The one big button a card may carry: take a contract off the board (a
  * visitor gets the sign-in link), give it up while it runs (its window says
- * what that costs before anything happens), claim when ready, or see what
- * Titan+ is when only members get it. What can be played has "I want to play
- * this" under it (#2202).
+ * what that costs before anything happens) or claim when ready. A locked one
+ * has the lock panel there (#4896), with what Titan+ is when only members get
+ * it. What can be played has "I want to play this" under it (#2202).
  */
 export function MainAction({
 	contract,
@@ -140,26 +247,34 @@ export function MainAction({
 	/** Why no more can be taken now, or null while there is a free place. */
 	full: string | null;
 }) {
-	const want = contract.wantId ? (
-		<ContractWant contract={contract} id={contract.wantId} title={title} />
-	) : null;
-	if ((state === "offered" || state === "locked") && takesFromBoard(contract)) {
+	const board = takesFromBoard(contract);
+	const locked = state === "locked";
+	const want =
+		contract.wantId && !locked ? (
+			<ContractWant contract={contract} id={contract.wantId} title={title} />
+		) : null;
+	if ((locked || state === "offered") && board) {
 		return (
-			<div className="flex flex-col gap-2">
-				<TakeAction
-					contract={contract}
-					full={full}
-					onTake={actions.onTake}
-					pending={pending}
-					signedIn={viewer !== null}
-					state={state}
-				/>
-				{state === "offered" ? want : null}
-			</div>
+			<BoardAction
+				contract={contract}
+				full={full}
+				locked={locked}
+				onTake={actions.onTake}
+				pending={pending}
+				signedIn={viewer !== null}
+				state={state}
+			>
+				{want}
+			</BoardAction>
 		);
 	}
-	if (state === "locked" && contract.plusOnly) {
-		return <PlusLink />;
+	if (locked) {
+		return (
+			<LockPanel
+				action={contract.plusOnly ? <PlusLink /> : null}
+				steps={lockStepsOf(contract)}
+			/>
+		);
 	}
 	if (!viewer) {
 		return null;
@@ -185,7 +300,7 @@ export function MainAction({
 			<ChallengeContractButton contract={contract} title={title} />
 			{want}
 			{/* Daily contracts and campaigns run on their own: nothing to give up. */}
-			{takesFromBoard(contract) && contract.dropFeeCents !== null ? (
+			{board && contract.dropFeeCents !== null ? (
 				<DropAction
 					contract={contract}
 					credits={viewer.credits}
@@ -197,10 +312,6 @@ export function MainAction({
 		</div>
 	);
 }
-
-/** A daily contract with one task is named by its objective. */
-const isSolo = (contract: HubContract): boolean =>
-	contract.kind === "quest" && contract.tasks.length === 1;
 
 /** What a contract is called everywhere: its name, or a daily's objective. */
 export function contractTitle(contract: HubContract): string {
@@ -240,26 +351,13 @@ export function ContractCard({
 }) {
 	const state = displayState(contract, nowMs);
 	const open = isOpen(state);
-	const waiting = state === "offered" || state === "locked";
+	const locked = state === "locked";
+	const waiting = state === "offered" || locked;
 	const solo = isSolo(contract);
 	const title = contractTitle(contract);
 	const pending = actions.pending.includes(contract.id);
 	const art = contract.pack ?? contract.campaign;
 	const fee = entryFeeLine(contract);
-	let body: ReactNode;
-	if (contract.mode === "score") {
-		body = <ScoreBody contract={contract} />;
-	} else if (contract.pack) {
-		body = <PackSteps contract={contract} nowMs={nowMs} pack={contract.pack} />;
-	} else {
-		body = (
-			<ul className="space-y-3">
-				{contract.tasks.map((task) => (
-					<TaskBar bare={solo} key={task.id} plain={waiting} task={task} />
-				))}
-			</ul>
-		);
-	}
 
 	return (
 		<article
@@ -277,12 +375,13 @@ export function ContractCard({
 		>
 			<div className="flex items-start justify-between gap-2 pr-2 pl-4 max-[19rem]:flex-wrap">
 				<div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-					<KindTab contract={contract} />
+					<KindTab className={cn(locked && TONED)} contract={contract} />
 					<Stars level={contract.tier ? 0 : contract.level} />
 					{isNew ? <NewMark /> : null}
 				</div>
 				<div className="flex shrink-0 items-center gap-1 pt-1.5">
 					<TierStamp contract={contract} />
+					{locked ? <LockBadge className="mt-0.5 mr-1" /> : null}
 					{viewer && open && !waiting && contract.kind !== "challenge" ? (
 						<PinButton
 							contract={contract}
@@ -331,8 +430,10 @@ export function ContractCard({
 						</p>
 					) : null}
 				</div>
-				{body}
-				<div className="mt-auto space-y-2 pt-1 empty:hidden">
+				<CardBody contract={contract} nowMs={nowMs} state={state} />
+				<div
+					className={cn("mt-auto space-y-2 pt-1 empty:hidden", locked && TONED)}
+				>
 					<RewardRow rewards={contract.rewards} />
 					{fee ? (
 						<p className="text-sm tabular-nums">

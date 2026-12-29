@@ -130,7 +130,7 @@
 	}
 	/* The page's scrollbar gutter is outside the fixed layer: dark with it, not
 	 * a white strip beside it in light mode. */
-	html:has(> body > .bcr) {
+	html:has(> body > * > .bcr) {
 		background: rgb(4 7 10);
 	}
 	.bcr[data-leaving] {

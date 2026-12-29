@@ -196,6 +196,7 @@ function purchaseSentence(
 				: null;
 		case "shop.gift.plus":
 		case "shop.gift.giftcard":
+		case "shop.gift.item":
 			return p.first && to ? `Sent ${p.first} to ${to}` : null;
 		default:
 			return null;

@@ -36,6 +36,29 @@ export interface ItemTileProps extends ItemCardProps {
 	size: number;
 }
 
+/** What a TF2 item of a trade post has on it (#5071). */
+export interface Tf2TileLook {
+	/** The name of its unusual effect. */
+	effect?: string;
+	festive?: boolean;
+	killstreak?: boolean;
+	/** Its quality, and what else its name does not say. */
+	notes?: readonly string[];
+	/** The paint on it, as 0xRRGGBB. */
+	paint?: number;
+}
+
+/** A TF2 item of a feed post: it has a picture and a card, and no page. */
+export interface Tf2TileProps {
+	count?: number;
+	image: string;
+	/** Its name, with how many of it when several. */
+	label: string;
+	look?: Tf2TileLook;
+	/** The item's quality colour. */
+	tone?: string | null;
+}
+
 export interface PickedItem {
 	name: string;
 	target: ItemTarget;
@@ -50,6 +73,8 @@ export interface TextItemPickerProps {
 export interface ItemSlots {
 	Card: ComponentType<ItemCardProps>;
 	Picker: ComponentType<TextItemPickerProps>;
+	/** A TF2 item's picture, a button that opens its card. */
+	Tf2Tile: ComponentType<Tf2TileProps>;
 	/** The item's picture in the item frame, for a link around it. */
 	Tile: ComponentType<ItemTileProps>;
 }

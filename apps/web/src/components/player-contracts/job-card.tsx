@@ -65,7 +65,7 @@ export function JobCard({
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0 space-y-1">
 					<h2 className="truncate font-semibold text-base">
-						{job.name || "Untitled bounty"}
+						{job.name || "Untitled contract"}
 					</h2>
 					<div className="flex items-center gap-1.5 text-muted-foreground text-xs">
 						<PlayerPicture className="size-4" player={job.author} />

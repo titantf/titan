@@ -8,23 +8,32 @@ import type { PetFoodKey } from "@hype/contracts/pets/care";
 import { logEvent } from "../../../lib/request-log";
 import { bumpRevs, revFromDate } from "../../game/core/revs";
 import type { Id, Owner } from "../items";
-import { feedPet } from "./care";
+import { type FedPet, feedPet } from "./care";
 
-export async function feedOnSite(
+/**
+ * Tells the game of a saved meal. It never throws: the food is eaten, and a
+ * game that hears it late must not fail the request.
+ */
+export async function tellGameFed(
 	owner: Owner,
-	petId: Id,
-	food: PetFoodKey
-): Promise<FeedPetResponse> {
-	const { favourite, hunger, left, pet } = await feedPet(owner, petId, food, {
-		via: "applied",
-	});
+	{ hunger, pet }: Pick<FedPet, "hunger" | "pet">
+): Promise<void> {
 	if (pet.equipped && hunger.before !== hunger.after) {
-		// The meal is eaten: a game that hears it late must not fail the request.
 		await bumpRevs(owner.steamId, ["loadout"], revFromDate(new Date())).catch(
 			(error: unknown) => {
 				logEvent("warn", { action: "pets.feed.rev" }, error);
 			}
 		);
 	}
+}
+
+export async function feedOnSite(
+	owner: Owner,
+	petId: Id,
+	food: PetFoodKey
+): Promise<FeedPetResponse> {
+	const meal = await feedPet(owner, petId, food, { via: "applied" });
+	await tellGameFed(owner, meal);
+	const { favourite, left, pet } = meal;
 	return { favourite, left, pet };
 }

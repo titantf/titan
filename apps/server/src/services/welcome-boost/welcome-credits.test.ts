@@ -197,6 +197,11 @@ describe("the extra credits", () => {
 		expect(await pct("contracts.turnIn", "site.contracts.turnIn")).toBe(50);
 		expect(await pct("items.sell")).toBe(0);
 		expect(await pct("levelUp", "site.arcade.climb.run")).toBe(0);
+		expect(await pct("levelUp", "site.farm.harvest")).toBe(0);
+		expect(await pct("levelUp", "site.fortune.map_reward")).toBe(0);
+		expect(await pct("levelUp", "site.daily-games.play")).toBe(0);
+		// Damage on a legend is dealt on a server.
+		expect(await pct("levelUp", "site.legends.tier")).toBe(50);
 		expect(await pct("levelUp", "counters.delta", row.endsAt)).toBe(0);
 		// Both bonuses are of the base.
 		expect(playCents(101, { rebirths: 0, welcomePct: 50 }, "levelUp")).toBe(

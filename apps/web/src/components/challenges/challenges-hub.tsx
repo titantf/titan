@@ -29,6 +29,7 @@ import {
 	readFilters,
 } from "./campaign/campaign-filters";
 import type { BoardCampaign } from "./campaign/campaign-leaderboard";
+import { CampaignLocks } from "./campaign/campaign-lock-line";
 import {
 	campaignsOf,
 	endingFirst,
@@ -211,20 +212,22 @@ export function ChallengesHub({
 					/>
 					<StaleNote query={hub} what="Your progress" />
 					<RewardLimitNote allowance={data.rewardLimit} nowMs={nowMs} />
-					<CampaignView
-						asked={asked}
-						campaigns={campaigns}
-						faq={<ChallengesFaq />}
-						filtered={words.length > 0 || activeFilterCount(filters) > 0}
-						flat={flat}
-						groups={groups}
-						newIds={newIds}
-						nowMs={nowMs}
-						onLeaderboard={openBoard}
-						query={query}
-						show={show}
-						words={words}
-					/>
+					<CampaignLocks hub={data}>
+						<CampaignView
+							asked={asked}
+							campaigns={campaigns}
+							faq={<ChallengesFaq />}
+							filtered={words.length > 0 || activeFilterCount(filters) > 0}
+							flat={flat}
+							groups={groups}
+							newIds={newIds}
+							nowMs={nowMs}
+							onLeaderboard={openBoard}
+							query={query}
+							show={show}
+							words={words}
+						/>
+					</CampaignLocks>
 				</div>
 			</RememberedList>
 

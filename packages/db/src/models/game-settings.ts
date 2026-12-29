@@ -90,6 +90,8 @@ export const gameSettingsSchema = new Schema(
 		reanimators: { default: 1, type: Number }, // reanimators
 		reloadConsumable: { default: false, type: Boolean }, // reloadconsumable
 		respawnEffectUntilDeath: { default: false, type: Boolean }, // (new) respawn effect kept until death, not 7 s
+		roundEndMusic: { type: Boolean }, // (new) other players' music when a round ends, on unless turned off (#5068)
+		roundEndMusicTold: { type: Boolean }, // (new) was told in game how to turn it off; no row in the list
 		roundNotifications: { default: true, type: Boolean }, // roundnotifications
 		roundStartMusic: { type: Boolean }, // (new) a random player's music when a round starts, on unless turned off (#305)
 		saySounds: { type: Boolean }, // (new) say sounds heard, on unless turned off

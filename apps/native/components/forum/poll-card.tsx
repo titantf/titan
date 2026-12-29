@@ -8,6 +8,7 @@ import { Pressable, Text, View } from "react-native";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useNow } from "@/hooks/use-now";
 import { formatCountdown, plural } from "@/lib/format";
+import { pollEnded } from "@/lib/forum";
 import { keys, paths } from "@/lib/query-keys";
 
 type PollOption = PollView["options"][number];
@@ -84,10 +85,13 @@ function Choice({
 
 /** A thread's poll: the answers to pick from, or the votes so far. */
 export function PollCard({
+	archived,
 	poll,
 	signedIn,
 	threadId,
 }: {
+	/** An archived thread is read-only: its poll shows the votes so far. */
+	archived: boolean;
 	poll: PollView;
 	signedIn: boolean;
 	threadId: string;
@@ -103,7 +107,8 @@ export function PollCard({
 		}),
 		successMessage: () => "Vote recorded.",
 	});
-	const open = !poll.expired && poll.myVote === null;
+	const ended = pollEnded(poll, now);
+	const open = !(archived || ended) && poll.myVote === null;
 	const ends = poll.expiresAt
 		? `ends in ${formatCountdown(poll.expiresAt, now)}`
 		: null;
@@ -152,7 +157,7 @@ export function PollCard({
 				</Button>
 			) : null}
 			<Text className="text-muted text-xs">
-				{[plural(poll.totalVotes, "vote"), poll.expired ? "poll ended" : ends]
+				{[plural(poll.totalVotes, "vote"), ended ? "poll ended" : ends]
 					.filter(Boolean)
 					.join(" · ")}
 			</Text>

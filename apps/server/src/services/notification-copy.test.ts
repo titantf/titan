@@ -51,6 +51,8 @@ describe("notification copy", () => {
 			{ kind: "settled", refundCents: 0 },
 			{ kind: "settled", refundCents: 1500 },
 			{ kind: "runClosed" },
+			{ kind: "autoClosed" },
+			{ cents: 2000, items: ["2 Name Tags"], kind: "autoPaid" },
 		];
 		for (const event of events) {
 			const copy = playerContractCopy("Rocket Practice", event);
@@ -68,6 +70,15 @@ describe("notification copy", () => {
 			}).message
 		).toBe(
 			'Medic Main completed your contract "Rocket Practice" and was paid $20.00 from its escrow.'
+		);
+		expect(
+			playerContractCopy("Rocket Practice", {
+				cents: 2000,
+				items: ["2 Name Tags"],
+				kind: "autoPaid",
+			}).message
+		).toBe(
+			'You finished the contract "Rocket Practice" but did not turn it in for 30 days, so its reward was paid to you by itself: $20.00 and 2 Name Tags.'
 		);
 	});
 

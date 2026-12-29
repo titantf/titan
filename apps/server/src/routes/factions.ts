@@ -55,6 +55,7 @@ import {
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
+import { successLimit } from "../lib/success-limit";
 import { toSummary } from "../services/factions/dto";
 import type { FactionActor } from "../services/factions/guards";
 import {
@@ -222,7 +223,7 @@ export const factionsRoutes = new Hono<AppEnv>()
 			tags: ["factions"],
 		}),
 		requireUser,
-		rateLimit({ key: "factions.create", max: 5, windowMs: 3_600_000 }),
+		successLimit({ key: "factions.create", max: 5, windowMs: 3_600_000 }),
 		idempotent(),
 		validate("json", createFactionSchema),
 		async (c) => {

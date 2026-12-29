@@ -34,6 +34,7 @@ import { payoutRefused } from "../services/tradebot/payout-requirements";
 import {
 	claimPayout,
 	payoutReady,
+	recordPayoutAccepted,
 	recordPayoutActive,
 	recordPayoutSent,
 	releasePayout,
@@ -253,6 +254,25 @@ export function botPayoutRoutes(config: TradebotConfig) {
 		}),
 		validate("json", z.object({ orderId: objectId, tradeOfferId: offerId })),
 		async (c) => c.json(await recordPayoutActive(c.req.valid("json")))
+	);
+
+	routes.post(
+		"/accepted",
+		describe({
+			response: z.object({ recorded: z.boolean() }),
+			summary:
+				"The player accepted and the trade has no end yet (held: Steam holds it)",
+			tags,
+		}),
+		validate(
+			"json",
+			z.object({
+				held: z.boolean(),
+				orderId: objectId,
+				tradeOfferId: offerId,
+			})
+		),
+		async (c) => c.json(await recordPayoutAccepted(c.req.valid("json")))
 	);
 
 	routes.post(

@@ -52,14 +52,17 @@ export async function getWithdrawalSettingsView(): Promise<WithdrawalSettingsRes
 	return { ...pick(row), updatedAt: row?.updatedAt?.toISOString() ?? null };
 }
 
-/** PUT /api/admin/withdrawals/settings (admin+, logged with the reason). */
+/**
+ * PUT /api/admin/withdrawals/settings (admin+, logged with the reason). What
+ * is not sent stays as it is stored now (#5052).
+ */
 export async function saveWithdrawalSettings(
 	actor: StaffActor,
-	input: WithdrawalSettingsInput
+	{ reason, ...changes }: WithdrawalSettingsInput
 ): Promise<WithdrawalSettingsResponse> {
-	const next = pick(input);
 	await withTransaction(async (session) => {
 		const before = pick(await readRow(session));
+		const next = { ...before, ...changes };
 		await WithdrawalSettingsModel.updateOne(
 			{ key: WITHDRAWAL_SETTINGS_KEY },
 			{ $set: { ...next, updatedBy: actor.id } },
@@ -71,7 +74,7 @@ export async function saveWithdrawalSettings(
 			.join(", ");
 		await logStaffAction(
 			actor,
-			`changed withdrawal requirements (${change || "no change"}): ${input.reason.trim()}`,
+			`changed withdrawal requirements (${change || "no change"}): ${reason.trim()}`,
 			{ session }
 		);
 	});

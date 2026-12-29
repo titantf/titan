@@ -1986,6 +1986,24 @@
 		"description": "Does the Default Dance."
 	},
 	{
+		"alias": "!pet",
+		"category": "More server plugins",
+		"command": "!pets",
+		"description": "Your pets: pick one, feed it (!pets feed) or give it a title (!pets title)"
+	},
+	{
+		"alias": "!petsname",
+		"category": "More server plugins",
+		"command": "!petname <name>",
+		"description": "Name your pet: !petname <name>"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!petstatus",
+		"description": "Show how your pet is doing"
+	},
+	{
 		"alias": "",
 		"category": "More server plugins",
 		"command": "!smug",
@@ -2097,19 +2115,19 @@
 		"alias": "",
 		"category": "More server plugins",
 		"command": "!hide",
-		"description": "Hide other players' trails"
+		"description": "Hide other players' trails, and on Surf, Bunny Hop and Jump maps the players too"
 	},
 	{
 		"alias": "!pads",
 		"category": "More server plugins",
 		"command": "!pad",
-		"description": "Pad menu"
+		"description": "Turn your Engineer teleporters into boost or jump pads"
 	},
 	{
 		"alias": "!pad_help",
 		"category": "More server plugins",
 		"command": "!padhelp",
-		"description": "Help"
+		"description": "How boost and jump pads work"
 	},
 	{
 		"alias": "",
@@ -2136,10 +2154,34 @@
 		"description": "Spectate"
 	},
 	{
-		"alias": "!vehicle, !vehmenu, !delveh, !delvehall",
+		"alias": "",
 		"category": "More server plugins",
-		"command": "!veh",
-		"description": "Spawn, menu, remove vehicles"
+		"command": "!pitch",
+		"description": "Change your voice pitch"
+	},
+	{
+		"alias": "sm_vehicle",
+		"category": "Staff",
+		"command": "sm_veh",
+		"description": "Spawn a vehicle. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!vehmenu",
+		"description": "Vehicle menu"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_delveh",
+		"description": "Remove the vehicle you aim at. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_delvehall",
+		"description": "Remove all vehicles. Staff only (admin flag b)."
 	},
 	{
 		"alias": "sm_setplayerspawn, sm_clearspawn, sm_clearplayerspawn",
@@ -2192,6 +2234,24 @@
 	{
 		"alias": "",
 		"category": "More server plugins",
+		"command": "!tc <message>",
+		"description": "Send a trade offer to the trade chat: !tc <message>"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!ltc",
+		"description": "Send your last trade offer again"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!mlt",
+		"description": "Show your last trade offer"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
 		"command": "!togglechat",
 		"description": "Hide or show trade chat"
 	},
@@ -2205,7 +2265,19 @@
 		"alias": "",
 		"category": "More server plugins",
 		"command": "!votemute",
-		"description": "Vote to mute"
+		"description": "Vote to mute a player"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!votekick",
+		"description": "Vote to kick a player"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!voteban",
+		"description": "Vote to ban a player"
 	},
 	{
 		"alias": "!tobor, !betherobot, !berobot",
@@ -2716,5 +2788,77 @@
 		"category": "Staff",
 		"command": "sm_parti <name>",
 		"description": "<name> Displays a particle where you are pointing. Automatically removed after 5 seconds. Owners only. Staff only."
+	},
+	{
+		"alias": "!extend, !voteextend",
+		"category": "More server plugins",
+		"command": "!ve",
+		"description": "Vote to extend the map"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!votemenu",
+		"description": "Open the vote menu, on the MvM servers"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!wave <wave number>",
+		"description": "Vote to skip to an MvM wave: !wave <wave number>"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!voterestart",
+		"description": "Vote to restart the MvM wave that runs now"
+	},
+	{
+		"alias": "!votespeed, !voteskip, !voteready",
+		"category": "More server plugins",
+		"command": "!ready",
+		"description": "MvM: vote to ready everyone up, with !ready, !ready wave, !ready map or !ready off"
+	},
+	{
+		"alias": "!amplifier",
+		"category": "More server plugins",
+		"command": "!amp",
+		"description": "Engineer: choose your second building, a Dispenser or an Amplifier"
+	},
+	{
+		"alias": "!fr, !freer",
+		"category": "More server plugins",
+		"command": "!freerun",
+		"description": "Death on Deathrun: a round without traps"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!giveall",
+		"description": "Unlock all TF2 achievements for you, on the Idle server"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!giveitems",
+		"description": "Unlock the TF2 achievements that give items, on the Idle server"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!farmshop",
+		"description": "Farm perks of the Idle server: rate of fire, ammo, god mode, crits, speed, teleport"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!farmspot",
+		"description": "Farm perk of the Idle server: takes you to the targets"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!strangehud",
+		"description": "Show or hide the rank and kills of your strange weapon, on the Idle server"
 	}
 ]

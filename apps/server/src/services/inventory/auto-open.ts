@@ -1,7 +1,6 @@
 // The two settings that open new things by themselves (#2281): chests and Pet
-// Eggs. The history writers of the item gateway (./item-history.ts) and the
-// end of a hold (./item-gateway-hold.ts) call `queueArrivals` for every copy a
-// player receives, in the transaction that gives it. It leaves one row per
+// Eggs. ./arrivals.ts calls `queueArrivals` for every copy a player receives,
+// in the transaction that gives it. It leaves one row per
 // chest or egg of a player who turned the setting on; the bulk jobs open them
 // (../bulk-jobs/auto.ts). What the player had before is never in that list.
 import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";

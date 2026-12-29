@@ -287,6 +287,8 @@ void Test_ChainKey()
 	AssertStrEq("MvM wave", chain, "#mvm.wave");
 	Outbox_ChainKey("", "mvm.mission.complete", chain, sizeof(chain));
 	AssertStrEq("MvM mission end waits for its waves", chain, "#mvm.wave");
+	Outbox_ChainKey("", "mvm.wave.cash", chain, sizeof(chain));
+	AssertStrEq("money after a wave waits for that wave", chain, "#mvm.wave");
 }
 
 void Test_TypesParseEntry()
@@ -444,6 +446,8 @@ void Test_AutoplayKeeps()
 {
 	AssertTrue("the wave goes out", Strip("mvm.wave", "{\"players\":[{\"steamId\":\"3\"},{\"steamId\":\"4\"}]}"));
 	AssertTrue("with who is AFK at its end", StrEqual(s_Payload, "{\"players\":[{\"steamId\":\"3\"},{\"steamId\":\"4\"}]}"));
+	AssertTrue("the money after a wave goes out", Strip("mvm.wave.cash", "{\"players\":[{\"cash\":5,\"steamId\":\"3\"}]}"));
+	AssertTrue("to who picked it up", StrEqual(s_Payload, "{\"players\":[{\"cash\":5,\"steamId\":\"3\"}]}"));
 	AssertTrue("the mission goes out when all are AFK at its end", Strip("mvm.mission.complete", "{\"players\":[\"1\",\"3\"]}"));
 	AssertTrue("with all of them", StrEqual(s_Payload, "{\"players\":[\"1\",\"3\"]}"));
 	AssertTrue("loot goes out", Strip("legend.loot", "{\"hitters\":[{\"steamId\":\"1\"}]}"));

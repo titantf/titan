@@ -2,8 +2,9 @@
 
 import { bannerImage } from "@hype/contracts/challenges";
 import { cn } from "@hype/ui/lib/utils";
-import { LockIcon } from "lucide-react";
 import { useState } from "react";
+
+import { Padlock } from "@/components/contract-lock/lock-art";
 
 import type { HubCategory, HubSet } from "../types";
 
@@ -44,7 +45,7 @@ export function CampaignArt({
 	);
 }
 
-/** The square art of a campaign row, with a lock while it waits. */
+/** The square art of a campaign row, with the padlock while it waits. */
 export function CampaignThumb({
 	src,
 	locked,
@@ -56,10 +57,13 @@ export function CampaignThumb({
 }) {
 	return (
 		<span className={cn("relative block shrink-0", className)}>
-			<CampaignArt className="size-full rounded-md" src={src} />
+			<CampaignArt
+				className={cn("size-full rounded-md", locked && "saturate-[.35]")}
+				src={src}
+			/>
 			{locked ? (
-				<span className="absolute inset-0 flex items-center justify-center rounded-md bg-black/55 text-white">
-					<LockIcon aria-hidden="true" className="size-4" />
+				<span className="absolute inset-0 flex items-center justify-center rounded-md bg-black/60">
+					<Padlock className="size-3/5" />
 				</span>
 			) : null}
 		</span>

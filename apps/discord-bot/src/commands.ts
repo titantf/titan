@@ -64,7 +64,7 @@ import { ticketCommand } from "./tickets/handler";
 export function leaderboardLine(board: Board, r: LeaderboardRow): string {
 	const name = escapeName(r.name);
 	if (board === "countries") {
-		return `**${r.rank}.** ${flag(r.countryCode)}${name} · ${num(r.score)} XP · ${num(r.players)} players`;
+		return `**${r.rank}.** ${flag(r.countryCode)}${name} · ${num(r.score)} XP · ${num(r.players)} ${r.players === 1 ? "player" : "players"}`;
 	}
 	if (board === "dodgeball") {
 		return `**${r.rank}.** ${name} · ${num(r.skillRating)} SR · ${num(r.topSpeed)} mph`;

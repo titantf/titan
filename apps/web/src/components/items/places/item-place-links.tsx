@@ -55,7 +55,7 @@ export function ItemPlaceLinks({
 	quality,
 	...item
 }: PlacedItem & {
-	/** Id or serial of the copy shown: what "Add to book" would slot. */
+	/** Id or serial of the copy shown: what every action here is about. */
 	copy?: number | string | null;
 	/** Closes the window after a link or after the copy went in the book. */
 	onDone?: () => void;
@@ -118,6 +118,7 @@ export function ItemPlaceLinks({
 					<Suspense fallback={link} key={face.label}>
 						<ActTile
 							className={className}
+							copy={copy}
 							detail={face.detail}
 							itemId={data.itemId}
 							link={link}

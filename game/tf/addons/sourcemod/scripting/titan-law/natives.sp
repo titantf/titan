@@ -17,5 +17,9 @@ public any Native_LawProgress(Handle plugin, int numParams)
 	{
 		return false;
 	}
+	if (StrEqual(code, LAW_KILL_SKELETON))
+	{
+		Misc_SkeletonTold(GetNativeCell(1));
+	}
 	return Law_Fire(GetNativeCell(1), GetNativeCell(2), code, GetNativeCell(4), GetNativeCell(5));
 }

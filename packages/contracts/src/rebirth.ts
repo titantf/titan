@@ -74,7 +74,7 @@ export const rebirthBoost = (count: number | null | undefined): number =>
 export const rebirthMark = (count: number | null | undefined): string | null =>
 	whole(count) === 0 ? null : `R${whole(count)}`;
 
-/** One confirmed rebirth. A confirm does every rebirth the XP pays for. */
+/** One confirm: one rebirth, or as many as the player asked for (#4587). */
 export interface RebirthRecord {
 	/** ISO time of the confirm. */
 	at: string;
@@ -94,7 +94,7 @@ export interface RebirthRecord {
 	to: number;
 }
 
-/** What one confirm would do right now. */
+/** What a confirm of some number of rebirths does (`planRebirth`). */
 export interface RebirthPlan {
 	boost: number;
 	chests: number;
@@ -133,7 +133,7 @@ export interface RebirthStatus {
 	};
 	/** What the rebirths so far give besides the boost (#756). */
 	perks: RebirthPerks;
-	/** Null while the player cannot rebirth. */
+	/** The most the XP pays for; null while the player cannot rebirth. */
 	plan: RebirthPlan | null;
 	/** XP since the last rebirth. */
 	xp: number;
@@ -142,9 +142,11 @@ export interface RebirthStatus {
 /**
  * `POST /api/me/rebirth`: `from` is the number of rebirths the player saw when
  * they confirmed. A second click or a retry with the same `from` gets the
- * first answer again and does nothing more.
+ * first answer again and does nothing more. `count` is how many rebirths to
+ * do: 1 when it is left out, refused when the XP does not pay for all of them.
  */
 export interface RebirthInput {
+	count?: number;
 	from: number;
 }
 

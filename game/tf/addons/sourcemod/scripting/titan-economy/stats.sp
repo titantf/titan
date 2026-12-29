@@ -6,7 +6,7 @@
 //                   giantsKilled is counted in progression.sp.
 //   amount:<key>:   damage and damageTaken (health removed by an enemy, no
 //                   overkill, no self damage), healing (player_healed, healer
-//                   side) and creditsCollected (mvm_pickup_currency).
+//                   side) and creditsCollected (MvM, TF2's own count: titan/mvm-cash.inc).
 // Humans only, never on Farm servers, and only against the other team, like
 // the kill stats. Damage and healing add up in plain arrays and go out once a
 // second (and when the player unloads), so a hit costs no native counter call.
@@ -40,6 +40,8 @@ static const char s_sAmountKeys[StatsAmount_Count][] = { "damage", "damageTaken"
 static int s_iPending[MAXPLAYERS + 1][StatsAmount_Count];
 /** Victim health when the hit started (OnTakeDamageAlive), read by the post hook. */
 static int s_iHealthBefore[MAXPLAYERS + 1];
+/** Money TF2 had counted for the player at the last look, -1 before the first. */
+static int s_iCreditsSeen[MAXPLAYERS + 1] = { -1, ... };
 /** Entity reference of each building already counted: carried and put down again is not a new one. */
 static int s_iBuiltRef[STATS_MAX_EDICTS];
 
@@ -52,7 +54,6 @@ void Stats_Init()
 	HookEvent("object_destroyed", Event_StatsObjectDestroyed);
 	HookEvent("teamplay_point_captured", Event_StatsPointCaptured);
 	HookEvent("teamplay_flag_event", Event_StatsFlag);
-	HookEvent("mvm_pickup_currency", Event_StatsCurrency);
 	CreateTimer(STATS_FLUSH, Timer_StatsFlush, _, TIMER_REPEAT);
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -92,6 +93,7 @@ static void Stats_Reset(int client)
 		s_iPending[client][slot] = 0;
 	}
 	s_iHealthBefore[client] = 0;
+	s_iCreditsSeen[client] = -1;
 }
 
 /** Send what added up since the last flush (also on TitanAPI_OnPlayerUnloading). */
@@ -105,6 +107,10 @@ void Stats_Flush(int client)
 			s_iPending[client][slot] = 0;
 			Progression_Amount(client, s_sAmountKeys[slot], amount);
 		}
+	}
+	if (Economy_IsHuman(client)) // TF2 counts none outside MvM
+	{
+		Progression_Amount(client, "creditsCollected", Titan_MvmCashNew(client, s_iCreditsSeen[client]));
 	}
 }
 
@@ -312,10 +318,4 @@ public void Event_StatsFlag(Event event, const char[] name, bool dontBroadcast)
 	{
 		Progression_Stat(event.GetInt("player"), "captures");
 	}
-}
-
-/** `player` is the client index of the one who picked the money up. */
-public void Event_StatsCurrency(Event event, const char[] name, bool dontBroadcast)
-{
-	Progression_Amount(event.GetInt("player"), "creditsCollected", event.GetInt("currency"));
 }

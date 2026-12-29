@@ -8,8 +8,8 @@ import {
 	parseData,
 	STREAM_CHECK_MS,
 	STREAM_HIDDEN_MS,
-	STREAM_RETRY_AFTER_FALLBACK_MS,
 	type StreamStatus,
+	streamRetryDelay,
 	streamStale,
 	streamUrl,
 } from "@/components/chat/chat-stream";
@@ -48,7 +48,7 @@ interface Options {
  * Listen to one channel's live stream. The browser reconnects by itself and
  * resumes from the last event it saw; after a few failed connects in a row
  * the status turns `fallback` (the caller polls instead) and the stream is
- * tried again a minute later.
+ * tried again within a minute.
  *
  * The browser does not notice a connection that died without closing (a
  * laptop waking from sleep, a phone that changed networks): the stream is
@@ -161,9 +161,9 @@ export function useChatStream({
 						retry = setTimeout(() => {
 							failures = 0;
 							connect();
-						}, STREAM_RETRY_AFTER_FALLBACK_MS);
+						}, streamRetryDelay(true));
 					} else {
-						retry = setTimeout(connect, 3000);
+						retry = setTimeout(connect, streamRetryDelay(false));
 					}
 				}
 			});

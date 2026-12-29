@@ -141,6 +141,27 @@ describe("claiming", () => {
 		expect(await gemsOf(referred)).toBe(0);
 		expect(await rewardRows(referred, referrer)).toBe(0);
 	});
+
+	test("two accounts that name each other at the same moment: one claim counts", async () => {
+		const pairs = await Promise.all(
+			Array.from({ length: 5 }, () =>
+				Promise.all([makeProfile(), makeProfile()])
+			)
+		);
+		await Promise.all(
+			pairs.map(async ([one, two]) => {
+				const claims = await Promise.allSettled([
+					claimReferral({ code: two.steamId, userId: one.userId }),
+					claimReferral({ code: one.steamId, userId: two.userId }),
+				]);
+				const refused = claims.filter((c) => c.status === "rejected");
+				expect(refused).toHaveLength(1);
+				expect(refused[0]?.reason).toMatchObject({ code: "SELF_REFERRAL" });
+				const rows = await Promise.all([rowOf(one), rowOf(two)]);
+				expect(rows.filter(Boolean)).toHaveLength(1);
+			})
+		);
+	});
 });
 
 describe("the bar", () => {

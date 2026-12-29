@@ -10,6 +10,8 @@ import {
 	PROFILE_READ,
 	postsOf,
 	shownAt,
+	withNews,
+	withPosted,
 } from "./feed-posts";
 import type { FeedPage, FeedPost } from "./types";
 
@@ -92,4 +94,26 @@ test("your own repost is no news to you", () => {
 	expect(ids(newsTo("me", fresh))).toEqual(["b", "c"]);
 	expect(ids(newsTo(undefined, fresh))).toEqual(["a", "b", "c"]);
 	expect(newsTo("me", undefined)).toEqual([]);
+});
+
+test("your own new post does not hide what others posted before it", () => {
+	const list = withPosted(page([post("a"), post("b")]), post("mine"));
+	expect(ids(list.items)).toEqual(["mine", "a", "b"]);
+	// Still asked for after "a", where "early" is newer and "mine" is too.
+	expect(newestOf(list)).toBe("a");
+	const fresh = page([post("late"), post("mine"), post("early")]);
+	const news = newsTo("me", fresh.items, list.posted);
+	expect(ids(news)).toEqual(["late", "early"]);
+
+	const shown = withNews(list, fresh, news);
+	expect(ids(shown.items)).toEqual(["late", "early", "mine", "a", "b"]);
+	expect(newestOf(shown)).toBe("late");
+	// A second one of your own: still after what was read.
+	expect(newestOf(withPosted(shown, post("again")))).toBe("late");
+	// Somebody else's repost of it is news.
+	expect(ids(newsTo("me", [post("mine", "ana")], list.posted))).toEqual([
+		"mine",
+	]);
+	// In a list without a post there is nothing to go on from but your own.
+	expect(newestOf(withPosted(page([]), post("mine")))).toBe("mine");
 });

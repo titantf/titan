@@ -28,6 +28,7 @@ const {
 const { recordHeartbeat } = await import("../servers/game");
 const { clearCache } = await import("../stats/cache");
 const { createApp } = await import("../../app");
+const { absoluteSiteUrl } = await import("../../lib/site");
 
 const DAY = 86_400_000;
 
@@ -141,7 +142,7 @@ describe("GET /season", () => {
 });
 
 describe("GET /servers and the join link", () => {
-	test("servers that are up, and a redirect to Steam for a listed one", async () => {
+	test("servers that are up, and a way to the Play page for each", async () => {
 		const make = (address: string, over: Record<string, unknown> = {}) =>
 			GameServerModel.create({
 				address,
@@ -193,12 +194,17 @@ describe("GET /servers and the join link", () => {
 			createApp().request(`/api/servers/${id}/connect`);
 		const res = await join(up._id);
 		expect(res.status).toBe(302);
-		expect(res.headers.get("location")).toBe(
-			"steam://connect/up.example:27015"
+		// The page opens Steam, and says so on a phone or for a server that is
+		// down or not listed any more.
+		const page = (connect: string) =>
+			absoluteSiteUrl(`/servers?connect=${encodeURIComponent(connect)}`);
+		expect(res.headers.get("location")).toBe(page("up.example:27015"));
+		expect((await join(down._id)).headers.get("location")).toBe(
+			page("down.example:27015")
 		);
-		// Down is still a listed server: Steam says what it finds.
-		expect((await join(down._id)).status).toBe(302);
-		expect((await join(off._id)).status).toBe(404);
+		expect((await join(off._id)).headers.get("location")).toBe(
+			page(String(off._id))
+		);
 		expect((await join("nonsense")).status).toBe(400);
 	});
 });

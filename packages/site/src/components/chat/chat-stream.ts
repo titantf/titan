@@ -13,8 +13,10 @@ export type StreamStatus = "connecting" | "live" | "fallback";
  * falls back to polling. The browser retries by itself in between.
  */
 export const STREAM_FAILURES_BEFORE_FALLBACK = 3;
-/** While polling as a fallback, try the stream again this often. */
-export const STREAM_RETRY_AFTER_FALLBACK_MS = 60_000;
+/** The longest wait before a refused stream is opened again. */
+const STREAM_RETRY_MS = 4500;
+/** While polling as a fallback, the longest wait before the stream again. */
+const STREAM_RETRY_AFTER_FALLBACK_MS = 60_000;
 /**
  * No event, not even the 15 s `ping`, for this long: the connection died
  * without closing (sleep, a network switch, a proxy that dropped it) and the
@@ -88,6 +90,20 @@ export function afterFailure(failures: number): {
 } {
 	const fallback = failures >= STREAM_FAILURES_BEFORE_FALLBACK;
 	return { fallback, status: fallback ? "fallback" : "connecting" };
+}
+
+/**
+ * How long to wait before the stream is opened again. Every reader gets another
+ * wait, so that those who were refused together do not come back together
+ * (titantf/titan#2094).
+ */
+export function streamRetryDelay(
+	fallback: boolean,
+	random = Math.random()
+): number {
+	const longest = fallback ? STREAM_RETRY_AFTER_FALLBACK_MS : STREAM_RETRY_MS;
+	const shortest = fallback ? longest / 2 : longest / 3;
+	return Math.round(shortest + (longest - shortest) * random);
 }
 
 /** Someone typing, shown until `until` (ms since epoch). */

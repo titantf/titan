@@ -26,6 +26,12 @@ const VIAS = [
 	"lottery",
 	"mysterybox",
 	"secretsanta",
+	"birthdaygift",
+	"giftwrap",
+	"trade-gift",
+	"challenge",
+	"challengeset",
+	"playercontract",
 	"applied",
 	"collection",
 	"craft",
@@ -93,6 +99,25 @@ describe("item ledger groups", () => {
 			}
 		}
 		expect(placed.size).toBe(all.length);
+	});
+
+	// #4851: these read "Casino" or "Trades" in the player's item ledger.
+	test("a sent gift is a gift, the prize of a contract is a reward", () => {
+		for (const via of ["birthdaygift", "giftwrap", "secretsanta"]) {
+			for (const event of ["locked", "traded", "unlocked"]) {
+				expect(itemLedgerGroup({ event, via })).toBe("gifts");
+			}
+		}
+		for (const via of ["challenge", "challengeset", "playercontract"]) {
+			for (const event of ["locked", "unlocked", "won"]) {
+				expect(itemLedgerGroup({ event, via })).toBe("rewards");
+			}
+		}
+		expect(itemLedgerGroup({ event: "won", via: "coinflip" })).toBe("casino");
+		expect(itemLedgerGroup({ event: "traded" })).toBe("trades");
+		expect(itemLedgerGroup({ event: "traded", via: "trade-gift" })).toBe(
+			"trades"
+		);
 	});
 
 	test("direction: received, given away, used up, or neither", () => {

@@ -155,6 +155,8 @@ santaBanSchema.index({ eventId: 1, userId: 1 }, { unique: true });
 // "Is this player banned now?" and the staff list, newest first.
 santaBanSchema.index({ userId: 1, expiresAt: -1 });
 santaBanSchema.index({ createdAt: -1, _id: -1 });
+// The bans of a player who deleted their account and came back.
+santaBanSchema.index({ steamId: 1 });
 export const SecretSantaBanModel = defineModel(
 	"SecretSantaBan",
 	santaBanSchema

@@ -155,6 +155,8 @@ export const siteSettingsSchema = new Schema(
 		tradeOffersTitan: { default: undefined, type: String }, // (new) who may send Titan trade offers; unset is unlisted (#1738)
 		undercover: { default: false, type: Boolean }, // (new) staff: hide staff tags, admin rank and chat icons from other players (#1242)
 		walletLeather: { default: 0, type: Number }, // (new) wallet leather, 0 Onyx 1 Saddle 2 Oxblood 3 Sage (#968)
+		wishlist: { default: undefined, type: String }, // (new) who sees the wishlist; unset is nobody else (#4987)
+		wishlistAsk: { default: undefined, type: Boolean }, // (new) a list of old hearts: ask once who may see it (#4987)
 	},
 	{ _id: false }
 );

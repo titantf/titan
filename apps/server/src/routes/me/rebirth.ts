@@ -1,8 +1,8 @@
 // /api/me/rebirth: the signed-in player's rebirth (#675). Shape, rules and
 // path are @hype/contracts/rebirth.
 //
-//   GET   /   status: level, next rebirth, what a confirm does, history   signed in
-//   POST  /   body { from }: every rebirth the XP pays for                signed in
+//   GET   /   status: level, next rebirth, most the XP pays for, history  signed in
+//   POST  /   body { from, count? }: that many rebirths, 1 without it     signed in
 //
 // Both act on the session's own account: no route takes a user id.
 import {
@@ -45,7 +45,7 @@ export const rebirthRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				"Level since the last rebirth, lifetime level, the next rebirth, what a confirm would do now (null while the level is too low), badges and the last confirms.",
+				"Level since the last rebirth, lifetime level, the next rebirth, the most rebirths the XP pays for now (`plan`, null while the level is too low), badges and the last confirms.",
 			errors: [{ code: "VALIDATION_ERROR", status: 400 }],
 			response: rebirthStatusSchema,
 			summary: "Your rebirth",
@@ -60,7 +60,7 @@ export const rebirthRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				"Does every rebirth the XP since the last one pays for, in one step: the level starts over, career XP is boosted for good, and each rebirth gives one Legendary chest. Lifetime XP, items and currencies stay. `from` is the rebirth count the player saw; a repeat with the same `from` answers with the first result and changes nothing.",
+				"Does `count` rebirths in one step, 1 when it is left out: the level starts over, career XP is boosted for good, and each rebirth gives one Legendary chest. Lifetime XP, items and currencies stay. `from` is the rebirth count the player saw; a repeat with the same `from` answers with the first result and changes nothing. A `count` the XP does not pay for is refused with `REBIRTH_CHANGED` and does nothing.",
 			errors: [
 				{ code: "VALIDATION_ERROR", status: 400 },
 				{ code: "PROFILE_NOT_FOUND", status: 404 },
@@ -76,6 +76,8 @@ export const rebirthRoutes = new Hono<AppEnv>()
 		writeLimit,
 		idempotent({ required: false }),
 		validate("json", rebirthInputSchema),
-		async (c) =>
-			c.json(await confirmRebirth(currentUser(c).id, c.req.valid("json").from))
+		async (c) => {
+			const { count, from } = c.req.valid("json");
+			return c.json(await confirmRebirth(currentUser(c).id, from, count));
+		}
 	);

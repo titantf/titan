@@ -174,19 +174,23 @@ void Outbox_DropUnsent(int seq, const char[] status, const char[] code)
 	Store_Begin();
 	int prev = Store_QueryIntBySeq("SELECT prev_seq FROM outbox WHERE seq = ?", seq);
 	Outbox_CopyToDeadLetter(seq, status, code);
-	DBStatement stmt = Store_Prepare("UPDATE outbox SET prev_seq = ? WHERE prev_seq = ?");
+	// Only the row's own chain can link to it. Neither prev_seq nor last_seq has an index:
+	// without the chain each drop read the whole outbox and all of player_chain.
+	DBStatement stmt = Store_Prepare("UPDATE outbox SET prev_seq = ? WHERE chain = (SELECT chain FROM outbox WHERE seq = ?) AND prev_seq = ?");
 	if (stmt != null)
 	{
 		SQL_BindParamInt(stmt, 0, prev);
 		SQL_BindParamInt(stmt, 1, seq);
+		SQL_BindParamInt(stmt, 2, seq);
 		Store_Exec(stmt);
 		delete stmt;
 	}
-	stmt = Store_Prepare("UPDATE player_chain SET last_seq = ? WHERE last_seq = ?");
+	stmt = Store_Prepare("UPDATE player_chain SET last_seq = ? WHERE steamid = (SELECT chain FROM outbox WHERE seq = ?) AND last_seq = ?");
 	if (stmt != null)
 	{
 		SQL_BindParamInt(stmt, 0, prev);
 		SQL_BindParamInt(stmt, 1, seq);
+		SQL_BindParamInt(stmt, 2, seq);
 		Store_Exec(stmt);
 		delete stmt;
 	}

@@ -50,7 +50,12 @@ describe("takeBlockOf", () => {
 		const taken = { ...NO_FACTS, paid: 99, taken: true };
 		expect(takeBlockOf(job, taker, taken).code).toBe("ALREADY_TAKEN");
 		const capped = { ...NO_FACTS, paid: L.payoutsPerCompleterPerAuthor };
-		expect(takeBlockOf(job, taker, capped).code).toBe("AUTHOR_PAYOUT_LIMIT");
+		expect(takeBlockOf(job, taker, capped)).toEqual({
+			code: "AUTHOR_PAYOUT_LIMIT",
+			reasons: [
+				"One author can pay you for 3 contracts in 7 days. The ones you hold count too.",
+			],
+		});
 		const under = { ...NO_FACTS, paid: L.payoutsPerCompleterPerAuthor - 1 };
 		expect(takeBlockOf(job, taker, under).code).toBe("");
 	});

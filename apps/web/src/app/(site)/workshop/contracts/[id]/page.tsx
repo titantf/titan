@@ -26,6 +26,7 @@ import {
 	rewardText,
 	runLimitLabel,
 	STATUS_LABEL,
+	takeText,
 } from "@/components/player-contracts/format";
 import { RewardChips } from "@/components/player-contracts/reward-chips";
 import { TaskText } from "@/components/player-contracts/task-text";
@@ -139,13 +140,10 @@ function TakePanel({ job }: { job: PlayerContractDetail }) {
 		) : null;
 	}
 	if (eligibility.ok) {
+		const { text, title } = takeText(job);
 		return (
-			<Panel title="You can take this contract">
-				<p className="text-muted-foreground text-sm">
-					Join any server, open the ConTracker and pick it from the limited
-					contracts. Finish within {runLimitLabel(job.runLimitHours)} and turn
-					it in.
-				</p>
+			<Panel title={title}>
+				<p className="text-muted-foreground text-sm">{text}</p>
 			</Panel>
 		);
 	}
@@ -274,7 +272,7 @@ export default async function PlayerJobPage({ params }: Props) {
 										["Pool paid in", job.ledger.poolCents],
 										["Paid to players", job.ledger.paidCents],
 										["In escrow", job.ledger.escrowCents],
-										["Refunded to you", job.ledger.refundedCents],
+										["Refunded", job.ledger.refundedCents],
 										["Listing fee", job.ledger.feeCents],
 									] as const
 								).map(([label, cents]) => (
@@ -290,7 +288,7 @@ export default async function PlayerJobPage({ params }: Props) {
 											[
 												["Items held", job.ledger.itemsHeld],
 												["Items paid to players", job.ledger.itemsPaid],
-												["Items returned to you", job.ledger.itemsReturned],
+												["Items returned", job.ledger.itemsReturned],
 											] as const
 										).map(([label, count]) => (
 											<div className="flex justify-between" key={label}>

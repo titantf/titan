@@ -17,6 +17,7 @@ import {
 	USER_HIT_FIELDS,
 	type UserSearchHit,
 } from "../core/search";
+import { withSearchSlot } from "../core/text-search";
 import { type LiveCrowd, liveCrowd } from "../servers/live-state/read";
 import { blockedEitherWay } from "./block-checks";
 import { type Contact, recentContacts } from "./contacts";
@@ -339,6 +340,22 @@ export async function rankMatches(
 		(p) => matchTier(p, q)
 	).slice(0, limit);
 	return { profiles, signals };
+}
+
+/**
+ * User ids for the pickers that rank with `rankMatches` (gifts, guild
+ * invites): the player of a typed SteamID in any format, or those whose name
+ * or username starts with `q`. The site's own search, so it stays inside an
+ * index: "contains" read every player for a rare or misspelt name.
+ */
+export async function matchingUserIds(
+	q: string,
+	limit: number
+): Promise<string[]> {
+	const hits = await withSearchSlot(() =>
+		searchUsers(tryToSteamId64(q) ?? q, limit)
+	);
+	return hits.map((h) => h.userId);
 }
 
 /** A player search hit with why and whether they are online. */

@@ -64,7 +64,7 @@ export async function readPopFiles(chosen: readonly File[]): Promise<PopFiles> {
 }
 
 const knownMaps = async (): Promise<string[]> =>
-	Object.keys((await import("./names/map-spawns.json")).default);
+	Object.keys((await import("@hype/contracts/mvm/map-spawns")).MAP_SPAWNS);
 
 /** The mission in what was chosen. Throws an error that says what is wrong. */
 export async function openPop({

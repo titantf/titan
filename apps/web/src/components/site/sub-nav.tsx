@@ -226,8 +226,9 @@ function SubNavBar({
 						aria-current={active ? "page" : undefined}
 						className={cn(
 							// The focus ring is drawn inside the tab: the bar scrolls
-							// sideways and cuts off all that is outside it.
-							"relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-2 text-muted-foreground -outline-offset-2 transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full hover:text-foreground focus-visible:outline-2",
+							// sideways and cuts off all that is outside it. For the same
+							// reason a finger gets its 44px from the tab's own height.
+							"relative inline-flex pointer-coarse:min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-2 text-muted-foreground -outline-offset-2 transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full hover:text-foreground focus-visible:outline-2",
 							active && "font-medium text-foreground after:bg-brand",
 							putAway.has(hrefOf(item)) && "md:hidden"
 						)}

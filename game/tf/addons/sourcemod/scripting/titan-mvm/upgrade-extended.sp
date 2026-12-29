@@ -284,8 +284,7 @@ static bool UpExt_MissionOwn(char[] why, int size)
 	for (int i = 0; i < files.Length && !own; i++)
 	{
 		files.GetString(i, path, sizeof(path));
-		File file = OpenFile(path, "r", true);
-		if (file == null)
+		if (!PopLines_Open(path))
 		{
 			if (i == 0) // TF2 goes on without a base file
 			{
@@ -294,7 +293,7 @@ static bool UpExt_MissionOwn(char[] why, int size)
 			}
 			continue;
 		}
-		while (!own && file.ReadLine(line, sizeof(line)))
+		while (!own && PopLines_Next(line, sizeof(line)))
 		{
 			MissionFiles_Uncomment(line);
 			TrimString(line);
@@ -311,7 +310,7 @@ static bool UpExt_MissionOwn(char[] why, int size)
 				files.PushString(path);
 			}
 		}
-		delete file;
+		PopLines_Close();
 	}
 	delete files;
 	return own;

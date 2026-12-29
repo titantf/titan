@@ -18,7 +18,7 @@ import {
 
 import { assertCopiesMayLeave } from "../market/item-hold";
 import { holdMove } from "../market/tradable";
-import { queueArrivals } from "./auto-open";
+import { itemsArrived } from "./arrivals";
 import { isBroken, NOT_BROKEN } from "./broken";
 import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
@@ -378,7 +378,7 @@ export async function leaveHold(
 	});
 	await InventoryItemModel.insertMany(docs, { session });
 	const received = docs.filter((doc) => "unseen" in doc);
-	await queueArrivals(received, session);
+	await itemsArrived(received, session);
 	// A giveaway prize shows in the drops feed as a gift (#1061).
 	await recordGiftDrops(
 		docs.flatMap((doc, i) => {

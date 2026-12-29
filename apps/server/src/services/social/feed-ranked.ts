@@ -16,9 +16,10 @@ import {
 	InvalidCursorError,
 } from "@hype/db/lib/pagination";
 
-import { feedFilter } from "./feed-filter";
+import { type FeedFilter, feedFilter } from "./feed-filter";
 import { rankForYou, rankTrending } from "./feed-ranking";
 import {
+	amongIds,
 	readableOriginals,
 	resolveReposts,
 	serializeRows,
@@ -118,6 +119,56 @@ async function resume(
 		: null;
 }
 
+/** A post of the page and its place in the stored order. */
+interface Placed {
+	at: number;
+	doc: PostLean;
+}
+
+/**
+ * The next `wanted` posts of the order, from place `from` on, that the reader
+ * may see now. The first ids nearly always fill the page; when a filter hides
+ * many of them, each round takes twice as many as the one before.
+ */
+async function nextShown(
+	{ postIds }: Ranking,
+	from: number,
+	wanted: number,
+	visible: FeedFilter
+): Promise<Placed[]> {
+	const shown: Placed[] = [];
+	let start = from;
+	let size = wanted;
+	while (shown.length < wanted && start < postIds.length) {
+		const ids = postIds.slice(start, start + size);
+		// biome-ignore lint/performance/noAwaitInLoops: more ids are read only when these did not fill the page
+		const docs = await PostModel.find(
+			amongIds(visible, ids),
+			POST_FIELDS,
+			visible.options
+		).lean<PostLean[]>();
+		// A repost has a place on the page only with the post behind it.
+		const behind = await readableOriginals(
+			visible.originals,
+			docs.flatMap((doc) => doc.repostOfId ?? [])
+		);
+		const byId = new Map(
+			docs
+				.filter((doc) => !doc.repostOfId || behind.has(String(doc.repostOfId)))
+				.map((doc) => [String(doc._id), doc])
+		);
+		for (const [i, id] of ids.entries()) {
+			const doc = byId.get(String(id));
+			if (doc) {
+				shown.push({ at: start + i, doc });
+			}
+		}
+		start += ids.length;
+		size *= 2;
+	}
+	return shown.slice(0, wanted);
+}
+
 /** One page of Trending or For You. Signed out, For You is Trending. */
 export async function listRankedFeed(
 	q: {
@@ -151,41 +202,15 @@ export async function listRankedFeed(
 			? await store(order, await rankForYou(forYou, choice))
 			: await trending(order, choice, own);
 	}
-	const { filter, options, originals } = await feedFilter(
-		{ choice, scope },
-		viewer
-	);
-	const readable = await PostModel.find(
-		{ ...filter, _id: { $in: ranking.postIds.slice(from) } },
-		"_id repostOfId",
-		options
-	).lean<Pick<PostLean, "_id" | "repostOfId">[]>();
-	// A repost has a place on the page only with the post behind it.
-	const behind = await readableOriginals(
-		originals,
-		readable.flatMap((doc) => doc.repostOfId ?? [])
-	);
-	const shown = new Set(
-		readable
-			.filter((doc) => !doc.repostOfId || behind.has(String(doc.repostOfId)))
-			.map((doc) => String(doc._id))
-	);
-	const page = ranking.postIds
-		.map((id, at) => ({ at, id: String(id) }))
-		.filter(({ at, id }) => at >= from && shown.has(id))
-		.slice(0, q.limit + 1);
+	const visible = await feedFilter({ choice, scope }, viewer);
+	const page = await nextShown(ranking, from, q.limit + 1, visible);
 	const rest = page.length > q.limit ? page.pop() : undefined;
-	const docs = await PostModel.find(
-		{ ...filter, _id: { $in: page.map((entry) => entry.id) } },
-		POST_FIELDS,
-		options
-	).lean<PostLean[]>();
-	const place = new Map(page.map((entry) => [entry.id, entry.at]));
-	docs.sort(
-		(a, b) => (place.get(String(a._id)) ?? 0) - (place.get(String(b._id)) ?? 0)
+	const rows = await resolveReposts(
+		page.map((entry) => entry.doc),
+		visible.originals
 	);
 	return {
-		items: await serializeRows(await resolveReposts(docs, originals), viewer),
+		items: await serializeRows(rows, viewer),
 		nextCursor: rest ? encodeCursor(rest.at, ranking.id) : null,
 		threads: [],
 	};

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { DOCS_URL } from "@/components/core/docs-link";
 import { EXTERNAL_LINKS } from "@/lib/external-links";
+import { TAP_TALL } from "@/lib/tap-area";
 
 import { LandingQuestion } from "./landing-lazy";
 import { DISPLAY, KICKER } from "./parts";
@@ -114,7 +115,10 @@ export function Questions() {
 					The docs go deeper on every system, with the real numbers.
 				</p>
 				<Link
-					className="mt-4 inline-flex items-center gap-2 font-bold text-[var(--tl-titan-text)] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					className={cn(
+						"mt-4 inline-flex items-center gap-2 font-bold text-[var(--tl-titan-text)] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+						TAP_TALL
+					)}
 					href={DOCS_URL}
 				>
 					Read the docs

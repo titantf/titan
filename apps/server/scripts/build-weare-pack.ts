@@ -87,9 +87,13 @@ async function loadManifest(source: string): Promise<WearePicture[]> {
 	return parseArchiveManifest(JSON.parse(await readFile(source, "utf8")));
 }
 
-/** Visible pictures of the wall (staff-hidden ones stay out of the pack). */
+/** Visible pictures of the wall (staff-hidden ones and videos stay out). */
 async function loadFromDatabase(): Promise<WearePicture[]> {
-	const rows = await GalleryImageModel.find({ hidden: false, set: WEARE_SET })
+	const rows = await GalleryImageModel.find({
+		hidden: false,
+		set: WEARE_SET,
+		video: null,
+	})
 		.select("ext key name size takenAt")
 		.lean();
 	return rows.map((row) => ({

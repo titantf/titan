@@ -31,12 +31,12 @@ import { latestGiftOffer } from "./gift-offers";
 import { itemsRequired, orderTerms } from "./products";
 import {
 	type OrderLean,
-	TRADE_ROLLED_BACK,
 	TRADE_STATUS_COMPLETE,
 	upsertOfferRecord,
 } from "./records";
+import { reversalOf } from "./trade-states";
 
-/** An order closed this recently may still be what the offer was meant for. */
+/** An offer made this soon after an order closed may still be meant for it. */
 const RECENT_ORDER_MS = 60 * 60_000;
 
 interface DonationItem {
@@ -60,8 +60,17 @@ export interface DonationOffer {
 	items: BotOfferItem[];
 	message: string;
 	partner: string;
+	/** When the sender made the offer; the bot can see it much later. */
+	sentAt?: Date | undefined;
 	tradeOfferId: string;
 }
+
+/** Why an offer without a code is no gift after an order that ended this way. */
+const CLOSED_REASONS: Partial<Record<OrderLean["status"], string>> = {
+	cancelled: "ORDER_CANCELLED",
+	expired: "ORDER_EXPIRED",
+	failed: "ADMIN_FAILED",
+};
 
 const isOrderItems = (order: OrderLean, items: BotOfferItem[]): boolean => {
 	const { give } = orderTerms(order);
@@ -90,7 +99,7 @@ function openOrderReason(
 
 /** Why the offer is not a gift, or null when it is one. */
 async function refusal(
-	{ items, message, partner }: DonationOffer,
+	{ items, message, partner, sentAt }: DonationOffer,
 	now: Date
 ): Promise<string | null> {
 	const open = await KeyPaymentOrderModel.findOne({
@@ -103,15 +112,18 @@ async function refusal(
 	if (looksLikeOrderCode(message)) {
 		return "ORDER_NOT_FOUND";
 	}
+	// From the offer, not from this look: after an outage it may have waited for days.
+	const since =
+		Math.min((sentAt ?? now).getTime(), now.getTime()) - RECENT_ORDER_MS;
 	const closed = await KeyPaymentOrderModel.findOne({
-		status: { $in: ["cancelled", "expired"] },
+		status: { $in: ["cancelled", "expired", "failed"] },
 		steamId: partner,
-		updatedAt: { $gte: new Date(now.getTime() - RECENT_ORDER_MS) },
+		updatedAt: { $gte: new Date(since) },
 	})
 		.sort({ updatedAt: -1 })
 		.lean<OrderLean>();
 	if (closed) {
-		return closed.status === "expired" ? "ORDER_EXPIRED" : "ORDER_CANCELLED";
+		return CLOSED_REASONS[closed.status] ?? "ORDER_CANCELLED";
 	}
 	const profiles = await ProfileModel.find({ steamId: partner }, "userId").lean<
 		{ userId: ObjectId }[]
@@ -350,13 +362,17 @@ export async function listPendingDonations(limit = 100) {
 	}));
 }
 
-/** Later trade status of a gift; null when the offer is no gift. */
+/** Later trade status and offer state of a gift; null when the offer is no gift. */
 export function recordDonationStatus(
-	input: { tradeOfferId: string; tradeStatus: number },
+	input: {
+		offerState?: number | undefined;
+		tradeOfferId: string;
+		tradeStatus: number;
+	},
 	now = new Date()
 ): Promise<{ reversed: boolean } | null> {
 	return withTransaction(async (session) => {
-		const reversed = TRADE_ROLLED_BACK.has(input.tradeStatus);
+		const reversed = reversalOf(input) !== null;
 		const before = await TradeBotDonationModel.findOneAndUpdate(
 			{ _id: input.tradeOfferId, state: { $in: ["received", "reversed"] } },
 			{

@@ -234,7 +234,16 @@ function whose(scope: FeedScope, { from }: FeedChoice) {
  * what the feed's filter leaves out (`choice`; a profile timeline has none).
  */
 export async function feedFilter(
-	q: { authorId?: string; choice?: FeedChoice; scope?: FeedScope },
+	q: {
+		authorId?: string;
+		choice?: FeedChoice;
+		/**
+		 * The guestbooks to leave out of a profile timeline. Left out itself, the
+		 * private ones among all the player wrote in are looked up.
+		 */
+		closed?: ObjectIdT[];
+		scope?: FeedScope;
+	},
 	viewer: Viewer | null
 ): Promise<FeedFilter> {
 	const scope = q.scope ?? "all";
@@ -252,7 +261,7 @@ export async function feedFilter(
 		// Also on a profile timeline: a blocked player's posts are hidden there
 		// until the viewer unblocks them (#1313).
 		blockedIdsOf(viewer?.id),
-		author ? closedGuestbooksOf(author, viewer) : [],
+		q.closed ?? (author ? closedGuestbooksOf(author, viewer) : []),
 	]);
 	if (ownGuild && guilds.length === 0) {
 		return NO_POSTS;

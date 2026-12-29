@@ -23,7 +23,7 @@ const CHIPS = [
 ];
 
 /**
- * Category chips, led by a Favourites chip for signed-in players: the shared
+ * Category chips, led by a Wishlist chip for signed-in players: the shared
  * row the inventory uses, wrapping and folding behind "Show all" (#1158);
  * unfolded (`wrap`) in the phone's filter sheet. The full list is in groups
  * (#1972), the ones of the in-game Browse list.
@@ -56,7 +56,7 @@ export function ShopChips({
 				aria-hidden="true"
 				className={cn("size-3", favouritesOnly && "fill-current")}
 			/>
-			Favourites
+			Wishlist
 		</FilterChip>
 	) : null;
 	return (
@@ -85,7 +85,7 @@ export function shopSummary({
 	total: number | null;
 }): string {
 	if (favouritesOnly) {
-		return "Your favourites";
+		return "On your wishlist";
 	}
 	const name = itemTypeName(category);
 	const what = search ? `Results for “${search}” in ${name}` : name;

@@ -1,9 +1,13 @@
-// Shop texts of listed consumables that did not say what the item does (#2455, #2458, #2459, #3539, #3740).
+// Shop texts of listed consumables that did not say what the item does (#2455, #2458, #2459, #3539, #3740, #4904).
 import { StoreItemModel } from "@hype/db";
 
 import { cleanDescription } from "./catalog";
 import { invalidateStoreCatalog } from "./catalog-cache";
-import { CHANGE_CLASS, RANDOM_TELEPORT } from "./released-items";
+import {
+	CHANGE_CLASS,
+	MVM_TOUR_TICKET,
+	RANDOM_TELEPORT,
+} from "./released-items";
 import { paragraphKey } from "./schema-upgrade";
 
 export interface TextFix {
@@ -30,6 +34,11 @@ export const CONSUMABLE_TEXT_FIXES: readonly TextFix[] = [
 		from: "Teleports you next to a random living player, teammate or enemy, never one standing in a spawn room. You land in a free spot beside them, facing them. Refunded when nobody has room around them. Normal servers and MvM; not usable in Dodgeball, boss modes, Prop Hunt, Deathrun or Slender Fortress.",
 		function: RANDOM_TELEPORT.function,
 		to: RANDOM_TELEPORT.description,
+	},
+	{
+		from: "MvM only. Arm it on RED during a mission. If your team completes the mission while you are still on RED, the ticket is used and you get a Rare Chest. A lost or restarted mission, a map change or leaving the server keeps the ticket. One armed ticket at a time.",
+		function: MVM_TOUR_TICKET.function,
+		to: MVM_TOUR_TICKET.description,
 	},
 	{
 		from: "Rumored to cast the user with a bright glow. Effect expires on disconnect or when !light is entered.",

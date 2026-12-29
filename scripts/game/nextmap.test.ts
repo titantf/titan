@@ -242,6 +242,13 @@ describe("titan-mapfetch keeps the chosen map", () => {
 		);
 	});
 
+	test("rock the vote after an extended map is a vote again (#4795)", () => {
+		const rtv = read("plugins/umc/umc-rockthevote.sp");
+		expect(fn(rtv, "public UMC_OnMapExtended()")).toContain(
+			"vote_completed = false;"
+		);
+	});
+
 	test("SourceMod's own log lines say who picked a map", () => {
 		const log = fn(picks, "public Action OnLogAction(");
 		for (const line of [

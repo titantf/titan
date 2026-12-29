@@ -47,10 +47,13 @@ GOALS_RE = re.compile(rf"^addons/sourcemod/({GOALS}/[A-Za-z0-9][A-Za-z0-9._-]{{0
 # the game modes. Replaced only where the server has the file; what a server or the staff portal owns is not in here.
 LISTS_RE = re.compile(r"^addons/sourcemod/(configs/(pets\.cfg|titan/(precache\.default\.txt|content-defaults\.txt"
                       r"|bootstrap\.default\.json|modes/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.ini)))$")
-# The boss files of Slender Fortress with their folders (#2726): replaced and added, only on a server that has the folder
-# (setup-addons.sh makes it). Every name starts with a letter or digit, so no path leaves the folder.
-BOSSES = "configs/sf2"
-BOSSES_RE = re.compile(rf"^addons/sourcemod/({BOSSES}/([A-Za-z0-9][A-Za-z0-9._-]{{0,63}}/){{0,5}}[A-Za-z0-9][A-Za-z0-9._-]{{0,91}}\.cfg)$")
+# The boss files of Slender Fortress with their folders (#2726) and of Freak Fortress with its boss list, difficulties and
+# loadouts (#5070): replaced and added, only on a server that has the folder (setup-addons.sh makes it). Every name
+# starts with a letter or digit, so no path leaves the folder. BOSS_RE in plugin-pull.py allows the same ones.
+BOSSES = ("configs/sf2", "configs/freak_fortress_2", "data/freak_fortress_2")
+BOSSES_RE = re.compile(r"^addons/sourcemod/((configs/sf2)/([A-Za-z0-9][A-Za-z0-9._-]{0,63}/){0,5}[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg"
+                       r"|(configs/freak_fortress_2)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg"
+                       r"|(data/freak_fortress_2)/(characters|loadout|modifiers)\.cfg)$")
 ZIP_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.zip$")
 # Folders in plugins/disabled/ whose plugins are kept current too: setup-addons.sh puts our builds there and the map
 # configs load them by hand. DEST_RE in plugin-pull.py allows the same ones.
@@ -106,6 +109,12 @@ def get(url, limit, timeout):
     if len(data) > limit:
         raise ValueError(f"{url}: larger than {limit} bytes")
     return data
+
+
+def boss_file(path, plugins_dir):
+    """A boss file of the release (BOSSES_RE) whose game mode this server has: its folder is there."""
+    m = BOSSES_RE.match(path)
+    return bool(m) and os.path.isdir(os.path.join(plugins_dir, "..", m[2] or m[4] or m[5]))
 
 
 def may_replace(repo, name):
@@ -202,7 +211,7 @@ def load(source, sources, plugins_dir, timeout):
                         files.append({"name": rel, "size": size, "sha256": digest, "url": f"{base}/{tag}/{name}"})
         elif ((re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path)
                 or (repo == "titan" and GOALS_RE.match(path) and os.path.isdir(os.path.join(plugins_dir, "..", GOALS)))
-                or (repo == "titan" and BOSSES_RE.match(path) and os.path.isdir(os.path.join(plugins_dir, "..", BOSSES)))
+                or (repo == "titan" and boss_file(path, plugins_dir))
                 or (repo == "titan" and LISTS_RE.match(path)
                     and os.path.isfile(os.path.join(plugins_dir, "..", path[len("addons/sourcemod/"):])))):
             rel = path[len("addons/sourcemod/"):]

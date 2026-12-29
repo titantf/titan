@@ -106,7 +106,7 @@ function MissionRow({
 						busy={remove.isPending || remove.isSuccess}
 						className={TOUCH_ICON}
 						confirmLabel="Delete mission"
-						description="It goes from your account and its link stops working. Drafts in this browser stay."
+						description="It goes from your account and its link stops working. If staff are still reviewing it, the review ends too. Drafts in this browser stay."
 						destructive
 						label={`Delete ${mission.name}`}
 						onConfirm={() => remove.mutate()}

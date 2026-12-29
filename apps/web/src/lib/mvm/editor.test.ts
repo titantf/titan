@@ -161,13 +161,11 @@ describe("reorder", () => {
 		if (!(one && two)) {
 			throw new Error("Two waves expected");
 		}
+		// A squad that waits for another is put after it, wherever it stood.
+		const free = one.spawns.map((spawn) => ({ ...spawn, waitForAllDead: "" }));
 		const moved: Mission = {
 			...mission,
-			waves: moveItem(
-				[{ ...one, spawns: moveItem(one.spawns, 1, 0) }, two],
-				1,
-				0
-			),
+			waves: moveItem([{ ...one, spawns: moveItem(free, 1, 0) }, two], 1, 0),
 		};
 		const text = exportPop(moved);
 		const back = read(text);

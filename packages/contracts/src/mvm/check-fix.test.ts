@@ -42,6 +42,22 @@ describe("one tap fixes", () => {
 			"Allow 4 at once",
 		],
 		[
+			"more together than a server has room for",
+			withSquad({ maxActive: "30", spawnCount: "40", totalCount: "440" }),
+			"spawnCount",
+			"22 at a time",
+		],
+		[
+			"more together than the mission's own limit",
+			{
+				...withSquad({ maxActive: "30", spawnCount: "24", totalCount: "48" }),
+				extra: [{ key: "RobotLimit", value: "12" }],
+				needsRafmod: true,
+			},
+			"spawnCount",
+			"12 at a time",
+		],
+		[
 			"a smaller last group",
 			withSquad({ totalCount: "10" }),
 			"totalCount",

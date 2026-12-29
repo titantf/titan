@@ -109,8 +109,12 @@ export function timeAgo(
 	if (past && seconds > -JUST_NOW_SECONDS) {
 		return "just now";
 	}
-	for (const [unit, size] of UNITS) {
-		if (Math.abs(seconds) >= size || unit === "second") {
+	const span = Math.abs(seconds);
+	for (const [index, [unit, size]] of UNITS.entries()) {
+		// 59.7 seconds rounds to 60 of them: that is "1 minute ago".
+		const smaller = UNITS[index + 1]?.[1] ?? size;
+		const rounded = Math.round(span / smaller) * smaller;
+		if (span >= size || rounded >= size || unit === "second") {
 			// Years that are over: 6 years and 8 months is "6 years ago".
 			const whole = unit === "year" && seconds < 0 ? Math.ceil : Math.round;
 			const count = whole(seconds / size);

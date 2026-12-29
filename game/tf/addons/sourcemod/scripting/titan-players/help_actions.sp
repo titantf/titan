@@ -12,7 +12,7 @@ static void HelpGuide_Type(int client, const char[] command)
 /**
  * Run a page item: "cmd:<command>" opens that command's own menu, "run:<command>" answers in chat
  * or on a web page and keeps this page, "site:<path>" opens a titan.tf page, "docs:<path>" a page
- * of the docs, the rest are below. A web page's link goes to chat too (HelpGuide_Link).
+ * of the docs, the rest are below. Opening a web page also says its link in chat (motd.sp).
  */
 void HelpGuide_Run(int client, const char[] action, int page)
 {
@@ -52,25 +52,23 @@ void HelpGuide_Run(int client, const char[] action, int page)
 	}
 	else if (strncmp(action, "site:", 5) == 0)
 	{
-		HelpGuide_OpenSite(client, action[5]);
+		Motd_OpenSite(client, action[5]);
 	}
 	else if (strncmp(action, "docs:", 5) == 0)
 	{
 		char url[HELP_LINE_LEN];
 		Motd_SiteUrl(action[5], url, sizeof(url));
 		Motd_OpenUrl(client, url);
-		HelpGuide_Link(client, url);
 	}
 	else if (StrEqual(action, "report"))
 	{
-		HelpGuide_OpenSite(client, "/support/report");
+		Motd_OpenSite(client, "/support/report");
 	}
 	else if (StrEqual(action, "discord"))
 	{
 		char url[HELP_LINE_LEN];
 		Discord_GetUrl(url, sizeof(url));
 		Motd_OpenUrl(client, url);
-		HelpGuide_Link(client, url);
 	}
 	else if (StrEqual(action, "convert"))
 	{
@@ -93,20 +91,6 @@ void HelpGuide_Run(int client, const char[] action, int page)
 		}
 	}
 	HelpGuide_Page(client, page);
-}
-
-static void HelpGuide_OpenSite(int client, const char[] path)
-{
-	char url[HELP_LINE_LEN];
-	Motd_OpenSite(client, path);
-	Motd_SiteUrl(path, url, sizeof(url));
-	HelpGuide_Link(client, url);
-}
-
-/** The link in chat, for players whose game has web pages turned off. */
-static void HelpGuide_Link(int client, const char[] url)
-{
-	PrintToChat(client, "%s %s%s", CHAT_TAG, C_BLUE, url);
 }
 
 /** Puts a player who only watches on a team. False (and a line in chat) when there is nothing to do. */

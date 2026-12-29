@@ -26,7 +26,6 @@ import { WelcomeBoostForm } from "./welcome-boost-form";
 interface Config {
 	fastDlBaseUrl: string;
 	mapRequestWebhookUrl: string;
-	patchWebhookUrl: string;
 	seedRoleId: string;
 	seedWebhookUrl: string;
 	siteUrl: string;
@@ -45,7 +44,6 @@ const KEY = ["servers", "admin", "config"] as const;
 const WEBHOOKS = [
 	["seedWebhookUrl", "Seed (looking for players) webhook"],
 	["mapRequestWebhookUrl", "Map request webhook"],
-	["patchWebhookUrl", "Patch announcement webhook"],
 ] as const;
 
 /**

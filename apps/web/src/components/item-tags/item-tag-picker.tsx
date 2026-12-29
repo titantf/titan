@@ -5,7 +5,6 @@ import { itemTagProblem } from "@hype/contracts/item-tag-rules";
 import {
 	ITEM_TAGS,
 	type ItemTagKind,
-	isTaggableItemType,
 	quoted,
 	realNameLine,
 } from "@hype/contracts/item-tags";
@@ -86,7 +85,7 @@ export function ItemTagPicker({
 	const [search, setSearch] = useState("");
 	const [target, setTarget] = useState<InventoryRow | null>(null);
 	const itemsGone = useInvalidateWithout();
-	const items = useOwnedCopies(open, search, isTaggableItemType);
+	const items = useOwnedCopies(open, search, "tag");
 	const text = normalizeItemText(typed);
 	const problem = text ? itemTagProblem(kind, text) : null;
 	const now = target?.[field] ?? null;

@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import { useState } from "react";
 import { SAMPLE_SETTINGS } from "@/app/(site)/settings/general/general-sample";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import type { SettingsResponse } from "@/components/core/types";
@@ -13,10 +12,8 @@ import {
 } from "@/components/flair/avatar-change";
 import { PlusProfileSettings } from "@/components/loadout/plus-profile-card";
 import { QueryView } from "@/components/site/query-state";
-import {
-	type ProfileDraft,
-	ProfileForm,
-} from "@/components/social/profile-form";
+import { ProfileForm } from "@/components/social/profile-form";
+import { useProfileDraft } from "@/components/social/use-profile-draft";
 
 /**
  * The profile cards of Settings > General on the welcome screen (#1525): a new
@@ -46,7 +43,7 @@ export function SetupProfile() {
 }
 
 function ProfileCard({ data }: { data: SettingsResponse }) {
-	const [draft, setDraft] = useState<ProfileDraft | null>(null);
+	const [draft, setDraft] = useProfileDraft();
 	const { identity } = data;
 	return (
 		<SettingsCard

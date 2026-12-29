@@ -51,9 +51,11 @@ export function SiteKindChips({
 			className={cn(
 				// A fieldset is as wide as its longest row unless told otherwise.
 				"relative flex min-w-0 gap-1.5",
+				// On a phone the row's own room above and below is what a finger may
+				// hit: the chips' area grows into it, and the row does not scroll down.
 				wrap
 					? "flex-wrap"
-					: "max-sm:page-bleed -mt-1 overflow-x-auto py-1 sm:mt-0 sm:flex-wrap sm:overflow-visible sm:pt-0"
+					: "max-sm:page-bleed overflow-x-auto max-sm:-mt-[12px] max-sm:mb-1 max-sm:py-[12px] max-sm:[--tap-y:-13px] sm:flex-wrap sm:overflow-visible sm:pb-1"
 			)}
 			ref={row}
 		>

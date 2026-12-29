@@ -4,6 +4,7 @@
 // ambient session; it is idempotent (unique email/steamId), so a retry is
 // harmless.
 import { mongoose, ProfileModel, UserModel } from "@hype/db";
+import { returnKeptBans } from "@hype/db/lib/kept-bans";
 import { isIndividualSteamId64 } from "@hype/game-contract";
 
 import { releaseBudget, reserveBudget } from "./budgets";
@@ -89,6 +90,8 @@ export async function ensureGamePlayer(
 				throw error;
 			}
 		}
+		// A player who deleted their account may come back in game first.
+		await returnKeptBans(userId, steamId);
 	}
 	const setOnInsert: Record<string, unknown> = { joinedAt: now };
 	if (name) {

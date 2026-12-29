@@ -113,7 +113,9 @@ function countsWords(kind: CollectorKind, place: CollectorPlace): string {
 	const w = WORDS[kind];
 	const parts: string[] = [];
 	if (place.unique !== null) {
-		parts.push(`${fmt(place.unique)} unique ${w.thing}`);
+		parts.push(
+			`${fmt(place.unique)} unique ${place.unique === 1 ? w.one : w.thing}`
+		);
 	}
 	if (place.setsDone !== null && place.sets !== null) {
 		parts.push(

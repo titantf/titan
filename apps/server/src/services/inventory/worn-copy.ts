@@ -18,17 +18,6 @@ export interface WornCandidate {
 	unusual?: number | null;
 }
 
-/**
- * The query of the copies that look different from the item itself. Each part
- * is written as its small index is (@hype/db models/inventory-indexes.ts).
- */
-export const CHANGED_COPY = [
-	{ unusual: { $gt: 0 } },
-	{ "paint.key": { $gt: "" } },
-	{ "titleSize.percent": { $gt: 0 } },
-	{ "styles.0": { $exists: true } },
-];
-
 const ms = (at: When): number => new Date(at ?? 0).getTime();
 
 /** When the owner last changed the copy with a tool, ms (-1 when never). */

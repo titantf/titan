@@ -120,7 +120,7 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 			api.post<{ tradeSecret: string }>("/api/core/settings/trade-secret"),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: ({ tradeSecret }) => {
-			toast.success(t("New trade URL generated — the old one no longer works"));
+			toast.success(t("New trade URL generated. The old one no longer works."));
 			// The old link must not stay on screen to be copied.
 			queryClient.setQueryData<TradeUrl>(
 				TRADE_URL_KEY,

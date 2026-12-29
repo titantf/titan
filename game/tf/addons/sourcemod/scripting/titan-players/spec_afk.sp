@@ -5,6 +5,8 @@
 // vote for `sm_idlesystem_allowed` seconds is AFK, the first one after it is back. The state is the one of idle.sp:
 // the same name tag, forwards and natives. Nobody is moved: a spectator who comes back stays in spectator, unless
 // an arena mode put them there (arena_afk.sp).
+// On a team idlesystem keeps the clock, but a dead player's click and a menu pick are commands there too: those
+// give the player the time that a vote gives (Idle_Hold in idle.sp, #4812).
 
 #define SPECAFK_CHECK 1.0
 #define SPECAFK_ALLOWED 60.0       // without the cvar of idlesystem
@@ -118,6 +120,10 @@ public Action SpecAfk_OnClientCommand(int client, const char[] command, int argc
 		s_bQuiet[client] = true; // idlesystem sees no commands, and the clock here had not run out yet
 	}
 	SpecAfk_OnInput(client, command);
+	if (!Idle_IsAway(client) && SpecAfk_Holds(command))
+	{
+		Idle_Hold(client); // on a team idlesystem decides, and it saw no key
+	}
 	return Plugin_Continue;
 }
 

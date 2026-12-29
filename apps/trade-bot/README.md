@@ -33,10 +33,10 @@ stop taking new orders for a while, see [PAUSING.md](PAUSING.md).
   look like `TITAN-XXXX-XXXX`; open orders with an older `HYPE-` code still work.
 - **An offer without a code** that gives items and asks for nothing goes to the
   backend (`POST /bot/donations/decide`). It says *gift* when the sender has no
-  open order and the message is not a mistyped code: the bot accepts it and the
-  backend records it for that Steam account. Otherwise the offer is declined
-  with the reason, so nobody gives away a payment by mistake. Any items from any
-  game are welcome.
+  open order, none that ended less than an hour before the offer or later, and
+  the message is not a mistyped code: the bot accepts it and the backend records
+  it for that Steam account. Otherwise it is declined with the reason, so nobody
+  gives away a payment by mistake. Any items from any game are welcome.
 - An offer that asks the bot for an item is always **declined**
   (`SteamBot.accept` refuses it as a last line of defence), like an empty one.
 

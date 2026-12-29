@@ -13,6 +13,7 @@ import { PinnedBar } from "@/components/site/pinned-bar";
 import { RememberedReset } from "@/components/site/remembered-list";
 import { SectionTitle } from "@/components/supply/section-title";
 import { FullListLink } from "@/components/wardrobe/full-list-link";
+import { WholeListLink } from "@/components/wishlist/whole-list-link";
 import { useMe } from "@/hooks/use-me";
 
 import { useShopFavourites } from "./favourites";
@@ -192,7 +193,7 @@ export function ShopBrowse({
 
 	const chipProps = {
 		category,
-		favouriteCount: favourites.data?.itemIds.length ?? null,
+		favouriteCount: favourites.data?.items.length ?? null,
 		favouritesOnly,
 		onCategory: (c: string) => {
 			onChange({
@@ -256,6 +257,7 @@ export function ShopBrowse({
 				/>
 			) : null}
 			<PoseChips group={group} kind={shownKind} onChange={onChange} />
+			{favouritesOnly ? <WholeListLink /> : null}
 			{siteLooks && PICKED_KINDS.has(shownKind) ? <FullListLink /> : null}
 			{siteLooks ? null : <PerkShelf items={perks} onOpen={onLook} />}
 			{perksOnly ? null : (

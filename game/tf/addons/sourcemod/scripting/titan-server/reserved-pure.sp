@@ -12,3 +12,9 @@ bool Reserved_IsOpen(int others, int capacity, int kept)
 {
 	return kept <= 0 || others < capacity - kept;
 }
+
+/** The website has another number of kept slots than the server (#4821). `told` -1: no snapshot was sent yet. */
+bool Reserved_IsStale(int told, int kept)
+{
+	return told >= 0 && told != kept;
+}

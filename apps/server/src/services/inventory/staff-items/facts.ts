@@ -1,9 +1,10 @@
 // Facts staff need before touching an item: who holds copies, what is listed
 // on the market, and every place that gives the item out.
 //
-// Copies: `InventoryItem` rows of the definition, counted live from the
-// { itemId, userId, quantity } index. The list reads kept counts instead
-// (./owned-counts.ts).
+// Copies: `InventoryItem` rows of the definition, counted from the
+// { itemId, userId, quantity } index and kept for a minute (`ownedKept`). The
+// list keeps its own counts (./owned-counts.ts). A change that depends on the
+// copies counts them live (./copies.ts).
 import { artOfItem } from "@hype/contracts/art-pieces";
 import { blueprintOfItem } from "@hype/contracts/blueprint-items";
 import { NEVER_DROPPED_QUALITIES } from "@hype/contracts/items";
@@ -30,6 +31,7 @@ import {
 } from "@hype/db";
 import { BASKET_OF_EGGS_IDS, STACK_OF_CHESTS_TABLE } from "@hype/game-contract";
 
+import { BRIEF_STALE_MS, cached, clearCache } from "../../stats/cache";
 import {
 	CARD_SERIES,
 	DROP_EXCLUDED_FUNCTION_RE,
@@ -45,6 +47,9 @@ import { clearOwnedCounts, copies } from "./owned-counts";
 type ObjectId = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
 
+const OWNED_TTL_MS = 60_000;
+/** Under `ITEM_NUMBERS_CACHE_PREFIX` (../../commerce/item-sales.ts). */
+const OWNED_CACHE_PREFIX = "items:numbers:owned:";
 const REWARDS_TTL_MS = 60_000;
 const REWARD_ROWS_MAX = 50;
 
@@ -67,6 +72,22 @@ export async function ownedOf(
 	const [row] = await aggregate;
 	return { copies: row?.copies ?? 0, players: row?.players ?? 0 };
 }
+
+/**
+ * `ownedOf`, kept for a minute: one count for the staff page, the item's page,
+ * its card and the shop. It walks every holder of the item, up to 3 s for the
+ * common ones, so past its minute the last count still answers while the next
+ * one runs (#1459, #4617).
+ */
+export const ownedKept = (
+	itemId: ObjectId
+): Promise<{ copies: number; players: number }> =>
+	cached(
+		`${OWNED_CACHE_PREFIX}${itemId}`,
+		OWNED_TTL_MS,
+		() => ownedOf(itemId),
+		BRIEF_STALE_MS
+	);
 
 /** Active market listings per item id: how many and the lowest price. */
 export async function listedByItem(
@@ -115,6 +136,7 @@ export async function rewardItemIds(): Promise<Set<string>> {
 /** Forget the kept counts and reward ids (tests). */
 export function clearStaffItemFactCaches(): void {
 	clearOwnedCounts();
+	clearCache(OWNED_CACHE_PREFIX);
 	rewardIds = null;
 }
 
@@ -301,7 +323,7 @@ export function poolRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
 export async function factsOf(doc: StaffItemDoc): Promise<StaffItemFacts> {
 	const itemId = doc._id as ObjectId;
 	const [owned, heldCopies, listed, tables] = await Promise.all([
-		ownedOf(itemId),
+		ownedKept(itemId),
 		BankItemModel.countDocuments({ deleted: false, itemId }),
 		listedByItem([itemId]),
 		tableRewards(itemId),

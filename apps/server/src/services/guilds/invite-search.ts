@@ -9,11 +9,11 @@ import type {
 	GuildInviteCandidate,
 	GuildInviteSearch,
 } from "@hype/contracts/guild-social";
-import { GuildMemberModel, GuildPendingModel, ProfileModel } from "@hype/db";
+import { GuildMemberModel, GuildPendingModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
-import { escapeRegex } from "@hype/db/lib/text";
 
 import {
+	matchingUserIds,
 	type RankedPlayers,
 	rankMatches,
 	suggestPlayers,
@@ -43,21 +43,13 @@ async function rankedFor(
 			source: "suggested",
 		};
 	}
-	const steamId = tryToSteamId64(q);
-	if (!steamId && q.length < MIN_QUERY) {
+	if (!tryToSteamId64(q) && q.length < MIN_QUERY) {
 		return { ranked: { profiles: [], signals: new Map() }, source: "search" };
 	}
-	const rows = await ProfileModel.find(
-		steamId ? { steamId } : { name: { $options: "i", $regex: escapeRegex(q) } },
-		"userId"
-	)
-		.sort({ lastSeenWebAt: -1 })
-		.limit(SEARCH_LIMIT + 1)
-		.lean<{ userId: ObjectId }[]>();
 	const ranked = await rankMatches(
 		actorId,
 		q,
-		rows.map((r) => String(r.userId)),
+		await matchingUserIds(q, SEARCH_LIMIT + 1),
 		SEARCH_LIMIT + 1
 	);
 	return { ranked, source: "search" };

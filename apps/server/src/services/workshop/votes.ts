@@ -34,13 +34,14 @@ import {
 import { tellRemoved } from "./removal-notice";
 import { logIfStaff, logVoteEdit } from "./staff-log";
 import { consumeVotingTickets } from "./tickets";
+import { BALLOT_TX, openBallot, voteClosedError } from "./vote-ballot";
 import { keepBetTerms } from "./vote-bet-lock";
 import { countBallot, endVoteBets } from "./vote-bet-settle";
 import { canEditVote, findVisibleVote, ownerMayClose } from "./vote-queries";
 import { editedQuiz, newQuiz, saveQuiz } from "./vote-quiz";
 import type { QuizInput } from "./vote-quiz-rules";
 import { countQuizBallot, endQuiz } from "./vote-quiz-settle";
-import { isVotingOpen, rollPayout } from "./vote-rules";
+import { rollPayout } from "./vote-rules";
 
 /* --------------------------------- writes --------------------------------- */
 
@@ -107,9 +108,6 @@ function postVote(
 		})
 	);
 }
-
-const voteClosedError = () =>
-	new WorkshopError(409, "VOTE_CLOSED", "This vote is closed");
 
 const alreadyVotedError = (cause?: unknown) =>
 	new WorkshopError(409, "ALREADY_VOTED", "You already voted", { cause });
@@ -407,37 +405,12 @@ export async function castVote(
 	id: string,
 	input: { optionIds: string[]; ticket: boolean }
 ) {
-	const vote = await findVisibleVote(id, actor);
-	if (!isVotingOpen(vote)) {
-		throw voteClosedError();
-	}
-	if (input.ticket && !vote.allowVotingTickets) {
-		throw new WorkshopError(
-			400,
-			"TICKETS_NOT_ALLOWED",
-			"Voting tickets are not allowed on this vote"
-		);
-	}
-	const validIds = new Set(
-		(await VoteOptionModel.find({ voteId: vote._id }, { _id: 1 }).lean()).map(
-			(o) => String(o._id)
-		)
-	);
-	let chosen = [...new Set(input.optionIds)].filter((o) => validIds.has(o));
-	if (chosen.length !== new Set(input.optionIds).size || chosen.length === 0) {
-		throw new WorkshopError(400, "INVALID_OPTION", "Invalid option");
-	}
-	if (!vote.allowMultiple) {
-		chosen = chosen.slice(0, 1);
-	}
+	const { _id } = await findVisibleVote(id, actor);
 	const userId = toObjectId(actor.id);
 	try {
 		return await withTransaction(async (session) => {
 			const now = new Date();
-			// Again here: a ballot that ran a second time can be past the end.
-			if (!isVotingOpen(vote, now.getTime())) {
-				throw voteClosedError();
-			}
+			const { chosen, vote } = await openBallot(_id, input, now, session);
 			if (input.ticket) {
 				await consumeVotingTickets(userId, chosen.length, session);
 				await VoteResultModel.insertMany(
@@ -488,7 +461,7 @@ export async function castVote(
 				});
 			}
 			return { payout, ticket: false };
-		});
+		}, BALLOT_TX);
 	} catch (error) {
 		if (isDuplicateKey(error)) {
 			throw alreadyVotedError(error);

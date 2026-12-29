@@ -31,7 +31,7 @@ import {
 } from "./activity-score";
 import { socialNotFound } from "./errors";
 import { checkFeaturedPick } from "./featured-stats-pick";
-import { playerLevelsFor } from "./player-levels";
+import { levelsOfProfile } from "./player-levels";
 import { profileActivity } from "./profile-activity";
 import { playtimeOf } from "./profile-analysis";
 import { casinoStats } from "./profile-extras";
@@ -202,7 +202,7 @@ async function sourceValues(
 		case "streak":
 			return { streak: streakToday(await profileActivity(profile.steamId)) };
 		case "levels": {
-			const { body } = await playerLevelsFor(profile.steamId, viewer);
+			const { body } = await levelsOfProfile(profile.steamId, profile, viewer);
 			return levelValues(body);
 		}
 		case "contracts":

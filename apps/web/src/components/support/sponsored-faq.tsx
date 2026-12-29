@@ -30,8 +30,8 @@ const SECTIONS: { title: string; items: [string, ReactNode][] }[] = [
 						A permanent 5X XP boost while playing on your sponsored servers.
 						Your name is featured on the server list (sponsor avatar), the
 						server name, the today menu, a pink sponsor tag and a chat
-						advertisement every minute. You can request gameplay modifications
-						such as maps, bosses and custom edits.
+						advertisement every 2 minutes. You can request gameplay
+						modifications such as maps, bosses and custom edits.
 					</p>
 					<p>
 						Each monthly payment includes 1X Titan+ Gift Pass per server, which

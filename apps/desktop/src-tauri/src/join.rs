@@ -184,6 +184,11 @@ fn told(running: Option<bool>) -> &'static str {
     }
 }
 
+/// Auto moves the TF2 that is open; one the player closed stays closed.
+fn reopens_for_auto(from: Place, running: Option<bool>) -> bool {
+    matches!(from, Place::Auto) && running == Some(false)
+}
+
 /// The player's launch options, plus the server a join is starting TF2 for.
 fn with_join(options: &str, join: Option<&str>) -> String {
     match join {
@@ -267,6 +272,9 @@ async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32, from
     let target = target?;
     let url = connect_url(&target)?;
     let running = is_running().await;
+    if reopens_for_auto(from, running) {
+        return Err(AppError::invalid("TF2 was closed, so Auto does not move it."));
+    }
     log::info!("join #{click}: asking Steam for {target}; {}", told(running));
     crate::idle::borrow::before_play(state, running).await;
     open(app, state, Ask::Link(url)).await?;
@@ -463,9 +471,11 @@ mod tests {
     }
 
     #[test]
-    fn only_the_players_own_click_ends_idle_mode() {
+    fn only_the_players_own_click_ends_idle_mode_and_opens_tf2() {
         assert!(Place::Window.is_click() && Place::Tray.is_click());
         assert!(!Place::Auto.is_click() && !Place::Idle.is_click());
+        assert!(reopens_for_auto(Place::Auto, Some(false)) && !reopens_for_auto(Place::Auto, Some(true)));
+        assert!(!reopens_for_auto(Place::Auto, None) && !reopens_for_auto(Place::Window, Some(false)));
     }
 
     #[test]

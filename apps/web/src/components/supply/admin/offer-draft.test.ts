@@ -165,10 +165,14 @@ describe("offer draft", () => {
 			endsAt: "2027-03-05T20:00",
 			startsAt: "2027-03-04T20:00",
 		});
-		// Dates nobody touched go back as they were, seconds included.
-		expect(offerBody(evening, true, offer)).toMatchObject({
-			endsAt: offer.endsAt,
-			startsAt: offer.startsAt,
+		// Nothing was touched, the seconds the field hides included.
+		expect(offerBody(evening, true, offer)).toEqual({});
+		// An old form must not put a sale back on that somebody ended since.
+		expect(offerBody({ ...evening, title: "Box" }, true, offer)).toEqual({
+			title: "Box",
+		});
+		expect(offerBody({ ...evening, endsAt: "" }, true, offer)).toEqual({
+			endsAt: null,
 		});
 	});
 });

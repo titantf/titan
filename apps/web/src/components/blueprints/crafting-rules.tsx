@@ -65,6 +65,7 @@ const DAILY: ExplainerFact = {
 const BY_HAND: ExplainerFact[] = [
 	{ icon: HandIcon, text: "Mythic and Exotic weapons" },
 	{ icon: HandIcon, text: "Weapons of Legends" },
+	{ icon: HandIcon, text: "Weapons you named or described" },
 ];
 
 const NEVER_USED: ExplainerFact[] = [

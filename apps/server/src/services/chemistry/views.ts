@@ -29,6 +29,7 @@ import type {
 	Owner,
 	StoreItemDoc,
 } from "../inventory/items";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 import { countCopies } from "./copies";
 
 /** Completed crafts shown on the shelf. */
@@ -140,7 +141,11 @@ const blockOf = (
 	return full ? "TOO_MANY_ACTIVE" : null;
 };
 
-/** Unopened sets in the inventory (one row each), with why one cannot start. */
+/**
+ * Unopened sets in the inventory (one row each), with why one cannot start.
+ * Not the wrapped presents (#1351): nothing may tell what is inside, and they
+ * start only after unwrapping (#4636).
+ */
 async function unopenedSets(
 	owner: Owner,
 	active: ProgressDoc[]
@@ -154,6 +159,7 @@ async function unopenedSets(
 	const rows = await InventoryItemModel.find({
 		itemId: { $in: setDefs.map((d) => d._id) },
 		userId: owner.userId,
+		...NOT_WRAPPED,
 	})
 		.sort({ _id: 1 })
 		.limit(200)

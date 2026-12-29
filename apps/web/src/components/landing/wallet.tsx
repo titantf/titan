@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { Coin3D, type Coin3DCurrency } from "@/components/core/coin/coin-3d";
 import { OpenSection } from "@/components/core/open-section";
+import { TAP_TALL } from "@/lib/tap-area";
 import { fittedSize } from "./fit-title";
 import { DISPLAY, KICKER } from "./parts";
 
@@ -65,9 +66,10 @@ export function Wallet() {
 				Earn credits, gems and lucky coins. Just by playing.
 			</h3>
 			<ul className="mt-6 grid @3xl:grid-cols-3 @3xl:gap-4 gap-3">
+				{/* Side by side, a taller card gives its room to the text row only. */}
 				{COINS.map((coin) => (
 					<li
-						className="tl-settle relative isolate grid @3xl:grid-cols-1 @xl:grid-cols-[10rem_minmax(0,1fr)] grid-cols-[7rem_minmax(0,1fr)] @3xl:justify-items-center gap-x-4 gap-y-1 overflow-hidden rounded-[22px] bg-[var(--tl-ink)] @3xl:px-6 px-4 @3xl:pt-8 pt-4 @3xl:pb-6 pb-5 @3xl:text-center text-[var(--tl-cream)]"
+						className="tl-settle relative isolate grid @3xl:grid-cols-1 @xl:grid-cols-[10rem_minmax(0,1fr)] grid-cols-[7rem_minmax(0,1fr)] @3xl:grid-rows-[auto_auto_auto_1fr_auto] @3xl:justify-items-center gap-x-4 gap-y-1 overflow-hidden rounded-[22px] bg-[var(--tl-ink)] @3xl:px-6 px-4 @3xl:pt-8 pt-4 @3xl:pb-6 pb-5 @3xl:text-center text-[var(--tl-cream)]"
 						data-currency={coin.currency}
 						key={coin.currency}
 					>
@@ -104,7 +106,10 @@ export function Wallet() {
 						</div>
 						<OpenSection href={coin.href}>
 							<Link
-								className="group @3xl:col-span-1 @xl:col-span-1 col-span-2 mt-4 inline-flex items-center gap-2 justify-self-start @3xl:justify-self-center font-bold text-[15px] text-[var(--tl-ylw)] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--tl-ylw)]"
+								className={cn(
+									"group @3xl:col-span-1 @xl:col-span-1 col-span-2 mt-4 inline-flex items-center gap-2 justify-self-start @3xl:justify-self-center font-bold text-[15px] text-[var(--tl-ylw)] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--tl-ylw)]",
+									TAP_TALL
+								)}
 								href={coin.href}
 							>
 								{coin.spendLabel}

@@ -9,20 +9,38 @@ import { WINDOWS } from "./formulas";
 type WorldMapSeries = WorldMapData["allTime"];
 type WorldMapMarker = WorldMapData["markers"][number];
 
-/** Fixed marker positions keyed by heartbeat_nodes.country_id. */
+/**
+ * Fixed marker positions keyed by the registry's `countryId`: the same codes
+ * as the ping map (packages/site/src/components/servers/locations.ts). The
+ * servers of a code that is missing here have no pin.
+ */
 const MARKERS: Record<string, { latLng: [number, number]; name: string }> = {
+	AE: { latLng: [25.2, 55.27], name: "United Arab Emirates" },
 	AU: { latLng: [-25.2744, 133.7751], name: "Australia" },
 	BR: { latLng: [-14.235, -51.9253], name: "Brazil" },
 	CA: { latLng: [56.1304, -106.3468], name: "Canada" },
 	DE: { latLng: [49.4521, 11.0767], name: "Germany" },
 	FI: { latLng: [60.1699, 24.9384], name: "Finland" },
 	FR: { latLng: [50.9871, 2.1255], name: "France" },
+	HK: { latLng: [22.32, 114.17], name: "Hong Kong" },
+	IL: { latLng: [41.88, -87.63], name: "Chicago" },
+	IN: { latLng: [19.08, 72.88], name: "India" },
+	JP: { latLng: [35.68, 139.69], name: "Japan" },
+	KR: { latLng: [37.57, 126.98], name: "South Korea" },
+	LA: { latLng: [34.05, -118.24], name: "Los Angeles" },
+	MY: { latLng: [3.14, 101.69], name: "Malaysia" },
+	NL: { latLng: [52.37, 4.9], name: "Netherlands" },
 	NY: { latLng: [40.7128, -74.006], name: "New York" },
+	PL: { latLng: [52.23, 21.01], name: "Poland" },
 	RU: { latLng: [61.524, 105.3188], name: "Russia" },
+	SE: { latLng: [59.33, 18.07], name: "Sweden" },
 	SG: { latLng: [1.3521, 103.8198], name: "Singapore" },
+	TX: { latLng: [32.78, -96.8], name: "Dallas" },
 	UK: { latLng: [55.3781, -3.436], name: "United Kingdom" },
 	US: { latLng: [37.4316, -78.6569], name: "United States" },
 	VA: { latLng: [37.4316, -78.6569], name: "Virginia" },
+	WA: { latLng: [47.61, -122.33], name: "Seattle" },
+	ZA: { latLng: [-26.2, 28.05], name: "South Africa" },
 };
 const MARKER_ALIASES: Record<string, string> = { GB: "UK" };
 
@@ -36,13 +54,18 @@ const LEGACY_SERVER_COUNTS: Record<string, number> = {
 	UK: 0,
 };
 
+/** The index that holds every profile's country (@hype/db profile-indexes.ts). */
+const COUNTRY_INDEX = { country: 1, score: -1, _id: 1 } as const;
+
+/** Players per country: those of `match`, or all of them from the index alone. */
 async function countryCounts(
-	match: Record<string, unknown>
+	match?: Record<string, unknown>
 ): Promise<WorldMapSeries> {
-	const groups = await ProfileModel.aggregate<{ _id: string; n: number }>([
-		{ $match: match },
+	const counting = ProfileModel.aggregate<{ _id: string; n: number }>([
+		{ $match: match ?? {} },
 		{ $group: { _id: "$country", n: { $sum: 1 } } },
 	]);
+	const groups = await (match ? counting : counting.hint(COUNTRY_INDEX));
 	const countries: Record<string, number> = {};
 	let total = 0;
 	for (const g of groups) {
@@ -80,7 +103,7 @@ async function registryMarkers(): Promise<WorldMapMarker[] | null> {
 export async function worldMap(): Promise<WorldMapData> {
 	const since = new Date(Date.now() - WINDOWS["24h"] * 1000);
 	const [allTime, last24h, live] = await Promise.all([
-		countryCounts({}),
+		countryCounts(),
 		countryCounts({
 			$or: [
 				{ lastSeenWebAt: { $gt: since } },

@@ -10,7 +10,6 @@ import {
 	CircleCheckIcon,
 	ClockIcon,
 	GaugeIcon,
-	LockIcon,
 	TriangleAlertIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -261,17 +260,10 @@ function Waiting({
 			? null
 			: spanText(contract.timeLimitSeconds * 1000);
 	return (
-		<>
-			{contract.status === "locked" ? (
-				<Lead icon={<LockIcon aria-hidden="true" />}>
-					<CurrencyText>{contract.lockedReason ?? "Locked"}</CurrencyText>
-				</Lead>
-			) : null}
-			<p className="text-muted-foreground text-xs">
-				{offerEndLine(contract, offerEnd, nowMs)}
-				{limit ? `Time limit once it starts: ${limit}.` : null}
-			</p>
-		</>
+		<p className="text-muted-foreground text-xs">
+			{offerEndLine(contract, offerEnd, nowMs)}
+			{limit ? `Time limit once it starts: ${limit}.` : null}
+		</p>
 	);
 }
 

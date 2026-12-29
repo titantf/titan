@@ -7,8 +7,11 @@ import {
 	type BookQuery,
 	bookQualities,
 	bookSections,
+	bookStates,
 	bookWeapons,
+	differentItems,
 	isBookFiltered,
+	isWishedOver,
 	PROFILE_BOOK_LISTS,
 	WEAPONS_SECTION,
 } from "./collection-filter";
@@ -75,6 +78,21 @@ describe("the book", () => {
 		expect(show({ state: "available" })).toEqual([["trails", "Zap Trail"]]);
 	});
 
+	test("filters to what is on your wishlist (#4987)", () => {
+		const wished = new Set(["Ash Trail", "Robot Knife"]);
+		expect(show({ wished })).toEqual([["trails", "Ash Trail"]]);
+		expect(isBookFiltered({ ...ALL, wished })).toBe(true);
+		const knife = [item("Robot Knife", "Rare", { owned: true })];
+		expect(bookWeapons(knife, { ...ALL, wished })).toEqual([]);
+	});
+
+	test("that filter ends with the last heart, not while they load", () => {
+		expect(isWishedOver("yes", 0)).toBe(true);
+		expect(isWishedOver("yes", 1)).toBe(false);
+		expect(isWishedOver("yes", null)).toBe(false);
+		expect(isWishedOver("", 0)).toBe(false);
+	});
+
 	test("sorts inside a section, and keeps the section's own totals", () => {
 		expect(show({ section: "trails", sort: "rarity" })).toEqual([
 			["trails", "Ash Trail", "Zap Trail", "Blue Trail"],
@@ -103,6 +121,26 @@ describe("the book", () => {
 			{ count: 2, value: "Rare" },
 			{ count: 1, value: "Common" },
 		]);
+	});
+
+	test("an item in two sections is one item in every count (#4679)", () => {
+		const [trails, hats] = SECTIONS;
+		const both = [
+			...SECTIONS,
+			section("summer-wars", [
+				...(trails?.items ?? []),
+				...(hats?.items ?? []),
+			]),
+		];
+		expect(differentItems(both).map(({ name }) => name)).toEqual([
+			"Blue Trail",
+			"Zap Trail",
+			"Ash Trail",
+			"Party Hat",
+		]);
+		expect(bookStates(both)).toEqual({ available: 1, missing: 3, owned: 1 });
+		expect(bookStates(both)).toEqual(bookStates(SECTIONS));
+		expect(bookQualities(both)).toEqual(bookQualities(SECTIONS));
 	});
 });
 

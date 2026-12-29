@@ -40,6 +40,12 @@ export interface RateLimitOptions {
 	by?: "user" | "ip" | ((c: Context<AppEnv>) => string);
 	/** How much of `max` this request takes. Default 1; 0 is not counted at all. */
 	cost?: (c: Context<AppEnv>) => number | Promise<number>;
+	/**
+	 * `false`: a request that ends in an error is given back, so only what was
+	 * done counts. Use `successLimit` (./success-limit), which also bounds how
+	 * fast somebody can try. Default true.
+	 */
+	countRefused?: boolean;
 	/** IPv6 bucket for IP subjects: /64 (default) or a stricter /56. */
 	ipv6Prefix?: 56 | 64;
 	/** Bucket name, e.g. "coinflip.create". */
@@ -103,13 +109,29 @@ export const rateLimit = (
 			subject = `ip:${rateLimitSubjectIp(getClientIp(c), options.ipv6Prefix)}`;
 		}
 		const key = `${options.key}:${subject}`;
-		const { count, resetAt } =
-			options.store === "memory"
-				? memoryRateLimits.hit(key, options.windowMs, Date.now(), cost)
-				: await hitMongo(key, options.windowMs, cost);
+		const inMemory = options.store === "memory";
+		const bucket = inMemory
+			? memoryRateLimits.hit(key, options.windowMs, Date.now(), cost)
+			: await hitMongo(key, options.windowMs, cost);
+		const { count, resetAt } = bucket;
+		const giveBack = async () => {
+			if (inMemory) {
+				bucket.count -= cost;
+				return;
+			}
+			// The same window only. A failure here never changes the answer.
+			await RateLimitModel.updateOne(
+				{ key, resetAt: new Date(resetAt) },
+				{ $inc: { count: -cost } },
+				shortLivedWrite()
+			).catch(() => undefined);
+		};
 		c.header("X-RateLimit-Limit", String(options.max));
 		c.header("X-RateLimit-Remaining", String(Math.max(0, options.max - count)));
 		if (count > options.max) {
+			if (options.countRefused === false) {
+				await giveBack();
+			}
 			c.header(
 				"Retry-After",
 				String(Math.max(1, Math.ceil((resetAt - Date.now()) / 1000)))
@@ -117,6 +139,10 @@ export const rateLimit = (
 			throw new HttpError(429, "RATE_LIMITED", "Too many requests");
 		}
 		await next();
+		// Hono has turned what the route threw into the answer by now.
+		if (options.countRefused === false && c.res.status >= 400) {
+			await giveBack();
+		}
 	});
 
 /**

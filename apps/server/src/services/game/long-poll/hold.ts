@@ -212,15 +212,20 @@ export async function holdRevs(
 
 /**
  * Give back commands claimed for a call whose connection was already gone:
- * no byte of them was sent, so they are queued again for the next call.
+ * no byte of them was sent, so they are queued again for the next call. With
+ * their text: the claim took a password out of the stored one.
  */
 async function releaseClaims(
 	serverId: ObjectId,
-	ids: readonly string[]
+	items: RconClaimResponse["items"]
 ): Promise<void> {
-	await RconCommandModel.updateMany(
-		{ _id: { $in: ids }, issued: true, response: UNANSWERED, serverId },
-		{ $set: { issued: false }, $unset: { issuedAt: 1 } }
+	await Promise.all(
+		items.map(({ command, id }) =>
+			RconCommandModel.updateOne(
+				{ _id: id, issued: true, response: UNANSWERED, serverId },
+				{ $set: { command, issued: false }, $unset: { issuedAt: 1 } }
+			)
+		)
 	);
 }
 
@@ -243,10 +248,7 @@ export async function holdRcon(
 		}
 		const items = await claimRconCommands(serverId, LONG_POLL.maxRconCommands);
 		if (items.length > 0 && gone()) {
-			await releaseClaims(
-				serverId,
-				items.map((item) => item.id)
-			);
+			await releaseClaims(serverId, items);
 			return [];
 		}
 		return items;

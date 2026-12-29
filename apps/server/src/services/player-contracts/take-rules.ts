@@ -15,7 +15,7 @@ export interface TakeFacts {
 	authorBlocked: boolean;
 	/** Why the player's standing keeps them out (no profile: one reason). */
 	gates: readonly string[];
-	/** Payouts from the job's author to the player in the rolling window. */
+	/** Payouts from the job's author to the player in the rolling window, and the runs of that author they hold. */
 	paid: number;
 	/** The player already has a run of this job (any status). */
 	taken: boolean;
@@ -83,7 +83,7 @@ export function takeBlockOf(
 		return {
 			code: "AUTHOR_PAYOUT_LIMIT",
 			reasons: [
-				`You were paid for ${L.payoutsPerCompleterPerAuthor} contracts by this author in the last ${L.payoutWindowDays} days.`,
+				`One author can pay you for ${L.payoutsPerCompleterPerAuthor} contracts in ${L.payoutWindowDays} days. The ones you hold count too.`,
 			],
 		};
 	}

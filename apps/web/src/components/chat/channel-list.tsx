@@ -41,7 +41,7 @@ export function ChannelList({
 			data={query.data ? shown : undefined}
 			empty={empty}
 			error={query.data ? null : query.error}
-			errorTitle="Could not load channels"
+			errorTitle="Couldn't load channels"
 			isEmpty={(channels) => channels.length === 0}
 			label="Loading channels"
 			loading={query.isPending}

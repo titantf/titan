@@ -36,6 +36,7 @@ enum struct ViewerSettings
 	bool seasonalMusic;       // TF2's holiday music in spawn rooms (#162)
 	bool entranceThemes;      // hears the themes of players who join (#303)
 	bool roundStartMusic;     // hears a random player's music when a round starts (#305)
+	bool roundEndMusic;       // hears the REMs of others when a round ends (#5068)
 	bool music;               // Server Music: every track Titan plays (#218)
 	bool mentionSounds;       // hears a sound when somebody mentions them (#2013)
 	float mentionVolume;      // of that sound, on top of `volume`

@@ -7,7 +7,12 @@ import { itemSearchName } from "@hype/db";
 import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 
 import type { CatalogItem } from "./catalog-cache";
-import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
+import {
+	type PageFilters,
+	pageDefs,
+	pageFacets,
+	type ToolFilter,
+} from "./page-filters";
 
 const item = (name: string, type: string) =>
 	({
@@ -45,6 +50,22 @@ describe("a weapon kept from MvM", () => {
 			{ count: 4, value: "Trail" },
 		]);
 	});
+});
+
+test("a tool lists only what it can be used on, and counts only that (#4639)", () => {
+	const things = [
+		{ count: 900, item: item("Cash Pack", "Consumable") },
+		{ count: 1, item: item("Minigun", "Weapon") },
+		{ count: 3, item: item("Sparkles", "Trail") },
+	];
+	const found = (tool: ToolFilter) =>
+		pageDefs(things, { ...filters, tool }).map((def) => def.item.name);
+	expect(found("tag")).toEqual(["Minigun", "Sparkles"]);
+	// A kill batch does not say which weapon made the kill.
+	expect(found("strange")).toEqual(["Sparkles"]);
+	expect(pageFacets(things, { ...filters, tool: "strange" }).types).toEqual([
+		{ count: 3, value: "Trail" },
+	]);
 });
 
 test("a chest is listed and counted under Chest, not Miscellaneous (#1077)", () => {

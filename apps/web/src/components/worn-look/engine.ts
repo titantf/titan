@@ -4,7 +4,12 @@
 // team skins, bodygroups, cosmetics bound to the player's bones, paint, the
 // game's own character shading and the standing animation.
 
-import { createPace, dropFlyaways } from "@hype/tf-stage";
+import {
+	createPace,
+	dropFlyaways,
+	isLeaving,
+	untilStaying,
+} from "@hype/tf-stage";
 import {
 	AnimationMixer,
 	Group,
@@ -79,6 +84,8 @@ export interface ViewerOptions {
 	 * A figure with effects keeps a context of its own.
 	 */
 	shared?: boolean;
+	/** The colour variant of `player` where the variants are no teams. */
+	skin?: number;
 	team: "red" | "blu";
 	/** What the figure does when nobody drags it. */
 	turn: "sway" | "spin" | "none";
@@ -134,7 +141,13 @@ async function loadFigure(
 		disposeScene(motion.scene);
 	}
 	await Promise.all([
-		prepare(player, team, options.bodygroups ?? {}, undefined, owned),
+		prepare(
+			player,
+			options.skin ?? team,
+			options.bodygroups ?? {},
+			undefined,
+			owned
+		),
 		...items.map((item, i) =>
 			item ? prepare(item, team, {}, options.items[i]?.paint, owned) : null
 		),
@@ -382,6 +395,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 	};
 
 	try {
+		await untilStaying();
 		const { anchor, group, player } = await loadFigure(options, owned);
 		framed = group;
 		scene.add(group);
@@ -423,6 +437,11 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 		let time = 0;
 		let frames = 0;
 		const frame = (ms: number) => {
+			if (isLeaving()) {
+				// The wait is not a slow frame.
+				last = 0;
+				return;
+			}
 			const gap = last === 0 ? 0 : (ms - last) / 1000;
 			last = ms;
 			const dt = pace ? pace.step(gap, turn.busy()) : Math.min(0.05, gap);

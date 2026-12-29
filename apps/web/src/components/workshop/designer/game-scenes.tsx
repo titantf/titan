@@ -19,6 +19,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 
 import { GravestoneCallout } from "@/components/items/gravestone-callout";
+import { HeartText } from "@/components/social/heart-text";
 
 import { Bust } from "./chat-bubble-scene";
 import { RagdollPicture } from "./ragdoll-picture";
@@ -61,6 +62,10 @@ const Empty = ({ children }: { children: ReactNode }) => (
 	<span className="text-white/40">{children}</span>
 );
 
+/** The words as the game writes them, or the stand-in while there are none. */
+const Words = ({ empty, words }: { empty: string; words: string }) =>
+	words ? <HeartText>{words}</HeartText> : <Empty>{empty}</Empty>;
+
 /**
  * A teammate aims at the holder: under the crosshair the Hud Title in its
  * colour, then the target HUD (a sample level) and the name.
@@ -79,7 +84,7 @@ export function TargetHud({
 		<Scene caption="When a teammate aims at you">
 			<Crosshair />
 			<p className="max-w-full break-words" style={{ color }}>
-				{title || <Empty>Your title</Empty>}
+				<Words empty="Your title" words={title} />
 			</p>
 			<p className="text-white">Level 42</p>
 			<p className="max-w-full truncate text-[13px] text-white/75">{name}</p>
@@ -106,7 +111,7 @@ export function DeathCard({
 			<div className="max-w-full space-y-0.5" style={{ color }}>
 				<p className="truncate">{name}</p>
 				<p className="break-words">
-					{quote ? `"${quote}"` : <Empty>{'"Your quote"'}</Empty>}
+					<Words empty={'"Your quote"'} words={quote && `"${quote}"`} />
 				</p>
 			</div>
 		</Scene>
@@ -129,7 +134,7 @@ function TitleWords({
 	if (!(parsed && words)) {
 		return (
 			<p className="max-w-full break-words" style={{ color }}>
-				{words || <Empty>Your title</Empty>}
+				<Words empty="Your title" words={words} />
 			</p>
 		);
 	}
@@ -142,7 +147,7 @@ function TitleWords({
 				className={cn("flair-name--spectrum flair-anim", look.className)}
 				style={look.style as CSSProperties}
 			>
-				{words}
+				<HeartText>{words}</HeartText>
 			</span>
 		</p>
 	);
@@ -264,7 +269,7 @@ export function Gravestone({ name, text }: { name: string; text: string }) {
 		<Scene caption="Where you died, for players near it">
 			<GravestoneCallout
 				name={name}
-				text={text || <Empty>Your message</Empty>}
+				text={<Words empty="Your message" words={text} />}
 			/>
 		</Scene>
 	);

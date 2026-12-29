@@ -23,24 +23,6 @@ export interface NamedCopy
 /** Filter part: the copies without such a mark (null matches absent too). */
 export const NOT_OWN = { customName: null, customText: null, strange: null };
 
-const isSet = (field: string) => ({
-	$ne: [{ $ifNull: [`$${field}`, null] }, null],
-});
-
-/** `$group` part next to the item: the copy's id when it has a row of its own. */
-export const OWN_KEY = {
-	$cond: [
-		{
-			$and: [
-				{ $eq: [{ $ifNull: ["$wrap.by", null] }, null] },
-				{ $or: Object.keys(NOT_OWN).map(isSet) },
-			],
-		},
-		"$_id",
-		null,
-	],
-};
-
 /** Whether a copy that is not wrapped has a row of its own. */
 export const isOwnRow = (copy: OwnMarks): boolean =>
 	Boolean(copy.customName || copy.customText || copy.strange);

@@ -24,20 +24,33 @@ import {
 
 import { dayOf } from "../commerce/fx-rates";
 import { oldestJoinDate } from "../core/join-date";
-import { rosterJoinDate } from "../flair/legacy";
+import {
+	joinDateOfEntry,
+	legacyRosterEntry,
+	type RosterEntry,
+} from "../flair/legacy";
 import { rankClears } from "../game/challenges-contracts/ranks";
 import { CARD_SERIES, inLegacySet, legacyIdFilter } from "../inventory/catalog";
+import { githubLinkOf } from "../social/profile-links";
 
 type Id = mongoose.Types.ObjectId;
 
 /** The first advent calendar's year: claims start here. */
 const FIRST_ADVENT_YEAR = 2025;
 
-async function commitsOf(userId: Id): Promise<number> {
+/** The player's commits; `onlyShown`: 0 while their profile hides the link. */
+async function commitsOf(userId: Id, onlyShown: boolean): Promise<number> {
 	const row = await AccountModel.findOne(
 		{ providerId: "github", userId },
-		{ contributions: 1 }
-	).lean<{ contributions?: { commits: number }[] }>();
+		{ contributions: 1, showOnProfile: 1, username: 1 }
+	).lean<{
+		contributions?: { commits: number }[];
+		showOnProfile?: boolean | null;
+		username?: string | null;
+	}>();
+	if (onlyShown && !githubLinkOf(row)) {
+		return 0;
+	}
 	return (row?.contributions ?? []).reduce((s, r) => s + (r.commits || 0), 0);
 }
 
@@ -206,16 +219,24 @@ export async function cardSetsOf(
 }
 
 async function memberSinceOf(
-	createdAt: Date | null,
-	steamId: string
+	createdAt: Date | null | Promise<Date | null>,
+	entry: Promise<RosterEntry | null>
 ): Promise<string | null> {
-	const veteran = await rosterJoinDate(steamId);
-	return oldestJoinDate(createdAt, veteran)?.toISOString() ?? null;
+	const [joined, veteran] = await Promise.all([createdAt, entry]);
+	return (
+		oldestJoinDate(joined, joinDateOfEntry(veteran))?.toISOString() ?? null
+	);
 }
 
-/** The signed-in player's progress toward every family medal. */
+/**
+ * A player's progress toward every family medal. The profile's medals
+ * (./player.ts) give reads they started themselves, so that nothing is read
+ * twice (#4616), and count commits only while the GitHub link is shown.
+ */
 export async function medalProgress(viewer: {
-	createdAt: Date | null;
+	createdAt: Date | null | Promise<Date | null>;
+	onlyShownCommits?: boolean;
+	rosterEntry?: Promise<RosterEntry | null>;
 	steamId: string;
 	userId: string;
 }): Promise<MedalProgress> {
@@ -231,13 +252,16 @@ export async function medalProgress(viewer: {
 		memberSince,
 		cardSets,
 	] = await Promise.all([
-		commitsOf(userId),
+		commitsOf(userId, viewer.onlyShownCommits ?? false),
 		donatedOf(userId, viewer.steamId),
 		adventOf(userId, now),
 		santaOf(userId),
 		setsOf(userId),
 		rankClears(userId),
-		memberSinceOf(viewer.createdAt, viewer.steamId),
+		memberSinceOf(
+			viewer.createdAt,
+			viewer.rosterEntry ?? legacyRosterEntry(viewer.steamId)
+		),
 		cardSetsOf(userId),
 	]);
 	return {

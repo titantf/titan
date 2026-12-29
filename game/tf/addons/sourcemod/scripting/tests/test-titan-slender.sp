@@ -1,5 +1,5 @@
 // Tests of who counts and when items work in Slender Fortress
-// (include/titan/slender.inc, #1731, #1732, #2601, #2965, #3226).
+// (include/titan/slender.inc, #1731, #1732, #2601, #2965, #3226, #1417).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -27,6 +27,7 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-slender");
 	Tests_Run("TitanSlender_RoundRuns", Test_RoundRuns);
+	Tests_Run("TitanSlender_Finished", Test_Finished);
 	Tests_Run("TitanSlender_Counts", Test_Counts);
 	Tests_Run("TitanSlender_Won", Test_Won);
 	Tests_Run("TitanSlender_GoalCode", Test_GoalCode);
@@ -47,6 +48,18 @@ void Test_RoundRuns()
 	char name[16];
 	TitanSlender_RoundName(TitanSlender_Active, name, sizeof(name));
 	AssertStrEq("name", name, "active");
+}
+
+void Test_Finished()
+{
+	AssertTrue("got out, the round runs", TitanSlender_Finished(TitanSlender_Escape, true));
+	AssertTrue("got out before the exit opens for all", TitanSlender_Finished(TitanSlender_Active, true));
+	AssertTrue("got out, the win is paid", TitanSlender_Finished(TitanSlender_Outro, true));
+	AssertFalse("still inside", TitanSlender_Finished(TitanSlender_Escape, false));
+	AssertFalse("inside when the round ended", TitanSlender_Finished(TitanSlender_Outro, false));
+	AssertFalse("the intro of the next round", TitanSlender_Finished(TitanSlender_Intro, true));
+	AssertFalse("waiting for players", TitanSlender_Finished(TitanSlender_Waiting, true));
+	AssertFalse("no round", TitanSlender_Finished(TitanSlender_Invalid, true));
 }
 
 void Test_Counts()

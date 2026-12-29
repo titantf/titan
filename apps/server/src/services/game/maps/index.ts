@@ -6,9 +6,10 @@
 // `maps.rate.prompt` (class settings) and `maps.feedback` (social, immediate). Only official servers' events are
 // counted: a community or dev token can open a session for anyone, so its
 // map events are accepted and ignored (`counted: false` / `not-counted`).
-// The effects live in services/maps (shared with the website routes and the
-// demo seed). The read endpoint `GET /maps/rating` is in
-// routes/game/domains/maps.ts.
+// The effects live in services/maps (shared with the website routes). What
+// all players of a map share is added up a few seconds after the event
+// (services/maps/play-fold.ts, #4612; job `game-maps-fold`). The read
+// endpoint `GET /maps/rating` is in routes/game/domains/maps.ts.
 import {
 	mapsFeedback,
 	mapsKills,
@@ -28,6 +29,7 @@ import {
 	ingestPlaytime,
 	ingestRoundEnd,
 } from "../../maps/ingest";
+import { foldMapPlayLater } from "../../maps/play-fold";
 import { clampSlices, creditWindow } from "../../maps/playtime";
 import { rateMap, ratingStatus, setRatePrompt } from "../../maps/rating";
 import { playPaysNothing } from "../core/idle-server";
@@ -80,6 +82,9 @@ export function register(): void {
 			},
 			ctx.session
 		);
+		if (credited > 0) {
+			ctx.afterCommit(foldMapPlayLater);
+		}
 		if (credited < requested) {
 			ctx.audit({ clamped: requested - credited, map: p.map });
 		}
@@ -94,6 +99,9 @@ export function register(): void {
 			{ at: ctx.occurredAt, ...p },
 			ctx.session
 		);
+		if (result.counted) {
+			ctx.afterCommit(foldMapPlayLater);
+		}
 		// Art pieces (#301), not on idle servers.
 		const art = playPaysNothing(ctx.server) ? [] : await dropRoundArt(ctx, p);
 		const winRuns = await settleRound(ctx, p);
@@ -115,6 +123,7 @@ export function register(): void {
 			{ at: ctx.occurredAt, kills: p.kills, map: p.map },
 			ctx.session
 		);
+		ctx.afterCommit(foldMapPlayLater);
 		// Strange items (#316) and Strange weapons of TF2 loadouts (#1886) count
 		// from the same batch, not on idle servers.
 		if (!playPaysNothing(ctx.server)) {
@@ -131,6 +140,7 @@ export function register(): void {
 			return { counted: false };
 		}
 		await ingestObjective({ at: ctx.occurredAt, ...p }, ctx.session);
+		ctx.afterCommit(foldMapPlayLater);
 		return { counted: true };
 	});
 

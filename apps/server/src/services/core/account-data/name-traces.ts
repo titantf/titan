@@ -4,12 +4,17 @@
 // changes only what names this player and gives back how many rows it changed;
 // a second run finds nothing left to change.
 import {
+	GameJackpotRoundModel,
 	GameServerModel,
 	HuntCardModel,
 	HuntModel,
 	InventoryItemModel,
+	LegendBossModel,
 	type mongoose,
 	PostModel,
+	QuestModel,
+	SponsoredMapUploadModel,
+	SponsoredPluginUploadModel,
 	SponsoredServerModel,
 } from "@hype/db";
 
@@ -64,6 +69,56 @@ async function clearHuntCards({ userId }: Subject): Promise<number> {
 	);
 	return modifiedCount;
 }
+
+/** The final blow on a Legend; the public page then says "Player". */
+async function clearFinalBlows(steamId: string): Promise<number> {
+	const { modifiedCount } = await LegendBossModel.collection.updateMany(
+		{ "finalBlow.steamId": steamId },
+		{ $set: { "finalBlow.steamId": "", "finalBlow.userId": null } }
+	);
+	return modifiedCount;
+}
+
+/** Their name on the jackpot rounds that others were in too. */
+async function clearJackpotNames(steamId: string): Promise<number> {
+	const { collection } = GameJackpotRoundModel;
+	const [names, notices] = await Promise.all([
+		collection.updateMany(
+			{ "entries.steamId": steamId },
+			{ $set: { "entries.$[hit].name": "" } },
+			{ arrayFilters: [{ "hit.steamId": steamId }] }
+		),
+		// A refund notice nobody will read.
+		GameJackpotRoundModel.updateMany(
+			{ noticeSteamIds: steamId },
+			{ $pull: { noticeSteamIds: steamId } },
+			{ timestamps: false }
+		),
+	]);
+	return names.modifiedCount + notices.modifiedCount;
+}
+
+/** The daily contracts they paid for as a creator: a name and a profile link. */
+async function clearQuestSponsor(steamId: string): Promise<number> {
+	const { modifiedCount } = await QuestModel.collection.updateMany(
+		{ "sponsor.href": `/u/${steamId}` },
+		{ $set: { "sponsor.href": "/contracts", "sponsor.name": "a player" } }
+	);
+	return modifiedCount;
+}
+
+/** The maps or plugins they sent in for a sponsored server. */
+const clearUploader =
+	(
+		model: typeof SponsoredMapUploadModel | typeof SponsoredPluginUploadModel
+	): Step =>
+	async ({ userId }) => {
+		const { modifiedCount } = await model.collection.updateMany(
+			{ "uploader.id": String(userId) },
+			{ $set: { "uploader.name": "Unknown player", "uploader.steamId": "" } }
+		);
+		return modifiedCount;
+	};
 
 /** The sponsored servers of others they run too. */
 async function leaveCoAdmin(steamId: string): Promise<number> {
@@ -158,4 +213,9 @@ export const NAME_TRACES: readonly (readonly [string, Step])[] = [
 	["sponsored_servers", bySteamId(leaveCoAdmin)],
 	["game_servers", bySteamId(leaveDevLists)],
 	["social_posts", bySteamId(clearFeedNames)],
+	["legends_bosses", bySteamId(clearFinalBlows)],
+	["game_jackpot_rounds", bySteamId(clearJackpotNames)],
+	["quests", bySteamId(clearQuestSponsor)],
+	["sponsored_map_uploads", clearUploader(SponsoredMapUploadModel)],
+	["sponsored_plugin_uploads", clearUploader(SponsoredPluginUploadModel)],
 ];

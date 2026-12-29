@@ -135,7 +135,9 @@ const voteResultSchema = new Schema(
 );
 voteResultSchema.plugin(legacyPlugin);
 voteResultSchema.index({ voteId: 1, userId: 1 });
-voteResultSchema.index({ voteId: 1, optionId: 1 });
+// The tallies count votes and tickets per option from the index alone: the
+// Voting Board does so for every vote on it, on each visit.
+voteResultSchema.index({ voteId: 1, optionId: 1, votingTicket: 1 });
 voteResultSchema.index(
 	{ voteId: 1, userId: 1, ballotIndex: 1 },
 	{

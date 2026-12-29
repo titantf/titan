@@ -3,7 +3,6 @@
 import type { InventoryRow } from "@hype/contracts/inventory";
 import { strangeLine } from "@hype/contracts/strange";
 import {
-	isStrangeableItemType,
 	STRANGE_TOOLS,
 	type StrangeToolKind,
 } from "@hype/contracts/strange-tools";
@@ -116,7 +115,7 @@ export function StrangePicker({
 	const [from, setFrom] = useState<InventoryRow | null>(null);
 	const [target, setTarget] = useState<InventoryRow | null>(null);
 	const itemsGone = useInvalidateWithout();
-	const items = useOwnedCopies(open, search, isStrangeableItemType);
+	const items = useOwnedCopies(open, search, "strange");
 	const picksFrom = kind === "transfer" && from === null;
 
 	const save = useMutation({

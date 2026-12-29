@@ -28,7 +28,7 @@ import {
 	tearDown,
 } from "../../testing/staff-content-harness";
 
-const { BlockModel, DELETED, PostModel } = db;
+const { BlockModel, DELETED, NewsBotModel, NewsPrefsModel, PostModel } = db;
 
 let admin: TestUser;
 let alice: TestUser;
@@ -176,6 +176,41 @@ describe("where pins show", () => {
 			}
 		} finally {
 			await BlockModel.deleteMany({ blockerId: oid(bob.id) });
+		}
+	});
+
+	test("not from a news bot the player muted, nor with all news hidden", async () => {
+		const bot = await NewsBotModel.create({
+			name: "Pinned headlines",
+			slug: "pinned-headlines",
+		});
+		const news = await PostModel.create({
+			botId: bot._id,
+			kind: "news",
+			payload: { excerpt: "", link: "https://example.com/1", title: "Hi" },
+		});
+		const said = await makePost(alice);
+		await pin(mod, String(news._id));
+		await sleep(5); // two pins in one millisecond would tie
+		await pin(mod, said);
+		const both = [said, String(news._id)];
+		expect(await pinnedIds("scope=all", bob)).toEqual(both);
+		const userId = oid(bob.id);
+		try {
+			for (const prefs of [
+				{ hideAll: false, mutedBotIds: [bot._id] },
+				{ hideAll: true, mutedBotIds: [] },
+			]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one choice after the other
+				await NewsPrefsModel.updateOne({ userId }, prefs, { upsert: true });
+				for (const scope of ["all", "trending", "foryou"]) {
+					// biome-ignore lint/performance/noAwaitInLoops: one read per case
+					expect(await pinnedIds(`scope=${scope}`, bob)).toEqual([said]);
+				}
+			}
+			expect(await pinnedIds("scope=all", null)).toEqual(both);
+		} finally {
+			await NewsPrefsModel.deleteMany({ userId });
 		}
 	});
 

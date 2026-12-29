@@ -18,16 +18,23 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { BalanceFields } from "@/components/balance/balance-fields";
+import { SendError } from "@/components/core/send-error";
 import {
 	useCloseDialog,
 	useDialogGuard,
 } from "@/components/site/route-dialog/context";
+import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
 import { api, errorMessage } from "@/lib/api-client";
 import { draftPreview, tidyDraft } from "@/lib/balance/draft";
+import { draftKey, draftVersion } from "@/lib/form-draft";
 import { toast } from "@/lib/toast";
 
 import { ChangeLayout } from "./change-layout";
 import { ReasonField } from "./reason-field";
+
+const saveProblem = (error: unknown) =>
+	errorMessage(error, "Could not save the edit");
 
 export function EditSuggestionForm({
 	live,
@@ -49,6 +56,16 @@ export function EditSuggestionForm({
 	const now = attributesOf(list, live.changes, weapon.id) ?? before;
 	const [rows, setRows] = useState(() => withSuggestion(before, old, now));
 	const [reason, setReason] = useState(oldReason);
+	const { data: me } = useMe();
+	const [startedFrom] = useState(() => draftVersion([rows, oldReason]));
+	const clearDraft = useKeptDraft(
+		draftKey("balance-edit", me?.user.id, `${id}:${startedFrom}`),
+		{ reason, rows },
+		(kept) => {
+			setReason(kept.reason);
+			setRows(kept.rows);
+		}
+	);
 	const bans = isBanList(list);
 	const after = tidyDraft(list, rows);
 	const isValid = bans || balanceProblems(list, after, now).length === 0;
@@ -60,10 +77,11 @@ export function EditSuggestionForm({
 				reason: reason.trim(),
 			}),
 		onError: (error) => {
-			toast.error(errorMessage(error, "Could not save the edit"));
+			toast.error(saveProblem(error));
 			router.refresh();
 		},
 		onSuccess: () => {
+			clearDraft();
 			toast.success("Saved. The vote started again.");
 			if (closeDialog) {
 				closeDialog({ refresh: true });
@@ -101,6 +119,7 @@ export function EditSuggestionForm({
 					Saving clears the votes so far, tells the players who voted and starts
 					the {BALANCE_VOTE_DAYS} days again.
 				</p>
+				<SendError error={save.error} say={saveProblem} />
 				<Button
 					busy={save.isPending}
 					className="max-sm:w-full"

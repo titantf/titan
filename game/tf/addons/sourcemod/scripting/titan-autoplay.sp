@@ -219,6 +219,16 @@ static bool Autoplay_IsOn()
 	return g_cvEnabled.BoolValue && Modes_IsOn() && Modes_CanPlay();
 }
 
+/**
+ * Out of the Slender Fortress round by themselves: a bot could only stand still for them, and while a
+ * bot plays nothing counts, so they would lose the win they already have (#1417). They wait as a
+ * ghost, as without autoplay (#3469). Who got out while the bot played keeps the bot: that win is its own.
+ */
+static bool Autoplay_IsFinished(int client)
+{
+	return TitanSlender_IsRunning() && TitanSlender_Finished(TitanSlender_Round(), SF2_DidClientEscape(client));
+}
+
 /** Once a second: who starts, and who may not play on. */
 public Action Timer_Watch(Handle timer)
 {
@@ -244,7 +254,8 @@ public Action Timer_Watch(Handle timer)
 			{
 				s_flAwayAt[i] = GetGameTime();
 			}
-			else if (GetGameTime() - s_flAwayAt[i] >= AUTOPLAY_WAIT && IsPlayerAlive(i))
+			else if (GetGameTime() - s_flAwayAt[i] >= AUTOPLAY_WAIT && IsPlayerAlive(i)
+				&& !Autoplay_IsFinished(i))
 			{
 				Autoplay_Start(i);
 			}

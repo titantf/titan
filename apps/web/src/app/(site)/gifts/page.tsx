@@ -1,3 +1,4 @@
+import type { FriendWishlists } from "@hype/contracts/wishlist";
 import type { Metadata } from "next";
 
 import { GiftShopView } from "@/components/commerce/gift-shop-view";
@@ -21,8 +22,12 @@ export default async function GiftsPage({
 }: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-	const [initial, query] = await Promise.all([
+	const [initial, friends, query] = await Promise.all([
 		apiGetOrNull<GiftShop>("/api/commerce/gifts").catch(() => null),
+		// Null when signed out.
+		apiGetOrNull<FriendWishlists>("/api/commerce/wishlist/friends").catch(
+			() => null
+		),
 		searchParams,
 	]);
 	// "Send a gift" links from a birthday: /gifts?to=<steamId>&occasion=birthday
@@ -34,6 +39,7 @@ export default async function GiftsPage({
 		<>
 			<JsonLd data={breadcrumbList([{ name: "Gift Shop", path: "/gifts" }])} />
 			<GiftShopView
+				friends={friends ?? undefined}
 				initial={initial ?? undefined}
 				item={itemParam(query)}
 				occasion={query.occasion === "birthday" ? "birthday" : undefined}

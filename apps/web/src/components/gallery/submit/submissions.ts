@@ -107,7 +107,11 @@ export function pixelProblem(
 	limits: Pick<ScreenshotLimits, "minHeight" | "minWidth">,
 	what: "picture" | "video" = "picture"
 ): string | null {
-	if (width < limits.minWidth || height < limits.minHeight) {
+	// Upright ones are fine, as on the server: the long side against the width.
+	if (
+		Math.max(width, height) < limits.minWidth ||
+		Math.min(width, height) < limits.minHeight
+	) {
 		return `This ${what} is ${width} × ${height}. It must be at least ${limits.minWidth} × ${limits.minHeight}.`;
 	}
 	if (

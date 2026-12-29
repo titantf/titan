@@ -3,7 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 
 import { countOf, type FoundItem, POST_ITEMS_KEPT } from "./item-refs";
-import { fmt, listed } from "./post-words";
+import { fmt, listed, sentence } from "./post-words";
 import type { DescribeContext, Reader } from "./system-post-describe";
 
 /** Names a line spells out before it says "and 3 more". */
@@ -60,6 +60,5 @@ export function manyFinds(
 		(tiles.more === 0 ||
 			tiles.list.length >= POST_ITEMS_KEPT ||
 			items.every((item) => item.itemId));
-	const names = told ? "" : findNames(items, total);
-	return names ? `${names}.` : "";
+	return told ? "" : sentence(findNames(items, total));
 }

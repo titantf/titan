@@ -27,6 +27,7 @@ bool Designer_Apply(int client, const char[] eventId)
 	g_bDesignerWaiting[client] = true;
 	s_flDesignerUntil[client] = GetEngineTime() + DESIGNER_WAIT;
 	strcopy(s_sDesignerEvent[client], sizeof(s_sDesignerEvent[]), eventId);
+	Results_Keep(client, eventId, "Item_TheDesigner");
 	Panel panel = new Panel();
 	panel.DrawItem("The next message you send to the server\nwill be printed on everyone's hud.", ITEMDRAW_RAWLINE);
 	panel.Send(client, Titan_MenuHandler_Close, 5);
@@ -59,6 +60,7 @@ public void Designer_OnInput(int client, const char[] text, any userid)
 		return;
 	}
 	g_bDesignerWaiting[client] = false;
+	Keep_Drop(s_sDesignerEvent[client]);
 	char line[192];
 	strcopy(line, sizeof(line), text);
 	TitanAPI_SanitizeRemoteText(line, sizeof(line));

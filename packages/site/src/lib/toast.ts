@@ -7,6 +7,7 @@ import {
 	FULL_SIGN_IN_LINE,
 	FULL_SIGN_IN_TOAST_ID,
 } from "@/lib/full-sign-in";
+import { keepLoaded } from "@/lib/keep-loaded";
 
 /**
  * The site's toast: Sonner's API, with Sonner loaded on first use. A toast
@@ -25,7 +26,8 @@ import {
  *
  * An amount in the text ("Bought for 3,000 gems") shows as its icon and
  * number, also in the server's own messages (#1114). That drawing loads with
- * Sonner, for the same reason.
+ * Sonner, for the same reason. When its file does not load (no connection, or
+ * a page opened before a release) the toast shows with the words alone.
  *
  * An error toast that carries the line of the in-game sign-in's refusal
  * (lib/full-sign-in.ts) becomes the one toast with "Continue with Steam",
@@ -39,16 +41,21 @@ type Kind = "error" | "info" | "loading" | "message" | "success" | "warning";
 
 type Draw = typeof import("@/components/core/currency-amount").withCurrency;
 
-let sonner: Promise<[Sonner, Draw]> | undefined;
+const loadSonner = keepLoaded(() =>
+	import("sonner").then((module) => module.toast)
+);
+const loadDraw = keepLoaded(() =>
+	import("@/components/core/currency-amount").then(
+		(module) => module.withCurrency
+	)
+);
+/** The text as it is, for when the icons did not load. */
+const inWords: Draw = (text) => text;
 
 function withSonner(use: (sonnerApi: Sonner, draw: Draw) => void): void {
-	sonner ??= Promise.all([
-		import("sonner").then((module) => module.toast),
-		import("@/components/core/currency-amount").then(
-			(module) => module.withCurrency
-		),
-	]);
-	sonner.then(([api, draw]) => use(api, draw)).catch(() => undefined);
+	Promise.all([loadSonner(), loadDraw().catch(() => inWords)])
+		.then(([api, draw]) => use(api, draw))
+		.catch(() => undefined);
 }
 
 /**

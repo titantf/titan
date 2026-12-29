@@ -14,11 +14,16 @@ import {
 	ITEM_METHODS,
 	ITEM_QUALITIES,
 } from "@/components/tf2-scene/screen/lines";
+import { TAP_AREA } from "@/lib/tap-area";
 
-const CHIP =
-	"inline-flex h-8 items-center gap-1.5 rounded-md bg-muted px-2.5 font-medium text-muted-foreground text-xs hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background";
-const SWATCH =
-	"size-7 shrink-0 rounded-full outline-none ring-offset-2 ring-offset-background transition-transform hover:scale-110 focus-visible:ring-3 focus-visible:ring-ring aria-pressed:ring-3 aria-pressed:ring-foreground";
+const CHIP = cn(
+	TAP_AREA,
+	"inline-flex h-8 items-center gap-1.5 rounded-md bg-muted px-2.5 font-medium text-muted-foreground text-xs hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+);
+const SWATCH = cn(
+	TAP_AREA,
+	"size-7 shrink-0 rounded-full outline-none ring-offset-2 ring-offset-background transition-transform hover:scale-110 focus-visible:ring-3 focus-visible:ring-ring aria-pressed:ring-3 aria-pressed:ring-foreground"
+);
 
 /** A hex colour without "#", as the settings keep it. */
 const hexOfPaint = (color: number) =>
@@ -46,7 +51,8 @@ export function ColourField({
 	const can = PAINTS.find((paint) => hexOfPaint(paint.color) === value);
 	return (
 		<Field label={label}>
-			<div className="flex flex-wrap gap-2">
+			{/* Phones: room for a finger, so no area lies on the next can. */}
+			<div className="flex flex-wrap gap-2 max-md:gap-x-[16px] max-md:gap-y-[20px]">
 				{PAINTS.map((paint) => (
 					<button
 						aria-label={paint.name}
@@ -86,7 +92,7 @@ export function ChipField<T extends string>({
 }) {
 	return (
 		<Field label={label}>
-			<div className="flex flex-wrap gap-1.5">
+			<div className="flex flex-wrap gap-1.5 max-md:gap-y-[16px]">
 				{options.map((option) => (
 					<button
 						aria-pressed={option.value === value}

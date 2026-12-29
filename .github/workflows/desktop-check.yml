@@ -118,6 +118,13 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: |
           cargo test --locked --lib -- content::tests:: content::damage:: content::download:: content::leave:: fsutil:: front:: settings:: uninstall::
+      # Credential Manager is only on Windows: a new keyring version has to open
+      # the session that an older launcher saved (#3445).
+      - name: Saved sign-ins
+        if: ${{ !cancelled() }}
+        working-directory: apps/desktop/src-tauri
+        run: |
+          cargo test --locked --lib -- auth::store::
 
   # RustSec advisories (vulnerable, unmaintained, yanked), licenses, banned
   # sources and wildcard requirements for the locked Rust tree, against

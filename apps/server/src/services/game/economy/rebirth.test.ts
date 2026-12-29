@@ -13,7 +13,7 @@ import {
 } from "@hype/db";
 import type { BatchResponse } from "@hype/game-contract";
 
-import { calculateLevel } from "../../core/level";
+import { calculateLevel, xpForLevel } from "../../core/level";
 import { shownLevel } from "../../core/shown-level";
 import { confirmRebirth } from "../../rebirth/rebirth";
 import type { SimServer } from "../testing/sim";
@@ -200,10 +200,15 @@ describe("a website rebirth reaches the game server the player is on", () => {
 });
 
 describe("the in-game confirm (economy.rebirth)", () => {
-	const confirmInGame = async (from: number) => {
+	const confirmInGame = async (from: number, count?: number) => {
 		const sim = await simServer();
 		await joined(sim, A);
-		const row = sim.emit("economy.rebirth", A, { from }, { immediate: true });
+		const row = sim.emit(
+			"economy.rebirth",
+			A,
+			{ from, ...(count === undefined ? {} : { count }) },
+			{ immediate: true }
+		);
 		const { responses, results } = await sim.flush();
 		return {
 			body: responses[0]?.body,
@@ -236,6 +241,34 @@ describe("the in-game confirm (economy.rebirth)", () => {
 		expect(await chestsOf(userId)).toBe(1);
 		// Shown in the answer itself: nothing waits for the revs.
 		expect(await GamePlayerPushModel.countDocuments({})).toBe(0);
+	});
+
+	test("the number the player picked, and one when an old plugin sends none", async () => {
+		await seedChests();
+		const userId = await makePlayer(xpForLevel(1200));
+		const none = await confirmInGame(0);
+		expect(none.result?.result).toMatchObject({ chests: 1, from: 0, to: 1 });
+		const two = await confirmInGame(1, 2);
+		expect(two.result?.result).toMatchObject({
+			chests: 2,
+			from: 1,
+			levelAfter: 596,
+			to: 3,
+		});
+		expect(await chestsOf(userId)).toBe(3);
+	});
+
+	test("more than the XP pays for: REBIRTH_CHANGED, none is done", async () => {
+		await seedChests();
+		const userId = await makePlayer(READY);
+		const { body, result } = await confirmInGame(0, 2);
+		expect(result).toMatchObject({
+			code: "REBIRTH_CHANGED",
+			status: "rejected",
+		});
+		expect(body?.notices ?? []).toHaveLength(0);
+		expect((await profileOf(A))?.rebirth).toBeUndefined();
+		expect(await chestsOf(userId)).toBe(0);
 	});
 
 	test("below the level: LEVEL_TOO_LOW, nothing changes", async () => {

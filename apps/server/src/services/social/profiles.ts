@@ -210,7 +210,7 @@ async function badgeShowcase(
 		return null;
 	}
 	const [own = badge] = copies
-		? await withOwnCopies(userId, [badge], {}, slot.inventoryId)
+		? await withOwnCopies(userId, [badge], [], slot.inventoryId)
 		: [];
 	return own;
 }

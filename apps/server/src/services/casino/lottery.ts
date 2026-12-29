@@ -33,6 +33,7 @@ import {
 	siteUrl,
 } from "./common";
 import { isDuplicateKey } from "./errors";
+import { dropTicketsThatCannotWin } from "./giveaway-entrants";
 import { awardRoundItems, reholdItems } from "./round-holds";
 import type { ObjectId, Session } from "./types";
 
@@ -131,6 +132,7 @@ async function drawLottery(
 			return null;
 		}
 		const ref = lockRefOf(lottery);
+		await dropTicketsThatCannotWin(lottery._id, now, session);
 		const ticketCount = await LotteryTicketModel.countDocuments(
 			{ lotteryId: lottery._id },
 			{ session }
@@ -144,7 +146,7 @@ async function drawLottery(
 		const heldIds = items.map((i) => i.bankItemId);
 
 		if (ticketCount === 0) {
-			// Nobody played: roll the items AND the pot over into the next lottery
+			// Nobody who can win played: roll the items AND the pot over into the next lottery
 			// (legacy intended this but updated a non-existent table).
 			await LotteryItemModel.updateMany(
 				{ lotteryId: lottery._id },

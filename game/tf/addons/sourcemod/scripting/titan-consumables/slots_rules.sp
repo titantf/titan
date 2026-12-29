@@ -5,10 +5,14 @@
 
 #include <titan/rtd_idle>
 
-/** Usable outside a running round: the MvM Cash Packs and Tour Ticket (their own check replaces the gate), the spells and the Fireworks Show (#1979). */
+/**
+ * Usable outside a running round, in every mode: the MvM Cash Packs and Tour Ticket (their own check replaces the
+ * gate), the spells, the Fireworks Show (#1979), and the items that only give something to the account (#4748).
+ */
 bool Slots_IgnoresRound(const char[] fn)
 {
-	return CashPack_Size(fn) != -1 || StrEqual(fn, TOURTICKET_FUNCTION) || TitanSpell_Index(fn) != -1 || StrEqual(fn, FIREWORKS_FUNCTION);
+	return CashPack_Size(fn) != -1 || StrEqual(fn, TOURTICKET_FUNCTION) || TitanSpell_Index(fn) != -1 || StrEqual(fn, FIREWORKS_FUNCTION)
+		|| Results_IsServerSide(fn);
 }
 
 /** May a dead player pick this item in the !c panel? Its own check has the last word. */

@@ -140,6 +140,27 @@ describe("things that changed elsewhere", () => {
 		expect(isChanged(later, settled(later, START + 2, now))).toBe(false);
 	});
 
+	test("new kills and a little wear are no change, losing them is", () => {
+		const row = {
+			...rowOf(openTable({ items: [ITEM] })),
+			looks: { [ITEM]: "gun.90.100" },
+		};
+		const seeing = (look: string, from: TableRow = row) =>
+			settled(from, START + 1, facts({ looks: { [ITEM]: look } }));
+		const played = seeing("gun.95.92");
+		expect(played.state).toBe(row.state);
+		// The most kills it had, and the wear it came with.
+		expect(played.looks).toEqual({ [ITEM]: "gun.95.100" });
+		const later = { ...row, ...played };
+		expect(isChanged(later, seeing("gun.95.92", later))).toBe(false);
+		// Kills moved away, far more worn, another look.
+		for (const look of ["gun.94.92", "gun.95.89", "painted.95.92"]) {
+			const next = seeing(look, later);
+			expect(next.state.version).toBe(row.state.version + 1);
+			expect(next.looks).toEqual({ [ITEM]: look });
+		}
+	});
+
 	test("a new tax clears Ready only when credits or gems are on the table", () => {
 		const version = (credits: number) => {
 			const row = rowOf(openTable({ credits, items: [ITEM] }));

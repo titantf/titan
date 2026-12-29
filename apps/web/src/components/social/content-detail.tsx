@@ -11,15 +11,14 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ViewerDate } from "@/components/core/viewer-date";
 import { DetailHero } from "@/components/site/detail-hero";
 import { Prose } from "@/components/site/prose";
-import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { Comments } from "@/components/social/comments";
 import { POST_BLEED } from "@/components/social/post-inset";
 import type { AuthorSummary } from "@/components/social/types";
 import { kindClass } from "@/components/updates/update-card";
 import { formatNumber } from "@/lib/format";
+import { ContentByline } from "./content-byline";
 import { LivePostLike } from "./live-post-like";
 import { ViewCount } from "./view-count";
 import "@/updates.css";
@@ -73,24 +72,7 @@ export function ContentDetail({
 				accentClass={kindClass("blog")}
 				art={banner || null}
 				chips={<span className="upd-tag upd-k-blog">Blog</span>}
-				meta={
-					<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-						<ViewerDate
-							at={publishedAt}
-							className="upd-hero-date font-semibold"
-						/>
-						{author ? (
-							<>
-								<span aria-hidden className="text-muted-foreground">
-									·
-								</span>
-								<AuthorAvatar author={author} size="sm" />
-								<span className="text-muted-foreground">by</span>
-								<AuthorLine author={author} />
-							</>
-						) : null}
-					</div>
-				}
+				meta={<ContentByline author={author} publishedAt={publishedAt} />}
 				title={title}
 			/>
 			{visible ? null : (

@@ -52,6 +52,14 @@ describe("orders of the runs", () => {
 		]);
 	});
 
+	test("a run without a rank is never above a ranked one", async () => {
+		const late = String(await saveRun({ time: 60, unranked: "late" }));
+		const old = String(await saveRun({ time: 50, unranked: null }));
+		expect(
+			await idsOf({ invalid: true, mission: COAL, sort: "fastest" })
+		).toEqual([runs.fast, runs.slow, old, late, runs.cheated]);
+	});
+
 	test("times of two missions are not compared", async () => {
 		expect(await idsOf({ sort: "fastest" })).toEqual(await idsOf());
 	});

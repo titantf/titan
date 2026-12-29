@@ -91,12 +91,30 @@ export function auditLine(entry: ChangeEntry): string {
 	return parts.join("");
 }
 
+/** Whether the sale an item had before `entry` was its daily deal. */
+async function wasDailyDeal(
+	session: mongoose.ClientSession,
+	{ changes, item }: ChangeEntry
+): Promise<boolean> {
+	const before = changes.find((change) => change.field === "sale")?.before;
+	if (typeof before !== "number" || before <= 0) {
+		return false;
+	}
+	const deal = await ShopDailySaleModel.exists({
+		endedAt: null,
+		picks: { $elemMatch: { itemId: item._id, sale: before } },
+	}).session(session);
+	return deal !== null;
+}
+
 /** Write the history row and the staff log line (inside the transaction). */
 export async function recordChange(
 	session: mongoose.ClientSession,
 	actor: ItemActor,
 	entry: ChangeEntry
 ): Promise<void> {
+	// Read before the item leaves the picks below.
+	const dailyDeal = await wasDailyDeal(session, entry);
 	await StoreItemChangeModel.create(
 		[
 			{
@@ -104,6 +122,7 @@ export async function recordChange(
 				actorId: actor.id,
 				actorName: actor.name,
 				changes: entry.changes,
+				dailyDeal: dailyDeal || undefined,
 				itemId: entry.item._id,
 				ownedCopies: entry.owned.copies,
 				ownedPlayers: entry.owned.players,

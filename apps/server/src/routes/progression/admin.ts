@@ -12,14 +12,11 @@ import {
 	contractsSettingsSchema,
 } from "@hype/contracts/contracts-hub-staff";
 import { isoDateTimeSchema } from "@hype/contracts/dates";
-import { BattlepassRewardModel, CampaignModel, StoreItemModel } from "@hype/db";
-import { withTransaction } from "@hype/db/lib/tx";
 import { ContractAcceptSoundSchema } from "@hype/game-contract";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
 	type AppEnv,
-	badRequest,
 	notFound,
 	objectId,
 	requireRole,
@@ -37,15 +34,17 @@ import {
 	rankRules,
 	updateRankRules,
 } from "../../services/game/challenges-contracts/ranks";
-import { assertNoGemPrices } from "../../services/inventory/staff-items/gem-reward-guard";
 import {
-	campaignRewards,
 	createCampaign,
 	createContract,
 	progressionAdminOverview,
 	updateCampaign,
 	updateContract,
 } from "../../services/progression/admin";
+import {
+	campaignRewardList,
+	replaceCampaignRewards,
+} from "../../services/progression/campaign-rewards";
 import {
 	contractMeta,
 	updateContractMeta,
@@ -241,10 +240,14 @@ export const progressionAdminRoutes = new Hono<AppEnv>()
 		async (c) =>
 			c.json(await updateCampaign(c.req.valid("param").id, c.req.valid("json")))
 	)
+	/** The reward track of a campaign, with the `version` a save must send. */
 	.get("/campaigns/:id/rewards", validate("param", idParam), async (c) =>
-		c.json({ items: await campaignRewards(c.req.valid("param").id) })
+		c.json(await campaignRewardList(c.req.valid("param").id))
 	)
-	/** Replace the whole reward track of a campaign. */
+	/**
+	 * Replace the whole reward track of a campaign. `version` is that of the
+	 * list it replaces: 409 REWARDS_CHANGED when it is another by now (#5053).
+	 */
 	.put(
 		"/campaigns/:id/rewards",
 		idempotent(),
@@ -260,48 +263,17 @@ export const progressionAdminRoutes = new Hono<AppEnv>()
 						})
 					)
 					.max(2000),
+				version: z.string().min(1).max(64),
 			})
 		),
-		async (c) => {
-			const { id } = c.req.valid("param");
-			const { rewards } = c.req.valid("json");
-			const campaign = await CampaignModel.findById(id, { name: 1 }).lean<{
-				name?: string;
-			}>();
-			if (!campaign) {
-				throw notFound("Campaign not found");
-			}
-			const itemIds = [...new Set(rewards.map((r) => r.itemId))];
-			const found = await StoreItemModel.countDocuments({
-				_id: { $in: itemIds },
-			});
-			if (found !== itemIds.length) {
-				throw badRequest("Unknown item in rewards");
-			}
-			await withTransaction(async (session) => {
-				await assertNoGemPrices(itemIds, session);
-				const removed = await BattlepassRewardModel.deleteMany(
-					{ campaignId: id },
-					{ session }
-				);
-				if (rewards.length) {
-					await BattlepassRewardModel.insertMany(
-						rewards.map((r) => ({ ...r, campaignId: id })),
-						{ session }
-					);
-				}
-				const levels = rewards
-					.map((r) => `L${r.level}:${r.itemId}`)
-					.slice(0, 50)
-					.join(", ");
-				await logStaffAction(
-					staffActorOf(c),
-					`replaced the reward track of campaign "${campaign.name ?? id}" (${id}): ${removed.deletedCount} → ${rewards.length} rewards${levels ? ` [${levels}${rewards.length > 50 ? ", …" : ""}]` : ""}`,
-					{ session }
-				);
-			});
-			return c.json({ count: rewards.length });
-		}
+		async (c) =>
+			c.json(
+				await replaceCampaignRewards(
+					c.req.valid("param").id,
+					c.req.valid("json"),
+					staffActorOf(c)
+				)
+			)
 	)
 	.post(
 		"/contracts",

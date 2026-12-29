@@ -12,10 +12,18 @@ generated output. For `main`, the generated references are
 - [third-party.md](third-party.md): stock SourceMod 1.12, Ultimate Mapchooser and the
   third-party plugins, one row per command, with where each was read. A player command
   shows on the website's commands page once its row has a description.
+- [server-plugins.md](server-plugins.md): the same table for votes, MvM waves, the Amplifier,
+  freerun and the Idle server.
 
 Slender Fortress loads on its own maps only, so the plugin list of that day did not have it.
 Its player commands were added on 2026-12-27 from the source in
 `game/server/plugins/slender/fork.env` and are not in the 531.
+
+The player commands of the plugins that `game/server/setup.sh` builds from
+`game/server/plugins` were compared with their source on 2026-12-29: the ones that were
+missing (votes, MvM wave votes, trade chat, Amplifier, freerun, the Idle server) are in
+[third-party.md](third-party.md) and [server-plugins.md](server-plugins.md) now and are not
+in the 531 either.
 
 Flags are SourceMod admin flag letters (`a` reservation, `b` generic, `c` kick, `d` ban,
 `e` unban, `f` slay, `g` changemap, `h` convars, `i` config, `j` chat, `k` vote, `m` rcon,
@@ -32,7 +40,8 @@ player first, with a command listener that stops the other one:
 | `sm_settings` | Titan Players | Client Preferences (`!cookies` still opens its menu) |
 | `sm_trail`, `sm_trails` | Titan Items | Trails Chroma |
 
-`scripts/game/collisions.ts` reads [third-party.md](third-party.md) and the Hub plugins that
+`scripts/game/collisions.ts` reads [third-party.md](third-party.md),
+[server-plugins.md](server-plugins.md) and the Hub plugins that
 `game/server/setup.sh` builds (`scripts/game/hub-regs.ts`), so a new overlap fails the check.
 
 ## Not covered

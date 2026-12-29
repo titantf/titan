@@ -43,6 +43,11 @@ bool Outbox_Emit(int client, const char[] type, JSONObject payload, TitanEmitFla
 	return true;
 }
 
+void Players_SetOnlyHere(int client, const char[] path, const char[] value)
+{
+	g_Flat[client].SetString(path, value);
+}
+
 /** Stands for every plugin with a copy: it reads the setting again, and may set another one. */
 void Players_FireSectionsUpdated(int client, ArrayList sections)
 {

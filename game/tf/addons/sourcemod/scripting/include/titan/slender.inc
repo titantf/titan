@@ -36,6 +36,8 @@ native int SF2_IsInSpecialRound(int specialRound);
 native int SF2_GetMaxBossCount();
 native int SF2_BossIndexToEntIndex(int bossIndex);
 native bool SF2_IsBoxingMap();
+native void SF2_GetBossName(int bossIndex, char[] buffer, int bufferLen);
+native bool SF2_GetBossProfileString(const char[] profile, const char[] key, char[] buffer, int bufferLen, const char[] defaultValue="");
 
 stock void TitanSlender_MarkOptional()
 {
@@ -50,6 +52,8 @@ stock void TitanSlender_MarkOptional()
 	MarkNativeAsOptional("SF2_GetMaxBossCount");
 	MarkNativeAsOptional("SF2_BossIndexToEntIndex");
 	MarkNativeAsOptional("SF2_IsBoxingMap");
+	MarkNativeAsOptional("SF2_GetBossName");
+	MarkNativeAsOptional("SF2_GetBossProfileString");
 }
 
 /** The mode's plugin is loaded and runs this map. */
@@ -69,6 +73,15 @@ stock TitanSlenderRound TitanSlender_Round()
 stock bool TitanSlender_RoundRuns(TitanSlenderRound state)
 {
 	return state == TitanSlender_Grace || state == TitanSlender_Active || state == TitanSlender_Escape;
+}
+
+/**
+ * Out through the exit, so there is nothing left to play until the next round. Still so in the
+ * outro, when the win is paid. The mode forgets it when the next round starts.
+ */
+stock bool TitanSlender_Finished(TitanSlenderRound state, bool escaped)
+{
+	return escaped && (TitanSlender_RoundRuns(state) || state == TitanSlender_Outro);
 }
 
 /** The special round "Single Player" is on (#2965). */

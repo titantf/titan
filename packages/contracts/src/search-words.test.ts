@@ -52,12 +52,23 @@ describe("splitMatches", () => {
 	test("marks every hit, merges overlaps, keeps the text intact", () => {
 		const parts = splitMatches("Medic medicine", ["medic", "dici"]);
 		expect(parts).toEqual([
-			{ hit: true, text: "Medic" },
-			{ hit: false, text: " " },
-			{ hit: true, text: "medici" },
+			{ hit: true, text: "Medic medici" },
 			{ hit: false, text: "ne" },
 		]);
 		expect(parts.map((p) => p.text).join("")).toBe("Medic medicine");
+	});
+
+	test("a phrase is one hit, words that stand apart are not", () => {
+		expect(splitMatches("New Year 2027", ["new", "year", "2027"])).toEqual([
+			{ hit: true, text: "New Year 2027" },
+		]);
+		expect(splitMatches(" New big Year ", ["new", "year"])).toEqual([
+			{ hit: false, text: " " },
+			{ hit: true, text: "New" },
+			{ hit: false, text: " big " },
+			{ hit: true, text: "Year" },
+			{ hit: false, text: " " },
+		]);
 	});
 
 	test("no words or a length-changing lower case: one plain part", () => {

@@ -2,10 +2,13 @@
 import {
 	type AdminBundle,
 	BUNDLE_LIMITS,
+	type BundleEdit,
 	type BundleInput,
 	type BundleItemRow,
 	bundleInputSchema,
 } from "@hype/contracts/shop-bundles";
+
+import { changedFields } from "@/lib/changed-fields";
 
 import { parseCents, parseWhole } from "../admin-console/staff-fields";
 
@@ -74,17 +77,29 @@ export function draftProblems(draft: BundleDraft) {
 	};
 }
 
+/** The draft in the server's fields, not checked yet. */
+const fieldsOf = (draft: BundleDraft) => ({
+	active: draft.active,
+	description: draft.description,
+	items: draft.items.map((item) => ({
+		itemId: item.id,
+		quantity: unitsOf(item),
+	})),
+	name: draft.name,
+	price: parseCents(draft.price),
+});
+
 /** The draft as the server takes it, or null while something is wrong. */
 export function bundleInputOf(draft: BundleDraft): BundleInput | null {
-	const input = bundleInputSchema.safeParse({
-		active: draft.active,
-		description: draft.description,
-		items: draft.items.map((item) => ({
-			itemId: item.id,
-			quantity: unitsOf(item),
-		})),
-		name: draft.name,
-		price: parseCents(draft.price),
-	});
+	const input = bundleInputSchema.safeParse(fieldsOf(draft));
 	return input.success ? input.data : null;
+}
+
+/** What changed since the form opened with `opened`; null as above. */
+export function bundleEditOf(
+	draft: BundleDraft,
+	opened: BundleDraft
+): BundleEdit | null {
+	const input = bundleInputOf(draft);
+	return input && changedFields<BundleInput>(input, fieldsOf(opened));
 }

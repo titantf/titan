@@ -1,6 +1,7 @@
 // "Look at this member's Discord roles on the next round": called when
 // something a role follows changed (Titan+ started, renewed, was cut short or
-// ended; a Discord link was made or removed; sharing changed). The bot asks
+// ended; a Discord link was made or removed; sharing changed) or the member
+// joined the server, where they could have no roles before. The bot asks
 // once a minute (apps/discord-bot/src/community.ts), so the change shows in
 // Discord within a minute or two. The 6-hourly check and the check at the end
 // of Titan+ (role-sync.ts) catch anything a nudge missed.
@@ -27,6 +28,18 @@ export async function checkRolesSoon(discordId: string): Promise<void> {
 		{ discordId },
 		{ $set: { nextAt: NUDGED } },
 		{ upsert: true }
+	);
+}
+
+/**
+ * The same for someone who just joined the server. Only a member who has a row
+ * is due: one who may get roles and has none is found by the next round
+ * anyway, and most who join never linked.
+ */
+export async function checkRolesOfJoined(discordId: string): Promise<void> {
+	await DiscordRoleStateModel.updateOne(
+		{ discordId },
+		{ $set: { nextAt: NUDGED } }
 	);
 }
 

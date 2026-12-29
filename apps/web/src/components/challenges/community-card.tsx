@@ -7,6 +7,7 @@ import {
 	communityMultiplier,
 	communityMultiplierText,
 	communityTopText,
+	rankByPoints,
 } from "@hype/contracts/community-rewards";
 import { ClockIcon, UsersIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -62,7 +63,7 @@ function chestMilestone(week: Week, multiplier: number): CommunityMilestone {
 }
 
 function topOf(week: Week): CommunityContributor[] {
-	return week.topContributors.map((t, i) => {
+	return rankByPoints(week.topContributors).map((t) => {
 		// Widened to string first: `Route ?? undefined` is too big a union for TypeScript.
 		const href: string | null = profileHref(t.user?.steamId);
 		return {
@@ -71,7 +72,7 @@ function topOf(week: Week): CommunityContributor[] {
 			href: href ?? undefined,
 			// Steam names can carry chat colour tags ("<#ef8141>Name"): show the name only.
 			name: plainPlayerName(t.user?.name) || "Unknown player",
-			rank: i + 1,
+			rank: t.rank,
 		};
 	});
 }
@@ -320,7 +321,7 @@ function ThisWeek({
 				/>
 			</section>
 
-			<div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+			<div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-start">
 				<YourPart
 					byPlace={byPlace}
 					done={done}

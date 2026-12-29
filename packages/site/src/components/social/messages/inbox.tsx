@@ -12,7 +12,7 @@ import type { ReactNode, Ref } from "react";
 
 import { PlayerName } from "@/components/flair/player-name";
 import { MoreSkeleton } from "@/components/site/load-more";
-import { QueryView } from "@/components/site/query-state";
+import { QueryError, QueryView } from "@/components/site/query-state";
 import { AuthorAvatar } from "@/components/social/author";
 import { RoleMarks } from "@/components/social/role-mark";
 
@@ -197,7 +197,17 @@ export function Inbox({
 								<MoreSkeleton className="h-16 rounded-2xl" />
 							</div>
 						) : null}
-						{list.hasNextPage && !list.isFetchingNextPage ? (
+						{list.isFetchNextPageError && !list.isFetchingNextPage ? (
+							<div className="py-3">
+								<QueryError
+									error={list.error}
+									onRetry={() => list.fetchNextPage()}
+									title="Couldn't load more messages"
+								/>
+							</div>
+						) : null}
+						{list.hasNextPage &&
+						!(list.isFetchingNextPage || list.isFetchNextPageError) ? (
 							<div className="flex justify-center py-3">
 								<Button
 									onClick={() => list.fetchNextPage()}

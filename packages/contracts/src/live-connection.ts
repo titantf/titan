@@ -283,6 +283,8 @@ export function createLiveConnection(
 				retryBaseMs = parser.retryMs ?? retryBaseMs;
 			},
 		};
+		// Counts from the connect on: a weak network may never answer it.
+		armIdle();
 		const closeThis = options.transport.open(cursor, handlers);
 		if (live()) {
 			close = closeThis;

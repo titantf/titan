@@ -30,8 +30,9 @@ import {
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
+import { LoadError } from "../kit/load-error";
 import { EmptyState, Panel } from "../kit/surface";
-import { ListError, ListSkeleton } from "./list-state";
+import { ListSkeleton } from "./list-state";
 import {
 	POST_SORT_OPTIONS,
 	type PostFilters,
@@ -200,7 +201,7 @@ export function PostsList({
 	let body: ReactNode;
 	if (!data) {
 		body = query.isError ? (
-			<ListError
+			<LoadError
 				error={query.error}
 				onRetry={() => query.refetch()}
 				title="Could not load the blog posts"

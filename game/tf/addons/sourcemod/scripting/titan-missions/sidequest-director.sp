@@ -495,5 +495,5 @@ static void SideQuest_Goto(int client, const char[] pattern)
 		moved++;
 	}
 	ReplyToCommand(client, TITAN_TAG_PLAIN ... "Moved %d player(s) to the team contract.", moved);
-	LogMessage("Team contract goto: %d player(s) moved to the %s objective", moved, g_sSqKindIds[g_iSqKind]);
+	LogAction(client, -1, "\"%L\" moved %d player(s) to the %s objective of the team contract", client, moved, g_sSqKindIds[g_iSqKind]);
 }

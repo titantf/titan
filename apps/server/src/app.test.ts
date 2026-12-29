@@ -3,6 +3,8 @@
 // client IP, body limits, cache headers and OpenAPI.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
+import { GALLERY_VIDEO_PART_PATH } from "@hype/contracts/gallery-videos";
+import { SPONSORED_MAP_PARTS_PATH } from "@hype/contracts/sponsored-map-uploads";
 import { MAP_PARTS_PATH } from "@hype/contracts/staff-map-adds";
 import { Hono } from "hono";
 
@@ -332,11 +334,20 @@ describe("request guards", () => {
 					method: "POST",
 				})
 			);
-		// A player gets past the body check and is stopped at the staff check.
-		expect(["CSRF", "UNSUPPORTED_MEDIA_TYPE"]).not.toContain(
-			await send(MAP_PARTS_PATH, ORIGIN)
+		const partRoutes = [
+			GALLERY_VIDEO_PART_PATH,
+			MAP_PARTS_PATH,
+			SPONSORED_MAP_PARTS_PATH,
+		];
+		const sendAll = (origin: string) =>
+			Promise.all(partRoutes.map((path) => send(path, origin)));
+		// A player gets past the body check and is stopped by the route itself.
+		const own = await sendAll(ORIGIN);
+		expect(own).not.toContain("CSRF");
+		expect(own).not.toContain("UNSUPPORTED_MEDIA_TYPE");
+		expect(await sendAll("https://evil.example")).toEqual(
+			partRoutes.map(() => "CSRF")
 		);
-		expect(await send(MAP_PARTS_PATH, "https://evil.example")).toBe("CSRF");
 		expect(await send("/api/core/notifications/read", ORIGIN)).toBe(
 			"UNSUPPORTED_MEDIA_TYPE"
 		);

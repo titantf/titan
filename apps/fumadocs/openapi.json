@@ -1423,7 +1423,7 @@
 				"x-required-role": "mod"
 			}
 		},
-		"/api/admin/discord/channels": {"get":{"operationId":"get_api_admin_discord_channels","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"channels":{"type":"array","items":{"type":"object","properties":{"configured":{"type":"boolean"},"key":{"type":"string"},"label":{"type":"string"}},"required":["configured","key","label"],"additionalProperties":false}},"defaultColor":{"type":"string"}},"required":["channels","defaultColor"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["admin"],"summary":"Discord announcement channels (configured webhooks)","security":[{"session":[]}],"x-required-role":"mod"}},
+		"/api/admin/discord/channels": {"get":{"operationId":"get_api_admin_discord_channels","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"channels":{"type":"array","items":{"type":"object","properties":{"configured":{"type":"boolean"},"key":{"type":"string"},"label":{"type":"string"}},"required":["configured","key","label"],"additionalProperties":false}},"defaultColor":{"type":"string"}},"required":["channels","defaultColor"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["admin"],"summary":"Discord announcement channels and whether each is set up","security":[{"session":[]}],"x-required-role":"mod"}},
 		"/api/admin/discord/updates": {
 			"post": {
 				"operationId": "post_api_admin_discord_updates",
@@ -4623,7 +4623,7 @@
 				"tags": ["admin"],
 				"summary": "Change the reward ticket settings",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"perReport":{"type":"integer","minimum":0,"maximum":100},"perWorkshop":{"type":"integer","minimum":0,"maximum":100},"redeemCost":{"type":"integer","minimum":1,"maximum":10000},"redeemDays":{"type":"integer","minimum":1,"maximum":365},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["perReport","perWorkshop","redeemCost","redeemDays","reason"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"perReport":{"type":"integer","minimum":0,"maximum":100},"perWorkshop":{"type":"integer","minimum":0,"maximum":100},"redeemCost":{"type":"integer","minimum":1,"maximum":10000},"redeemDays":{"type":"integer","minimum":1,"maximum":365},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -5401,7 +5401,7 @@
 				"tags": ["admin"],
 				"summary": "Change the withdrawal requirements",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"dailyMax":{"type":"integer","minimum":0,"maximum":1000},"dailyPerLevel":{"type":"integer","minimum":0,"maximum":100},"dailyPerReputation":{"type":"integer","minimum":0,"maximum":100},"dailyRefined":{"type":"integer","minimum":0,"maximum":1000},"minAccountDays":{"type":"integer","minimum":0,"maximum":3650},"minLevel":{"type":"integer","minimum":0,"maximum":500},"minPlayHours":{"type":"integer","minimum":0,"maximum":10000},"minReputation":{"type":"integer","minimum":-1000,"maximum":1000},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["dailyMax","dailyPerLevel","dailyPerReputation","dailyRefined","minAccountDays","minLevel","minPlayHours","minReputation","reason"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"dailyMax":{"type":"integer","minimum":0,"maximum":1000},"dailyPerLevel":{"type":"integer","minimum":0,"maximum":100},"dailyPerReputation":{"type":"integer","minimum":0,"maximum":100},"dailyRefined":{"type":"integer","minimum":0,"maximum":1000},"minAccountDays":{"type":"integer","minimum":0,"maximum":3650},"minLevel":{"type":"integer","minimum":0,"maximum":500},"minPlayHours":{"type":"integer","minimum":0,"maximum":10000},"minReputation":{"type":"integer","minimum":-1000,"maximum":1000},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -8630,7 +8630,7 @@
 													"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 													"finishedAt": {"type":["string","null"]},
 													"id": {"type":"string"},
-													"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
+													"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
 													"label": {"type":["string","null"]},
 													"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 													"reel": {"type":"boolean"},
@@ -8888,7 +8888,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
@@ -9064,7 +9064,7 @@
 										"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 										"finishedAt": {"type":["string","null"]},
 										"id": {"type":"string"},
-										"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
+										"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
 										"label": {"type":["string","null"]},
 										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"reel": {"type":"boolean"},
@@ -9157,7 +9157,7 @@
 										"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 										"finishedAt": {"type":["string","null"]},
 										"id": {"type":"string"},
-										"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
+										"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
 										"label": {"type":["string","null"]},
 										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"reel": {"type":"boolean"},
@@ -11392,7 +11392,7 @@
 				"tags": ["commerce"],
 				"summary": "Change a shop bundle, or switch it on or off",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"active":{"type":"boolean"},"description":{"type":"string","maxLength":300},"items":{"minItems":1,"maxItems":20,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"quantity":{"type":"integer","minimum":1,"maximum":100}},"required":["itemId","quantity"]}},"name":{"type":"string","minLength":3,"maxLength":60},"price":{"type":"integer","exclusiveMinimum":0,"maximum":100000000}},"required":["active","description","items","name","price"],"additionalProperties":false}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"active":{"type":"boolean"},"description":{"type":"string","maxLength":300},"items":{"minItems":1,"maxItems":20,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"quantity":{"type":"integer","minimum":1,"maximum":100}},"required":["itemId","quantity"]}},"name":{"type":"string","minLength":3,"maxLength":60},"price":{"type":"integer","exclusiveMinimum":0,"maximum":100000000}},"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
 			}
@@ -11667,7 +11667,7 @@
 				"tags": ["commerce"],
 				"summary": "Change the percent and month limit of a creator code (root)",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"monthMaxCents":{"type":"integer","minimum":1,"maximum":100000},"percent":{"type":"integer","minimum":1,"maximum":10}},"required":["reason","monthMaxCents","percent"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"monthMaxCents":{"type":"integer","minimum":1,"maximum":100000},"percent":{"type":"integer","minimum":1,"maximum":10}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
 			}
@@ -13872,7 +13872,7 @@
 				"summary": "Change the yearly birthday gift from titan.tf (root)",
 				"description": "What players get on their birthday, or nothing when it is off. Vouchers already given do not change. The reason goes in the staff log.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"kind":{"type":"string","enum":["percent","fixed"]},"validDays":{"type":"integer","minimum":1,"maximum":365},"value":{"type":"integer","minimum":1,"maximum":9007199254740991},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["enabled","kind","validDays","value","reason"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"kind":{"type":"string","enum":["percent","fixed"]},"validDays":{"type":"integer","minimum":1,"maximum":365},"value":{"type":"integer","minimum":1,"maximum":9007199254740991},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
 			}
@@ -16072,6 +16072,323 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/commerce/wishlist": {
+			"get": {
+				"operationId": "get_api_commerce_wishlist",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ask": {"type":"boolean"},
+										"audience": {"type":"string","enum":["everyone","friends","private"]},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"addedAt": {"type":"string"},
+													"fillsBook": {"type":"boolean"},
+													"howToGet": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"more": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"status": {"type":"string","enum":["now","gone","unknown"]},
+																	"way": {"anyOf":[{"type":"object","properties":{"chance":{"type":["number","null"]},"detail":{"type":"string"},"href":{"type":["string","null"]},"label":{"type":"string"},"price":{"anyOf":[{"type":"object","properties":{"amount":{"type":"number"},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},{"type":"null"}]},"source":{"type":"string","enum":["shop","supply","giftShop","battlePass","campaign","contract","craft","chest","event","drop","reward","title","staff","market","workshop"]},"state":{"type":"string","enum":["now","past","info"]}},"required":["chance","detail","href","label","price","source","state"],"additionalProperties":false},{"type":"null"}]}
+																},
+																"required": ["more","status","way"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"item": {"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"slug":{"type":"string"},"type":{"type":"string"},"colouredName":{"type":"string"},"effect":{"type":["string","null"]}},"required":["id","image","name","quality","slug","type","effect"],"additionalProperties":false},
+													"note": {"type":"string"},
+													"shop": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"currency":{"type":"string","enum":["credits","gems"]},"price":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"sale":{"type":"number"},"salePrice":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"saleRules":{"type":"object","properties":{"endsAt":{"type":["string","null"]},"left":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"limit":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"plusOnly":{"type":"boolean"},"startsAt":{"type":["string","null"]}},"required":["endsAt","left","limit","plusOnly","startsAt"],"additionalProperties":false}},
+																"required": ["currency","price","sale","salePrice"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													}
+												},
+												"required": ["addedAt","fillsBook","howToGet","item","note","shop"],
+												"additionalProperties": false
+											}
+										},
+										"max": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["ask","audience","items","max"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["commerce"],
+				"summary": "My wishlist, and who may see it",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/commerce/wishlist/friends": {
+			"get": {
+				"operationId": "get_api_commerce_wishlist_friends",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"friends": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"birthday": {"anyOf":[{"type":"object","properties":{"daysLeft":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"today":{"type":"boolean"}},"required":["daysLeft","today"],"additionalProperties":false},{"type":"null"}]},
+													"canGive": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"items": {"maxItems":4,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"slug":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","slug","type"],"additionalProperties":false}},
+													"player": {"type":"object","properties":{"avatar":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","level","name","steamId"],"additionalProperties":{}}
+												},
+												"required": ["birthday","canGive","count","items","player"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["friends"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["commerce"],
+				"summary": "Friends with something on their wishlist",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/commerce/wishlist/ids": {"get":{"operationId":"get_api_commerce_wishlist_ids","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"type":"array","items":{"type":"string"}},"max":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["ids","max"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["commerce"],"summary":"The ids of the items on my wishlist","security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/commerce/wishlist/items/{id}": {
+			"delete": {"operationId":"delete_api_commerce_wishlist_items_id","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"type":"string"},"wished":{"type":"boolean"}},"required":["itemId","wished"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["commerce"],"summary":"Take an item off my wishlist","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],"security":[{"session":[]}],"x-required-role":"user"},
+			"patch": {
+				"operationId": "patch_api_commerce_wishlist_items_id",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"type":"string"},"wished":{"type":"boolean"}},"required":["itemId","wished"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`WISH_NOT_FOUND`","x-error-codes":["WISH_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["commerce"],
+				"summary": "Save the note of an item on my wishlist",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"note":{"type":"string","maxLength":160}},"required":["note"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_commerce_wishlist_items_id",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"type":"string"},"wished":{"type":"boolean"}},"required":["itemId","wished"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`WISHLIST_FULL`","x-error-codes":["WISHLIST_FULL"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["commerce"],
+				"summary": "Put an item on my wishlist",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/commerce/wishlist/order": {
+			"put": {
+				"operationId": "put_api_commerce_wishlist_order",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"type":"array","items":{"type":"string"}},"max":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["ids","max"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["commerce"],
+				"summary": "Save the order of my wishlist",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemIds":{"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["itemIds"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/commerce/wishlist/players/{steamId}": {
+			"get": {
+				"operationId": "get_api_commerce_wishlist_players_steamId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"addedAt": {"type":"string"},
+													"fillsBook": {"type":"boolean"},
+													"howToGet": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"more": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"status": {"type":"string","enum":["now","gone","unknown"]},
+																	"way": {"anyOf":[{"type":"object","properties":{"chance":{"type":["number","null"]},"detail":{"type":"string"},"href":{"type":["string","null"]},"label":{"type":"string"},"price":{"anyOf":[{"type":"object","properties":{"amount":{"type":"number"},"currency":{"type":"string","enum":["credits","gems"]}},"required":["amount","currency"],"additionalProperties":false},{"type":"null"}]},"source":{"type":"string","enum":["shop","supply","giftShop","battlePass","campaign","contract","craft","chest","event","drop","reward","title","staff","market","workshop"]},"state":{"type":"string","enum":["now","past","info"]}},"required":["chance","detail","href","label","price","source","state"],"additionalProperties":false},{"type":"null"}]}
+																},
+																"required": ["more","status","way"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"item": {"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"slug":{"type":"string"},"type":{"type":"string"},"colouredName":{"type":"string"},"effect":{"type":["string","null"]}},"required":["id","image","name","quality","slug","type","effect"],"additionalProperties":false},
+													"note": {"type":"string"},
+													"shop": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"currency":{"type":"string","enum":["credits","gems"]},"price":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"sale":{"type":"number"},"salePrice":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"saleRules":{"type":"object","properties":{"endsAt":{"type":["string","null"]},"left":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"limit":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"plusOnly":{"type":"boolean"},"startsAt":{"type":["string","null"]}},"required":["endsAt","left","limit","plusOnly","startsAt"],"additionalProperties":false}},
+																"required": ["currency","price","sale","salePrice"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"mine": {"anyOf":[{"type":"object","properties":{"canGive":{"type":"boolean"},"canTrade":{"type":"boolean"},"copyId":{"type":"string"},"spare":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},"required":["canGive","canTrade","copyId","spare"],"additionalProperties":false},{"type":"null"}]}
+												},
+												"required": ["addedAt","fillsBook","howToGet","item","note","shop","mine"],
+												"additionalProperties": false
+											}
+										},
+										"own": {"type":"boolean"},
+										"playerId": {"type":"string"}
+									},
+									"required": ["items","own","playerId"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["commerce"],
+				"summary": "A player's wishlist, when I may see it",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}]
+			}
+		},
+		"/api/commerce/wishlist/players/{steamId}/gaps": {
+			"get": {
+				"operationId": "get_api_commerce_wishlist_players_steamId_gaps",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"gaps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"itemId": {"type":"string"},
+													"mine": {"anyOf":[{"type":"object","properties":{"canGive":{"type":"boolean"},"canTrade":{"type":"boolean"},"copyId":{"type":"string"},"spare":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},"required":["canGive","canTrade","copyId","spare"],"additionalProperties":false},{"type":"null"}]},
+													"shop": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"currency":{"type":"string","enum":["credits","gems"]},"price":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"sale":{"type":"number"},"salePrice":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"saleRules":{"type":"object","properties":{"endsAt":{"type":["string","null"]},"left":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"limit":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"plusOnly":{"type":"boolean"},"startsAt":{"type":["string","null"]}},"required":["endsAt","left","limit","plusOnly","startsAt"],"additionalProperties":false}},
+																"required": ["currency","price","sale","salePrice"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													}
+												},
+												"required": ["itemId","mine","shop"],
+												"additionalProperties": false
+											}
+										},
+										"playerId": {"type":"string"}
+									},
+									"required": ["gaps","playerId"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["commerce"],
+				"summary": "What I can give for a friend's collection book",
+				"description": "The items a friend misses in the collection book that I have a spare copy of or the shop sells. Empty when we are no friends or the book is private.",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/commerce/wishlist/players/{steamId}/gifts": {
+			"post": {
+				"operationId": "post_api_commerce_wishlist_players_steamId_gifts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"currency": {"type":"string","enum":["credits","gems"]},
+										"items": {"type":"array","items":{"type":"object","properties":{"currency":{"type":"string","enum":["credits","gems"]},"id":{"type":"string"},"level":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"name":{"type":"string"},"price":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"quality":{"type":"string"}},"required":["id","name","price","quality"],"additionalProperties":false}},
+										"otherTotals": {"type":"array","items":{"type":"object","properties":{"amount":{"type":"integer","minimum":0,"maximum":9007199254740991},"currency":{"type":"string","enum":["gems"]}},"required":["amount","currency"],"additionalProperties":false}},
+										"purchaseId": {"type":"string"},
+										"recipient": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+										"replayed": {"type":"boolean"},
+										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["currency","items","purchaseId","recipient","replayed","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_PURCHASABLE`; `OWN_WISHLIST`","x-error-codes":["NOT_PURCHASABLE","OWN_WISHLIST"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FORBIDDEN`; `BLOCKED`; `PLUS_REQUIRED`","x-error-codes":["FORBIDDEN","BLOCKED","PLUS_REQUIRED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRICE_CHANGED`; `SALE_ENDED`; `SALE_NOT_STARTED`; `SOLD_OUT`; `WISH_GONE`: The player just got it. Nothing was charged.","x-error-codes":["PRICE_CHANGED","SALE_ENDED","SALE_NOT_STARTED","SOLD_OUT","WISH_GONE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["commerce"],
+				"summary": "Buy an item a player wishes for, or a friend misses, for them",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"currency":{"type":"string","enum":["credits","gems"]},"expectedPrice":{"type":"integer","minimum":0,"maximum":9007199254740991},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"offFeed":{"default":false,"type":"boolean"}},"required":["currency","expectedPrice","itemId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/commerce/wishlist/sections/{key}": {
+			"put": {
+				"operationId": "put_api_commerce_wishlist_sections_key",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"added":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"left":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["added","left"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SECTION_NOT_FOUND`","x-error-codes":["SECTION_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["commerce"],
+				"summary": "Add the missing items of a collection section",
+				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string","minLength":1,"maxLength":60}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/content/packs": {
 			"get": {"operationId":"get_api_content_packs","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["content"],"parameters":[{"in":"query","name":"targets","required":false,"schema":{"description":"Install targets to list, comma-separated (tf, pictures); default tf","type":"string","maxLength":100}}]},
 			"post": {
@@ -17328,6 +17645,7 @@
 												"mentionSoundVolume": {"type":"integer","minimum":10,"maximum":100,"multipleOf":10,"description":"Mention Sound Volume. Used by: game, site."},
 												"mentionSound": {"type":"number","enum":[0,1,2,3,4,5,6,7,8,9],"description":"Free Mention Sound. A Mention Sound item in your loadout plays instead. Used by: game, site."},
 												"roundStartMusic": {"type":"boolean","description":"Round Start Music. Hear the music of a random player when a round starts. Used by: game."},
+												"roundEndMusic": {"type":"boolean","description":"Round End Music. Hear the music of other players when a round ends. Used by: game."},
 												"seasonalMusic": {"type":"boolean","description":"Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."},
 												"customTitle": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."},
 												"customTitleColor": {"type":"string","pattern":"^([0-9A-F]{6})?$","description":"Custom Title Colour. Used by: game, site. Needs Titan+ to change."},
@@ -17370,11 +17688,12 @@
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 												"privateContracts": {"type":"boolean","description":"Private Contracts. Used by: site."},
 												"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
+												"wishlist": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my wishlist. A private profile hides your wishlist from everyone but you and moderators, and players you blocked never see it. Used by: site."},
 												"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
 												"privateMessagesInGame": {"type":"boolean","description":"Show private messages in game. A private message shows in your own chat while you play on Titan. Off, only the website tells you. Used by: site."},
 												"readTicks": {"type":"boolean","description":"Read ticks. Two ticks under a private message: it was read. Turning this off hides yours from others, and theirs from you. Used by: site."},
 												"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
-												"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
+												"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players whose trade request you accept in game get your Steam link. Private: nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
 												"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
 												"feedLevels": {"type":"boolean","description":"Level Milestones. Post when you reach level 10, level 25 or any 25 levels after that. Used by: site."},
 												"feedBattlepass": {"type":"boolean","description":"Finished Battle Passes. Post when you reach the last level of a battle pass. Used by: site."},
@@ -17513,6 +17832,7 @@
 												"mentionSoundVolume",
 												"mentionSound",
 												"roundStartMusic",
+												"roundEndMusic",
 												"seasonalMusic",
 												"customTitle",
 												"customTitleColor",
@@ -17555,6 +17875,7 @@
 												"privateInventory",
 												"privateContracts",
 												"friendsList",
+												"wishlist",
 												"privateMessages",
 												"privateMessagesInGame",
 												"readTicks",
@@ -17732,6 +18053,7 @@
 												"mentionSoundVolume": {"type":"integer","minimum":10,"maximum":100,"multipleOf":10,"description":"Mention Sound Volume. Used by: game, site."},
 												"mentionSound": {"type":"number","enum":[0,1,2,3,4,5,6,7,8,9],"description":"Free Mention Sound. A Mention Sound item in your loadout plays instead. Used by: game, site."},
 												"roundStartMusic": {"type":"boolean","description":"Round Start Music. Hear the music of a random player when a round starts. Used by: game."},
+												"roundEndMusic": {"type":"boolean","description":"Round End Music. Hear the music of other players when a round ends. Used by: game."},
 												"seasonalMusic": {"type":"boolean","description":"Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."},
 												"customTitle": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."},
 												"customTitleColor": {"type":"string","pattern":"^([0-9A-F]{6})?$","description":"Custom Title Colour. Used by: game, site. Needs Titan+ to change."},
@@ -17774,11 +18096,12 @@
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 												"privateContracts": {"type":"boolean","description":"Private Contracts. Used by: site."},
 												"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
+												"wishlist": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my wishlist. A private profile hides your wishlist from everyone but you and moderators, and players you blocked never see it. Used by: site."},
 												"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
 												"privateMessagesInGame": {"type":"boolean","description":"Show private messages in game. A private message shows in your own chat while you play on Titan. Off, only the website tells you. Used by: site."},
 												"readTicks": {"type":"boolean","description":"Read ticks. Two ticks under a private message: it was read. Turning this off hides yours from others, and theirs from you. Used by: site."},
 												"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
-												"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
+												"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players whose trade request you accept in game get your Steam link. Private: nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
 												"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
 												"feedLevels": {"type":"boolean","description":"Level Milestones. Post when you reach level 10, level 25 or any 25 levels after that. Used by: site."},
 												"feedBattlepass": {"type":"boolean","description":"Finished Battle Passes. Post when you reach the last level of a battle pass. Used by: site."},
@@ -17917,6 +18240,7 @@
 												"mentionSoundVolume",
 												"mentionSound",
 												"roundStartMusic",
+												"roundEndMusic",
 												"seasonalMusic",
 												"customTitle",
 												"customTitleColor",
@@ -17959,6 +18283,7 @@
 												"privateInventory",
 												"privateContracts",
 												"friendsList",
+												"wishlist",
 												"privateMessages",
 												"privateMessagesInGame",
 												"readTicks",
@@ -18125,6 +18450,7 @@
 									"mentionSoundVolume": {"type":"integer","minimum":10,"maximum":100,"multipleOf":10,"description":"Mention Sound Volume. Used by: game, site."},
 									"mentionSound": {"type":"number","enum":[0,1,2,3,4,5,6,7,8,9],"description":"Free Mention Sound. A Mention Sound item in your loadout plays instead. Used by: game, site."},
 									"roundStartMusic": {"type":"boolean","description":"Round Start Music. Hear the music of a random player when a round starts. Used by: game."},
+									"roundEndMusic": {"type":"boolean","description":"Round End Music. Hear the music of other players when a round ends. Used by: game."},
 									"seasonalMusic": {"type":"boolean","description":"Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."},
 									"customTitle": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."},
 									"customTitleColor": {"description":"Custom Title Colour. Used by: game, site. Needs Titan+ to change.","type":"string","pattern":"^(#?[0-9a-f]{6})?$"},
@@ -18167,11 +18493,12 @@
 									"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 									"privateContracts": {"type":"boolean","description":"Private Contracts. Used by: site."},
 									"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
+									"wishlist": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my wishlist. A private profile hides your wishlist from everyone but you and moderators, and players you blocked never see it. Used by: site."},
 									"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
 									"privateMessagesInGame": {"type":"boolean","description":"Show private messages in game. A private message shows in your own chat while you play on Titan. Off, only the website tells you. Used by: site."},
 									"readTicks": {"type":"boolean","description":"Read ticks. Two ticks under a private message: it was read. Turning this off hides yours from others, and theirs from you. Used by: site."},
 									"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
-									"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
+									"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players whose trade request you accept in game get your Steam link. Private: nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
 									"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
 									"feedLevels": {"type":"boolean","description":"Level Milestones. Post when you reach level 10, level 25 or any 25 levels after that. Used by: site."},
 									"feedBattlepass": {"type":"boolean","description":"Finished Battle Passes. Post when you reach the last level of a battle pass. Used by: site."},
@@ -18239,11 +18566,11 @@
 			},
 			"post": {
 				"operationId": "post_api_core_push_tokens",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"device":{"type":"object","properties":{"createdAt":{"type":"string"},"deviceName":{"type":"string"},"id":{"type":"string"},"lastUsedAt":{"type":"string"},"platform":{"type":"string","enum":["ios","android"]}},"required":["createdAt","deviceName","id","lastUsedAt","platform"],"additionalProperties":false},"evicted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["device","evicted"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"device":{"type":"object","properties":{"createdAt":{"type":"string"},"deviceName":{"type":"string"},"id":{"type":"string"},"lastUsedAt":{"type":"string"},"platform":{"type":"string","enum":["ios","android"]}},"required":["createdAt","deviceName","id","lastUsedAt","platform"],"additionalProperties":false},"evicted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"removed":{"type":"boolean"}},"required":["device","evicted"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["core"],
 				"summary": "Register a push device",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"deviceName":{"type":"string","maxLength":100},"platform":{"type":"string","enum":["ios","android"]},"token":{"type":"string","maxLength":256,"pattern":"^Expo(?:nent)?PushToken\\[[A-Za-z0-9_-]{8,200}\\]$"}},"required":["platform","token"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"deviceName":{"type":"string","maxLength":100},"platform":{"type":"string","enum":["ios","android"]},"token":{"type":"string","maxLength":256,"pattern":"^Expo(?:nent)?PushToken\\[[A-Za-z0-9_-]{8,200}\\]$"},"turnOn":{"type":"boolean"}},"required":["platform","token"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -18564,6 +18891,7 @@
 									"reanimators": {"type":"integer","minimum":0,"maximum":2},
 									"reloadConsumable": {"type":"boolean"},
 									"respawnEffectUntilDeath": {"type":"boolean"},
+									"roundEndMusic": {"type":"boolean"},
 									"roundNotifications": {"type":"boolean"},
 									"roundStartMusic": {"type":"boolean"},
 									"saySounds": {"type":"boolean"},
@@ -18621,8 +18949,8 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"categories":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"start":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"timezone":{"type":"string"}},"required":["enabled","end","start","timezone"],"additionalProperties":false},"showPrivateText":{"type":"boolean"},"stormReminders":{"type":"boolean"},"voteResults":{"type":"boolean"}},
-									"required": ["categories","eventReminders","launcher","launcherQuietInGame","newVotes","push","quietHours","showPrivateText","stormReminders","voteResults"],
+									"properties": {"categories":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"start":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"timezone":{"type":"string"}},"required":["enabled","end","start","timezone"],"additionalProperties":false},"showPrivateText":{"type":"boolean"},"stormReminders":{"type":"boolean"},"voteResults":{"type":"boolean"},"wishlistBack":{"type":"boolean"},"wishlistSale":{"type":"boolean"}},
+									"required": ["categories","eventReminders","launcher","launcherQuietInGame","newVotes","push","quietHours","showPrivateText","stormReminders","voteResults","wishlistBack","wishlistSale"],
 									"additionalProperties": false
 								}
 							}
@@ -18644,8 +18972,8 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"categories":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"start":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"timezone":{"type":"string"}},"required":["enabled","end","start","timezone"],"additionalProperties":false},"showPrivateText":{"type":"boolean"},"stormReminders":{"type":"boolean"},"voteResults":{"type":"boolean"}},
-									"required": ["categories","eventReminders","launcher","launcherQuietInGame","newVotes","push","quietHours","showPrivateText","stormReminders","voteResults"],
+									"properties": {"categories":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"start":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"timezone":{"type":"string"}},"required":["enabled","end","start","timezone"],"additionalProperties":false},"showPrivateText":{"type":"boolean"},"stormReminders":{"type":"boolean"},"voteResults":{"type":"boolean"},"wishlistBack":{"type":"boolean"},"wishlistSale":{"type":"boolean"}},
+									"required": ["categories","eventReminders","launcher","launcherQuietInGame","newVotes","push","quietHours","showPrivateText","stormReminders","voteResults","wishlistBack","wishlistSale"],
 									"additionalProperties": false
 								}
 							}
@@ -18656,7 +18984,17 @@
 				},
 				"tags": ["core"],
 				"summary": "Update notification preferences",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"categories":{"type":"object","propertyNames":{"type":"string","enum":["activity","store","forum","support","system","team","market","trading","casino","items"]},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":0,"maximum":1439},"start":{"type":"integer","minimum":0,"maximum":1439},"timezone":{"type":"string","maxLength":64}}},"showPrivateText":{"type":"boolean"},"stormReminders":{"type":"boolean"},"voteResults":{"type":"boolean"}}}}},"required":true},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"categories":{"type":"object","propertyNames":{"type":"string","enum":["activity","store","forum","support","system","team","market","trading","casino","items"]},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":0,"maximum":1439},"start":{"type":"integer","minimum":0,"maximum":1439},"timezone":{"type":"string","maxLength":64}}},"showPrivateText":{"type":"boolean"},"stormReminders":{"type":"boolean"},"voteResults":{"type":"boolean"},"wishlistBack":{"type":"boolean"},"wishlistSale":{"type":"boolean"}}
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -19728,6 +20066,18 @@
 				"tags": ["discord"],
 				"summary": "Members whose Discord roles are due for a check",
 				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Up to 25 members whose roles are to be compared with Discord now, with the roles each should have. A member without any is to lose every managed role. They stay due until reported. maniac names the Discord roles of the Maniac titles to make or look after. enabled is false while no role rules are set.",
+				"security": [{"bearer":[]}],
+				"x-required-role": "discord-bot"
+			}
+		},
+		"/api/discord/bot/roles/joined": {
+			"post": {
+				"operationId": "post_api_discord_bot_roles_joined",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"}},"required":["enabled"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["discord"],
+				"summary": "Check a member's Discord roles after they join",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Someone joined the server: when they are a member whose roles are looked after, they are due at once. Anyone else changes nothing.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"discordId":{"type":"string","pattern":"^\\d{15,22}$"}},"required":["discordId"]}}},"required":true},
 				"security": [{"bearer":[]}],
 				"x-required-role": "discord-bot"
 			}
@@ -27472,7 +27822,7 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"address":{"type":"string"},"bots":{"type":"integer","minimum":0,"maximum":9007199254740991},"country":{"type":"string"},"free":{"type":"integer","minimum":0,"maximum":9007199254740991},"full":{"type":"boolean"},"here":{"type":"boolean"},"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"locked":{"type":"boolean"},"map":{"type":"string"},"modes":{"minItems":1,"type":"array","items":{"type":"string"}},"name":{"type":"string","maxLength":64},"online":{"type":"boolean"},"place":{"type":"string"},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"region":{"type":"string"},"regionName":{"type":"string"},"slots":{"type":"integer","minimum":0,"maximum":9007199254740991}},
+												"properties": {"address":{"type":"string"},"bots":{"type":"integer","minimum":0,"maximum":9007199254740991},"country":{"type":"string"},"free":{"type":"integer","minimum":0,"maximum":9007199254740991},"full":{"type":"boolean"},"here":{"type":"boolean"},"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"locked":{"type":"boolean"},"map":{"type":"string"},"modes":{"minItems":1,"type":"array","items":{"type":"string"}},"name":{"type":"string","maxLength":64},"online":{"type":"boolean"},"place":{"type":"string"},"players":{"type":"integer","minimum":0,"maximum":9007199254740991},"region":{"type":"string"},"regionName":{"type":"string"},"reserved":{"type":"integer","minimum":0,"maximum":9007199254740991},"slots":{"type":"integer","minimum":0,"maximum":9007199254740991}},
 												"required": ["address","bots","country","free","full","here","id","locked","map","modes","name","online","players","region","regionName","slots"],
 												"additionalProperties": false
 											}
@@ -31306,7 +31656,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
@@ -31487,7 +31837,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
@@ -31833,7 +32183,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
@@ -32065,7 +32415,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
@@ -32189,7 +32539,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","slender-head","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -33424,6 +33774,7 @@
 					{"in":"query","name":"quality","required":false,"schema":{"type":"string","maxLength":32}},
 					{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}},
 					{"in":"query","name":"shiny","required":false,"schema":{"type":"string","enum":["only","none"]}},
+					{"in":"query","name":"tool","required":false,"schema":{"type":"string","enum":["tag","strange"]}},
 					{"in":"query","name":"tradable","required":false,"schema":{"type":"string","enum":["1"]}},
 					{"in":"query","name":"unseen","required":false,"schema":{"type":"string","enum":["1"]}},
 					{"in":"query","name":"unusual","required":false,"schema":{"type":"string","pattern":"^(?:any|none|\\d{1,6})$"}}
@@ -33812,7 +34163,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","slender-head","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -33957,7 +34308,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","slender-head","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -34107,7 +34458,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","slender-head","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}
@@ -34330,7 +34681,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","boss-head","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-breeding","pet-expedition","pet-present","pet-stray","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","slender-head","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}
@@ -44075,7 +44426,7 @@
 										"lifetimeXp": {"type":"integer","minimum":0,"maximum":9007199254740991,"description":"All XP ever earned, never resets"},
 										"next": {"type":"object","properties":{"boost":{"type":"number","minimum":1},"level":{"type":"integer","minimum":1,"maximum":9007199254740991},"number":{"type":"integer","minimum":1,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["boost","level","number","xp"],"additionalProperties":false},
 										"perks": {"type":"object","properties":{"chestFloor":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary"]},"chestLuckPct":{"type":"integer","minimum":0,"maximum":9007199254740991},"creditPct":{"type":"integer","minimum":0,"maximum":9007199254740991},"levelUpMinCents":{"type":"integer","minimum":0,"maximum":9007199254740991},"milestones":{"type":"array","items":{"type":"integer","minimum":1,"maximum":9007199254740991}}},"required":["chestFloor","chestLuckPct","creditPct","levelUpMinCents","milestones"],"additionalProperties":false},
-										"plan": {"anyOf":[{"type":"object","properties":{"boost":{"type":"number","minimum":1},"chests":{"type":"integer","minimum":0,"maximum":9007199254740991},"levelAfter":{"type":"integer","minimum":1,"maximum":9007199254740991},"spentXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"to":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["boost","chests","levelAfter","spentXp","to"],"additionalProperties":false},{"type":"null"}],"description":"What a confirm does now, null while the level is too low"},
+										"plan": {"anyOf":[{"type":"object","properties":{"boost":{"type":"number","minimum":1},"chests":{"type":"integer","minimum":0,"maximum":9007199254740991},"levelAfter":{"type":"integer","minimum":1,"maximum":9007199254740991},"spentXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"to":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["boost","chests","levelAfter","spentXp","to"],"additionalProperties":false},{"type":"null"}],"description":"The most rebirths the XP pays for now, null while the level is too low"},
 										"xp": {"type":"integer","minimum":0,"maximum":9007199254740991,"description":"XP since the last rebirth"}
 									},
 									"required": ["badges","boost","count","history","level","lifetimeLevel","lifetimeXp","next","perks","plan","xp"],
@@ -44090,7 +44441,7 @@
 				},
 				"tags": ["me"],
 				"summary": "Your rebirth",
-				"description": "Level since the last rebirth, lifetime level, the next rebirth, what a confirm would do now (null while the level is too low), badges and the last confirms.",
+				"description": "Level since the last rebirth, lifetime level, the next rebirth, the most rebirths the XP pays for now (`plan`, null while the level is too low), badges and the last confirms.",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			},
@@ -44130,7 +44481,7 @@
 												"lifetimeXp": {"type":"integer","minimum":0,"maximum":9007199254740991,"description":"All XP ever earned, never resets"},
 												"next": {"type":"object","properties":{"boost":{"type":"number","minimum":1},"level":{"type":"integer","minimum":1,"maximum":9007199254740991},"number":{"type":"integer","minimum":1,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["boost","level","number","xp"],"additionalProperties":false},
 												"perks": {"type":"object","properties":{"chestFloor":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary"]},"chestLuckPct":{"type":"integer","minimum":0,"maximum":9007199254740991},"creditPct":{"type":"integer","minimum":0,"maximum":9007199254740991},"levelUpMinCents":{"type":"integer","minimum":0,"maximum":9007199254740991},"milestones":{"type":"array","items":{"type":"integer","minimum":1,"maximum":9007199254740991}}},"required":["chestFloor","chestLuckPct","creditPct","levelUpMinCents","milestones"],"additionalProperties":false},
-												"plan": {"anyOf":[{"type":"object","properties":{"boost":{"type":"number","minimum":1},"chests":{"type":"integer","minimum":0,"maximum":9007199254740991},"levelAfter":{"type":"integer","minimum":1,"maximum":9007199254740991},"spentXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"to":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["boost","chests","levelAfter","spentXp","to"],"additionalProperties":false},{"type":"null"}],"description":"What a confirm does now, null while the level is too low"},
+												"plan": {"anyOf":[{"type":"object","properties":{"boost":{"type":"number","minimum":1},"chests":{"type":"integer","minimum":0,"maximum":9007199254740991},"levelAfter":{"type":"integer","minimum":1,"maximum":9007199254740991},"spentXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"to":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["boost","chests","levelAfter","spentXp","to"],"additionalProperties":false},{"type":"null"}],"description":"The most rebirths the XP pays for now, null while the level is too low"},
 												"xp": {"type":"integer","minimum":0,"maximum":9007199254740991,"description":"XP since the last rebirth"}
 											},
 											"required": ["badges","boost","count","history","level","lifetimeLevel","lifetimeXp","next","perks","plan","xp"],
@@ -44152,9 +44503,9 @@
 				},
 				"tags": ["me"],
 				"summary": "Rebirth",
-				"description": "Does every rebirth the XP since the last one pays for, in one step: the level starts over, career XP is boosted for good, and each rebirth gives one Legendary chest. Lifetime XP, items and currencies stay. `from` is the rebirth count the player saw; a repeat with the same `from` answers with the first result and changes nothing.",
+				"description": "Does `count` rebirths in one step, 1 when it is left out: the level starts over, career XP is boosted for good, and each rebirth gives one Legendary chest. Lifetime XP, items and currencies stay. `from` is the rebirth count the player saw; a repeat with the same `from` answers with the first result and changes nothing. A `count` the XP does not pay for is refused with `REBIRTH_CHANGED` and does nothing.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"from":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"Rebirths the player had when they confirmed; a repeat with the same number changes nothing"}},"required":["from"],"additionalProperties":false}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"count":{"description":"How many rebirths to do, 1 when left out; more than the XP pays for is refused and nothing changes","type":"integer","minimum":1,"maximum":9007199254740991},"from":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"Rebirths the player had when they confirmed; a repeat with the same number changes nothing"}},"required":["from"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -44626,6 +44977,7 @@
 													"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 													"restsUntil": {"type":["string","null"]},
 													"serial": {"type":["number","null"]},
+													"shiny": {"type":"boolean"},
 													"size": {"type":"number"},
 													"skin": {"type":"number"},
 													"species": {"type":"number"},
@@ -44686,6 +45038,7 @@
 														"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 														"restsUntil": {"type":["string","null"]},
 														"serial": {"type":["number","null"]},
+														"shiny": {"type":"boolean"},
 														"size": {"type":"number"},
 														"skin": {"type":"number"},
 														"species": {"type":"number"},
@@ -44758,6 +45111,7 @@
 												"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 												"restsUntil": {"type":["string","null"]},
 												"serial": {"type":["number","null"]},
+												"shiny": {"type":"boolean"},
 												"size": {"type":"number"},
 												"skin": {"type":"number"},
 												"species": {"type":"number"},
@@ -44822,6 +45176,7 @@
 												"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 												"restsUntil": {"type":["string","null"]},
 												"serial": {"type":["number","null"]},
+												"shiny": {"type":"boolean"},
 												"size": {"type":"number"},
 												"skin": {"type":"number"},
 												"species": {"type":"number"},
@@ -44893,6 +45248,7 @@
 												"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 												"restsUntil": {"type":["string","null"]},
 												"serial": {"type":["number","null"]},
+												"shiny": {"type":"boolean"},
 												"size": {"type":"number"},
 												"skin": {"type":"number"},
 												"species": {"type":"number"},
@@ -44969,6 +45325,7 @@
 															"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 															"restsUntil": {"type":["string","null"]},
 															"serial": {"type":["number","null"]},
+															"shiny": {"type":"boolean"},
 															"size": {"type":"number"},
 															"skin": {"type":"number"},
 															"species": {"type":"number"},
@@ -45015,6 +45372,7 @@
 												"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 												"restsUntil": {"type":["string","null"]},
 												"serial": {"type":["number","null"]},
+												"shiny": {"type":"boolean"},
 												"size": {"type":"number"},
 												"skin": {"type":"number"},
 												"species": {"type":"number"},
@@ -45097,6 +45455,7 @@
 												"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 												"restsUntil": {"type":["string","null"]},
 												"serial": {"type":["number","null"]},
+												"shiny": {"type":"boolean"},
 												"size": {"type":"number"},
 												"skin": {"type":"number"},
 												"species": {"type":"number"},
@@ -45289,6 +45648,7 @@
 												"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 												"restsUntil": {"type":["string","null"]},
 												"serial": {"type":["number","null"]},
+												"shiny": {"type":"boolean"},
 												"size": {"type":"number"},
 												"skin": {"type":"number"},
 												"species": {"type":"number"},
@@ -45432,6 +45792,7 @@
 													"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 													"restsUntil": {"type":["string","null"]},
 													"serial": {"type":["number","null"]},
+													"shiny": {"type":"boolean"},
 													"size": {"type":"number"},
 													"skin": {"type":"number"},
 													"species": {"type":"number"},
@@ -45775,6 +46136,7 @@
 												"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 												"restsUntil": {"type":["string","null"]},
 												"serial": {"type":["number","null"]},
+												"shiny": {"type":"boolean"},
 												"size": {"type":"number"},
 												"skin": {"type":"number"},
 												"species": {"type":"number"},
@@ -45883,7 +46245,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
@@ -45928,6 +46290,7 @@
 																	"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
 																	"restsUntil": {"type":["string","null"]},
 																	"serial": {"type":["number","null"]},
+																	"shiny": {"type":"boolean"},
 																	"size": {"type":"number"},
 																	"skin": {"type":"number"},
 																	"species": {"type":"number"},
@@ -45991,6 +46354,301 @@
 				"description": "Shows the pet you wear, whichever one it is, as a player skin you may use. null gives it its own look back.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"look":{"anyOf":[{"type":"integer","minimum":1,"maximum":9007199254740991},{"type":"null"}]}},"required":["look"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/pets/mine/away": {
+			"get": {
+				"operationId": "get_api_pets_mine_away",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"pets": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"listingId": {"type":["string","null"]},
+													"pet": {
+														"type": "object",
+														"properties": {
+															"born": {"type":"string"},
+															"colour": {"type":"string"},
+															"effect": {"type":"string"},
+															"favouriteFood": {"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},
+															"gender": {"type":"string","enum":["female","male"]},
+															"generation": {"type":"number"},
+															"grownAt": {"type":["string","null"]},
+															"id": {"type":"string"},
+															"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
+															"level": {"type":"number"},
+															"litters": {"type":"number"},
+															"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
+															"name": {"type":"string"},
+															"nextLevelXp": {"type":["number","null"]},
+															"parents": {"type":"array","items":{"type":"number"}},
+															"perks": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}},
+															"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
+															"restsUntil": {"type":["string","null"]},
+															"serial": {"type":["number","null"]},
+															"shiny": {"type":"boolean"},
+															"size": {"type":"number"},
+															"skin": {"type":"number"},
+															"species": {"type":"number"},
+															"speciesName": {"type":"string"},
+															"stats": {"type":"object","properties":{"attack":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"defence":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"health":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["attack","defence","health"],"additionalProperties":false},
+															"title": {"anyOf":[{"type":"object","properties":{"colour":{"type":"string"},"earned":{"anyOf":[{"type":"string","enum":["level-10","hours-100","first-mythic"]},{"type":"null"}]},"id":{"type":["string","null"]},"text":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","earned","id","text","unusual"],"additionalProperties":false},{"type":"null"}]},
+															"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+															"xp": {"type":"number"},
+															"earnedTitles": {"type":"array","items":{"type":"string","enum":["level-10","hours-100","first-mythic"]}},
+															"equipped": {"type":"boolean"},
+															"favourite": {"type":"boolean"},
+															"food": {"type":"number"},
+															"hunger": {"type":"string","enum":["fed","hungry","starving"]},
+															"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
+														},
+														"required": ["born","colour","effect","favouriteFood","gender","generation","grownAt","id","item","level","litters","mood","name","nextLevelXp","parents","perks","rarity","restsUntil","serial","size","skin","species","speciesName","stats","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
+														"additionalProperties": false
+													},
+													"place": {"type":["string","null"]},
+													"priceCents": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"until": {"type":["string","null"]},
+													"where": {"type":"string","enum":["trip","stadium","sale","auction"]}
+												},
+												"required": ["listingId","pet","place","priceCents","until","where"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["pets"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Your pets that are away",
+				"description": "Your pets that are not in your inventory but still yours: on an expedition, in a stadium, on the Market or in an auction, with where they are and until when.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/pets/mine/favourite": {
+			"post": {
+				"operationId": "post_api_pets_mine_favourite",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"favourite":{"type":"boolean"},"updated":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["favourite","updated"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["inventory"],
+				"summary": "Favourite several pets",
+				"description": "Marks several of your pets as favourites, or takes the mark off. `updated` is how many of them you have.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"favourite":{"type":"boolean"},"ids":{"minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","pattern":"^[0-9a-f]{24}$"}}},"required":["favourite","ids"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/pets/mine/feed-jobs": {
+			"post": {
+				"operationId": "post_api_pets_mine_feed_jobs",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"job": {
+											"type": "object",
+											"properties": {
+												"auto": {"type":"boolean","description":"Started by the player's own setting, not by a press"},
+												"best": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"bonus": {"type":"boolean"},
+																"copyId": {"type":"string"},
+																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"eggImage": {"type":"string"},
+																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
+																"key": {"type":"string"},
+																"level": {"type":["number","null"]},
+																"pet": {
+																	"type": "object",
+																	"properties": {
+																		"born": {"type":"string"},
+																		"colour": {"type":"string"},
+																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
+																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
+																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
+																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"litters": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
+																		"name": {"type":"string"},
+																		"parents": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																		"perks": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["key","tenths"],"additionalProperties":false}},
+																		"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
+																		"restsUntil": {"type":["string","null"]},
+																		"size": {"type":"number"},
+																		"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"speciesName": {"type":"string"},
+																		"stats": {"type":"object","properties":{"attack":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"defence":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"health":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["attack","defence","health"],"additionalProperties":false},
+																		"title": {"type":"string"}
+																	},
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","litters","mood","name","parents","perks","rarity","restsUntil","size","skin","species","speciesName","stats","title"],
+																	"additionalProperties": false
+																},
+																"shiny": {"type":"boolean"},
+																"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
+															},
+															"required": ["bonus","count","item","key","level","unusual"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"createdAt": {"type":"string"},
+												"done": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
+												"finishedAt": {"type":["string","null"]},
+												"id": {"type":"string"},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
+												"label": {"type":["string","null"]},
+												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+												"reel": {"type":"boolean"},
+												"retrying": {"type":"boolean"},
+												"seen": {"type":"boolean"},
+												"status": {"type":"string","enum":["running","done","stopped"]},
+												"stopping": {"type":"boolean"},
+												"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["auto","best","createdAt","done","failed","finishedAt","id","kind","label","play","reel","retrying","seen","status","stopping","total"],
+											"additionalProperties": false
+										},
+										"started": {"type":"boolean"}
+									},
+									"required": ["job","started"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Feed several pets as one saved job",
+				"description": "Gives each of these pets one meal as one saved job that the server carries out: its favourite food when you have some, else the one that wastes least. Full pets, and pets there is no food left for, are skipped and use nothing up. The same `key` again, or a press while another such job runs, answers that job with `started: false`.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","pattern":"^[0-9a-f]{24}$"}},"key":{"type":"string","minLength":8,"maxLength":100}},"required":["ids","key"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/pets/mine/sell-jobs": {
+			"post": {
+				"operationId": "post_api_pets_mine_sell_jobs",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"job": {
+											"type": "object",
+											"properties": {
+												"auto": {"type":"boolean","description":"Started by the player's own setting, not by a press"},
+												"best": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"bonus": {"type":"boolean"},
+																"copyId": {"type":"string"},
+																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"eggImage": {"type":"string"},
+																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
+																"key": {"type":"string"},
+																"level": {"type":["number","null"]},
+																"pet": {
+																	"type": "object",
+																	"properties": {
+																		"born": {"type":"string"},
+																		"colour": {"type":"string"},
+																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
+																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
+																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
+																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"litters": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
+																		"name": {"type":"string"},
+																		"parents": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																		"perks": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["key","tenths"],"additionalProperties":false}},
+																		"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
+																		"restsUntil": {"type":["string","null"]},
+																		"size": {"type":"number"},
+																		"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"speciesName": {"type":"string"},
+																		"stats": {"type":"object","properties":{"attack":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"defence":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"health":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["attack","defence","health"],"additionalProperties":false},
+																		"title": {"type":"string"}
+																	},
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","litters","mood","name","parents","perks","rarity","restsUntil","size","skin","species","speciesName","stats","title"],
+																	"additionalProperties": false
+																},
+																"shiny": {"type":"boolean"},
+																"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
+															},
+															"required": ["bonus","count","item","key","level","unusual"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"createdAt": {"type":"string"},
+												"done": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
+												"finishedAt": {"type":["string","null"]},
+												"id": {"type":"string"},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
+												"label": {"type":["string","null"]},
+												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+												"reel": {"type":"boolean"},
+												"retrying": {"type":"boolean"},
+												"seen": {"type":"boolean"},
+												"status": {"type":"string","enum":["running","done","stopped"]},
+												"stopping": {"type":"boolean"},
+												"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["auto","best","createdAt","done","failed","finishedAt","id","kind","label","play","reel","retrying","seen","status","stopping","total"],
+											"additionalProperties": false
+										},
+										"started": {"type":"boolean"}
+									},
+									"required": ["job","started"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Sell several pets as one saved job",
+				"description": "Puts each of these pets on the Market for its own price in cents, as one saved job that the server carries out. The rules are those of a single listing; favourites and the pet you wear are skipped. The same `key` again, or a press while another such job runs, answers that job with `started: false`.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"minItems":1,"maxItems":2000,"type":"array","items":{"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"priceCents":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["id","priceCents"]}},"key":{"type":"string","minLength":8,"maxLength":100}},"required":["items","key"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -47563,7 +48221,7 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["progression"],
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"rewards":{"maxItems":2000,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"level":{"type":"integer","minimum":0,"maximum":1000}},"required":["itemId","level"]}}},"required":["rewards"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"rewards":{"maxItems":2000,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"level":{"type":"integer","minimum":0,"maximum":1000}},"required":["itemId","level"]}},"version":{"type":"string","minLength":1,"maxLength":64}},"required":["rewards","version"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -48560,6 +49218,7 @@
 													"lateUnpaid": {"type":"boolean"},
 													"level": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"lockedReason": {"type":["string","null"]},
+													"lockNeeds": {"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["s","ss","sss","grand","year10","year100","job","level"]},"have":{"type":"integer","minimum":0,"maximum":9007199254740991},"need":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["by","have","need"],"additionalProperties":false}},
 													"mode": {"type":"string","enum":["tasks","score"]},
 													"name": {"type":"string"},
 													"offerEndsAt": {"type":["string","null"]},
@@ -48744,6 +49403,7 @@
 															"lateUnpaid": {"type":"boolean"},
 															"level": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"lockedReason": {"type":["string","null"]},
+															"lockNeeds": {"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["s","ss","sss","grand","year10","year100","job","level"]},"have":{"type":"integer","minimum":0,"maximum":9007199254740991},"need":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["by","have","need"],"additionalProperties":false}},
 															"mode": {"type":"string","enum":["tasks","score"]},
 															"name": {"type":"string"},
 															"offerEndsAt": {"type":["string","null"]},
@@ -48921,6 +49581,7 @@
 															"lateUnpaid": {"type":"boolean"},
 															"level": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"lockedReason": {"type":["string","null"]},
+															"lockNeeds": {"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["s","ss","sss","grand","year10","year100","job","level"]},"have":{"type":"integer","minimum":0,"maximum":9007199254740991},"need":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["by","have","need"],"additionalProperties":false}},
 															"mode": {"type":"string","enum":["tasks","score"]},
 															"name": {"type":"string"},
 															"offerEndsAt": {"type":["string","null"]},
@@ -49100,6 +49761,7 @@
 															"lateUnpaid": {"type":"boolean"},
 															"level": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"lockedReason": {"type":["string","null"]},
+															"lockNeeds": {"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["s","ss","sss","grand","year10","year100","job","level"]},"have":{"type":"integer","minimum":0,"maximum":9007199254740991},"need":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["by","have","need"],"additionalProperties":false}},
 															"mode": {"type":"string","enum":["tasks","score"]},
 															"name": {"type":"string"},
 															"offerEndsAt": {"type":["string","null"]},
@@ -49280,6 +49942,7 @@
 															"lateUnpaid": {"type":"boolean"},
 															"level": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"lockedReason": {"type":["string","null"]},
+															"lockNeeds": {"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["s","ss","sss","grand","year10","year100","job","level"]},"have":{"type":"integer","minimum":0,"maximum":9007199254740991},"need":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["by","have","need"],"additionalProperties":false}},
 															"mode": {"type":"string","enum":["tasks","score"]},
 															"name": {"type":"string"},
 															"offerEndsAt": {"type":["string","null"]},
@@ -49457,6 +50120,7 @@
 															"lateUnpaid": {"type":"boolean"},
 															"level": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"lockedReason": {"type":["string","null"]},
+															"lockNeeds": {"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["s","ss","sss","grand","year10","year100","job","level"]},"have":{"type":"integer","minimum":0,"maximum":9007199254740991},"need":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["by","have","need"],"additionalProperties":false}},
 															"mode": {"type":"string","enum":["tasks","score"]},
 															"name": {"type":"string"},
 															"offerEndsAt": {"type":["string","null"]},
@@ -49635,6 +50299,7 @@
 															"lateUnpaid": {"type":"boolean"},
 															"level": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"lockedReason": {"type":["string","null"]},
+															"lockNeeds": {"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["s","ss","sss","grand","year10","year100","job","level"]},"have":{"type":"integer","minimum":0,"maximum":9007199254740991},"need":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["by","have","need"],"additionalProperties":false}},
 															"mode": {"type":"string","enum":["tasks","score"]},
 															"name": {"type":"string"},
 															"offerEndsAt": {"type":["string","null"]},
@@ -49849,7 +50514,7 @@
 												"failed": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"}},"required":["code","count","message"],"additionalProperties":false}},
 												"finishedAt": {"type":["string","null"]},
 												"id": {"type":"string"},
-												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
+												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","feed","lottery","safe","sell","takeout"]},
 												"label": {"type":["string","null"]},
 												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
@@ -49919,6 +50584,7 @@
 															"lateUnpaid": {"type":"boolean"},
 															"level": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"lockedReason": {"type":["string","null"]},
+															"lockNeeds": {"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["s","ss","sss","grand","year10","year100","job","level"]},"have":{"type":"integer","minimum":0,"maximum":9007199254740991},"need":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["by","have","need"],"additionalProperties":false}},
 															"mode": {"type":"string","enum":["tasks","score"]},
 															"name": {"type":"string"},
 															"offerEndsAt": {"type":["string","null"]},
@@ -50095,6 +50761,7 @@
 															"lateUnpaid": {"type":"boolean"},
 															"level": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"lockedReason": {"type":["string","null"]},
+															"lockNeeds": {"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["s","ss","sss","grand","year10","year100","job","level"]},"have":{"type":"integer","minimum":0,"maximum":9007199254740991},"need":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["by","have","need"],"additionalProperties":false}},
 															"mode": {"type":"string","enum":["tasks","score"]},
 															"name": {"type":"string"},
 															"offerEndsAt": {"type":["string","null"]},
@@ -52133,7 +52800,7 @@
 		},
 		"/api/servers": {"get":{"operationId":"get_api_servers","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"parameters":[{"in":"query","name":"region","required":false,"schema":{"type":"string","enum":["asia","hk","eu","us","br","uk","au","ru","dev",""]}}]}},
 		"/api/servers/{id}": {"get":{"operationId":"get_api_servers_id","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]}},
-		"/api/servers/{id}/connect": {"get":{"operationId":"get_api_servers_id_connect","responses":{"302":{"description":"Redirect","headers":{"Location":{"schema":{"type":"string"}}}},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"Join a server in Team Fortress 2","description":"Redirects to steam://connect/<host:port> of a listed server, so a join link works where only web addresses are allowed.","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]}},
+		"/api/servers/{id}/connect": {"get":{"operationId":"get_api_servers_id_connect","responses":{"302":{"description":"Redirect","headers":{"Location":{"schema":{"type":"string"}}}},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"Join a server in Team Fortress 2","description":"Redirects to the Play page, which joins the server through Steam, so a join link works where only web addresses are allowed.","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]}},
 		"/api/servers/{id}/favorite": {
 			"put": {
 				"operationId": "put_api_servers_id_favorite",
@@ -52444,7 +53111,6 @@
 									"autoSeed": {"type":"object","properties":{"boostDailyXp":{"default":3000,"type":"integer","minimum":0,"maximum":50000},"boostMaxPercent":{"default":100,"type":"integer","minimum":0,"maximum":1000},"busyPercent":{"default":50,"type":"integer","minimum":10,"maximum":100},"enabled":{"default":true,"type":"boolean"},"maxMovesPerHour":{"default":2,"type":"integer","minimum":1,"maximum":20},"maxPingMs":{"default":120,"type":"integer","minimum":20,"maximum":1000},"maxSeedersPerServer":{"default":6,"type":"integer","minimum":1,"maximum":50},"minStayMinutes":{"default":20,"type":"integer","minimum":1,"maximum":240},"reserveSeconds":{"default":180,"type":"integer","minimum":60,"maximum":900}}},
 									"fastDlBaseUrl": {"anyOf":[{"type":"string","format":"uri"},{"type":"string","const":""}]},
 									"mapRequestWebhookUrl": {"type":"string","maxLength":300},
-									"patchWebhookUrl": {"type":"string","maxLength":300},
 									"playerAlertAbove": {"type":"integer","minimum":0,"maximum":100},
 									"referralClaimDays": {"type":"integer","minimum":1,"maximum":30},
 									"seedRoleId": {"type":"string","maxLength":32,"pattern":"^\\d*$"},
@@ -54666,11 +55332,14 @@
 			},
 			"post": {
 				"operationId": "post_api_servers_admin_plugin_reloads",
-				"responses": {"201":{"content":{"application/json":{"schema":{"type":"object","properties":{"commands":{"type":"array","items":{"type":"string"}},"servers":{"type":"array","items":{"type":"object","properties":{"address":{"type":"string"},"countryId":{"type":"string"},"flagId":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"},"commandIds":{"type":"array","items":{"type":"string"}},"id":{"type":"string"}},"required":["address","countryId","flagId","name","region","commandIds","id"],"additionalProperties":false}}},"required":["commands","servers"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"commands":{"type":"array","items":{"type":"string"}},"servers":{"type":"array","items":{"type":"object","properties":{"address":{"type":"string"},"countryId":{"type":"string"},"flagId":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"},"commandIds":{"type":"array","items":{"type":"string"}},"held":{"type":"boolean"},"id":{"type":"string"}},"required":["address","countryId","flagId","name","region","commandIds","held","id"],"additionalProperties":false}}},"required":["commands","servers"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["servers"],
 				"summary": "Reload a plugin, the phrases or a config on running game servers",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"cfg":{"default":"","type":"string","maxLength":120},"phrases":{"default":false,"type":"boolean"},"plugin":{"default":"","type":"string","maxLength":200},"serverIds":{"minItems":1,"maxItems":40,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["serverIds"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"cfg":{"default":"","type":"string","maxLength":120},"duringRun":{"default":false,"type":"boolean"},"phrases":{"default":false,"type":"boolean"},"plugin":{"default":"","type":"string","maxLength":200},"serverIds":{"minItems":1,"maxItems":40,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["serverIds"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -56464,7 +57133,7 @@
 		},
 		"/api/servers/admin/version": {
 			"get": {"operationId":"get_api_servers_admin_version","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"security":[{"session":[]}],"x-required-role":"root"},
-			"put": {"operationId":"put_api_servers_admin_version","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"parameters":[{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"announce":{"default":false,"type":"boolean"},"required":{"type":"boolean"}},"required":["required"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"root"}
+			"put": {"operationId":"put_api_servers_admin_version","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"parameters":[{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"required":{"type":"boolean"}},"required":["required"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"root"}
 		},
 		"/api/servers/auto-seed/next": {
 			"post": {
@@ -57231,7 +57900,8 @@
 				"operationId": "get_api_servers_interested_targets",
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string"},"kind":{"type":"string","enum":["mode","map","mission","contract","record"]},"map":{"type":"string"},"note":{"type":"string"},"title":{"type":"string"}},"required":["key","kind","map","note","title"],"additionalProperties":false}},"tips":{"type":"array","items":{"type":"string"}}},"required":["items","tips"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["servers"],
-				"summary": "Everything a player or a party can pick to play"
+				"summary": "Everything a player or a party can pick to play",
+				"parameters": [{"in":"query","name":"for","required":false,"schema":{"type":"string","enum":["tiles"]}}]
 			}
 		},
 		"/api/servers/join": {"get":{"operationId":"get_api_servers_join","responses":{"302":{"description":"Redirect","headers":{"Location":{"schema":{"type":"string"}}}},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"Join a server by its titan.tf name","description":"Redirects to steam://connect/<ip:port> of a titan.tf server name, because Steam can't join by name.","parameters":[{"in":"query","name":"address","required":true,"schema":{"type":"string","maxLength":260}}]}},
@@ -58735,7 +59405,12 @@
 					"200": {
 						"content": {
 							"application/json": {
-								"schema": {"type":"object","properties":{"joinedAt":{"type":["string","null"]},"match":{"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},"needed":{"type":"integer","minimum":0,"maximum":9007199254740991},"party":{"type":"integer","minimum":0,"maximum":9007199254740991},"state":{"type":"string","enum":["idle","waiting","matched","arrived","expired"]},"title":{"type":"string"},"waitingFor":{"type":"string","enum":["players","seat","server"]}},"required":["joinedAt","match","needed","party","state","title","waitingFor"],"additionalProperties":false}
+								"schema": {
+									"type": "object",
+									"properties": {"joinedAt":{"type":["string","null"]},"match":{"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},"mayLeave":{"type":"boolean"},"needed":{"type":"integer","minimum":0,"maximum":9007199254740991},"party":{"type":"integer","minimum":0,"maximum":9007199254740991},"state":{"type":"string","enum":["idle","waiting","matched","arrived","expired"]},"title":{"type":"string"},"waitingFor":{"type":"string","enum":["players","seat","server"]}},
+									"required": ["joinedAt","match","needed","party","state","title","waitingFor"],
+									"additionalProperties": false
+								}
 							}
 						},
 						"description": "Success"
@@ -58753,7 +59428,12 @@
 					"200": {
 						"content": {
 							"application/json": {
-								"schema": {"type":"object","properties":{"joinedAt":{"type":["string","null"]},"match":{"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},"needed":{"type":"integer","minimum":0,"maximum":9007199254740991},"party":{"type":"integer","minimum":0,"maximum":9007199254740991},"state":{"type":"string","enum":["idle","waiting","matched","arrived","expired"]},"title":{"type":"string"},"waitingFor":{"type":"string","enum":["players","seat","server"]}},"required":["joinedAt","match","needed","party","state","title","waitingFor"],"additionalProperties":false}
+								"schema": {
+									"type": "object",
+									"properties": {"joinedAt":{"type":["string","null"]},"match":{"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},"mayLeave":{"type":"boolean"},"needed":{"type":"integer","minimum":0,"maximum":9007199254740991},"party":{"type":"integer","minimum":0,"maximum":9007199254740991},"state":{"type":"string","enum":["idle","waiting","matched","arrived","expired"]},"title":{"type":"string"},"waitingFor":{"type":"string","enum":["players","seat","server"]}},
+									"required": ["joinedAt","match","needed","party","state","title","waitingFor"],
+									"additionalProperties": false
+								}
 							}
 						},
 						"description": "Success"
@@ -58774,7 +59454,12 @@
 					"200": {
 						"content": {
 							"application/json": {
-								"schema": {"type":"object","properties":{"joinedAt":{"type":["string","null"]},"match":{"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},"needed":{"type":"integer","minimum":0,"maximum":9007199254740991},"party":{"type":"integer","minimum":0,"maximum":9007199254740991},"state":{"type":"string","enum":["idle","waiting","matched","arrived","expired"]},"title":{"type":"string"},"waitingFor":{"type":"string","enum":["players","seat","server"]}},"required":["joinedAt","match","needed","party","state","title","waitingFor"],"additionalProperties":false}
+								"schema": {
+									"type": "object",
+									"properties": {"joinedAt":{"type":["string","null"]},"match":{"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"id":{"type":"string"},"map":{"type":"string"},"reservedUntil":{"type":"string"},"server":{"type":"string"}},"required":["connectUrl","id","map","reservedUntil","server"],"additionalProperties":false},{"type":"null"}]},"mayLeave":{"type":"boolean"},"needed":{"type":"integer","minimum":0,"maximum":9007199254740991},"party":{"type":"integer","minimum":0,"maximum":9007199254740991},"state":{"type":"string","enum":["idle","waiting","matched","arrived","expired"]},"title":{"type":"string"},"waitingFor":{"type":"string","enum":["players","seat","server"]}},
+									"required": ["joinedAt","match","needed","party","state","title","waitingFor"],
+									"additionalProperties": false
+								}
 							}
 						},
 						"description": "Success"
@@ -59313,7 +59998,7 @@
 				"operationId": "post_api_servers_version_ci",
 				"responses": {
 					"200": {
-						"content": {"application/json":{"schema":{"type":"object","properties":{"announced":{"type":"boolean","description":"Posted to the patch Discord webhook"},"build":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"buildName":{"type":"string"},"commit":{"type":"string"},"major":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"minor":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"releasedAt":{"type":["string","null"]},"required":{"type":"boolean"},"revision":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"updatedAt":{"type":["string","null"]}},"required":["announced","build","buildName","commit","major","minor","releasedAt","required","revision","updatedAt"],"additionalProperties":false}}},
+						"content": {"application/json":{"schema":{"type":"object","properties":{"build":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"buildName":{"type":"string"},"commit":{"type":"string"},"major":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"minor":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"releasedAt":{"type":["string","null"]},"required":{"type":"boolean"},"revision":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"updatedAt":{"type":["string","null"]}},"required":["build","buildName","commit","major","minor","releasedAt","required","revision","updatedAt"],"additionalProperties":false}}},
 						"description": "Success"
 					},
 					"401": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`UNAUTHORIZED`","x-error-codes":["UNAUTHORIZED"]},
@@ -61503,6 +62188,7 @@
 													"lateUnpaid": {"type":"boolean"},
 													"level": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"lockedReason": {"type":["string","null"]},
+													"lockNeeds": {"type":"array","items":{"type":"object","properties":{"by":{"type":"string","enum":["s","ss","sss","grand","year10","year100","job","level"]},"have":{"type":"integer","minimum":0,"maximum":9007199254740991},"need":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["by","have","need"],"additionalProperties":false}},
 													"mode": {"type":"string","enum":["tasks","score"]},
 													"name": {"type":"string"},
 													"offerEndsAt": {"type":["string","null"]},
@@ -74102,6 +74788,7 @@
 													},
 													"missing": {"type":"array","items":{"type":"object","properties":{"have":{"type":["number","null"]},"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","newGems","dailyLimit"]},"need":{"type":["number","null"]},"state":{"type":"string","enum":["met","missing","unknown"]}},"required":["have","key","need","state"],"additionalProperties":false}},
 													"name": {"type":"string"},
+													"noEndSince": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},{"type":"null"}]},
 													"offerIds": {"type":"array","items":{"type":"string"}},
 													"owed": {"type":"object","properties":{"credits":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["credits","gems"],"additionalProperties":false},
 													"reason": {"type":["string","null"]},
@@ -74114,7 +74801,7 @@
 													"tradeOfferId": {"type":["string","null"]},
 													"userId": {"type":"string"}
 												},
-												"required": ["approvedAt","banned","canApprove","date","id","items","metalTrades","missing","name","offerIds","owed","reason","refined","state","steamCheck","steamCheckedAt","steamId","steamWaitSince","tradeOfferId","userId"],
+												"required": ["approvedAt","banned","canApprove","date","id","items","metalTrades","missing","name","noEndSince","offerIds","owed","reason","refined","state","steamCheck","steamCheckedAt","steamId","steamWaitSince","tradeOfferId","userId"],
 												"additionalProperties": false
 											}
 										},
@@ -74279,7 +74966,24 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"action":{"type":"string","enum":["accept","decline","done"]},"reason":{"type":"string"}},"required":["action"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`OFFER_ALREADY_PROCESSED`: The offer belongs to an order","x-error-codes":["OFFER_ALREADY_PROCESSED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["tradebot"],
 				"summary": "Decide on a trade offer that names no order",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"minItems":1,"maxItems":1000,"type":"array","items":{"type":"object","properties":{"assetId":{"type":"string","pattern":"^\\d{1,20}$"},"kind":{"type":"string","enum":["keys","refined","other"]},"name":{"type":"string","minLength":1,"maxLength":200}},"required":["assetId","kind","name"]}},"message":{"type":"string","maxLength":1000},"partner":{"type":"string"},"tradeOfferId":{"type":"string","pattern":"^\\d{1,20}$"}},"required":["items","message","partner","tradeOfferId"]}}},"required":true},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"items": {"minItems":1,"maxItems":1000,"type":"array","items":{"type":"object","properties":{"assetId":{"type":"string","pattern":"^\\d{1,20}$"},"kind":{"type":"string","enum":["keys","refined","other"]},"name":{"type":"string","minLength":1,"maxLength":200}},"required":["assetId","kind","name"]}},
+									"message": {"type":"string","maxLength":1000},
+									"partner": {"type":"string"},
+									"sentAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
+									"tradeOfferId": {"type":"string","pattern":"^\\d{1,20}$"}
+								},
+								"required": ["items","message","partner","tradeOfferId"]
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"bearer":[]}],
 				"x-required-role": "tradebot"
 			}
@@ -74479,6 +75183,17 @@
 				"x-required-role": "tradebot"
 			}
 		},
+		"/api/tradebot/bot/payouts/accepted": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_payouts_accepted",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"recorded":{"type":"boolean"}},"required":["recorded"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["tradebot"],
+				"summary": "The player accepted and the trade has no end yet (held: Steam holds it)",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"held":{"type":"boolean"},"orderId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"tradeOfferId":{"type":"string","pattern":"^\\d{1,20}$"}},"required":["held","orderId","tradeOfferId"]}}},"required":true},
+				"security": [{"bearer":[]}],
+				"x-required-role": "tradebot"
+			}
+		},
 		"/api/tradebot/bot/payouts/active": {
 			"post": {
 				"operationId": "post_api_tradebot_bot_payouts_active",
@@ -74566,12 +75281,13 @@
 													"since": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
 													"steamId": {"type":"string"},
 													"token": {"type":"string"},
+													"accepted": {"type":"boolean"},
 													"active": {"type":"boolean"},
 													"claimedAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},{"type":"null"}]},
 													"state": {"type":"string","enum":["sending","sent"]},
 													"tradeOfferId": {"type":["string","null"]}
 												},
-												"required": ["message","orderId","refined","since","steamId","token","active","claimedAt","state","tradeOfferId"],
+												"required": ["message","orderId","refined","since","steamId","token","accepted","active","claimedAt","state","tradeOfferId"],
 												"additionalProperties": false
 											}
 										},

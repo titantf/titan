@@ -210,6 +210,27 @@ describe("who can get one", () => {
 		expect(await codeOf(sendPresent(dana, id, kim.userId))).toBe("done");
 	});
 
+	test("not a favourited one, and who got it learns how to send it on", async () => {
+		const { dana, hat, id, kim } = await present();
+		await setGiftSetting(dana.userId, true);
+		await sendPresent(dana, id, kim.userId);
+		const favourite = (on: boolean) =>
+			InventoryItemModel.updateOne({ _id: id }, { $set: { favourite: on } });
+		const reason = async () => (await sendCheck(kim, id, dana.userId)).blocked;
+		await favourite(true);
+		expect(await reason()).toContain("Unfavourite it first");
+		// A reason that is about the item inside stays the wrapper's.
+		const giftable = (isGiftable: boolean) =>
+			StoreItemModel.updateOne({ _id: hat._id }, { $set: { isGiftable } });
+		await giftable(false);
+		expect(await reason()).toBe(
+			"This present cannot be given to another player."
+		);
+		await giftable(true);
+		await favourite(false);
+		expect(await codeOf(sendPresent(kim, id, dana.userId))).toBe("done");
+	});
+
 	test("not a blocked player, not yourself, and only a present", async () => {
 		const { dana, id, kim } = await present();
 		expect(await codeOf(sendPresent(dana, id, dana.userId))).toBe("SELF");

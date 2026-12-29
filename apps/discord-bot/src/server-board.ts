@@ -98,7 +98,7 @@ function summary(view: BoardView, shown: number): string {
 	}
 	const people = view.online === 1 ? "1 player" : `${num(view.online)} players`;
 	const more = view.servers.length - shown;
-	return `**${people}** online${more > 0 ? ` · ${more} more servers on the site` : ""}`;
+	return `**${people}** online${more > 0 ? ` · ${more} more ${more === 1 ? "server" : "servers"} on the site` : ""}`;
 }
 
 /** The message for a list: one card and a row of link buttons. */

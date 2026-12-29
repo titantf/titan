@@ -70,6 +70,7 @@ export default async function NotificationsPage({
 	const view = parseView(await searchParams);
 	// First page + counts in the first HTML; the client queries take them as
 	// initialData (a failure falls back to the client fetch).
+	const readAt = Date.now();
 	const [initialPage, initialSummary] = await Promise.all([
 		apiGet<CursorPage<CoreNotification>>("/api/core/notifications", {
 			category: view.category,
@@ -99,6 +100,7 @@ export default async function NotificationsPage({
 				<NotificationCenter
 					initialPage={initialPage}
 					initialSummary={initialSummary}
+					readAt={readAt}
 					view={view}
 				/>
 			</RememberedList>

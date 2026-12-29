@@ -11,15 +11,29 @@ import type { ReleasedItemDef } from "./released-items";
 const UNRANKED =
 	" It makes the run unranked for the whole team: no records, bonus XP or star chests.";
 
+/** On Attack on Teufort the players can be on BLU (#4904). */
+const USE =
+	"Use it during setup or a running wave while you are on the players' team: RED, or BLU after a side vote on Attack on Teufort.";
+/** What the texts said before. */
+const OLD_USE = "Use it on RED during setup or a running wave.";
+
 /** The shop text of a Cash Pack: `share` reads before "the cash ...". */
 export const cashPackText = (
 	share: string,
 	minimum: number,
-	unranked = UNRANKED
+	unranked = UNRANKED,
+	use = USE
 ): string => {
 	const least = minimum.toLocaleString("en-US");
-	return `MvM only. Gives you MvM credits at once: ${share} the cash the previous wave dropped, at least ${least} credits (wave 1 gives ${least}). Use it on RED during setup or a running wave. One cash pack of any size per wave.${unranked} If the credits cannot be given, the item is refunded.`;
+	return `MvM only. Gives you MvM credits at once: ${share} the cash the previous wave dropped, at least ${least} credits (wave 1 gives ${least}). ${use} One cash pack of any size per wave.${unranked} If the credits cannot be given, the item is refunded.`;
 };
+
+/** The same text as it was while it named RED only. */
+export const oldCashPackText = (
+	share: string,
+	minimum: number,
+	unranked = UNRANKED
+): string => cashPackText(share, minimum, unranked, OLD_USE);
 
 export const CASH_PACK_LARGE: ReleasedItemDef = {
 	description: cashPackText("half of", 3000),
@@ -74,8 +88,8 @@ const PACK_TEXTS: readonly [string, string, number][] = [
 
 /**
  * The Cash Packs already in the catalog (and their variants, which share the
- * function) get today's text: the right minimum, and that the run becomes
- * unranked (#3763). Only the exact old texts are replaced, so a staff edit
+ * function) get today's text: the right minimum, that the run becomes
+ * unranked (#3763) and the team it works on (#4904). Only the exact old texts are replaced, so a staff edit
  * stays. Returns how many items changed.
  */
 export async function fixCashPackText(): Promise<number> {
@@ -84,7 +98,11 @@ export async function fixCashPackText(): Promise<number> {
 			StoreItemModel.updateMany(
 				{
 					description: {
-						$in: [OLD_CASH_PACK_TEXT, cashPackText(share, minimum, "")],
+						$in: [
+							OLD_CASH_PACK_TEXT,
+							oldCashPackText(share, minimum, ""),
+							oldCashPackText(share, minimum),
+						],
 					},
 					function: fn,
 				},

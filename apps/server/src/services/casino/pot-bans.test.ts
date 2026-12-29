@@ -6,6 +6,7 @@ import {
 	BanModel,
 	CoinflipModel,
 	GiveawayModel,
+	LotteryModel,
 	TradeBanModel,
 } from "@hype/db";
 
@@ -15,8 +16,16 @@ import { clearInventory, makeStakeItems } from "../coinflip/stake-test-helpers";
 import { createGiveaway } from "./giveaway";
 import { joinGiveaway } from "./giveaway-join";
 import {
+	drawDueLotteries,
+	ensureOpenLottery,
+	type LotteryDoc,
+} from "./lottery";
+import { buyTickets, contributeItems } from "./lottery-play";
+import { verifyLottery } from "./lottery-reads";
+import {
 	clearCollections,
 	codeOf,
+	inventoryOf,
 	makeUser,
 	setupTestDb,
 	type TestUser,
@@ -134,5 +143,64 @@ describe("a trade ban", () => {
 			// biome-ignore lint/performance/noAwaitInLoops: one refusal at a time
 			expect(await codeOf(attempt())).toBe("TRADE_BANNED");
 		}
+	});
+});
+
+describe("the lottery draw", () => {
+	/** An open lottery with one item in the pot, and `owners` with 3 tickets each. */
+	async function lotteryOf(...owners: TestUser[]) {
+		const lottery = await ensureOpenLottery();
+		const lotteryId = String(lottery._id);
+		const giver = await makeUser();
+		await contributeItems(giver, {
+			itemIds: await makeStakeItems(giver, [1000]),
+			lotteryId,
+		});
+		for (const [i, owner] of owners.entries()) {
+			// biome-ignore lint/performance/noAwaitInLoops: one buyer after the other
+			await buyTickets(owner, { amount: 3, lotteryId, start: 1 + i * 3 });
+		}
+		return lottery;
+	}
+	const draw = async (lottery: LotteryDoc) => {
+		await LotteryModel.updateOne(
+			{ _id: lottery._id },
+			{ $set: { drawAt: new Date(Date.now() - 1000) } }
+		);
+		const { drawn } = await drawDueLotteries();
+		return drawn[0];
+	};
+
+	test("the tickets of banned players are out, and the proof still fits", async () => {
+		const banned = await makeUser({ luckycoins: 3 });
+		const traderBanned = await makeUser({ luckycoins: 3 });
+		const player = await makeUser({ luckycoins: 3 });
+		const lottery = await lotteryOf(banned, traderBanned, player);
+		await banRow(banned);
+		await TradeBanModel.create({
+			createdAt: new Date(),
+			expiresAt: null,
+			issuedById: player.userId,
+			reason: "Scamming",
+			steamId: traderBanned.steamId,
+			userId: traderBanned.userId,
+		});
+		expect((await draw(lottery))?.winner?.userId).toBe(player.id);
+		expect(await inventoryOf(player.userId)).toHaveLength(1);
+		const proof = await verifyLottery(lottery.serverSeedHash);
+		expect(proof).toMatchObject({ ticketCount: 3, valid: true });
+		// Their tickets are 7, 8 and 9: the index counts among those three.
+		const index = "winningIndex" in proof ? (proof.winningIndex ?? -1) : -1;
+		expect(proof).toMatchObject({ winningTicket: 7 + index });
+	});
+
+	test("with only banned players the pot goes to the next lottery", async () => {
+		const banned = await makeUser({ luckycoins: 3 });
+		const lottery = await lotteryOf(banned);
+		await banRow(banned);
+		expect((await draw(lottery))?.winner).toBeNull();
+		expect(await inventoryOf(banned.userId)).toHaveLength(0);
+		const next = await LotteryModel.findOne({ status: "open" }).lean();
+		expect(next).toMatchObject({ itemCount: 1, pot: 1000 });
 	});
 });

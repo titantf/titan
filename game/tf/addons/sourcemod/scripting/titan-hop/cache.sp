@@ -154,6 +154,7 @@ static void Cache_ReadServer(JSONObject row, HopServer server)
 	server.bots = Cache_ReadInt(row, "bots");
 	server.slots = Cache_ReadInt(row, "slots");
 	server.free = Cache_ReadInt(row, "free");
+	server.reserved = Cache_ReadInt(row, "reserved");
 	server.full = Cache_ReadBool(row, "full");
 	server.locked = Cache_ReadBool(row, "locked");
 	server.online = Cache_ReadBool(row, "online");

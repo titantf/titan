@@ -30,6 +30,7 @@ import { StaffItemError } from "../../inventory/staff-items/rules";
 import { automaticActor } from "../../inventory/staff-items/workshop-backfill";
 import { madeFilePath, makeGameFiles, needsArtFile } from "./file";
 import type { GameFile } from "./game-file";
+import { returnOwnReward } from "./pass-reward";
 import { type RowFile, rowFiles, sameFiles } from "./row-files";
 import {
 	bucketFor,
@@ -344,8 +345,9 @@ async function setHeldPrice(
 }
 
 /**
- * Opens the Supply Store offer the removal ended (./undo), with the end it
- * had. One that staff opened again meanwhile stays as they set it.
+ * Opens the Supply Store offer that waited for the files, or that the removal
+ * ended (./undo), with the end it had. Without an end its sale starts now: it
+ * is new to players. One that staff opened meanwhile stays as they set it.
  */
 async function reopenOffer(run: PublishRun): Promise<void> {
 	const { endedOffer } = run.row;
@@ -361,7 +363,7 @@ async function reopenOffer(run: PublishRun): Promise<void> {
 		await updateOffer(
 			{ actor: await publishActor(), isRoot: true },
 			String(offerId),
-			{ endsAt }
+			endsAt ? { endsAt } : { endsAt, startsAt: new Date() }
 		);
 	}
 	await run.save({ endedOffer: null });
@@ -383,6 +385,7 @@ export const shopStep: PublishStep = async (run) => {
 		await run.save({ retired: false });
 	}
 	await reopenOffer(run);
+	await returnOwnReward(run, publishActor);
 	if (row.heldPrice !== null) {
 		await setHeldPrice(row, item);
 		await run.save({ heldPrice: null });

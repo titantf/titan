@@ -64,6 +64,7 @@ export const petViewSchema = z.object({
 	rarity: z.enum(PET_RARITIES),
 	restsUntil: z.string().nullable(),
 	serial: z.number().nullable(),
+	shiny: z.boolean().optional(),
 	size: z.number(),
 	skin: z.number(),
 	species: z.number(),

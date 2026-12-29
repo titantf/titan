@@ -187,7 +187,7 @@ export function SeasonGoal({
 					percent={goal.percent}
 				/>
 
-				<div className="mt-6 grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+				<div className="mt-6 grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-start">
 					<section className="cg-you" data-state={youState}>
 						<div className="flex items-start justify-between gap-3">
 							<div className="min-w-0">

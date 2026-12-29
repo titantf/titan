@@ -31,6 +31,7 @@ public void OnPluginStart()
 	Tests_Run("Economy_MissionXpPaid (#2943)", Test_MissionXpPaid);
 	Tests_Run("Economy_NobodyBeaten (#3816)", Test_NobodyBeaten);
 	Tests_Run("Economy_RebirthEstimate", Test_RebirthEstimate);
+	Tests_Run("Rebirth_Plan (#4587)", Test_RebirthPlan);
 	Tests_Run("MultiKill_Add (#348)", Test_MultiKill);
 	Tests_Run("level text (include/titan/level.inc)", Test_LevelText);
 	Tests_Run("Boosts_Label", Test_BoostLabel);
@@ -122,6 +123,36 @@ void Test_RebirthEstimate()
 	AssertEq("2.5x", Economy_RebirthEstimate(1000, 250), 1500);
 	AssertEq("nothing earned", Economy_RebirthEstimate(0, 300), 0);
 	AssertEq("rounds down", Economy_RebirthEstimate(325, 150), 162);
+}
+
+void Test_RebirthPlan()
+{
+	AssertEq("XP of level 1", TitanLevel_XpOf(1), 0);
+	AssertEq("XP of level 25", TitanLevel_XpOf(25), 25000);
+	AssertEq("XP of level 150", TitanLevel_XpOf(150), 2525000);
+	AssertEq("XP of level 10,000", TitanLevel_XpOf(10000), 199525000);
+	AssertEq("XP of level 10,001", TitanLevel_XpOf(10001), 199565000);
+
+	int left;
+	int xp = TitanLevel_XpOf(1200);
+	AssertEq("level 149 pays for none", Rebirth_Plan(0, 2524999, 0, left), 0);
+	AssertEq("and uses nothing", left, 2524999);
+	AssertEq("level 1200 pays for four", Rebirth_Plan(0, xp, 0, left), 4);
+	AssertEq("level after four", TitanLevel_FromXp(left), 245);
+	AssertEq("one of them", Rebirth_Plan(0, xp, 1, left), 1);
+	AssertEq("level after one", TitanLevel_FromXp(left), 1073);
+	AssertEq("three of them", Rebirth_Plan(0, xp, 3, left), 3);
+	AssertEq("XP three use", xp - left, 12075000);
+	AssertEq("never more than the XP pays for", Rebirth_Plan(0, xp, 9, left), 4);
+	AssertEq("from the fifth on level 450", Rebirth_Plan(9, 17050005, 0, left), 2);
+
+	char text[64];
+	Rebirth_NewBadges(0, 4, text, sizeof(text));
+	AssertStrEq("badges of four", text, "R1, R2, R3, R4");
+	Rebirth_NewBadges(4, 12, text, sizeof(text));
+	AssertStrEq("badges on the way to twelve", text, "R5, R10");
+	Rebirth_NewBadges(5, 9, text, sizeof(text));
+	AssertStrEq("no badge", text, "");
 }
 
 void Test_MultiKill()

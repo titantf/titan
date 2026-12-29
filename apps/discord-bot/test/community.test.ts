@@ -54,6 +54,63 @@ describe("communityConfig", () => {
 	});
 });
 
+describe("who joins the server", () => {
+	const BACKEND = {
+		baseUrl: "https://hype.example.com",
+		token: "x".repeat(40),
+	};
+	function joinSetup(roles: boolean, status = 200) {
+		const sent: { body: unknown; path: string }[] = [];
+		const logs: string[] = [];
+		const community = createCommunity(
+			{ activity: false, guildId: GUILD, roles },
+			{
+				backend: BACKEND,
+				botToken: BOT_TOKEN,
+				fetch: (input, init) => {
+					sent.push({
+						body: JSON.parse(String(init?.body)),
+						path: new URL(input).pathname,
+					});
+					return Promise.resolve(Response.json({ enabled: true }, { status }));
+				},
+				log: (line) => logs.push(line),
+			}
+		);
+		return { join: community.onJoin, logs, sent };
+	}
+	const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+	test("is passed on once, bots, other servers and other events are not", async () => {
+		const { join, logs, sent } = joinSetup(true);
+		join("GUILD_MEMBER_ADD", { guild_id: GUILD, user: { id: user(1) } });
+		join("GUILD_MEMBER_ADD", {
+			guild_id: GUILD,
+			user: { bot: true, id: user(2) },
+		});
+		join("GUILD_MEMBER_ADD", { guild_id: user(9), user: { id: user(3) } });
+		join("GUILD_MEMBER_REMOVE", { guild_id: GUILD, user: { id: user(4) } });
+		join("GUILD_MEMBER_ADD", null);
+		await settled();
+		expect(sent).toEqual([
+			{ body: { discordId: user(1) }, path: "/api/discord/bot/roles/joined" },
+		]);
+		expect(logs).toEqual([]);
+	});
+
+	test("changes nothing with the roles off, and a failure names no member", async () => {
+		const off = joinSetup(false);
+		off.join("GUILD_MEMBER_ADD", { guild_id: GUILD, user: { id: user(1) } });
+		const down = joinSetup(true, 503);
+		down.join("GUILD_MEMBER_ADD", { guild_id: GUILD, user: { id: user(1) } });
+		await settled();
+		expect(off.sent).toEqual([]);
+		expect(down.logs).toEqual([
+			"presence: roles: a join was not passed on: backend answered 503",
+		]);
+	});
+});
+
 interface RoleSetup {
 	due: unknown;
 	/** Managed and other roles each member has in the fake server. */

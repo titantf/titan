@@ -1,15 +1,20 @@
 // Tests of the pure parts of titan-supply: how often supplies come
-// (titan-supply/rate_pure.sp, #381) and the searchable containers
-// (titan-supply/containers_pure.sp, #339, #179).
+// (titan-supply/rate_pure.sp, #381), the searchable containers
+// (titan-supply/containers_pure.sp, #339, #179), which glows need an aim trace
+// (titan-supply/outline_pure.sp) and where a player goes that a supply spawned
+// on (titan-supply/unstick_pure.sp, #4796).
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
 #include <titan/common/number>
+#include <titan/common/format>
 
 #include "harness.sp"
 #include "../titan-supply/rate_pure.sp"
 #include "../titan-supply/containers_pure.sp"
+#include "../titan-supply/outline_pure.sp"
+#include "../titan-supply/unstick_pure.sp"
 
 public Plugin myinfo =
 {
@@ -28,6 +33,8 @@ public void OnPluginStart()
 	Tests_Run("Rate_Advance", Test_Advance);
 	Tests_Run("Container_Comes", Test_ContainerComes);
 	Tests_Run("Container_FindText", Test_FindText);
+	Tests_Run("Outline_InReach", Test_OutlineInReach);
+	Tests_Run("Unstick_Move", Test_UnstickMove);
 	Tests_End();
 }
 
@@ -88,16 +95,53 @@ void Test_ContainerComes()
 void Test_FindText()
 {
 	char text[96];
-	Container_FindText(3, 0, 0, text, sizeof(text));
+	Container_FindText(3, 0, 0, 0, text, sizeof(text));
 	AssertStrEq("gems", text, "3 gems");
-	Container_FindText(1, 0, 0, text, sizeof(text));
+	Container_FindText(1, 0, 0, 0, text, sizeof(text));
 	AssertStrEq("one gem", text, "1 gem");
-	Container_FindText(0, 1, 0, text, sizeof(text));
+	Container_FindText(0, 90, 0, 0, text, sizeof(text));
+	AssertStrEq("three gems turned into credits", text, "$0.90");
+	Container_FindText(0, 0, 1, 0, text, sizeof(text));
 	AssertStrEq("a lucky coin", text, "1 lucky coin");
-	Container_FindText(0, 0, 1250, text, sizeof(text));
+	Container_FindText(0, 0, 0, 1250, text, sizeof(text));
 	AssertStrEq("XP", text, "1,250 XP");
-	Container_FindText(2, 2, 100, text, sizeof(text));
+	Container_FindText(2, 0, 2, 100, text, sizeof(text));
 	AssertStrEq("all of them", text, "2 gems, 2 lucky coins, 100 XP");
-	Container_FindText(0, 0, 0, text, sizeof(text));
+	Container_FindText(0, 0, 0, 0, text, sizeof(text));
 	AssertStrEq("nothing", text, "");
+}
+
+/** A player with the eyes 64 units over the floor and a prop `away` units from them. 2.5 and 15.0 are the loot distances of globals.sp. */
+static bool InReach(float away, float height, float distance)
+{
+	float eye[3], pos[3];
+	eye[2] = 64.0;
+	pos[0] = away;
+	pos[2] = height;
+	return Outline_InReach(eye, pos, distance);
+}
+
+void Test_OutlineInReach()
+{
+	AssertTrue("an oddity at the feet", InReach(30.0, 0.0, 2.5));
+	AssertTrue("an oddity at the loot distance", InReach(125.0, 0.0, 2.5));
+	AssertFalse("an oddity across the map", InReach(1000.0, 0.0, 2.5));
+	AssertTrue("a supply drop at its aim distance", InReach(750.0, 0.0, 15.0));
+	AssertTrue("the top of the Christmas tree, its foot 387 lower", InReach(750.0, 64.0 - 387.0, 15.0));
+	AssertFalse("a supply drop farther than its glow is seen", InReach(1501.0, 0.0, 15.0));
+}
+
+void Test_UnstickMove()
+{
+	float move[3];
+	Unstick_Move(0, move);
+	AssertTrue("the first try is one step to +Y", FloatAbs(move[0]) < 0.01 && FloatAbs(move[1] - UNSTICK_STEP) < 0.01);
+	Unstick_Move(4, move);
+	AssertTrue("the other side comes before a second step", FloatAbs(move[1] + UNSTICK_STEP) < 0.01);
+	Unstick_Move(UNSTICK_WAYS - 1, move);
+	AssertTrue("up is the last way of a step", move[0] == 0.0 && move[1] == 0.0 && move[2] == UNSTICK_STEP);
+	Unstick_Move(UNSTICK_WAYS, move);
+	AssertTrue("then two steps to +Y", FloatAbs(move[1] - 2.0 * UNSTICK_STEP) < 0.01);
+	Unstick_Move(UNSTICK_TRIES - 1, move);
+	AssertTrue("the last try is as far as it goes", move[2] == UNSTICK_STEP * float(UNSTICK_STEPS));
 }

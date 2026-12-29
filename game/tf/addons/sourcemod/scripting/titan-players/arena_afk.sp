@@ -1,7 +1,8 @@
 // titan-players: AFK players sit out arena modes (#1210). On Slender Fortress,
 // VS Saxton Hale / Freak Fortress, Deathrun, Dodgeball, Prop Hunt and The Hidden
-// (#3844: it picks the Hidden from RED and BLU) a player marked AFK (idle
-// system or !afk) moves to spectator. The mode plugins only spawn, queue and
+// (#3844: it picks the Hidden from RED and BLU), and on the arena maps of Class
+// Wars, Minigames and MW2, a player marked AFK (idle system or !afk) moves to
+// spectator. The mode plugins only spawn, queue and
 // count players on RED/BLU (SF2 IsClientParticipating and its queue, the
 // FF2/VSH boss queue, the Deathrun activator pick, Dodgeball and
 // arena last-player checks), so an AFK player no longer spawns, can't be
@@ -17,12 +18,15 @@
 // next to the new one, and could not join a team (#3268).
 // Who got out of a Slender Fortress round has won it only while they are on the
 // team, so they stay as a ghost until the round is over (#3469).
+// A prop in Prop Hunt hides by standing still, so a living one stays until the round
+// is over; who is still AFK when the next one starts sits out then.
 
 native int FF2_GetBossIndex(int client);
 native int FF2R_CreateBoss(int client); // without a config it removes the boss
 
 /** After the round's end, when everybody has their XP for it. */
 #define ARENA_AFK_ROUND_OVER 1.0
+#define ARENA_AFK_GAMETYPE 4 // m_nGameType: TF_GAMETYPE_ARENA
 
 static bool g_bArenaBenched[MAXPLAYERS + 1];
 static bool g_bArenaAnnounced;
@@ -55,7 +59,13 @@ void ArenaAfk_OnClientReset(int client)
 /** Arena-style modes: no late spawns, one boss or activator, last-player rules. */
 static bool ArenaAfk_IsArena()
 {
-	return !Players_IsNormalMode() || Players_ServerTypeContains("Dodgeball") || Players_ServerTypeContains("The Hidden");
+	if (!Players_IsNormalMode() || Players_ServerTypeContains("Dodgeball") || Players_ServerTypeContains("The Hidden"))
+	{
+		return true;
+	}
+	char mode[64];
+	ArenaAfk_Mode(mode, sizeof(mode));
+	return ArenaAfk_OneLife(GameRules_GetProp("m_nGameType") == ARENA_AFK_GAMETYPE, mode);
 }
 
 static void ArenaAfk_Mode(char[] mode, int maxlen)
@@ -75,6 +85,12 @@ static bool ArenaAfk_GotOut(int client)
 	return TitanSlender_RoundRuns(TitanSlender_Round()) && SF2_DidClientEscape(client);
 }
 
+/** A living prop in Prop Hunt: to stand still is how they hide, and the round has a time limit. */
+static bool ArenaAfk_Hides(int client)
+{
+	return IsPlayerAlive(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red) && Players_ServerTypeContains("Prop Hunt");
+}
+
 /** Called by Idle_SetAway once the player is AFK. */
 void ArenaAfk_OnAway(int client)
 {
@@ -90,6 +106,11 @@ void ArenaAfk_OnAway(int client)
 	if (ArenaAfk_GotOut(client))
 	{
 		LogMessage("titan-players: arena AFK stays %L: got out, sits out when the round is over (#3469)", client);
+		return;
+	}
+	if (ArenaAfk_Hides(client))
+	{
+		LogMessage("titan-players: arena AFK stays %L: a living prop, sits out from the next round", client);
 		return;
 	}
 	ArenaAfk_Bench(client, "went AFK");

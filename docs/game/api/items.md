@@ -292,7 +292,7 @@ Result:
 
 ### `items.head.keep`
 
-A player walked over the head that a destroyed MvM robot or a beaten Freak Fortress boss left on the ground (titan-mvm): add it to their Titan inventory as a real copy. The definition is the StoreItem of `weaponKey` `head:<size>:<classType>`, `head:buster` or `head:ff2:<boss>` (type `Robot Head`, created on first keep), and the found-items inbox shows the copy once. A boss without a head is refused with `ITEM_NOT_FOUND`, a boss head over the daily limit with `DAILY_LIMIT`. Returns the new inventory row and the name and rarity for the chat line.
+A player walked over the head that a destroyed MvM robot, a beaten Freak Fortress boss or a stunned Slender Fortress boss left on the ground, or got away from a Slender Fortress boss and took its head (titan-mvm): add it to their Titan inventory as a real copy. The definition is the StoreItem of `weaponKey` `head:<size>:<classType>`, `head:buster`, `head:ff2:<boss>` or `head:sf:<boss>` (type `Robot Head`, created on first keep), and the found-items inbox shows the copy once. A boss without a head is refused with `ITEM_NOT_FOUND`, a boss head over the daily limit with `DAILY_LIMIT`. Returns the new inventory row and the name and rarity for the chat line.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -307,7 +307,7 @@ Payload:
     "boss": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 32
+      "maxLength": 48
     },
     "classType": {
       "type": "integer",
@@ -321,7 +321,8 @@ Payload:
         "giant",
         "boss",
         "buster",
-        "ff2"
+        "ff2",
+        "sf"
       ]
     }
   },

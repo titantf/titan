@@ -247,6 +247,7 @@ describe("POST /hub/contracts/:id/take", () => {
 		const hub = await hubOf(await send("GET", "/hub", me.userId));
 		expect(card(hub.contracts, String(job.contractId))).toMatchObject({
 			lockedReason: "Needs level 50. You are level 1.",
+			lockNeeds: [{ by: "level", have: 1, need: 50 }],
 			status: "locked",
 		});
 		const res = await take(job.contractId, me.userId);
@@ -286,6 +287,7 @@ describe("POST /hub/contracts/:id/take", () => {
 		);
 		expect(locked?.status).toBe("locked");
 		expect(locked?.lockedReason).toStartWith("Finish 10 ");
+		expect(locked?.lockNeeds).toContainEqual({ by: "job", have: 0, need: 10 });
 		const refused = await take(rankS.contractId, me.userId);
 		expect(refused.status).toBe(409);
 		expect(await errorOf(refused)).toEqual({
@@ -299,6 +301,7 @@ describe("POST /hub/contracts/:id/take", () => {
 			String(rankS.contractId)
 		);
 		expect(open).toMatchObject({ lockedReason: null, status: "offered" });
+		expect(open?.lockNeeds).toBeUndefined();
 		const res = await take(rankS.contractId, me.userId);
 		expect(res.status).toBe(200);
 		const body = HubTakeResultSchema.parse(await res.json());

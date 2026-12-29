@@ -29,6 +29,7 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
 import { staffActorOf } from "../../lib/staff-audit";
+import { successLimit } from "../../lib/success-limit";
 import { approveEmote, rejectEmote } from "../../services/chat/emote-approval";
 import {
 	createEmote,
@@ -97,7 +98,7 @@ export const emoteRoutes = new Hono<AppEnv>()
 			tags,
 		}),
 		requireUser,
-		rateLimit({ key: "chat.emote.create", max: 10, windowMs: 3_600_000 }),
+		successLimit({ key: "chat.emote.create", max: 10, windowMs: 3_600_000 }),
 		idempotent(),
 		validate("json", createEmoteBodySchema),
 		async (c) => {

@@ -254,6 +254,9 @@ void Test_IsBlocked()
 	AssertTrue("every Hangout map, not only trade_", SideQuest_IsBlocked("trade_,hangout", "Hangout|hangout", "mre_highschool_a8d2"));
 	AssertTrue("every Boss Fight map", SideQuest_IsBlocked("hangout,boss fight,minigame", "Boss Fight|boss-fight", "boss_jevil_v5"));
 	AssertTrue("every Minigames map, not only arena_", SideQuest_IsBlocked("arena_,boss fight,minigame", "Minigames|minigames", "cp_hexagone"));
+	AssertTrue("Gun Game", SideQuest_IsBlocked("minigame,gun game,bowling", "Gun Game|gun-game", "gg_x"));
+	AssertTrue("The Hidden", SideQuest_IsBlocked("smash,the hidden,the hunted", "The Hidden|the-hidden", "hidden_x"));
+	AssertFalse("MvM is on none of them", SideQuest_IsBlocked("gun game,bowling,smash,the hidden,the hunted", "MvM|MvM", "mvm_rottenburg"));
 	AssertFalse("normal server", SideQuest_IsBlocked(list, "MvM|MvM", "mvm_rottenburg"));
 	AssertFalse("empty list", SideQuest_IsBlocked("", "Deathrun", "dr_x"));
 }

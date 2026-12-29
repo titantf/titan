@@ -13,15 +13,21 @@ import { CurrencyAmount } from "@/components/currency-amount";
 import {
 	Avatar,
 	ItemThumb,
+	LoadMore,
 	Refresh,
 	SectionTitle,
 	StateView,
 } from "@/components/ui";
 import { rollback, snapshot } from "@/hooks/optimistic";
-import { useApi } from "@/hooks/use-api";
+import { useApi, useInfiniteApi, usePullToRefresh } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useMe } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
+import {
+	type InfiniteData,
+	type ItemsPage,
+	mapInfiniteItems,
+} from "@/lib/cache";
 import { showAlert } from "@/lib/dialog";
 import {
 	formatCredits,
@@ -37,6 +43,26 @@ import { keys, paths } from "@/lib/query-keys";
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
 
+/** The item, and its sellers page by page: one item can have many. */
+function useItemListings(ref: string | undefined) {
+	// One listing is enough here: this read is for the item itself.
+	const page = useApi<ItemListings>(ref ? paths.itemListings(ref) : null, {
+		limit: 1,
+	});
+	const sellers = useInfiniteApi<Listing>(ref ? paths.itemSellers(ref) : null, {
+		limit: 50,
+	});
+	const pull = usePullToRefresh(page.refresh, sellers.refresh);
+	return {
+		error: page.error ?? sellers.error,
+		item: page.data?.item,
+		loading: page.loading || sellers.loading,
+		pull,
+		sellers,
+		stopped: page.data?.stopped,
+	};
+}
+
 function useBuyListing(ref: string) {
 	const queryClient = useQueryClient();
 	return useApiMutation<
@@ -46,6 +72,7 @@ function useBuyListing(ref: string) {
 	>({
 		invalidate: () => [
 			keys.itemListings(ref),
+			keys.itemSellers(ref),
 			keys.browse(),
 			keys.me(),
 			keys.inventory(),
@@ -53,16 +80,11 @@ function useBuyListing(ref: string) {
 		],
 		onError: (_error, _listing, saved) => rollback(queryClient, saved),
 		onMutate: async (listing) => {
-			const saved = await snapshot(queryClient, [keys.itemListings(ref)]);
-			queryClient.setQueriesData<ItemListings>(
-				{ queryKey: keys.itemListings(ref) },
+			const saved = await snapshot(queryClient, [keys.itemSellers(ref)]);
+			queryClient.setQueriesData<InfiniteData<ItemsPage<Listing>>>(
+				{ queryKey: keys.itemSellers(ref) },
 				(data) =>
-					data
-						? {
-								...data,
-								listings: data.listings.filter((l) => l.id !== listing.id),
-							}
-						: data
+					mapInfiniteItems(data, (l) => (l.id === listing.id ? null : l))
 			);
 			return saved;
 		},
@@ -116,14 +138,12 @@ export default function ItemListingsScreen() {
 	const wantItems = Number(forItems ?? 0);
 	const me = useMe();
 	const now = useNow();
-	const page = useApi<ItemListings>(ref ? paths.itemListings(ref) : null, {
-		limit: 50,
-	});
+	const { error, item, loading, pull, sellers, stopped } = useItemListings(ref);
 	const buy = useBuyListing(ref ?? "");
 	const balance = me.data?.balances.credits;
 
 	const confirmBuy = (listing: Listing) => {
-		const copy = listing.item ?? page.data?.item;
+		const copy = listing.item ?? item;
 		const name = copy ? copyName(copy) : "this item";
 		if (balance !== undefined && balance < listing.price) {
 			showAlert(
@@ -146,14 +166,12 @@ export default function ItemListingsScreen() {
 		);
 	};
 
-	const item = page.data?.item;
 	const canSignIn =
-		!(me.signedIn || me.sessionPending || page.data?.stopped) &&
-		(page.data?.listings.length ?? 0) > 0;
+		!(me.signedIn || me.sessionPending || stopped) && sellers.items.length > 0;
 	return (
 		<FlatList
 			className="flex-1 bg-background"
-			data={page.data?.listings ?? []}
+			data={sellers.items}
 			keyExtractor={(listing) => listing.id}
 			ListEmptyComponent={
 				<StateView
@@ -164,9 +182,16 @@ export default function ItemListingsScreen() {
 								? "Nobody sells this for credits"
 								: "No active listings",
 					}}
-					error={page.error}
-					loading={page.loading}
-					onRetry={page.refresh}
+					error={error}
+					loading={loading}
+					onRetry={pull.refresh}
+				/>
+			}
+			ListFooterComponent={
+				<LoadMore
+					hasMore={sellers.hasMore}
+					loading={sellers.fetchingMore}
+					onPress={sellers.loadMore}
 				/>
 			}
 			ListHeaderComponent={
@@ -196,10 +221,8 @@ export default function ItemListingsScreen() {
 							</Text>
 						) : null}
 						<SectionTitle>Listings · cheapest first</SectionTitle>
-						{page.data?.stopped ? (
-							<Text className="px-4 pb-2 text-muted text-sm">
-								{page.data.stopped}
-							</Text>
+						{stopped ? (
+							<Text className="px-4 pb-2 text-muted text-sm">{stopped}</Text>
 						) : null}
 						<ForItems count={wantItems} itemId={item.id} />
 						{canSignIn ? (
@@ -216,8 +239,10 @@ export default function ItemListingsScreen() {
 					</View>
 				) : null
 			}
+			onEndReached={sellers.loadMore}
+			onEndReachedThreshold={0.5}
 			refreshControl={
-				<Refresh onRefresh={page.refresh} refreshing={page.refreshing} />
+				<Refresh onRefresh={pull.refresh} refreshing={pull.refreshing} />
 			}
 			renderItem={({ item: listing }) => {
 				const own = listing.seller.userId === me.data?.user.id;

@@ -45,6 +45,13 @@ describe("a screenshot before it is sent", () => {
 		expect(pixelProblem(7680, 4320, limits)).toContain("too large");
 	});
 
+	test("an upright one is measured by its long side, as on the server", () => {
+		expect(pixelProblem(720, 1280, limits)).toBeNull();
+		expect(pixelProblem(1080, 1920, limits, "video")).toBeNull();
+		expect(pixelProblem(720, 1279, limits)).toContain("720 × 1279");
+		expect(pixelProblem(719, 1280, limits)).toContain("719 × 1280");
+	});
+
 	test("the rules say the limits the server gave", () => {
 		expect(
 			screenshotRules({ ...limits, minHeight: 1080, minWidth: 1920 })[0]

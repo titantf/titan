@@ -22,6 +22,10 @@ const ALERT_COLOR = 0xff_9d_00;
 const STALE_MS = 60 * 60_000;
 
 const ALERTS = {
+	"payout-no-end": {
+		text: "A player accepted the bot's offer a day ago or more, and Steam still shows no end of the trade. The bot gave no gems back, because the items may still arrive, and it keeps looking. Look at the trade on Steam. When it is stuck, take the withdrawal back and finish it by hand.",
+		title: "A sent withdrawal has no end",
+	},
 	"payout-reversed": {
 		text: "Steam took back a trade that had delivered a withdrawal. The bot paid no gems back and sends nothing again by itself. Look on Steam which items came back, then decide what the player gets.",
 		title: "A delivered withdrawal was reversed",
@@ -85,6 +89,26 @@ export async function alertPayouts(
 			payoutAlertMessage(alert),
 			{ staleAt: new Date(now.getTime() + STALE_MS) },
 			{ ...deps, now }
+		);
+	} catch (error) {
+		logEvent("warn", { action: "tradebot.payout-alert.not-sent" }, error);
+		return "failed";
+	}
+}
+
+/** Tells staff about one withdrawal, once ever. Never throws, as above. */
+export async function alertPayoutOnce(
+	alert: PayoutAlert,
+	orderId: string,
+	deps: PostDeps = {}
+): Promise<PostResult> {
+	try {
+		return await postToFeed(
+			"tickets",
+			`${alert}:${orderId}`,
+			payoutAlertMessage(alert),
+			{},
+			deps
 		);
 	} catch (error) {
 		logEvent("warn", { action: "tradebot.payout-alert.not-sent" }, error);

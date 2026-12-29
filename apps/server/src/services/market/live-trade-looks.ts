@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { InventoryItemModel, ITEM_COPY_FIELDS } from "@hype/db";
 
 import type { Session } from "./common";
+import { type AgreedRead, agreedOn, farMoreWorn } from "./trade-agreed";
 
 /** By inventory id. */
 export type Looks = Record<string, string>;
@@ -27,24 +28,68 @@ export const LOOK_FIELDS = Object.fromEntries(
 );
 
 /**
- * A field as it counts for the look. A worn pet (#1608) gets one XP and a
- * little hungrier every minute its owner plays, so its XP and its food are not
- * changes: Ready would never hold. Its name, litters and rest are changes.
+ * What changes by itself while its owner plays with the item on: Ready would
+ * never hold. A worn pet (#1608) gets one XP and a little hungrier every
+ * minute; its name, litters and rest are changes. The kills of a Strange copy
+ * and the wear of a kept weapon stand next to the look (`lookOf`), because
+ * there a loss can be a change (#4747).
  */
+const PLAYED: Partial<Record<string, readonly string[]>> = {
+	pet: ["food", "xp"],
+	strange: ["kills"],
+	weapon: ["durability"],
+};
+
+/** A field as it counts for the look. */
 function lookPart(field: string, value: unknown): unknown {
-	if (field !== "pet" || !value) {
+	const played = PLAYED[field];
+	if (!(played && value)) {
 		return value ?? null;
 	}
-	const { food: _food, xp: _xp, ...pet } = value as Record<string, unknown>;
-	return pet;
+	return Object.fromEntries(
+		Object.entries(value).filter(([key]) => !played.includes(key))
+	);
 }
 
-/** The look of a copy read with (at least) `LOOK_FIELDS`. */
-export const lookOf = (copy: Record<string, unknown>): string =>
-	createHash("sha256")
+/**
+ * The look of a copy read with (at least) `LOOK_FIELDS`: "<hash>.<kills>.<wear
+ * in percent>". Two looks are compared with `remembered`.
+ */
+export function lookOf(copy: Record<string, unknown>): string {
+	const hash = createHash("sha256")
 		.update(JSON.stringify(FIELDS.map((field) => lookPart(field, copy[field]))))
 		.digest("base64url")
 		.slice(0, 22);
+	const { kills, wearPercent } = agreedOn(copy as AgreedRead);
+	return `${hash}.${kills ?? 0}.${wearPercent ?? 0}`;
+}
+
+const partsOf = (look: string) => {
+	const [hash, kills = 0, wear = 0] = look.split(".");
+	return { hash, kills: Number(kills), wear: Number(wear) };
+};
+
+/**
+ * What the table remembers of an item that looked like `then` and looks like
+ * `now`, or null when its owner changed it. As in a trade offer
+ * (./trade-agreed.ts) new kills and a little wear are no change; kills moved
+ * away and a far more worn weapon are. The best of both is remembered: kills
+ * the other player saw cannot leave again unseen, and little wear adds up.
+ */
+export function remembered(then = "", now = ""): string | null {
+	if (then === now) {
+		return now;
+	}
+	const [old, seen] = [partsOf(then), partsOf(now)];
+	if (
+		old.hash !== seen.hash ||
+		seen.kills < old.kills ||
+		farMoreWorn(old.wear, seen.wear)
+	) {
+		return null;
+	}
+	return `${seen.hash}.${seen.kills}.${Math.max(old.wear, seen.wear)}`;
+}
 
 /** How these items look now. An item that does not exist is absent. */
 export async function loadLooks(

@@ -119,8 +119,21 @@ function SeedPouch({
 }) {
 	const title = useId();
 	const first = useRef<HTMLButtonElement>(null);
+	// Focus goes in on the first packet, once, and back to the button that
+	// opened the bag when the bag takes it away.
 	useEffect(() => {
+		const opener = document.activeElement;
 		first.current?.focus();
+		return () => {
+			if (
+				document.activeElement === document.body &&
+				opener instanceof HTMLElement
+			) {
+				opener.focus({ preventScroll: true });
+			}
+		};
+	}, []);
+	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
 			if (event.key === "Escape") {
 				onClose();

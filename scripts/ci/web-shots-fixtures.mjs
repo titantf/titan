@@ -1,7 +1,5 @@
-// Test data for the Web shots workflow (`SHOT_FIXTURES`, web-shots.mjs). The
-// page is the live site's; only the answers below are replaced, and only
-// inside the CI browser. The player is made up: no real name, account id,
-// session or inventory. Each set is a function, so every shot starts fresh. `reads` answers a GET path, given titan.tf's own signed-out
+// Test data for the Web shots workflow (`SHOT_FIXTURES`, web-shots.mjs). The page is the live site's; only the
+// answers below are replaced, and only inside the CI browser. The player is made up: no real name, account id, session or inventory. Each set is a function, so every shot starts fresh. `reads` answers a GET path, given titan.tf's own signed-out
 // answer and the query (URLSearchParams); `writes` answers a write, given the path match and the body sent.
 // A path that ends in "/*" stands for all under it, and `pages` changes the page's own HTML. Any other write is blocked.
 
@@ -19,7 +17,7 @@ import { CHEST_PULLS, chestOpen } from "./web-shots-chest.mjs";
 import { climbHat } from "./web-shots-climb.mjs";
 import { coinflipSettles } from "./web-shots-coinflip.mjs";
 import { consumables } from "./web-shots-consumables.mjs";
-import { contractsEmpty } from "./web-shots-contracts.mjs";
+import { contractSets } from "./web-shots-contracts.mjs";
 import { equipSets } from "./web-shots-equip.mjs";
 import { eventHost } from "./web-shots-event-host.mjs";
 import { petTripSets } from "./web-shots-expeditions.mjs";
@@ -50,6 +48,7 @@ import { postEdit } from "./web-shots-post-edit.mjs";
 import { presets, withPresets } from "./web-shots-presets.mjs";
 import { queueSets } from "./web-shots-queue.mjs";
 import { quick } from "./web-shots-quick.mjs";
+import { rebirth } from "./web-shots-rebirth.mjs";
 import { roleMarks } from "./web-shots-role-marks.mjs";
 import { roundMusic } from "./web-shots-round-music.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
@@ -394,7 +393,7 @@ export const FIXTURES = {
 	"coinflip-settles": coinflipSettles,
 	consumables: consumables(TEST_VIEWER),
 	"contract-item": contractItem,
-	"contracts-empty": contractsEmpty(TEST_VIEWER),
+	...contractSets(TEST_VIEWER),
 	...equipSets(TEST_VIEWER),
 	"event-host": eventHost,
 	"farm-defence": farmDefence(TEST_VIEWER),
@@ -433,6 +432,7 @@ export const FIXTURES = {
 	quick: quick(TEST_VIEWER, inventory),
 	"quick-full": quick(TEST_VIEWER, inventory, { full: true }),
 	"quick-none": quick(TEST_VIEWER, inventory, { full: true, waits: false }),
+	rebirth: rebirth(TEST_VIEWER),
 	"role-marks": roleMarks(TEST_VIEWER),
 	"round-music": roundMusic(TEST_VIEWER, inventory),
 	"safe-try": safeTry(TEST_VIEWER),

@@ -38,6 +38,9 @@ function useSavedChoice(
 	const [stored, setStored] = useStoredValue(STORED);
 	const saved = useQuery({
 		enabled: on && signedIn,
+		// Kept for the visit: without it Back would start from `initial`, the
+		// choice from before the player changed it here.
+		gcTime: Number.POSITIVE_INFINITY,
 		initialData: initial,
 		queryFn: () => api.get<FeedChoice>(PATH),
 		queryKey: SAVED_KEY,

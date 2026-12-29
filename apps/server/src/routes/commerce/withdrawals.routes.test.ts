@@ -103,5 +103,14 @@ describe("withdrawal requirements", () => {
 		expect(await ServerLogModel.countDocuments({ message: CHANGED_LOG })).toBe(
 			1
 		);
+		// A form that was open since before then sends only its own number (#5052).
+		const minPlayHours = WITHDRAWAL_DEFAULTS.minPlayHours + 1;
+		expect((await put(admin, { minPlayHours, reason: "later" })).status).toBe(
+			200
+		);
+		expect((await get(SETTINGS, admin)).body).toMatchObject({
+			...next,
+			minPlayHours,
+		});
 	});
 });

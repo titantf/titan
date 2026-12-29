@@ -110,6 +110,8 @@ describe("EggOdds", () => {
 		expect(html).toContain("0.31%");
 		expect(html).toContain("give no egg and keep their old chances.");
 		expect(html).toContain("2026");
+		// A long name takes a second line on a phone, it is not cut.
+		expect(html).toContain("min-w-0 break-words");
 	});
 });
 

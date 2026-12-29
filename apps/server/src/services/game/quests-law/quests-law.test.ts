@@ -24,6 +24,7 @@ import {
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
+import { stepsDuring, timesOf } from "../testing/steps";
 import {
 	activeQuests,
 	hold,
@@ -183,6 +184,42 @@ describe("quest counters", () => {
 		sim.flushCounters(A);
 		await sim.flush();
 		expect((await profileOf(A))?.gems).toBe(after?.gems);
+	});
+
+	test("the quests of one report are saved together, a finished one is paid once (#4611)", async () => {
+		const short = await quest({ points: 6, reward: 5 });
+		const long = await quest({ points: 100, reward: 5 });
+		const sim = await createSimServer(app);
+		await joined(sim, A);
+		await noDrop(A);
+		const a = await hold(A, short);
+		const b = await hold(A, long);
+		const before = await profileOf(A);
+
+		sim.counter(A, `quest:${a}`, 2);
+		sim.counter(A, `quest:${b}`, 3);
+		sim.flushCounters(A);
+		const steps = await stepsDuring(() => sim.flush());
+		expect(timesOf(steps, "quest_inventory.bulkWrite")).toBe(1);
+		expect(timesOf(steps, "quest_inventory.updateOne")).toBe(0);
+		expect((await PlayerQuestModel.findById(a).lean())?.progress).toBe(2);
+		expect((await PlayerQuestModel.findById(b).lean())?.progress).toBe(3);
+
+		sim.counter(A, `quest:${a}`, 9);
+		sim.counter(A, `quest:${b}`, 4);
+		sim.flushCounters(A);
+		await sim.flush({ duplicate: true });
+		expect(await PlayerQuestModel.findById(a).lean()).toMatchObject({
+			progress: 6,
+			status: 1,
+		});
+		expect(await PlayerQuestModel.findById(b).lean()).toMatchObject({
+			progress: 7,
+			status: 0,
+		});
+		const after = await profileOf(A);
+		expect((after?.gems ?? 0) - (before?.gems ?? 0)).toBe(100);
+		expect(after?.stats?.questsCompleted).toBe(1);
 	});
 
 	test("concurrent delivery of the completing batch rewards once", async () => {

@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { progressPercent } from "@/components/contracts/contract-math";
 import { logLine } from "@/components/guilds-hq/hq/log-line";
 import { activityFrom } from "@/components/guilds-hq/live/activity-from";
 import { guildVars } from "@/components/guilds-hq/parts";
@@ -134,10 +135,7 @@ export function ContractLine({ guild }: { guild: GuildSummary }) {
 			</p>
 		);
 	}
-	const done = Math.min(
-		100,
-		Math.round((contract.progress / Math.max(1, contract.goal)) * 100)
-	);
+	const done = progressPercent(contract.progress, contract.goal);
 	return (
 		<Link
 			className="-mx-2 mb-2 block rounded-xl px-2 py-1.5 hover:bg-background/70"

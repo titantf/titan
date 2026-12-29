@@ -3,6 +3,7 @@
 // time limit), the texts with the new number, what it pays, and which
 // challenges cannot become a job because their goal only counts in an event
 // or in a mode Titan does not run. ./theme-jobs.ts writes the jobs.
+import { namedModes } from "@hype/contracts/law-fit";
 import { contractWords } from "@hype/contracts/law-words";
 import type { LawFilter } from "@hype/game-contract";
 
@@ -133,7 +134,7 @@ export function whyNotAJob(code: string, filter: LawFilter): string | null {
 	if (!THEME_GOALS[code]) {
 		return `no job goal for "${code}"`;
 	}
-	const modes = filter.gamemodes?.any ?? [];
+	const modes = namedModes(filter.gamemodes?.any); // none for "*", every mode
 	if (modes.length > 0 && !modes.some((mode) => RUNNING_MODES.test(mode))) {
 		return `only counts in ${modes.join(", ")}`;
 	}

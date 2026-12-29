@@ -27,6 +27,7 @@ import {
 	TradeOfferModel,
 	UserModel,
 	VoteModel,
+	VoteResultModel,
 	WorkshopSubmissionModel,
 } from "@hype/db";
 
@@ -66,6 +67,7 @@ const MODELS = [
 	TradeOfferModel,
 	UserModel,
 	VoteModel,
+	VoteResultModel,
 	WorkshopSubmissionModel,
 ];
 

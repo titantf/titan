@@ -2,6 +2,7 @@
 import { HIRE_LIMITS, type HireOfferInput } from "@hype/contracts/hire";
 import { findBlockedWord } from "@hype/contracts/text-blocklist";
 import { HireOfferModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import { plainContractText } from "../player-contracts/text";
 import { hireError } from "./errors";
@@ -33,22 +34,32 @@ export async function saveOffer(
 		self: true,
 		session: ctx.session,
 	});
-	const offer = await HireOfferModel.findOneAndUpdate(
-		{ userId: me.userId },
-		{
-			$set: {
-				active: true,
-				kind: input.kind,
-				maxMinutes: input.maxMinutes,
-				minMinutes: input.minMinutes,
-				note: cleanNote(input.note ?? ""),
-				pricePerMinute: input.pricePerMinute,
-				steamId: me.steamId,
-			},
+	const terms = {
+		active: true,
+		kind: input.kind,
+		maxMinutes: input.maxMinutes,
+		minMinutes: input.minMinutes,
+		note: cleanNote(input.note ?? ""),
+		pricePerMinute: input.pricePerMinute,
+		steamId: me.steamId,
+	};
+	return await withTransaction(
+		async (session) => {
+			// The kind says who pays, so the other kind is a new offer with its own
+			// id: a player who still sees the old one cannot take this one by it.
+			await HireOfferModel.deleteOne(
+				{ kind: { $ne: input.kind }, userId: me.userId },
+				{ session }
+			);
+			const offer = await HireOfferModel.findOneAndUpdate(
+				{ userId: me.userId },
+				{ $set: terms },
+				{ returnDocument: "after", session, upsert: true }
+			).lean<OfferRow>();
+			return offer as OfferRow;
 		},
-		{ returnDocument: "after", session: ctx.session, upsert: true }
-	).lean<OfferRow>();
-	return offer as OfferRow;
+		{ session: ctx.session }
+	);
 }
 
 /** Take my offer down. Nothing happens when there is none. */

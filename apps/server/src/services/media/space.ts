@@ -12,7 +12,7 @@
 // post in the staff Discord channel where one is set up. It is armed again
 // when the pictures fall below REARM_AT, or the limit is raised.
 
-import { ADMIN_ROLE_PATTERN } from "@hype/auth";
+import { adminRoleQuery } from "@hype/auth";
 import { DomainError } from "@hype/contracts/errors";
 import { MEDIA_UPLOAD_ERROR_CODES as CODES } from "@hype/contracts/media-uploads";
 import {
@@ -122,7 +122,7 @@ async function tellAdmins(
 	session: ClientSession
 ): Promise<void> {
 	const admins = await UserModel.find(
-		{ role: { $regex: ADMIN_ROLE_PATTERN } },
+		{ role: adminRoleQuery() },
 		{ _id: 1 },
 		{ session }
 	)

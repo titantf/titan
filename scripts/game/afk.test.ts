@@ -66,6 +66,32 @@ describe("AFK rules in the plugins", () => {
 		);
 	});
 
+	test("what auto-upgrade buys for an AFK player does not bring them back", () => {
+		// Its buys reach OnClientCommandKeyValues like the player's own.
+		expect(read("titan-mvm/commands.sp")).toContain(
+			'if (!g_bUpOwn && strncmp(section, "MVM_", 4, false) == 0)\n\t{\n\t\tWaveAfk_Touch(client);'
+		);
+		expect(read("titan-mvm/autoupgrade-spend.sp")).toContain(
+			"UpLists_OwnCommand(true);"
+		);
+		// Our station menu sets the same flag, and there the player picks.
+		expect(read("titan-mvm/upgrade-menu.sp")).toContain(
+			"static void UpgradeMenu_Buy(int client, int index)\n{\n\tWaveAfk_Touch(client);"
+		);
+	});
+
+	test("!afk in the chat brings a player back, also when idlesystem did so first", () => {
+		const idle = read("titan-players/idle.sp");
+		expect(idle).toContain("g_flReturnedAt[client] = GetEngineTime();");
+		expect(idle).toContain("if (g_bIdle[client] || returned)");
+	});
+
+	test("clicks of a dead player and menu picks count on a team too", () => {
+		expect(read("titan-players/spec_afk.sp")).toContain(
+			"if (!Idle_IsAway(client) && SpecAfk_Holds(command))\n\t{\n\t\tIdle_Hold(client);"
+		);
+	});
+
 	test("kills and assists on an AFK human give no XP but still count in the stats", () => {
 		const progression = read("titan-economy/progression.sp");
 		const start = progression.indexOf("public Action Event_ProgressionDeath");

@@ -8,7 +8,7 @@ import { contractWords } from "@hype/contracts/law-words";
 import type { LawFilter } from "@hype/game-contract";
 
 import { withShowHours } from "../../challenges/newyear-hours";
-import { filterOf, type LawSource } from "./law";
+import { filterOf, filterOnce, type LawSource } from "./law";
 
 /**
  * A challenge: the note goes in its name, or in its description when the name
@@ -24,7 +24,7 @@ export function challengeLaw(
 		contractWords(challenge.description ?? ""),
 		module
 	);
-	const stored = filterOf(challenge);
+	const stored = filterOnce(challenge);
 	const named = botTask({
 		about: description,
 		filter: stored,

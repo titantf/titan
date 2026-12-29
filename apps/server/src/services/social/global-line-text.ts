@@ -40,22 +40,18 @@ const CODES_RE =
 	// biome-ignore lint/suspicious/noControlCharactersInRegex: the colour codes of TF2 chat
 	/(\u0007[0-9A-F]{6}|\u0008[0-9A-F]{8})/u;
 const TAG_RE = /\{#([0-9A-F]+)\}/gu;
-const SLASHES_RE = /\/{2,}/gu;
-
-/** Text that can neither end the command, start a comment nor hold a colour. */
-const safe = (text: string) => rconStrip(text).replace(SLASHES_RE, "/");
 
 const cut = (text: string, max: number) => [...text].slice(0, max).join("");
 
 const cleanName = (name: string, max = NAME_MAX) =>
-	cut(safe(plainText(name)).trim(), max).trim() || "Someone";
+	cut(rconStrip(plainText(name)).trim(), max).trim() || "Someone";
 
 /** A name as drawName wrote it, with {tags} for its colour codes. */
 const tagged = (drawn: string) =>
 	drawn
 		.split(CODES_RE)
 		.map((piece, index) =>
-			index % 2 === 1 ? `{#${piece.slice(1)}}` : safe(piece)
+			index % 2 === 1 ? `{#${piece.slice(1)}}` : rconStrip(piece)
 		)
 		.join("");
 
@@ -93,7 +89,7 @@ function write(parts: readonly LinePart[], looks: Looks, fit: Fit): string {
 	};
 	for (const part of parts) {
 		if (typeof part === "string") {
-			add(white, safe(part));
+			add(white, rconStrip(part));
 		} else if ("player" in part) {
 			const name = tagged(
 				drawName(lookOf(part.player, looks, fit.nameMax), fit.level)
@@ -105,7 +101,7 @@ function write(parts: readonly LinePart[], looks: Looks, fit: Fit): string {
 				colour = "";
 			}
 		} else {
-			add(`{#${part.hex}}`, cut(safe(part.text), ITEM_MAX));
+			add(`{#${part.hex}}`, cut(rconStrip(part.text), ITEM_MAX));
 		}
 	}
 	return line;
@@ -138,11 +134,11 @@ export function globalLineText(
 	const center = words(ITEMS_SHOWN)
 		.map((part) => {
 			if (typeof part === "string") {
-				return safe(part);
+				return rconStrip(part);
 			}
 			return "player" in part
 				? lookOf(part.player, looks, NAME_MAX).name
-				: safe(part.text);
+				: rconStrip(part.text);
 		})
 		.join("");
 	return { center, chat };

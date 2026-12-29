@@ -44,9 +44,11 @@ const html = (props: Partial<SubmitViewProps>) =>
 			checks={[]}
 			gems={10}
 			makerHref="/studio/missions?m=abc"
+			onChange={nothing}
 			onSend={nothing}
 			sending={false}
 			start={start(null)}
+			values={firstValues("Night Shift")}
 			{...props}
 		/>
 	);

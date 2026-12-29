@@ -6,8 +6,8 @@ infinite ammo crashed the MvM server that way). Every TF2 update can move the of
 
   gamedata-check.py SERVER_SRV_SO PATH... [--like DIR] [--quiet]
 
-  PATH         gamedata files, or folders with *.txt
-  --like DIR   of a folder PATH, only the files whose name is also in DIR (this repo's gamedata)
+  PATH         gamedata files, or folders with *.txt; of SourceMod's own folders in it, the files it reads for TF2
+  --like DIR   of a folder PATH, only the files whose name is also in DIR (this repo's gamedata), and SourceMod's own
   --quiet      print only problems
 
 Prints "WRONG file: key is OLD, must be NEW" for an offset and "STALE file: key ..." for a signature that
@@ -21,6 +21,8 @@ struct members (SKIP) are not in a vtable: they are counted, not checked.
 A patch writes bytes over the game's code at a fixed distance from the start of a function. When an update
 moves that code, the write cuts an instruction in two and the server crashes on it (issue 2618). PATCHES
 says which code belongs at each of those places, so a wrong place is WRONG too, with the right number.
+SourceMod's own files use short names (SOURCEMOD), and its updater is off on our servers, so nothing else sees that an
+update moved an offset that every plugin with a hook depends on.
 SEARCHES are patches that the plugin looks for itself and counts. When an update changes that code, the
 plugin runs without them: no crash, but nobody notices, so another number than expected is WRONG too.
 Tested by scripts/game/gamedata-check.test.ts. Stdlib only.
@@ -52,10 +54,29 @@ ALIAS = {
     "UpdateOnRemove": "CBaseEntity::UpdateOnRemove",
     "WeaponEquip": "CTFPlayer::Weapon_Equip",
 }
+# SourceMod's own folders: SDKHooks and SDKTools use these on players, entities and weapons. Their other
+# offsets are not in a vtable of the server library: counted, not checked.
+PLAYER_KEYS = """AcceptInput Activate Blocked CanBeAutobalanced CommitSuicide EndTouch Extinguish EyeAngles FireBullets
+GetMaxHealth GetVelocity GiveAmmo Ignite OnTakeDamage OnTakeDamage_Alive PostThink PreThink RemovePlayerItem SetOwnerEntity
+SetTransmit ShouldCollide Spawn StartTouch Teleport Think Touch TraceAttack Use VPhysicsUpdate Weapon_CanSwitchTo
+Weapon_CanUse Weapon_Drop Weapon_Equip Weapon_GetSlot Weapon_Switch""".split()
+SOURCEMOD_KEYS = {
+    **{key: f"CTFPlayer::{key}" for key in PLAYER_KEYS},
+    "GiveNamedItem": "CBasePlayer::GiveNamedItem",  # the short one, not TF2's own
+    "GroundEntChanged": "CTFPlayer::NetworkStateChanged_m_hGroundEntity",
+    "PlayerRunCmd": "CTFPlayer::PlayerRunCommand",
+    "Reload": "CTFWeaponBase::Reload",
+    "SetEntityModel": "CTFPlayer::SetModel",
+    "WeaponEquip": "CTFPlayer::Weapon_Equip",
+}
+SOURCEMOD = ("sdkhooks.games", "sdktools.games")
 # Functions with overloads -> the (mangled) arguments of the one the plugins call
 ARGUMENTS = {
     "CBaseObject::CanBeUpgraded": "P9CTFPlayer",
+    "CBasePlayer::GiveNamedItem": "PKci",
+    "CTFPlayer::CommitSuicide": "bb",
     "CTFPlayer::GiveNamedItem": "PKciPK13CEconItemViewb",
+    "CTFPlayer::NetworkStateChanged_m_hGroundEntity": "Pv",
     "CTFPlayer::RemoveAmmo": "ii",
     "CTFProjectile_SpellFireball::Explode": "PK10CGameTrace",
 }
@@ -301,9 +322,9 @@ def method(symbol):
     return "", ""
 
 
-def right_offsets(elf, key):
+def right_offsets(elf, key, names=ALIAS):
     """The slots this key can mean in this binary; empty when the class or the function is not there."""
-    function = ALIAS.get(key, key.partition("(")[0])
+    function = names.get(key, key.partition("(")[0])
     cls, _, name = function.rpartition("::")
     table = elf.vtable(f"{len(cls)}{cls}")
     if table is None:
@@ -335,14 +356,28 @@ def has_signature(elf, text):
     return re.search(pattern(text), elf.data, re.S) is not None
 
 
+def read_for_tf2(folder):
+    """The files of a SourceMod folder that its master file picks for TF2."""
+    with open(os.path.join(folder, "master.games.txt"), encoding="utf-8", errors="replace") as f:
+        root = parse(f.read())
+    for name, rules in (row for _, top in root if isinstance(top, list) for row in top):
+        if isinstance(rules, list) and (not rules or supports_tf2([("#supported", rules)])):
+            yield os.path.join(folder, name)
+
+
 def gamedata_files(paths, like):
+    """(path, its name in the report, the names of its keys)"""
     for path in paths:
         if not os.path.isdir(path):
-            yield path
+            yield path, os.path.basename(path), ALIAS
             continue
         for name in sorted(os.listdir(path)):
             if name.endswith(".txt") and (not like or os.path.isfile(os.path.join(like, name))):
-                yield os.path.join(path, name)
+                yield os.path.join(path, name), name, ALIAS
+        for folder in SOURCEMOD:
+            if os.path.isdir(os.path.join(path, folder)):
+                for file in read_for_tf2(os.path.join(path, folder)):
+                    yield file, f"{folder}/{os.path.basename(file)}", SOURCEMOD_KEYS
 
 
 def main():
@@ -356,18 +391,20 @@ def main():
     if not files:
         raise ValueError("no gamedata files")
     elf = Elf(args.binary)
-    engine = os.path.join(os.path.dirname(os.path.abspath(args.binary)), "engine_srv.so")
-    libraries = {"server": elf, "engine": Elf(engine) if os.path.isfile(engine) else None}
+    # tf/bin has the server library, bin next to tf the engine
+    here = os.path.dirname(os.path.abspath(args.binary))
+    engines = [os.path.join(here, *up, "engine_srv.so") for up in ((), ("..", "..", "bin"))]
+    engine = next(filter(os.path.isfile, engines), None)
+    libraries = {"server": elf, "engine": Elf(engine) if engine else None}
     right = wrong = skipped = stale = 0
-    for path in files:
-        file = os.path.basename(path)
+    for path, file, names in files:
         platform = "linux64" if elf.wide else "linux"
         offsets, signatures = read_gamedata(path, platform)
         for key, value in offsets.items():
-            if SKIP.search(key):
+            if SKIP.search(key) or (names is SOURCEMOD_KEYS and key not in names):
                 skipped += 1
                 continue
-            slots = right_offsets(elf, key)
+            slots = right_offsets(elf, key, names)
             if value in slots:
                 right += 1
                 continue

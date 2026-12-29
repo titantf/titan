@@ -19,7 +19,12 @@ import {
 } from "./access";
 import { syncEventPack } from "./campaign-dates";
 import { type FeeRefund, NO_REFUND, refundEventFee } from "./fee";
-import { dateInReview, datesOf, lastRemoved } from "./series-review";
+import {
+	dateInReview,
+	datesOf,
+	lastRemoved,
+	wasApproved,
+} from "./series-review";
 import type { ObjectIdT, Session } from "./types";
 
 const { ObjectId } = mongoose.Types;
@@ -116,11 +121,20 @@ function assertWaiting(event: LoadedEvent): void {
 	}
 }
 
-/** The gems given back for rejected dates: only when no date of the event is left. */
+/**
+ * The gems given back for rejected dates: only when no date of the event is
+ * left, and never once it was approved. An edit sends a public event back to
+ * review, and rejecting that edit does not make the event free. `approved` and
+ * `waited` say how the event stood before this rejection.
+ */
 async function refundRejected(
 	root: LoadedEvent,
+	{ approved, waited }: { approved: boolean; waited: boolean },
 	session: Session
 ): Promise<FeeRefund> {
+	if (approved || !waited) {
+		return NO_REFUND;
+	}
 	const left = await EventModel.exists({
 		...datesOf(root._id),
 		deleted: false,
@@ -216,6 +230,7 @@ export async function deleteEvent(
 			...filter,
 			pending: true,
 		}).session(session);
+		const approved = await wasApproved(root._id, session);
 		const res = await EventModel.updateMany(
 			filter,
 			{
@@ -239,7 +254,11 @@ export async function deleteEvent(
 				why,
 				{
 					modifiedCount: res.modifiedCount,
-					refunded: waited ? await refundRejected(root, session) : NO_REFUND,
+					refunded: await refundRejected(
+						root,
+						{ approved, waited: waited !== null },
+						session
+					),
 					waited: waited !== null,
 				},
 				session

@@ -4,7 +4,7 @@
 // `economy.tick`.
 //
 // The `playtime` counter prefix belongs to players-chat. Economy subscribes
-// through its `onPlaytime` listener (see ./index.ts), which runs inside the same
+// through its `onPlaytimeCount` (see ./index.ts), which runs inside the same
 // `counters.delta` transaction with the clamped seconds of the flush. All
 // connected seconds (`total`, AFK seconds included, #799) earn gems, lucky
 // coins and "Time Played" XP.
@@ -18,15 +18,17 @@
 // (`accrual.timeXpToday`, same day key as `econDay`). Fractional progress
 // carries over in `GamePlayerState.accrual` (gemSec, luckySec, xpSec). `afkXpSec` is the
 // leftover of the old AFK share (before #799): it folds into `xpSec` once.
-import { GamePlayerStateModel, GamePresenceModel } from "@hype/db";
+import { GamePlayerStateModel } from "@hype/db";
 import { LIMITS } from "@hype/game-contract";
 import { logEvent } from "../../../lib/request-log";
 import { isPlusActive } from "../../core/badges";
 import { seedXp } from "../../servers/auto-seed/rules";
 import { autoSeedXpRate } from "../../servers/auto-seed/xp";
 
+import type { PlayerAccrual } from "../core/player-state";
 import type { EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
+import type { PlaytimeCount, PlaytimePay } from "../players-chat/playtime";
 import {
 	gemsPerDrop,
 	luckyPerCoin,
@@ -38,33 +40,6 @@ import { ADS_FRESH_MS } from "./progress";
 
 /** One plugin tick (playtime is added every 10 s). */
 const WINDOW_SLACK_SECONDS = 10;
-
-export interface PlaytimeRewardSummary {
-	/** Extra XP of Auto seed on this flush (#1691), no boosts on top. */
-	autoSeedXp: number;
-	/** Seconds that earned rewards after the window and daily caps. */
-	creditedSeconds: number;
-	gems: number;
-	luckycoins: number;
-	/** Base milli-XP (before boosts) of the "Time Played" awards. */
-	timeMilliXpBase: number;
-	/** Base XP the daily time XP cap held back from this flush (#199). */
-	timeXpCapped: number;
-}
-
-interface Accrual {
-	adsSeenAt?: number;
-	afkXpSec?: number;
-	/** Auto seed XP granted on `econDay` (#1691). */
-	autoSeedXpToday?: number;
-	econDay?: string;
-	econSeconds?: number;
-	gemSec?: number;
-	luckySec?: number;
-	/** Base "Time Played" XP granted on `econDay` (#199). */
-	timeXpToday?: number;
-	xpSec?: number;
-}
 
 /** Base "Time Played" XP still grantable under the daily cap (never negative). */
 export const timeXpAllowed = (
@@ -85,7 +60,10 @@ export interface TimeXpToday {
 }
 
 /** Daily time XP cap state of an accrual on `now`'s UTC day. */
-export function timeXpOf(acc: Accrual | undefined, now: Date): TimeXpToday {
+export function timeXpOf(
+	acc: PlayerAccrual | undefined,
+	now: Date
+): TimeXpToday {
 	const cap = LIMITS.maxTimeXpPerDay;
 	const earned =
 		acc?.econDay === utcDayKey(now) ? Math.max(0, acc.timeXpToday ?? 0) : 0;
@@ -107,26 +85,22 @@ export async function timeXpToday(
 	const state = await GamePlayerStateModel.findOne(
 		{ steamId },
 		{ accrual: 1 }
-	).lean<{ accrual?: Accrual }>();
+	).lean<{ accrual?: PlayerAccrual }>();
 	return timeXpOf(state?.accrual, now);
 }
 
-async function verifiedWindowSeconds(
+/** The seconds of the report inside the session; 0 when the session is not known. */
+function verifiedWindowSeconds(
 	ctx: EventCtx,
-	window: { from: Date; to: Date }
-): Promise<number> {
-	if (!ctx.sessionId) {
+	window: PlaytimeCount["window"]
+): number {
+	if (!window.sessionStartedAt) {
 		return 0;
 	}
-	const presence = await GamePresenceModel.findOne(
-		{ installId: ctx.install.installId, sessionId: ctx.sessionId },
-		{ startedAt: 1 },
-		{ session: ctx.session }
-	).lean();
-	if (!presence) {
-		return 0;
-	}
-	const start = Math.max(window.from.getTime(), presence.startedAt.getTime());
+	const start = Math.max(
+		window.from.getTime(),
+		window.sessionStartedAt.getTime()
+	);
 	const end = Math.min(window.to.getTime(), ctx.occurredAt.getTime());
 	return Math.max(0, Math.floor((end - start) / 1000)) + WINDOW_SLACK_SECONDS;
 }
@@ -184,51 +158,78 @@ async function autoSeedXpOf(
 	return xp;
 }
 
+/** What one report earned, before any boost. */
+interface Earned {
+	adsSeenAt: number | undefined;
+	/** Extra XP of Auto seed (#1691), no boosts on top. */
+	autoSeedXp: number;
+	gemDrops: number;
+	luckyDrops: number;
+	/** Base "Time Played" XP, after the daily cap (#199). */
+	timeXp: number;
+}
+
+async function payPlaytime(ctx: EventCtx, earned: Earned): Promise<void> {
+	const { autoSeedXp, gemDrops, luckyDrops, timeXp } = earned;
+	const rewards: Reward[] = [];
+	if (gemDrops > 0) {
+		rewards.push({
+			amount: gemDrops * (await gemsOfOneDrop(ctx, earned.adsSeenAt)),
+			kind: "gems",
+		});
+	}
+	if (luckyDrops > 0) {
+		const local = localTime(ctx.occurredAt, ctx.server.region);
+		rewards.push({
+			amount: luckyDrops * luckyPerCoin(local),
+			kind: "luckycoins",
+		});
+	}
+	if (timeXp > 0) {
+		rewards.push({
+			baseMilliXp: timeXp * 1000,
+			kind: "xp",
+			reason: "timePlayed",
+		});
+	}
+	if (autoSeedXp > 0) {
+		rewards.push({
+			baseMilliXp: autoSeedXp * 1000,
+			kind: "xp",
+			reason: "autoSeed",
+		});
+	}
+	if (ctx.userId && rewards.length > 0) {
+		await ctx.rewards.grant(ctx.userId, rewards, { reason: "playtime" });
+	}
+}
+
 /**
  * Convert the team seconds of one `playtime:*` flush of the event's player
  * into gems, lucky coins and boosted "Time Played" XP (AFK seconds count in
- * full, #799).
+ * full, #799): count them in the player's state, and return what pays them.
  * Idempotent through the event id (it runs inside the `counters.delta`
  * transaction).
  */
 export async function applyPlaytimeRewards(
 	ctx: EventCtx,
-	input: number,
-	window: { from: Date; to: Date }
-): Promise<PlaytimeRewardSummary> {
-	const summary: PlaytimeRewardSummary = {
-		autoSeedXp: 0,
-		creditedSeconds: 0,
-		gems: 0,
-		luckycoins: 0,
-		timeMilliXpBase: 0,
-		timeXpCapped: 0,
-	};
-	const { steamId, userId } = ctx;
-	if (!(steamId && userId)) {
-		return summary;
+	{ state, total, window }: PlaytimeCount
+): Promise<PlaytimePay | undefined> {
+	const played = Math.max(0, Math.floor(total));
+	if (!(ctx.steamId && ctx.userId && played > 0)) {
+		return;
 	}
-	let seconds = Math.max(0, Math.floor(input));
-	if (seconds <= 0) {
-		return summary;
-	}
-	seconds = capSeconds(seconds, await verifiedWindowSeconds(ctx, window));
-
-	const state = await GamePlayerStateModel.findOne(
-		{ steamId },
-		{ accrual: 1 },
-		{ session: ctx.session }
-	).lean<{ accrual?: Accrual }>();
-	const acc = state?.accrual ?? {};
+	const seconds = capSeconds(played, verifiedWindowSeconds(ctx, window));
+	const { accrual: acc } = await state.load();
 	const day = utcDayKey(ctx.receivedAt);
-	const today: Accrual = acc.econDay === day ? acc : {};
+	const today: PlayerAccrual = acc.econDay === day ? acc : {};
 	const usedToday = today.econSeconds ?? 0;
 	const credited = capSeconds(
 		seconds,
 		LIMITS.maxPlaytimeSecondsPerDay - usedToday
 	);
 	if (credited <= 0) {
-		return summary;
+		return;
 	}
 
 	const gem = divide((acc.gemSec ?? 0) + credited, TIME_RATES.gemSeconds);
@@ -241,59 +242,26 @@ export async function applyPlaytimeRewards(
 	const earnedXp =
 		ctx.server.trust === "dev" ? 0 : xp.drops * TIME_RATES.timeXpBase;
 	const xpUsedToday = today.timeXpToday ?? 0;
-	const grantedXp = timeXpAllowed(earnedXp, xpUsedToday);
-	summary.timeXpCapped = earnedXp - grantedXp;
+	const timeXp = timeXpAllowed(earnedXp, xpUsedToday);
 	const seedUsedToday = today.autoSeedXpToday ?? 0;
-	summary.autoSeedXp = await autoSeedXpOf(ctx, grantedXp, seedUsedToday);
+	const autoSeedXp = await autoSeedXpOf(ctx, timeXp, seedUsedToday);
 
-	await GamePlayerStateModel.updateOne(
-		{ steamId },
-		{
-			$set: {
-				"accrual.autoSeedXpToday": seedUsedToday + summary.autoSeedXp,
-				"accrual.econDay": day,
-				"accrual.econSeconds": usedToday + credited,
-				"accrual.gemSec": gem.rest,
-				"accrual.luckySec": lucky.rest,
-				"accrual.timeXpToday": xpUsedToday + grantedXp,
-				"accrual.xpSec": xp.rest,
-				userId,
-			},
-			$setOnInsert: { steamId },
-			$unset: { "accrual.afkXpSec": "" },
-		},
-		{ session: ctx.session, upsert: true }
-	);
-
-	const local = localTime(ctx.occurredAt, ctx.server.region);
-	const rewards: Reward[] = [];
-	if (gem.drops > 0) {
-		summary.gems = gem.drops * (await gemsOfOneDrop(ctx, acc.adsSeenAt));
-		rewards.push({ amount: summary.gems, kind: "gems" });
-	}
-	if (lucky.drops > 0) {
-		summary.luckycoins = lucky.drops * luckyPerCoin(local);
-		rewards.push({ amount: summary.luckycoins, kind: "luckycoins" });
-	}
-	const timeMilli = grantedXp * 1000;
-	if (timeMilli > 0) {
-		summary.timeMilliXpBase = timeMilli;
-		rewards.push({
-			baseMilliXp: timeMilli,
-			kind: "xp",
-			reason: "timePlayed",
+	state.setAccrual({
+		autoSeedXpToday: seedUsedToday + autoSeedXp,
+		econDay: day,
+		econSeconds: usedToday + credited,
+		gemSec: gem.rest,
+		luckySec: lucky.rest,
+		timeXpToday: xpUsedToday + timeXp,
+		xpSec: xp.rest,
+	});
+	state.unsetAccrual("afkXpSec");
+	return () =>
+		payPlaytime(ctx, {
+			adsSeenAt: acc.adsSeenAt,
+			autoSeedXp,
+			gemDrops: gem.drops,
+			luckyDrops: lucky.drops,
+			timeXp,
 		});
-	}
-	if (summary.autoSeedXp > 0) {
-		rewards.push({
-			baseMilliXp: summary.autoSeedXp * 1000,
-			kind: "xp",
-			reason: "autoSeed",
-		});
-	}
-	if (rewards.length > 0) {
-		await ctx.rewards.grant(userId, rewards, { reason: "playtime" });
-	}
-	summary.creditedSeconds = credited;
-	return summary;
 }

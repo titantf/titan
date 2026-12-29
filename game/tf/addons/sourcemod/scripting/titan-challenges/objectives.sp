@@ -51,7 +51,10 @@ static void Objectives_String(int client, int index, int n, const char[] field, 
 	}
 }
 
-/** Read the `slot.objectives` objectives of a contract; sets its `ruled` and `local`. */
+/**
+ * Read the `slot.objectives` objectives of a contract; sets its `ruled` and
+ * `local`. The caller adds the slot to g_hSlots after this.
+ */
 void Objectives_Load(int client, ChallengeSlot slot)
 {
 	if (g_hObjectives[client] == null)
@@ -91,6 +94,7 @@ void Objectives_Load(int client, ChallengeSlot slot)
 			if (o.local)
 			{
 				o.filter = g_hFilters[client].PushArray(g_Scratch, sizeof(g_Scratch));
+				Codes_Add(g_hCodes[client], o.module, g_hSlots[client].Length);
 			}
 			delete filter;
 		}
@@ -235,8 +239,12 @@ bool Objectives_OnLaw(int client, ChallengeSlot slot, const char[] code, int amo
 	ChallengeObjective o;
 	for (int at = Objectives_Next(client, slot, -1, o); at != -1; at = Objectives_Next(client, slot, at, o))
 	{
+		if (!o.local || o.filter < 0 || !StrEqual(o.module, code))
+		{
+			continue;
+		}
 		int before = Objectives_Points(client, o);
-		if (!o.local || o.filter < 0 || before >= o.goal || !StrEqual(o.module, code))
+		if (before >= o.goal)
 		{
 			continue;
 		}

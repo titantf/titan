@@ -90,6 +90,7 @@ export { createGifWriter, type GifWriter } from "./gif";
 export { hexColorSchema } from "./hex-color";
 export { type Killstreaked, killstreakerParticles } from "./killstreaks";
 export { hasWebGL, loadStageKit, type StageKit } from "./kit";
+export { isLeaving, untilStaying } from "./leaving";
 export {
 	isLightId,
 	LIGHT_IDS,

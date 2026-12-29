@@ -6,22 +6,15 @@
 //
 // A list that counts from an index (./queries.ts) reads the few marked copies
 // first (`unusualStacks`) and leaves them out of the plain count by `_id`
-// (`withoutStacks`), as it does with presents (./present-view.ts). A pipeline
-// that reads its documents anyway groups by `UNUSUAL_KEY` and `SHINY_KEY`.
+// (`withoutStacks`), as it does with presents (./present-view.ts).
 import type { UnusualCopies } from "@hype/contracts/item-places";
 import type { ShinyFilter } from "@hype/contracts/shiny";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
-import { InventoryItemModel, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
+
+import { markedCopies } from "./marked-copies";
 
 type ObjectId = mongoose.Types.ObjectId;
-
-/** `$group` part next to the item: the copy's effect, null for a plain one. */
-export const UNUSUAL_KEY = {
-	$cond: [{ $gt: ["$unusual", 0] }, "$unusual", null],
-};
-
-/** `$group` part next to the item: whether the copy is Shiny (#313). */
-export const SHINY_KEY = { $eq: ["$shiny", true] };
 
 /** Filter part: the copies in the same stack as one with these marks. */
 export const sameStack = (
@@ -61,6 +54,14 @@ export interface UnusualStack extends StackMarks {
 	shiny: boolean;
 }
 
+interface StackedCopy {
+	_id: ObjectId;
+	favourite?: boolean | null;
+	itemId: ObjectId;
+	shiny?: boolean | null;
+	unusual?: number | null;
+}
+
 /**
  * The Unusual and Shiny copies of `match.userId` that `match` finds, one stack
  * per item, effect and Shiny mark. A present (#1351) is in none of them, its marks would tell what
@@ -75,21 +76,12 @@ export async function unusualStacks(
 		...match,
 		"wrap.by": { $in: owns ? [null, match.userId] : [null] },
 	};
-	// Each half has a small index of its own, so the `$or` stays the outer one.
-	const filter: Record<string, unknown> = {
-		$or: [
-			{ ...open, unusual: { $gt: 0 } },
-			{ ...open, shiny: true },
-		],
-	};
-	const copies = await InventoryItemModel.find(filter, {
+	const copies = await markedCopies<StackedCopy>(open, ["unusual", "shiny"], {
 		favourite: 1,
 		itemId: 1,
 		shiny: 1,
 		unusual: 1,
-	})
-		.sort({ _id: 1 })
-		.lean();
+	});
 	const stacks = new Map<string, UnusualStack>();
 	for (const copy of copies) {
 		const effect = unusualView(copy.unusual)?.id ?? null;

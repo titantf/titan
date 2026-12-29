@@ -95,11 +95,13 @@ export const ledBy = (party: PartyRow, { steamId, userId }: PartyPlayer) => ({
 
 /**
  * The party without a member and the invites they sent; null when nobody is
- * left.
+ * left. After its leader the longest standing member leads who `isHere`: one
+ * who is away can start nothing.
  */
 export function withoutMember(
 	party: PartyRow,
-	userId: ObjectId
+	userId: ObjectId,
+	isHere: (member: Member) => boolean = () => true
 ): PartyRow | null {
 	const members = without(party.members, userId);
 	const [longest] = members;
@@ -111,7 +113,9 @@ export function withoutMember(
 		invites: party.invites.filter((one) => !same(one.byId, userId)),
 		members,
 	};
-	return leads(party, userId) ? ledBy(next, longest) : next;
+	return leads(party, userId)
+		? ledBy(next, members.find(isHere) ?? longest)
+		: next;
 }
 
 /** Who has been silent too long is out, old invites and questions too. */
@@ -127,7 +131,11 @@ export function pruned(
 	};
 	for (const member of party.members) {
 		if (next && isGone(member, playing, now)) {
-			next = withoutMember(next, member.userId);
+			next = withoutMember(
+				next,
+				member.userId,
+				(one) => !isAway(one, playing, now)
+			);
 		}
 	}
 	return next;

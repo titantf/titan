@@ -147,9 +147,21 @@ async function matchOf(
 const sortOf = ({ mission, sort }: RunsWanted): MissionRunSort =>
 	sort && (sort !== "fastest" || mission) ? sort : "newest";
 
+/**
+ * Ranked runs, then the ones without a rank or from before the rules, then the
+ * ones that do not count.
+ */
+const STANDING = {
+	$cond: [
+		{ $eq: [{ $type: "$invalid" }, "string"] },
+		2,
+		{ $cond: [{ $eq: ["$unranked", ""] }, 0, 1] },
+	],
+};
+
 const ORDERS: Record<MissionRunSort, Record<string, 1 | -1>> = {
-	// One that does not count is no faster than one that does.
-	fastest: { invalid: 1, time: 1, completedAt: 1 },
+	// One that started late has only a part of the time: it beats no record.
+	fastest: { standing: 1, time: 1, completedAt: 1 },
 	newest: { completedAt: -1 },
 	stars: { invalid: 1, stars: -1, completedAt: -1 },
 };
@@ -170,6 +182,7 @@ async function gamesOn(
 	}>([
 		// -1: nobody saved its time.
 		{ $match: sort === "fastest" ? { ...match, time: { $gt: 0 } } : match },
+		...(sort === "fastest" ? [{ $set: { standing: STANDING } }] : []),
 		{ $sort: order },
 		{
 			$group: {

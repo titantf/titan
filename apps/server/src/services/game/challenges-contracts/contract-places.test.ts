@@ -16,6 +16,7 @@ import {
 } from "@hype/db";
 import { ContractsSectionSchema } from "@hype/game-contract";
 
+import { stepsDuring } from "../testing/steps";
 import {
 	A,
 	counters,
@@ -182,6 +183,45 @@ describe("contract places", () => {
 		const after = await section();
 		expect(after.list.map((c) => c.tasks[0]?.progress)).toEqual([2, 2, 2]);
 		expect(after.active?.tasks[0]?.progress).toBe(2);
+	});
+
+	test("three contracts in one batch take no more steps than one (#4611)", async () => {
+		await join(A);
+		await acceptAll(await seedContracts(3));
+		const { list } = await section();
+		const count = (runs: typeof list) => {
+			counters(A, Object.fromEntries(runs.map((c) => [killKey(c), 1])));
+			return stepsDuring(() => suite.sim.flush());
+		};
+		await count(list.slice(0, 1));
+		const one = await count(list.slice(0, 1));
+		const three = await count(list);
+		expect(one.length).toBeGreaterThan(0);
+		expect(three.length).toBe(one.length);
+		expect((await section()).list.map((c) => c.tasks[0]?.progress)).toEqual([
+			3, 1, 1,
+		]);
+	});
+
+	test("in one batch each contract counts only its own task, and one is done (#4611)", async () => {
+		await join(A);
+		await acceptAll(await seedContracts(3));
+		const { list } = await section();
+		const [first, second, third] = list;
+		const mixed = `contract:${second?.runId}:${third?.tasks[0]?.id}`;
+		const id = counters(A, {
+			[killKey(first)]: 5,
+			[killKey(second)]: 2,
+			[mixed]: 3,
+		});
+		const { ignored } = resultOf<{ ignored: string[] }>(await result(id));
+		expect(ignored).toEqual([mixed]);
+		const after = await section();
+		expect(after.list.map((c) => [c.status, c.tasks[0]?.progress])).toEqual([
+			["complete", 5],
+			["active", 2],
+			["active", 0],
+		]);
 	});
 
 	test("a finished contract frees its place and is paid once; the others go on", async () => {

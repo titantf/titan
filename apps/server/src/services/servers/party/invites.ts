@@ -187,7 +187,12 @@ export async function answerRequest(
 				"They are in another party now."
 			);
 		}
-		const next = await enter(party, guest, { leave: true, now }, session);
+		const next = await enter(
+			party,
+			guest,
+			{ leave: true, now, playing },
+			session
+		);
 		await tellAccepted(next, player, guest, session);
 		return next;
 	});

@@ -103,9 +103,11 @@ export async function loadoutOptions(
 	userId: string | ObjectId,
 	category: string
 ): Promise<LoadoutOption[]> {
-	const own = { userId: oid(userId), ...NOT_WRAPPED };
+	const owner = { userId: oid(userId) };
 	const defs = await StoreItemModel.find({
-		_id: { $in: await InventoryItemModel.distinct("itemId", own) },
+		// Presents too: without wrap an index answers this, with it MongoDB read
+		// every copy of the backpack. The copies below are the unwrapped ones.
+		_id: { $in: await InventoryItemModel.distinct("itemId", owner) },
 		// Only the level medals are worn on the character (#204).
 		...(category === MEDAL_ITEM_TYPE
 			? { function: { $regex: WORN_MEDAL_FUNCTION.source } }
@@ -116,7 +118,7 @@ export async function loadoutOptions(
 		defs.map((d) => [String(d._id), toItemDefView(d as StoreItemLike)])
 	);
 	const rows = await InventoryItemModel.find(
-		{ ...own, itemId: { $in: defs.map((d) => d._id) } },
+		{ ...owner, ...NOT_WRAPPED, itemId: { $in: defs.map((d) => d._id) } },
 		{ ...COPY_FIELDS, favourite: 1 }
 	)
 		.sort({ _id: 1 })

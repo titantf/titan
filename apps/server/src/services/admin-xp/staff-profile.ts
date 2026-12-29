@@ -50,6 +50,34 @@ export const STAFF_ACTION_SOURCES = ADMIN_XP_SOURCES.filter(
 	(s) => !passive.has(s)
 );
 
+/**
+ * The source an action counts under. An in-game silence is one action with two
+ * rows of the same `sourceId`, a mute and a gag: count by both and it is one.
+ */
+export const ACTION_SOURCE = {
+	$cond: [{ $eq: ["$source", "gag"] }, "mute", "$source"],
+};
+
+/**
+ * Stage: ledger rows of the whole team → one per action. An appeal has a row
+ * for each person who voted on it (`<appeal>:<voter>`).
+ */
+export const ONE_PER_ACTION = {
+	$group: {
+		_id: {
+			action: {
+				$replaceOne: {
+					find: { $concat: [":", { $toString: "$userId" }] },
+					input: "$sourceId",
+					replacement: "",
+				},
+			},
+			source: ACTION_SOURCE,
+		},
+		createdAt: { $min: "$createdAt" },
+	},
+};
+
 interface StaffUser {
 	_id: ObjectId;
 	name?: string | null;
@@ -148,7 +176,13 @@ async function actionCounts(userId: ObjectId, now: Date) {
 		},
 		{
 			$group: {
-				_id: { recent: { $gte: ["$createdAt", from] }, source: "$source" },
+				_id: { action: "$sourceId", source: ACTION_SOURCE },
+				createdAt: { $min: "$createdAt" },
+			},
+		},
+		{
+			$group: {
+				_id: { recent: { $gte: ["$createdAt", from] }, source: "$_id.source" },
 				n: { $sum: 1 },
 			},
 		},

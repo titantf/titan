@@ -153,9 +153,9 @@ void Fireworks_VictoryTick()
 		Format(what, sizeof(what), "%d min so far", since / 60);
 		Fireworks_LogNumbers(what);
 	}
-	if ((!s_bFwTest && !Victory_HasRedHuman()) || NYShow_On())
+	if ((!s_bFwTest && !Victory_HasHuman()) || NYShow_On())
 	{
-		return; // nobody on RED to see it, or the New Year show is on: wait
+		return; // nobody on the team to see it, or the New Year show is on: wait
 	}
 	Volley_Tick(NyShow_Victory, s_bFwSteady ? NyStage_Light : NY_StageAt(since, VICTORY_SECONDS));
 }

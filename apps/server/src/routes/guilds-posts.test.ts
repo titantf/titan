@@ -17,7 +17,14 @@ import {
 	type TestUser,
 } from "./guilds-test-kit";
 
-const { DELETED, GuildEventModel, PostModel, WITH_GUILD_ONLY } = db;
+const {
+	BlockModel,
+	DELETED,
+	GuildEventModel,
+	mongoose,
+	PostModel,
+	WITH_GUILD_ONLY,
+} = db;
 
 registerGuildTestDb();
 
@@ -152,6 +159,25 @@ describe("the list", () => {
 		expect(next.pinned).toBeNull();
 		expect(texts(next)).toEqual(["Post 1"]);
 		expect(next.nextCursor).toBeNull();
+	});
+
+	test("leaves out a player the reader blocked, pinned or not", async () => {
+		const { guild, member, officer, owner } = await crew();
+		const pinned = await write(guild.tag, member, "Pinned by the owner");
+		await write(guild.tag, member, "One more");
+		await write(guild.tag, officer, "By the officer");
+		expect((await pin(guild.tag, owner, pinned.id)).status).toBe(200);
+		await BlockModel.create({
+			blockedId: new mongoose.Types.ObjectId(member.id),
+			blockerId: new mongoose.Types.ObjectId(officer.id),
+		});
+		const mine = await list(guild.tag, officer);
+		expect(mine.pinned).toBeNull();
+		expect(texts(mine)).toEqual(["By the officer"]);
+		// The block is the officer's own: everyone else reads on.
+		const theirs = await list(guild.tag, owner);
+		expect(theirs.pinned?.id).toBe(pinned.id);
+		expect(texts(theirs)).toEqual(["By the officer", "One more"]);
 	});
 
 	test("each reader gets the rights of their rank", async () => {

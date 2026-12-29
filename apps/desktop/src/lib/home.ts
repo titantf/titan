@@ -24,6 +24,20 @@ export const onlyPlusSeats = (server: Server) =>
 	freeSeats(server) <= (server.state?.reserved ?? 0);
 
 /**
+ * What a row says about the seats (#4822). Players who are loading have a seat
+ * too. "open" also when the server gives no numbers.
+ */
+export function seatsLeft(server: Server): "full" | "open" | "plus" {
+	if (!server.state || server.state.slots <= 0) {
+		return "open";
+	}
+	if (freeSeats(server) <= 0) {
+		return "full";
+	}
+	return onlyPlusSeats(server) ? "plus" : "open";
+}
+
+/**
  * The servers of `shown` worth waiting for others on (#1922): empty or nearly
  * empty (fewer players than the map needs to get going), open to everybody,
  * and not the one being played on.

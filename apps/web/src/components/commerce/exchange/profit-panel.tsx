@@ -8,6 +8,7 @@ import Link from "next/link";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
+import { TAP_TALL } from "@/lib/tap-area";
 
 import { SAMPLE_PROFIT } from "./exchange-sample";
 import {
@@ -161,7 +162,7 @@ export function ProfitPanel() {
 				</h2>
 				{data?.from ? (
 					<Link
-						className="text-muted-foreground text-sm underline-offset-4 hover:underline"
+						className={`${TAP_TALL} text-muted-foreground text-sm underline-offset-4 hover:underline`}
 						href={
 							`/bank/history?from=${encodeURIComponent(data.from)}&to=${encodeURIComponent(data.to)}` as Route
 						}

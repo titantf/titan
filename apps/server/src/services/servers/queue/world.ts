@@ -6,7 +6,7 @@ import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 import { hasPlus } from "../../core/badges";
 import { buildHopList } from "../../game/server-admin/hop";
 import { challengePlaces, stillComing } from "../kept-seats";
-import { getServerViews } from "../live";
+import { getServerViews, type ServerView } from "../live";
 import { ownSteamIds } from "../live-state/read";
 import { loadLive } from "../live-state/store";
 import type { QueueServer } from "./rules";
@@ -39,13 +39,20 @@ export async function takesPlusSeat(
 	});
 }
 
-/** Every listed server that is up and has no password, by id. */
-export async function loadQueueServers(
-	now: Date
-): Promise<Map<string, QueueServer>> {
+/** The live state of every server, as `loadLive` reads it. */
+type Live = Awaited<ReturnType<typeof loadLive>>;
+
+/**
+ * Every listed server that is up and has no password, by id, with the views
+ * they came from. `loaded`: the live state, when the caller has it already.
+ */
+export async function loadQueueWorld(
+	now: Date,
+	loaded?: Live
+): Promise<{ servers: Map<string, QueueServer>; views: ServerView[] }> {
 	const [{ views }, live, places] = await Promise.all([
 		getServerViews(now.getTime(), false),
-		loadLive(),
+		loaded ?? loadLive(),
 		challengePlaces(now),
 	]);
 	const names = new Map(
@@ -78,5 +85,10 @@ export async function loadQueueServers(
 			plusOnly: state.players >= state.slots - (state.reserved ?? 0),
 		});
 	}
-	return servers;
+	return { servers, views };
 }
+
+/** Every listed server that is up and has no password, by id. */
+export const loadQueueServers = async (
+	now: Date
+): Promise<Map<string, QueueServer>> => (await loadQueueWorld(now)).servers;

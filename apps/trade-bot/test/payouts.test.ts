@@ -147,6 +147,44 @@ describe("sending a withdrawal", () => {
 		]);
 	});
 
+	test("an accepted trade without an end is reported once, and not while Steam holds it", async () => {
+		const { backend, only, sender, steam } = setup();
+		const row = backend.add();
+		const reports = () => backend.calls.filter((c) => c.startsWith("accepted"));
+		await sender.tick();
+		only().state = OfferState.InEscrow;
+		await sender.tick();
+		only().state = OfferState.Accepted;
+		steam.tradeStatus = TradeStatus.InEscrow;
+		await sender.tick();
+		expect(reports()).toEqual([]);
+
+		steam.tradeStatus = TradeStatus.Committed;
+		await sender.tick();
+		await sender.tick();
+		expect(reports()).toEqual(["accepted:open"]);
+		expect(row).toMatchObject({ accepted: true, state: "sent" });
+
+		steam.tradeStatus = TradeStatus.InEscrow;
+		await sender.tick();
+		await sender.tick();
+		expect(reports()).toEqual(["accepted:open", "accepted:held"]);
+		expect(row.accepted).toBe(false);
+	});
+
+	test("an accepted offer for which Steam shows no trade is reported too", async () => {
+		const { backend, only, sender, steam } = setup();
+		const row = backend.add();
+		await sender.tick();
+		only().state = OfferState.Accepted;
+		steam.exchangeError = new Error("no trade id yet");
+		await sender.tick();
+		expect(row).toMatchObject({ accepted: true, state: "sent" });
+		steam.exchangeError = null;
+		await sender.tick();
+		expect(row.state).toBe("done");
+	});
+
 	test("an offer that ends without a trade gives the gems back with the reason", async () => {
 		for (const [state, reason] of [
 			[OfferState.Declined, "DECLINED"],

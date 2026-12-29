@@ -43,7 +43,7 @@ import { ServerBoostPanel } from "./boosts/server-boost-panel";
 import { WantBlock } from "./interested/want-later";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { NowAndNext } from "./server-now-next";
-import { nobodyText, noWayIn } from "./server-status";
+import { nobodyText, noWayIn, plusNote } from "./server-status";
 import { LineChart } from "./sparkline-chart";
 import { chartTimeLabel } from "./sparkline-geometry";
 import { SponsorChip } from "./sponsor-chip";
@@ -82,6 +82,7 @@ function placeText(server: ServerView): string {
 
 function ServerFacts({ server }: { server: ServerView }) {
 	const s = server.state;
+	const kept = plusNote(server);
 	return (
 		<Card>
 			<CardContent>
@@ -105,9 +106,18 @@ function ServerFacts({ server }: { server: ServerView }) {
 					<Fact
 						label="Players"
 						value={
-							s
-								? `${s.players}${s.connecting ? ` (+${s.connecting})` : ""} / ${s.slots}`
-								: "-"
+							s ? (
+								<>
+									{`${s.players}${s.connecting ? ` (+${s.connecting})` : ""} / ${s.slots}`}
+									{kept ? (
+										<span className="block font-sans text-muted-foreground text-xs">
+											{kept}
+										</span>
+									) : null}
+								</>
+							) : (
+								"-"
+							)
 						}
 					/>
 					<Fact label="Bots" value={s?.bots ?? "-"} />

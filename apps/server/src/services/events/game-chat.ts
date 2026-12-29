@@ -7,8 +7,6 @@ import { stripGameMarkup } from "../game/players-chat/util";
 const NAMED_MAX = 2;
 /** Bytes the titles may take together: a chat line of TF2 ends at about 250. */
 const TITLES_BYTES = 120;
-/** `//` starts a comment in the game console and would end the line there. */
-const COMMENT_RE = /\/{2,}/g;
 
 function cut(text: string, bytes: number): string {
 	if (Buffer.byteLength(text) <= bytes) {
@@ -25,7 +23,7 @@ function cut(text: string, bytes: number): string {
 export function titleList(items: readonly { title: string }[]): string {
 	const named = items.slice(0, NAMED_MAX);
 	const names = named.map(({ title }) => {
-		const text = rconSafe(stripGameMarkup(title, 128)).replace(COMMENT_RE, "/");
+		const text = rconSafe(stripGameMarkup(title, 128));
 		return `{titanpink}${cut(text, Math.floor(TITLES_BYTES / named.length))}{titanwhite}`;
 	});
 	const more = items.length - named.length;

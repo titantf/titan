@@ -160,6 +160,7 @@ export const HOME_MESSAGES: readonly string[] = [
 	"{count} drips, tank full",
 	"{count} member helping",
 	"{count} members helping",
+	"{count} minute of play to go",
 	"{count} minutes of play to go",
 	"{count} of {max} members",
 	"{count} of {total} left",

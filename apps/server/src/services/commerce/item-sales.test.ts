@@ -2,7 +2,13 @@
 // the item, the tiles and in the "Best selling" order.
 import { describe, expect, test } from "bun:test";
 
-import { ItemSalesModel, mongoose, ShopPurchaseModel } from "@hype/db";
+import {
+	ItemSalesModel,
+	mongoose,
+	ShopPurchaseModel,
+	SupplyOrderModel,
+	type SupplyOrderStatusValue,
+} from "@hype/db";
 import { objectIdHexAt } from "@hype/db/testing";
 
 import { clearCache } from "../stats/cache";
@@ -96,6 +102,33 @@ describe("the sold counts", () => {
 		expect(week.items[0]?.soldThisWeek).toBe(12);
 		const total = await listCatalog({ ...page, order: 10 });
 		expect(total.items.map((item) => item.id)).toEqual([once, often]);
+	});
+
+	test("a supply order that was cancelled or refunded is no sale", async () => {
+		const itemId = await makeItem({ name: "Supply crate" });
+		const order = async (copies: number, status: SupplyOrderStatusValue) => {
+			const purchase = await bought(itemId, copies);
+			await SupplyOrderModel.create({
+				buyerId: purchase.userId,
+				currency: "credits",
+				deliverAt: new Date(),
+				offerId: new ObjectId(),
+				price: 500 * copies,
+				purchaseId: purchase._id,
+				recipientId: purchase.userId,
+				status,
+			});
+		};
+		await order(1, "queued");
+		await order(2, "delivered");
+		await order(4, "cancelled");
+		await order(8, "refunded");
+		await countItemSales();
+		clearCache();
+		expect((await itemNumbers(itemId)).sales.shop).toMatchObject({
+			total: 3,
+			week: 3,
+		});
 	});
 
 	test("a count that has no order any more is dropped", async () => {

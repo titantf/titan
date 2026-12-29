@@ -222,8 +222,9 @@ public int Menu_Prefix(Menu menu, MenuAction action, int client, int item)
 /** "Your chat messages will look like this." + the special-tag explanation (legacy Client_UpdateChatPrefixMessage). */
 void Prefix_Preview(int client)
 {
-	char name[CHAT_MAX_FORMATTED], label[32], color[16], line[CHAT_MAX_FORMATTED];
+	char name[CHAT_MAX_FORMATTED], divider[48], label[32], color[16], line[CHAT_MAX_FORMATTED];
 	Format_ChatName(client, name, sizeof(name), true);
+	Say_Divider(client, divider, sizeof(divider));
 	Prefix_Label(g_Cache[client].prefix, label, sizeof(label));
 	if (g_Cache[client].chatDye[0] != '\0')
 	{
@@ -234,7 +235,7 @@ void Prefix_Preview(int client)
 		strcopy(color, sizeof(color), C_WHITE);
 	}
 	bool rainbow = g_Cache[client].rainbowMessage;
-	FormatEx(line, sizeof(line), "\x01%s : %s%sYour chat messages will look like this.%s %s(%s)", name, rainbow ? RAINBOW_OPEN_TEXT : "", color,
+	FormatEx(line, sizeof(line), "\x01%s%s%s%sYour chat messages will look like this.%s %s(%s)", name, divider, rainbow ? RAINBOW_OPEN_TEXT : "", color,
 		rainbow ? RAINBOW_CLOSE_TEXT : "", C_GREY, label);
 	// Titan_PrintNamed sends one message, so the colours must fit in one.
 	Rainbow_Paint(line, TITAN_CHAT_LINE_BYTES);

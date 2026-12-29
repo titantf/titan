@@ -29,7 +29,7 @@ import { isFlagEnabled } from "../../core/flags";
 import { tellAfter } from "../interested/fill";
 import { findPlace } from "../interested/places";
 import { missionNow } from "../map-pools/renames";
-import { partyPlays, partyToPlay } from "../party/play";
+import { partyMembers, partyPlays, partyToPlay } from "../party/play";
 import {
 	dropCommand,
 	IDLE,
@@ -69,6 +69,18 @@ export async function readChallenge(
 	);
 }
 
+/** Who joined or left the party since the press: seats are for who goes now. */
+async function countParty(row: Row, now: Date): Promise<Row> {
+	if (!row.partyId || row.state !== "waiting") {
+		return row;
+	}
+	const party = 1 + (await partyMembers(row.partyId, row.userId, now)).length;
+	if (party !== row.party) {
+		await ChallengeNowModel.updateOne({ _id: row._id }, { $set: { party } });
+	}
+	return { ...row, party };
+}
+
 /** The open page's question: takes the request further. */
 export async function checkChallenge(
 	{ userId }: Challenger,
@@ -92,7 +104,7 @@ export async function checkChallenge(
 		return await finish(row, "failed", undefined, now);
 	}
 	const fresh = await ChallengeNowModel.findById(row._id).lean<Row | null>();
-	return fresh ? await advance(fresh, world, now) : IDLE;
+	return fresh ? await advance(await countParty(fresh, now), world, now) : IDLE;
 }
 
 /** Ends the request and gives the server back ("Not now", or another one). */

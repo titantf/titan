@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 
+import { useOnline } from "@/components/offline-banner";
 import { apiFetch } from "@/lib/api";
 import {
 	flattenPages,
@@ -33,8 +34,13 @@ export interface ApiState<T> {
 	refreshing: boolean;
 }
 
-/** Spinner state for a pull-to-refresh that runs `fns` together. */
+/**
+ * Spinner state for a pull-to-refresh that runs `fns` together. No spinner
+ * while offline: a read then waits for the connection, however long that is
+ * (the offline banner says so), and goes on by itself.
+ */
 export function usePullToRefresh(...fns: (() => Promise<unknown>)[]) {
+	const online = useOnline();
 	const [refreshing, setRefreshing] = useState(false);
 	const refresh = async () => {
 		setRefreshing(true);
@@ -44,7 +50,7 @@ export function usePullToRefresh(...fns: (() => Promise<unknown>)[]) {
 			setRefreshing(false);
 		}
 	};
-	return { refresh, refreshing };
+	return { refresh, refreshing: refreshing && online };
 }
 
 export interface UseApiOptions {

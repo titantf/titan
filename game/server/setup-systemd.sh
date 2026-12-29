@@ -112,6 +112,9 @@ Description=titan: tell staff when StAC is off or detects a player (game/server/
 After=titan-tf2.service
 [Service]
 ExecStart=/usr/bin/python3 -I $R/bin/stac-watch.py
+# What staff could not be told yet when it stops
+StateDirectory=titan-stac-watch
+StateDirectoryMode=0700
 Restart=always
 RestartSec=10
 NoNewPrivileges=true

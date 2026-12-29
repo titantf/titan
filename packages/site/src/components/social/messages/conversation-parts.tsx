@@ -49,9 +49,11 @@ export function OlderMessages({
 	query,
 }: {
 	query: {
+		error: unknown;
 		fetchNextPage: () => unknown;
 		hasNextPage: boolean;
 		isFetchingNextPage: boolean;
+		isFetchNextPageError: boolean;
 	};
 }) {
 	if (query.isFetchingNextPage) {
@@ -60,6 +62,17 @@ export function OlderMessages({
 				<MoreSkeleton
 					className="h-10 rounded-xl"
 					label="Loading older messages"
+				/>
+			</div>
+		);
+	}
+	if (query.isFetchNextPageError) {
+		return (
+			<div className="pb-3">
+				<QueryError
+					error={query.error}
+					onRetry={() => query.fetchNextPage()}
+					title="Couldn't load older messages"
 				/>
 			</div>
 		);

@@ -323,10 +323,7 @@ export async function recordTradeVerification(
 		tradeOfferId: input.tradeOfferId,
 	}).lean<PaymentLean>();
 	if (!payment) {
-		const donation = await recordDonationStatus(
-			{ tradeOfferId: input.tradeOfferId, tradeStatus: input.tradeStatus },
-			now
-		);
+		const donation = await recordDonationStatus(input, now);
 		if (donation) {
 			return donation;
 		}

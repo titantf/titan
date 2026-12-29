@@ -10,9 +10,20 @@ import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = { ...NOINDEX, title: "New trade post" };
 
-/** Make a trade post: pick what you have, what you want, preview, post. */
-export default async function NewTradePostPage() {
-	const me = await getMe();
+const ITEM_ID = /^[0-9a-f]{24}$/i;
+
+/**
+ * Make a trade post: pick what you have, what you want, preview, post.
+ * `?item=<id>` starts with that item of yours (#4585).
+ */
+export default async function NewTradePostPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ item?: string | string[] }>;
+}) {
+	const [{ item }, me] = await Promise.all([searchParams, getMe()]);
+	const startItem =
+		typeof item === "string" && ITEM_ID.test(item) ? item : undefined;
 	return (
 		<PageContainer>
 			<BackLink className="mb-3" href={BOARD_HREF as Route}>
@@ -23,10 +34,14 @@ export default async function NewTradePostPage() {
 				title="New trade post"
 			/>
 			{me ? (
-				<PostForm />
+				<PostForm key={startItem ?? "new"} startItem={startItem} />
 			) : (
 				<SignInRequired
-					callbackURL="/market/posts/new"
+					callbackURL={
+						startItem
+							? `/market/posts/new?item=${startItem}`
+							: "/market/posts/new"
+					}
 					description="A trade post shows items from your own inventory, so it is tied to your Steam account."
 					title="Sign in to make a trade post"
 				/>

@@ -324,8 +324,9 @@ static void Skin_Pick(int client, const char[] model)
 
 /* --------------------------- !skin <name> (#1915) -------------------------- */
 
-/** A hit: 0 is "Default", 1 "Random", then the statue skins; the two tables start at these. */
+/** A hit: 0 is "Default", 1 "Random", then the statue skins; the Fox Tail and the two tables start at these. */
 #define SKIN_HIT_STATUE 2
+#define SKIN_HIT_TAIL 100
 #define SKIN_HIT_FREE 1000
 #define SKIN_HIT_PLUS 2000
 
@@ -337,6 +338,10 @@ static bool Skin_Search(int client, const char[] typed)
 	CosSearch_Add(0, CosSearch_Fit("Default|Off|None|Remove"));
 	CosSearch_Add(1, CosSearch_Fit("Random"));
 	CosSearch_AddList(g_sStatueSkin, sizeof(g_sStatueSkin), SKIN_HIT_STATUE);
+	if (SkinTail_Ready())
+	{
+		CosSearch_Add(SKIN_HIT_TAIL, CosSearch_Fit(SKIN_FOX_TAIL));
+	}
 	for (int i = 0; i < sizeof(g_sSkinFree); i++)
 	{
 		int fit = CosSearch_Fit(g_sSkinFreeNames[i]);
@@ -387,6 +392,10 @@ static void Skin_HitModel(int hit, char[] model, int size)
 	else if (hit >= SKIN_HIT_FREE)
 	{
 		strcopy(model, size, g_sSkinFree[hit - SKIN_HIT_FREE]);
+	}
+	else if (hit == SKIN_HIT_TAIL)
+	{
+		strcopy(model, size, SKIN_FOX_TAIL);
 	}
 	else if (hit >= SKIN_HIT_STATUE)
 	{

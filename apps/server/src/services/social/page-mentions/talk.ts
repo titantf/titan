@@ -1,7 +1,7 @@
 // Forum threads and posts in a text (#1757): who wrote them and how much they
 // are talked about. What a removed one said stays unsaid, and so does a post
 // for a guild only (its model leaves those out) or of a player this reader
-// has blocked.
+// has blocked. Their threads are not suggested to this reader either.
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { DELETED, ForumThreadModel, type mongoose, PostModel } from "@hype/db";
 
@@ -81,8 +81,14 @@ function threadBody(row: ThreadRow, author: UserCard | undefined): PageBody {
 }
 
 /** The threads somebody wrote in last. */
-async function activeThreads(limit: number): Promise<PageFind[]> {
-	const rows = await ForumThreadModel.find({ deleted: DELETED.visible })
+async function activeThreads(
+	userId: string | null,
+	limit: number
+): Promise<PageFind[]> {
+	const rows = await ForumThreadModel.find({
+		authorId: { $nin: await blockedIdsOf(userId) },
+		deleted: DELETED.visible,
+	})
 		.sort({ lastActivityAt: -1 })
 		.limit(limit)
 		.select(THREAD_FIELDS)
@@ -119,7 +125,9 @@ export const threadPages: PageSource = {
 		);
 	},
 	search: async (q, viewer, limit) =>
-		q ? await findThreads(q, viewer, limit) : await activeThreads(limit),
+		q
+			? await findThreads(q, viewer, limit)
+			: await activeThreads(viewer.userId, limit),
 };
 
 /* ---------------------------------- posts --------------------------------- */

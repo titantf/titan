@@ -54,6 +54,7 @@ void Mvm_MarkOptional()
 	MarkNativeAsOptional("FF2_GetBossIndex"); // heads-bosses.sp
 	MarkNativeAsOptional("FF2_GetBossSpecial");
 	MarkNativeAsOptional("FF2_GetRoundState");
+	TitanSlender_MarkOptional(); // heads-slender.sp
 }
 
 /** The team of the humans who fight the wave: RED, or BLU when Attack on Teufort has all humans there (#3538). */

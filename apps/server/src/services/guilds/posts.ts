@@ -36,6 +36,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import type { PollInput } from "../forum/poll-store";
+import { blockedIdsOf, notByBlocked } from "../social/block-checks";
 import {
 	type CreatePostResult,
 	createPost,
@@ -153,7 +154,10 @@ export async function withFeedGuildRights(
 	});
 }
 
-/** GET /:tag/posts: newest first; the first page also carries the pinned post. */
+/**
+ * GET /:tag/posts: newest first; the first page also carries the pinned post.
+ * Posts by players the viewer blocked are left out, as in the feed.
+ */
 export async function listGuildPosts(
 	tag: string,
 	viewer: Viewer | null,
@@ -164,7 +168,11 @@ export async function listGuildPosts(
 		{ guildId: guild._id, guildOnly: true },
 		viewer
 	);
-	const filter = { deleted: DELETED.visible, guildId: guild._id };
+	const filter = {
+		deleted: DELETED.visible,
+		guildId: guild._id,
+		...notByBlocked("authorId", await blockedIdsOf(viewer?.id)),
+	};
 	// Without the option the model leaves guild-only posts out.
 	const options = access === "none" ? {} : WITH_GUILD_ONLY;
 	const pinned = await PostModel.findOne(

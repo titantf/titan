@@ -6,7 +6,7 @@ import type { FriendsListAudience } from "@hype/contracts/friend-requests";
 import { FollowModel, mongoose } from "@hype/db";
 
 import { eitherBlocked } from "./block-checks";
-import { followeeIds, friendsSince } from "./follows";
+import { friendsSince } from "./follows";
 import { canViewProfile } from "./profiles";
 import { isModerator, type Viewer } from "./viewer";
 
@@ -35,9 +35,11 @@ export async function areFriends(
 	return since !== null && !blocked;
 }
 
-/** How many friends a player has. */
-export async function friendCount(userId: ObjectId): Promise<number> {
-	const following = await followeeIds(userId);
+/** How many friends a player has, of all those they follow. */
+export async function friendsAmong(
+	userId: ObjectId,
+	following: readonly ObjectId[]
+): Promise<number> {
 	if (following.length === 0) {
 		return 0;
 	}

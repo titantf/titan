@@ -16,10 +16,7 @@ import {
 import type { ChallengesSection, challengesPin } from "@hype/game-contract";
 import type { z } from "zod";
 
-import {
-	fixRandomRewards,
-	hasFixedRewards,
-} from "../../challenges/fixed-rewards";
+import { fixRandomRewards } from "../../challenges/fixed-rewards";
 import { ofOneMission } from "../../challenges/mvm-packs-data";
 import { countsAtTime } from "../../challenges/newyear-show";
 import { unescapeNewlines } from "../../challenges/rules";
@@ -44,7 +41,7 @@ import {
 } from "./challenge-objectives";
 import { targetsOf } from "./challenge-target";
 import { stepViews } from "./first-steps-section";
-import { STEP_IN_PLAY, STEP_ON_HOLD } from "./game-fit";
+import { isStepOnHold } from "./game-fit";
 import { payWithinLimit } from "./limited-payout";
 import { refuseByPlace } from "./place-refusals";
 import { setTracked } from "./player-tracking";
@@ -59,22 +56,29 @@ const GAME_NAME_BYTES = 63;
 
 /* --------------------------------- section --------------------------------- */
 
+/** The rows of the list, with what the game shows of each step. */
+async function sectionRows(ctx: SectionLoadCtx, userId: Id) {
+	const map = await snapshotMap(ctx.server._id, ctx.steamId);
+	const { modules, rows } = await activeRows(userId, new Date(), {
+		id: ctx.server._id,
+		map,
+		tags: ctx.server.tags,
+	});
+	return { modules, rows, stepTexts: await stepViews(rows) };
+}
+
 export async function loadChallengesSection(
 	ctx: SectionLoadCtx
 ): Promise<ChallengesSection> {
 	if (!ctx.userId) {
 		return { items: [] };
 	}
-	const map = await snapshotMap(ctx.server._id, ctx.steamId);
-	const now = new Date();
-	const { modules, rows } = await activeRows(ctx.userId, now, {
-		id: ctx.server._id,
-		map,
-		tags: ctx.server.tags,
-	});
-	const stepTexts = await stepViews(rows);
+	const [{ modules, rows, stepTexts }, limit] = await Promise.all([
+		sectionRows(ctx, ctx.userId),
+		sectionRewardLimit(ctx.userId, new Date()),
+	]);
 	return {
-		...(await sectionRewardLimit(ctx.userId, now)),
+		...limit,
 		items: rows.map(({ challenge, row, set }) => {
 			const module = modules.get(String(challenge.lawModuleId)) ?? "";
 			const law = challengeLaw(challenge, module, GAME_NAME_BYTES);
@@ -132,6 +136,47 @@ export interface CompletableRow {
 	set: { _id: Id; name: string };
 }
 
+/** The player's steps of one pack, read once for a completion (#4611). */
+async function packRows(ctx: EventCtx, userId: Id, setId: Id) {
+	return await UserChallengeModel.find(
+		{ setId, userId },
+		{ challengeId: 1, fixedRewards: 1, status: 1 },
+		{ session: ctx.session }
+	).lean();
+}
+
+/**
+ * Is the pack done, so its bonus is due? Steps on hold count on neither side.
+ * `rows` are read after the claim, so the step that just finished is in them.
+ */
+async function packDone(
+	ctx: EventCtx,
+	setId: Id,
+	rows: Awaited<ReturnType<typeof packRows>>,
+	requirement: number
+): Promise<boolean> {
+	// A pack without a bonus: its steps say nothing more.
+	if (requirement < 0) {
+		return false;
+	}
+	const steps = await ChallengeModel.find(
+		{ setId },
+		{ "filter.gamemodes.any": 1 },
+		{ session: ctx.session }
+	).lean();
+	const onHold = new Set(
+		steps.filter((s) => isStepOnHold(s.filter)).map((s) => String(s._id))
+	);
+	const completed = rows.filter(
+		(r) => r.status === "completed" && !onHold.has(String(r.challengeId))
+	);
+	return setBonusReached(
+		requirement,
+		completed.length,
+		steps.length - onHold.size
+	);
+}
+
 /**
  * Completes an active challenge: its rewards, the set bonus when it was the
  * last one, and the notice to the player (`steamId`: the acting player unless
@@ -169,7 +214,8 @@ export async function completeChallenge(
 		ctx.session
 	);
 	// Unlocked with gems: it pays no random item (#1770).
-	const fixed = await hasFixedRewards(userId, set._id, ctx.session);
+	const rows = await packRows(ctx, userId, set._id);
+	const fixed = rows.some((r) => r.fixedRewards === true);
 	const rewardRows = await ChallengeRewardModel.find(
 		{ challengeId: challenge._id },
 		{ itemId: 1, quantity: 1 },
@@ -205,28 +251,8 @@ export async function completeChallenge(
 		}
 	);
 
-	const onHold = await ChallengeModel.find(
-		{ ...STEP_ON_HOLD, setId: set._id },
-		{ _id: 1 },
-		{ session: ctx.session }
-	).lean();
-	const [completed, total] = await Promise.all([
-		UserChallengeModel.countDocuments(
-			{
-				challengeId: { $nin: onHold.map((step) => step._id) },
-				setId: set._id,
-				status: "completed",
-				userId,
-			},
-			{ session: ctx.session }
-		),
-		ChallengeModel.countDocuments(
-			{ ...STEP_IN_PLAY, setId: set._id },
-			{ session: ctx.session }
-		),
-	]);
 	const requirement = setDoc?.rewardRequirement ?? -1;
-	const bonus = setBonusReached(requirement, completed, total)
+	const bonus = (await packDone(ctx, set._id, rows, requirement))
 		? await paySetBonus(ctx, player, set, {
 				fixed,
 				held,
@@ -297,8 +323,9 @@ export async function applyChallengeCounters(
 			hot.push(value);
 		}
 	};
-	// Progress writes go out in one bulkWrite, flushed before each completion
-	// and at the end, so they reach the database in order.
+	// Progress writes go out in one bulkWrite at the end (#4611). A completion
+	// waits for them only when its own row is in there: the points of its
+	// objectives are saved while the row is still active.
 	let pending: {
 		_id: Id;
 		set: { objectiveProgress?: number[]; progress: number };
@@ -322,7 +349,9 @@ export async function applyChallengeCounters(
 		);
 	};
 	const flushThenComplete = async (r: ActiveRow) => {
-		await flush();
+		if (pending.some(({ _id }) => _id === r.row._id)) {
+			await flush();
+		}
 		await completeChallenge(ctx, userId, r);
 	};
 	for (const entry of allowed) {
@@ -330,7 +359,7 @@ export async function applyChallengeCounters(
 		if (
 			!(
 				target &&
-				countsAtTime(target.code, ctx.occurredAt) &&
+				countsAtTime(target.code, ctx.occurredAt, window.from) &&
 				// The step for the next day (#2089): nothing counts before it opens.
 				opensAtOf(target.r) <= ctx.occurredAt.getTime()
 			)

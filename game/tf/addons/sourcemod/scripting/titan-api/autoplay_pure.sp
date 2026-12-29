@@ -17,10 +17,11 @@ static const char s_sPlayerLists[][] = {
 /**
  * Events that keep everybody, for who plays at the end is not who did the work (#4247). A wave
  * and a mission come with how long each player was AFK, and the server pays by that; the loot of a
- * legend goes by the damage of the players themselves (titan-legends counts none of the bot's).
+ * legend goes by the damage of the players themselves (titan-legends counts none of the bot's), and
+ * the money after a wave is what they picked up themselves (titan-mvm, #4723).
  */
 static const char s_sKeepsPlayers[][] = {
-	"mvm.wave", "mvm.mission.complete", "legend.loot"
+	"mvm.wave", "mvm.wave.cash", "mvm.mission.complete", "legend.loot"
 };
 
 /** Server events that mean nothing once nobody is left in their list. */

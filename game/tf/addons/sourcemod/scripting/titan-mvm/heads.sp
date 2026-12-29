@@ -4,7 +4,8 @@
 // robot with a boss health bar; Overclocked, Australium and Cursed robots more often. The first
 // defender to walk over it gets it as an item in their Titan inventory (`items.head.keep`, #863).
 // The special robots of normal servers (charge-guest.sp, #1589) leave theirs the same way, for a
-// player of either team. A beaten Freak Fortress boss leaves its own (heads-bosses.sp, #4163).
+// player of either team. A beaten Freak Fortress boss leaves its own (heads-bosses.sp, #4163),
+// and so do the bosses of Slender Fortress (heads-slender.sp, #4593).
 //
 // A head lies there for titan_mvm_heads_seconds. At most titan_mvm_heads_live are on the ground,
 // a new one takes the place of the oldest, and one player keeps at most titan_mvm_heads_player
@@ -33,7 +34,7 @@ static float g_fHeadEnds[HEADS_MAX_LIVE];
 static float g_fHeadBorn[HEADS_MAX_LIVE];
 int g_iHeadClass[HEADS_MAX_LIVE];
 int g_iHeadSize[HEADS_MAX_LIVE];
-int g_iHeadBoss[HEADS_MAX_LIVE];               // for HEADS_FF2: which boss
+char g_sHeadKey[HEADS_MAX_LIVE][BOSS_HEAD_KEY_BYTES]; // of a boss (BossHead_Is): which one, as the site names it
 int g_iHeadNotTeam[HEADS_MAX_LIVE];            // the team that may not take it, 0 for none
 static bool g_bHeadAsked[HEADS_MAX_LIVE];      // a boss head somebody took: the site has not answered yet
 static int g_iHeadsLive;                       // slots in use
@@ -59,12 +60,14 @@ void Heads_Init()
 	HookEvent("mvm_mission_complete", Event_HeadsMissionWon, EventHookMode_PostNoCopy);
 	CreateTimer(HEADS_TICK, Timer_Heads, _, TIMER_REPEAT);
 	BossHeads_Init();
+	SlenderHeads_Init();
 }
 
 void Heads_OnMapStart()
 {
 	Heads_Clear();
 	Heads_ForgetKept();
+	SlenderHeads_OnMapStart();
 	bool bosses = BossHeads_OnMapStart(), robots = Mvm_MapContains("mvm_") || Visitor_MapMayHave();
 	if (!bosses && !robots)
 	{
@@ -105,6 +108,7 @@ void Heads_OnDisconnect(int client)
 		g_fHeadsNext[client] = 0.0;
 		g_bHeadsFullTold[client] = false;
 		BossHeads_OnDisconnect(client);
+		SlenderHeads_OnDisconnect(client);
 	}
 }
 
@@ -317,7 +321,7 @@ public Action Timer_Heads(Handle timer)
 		{
 			continue;
 		}
-		if (g_iHeadSize[slot] == HEADS_FF2)
+		if (BossHead_Is(g_iHeadSize[slot]))
 		{
 			g_bHeadAsked[slot] = true; // Heads_Answered
 		}
@@ -350,13 +354,14 @@ void Heads_Answered(int ref, bool kept)
 /** The defender who walks over the head and may keep it, 0 for none. */
 static int Heads_Taker(int slot, int head, float now)
 {
-	bool boss = g_iHeadSize[slot] == HEADS_FF2;
+	bool boss = BossHead_Is(g_iHeadSize[slot]), slender = g_iHeadSize[slot] == HEADS_SF;
 	float at[3], feet[3];
 	GetEntPropVector(head, Prop_Data, "m_vecAbsOrigin", at);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (now < g_fHeadsNext[client] || !Heads_MayTake(client) || TitanAutoplay_Is(client)
-			|| GetClientTeam(client) == g_iHeadNotTeam[slot] || (boss && BossHeads_IsFull(client)))
+			|| GetClientTeam(client) == g_iHeadNotTeam[slot] || (boss && BossHeads_IsFull(client))
+			|| (slender && !SlenderHeads_MayTake(client)))
 		{
 			continue;
 		}
@@ -440,3 +445,4 @@ void Heads_Clear()
 
 #include "heads-keep.sp"
 #include "heads-bosses.sp"
+#include "heads-slender.sp"

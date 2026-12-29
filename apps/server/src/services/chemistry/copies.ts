@@ -3,10 +3,11 @@
 // (#4089). Favourites and those kept copies are "protected": taken only when the
 // player picked them (`includeProtected`). A copy with something of its own is
 // never one of these: an effect (#1724), being Shiny (#313), paint, a name, a
-// kill count, a style (#4269). Rarity variants are other definitions. None of
-// them is counted or taken.
+// kill count, a style (#4269). Nor is one in an open trade (#4637). Rarity
+// variants are other definitions. None of them is counted or taken.
 import { InventoryItemModel, LoadoutSlotModel } from "@hype/db";
 
+import { tradedCopies } from "../inventory/auto-slot-rules";
 import type { ClientSession, Id, Owner } from "../inventory/items";
 import { oid } from "../inventory/queries";
 import { sameStack } from "../inventory/unusual-stacks";
@@ -27,6 +28,14 @@ const SINGLE_COPY = { ...NOTHING_OF_ITS_OWN, ...sameStack(null) };
 /** "Add all" never takes a favourite. */
 const NOT_FAVOURITE = { favourite: { $ne: true } };
 
+/**
+ * The copies the player offers in a pending trade or an open trade post. A set
+ * leaves them alone, as every other craft does: used up, they break the trade
+ * (#4637). Ids, not strings: an aggregate is not cast.
+ */
+const inTrade = async (owner: Owner, session?: ClientSession) =>
+	[...(await tradedCopies(owner.userId, session ?? null))].map(oid);
+
 export interface CopyCounts {
 	/** Plain copies ("Add all" takes these). */
 	eligible: number;
@@ -42,8 +51,14 @@ const keptOf = (plain: number, worn: number, equipped: boolean): number =>
 	equipped ? Math.min(plain, Math.max(1, worn)) : 0;
 
 async function ownedState(owner: Owner, itemId: Id, session?: ClientSession) {
-	const base = { itemId, userId: owner.userId, ...SINGLE_COPY };
 	// Sequential: operations on one transaction session must not overlap.
+	const traded = await inTrade(owner, session);
+	const base = {
+		_id: { $nin: traded },
+		itemId,
+		userId: owner.userId,
+		...SINGLE_COPY,
+	};
 	const total = await InventoryItemModel.countDocuments(base, { session });
 	const plain = await InventoryItemModel.countDocuments(
 		{ ...base, ...NOT_FAVOURITE },
@@ -58,12 +73,16 @@ async function ownedState(owner: Owner, itemId: Id, session?: ClientSession) {
 	const worn =
 		wornIds.length > 0
 			? await InventoryItemModel.countDocuments(
-					{ ...base, ...NOT_FAVOURITE, _id: { $in: wornIds } },
+					{
+						...base,
+						...NOT_FAVOURITE,
+						_id: { $in: wornIds, $nin: traded },
+					},
 					{ session }
 				)
 			: 0;
 	const kept = keptOf(plain, worn, slots.length > 0);
-	return { kept, plain, total, wornIds };
+	return { base, kept, plain, total, traded, wornIds };
 }
 
 /** How many copies of `itemId` the owner can pour in, plain and protected. */
@@ -78,8 +97,8 @@ export async function countCopies(
 
 /**
  * `countCopies` for many items at once, plain copies only, by item id (an
- * item the owner has none of is not in the map). Two reads whatever the
- * number of items: the shop picker asks for a whole page (#937).
+ * item the owner has none of is not in the map). The same few reads whatever
+ * the number of items: the shop picker asks for a whole page (#937).
  */
 export async function countEligible(
 	owner: Owner,
@@ -91,6 +110,7 @@ export async function countEligible(
 	).lean();
 	const equipped = new Set(slots.map((slot) => String(slot.itemId)));
 	const wornIds = slots.flatMap((slot) => slot.inventoryId ?? []);
+	const traded = await inTrade(owner);
 	const rows = await InventoryItemModel.aggregate<{
 		_id: unknown;
 		plain: number;
@@ -99,6 +119,7 @@ export async function countEligible(
 		// An aggregate is not cast: match the stored ObjectIds.
 		{
 			$match: {
+				_id: { $nin: traded },
 				itemId: { $in: itemIds.map(oid) },
 				userId: oid(owner.userId),
 				...SINGLE_COPY,
@@ -133,8 +154,10 @@ function pourRank(
 }
 
 /**
- * Up to `count` row ids to pour in: oldest plain copies first, never one the
- * loadout wears; with `includeProtected` those come next, and favourites last.
+ * Up to `count` row ids to pour in: plain copies first, never one the loadout
+ * wears; with `includeProtected` those come next, and favourites last. The
+ * lowest level goes first, then the oldest, as in Combine (../inventory/
+ * combine.ts): the copy the player levelled up is the last to go (#4638).
  */
 export async function pickCopies(
 	owner: Owner,
@@ -143,8 +166,11 @@ export async function pickCopies(
 	includeProtected: boolean,
 	session: ClientSession
 ): Promise<Id[]> {
-	const base = { itemId, userId: owner.userId, ...SINGLE_COPY };
-	const { kept, plain, wornIds } = await ownedState(owner, itemId, session);
+	const { base, kept, plain, traded, wornIds } = await ownedState(
+		owner,
+		itemId,
+		session
+	);
 	if (includeProtected) {
 		const worn = new Set(wornIds.map(String));
 		const rows = await InventoryItemModel.find(
@@ -152,7 +178,7 @@ export async function pickCopies(
 			{ _id: 1, favourite: 1 },
 			{ session }
 		)
-			.sort({ favourite: 1, _id: 1 })
+			.sort({ favourite: 1, level: 1, _id: 1 })
 			.limit(count + worn.size)
 			.lean();
 		return rows
@@ -165,11 +191,11 @@ export async function pickCopies(
 		return [];
 	}
 	const rows = await InventoryItemModel.find(
-		{ ...base, ...NOT_FAVOURITE, _id: { $nin: wornIds } },
+		{ ...base, ...NOT_FAVOURITE, _id: { $nin: [...wornIds, ...traded] } },
 		{ _id: 1 },
 		{ session }
 	)
-		.sort({ _id: 1 })
+		.sort({ level: 1, _id: 1 })
 		.limit(take)
 		.lean();
 	return rows.map((r) => r._id);

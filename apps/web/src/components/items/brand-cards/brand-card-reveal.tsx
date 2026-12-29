@@ -1,22 +1,20 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import {
-	type CSSProperties,
 	type ReactNode,
 	useCallback,
 	useEffect,
 	useRef,
 	useState,
-	useSyncExternalStore,
 } from "react";
-import { createPortal } from "react-dom";
+import { RevealWindow } from "@/components/unbox/reveal-window";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { playSfx, revealSfxFor } from "@/lib/sfx";
 import { BrandCard } from "./brand-card";
 import { BrandCardArt } from "./brand-card-art";
 import { MATERIALS, TITAN_BLUE } from "./parts";
 import type { BrandCardSpec } from "./spec";
+
 import "@/brand-cards.css";
 
 export interface RevealOptions {
@@ -31,16 +29,6 @@ export interface RevealOptions {
 
 /** When the card has turned face up (bcr-turn: 640ms delay + most of 1s). */
 const TURNED_MS = 1100;
-
-const noopSubscribe = () => () => undefined;
-
-function useIsClient(): boolean {
-	return useSyncExternalStore<boolean>(
-		noopSubscribe,
-		() => true,
-		() => false
-	);
-}
 
 function wantsCalm(): boolean {
 	return "quiet" in document.documentElement.dataset || prefersReducedMotion();
@@ -62,7 +50,6 @@ export function useBrandReveal(): {
 	reveal: (opts: RevealOptions) => void;
 	layer: ReactNode;
 } {
-	const isClient = useIsClient();
 	const [shown, setShown] = useState<(RevealOptions & { id: number }) | null>(
 		null
 	);
@@ -71,17 +58,9 @@ export function useBrandReveal(): {
 		seq.current += 1;
 		setShown({ ...opts, id: seq.current });
 	}, []);
-	const layer =
-		isClient && shown
-			? createPortal(
-					<RevealLayer
-						key={shown.id}
-						onClose={() => setShown(null)}
-						opts={shown}
-					/>,
-					document.body
-				)
-			: null;
+	const layer = shown ? (
+		<RevealLayer key={shown.id} onClose={() => setShown(null)} opts={shown} />
+	) : null;
 	return { layer, reveal };
 }
 
@@ -93,74 +72,33 @@ function RevealLayer({
 	onClose: () => void;
 }) {
 	const [calm] = useState(wantsCalm);
-	const [leaving, setLeaving] = useState(false);
-	const done = useRef<HTMLButtonElement>(null);
-	const close = useCallback(() => {
-		setLeaving(true);
-		window.setTimeout(onClose, 200);
-	}, [onClose]);
 
 	useEffect(() => {
-		done.current?.focus({ preventScroll: true });
 		const timer = window.setTimeout(
 			() => playSfx(revealSfxFor(opts.quality ?? "Legendary")),
 			calm ? 0 : TURNED_MS - 300
 		);
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") {
-				close();
-			}
-		};
-		window.addEventListener("keydown", onKey);
-		return () => {
-			window.clearTimeout(timer);
-			window.removeEventListener("keydown", onKey);
-		};
-	}, [calm, close, opts.quality]);
+		return () => window.clearTimeout(timer);
+	}, [calm, opts.quality]);
 
 	return (
-		// biome-ignore lint/a11y/useKeyWithClickEvents: Esc and the Done button close it from the keyboard.
-		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: a click anywhere on the backdrop closes it, like Done.
-		<div
-			aria-label={opts.title}
-			aria-modal="true"
-			className="bcr"
-			data-calm={calm ? "" : undefined}
-			data-leaving={leaving ? "" : undefined}
-			onClick={close}
-			role="dialog"
-			style={{ "--bcr-tint": tintOf(opts.spec) } as CSSProperties}
+		<RevealWindow
+			calm={calm}
+			line={opts.line}
+			onClose={onClose}
+			tint={tintOf(opts.spec)}
+			title={opts.title}
 		>
-			<div className="bcr-stage">
-				<div className="bcr-card">
-					<div className="bcr-flip">
-						<div className="bcr-face bcr-back">
-							<BrandCardArt
-								className="size-full"
-								face="back"
-								spec={opts.spec}
-							/>
-						</div>
-						<div className="bcr-face">
-							<BrandCard pose="flat" spec={opts.spec} />
-						</div>
+			<div className="bcr-card">
+				<div className="bcr-flip">
+					<div className="bcr-face bcr-back">
+						<BrandCardArt className="size-full" face="back" spec={opts.spec} />
+					</div>
+					<div className="bcr-face">
+						<BrandCard pose="flat" spec={opts.spec} />
 					</div>
 				</div>
-				<div className="bcr-words" role="status">
-					<p className="bcr-title">{opts.title}</p>
-					{opts.line ? <p className="bcr-line">{opts.line}</p> : null}
-				</div>
-				{/* The backdrop is dark in both themes, so Done is always light. */}
-				<Button
-					className="light bcr-words"
-					onClick={close}
-					ref={done}
-					size="lg"
-					variant="secondary"
-				>
-					Done
-				</Button>
 			</div>
-		</div>
+		</RevealWindow>
 	);
 }

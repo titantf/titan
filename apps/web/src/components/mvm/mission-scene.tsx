@@ -11,7 +11,11 @@ import { createContext, useContext, useMemo } from "react";
 
 import type { KvNode } from "@/lib/mvm/keyvalues";
 import { type Mission, newMission } from "@/lib/mvm/mission";
-import { type Check, checkMission } from "@/lib/mvm/mission-checks";
+import {
+	type Check,
+	checkMission,
+	errorsFirst,
+} from "@/lib/mvm/mission-checks";
 import { loadMapPlaces, placeChecks } from "@/lib/mvm/names/name-checks";
 import { usesOf } from "@/lib/mvm/rafmod-need";
 
@@ -66,10 +70,10 @@ export function useSceneOf(mission: Mission): MissionScene {
 			...mission.missions,
 		].flatMap(({ where }) => where);
 		return {
-			checks: [
+			checks: errorsFirst([
 				...withUnknownKeys(mission, checkMission(mission)),
 				...(places ? placeChecks(mission, places) : []),
-			],
+			]),
 			mission,
 			rafmod: usesOf(mission),
 			spawnPoints: [...new Set([...USUAL_POINTS, ...named])],

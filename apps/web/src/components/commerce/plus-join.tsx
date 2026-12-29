@@ -12,6 +12,7 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { Spinner } from "@hype/ui/components/spinner";
+import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { CreditCardIcon, KeyRoundIcon } from "lucide-react";
 import Link from "next/link";
@@ -28,6 +29,7 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 import { cardPrice } from "./format";
 import { useInvalidateCommerce } from "./hooks";
+import { keyPlanColumns } from "./key-plan-columns";
 import { KEY_PLANS } from "./plus-perks";
 import { useCheckout } from "./polar-checkout";
 import type { CardPlan } from "./types";
@@ -194,7 +196,7 @@ export function KeysCard({ tradeUrl }: { tradeUrl: string | null }) {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
-				<ul className="grid gap-2 sm:grid-cols-3">
+				<ul className={cn("grid gap-2", keyPlanColumns(plans.length))}>
 					{plans.map((plan) => (
 						<li
 							className="group flex items-center gap-3 rounded-lg bg-tint p-3 sm:flex-col sm:items-start"

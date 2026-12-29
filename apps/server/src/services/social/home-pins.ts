@@ -2,11 +2,11 @@
 // post that everyone may read; the pinned posts lead the first page of the
 // home feed's For You, Trending and Recent tabs, for every reader signed in
 // or not, newest pin first, above the usual order; only a player who blocked
-// the author does not see the pin (#4315). The guild page keeps its
-// own pin (one post per guild, set by officers: ../guilds/posts.ts); a post
-// says which of the two it has (`homePinned`, `guild.pinned`). Every pin and
-// unpin writes a line in the staff log. Deleting a post unpins it
-// (./removal.ts).
+// the author (#4315), muted its news bot or hides all news does not see the
+// pin. The guild page keeps its own pin (one post per guild, set by officers:
+// ../guilds/posts.ts); a post says which of the two it has (`homePinned`,
+// `guild.pinned`). Every pin and unpin writes a line in the staff log.
+// Deleting a post unpins it (./removal.ts).
 import { type FeedChoice, NO_FILTER } from "@hype/contracts/feed-kinds";
 import type { FeedScope } from "@hype/contracts/news";
 import { DELETED, mongoose, PostModel, WITH_GUILD_ONLY } from "@hype/db";
@@ -18,6 +18,7 @@ import { blockedIdsOf, notByBlocked } from "./block-checks";
 import { SocialError, socialNotFound } from "./errors";
 import { kindClauses } from "./feed-filter";
 import { isObjectIdString } from "./ids";
+import { loadNewsPrefs, newsFeedFilter } from "./news/prefs";
 import { displayablePostFilter, isDisplayablePost } from "./post-visibility";
 import {
 	type FeedPost,
@@ -68,13 +69,15 @@ export async function listHomePins(
 	viewer: Viewer | null,
 	choice: FeedChoice = NO_FILTER
 ): Promise<FeedPost[]> {
-	const kinds = kindClauses(choice);
-	const blocked = await blockedIdsOf(viewer?.id);
+	const [blocked, prefs] = await Promise.all([
+		blockedIdsOf(viewer?.id),
+		loadNewsPrefs(viewer?.id ?? null),
+	]);
 	const docs = await PostModel.find(
 		{
 			...pinnedFilter(),
 			...notByBlocked("authorId", blocked),
-			...(kinds.length > 0 ? { $and: kinds } : {}),
+			$and: [newsFeedFilter("all", prefs), ...kindClauses(choice)],
 		},
 		POST_FIELDS
 	)

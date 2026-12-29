@@ -67,7 +67,7 @@ import type {
 
 /** Unexpected replay errors before a held event is given up (`INTERNAL`). */
 export const MAX_REPLAY_ATTEMPTS = 10;
-/** Held rows one replay run looks at. */
+/** Held rows of one server a replay run looks at. */
 const REPLAY_BATCH = 500;
 /** Long enough for a map change: the plugin asks again once it is back. */
 const PUSH_TTL_MS = 10 * 60_000;
@@ -399,32 +399,31 @@ export async function replayHeldEvents(
 	now = new Date(),
 	options: { log?: BatchState["log"]; signal?: AbortSignal } = {}
 ): Promise<Partial<Record<ReplayOutcome, number>>> {
-	const rows = await GameEventModel.find({
+	const held = {
 		code: HELD_CODE,
 		// A day of slack past the hold, so an overdue row is still given up.
 		receivedAt: {
 			$gte: new Date(now.getTime() - (BUDGET_HOLD_HOURS + 24) * 3_600_000),
 		},
-		status: "rejected",
-	})
-		.sort({ occurredAt: 1, seq: 1 })
-		.limit(REPLAY_BATCH)
-		.select("_id bootId extra installId receivedAt serverId")
-		.lean<HeldRow[]>();
+		status: "rejected" as const,
+	};
 	const counts: Partial<Record<ReplayOutcome, number>> = {};
-	const byServer = new Map<string, HeldRow[]>();
-	for (const row of rows) {
-		const key = String(row.serverId);
-		byServer.set(key, [...(byServer.get(key) ?? []), row]);
-	}
-	for (const [serverId, list] of byServer) {
+	// Each server has a batch of its own: with one for all, a full server with
+	// more held events than that kept the others from being paid (#5002).
+	const serverIds = await GameEventModel.distinct("serverId", held);
+	for (const serverId of serverIds) {
 		// biome-ignore lint/performance/noAwaitInLoops: one server at a time, in order
 		const doc = await GameServerModel.findById(serverId).lean<GameServerDoc>();
 		if (!doc) {
 			continue;
 		}
 		const server = toServerCtx(doc);
-		for (const row of list) {
+		const rows = await GameEventModel.find({ ...held, serverId })
+			.sort({ occurredAt: 1, seq: 1 })
+			.limit(REPLAY_BATCH)
+			.select("_id bootId extra installId receivedAt serverId")
+			.lean<HeldRow[]>();
+		for (const row of rows) {
 			if (options.signal?.aborted) {
 				return counts;
 			}

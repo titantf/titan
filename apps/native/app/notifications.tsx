@@ -18,6 +18,7 @@ import {
 } from "@/lib/cache";
 import { timeAgo } from "@/lib/format";
 import { openLink } from "@/lib/navigate";
+import { notificationMessage } from "@/lib/notification-text";
 import { keys, paths } from "@/lib/query-keys";
 import type { Me, NotificationItem } from "@/lib/types";
 
@@ -82,12 +83,13 @@ function NotificationRow({
 	onPress: () => void;
 }) {
 	const now = useNow();
+	const message = notificationMessage(item.message);
 	return (
 		<Pressable
 			accessibilityHint={
 				item.href ? "Opens it and marks it read" : "Marks it read"
 			}
-			accessibilityLabel={`${item.read ? "" : "Unread. "}${item.title}. ${item.message}. ${timeAgo(item.createdAt, now)}`}
+			accessibilityLabel={`${item.read ? "" : "Unread. "}${item.title}. ${message}. ${timeAgo(item.createdAt, now)}`}
 			accessibilityRole="button"
 			className="flex-row gap-3 border-border border-b px-4 py-3 active:opacity-60"
 			onPress={onPress}
@@ -101,9 +103,7 @@ function NotificationRow({
 				>
 					{item.title}
 				</Text>
-				{item.message ? (
-					<Text className="text-muted text-sm">{item.message}</Text>
-				) : null}
+				{message ? <Text className="text-muted text-sm">{message}</Text> : null}
 				<Text className="text-muted text-xs">
 					{timeAgo(item.createdAt, now)}
 				</Text>

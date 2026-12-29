@@ -250,4 +250,35 @@ describe("player support", () => {
 		expect(board.items.some((x) => x.id === id)).toBe(false);
 		expect(await code(getCandidate(null, id))).toBe("NOT_FOUND");
 	});
+
+	test("a decision ends the candidacy while its conversation is still open", async () => {
+		const fan = await player();
+		const ids: string[] = [];
+		for (let i = 0; i < SUPPORT_RULES.maxActiveSupports; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one ticket at a time keeps ticket numbers in order
+			const applicant = await player();
+			const res = await submitStaffApplication(applicant, "moderator", input());
+			ids.push(res.candidateId as string);
+			await supportCandidate(fan, res.candidateId as string, "");
+		}
+		const [rejected, accepted] = ids as [string, string];
+		await StaffApplicationModel.updateOne(
+			{ _id: rejected },
+			{ $set: { decidedAt: new Date(), status: "rejected" } }
+		);
+		await StaffApplicationModel.updateOne(
+			{ _id: accepted },
+			{ $set: { decidedAt: new Date(), status: "accepted" } }
+		);
+		const board = await listCandidates(fan);
+		const listed = board.items.map((x) => x.id);
+		expect(listed).not.toContain(rejected);
+		expect(listed).not.toContain(accepted);
+		// Both places are free again for other candidates.
+		expect(board.viewer?.activeSupports).toBe(ids.length - 2);
+		expect(await code(getCandidate(null, rejected))).toBe("NOT_FOUND");
+		expect(await code(supportCandidate(await player(), rejected, ""))).toBe(
+			"SUPPORT_CLOSED"
+		);
+	});
 });

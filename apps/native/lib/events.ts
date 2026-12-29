@@ -6,6 +6,7 @@ import {
 } from "@hype/contracts/agent-tags";
 import { eventEffectOf, eventEffects } from "@hype/contracts/event-effects";
 import type { EventItem, RsvpResponse } from "@hype/contracts/events";
+import { wholeDayNoon } from "@hype/contracts/utc-day";
 
 import { formatCountdown, formatDateTime } from "./format";
 
@@ -38,13 +39,22 @@ export function eventPhase(event: EventTimes, now: number): EventPhase {
 	return now <= eventEnd(event) ? "live" : "ended";
 }
 
-/** "Fri, Dec 25": an all-day event has a date, no hours. */
-const formatDay = (date: string): string =>
-	new Date(date).toLocaleDateString("en-US", {
+/**
+ * "Fri, Dec 25": an all-day event has a date, no hours. It is the date its
+ * maker picked, in every zone (#4255).
+ */
+function formatDay(startAt: string): string {
+	const noon = wholeDayNoon(startAt);
+	return new Date(
+		noon.getUTCFullYear(),
+		noon.getUTCMonth(),
+		noon.getUTCDate()
+	).toLocaleDateString("en-US", {
 		day: "numeric",
 		month: "short",
 		weekday: "short",
 	});
+}
 
 /** The time rows of an event's page. */
 export function eventTimes(

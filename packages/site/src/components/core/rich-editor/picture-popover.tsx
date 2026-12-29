@@ -12,6 +12,8 @@ import {
 	type HTMLAttributes,
 	type ReactElement,
 	type ReactNode,
+	type SyntheticEvent,
+	useRef,
 	useState,
 } from "react";
 
@@ -33,11 +35,16 @@ interface PickHandlers {
 
 /** What the picture tool offers; mounted only while it is open. */
 function PictureTool({
+	form,
 	onPick,
 	onFiles,
 	phone,
-}: PickHandlers & { phone: boolean }) {
-	const upload = usePictureUpload(({ url }) => onPick(url));
+}: PickHandlers & {
+	/** The form the picture is for; the popover itself is outside of it. */
+	form: () => HTMLFormElement | null;
+	phone: boolean;
+}) {
+	const upload = usePictureUpload(({ url }) => onPick(url), form);
 	const link = (
 		<AddressForm
 			action="Add image"
@@ -120,7 +127,9 @@ export function PicturePopover({
 	const queryClient = useQueryClient();
 	const status = useQuery({ ...mediaUploadStatusQuery, enabled: uploadsOnly });
 	// Known before the popover opens, so it does not grow under the finger.
-	const warm = () => {
+	const form = useRef<HTMLFormElement | null>(null);
+	const warm = (event: SyntheticEvent<HTMLElement>) => {
+		form.current = event.currentTarget.closest("form");
 		queryClient.prefetchQuery(mediaUploadStatusQuery);
 	};
 	const change = (next: boolean) => {
@@ -132,6 +141,7 @@ export function PicturePopover({
 	}
 	const tool = (
 		<PictureTool
+			form={() => form.current}
 			onFiles={
 				onFiles &&
 				((files) => {
@@ -154,7 +164,10 @@ export function PicturePopover({
 					{
 						"aria-expanded": open,
 						"aria-haspopup": "dialog",
-						onClick: () => change(true),
+						onClick: (event) => {
+							warm(event);
+							change(true);
+						},
 						onFocus: warm,
 						onPointerEnter: warm,
 					},

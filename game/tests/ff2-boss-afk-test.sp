@@ -33,6 +33,7 @@ bool Players_IsHuman(int client) { return IsClientInGame(client); }
 bool Players_IsNormalMode() { return false; }
 bool Players_ServerTypeContains(const char[] text) { return text[0] == '\0'; }
 bool Idle_IsIdle(int client) { return g_bAfk[client]; }
+bool ArenaAfk_OneLife(bool arena, const char[] mode) { return arena && mode[0] == '\0'; }
 void Idle_Return(int client) { g_bAfk[client] = false; }
 bool TitanAutoplay_Will(int client) { return client < 0; }
 void Titan_PrintToChat(int client, const char[] text) { LogMessage("FB told %d: %s", client, text); }

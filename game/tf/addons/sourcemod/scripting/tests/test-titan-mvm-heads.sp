@@ -28,6 +28,7 @@ public void OnPluginStart()
 	Tests_Run("New mission", Test_NewMission);
 	Tests_Run("Boss heads", Test_BossHeads);
 	Tests_Run("Boss heads are fair", Test_BossHeadsFair);
+	Tests_Run("Slender heads", Test_SlenderHeads);
 	Tests_End();
 }
 
@@ -48,6 +49,8 @@ void Test_Size()
 	AssertStrEq("buster id", id, "buster");
 	Heads_SizeId(HEADS_FF2, id, sizeof(id));
 	AssertStrEq("boss of Freak Fortress id", id, "ff2");
+	Heads_SizeId(HEADS_SF, id, sizeof(id));
+	AssertStrEq("boss of Slender Fortress id", id, "sf");
 }
 
 void Test_Chance()
@@ -140,6 +143,27 @@ void Test_BossHeadsFair()
 	AssertTrue("a site without boss heads", BossHead_Unknown("INVALID_PAYLOAD"));
 	AssertTrue("a boss the site does not have", BossHead_Unknown("ITEM_NOT_FOUND"));
 	AssertFalse("enough heads for today", BossHead_Unknown("DAILY_LIMIT"));
+}
+
+void Test_SlenderHeads()
+{
+	AssertTrue("got out, and the others were caught", SlenderHead_Made(true, true, false));
+	AssertTrue("still there when RED won", SlenderHead_Made(true, false, true));
+	AssertFalse("still inside when the time ran out", SlenderHead_Made(true, false, false));
+	AssertFalse("caught, a ghost, a proxy or waiting", SlenderHead_Made(false, false, true));
+	AssertTrue("a real survivor", SlenderHead_Fair(true, true, false, 4, 4));
+	AssertFalse("did not make it", SlenderHead_Fair(false, true, false, 4, 4));
+	AssertFalse("AFK, or out with a ticket", SlenderHead_Fair(true, false, false, 4, 4));
+	AssertFalse("staff ended the round", SlenderHead_Fair(true, true, true, 4, 4));
+	AssertFalse("too few players", SlenderHead_Fair(true, true, false, 3, 4));
+	AssertTrue("a Slender boss is a boss", BossHead_Is(HEADS_SF));
+	AssertTrue("so is one of Freak Fortress", BossHead_Is(HEADS_FF2));
+	AssertFalse("a robot boss is a robot", BossHead_Is(HEADS_BOSS));
+	AssertEq("no robot is a Slender boss", Heads_Chance(HEADS_SF, 3, 1000), 0);
+	AssertTrue("a boss as tall as a player", FloatAbs(SlenderHead_Scale(80.0) - 0.4) < 0.001);
+	AssertTrue("a very big one", SlenderHead_Scale(4000.0) == 0.05);
+	AssertTrue("a doll is not blown up", SlenderHead_Scale(10.0) == 1.0);
+	AssertTrue("a model without a height", SlenderHead_Scale(0.0) == BOSS_HEAD_SCALE);
 }
 
 void Test_NewMission()

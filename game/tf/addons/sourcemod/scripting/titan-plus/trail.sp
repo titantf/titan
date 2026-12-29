@@ -2,8 +2,8 @@
 // §16 rows 168–170). `!ctrail` picks the type (0 Disable, 1 Solid, 2 Thick
 // Outline, 3 Thin Outline; `!ctrail <type>` sets it at once, for the !settings
 // menu), `!ctc <hex>` the colour (color.sp). The env_spritetrail is
-// parented to the player on spawn and removed on death and while they are
-// hidden (titan/hidden.inc).
+// parented to the player on spawn and removed on death, while they are
+// hidden (titan/hidden.inc) and when their Titan+ ends (Trail_CheckStatus).
 
 static const char g_sTrailSprites[][] =
 {
@@ -16,6 +16,9 @@ static const char g_sTrailSprites[][] =
 static const char g_sTrailTypes[][] = { "Disable", "Solid", "Thick Outline", "Thin Outline" };
 
 int g_iTrail[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+/** Type and colour g_iTrail was made with. */
+static int s_iTrailType[MAXPLAYERS + 1];
+static char s_sTrailColor[MAXPLAYERS + 1][PLUS_HEX_MAX];
 
 void Trail_Init()
 {
@@ -132,6 +135,29 @@ void Trail_SetColor(int client, const char[] hex)
 	}
 }
 
+/**
+ * The account was loaded or changed: a trail that is not the saved one goes, and the saved one comes. So Titan+ that
+ * ends takes the trail of a living player too, one that starts shows it, and a change the server refused goes back.
+ */
+void Trail_CheckStatus(int client)
+{
+	if (!IsPlayerAlive(client))
+	{
+		return;
+	}
+	int wanted = g_Plus[client].plus ? g_Plus[client].trailType : 0;
+	int drawn = EntRefToEntIndex(g_iTrail[client]) > MaxClients ? s_iTrailType[client] : 0;
+	if (!Trail_Differs(wanted, g_Plus[client].trailColor, drawn, s_sTrailColor[client]))
+	{
+		return;
+	}
+	Trail_Remove(client);
+	if (wanted > 0)
+	{
+		CreateTimer(0.1, Timer_CustomTrail, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
 public Action Timer_CustomTrail(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
@@ -151,6 +177,8 @@ bool Trail_Equip(int client)
 		return false;
 	}
 	g_iTrail[client] = EntIndexToEntRef(entity);
+	s_iTrailType[client] = g_Plus[client].trailType;
+	strcopy(s_sTrailColor[client], sizeof(s_sTrailColor[]), g_Plus[client].trailColor);
 	Effects_SetFlags(entity);
 	SDKHook(entity, SDKHook_SetTransmit, Hook_CustomTrailTransmit);
 	return true;

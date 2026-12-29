@@ -23,7 +23,7 @@ import { useGoToParty } from "@/components/servers/party/use-party";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { countLabel } from "@/lib/format";
 import { PlayerFace } from "../player-faces";
-import { noWayIn } from "../server-status";
+import { noWayIn, plusNote } from "../server-status";
 import type { ServerView } from "../types";
 import { serverName } from "../utils";
 import "@/servers-list.css";
@@ -44,6 +44,7 @@ function FriendRow({
 	const map = server.state?.mapName;
 	const place = map ? `${name} · ${map}` : name;
 	const noWay = noWayIn(server, { statusKnown: true, steamId });
+	const kept = plusNote(server);
 	return (
 		<li className="flex items-center gap-3 rounded-xl bg-foreground/5 p-2.5">
 			<PlayerFace player={player} size="lg" />
@@ -58,6 +59,9 @@ function FriendRow({
 					<PlayerRole marks steamId={player.steamId} />
 				</div>
 				<p className="truncate text-muted-foreground text-sm">{place}</p>
+				{kept ? (
+					<p className="truncate text-muted-foreground text-xs">{kept}</p>
+				) : null}
 			</div>
 			{noWay ? (
 				<span className="shrink-0 px-2.5 font-medium text-muted-foreground text-sm">

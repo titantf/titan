@@ -20,6 +20,7 @@ import {
 import type { Types } from "mongoose";
 
 import { withAutomaticItems } from "../social/featured-items";
+import { pagePlaces } from "./page-places";
 import { newestDate } from "./sitemap-dates";
 
 /** A profile URL is /u/<SteamID64>. */
@@ -140,10 +141,28 @@ async function substantial(rows: ProfileRow[]): Promise<ProfileRow[]> {
 	return kept;
 }
 
+/** Where each page starts (#4618). No profile is ever deleted, so a place stays right. */
+const places = pagePlaces<Types.ObjectId>(
+	SITEMAP_PAGE_SIZE,
+	async (after, skip) => {
+		// Ids only: answered from the index, without a look at the profiles.
+		const filter = after ? { _id: { $gt: after } } : {};
+		const row = await ProfileModel.findOne(filter, { _id: 1 })
+			.sort({ _id: 1 })
+			.skip(skip)
+			.lean<{ _id: Types.ObjectId }>();
+		return row?._id ?? null;
+	}
+);
+
 /** One page of listed profiles: SteamID64 and last change, in `_id` order. */
 export async function profilePage(page: number): Promise<SeoSitemapItem[]> {
+	const start = await places.startAfter(page);
+	if (start === "past the end") {
+		return [];
+	}
 	const rows = await ProfileModel.find(
-		{},
+		start.after ? { _id: { $gt: start.after } } : {},
 		{
 			bio: 1,
 			createdAt: 1,
@@ -157,9 +176,12 @@ export async function profilePage(page: number): Promise<SeoSitemapItem[]> {
 		}
 	)
 		.sort({ _id: 1 })
-		.skip((page - 1) * SITEMAP_PAGE_SIZE)
 		.limit(SITEMAP_PAGE_SIZE)
 		.lean<ProfileRow[]>();
+	places.ended(
+		page,
+		rows.map((r) => r._id)
+	);
 	const banned = new Set(
 		// The partial { banned: 1 } index holds only the banned few.
 		(

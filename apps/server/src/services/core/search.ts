@@ -163,6 +163,39 @@ export async function commonPrefixMatches(term: string, take: number) {
 }
 
 /**
+ * The players whose whole name or username is `term`. The searches by start
+ * keep the highest scores only, so among many names that start the same
+ * ("max", "maxim", ...) they leave out the player who was typed in full.
+ */
+async function wholeNameMatches(term: string, take: number) {
+	const found = await Promise.all([
+		orWhenSlow(
+			() =>
+				ProfileModel.find({ name: term })
+					.collation(FOLDED)
+					.select(USER_HIT_FIELDS)
+					.limit(take)
+					.maxTimeMS(SEARCH_MAX_TIME_MS)
+					.lean()
+					.exec(),
+			() => []
+		),
+		orWhenSlow(
+			() =>
+				ProfileModel.find({ username: term })
+					.collation(CASE_INSENSITIVE)
+					.select(USER_HIT_FIELDS)
+					.limit(1)
+					.maxTimeMS(SEARCH_MAX_TIME_MS)
+					.lean()
+					.exec(),
+			() => []
+		),
+	]);
+	return found.flat();
+}
+
+/**
  * Player autocomplete (legacy search.php / search_mentions.php /
  * search_recipients.php): name or username starts with q (legacy: name
  * contains q — a full scan per keystroke), ORDER BY score DESC,
@@ -185,7 +218,8 @@ export async function searchUsers(
 	// Prefix matches on name and username, each inside its own index range
 	// (an unanchored /term/i scanned every profile per keystroke).
 	const take = Math.max(limit * 4, 20);
-	const [byName, byUsername] = await Promise.all([
+	const [whole, byName, byUsername] = await Promise.all([
+		wholeNameMatches(term, take),
 		// Case and accents ignored (`name_folded`): "jose" finds "José".
 		orWhenSlow(
 			() =>
@@ -212,7 +246,7 @@ export async function searchUsers(
 			() => []
 		),
 	]);
-	const candidates = [...byName, ...byUsername];
+	const candidates = [...whole, ...byName, ...byUsername];
 	const seen = new Set<string>();
 	const merged = [...exact, ...candidates].filter((p) => {
 		if (seen.has(p.steamId)) {
@@ -222,17 +256,18 @@ export async function searchUsers(
 		return true;
 	});
 	const exactIds = new Set(exact.map((p) => p.steamId));
-	// Best matches first (#1224): the SteamID64 typed, then a name or username
-	// that is exactly what was typed, then the rest by score.
+	// Best matches first (#1224): the SteamID64 typed, then the one player whose
+	// username it is (many can share a name, and would push that player off the
+	// list, #4689), then the players of exactly that name, then the rest by score.
 	const typed = foldName(term);
 	const rank = (p: (typeof merged)[number]) => {
 		if (exactIds.has(p.steamId)) {
 			return 0;
 		}
-		return foldName(p.name ?? "") === typed ||
-			foldName(p.username ?? "") === typed
-			? 1
-			: 2;
+		if (foldName(p.username ?? "") === typed) {
+			return 1;
+		}
+		return foldName(p.name ?? "") === typed ? 2 : 3;
 	};
 	merged.sort(
 		(a, b) =>

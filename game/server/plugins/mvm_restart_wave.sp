@@ -24,7 +24,7 @@ public Plugin myinfo =
 	name        = "Vote To Restart Wave",
 	author      = "Benoist3012",
 	description = "Adds a command that allows players to vote to restart the current wave.",
-	version     = "1.1.3",
+	version     = "1.1.4",
 	url         = "http://www.sourcemod.net"
 };
 
@@ -96,8 +96,25 @@ public Action Command_VoteWaveRestart(int iClient, int iArgs)
 	NativeVotes_SetDetails(hVote, "Should the wave be restarted?"); // not "Restart game?", which is the mission restart
 	PrintCenterTextAll("%N called a vote to restart the current wave.", iClient);
 
-	NativeVotes_DisplayToAll(hVote, 20);
+	int iVoters[MAXPLAYERS + 1];
+	int iCount = GetDefenders(iVoters);
+	NativeVotes_Display(hVote, iVoters, iCount, 20);
 	return Plugin_Handled;
+}
+
+/** Everyone who fights the wave. Spectators don't vote on it. */
+int GetDefenders(int[] iPlayers)
+{
+	int iTeam = Titan_HumanTeam();
+	int iCount;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && !IsFakeClient(i) && GetClientTeam(i) == iTeam)
+		{
+			iPlayers[iCount++] = i;
+		}
+	}
+	return iCount;
 }
 
 public int NativeVotes_RestartWave(Handle hVote, MenuAction action, int param1, int param2)

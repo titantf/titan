@@ -190,6 +190,45 @@ mod tests {
         assert_eq!(read_sealed(&path).expect("read").as_deref(), Some(secret));
     }
 
+    /// Older launchers saved the session with keyring 3. This writes one as
+    /// that did, so a keyring that looks elsewhere or reads it another way
+    /// fails here instead of signing every player out (#3445).
+    #[cfg(windows)]
+    #[test]
+    fn a_session_saved_by_an_older_launcher_opens() {
+        use windows_sys::Win32::Security::Credentials::{
+            CredWriteW, CREDENTIALW, CRED_PERSIST_ENTERPRISE, CRED_TYPE_GENERIC,
+        };
+
+        // Never the real entry of the person who runs the tests.
+        const SERVICE: &str = "tf.titan.desktop.test";
+        let wide = |text: &str| text.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+        let secret = r#"{"origin":"https://titan.tf","cookie":"a.session_token=x"}"#;
+        let mut target = wide(&format!("{KEYRING_ACCOUNT}.{SERVICE}"));
+        let mut user = wide(KEYRING_ACCOUNT);
+        let mut comment = wide("keyring v3.6.3");
+        let mut blob: Vec<u8> = secret.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        let saved = CREDENTIALW {
+            Type: CRED_TYPE_GENERIC,
+            TargetName: target.as_mut_ptr(),
+            Comment: comment.as_mut_ptr(),
+            CredentialBlobSize: blob.len() as u32,
+            CredentialBlob: blob.as_mut_ptr(),
+            Persist: CRED_PERSIST_ENTERPRISE,
+            UserName: user.as_mut_ptr(),
+            ..Default::default()
+        };
+        // SAFETY: every pointer is to a vector above that outlives the call,
+        // the texts end with a zero, and the blob has the length given.
+        let written = unsafe { CredWriteW(&saved, 0) };
+        assert_ne!(written, 0, "{}", std::io::Error::last_os_error());
+
+        let entry = keyring::Entry::new(SERVICE, KEYRING_ACCOUNT).expect("entry");
+        let read = entry.get_password();
+        entry.delete_credential().expect("delete");
+        assert_eq!(read.expect("read"), secret);
+    }
+
     #[test]
     fn installed_launchers_use_the_keyring() {
         assert_eq!(session_file(), None);

@@ -151,6 +151,17 @@ export function registerLevelUpHook(fn: LevelUpHook): void {
 	levelUpHooks.push(fn);
 }
 
+/** Pays the levels an XP gain reached, inside the event transaction. */
+export async function payLevelUps(
+	ctx: EventCtx,
+	input: LevelUpInput
+): Promise<void> {
+	for (const hook of suspendLevelUp ? [] : levelUpHooks) {
+		// biome-ignore lint/performance/noAwaitInLoops: hooks run in order in the transaction
+		await hook(ctx, input);
+	}
+}
+
 type PluggableKind = "battlepassXp" | "chest";
 export type RewardHandler = (
 	ctx: EventCtx,
@@ -230,11 +241,8 @@ async function grantXp(
 			summary.levelUps.push(up);
 		}
 		ctx.notice(user.steamId, "economy.levelUp", { from, level });
-		const unpaid = reward.ownedItem || reward.noLevelRewards;
-		const hooks = suspendLevelUp || unpaid ? [] : levelUpHooks;
-		for (const hook of hooks) {
-			// biome-ignore lint/performance/noAwaitInLoops: hooks run in order in the transaction
-			await hook(ctx, {
+		if (!(reward.ownedItem || reward.noLevelRewards)) {
+			await payLevelUps(ctx, {
 				from,
 				rebirths: user.rebirths,
 				steamId: user.steamId,

@@ -64,4 +64,10 @@ describe("the Slender Fortress boss packs in the docs (#2740)", () => {
 			expect(names).toContain(`\t"${name} | `);
 		}
 	});
+
+	test("a pack that no map of the cycle loads is left out (#4646)", () => {
+		const { own } = bossPacks();
+		expect(own.map(({ name }) => name)).not.toContain("Kart");
+		expect(renderBossNames()).not.toContain("Kart");
+	});
 });

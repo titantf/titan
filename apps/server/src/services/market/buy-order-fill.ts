@@ -13,6 +13,12 @@ import { handOver, pruneLoadout } from "../inventory";
 import { brokenMessage, ITEM_BROKEN, isBroken } from "../inventory/broken";
 import { inventoryCopies } from "../inventory/item-copies";
 import {
+	ITEM_STACK,
+	isStack,
+	NOT_STACK,
+	stackMessage,
+} from "../inventory/old-stack";
+import {
 	ITEM_WRAPPED,
 	isWrapped,
 	NOT_WRAPPED,
@@ -95,6 +101,10 @@ async function sellInTransaction(
 	if (isBroken(inv)) {
 		throw new MarketError(409, ITEM_BROKEN, brokenMessage("sold"));
 	}
+	// The order pays for one unit, the whole row would go.
+	if (isStack(inv)) {
+		throw new MarketError(409, ITEM_STACK, stackMessage(inv, "sold"));
+	}
 	// Earned and season Flair never turns into credits.
 	await assertItemMarketable(inv.itemId, session);
 	const now = new Date();
@@ -160,7 +170,7 @@ async function sellInTransaction(
 			via: "buy-order",
 		},
 		session,
-		{ favourite: { $ne: true }, ...NOT_WRAPPED }
+		{ favourite: { $ne: true }, ...NOT_STACK, ...NOT_WRAPPED }
 	);
 	if (moved === null) {
 		throw new MarketError(409, "CONFLICT", "That item is no longer available.");

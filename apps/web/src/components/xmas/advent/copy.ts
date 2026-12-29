@@ -75,7 +75,7 @@ export const rewardListText = (parts: readonly AdventRewardView[]): string =>
 export function rewardHelp(part: AdventRewardView): string {
 	switch (part.kind) {
 		case "credits":
-			return "Added to your balance. Spend credits in the item shop and on the Black Market.";
+			return "Added to your balance. Spend credits in the shop and on the Market.";
 		case "gems":
 			return "Added to your balance. Gems buy Titan+ gift passes and EXP packs, or convert to credits.";
 		case "luckycoins":

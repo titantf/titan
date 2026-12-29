@@ -12,9 +12,11 @@ import {
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
+import { InventoryQuery } from "@hype/game-contract";
 
 import { explainFind, profiledReads, readsOn } from "../../testing/plan-checks";
 import type { GameProfile, GameServerCtx } from "../game/core/types";
+import { inventoryPage } from "../game/items/reads";
 import { loadInventorySection } from "../game/items/sections";
 import {
 	currentOwner,
@@ -120,6 +122,39 @@ test('"You own" reads only the presents of others, which it leaves out', async (
 	expect(await myOwnedItems(String(userId))).toEqual({
 		counts: { [String(trail._id)]: all - 1 },
 	});
+});
+
+test("the backpack in game reads the marked copies only (#4615)", async () => {
+	const { trail, userId } = await fillBackpack();
+	const { steamId } = currentOwner();
+	const at = new Date();
+	const copy = { itemId: trail._id, steamId, userId };
+	await InventoryItemModel.create([
+		{ ...copy, customName: { at, text: "Sparky" } },
+		{ ...copy, customText: { at, text: "It glitters." } },
+		{ ...copy, strange: { at, kills: 3 } },
+		{ ...copy, shiny: true },
+	]);
+	const read = (query: Record<string, unknown> = {}) =>
+		inventoryPage(
+			new mongoose.Types.ObjectId(String(userId)),
+			0,
+			InventoryQuery.parse(query)
+		);
+
+	const docs = await docsRead(() => read());
+	expect(docs.length).toBeGreaterThanOrEqual(3);
+	expect(Math.max(...docs)).toBeLessThanOrEqual(MARKED);
+
+	const all = await InventoryItemModel.countDocuments({ userId });
+	const page = await read();
+	// The present, the plain ones, then one row for each of the five marks.
+	const counts = page.items.map((row) => row.count);
+	expect(counts).toEqual([1, all - 6, 1, 1, 1, 1, 1]);
+	expect(page.total).toBe(7);
+	const second = await read({ limit: 3, page: 2 });
+	expect(second).toMatchObject({ page: 2, pages: 3, total: 7 });
+	expect(second.items).toEqual(page.items.slice(3, 6));
 });
 
 /** What a game server gets of the player's items. */

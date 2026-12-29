@@ -385,6 +385,7 @@ function main(): void {
 			onEvent: (type, data) => {
 				dmHelp?.onEvent(type, data);
 				community?.onEvent?.(type, data);
+				community?.onJoin(type, data);
 				chat?.onEvent(type, data);
 				features?.onEvent(type, data);
 			},

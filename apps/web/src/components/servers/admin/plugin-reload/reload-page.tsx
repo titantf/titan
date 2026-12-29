@@ -201,7 +201,7 @@ export function ReloadPage() {
 	return (
 		<StaffPage
 			actions={<AllServersButton />}
-			description="Restart a plugin or read its phrases and config again on running servers, without a map change. An uploaded version still loads at the next map change."
+			description="Restart a plugin or read its phrases and config again on running servers, without a map change. An uploaded version that waits for the next map change loads now if you reload its plugin."
 			title="Reload plugins"
 		>
 			<WhatPanel
@@ -226,7 +226,18 @@ export function ReloadPage() {
 							"server"
 						)}`}
 					/>
-					<ReloadResults sent={reload.data} sentAt={reload.submittedAt} />
+					<ReloadResults
+						busy={reload.isPending}
+						onReloadHeld={(held) =>
+							reload.mutate({
+								...reload.variables,
+								duringRun: true,
+								serverIds: held,
+							})
+						}
+						sent={reload.data}
+						sentAt={reload.submittedAt}
+					/>
 				</Panel>
 			) : null}
 			{/* Over the page only once it can be pressed: before that it would
@@ -249,7 +260,7 @@ export function ReloadPage() {
 						busy={reload.isPending}
 						className="shrink-0"
 						confirmLabel="Reload"
-						description={`${reloadCommands(parts).join(", ")}. A plugin that restarts stops for a moment, also while people play.`}
+						description={`${reloadCommands(parts).join(", ")}. A plugin that restarts stops for a moment, also while people play. A server with players in an MvM run is asked about first.`}
 						disabled={!ready}
 						onConfirm={() => reload.mutate({ ...parts, serverIds })}
 						size="default"

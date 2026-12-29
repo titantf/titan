@@ -11,6 +11,7 @@ import { metals, PARTNER } from "./fixtures";
 
 type State = "approved" | "returned" | "review" | "sending" | "sent" | "done";
 interface Row extends PayoutOrder {
+	accepted: boolean;
 	active: boolean;
 	claimedAt: string | null;
 	offerIds: string[];
@@ -40,6 +41,7 @@ export class FakePayoutBackend implements PayoutBackend {
 	add(over: Partial<Row> = {}): Row {
 		const n = this.rows.length + 1;
 		const row: Row = {
+			accepted: false,
 			active: false,
 			claimedAt: null,
 			message: `titan.tf withdrawal ${n}`,
@@ -158,6 +160,11 @@ export class FakePayoutBackend implements PayoutBackend {
 		this.find(input.orderId).active = true;
 	}
 
+	async acceptedPayout(input: { held: boolean; orderId: string }) {
+		await this.call(`accepted:${input.held ? "held" : "open"}`);
+		this.find(input.orderId).accepted = !input.held;
+	}
+
 	async settlePayout(input: {
 		orderId: string;
 		reason?: string;
@@ -195,6 +202,8 @@ export class FakePayoutSteam implements PayoutSteam {
 	/** "lost": the offer exists, but Steam's answer never came. "failed": it does not. */
 	sendMode: "failed" | "lost" | "ok" = "ok";
 	tradeStatus: number = TradeStatus.Complete;
+	/** Set: Steam shows no trade behind an accepted offer. */
+	exchangeError: Error | null = null;
 	inventoryError: Error | null = null;
 	/** Set: Steam does not cancel anything. */
 	cancelError: Error | null = null;
@@ -262,6 +271,9 @@ export class FakePayoutSteam implements PayoutSteam {
 
 	async sentExchange() {
 		await Promise.resolve();
+		if (this.exchangeError) {
+			throw this.exchangeError;
+		}
 		return { status: this.tradeStatus, tradeId: "77" };
 	}
 

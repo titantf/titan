@@ -236,3 +236,25 @@ test("the fee waits until the last date is rejected", async () => {
 	await one(dates[2] ?? "");
 	expect(await gemsOf(host)).toBe(FEE);
 });
+
+describe("the fee once staff approved a date", () => {
+	const edit = () => updateEvent(host, second(), input("Quiz night two"));
+
+	test("stays paid when the host cancels the first date and an edit is rejected", async () => {
+		await approveEvent(mod, first());
+		await cancel(first());
+		await edit();
+		await reject(first());
+		expect(await removed()).toEqual([true, true, true]);
+		expect(await gemsOf(host)).toBe(0);
+	});
+
+	test("stays paid when the first date was cancelled before the approval", async () => {
+		await cancel(first());
+		await approveEvent(mod, second());
+		await edit();
+		await reject(first());
+		expect(await removed()).toEqual([true, true, true]);
+		expect(await gemsOf(host)).toBe(0);
+	});
+});

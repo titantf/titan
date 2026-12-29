@@ -12,6 +12,7 @@ import { z } from "zod";
 import { type AppEnv, rateLimit, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { successLimit } from "../../lib/success-limit";
 import { MAX_TEXT } from "../../services/support/constants";
 import {
 	listMyReports,
@@ -122,7 +123,7 @@ export const sponsorshipRoutes = new Hono<AppEnv>()
 	.post(
 		"/youtube",
 		describe({ status: 201 }),
-		rateLimit({ key: "support.sponsorship", max: 5, windowMs: 60 * 60_000 }),
+		successLimit({ key: "support.sponsorship", max: 5, windowMs: 60 * 60_000 }),
 		idempotent(),
 		validate(
 			"json",

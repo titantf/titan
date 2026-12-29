@@ -55,6 +55,9 @@ const toDonation = (offer: OfferSnapshot): DonationOffer => ({
 	})),
 	message: offer.message.slice(0, 1000),
 	partner: offer.partner,
+	...(offer.createdAt
+		? { sentAt: new Date(offer.createdAt).toISOString() }
+		: {}),
 	tradeOfferId: offer.id,
 });
 

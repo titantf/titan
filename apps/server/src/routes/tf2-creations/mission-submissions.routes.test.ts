@@ -323,6 +323,27 @@ describe("taking it back", () => {
 		});
 	});
 
+	test("a deleted mission leaves review with it", async () => {
+		const maker = await makeMaker();
+		const waiting = await save(maker);
+		const { id } = await sent(maker, waiting);
+		expect((await call("DELETE", `/${waiting}`, maker, { kind })).status).toBe(
+			204
+		);
+		const doc = await WorkshopSubmissionModel.findById(id).lean();
+		expect(doc).toMatchObject({ result: "closed" });
+	});
+
+	test("an approved one stays when the saved mission is deleted", async () => {
+		const maker = await makeMaker();
+		const slug = await save(maker);
+		const { id } = await sent(maker, slug);
+		await staffDecide("accepted");
+		await call("DELETE", `/${slug}`, maker, { kind });
+		const doc = await WorkshopSubmissionModel.findById(id).lean();
+		expect(doc).toMatchObject({ result: "accepted" });
+	});
+
 	for (const result of ["accepted", "closed_mod"] as const) {
 		test(`not when it is ${result}`, async () => {
 			const maker = await makeMaker();

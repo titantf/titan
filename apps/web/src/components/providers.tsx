@@ -185,6 +185,11 @@ setItemSlots({
 			default: m.TextItemPicker,
 		}))
 	),
+	Tf2Tile: lazy(() =>
+		import("./items/share/post-tf2-tile").then((m) => ({
+			default: m.PostTf2Tile,
+		}))
+	),
 	Tile: lazy(() =>
 		import("./items/share/post-item-tile").then((m) => ({
 			default: m.PostItemTile,

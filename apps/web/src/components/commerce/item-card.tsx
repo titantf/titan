@@ -38,7 +38,7 @@ export function ItemCard({
 	onInspect?: () => void;
 	footer?: ReactNode;
 	className?: string;
-	/** Top-left control over the image (e.g. the favourite heart). */
+	/** Top-left control over the image (e.g. the heart of the wishlist). */
 	corner?: ReactNode;
 	/** It came since the player's last visit (#1559). */
 	isNew?: boolean;

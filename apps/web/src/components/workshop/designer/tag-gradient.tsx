@@ -7,8 +7,10 @@ import {
 import { titleDef } from "@hype/contracts/titles-catalog";
 import { Button } from "@hype/ui/components/button";
 import { ColorPicker } from "@hype/ui/components/color-picker";
+import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 
+import { TAP_TALL } from "@/lib/tap-area";
 import type { DesignState } from "./designer-state";
 import { applyTagGradient, tagGradientStops } from "./tag-model";
 
@@ -119,11 +121,14 @@ export function TagGradient({
 					</Button>
 				) : null}
 			</div>
-			<div className="flex flex-wrap gap-1.5">
+			<div className="flex flex-wrap gap-1.5 pointer-coarse:gap-[8px]">
 				{PRESETS.map((preset) => (
 					<button
 						aria-label={`Use the ${preset.name} colours`}
-						className="h-6 w-14 rounded-full outline-none ring-offset-2 ring-offset-background focus-visible:ring-3 focus-visible:ring-ring"
+						className={cn(
+							TAP_TALL,
+							"h-6 pointer-coarse:h-[36px] w-14 rounded-full outline-none ring-offset-2 ring-offset-background focus-visible:ring-3 focus-visible:ring-ring"
+						)}
 						key={preset.name}
 						onClick={() =>
 							setPicks(preset.picks.slice(0, MAX_PICKS).map((h) => `#${h}`))

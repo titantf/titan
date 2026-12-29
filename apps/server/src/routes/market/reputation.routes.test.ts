@@ -96,6 +96,17 @@ describe("rating", () => {
 		});
 	});
 
+	test("a player nobody rated has an empty list and their trades", async () => {
+		const [ann, ben] = await players();
+		await finished(ann, ben);
+		expect(await reputation(ann)).toMatchObject({
+			items: [],
+			nextCursor: null,
+			private: false,
+			reputation: { negative: 0, positive: 0, score: 0, trades: 1 },
+		});
+	});
+
 	test("only staff remove one, with a reason", async () => {
 		const [ann, ben] = await players();
 		await rate(ann, await finished(ann, ben), { value: "negative" });

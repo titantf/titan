@@ -3,8 +3,8 @@
 // Registers (called once by ../index.ts, after the foundation):
 // - events `cosmetics.set`, `plus.set`, `plus.lostTrails.copy` (class
 //   settings, per-key last-write-wins), `dodgeball.kill`, `dodgeball.speed`,
-//   `mvm.wave`, `mvm.mission.complete`, `legend.wave.lost`, `legend.killed`
-//   (class progress) and `seasonal.boss.defeated` (class value, reward kernel);
+//   `mvm.wave`, `mvm.wave.cash`, `mvm.mission.complete`, `legend.wave.lost`,
+//   `legend.killed` (class progress) and `seasonal.boss.defeated` (class value, reward kernel);
 // - `hunt.card.placed` (class progress) and `hunt.card.claim` (class value):
 //   The Hunt (#387, ../../hunt/game.ts);
 // - `deathrun.run` (class progress) and `deathrun.area` (class admin): Deathrun
@@ -38,6 +38,7 @@ import {
 	mvmChallengeComplete,
 	mvmMissionComplete,
 	mvmWave,
+	mvmWaveCash,
 	PlusSectionSchema,
 	plusLostTrailsCopy,
 	plusSet,
@@ -69,7 +70,7 @@ import {
 	applyLegendKilled,
 	applyLegendWaveLost,
 } from "./legends";
-import { applyMvmMissionComplete, applyMvmWave } from "./mvm";
+import { applyMvmMissionComplete, applyMvmWave, applyMvmWaveCash } from "./mvm";
 import { applyMvmChallengeComplete } from "./mvm-challenges";
 import { applyLostTrailsCopy, applyPlusSet, loadPlus } from "./plus";
 import { applyBossDefeated, seasonalSection } from "./seasonal";
@@ -94,6 +95,7 @@ export function register(): void {
 	registerEvent(dodgeballKill, (ctx, p) => applyDodgeballKill(ctx, p));
 	registerEvent(dodgeballSpeed, (ctx, p) => applyDodgeballSpeed(ctx, p));
 	registerEvent(mvmWave, (ctx, p) => applyMvmWave(ctx, p));
+	registerEvent(mvmWaveCash, (ctx, p) => applyMvmWaveCash(ctx, p));
 	registerEvent(mvmMissionComplete, (ctx, p) =>
 		applyMvmMissionComplete(ctx, p)
 	);

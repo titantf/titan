@@ -5,7 +5,7 @@
 // shows titan-economy's live gains once it has them, so loot XP never showed
 // there), and each floor XP badge (medal) shows "XP Medal +N" with the level in
 // the hint panel like titan-economy's XP lines (setting dropXp, #931). Text only
-// for XP the server really added: a refused pickup says nothing, and a player at
+// for XP the server really added: a refused medal says nothing, and a player at
 // the hourly medal cap no longer picks medals up.
 
 /** Medal XP lines within this many seconds add up to one total. */
@@ -180,7 +180,9 @@ void Loot_Emit(int client, const char[] kind, int source, const char[] rollId = 
 	}
 	bool medal = StrEqual(kind, "xpBadge");
 	int container = Container_OfKind(kind);
-	bool shown = container != -1 || StrEqual(kind, "item") || StrEqual(kind, "fragment");
+	// The roll after 20 minutes of play is no pickup: nobody waits for its answer.
+	bool timer = source == SOURCE_TIMER;
+	bool shown = !timer && (container != -1 || StrEqual(kind, "item") || StrEqual(kind, "fragment"));
 	if (shown)
 	{
 		s_iLootWaitContainer[client] = container;
@@ -203,7 +205,7 @@ void Loot_Emit(int client, const char[] kind, int source, const char[] rollId = 
 		TitanAPI_Emit(client, TITAN_EV_ECONOMY_LOOT, payload, TITAN_EV_ECONOMY_LOOT_FLAGS);
 	}
 	delete payload;
-	if (medal || shown)
+	if (medal || shown || timer)
 	{
 		TitanAPI_RequestFlush(); // the player waits to see what it gave: not with the next 5 s batch
 	}
@@ -324,7 +326,8 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		return;
 	}
 	int container = -1;
-	if (StrEqual(eventId, s_sLootWait[client]))
+	bool waited = StrEqual(eventId, s_sLootWait[client]);
+	if (waited)
 	{
 		container = s_iLootWaitContainer[client];
 		s_sLootWait[client][0] = '\0';
@@ -339,6 +342,10 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		else if (container != -1)
 		{
 			Container_ShowCap(client, container);
+		}
+		else if (waited && IsClientInGame(client))
+		{
+			PrintToChat(client, "\x07FFFFFFThere was nothing in it. You have found a lot in the last hour, try again in a while.");
 		}
 		return;
 	}
@@ -411,7 +418,7 @@ static void Loot_Show(int client, JSONObject result)
 	}
 	int xp = granted.GetInt("xp");
 	int container = Container_OfKind(kind);
-	int gems = granted.GetInt("gems"), luckyCoins = granted.GetInt("luckycoins");
+	int gems = granted.GetInt("gems"), cents = granted.GetInt("cents"), luckyCoins = granted.GetInt("luckycoins");
 	char name[128], quality[32], amount[24];
 	Loot_FirstItem(granted, name, sizeof(name), quality, sizeof(quality));
 	Loot_AnnounceMore(client, granted);
@@ -443,7 +450,7 @@ static void Loot_Show(int client, JSONObject result)
 		}
 		else
 		{
-			Container_ShowFind(client, container, gems, luckyCoins, xp);
+			Container_ShowFind(client, container, gems, cents, luckyCoins, xp);
 		}
 	}
 	else if ((StrEqual(kind, "item") || StrEqual(kind, "fragment")) && name[0] != '\0')

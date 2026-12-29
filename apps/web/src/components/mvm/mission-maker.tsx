@@ -32,6 +32,7 @@ import {
 	detailMission,
 	type MissionDetail,
 	missionErrorText,
+	missionVersion,
 	remoteOf,
 } from "./mission-account";
 import {
@@ -217,6 +218,22 @@ export function MissionMaker() {
 		[commit]
 	);
 
+	/** The open draft as another device saved it since; never over changes. */
+	const openNewer = useCallback(
+		(detail: MissionDetail) => {
+			const { activeId: current, drafts: list } = latest.current;
+			const draft = list.find((d) => d.id === current);
+			if (
+				draft?.remote?.slug === detail.slug &&
+				draft.remote.version !== missionVersion(detail) &&
+				!hasUnsavedChanges(draft)
+			) {
+				openSaved(detail);
+			}
+		},
+		[openSaved]
+	);
+
 	useEffect(() => {
 		store.current = openDraftStore();
 		const { stored } = store.current;
@@ -245,11 +262,21 @@ export function MissionMaker() {
 			);
 		} else {
 			writeSlug(first);
+			if (first?.remote && !hasUnsavedChanges(first)) {
+				getMission(first.remote.slug).then(
+					(detail) => {
+						if (live) {
+							openNewer(detail);
+						}
+					},
+					() => undefined
+				);
+			}
 		}
 		return () => {
 			live = false;
 		};
-	}, [openSaved]);
+	}, [openNewer, openSaved]);
 	// Another tab saved a draft: show it here too, so neither writes over it.
 	useEffect(
 		() =>

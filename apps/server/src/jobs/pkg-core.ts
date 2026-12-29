@@ -15,6 +15,7 @@ import {
 	ACCOUNT_MOVES_JOB,
 	resumeAccountMoves,
 } from "../services/admin/account-moves/sweep";
+import { endFormerStaffEmail } from "../services/admin/email/former";
 import { clearEndedBans } from "../services/admin/ended-bans";
 import { fillItemGaps } from "../services/commerce/item-gaps";
 import { runDueDeletions } from "../services/core/account-data/requests";
@@ -117,6 +118,7 @@ export const postManiacsOfWeek = defineJob({
  * grants that expired in the last 48 h (Titan+ flags). Idempotent. The
  * delayed job queue also runs it at each grant's expiresAt
  * (jobs/stream/arm-rules.ts), so a staff role drops when its grant ends.
+ * Staff addresses of people who are no admin any more end here too.
  */
 export const expireRoleGrants = defineJob({
 	name: "core-expire-role-grants",
@@ -156,7 +158,12 @@ export const expireRoleGrants = defineJob({
 				changed += 1;
 			}
 		}
-		ctx.log("role grants synced", { changed, checked: steamIds.length });
+		const addresses = await endFormerStaffEmail();
+		ctx.log("role grants synced", {
+			addresses,
+			changed,
+			checked: steamIds.length,
+		});
 		return { changed, checked: steamIds.length };
 	},
 	schedule: "7 * * * *",

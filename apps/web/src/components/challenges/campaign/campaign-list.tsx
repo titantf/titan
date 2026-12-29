@@ -4,29 +4,27 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, ClockIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 
-import { CurrencyText } from "@/components/core/currency-amount";
+import { Padlock } from "@/components/contract-lock/lock-art";
 import { Highlight } from "@/components/site/highlight";
 import { NewMark } from "@/components/site/new-mark";
 import { scrollBehavior } from "@/lib/a11y";
 import { scrollArea } from "@/lib/scroll-area";
 
-import { startsAt, waitsForEvent } from "../hub-search";
 import type { HubCategory, HubSet } from "../types";
 import { artOf, CampaignArt, CampaignThumb } from "./campaign-art";
+import { CampaignLockLine } from "./campaign-lock-line";
 import {
 	type CampaignGroup,
 	campaignOf,
 	endsSoon,
 	isWaiting,
 	laneOf,
-	priceWords,
 	SHOW_LABELS,
 	type Show,
 	type ShowChoice,
 	segmentsOf,
-	startWords,
+	stepsWords,
 	timeLeft,
-	unlockPrice,
 } from "./campaign-model";
 import { SegmentBar } from "./segment-bar";
 
@@ -75,21 +73,6 @@ function arrowKeys({ arrowsPick = true, onSelect }: EntryProps) {
 	};
 }
 
-/** What a locked campaign waits for, in a few words. */
-export function lockWords(set: HubSet, nowMs: number): string {
-	const start = startsAt(set);
-	if (start) {
-		return startWords(start, nowMs);
-	}
-	if (waitsForEvent(set)) {
-		return "Join the event server";
-	}
-	const price = unlockPrice(set);
-	return price
-		? priceWords(set, price, nowMs)
-		: `After ${set.lockedBy.join(" and ")}`;
-}
-
 /** Says that a campaign is over, where every kind is shown (#1859). */
 export function LaneMark({ lane }: { lane: Show }) {
 	if (lane === "live") {
@@ -126,11 +109,7 @@ function RowLine({
 }) {
 	const campaign = campaignOf(category, set, show);
 	if (campaign.locked) {
-		return (
-			<span className="block truncate text-muted-foreground text-xs">
-				<CurrencyText>{lockWords(set, nowMs)}</CurrencyText>
-			</span>
-		);
+		return <CampaignLockLine nowMs={nowMs} set={set} />;
 	}
 	const total = campaign.steps.length;
 	return (
@@ -154,7 +133,8 @@ function RowLine({
 
 const count = (category: HubCategory, set: HubSet, show: Show) => {
 	const c = campaignOf(category, set, show);
-	return `${c.done}/${c.steps.length}`;
+	const total = c.steps.length;
+	return c.locked && c.done === 0 ? stepsWords(total) : `${c.done}/${total}`;
 };
 
 /** What the list knows about one campaign. */
@@ -296,11 +276,19 @@ function CampaignCard(entry: EntryProps) {
 			>
 				<span className="relative block">
 					<CampaignArt
-						className={cn("aspect-video w-full rounded-md", faded)}
+						className={cn(
+							"aspect-video w-full rounded-md",
+							faded,
+							locked && "saturate-[.35]"
+						)}
 						src={artOf(category, set)}
 					/>
 					{locked ? (
-						<span className="absolute inset-0 flex items-center justify-center rounded-md bg-black/55 font-medium text-white text-xs">
+						<span
+							aria-hidden="true"
+							className="absolute inset-0 flex items-center justify-center gap-1.5 rounded-md bg-black/60 font-display font-extrabold text-sm text-white uppercase"
+						>
+							<Padlock className="size-8" />
 							Locked
 						</span>
 					) : null}

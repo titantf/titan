@@ -81,7 +81,7 @@ const ROWS = [
 	"Masked Man | SCP, Boss Pack 2, Boss Pack 18",
 	"MeeM | Classic, Boss Pack 3",
 	"Memphis Tennessee | Boss Pack 23",
-	"Merasmus | Hellfire, Kart",
+	"Merasmus | Hellfire",
 	"Moarg | Boss Pack 6",
 	"Mutant Brute | Boss Pack 15",
 	"OI 2 Insanity | Boss Pack 19",

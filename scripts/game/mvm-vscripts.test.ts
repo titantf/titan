@@ -13,6 +13,7 @@ const lines = (rel: string) =>
 		.map((line) => line.split("//")[0].trim())
 		.filter(Boolean);
 const SCRIPT_EXECUTE = /^script_execute (?<name>\S+)$/u;
+const NETPROP_WRITE = /NetProps\.SetProp\w+\(/u;
 const TITAN_NUT = /^titan_[a-z0-9_]+\.nut$/u;
 
 /** A map script that a mission starts, by either way the game has. */
@@ -76,10 +77,8 @@ describe("MvM map script guards (#905)", () => {
 		}
 		// Attack on Teufort spawns the zones again at every restart.
 		expect(routes).toContain("OnGameEvent_teamplay_round_start");
-		// titantf/titan#4634: a zone without a network slot is left alone before the write that crashed.
-		const guard = routes.indexOf("zone.entindex() == 0");
-		expect(guard).toBeGreaterThan(-1);
-		expect(guard).toBeLessThan(routes.indexOf("NetProps.SetPropInt("));
+		// titantf/titan#4634: a write to a networked property of a zone crashed the live servers.
+		expect(routes).not.toMatch(NETPROP_WRITE);
 	});
 });
 

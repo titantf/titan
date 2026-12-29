@@ -38,6 +38,16 @@ describe("apiKey", () => {
 		expect(matchQuery(filter, other)).toBe(false);
 	});
 
+	test("a buy reaches the loaded pages of an item's sellers", () => {
+		const client = new QueryClient();
+		const pages = client.getQueryCache().build(client, {
+			queryKey: infiniteKey(paths.itemSellers("7"), { limit: 50 }),
+		});
+		expect(paths.itemSellers("7")).toBe("/api/market/items/7/listings");
+		expect(matchQuery({ queryKey: keys.itemSellers("7") }, pages)).toBe(true);
+		expect(matchQuery({ queryKey: keys.itemSellers("8") }, pages)).toBe(false);
+	});
+
 	test("infinite keys never collide with plain ones", () => {
 		expect(infiniteKey("/api/x")).not.toEqual(apiKey("/api/x"));
 		expect(keys.notifications().at(-1)).toBe("infinite");

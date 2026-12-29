@@ -6,6 +6,7 @@ import { DiscordFeedPostModel, ServerLogModel } from "@hype/db";
 import { setupTestDb } from "../commerce/test-helpers";
 import { DISCORD_API } from "../discord-feeds/bot";
 import {
+	alertPayoutOnce,
 	alertPayouts,
 	PAYOUTS_PATH,
 	payoutAlertMessage,
@@ -92,6 +93,20 @@ describe("withdrawal alerts", () => {
 		const claim = () => Promise.reject(new Error("no database"));
 		expect(await alertPayouts(JOB, "payouts-review", { ...deps, claim })).toBe(
 			"failed"
+		);
+	});
+
+	test("about one withdrawal come once, however often the job looks", async () => {
+		const { deps, posts } = discord();
+		const nextDay = { ...deps, now: new Date(NOW.getTime() + 86_400_000) };
+		expect(await alertPayoutOnce("payout-no-end", "w1", deps)).toBe("sent");
+		expect(await alertPayoutOnce("payout-no-end", "w1", nextDay)).toBe(
+			"duplicate"
+		);
+		expect(await alertPayoutOnce("payout-no-end", "w2", deps)).toBe("sent");
+		expect(posts).toHaveLength(2);
+		expect(embedOf(posts[0]?.body ?? {})?.title).toBe(
+			"A sent withdrawal has no end"
 		);
 	});
 

@@ -98,6 +98,19 @@ describe("the rebirth docs quote the rules", () => {
 		}
 	});
 
+	test("the !rebirth panel mirrors the badges", () => {
+		const plugin = readFileSync(
+			join(
+				import.meta.dir,
+				"../../../game/tf/addons/sourcemod/scripting/titan-economy/pure.sp"
+			),
+			"utf8"
+		);
+		expect(plugin).toContain(
+			`TITAN_REBIRTH_BADGES[${REBIRTH_BADGES.length}] = { ${REBIRTH_BADGES.join(", ")} };`
+		);
+	});
+
 	test("the worked examples", () => {
 		for (const level of [150, 1200]) {
 			const plan = planRebirth(0, xpForLevel(level));

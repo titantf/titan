@@ -51,6 +51,28 @@ export async function lastRemoved(rootId: ObjectIdT, session: Session) {
 	return last?.removedAt ? { ...removed, removedAt: last.removedAt } : removed;
 }
 
+/**
+ * Whether staff ever approved or restored a date of the series: a reviewed
+ * date that stands, or one its host cancelled after the review. A rejected
+ * date is reviewed in the same moment it goes.
+ */
+export async function wasApproved(
+	rootId: ObjectIdT,
+	session: Session
+): Promise<boolean> {
+	const dates = await EventModel.find(
+		{ ...datesOf(rootId), reviewedAt: { $ne: null } },
+		{ deleted: 1, removedAt: 1, reviewedAt: 1 }
+	)
+		.session(session)
+		.lean<Pick<EventLean, "deleted" | "removedAt" | "reviewedAt">[]>();
+	return dates.some(
+		({ deleted, removedAt, reviewedAt }) =>
+			!deleted ||
+			(removedAt && reviewedAt && removedAt.getTime() > reviewedAt.getTime())
+	);
+}
+
 /** Roots of series with a later date that stands and matches `filter`. */
 export async function rootsWithDates(
 	filter: Filter = {}

@@ -53,6 +53,7 @@ export const ITEM_SOURCE_KINDS = [
 	"reward-chest",
 	"robot-head",
 	"season",
+	"slender-head",
 	"stack-of-chests",
 	"starter-blueprint",
 	"team-contract",
@@ -300,6 +301,10 @@ const SOURCE_TEXT: Readonly<Record<ItemSourceKind, SourceText>> = {
 				? `Took place ${numbers[0]} in ${season}`
 				: `Earned in ${season}`;
 		},
+	},
+	"slender-head": {
+		line: always("Got the head of a Slender Fortress boss"),
+		where: true,
 	},
 	"stack-of-chests": {
 		line: always("Found in a Stack of Chests"),

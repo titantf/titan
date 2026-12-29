@@ -31,6 +31,7 @@ import {
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
+import { LoadError } from "@/components/admin/kit/load-error";
 import { OnePlayerParam } from "@/components/admin/kit/one-player-filter";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
@@ -39,7 +40,7 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
 import type { CursorPage } from "@/lib/types";
 import { LogUndo } from "./log-undo";
-import { errorMessage, LogStatusBadge, TableSkeleton, When } from "./shared";
+import { LogStatusBadge, TableSkeleton, When } from "./shared";
 import { SimpleSelect } from "./simple-select";
 import { userHref } from "./users-table";
 
@@ -164,8 +165,12 @@ export function LogBrowser({ actor }: { actor?: string }) {
 			{logs.isPending || (logs.isPlaceholderData && rows.length === 0) ? (
 				<TableSkeleton rows={12} />
 			) : null}
-			{logs.isError ? (
-				<p className="text-destructive text-sm">{errorMessage(logs.error)}</p>
+			{logs.isError && rows.length === 0 ? (
+				<LoadError
+					error={logs.error}
+					onRetry={() => logs.refetch()}
+					title="Could not load the log"
+				/>
 			) : null}
 			{logs.isSuccess && !logs.isPlaceholderData && rows.length === 0 ? (
 				<Empty className="rounded-xl bg-card">
@@ -238,7 +243,7 @@ export function LogBrowser({ actor }: { actor?: string }) {
 					</StackTable>
 				</div>
 			) : null}
-			{logs.isSuccess ? (
+			{logs.data ? (
 				<InfiniteEnd
 					count={rows.length}
 					noun="log lines"

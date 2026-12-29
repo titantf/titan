@@ -65,12 +65,12 @@ import {
 	cacheFor,
 	currentUser,
 	objectId,
-	rateLimit,
 	requireUser,
 	validate,
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
+import { successLimit } from "../lib/success-limit";
 import { toSummary } from "../services/guilds/dto";
 import { invitePlayer, revokeInvite } from "../services/guilds/invites";
 import {
@@ -167,7 +167,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 			tags: ["guilds"],
 		}),
 		requireUser,
-		rateLimit({ key: "guilds.create", max: 5, windowMs: 3_600_000 }),
+		successLimit({ key: "guilds.create", max: 5, windowMs: 3_600_000 }),
 		idempotent(),
 		validate("json", createGuildSchema),
 		async (c) => {

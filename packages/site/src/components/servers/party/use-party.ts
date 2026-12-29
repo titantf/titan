@@ -296,3 +296,14 @@ export const usePickTargets = (ask: boolean) =>
 		queryKey: TARGETS_QUERY_KEY,
 		staleTime: TARGETS_STALE_MS,
 	});
+
+/** The few of them that the tiles of an empty list can show. */
+export const usePickTiles = () =>
+	useQuery<PickTargets>({
+		queryFn: () =>
+			api.get<PickTargets>("/api/servers/interested/targets", {
+				for: "tiles",
+			}),
+		queryKey: [...TARGETS_QUERY_KEY, "tiles"],
+		staleTime: TARGETS_STALE_MS,
+	});

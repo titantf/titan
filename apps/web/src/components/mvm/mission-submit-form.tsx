@@ -19,6 +19,8 @@ import { useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
+import { draftKey } from "@/lib/form-draft";
 
 import { fixesOf } from "./mission-review-text";
 import { MissionSubmitFields } from "./mission-submit-fields";
@@ -36,9 +38,11 @@ export interface SubmitViewProps {
 	gems: number;
 	/** The mission in the Mission Maker; null when that page is open already. */
 	makerHref: string | null;
+	onChange: (values: SubmitStart["values"]) => void;
 	onSend: (values: SubmitStart["values"]) => void;
 	sending: boolean;
 	start: SubmitStart;
+	values: SubmitStart["values"];
 }
 
 function Checks({
@@ -78,11 +82,12 @@ export function SubmitView({
 	checks,
 	gems,
 	makerHref,
+	onChange,
 	onSend,
 	sending,
 	start,
+	values,
 }: SubmitViewProps) {
-	const [values, setValues] = useState(start.values);
 	const { submission } = start;
 	if (submission?.result === "pending") {
 		return (
@@ -111,7 +116,7 @@ export function SubmitView({
 			<Checks checks={checks} makerHref={makerHref} />
 			{checks.some((check) => check.level === "error") ? null : (
 				<MissionSubmitFields
-					onChange={setValues}
+					onChange={onChange}
 					onSubmit={() => onSend(values)}
 					sending={sending}
 					update={submission !== null}
@@ -122,32 +127,58 @@ export function SubmitView({
 	);
 }
 
-/** Sends one of the viewer's own saved missions to the Workshop. */
-export function MissionSubmitForm({
-	onSent,
-	slug,
-}: {
+interface MissionSubmitFormProps {
 	onSent: (submission: MissionSubmission) => void;
 	slug: string;
-}) {
+}
+
+/**
+ * The form with what was typed kept in this tab, one draft for each version:
+ * a refresh, Back, a closed dialog, a new sign-in or a stop at the Mission
+ * Maker to fix something keeps it.
+ */
+function LoadedForm({
+	onSent,
+	slug,
+	start,
+}: MissionSubmitFormProps & { start: SubmitStart }) {
 	const { data: me } = useMe();
-	const start = useSubmitStart(slug);
-	const send = useSendMission(slug, onSent);
+	const [values, setValues] = useState(start.values);
+	const clear = useKeptDraft(
+		draftKey(
+			"mission-submit",
+			me?.user.id,
+			`${slug}:${start.submission?.version ?? 0}`
+		),
+		values,
+		setValues
+	);
+	const send = useSendMission(slug, (submission) => {
+		clear();
+		onSent(submission);
+	});
 	const maker = missionMakerHref(slug);
 	const inMaker = usePathname() === maker.split("?")[0];
+	const refused = fixesOf(send.error);
+	return (
+		<SubmitView
+			checks={refused.length > 0 ? refused : start.checks}
+			gems={me?.balances.gems ?? 0}
+			makerHref={inMaker ? null : maker}
+			onChange={setValues}
+			onSend={send.mutate}
+			sending={send.isPending}
+			start={start}
+			values={values}
+		/>
+	);
+}
 
+/** Sends one of the viewer's own saved missions to the Workshop. */
+export function MissionSubmitForm({ onSent, slug }: MissionSubmitFormProps) {
+	const start = useSubmitStart(slug);
 	if (start.data) {
-		const refused = fixesOf(send.error);
-		return (
-			<SubmitView
-				checks={refused.length > 0 ? refused : start.data.checks}
-				gems={me?.balances.gems ?? 0}
-				makerHref={inMaker ? null : maker}
-				onSend={send.mutate}
-				sending={send.isPending}
-				start={start.data}
-			/>
-		);
+		return <LoadedForm onSent={onSent} slug={slug} start={start.data} />;
 	}
 	if (start.isError) {
 		return (

@@ -20,10 +20,10 @@ import {
 	type ShownLevelSource,
 } from "../core/shown-level";
 import { runningPassLevel } from "../flair/earn";
-import { listCardSeries } from "../inventory/card-list";
 import { collectionSetCounts } from "../inventory/collection-sections";
 import { playerSeasons } from "../progression/seasons/standing";
 import { cached, clearCache } from "../stats/cache";
+import { cardSeriesCounts } from "./card-counts";
 import { socialNotFound } from "./errors";
 import { canViewProfile } from "./profiles";
 import { canViewInventory, type Viewer } from "./viewer";
@@ -34,13 +34,21 @@ export const PLAYER_LEVELS_TTL_MS = 60_000;
 const cacheKey = (userId: mongoose.Types.ObjectId) =>
 	`social:levels:${String(userId)}`;
 
-interface LevelsProfile extends ShownLevelSource {
+/** What the levels need of a profile (`LEVELS_FIELDS`). */
+export interface LevelsProfile extends ShownLevelSource {
 	settings?: {
-		privateInventory?: boolean;
+		privateInventory?: boolean | null;
 		privateProfile?: boolean;
 	} | null;
 	userId: mongoose.Types.ObjectId;
 }
+
+const LEVELS_FIELDS = {
+	...SHOWN_LEVEL_FIELDS,
+	"settings.privateInventory": 1,
+	"settings.privateProfile": 1,
+	userId: 1,
+} as const;
 
 /** The career level as names show it. With a rebirth: its count and the level of all XP. */
 function careerOf(profile: LevelsProfile) {
@@ -63,7 +71,7 @@ async function readLevels(
 	const [seasons, book, cardSeries, battlepass] = await Promise.all([
 		playerSeasons(steamId),
 		collectionSetCounts(profile.userId),
-		listCardSeries(profile.userId),
+		cardSeriesCounts(profile.userId),
 		runningPassLevel(profile.userId, now),
 	]);
 	const standing = seasons.current?.standing;
@@ -75,10 +83,7 @@ async function readLevels(
 	);
 	return {
 		battlepass: battlepass > 0 ? battlepass : null,
-		cards: collectorStanding(
-			"cards",
-			cardSeries.map((s) => ({ owned: s.owned, total: s.total }))
-		),
+		cards: collectorStanding("cards", cardSeries),
 		...careerOf(profile),
 		items: collectorStanding("items", book.sets, book.unique),
 		...(past ? { pastSeason: true } : {}),
@@ -102,16 +107,24 @@ export async function playerLevelsFor(
 	now: Date = new Date()
 ): Promise<{ body: PlayerLevelsResponse; shared: boolean }> {
 	const profile = await ProfileModel.findOne({ steamId })
-		.select({
-			...SHOWN_LEVEL_FIELDS,
-			"settings.privateInventory": 1,
-			"settings.privateProfile": 1,
-			userId: 1,
-		})
+		.select(LEVELS_FIELDS)
 		.lean<LevelsProfile>();
 	if (!profile) {
 		throw socialNotFound("This profile does not exist.");
 	}
+	return await levelsOfProfile(steamId, profile, viewer, now);
+}
+
+/**
+ * `playerLevelsFor` for a caller that has just read the profile, so that one
+ * answer does not read it twice (#4616).
+ */
+export async function levelsOfProfile(
+	steamId: string,
+	profile: LevelsProfile,
+	viewer: Viewer | null,
+	now: Date = new Date()
+): Promise<{ body: PlayerLevelsResponse; shared: boolean }> {
 	const career = careerOf(profile);
 	const shared =
 		canViewProfile(profile, null) && !profile.settings?.privateInventory;

@@ -12,6 +12,7 @@ import {
 	type WeddingOutcome,
 } from "@hype/game-contract";
 
+import { forgetMarriedPlayers } from "../../chat/couples";
 import {
 	acceptProposal,
 	addCoupleProgress,
@@ -22,6 +23,7 @@ import {
 	type WeddingPlayer,
 	weddingPlayer,
 } from "../../chat/weddings";
+import { blockRefusal } from "../../social/block-checks";
 import {
 	type CounterEntryInput,
 	type EventCtx,
@@ -59,6 +61,20 @@ async function partnerOf(
 	return partner ?? ctx.reject("NOT_PRESENT", "Partner unknown");
 }
 
+/** Two players cannot propose or marry while one of them blocks the other. */
+async function requireNoBlock(
+	ctx: EventCtx,
+	partner: WeddingPlayer
+): Promise<void> {
+	const refusal =
+		ctx.userId && partner.userId
+			? await blockRefusal(ctx.userId, partner.userId)
+			: null;
+	if (refusal) {
+		ctx.reject("BLOCKED", refusal);
+	}
+}
+
 async function handleCouple(
 	ctx: EventCtx,
 	entries: CounterEntryInput[]
@@ -90,15 +106,19 @@ export function registerWeddings(): void {
 		if (!syncsMarriages(ctx)) {
 			return result("unofficial");
 		}
-		return result(
-			await proposeMarriage({
-				at: ctx.occurredAt,
-				partner,
-				proposer: actorOf(ctx),
-				server: ctx.server.name,
-				session,
-			})
-		);
+		await requireNoBlock(ctx, partner);
+		const outcome = await proposeMarriage({
+			at: ctx.occurredAt,
+			partner,
+			proposer: actorOf(ctx),
+			server: ctx.server.name,
+			session,
+		});
+		// Proposing back marries at once.
+		if (outcome === "accepted") {
+			ctx.afterCommit(forgetMarriedPlayers);
+		}
+		return result(outcome);
 	});
 
 	registerEvent(socialAccept, async (ctx, payload, session) => {
@@ -106,15 +126,18 @@ export function registerWeddings(): void {
 		if (!syncsMarriages(ctx)) {
 			return result("unofficial");
 		}
-		return result(
-			await acceptProposal({
-				accepter: actorOf(ctx),
-				at: ctx.occurredAt,
-				proposer,
-				server: ctx.server.name,
-				session,
-			})
-		);
+		await requireNoBlock(ctx, proposer);
+		const outcome = await acceptProposal({
+			accepter: actorOf(ctx),
+			at: ctx.occurredAt,
+			proposer,
+			server: ctx.server.name,
+			session,
+		});
+		if (outcome === "ok") {
+			ctx.afterCommit(forgetMarriedPlayers);
+		}
+		return result(outcome);
 	});
 
 	registerEvent(socialDecline, async (ctx, payload, session) =>

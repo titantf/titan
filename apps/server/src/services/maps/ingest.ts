@@ -1,8 +1,9 @@
 // Ingest of the maps domain's game events into the map database. Each
 // function writes one event's effect; the game event handlers call them
-// inside the event transaction (exactly once per event id), and the demo
-// seed replays simulated rounds through the same functions.
-import { MapDayModel, MapEntryModel, MapPlayerStatModel } from "@hype/db";
+// inside the event transaction (exactly once per event id). What all players
+// of a map share is only noted here and added up after the event
+// (./play-fold.ts, #4612).
+import { MapEntryModel, MapPlayerStatModel } from "@hype/db";
 import {
 	MAP_RECORD_MIN_HUMANS,
 	MAP_RECORD_MIN_ROUND_SECONDS,
@@ -12,7 +13,8 @@ import {
 import type { ClientSession } from "mongoose";
 
 import { type HeatInput, offerHeat } from "./heat";
-import { dayKey, mapKey, opts } from "./keys";
+import { mapKey, opts } from "./keys";
+import { noteMapPlay } from "./play-fold";
 import { bumpPlayers, type PlayerDelta } from "./players";
 import { improveRecord } from "./records";
 
@@ -26,7 +28,7 @@ const TEAM_OF_WINNER: Record<RoundWinner, number | null> = {
 };
 
 /** Create the map's record when it is new; returns true when it was created. */
-export async function ensureMapEntry(
+async function ensureMapEntry(
 	name: string,
 	at: Date,
 	session: Session
@@ -82,11 +84,11 @@ export async function ingestPlaytime(
 	if (total === 0) {
 		return 0;
 	}
-	await ensureMapEntry(input.map, input.at, session);
-	await MapDayModel.updateOne(
-		{ day: dayKey(input.at), mapName: mapKey(input.map) },
-		{ $inc: { ...inc, trackedSeconds: total } },
-		{ ...opts(session), upsert: true }
+	await noteMapPlay(
+		input.map,
+		input.at,
+		{ add: { ...inc, trackedSeconds: total } },
+		session
 	);
 	await bumpPlayers(
 		input.map,
@@ -114,20 +116,20 @@ export async function ingestRoundEnd(
 		return { counted: false, records: [] };
 	}
 	const map = mapKey(input.map);
-	await ensureMapEntry(map, input.at, session);
-	await MapDayModel.updateOne(
-		{ day: dayKey(input.at), mapName: map },
+	await noteMapPlay(
+		map,
+		input.at,
 		{
-			$inc: {
+			add: {
 				rounds: 1,
 				roundSeconds: input.seconds,
 				// The mean round leaves out a round nobody saw start.
 				...(input.seconds > 0 ? {} : { untimedRounds: 1 }),
 				[`wins.${input.winner}`]: 1,
 			},
-			$max: { peakPlayers: input.humans },
+			peakPlayers: input.humans,
 		},
-		{ ...opts(session), upsert: true }
+		session
 	);
 	const winningTeam = TEAM_OF_WINNER[input.winner];
 	const deltas = new Map<string, PlayerDelta>();
@@ -237,12 +239,7 @@ export async function ingestKills(
 			add(deltas, row.assister, "assists");
 		}
 	}
-	await ensureMapEntry(map, input.at, session);
-	await MapDayModel.updateOne(
-		{ day: dayKey(input.at), mapName: map },
-		{ $inc: inc },
-		{ ...opts(session), upsert: true }
-	);
+	await noteMapPlay(map, input.at, { add: inc }, session);
 	await bumpPlayers(map, input.at, deltas, session);
 	await offerHeat(map, input.at, heat, session);
 	return input.kills.length;
@@ -254,12 +251,7 @@ export async function ingestObjective(
 	session: Session
 ): Promise<void> {
 	const map = mapKey(input.map);
-	await ensureMapEntry(map, input.at, session);
-	await MapDayModel.updateOne(
-		{ day: dayKey(input.at), mapName: map },
-		{ $inc: { captures: 1 } },
-		{ ...opts(session), upsert: true }
-	);
+	await noteMapPlay(map, input.at, { add: { captures: 1 } }, session);
 	await offerHeat(
 		map,
 		input.at,

@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import type { AdminBundle } from "@hype/contracts/shop-bundles";
 
 import {
+	bundleEditOf,
 	bundleInputOf,
 	draftFullPrice,
 	draftOf,
@@ -63,6 +64,15 @@ describe("the staff form of a bundle (#314)", () => {
 			name: BUNDLE.name,
 			price: 550,
 		});
+	});
+
+	test("an edit sends only what was changed (#5052)", () => {
+		const opened = draftOf(BUNDLE);
+		expect(bundleEditOf(opened, opened)).toEqual({});
+		expect(bundleEditOf({ ...opened, name: "Best set" }, opened)).toEqual({
+			name: "Best set",
+		});
+		expect(bundleEditOf({ ...opened, price: "x" }, opened)).toBeNull();
 	});
 
 	test("an empty form names every field that is missing", () => {

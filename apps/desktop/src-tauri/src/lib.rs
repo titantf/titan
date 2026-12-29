@@ -106,7 +106,7 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .level_for("reqwest", log::LevelFilter::Warn)
         .level_for("hyper_util", log::LevelFilter::Warn)
         .level_for("zbus", log::LevelFilter::Warn)
-        .level_for("keyring", log::LevelFilter::Info)
+        .level_for("keyring_core", log::LevelFilter::Info)
         .max_file_size(5_000_000)
         .rotation_strategy(RotationStrategy::KeepOne)
         .build()

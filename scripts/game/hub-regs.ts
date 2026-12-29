@@ -4,8 +4,8 @@
  *   - the Hub plugins game/server/setup.sh compiles from game/server/plugins
  *     (its `own` lists and Ultimate Mapchooser), read from their source;
  *   - what the live server has beyond that (stock SourceMod, the Hub archive):
- *     the snapshot docs/game/live-commands/third-party.md, only the names a
- *     titan plugin has too.
+ *     the snapshot in docs/game/live-commands (third-party.md and
+ *     server-plugins.md), only the names a titan plugin has too.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,7 +15,10 @@ import { ROOT } from "./plugin-deps";
 import type { Reg } from "./smx-regs";
 
 const HUB_PLUGINS = "game/server/plugins";
-const LIVE_SNAPSHOT = "docs/game/live-commands/third-party.md";
+const LIVE_SNAPSHOTS = [
+	"docs/game/live-commands/third-party.md",
+	"docs/game/live-commands/server-plugins.md",
+];
 
 const OWN_RE = /\bown\+?=\((?<names>[^)]*)\)/gu;
 const HUB_LOOP_RE =
@@ -96,9 +99,9 @@ export function hubRegs(): Reg[] {
 	];
 }
 
-/** The snapshot's commands whose name is in `titan` (lower case). */
-export function liveRegs(titan: ReadonlySet<string>): Reg[] {
-	const text = readFileSync(join(ROOT, LIVE_SNAPSHOT), "utf8");
+/** The commands of one snapshot file whose name is in `titan` (lower case). */
+function snapshotRegs(file: string, titan: ReadonlySet<string>): Reg[] {
+	const text = readFileSync(join(ROOT, file), "utf8");
 	const out: Reg[] = [];
 	let plugin = "";
 	for (const m of text.matchAll(LIVE_LINE_RE)) {
@@ -109,10 +112,15 @@ export function liveRegs(titan: ReadonlySet<string>): Reg[] {
 				kind: "command",
 				name,
 				plugin: `live:${plugin}`,
-				where: `${LIVE_SNAPSHOT}:${lineOf(text, m.index ?? 0)}`,
+				where: `${file}:${lineOf(text, m.index ?? 0)}`,
 				detail: "live server",
 			});
 		}
 	}
 	return out;
+}
+
+/** The snapshot's commands whose name is in `titan` (lower case). */
+export function liveRegs(titan: ReadonlySet<string>): Reg[] {
+	return LIVE_SNAPSHOTS.flatMap((file) => snapshotRegs(file, titan));
 }

@@ -2,8 +2,8 @@
 
 import type { ActivationResult } from "@hype/contracts/challenges";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { LockIcon } from "lucide-react";
 
+import { LockPanel } from "@/components/contract-lock/lock-panel";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import {
 	CurrencyAmount,
@@ -20,6 +20,9 @@ import type { HubSet } from "../types";
 import { errorMessage } from "../utils";
 import { freeWords } from "./campaign-model";
 
+/** Where a player short of gems gets them. */
+const GEMS_HREF = "/bank/exchange";
+
 /** What the viewer has, against the price. */
 function balanceWords(gems: number | undefined, price: number): string {
 	if (gems === undefined) {
@@ -32,8 +35,8 @@ function balanceWords(gems: number | undefined, price: number): string {
 
 /**
  * A campaign to unlock with gems (#190, #751): the price, the day it gets
- * free for everyone, and the button that pays and starts it. The server takes
- * the price shown here or none.
+ * free for everyone, and the button that pays and starts it, in the lock panel
+ * of every locked contract. The server takes the price shown here or none.
  */
 export function UnlockBar({
 	nowMs,
@@ -78,39 +81,45 @@ export function UnlockBar({
 	});
 	const gems = me?.balances.gems;
 	const free = freeWords(set, nowMs);
+	const later = free
+		? `${free} for everyone.`
+		: "Unlock it once and it stays yours.";
 	return (
-		<div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-tint p-4">
-			<LockIcon
-				aria-hidden="true"
-				className="size-5 shrink-0 text-muted-foreground"
-			/>
-			<div className="min-w-48 flex-1 space-y-0.5">
-				<p className="font-medium text-sm">
-					{free
-						? `${free} for everyone, or unlock it now`
-						: "Unlock it once and it stays yours"}
-				</p>
-				<p className="text-muted-foreground text-sm">
-					<CurrencyText>{balanceWords(gems, price)}</CurrencyText>
-				</p>
-			</div>
-			<ConfirmButton
-				busy={unlock.isPending}
-				className="w-full sm:w-auto"
-				confirmLabel="Unlock"
-				description={`${formatNumber(price)} gems leave your balance and the campaign starts right away.`}
-				// Unlocked already, while the campaigns still load again.
-				disabled={
-					gems === undefined || gems < price || unlock.data?.setId === set.id
-				}
-				onConfirm={() => unlock.mutate()}
-				size="default"
-				title={`Unlock ${set.name}?`}
-				variant="default"
-			>
-				Unlock for
-				<CurrencyAmount amount={price} currency="gems" />
-			</ConfirmButton>
-		</div>
+		<LockPanel
+			action={
+				<ConfirmButton
+					busy={unlock.isPending}
+					className="w-full sm:w-auto"
+					confirmLabel="Unlock"
+					description={`${formatNumber(price)} gems leave your balance and the campaign starts right away.`}
+					// Unlocked already, while the campaigns still load again.
+					disabled={
+						gems === undefined || gems < price || unlock.data?.setId === set.id
+					}
+					onConfirm={() => unlock.mutate()}
+					size="default"
+					title={`Unlock ${set.name}?`}
+					variant="default"
+				>
+					Unlock for
+					<CurrencyAmount amount={price} currency="gems" />
+				</ConfirmButton>
+			}
+			note={
+				<CurrencyText>{`${balanceWords(gems, price)} ${later}`}</CurrencyText>
+			}
+			steps={[
+				{
+					count:
+						gems === undefined
+							? null
+							: { have: Math.max(0, Math.floor(gems)), need: price },
+					done: false,
+					href: gems !== undefined && gems < price ? GEMS_HREF : null,
+					key: "gems",
+					text: `Unlock with ${formatNumber(price)} gems`,
+				},
+			]}
+		/>
 	);
 }

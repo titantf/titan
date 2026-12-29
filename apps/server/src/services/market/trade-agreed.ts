@@ -2,8 +2,9 @@
 // offer waits, so an owner can still take the paint off an item in it, move its
 // kills to another copy or wear a weapon down. The offer keeps what each copy
 // had (`TradeItem.agreed`), and the swap (./trade-execute.ts) compares. A live
-// trade does the same with ./live-trade-looks.ts, where any change counts; here
-// a copy may gain something in the days an offer is open, never lose it.
+// trade does the same with ./live-trade-looks.ts, where any change counts but
+// new kills and a little wear; here a copy may gain something in the days an
+// offer is open, never lose it.
 import { weaponWear } from "@hype/contracts/weapon-wear";
 import { InventoryItemModel } from "@hype/db";
 

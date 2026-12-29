@@ -24,6 +24,7 @@ public void OnPluginStart()
 	Tests_Run("Freeze_Parts", Test_Parts);
 	Tests_Run("Freeze_Span", Test_Span);
 	Tests_Run("Freeze_Beyond", Test_Beyond);
+	Tests_Run("Freeze_GroupOver", Test_GroupOver);
 	Tests_End();
 }
 
@@ -43,6 +44,14 @@ void Test_Span()
 	AssertTrue("just under a minute", Freeze_Span(59.9) == 1);
 	AssertTrue("a minute", Freeze_Span(60.0) == 2);
 	AssertTrue("5 min", Freeze_Span(300.0) == -1);
+}
+
+void Test_GroupOver()
+{
+	AssertFalse("no freeze waits", Freeze_GroupOver(0, 100.0, 500.0));
+	AssertFalse("its minute still runs", Freeze_GroupOver(3, 100.0, 159.0));
+	AssertTrue("its minute is over", Freeze_GroupOver(3, 100.0, 160.0));
+	AssertTrue("one freeze long ago", Freeze_GroupOver(1, 100.0, 900.0));
 }
 
 void Test_Beyond()

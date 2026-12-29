@@ -250,9 +250,9 @@ The `sm_` commands of the titan plugins in the live server's `sm plugins list`, 
 
 | Command | Aliases | Type | Flag | Description |
 | --- | --- | --- | --- | --- |
-| `sm_pet` | `sm_pets` | player |  |  |
-| `sm_petname` | `sm_petsname` | player |  |  |
-| `sm_petstatus` |  | player |  |  |
+| `sm_pets` | `sm_pet` | player |  | Your pets: pick one, feed it (!pets feed) or give it a title (!pets title) |
+| `sm_petname` | `sm_petsname` | player |  | Name your pet: !petname <name> |
+| `sm_petstatus` |  | player |  | Show how your pet is doing |
 | `sm_reloadpets` |  | admin | `z` |  |
 
 ## Smug dance

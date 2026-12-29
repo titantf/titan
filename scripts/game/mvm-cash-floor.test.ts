@@ -40,7 +40,8 @@ describe("MvM cash below 0", () => {
 		const check = body(setCash, "public Action:Timer_CheckCash");
 		const asks = check.indexOf("if(CashComes(client))");
 		const again = check.indexOf("CreateTimer(0.5, Timer_CheckCash, userid");
-		const lifts = check.indexOf("SetCash(client, 0);");
+		// In TF2's own count too, or a lost wave takes it again (#4957).
+		const lifts = check.indexOf("AddOverTime(client, -GetCash(client));");
 		expect(asks).toBeGreaterThan(-1);
 		expect(again).toBeGreaterThan(asks);
 		expect(lifts).toBeGreaterThan(again);

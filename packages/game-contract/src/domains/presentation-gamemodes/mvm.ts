@@ -1,6 +1,6 @@
 // MvM (§16): Novus MvM stats ingested from `mvm.wave` (per-player wave stats,
-// `NovusSession` / `NovusWave`) and `mvm.mission.complete`
-// (`NovusMissionCompletion`). Both are server-scoped.
+// `NovusSession` / `NovusWave`), `mvm.wave.cash` (money picked up after a won
+// wave) and `mvm.mission.complete` (`NovusMissionCompletion`). All are server-scoped.
 import { z } from "zod";
 
 import { SteamId64 } from "../../common";
@@ -261,6 +261,29 @@ export const mvmWave = defineEvent({
 	}),
 	serverScoped: true,
 	type: "mvm.wave",
+});
+
+export const mvmWaveCash = defineEvent({
+	class: "progress",
+	description:
+		"Money picked up after a won MvM wave, until its credits are final (#4723): added to the saved `NovusWave` rows of that wave and try. The last robots drop theirs as the wave ends, when `mvm.wave` is on its way. A player without such a row is left out, so nobody has to be present.",
+	domain: "presentation-gamemodes",
+	emitters: ["titan-mvm"],
+	limits: { perServerPerMinute: 10 },
+	payload: z.object({
+		players: z
+			.array(z.object({ cash: MvmStat(100_000), steamId: SteamId64 }))
+			.min(1)
+			.max(MAX_PLAYERS),
+		sessionKey: SessionKey,
+		/** The `startTick` of its `mvm.wave`: a wave can be played more than once. */
+		startTick: z.number().int().min(0),
+		wave: z.number().int().min(1).max(MVM_MAX_WAVES),
+	}),
+	/** The rows it was added to. */
+	result: z.object({ rows: z.number().int() }),
+	serverScoped: true,
+	type: "mvm.wave.cash",
 });
 
 export const mvmMissionComplete = defineEvent({

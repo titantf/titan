@@ -13,6 +13,7 @@ import { randomHex, randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { applyDeltas, credit, InsufficientFunds } from "@hype/db/lib/wallet";
 
+import { discordText } from "../discord-feeds/text";
 import {
 	ACTIVITY_TYPES,
 	announce,
@@ -212,6 +213,15 @@ export async function chargeAttempt(
 	return balances.luckycoins;
 }
 
+const MAX_NAME = 100;
+
+/** The Discord line about a cracked safe. The name shows as it is written. */
+export const unlockedText = (
+	name: string,
+	won: Pick<SafeDoc, "bonus" | "number" | "pot">
+): string =>
+	`${discordText(name, MAX_NAME)} has unlocked the ${ordinal(won.number)} safe containing ${safeLoot(won)}!`;
+
 /**
  * Correct code: close the safe (status CAS → single winner), pay the pot and
  * the bonus staff put on it, spawn the next. The bonus is read from the closed
@@ -270,7 +280,7 @@ export async function unlockSafe(user: Actor, safe: SafeDoc, session: Session) {
 		announce: () =>
 			announce({
 				color: 0x1f_de_a7,
-				description: `${name} has unlocked the ${ordinal(won.number)} safe containing ${safeLoot(won)}!`,
+				description: unlockedText(name, won),
 				title: `Safe #${won.number} Unlocked`,
 				url: siteUrl("/arcade/breakthesafe"),
 			}),

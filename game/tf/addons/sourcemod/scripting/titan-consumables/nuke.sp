@@ -6,9 +6,11 @@
 // blast was soaked by blast immunity and the 25000 health bonus. Here every
 // hit is SDKHooks_TakeDamage(victim, nuke, launcher): the launcher is the
 // attacker, the nuke entity the inflictor, the damage is not blast (no blast
-// resistance applies) and is sized to the victim's health. Like any TF2
-// weapon it spares the launcher, and teammates unless mp_friendlyfire is on;
-// an ubercharge still blocks it. The kill feed shows NUKE_KILLICON.
+// resistance applies) and is sized to the victim's health. It spares
+// the launcher and teammates, but not a neutral boss on their side. It does not
+// ask mp_friendlyfire: titan-legends turns that on while a neutral boss is out,
+// and these hits bypass the damage hook that keeps teammates safe then.
+// An ubercharge still blocks it. The kill feed shows NUKE_KILLICON.
 // TitanConsumables_LaunchNuke lets another plugin launch one (a legend's
 // signature skill, #867); with `everyone` it hits both teams but the
 // launcher. TF2 drops a hit between teammates, so a teammate is hit by the
@@ -42,12 +44,10 @@ static const char s_sNukeTargets[][] = {
 	"tank_boss", "headless_hatman", "eyeball_boss", "merasmus", "tf_zombie"
 };
 
-static ConVar s_cvFriendlyFire;
 static int s_iLastNukeAt; // GetTime() of the last launch on this server (#121)
 
 void Nuke_Init()
 {
-	s_cvFriendlyFire = FindConVar("mp_friendlyfire");
 	HookEvent("player_death", Nuke_OnPlayerDeathPre, EventHookMode_Pre);
 }
 
@@ -203,7 +203,14 @@ static bool Nuke_CanHit(int victim, int attacker, int team, bool everyone)
 		return false;
 	}
 	int victimTeam = GetEntProp(victim, Prop_Send, "m_iTeamNum");
-	return everyone || victimTeam != team || (s_cvFriendlyFire != null && s_cvFriendlyFire.BoolValue);
+	return everyone || victimTeam != team || Nuke_IsNeutral(victim);
+}
+
+/** A neutral legend, a guest robot or a player boss: everyone's enemy, whatever team it is on now. */
+static bool Nuke_IsNeutral(int client)
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanLegends_IsNeutral") == FeatureStatus_Available
+		&& TitanLegends_IsNeutral(client);
 }
 
 /** Who hits `victim`: the launcher, or the world for a teammate (TF2 drops that hit otherwise). */
@@ -270,7 +277,7 @@ static int Nuke_BlastEntities(const float pos[3], int inflictor, int attacker, i
 	while ((entity = FindEntityByClassname(entity, classname)) != -1)
 	{
 		bool friendly = GetEntProp(entity, Prop_Send, "m_iTeamNum") == team;
-		if (friendly && !everyone && !(s_cvFriendlyFire != null && s_cvFriendlyFire.BoolValue))
+		if (friendly && !everyone)
 		{
 			continue;
 		}

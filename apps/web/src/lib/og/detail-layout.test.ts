@@ -7,6 +7,7 @@ import {
 	eventTitleStep,
 	fitFacts,
 	itemGrid,
+	LEAD_TILES,
 	tagFits,
 	textLines,
 	wrappedLines,
@@ -79,6 +80,12 @@ describe("detail card layout", () => {
 			size: 32,
 		});
 		expect(fitFacts([]).facts).toEqual([]);
+	});
+
+	test("the column beside a large item is as high as it, inside the panel", () => {
+		const { beside, gap, large, small } = LEAD_TILES;
+		expect(large + gap + small).toBeLessThanOrEqual(450);
+		expect(beside * small + (beside - 1) * gap).toBeLessThanOrEqual(large);
 	});
 
 	test("the grid stays inside the panel", () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { shownName } from "@hype/contracts/colour-codes";
+import type { FriendWishlists } from "@hype/contracts/wishlist";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -39,6 +40,7 @@ import { giftOf } from "@/components/items/share/shared-item";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
+import { FriendsWishlists } from "@/components/wishlist/friends-wishlists";
 import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -91,11 +93,14 @@ function usePresetRecipient(steamId: string | undefined) {
 
 /** gifts.php: Titan+ gifts (gems), gift cards (credits), EXP packs (gems). */
 export function GiftShopView({
+	friends,
 	initial,
 	item = null,
 	to,
 	occasion,
 }: {
+	/** Friends with a wishlist, for a signed-in player. */
+	friends?: FriendWishlists;
 	initial?: GiftShop;
 	/** The gift a shared link opens (`?item=`, #1429). */
 	item?: string | null;
@@ -123,7 +128,7 @@ export function GiftShopView({
 	return (
 		<PageContainer className="max-w-7xl">
 			<PageHeader
-				description="Send Titan+ passes and gift cards to friends, or grab an EXP pack."
+				description="Send friends something they really want."
 				title="Gift Shop"
 			/>
 			{preset && occasion === "birthday" ? (
@@ -139,6 +144,7 @@ export function GiftShopView({
 			>
 				{(shop) => (
 					<div className="space-y-8">
+						<FriendsWishlists initial={friends} />
 						<Section
 							description="Paid in gems. The recipient activates it from their inventory."
 							items={shop.plus}

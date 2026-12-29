@@ -96,6 +96,7 @@ jobs:
       build: game/scripts/plugin-release.sh
       copy: >-
         game/tf/addons/sourcemod/configs:addons/sourcemod/configs
+        game/tf/addons/sourcemod/data/freak_fortress_2:addons/sourcemod/data/freak_fortress_2
         game/tf/addons/sourcemod/translations:addons/sourcemod/translations
         game/tf/addons/sourcemod/gamedata:addons/sourcemod/gamedata
         game/custom/mvm/challenges:addons/sourcemod/configs/mvm-challenges

@@ -33,7 +33,12 @@ import { itemImageUrl } from "../inventory/catalog";
 import { storeCatalog } from "../inventory/catalog-cache";
 import { MARK_FIELDS } from "../inventory/copy-marks";
 import { copyViews, type StoredCopy } from "../inventory/item-copies";
-import { CHANGED_COPY, wornCopyOf } from "../inventory/worn-copy";
+import {
+	CHANGED_LOOK,
+	type Mark,
+	markedCopies,
+} from "../inventory/marked-copies";
+import { wornCopyOf } from "../inventory/worn-copy";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import { socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
@@ -86,36 +91,33 @@ interface OwnCopy extends StoredCopy {
 	_id: ObjectIdT;
 }
 
-/** The copies that look different from the item itself. */
-const CHANGED = { $or: CHANGED_COPY };
-
 /**
  * `items` (definitions) with what the player's copy of each has (#1621). Of
- * several copies it is the one they would wear, never a present. `among`
- * narrows the copies that are read, `picked` is the copy a slot holds.
+ * several copies it is the one they would wear, never a present. With `marks`
+ * only the copies that have one are read; `picked` is the copy a slot holds.
  */
 export async function withOwnCopies(
 	userId: ObjectIdT,
 	items: readonly FeaturedItem[],
-	among: Partial<typeof CHANGED> = {},
+	marks: readonly Mark[] = [],
 	picked?: unknown
 ): Promise<FeaturedItem[]> {
 	const ids = items.flatMap((item) => (item.itemId ? [] : [item.id]));
 	if (ids.length === 0) {
 		return [...items];
 	}
-	const rows = await InventoryItemModel.find(
-		{
-			itemId: { $in: ids },
-			quantity: { $gt: 0 },
-			userId,
-			...NOT_WRAPPED,
-			...among,
-		},
-		COPY_FIELDS
-	)
-		.sort({ _id: 1 })
-		.lean<OwnCopy[]>();
+	const own = {
+		itemId: { $in: ids },
+		quantity: { $gt: 0 },
+		userId,
+		...NOT_WRAPPED,
+	};
+	const rows =
+		marks.length > 0
+			? await markedCopies<OwnCopy>(own, marks, COPY_FIELDS)
+			: await InventoryItemModel.find(own, COPY_FIELDS)
+					.sort({ _id: 1 })
+					.lean<OwnCopy[]>();
 	const best = [
 		...Map.groupBy(rows, (row) => String(row.itemId)).values(),
 	].flatMap((copies) => wornCopyOf(copies, picked) ?? []);
@@ -323,7 +325,7 @@ async function settingsOf(
 	];
 	const [choices, shown] = await Promise.all([
 		// The whole backpack: only the copies that look different are read.
-		withOwnCopies(userId, rarestFirst(owned), CHANGED),
+		withOwnCopies(userId, rarestFirst(owned), CHANGED_LOOK),
 		withOwnCopies(
 			userId,
 			featuredItemsShown(owned, saved, owned.filter(isAutomatic))

@@ -17,8 +17,10 @@ import {
 } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 
+import { linkedPreset } from "../../inventory/loadout-servers";
+import { activeLoadoutPreset } from "../../inventory/name-tags";
 import { PET_ROW_FIELDS, type PetRow } from "../../inventory/pets/views";
-import { activePet, livePets } from "../../inventory/pets/worn";
+import { livePets, shownPets } from "../../inventory/pets/worn";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 
@@ -28,19 +30,45 @@ export const PET_ACTIVE_MS = 60_000;
 /** Tenths of a percent in the whole. */
 const WHOLE = 1000;
 
-/** The pet `userId` wears, or null. */
-export async function wornPet(
-	ctx: Pick<EventCtx, "session">,
+type WornCtx = Pick<EventCtx, "server" | "session">;
+
+/** The pets `userId` wears on this server, by class (0 is every class). */
+async function petsHere(
+	ctx: WornCtx,
 	userId: ObjectId
+): Promise<Map<number, ObjectId>> {
+	const profile = await ProfileModel.findOne(
+		{ userId },
+		{ "gameSettings.loadoutPreset": 1, serverPresets: 1 },
+		{ session: ctx.session }
+	).lean();
+	// A preset tied to this server (#169) is the one they wear here.
+	const preset =
+		linkedPreset(profile, ctx.server) ??
+		activeLoadoutPreset(profile?.gameSettings);
+	return await shownPets(userId, preset, ctx.session);
+}
+
+const petRow = async (
+	ctx: WornCtx,
+	userId: ObjectId,
+	id: ObjectId
+): Promise<PetRow | null> =>
+	await InventoryItemModel.findOne(
+		livePets({ _id: id, userId }),
+		PET_ROW_FIELDS,
+		{ session: ctx.session }
+	).lean<PetRow>();
+
+/** The pet `userId` wears on this server as this class (1 to 9), or null. */
+export async function wornPet(
+	ctx: WornCtx,
+	userId: ObjectId,
+	classType: number | null
 ): Promise<PetRow | null> {
-	const id = await activePet(userId, ctx.session);
-	return id
-		? await InventoryItemModel.findOne(
-				livePets({ _id: id, userId }),
-				PET_ROW_FIELDS,
-				{ session: ctx.session }
-			).lean<PetRow>()
-		: null;
+	const pets = await petsHere(ctx, userId);
+	const id = pets.get(classType ?? 0) ?? pets.get(0);
+	return id ? await petRow(ctx, userId, id) : null;
 }
 
 /** A perk of this pet at its level and hunger, in tenths of a percent. */
@@ -99,8 +127,14 @@ export async function petTenths(
 		return 0;
 	}
 	const petId = await playedWith(ctx, userId);
-	const row = petId ? await wornPet(ctx, userId) : null;
-	return row && String(row._id) === petId ? perkOf(row.pet, perk) : 0;
+	if (!petId) {
+		return 0;
+	}
+	// The event does not say the class: any pet they still wear here will do.
+	const pets = await petsHere(ctx, userId);
+	const id = [...pets.values()].find((one) => String(one) === petId);
+	const row = id ? await petRow(ctx, userId, id) : null;
+	return row ? perkOf(row.pet, perk) : 0;
 }
 
 /**

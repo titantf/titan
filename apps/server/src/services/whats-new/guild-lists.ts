@@ -12,6 +12,7 @@ import {
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 
+import { blockedIdsOf } from "../social/block-checks";
 import { NEWS_START, type NewList } from "./lists";
 import { type NewsPlayer, userObjectId } from "./player-lists";
 
@@ -52,7 +53,10 @@ export async function newGuildContracts(player: NewsPlayer): Promise<NewList> {
 	};
 }
 
-/** What others wrote on the guild's page, for members only or for everyone. */
+/**
+ * What others wrote on the guild's page, for members only or for everyone.
+ * The page leaves out players this one blocked, so they count for nothing.
+ */
 export async function newGuildPosts(
 	player: NewsPlayer,
 	since: Date
@@ -62,9 +66,10 @@ export async function newGuildPosts(
 	if (!member) {
 		return { asOf, items: [] };
 	}
+	const blocked = await blockedIdsOf(player.id);
 	const rows = await PostModel.find(
 		{
-			authorId: { $ne: userObjectId(player.id) },
+			authorId: { $nin: [userObjectId(player.id), ...blocked] },
 			createdAt: { $gt: latest(since, member.joinedAt), $lte: asOf },
 			deleted: DELETED.visible,
 			guildId: member.guildId,

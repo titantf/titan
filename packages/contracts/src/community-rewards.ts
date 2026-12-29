@@ -155,6 +155,20 @@ export const COMMUNITY_REWARD_TIERS: readonly CommunityRewardTier[] = [
 	},
 ];
 
+/** Give rows with points their place: ties share one, the next is skipped. */
+export function rankByPoints<T extends { points: number }>(
+	rows: readonly T[]
+): (T & { rank: number })[] {
+	const sorted = [...rows].sort((a, b) => b.points - a.points);
+	let rank = 0;
+	return sorted.map((row, i) => {
+		if (i === 0 || row.points !== sorted[i - 1]?.points) {
+			rank = i + 1;
+		}
+		return { ...row, rank };
+	});
+}
+
 /** The tier of a place, or null for no place. */
 export function communityRewardTier(rank: number): CommunityRewardTier | null {
 	if (!Number.isInteger(rank) || rank < 1) {

@@ -2,10 +2,11 @@
 // A wanted item says how many of it, wanted offers are a plate of the trader's
 // own words.
 
-import type {
-	DescribedItem,
-	ItemSpec,
-	Want,
+import {
+	type DescribedItem,
+	type ItemSpec,
+	specNotes,
+	type Want,
 } from "@hype/contracts/tf2-trading";
 import {
 	Tooltip,
@@ -20,7 +21,7 @@ import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import { TapTip } from "@/components/mvm/options/tip";
 
 import { PriceNote, PriceTag, priceWords } from "./item-price";
-import { qualityColor, specNotes } from "./qualities";
+import { qualityColor } from "./qualities";
 import { KindMark } from "./trade-kind";
 
 /** The side of one item tile; plates beside it take the same height. */

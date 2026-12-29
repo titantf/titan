@@ -210,6 +210,13 @@ describe("medal collection", () => {
 		expect(byId(s, "legacy-1").earned).toBe(false);
 	});
 
+	test("one rebirth reads as one, more as many", () => {
+		const detail = (rebirths: number) =>
+			byId({ ...none, levels: levels({ rebirths }) }, "rebirth-1").detail;
+		expect(detail(1)).toBe("1 rebirth so far");
+		expect(detail(4)).toBe("4 rebirths so far");
+	});
+
 	test("a Titan 1 player holds the Titan 2 medal too (#1331)", () => {
 		const s: MedalSources = {
 			...none,

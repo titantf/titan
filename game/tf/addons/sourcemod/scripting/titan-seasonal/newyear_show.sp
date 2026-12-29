@@ -245,6 +245,7 @@ public Action Timer_NYShow(Handle timer)
 	{
 		s_hShowTimer = null;
 		s_iShowLength = 0; // no confetti on kills any more; NYShow_Finish logs the numbers
+		Volley_Reset(); // nothing moves the shells on from here: their flares would stay in the sky
 		NYShow_Tell();
 		return Plugin_Stop;
 	}

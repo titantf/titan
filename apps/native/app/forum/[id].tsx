@@ -14,7 +14,7 @@ import { KeyboardScreen } from "@/components/keyboard-screen";
 import { LoadMore, Refresh, StateView } from "@/components/ui";
 import { useApi, useInfiniteApi } from "@/hooks/use-api";
 import { plural } from "@/lib/format";
-import { type ForumRow, forumRows } from "@/lib/forum";
+import { deletedThreadNote, type ForumRow, forumRows } from "@/lib/forum";
 import { paths } from "@/lib/query-keys";
 import type { ForumComment, ForumCommentList, ThreadDetail } from "@/lib/types";
 
@@ -87,7 +87,12 @@ function ThreadHeader({
 				numberOfLines={onShowAll ? 3 : undefined}
 			/>
 			{poll && !onShowAll ? (
-				<PollCard poll={poll} signedIn={viewer.signedIn} threadId={thread.id} />
+				<PollCard
+					archived={thread.archived}
+					poll={poll}
+					signedIn={viewer.signedIn}
+					threadId={thread.id}
+				/>
 			) : null}
 			<Text className="text-muted text-xs">
 				{plural(stats.views, "view")} · {plural(stats.comments, "comment")} ·{" "}
@@ -123,6 +128,20 @@ function NoReply({ detail }: { detail: ThreadDetail }) {
 }
 
 export default function ThreadScreen() {
+	const { id } = useLocalSearchParams<{ id: string }>();
+	const detail = useApi<ThreadDetail>(paths.forumThread(id));
+	const deleted = deletedThreadNote(detail.data?.thread.deleted);
+	return deleted ? (
+		<View className="flex-1 bg-background">
+			<Stack.Screen options={{ title: "Thread" }} />
+			<StateView empty={{ icon: "chatbubble-outline", title: deleted }} />
+		</View>
+	) : (
+		<OpenThread />
+	);
+}
+
+function OpenThread() {
 	const { comment, id } = useLocalSearchParams<{
 		comment?: string;
 		id: string;

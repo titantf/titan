@@ -50,19 +50,14 @@ import {
 	isOwnRow,
 	type NamedCopy,
 	NOT_OWN,
-	OWN_KEY,
 	rowKey,
 	rowKeyOf,
 } from "../../inventory/own-rows";
 import { copyStyles, styleRows } from "../../inventory/style-view";
-import {
-	SHINY_KEY,
-	sameStack,
-	stackKey,
-	UNUSUAL_KEY,
-} from "../../inventory/unusual-stacks";
+import { sameStack, stackKey } from "../../inventory/unusual-stacks";
 import { wornStacks } from "../../inventory/worn-stacks";
 import type { ObjectId } from "../core/types";
+import { backpackRows, KIND } from "./backpack-rows";
 import {
 	type ItemDefLike,
 	itemFields,
@@ -117,29 +112,6 @@ const rowItem = (item: ItemDoc, copy: NamedCopy) => ({
 	...keepsakeMark(item),
 });
 
-/** What a backpack row stands for, in the order of the list. */
-const KIND = { received: 0, wrapped: 1, plain: 2 } as const;
-
-/** `$group` part: presents from others, those `userId` wrapped, or plain copies. */
-const kindOf = (userId: ObjectId) => ({
-	$cond: [
-		{ $eq: [{ $ifNull: ["$wrap.by", null] }, null] },
-		KIND.plain,
-		{
-			$cond: [{ $eq: ["$wrap.by", userId] }, KIND.wrapped, KIND.received],
-		},
-	],
-});
-
-/** `$group` part: `value`, or null for a present from someone else. */
-const unlessPresent = (userId: ObjectId, value: unknown) => ({
-	$cond: [
-		{ $in: [{ $ifNull: ["$wrap.by", null] }, [null, userId]] },
-		value,
-		null,
-	],
-});
-
 /** Copies that are no present: a filter would tell what is inside one. */
 const UNWRAPPED = { "wrap.by": null };
 
@@ -175,29 +147,14 @@ function itemMatch(q: Query): Record<string, unknown> | null {
 	return and.length > 0 ? { $and: and } : null;
 }
 
-/** The copies of a page: of the `wanted` items, or Unusual ones only. */
-function copyMatch(
-	userId: ObjectId,
-	q: Query,
-	wanted: { _id: ObjectId }[] | null
-): Record<string, unknown> {
-	const unusual = q.kind === "unusual";
-	return {
-		userId,
-		...(wanted || unusual ? UNWRAPPED : {}),
-		...(wanted ? { itemId: { $in: wanted.map((item) => item._id) } } : {}),
-		...(unusual ? { unusual: { $gt: 0 } } : {}),
-	};
-}
-
 /**
  * Grouped backpack page (one row per item and Unusual effect, first copy's id,
  * legacy type/name order). Selling or deleting a row takes that first copy, so
  * an Unusual one is never in the plain row (#1724); it comes after it: the
  * plugin keeps the last effect it reads of a taunt. `order=unusual` puts the
  * Unusual rows first, for a list to pick from. The filter picks catalog
- * items first, and copies are grouped before the item is joined: joining it to
- * each copy took up to 14 s for a player with 25,000 copies (#1467). Presents
+ * items first, and the copies are counted without reading each of them
+ * (./backpack-rows.ts), however many a player has (#1467, #4615). Presents
  * from other players are one row, first, then those the player wrapped, a row
  * for each item inside (#1778), and no filter finds them (#1351). A copy with a
  * name, a text or kills of its own is a row of its own, after the plain ones.
@@ -211,106 +168,48 @@ export async function inventoryPage(
 	const wanted = filter
 		? await StoreItemModel.find(filter, { _id: 1 }).lean<{ _id: ObjectId }[]>()
 		: null;
-	const [result] = await InventoryItemModel.aggregate<{
-		items: {
-			_id: {
-				item: ObjectId | null;
-				kind: number;
-				own: ObjectId | null;
-				shiny: boolean | null;
-				unusual: number | null;
-			};
-			count: number;
-			favourite: boolean;
-			firstId: ObjectId;
-			item?: ItemDoc;
-		}[];
-		total: { n: number }[];
-	}>([
-		{ $match: copyMatch(userId, q, wanted) },
+	const all = await backpackRows(
 		{
-			$group: {
-				_id: {
-					item: unlessPresent(userId, "$itemId"),
-					kind: kindOf(userId),
-					own: OWN_KEY,
-					shiny: unlessPresent(userId, SHINY_KEY),
-					unusual: unlessPresent(userId, UNUSUAL_KEY),
-				},
-				count: { $sum: 1 },
-				favourite: { $max: "$favourite" },
-				firstId: { $min: "$_id" },
-			},
-		},
-		{
-			$lookup: {
-				as: "item",
-				foreignField: "_id",
-				from: StoreItemModel.collection.name,
-				localField: "_id.item",
-			},
-		},
-		{ $unwind: { path: "$item", preserveNullAndEmptyArrays: true } },
-		{ $match: { $or: [{ "_id.item": null }, { item: { $exists: true } }] } },
-		{
-			$addFields: {
-				plain: {
-					$or: [
-						{ $eq: ["$_id.unusual", null] },
-						{ $lt: ["$_id.kind", KIND.plain] },
-					],
-				},
-			},
-		},
-		{
-			$sort: {
-				...(q.order === "unusual" ? { plain: 1 as const } : {}),
-				"_id.kind": 1,
-				"item.type": 1,
-				"item.name": 1,
-				"_id.item": 1,
-				// Null, the plain copies, sorts first.
-				"_id.unusual": 1,
-				"_id.shiny": 1,
-				"_id.own": 1,
-			},
-		},
-		{
-			$facet: {
-				items: [{ $skip: (q.page - 1) * q.limit }, { $limit: q.limit }],
-				total: [{ $count: "n" }],
-			},
-		},
-	]);
-	const rows = result?.items ?? [];
-	const [worn, own] = await Promise.all([
-		wornStacks(
+			items: wanted?.map((item) => item._id),
+			unusualOnly: q.kind === "unusual",
 			userId,
-			preset,
-			rows.flatMap((r) => r._id.item ?? [])
-		),
-		ownCopies(rows.flatMap((r) => r._id.own ?? [])),
+		},
+		q.order === "unusual"
+	);
+	const rows = all.slice((q.page - 1) * q.limit, q.page * q.limit);
+	const itemIds = rows.flatMap((r) => r.item ?? []);
+	const [docs, worn, own] = await Promise.all([
+		StoreItemModel.find({ _id: { $in: itemIds } }).lean<ItemDoc[]>(),
+		wornStacks(userId, preset, itemIds),
+		ownCopies(rows.flatMap((r) => r.own ?? [])),
 	]);
+	const itemById = new Map(docs.map((item) => [String(item._id), item]));
 	const equipped = new Set(worn.map((w) => w.stack));
-	const total = result?.total[0]?.n ?? 0;
 	return {
-		items: rows.map((r) => ({
-			count: r.count,
-			equipped:
-				r._id.kind === KIND.plain &&
-				equipped.has(
-					rowKey(stackKey(r._id.item, r._id.unusual, r._id.shiny), r._id.own)
-				),
-			favourite: Boolean(r.favourite),
-			inventoryId: String(r.firstId),
-			...(r.item && r._id.kind === KIND.plain
-				? rowItem(r.item, own.get(String(r._id.own)) ?? r._id)
-				: PRESENT_FIELDS),
-		})),
+		items: rows.flatMap((r) => {
+			const item = itemById.get(String(r.item));
+			const plain = r.kind === KIND.plain;
+			if (plain && !item) {
+				return [];
+			}
+			return [
+				{
+					count: r.count,
+					equipped:
+						plain &&
+						equipped.has(rowKey(stackKey(r.item, r.unusual, r.shiny), r.own)),
+					favourite: r.favourite,
+					inventoryId: String(r.firstId),
+					...(item && plain
+						? rowItem(item, own.get(String(r.own)) ?? r)
+						: PRESENT_FIELDS),
+				},
+			];
+		}),
 		page: q.page,
-		pages: Math.max(1, Math.ceil(total / q.limit)),
+		pages: Math.max(1, Math.ceil(all.length / q.limit)),
 		preset,
-		total,
+		total: all.length,
 	};
 }
 

@@ -1,8 +1,8 @@
 // titan-server: legacy connect flow of core.sp that is not player data.
 // - Team auto-assign + class panel (core.sp:1348-1391, Client_ShowClassSelection):
 //   MvM / boss modes (VSH, Deathrun, FF2, SF2) put the first human on BLU and
-//   everyone else on RED; in The Hidden everyone joins RED (join-pure.sp); other
-//   modes balance RED/BLU (random on a tie). The class menu of the new
+//   everyone else on RED; in The Hidden everyone joins RED (join-pure.sp); other modes: the
+//   team of their party (join-party.sp), else balance RED/BLU (random on a tie). The class menu of the new
 //   team opens one second later. `titan_join_autoteam 0` turns it off.
 // - Empty-server reload (core.sp:1580-1584 → titan/update.sp Timer_RestartMap):
 //   30 s after the last human left (not on a map change), an empty server
@@ -17,7 +17,7 @@
 //   MOTD (titan_dynamicmotd_url) is the same page. Never for bots, SourceTV or
 //   replay (Join_ShouldWelcome, pure.sp). `titan_join_welcome 0` turns it off.
 //   In Mann vs. Machine never over a wave (#3423): who comes in the middle of one gets it when
-//   that wave is over.
+//   that wave is over. Never over a menu, a vote or the upgrade station, or with web pages off in TF2.
 
 #define JOIN_EMPTY_RELOAD_DELAY 30.0
 #define JOIN_WELCOME_DELAY 1.0
@@ -42,6 +42,14 @@ void Join_Init()
 	HookEventEx("mvm_wave_failed", Join_OnWaveOver, EventHookMode_PostNoCopy);
 }
 
+/** The player is busy: look again after this. */
+#define JOIN_WELCOME_BUSY 2.0
+/** The same with a sign-in link fetched already: the website gives one per player per 30 seconds. */
+#define JOIN_WELCOME_LINK_EVERY 31.0
+
+/** Userid a look at the welcome page waits for, per slot (Join_WelcomeIn). */
+static int s_iWelcomeSoon[MAXPLAYERS + 1];
+
 static bool Join_CanWelcome(int client)
 {
 	bool human = IsClientInGame(client) && !IsFakeClient(client) && !IsClientSourceTV(client) && !IsClientReplay(client)
@@ -51,13 +59,29 @@ static bool Join_CanWelcome(int client)
 		GetClientTeam(client), human ? view_as<int>(TF2_GetPlayerClass(client)) : 0, human && IsPlayerAlive(client));
 }
 
+/** The welcome page would cover something the player uses now: a menu, the upgrade station or a vote (#4872). */
+static bool Join_IsBusy(int client)
+{
+	return GetClientMenu(client) != MenuSource_None || GetEntProp(client, Prop_Send, "m_bInUpgradeZone") != 0 || AfkVotes_IsVoteOn();
+}
+
+/** Look at this player again in `delay` seconds. One look at a time, or every spawn would start another one. */
+static void Join_WelcomeIn(int client, float delay)
+{
+	int userId = GetClientUserId(client);
+	if (s_iWelcomeSoon[client] != userId)
+	{
+		s_iWelcomeSoon[client] = userId;
+		CreateTimer(delay, Timer_JoinWelcome, userId, TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
 public void Join_OnPlayerSpawn(Event event, const char[] name, bool dontBroadcast)
 {
-	int userId = event.GetInt("userid");
-	int client = GetClientOfUserId(userId);
+	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client != 0 && Join_CanWelcome(client))
 	{
-		CreateTimer(JOIN_WELCOME_DELAY, Timer_JoinWelcome, userId, TIMER_FLAG_NO_MAPCHANGE);
+		Join_WelcomeIn(client, JOIN_WELCOME_DELAY);
 	}
 }
 
@@ -68,7 +92,7 @@ public void Join_OnWaveOver(Event event, const char[] name, bool dontBroadcast)
 	{
 		if (IsClientInGame(client) && !IsFakeClient(client) && s_iWelcomedUserId[client] != GetClientUserId(client))
 		{
-			CreateTimer(JOIN_WELCOME_AFTER_WAVE, Timer_JoinWelcome, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+			Join_WelcomeIn(client, JOIN_WELCOME_AFTER_WAVE);
 		}
 	}
 }
@@ -76,43 +100,103 @@ public void Join_OnWaveOver(Event event, const char[] name, bool dontBroadcast)
 public Action Timer_JoinWelcome(Handle timer, int userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (client == 0 || !Join_CanWelcome(client))
+	if (client == 0)
 	{
 		return Plugin_Stop;
 	}
+	s_iWelcomeSoon[client] = 0;
+	if (!Join_CanWelcome(client))
+	{
+		return Plugin_Stop;
+	}
+	if (Join_IsBusy(client))
+	{
+		Join_WelcomeIn(client, JOIN_WELCOME_BUSY);
+		return Plugin_Stop;
+	}
 	s_iWelcomedUserId[client] = userId;
-	DropWatch_OnWelcomePage(client);
-	Idle_OnWelcome(client);
+	if (QueryClientConVar(client, "cl_disablehtmlmotd", Join_OnPagesQueried, userId) == QUERYCOOKIE_FAILED)
+	{
+		Join_AskWelcomeLink(client);
+	}
+	return Plugin_Stop;
+}
+
+/**
+ * With web pages off in TF2 the window would show only the text of motd_default.txt, over the whole screen, and
+ * they were shown that one when they connected. So it stays closed for them (#4871).
+ */
+public void Join_OnPagesQueried(QueryCookie cookie, int client, ConVarQueryResult result, const char[] cvarName, const char[] cvarValue, any userId)
+{
+	if (GetClientOfUserId(userId) != client || !IsClientInGame(client))
+	{
+		return;
+	}
+	if (result == ConVarQuery_Okay && StringToInt(cvarValue) != 0)
+	{
+		Idle_OnWelcome(client);
+		return;
+	}
+	Join_AskWelcomeLink(client);
+}
+
+static void Join_AskWelcomeLink(int client)
+{
 	char steamId[24];
 	if (!g_bApi || !TitanAPI_IsOnline() || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{
-		Join_ShowPublicWelcome(client);
-		return Plugin_Stop;
+		Join_OpenWelcome(client, "");
+		return;
 	}
 	char route[64];
 	Format(route, sizeof(route), "/players/%s/motd-link", steamId);
 	StringMap query = new StringMap();
 	query.SetString("redirect", JOIN_WELCOME_PATH);
-	TitanAPI_Get(route, query, Join_OnWelcomeLink, userId);
+	TitanAPI_Get(route, query, Join_OnWelcomeLink, GetClientUserId(client));
 	delete query;
-	return Plugin_Stop;
 }
 
 public void Join_OnWelcomeLink(int status, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (client == 0)
+	if (client == 0 || !IsClientInGame(client))
 	{
 		return;
 	}
 	char url[512];
-	if (status == 200 && body != null && view_as<JSONObject>(body).GetString("url", url, sizeof(url))
-		&& (StrContains(url, "https://") == 0 || StrContains(url, "http://") == 0))
+	if (status != 200 || body == null || !view_as<JSONObject>(body).GetString("url", url, sizeof(url))
+		|| (StrContains(url, "https://") != 0 && StrContains(url, "http://") != 0))
 	{
-		Titan_ShowMOTD(client, "", url, true);
+		url[0] = '\0';
+	}
+	Join_OpenWelcome(client, url);
+}
+
+/**
+ * Open the page (`url` empty: signed out). The answers above take a moment: a wave can have started, or the player
+ * died or opened a menu. Then it is not shown yet, and the next spawn, the end of the wave or the next look brings it.
+ */
+static void Join_OpenWelcome(int client, const char[] url)
+{
+	s_iWelcomedUserId[client] = 0;
+	if (!Join_CanWelcome(client))
+	{
 		return;
 	}
-	Join_ShowPublicWelcome(client);
+	if (Join_IsBusy(client))
+	{
+		Join_WelcomeIn(client, JOIN_WELCOME_LINK_EVERY);
+		return;
+	}
+	s_iWelcomedUserId[client] = GetClientUserId(client);
+	DropWatch_OnWelcomePage(client);
+	Idle_OnWelcome(client);
+	if (url[0] == '\0')
+	{
+		Join_ShowPublicWelcome(client);
+		return;
+	}
+	Titan_ShowMOTD(client, "", url, true);
 }
 
 /** Signed-out fallback: the same origin as every titan-server MOTD link (titan_server_web_url). */
@@ -127,6 +211,10 @@ static void Join_ShowPublicWelcome(int client)
 void Join_OnMapStart()
 {
 	g_hEmptyReload = null;   // TIMER_FLAG_NO_MAPCHANGE timers die with the map
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		s_iWelcomeSoon[client] = 0;
+	}
 }
 
 /** Legacy boss / MvM team rule: the first human defends BLU. */
@@ -173,6 +261,10 @@ void Join_OnClientPutInServer(int client)
 	else if (Join_IsBossOrMvM())
 	{
 		team = blue == 0 ? TFTeam_Blue : TFTeam_Red;
+	}
+	else if ((team = Join_FindPartyTeam(client, red, blue)) != TFTeam_Unassigned)
+	{
+		// With their party: the teams stay within mp_teams_unbalance_limit.
 	}
 	else if (red != blue)
 	{

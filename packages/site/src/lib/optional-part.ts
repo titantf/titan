@@ -12,7 +12,7 @@ import type { ComponentType } from "react";
  *   );
  *
  * Not for what a page is about, or for a dialog the player asked for: those
- * have to say that they failed.
+ * have to say that they failed (`AskedPart`, components/core/asked-part.tsx).
  */
 export const optionalPart = <C extends ComponentType<never>>(
 	part: Promise<C>,
@@ -34,6 +34,12 @@ type GoWithout = (error: unknown) => boolean;
 
 // Until the app says so, a failure stays the page's own.
 let goWithout: GoWithout = () => false;
+
+/**
+ * The same question for a part the player asked for (`AskedPart`). The app
+ * reports the error, or reloads for a new build while no text would be lost.
+ */
+export const canStayWithout: GoWithout = (error) => goWithout(error);
 
 /** Once, before the first part loads: the website's is lib/missing-part.ts. */
 export function setGoWithout(next: GoWithout) {

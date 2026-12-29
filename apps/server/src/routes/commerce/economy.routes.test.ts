@@ -1,7 +1,7 @@
 // The whole economy for staff: what everyone holds (world and per country,
 // brought up to now by the rows since the snapshot), where it moved in a
 // range, every player's rows with the player named, and the supply chart.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import type { EconomyOverview } from "@hype/contracts/economy";
 import type { LedgerChart, LedgerItem } from "@hype/contracts/ledger";
@@ -266,6 +266,8 @@ describe("every player's ledger", () => {
 			"/economy/countries/Thailand/ledger/chart?currency=gems"
 		);
 		countryLimits.byId = 0;
+		// The chart is kept for a minute.
+		clearCache("economy:");
 		try {
 			const byRow = await get<CursorPage<LedgerItem>>(
 				"/economy/countries/Thailand/ledger?limit=2"
@@ -303,6 +305,25 @@ describe("every player's ledger", () => {
 			"/economy/countries/Thailand/ledger/chart?currency=gems"
 		);
 		expect(thai.days.at(-1)?.balance).toBe(700);
+	});
+
+	test("the chart is read once a minute, each place on its own (#4617)", async () => {
+		await seed();
+		await takeEconomySnapshot();
+		const world = "/economy/ledger/chart?currency=gems";
+		const first = await get<LedgerChart>(world);
+		const reads = spyOn(LedgerEntryModel, "aggregate");
+		try {
+			expect(await get<LedgerChart>(world)).toEqual(first);
+			expect(reads).not.toHaveBeenCalled();
+			const thai = await get<LedgerChart>(
+				"/economy/countries/Thailand/ledger/chart?currency=gems"
+			);
+			expect(thai.days.at(-1)?.balance).toBe(700);
+			expect(reads).toHaveBeenCalled();
+		} finally {
+			reads.mockRestore();
+		}
 	});
 });
 

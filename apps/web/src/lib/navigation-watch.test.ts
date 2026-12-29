@@ -68,6 +68,9 @@ describe("which loads of the browser itself show", () => {
 	test("not what leaves the page where it is", () => {
 		expect(leaving("steam://connect/example")).toBe(false);
 		expect(leaving("https://titan.tf/api/events/1.ics")).toBe(false);
+		expect(leaving("https://downloads.titan.tf/a/b_amd64.AppImage")).toBe(
+			false
+		);
 		expect(leaving("https://titan.tf/shop", { downloadRequest: "" })).toBe(
 			false
 		);
@@ -79,6 +82,15 @@ describe("which loads of the browser itself show", () => {
 			false
 		);
 	});
+});
+
+test("the 3D figures wait for the mark that is set here", () => {
+	const read = (path: string) =>
+		readFileSync(join(import.meta.dir, path), "utf8");
+	expect(read("../../../../packages/tf-stage/src/leaving.ts")).toContain(
+		'"data-leaving"'
+	);
+	expect(read("navigation-watch.ts")).toContain("root.dataset.leaving = ");
 });
 
 test("the browser entry sends the event that is listened to", () => {

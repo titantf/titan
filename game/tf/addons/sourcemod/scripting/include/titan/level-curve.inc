@@ -1,5 +1,5 @@
 // The career level curve, pure number logic (also run by the SourceMod tests).
-// Mirror of the API's curve: apps/server/src/services/core/level.ts and its
+// Mirror of the API's curve: packages/contracts/src/level-curve.ts and its
 // tiers in packages/contracts/src/level-tiers.ts, whose test reads this table.
 #if defined _titan_level_curve_included
  #endinput
@@ -30,7 +30,7 @@ stock int TitanLevel_Tier(int xp)
 	return tier;
 }
 
-/** Level of `xp` (apps/server/src/services/core/level.ts calculateLevel). */
+/** Level of `xp` (packages/contracts/src/level-curve.ts calculateLevel). */
 stock int TitanLevel_FromXp(int xp)
 {
 	if (xp <= 25000)
@@ -40,6 +40,21 @@ stock int TitanLevel_FromXp(int xp)
 	}
 	int tier = TitanLevel_Tier(xp);
 	return TITAN_LEVEL_TIERS[tier][0] + (xp - TITAN_LEVEL_TIERS[tier][1]) / TITAN_LEVEL_TIERS[tier][2];
+}
+
+/** XP where `level` starts (packages/contracts/src/level-curve.ts xpForLevel). */
+stock int TitanLevel_XpOf(int level)
+{
+	if (level <= 25)
+	{
+		return level <= 1 ? 0 : level * 1000;
+	}
+	int tier = sizeof(TITAN_LEVEL_TIERS) - 1;
+	while (tier > 0 && level < TITAN_LEVEL_TIERS[tier][0])
+	{
+		tier--;
+	}
+	return TITAN_LEVEL_TIERS[tier][1] + (level - TITAN_LEVEL_TIERS[tier][0]) * TITAN_LEVEL_TIERS[tier][2];
 }
 
 /** XP inside the current level of `xp`, and the XP the whole level takes. */

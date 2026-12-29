@@ -65,4 +65,15 @@ export const NOTIFICATION_ROWS: readonly SettingsRow[] = [
 		description: "In the bell when a vote or poll you voted in closes.",
 		label: "Vote results",
 	},
+	{
+		anchor: "setting-wishlist-sale",
+		description: "A notification when an item on your wishlist goes on sale.",
+		label: "Wishlist sales",
+	},
+	{
+		anchor: "setting-wishlist-back",
+		description:
+			"A notification when the shop sells an item on your wishlist again.",
+		label: "Back in the shop",
+	},
 ];

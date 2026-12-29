@@ -35,7 +35,11 @@ const SORTS = sortList(CATALOG_ORDERS);
 const SOURCE_NAMES: Readonly<Record<string, string>> = Object.fromEntries(
 	CATALOG_SOURCES.map(({ id, label }) => [id, label])
 );
-const STATUS_NAMES: Readonly<Record<string, string>> = CATALOG_STATUS_LABEL;
+/** Shorter than on an item's page: the filter's button cuts a longer name. */
+const STATUS_NAMES: Readonly<Record<string, string>> = {
+	gone: "Not obtainable",
+	now: CATALOG_STATUS_LABEL.now,
+};
 const TRADABLE_NAMES: Readonly<Record<string, string>> = {
 	no: "Not tradable",
 	yes: "Tradable",
@@ -46,7 +50,7 @@ const SOURCES = values(CATALOG_SOURCES.map(({ id }) => id));
 const STATUSES = values(["now", "gone"]);
 const TRADABLE = values(["yes", "no"]);
 
-function catalogFilters(
+export function catalogFilters(
 	facets: CatalogFacets,
 	state: CatalogListState,
 	navigate: CatalogNavigate
@@ -78,7 +82,7 @@ function catalogFilters(
 			value: state.source,
 		},
 		{
-			anyLabel: "Obtainable or not",
+			anyLabel: "Any availability",
 			display: (status) => STATUS_NAMES[status] ?? status,
 			facets: STATUSES,
 			label: "Availability",

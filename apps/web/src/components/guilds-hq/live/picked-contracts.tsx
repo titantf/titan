@@ -248,7 +248,7 @@ export function PickedContractCard({
 							/>
 						</h3>
 						{contract.description ? (
-							<p className="mt-1 line-clamp-2 text-muted-foreground text-sm">
+							<p className="mt-1 text-muted-foreground text-sm">
 								{contract.description}
 							</p>
 						) : null}

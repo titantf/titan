@@ -100,6 +100,10 @@ const SHORT_MUSIC = new Set([
 	"slender/gaster_jp/gaster_alert666.mp3",
 	"slender/fiddlesticks/chase.mp3",
 	"titan/sf2/woody/chase.mp3",
+	"slender/satori/chase.mp3",
+	"slender/satori/search.mp3",
+	"slender/memphis/music_chase.mp3",
+	"slender/memphis/music_alert.mp3",
 ]);
 const READS_REPEAT = /\bkv\.GetNum\("repeat"/;
 

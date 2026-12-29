@@ -363,6 +363,8 @@ export interface StoreItemLike {
 	/** Set on a title the site hands out (staff-items/title-guard.ts). */
 	titleKey?: string | null;
 	type?: string | null;
+	/** Of a kept weapon or a head (db models/items.ts). */
+	weaponKey?: string | null;
 }
 
 /** Public item definition (shared contract). */

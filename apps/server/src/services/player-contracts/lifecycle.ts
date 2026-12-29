@@ -4,13 +4,16 @@
 // 1. pending for 72 hours without a review: rejected, full refund;
 // 2. live past its end, or every slot paid: ended (offers removed);
 // 3. live: slots of runs past their time limit are offered again;
-// 4. ended and no run can still be paid: the unpaid escrow and the reward
+// 4. ended, with a run finished 30 days ago that nobody turned in: the player
+//    is paid by itself, or the slot is given back (./auto-claim.ts);
+// 5. ended and no run can still be paid: the unpaid escrow and the reward
 //    items still held go back to the author, who is notified.
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
 import { type mongoose, PlayerContractModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
+import { payUnclaimedRuns } from "./auto-claim";
 import { settleContract } from "./money";
 import { notifyPlayerContract } from "./notify";
 import { countPayableRuns, syncOffers } from "./slots";
@@ -22,10 +25,14 @@ const HOUR_MS = 3_600_000;
 const BATCH = 200;
 
 export interface LifecycleResult {
+	/** Finished runs nobody turned in that were paid by themselves. */
+	autoPaid: number;
 	ended: number;
 	expired: number;
 	failed: number;
 	reoffered: number;
+	/** Finished runs that could not be paid: their slot goes back to the author. */
+	returned: number;
 	settled: number;
 }
 
@@ -146,14 +153,23 @@ export async function runPlayerContractLifecycle(
 		(id) => withTransaction((session) => syncOffers(id, now, session)),
 		BATCH * 5
 	);
+	// Before the settle step: a contract whose last run this closes settles now.
+	const unclaimed = await payUnclaimedRuns(now);
 	const settled = await each({ settledAt: null, status: "ended" }, (id) =>
 		settleIfDone(id, now)
 	);
 	return {
+		autoPaid: unclaimed.autoPaid,
 		ended: ended.done,
 		expired: expired.done,
-		failed: expired.failed + ended.failed + reoffered.failed + settled.failed,
+		failed:
+			expired.failed +
+			ended.failed +
+			reoffered.failed +
+			unclaimed.failed +
+			settled.failed,
 		reoffered: reoffered.done,
+		returned: unclaimed.returned,
 		settled: settled.done,
 	};
 }

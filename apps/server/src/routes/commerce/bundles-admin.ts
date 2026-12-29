@@ -8,6 +8,7 @@
 // GET    /items?q=    items a bundle can hold
 import {
 	adminBundlesSchema,
+	bundleEditSchema,
 	bundleInputSchema,
 	bundleItemSearchSchema,
 } from "@hype/contracts/shop-bundles";
@@ -75,7 +76,7 @@ export const bundlesAdminRoutes = new Hono<AppEnv>()
 		}),
 		idempotent(),
 		validate("param", idParam),
-		validate("json", bundleInputSchema),
+		validate("json", bundleEditSchema),
 		async (c) =>
 			c.json({
 				bundles: await updateBundle(

@@ -6,6 +6,7 @@ import {
 	type WeaponDexFoundResponse,
 	type WeaponDexResponse,
 } from "@hype/contracts/weapons/dex";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -218,18 +219,21 @@ const idsOf = (answer: { ids: number[] } | undefined) =>
  */
 export function Weapondex({
 	found,
-	initialFilters,
 	list: initialList,
 	signedIn,
 }: {
 	/** What the viewer has found, when the server could read it. */
 	found?: WeaponDexFoundResponse | undefined;
-	initialFilters: WeaponFilters;
 	/** Every weapon, when the server could read them. */
 	list?: WeaponDexResponse | undefined;
 	signedIn: boolean;
 }) {
-	const [filters, setFilters] = useState(initialFilters);
+	// Not from the server: Back brings the page as it was first sent, while
+	// the address has the choices made since.
+	const params = useSearchParams();
+	const [filters, setFilters] = useState(() =>
+		parseWeaponFilters(Object.fromEntries(params))
+	);
 	const list = useWeaponList(initialList);
 	const own = useFoundWeapons(signedIn, found);
 	const robots = useCarriedWeapons(filters);

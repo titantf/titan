@@ -241,10 +241,10 @@ int Container_OfKind(const char[] kind)
 }
 
 /** The answer to a search that found no item. */
-void Container_ShowFind(int client, int type, int gems, int luckyCoins, int xp)
+void Container_ShowFind(int client, int type, int gems, int cents, int luckyCoins, int xp)
 {
 	char found[96];
-	Container_FindText(gems, luckyCoins, xp, found, sizeof(found));
+	Container_FindText(gems, cents, luckyCoins, xp, found, sizeof(found));
 	if (found[0] == '\0')
 	{
 		PrintToChat(client, "\x07FFFFFFThe %s was empty.", s_sContainerLabel[type]);

@@ -101,6 +101,21 @@ describe("zod-free contract entry points", () => {
 		});
 	}
 
+	test("the rebirth plan imports only the rules and the level curve", () => {
+		const importsOf = (file: string) =>
+			[
+				...readFileSync(new URL(file, import.meta.url), "utf8").matchAll(
+					IMPORT_RE
+				),
+			].map((m) => m[1]);
+		expect(importsOf("rebirth-plan.ts")).toEqual([
+			"./level-curve",
+			"./rebirth",
+		]);
+		expect(importsOf("level-curve.ts")).toEqual(["./level-tiers"]);
+		expect(importsOf("level-tiers.ts")).toEqual([]);
+	});
+
 	test("auction-rules.ts imports only ./market-exchange-limits (itself import free)", () => {
 		const importsOf = (file: string) =>
 			[

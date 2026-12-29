@@ -22,14 +22,17 @@ import {
 } from "@/components/social/blog-text-fields";
 import { errorToast } from "@/components/social/feedback";
 import { useLeaveWarning } from "@/hooks/use-leave-warning";
+import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
+import { draftKey, draftVersion } from "@/lib/form-draft";
 import { toast } from "@/lib/toast";
 
 import { DeleteDraftButton } from "./draft-buttons";
 
 const FIELDS = ["banner", "content", "patchNumber", "title"] as const;
 
-const textOf = (draft: BlogDraft): BlogTextValues => ({
+const textOf = (draft: BlogTextValues): BlogTextValues => ({
 	banner: draft.banner,
 	content: draft.content,
 	patchNumber: draft.patchNumber,
@@ -47,6 +50,18 @@ export function DraftEditor({ draft }: { draft?: BlogDraft }) {
 	const [values, setValues] = useState(draft ? textOf(draft) : EMPTY_BLOG_TEXT);
 	const [saved, setSaved] = useState(values);
 	const changed = FIELDS.some((field) => values[field] !== saved[field]);
+	const { data: me } = useMe();
+	// Text typed over an older version never goes over what was saved since.
+	const over = draftVersion(textOf(saved));
+	const clearKept = useKeptDraft(
+		draftKey("blog-draft", me?.user.id, draft?.id ?? ""),
+		{ over, values },
+		(kept) => {
+			if (kept.over === over) {
+				setValues(kept.values);
+			}
+		}
+	);
 	const filled = Boolean(values.title.trim() && values.content.trim());
 
 	/** Saves what is on the screen and returns its id. */
@@ -65,6 +80,7 @@ export function DraftEditor({ draft }: { draft?: BlogDraft }) {
 	};
 	const open = (savedId: string) => {
 		if (!draft) {
+			clearKept();
 			router.replace(blogDraftHref(savedId) as Route);
 		}
 		router.refresh();

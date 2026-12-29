@@ -25,6 +25,7 @@ import { NOT_BROKEN } from "../inventory/broken";
 import type { MarkRead } from "../inventory/copy-marks";
 import { historyBriefs } from "../inventory/history-briefs";
 import { copyViews, listedCopy } from "../inventory/item-copies";
+import { NOT_STACK } from "../inventory/old-stack";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import { cached } from "../stats/cache";
 import { HAS_PRICE } from "./browse-index";
@@ -91,7 +92,7 @@ export const listedItem = (
 
 /**
  * What the viewer has: credits and copies of the wanted items. Only copies a
- * trade takes: no broken one and no present (#4273).
+ * trade takes: no broken one, no present (#4273) and no old stack.
  */
 const viewerMeans = Effect.fnUntraced(function* (
 	viewerId: Id | null | undefined,
@@ -111,6 +112,7 @@ const viewerMeans = Effect.fnUntraced(function* (
 							{
 								$match: {
 									...NOT_BROKEN,
+									...NOT_STACK,
 									...NOT_WRAPPED,
 									itemId: { $in: wanted },
 									userId,

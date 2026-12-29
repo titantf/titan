@@ -19,16 +19,17 @@ DBStatement SnapRows_PrepareInsert()
 	return Store_Prepare("INSERT INTO snapshot_values (steamid, path, value) VALUES (?, ?, ?) ON CONFLICT(steamid, path) DO UPDATE SET value = excluded.value WHERE snapshot_values.value <> excluded.value");
 }
 
-void SnapRows_Insert(DBStatement ins, const char[] steamid, const char[] path, const char[] value)
+/** False when the value should be in the file and was not written. */
+bool SnapRows_Insert(DBStatement ins, const char[] steamid, const char[] path, const char[] value)
 {
 	if (!SnapRows_IsStored(path))
 	{
-		return;
+		return true;
 	}
 	SQL_BindParamString(ins, 0, steamid, false);
 	SQL_BindParamString(ins, 1, path, false);
 	SQL_BindParamString(ins, 2, value, false);
-	Store_Exec(ins);
+	return Store_Exec(ins);
 }
 
 /** Is this section, or the section of this path, kept in the file? */
@@ -92,7 +93,40 @@ bool SnapRows_MoveToOneTree(char[] error, int maxlength)
 	return true;
 }
 
-/** Make the rows of `section` equal to `want` (path -> value). Call it inside a transaction. */
+/** Deletes the rows of these paths. Call it inside a transaction. False when one may still be there. */
+bool SnapRows_Delete(const char[] steamid, ArrayList paths)
+{
+	char path[PATH_LEN];
+	DBStatement del;
+	bool ok = true;
+	for (int i = 0; ok && i < paths.Length; i++)
+	{
+		paths.GetString(i, path, sizeof(path));
+		if (!SnapRows_IsStored(path))
+		{
+			continue;
+		}
+		if (del == null)
+		{
+			del = Store_Prepare("DELETE FROM snapshot_values WHERE steamid = ? AND path = ?");
+		}
+		ok = del != null;
+		if (ok)
+		{
+			SQL_BindParamString(del, 0, steamid, false);
+			SQL_BindParamString(del, 1, path, false);
+			ok = Store_Exec(del);
+		}
+	}
+	delete del;
+	return ok;
+}
+
+/**
+ * Make the rows of `section` equal to `want` (path -> value), whatever the file
+ * has now: it reads all of them. Only for a player whose rows are not known from
+ * memory (snapshot_save.sp). Call it inside a transaction.
+ */
 void SnapRows_Replace(const char[] steamid, const char[] section, StringMap want)
 {
 	if (!SnapRows_IsStored(section))
@@ -101,24 +135,13 @@ void SnapRows_Replace(const char[] steamid, const char[] section, StringMap want
 		return;
 	}
 	ArrayList gone = SnapRows_Compare(steamid, section, want);
-	char path[PATH_LEN], value[VALUE_LEN];
-	if (gone.Length > 0)
-	{
-		DBStatement del = Store_Prepare("DELETE FROM snapshot_values WHERE steamid = ? AND path = ?");
-		for (int i = 0; del != null && i < gone.Length; i++)
-		{
-			gone.GetString(i, path, sizeof(path));
-			SQL_BindParamString(del, 0, steamid, false);
-			SQL_BindParamString(del, 1, path, false);
-			Store_Exec(del);
-		}
-		delete del;
-	}
+	SnapRows_Delete(steamid, gone);
 	delete gone;
 	if (want.Size == 0)
 	{
 		return;
 	}
+	char path[PATH_LEN], value[VALUE_LEN];
 	DBStatement ins = SnapRows_PrepareInsert();
 	StringMapSnapshot changed = want.Snapshot();
 	for (int i = 0; ins != null && i < changed.Length; i++)

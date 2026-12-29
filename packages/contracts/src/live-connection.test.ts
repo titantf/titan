@@ -181,6 +181,19 @@ describe("live connection", () => {
 		expect(t.connection.getStatus()).toBe("connecting");
 	});
 
+	test("a connect that is never answered is tried again", () => {
+		const t = setup();
+		t.connection.start();
+		t.timers.advance(LIVE_IDLE_TIMEOUT_MS - 1);
+		expect(t.opened[0]?.closed).toBe(false);
+		t.timers.advance(1);
+		expect(t.opened[0]?.closed).toBe(true);
+		t.timers.advance(liveRetryDelay(1, 1000, 0.5));
+		expect(t.opened).toHaveLength(2);
+		t.ready(true);
+		expect(t.connection.getStatus()).toBe("open");
+	});
+
 	test("stop closes and keeps the cursor; start resumes from it", () => {
 		const t = setup();
 		t.connection.start();

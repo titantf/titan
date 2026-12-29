@@ -17,13 +17,15 @@ const OPEN = "Tap to see it in the app.";
 
 /**
  * Types whose title and message are built only from staff/system data (event
- * titles, server hostnames, map and mission names) — sent as written.
+ * titles, server hostnames, map, mission and item names) — sent as written.
  */
 export const VERBATIM_PUSH_TYPES: ReadonlySet<string> = new Set([
 	"event.starting_soon",
 	"event.storm_soon",
 	"server.seeding",
 	"servers.interested",
+	"wishlist.back",
+	"wishlist.sale",
 ]);
 
 /** Exact types first, then the longest matching `prefix.` entry. */

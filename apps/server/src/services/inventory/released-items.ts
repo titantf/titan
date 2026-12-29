@@ -305,7 +305,7 @@ export const MVM_CASH_PACK: ReleasedItemDef = {
  */
 export const MVM_TOUR_TICKET: ReleasedItemDef = {
 	description:
-		"MvM only. Arm it on RED during a mission. If your team completes the mission while you are still on RED, the ticket is used and you get a Rare Chest. A lost or restarted mission, a map change or leaving the server keeps the ticket. One armed ticket at a time.",
+		"MvM only. Arm it during a mission while you are on the players' team: RED, or BLU after a side vote on Attack on Teufort. If your team completes the mission while you are still on that team, the ticket is used and you get a Rare Chest. A lost or restarted mission, a map change or leaving the server keeps the ticket. One armed ticket at a time.",
 	function: "Item_MvMTourTicket",
 	image: "art/items/mvm-tour-ticket.webp",
 	legacyId: MVM_TOUR_TICKET_ID,

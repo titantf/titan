@@ -11,6 +11,7 @@ import { staysWithOwner } from "../medals/locked";
 import {
 	type ItemDefView,
 	inLegacySet,
+	type StoreItemLike,
 	SUPPLY_EXCLUSIVE_RANGE,
 	toItemDefView,
 } from "./catalog";
@@ -19,6 +20,7 @@ import {
 	COLLECTION_CATEGORIES,
 	COLLECTION_CATEGORY_EXCLUDE,
 	COLLECTION_EVENTS,
+	COLLECTION_HEADS,
 } from "./collection-data";
 import { ownedCounts } from "./owned-counts";
 import { isManagedTitle } from "./staff-items/title-guard";
@@ -31,7 +33,8 @@ export interface CollectionSectionDef {
 	note?: string;
 	/** Needs no slotting: an Auto slot leaves it out (#1821). */
 	optional?: boolean;
-	pick: (d: ItemDefView) => boolean;
+	/** `item`: the stored definition, for what the public view leaves out. */
+	pick: (d: ItemDefView, item: StoreItemLike) => boolean;
 	subtitle?: string;
 	title: string;
 }
@@ -78,6 +81,13 @@ export const COLLECTION_SECTIONS: readonly CollectionSectionDef[] = [
 		subtitle: "Only in Supply Drops and Supply Crates",
 		title: "Exclusive Items",
 	},
+	...COLLECTION_HEADS.map(({ key, starts, subtitle, title }) => ({
+		key,
+		pick: (_: ItemDefView, { weaponKey }: StoreItemLike) =>
+			starts.some((start) => weaponKey?.startsWith(start)),
+		subtitle,
+		title,
+	})),
 	...COLLECTION_EVENTS.map((ev) => ({
 		key: ev.key,
 		note: ev.note,
@@ -115,16 +125,16 @@ export function sectionMembers(catalog: Map<string, CatalogItem>): BookDef[][] {
 	}
 	const defs = [...catalog.values()]
 		.filter(inCollectionBook)
-		.map(toItemDefView)
+		.map((item) => ({ item, view: toItemDefView(item) }))
 		.sort(
-			(a, b) =>
+			({ view: a }, { view: b }) =>
 				qualityRank(a.quality) - qualityRank(b.quality) ||
 				a.name.localeCompare(b.name)
 		);
 	const members = COLLECTION_SECTIONS.map((s) =>
 		defs
-			.filter((d) => s.pick(d))
-			.map(({ image, itemId, name, quality }) => ({
+			.filter(({ item, view }) => s.pick(view, item))
+			.map(({ view: { image, itemId, name, quality } }) => ({
 				image,
 				itemId,
 				name,

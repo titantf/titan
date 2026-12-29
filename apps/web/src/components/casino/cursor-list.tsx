@@ -97,7 +97,7 @@ export function CursorList<T>({
 	}
 	return (
 		<QueryView
-			data={items}
+			data={query.data ? items : undefined}
 			empty={
 				emptyState ?? (
 					<Empty className="rounded-lg bg-tint py-10">
@@ -108,7 +108,7 @@ export function CursorList<T>({
 					</Empty>
 				)
 			}
-			error={items.length === 0 ? query.error : null}
+			error={query.error}
 			errorTitle={errorTitle}
 			isEmpty={(value) => value.length === 0}
 			label={label}

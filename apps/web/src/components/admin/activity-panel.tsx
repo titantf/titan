@@ -35,6 +35,7 @@ import { api } from "@/lib/api-client";
 import { ADMIN_ACTIVITY_KEY, adminActivityKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
+import { LoadError } from "./kit/load-error";
 import { StackCell, StackTable } from "./kit/stack-table";
 import { EmptyState, Panel } from "./kit/surface";
 import { IN_PLACE, useUrlFilters } from "./kit/use-url-filters";
@@ -261,7 +262,7 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 	const view: View = isRoot && address.activity !== "mine" ? "team" : "mine";
 	const linked = ENTRY_ID.test(address.entry) ? address.entry : "";
 	const [followup, setFollowup] = useState<ServerLogRow | null>(null);
-	const { data, isPending, isError, error } = useQuery({
+	const { data, isPending, isError, error, refetch } = useQuery({
 		queryFn: () =>
 			api.get<ActivityResponse>("/api/admin/activity", {
 				entry: linked || undefined,
@@ -382,8 +383,12 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 				</Tabs>
 			) : null}
 			{isPending ? <TableSkeleton /> : null}
-			{isError ? (
-				<p className="text-destructive text-sm">{errorMessage(error)}</p>
+			{isError && !data ? (
+				<LoadError
+					error={error}
+					onRetry={() => refetch()}
+					title="Could not load the activity"
+				/>
 			) : null}
 			{data?.view === "team" ? (
 				<>

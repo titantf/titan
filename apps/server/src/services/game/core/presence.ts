@@ -1,9 +1,9 @@
 // Connection-scoped presence (ARCHITECTURE.md §5.4): the `GamePresence`
 // session store. A player event is valid only inside a session of the calling
 // install that covers `occurredAt`; sessions closed by the sweep are
-// provisional and extended by late events after an outage, unless the player
-// moved to another server. This module owns every session write (open, close,
-// extend, refresh, sweep) and the reads of who is on a server; the event-time
+// provisional: a late event after an outage extends them, one that happened just
+// now opens them again, unless the player moved to another server. This module
+// owns every session write (open, close, extend, reopen, refresh, sweep) and the reads of who is on a server; the event-time
 // rules live in ./presence-checks.ts, the `session.start` admission in
 // ./presence-admission.ts.
 import { GamePresenceModel, ProfileModel } from "@hype/db";
@@ -136,6 +136,42 @@ export async function extendPresence(
 				endedAt: occurredAt,
 				expiresAt: presenceExpiry(occurredAt),
 				lastSeenAt: now,
+			},
+		}
+	);
+}
+
+/**
+ * Open a session again that the sweep closed while the player stayed on the
+ * server (an outage, or a server cut off from the API). Returns false when it
+ * was not a swept one any more.
+ */
+export async function reopenPresence(
+	id: ObjectId,
+	now: Date
+): Promise<boolean> {
+	const res = await GamePresenceModel.updateOne(
+		{ _id: id, endedBy: "sweep" },
+		{
+			$set: { endedAt: null, endedBy: null, expiresAt: null, lastSeenAt: now },
+		}
+	);
+	return res.modifiedCount > 0;
+}
+
+/** "Playing on" of a reopened session: the sweep took it away (`clearPlayingOn`). */
+export async function restorePlayingOn(
+	server: GameServerCtx,
+	steamId: string,
+	now: Date
+): Promise<void> {
+	await ProfileModel.updateOne(
+		{ serverIp: "", steamId },
+		{
+			$set: {
+				lastPlayedAt: now,
+				serverIp: server.address,
+				status: server.name,
 			},
 		}
 	);

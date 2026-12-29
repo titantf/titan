@@ -16,7 +16,7 @@ import { plainCredits, plainGems } from "../../market/trade-post-text";
 import type { ObjectId } from "../core/types";
 import type { MenuPlayer, MenuScreen, PlayerMenu } from "./types";
 
-const TITLE = "Promo codes";
+const TITLE = "Promotions";
 const CODE_TITLE = `${TITLE} -> Your code`;
 const SITE = "/promotions";
 const FIND = "find:";

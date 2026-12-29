@@ -22,7 +22,7 @@ import { cardSetsOf } from "../../medals/progress";
 import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
 
 const SITE = "/inventory/cards";
-const TITLE = "Trading cards";
+const TITLE = "Trading Cards";
 
 /** The website's limit (routes/inventory), on the same counter. */
 const CRAFT_LIMIT = { key: "inventory.craft", max: 20, windowMs: 60_000 };

@@ -328,6 +328,8 @@ export * from "./wardrobe";
 export * from "./welcome-boosts";
 // Win runs (#213).
 export * from "./win-run";
+// What the shop last said about the items on wishlists (#4987).
+export * from "./wishlist-shop";
 // Who may withdraw metal, and the last Steam ban answers (#1695).
 export * from "./withdrawal-rules";
 export * from "./workshop";

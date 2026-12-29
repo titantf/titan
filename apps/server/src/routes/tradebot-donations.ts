@@ -47,6 +47,8 @@ botDonationRoutes.post(
 			items: z.array(botOfferItemSchema).min(1).max(1000),
 			message: z.string().max(1000),
 			partner: z.string().refine(isSteamId64, "Invalid SteamID64"),
+			/** When the offer was made on Steam, if the bot knows. */
+			sentAt: isoDateTimeSchema.optional(),
 			tradeOfferId,
 		})
 	),

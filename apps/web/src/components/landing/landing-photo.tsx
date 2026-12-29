@@ -10,6 +10,7 @@ import {
 	ViewerTrigger,
 } from "@/components/media-viewer/media-viewer";
 import { Settled } from "@/components/site/settled";
+import { TAP_LINE } from "@/lib/tap-area";
 
 /**
  * Real in-game screenshots from the We Are Titan pool, cropped so no player
@@ -110,7 +111,10 @@ export function LandingPhoto({
 			<figcaption className="mt-2 px-1 font-semibold text-xs">
 				{photo.caption}{" "}
 				<Link
-					className="underline decoration-current/40 underline-offset-2 hover:decoration-current"
+					className={cn(
+						"inline-block underline decoration-current/40 underline-offset-2 hover:decoration-current",
+						TAP_LINE
+					)}
 					href="/weare"
 				>
 					From We Are Titan

@@ -1,4 +1,5 @@
-// Tests of titan-server/botstuck-pure.sp (#2301): which log line is a stuck bot, and which bot is moved.
+// Tests of titan-server/botstuck-pure.sp (#2301, #4739): which log line is a stuck bot, which bot is moved, and
+// which one is wedged at the same place again.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -22,6 +23,7 @@ public void OnPluginStart()
 	Tests_Run("BotStuck_Read reads a bot's line", Test_Read);
 	Tests_Run("BotStuck_Read leaves other lines", Test_ReadOther);
 	Tests_Run("BotStuck_ShouldMove", Test_ShouldMove);
+	Tests_Run("BotStuck_IsRepeat", Test_IsRepeat);
 	Tests_End();
 }
 
@@ -56,4 +58,13 @@ void Test_ShouldMove()
 	AssertFalse("moved a moment ago", BotStuck_ShouldMove(60.0, 29, 900.0));
 	AssertTrue("moved 30 s ago", BotStuck_ShouldMove(20.0, 30, 900.0));
 	AssertFalse("stuck where it spawned", BotStuck_ShouldMove(600.0, 1000000, 100.0));
+}
+
+void Test_IsRepeat()
+{
+	AssertTrue("the same corner 30 s later", BotStuck_IsRepeat(30, 2.0));
+	AssertTrue("two minutes later", BotStuck_IsRepeat(120, 128.0));
+	AssertFalse("much later", BotStuck_IsRepeat(121, 2.0));
+	AssertFalse("another corner", BotStuck_IsRepeat(30, 129.0));
+	AssertFalse("never moved on this map", BotStuck_IsRepeat(1000000, 0.0));
 }

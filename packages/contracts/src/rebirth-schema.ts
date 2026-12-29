@@ -15,6 +15,14 @@ const boost = z.number().min(1);
 const isoTime = z.iso.datetime();
 
 export const rebirthInputSchema = z.strictObject({
+	count: z
+		.number()
+		.int()
+		.min(1)
+		.optional()
+		.describe(
+			"How many rebirths to do, 1 when left out; more than the XP pays for is refused and nothing changes"
+		),
 	from: count.describe(
 		"Rebirths the player had when they confirmed; a repeat with the same number changes nothing"
 	),
@@ -68,7 +76,9 @@ export const rebirthStatusSchema = z.object({
 			to: count,
 		})
 		.nullable()
-		.describe("What a confirm does now, null while the level is too low"),
+		.describe(
+			"The most rebirths the XP pays for now, null while the level is too low"
+		),
 	xp: count.describe("XP since the last rebirth"),
 }) satisfies z.ZodType<RebirthStatus>;
 

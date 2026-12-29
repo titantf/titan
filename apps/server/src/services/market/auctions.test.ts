@@ -5,10 +5,12 @@
 import { describe, expect, test } from "bun:test";
 import { AUCTION_RULES, HOUR_MS } from "@hype/contracts/auction-rules";
 import {
+	AccountDeletionModel,
 	InventoryItemModel,
 	MarketAuctionBidModel,
 	MarketAuctionModel,
 	mongoose,
+	SessionModel,
 	StoreItemModel,
 } from "@hype/db";
 
@@ -226,6 +228,70 @@ describe("bidding", () => {
 			code: "OWN_AUCTION",
 			status: 403,
 		});
+	});
+
+	test("a second account of the seller cannot bid, and is not told why", async () => {
+		const { id, seller } = await runningAuction();
+		const twin = await makeUser("twin", 1000);
+		const ann = await makeUser("ann", 1000);
+		const now = Date.now();
+		// Signed in long ago and used today: it counts like a new sign-in.
+		const signIn = ({ userId }: typeof seller, ipAddress: string) => ({
+			createdAt: new Date(now - 60 * 24 * HOUR_MS),
+			expiresAt: new Date(now + HOUR_MS),
+			ipAddress,
+			token: String(userId),
+			updatedAt: new Date(now),
+			userId: new mongoose.Types.ObjectId(String(userId)),
+		});
+		await SessionModel.collection.insertMany([
+			signIn(seller, "203.0.113.7"),
+			signIn(twin, "203.0.113.7"),
+			signIn(ann, "203.0.113.8"),
+		]);
+		await expect(placeBid(twin, id, 99)).rejects.toMatchObject({
+			code: "BID_TOO_LOW",
+		});
+		await expect(placeBid(twin, id, 100)).rejects.toMatchObject({
+			code: "BID_REFUSED",
+			message: "You cannot bid on this auction.",
+			status: 403,
+		});
+		expect(await creditsOf(twin)).toBe(1000);
+		await placeBid(ann, id, 100);
+		expect(await auctionOf(id)).toMatchObject({ bidCount: 1, currentBid: 100 });
+	});
+
+	test("an account that is being deleted neither bids nor starts one", async () => {
+		const { id, item } = await runningAuction();
+		const ann = await makeUser("ann", 1000);
+		const row = await giveItem(ann, item._id);
+		const request = await AccountDeletionModel.create({
+			keepUntil: new Date(Date.now() + 24 * HOUR_MS),
+			runAfter: new Date(),
+			status: "running",
+			userId: ann.userId,
+		});
+		const start = () =>
+			startAuction(ann, {
+				buyout: null,
+				durationMs: 24 * HOUR_MS,
+				inventoryItemId: row._id,
+				startPrice: 100,
+			});
+		const refused = { code: "DELETION_STARTED", status: 409 };
+		await expect(placeBid(ann, id, 100)).rejects.toMatchObject(refused);
+		await expect(start()).rejects.toMatchObject(refused);
+		expect(await creditsOf(ann)).toBe(1000);
+		expect(await copiesOf(ann, item._id)).toBe(1);
+		// The run was put off: both work again.
+		await AccountDeletionModel.updateOne(
+			{ _id: request._id },
+			{ $set: { status: "pending" } }
+		);
+		await placeBid(ann, id, 100);
+		await start();
+		expect(await copiesOf(ann, item._id)).toBe(0);
 	});
 
 	test("staff take the item off the Marketplace: no more bids", async () => {

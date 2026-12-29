@@ -40,6 +40,7 @@ void Players_InitState(int client)
 	g_sHotWhileFetching[client][0] = '\0';
 	g_iRefreshAt[client] = 0;
 	Missing_Reset(client);
+	FetchRetry_Reset(client);
 	g_iLoadedPending[client] = 0;
 	LoadState_Reset(client);
 	ClassPicks_Reset(client);
@@ -47,6 +48,7 @@ void Players_InitState(int client)
 
 void Players_Free(int client)
 {
+	Players_FileForget(client);
 	delete g_Flat[client];
 	delete g_Revs[client];
 	delete g_Sections[client];
@@ -62,6 +64,7 @@ void Players_Free(int client)
 	g_iSessionStart[client] = 0;
 	g_iRefreshAt[client] = 0;
 	Missing_Reset(client);
+	FetchRetry_Reset(client);
 	g_iLoadedPending[client] = 0;
 }
 

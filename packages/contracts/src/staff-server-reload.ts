@@ -30,6 +30,8 @@ export interface ReloadParts {
 }
 
 export interface ServerReloadRequest extends ReloadParts {
+	/** Restart the plugin also where players are in an MvM run (#4749). */
+	duringRun?: boolean;
 	serverIds: string[];
 }
 
@@ -37,8 +39,13 @@ export interface ServerReloadRequest extends ReloadParts {
 export interface ServerReloadSent {
 	/** The console lines, in the order they run. */
 	commands: string[];
-	/** One id per line; none for a server that is offline and got nothing. */
-	servers: (StaffServerPlace & { commandIds: string[]; id: string })[];
+	/** One id per line; none for a server that is offline or `held`: it got nothing. */
+	servers: (StaffServerPlace & {
+		commandIds: string[];
+		/** Players are in an MvM run there, which the restart would end (#4749). */
+		held: boolean;
+		id: string;
+	})[];
 }
 
 export interface ReloadCommandStatus {

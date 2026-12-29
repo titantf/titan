@@ -39,9 +39,12 @@ function missingText({ players, stats, tries }: MissionRunDetail) {
 
 /** One finished run with everything that was saved about it. */
 export function MissionRun({
+	cover,
 	run,
 	want,
 }: {
+	/** The map's picture, sent with the page; without it the browser asks. */
+	cover?: string;
 	run: MissionRunDetail;
 	/** Who wants to beat it; without it the browser asks. */
 	want?: InterestedState;
@@ -63,6 +66,8 @@ export function MissionRun({
 			<div className="flex flex-col gap-x-5 sm:flex-row">
 				<MapPicture
 					className="mb-4 aspect-[16/10] w-full rounded-xl sm:w-56"
+					cover={cover}
+					first
 					map={mission.map}
 				/>
 				<div className="min-w-0 flex-1">

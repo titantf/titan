@@ -16,6 +16,7 @@ import {
 	PostModel,
 	ProfileModel,
 	ShopPurchaseModel,
+	SupplyOrderModel,
 	UserChallengeModel,
 	UserModel,
 	XpDayModel,
@@ -120,6 +121,39 @@ export const itemGift = (
 		itemId: oid(),
 		userId: to.userId,
 	});
+
+/**
+ * A supply order from one player for another: the purchase that paid it, and
+ * the order, which arrived at `deliveredAt` or was cancelled (null).
+ */
+export async function supplyGift(
+	from: TestPlayer,
+	to: TestPlayer,
+	orderedAt: Date,
+	deliveredAt: Date | null
+): Promise<void> {
+	const purchaseId = oid();
+	await ShopPurchaseModel.collection.insertOne({
+		_id: purchaseId,
+		createdAt: orderedAt,
+		currency: "credits",
+		items: [],
+		kind: "supply",
+		recipientId: to.userId,
+		requestId: crypto.randomUUID(),
+		total: 100,
+		updatedAt: orderedAt,
+		userId: from.userId,
+	});
+	await SupplyOrderModel.collection.insertOne({
+		buyerId: from.userId,
+		...(deliveredAt ? { deliveredAt } : {}),
+		orderedAt,
+		purchaseId,
+		recipientId: to.userId,
+		status: deliveredAt ? "delivered" : "cancelled",
+	});
+}
 
 /** A gift card bought through Polar for `to` (null: for yourself). */
 export const giftCard = (

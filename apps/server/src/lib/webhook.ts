@@ -16,6 +16,8 @@ export const webhookFailureCount = (target: string): number =>
 
 export interface PostWebhookOptions {
 	fetchImpl?: typeof fetch;
+	/** Sent besides the content type (the bot's token). */
+	headers?: Record<string, string>;
 	timeoutMs?: number;
 }
 
@@ -39,7 +41,7 @@ async function send(
 	target: string,
 	url: string,
 	body: unknown,
-	{ fetchImpl = fetch, timeoutMs = 10_000 }: PostWebhookOptions = {}
+	{ fetchImpl = fetch, headers, timeoutMs = 10_000 }: PostWebhookOptions = {}
 ): Promise<WebhookAnswer> {
 	let retryAfterMs: number | null = null;
 	let status: number | null = null;
@@ -47,7 +49,7 @@ async function send(
 	try {
 		const res = await fetchImpl(url, {
 			body: JSON.stringify(body),
-			headers: { "content-type": "application/json" },
+			headers: { ...headers, "content-type": "application/json" },
 			method: "POST",
 			signal: AbortSignal.timeout(timeoutMs),
 		});

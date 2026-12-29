@@ -7,6 +7,7 @@ import {
 	type ReviewResult,
 	WorkshopChangelogModel,
 	WorkshopImageModel,
+	WorkshopPlacementModel,
 	WorkshopStatModel,
 	WorkshopSubmissionModel,
 } from "@hype/db";
@@ -74,7 +75,13 @@ export async function updateSubmission(
 	const pageOnly = mission || doc.result === "accepted";
 	// A designed item keeps its design: the form edits everything around it.
 	const design = pageOnly ? null : await planEditedDesign(doc._id, input);
-	const set = pageOnly ? pageEdit(input) : withDesign(fieldsOf(input), design);
+	// Once its creator picked where it goes, the price is part of that pick
+	// (`setPlacement`): this form must not leave another one on the item.
+	const picked = await WorkshopPlacementModel.exists({ submissionId: doc._id });
+	const itemPrice = picked ? (doc.itemPrice ?? 0) : input.itemPrice;
+	const set = pageOnly
+		? pageEdit(input)
+		: withDesign(fieldsOf({ ...input, itemPrice }), design);
 	await withTransaction(async (session) => {
 		const res = await WorkshopSubmissionModel.updateOne(
 			// Staff may decide on it while its creator saves.

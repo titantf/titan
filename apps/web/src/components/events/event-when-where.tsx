@@ -49,12 +49,12 @@ const iconTile = (icon: ReactNode) => (
 	</span>
 );
 
-/** The day and the hours, in the viewer's zone. */
+/** The day and the hours, in the viewer's zone; an all-day event has its own. */
 export function WhenRow({ event }: { event: EventItem }) {
 	return (
 		<Row
 			detail={<ZoneText>{() => whenLines(event).hours}</ZoneText>}
-			tile={<DateTile at={event.startAt} />}
+			tile={<DateTile allDay={event.allDay} at={event.startAt} />}
 			title={<ZoneText>{() => whenLines(event).day}</ZoneText>}
 		/>
 	);

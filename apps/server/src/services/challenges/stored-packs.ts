@@ -7,6 +7,7 @@ import {
 	type mongoose,
 } from "@hype/db";
 
+import { SHARE_MS, shareRead } from "../../lib/share-read";
 import { type PackReads, startPackReads } from "./pack-reads";
 import { shownNow } from "./season-preview";
 
@@ -36,19 +37,26 @@ export interface SetDoc {
 	unlockAt?: Date | null;
 }
 
+/** Both at once (#3182), one read for the requests of the same moment. */
+const categoriesAndPacks = shareRead(
+	(now: Date) =>
+		Promise.all([
+			ChallengeCategoryModel.find({ enabled: true })
+				.sort({ legacyId: 1, name: 1 })
+				.lean(),
+			ChallengeSetModel.find({ enabled: true, ...shownNow(now) }).lean<
+				SetDoc[]
+			>(),
+		]),
+	(a, b) => Math.abs(a.getTime() - b.getTime()) <= SHARE_MS
+);
+
 export async function storedPacks(
 	now: Date,
 	reads: PackReads = startPackReads()
 ) {
-	// Both at once (#3182); a pack in a category that is off is left out below.
-	const [categories, live] = await Promise.all([
-		ChallengeCategoryModel.find({ enabled: true })
-			.sort({ legacyId: 1, name: 1 })
-			.lean(),
-		ChallengeSetModel.find({ enabled: true, ...shownNow(now) }).lean<
-			SetDoc[]
-		>(),
-	]);
+	const [categories, live] = await categoriesAndPacks(now);
+	// A pack in a category that is off is left out.
 	const shown = new Set(categories.map((c) => String(c._id)));
 	const enabled = live.filter((s) => shown.has(String(s.categoryId)));
 	const setIds = enabled.map((s) => s._id);

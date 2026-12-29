@@ -152,6 +152,7 @@ export const NOINDEX_SECTIONS: ReadonlySet<string> = new Set([
 	"/theme",
 	"/trading",
 	"/win-run",
+	"/wishlist",
 	"/workshop/collections/mine",
 	"/workshop/contracts/mine",
 	"/workshop/favourites",

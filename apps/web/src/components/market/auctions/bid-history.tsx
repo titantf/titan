@@ -26,6 +26,7 @@ function topWord(auction: AuctionDetail, ended: boolean): string | null {
 /**
  * Every bid, newest first. Bidders are numbered, not named: nobody can
  * target or follow a player, and a duel between two bidders still shows.
+ * The winner is in the item's public history, like the buyer of any sale.
  * The viewer's own bids read "You"; a bid that moved the end says so.
  */
 export function BidHistory({

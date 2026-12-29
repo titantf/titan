@@ -55,6 +55,9 @@ export function constraintMessage(
 	if (validity.typeMismatch && el.type === "url") {
 		return "Enter a full URL (https://…).";
 	}
+	if (validity.typeMismatch && el.type === "email") {
+		return "Enter a full email address (name@example.com).";
+	}
 	if (validity.rangeUnderflow) {
 		return `Enter ${el.min} or more.`;
 	}

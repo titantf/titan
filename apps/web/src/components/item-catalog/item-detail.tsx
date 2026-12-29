@@ -38,7 +38,9 @@ import { QualityChip } from "@/components/items/quality-chip";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { HowToGetList } from "@/components/items/ways/how-to-get-list";
 import { BackLink } from "@/components/site/back-link";
+import { HeartText } from "@/components/social/heart-text";
 import { PageThread } from "@/components/social/page-thread";
+import { WishButton } from "@/components/wishlist/wish-button";
 import { formatDayUtc } from "@/lib/format";
 import { normalizeQuality } from "@/lib/items";
 
@@ -183,6 +185,7 @@ function ItemLinks({ item }: { item: CatalogRow }) {
 				<BookOpenIcon />
 				Collection book
 			</Link>
+			<WishButton itemId={item.id} withLabel />
 			<ShareToFeedButton
 				name={item.name}
 				target={{ place: "catalog", ref: item.id }}
@@ -277,13 +280,14 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 		<article className="space-y-6">
 			<BackLink href="/items">Item catalog</BackLink>
 			<div className="grid gap-6 md:grid-cols-[minmax(0,320px)_1fr] md:gap-8">
+				{/* Small where the page opens in a bottom drawer: its name shows too. */}
 				<ItemTile
-					className="sm:max-w-[320px]"
+					className="max-w-40 md:max-w-[320px]"
 					item={preview}
 					preview={false}
 					priority
 					size="fill"
-					sizes="(min-width: 640px) 320px, 100vw"
+					sizes="(min-width: 768px) 320px, 160px"
 					tooltip={false}
 					turning
 				/>
@@ -301,7 +305,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 							{inShop(item) ? <SaleRuleBadges rules={item.saleRules} /> : null}
 						</div>
 						<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,7vw,2.5rem)] uppercase leading-[0.95]">
-							{name}
+							<HeartText>{name}</HeartText>
 						</h1>
 						<p className="text-muted-foreground">{kind}</p>
 					</div>

@@ -145,14 +145,20 @@ describe("presence", () => {
 
 	test("a sweep-closed session is extended by late events after an outage", async () => {
 		const sim = await createSimServer(app);
-		const sessionId = sim.connect(A);
+		const sessionId = sim.connect(A, "A", sim.now() - 500);
 		await sim.flush();
 		await GamePresenceModel.updateOne(
 			{ sessionId },
 			{ $set: { lastSeenAt: new Date(Date.now() - 11 * 60_000) } }
 		);
 		expect(await sweepPresence()).toBe(1);
-		const row = sim.emit("debug.testGrant", A, { cents: 2 });
+		// From the outage's backlog; a fresh one is in presence-reopen.test.ts.
+		const row = sim.emit(
+			"debug.testGrant",
+			A,
+			{ cents: 2 },
+			{ occurredAt: sim.now() - 300 }
+		);
 		const { results } = await sim.flush();
 		expect(results.get(sim.eventId(row.seq))?.status).toBe("applied");
 		const p = await GamePresenceModel.findOne({ sessionId }).lean();

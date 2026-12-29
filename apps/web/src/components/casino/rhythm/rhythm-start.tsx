@@ -46,7 +46,7 @@ export function RhythmStart({
 	const short = coins > balance;
 	if (!me.data) {
 		return (
-			<TableBar className={cn(first && FIRST)}>
+			<TableBar atEnd className={cn(first && FIRST)}>
 				<div className="flex min-h-10 items-center gap-2 pl-1.5">
 					<p className="min-w-0 flex-1 text-muted-foreground text-sm">
 						Sign in for free practice, or to play with lucky coins.
@@ -64,7 +64,7 @@ export function RhythmStart({
 		);
 	}
 	return (
-		<TableBar className={cn(first && FIRST)}>
+		<TableBar atEnd className={cn(first && FIRST)}>
 			<ToggleGroup
 				aria-label="Lucky coins to put in"
 				className="w-full"

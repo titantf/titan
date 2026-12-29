@@ -169,6 +169,8 @@ export const canRevoke = ({ grantedMs, payout, refund }: AdminKeyPayment) =>
 export const canApprove = (row: BotPayoutRow, enabled: boolean) =>
 	enabled && row.canApprove;
 
-/** The bot has it and has made no offer that is known. */
+/** The bot has it and has made no offer that is known, or Steam never ends the trade. */
 export const canTakeBack = (row: BotPayoutRow) =>
-	row.state === "approved" || row.state === "sending";
+	row.state === "approved" ||
+	row.state === "sending" ||
+	row.noEndSince !== null;

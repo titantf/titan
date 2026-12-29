@@ -49,6 +49,10 @@ export interface FeedOptions {
 	via: ItemEnd["via"];
 }
 
+/** The refusal of a meal no pet needs. */
+export const petFull = () =>
+	new InventoryError(409, "PET_FULL", "Your pet is full.");
+
 async function petOf(
 	owner: Owner,
 	petId: Id,
@@ -121,7 +125,7 @@ export function feedPet(
 			}
 			const after = petFoodAfterMeal(row.pet.food, food, liked);
 			if (after === null) {
-				throw new InventoryError(409, "PET_FULL", "Your pet is full.");
+				throw petFull();
 			}
 			const left = await eatOne(
 				owner,

@@ -25,7 +25,10 @@ const SQUAD_PLACES = 4;
 /** Tiles of a party on the page, also of one with more places. */
 const TILES = 6;
 
-type Queue = Pick<ServerQueueState, "joinedAt" | "match" | "state">;
+type Queue = Pick<
+	ServerQueueState,
+	"joinedAt" | "match" | "mayLeave" | "state"
+>;
 type Challenge = Pick<ChallengeState, "joinedAt" | "map" | "match" | "state">;
 
 /** What the party waits for, from the queue and from "Challenge now". */
@@ -71,9 +74,15 @@ export const myselfIn = (
 export const leaderOf = ({ members }: Pick<Party, "members">): string =>
 	members.find((member) => member.leader)?.name ?? "the leader";
 
-/** Who leads once the leader is gone: who is in the party the longest. */
-export const nextLeader = ({ members }: Pick<Party, "members">): string =>
-	members.find((member) => !member.leader)?.name ?? "";
+/**
+ * Who leads once the leader is gone: who is in the party the longest, of those
+ * who are there.
+ */
+export function nextLeader({ members }: Pick<Party, "members">): string {
+	const others = members.filter((member) => !member.leader);
+	const next = others.find((member) => member.awaySince === null) ?? others[0];
+	return next?.name ?? "";
+}
 
 export const placesLeft = ({
 	members,
@@ -191,6 +200,16 @@ export function playLine(
 	}
 	return null;
 }
+
+/**
+ * Who may end the wait: the leader for everybody, and a member who waits for a
+ * server while the leader does not.
+ */
+export const mayStop = (
+	{ leading }: Pick<Party, "leading">,
+	{ queue }: Waits
+): boolean =>
+	leading || (queue?.state === "waiting" && queue.mayLeave === true);
 
 export const readyCount = ({ here, ready }: Readiness): string =>
 	`${ready} of ${here} ready`;

@@ -26,7 +26,7 @@ import {
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { MoreSkeleton } from "@/components/site/load-more";
-import { QueryView } from "@/components/site/query-state";
+import { QueryError, QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { AuthorAvatar, AuthorLine } from "./author";
 import { FollowButton } from "./follow-button";
@@ -189,7 +189,15 @@ function LikesList({ postId, open }: { postId: string; open: boolean }) {
 						{list.isFetchingNextPage ? (
 							<MoreSkeleton className="h-11 rounded-lg" />
 						) : null}
-						{list.hasNextPage && !list.isFetchingNextPage ? (
+						{list.isFetchNextPageError && !list.isFetchingNextPage ? (
+							<QueryError
+								error={list.error}
+								onRetry={() => list.fetchNextPage()}
+								title="Couldn't load more likes"
+							/>
+						) : null}
+						{list.hasNextPage &&
+						!(list.isFetchingNextPage || list.isFetchNextPageError) ? (
 							<MoreWhenSeen onMore={() => list.fetchNextPage()} />
 						) : null}
 					</div>

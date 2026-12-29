@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Num } from "@/components/core/num";
 import { MoreSkeleton } from "@/components/site/load-more";
+import { QueryError } from "@/components/site/query-state";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { api } from "@/lib/api-client";
 import { TAP_AREA } from "@/lib/tap-area";
@@ -109,6 +110,8 @@ export function ThreadComments({
 		staleTime: 15_000,
 	});
 	const { pages } = comments.data;
+	const moreFailed =
+		comments.isFetchNextPageError && !comments.isFetchingNextPage;
 	const total = pages.at(-1)?.total ?? initial.total;
 	const loaded = uniqueById(pages.flatMap((p) => p.items));
 	const all = flatReplies(loaded);
@@ -176,7 +179,14 @@ export function ThreadComments({
 					label="Loading more replies"
 				/>
 			) : null}
-			{comments.hasNextPage && !comments.isFetchingNextPage ? (
+			{moreFailed ? (
+				<QueryError
+					error={comments.error}
+					onRetry={() => comments.fetchNextPage()}
+					title="Couldn't load more replies"
+				/>
+			) : null}
+			{comments.hasNextPage && !comments.isFetchingNextPage && !moreFailed ? (
 				<Button
 					className={cn("w-full", TAP_AREA)}
 					data-testid="comments-load-more"

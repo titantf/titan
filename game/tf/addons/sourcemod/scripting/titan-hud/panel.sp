@@ -235,7 +235,8 @@ void Panel_Spectators(int client, char[] out, int maxlen)
 		{
 			continue;
 		}
-		if (CheckCommandAccess(i, "generic_admin", ADMFLAG_GENERIC, false))
+		// Staff are not listed: admins have b, moderators only o (docs/game/STAFF-SYNC.md).
+		if (CheckCommandAccess(i, "generic_admin", ADMFLAG_GENERIC, false) || (GetUserFlagBits(i) & ADMFLAG_CUSTOM1) != 0)
 		{
 			continue;
 		}

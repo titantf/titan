@@ -51,7 +51,7 @@ const LOOK = {
  * a phone) says the entry fee, the time limit and what dropping costs first;
  * one that costs nothing either way is taken at once. A refusal is
  * shown under the card's button in the server's words; the hub that comes
- * back with it may lock the card, whose reason is then on its clock strip.
+ * back with it may lock the card, which then has its lock panel here.
  * `compact` is the small button of a row in the list view (#990).
  */
 export function TakeAction({

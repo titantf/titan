@@ -69,14 +69,18 @@ describe("an item sold for gems is no reward (#233)", () => {
 				{ rewards: [{ itemId: String(id), quantity: 1 }] },
 				as
 			);
-		const ofPass = (id: unknown) =>
-			send(
+		const passPath = `/admin/campaigns/${campaignId}/rewards`;
+		const ofPass = async (id: unknown) => {
+			const opened = await send("GET", passPath, admin, null, as);
+			const { version } = (await opened.json()) as { version: string };
+			return await send(
 				"PUT",
-				`/admin/campaigns/${campaignId}/rewards`,
+				passPath,
 				admin,
-				{ rewards: [{ itemId: String(id), level: 1 }] },
+				{ rewards: [{ itemId: String(id), level: 1 }], version },
 				as
 			);
+		};
 		expect((await ofContract(plain._id)).status).toBe(200);
 		expect((await ofPass(plain._id)).status).toBe(200);
 

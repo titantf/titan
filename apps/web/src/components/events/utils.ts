@@ -1,3 +1,5 @@
+import { wholeDayNoon } from "@hype/contracts/utc-day";
+
 import { timeAgo } from "@/lib/format";
 import { safeDateFormat } from "@/lib/utc";
 import {
@@ -91,7 +93,7 @@ export function formatEventRange(e: {
 	endAt: string | null;
 	startAt: string;
 }): string {
-	const start = new Date(e.startAt);
+	const start = shownStart(e);
 	if (e.allDay || !e.endAt) {
 		return e.allDay ? formatDate(start) : formatDateTime(start);
 	}
@@ -108,31 +110,43 @@ export function formatEventRange(e: {
 	return `${formatDateTime(start)} → ${formatDateTime(end)}`;
 }
 
+/** A day in words, with its year unless that is the viewer's year at `now`. */
+function dayIn(format: (d: Date) => string, d: Date, now: number): string {
+	const year = wall(d).day.slice(0, 4);
+	return year === wall(new Date(now)).day.slice(0, 4)
+		? format(d)
+		: `${format(d)} ${year}`;
+}
+
 /**
  * The event's two time lines on its page: the day, then the hours with the
- * viewer's zone ("8:00 PM to 10:00 PM SGT").
+ * viewer's zone ("8:00 PM to 10:00 PM SGT"). A day of another year has its year.
  */
-export function whenLines(e: {
-	allDay: boolean;
-	endAt: string | null;
-	startAt: string;
-}): { day: string; hours: string } {
-	const start = new Date(e.startAt);
+export function whenLines(
+	e: {
+		allDay: boolean;
+		endAt: string | null;
+		startAt: string;
+	},
+	now = Date.now()
+): { day: string; hours: string } {
+	const start = shownStart(e);
+	const startDay = dayIn(formatLongDay, start, now);
 	const zone = zoneLabel(start);
 	const inZone = zone ? ` ${zone}` : "";
 	if (e.allDay) {
-		return { day: formatLongDay(start), hours: "All day" };
+		return { day: startDay, hours: "All day" };
 	}
 	if (!e.endAt) {
 		return {
-			day: formatLongDay(start),
+			day: startDay,
 			hours: `${formatTime(start)}${inZone}`,
 		};
 	}
 	const end = new Date(e.endAt);
 	if (sameDay(start, end)) {
 		return {
-			day: formatLongDay(start),
+			day: startDay,
 			hours: `${formatTime(start)} to ${formatTime(end)}${inZone}`,
 		};
 	}
@@ -140,14 +154,14 @@ export function whenLines(e: {
 		const lastDay = new Date(end.getTime() - 1);
 		return {
 			day: sameDay(start, lastDay)
-				? formatLongDay(start)
-				: `${formatShortDay(start)} to ${formatShortDay(lastDay)}`,
+				? startDay
+				: `${dayIn(formatShortDay, start, now)} to ${dayIn(formatShortDay, lastDay, now)}`,
 			hours: "All day",
 		};
 	}
 	return {
-		day: formatLongDay(start),
-		hours: `${formatTime(start)} to ${formatShortDay(end)}, ${formatTime(end)}${inZone}`,
+		day: startDay,
+		hours: `${formatTime(start)} to ${dayIn(formatShortDay, end, now)}, ${formatTime(end)}${inZone}`,
 	};
 }
 
@@ -170,6 +184,21 @@ export const isOver = (
 	now = Date.now()
 ): boolean => endTime(e) < now;
 
+/**
+ * The event as it is at `now`. `live` is what it was when the server answered:
+ * on a page left open it gets old. Same rule as `isLive` of the server.
+ */
+export function eventAt<
+	T extends Pick<EventItem, "allDay" | "endAt" | "live" | "startAt">,
+>(event: T, now: number): T {
+	const start = new Date(event.startAt).getTime();
+	const running = event.allDay
+		? now < start + DAY_MS
+		: !!event.endAt && now <= new Date(event.endAt).getTime();
+	const live = now >= start && running;
+	return live === event.live ? event : { ...event, live };
+}
+
 /** "Starts in 2 hours" / "Ends in 10 minutes" / "Ended 3 days ago". */
 export function countdown(
 	e: { allDay: boolean; endAt: string | null; startAt: string },
@@ -177,13 +206,15 @@ export function countdown(
 ): string {
 	const start = new Date(e.startAt).getTime();
 	const end = endTime(e); // legacy: an all-day event ends at 23:59
+	// timeAgo counts from the real time, which may be past `now`.
+	const fromNow = (at: number) => timeAgo(Date.now() + at - now);
 	if (now < start) {
-		return `Starts ${timeAgo(start)}`;
+		return `Starts ${fromNow(start)}`;
 	}
 	if (now <= end) {
-		return `Ends ${timeAgo(end)}`;
+		return `Ends ${fromNow(end)}`;
 	}
-	return `Ended ${timeAgo(end)}`;
+	return `Ended ${fromNow(end)}`;
 }
 
 /** What the page of an event without sign-up says until the event is over. */
@@ -254,6 +285,27 @@ export function addDays(d: Date, n: number, zone = viewerZone()): Date {
 	);
 }
 
+/**
+ * When an event starts, for the day it is shown on. An all-day event keeps the
+ * date its maker picked in every zone (#4255): the start of that day where the
+ * viewer is. Its countdown still runs to the real start.
+ */
+export function shownStart(
+	e: Pick<EventItem, "allDay" | "startAt">,
+	zone = viewerZone()
+): Date {
+	if (!e.allDay) {
+		return new Date(e.startAt);
+	}
+	const noon = wholeDayNoon(e.startAt);
+	return dayStart(
+		noon.getUTCFullYear(),
+		noon.getUTCMonth(),
+		noon.getUTCDate(),
+		zone
+	);
+}
+
 /** Start of the viewer's day. */
 export const startOfDay = (d: Date, zone = viewerZone()): Date =>
 	addDays(d, 0, zone);
@@ -289,10 +341,11 @@ export function weekStrip(now: Date, zone = viewerZone()) {
 export function onDay(e: EventItem, day: Date, zone = viewerZone()): boolean {
 	const from = day.getTime();
 	const to = addDays(day, 1, zone).getTime();
-	const start = new Date(e.startAt).getTime();
+	const first = shownStart(e, zone);
+	const start = first.getTime();
 	let end = e.endAt ? new Date(e.endAt).getTime() : start;
 	if (e.allDay) {
-		end = start + DAY_MS - 1;
+		end = addDays(first, 1, zone).getTime() - 1;
 	}
 	return start < to && (end > from || start >= from);
 }
@@ -310,7 +363,7 @@ export const listedOn = (
 ): boolean =>
 	onDay(e, day, zone) &&
 	(day.getTime() <= from.getTime() ||
-		new Date(e.startAt).getTime() >= day.getTime());
+		shownStart(e, zone).getTime() >= day.getTime());
 
 export const QUARTERS = [
 	{ id: "Q1", label: "Q1", months: "Jan – Mar", start: 0 },
@@ -319,6 +372,7 @@ export const QUARTERS = [
 	{ id: "Q4", label: "Q4", months: "Oct – Dec", start: 9 },
 ] as const;
 export type QuarterId = (typeof QUARTERS)[number]["id"];
+export type RangeId = "week" | QuarterId;
 
 /**
  * The running or next quarter of that name: a quarter that is over this year
@@ -337,6 +391,15 @@ export function quarterRange(
 		from: dayStart(year, q.start, 1, zone),
 		to: new Date(dayStart(year, q.start + 3, 1, zone).getTime() - 1000),
 	};
+}
+
+/** The days a range of Upcoming covers at `now`; "week" is seven from today. */
+export function rangeFor(id: RangeId, now: Date, zone = viewerZone()) {
+	if (id === "week") {
+		const from = startOfDay(now, zone);
+		return { from, to: new Date(addDays(from, 7, zone).getTime() - 1) };
+	}
+	return quarterRange(id, now, zone);
 }
 
 /** Convert an ISO string to a `datetime-local` input value (local time). */

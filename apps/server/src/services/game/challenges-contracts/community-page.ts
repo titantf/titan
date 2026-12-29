@@ -13,6 +13,7 @@ import {
 	COMMUNITY_REWARD_TOP,
 	communityMultiplier,
 	multiplyCommunityReward,
+	rankByPoints,
 } from "@hype/contracts/community-rewards";
 import { chestText } from "@hype/contracts/season-rewards";
 import { COMMUNITY_PAGE_TOP, type CommunityPage } from "@hype/game-contract";
@@ -68,11 +69,11 @@ export function communityPageOf(week: CommunityPageWeek | null): CommunityPage {
 		week: {
 			id: week.id,
 			rewards: rewardLines(week),
-			top: week.topContributors
+			top: rankByPoints(week.topContributors)
 				.slice(0, COMMUNITY_PAGE_TOP)
-				.flatMap(({ points, user }, i) =>
+				.flatMap(({ points, rank, user }) =>
 					user && points >= 1
-						? [{ name: user.name, points: Math.floor(points), rank: i + 1 }]
+						? [{ name: user.name, points: Math.floor(points), rank }]
 						: []
 				),
 		},

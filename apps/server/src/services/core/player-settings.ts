@@ -151,6 +151,7 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"settings.walletLeather",
 		"settingsUpdatedAt.walletLeather"
 	),
+	wishlist: at("settings.wishlist", "settingsUpdatedAt.wishlist"),
 	...Object.fromEntries(
 		[...FEED_SETTING_KEYS, ...SITE_CHOICE_KEYS].map((key) => [
 			key,
@@ -418,6 +419,10 @@ function updateOf(
 		$set["gameSettings.chatPrefix"] = String(patch.chatPrefix);
 		$set["gameSettings.levelTiers"] = patch.chatPrefix;
 		$set[TIERS_STAMP] = now;
+	}
+	// The player has said who may see the list, so the page stops asking (#4987).
+	if (patch.wishlist !== undefined) {
+		$set["settings.wishlistAsk"] = false;
 	}
 	// The old site's settings.php: custom item sounds on means installed.
 	if (patch.mute !== undefined) {

@@ -236,6 +236,12 @@ bool Gamemode_PicksClass()
 	return ModeClass_Picks(id, type, map);
 }
 
+/** Class Wars: every few minutes, or by !cwvote, both teams get another class in the middle of a life. */
+bool Gamemode_ChangesClassMidLife()
+{
+	return Gamemode_TypeContains("Class Wars");
+}
+
 /** The Hidden: the mode takes this class from the player again; `wanted` unknown asks for every class (modeclass_pure.sp). */
 bool Gamemode_RefusesClass(int client, TFClassType wanted = TFClass_Unknown)
 {
@@ -264,6 +270,12 @@ static bool Gamemode_WaitsForPlayers()
 bool Gamemode_IsArena()
 {
 	return GameRules_GetProp("m_nGameType") == 4 || FindEntityByClassname(-1, "tf_logic_arena") != -1; // 4: TF_GAMETYPE_ARENA
+}
+
+/** Prop Hunt, and Deathrun without the Saxton Hale plugin: Gamemode_IsRoundActive never says yes here (#4748). */
+bool Gamemode_HasNoRounds()
+{
+	return !Gamemode_IsNormalMode() && !Gamemode_IsVSH() && !Gamemode_IsFF2() && !Gamemode_IsSF2();
 }
 
 /** Legacy g_bIsRoundActive(). */

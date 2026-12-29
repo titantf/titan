@@ -6,22 +6,27 @@
 #define NYLAW_LOOKS   2
 
 /**
+ * `userid` in a slot still needs a look: not sent, and not come too late. Asked
+ * first, as a look reads the whole contract list.
+ */
+bool NewYearLaw_Wants(int userid, int since, int owner)
+{
+	return owner != -userid && (owner == userid || since <= NYLAW_JOIN);
+}
+
+/**
  * One look at `userid` in a slot, `since` seconds after midnight; `ready`: the
  * contract is loaded. Returns true when it is to be sent now, once for a userid.
  * `owner` starts at 0 for every midnight.
  */
 bool NewYearLaw_Step(int userid, int since, bool ready, int &owner, int &looks)
 {
-	if (owner == -userid)
+	if (!NewYearLaw_Wants(userid, since, owner))
 	{
-		return false; // sent
+		return false;
 	}
 	if (owner != userid)
 	{
-		if (since > NYLAW_JOIN)
-		{
-			return false; // came too late
-		}
 		owner = userid;
 		looks = 0;
 	}

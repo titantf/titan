@@ -74,6 +74,17 @@ void WaveStats_ComesBack(StringMap left, const char[] steamId, WaveStats stats)
 	}
 }
 
+/** Money picked up after the wave was won, by SteamID64 (#4723): the wave itself is sent already. */
+void WaveStats_LateCash(StringMap late, const char[] steamId, int amount)
+{
+	int before;
+	late.GetValue(steamId, before);
+	if (amount > 0)
+	{
+		late.SetValue(steamId, before + amount);
+	}
+}
+
 static void WaveStats_Add(WaveStats to, WaveStats from)
 {
 	to.kills += from.kills;

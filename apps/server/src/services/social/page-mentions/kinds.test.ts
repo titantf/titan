@@ -144,6 +144,21 @@ test("a removed thread tells nothing", async () => {
 	await isGone("thread", gone._id);
 });
 
+test("the newest threads leave out those of a player the reader blocked", async () => {
+	const [blocked, other, reader] = [newId(), newId(), newId()];
+	await ForumThreadModel.create([
+		{ authorId: blocked, steamId: STEAM_ID, title: "From the blocked one" },
+		{ authorId: other, steamId: STEAM_ID, title: "From another" },
+	]);
+	await BlockModel.create({ blockedId: blocked, blockerId: reader });
+	const titles = async (userId: string | null) => {
+		const [group] = await searchPages("", "thread", { adult: true, userId });
+		return group?.items.map((item) => item.title).sort();
+	};
+	expect(await titles(String(reader))).toEqual(["From another"]);
+	expect(await titles(null)).toEqual(["From another", "From the blocked one"]);
+});
+
 describe("posts", () => {
 	test("a removed one and one for a guild only tell nothing", async () => {
 		const authorId = await makeUser();

@@ -6,10 +6,17 @@
 #                 the last wave in which robots die and new ones come all the time
 # ma-scenes       every wave of the Machine Attacks episode with the most waves, and the last one while the bots buy upgrades
 # slender-scenes  one, two and three bosses on the map at once with 24 bots, the New Year show
+# idle-farm-scenes  the farm of the idle server: without it, strange weapons, perks, everything with AFK targets (plugin-cost/farm.sh)
+# ff2-scenes      Freak Fortress 2 with 32 bots: rages, the boss with the most effects, a normal round, each with one without it (plugin-cost/ff2.sh)
 # x1000-scenes    the usual fight, a fight in which everybody fires all the time among sentry guns, that fight with the New Year show,
 #                 the end and the start of rounds (titantf/titan#3370)
-# and in each     TF2 works out its navigation data again (titantf/titan#3443); the start of the map: a change to the same map
+# x1000-cosmetics-scenes  what the items cost that players wear, one kind after another (plugin-cost/cosmetics.sh)
+# x1000-people-scenes  the bots pass as players: their HUD, chat, say sounds and menus (people.sh)
+# modes-scenes    a Multi-Mod server goes from mode to mode (plugin-cost/modes.sh)
+# contracts-scenes     team contracts, their helper bots, driven cars and special robots (contracts.sh)
+# and in each but ff2-scenes and modes-scenes  TF2 works out its navigation data again (titantf/titan#3443); the start of the map: a change to the same map
 #
+# After each but the last, what goes out to players is counted for NET seconds (net.inc), as that would add to the times.
 # Each session is a new server that goes through all of them. What the scenes need the plugin plugin-cost/scenes.sp does.
 
 scene_wave() { # the wave runs, with everybody on RED: the round of a lost or won one starts again by itself
@@ -18,6 +25,14 @@ scene_wave() { # the wave runs, with everybody on RED: the round of a lost or wo
 	WAVES=$(tail -n +$((MARK + 1)) "$LOG" | tr -d '\r' | sed -nE 's/^PCS wave [0-9]+ of ([0-9]+).*/\1/p' | tail -n 1)
 	sleep 5; mark
 	wait_new 150 'PC state red=10 .*on=1'
+}
+
+NET=15
+count_net() { # scene, its command: the New Year show is over by now, so it starts again
+	[[ $1 != map-start ]] || return 0 # the map has changed: that fight is over
+	if [[ $1 == new-year-show ]]; then send 'sm_newyear stop'; sleep 1; send "$2"; sleep 14; fi
+	send "pcs_net $NET"
+	sleep $((NET + 2))
 }
 
 scene() { # name, seconds before it is measured, a command for the moment it starts
@@ -45,6 +60,7 @@ scene() { # name, seconds before it is measured, a command for the moment it sta
 	send 'pc_say end'
 	for i in {1..60}; do [[ ! -s $TF/plugin-cost.prof ]] || break; sleep 1; done # a map change holds the frames up
 	sleep 2
+	count_net "$name" "$at"
 	tail -n +$((from + 1)) "$LOG" >"$folder/$NAME.log"
 	cp $TF/plugin-cost.prof "$folder/$NAME.prof" || { echo "$name: the plugins were not timed"; rm -f "$folder/$NAME.json"; return 1; }
 	i=-; [[ ! -s $WORK/perf.data ]] || i=$WORK/perf.data
@@ -64,11 +80,18 @@ scene_nav() {
 	send 'pcs_nav 0'
 }
 
+. "$HERE/farm.sh"
+. "$HERE/ff2.sh"
+. "$HERE/modes.sh"
+
 scenes() {
 	local wave
 	LOADED=0 WAVES=1
 	send 'pcs_on 1'
 	case $CASE in
+	modes-scenes) modes_scenes; return ;;
+	idle-farm-scenes) farm_scenes || return 1 ;;
+	ff2-scenes) ff2_scenes; return ;; # without the two below: its last scene leaves no FF2
 	mvm-scenes)
 		send 'pcs_mission mvm_copper_rc2a_int_rule_of_robot_creation'; sleep 8
 		scene_wave last && scene last-wave 25 '' || return 1
@@ -93,6 +116,10 @@ scenes() {
 		scene_show || return 1
 		send 'pcs_battle 0'; scene rounds 20 'pcs_rounds 1' || return 1
 		send 'pcs_rounds 0' ;;
+	x1000-cosmetics-scenes)
+		cosmetics_scenes || return 1 ;;
+	x1000-people-scenes) people_scenes || return 1 ;;
+	contracts-scenes) contracts_scenes || return 1 ;;
 	esac
 	scene_nav || return 1
 	sleep 5

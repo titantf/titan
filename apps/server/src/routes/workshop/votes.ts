@@ -26,6 +26,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { successLimit } from "../../lib/success-limit";
 import { countVotingTickets } from "../../services/workshop/tickets";
 import {
 	getVoteDetail,
@@ -83,7 +84,7 @@ export const voteRoutes = new Hono<AppEnv>()
 			summary: "Create a vote",
 		}),
 		requireUser,
-		rateLimit({ key: "workshop.vote.create", max: 10, windowMs: 3_600_000 }),
+		successLimit({ key: "workshop.vote.create", max: 10, windowMs: 3_600_000 }),
 		idempotent(),
 		validate("json", voteBody),
 		async (c) => {

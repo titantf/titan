@@ -48,6 +48,8 @@ const storeItemChangeSchema = new Schema(
 				},
 			],
 		},
+		/** The `sale` before this change was the item's daily deal, not a sale of staff. */
+		dailyDeal: { type: Boolean },
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },
 		/** Copies players held when the change was made (backpacks, games, market). */
 		ownedCopies: { default: 0, type: Number },

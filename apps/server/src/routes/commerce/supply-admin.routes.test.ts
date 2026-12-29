@@ -4,7 +4,13 @@
 import { describe, expect, test } from "bun:test";
 
 import type { SupplyAdminOffer, SupplyBuyResult } from "@hype/contracts/supply";
-import { ServerLogModel, SupplyOfferModel } from "@hype/db";
+import {
+	mongoose,
+	ProfileModel,
+	ServerLogModel,
+	SupplyOfferModel,
+	SupplyOrderModel,
+} from "@hype/db";
 
 import {
 	HOUR,
@@ -21,6 +27,7 @@ import {
 } from "../../services/commerce/supply/supply-http-harness";
 import {
 	makeItem,
+	makeUser,
 	type Oid,
 	profileOf,
 	setupTestDb,
@@ -340,6 +347,47 @@ describe("staff order queue", () => {
 		const again = await send("POST", `${path}/deliver`, admin, reason);
 		expect(again.status).toBe(409);
 		expect(await errorCode(again)).toBe("ORDER_NOT_ACTIONABLE");
+	});
+
+	test("a name search finds the buyer and the recipient, however many others share the start of the name", async () => {
+		// More players without an order than one search used to read, all
+		// before the buyer and the recipient in the name index.
+		await ProfileModel.insertMany(
+			Array.from({ length: 25 }, (_, i) => ({
+				name: `Commonname ${String(i).padStart(2, "0")}`,
+				steamId: String(76_561_198_700_000_000n + BigInt(i)),
+				userId: new mongoose.Types.ObjectId(),
+			}))
+		);
+		const buyer = await makeUser({ credits: 500 }, { name: "Commonname Yan" });
+		const recipientId = await makeUser({}, { name: "Commonname Zed" });
+		const offerId = await makeOffer();
+		const bought = (await (
+			await send(
+				"POST",
+				`/supply/offers/${offerId}/buy`,
+				{ id: buyer, role: "user" },
+				{ currency: "credits", price: 500 }
+			)
+		).json()) as SupplyBuyResult;
+		await SupplyOrderModel.updateOne(
+			{ _id: bought.order.id },
+			{ $set: { recipientId } }
+		);
+		const ids = async (name: string) =>
+			(
+				(await (
+					await send(
+						"GET",
+						`/admin/supply/orders?player=${encodeURIComponent(name)}`,
+						as("admin")
+					)
+				).json()) as { items: { id: string }[] }
+			).items.map((o) => o.id);
+		expect(await ids("commonname")).toEqual([bought.order.id]);
+		expect(await ids("Commonname Yan")).toEqual([bought.order.id]);
+		expect(await ids("commonname zed")).toEqual([bought.order.id]);
+		expect(await ids("Commonname 01")).toEqual([]);
 	});
 
 	test("sorts by placed newest or oldest first, or delivery due soonest", async () => {

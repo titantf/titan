@@ -56,6 +56,27 @@ export function pinnedFirst<T extends { id: string }>(
 	return [...(pinned ?? []), ...feed.filter(({ id }) => !ids.has(id))];
 }
 
+/**
+ * What a deleted thread shows in place of itself, in the website's words; null
+ * while it is there. The server still answers it, without its title and text.
+ */
+export function deletedThreadNote(deleted: number | undefined): string | null {
+	if (!deleted) {
+		return null;
+	}
+	return deleted === 1
+		? "The author has deleted this thread."
+		: "This thread was deleted by an administrator.";
+}
+
+/** Whether a poll takes no more votes: it can end while its thread is open. */
+export const pollEnded = (
+	poll: { expired: boolean; expiresAt: string | null },
+	now: number
+): boolean =>
+	poll.expired ||
+	(poll.expiresAt !== null && Date.parse(poll.expiresAt) <= now);
+
 /** One comment on the thread screen, with how deep it is nested. */
 export interface ForumRow {
 	comment: ForumComment;

@@ -195,6 +195,8 @@ steps=$(new | grep -aoE 'countdown UTC\+14: [0-9]+$' | grep -oE '[0-9]+$' | xarg
 check "the fireworks start on time" "New Year: fireworks UTC\+14 .*: happy $YEAR, [0-9]+ s\$" 10
 gets "a player and a spectator get one point each, who has no contract gets none" $FIRST "1+1 2+1"
 check "the show ends" 'New Year: done UTC\+14' 120
+send nys_flares
+check "and leaves no flare in the sky" 'NYS flares: 0$' 10
 clock_to $((FIRST + 605))
 check "the players had fireworks to see" 'New Year show: done UTC\+14 .*; [1-9][0-9]* effects launched' 30
 check "here who is near sees them too" 'NYS (sparks|a ball) for [2-9]'

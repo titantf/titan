@@ -70,6 +70,20 @@ describe("sidesOf / describeSide", () => {
 		expect(describeSide(side("x"))).toBe("nothing");
 	});
 
+	test("a large amount is exact, not cut to $12.3K", () => {
+		const large = side("ann", { credits: 1_239_999, gems: 12_399 });
+		expect(describeSide(large)).toBe("$12,399.99 credits · 12,399 gems");
+		expect(
+			acceptQuestion({
+				partner: large,
+				role: "partner",
+				sender: side("bob", { gems: 1 }),
+			} as unknown as TradeOffer)
+		).toBe(
+			"You give $12,399.99 credits · 12,399 gems and get 1 gem. This cannot be undone."
+		);
+	});
+
 	test("the trade tax is in the note and in the question", () => {
 		expect(taxNote(offer.sender, 0)).toBeNull();
 		expect(taxNote(offer.sender, 10)).toBe("$1.35 credits after 10% tax");

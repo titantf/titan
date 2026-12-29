@@ -36,7 +36,12 @@ import { useHighlightMenu } from "./highlight";
 import { canPinToHome, useHomePin } from "./home-pin";
 import { useNewsMenuActions } from "./news/news-menu-items";
 import { NewsSettingsDialog } from "./news/news-settings-dialog";
-import { useApplyEdit, withPostOptions, withSubscription } from "./post-edits";
+import {
+	useApplyEdit,
+	useRefreshPostPage,
+	withPostOptions,
+	withSubscription,
+} from "./post-edits";
 import { postHref } from "./post-href";
 import { PostOptionsDialog } from "./post-options";
 import type { FeedPage, FeedPost } from "./types";
@@ -199,6 +204,7 @@ export function PostMenu({
 	const [options, setOptions] = useState<boolean | null>(null);
 	const [editing, setEditing] = useState<boolean | null>(null);
 	const applyEdit = useApplyEdit();
+	const refreshPage = useRefreshPostPage();
 	const queryClient = useQueryClient();
 	const [saved, setSaved] = useState({
 		on: post.subscribed,
@@ -249,7 +255,7 @@ export function PostMenu({
 					: "Notifications turned off for this post."
 			);
 		},
-		refresh: () => undefined,
+		refresh: refreshPage,
 		save: (next) =>
 			api.put(`/api/social/posts/${post.id}/subscription`, {
 				subscribed: next,

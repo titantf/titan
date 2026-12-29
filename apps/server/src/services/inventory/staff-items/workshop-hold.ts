@@ -6,7 +6,11 @@ import type { ShopCurrency } from "@hype/contracts/shop-currency";
 import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
 import type { mongoose } from "@hype/db";
 
-import { filesOf, requestPublish } from "../../workshop/publish/request";
+import {
+	filesOf,
+	type HeldPlace,
+	requestPublish,
+} from "../../workshop/publish/request";
 import { itemOf } from "./workshop-place";
 
 type ItemPrices = Pick<StaffItemValues, "currency" | "currencyPrice" | "price">;
@@ -47,11 +51,24 @@ export async function holdForFiles(
 	};
 }
 
+/** Whether its files have to reach players before it is sold or given. */
+export const waitsForFiles = ({
+	picture,
+	uploadId,
+}: Pick<FileHold, "picture" | "uploadId">): boolean =>
+	Boolean(uploadId || picture);
+
 /** In the transaction that made the item: publish its files. */
 export async function requestItemPublish(
 	session: mongoose.ClientSession,
 	submissionId: string,
-	{ heldCurrency, heldPrice, picture, uploadId }: Omit<FileHold, "prices">
+	{
+		heldCurrency,
+		heldPlace,
+		heldPrice,
+		picture,
+		uploadId,
+	}: Omit<FileHold, "prices"> & { heldPlace?: HeldPlace }
 ): Promise<void> {
 	const itemId = await itemOf(submissionId, session);
 	if (!itemId) {
@@ -59,6 +76,7 @@ export async function requestItemPublish(
 	}
 	await requestPublish(session, {
 		heldCurrency,
+		heldPlace,
 		heldPrice,
 		itemId,
 		picture,

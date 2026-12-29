@@ -18,6 +18,7 @@ import {
 	ItemGridSkeleton,
 	ItemTile,
 } from "@/components/items/item-tile";
+import { MyPetsLink } from "@/components/pets/mine/my-pets-link";
 import { firstLoadError, QueryState } from "@/components/site/query-state";
 import { RememberedList } from "@/components/site/remembered-list";
 import { useFlags } from "@/hooks/use-flags";
@@ -54,6 +55,7 @@ import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
 import { useScrollToShown, useShownItem } from "./use-asked-item";
 import { useFiltersInAddress } from "./use-filters-in-address";
 import { rowsOf, useItemPages } from "./use-item-pages";
+import { useLinkedFilters } from "./use-linked-filters";
 
 /* Opening chests loads when it is needed: only the Chests view of your own backpack. */
 const ChestOpener = dynamic(
@@ -133,6 +135,15 @@ export function InventoryBrowser({
 	};
 	// "Show in inventory" lists every present, whatever was filtered before.
 	const shown = useShownItem(clearFilters);
+	useLinkedFilters(
+		params,
+		{ fresh: fresh.only, item: filters.item },
+		(linked) => {
+			shown.clear();
+			setFilters(linked);
+			fresh.show(linked.fresh);
+		}
+	);
 	const listMode = useListMode(mode, filters.item || shown.id);
 	const grouped = listMode === "group";
 	const view: GridView = {
@@ -286,6 +297,9 @@ function ItemsView({
 		<>
 			{isMine && looking && EGG_LISTS.has(type) ? (
 				<EggKinds className="mb-4" />
+			) : null}
+			{isMine && type === PET_ITEM_TYPE ? (
+				<MyPetsLink className="mb-4" />
 			) : null}
 			<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
 				<span className="text-muted-foreground text-xs">

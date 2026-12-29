@@ -1,7 +1,7 @@
 // The trades of a "posted a trade" post (#1369): both sides as the board has
 // them now, closed when the trade is, and nothing of a deleted one.
 //   bun test apps/server/src/services/social/post-trades.test.ts
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mongoose, PostModel, Tf2ListingModel, TradePostModel } from "@hype/db";
 
 import {
@@ -12,6 +12,12 @@ import {
 	setupTradePostDatabase,
 } from "../market/testing/trade-posts";
 import { closePost, createPost } from "../market/trade-post-write";
+import { setTradingDeps } from "../tf2/trading/live-deps";
+import {
+	createTestBoard,
+	TEAM_SPIRIT,
+	unusualCaptain,
+} from "../tf2/trading/testing/board";
 import { loadPostTrades } from "./post-trades";
 
 setupTradePostDatabase();
@@ -93,6 +99,9 @@ describe("a trade of titan items", () => {
 });
 
 describe("a trade of TF2 items", () => {
+	beforeAll(() => setTradingDeps(createTestBoard().deps));
+	afterAll(() => setTradingDeps(null));
+
 	const _id = new mongoose.Types.ObjectId();
 	const id = String(_id);
 	const post = {
@@ -130,6 +139,7 @@ describe("a trade of TF2 items", () => {
 			{
 				count: 2,
 				image: "https://cdn/gun.png",
+				look: { notes: ["Quality: Strange"] },
 				name: "Scattergun",
 				tone: "#cf6a32",
 			},
@@ -138,6 +148,26 @@ describe("a trade of TF2 items", () => {
 			{ count: 3, name: "Key" },
 			{ name: "Hats" },
 		]);
+	});
+
+	test("a TF2 item says what is on it, and only equal ones are one tile", async () => {
+		const painted = unusualCaptain("1", undefined, TEAM_SPIRIT);
+		const spec = { craftable: false, craftNumber: 12, killstreak: 1 };
+		const odd = { ...gun, spec: { ...gun.spec, ...spec } };
+		await store({
+			haves: [painted, unusualCaptain("2"), painted],
+			wants: [{ item: odd, kind: "item", quantity: 1 }],
+		});
+		const trade = await read();
+		const look = { effect: "Burning Flames", notes: ["Quality: Unusual"] };
+		expect(trade?.has.list.map((thing) => [thing.count, thing.look])).toEqual([
+			[2, { ...look, paint: TEAM_SPIRIT }],
+			[undefined, look],
+		]);
+		expect(trade?.wants.list[0]?.look).toEqual({
+			killstreak: true,
+			notes: ["Quality: Strange", "Uncraftable", "Craft #12"],
+		});
 	});
 
 	test("one that staff hid shows nothing of itself", async () => {

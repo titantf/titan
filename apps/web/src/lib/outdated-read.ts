@@ -1,7 +1,8 @@
 // Next's data cache keeps the last good answer of a public read. When its time
-// is up it shows that copy once more and asks again behind it, but a 404 is
-// never stored: something switched off or removed would show its old page for
-// ever (#314). So a copy long past its time is asked for again first.
+// is up it shows that copy once more and asks again behind it, but a 404 or a
+// 403 is never stored: something switched off, removed (#314) or made private
+// (#4987) would show its old page for ever. So a copy long past its time is
+// asked for again first.
 
 import { PAGE_READ_LIMIT_MS } from "@hype/contracts/read-limits";
 
@@ -11,6 +12,9 @@ import { answerWithin } from "./api-restart";
 const GRACE_MS = 60_000;
 
 const MINUTE_MS = 60_000;
+
+/** "Private" and "not there" are answers too, not an API in trouble. */
+const GONE = [403, 404];
 
 /** Whether this answer was sent longer ago than `seconds` and the grace. */
 export function isOutdated(
@@ -50,5 +54,5 @@ export async function freshInstead(
 	const fresh = await answerWithin(ask(url, now), PAGE_READ_LIMIT_MS).catch(
 		() => null
 	);
-	return fresh && (fresh.ok || fresh.status === 404) ? fresh : res;
+	return fresh && (fresh.ok || GONE.includes(fresh.status)) ? fresh : res;
 }

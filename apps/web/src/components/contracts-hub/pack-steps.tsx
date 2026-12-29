@@ -9,7 +9,7 @@ import { ClassIcon } from "@/components/core/class-icon";
 
 import { LocalTime } from "./hub-clock";
 import { describeRule } from "./law-words";
-import { Count, FillBar } from "./task-bar";
+import { Count, FillBar, Target } from "./task-bar";
 import type { HubContract, HubPack, HubPackStep, HubTask } from "./types";
 
 const LEADING_ON = /^on\s+/i;
@@ -60,16 +60,28 @@ function Chip({ children }: { children: ReactNode }) {
 	);
 }
 
-/** The rules of the pack itself: what opens it and when the bonus pays. */
-function PackRules({ pack, total }: { pack: HubPack; total: number }) {
+/**
+ * The rules of the pack itself: what opens it and when the bonus pays. While
+ * it is locked its lock panel says what opens it.
+ */
+function PackRules({
+	locked,
+	pack,
+	total,
+}: {
+	locked: boolean;
+	pack: HubPack;
+	total: number;
+}) {
 	const { bonus } = pack;
-	if (pack.after.length === 0 && !bonus && !pack.event) {
+	const after = locked ? [] : pack.after;
+	if (after.length === 0 && !bonus && !pack.event) {
 		return null;
 	}
 	return (
 		<ul aria-label="Campaign rules" className="flex flex-wrap gap-1.5">
 			{pack.event ? <Chip>Event campaign</Chip> : null}
-			{pack.after.map((p) => (
+			{after.map((p) => (
 				<Chip key={p.name}>
 					{p.done ? (
 						<CheckIcon aria-hidden="true" className="size-3 text-success" />
@@ -168,7 +180,10 @@ function Step({
 							{name}
 						</span>
 					</p>
-					{task && task.goal > 0 ? (
+					{task && task.goal > 0 && state === "locked" ? (
+						<Target max={task.goal} />
+					) : null}
+					{task && task.goal > 0 && state !== "locked" ? (
 						<Count max={task.goal} value={task.progress} />
 					) : null}
 				</div>
@@ -224,22 +239,18 @@ export function PackSteps({
 	const [all, setAll] = useState(false);
 	const tasks = new Map(contract.tasks.map((t) => [t.id, t]));
 	const packLocked = contract.status === "locked";
-	const waitingFor = pack.after.filter((p) => !p.done).map((p) => p.name);
 	const states = pack.steps.map((s) =>
 		stateOf(s.taskId ? tasks.get(s.taskId) : undefined, packLocked)
 	);
 	const done = states.filter((s) => s === "done").length;
 	const count =
 		pack.steps.length === 1 ? "1 step" : `${pack.steps.length} steps`;
-	const caption =
-		packLocked && waitingFor.length > 0
-			? `${count}, open once you finish ${waitingFor.join(" and ")}`
-			: `${count}, ${done} done`;
+	const caption = packLocked && done === 0 ? count : `${count}, ${done} done`;
 	const [from, to] = all ? [0, pack.steps.length] : foldWindow(states);
 	const hidden = pack.steps.length - (to - from);
 	return (
 		<div className="space-y-3">
-			<PackRules pack={pack} total={pack.steps.length} />
+			<PackRules locked={packLocked} pack={pack} total={pack.steps.length} />
 			<p className="font-medium text-muted-foreground text-xs">{caption}</p>
 			<ol className="space-y-3">
 				{pack.steps.slice(from, to).map((step, i) => (

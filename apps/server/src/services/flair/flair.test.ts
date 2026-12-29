@@ -20,6 +20,10 @@ import { loadProfileCards, loadUserCards } from "../core/user-cards";
 import { loadAuthors as loadForumAuthors } from "../forum/authors";
 import { loadAuthors as loadSocialAuthors } from "../social/authors";
 import { playerRef, profilesByUserIds } from "../stats/player-ref";
+import {
+	clearEquippedTitleCache,
+	loadEquippedTitleCache,
+} from "../titles/equipped";
 import { equipFlair, equipFlairSet, getMyFlair } from "./flair";
 import { ownsFlair } from "./ownership";
 import { flairRefOf, ownFlairRefOf } from "./ref";
@@ -435,6 +439,10 @@ describe("no query per row", () => {
 	});
 
 	async function countQueries(run: () => Promise<unknown>) {
+		// The worn titles are one list for everybody, read again every 30 seconds:
+		// a read that falls in one of the counts is not a query per row.
+		clearEquippedTitleCache();
+		await loadEquippedTitleCache();
 		queries.length = 0;
 		mongoose.set("debug", (collection: string, method: string) => {
 			queries.push(`${collection}.${method}`);

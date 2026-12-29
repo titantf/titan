@@ -7,8 +7,8 @@ import {
 	dailyRewardLabel,
 	dailyTaskAction,
 	doneOnWebsite,
+	resetPassed,
 	steamGroupBlock,
-	taskReopened,
 	weeklyClaimPath,
 	weeklyTierView,
 	withWeeklyClaimed,
@@ -31,10 +31,20 @@ test("a claimed task whose wait is over needs a new answer", () => {
 	const resetsAt = "2026-12-28T10:00:00.000Z";
 	const at = Date.parse(resetsAt);
 	const claimed = { available: false, resetsAt };
-	expect(taskReopened([claimed], at - 1)).toBe(false);
-	expect(taskReopened([claimed], at)).toBe(true);
-	expect(taskReopened([{ available: true, resetsAt: null }], at)).toBe(false);
-	expect(taskReopened([{ available: false, resetsAt: null }], at)).toBe(false);
+	const passed = (task: { available: boolean; resetsAt: string | null }) =>
+		resetPassed({ tasks: [task] }, at);
+	expect(resetPassed({ tasks: [claimed] }, at - 1)).toBe(false);
+	expect(passed(claimed)).toBe(true);
+	expect(passed({ available: true, resetsAt: null })).toBe(false);
+	expect(passed({ available: false, resetsAt: null })).toBe(false);
+});
+
+test("a new week of playtime rewards needs a new answer", () => {
+	const weeklyResetsAt = "2027-01-04T00:00:00.000Z";
+	const at = Date.parse(weeklyResetsAt);
+	expect(resetPassed({ tasks: [], weeklyResetsAt }, at - 1)).toBe(false);
+	expect(resetPassed({ tasks: [], weeklyResetsAt }, at)).toBe(true);
+	expect(resetPassed({ tasks: [] }, at)).toBe(false);
 });
 
 test("a reaction is given on the website, a comment in the app", () => {

@@ -8,7 +8,8 @@
 // - debounced hot counters (titan-api/counters.sp);
 // - player state and forwards (titan-api/players.sp), sessions
 //   (titan-api/sessions.sp), snapshot fetches and their cache
-//   (titan-api/snapshot.sp, snapshot_cache.sp, snapshot_rows.sp), settings
+//   (titan-api/snapshot.sp, fetch_retry.sp, snapshot_cache.sp, snapshot_save.sp,
+//   snapshot_rows.sp), settings
 //   (titan-api/settings.sp), the loadout picks of the class a player plays
 //   (titan-api/class_picks.sp);
 // - the sync worker: one lane, batching, per-player backoff with full jitter,
@@ -58,9 +59,11 @@
 #include "titan-api/join_load.sp"
 #include "titan-api/sessions.sp"
 #include "titan-api/snapshot.sp"
+#include "titan-api/fetch_retry.sp"
 #include "titan-api/missing.sp"
 #include "titan-api/snapshot_flat.sp"
 #include "titan-api/snapshot_rows.sp"
+#include "titan-api/snapshot_save.sp"
 #include "titan-api/snapshot_cache.sp"
 #include "titan-api/saved_items.sp"
 #include "titan-api/load_state.sp"

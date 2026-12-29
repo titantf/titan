@@ -99,7 +99,8 @@ export async function addGalleryImage(
 /**
  * Takes a picture off its wall or out of its map's gallery (it stays in the
  * database and on R2). False when there is no such picture or it was hidden
- * already.
+ * already; the post and the thumbnail made of it go then too, in case the
+ * first try stopped before them.
  */
 export async function hideGalleryImage(
 	id: string,
@@ -108,10 +109,11 @@ export async function hideGalleryImage(
 	if (!(isObjectIdString(id) && isObjectIdString(actorId))) {
 		return false;
 	}
-	const image = await GalleryImageModel.findOneAndUpdate(
+	const { modifiedCount } = await GalleryImageModel.updateOne(
 		{ _id: id, hidden: false },
 		{ $set: { hidden: true, hiddenAt: new Date(), hiddenBy: actorId } }
-	)
+	);
+	const image = await GalleryImageModel.findOne({ _id: id, hidden: true })
 		.select("key set")
 		.lean<{ key: string; set: string } | null>();
 	if (image?.set === "weare") {
@@ -120,7 +122,7 @@ export async function hideGalleryImage(
 	if (image?.set === "maps") {
 		await dropMapThumbnail(image.key);
 	}
-	return image !== null;
+	return modifiedCount === 1;
 }
 
 /** Puts a hidden picture back on its wall. */

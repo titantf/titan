@@ -452,7 +452,7 @@ export default function PrivacyPage() {
 			}
 			sections={SECTIONS}
 			title="Privacy Policy"
-			updated="2026-12-26"
+			updated="2026-12-29"
 		/>
 	);
 }

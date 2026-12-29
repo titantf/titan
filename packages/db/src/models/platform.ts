@@ -90,6 +90,11 @@ const pushTokenSchema = new Schema(
 		deviceName: { default: "", maxlength: 100, type: String },
 		lastUsedAt: { default: Date.now, type: Date },
 		platform: { enum: PUSH_TOKEN_PLATFORMS, required: true, type: String },
+		/**
+		 * Set when the player removed this phone from another device (#4902): no
+		 * pushes, not listed. Kept so the phone does not add itself again.
+		 */
+		removedAt: { type: Date },
 		/** Better Auth session that registered the token (absent on legacy rows: never pushed). */
 		sessionId: { ref: "Session", type: Schema.Types.ObjectId },
 		token: { required: true, type: String },

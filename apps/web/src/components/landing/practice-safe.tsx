@@ -93,21 +93,21 @@ export function PracticeSafe() {
 					>
 						<button
 							aria-label={`Digit ${wheel + 1} up`}
-							className="flex h-10 w-full items-center justify-center rounded-t-2xl outline-none transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+							className="flex h-[44px] w-full items-center justify-center rounded-t-2xl outline-none transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 							onClick={() => turn(wheel, 1)}
 							type="button"
 						>
 							<ChevronUpIcon aria-hidden="true" className="size-5" />
 						</button>
 						<span
-							className="tl-digit font-black font-display text-5xl leading-none"
+							className="tl-digit pointer-events-none font-black font-display text-5xl leading-none"
 							key={digits[wheel]}
 						>
 							{digits[wheel]}
 						</span>
 						<button
 							aria-label={`Digit ${wheel + 1} down`}
-							className="flex h-10 w-full items-center justify-center rounded-b-2xl outline-none transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+							className="flex h-[44px] w-full items-center justify-center rounded-b-2xl outline-none transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 							onClick={() => turn(wheel, -1)}
 							type="button"
 						>

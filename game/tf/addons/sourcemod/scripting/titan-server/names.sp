@@ -19,6 +19,26 @@ static const char g_sNamesKnownTags[][] =
 	"norespawntime", "respawntimes", "alltalk", "x1000", "mvm", NAMES_SANDBOX_TAG
 };
 
+/**
+ * The "Game" column of the server browser: the mode, with the wave in MvM
+ * ("MvM (Wave 3/7)"; wave 0 = none) or "(Multi-Mod)" on a Multi-Mod server.
+ */
+void Names_GameDescription(const char[] type, int wave, int waves, bool multiMod, char[] out, int maxlen)
+{
+	if (wave > 0)
+	{
+		FormatEx(out, maxlen, "%s (Wave %d/%d)", type, wave, waves);
+	}
+	else if (multiMod)
+	{
+		FormatEx(out, maxlen, "%s (Multi-Mod)", type);
+	}
+	else
+	{
+		strcopy(out, maxlen, type);
+	}
+}
+
 /** Splits a name into its region and mode. False when it does not start with titan.tf. */
 bool Names_Split(const char[] hostname, char[] region, int regionMax, char[] mode, int modeMax)
 {

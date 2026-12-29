@@ -28,6 +28,7 @@ import { itemDelivery } from "../commerce/item-order";
 import { isLifetime } from "../commerce/plus";
 import { getActiveBan } from "../core/bans";
 import { getTicketSettings } from "../reward-tickets/settings";
+import { blockedIdsOf } from "../social/block-checks";
 import { cached } from "../stats/cache";
 import { asFilter, LIVE_FILTER } from "../tf2/trading/posts/post-store";
 import { type NewItem, type NewList, newOnContractMarket } from "./lists";
@@ -156,7 +157,10 @@ export const expiredOrders = own(async (userId, since) => {
 	return rows.map((row) => ({ at: row.closedAt, id: String(row._id) }));
 });
 
-/** The player's own pages `ids` that others commented on, each once. */
+/**
+ * The player's own pages `ids` that others commented on, each once. Comments
+ * by players they blocked are hidden from them, so those are not news.
+ */
 export async function newComments(
 	pageType: CommentPageType,
 	ids: readonly Id[],
@@ -177,9 +181,10 @@ export async function newComments(
 		WITH_PAGE_THREADS
 	).lean<{ _id: Id; pageId: string }[]>();
 	const pageOf = new Map(threads.map((row) => [String(row._id), row.pageId]));
+	const blocked = await blockedIdsOf(userId);
 	const comments = await ReplyModel.find(
 		{
-			authorId: { $ne: userId },
+			authorId: { $nin: [userId, ...blocked] },
 			createdAt: { $gt: since },
 			deleted: 0,
 			postId: { $in: threads.map((row) => row._id) },

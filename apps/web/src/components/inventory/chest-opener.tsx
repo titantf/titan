@@ -29,11 +29,11 @@ import { useT } from "@/i18n/provider";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { CapsuleBadge } from "./capsule-countdown";
-import { isSealedCopy } from "./capsule-time";
 import { ChestKindsBar } from "./chest-contents";
 import { ChestKinds } from "./chest-kinds";
 import { useChestList } from "./use-chest-list";
 import { useChestOpening } from "./use-chest-opening";
+import { firstToOpen, nextOfKind } from "./use-kind-opening";
 
 /* Eggs hatch as chests open (#1997); they load after the chests. */
 const EggKinds = dynamic(
@@ -54,23 +54,25 @@ export function ChestOpener({
 }) {
 	const t = useT();
 	const [amount, setAmount] = useState("");
+	/** What "Open another" stays with (#4678); none after "Unbox N" of any kind. */
+	const [openedKind, setOpenedKind] = useState<string>();
 	const { items, kinds, query: chests, total } = useChestList();
 	// Without the sealed Time Capsules (#935), which `kinds` leaves out.
 	const ready = kinds.reduce((sum, kind) => sum + kind.count, 0);
-	const firstReady = (itemId?: string) =>
-		items.find(
-			(row) => !(isSealedCopy(row) || (itemId && row.itemId !== itemId))
-		)?.id;
 	const moreFailed = chests.isFetchNextPageError && !chests.isFetchingNextPage;
 	const { busy, layer, open } = useChestOpening({
-		next: (opened) => {
-			const chest = items.find(
-				(row) => !(opened.has(row.id) || isSealedCopy(row))
-			);
-			return chest && { pick: { ids: [chest.id] }, reelChestId: chest.id };
-		},
+		next: (opened) => nextOfKind(openedKind, { items, kinds }, opened),
 		onOpened: () => setAmount(""),
 	});
+
+	/** Opens `count` chests, of one kind when `itemId` names it. */
+	function openMany(count: number, itemId?: string) {
+		setOpenedKind(itemId);
+		open({
+			pick: { count, itemId },
+			reelChestId: firstToOpen(items, itemId)?.id,
+		});
+	}
 
 	function unbox(event: FormEvent) {
 		event.preventDefault();
@@ -87,7 +89,7 @@ export function ChestOpener({
 			);
 			return;
 		}
-		open({ pick: { count: n }, reelChestId: firstReady() });
+		openMany(n);
 	}
 
 	return (
@@ -124,12 +126,7 @@ export function ChestOpener({
 			<ChestKinds
 				busy={busy}
 				kinds={kinds}
-				onOpen={({ itemId }, count) =>
-					open({
-						pick: { count, itemId },
-						reelChestId: firstReady(itemId),
-					})
-				}
+				onOpen={({ itemId }, count) => openMany(count, itemId)}
 			/>
 
 			<div className="rounded-xl bg-card px-4">

@@ -47,6 +47,13 @@ export const mediaUploadStatusQuery = {
 	staleTime: 300_000,
 } as const;
 
+const WRONG_TYPE = "Use a PNG, JPG, WebP or GIF picture.";
+const PICTURE_NAME_RE = /\.(?:avif|gif|hei[cf]|jpe?g|png|webp)$/i;
+
+/** Windows gives the browser no type for a HEIC photo: its name tells. */
+const isPicture = ({ name, type }: Pick<File, "name" | "type">): boolean =>
+	type ? type.startsWith("image/") : PICTURE_NAME_RE.test(name);
+
 /** What is read of a paste or a drop. */
 interface Transfer {
 	files: ArrayLike<File>;
@@ -63,9 +70,19 @@ export function picturesOf(data: Transfer | null): File[] {
 	if (!data || data.getData("text/plain").trim()) {
 		return [];
 	}
-	return Array.from(data.files).filter((file) =>
-		file.type.startsWith("image/")
-	);
+	return Array.from(data.files).filter(isPicture);
+}
+
+/**
+ * What to say about a paste or a drop with a file that is no picture, or null.
+ * Without it such a file is left out in silence, or the browser opens it in
+ * place of the page.
+ */
+export function otherFileProblem(data: Transfer | null): string | null {
+	if (!data || data.getData("text/plain").trim()) {
+		return null;
+	}
+	return Array.from(data.files).every(isPicture) ? null : WRONG_TYPE;
 }
 
 /**
@@ -79,7 +96,7 @@ export function pictureProblem(
 		file.type === "image/svg+xml" ||
 		(file.type && !file.type.startsWith("image/"))
 	) {
-		return "Use a PNG, JPG, WebP or GIF picture.";
+		return WRONG_TYPE;
 	}
 	if (file.size === 0) {
 		return "This file is empty.";
@@ -103,6 +120,11 @@ export function uploadErrorText(error: unknown): string {
 	}
 	return "The picture could not be uploaded. Try again.";
 }
+
+/** The picture itself is at fault: another one can still go through. */
+export const isPictureAtFault = (error: unknown): boolean =>
+	error instanceof PictureError ||
+	(error instanceof ApiError && [413, 415, 422].includes(error.status));
 
 export interface UploadOptions {
 	/** How much of the picture has been sent, from 0 to 1. */

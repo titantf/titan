@@ -18,6 +18,7 @@
 //   pcs_nav <0 | 1>     TF2 works out its navigation data again every 9 seconds, as it does after a door or a won wave
 //   pcs_rounds <0 | 1>  a team wins every 12 seconds and the next round starts 5 seconds later
 //   pcs_on <0 | 1>       says every second what is on the map
+//   pcs_net <seconds>    counts the sounds, effects and texts that go out to players (net.inc)
 
 native bool SF2_IsRunning();
 native int SF2_GetRoundState();
@@ -44,6 +45,8 @@ float g_flBought, g_flBoughtWorst, g_flOpenWorst, g_flCloseWorst;
 ArrayList g_hProfiles;
 Profiler g_hClock;
 
+#include "net.inc"
+
 public Plugin myinfo = { name = "Titan test: scenes", author = "Titan", description = "The busiest moments of a server", version = "1.0.0", url = "https://titan.tf" };
 
 public APLRes AskPluginLoad2(Handle self, bool late, char[] error, int length)
@@ -63,6 +66,7 @@ public void OnPluginStart()
 {
 	g_hProfiles = new ArrayList(ByteCountToCells(64));
 	g_hClock = new Profiler();
+	Net_OnPluginStart();
 	RegServerCmd("pcs_mission", Command_Mission);
 	RegServerCmd("pcs_wave", Command_Wave);
 	RegServerCmd("pcs_buy", Command_Buy);

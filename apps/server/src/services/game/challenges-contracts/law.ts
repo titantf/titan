@@ -63,6 +63,23 @@ function withMissionsNow(filter: LawFilter): LawFilter {
 export const filterOf = (source: LawSource): LawFilter =>
 	withMissionsNow(storedFilter(source));
 
+/** Rules read before, by the definition they are of. */
+const known = new WeakMap<LawSource, LawFilter>();
+
+/**
+ * `filterOf`, once per definition: the shared ones of ./definitions.ts are read
+ * for every player (titantf/titan#4613). Nobody changes the filter it gives,
+ * nor the rule of a definition after it was asked for.
+ */
+export function filterOnce(source: LawSource): LawFilter {
+	let filter = known.get(source);
+	if (!filter) {
+		filter = filterOf(source);
+		known.set(source, filter);
+	}
+	return filter;
+}
+
 function storedFilter(source: LawSource): LawFilter {
 	if (source.filter !== null && source.filter !== undefined) {
 		const parsed = LawFilterSchema.safeParse(source.filter);

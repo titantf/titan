@@ -12,10 +12,10 @@ import {
 } from "@/components/inventory/equip-button";
 import { QueryView } from "@/components/site/query-state";
 import { SignInLink } from "@/components/site/sign-in-link";
+import { WishButton } from "@/components/wishlist/wish-button";
 import { useMe } from "@/hooks/use-me";
 import { SAMPLE_SHOP_ITEMS } from "./commerce-sample";
 import { toEquipItem } from "./equip-item";
-import { FavouriteButton } from "./favourites";
 import { useAddToCart, useCart } from "./hooks";
 import { ItemCard } from "./item-card";
 import { ITEM_TILES } from "./item-tiles";
@@ -58,6 +58,7 @@ export function TileFooter({
 	return (
 		<div className="grid gap-1.5">
 			<EquipButton
+				brief="always"
 				className="w-full"
 				item={toEquipItem(item)}
 				onEquip={onEquip}
@@ -80,7 +81,7 @@ export function TileFooter({
 	);
 }
 
-/** The catalogue grid (or the favourites), with its loading and empty states. */
+/** The catalogue grid (or your wishlist), with its loading and empty states. */
 export function ShopGrid({
 	state,
 	empty,
@@ -127,7 +128,7 @@ export function ShopGrid({
 					{shown.map((item, index) => (
 						<ItemCard
 							corner={
-								<FavouriteButton
+								<WishButton
 									className="bg-background/70 backdrop-blur-sm"
 									itemId={item.id}
 								/>

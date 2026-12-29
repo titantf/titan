@@ -252,6 +252,22 @@ describe("GET /challenge", () => {
 			expect(body.you).toEqual({ points: 120, private: false, rank: 2 });
 		});
 
+		test("a tied asker sees the same place in the list and in their part", async () => {
+			const setPoints = (points: number) =>
+				CommunityChallengeContributionModel.updateOne(
+					{ steamId: steamIds.Bravo },
+					{ $set: { points } }
+				);
+			await setPoints(300);
+			const { body } = await get<ChallengeView>("/challenge", ID.bravo);
+			await setPoints(120);
+			expect(body.top.map((t) => [t.rank, t.points])).toEqual([
+				[1, 300],
+				[1, 300],
+			]);
+			expect(body.you?.rank).toBe(1);
+		});
+
 		test("Overtime: the points after the goal and the next stage", async () => {
 			const before = await CommunityChallengeWeekModel.findOne({
 				week: 7,

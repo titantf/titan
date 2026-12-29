@@ -4,7 +4,6 @@ import type {
 	StaffPersonRef,
 	StaffRemovalFields,
 } from "@hype/contracts/staff-content";
-import { Button } from "@hype/ui/components/button";
 import {
 	Sheet,
 	SheetContent,
@@ -15,7 +14,7 @@ import {
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { ArrowRightIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -25,7 +24,7 @@ import { toast } from "@/lib/toast";
 import { formatViewerDateTime } from "@/lib/utc";
 
 import { StatusPill } from "../kit/status-pill";
-import { EmptyState, Panel } from "../kit/surface";
+import { Panel } from "../kit/surface";
 
 /** Toast for a failed action: the server's own words when it gave any. */
 export const fail = (fallback: string) => (error: unknown) =>
@@ -49,30 +48,6 @@ export function ListSkeleton({ rows = 8 }: { rows?: number }) {
 				</div>
 			))}
 		</Panel>
-	);
-}
-
-/** A list that did not load: what went wrong and a way to try again. */
-export function ListError({
-	title,
-	error,
-	onRetry,
-}: {
-	title: string;
-	error: unknown;
-	onRetry: () => void;
-}) {
-	return (
-		<EmptyState
-			action={
-				<Button onClick={onRetry} variant="secondary">
-					Try again
-				</Button>
-			}
-			hint={errorMessage(error, "Check your connection and try again.")}
-			icon={TriangleAlertIcon}
-			title={title}
-		/>
 	);
 }
 

@@ -29,11 +29,8 @@ import {
 	readFeedChoice,
 	saveFeedChoice,
 } from "../../services/social/feed-choice";
-import {
-	canViewProfile,
-	loadProfileDoc,
-	resolveProfile,
-} from "../../services/social/profiles";
+import { loadProfileOwner } from "../../services/social/profile-owner";
+import { canViewProfile, resolveProfile } from "../../services/social/profiles";
 import { actorOf, viewerOf } from "./context";
 
 const feedQuery = cursorQuerySchema.extend({
@@ -59,18 +56,21 @@ export const feedListRoutes = new Hono<AppEnv>()
 		if (q.author) {
 			const ref = await resolveProfile(q.author);
 			// As the other lists of a profile: private means nothing to read here.
-			if (!(ref && canViewProfile(await loadProfileDoc(ref.steamId), viewer))) {
+			if (
+				!(ref && canViewProfile(await loadProfileOwner(ref.steamId), viewer))
+			) {
 				return c.json({ items: [], nextCursor: null });
 			}
 			authorId = String(ref.userId);
 		}
 		if (q.after) {
-			const items = await listFeedAfter(
-				q.after,
-				{ authorId, choice, scope: q.scope },
-				viewer
+			return c.json(
+				await listFeedAfter(
+					q.after,
+					{ authorId, choice, scope: q.scope },
+					viewer
+				)
 			);
-			return c.json({ items, nextCursor: null });
 		}
 		return c.json(
 			await listFeed(

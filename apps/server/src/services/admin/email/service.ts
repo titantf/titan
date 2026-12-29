@@ -9,7 +9,7 @@
 // written once the destination is verified (Cloudflare refuses to forward to
 // an unverified one). Until then the page shows "waiting" and a re-check
 // (`syncStaffEmail`) writes the rule.
-import { ADMIN_ROLE_PATTERN, hasRole } from "@hype/auth";
+import { adminRoleQuery, hasRole } from "@hype/auth";
 import {
 	maskEmail,
 	normalizeStaffHandle,
@@ -102,10 +102,7 @@ async function toPeople(users: UserLean[]): Promise<EmailTarget[]> {
 async function loadPeople(extraIds: string[]): Promise<EmailTarget[]> {
 	const users = await UserModel.find(
 		{
-			$or: [
-				{ role: { $regex: ADMIN_ROLE_PATTERN } },
-				{ _id: { $in: extraIds } },
-			],
+			$or: [{ role: adminRoleQuery() }, { _id: { $in: extraIds } }],
 		},
 		{ image: 1, name: 1, role: 1, steamId: 1 }
 	)

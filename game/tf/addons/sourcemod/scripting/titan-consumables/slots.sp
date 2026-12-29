@@ -274,7 +274,11 @@ bool Slots_CheckUsable(int client, const char[] fn)
 	}
 	else if (!Slots_IgnoresRound(fn) && (reanimate || !Gamemode_IsDodgeball()) && !Gamemode_IsRoundActive())
 	{
-		if (!Slender_RefuseRound(client, fn))
+		if (Gamemode_HasNoRounds())
+		{
+			Cons_Refuse(client, fn, false, "mode", "This item does not work in this game mode. The item was not consumed.");
+		}
+		else if (!Slender_RefuseRound(client, fn))
 		{
 			Cons_Refuse(client, fn, false, "round_not_running", "You cannot use consumables while a round is not running.");
 		}

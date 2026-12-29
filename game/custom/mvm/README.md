@@ -189,7 +189,9 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   from `cfg/titan-ma-hostname.cfg`, which `setup.sh` writes from `TITAN_HOSTNAME` (titantf/titan#929); `server.cfg` puts the normal name back on every other map. `unload_gamemodes.cfg` runs on every map and
   keeps `sig_perf_sendprop_optimize` off, a memory leak of the sigsegv extension (titantf/titan#691).
   It lets players buy Explode on Ignite for the Gas Passer (`sig_mvm_upgrade_allow_explode_on_ignite`), which
-  the config that ships with sigsegv turns off (titantf/titan#1712).
+  the config that ships with sigsegv turns off (titantf/titan#1712). That config also stops Halloween souls in MvM
+  (`sig_mvm_no_halloween_souls`); titan-seasonal sets it on each map: 0 on Ghost Town and during Halloween, else 1
+  (titantf/titan#4917).
   It also turns off the spells that episode 10b turns on (titantf/titan#643) and turns the grappling
   hook on for every map (titantf/titan#902): players equip it in the Action slot instead of a canteen,
   robots get it only from a popfile that names it.
@@ -205,8 +207,8 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   runs the map's own cleanup on the old handlers. `setup-mvm-vscripts.sh` installs it.
 - `map-cfg/mvm_decoyinvasion.cfg`, `map-cfg/mvm_open_v2.cfg` and `vscripts/titan_bomb_routes.nut`: the
   zones that close the routes not drawn were smaller than the walk areas there, so the bomb ignored
-  the arrows (titantf/titan#3474). The script widens these zones at every round start.
-  It leaves a zone without a network slot alone: a write to it crashes the server (titantf/titan#4634).
+  the arrows (titantf/titan#3474). The script adds a wide zone of the same name at every
+  round start. It writes no networked property: on a zone that crashes a server with rafmod (titantf/titan#4634).
 - `mission-vscripts/`: map scripts that missions of `population-community/` start by name, such as fog, decoration
   or a spawn place (titantf/titan#3991). `setup.sh` puts them in `tf/scripts/vscripts`. They have their own licence.
 - `configs/customvotes.cfg` (with `TITAN_GAMEMODES=mvm`): the `!votemoneyregen` vote of the old Machine

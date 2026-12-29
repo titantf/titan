@@ -292,13 +292,15 @@ describe("in the feeds", () => {
 		const anchor = await postAt(fan, "read already", 2);
 		await setRepost(fan, postId, true);
 		const scope = { scope: "following" } as const;
-		const [fresh] = await listFeedAfter(anchor, scope, reader);
+		const after = async (id: string) =>
+			(await listFeedAfter(id, scope, reader)).items;
+		const [fresh] = await after(anchor);
 		expect(fresh?.id).toBe(postId);
 		const repostId = fresh?.repost?.id ?? "";
-		expect(await listFeedAfter(repostId, scope, reader)).toEqual([]);
+		expect(await after(repostId)).toEqual([]);
 		// Taken back while the feed is open: it still knows where it was.
 		await setRepost(fan, postId, false);
-		expect(await listFeedAfter(repostId, scope, reader)).toEqual([]);
+		expect(await after(repostId)).toEqual([]);
 	});
 
 	test("a repost never shows a post the reader could not open", async () => {

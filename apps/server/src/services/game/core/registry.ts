@@ -20,6 +20,7 @@ import {
 import type { z } from "zod";
 
 import type { TeamReports } from "./batch-teams";
+import type { PlayerState } from "./player-state";
 import type { RewardKernel } from "./rewards";
 import type {
 	BudgetField,
@@ -209,6 +210,10 @@ export interface CounterWindow {
 	/** What the same event reports under another prefix, clamped too. */
 	entriesOf?: (prefix: string) => readonly CounterEntryInput[];
 	from: Date;
+	/** When the acting session began, null when it is not known. Set in `counters.delta`. */
+	sessionStartedAt?: Date | null;
+	/** The player's state row, shared by the whole event (#4610). Set in `counters.delta`. */
+	state?: PlayerState;
 	to: Date;
 	/**
 	 * The website checked the play itself and capped it per day (arcade

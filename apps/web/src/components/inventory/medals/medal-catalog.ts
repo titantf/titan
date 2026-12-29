@@ -190,13 +190,17 @@ function collectorGroup(
 
 function rebirthGroup(sources: MedalSources): MedalGroup {
 	const count = sources.levels?.rebirths ?? 0;
+	const soFar =
+		count === 1
+			? "1 rebirth so far"
+			: `${formatNumberFull(count)} rebirths so far`;
 	return group(
 		"rebirth",
 		"Rebirth",
 		"Kept for good: start your level over and keep the badge.",
 		REBIRTH_BADGES.map((n) => ({
 			art: { kind: "rebirth", rebirths: n },
-			detail: count >= n ? `${formatNumberFull(count)} rebirths so far` : null,
+			detail: count >= n ? soFar : null,
 			earned: count >= n,
 			family: "rebirth",
 			how: `Rebirth ${n === 1 ? "once" : `${formatNumberFull(n)} times`}.`,

@@ -2,9 +2,19 @@
 // players can stay for it, and the native that tells titan-law when a midnight
 // has just passed (its `newyear_show` counts for everyone who was here). Only
 // the 27 real midnights count (newyear_pure.sp): no test, no preview, and none
-// while `titan_newyear` is 0.
+// while `titan_newyear` is 0. The notice reads each player's contracts, so it
+// goes to one player a frame.
+
+#include <titan/common/frame-turns>
 
 static int s_iNoticeAt; // the midnight the notice went out for
+static TitanFrameTurns s_NoticeTurns; // who is still to be told, and what:
+static char s_sNoticeFirst[40];
+static char s_sNoticeZone[16];
+static int s_iNoticeYear;
+static int s_iNoticeMinutes;
+static int s_iNoticeTold;
+static int s_iNoticeContracts;
 
 void NYNotice_Init()
 {
@@ -34,25 +44,43 @@ public Action Timer_NYNotice(Handle timer)
 		return Plugin_Continue;
 	}
 	s_iNoticeAt = at;
-	char first[40], zone[16];
-	NY_FirstPlace(hours, first, sizeof(first));
-	NY_ZoneLabel(hours, zone, sizeof(zone));
-	int minutes = NY_NoticeMinutes(now, at);
-	int told, contracts;
+	NY_FirstPlace(hours, s_sNoticeFirst, sizeof(s_sNoticeFirst));
+	NY_ZoneLabel(hours, s_sNoticeZone, sizeof(s_sNoticeZone));
+	s_iNoticeYear = year;
+	s_iNoticeMinutes = NY_NoticeMinutes(now, at);
+	s_iNoticeTold = 0;
+	s_iNoticeContracts = 0;
+	s_NoticeTurns.Clear();
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!Seasonal_IsHuman(client))
+		if (Seasonal_IsHuman(client))
 		{
-			continue;
+			s_NoticeTurns.Add(GetClientUserId(client));
 		}
-		told++;
-		bool contract = g_bApi && Titan_HasCampaignModule(client, LAW_NEWYEAR_SHOW);
-		contracts += contract ? 1 : 0;
-		Titan_PrintPlain(client, "%sNew Year fireworks in %d minutes\x01: it will be %d in %s (%s).%s", NY_COLOR, minutes, year, first, zone,
-			contract ? " Be on a server then and your New Year contract counts, AFK too." : "");
 	}
-	LogMessage("New Year: notice %s, %d min ahead, told %d players, %d with the contract", zone, minutes, told, contracts);
+	RequestFrame(Frame_NYNotice);
 	return Plugin_Continue;
+}
+
+void Frame_NYNotice()
+{
+	int userid = s_NoticeTurns.Take();
+	if (userid == 0)
+	{
+		LogMessage("New Year: notice %s, %d min ahead, told %d players, %d with the contract", s_sNoticeZone, s_iNoticeMinutes, s_iNoticeTold, s_iNoticeContracts);
+		return;
+	}
+	RequestFrame(Frame_NYNotice);
+	int client = GetClientOfUserId(userid);
+	if (client == 0 || !Seasonal_IsHuman(client))
+	{
+		return;
+	}
+	s_iNoticeTold++;
+	bool contract = g_bApi && Titan_HasCampaignModule(client, LAW_NEWYEAR_SHOW);
+	s_iNoticeContracts += contract ? 1 : 0;
+	Titan_PrintPlain(client, "%sNew Year fireworks in %d minutes\x01: it will be %d in %s (%s).%s", NY_COLOR, s_iNoticeMinutes, s_iNoticeYear, s_sNoticeFirst, s_sNoticeZone,
+		contract ? " Be on a server then and your New Year contract counts, AFK too." : "");
 }
 
 /** TitanSeasonal_NewYearPassed (include/titan/seasonal.inc). */

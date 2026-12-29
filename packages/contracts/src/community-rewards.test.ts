@@ -16,6 +16,7 @@ import {
 	communityRewardTier,
 	communityTopText,
 	multiplyCommunityReward,
+	rankByPoints,
 } from "./community-rewards";
 
 /** Gems and chests at a rough $ value, to compare places. */
@@ -58,6 +59,18 @@ describe("community reward tiers", () => {
 		[5000, "1 Legendary chest"],
 	])("place %i earns %s", (rank, text) => {
 		expect(communityPlaceReward(rank)).toBe(text);
+	});
+
+	test("ties share a place and the next place is skipped", () => {
+		const rows = [5, 9, 9, 1, 5].map((points) => ({ points }));
+		expect(rankByPoints(rows).map((r) => [r.points, r.rank])).toEqual([
+			[9, 1],
+			[9, 1],
+			[5, 3],
+			[5, 3],
+			[1, 5],
+		]);
+		expect(rankByPoints([])).toEqual([]);
 	});
 
 	test("no place, no reward", () => {

@@ -9,6 +9,7 @@ import {
 	type Role,
 } from "@hype/auth";
 import { GALLERY_VIDEO_PART_PATH } from "@hype/contracts/gallery-videos";
+import { SPONSORED_MAP_PARTS_PATH } from "@hype/contracts/sponsored-map-uploads";
 import {
 	STAFF_ACCESS,
 	type StaffAccessKey,
@@ -378,6 +379,7 @@ const ALLOWED_CONTENT_TYPES = ["application/json", "multipart/form-data"];
 const FILE_PART_PATHS = new Set<string>([
 	GALLERY_VIDEO_PART_PATH,
 	MAP_PARTS_PATH,
+	SPONSORED_MAP_PARTS_PATH,
 ]);
 const FILE_PART_TYPE = "application/octet-stream";
 

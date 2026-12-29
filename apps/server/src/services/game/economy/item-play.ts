@@ -23,10 +23,10 @@ import { ECONOMY_XP_BASE } from "@hype/game-contract";
 import { giveWornItemXp } from "../../inventory/item-xp";
 import { activeSecondsOf } from "../../welcome-boost/start";
 import { playPaysNothing } from "../core/idle-server";
+import type { PlayerAccrual } from "../core/player-state";
 import type { CounterEntryInput, EventCtx } from "../core/registry";
-import type { ObjectId } from "../core/types";
 import { activePreset } from "../items/common";
-import type { PlaytimeSeconds } from "../players-chat/playtime";
+import type { PlaytimeCount, PlaytimePay } from "../players-chat/playtime";
 
 /** The worn items get their XP each time this much is waiting: 5 minutes. */
 export const ITEM_XP_BATCH = 300;
@@ -67,100 +67,61 @@ export async function countItemKills(
 	);
 }
 
-/** Count the seconds of one report; returns the XP that waits for the items. */
-async function addSeconds(
+/** The item clock and the XP that waits for the items, after one report. */
+function addSeconds(
 	ctx: EventCtx,
-	{ steamId, userId }: { steamId: string; userId: ObjectId },
+	{ itemUntil = 0, itemXp = 0 }: PlayerAccrual,
 	active: number,
-	window: { from: Date; to: Date }
-): Promise<number> {
+	window: PlaytimeCount["window"]
+): { until: number; waiting: number } {
 	const to = Math.min(window.to.getTime(), ctx.occurredAt.getTime());
-	const from = window.from.getTime();
-	const until = { $ifNull: ["$accrual.itemUntil", 0] };
-	const uncounted = {
-		$round: [{ $divide: [{ $subtract: [to, { $max: [from, until] }] }, 1000] }],
+	const from = Math.max(window.from.getTime(), itemUntil);
+	const uncounted = Math.round((to - from) / 1000);
+	const seconds = Math.max(0, Math.min(active, uncounted));
+	return {
+		until: Math.max(itemUntil, to),
+		waiting: itemXp + seconds * ITEM_XP_PER_SECOND,
 	};
-	const seconds = { $max: [0, { $min: [active, uncounted] }] };
-	const state = await GamePlayerStateModel.findOneAndUpdate(
-		{ steamId },
-		[
-			{
-				$set: {
-					"accrual.itemUntil": { $max: [until, to] },
-					"accrual.itemXp": {
-						$add: [
-							{ $ifNull: ["$accrual.itemXp", 0] },
-							{ $multiply: [seconds, ITEM_XP_PER_SECOND] },
-						],
-					},
-				},
-			},
-		],
-		{
-			projection: { "accrual.itemXp": 1 },
-			returnDocument: "after",
-			session: ctx.session,
-			updatePipeline: true,
-		}
-	).lean<{ accrual?: { itemXp?: number } } | null>();
-	if (state) {
-		return state.accrual?.itemXp ?? 0;
-	}
-	// Their first report ever: no row to add to yet.
-	const first =
-		Math.max(0, Math.min(active, Math.round((to - from) / 1000))) *
-		ITEM_XP_PER_SECOND;
-	await GamePlayerStateModel.updateOne(
-		{ steamId },
-		{
-			$set: {
-				"accrual.itemUntil": to,
-				"accrual.itemXp": first,
-				userId,
-			},
-			$setOnInsert: { steamId },
-		},
-		{ session: ctx.session, upsert: true }
-	);
-	return first;
 }
 
 /** The TFClassType number of a class name, or null when it is not known. */
-const classTypeOf = (name: string | null | undefined): number | null =>
+export const classTypeOf = (name: string | null | undefined): number | null =>
 	WEAPON_CLASSES.find(({ id }) => id === name)?.classType ?? null;
 
-/** Playtime listener: the XP of the items the player wears. */
+/**
+ * Playtime listener: the XP of the items the player wears. It counts the
+ * seconds, and returns what gives the XP when enough is waiting.
+ */
 export async function countItemPlay(
 	ctx: EventCtx,
-	played: PlaytimeSeconds & { window: { from: Date; to: Date } }
-): Promise<void> {
-	const { afk, className, team, window } = played;
+	{ afk, className, state, team, window }: PlaytimeCount
+): Promise<PlaytimePay | undefined> {
 	const { steamId, userId } = ctx;
 	const active = activeSecondsOf({ ...team, afk });
 	if (!(steamId && userId && active > 0 && counts(ctx))) {
 		return;
 	}
-	const waiting = await addSeconds(ctx, { steamId, userId }, active, window);
-	if (waiting < ITEM_XP_BATCH) {
+	const { accrual } = await state.load();
+	const { until, waiting } = addSeconds(ctx, accrual, active, window);
+	const full = waiting >= ITEM_XP_BATCH;
+	// Spent even when nothing is worn: XP is not saved up for a later item.
+	state.setAccrual({ itemUntil: until, itemXp: full ? 0 : waiting });
+	if (!full) {
 		return;
 	}
-	// Spent even when nothing is worn: XP is not saved up for a later item.
-	await GamePlayerStateModel.updateOne(
-		{ steamId },
-		{ $set: { "accrual.itemXp": 0 } },
-		{ session: ctx.session }
-	);
-	const levelUps = await giveWornItemXp(
-		{
-			classType: classTypeOf(className),
-			// A preset tied to this server (#169) is the one they wear here.
-			preset: activePreset(ctx.profile, ctx.server),
-			userId,
-		},
-		waiting,
-		ctx.session
-	);
-	if (levelUps.length > 0) {
-		ctx.audit({ itemLevelUps: levelUps });
-	}
+	return async () => {
+		const levelUps = await giveWornItemXp(
+			{
+				classType: classTypeOf(className),
+				// A preset tied to this server (#169) is the one they wear here.
+				preset: activePreset(ctx.profile, ctx.server),
+				userId,
+			},
+			waiting,
+			ctx.session
+		);
+		if (levelUps.length > 0) {
+			ctx.audit({ itemLevelUps: levelUps });
+		}
+	};
 }

@@ -118,6 +118,28 @@ async fn an_update_keeps_edited_pictures_until_a_repair() {
 }
 
 #[tokio::test]
+async fn a_picture_from_a_stopped_update_still_gets_the_next_one() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    publish(&site, "1", &[OLD, KEPT]);
+    player.install(InstallMode::Install).await.expect("install");
+
+    // A folder sits where the new picture goes, so the update stops halfway.
+    let blocked = player.folder().join(NEW.0);
+    write(&blocked.join("in the way.txt"), "x");
+    publish(&site, "2", &[OLD, (KEPT.0, "a better scan"), NEW]);
+    player.install(InstallMode::Install).await.expect_err("stopped");
+    let kept = player.folder().join(KEPT.0);
+    assert_eq!(std::fs::read_to_string(&kept).expect("read"), "a better scan");
+
+    std::fs::remove_dir_all(&blocked).expect("clear the way");
+    publish(&site, "3", &[OLD, (KEPT.0, "the best scan so far"), NEW]);
+    player.install(InstallMode::Install).await.expect("update");
+    assert_eq!(std::fs::read_to_string(&kept).expect("read"), "the best scan so far");
+    assert!(player.has(NEW.0));
+}
+
+#[tokio::test]
 async fn repair_fetches_only_what_is_missing_or_broken() {
     let site = Site::start().await;
     let player = Player::new(&site);

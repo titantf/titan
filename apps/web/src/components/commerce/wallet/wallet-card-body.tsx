@@ -129,6 +129,7 @@ export function CardFace({
 						<IntentLink
 							className="pw-action"
 							data-nodrag=""
+							data-tap=""
 							href={action.href}
 							key={action.label}
 							onClick={onNavigate}

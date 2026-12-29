@@ -27,12 +27,18 @@ import { moveRefusals, stoppedListing, stoppedPostItem } from "./item-refusals";
 import { listingOverview, listingsForItem } from "./listing-views";
 import { buyListing, createListing, removeListing } from "./listings";
 import {
+	balanceOf,
 	giveItem,
 	makeItem,
 	makeTrader,
 	offerInput,
 	setupMarketDatabase,
 } from "./market.fixtures";
+import {
+	buyMysterybox,
+	cancelMysterybox,
+	createMysterybox,
+} from "./mysteryboxes";
 import {
 	flagBlockReason,
 	giftBlockReason,
@@ -203,6 +209,30 @@ describe("the Marketplace asks isMarketable", () => {
 				userId: seller.userId,
 			})
 		).toBe(1);
+	});
+
+	test("nor can an open bundle with one such item (#4814)", async () => {
+		const seller = await makeTrader("seller");
+		const buyer = await makeTrader("buyer", { credits: 1000 });
+		const [fine, stopped] = await Promise.all([makeItem(), makeItem()]);
+		const copies = await Promise.all([
+			giveItem(seller, fine._id),
+			giveItem(seller, stopped._id),
+		]);
+		const { id } = await createMysterybox(seller, {
+			itemIds: copies.map((copy) => String(copy._id)),
+			message: "",
+			name: "Box",
+			priceCents: 500,
+		});
+		await setFlag(stopped._id, "isMarketable", false);
+		await refuses(buyMysterybox(buyer, id));
+		expect((await balanceOf(buyer)).credits).toBe(1000);
+		expect((await balanceOf(seller)).credits).toBe(0);
+		// Still open, so the seller can take the items back.
+		await cancelMysterybox(seller, id);
+		const back = await Promise.all(copies.map((c) => owns(seller, c._id)));
+		expect(back).toEqual([true, true]);
 	});
 });
 

@@ -173,6 +173,7 @@ describe("GET /servers/hop", () => {
 			players: 12,
 			region: "SEA",
 			regionName: "Southeast Asia (Malaysia)",
+			reserved: 0,
 			slots: 24,
 		});
 		expect(byId.get(full.serverId)).toMatchObject({ free: 0, full: true });

@@ -17,6 +17,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { endFormerStaffEmail } from "../../services/admin/email/former";
 import { logStaffAction } from "../../services/admin/logs";
 import {
 	listServerChoices,
@@ -143,6 +144,8 @@ export const staffRoutes = new Hono<AppEnv>()
 				steamId: actor.steamId,
 				userId: actor.id,
 			});
+			// Lowered below admin: their staff address ends too.
+			await endFormerStaffEmail({ actor, userId: id });
 			return c.json({ refreshed: refreshed.length, staff });
 		}
 	)
@@ -171,6 +174,7 @@ export const staffRoutes = new Hono<AppEnv>()
 				steamId: actor.steamId,
 				userId: actor.id,
 			});
+			await endFormerStaffEmail({ actor, userId: id });
 			return c.json({ ok: true, refreshed: refreshed.length });
 		}
 	)

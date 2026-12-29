@@ -38,6 +38,7 @@ import {
 	DefinitionRaceError,
 	findOrCreateVariant,
 } from "../inventory/variants";
+import { assertNotWrapped } from "../inventory/wrapped";
 import { madeFrom } from "../market/item-hold";
 import { shareThings } from "../social/moment-events-site";
 import { pickCopies } from "./copies";
@@ -112,6 +113,8 @@ export function startSet(
 	return withTransaction(async (session) => {
 		await lockBench(owner, session);
 		const { item, row } = await loadOwned(owner, inventoryId, session);
+		// First of all checks: the others tell what is inside (#4636).
+		assertNotWrapped(row, "started");
 		const recipe =
 			item.type === CHEMISTRY_SET_TYPE
 				? await recipeOfSet(item._id, session)
@@ -236,7 +239,7 @@ export function addCopies(
 				"CHEMISTRY_NOT_ENOUGH_COPIES",
 				includeProtected
 					? "You own no copies of this item that can be added."
-					: "You own no plain copies of this item. Favourited copies and the copy you have equipped are only added when you pick them."
+					: "You own no plain copies of this item. Favourited copies and the copy you have equipped are only added when you pick them, and copies in an open trade are never added."
 			);
 		}
 		const { heldUntil, noResale } = await destroyRows(

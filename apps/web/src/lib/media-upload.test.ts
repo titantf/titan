@@ -8,6 +8,8 @@ import {
 
 import { ApiError } from "@/lib/api-client";
 import {
+	isPictureAtFault,
+	otherFileProblem,
 	PictureError,
 	pictureProblem,
 	picturesOf,
@@ -38,6 +40,42 @@ describe("the pictures of a paste or a drop", () => {
 		expect(picturesOf(null)).toEqual([]);
 		expect(picturesOf(transfer([]))).toEqual([]);
 	});
+});
+
+describe("other files of a paste or a drop", () => {
+	test("a HEIC photo without a type counts as a picture, by its name", () => {
+		const data = transfer([file("", "IMG_0001.HEIC")]);
+		expect(picturesOf(data)).toHaveLength(1);
+		expect(otherFileProblem(data)).toBeNull();
+	});
+
+	test("a video or an unknown file is named, also next to a picture", () => {
+		for (const other of [file("video/mp4", "a.mp4"), file("", "a.rar")]) {
+			expect(otherFileProblem(transfer([other]))).toContain("PNG, JPG");
+			expect(otherFileProblem(transfer([file("image/png"), other]))).toContain(
+				"PNG, JPG"
+			);
+		}
+	});
+
+	test("text and nothing at all are no problem", () => {
+		expect(otherFileProblem(null)).toBeNull();
+		expect(otherFileProblem(transfer([]))).toBeNull();
+		expect(
+			otherFileProblem(transfer([file("application/zip")], "words"))
+		).toBeNull();
+	});
+});
+
+test("only a refusal of the picture itself lets the next one go on", () => {
+	expect(isPictureAtFault(new PictureError("too large"))).toBe(true);
+	expect(isPictureAtFault(new ApiError(415, "MEDIA_NOT_A_PICTURE", "x"))).toBe(
+		true
+	);
+	expect(isPictureAtFault(new ApiError(429, "MEDIA_HOURLY_CAP", "x"))).toBe(
+		false
+	);
+	expect(isPictureAtFault(new TypeError("Failed to fetch"))).toBe(false);
 });
 
 describe("a file that cannot be sent", () => {

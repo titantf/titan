@@ -56,10 +56,22 @@ describe("readError", () => {
 describe("shouldAnnouncePaused", () => {
 	test("once per attempt, only while paused", () => {
 		const seen = new Set<string>();
-		expect(shouldAnnouncePaused(false, "a", seen)).toBe(false);
-		expect(shouldAnnouncePaused(true, undefined, seen)).toBe(false);
-		expect(shouldAnnouncePaused(true, "a", seen)).toBe(true);
-		expect(shouldAnnouncePaused(true, "a", seen)).toBe(false);
-		expect(shouldAnnouncePaused(true, "b", seen)).toBe(true);
+		const paused = { isPaused: true, online: false };
+		const running = { isPaused: false, online: false };
+		expect(shouldAnnouncePaused(running, "a", seen)).toBe(false);
+		expect(shouldAnnouncePaused(paused, undefined, seen)).toBe(false);
+		expect(shouldAnnouncePaused(paused, "a", seen)).toBe(true);
+		expect(shouldAnnouncePaused(paused, "a", seen)).toBe(false);
+		expect(shouldAnnouncePaused(paused, "b", seen)).toBe(true);
+	});
+
+	test("not while online, where it only waits for an earlier one", () => {
+		const seen = new Set<string>();
+		const waiting = { isPaused: true, online: true };
+		expect(shouldAnnouncePaused(waiting, "a", seen)).toBe(false);
+		// The connection is lost before its turn: now it is queued.
+		expect(shouldAnnouncePaused({ ...waiting, online: false }, "a", seen)).toBe(
+			true
+		);
 	});
 });

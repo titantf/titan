@@ -41,10 +41,16 @@ concurrency:
   group: mission-waves-${{ github.event_name == 'push' && 'push' || github.run_id }}
 
 jobs:
+  line:
+    uses: ./.github/workflows/server-lines.yml # the emptiest one (#2980)
+    with: { long: true }
+    permissions: { actions: read, contents: read }
   play:
+    needs: line
+    name: play, line ${{ fromJSON(needs.line.outputs.lines)[0] }}
     # The long measurements take turns in a line of their own, so that a test of a
     # push never waits behind hours of them (#966, list in ci.yml).
-    concurrency: { group: game-server-tests-long-2, queue: max }
+    concurrency: { group: "game-server-tests-${{ fromJSON(needs.line.outputs.lines)[0] }}", queue: max }
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
     timeout-minutes: 150
     steps:

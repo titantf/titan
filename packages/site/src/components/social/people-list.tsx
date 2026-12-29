@@ -13,7 +13,7 @@ import {
 import type { ReactNode } from "react";
 
 import { MoreSkeleton } from "@/components/site/load-more";
-import { QueryView } from "@/components/site/query-state";
+import { QueryError, QueryView } from "@/components/site/query-state";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import type { FollowRow } from "@/components/social/follow-queries";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -26,6 +26,7 @@ interface PeopleQuery {
 	fetchNextPage: () => unknown;
 	hasNextPage: boolean;
 	isFetchingNextPage: boolean;
+	isFetchNextPageError: boolean;
 	isPending: boolean;
 	refetch: () => unknown;
 }
@@ -70,6 +71,7 @@ export function PeopleList({
 	list: PeopleQuery;
 }) {
 	const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
+	const moreFailed = list.isFetchNextPageError && !list.isFetchingNextPage;
 	return (
 		<QueryView
 			data={list.data ? rows : undefined}
@@ -99,7 +101,16 @@ export function PeopleList({
 							<MoreSkeleton className="h-10 rounded-lg" />
 						</div>
 					) : null}
-					{list.hasNextPage && !list.isFetchingNextPage ? (
+					{moreFailed ? (
+						<div className="pt-3">
+							<QueryError
+								error={list.error}
+								onRetry={() => list.fetchNextPage()}
+								title="Couldn't load more players"
+							/>
+						</div>
+					) : null}
+					{list.hasNextPage && !list.isFetchingNextPage && !moreFailed ? (
 						<div className="flex justify-center pt-3">
 							<Button
 								onClick={() => list.fetchNextPage()}

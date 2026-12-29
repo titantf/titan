@@ -1,6 +1,6 @@
 // GET /api/core/referrals/invite/:code (#2090): what an invite link shows to
 // anyone, signed in or not. Who invites, the reward, and the server they play
-// on now, which their profile shows to everyone too.
+// on now, as far as their privacy settings show that to everyone (#4912).
 import type {
 	ReferralInvite,
 	ReferralInviteServer,
@@ -50,7 +50,7 @@ export async function referralInvite(code: string): Promise<ReferralInvite> {
 	}
 	const [rules, server] = await Promise.all([
 		referralRules(),
-		serverOf(referrer.steamId),
+		referrer.settings?.privateProfile ? null : serverOf(referrer.steamId),
 	]);
 	return {
 		code: referralCodeOf(referrer),

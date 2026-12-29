@@ -9,6 +9,7 @@ import type { Party, PartyMember } from "@hype/contracts/party";
 import {
 	barLine,
 	footLines,
+	mayStop,
 	memberLine,
 	myselfIn,
 	nextLeader,
@@ -94,6 +95,14 @@ describe("members and places", () => {
 	test("the longest standing member leads next", () => {
 		expect(nextLeader(party())).toBe("Bo");
 		expect(nextLeader(party({ members: [LEAD] }))).toBe("");
+	});
+
+	test("who is away leads next only when nobody else is there", () => {
+		const away = member("Bo", { awaySince: ago(3) });
+		expect(nextLeader(party({ members: [LEAD, away, member("Cy")] }))).toBe(
+			"Cy"
+		);
+		expect(nextLeader(party({ members: [LEAD, away] }))).toBe("Bo");
 	});
 
 	test("open places are drawn up to six tiles, one while there is room", () => {
@@ -229,6 +238,19 @@ describe("the lines", () => {
 		expect(
 			playLine({ kind: "challenge", title: "Decoy" }, IDLE, NOW)?.text
 		).toBe("Getting a server");
+	});
+
+	test("a member stops their wait only when the leader does not wait", () => {
+		const waits = (state: "idle" | "waiting", mayLeave = false): Waits => ({
+			...IDLE,
+			queue: { joinedAt: null, match: null, mayLeave, state },
+		});
+		const follower = party({ leading: false });
+		expect(mayStop(party(), IDLE)).toBe(true);
+		expect(mayStop(follower, IDLE)).toBe(false);
+		expect(mayStop(follower, waits("waiting", false))).toBe(false);
+		expect(mayStop(follower, waits("waiting", true))).toBe(true);
+		expect(mayStop(follower, waits("idle"))).toBe(false);
 	});
 
 	test("the bar says the first thing that matters", () => {

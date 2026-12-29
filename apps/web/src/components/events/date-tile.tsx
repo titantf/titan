@@ -4,16 +4,20 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { ZoneText } from "@/components/core/zone-text";
 
-import { dateTile } from "./utils";
+import { dateTile, shownStart } from "./utils";
 
 /** A calendar page: the month on a red strip, the day large under it. */
 export function DateTile({
+	allDay = false,
 	at,
 	className,
 }: {
+	/** An all-day event: the date its maker picked, in every zone. */
+	allDay?: boolean;
 	at: string;
 	className?: string;
 }) {
+	const tile = () => dateTile(shownStart({ allDay, startAt: at }));
 	return (
 		<span
 			className={cn(
@@ -22,10 +26,10 @@ export function DateTile({
 			)}
 		>
 			<ZoneText className="bg-red-600 py-0.5 font-semibold text-[10px] text-white uppercase leading-tight tracking-wider">
-				{() => dateTile(at).month}
+				{() => tile().month}
 			</ZoneText>
 			<ZoneText className="flex flex-1 items-center justify-center font-display font-extrabold text-xl tabular-nums leading-none">
-				{() => dateTile(at).day}
+				{() => tile().day}
 			</ZoneText>
 		</span>
 	);

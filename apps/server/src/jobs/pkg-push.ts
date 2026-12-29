@@ -3,6 +3,7 @@ import { runEventReminders, runSeedingAlerts } from "../services/push/alerts";
 import { dispatchPendingPushes } from "../services/push/dispatch";
 import { checkReceipts } from "../services/push/sender";
 import { runVoteNotices } from "../services/vote-notices/run";
+import { runWishNotices } from "../services/wishlist/notices";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -94,10 +95,29 @@ export const voteNotices = defineJob({
 	untilLimit: true,
 });
 
+/**
+ * Wishlist items that went on sale or are in the shop again, for the bell and
+ * the player's devices (services/wishlist/notices.ts). Daily deals start at
+ * 00:00 UTC, so most of them are told by 00:05.
+ */
+export const wishNotices = defineJob({
+	name: "wishlist-notices",
+	async run(ctx) {
+		const stats = await runWishNotices();
+		if (stats.told > 0) {
+			ctx.log("wishlist notices", { ...stats });
+		}
+		return stats;
+	},
+	schedule: "*/5 * * * *",
+	timeoutMs: 5 * 60_000,
+});
+
 export const pushJobs: Job[] = [
 	pushDispatch,
 	pushReceipts,
 	pushEventReminders,
 	pushSeedingAlerts,
 	voteNotices,
+	wishNotices,
 ];

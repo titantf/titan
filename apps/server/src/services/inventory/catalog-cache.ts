@@ -63,6 +63,7 @@ async function load(at: number): Promise<Snapshot> {
 			sale: 1,
 			titleKey: 1,
 			type: 1,
+			weaponKey: 1,
 		}
 	).lean();
 	const items = new Map<string, CatalogItem>();

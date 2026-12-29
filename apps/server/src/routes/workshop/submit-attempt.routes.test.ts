@@ -6,8 +6,10 @@ import { randomUUID } from "node:crypto";
 
 import { clearTestDatabase } from "../../testing/db";
 import {
+	call,
 	db,
 	designed,
+	formEdit,
 	makeUser,
 	submitDesign,
 	type TestUser,
@@ -129,6 +131,39 @@ test("the pick of where it goes is saved with the submission", async () => {
 		price: 1200,
 	});
 	expect(String(placed?.updatedById)).toBe(author.id);
+});
+
+test("the price of an item is the one of its pick, also after an edit", async () => {
+	const author = await makeUser();
+	const created = await submitDesign(
+		author,
+		dye({
+			itemPrice: 1200,
+			placement: { currency: "credits", destination: "shop", price: 1200 },
+		})
+	);
+	const { id } = created.body;
+	const priceNow = async () =>
+		(await WorkshopSubmissionModel.findById(id).lean())?.itemPrice;
+	const pick = (placement: Record<string, unknown>) =>
+		call("PUT", `/submissions/${id}/placement`, author, placement);
+
+	const edited = await call(
+		"PATCH",
+		`/submissions/${id}`,
+		author,
+		formEdit({ itemPrice: 5 })
+	);
+	expect(edited.status).toBe(200);
+	expect(await priceNow()).toBe(1200);
+
+	const cheaper = { currency: "credits", destination: "shop", price: 900 };
+	expect((await pick(cheaper)).status).toBe(200);
+	expect(await priceNow()).toBe(900);
+
+	const forGems = { currency: "gems", destination: "supply", price: 50 };
+	expect((await pick(forGems)).status).toBe(200);
+	expect(await priceNow()).toBe(0);
 });
 
 test("an attempt id that is not a UUID: 400", async () => {

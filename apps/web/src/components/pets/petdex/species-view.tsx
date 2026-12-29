@@ -287,7 +287,7 @@ export function SpeciesView({
 					size={size}
 					skins={skins}
 				/>
-				<div className="min-w-0 space-y-4">
+				<div className="@container min-w-0 space-y-4">
 					<div className="space-y-2">
 						<div className="flex flex-wrap items-center gap-2">
 							<Badge className="font-mono" variant="outline">
@@ -295,7 +295,7 @@ export function SpeciesView({
 							</Badge>
 							{petIsNew(id) ? <Badge>New</Badge> : null}
 						</div>
-						<h1 className="wrap-anywhere text-balance font-display font-extrabold text-[clamp(1.75rem,7vw,2.5rem)] uppercase leading-[0.95]">
+						<h1 className="wrap-anywhere text-balance font-display font-extrabold text-[clamp(1.75rem,9.5cqi,2.5rem)] uppercase leading-[0.95]">
 							{name}
 						</h1>
 					</div>

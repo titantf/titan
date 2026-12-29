@@ -12,6 +12,8 @@
 // versions it was played on (#1845, ./mvm-versions.ts) and the server (#1893).
 // A player who was AFK for more than half of a wave or run stays in it, but it
 // does not count for them (#1985).
+// Money picked up after a won wave comes in `mvm.wave.cash` and is added to the
+// rows of that wave (#4723).
 // Exactly-once comes from the event id: rows are only written by the event's
 // transaction.
 import {
@@ -25,6 +27,7 @@ import {
 	type mvmMissionComplete,
 	mvmRewardLines,
 	type mvmWave,
+	type mvmWaveCash,
 } from "@hype/game-contract";
 import type { z } from "zod";
 
@@ -63,6 +66,7 @@ import { countEarlierWaves } from "./mvm-valid-again";
 import { versionFields, withVersions } from "./mvm-versions";
 
 type WavePayload = z.infer<(typeof mvmWave)["payload"]>;
+type WaveCashPayload = z.infer<(typeof mvmWaveCash)["payload"]>;
 type MissionPayload = z.infer<(typeof mvmMissionComplete)["payload"]>;
 
 /** `mvm_bigrock_advanced1` on `mvm_bigrock` → `advanced1` ('' = default mission). */
@@ -236,6 +240,40 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 		stars,
 		times: times ?? [],
 	};
+}
+
+/** Money picked up after the wave was won and sent: more for the players it has a row of. */
+export async function applyMvmWaveCash(ctx: EventCtx, p: WaveCashPayload) {
+	const run = await NovusSessionModel.findOne(
+		{ code: p.sessionKey },
+		{ _id: 1 },
+		{ session: ctx.session }
+	).lean<{ _id: ObjectId }>();
+	const cash = new Map<string, number>();
+	for (const pl of p.players) {
+		cash.set(pl.steamId, (cash.get(pl.steamId) ?? 0) + pl.cash);
+	}
+	let rows = 0;
+	if (run) {
+		const added = await NovusWaveModel.bulkWrite(
+			[...cash].map(([steamId, amount]) => ({
+				updateOne: {
+					filter: {
+						sessionId: run._id,
+						startTick: p.startTick,
+						steamId,
+						success: true,
+						wave: p.wave,
+					},
+					update: { $inc: { cash: amount } },
+				},
+			})),
+			{ session: ctx.session }
+		);
+		rows = added.matchedCount;
+	}
+	ctx.audit({ rows, sessionKey: p.sessionKey, wave: p.wave });
+	return { rows };
 }
 
 /** The players who finish this mission by the rules for the first time. */

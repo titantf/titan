@@ -11,13 +11,18 @@ export const line = (max: number) =>
 		.transform((s) => cleanText(s, max).replace(/\s+/g, " "))
 		.pipe(z.string().min(1, "Required").max(max));
 
-/** Required, cleaned multi-line text (markdown). */
-export const text = (max: number) =>
-	z
+/**
+ * Required, cleaned multi-line text (markdown). More than `max` characters is
+ * refused: cut to size, the end of a long ticket was gone without a word.
+ */
+export const text = (max: number) => {
+	const message = `Use at most ${max.toLocaleString("en-US")} characters.`;
+	return z
 		.string()
-		.max(max * 2)
-		.transform((s) => cleanText(s.replace(/\r/g, ""), max))
-		.pipe(z.string().min(1, "Required").max(max));
+		.max(max * 2, message)
+		.transform((s) => cleanText(s.replace(/\r/g, ""), max * 2))
+		.pipe(z.string().min(1, "Required").max(max, message));
+};
 
 /** Optional multi-line text ("" allowed). */
 export const optionalText = (max: number) =>

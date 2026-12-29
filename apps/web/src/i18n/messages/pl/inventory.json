@@ -237,6 +237,7 @@
   "{count} good stat": "{count} dobra statystyka",
   "{count} good stats": "dobre statystyki: {count}",
   "{count} item": "{count} przedmiot",
+  "{count} item · {held} in games": "Przedmioty: {count} · w grach: {held}",
   "{count} items · {held} in games": "Przedmioty: {count} · w grach: {held}",
   "{count} new": "Nowe: {count}",
   "{count} of {max} characters.": "{count} z {max} znaków.",

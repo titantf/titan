@@ -22,6 +22,7 @@ import { postParty } from "./feed";
 import { tellRequest } from "./notices";
 import {
 	asksFor,
+	isAway,
 	joinAnswer,
 	leads,
 	ledBy,
@@ -37,7 +38,7 @@ import {
 	withRemoved,
 	withRequest,
 } from "./rules";
-import { keptUntil, noteSeen } from "./seen";
+import { keptUntil, notePlaying, noteSeen } from "./seen";
 import {
 	findParty,
 	findPartyOf,
@@ -114,10 +115,13 @@ export async function checkParty(
 ): Promise<PartyState> {
 	await noteSeen({ userId }, now);
 	const party = await findPartyOf(userId);
-	if (party) {
-		await settleParty(party, await loadPlaying(now), now);
+	if (!party) {
+		return await readPartyState(userId, now);
 	}
-	return await readPartyState(userId, now);
+	const playing = await loadPlaying(now);
+	await notePlaying(party, playing, now);
+	await settleParty(party, playing, now);
+	return await readPartyState(userId, now, playing);
 }
 
 /** The name of what they want to play; it has to be there to be played. */
@@ -228,7 +232,8 @@ export async function changeSettings(
 				joinMode: joinMode ?? party.joinMode,
 			};
 			const size = sizeOf(next);
-			if (party.members.length > size) {
+			// Who may join can change in a party that outgrew what it plays.
+			if (what && party.members.length > size) {
 				throw new HttpError(
 					409,
 					"PARTY_TOO_BIG",
@@ -266,10 +271,15 @@ export async function leaveParty(
 	player: PartyPlayer,
 	now = new Date()
 ): Promise<PartyState> {
+	const playing = await loadPlaying(now);
 	const left = await inTransaction(async (session) => {
 		const party = await findPartyOf(player.userId, session);
 		if (party) {
-			const next = withoutMember(party, player.userId);
+			const next = withoutMember(
+				party,
+				player.userId,
+				(one) => !isAway(one, playing, now)
+			);
 			await saveParty(party, next, now, session);
 		}
 		return party;
@@ -296,7 +306,7 @@ export async function assertWelcome(
 export async function enter(
 	party: PartyRow,
 	player: PartyPlayer,
-	{ leave, now }: { leave: boolean; now: Date },
+	{ leave, now, playing }: { leave: boolean; now: Date; playing: Playing },
 	session: Session
 ): Promise<PartyRow> {
 	const old = await findPartyOf(player.userId, session);
@@ -308,7 +318,12 @@ export async function enter(
 		);
 	}
 	if (old) {
-		await saveParty(old, withoutMember(old, player.userId), now, session);
+		const rest = withoutMember(
+			old,
+			player.userId,
+			(one) => !isAway(one, playing, now)
+		);
+		await saveParty(old, rest, now, session);
 	}
 	const next = withMember(party, player, now);
 	await saveParty(party, next, now, session);
@@ -373,7 +388,7 @@ export async function joinParty(
 			answer,
 			party:
 				answer === "join"
-					? await enter(party, player, { leave, now }, session)
+					? await enter(party, player, { leave, now, playing }, session)
 					: party,
 		};
 	});

@@ -35,6 +35,7 @@ import {
 import { copyHold, loadOwnerHold } from "./item-hold";
 import { loadMoveRefusals, withHold } from "./item-refusals";
 import { shareByKind } from "./kind-share";
+import { pickTradeCopies } from "./long-trade-list";
 import { titanOfferAccess } from "./offer-rules";
 import { tradeTaxPercent } from "./trade-tax";
 
@@ -261,13 +262,21 @@ interface TradeRow extends StoredCopy {
  * load_inventory_items_for_sender/recipient.php — item grid sorted by name.
  * The search runs over everything the player owns, and a list that is too
  * long still holds every kind of item (#937): copies that can be traded come
- * first, then the newest.
+ * first, then the newest. Without a search the copies of a long list are picked
+ * before they are read (./long-trade-list.ts).
  */
 export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 	function* (userId: Id, search?: string, viewerId: Id = userId) {
+		const picked = search
+			? null
+			: yield* fromPromise(() => pickTradeCopies(userId, viewerId, LIST_LIMIT));
 		const rows = yield* fromPromise(() =>
 			InventoryItemModel.find(
-				{ ...NOT_BROKEN, userId: toObjectId(userId) },
+				{
+					...NOT_BROKEN,
+					...(picked ? { _id: { $in: picked } } : {}),
+					userId: toObjectId(userId),
+				},
 				{ ...MARK_FIELDS, favourite: 1, heldUntil: 1, itemId: 1, userId: 1 }
 			)
 				.sort({ _id: -1 })

@@ -136,6 +136,35 @@ describe("a reload", () => {
 	});
 });
 
+describe("a server with an MvM run (#4749)", () => {
+	const run = { map: "mvm_decoy", players: 3, totalWaves: 7 };
+	const post = async (body: object) =>
+		(await (
+			await send(admin, "POST", BASE, { serverIds: [online], ...body })
+		).json()) as ServerReloadSent;
+	const result = (sent: ServerReloadSent) =>
+		sent.servers.map((s) => [s.held, s.commandIds.length]);
+
+	test("a plugin waits for a clear yes", async () => {
+		await seedLive(idOf(online), run);
+		expect(result(await post({ plugin: "titan-mvm" }))).toEqual([[true, 0]]);
+		expect(await RconCommandModel.countDocuments({})).toBe(0);
+		expect(
+			result(await post({ duringRun: true, plugin: "titan-mvm" }))
+		).toEqual([[false, 1]]);
+	});
+
+	test("phrases and configs do not end a run", async () => {
+		await seedLive(idOf(online), run);
+		expect(result(await post({ phrases: true }))).toEqual([[false, 1]]);
+	});
+
+	test("nobody there, nothing to lose", async () => {
+		await seedLive(idOf(online), { ...run, players: 0 });
+		expect(result(await post({ plugin: "titan-mvm" }))).toEqual([[false, 1]]);
+	});
+});
+
 describe("what is refused", () => {
 	test("a name with a second command, nothing to reload, no server", async () => {
 		for (const body of [

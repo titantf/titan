@@ -15,6 +15,10 @@ export const threadHref = ({ id, page }: Pick<FeedPost, "id" | "page">) =>
 export const commentHref = (id: string) =>
 	`/activity/reply/${id}#comment-${id}` as Route;
 
+/** Is `path` the page of a post or of one of its comments? */
+export const isPostPage = (path: string | null): boolean =>
+	path?.startsWith("/activity/") ?? false;
+
 /** Anchor of the comments section on a post's own page (outside the
  * comments chunk, so the card can jump to it without loading the thread). */
 export const POST_COMMENTS_ID = "post-comments";

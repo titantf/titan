@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useDialogInAddress } from "@/components/core/use-dialog-in-address";
 
-import type { ProfileDraft } from "./profile-form";
+import { useProfileDraft } from "./use-profile-draft";
 
 const ProfileEditDialog = dynamic(
 	() => import("./profile-edit-dialog").then((m) => m.ProfileEditDialog),
@@ -25,7 +25,7 @@ export function ProfileEdit() {
 	const router = useRouter();
 	const [open, setOpen] = useDialogInAddress("edit", "profile");
 	const mounted = useOpenedOnce(open);
-	const [draft, setDraft] = useState<ProfileDraft | null>(null);
+	const [draft, setDraft] = useProfileDraft();
 	/** Saved, but the profile behind the dialog still shows the old text. */
 	const [stale, setStale] = useState(false);
 

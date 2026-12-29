@@ -2,7 +2,8 @@
 // ETag revalidation, the retry while session.start is not applied yet, the
 // refetch of sections whose rev rose or that a hot patch touched while a GET
 // was in flight, and the spread and safety-net refreshes. What a response
-// holds is applied by snapshot_cache.sp.
+// holds is applied by snapshot_cache.sp; a request that failed is sent again by
+// fetch_retry.sp.
 
 /**
  * The live sections in memory (g_Sections) are one complete answer that came
@@ -57,6 +58,11 @@ void Players_FetchSnapshot(int client, const char[] sections)
 	pack.WriteString(g_sSteamId[client]);
 	pack.WriteCell(sections[0] == '\0');
 	g_bSnapshotInFlight[client] = true;
+	if (sections[0] == '\0')
+	{
+		// Left by a request that failed: this one brings everything.
+		g_sHotWhileFetching[client][0] = '\0';
+	}
 	request.Get(OnSnapshotResponse, pack);
 }
 
@@ -78,9 +84,12 @@ public void OnSnapshotResponse(HTTPResponse response, any value, const char[] er
 	if (error[0] != '\0')
 	{
 		LoadState_OnFetchFailed(client);
-		return; // network error: the rev poll retries
+		FetchRetry_OnFailed(client, full, error); // network error or timeout
+		return;
 	}
 	int status = view_as<int>(response.Status);
+	char why[16];
+	Format(why, sizeof(why), "HTTP %d", status);
 	if (status == 304)
 	{
 		if (!s_bWhole[client] || g_Sections[client] == null)
@@ -92,6 +101,7 @@ public void OnSnapshotResponse(HTTPResponse response, any value, const char[] er
 		}
 		LoadState_OnLive(client);
 		Players_MarkLive(client);
+		FetchRetry_OnAnswer(client);
 		Players_FireSnapshotReady(client);
 		Players_FetchQueued(client);
 		return;
@@ -107,12 +117,14 @@ public void OnSnapshotResponse(HTTPResponse response, any value, const char[] er
 	{
 		Sync_OnAuthFailure(status);
 		LoadState_OnFetchFailed(client);
+		FetchRetry_OnFailed(client, full, why);
 		return;
 	}
 	// Also a 404 after SNAPSHOT_RETRIES: session.start never got applied.
 	if (status != 200 || !IsJsonResponse(response))
 	{
 		LoadState_OnFetchFailed(client);
+		FetchRetry_OnFailed(client, full, why);
 		return;
 	}
 	Slow_AnswerStart();
@@ -120,6 +132,7 @@ public void OnSnapshotResponse(HTTPResponse response, any value, const char[] er
 	if (data == null)
 	{
 		LoadState_OnFetchFailed(client);
+		FetchRetry_OnFailed(client, full, "an answer without JSON");
 		return;
 	}
 	Slow_AnswerRead();
@@ -134,6 +147,10 @@ public void OnSnapshotResponse(HTTPResponse response, any value, const char[] er
 		char key[48];
 		Players_EtagKey(steamid, key, sizeof(key));
 		Store_KvSet(key, "", etag);
+	}
+	if (full)
+	{
+		FetchRetry_OnAnswer(client);
 	}
 	LoadState_OnLive(client);
 	Players_ApplySnapshot(client, data, full);

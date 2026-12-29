@@ -15,6 +15,7 @@ import { CheckIcon, LockIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { SideWords } from "@/components/market/side-words";
+import { measureBottomBar } from "@/components/site/bottom-bar";
 import { statusLine } from "./table-view";
 import { UrgentNotices, urgentKey } from "./trade-notices";
 import type { Swap } from "./trade-safety";
@@ -129,8 +130,9 @@ export function TradeActions({
 	return (
 		<div
 			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4"
-			data-bottom-bar=""
+			data-bottom-bar="end"
 			data-team={you}
+			ref={measureBottomBar}
 		>
 			{notice && folded !== notice ? (
 				<div className="mb-2 rounded-xl bg-card shadow-lg">

@@ -31,6 +31,7 @@ export async function listOpenPayouts(
 		.lean<PayoutOrderLean[]>();
 	return rows.map((r) => ({
 		...payoutContent(r),
+		accepted: Boolean(r.payout?.acceptedAt),
 		active: Boolean(r.payout?.activeAt),
 		claimedAt: isoOrNull(r.payout?.claimedAt),
 		message: payoutMessage(String(r._id)),

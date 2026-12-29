@@ -545,7 +545,7 @@ Result:
 
 ### `admin.presence`
 
-Staff on the server (#1164): every 5 minutes (`ADMIN_PRESENCE_INTERVAL_SECONDS`) while players with admin flag `b` or `z` are in game, titan-admin lists them with their flags, team, idle state (idlesystem; null without it), the seconds of the window they were in game and `activeSeconds`, the part of it they were not idle with at least `ADMIN_PRESENCE_MIN_HUMANS` humans on (sampled every `ADMIN_PRESENCE_SAMPLE_SECONDS`), plus the humans on the server now. A listed player's `activeSeconds` count as active admin time when the API finds a staff grant (or staff site role) that covers this server; `active` is how many players that was. Feeds admin XP (`server_time`).
+Staff on the server (#1164): every 5 minutes (`ADMIN_PRESENCE_INTERVAL_SECONDS`) while players with admin flag `b`, `o` or `z` are in game, titan-admin lists them with their flags, team, idle state (idlesystem; null without it), the seconds of the window they were in game and `activeSeconds`, the part of it they were not idle with at least `ADMIN_PRESENCE_MIN_HUMANS` humans on (sampled every `ADMIN_PRESENCE_SAMPLE_SECONDS`), plus the humans on the server now. A listed player's `activeSeconds` count as active admin time when the API finds a staff grant (or staff site role) that covers this server; `active` is how many players that was. Feeds admin XP (`server_time`).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|

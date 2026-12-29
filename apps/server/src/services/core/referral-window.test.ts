@@ -24,6 +24,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { updateLive } from "../servers/live-state/store";
 import { referralInvite } from "./referral-invite";
 import { referralRules } from "./referral-window";
 import { claimReferral } from "./referrals";
@@ -136,6 +137,36 @@ describe("the page behind an invite link", () => {
 		expect(await referralInvite(friend.steamId)).toMatchObject({
 			code: friend.steamId,
 			rules: { rewardGems: 5000 },
+			server: null,
+		});
+	});
+
+	test("shows the server of a public profile, never of a private one", async () => {
+		const server = await GameServerModel.create({
+			address: "203.0.113.91:27015",
+			enabled: true,
+		});
+		await updateLive(server._id, (live) => {
+			live.plugin.at = new Date();
+			return live;
+		});
+		const open = await player();
+		const hidden = await player({ settings: { privateProfile: true } });
+		await GamePresenceModel.create(
+			[open, hidden].map(({ steamId }) => ({
+				installId: "test",
+				lastSeenAt: new Date(),
+				serverId: server._id,
+				sessionId: `test:${steamId}`,
+				startedAt: new Date(),
+				steamId,
+			}))
+		);
+		expect((await referralInvite(open.steamId)).server?.id).toBe(
+			String(server._id)
+		);
+		expect(await referralInvite(hidden.steamId)).toMatchObject({
+			code: hidden.steamId,
 			server: null,
 		});
 	});

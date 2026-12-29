@@ -11,6 +11,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useRef, useState } from "react";
 
 import { OwnedCount } from "@/components/commerce/owned-count";
@@ -105,14 +106,14 @@ function Terms({
 }
 
 /** The goods in the order: picture, quantity, name, quality and type. */
-function OrderLines({ offer }: { offer: SupplyOffer }) {
+export function OrderLines({ offer }: { offer: Pick<SupplyOffer, "items"> }) {
 	return (
 		<ul className="space-y-1.5">
 			{offer.items.map((line) => (
 				<li className="flex items-center gap-3" key={line.id}>
 					<ItemTile className="bg-tint" item={line} size={48} />
 					<span className="min-w-0">
-						<span className="block truncate font-medium text-sm">
+						<span className={cn(NAME_WRAP, "block font-medium text-sm")}>
 							{line.quantity} × <ColouredText text={line.name} />
 						</span>
 						<span className="block text-muted-foreground text-xs">

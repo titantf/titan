@@ -1,17 +1,24 @@
 // Presence rules of a player event (ARCHITECTURE.md §5.4): the acting player's
 // session must cover `occurredAt` (provisional ends are extended by late
-// events), and every player a payload names must have had a session on the
-// same server then. Rejected when it can never hold, retried while the
-// session may still be on its way.
+// events, and a fresh event opens a swept session again), and every player a
+// payload names must have had a session on the same server then. Rejected when
+// it can never hold, retried while the session may still be on its way.
 import { GamePresenceModel } from "@hype/db";
 import { LIMITS } from "@hype/game-contract";
 
 import { GameRejection, GameRetry } from "./errors";
-import { END_GRACE_MS, extendPresence, START_SLACK_MS } from "./presence";
+import {
+	END_GRACE_MS,
+	extendPresence,
+	reopenPresence,
+	START_SLACK_MS,
+} from "./presence";
 import type { GameServerCtx, InstallCtx, ObjectId } from "./types";
 
 /** An event this much older than its arrival is a replay (outage backlog). */
 const REPLAY_AFTER_MS = 30_000;
+/** An event at most this old shows that the player is on the server now. */
+const PLAYING_NOW_MS = 120_000;
 
 const notPresent = (message: string) =>
 	new GameRejection("NOT_PRESENT", message);
@@ -34,9 +41,33 @@ const laterSessionExists = (
 	});
 
 /**
+ * An event past the provisional end of `p`. A fresh one opens a swept session
+ * again (true): the player is still there, and a closed session gets no revs
+ * (bans, mutes, purchases, settings from the website) until the player leaves.
+ */
+async function reopenOrExtend(
+	p: { _id: ObjectId; endedBy?: string | null; startedAt: Date },
+	steamId: string,
+	occurredAt: Date,
+	now: Date
+): Promise<boolean> {
+	if (
+		p.endedBy === "sweep" &&
+		now.getTime() - occurredAt.getTime() <= PLAYING_NOW_MS &&
+		!(await laterSessionExists(p, steamId, now, { sameStart: true })) &&
+		(await reopenPresence(p._id, now))
+	) {
+		return true;
+	}
+	await extendPresence(p._id, occurredAt, now);
+	return false;
+}
+
+/**
  * Validate the acting player's session for an event (not `session.start`).
  * Throws `GameRejection`/`GameRetry NOT_PRESENT`; extends provisional
- * sessions (best effort, outside the event transaction).
+ * sessions, or opens a swept one again when the event is fresh (best effort,
+ * outside the event transaction). Returns whether it opened the session again.
  */
 export async function checkPresence(
 	install: InstallCtx,
@@ -44,7 +75,7 @@ export async function checkPresence(
 	sessionId: string | null,
 	occurredAt: Date,
 	now: Date
-): Promise<void> {
+): Promise<boolean> {
 	const fresh =
 		now.getTime() - occurredAt.getTime() < LIMITS.notPresentRetrySeconds * 1000;
 	if (!sessionId) {
@@ -68,30 +99,30 @@ export async function checkPresence(
 		throw notPresent("Event predates its session");
 	}
 	if (!p.endedAt) {
-		return;
+		return false;
 	}
 	if (p.endedBy === "event") {
 		if (t > p.endedAt.getTime() + END_GRACE_MS) {
 			throw notPresent("Session already ended");
 		}
-		return;
+		return false;
 	}
 	// Superseded by a session elsewhere: the old server's final flush may be
 	// stamped a little after the new start (clock skew), same grace as `event`.
 	if (p.endedBy === "superseded" && t <= p.endedAt.getTime() + END_GRACE_MS) {
-		return;
+		return false;
 	}
 	// Provisional end (sweep / superseded). An event inside the known window is
 	// valid even when it arrives after the player's next session started (the
 	// old server was still draining its outbox when the player moved).
 	if (t <= p.endedAt.getTime()) {
-		return;
+		return false;
 	}
 	// Past the provisional end: a later session elsewhere wins.
 	if (await laterSessionExists(p, steamId, occurredAt, { sameStart: true })) {
 		throw notPresent("Player started another session before this event");
 	}
-	await extendPresence(p._id, occurredAt, now);
+	return await reopenOrExtend(p, steamId, occurredAt, now);
 }
 
 /**

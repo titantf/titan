@@ -60,7 +60,7 @@ function YourLevel({ status }: { status: RebirthStatus }) {
 	);
 }
 
-/** How far the next rebirth is, or what one confirm does now. */
+/** How far the next rebirth is, or the most the XP pays for now. */
 function NextRebirth({
 	onOpen,
 	status,
@@ -75,14 +75,14 @@ function NextRebirth({
 			<div className="space-y-3 rounded-xl bg-tint-strong p-4">
 				<p className="text-sm">
 					{steps === 1 ? (
-						<>You can rebirth.</>
+						<>You can rebirth. You become </>
 					) : (
 						<>
 							Your XP pays for{" "}
-							<span className="font-semibold">{steps} rebirths</span> at once.
+							<span className="font-semibold">{steps} rebirths</span>, and you
+							choose how many. All of them make you{" "}
 						</>
-					)}{" "}
-					You become{" "}
+					)}
 					<RebirthMark className="mx-0.5" count={plan.to} size="md" /> at level{" "}
 					<span className="font-semibold">
 						<LevelNum value={plan.levelAfter} />
@@ -133,6 +133,12 @@ export function RebirthView({ initial }: { initial: RebirthStatus }) {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const [open, setOpen] = useState(false);
+	// The player as the window opened with, and the number they picked. A second
+	// tap while it closes then asks for the same rebirths, not for more.
+	const [asked, setAsked] = useState<{
+		status: RebirthStatus;
+		times: number;
+	} | null>(null);
 	const { data: status } = useQuery({
 		initialData: initial,
 		queryFn: () => api.get<RebirthStatus>(REBIRTH_PATH),
@@ -162,7 +168,10 @@ export function RebirthView({ initial }: { initial: RebirthStatus }) {
 			});
 		},
 	});
-	const { plan } = status;
+	const openWindow = () => {
+		setAsked({ status, times: 1 });
+		setOpen(true);
+	};
 	return (
 		<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
 			<div className="space-y-4">
@@ -171,7 +180,7 @@ export function RebirthView({ initial }: { initial: RebirthStatus }) {
 					className="space-y-5 rounded-2xl bg-card p-4 sm:p-5"
 				>
 					<YourLevel status={status} />
-					<NextRebirth onOpen={() => setOpen(true)} status={status} />
+					<NextRebirth onOpen={openWindow} status={status} />
 				</section>
 				<RebirthRules next={status.next.number} />
 				<RebirthPerksPanel count={status.count} />
@@ -189,18 +198,23 @@ export function RebirthView({ initial }: { initial: RebirthStatus }) {
 					</Link>
 				</p>
 			</div>
-			{plan ? (
+			{asked ? (
 				<RebirthConfirm
-					onConfirm={() => confirm.mutate({ from: status.count })}
+					onConfirm={() => {
+						if (open && !confirm.isPending) {
+							confirm.mutate({ count: asked.times, from: asked.status.count });
+						}
+					}}
 					onOpenChange={(next) => {
 						if (!confirm.isPending) {
 							setOpen(next);
 						}
 					}}
+					onTimes={(times) => setAsked({ ...asked, times })}
 					open={open}
 					pending={confirm.isPending}
-					plan={plan}
-					status={status}
+					status={asked.status}
+					times={asked.times}
 				/>
 			) : null}
 		</div>

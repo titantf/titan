@@ -1935,6 +1935,81 @@ Result:
 }
 ```
 
+### `mvm.wave.cash`
+
+Money picked up after a won MvM wave, until its credits are final (#4723): added to the saved `NovusWave` rows of that wave and try. The last robots drop theirs as the wave ends, when `mvm.wave` is on its way. A player without such a row is left out, so nobody has to be present.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | no | – | server | 1 | 10/min per server | 30 d, payload 24 h | titan-mvm |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "players": {
+      "minItems": 1,
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cash": {
+            "type": "number"
+          },
+          "steamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "steamId"
+        ]
+      }
+    },
+    "sessionKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{8,64}$"
+    },
+    "startTick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "wave": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300
+    }
+  },
+  "required": [
+    "players",
+    "sessionKey",
+    "startTick",
+    "wave"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "rows": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "rows"
+  ]
+}
+```
+
 ### `plus.lostTrails.copy`
 
 Copy the six particle lost trails of another player present on the same server (legacy menu `Copy`). Without Titan+ the points with an unusual taunt effect are left as they are; `PLUS_REQUIRED` when that is all six.

@@ -43,6 +43,7 @@
 #include <titan/common/tf2>
 #include <titan/common/particle>
 #include <titan/common/number>
+#include <titan/common/format>
 #include <titan/common/plural>
 #include <titan/common/chat>
 #include <titan/common/utc>
@@ -64,6 +65,8 @@
 
 #include "titan-supply/rate_pure.sp"
 #include "titan-supply/containers_pure.sp"
+#include "titan-supply/outline_pure.sp"
+#include "titan-supply/unstick_pure.sp"
 #include "titan-supply/globals.sp"
 #include "titan-supply/util.sp"
 #include "titan-supply/outline.sp"

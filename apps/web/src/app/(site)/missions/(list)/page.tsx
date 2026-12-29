@@ -3,22 +3,22 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import { docsUrl } from "@/components/core/docs-link";
-import { prettyMap } from "@/components/servers/rotation-model";
 import { PageHeader } from "@/components/site/page-header";
 import { RememberedList } from "@/components/site/remembered-list";
 import { SignInLink } from "@/components/site/sign-in-link";
 import { CHESTS_ABOUT } from "@/components/stats/mission-book/book-text";
 import { loadMissions } from "@/components/stats/mission-list/load-missions";
 import { MissionsBrowser } from "@/components/stats/mission-list/missions-browser";
+import {
+	MISSIONS_TITLE,
+	missionsSeo,
+} from "@/components/stats/mission-list/missions-seo";
 import { MissionPages } from "@/components/stats/mission-pages";
-import { MISSIONS_PATH, missionMapHref } from "@/components/stats/mission-path";
+import { MISSIONS_PATH } from "@/components/stats/mission-path";
 import { MissionServers } from "@/components/stats/mission-servers";
 import { collectionHref } from "@/config/collection-views";
 import { type PageSearchParams, paramOf } from "@/lib/search-query";
-import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
-
-const TITLE = "MvM missions";
 
 interface Props {
 	searchParams: Promise<PageSearchParams>;
@@ -28,19 +28,7 @@ export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
 	const map = paramOf(await searchParams, "map").trim();
-	if (map) {
-		return pageMetadata({
-			description: `The Mann vs. Machine missions of ${prettyMap(map)} on Titan's Team Fortress 2 servers, with their best times.`,
-			path: missionMapHref(map),
-			title: `${prettyMap(map)}: ${TITLE}`,
-		});
-	}
-	return pageMetadata({
-		description:
-			"Every MvM mission played on Titan with its fastest team, and your own stars, times and chests on each.",
-		path: MISSIONS_PATH,
-		title: TITLE,
-	});
+	return missionsSeo(map ? await loadMissions({ map }, null) : null);
 }
 
 /** What the page is, and what the viewer gets from it. */
@@ -91,7 +79,7 @@ export default async function MissionsPage({ searchParams }: Props) {
 					) : null
 				}
 				description={<About signedIn={steamId !== null} />}
-				title={TITLE}
+				title={MISSIONS_TITLE}
 			/>
 			<MissionPages shown="missions" />
 			<div className="space-y-8">

@@ -138,7 +138,8 @@ function useCacheOwner(queryClient: QueryClient) {
 
 /**
  * Register the push token on every start / sign-in, whenever it rotates, and
- * as soon as permission is granted (returning from the Settings app).
+ * as soon as permission is granted (returning from the Settings app). A try
+ * that failed is made again on return to the app.
  */
 function usePushRegistration(userId: string | null, queryClient: QueryClient) {
 	useEffect(() => {
@@ -147,7 +148,9 @@ function usePushRegistration(userId: string | null, queryClient: QueryClient) {
 		}
 		const refreshDevices = () =>
 			queryClient.invalidateQueries({ queryKey: keys.pushTokens() });
-		syncPushRegistration().catch(() => undefined);
+		syncPushRegistration()
+			.then((result) => (result ? refreshDevices() : undefined))
+			.catch(() => undefined);
 		const tokenSub = Notifications.addPushTokenListener((deviceToken) => {
 			syncPushRegistration({ deviceToken }).catch(() => undefined);
 		});

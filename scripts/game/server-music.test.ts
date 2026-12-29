@@ -50,7 +50,9 @@ describe("Server Music (#218)", () => {
 		const listener = "g_Settings[i].music";
 		expect(body(spawn, "static bool SpawnMusic_Track(")).toContain(own);
 		expect(body(upgrade, "static bool UpgradeMusic_Track(")).toContain(own);
-		expect(body(rem, "static bool Rem_Play(")).toContain(listener);
+		expect(body(rem, "static bool Rem_Wants(")).toContain(
+			"g_Settings[client].music"
+		);
 		const round = read("titan-effects/roundmusic.sp");
 		const start = read("titan-effects/roundstart.sp");
 		expect(body(round, "static bool RoundMusic_MayPlay(")).toContain(

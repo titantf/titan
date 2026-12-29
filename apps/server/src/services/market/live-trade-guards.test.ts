@@ -142,22 +142,25 @@ describe("an item its owner changes on the table", () => {
 	});
 });
 
+/** BLU's item with these fields for RED's credits, and RED confirmed. */
+async function atReview(copy: Record<string, unknown>, type = "Hat") {
+	const red = await onlineUser("red", 1000);
+	const blu = await onlineUser("blu");
+	const def = await makeItem(0, { type });
+	const row = await giveItem(blu, def._id, copy);
+	const id = await openTable(red, blu);
+	await press(blu, id, { itemId: String(row._id), type: "add_item" });
+	await press(red, id, { amount: 300, type: "set_credits" });
+	await toReview(red, blu, id);
+	await press(red, id, "confirm");
+	const change = (update: Record<string, unknown>) =>
+		InventoryItemModel.updateOne({ _id: row._id }, update);
+	return { blu, change, def, id, red, row };
+}
+
 describe("a pet on the table", () => {
-	/** BLU's pet for RED's credits, and RED confirmed. */
-	async function petAtReview() {
-		const red = await onlineUser("red", 1000);
-		const blu = await onlineUser("blu");
-		const def = await makeItem(0, { type: PET_ITEM_TYPE });
-		const row = await giveItem(blu, def._id, { pet: testPet({ food: 42 }) });
-		const id = await openTable(red, blu);
-		await press(blu, id, { itemId: String(row._id), type: "add_item" });
-		await press(red, id, { amount: 300, type: "set_credits" });
-		await toReview(red, blu, id);
-		await press(red, id, "confirm");
-		const change = (update: Record<string, unknown>) =>
-			InventoryItemModel.updateOne({ _id: row._id }, update);
-		return { blu, change, def, id, red, row };
-	}
+	const petAtReview = () =>
+		atReview({ pet: testPet({ food: 42 }) }, PET_ITEM_TYPE);
 
 	test("that its owner plays with meanwhile is still the pet they confirmed", async () => {
 		const { blu, change, def, id, red, row } = await petAtReview();
@@ -179,6 +182,51 @@ describe("a pet on the table", () => {
 				"pet.restsUntil": new Date(Date.now() + 4 * 86_400_000),
 			},
 		});
+		expect(await codeOf(press(blu, id, "confirm"))).toBe("LIVE_TRADE_REFUSED");
+		expect(await copiesOf(red, def._id)).toBe(0);
+		expect((await tableOf(id)).state.sides.red.ready).toBe(false);
+	});
+});
+
+describe("an item its owner plays with meanwhile (#4747)", () => {
+	const strange = { at: new Date(), kills: 0 };
+	const weapon = {
+		classType: 6,
+		defindex: 15,
+		durability: 900,
+		entityClass: "tf_weapon_minigun",
+		slot: 0,
+		source: "giant",
+		title: "Giant Heavy's Minigun",
+	};
+	const kills = { $inc: { "strange.kills": 40 } };
+	const wear = (durability: number) => ({
+		$set: { "weapon.durability": durability },
+	});
+
+	test("new kills and a little wear: Confirm holds and the trade goes through", async () => {
+		const { blu, change, def, id, red } = await atReview({ strange, weapon });
+		await change({ ...kills, ...wear(870) });
+		const seen = await readTable(id, red.userId);
+		expect(seen?.trade.sides.red.confirmed).toBe(true);
+		await change({ ...kills, ...wear(850) });
+		await press(blu, id, "confirm");
+		expect(await copiesOf(red, def._id)).toBe(1);
+	});
+
+	test("kills the other player saw and that moved away: both look again", async () => {
+		const { blu, change, def, id, red } = await atReview({ strange });
+		await change(kills);
+		await readTable(id, red.userId);
+		await change({ $set: { "strange.kills": 0 } });
+		expect(await codeOf(press(blu, id, "confirm"))).toBe("LIVE_TRADE_REFUSED");
+		expect(await copiesOf(red, def._id)).toBe(0);
+		expect((await tableOf(id)).state.sides.red.ready).toBe(false);
+	});
+
+	test("a weapon far more worn: both look again", async () => {
+		const { blu, change, def, id, red } = await atReview({ weapon });
+		await change(wear(750));
 		expect(await codeOf(press(blu, id, "confirm"))).toBe("LIVE_TRADE_REFUSED");
 		expect(await copiesOf(red, def._id)).toBe(0);
 		expect((await tableOf(id)).state.sides.red.ready).toBe(false);

@@ -27,11 +27,10 @@ import {
 	UserModel,
 } from "@hype/db";
 
-import { heldLegacyBadges } from "../flair/legacy";
+import { heldLegacyBadges, legacyRosterEntry } from "../flair/legacy";
 import { copyStyles } from "../inventory/style-view";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import { socialForbidden, socialNotFound } from "../social/errors";
-import { profileLinksOf } from "../social/profile-links";
 import { canViewProfile } from "../social/profiles";
 import type { Viewer } from "../social/viewer";
 import { cached, clearCache } from "../stats/cache";
@@ -93,22 +92,32 @@ async function shownLevels(
 	);
 }
 
+/** When the account was made, or null when that is not known. */
+async function createdAtOf(
+	userId: mongoose.Types.ObjectId
+): Promise<Date | null> {
+	const user = await UserModel.findById(userId, { createdAt: 1 }).lean<{
+		createdAt?: Date | null;
+	}>();
+	return user?.createdAt ? new Date(user.createdAt) : null;
+}
+
 async function readMedals(
 	steamId: string,
 	userId: mongoose.Types.ObjectId
 ): Promise<PlayerMedals> {
-	const user = await UserModel.findById(userId, { createdAt: 1 }).lean<{
-		createdAt?: Date | null;
-	}>();
-	const [progress, legacy, styleLevels, { links }] = await Promise.all([
+	// One read for the join date and the legacy medals (#4616).
+	const rosterEntry = legacyRosterEntry(steamId);
+	const [progress, legacy, styleLevels] = await Promise.all([
 		medalProgress({
-			createdAt: user?.createdAt ? new Date(user.createdAt) : null,
+			createdAt: createdAtOf(userId),
+			onlyShownCommits: true,
+			rosterEntry,
 			steamId,
 			userId: String(userId),
 		}),
-		heldLegacyBadges(steamId),
+		heldLegacyBadges(steamId, rosterEntry),
 		shownLevels(userId),
-		profileLinksOf(userId),
 	]);
 	return {
 		flair: {
@@ -117,7 +126,6 @@ async function readMedals(
 		},
 		progress: {
 			...progress,
-			commits: links.github ? progress.commits : 0,
 			donatedCents: donorTierCents(progress.donatedCents),
 			memberSince: dayOf(progress.memberSince),
 		},

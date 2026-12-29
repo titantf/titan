@@ -10,6 +10,7 @@
 export const SEARCH_QUERY_MAX = 64;
 const MAX_WORDS = 6;
 const SPACE_RE = /\s+/;
+const GAPS_RE = /\s+/gu;
 
 /** The distinct lower-case words of a query. */
 export function searchWords(q: string | null | undefined): string[] {
@@ -50,7 +51,8 @@ export interface TextPart {
 
 /**
  * `text` cut into plain and matching parts, for highlighting. Overlapping
- * words merge into one hit; the parts joined give back `text` unchanged.
+ * words and words with only a space between them merge into one hit; the
+ * parts joined give back `text` unchanged.
  */
 export function splitMatches(
 	text: string,
@@ -67,6 +69,12 @@ export function splitMatches(
 		while (word && at >= 0) {
 			marked.fill(true, at, at + word.length);
 			at = lower.indexOf(word, at + word.length);
+		}
+	}
+	for (const gap of text.matchAll(GAPS_RE)) {
+		const end = gap.index + gap[0].length;
+		if (marked[gap.index - 1] && marked[end]) {
+			marked.fill(true, gap.index, end);
 		}
 	}
 	const parts: TextPart[] = [];

@@ -30,7 +30,6 @@ import {
 	missionErrorText,
 	missionHref,
 	missionPayload,
-	saveDraft,
 	saveProblem,
 	useRefreshMissions,
 } from "./mission-account";
@@ -39,6 +38,7 @@ import {
 	type DraftRemote,
 	hasUnsavedChanges,
 } from "./mission-drafts";
+import { SAVED_TEXT, saveDraft } from "./mission-save";
 import { VISIBILITY_NAMES } from "./missions-dialog";
 import { SubmitReview } from "./submit-review";
 import { TOUCH_ROW } from "./touch";
@@ -58,14 +58,11 @@ interface SaveRequest {
 	visibility: Visibility;
 }
 
-function saveWords(remote: DraftRemote | undefined, mine: boolean) {
-	if (remote && mine) {
-		return { done: "Changes saved to your account.", label: "Save changes" };
+function saveLabel(remote: DraftRemote | undefined, mine: boolean): string {
+	if (!remote) {
+		return "Save";
 	}
-	if (remote) {
-		return { done: "Copy saved to your missions.", label: "Save a copy" };
-	}
-	return { done: "Saved to your missions.", label: "Save" };
+	return mine ? "Save changes" : "Save a copy";
 }
 
 async function copyLink(remote: DraftRemote) {
@@ -126,15 +123,18 @@ export function AccountBar({
 	const mine = Boolean(remote && me && remote.owner.id === me.user.id);
 	const [picked, setPicked] = useState<Visibility | null>(null);
 	const visibility = picked ?? (mine ? remote?.visibility : null) ?? "private";
-	const words = saveWords(remote, mine);
 	const save = useMutation({
 		mutationFn: (request: SaveRequest) =>
-			saveDraft(request.draft, request.viewerId, request.visibility),
+			saveDraft({
+				...request,
+				// As of 0: the draft still has changes to save.
+				onCopied: (copy) => onSaved(request.draft.id, copy, 0),
+			}),
 		onError: (error) => toast.error(missionErrorText(error)),
-		onSuccess: (saved, request) => {
-			onSaved(request.draft.id, saved, request.startedAt);
+		onSuccess: ({ as, detail }, request) => {
+			onSaved(request.draft.id, detail, request.startedAt);
 			setPicked(null);
-			toast.success(words.done);
+			toast.success(SAVED_TEXT[as]);
 			refresh();
 		},
 	});
@@ -185,7 +185,7 @@ export function AccountBar({
 							size="sm"
 						>
 							{save.isPending ? <Spinner /> : <SaveIcon aria-hidden />}
-							{words.label}
+							{saveLabel(remote, mine)}
 						</Button>
 					</>
 				) : (

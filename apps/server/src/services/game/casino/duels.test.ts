@@ -9,7 +9,11 @@ import {
 } from "bun:test";
 import { BlockModel, GameDuelModel, ProfileModel } from "@hype/db";
 import { hashSeed, roll } from "@hype/db/lib/fair";
-import type { DuelAcceptResult, DuelCreateResult } from "@hype/game-contract";
+import type {
+	DuelAcceptResult,
+	DuelCreateResult,
+	MapEndResult,
+} from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
@@ -176,6 +180,27 @@ describe("casino.duel", () => {
 		expect(draw.winnerSteamId).toBeNull();
 		expect(await credits(A)).toBe(99_000);
 		expect(await credits(B)).toBe(101_000);
+	});
+
+	test("a challenge from a deleted account is closed, the opponent can go on", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A, B, C]);
+		const challenge = (from: string) =>
+			run(sim, "casino.duel.create", from, {
+				choice: "heads",
+				game: "coinflip",
+				opponentSteamId: B,
+				stakeCents: 100,
+			});
+		const { duelId } = ok<DuelCreateResult>(await challenge(A));
+		await ProfileModel.deleteOne({ steamId: A });
+		const end = ok<MapEndResult>(
+			await run(sim, "casino.mapEnd", null, { map: "pl_upward" })
+		);
+		expect(end.duelsCancelled).toBe(0);
+		const duel = await GameDuelModel.findById(duelId).lean();
+		expect(duel?.status).toBe("cancelled");
+		ok<DuelCreateResult>(await challenge(C));
 	});
 
 	test("rules: self, absent opponent, busy, expiry, cancel refund", async () => {

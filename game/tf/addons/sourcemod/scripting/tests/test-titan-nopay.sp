@@ -45,6 +45,7 @@ void Test_CodeCounts()
 	AssertTrue("the inventory opened", TitanNoPay_CodeCounts("open_inventory"));
 	AssertTrue("being there at the New Year show", TitanNoPay_CodeCounts("newyear_show"));
 	AssertTrue("a job by its end", TitanNoPay_CodeCounts("finish_job_guild"));
+	AssertTrue("a bowling pin", TitanNoPay_CodeCounts("bowl_pin"));
 	static const char play[][] = { "kill", "kill_assist", "damage", "win_round", "play_round", "xp", "capture", "" };
 	for (int i = 0; i < sizeof(play); i++)
 	{

@@ -117,8 +117,33 @@ void Bridge_WatchNextRound(int client, const char[] fn, const char[] eventId)
 			}
 			s_cvNextRound[i].AddChangeHook(Bridge_OnNextRoundChanged);
 		}
+		Bridge_SettleNextRound(i); // two uses at the same moment: only the last one is watched
 		s_iNextRoundUser[i] = client;
 		strcopy(s_sNextRoundEvent[i], sizeof(s_sNextRoundEvent[]), eventId);
+		Results_Keep(client, eventId, fn);
+	}
+}
+
+/** The use for setting `i` is over: a restart gives nothing back any more. */
+static void Bridge_SettleNextRound(int i)
+{
+	if (s_iNextRoundUser[i] != 0)
+	{
+		s_iNextRoundUser[i] = 0;
+		Keep_Drop(s_sNextRoundEvent[i]);
+	}
+}
+
+/** The plugin is unloaded: the use stays in the file and is refunded, so its round must not come as well. */
+void Bridge_OnPluginEnd()
+{
+	for (int i = 0; i < sizeof(s_sNextRound); i++)
+	{
+		if (s_iNextRoundUser[i] != 0)
+		{
+			s_iNextRoundUser[i] = 0; // first, or the change hook takes the use out of the file
+			s_cvNextRound[i].RestoreDefault();
+		}
 	}
 }
 
@@ -129,7 +154,7 @@ public void Bridge_OnNextRoundChanged(ConVar setting, const char[] oldValue, con
 	{
 		if (s_cvNextRound[i] == setting && !Slender_NextRoundSet(StrEqual(s_sNextRound[i], NEXTROUND_SPECIAL), newValue))
 		{
-			s_iNextRoundUser[i] = 0;
+			Bridge_SettleNextRound(i);
 		}
 	}
 }
@@ -143,9 +168,13 @@ void Bridge_OnLeaving(int client, bool mapChange)
 		{
 			continue;
 		}
-		s_iNextRoundUser[i] = 0;
-		if (mapChange && Cons_IsHuman(client))
+		if (!mapChange || !Cons_IsHuman(client))
 		{
+			Bridge_SettleNextRound(i);
+		}
+		else
+		{
+			s_iNextRoundUser[i] = 0;
 			s_cvNextRound[i].RestoreDefault(); // else it would also work on the next Slender map
 			Results_Undelivered(client, s_sNextRoundEvent[i], s_sNextRound[i]);
 		}

@@ -25,6 +25,8 @@ export interface BulkPick {
 	itemId?: ObjectId;
 	/** The item of each of `ids`, to name a copy that is gone (Auto slot). */
 	itemIds?: ObjectId[];
+	/** The price of each of `ids` in cents (pets put up for sale). */
+	prices?: number[];
 	/** What an Auto slot must respect for every copy. */
 	rules?: AutoSlotRules;
 	series?: number;
@@ -88,6 +90,8 @@ export interface BulkGain {
 
 /** What one group did, saved in the group's own transaction. */
 export interface BulkStep {
+	/** Runs once the group is saved, for what must not be told before that. It must not throw. */
+	after?: () => Promise<void>;
 	/** The job's whole detail after this group (kinds that keep one). */
 	detail?: BulkDetail;
 	gains: BulkGain[];

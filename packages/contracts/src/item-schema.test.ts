@@ -90,6 +90,11 @@ describe("itemTypeExplanation", () => {
 		expect(entry("Bounty Head")).toContain("stays with you");
 	});
 
+	test("a head can be from a boss of any mode, not only from a robot (#4910)", () => {
+		expect(entry("Robot Head")).toContain("a robot or a boss");
+		expect(entry("Robot Head")).not.toContain("Mann vs. Machine");
+	});
+
 	test("unknown, empty and inherited keys have none", () => {
 		expect(itemTypeExplanation("Spaceship")).toBeNull();
 		expect(itemTypeExplanation("")).toBeNull();

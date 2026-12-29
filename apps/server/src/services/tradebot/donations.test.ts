@@ -215,7 +215,10 @@ describe("a gift", () => {
 		expect((await listDonations(String(user.userId))).total).toBe(0);
 	});
 
-	test("that Steam reverses no longer counts", async () => {
+	test.each([
+		["trade status", { offerState: 3, tradeStatus: 7 }],
+		["offer state", { offerState: 8, tradeStatus: 3 }],
+	])("that Steam reverses no longer counts (%s)", async (_label, state) => {
 		const user = await makeUser();
 		const input = offer(user.steamId);
 		await decideDonation(input);
@@ -227,7 +230,7 @@ describe("a gift", () => {
 				tradeOfferId: input.tradeOfferId,
 			})
 		);
-		const report = { tradeOfferId: input.tradeOfferId, tradeStatus: 7 };
+		const report = { ...state, tradeOfferId: input.tradeOfferId };
 		expect(await recordTradeVerification(report)).toEqual({ reversed: true });
 		await recordTradeVerification(report);
 		const mine = await listDonations(String(user.userId));
@@ -338,6 +341,34 @@ describe("a failed payment is never a gift", () => {
 			await decideDonation(offer(cancelled.steamId, items(5)), nextDay)
 		).toEqual({ action: "accept" });
 	});
+
+	test.each([
+		["cancelled", "ORDER_CANCELLED"],
+		["expired", "ORDER_EXPIRED"],
+		["failed", "ADMIN_FAILED"],
+	])(
+		"made while an order was open that is %s when the bot comes back days later",
+		async (status, reason) => {
+			const user = await makeUser();
+			const { order } = await createOrder(user.userId, refined(5), config);
+			const sentAt = new Date();
+			await KeyPaymentOrderModel.updateOne(
+				{ _id: order.id },
+				{ $set: { status }, $unset: { open: "" } }
+			);
+			const back = new Date(Date.now() + 2 * 86_400_000);
+			expect(
+				await decideDonation({ ...offer(user.steamId, items(5)), sentAt }, back)
+			).toEqual({ action: "decline", reason });
+			// Made long after the order ended: a gift.
+			expect(
+				await decideDonation(
+					{ ...offer(user.steamId, items(5)), sentAt: back },
+					back
+				)
+			).toEqual({ action: "accept" });
+		}
+	);
 
 	test("while a metal order from before the bot still waits", async () => {
 		const user = await makeUser();

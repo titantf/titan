@@ -244,14 +244,14 @@ const HOUSE_STEPS: ExplainerStep[] = [
 ];
 
 const HOUSE_FACTS = [
-	{ icon: HashIcon, text: "Bidders are numbers, not names" },
+	{ icon: HashIcon, text: "Only the winner is named, in the item's history" },
 	{ icon: Undo2Icon, text: "Called off: the held bid comes back" },
 ];
 
 const FACTS = [
 	{ icon: ZapIcon, text: "Buyout ends it at once" },
 	{ icon: Undo2Icon, text: "No bids: item returns, no fee" },
-	{ icon: HashIcon, text: "Bidders are numbers, not names" },
+	{ icon: HashIcon, text: "Only the winner is named, in the item's history" },
 	{ icon: BanIcon, text: "No bidding on your own", tone: "warning" as const },
 	{
 		icon: BanIcon,

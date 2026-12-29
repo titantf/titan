@@ -1,6 +1,6 @@
 // The ways to get an item that players find while they play: art pieces (#301),
-// pet eggs (#2001) and the pets that hatch from them (#1608). ./item-ways puts
-// them with the other ways.
+// pet eggs (#2001), the pets that hatch from them (#1608) and the items they
+// enchant (#298). ./item-ways puts them with the other ways.
 
 import {
 	ART_DROPS,
@@ -43,6 +43,21 @@ export function artWays(id: unknown): CatalogWay[] {
 			detail: `A random piece 1 time in ${ART_DROPS.mission} with the bonus XP`,
 			href: "/drops",
 		}),
+	];
+}
+
+/** A rarity that only exists because a player enchanted a copy up to it (#298). */
+export function enchantWays(doc: CatalogDoc): CatalogWay[] {
+	if (!doc.enchanted) {
+		return [];
+	}
+	return [
+		doc.retiredAt
+			? makeWay("craft", "Was made by enchanting", { state: "past" })
+			: makeWay("craft", "Enchanting", {
+					detail: "From a copy one rarity lower",
+					href: "/docs/economy/upgrades#enchanting",
+				}),
 	];
 }
 

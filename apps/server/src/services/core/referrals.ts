@@ -75,6 +75,23 @@ interface ClaimInput {
 	userId: string | ObjectId;
 }
 
+/** Refuses a claim when the referrer already named this player as theirs. */
+async function refuseReverse(
+	referredSteamId: string,
+	referrerSteamId: string,
+	session: mongoose.ClientSession | null = null
+) {
+	const reverse = await ReferralModel.exists({
+		referredSteamId: referrerSteamId,
+		referrerSteamId: referredSteamId,
+	}).session(session);
+	if (reverse) {
+		throw new ReferralError("You invited this player yourself", {
+			code: "SELF_REFERRAL",
+		});
+	}
+}
+
 /**
  * Record a referral: a Referral row in state "waiting" (unique per referred
  * user → one claim per account) and a notification to each side, in one
@@ -105,16 +122,7 @@ export async function claimReferral({
 			code: "SELF_REFERRAL",
 		});
 	}
-	if (
-		await ReferralModel.exists({
-			referredSteamId: referrer.steamId,
-			referrerSteamId: referred.steamId,
-		})
-	) {
-		throw new ReferralError("You invited this player yourself", {
-			code: "SELF_REFERRAL",
-		});
-	}
+	await refuseReverse(referred.steamId, referrer.steamId);
 	if (!(await mayClaimReferral(referred, now))) {
 		throw new ReferralError("Only a new player can say who invited them", {
 			code: "NOT_NEW_ACCOUNT",
@@ -137,6 +145,18 @@ export async function claimReferral({
 				],
 				{ session }
 			);
+			// Both directions between two accounts write one profile, so of two
+			// claims at the same moment the second retries and sees the first.
+			const shared =
+				referred.steamId < referrer.steamId
+					? referred.steamId
+					: referrer.steamId;
+			await ProfileModel.updateOne(
+				{ steamId: shared },
+				{ $currentDate: { updatedAt: true } },
+				{ session, timestamps: false }
+			);
+			await refuseReverse(referred.steamId, referrer.steamId, session);
 			const bar = `level ${REFERRAL_MIN_LEVEL} and ${REFERRAL_MIN_PLAY_SECONDS / 3600} hours of play on Titan servers`;
 			const reward = REFERRAL_REWARD_GEMS.toLocaleString("en-US");
 			await notify(

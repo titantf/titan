@@ -8,6 +8,7 @@ import {
 	type ClipboardEvent,
 	type ComponentProps,
 	type DragEvent,
+	useRef,
 	useState,
 } from "react";
 import { PictureUploadButton } from "@/components/core/picture-upload-button";
@@ -54,12 +55,23 @@ export function PictureField({
 	preview?: boolean;
 	value: string;
 }) {
-	const upload = usePictureUpload(({ url }) => onChange(url));
+	const box = useRef<HTMLDivElement>(null);
+	const upload = usePictureUpload(
+		({ url }) => onChange(url),
+		() => box.current?.closest("form")
+	);
 	const [over, setOver] = useState(false);
 	const shown = value.trim();
 
 	const take = (event: ClipboardEvent | DragEvent, data: DataTransfer) => {
-		const [file] = upload.enabled ? picturesOf(data) : [];
+		if (!upload.enabled) {
+			return;
+		}
+		// A dropped file of another kind goes along: its refusal says why.
+		const [file] =
+			event.type === "drop"
+				? [...picturesOf(data), ...data.files]
+				: picturesOf(data);
 		if (file) {
 			event.preventDefault();
 			upload.send(file);
@@ -73,7 +85,7 @@ export function PictureField({
 	};
 
 	return (
-		<div className={cn("min-w-0 space-y-2", className)}>
+		<div className={cn("min-w-0 space-y-2", className)} ref={box}>
 			<div className="flex items-center gap-2">
 				<Input
 					autoComplete="off"

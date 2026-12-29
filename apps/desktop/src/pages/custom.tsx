@@ -10,7 +10,9 @@ import { BackupBar } from "../components/custom-backup-bar";
 import {
 	InstallationRow,
 	MODIFIED_CELL,
+	MODIFIED_TEXT,
 	TYPE_CELL,
+	TYPE_TEXT,
 } from "../components/installation-row";
 import { LoadError } from "../components/load-error";
 import { PageBody, PageHeader, Stat } from "../components/page";
@@ -155,20 +157,22 @@ export function CustomPage() {
 				</div>
 				{custom.isPending ? <Skeleton className="h-64" /> : null}
 				{custom.isPending || unavailable ? null : (
-					<div className="overflow-hidden rounded-2xl bg-card">
+					<div className="@container overflow-hidden rounded-2xl bg-card">
 						<table className="w-full table-fixed text-sm">
 							<thead className="text-left font-semibold text-[11px] text-muted-foreground uppercase tracking-[0.08em]">
 								<tr>
-									<th className="w-14 pt-3.5 pb-1 pl-4 font-semibold">On</th>
+									<th className="w-[4.5rem] pt-3.5 pb-1 pl-4 font-semibold">
+										On
+									</th>
 									<th className="pt-3.5 pr-3 pb-1 font-semibold">Name</th>
 									<th className={cn(HEAD, "w-32", TYPE_CELL)}>
-										<span className="max-md:hidden">Type</span>
+										<span className={TYPE_TEXT}>Type</span>
 									</th>
 									<th className={cn(HEAD, "w-24 text-right", TYPE_CELL)}>
-										<span className="max-md:hidden">Size</span>
+										<span className={TYPE_TEXT}>Size</span>
 									</th>
 									<th className={cn(HEAD, "w-24 text-right", MODIFIED_CELL)}>
-										<span className="max-lg:hidden">Modified</span>
+										<span className={MODIFIED_TEXT}>Modified</span>
 									</th>
 									<th
 										className={cn(

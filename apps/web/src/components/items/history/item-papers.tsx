@@ -293,11 +293,12 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 					</div>
 				)}
 				<div className="min-w-0 flex-1 space-y-3">
-					<div>
+					{/* The number is as wide as its column lets it be, on one line. */}
+					<div className="@container">
 						<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wide">
 							Item history
 						</p>
-						<h1 className="font-display font-extrabold text-[clamp(2.25rem,10vw,5.25rem)] uppercase tabular-nums leading-[0.9]">
+						<h1 className="whitespace-nowrap font-display font-extrabold text-[clamp(1.75rem,13cqi,5.25rem)] uppercase tabular-nums leading-[0.9]">
 							{formatSerial(serial)}
 						</h1>
 					</div>

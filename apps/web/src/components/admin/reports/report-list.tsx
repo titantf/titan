@@ -146,10 +146,7 @@ function Row({ row }: { row: ReportRow }) {
 				</span>
 				<span className={`text-xs ${quiet}`}>
 					{ticketCategoryLabel(row.category)} ·{" "}
-					<StaffTime
-						className="inline-block align-top"
-						date={row.lastReplyAt ?? row.createdAt}
-					/>
+					<StaffTime date={row.lastReplyAt ?? row.createdAt} line />
 				</span>
 			</span>
 			<Person

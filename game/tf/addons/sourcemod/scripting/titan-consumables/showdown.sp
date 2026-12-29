@@ -122,7 +122,8 @@ int Showdown_Side(int client)
 bool Showdown_CanFight(int client)
 {
 	return Cons_IsHuman(client) && IsPlayerAlive(client) && GetClientTeam(client) >= view_as<int>(TFTeam_Red) && !PlayerBoss_IsOn(client)
-		&& !Colossus_Is(client); // up to 100,000 health is no fair fight
+		&& !Colossus_Is(client) // up to 100,000 health is no fair fight
+		&& !Player_IsTeleporting(client); // a Space Warp ends in a respawn, which loses the Showdown
 }
 
 /** A living, active player of the other team who may be asked now. */
@@ -149,6 +150,10 @@ bool Showdown_CheckUsable(int client)
 	else if (Colossus_Is(client))
 	{
 		Titan_PrintPlain(client, "\x07FF4040You cannot start a Showdown as a Royal Titan or a Mega Hulk. The item was not consumed.");
+	}
+	else if (Player_IsTeleporting(client))
+	{
+		Titan_PrintPlain(client, "\x07FF4040You cannot start a Showdown while you are phasing away. The item was not consumed.");
 	}
 	else if (!Showdown_CanFight(client))
 	{

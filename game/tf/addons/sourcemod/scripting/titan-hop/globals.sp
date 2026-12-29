@@ -28,6 +28,8 @@ enum struct HopServer
 	int bots;
 	int slots;
 	int free;
+	/** The last free slots, kept for Titan+ members and staff (#1479); 0 from an older API. */
+	int reserved;
 	bool full;
 	bool locked;
 	bool online;
@@ -83,8 +85,25 @@ bool Hop_IsJoinable(const HopServer server)
 	return server.online && !server.locked && !server.full && !server.here;
 }
 
+/** Titan+ (t), staff (a, b or root) or any website staff role: who titan-server/reserved.sp lets in on a kept slot. */
+bool Hop_HasPlusSlot(int client)
+{
+	if ((GetUserFlagBits(client) & (ADMFLAG_RESERVATION | ADMFLAG_GENERIC | ADMFLAG_CUSTOM6 | ADMFLAG_ROOT)) != 0)
+	{
+		return true;
+	}
+	char role[16];
+	return g_bApi && TitanAPI_GetString(client, "roles.siteRole", role, sizeof(role)) && !StrEqual(role, "user");
+}
+
+/** Joinable for this player: with only the kept slots left, the server refuses others once they have loaded (#4819). */
+bool Hop_IsJoinableFor(int client, const HopServer server)
+{
+	return Hop_IsJoinable(server) && (!Slots_OnlyPlus(server.free, server.reserved) || Hop_HasPlusSlot(client));
+}
+
 /**
- * "[HK] MvM x1000 · Teien · 3/10", plus "(you're here)", "(full)" or
+ * "[HK] MvM x1000 · Teien · 3/10", plus "(you're here)", "(full)", "(Titan+ only)" or
  * "(password)", for a menu row (titantf/titan#957). The tag is the website's
  * place or region code (Hop_RegionTag); the map loses its version tail
  * (Hop_ShortMap), the confirm panel keeps the full name.
@@ -109,6 +128,10 @@ void Hop_RowText(const HopServer server, char[] out, int maxlen)
 	else if (server.full)
 	{
 		StrCat(out, maxlen, " (full)");
+	}
+	else if (Slots_OnlyPlus(server.free, server.reserved))
+	{
+		StrCat(out, maxlen, " (Titan+ only)");
 	}
 	if (server.locked)
 	{

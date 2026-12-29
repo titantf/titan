@@ -2,7 +2,9 @@
  * Shows that a page change is on its way (#4584). It works on <html> and not in
  * React: Next.js reports a page change inside the transition that draws the
  * next page, and what React draws there shows only when that page is ready.
- * The styles are in components/site/nav-progress.css.
+ * The styles are in components/site/nav-progress.css. Until another page is
+ * there, <html> also has `data-leaving`: the 3D figures of the page that is left
+ * wait then (packages/tf-stage/src/leaving.ts).
  */
 
 /** Sent by src/instrumentation-client.ts. */
@@ -29,10 +31,14 @@ const GIVE_UP_MS = 30_000;
 const TAPPED = "a, button, [role='button'], [role='menuitem'], [role='tab']";
 const SKELETONS =
 	":is(main, [role='dialog']) :is([data-slot='skeleton'], [skullet-rect])";
-/** A download, such as a calendar file: the page stays. */
-const FILE = /\.[a-z\d]{2,4}$/i;
+/** A download, such as a calendar file or the launcher: the page stays. */
+const FILE = /\.(?:[a-z\d]{2,4}|appimage)$/i;
 /** Not steam://, which opens the game and leaves the page where it is. */
 const WEB = /^https?:$/;
+
+/** Whether another page takes the place of this one, not another filter. */
+const opensAnother = (url: string, from: string): boolean =>
+	new URL(url, from).pathname !== new URL(from).pathname;
 
 /** Whether the router's page change is one the player waits for. */
 export function isPageChange(
@@ -122,6 +128,7 @@ export function watchNavigation({
 		timers = [];
 		pending?.removeAttribute("data-nav-pending");
 		pending = null;
+		delete root.dataset.leaving;
 	};
 	const clear = () => {
 		settle();
@@ -135,7 +142,7 @@ export function watchNavigation({
 		announce(false);
 		later(clear, FADE_MS);
 	};
-	const start = () => {
+	const start = (isLeft: boolean) => {
 		settle();
 		id += 1;
 		if (root.dataset.navigating === "done") {
@@ -144,6 +151,9 @@ export function watchNavigation({
 			root.getBoundingClientRect();
 		}
 		root.dataset.navigating = "run";
+		if (isLeft) {
+			root.dataset.leaving = "";
+		}
 		if (performance.now() - tap.at < TAP_MS) {
 			pending = tap.on;
 			pending?.setAttribute("data-nav-pending", "");
@@ -169,7 +179,7 @@ export function watchNavigation({
 			// Back and Forward have changed the address already.
 			const from = detail.type === "traverse" ? place : window.location.href;
 			if (isPageChange(detail, from, performance.now() - tap.at)) {
-				started(start());
+				started(start(opensAnother(detail.url, from)));
 			}
 		},
 		{ signal }
@@ -181,7 +191,7 @@ export function watchNavigation({
 		(event) => {
 			const leaving = event as unknown as LeavingEvent;
 			if (leavesPage(leaving)) {
-				const mine = start();
+				const mine = start(true);
 				leaving.signal?.addEventListener("abort", () => {
 					if (mine === id) {
 						finish();
@@ -207,6 +217,7 @@ export function watchNavigation({
 			if (arrivedId !== id || root.dataset.navigating !== "run") {
 				return;
 			}
+			delete root.dataset.leaving;
 			const since = performance.now();
 			const look = () => {
 				if (showsSkeleton() && performance.now() - since < SKELETON_MS) {

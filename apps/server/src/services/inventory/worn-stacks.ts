@@ -5,9 +5,10 @@
 // of its own is a row of its own (./own-rows.ts), and marked the same way.
 import { InventoryItemModel, LoadoutSlotModel, type mongoose } from "@hype/db";
 
+import { wornCandidates } from "./marked-copies";
 import { rowKeyOf } from "./own-rows";
 import { stackKey } from "./unusual-stacks";
-import { CHANGED_COPY, type WornCandidate, wornCopyOf } from "./worn-copy";
+import { type WornCandidate, wornCopyOf } from "./worn-copy";
 import { NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -76,17 +77,15 @@ export async function wornStacks(
 		return [];
 	}
 	const picked = slots.flatMap((s) => (s.inventoryId ? [s.inventoryId] : []));
-	const copies = await InventoryItemModel.find(
+	const copies = await wornCandidates<HeldCopy>(
 		{
-			$or: [...CHANGED_COPY, { _id: { $in: picked } }],
 			itemId: { $in: slots.flatMap((s) => (s.itemId ? [s.itemId] : [])) },
 			userId,
 			...NOT_WRAPPED,
 		},
+		picked,
 		COPY_FIELDS
-	)
-		.sort({ _id: 1 })
-		.lean<HeldCopy[]>();
+	);
 	const copiesOf = Map.groupBy(copies, (copy) => String(copy.itemId));
 	return await Promise.all(
 		slots.map(async ({ inventoryId, itemId, slot }) => {

@@ -49,13 +49,15 @@ export async function trophyShelf(
 		itemId: await bountyHeadItemId(),
 		userId: profile.userId,
 	};
-	const [rows, total] = await Promise.all([
-		InventoryItemModel.find(mine, { bountyHead: 1, serial: 1 })
-			.sort({ "bountyHead.claimedAt": -1 })
-			.limit(TROPHY_SHELF_LIMIT)
-			.lean<HeadCopy[]>(),
-		InventoryItemModel.countDocuments(mine),
-	]);
+	const rows = await InventoryItemModel.find(mine, { bountyHead: 1, serial: 1 })
+		.sort({ "bountyHead.claimedAt": -1 })
+		.limit(TROPHY_SHELF_LIMIT)
+		.lean<HeadCopy[]>();
+	// Only a full shelf can leave heads out.
+	const total =
+		rows.length < TROPHY_SHELF_LIMIT
+			? rows.length
+			: await InventoryItemModel.countDocuments(mine);
 	const views = await bountyHeadViews(rows.map((row) => row.bountyHead));
 	return {
 		heads: rows.flatMap((row, i) => {

@@ -32,27 +32,32 @@ import { FARM_WORLD_KEY } from "./use-farm";
 
 const PATH = "/arcade/farm/world";
 
+/** On a phone the crops get a line of their own: ten fit in it (#4837). */
 function FarmRow({ farm }: { farm: FarmWorldEntry }) {
 	const { crops, player } = farm;
 	return (
-		<li className="flex items-center gap-3 px-3 py-2.5">
+		<li className="flex items-center gap-x-3 gap-y-2 px-3 py-2.5 max-md:flex-wrap">
 			<div className="min-w-0 flex-1 space-y-1">
 				<PlayerCell player={player} />
-				<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
-					<span className="tabular-nums">{farmFacts(farm)}</span>
-					{crops.length > 0 ? (
-						<span aria-hidden="true" className="flex flex-wrap gap-1">
-							{crops.map((crop) => (
-								<FruitArt
-									className="size-5 object-contain"
-									id={crop.id}
-									key={crop.bed}
-								/>
-							))}
-						</span>
-					) : null}
+				<p className="text-muted-foreground text-xs tabular-nums">
+					{farmFacts(farm)}
 				</p>
 			</div>
+			{crops.length > 0 ? (
+				<div
+					aria-hidden="true"
+					className="flex flex-wrap gap-1 max-md:order-last max-md:w-full"
+				>
+					{crops.map((crop) => (
+						<span
+							className="flex rounded-md bg-foreground/10 p-0.5"
+							key={crop.bed}
+						>
+							<FruitArt className="size-5 object-contain" id={crop.id} />
+						</span>
+					))}
+				</div>
+			) : null}
 			<Link
 				aria-label={`Visit ${player.name}'s farm`}
 				className={buttonVariants({

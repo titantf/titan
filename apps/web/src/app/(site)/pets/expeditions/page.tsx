@@ -1,7 +1,9 @@
+import { EXPEDITION_MAX_PETS } from "@hype/contracts/pets/expeditions";
 import type { ExpeditionsResponse } from "@hype/contracts/pets/expeditions-api";
 import type { Metadata } from "next";
 
 import { ExpeditionsView } from "@/components/pets/expeditions/expeditions-view";
+import { tripHref } from "@/components/pets/mine/mine-list";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGet } from "@/lib/api";
@@ -22,14 +24,17 @@ export const metadata: Metadata = {
 
 const PET_ID = /^[0-9a-f]{24}$/i;
 
-/** Pet expeditions (#3612). `?pet=<id>` starts with that pet picked. */
+/** Pet expeditions (#3612). `?pet=<id>`, up to three times, picks them. */
 export default async function PetExpeditionsPage({
 	searchParams,
 }: {
 	searchParams: Promise<{ pet?: string | string[] }>;
 }) {
 	const [{ pet }, me] = await Promise.all([searchParams, getMe()]);
-	const petId = typeof pet === "string" && PET_ID.test(pet) ? pet : null;
+	const petIds = [pet ?? []]
+		.flat()
+		.filter((id) => PET_ID.test(id))
+		.slice(0, EXPEDITION_MAX_PETS);
 	const header = (
 		<PageHeader description={DESCRIPTION} title="Pet expeditions" />
 	);
@@ -39,7 +44,7 @@ export default async function PetExpeditionsPage({
 				{header}
 				<SignInRequired
 					callbackURL={
-						petId ? `/pets/expeditions?pet=${petId}` : "/pets/expeditions"
+						petIds.length > 0 ? tripHref(petIds) : "/pets/expeditions"
 					}
 					description="Sign in to send your pets out."
 				/>
@@ -53,7 +58,11 @@ export default async function PetExpeditionsPage({
 	return (
 		<PageContainer>
 			{header}
-			<ExpeditionsView initial={initial} key={petId ?? "pick"} petId={petId} />
+			<ExpeditionsView
+				initial={initial}
+				key={petIds.join() || "pick"}
+				petIds={petIds}
+			/>
 		</PageContainer>
 	);
 }

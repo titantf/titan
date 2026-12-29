@@ -303,7 +303,19 @@ test("Installations shows its name, its author and the update", async ({
 	await open(page, "custom", [...CALM, "gamebanana-update"]);
 	const row = page.getByRole("row").filter({ hasText: SMILEY });
 	await expect(row).toContainText("by therealdeal594, from GameBanana");
-	await shot(page, "installations");
+	// Its name is whole in the smallest window too, beside its three buttons.
+	for (const [width, height] of [
+		[1280, 800],
+		[1024, 768],
+		[900, 600],
+	] as const) {
+		await page.setViewportSize({ height, width });
+		const cut = await row
+			.getByText(SMILEY, { exact: true })
+			.evaluate((el) => el.scrollWidth > el.clientWidth);
+		expect(cut, `the name at ${width}`).toBe(false);
+		await shot(page, `installations-${width}`);
+	}
 	await row.getByRole("button", { name: `Update ${SMILEY}` }).click();
 	await expect(page.getByText(`${SMILEY} is installed.`)).toBeVisible({
 		timeout: 15_000,

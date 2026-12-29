@@ -34,12 +34,8 @@ export async function generateMetadata({
 }
 
 /** Every species once, the newest on top (#3608). */
-export default async function PetdexPage({ searchParams }: Props) {
-	const [params, cards, me] = await Promise.all([
-		searchParams,
-		loadDexCards(),
-		getMe(),
-	]);
+export default async function PetdexPage() {
+	const [cards, me] = await Promise.all([loadDexCards(), getMe()]);
 	// A failure leaves it to the client, which offers to try again.
 	const book = me
 		? await apiGet<PetBookResponse>("/api/pets/book/me").catch(() => undefined)
@@ -48,12 +44,7 @@ export default async function PetdexPage({ searchParams }: Props) {
 		<PageContainer className="max-w-7xl">
 			<JsonLd data={breadcrumbList([{ name: "Petdex", path: PETDEX_PATH }])} />
 			<PageHeader description={PETDEX_ABOUT} title="Petdex" />
-			<Petdex
-				book={book}
-				cards={cards}
-				initialFilters={parseDexFilters(params)}
-				signedIn={Boolean(me)}
-			/>
+			<Petdex book={book} cards={cards} signedIn={Boolean(me)} />
 		</PageContainer>
 	);
 }

@@ -95,12 +95,15 @@ describe("the rules of the consumables", () => {
 		const listed = Object.values(CONSUMABLE_MODE_RULES).flat();
 		expect(new Set(listed).size).toBe(listed.length);
 		const without = CONSUMABLE_FUNCTIONS.filter((fn) => !ruleOf(fn));
-		// The cash packs, the Tour Ticket, the spells and the Fireworks Show need no
-		// running round (Slots_IgnoresRound).
+		// The cash packs, the Tour Ticket, the spells, the Fireworks Show and the
+		// items that only give something to the account need no running round
+		// (Slots_IgnoresRound).
+		const account = named(body("results", "bool Results_IsServerSide("));
 		const free = (fn: string) =>
 			fn.startsWith("Item_MvM") ||
 			fn.startsWith("Item_Spell") ||
-			fn === "Item_FireworksShow";
+			fn === "Item_FireworksShow" ||
+			account.includes(fn);
 		expect(without.filter((fn) => !free(fn))).toEqual([]);
 		const ignores = body("slots_rules", "bool Slots_IgnoresRound(");
 		for (const part of [
@@ -108,6 +111,7 @@ describe("the rules of the consumables", () => {
 			"TOURTICKET_FUNCTION",
 			"TitanSpell_Index(fn)",
 			"FIREWORKS_FUNCTION",
+			"Results_IsServerSide(fn)",
 		]) {
 			expect(ignores).toContain(part);
 		}
@@ -166,7 +170,7 @@ describe("the rules of the consumables", () => {
 			"ghost || proxy || escaped || inRound ? SlenderStop_Size : SlenderStop_None"
 		);
 		expect(text("Item_InflatableHead")).toBe(
-			`${base} Only usable while a round runs, in MvM during a wave. In Slender Fortress only while you wait for the next round, not as a ghost.`
+			`${base} Only usable while a round runs, in MvM during a wave. In Slender Fortress only while you wait for the next round, not as a ghost. Not usable in Prop Hunt or Jailbreak.`
 		);
 	});
 });
@@ -174,19 +178,21 @@ describe("the rules of the consumables", () => {
 describe("the text of a consumable", () => {
 	test("names the modes its description leaves out", () => {
 		expect(text("Item_ThanosSnap", "The Snap.")).toBe(
-			`${base} Not usable in MvM or Slender Fortress.`
+			`${base} Not usable in MvM, boss modes, Prop Hunt, Deathrun, Slender Fortress, Bowling or Jailbreak.`
 		);
 		expect(
 			text(
 				"Item_MapBallot",
 				"Not usable in MvM, Attack on Teufort or Dodgeball."
 			)
-		).toBe(`${base} Not usable in Slender Fortress.`);
+		).toBe(
+			`${base} Not usable in boss modes, Prop Hunt, Deathrun, Slender Fortress or Jailbreak.`
+		);
 		expect(text("Item_Nuke", "This was made to cause destruction.")).toBe(
-			`${base} In MvM only usable during a wave. Not usable in Slender Fortress.`
+			`${base} In MvM only usable during a wave. Not usable in boss modes, Prop Hunt, Deathrun, Slender Fortress, Bowling or Jailbreak.`
 		);
 		expect(text("Item_GrandFinale", "Refused between MvM waves.")).toBe(
-			`${base} Not usable in Slender Fortress.`
+			`${base} Not usable in boss modes, Dodgeball, Prop Hunt, Deathrun, Slender Fortress or Jailbreak.`
 		);
 		expect(text("Item_AbyssBreak")).toBe(
 			`${base} Only usable in MvM, during a wave.`
@@ -195,9 +201,18 @@ describe("the text of a consumable", () => {
 
 	test("says nothing twice", () => {
 		expect(
-			text("Item_MoonBoots", "Refused in MvM, boss modes and Slender.")
+			text(
+				"Item_MoonBoots",
+				"Refused in MvM, boss modes, Dodgeball, Prop Hunt, Deathrun, Slender and Jailbreak."
+			)
 		).toBe(base);
-		expect(text("Item_FireworksShow")).toBe(base);
+		expect(
+			text("Item_MoonBoots", "Refused in MvM, boss modes and Slender.")
+		).toBe(
+			`${base} Not usable in Dodgeball, Prop Hunt, Deathrun or Jailbreak.`
+		);
+		expect(text("Item_FireworksShow")).toBe(`${base} Not usable in Jailbreak.`);
+		expect(text("Item_GoldenKey")).toBe(`${base} Not usable in Jailbreak.`);
 		expect(text("Item_MvMCashPack")).toBe(base);
 	});
 
@@ -208,6 +223,58 @@ describe("the text of a consumable", () => {
 			(CONSUMABLE_MODE_RULES.none as readonly string[]).includes(item.function)
 		);
 		expect(sold).toEqual([]);
+	});
+
+	test("the modes it names are the ones the plugin leaves out", () => {
+		const normal = body("gamemode", "bool Gamemode_IsNormalMode(");
+		for (const part of [
+			"Gamemode_IsVSH() || Gamemode_IsFF2() || Gamemode_IsSF2()",
+			'!Gamemode_TypeContains("Deathrun")',
+			'!Gamemode_TypeContains("Prop Hunt")',
+		]) {
+			expect(normal).toContain(part);
+		}
+	});
+
+	test("the items a single mode refuses are the ones of the plugin", () => {
+		const naming = (mode: string): string[] =>
+			CONSUMABLE_FUNCTIONS.filter((fn) => text(fn).includes(mode)).sort();
+		const listed = (file: string, signature: string) =>
+			new Set(named(body(file, signature)));
+		const pins = listed("bowling_pure", "static bool Bowling_Hurts(");
+		// The seven of a kind are asked by the start of their name there.
+		expect(naming("Bowling")).toEqual(
+			CONSUMABLE_FUNCTIONS.filter(
+				(fn) =>
+					pins.has(fn) ||
+					fn.startsWith("Item_LegendEgg") ||
+					fn.startsWith("Item_BeLegend")
+			).sort()
+		);
+		expect(naming("Super Zombie Fortress")).toEqual(
+			[...listed("respawn_pure", "bool Respawn_Is(")].sort()
+		);
+		expect(naming("Class Wars")).toHaveLength(10);
+		expect(body("playerboss", "bool PlayerBoss_CheckUsable(")).toContain(
+			"Gamemode_ChangesClassMidLife()"
+		);
+		expect(naming("WarioWare")).toEqual(["Item_ChangeClass"]);
+		expect(body("modeclass_pure", "bool ModeClass_Picks(")).toContain(
+			'"warioware"'
+		);
+		for (const fn of ["Item_LuckyRTD", "Item_PocketRTD"]) {
+			expect(text(fn)).toContain(
+				"Not usable in boss modes, Dodgeball, Prop Hunt, Deathrun or Jailbreak."
+			);
+		}
+		// Dodgeball is a normal mode for these.
+		const normal = body("slots_rules", "bool Slots_ModeAllows(");
+		expect(normal).toContain(
+			"return Gamemode_IsNormalMode() || Gamemode_IsMvM();"
+		);
+		for (const fn of ["Item_Nuke", "Item_MerasmusEgg", "Item_ThanosSnap"]) {
+			expect(text(fn)).not.toContain("Dodgeball");
+		}
 	});
 
 	test("every item we sell says that Slender Fortress refuses it", () => {

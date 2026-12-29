@@ -74,7 +74,7 @@ export type BundleLink = z.infer<typeof bundleLinkSchema>;
 
 /* --------------------------------- staff ---------------------------------- */
 
-/** POST /api/commerce/admin/bundles and PUT /:id (root). */
+/** POST /api/commerce/admin/bundles (root). */
 export const bundleInputSchema = z
 	.object({
 		/** Off: not in the shop, and nobody can buy it. */
@@ -94,6 +94,10 @@ export const bundleInputSchema = z
 	})
 	.strict();
 export type BundleInput = z.infer<typeof bundleInputSchema>;
+
+/** PUT /api/commerce/admin/bundles/:id (root): only what changes. */
+export const bundleEditSchema = bundleInputSchema.partial();
+export type BundleEdit = z.infer<typeof bundleEditSchema>;
 
 /** An item as the staff editor lists it. */
 const bundleItemRowSchema = z.object({

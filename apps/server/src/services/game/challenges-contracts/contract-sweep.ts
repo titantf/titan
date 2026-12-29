@@ -6,7 +6,8 @@
 // - an unfinished side run becomes `expired` at its deadline, at no cost;
 //   points made in time that arrive later still count (contract-counters.ts);
 // - a FINISHED run (`complete`, not claimed) is never touched: it waits for
-//   its claim and never pays a late fee;
+//   its claim and never pays a late fee (one of a workshop contract is paid by
+//   itself after 30 days, services/player-contracts/auto-claim.ts);
 // - an entry fee (#214) comes back when nothing of the run was ever counted.
 // Each run is claimed with a conditional update in its own transaction, so a
 // concurrent or repeated sweep never charges twice. A run that fails does not

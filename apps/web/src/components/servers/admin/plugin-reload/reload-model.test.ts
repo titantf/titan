@@ -34,6 +34,13 @@ describe("serverResult", () => {
 		});
 	});
 
+	test("a server with a run got nothing yet", () => {
+		expect(serverResult([], COMMANDS, [], true)).toEqual({
+			lines: [],
+			pill: { label: "In a run, not sent", tone: "wait" },
+		});
+	});
+
 	test("waiting, taken, answered", () => {
 		expect(label()).toBe("Waiting for the server");
 		expect(label(item("a", true), item("b", false))).toBe(

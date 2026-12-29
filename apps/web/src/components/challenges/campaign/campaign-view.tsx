@@ -5,6 +5,7 @@ import { type ReactNode, useRef } from "react";
 
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches } from "@/components/site/list-search-states";
+import { TAP_TALL } from "@/lib/tap-area";
 
 import type { BoardCampaign } from "./campaign-leaderboard";
 import { CampaignList, CampaignStrip } from "./campaign-list";
@@ -122,7 +123,7 @@ export function CampaignView({
 						<CampaignStrip {...list} />
 					</div>
 					<button
-						className="shrink-0 self-start text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline md:px-2"
+						className={`${TAP_TALL} shrink-0 self-start text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline md:px-2`}
 						onClick={toQuestions}
 						type="button"
 					>

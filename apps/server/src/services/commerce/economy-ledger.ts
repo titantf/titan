@@ -22,7 +22,13 @@ import { cursorPage } from "@hype/db/lib/pagination";
 
 import { loadProfileCards } from "../core/user-cards";
 import { chartZone, DAY_MS, dayKey, dayOf, dayStart } from "../core/zone-days";
-import { countriesOf, countryMatch, supplyNow } from "./economy";
+import { cached } from "../stats/cache";
+import {
+	countriesOf,
+	countryMatch,
+	FLOWS_CACHE_MS,
+	supplyNow,
+} from "./economy";
 import {
 	assertRange,
 	LEDGER_MAX_TIME_MS,
@@ -143,14 +149,25 @@ interface DayFlow {
  * The economy's chart of one currency: in and out per day of the caller's
  * zone (UTC without one), and the supply
  * (everything held, by the place) at each day's end: the supply now minus
- * the net of every row after that day.
+ * the net of every row after that day. Read at most once a minute.
  */
 export async function economyChart(
 	query: ChartQuery,
-	country?: string,
-	now = new Date()
+	country?: string
 ): Promise<LedgerChart> {
 	assertRange(query.from, query.to);
+	const { currency, from, timezone, to } = query;
+	const key = JSON.stringify([currency, from, to, timezone, country]);
+	return await cached(`economy:chart:${key}`, FLOWS_CACHE_MS, () =>
+		readChart(query, country, new Date())
+	);
+}
+
+async function readChart(
+	query: ChartQuery,
+	country: string | undefined,
+	now: Date
+): Promise<LedgerChart> {
 	const zone = chartZone(query.timezone);
 	const { first, last } = chartWindow(query, now, zone);
 	const end = dayStart(last + DAY_MS, zone);

@@ -73,6 +73,8 @@ const WITH_DROPS: ReadonlySet<BulkKind> = new Set([
 	"eggs",
 	"takeout",
 ]);
+/** Kinds that give nothing, but say what did not go through (#4585). */
+const WITH_LINES: ReadonlySet<BulkKind> = new Set(["feed", "sell"]);
 
 const tileItem = ({ item, level, pet, shiny, unusual }: BulkDrop) => ({
 	...item,
@@ -297,7 +299,7 @@ function Result({ view: { detail, job } }: { view: BulkJobView }) {
 	return (
 		<>
 			{/* A summary of the page's own says what was left out itself. */}
-			{drops ? <Lines job={job} /> : null}
+			{drops || WITH_LINES.has(job.kind) ? <Lines job={job} /> : null}
 			{job.best ? <BestDrop drop={job.best} /> : null}
 			{detail ? <Detail detail={detail} /> : null}
 			{drops ? <Drops id={job.id} /> : null}

@@ -8,7 +8,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { ownSteamIds } from "../live-state/read";
 import { loadLive } from "../live-state/store";
-import { loadQueueServers } from "../queue/world";
+import { loadQueueWorld } from "../queue/world";
 import { changeLines, writeLines } from "./chat-lines";
 import { followMoves, noteMoves, tellContracts } from "./contracts";
 import { syncQueue } from "./queue-rows";
@@ -28,10 +28,8 @@ export const newCode = () =>
 
 /** Everybody on one of our servers right now. */
 export async function loadPlaying(now: Date): Promise<Playing> {
-	const [live, servers] = await Promise.all([
-		loadLive(),
-		loadQueueServers(now),
-	]);
+	const live = await loadLive();
+	const { servers } = await loadQueueWorld(now, live);
 	return new Map(
 		[...live].flatMap(([id, doc]) => {
 			const server = { id, name: servers.get(id)?.name ?? doc.hostname };

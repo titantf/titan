@@ -1,7 +1,8 @@
 // Plugin changes applied to a live document (pure: mutates and returns the
 // copy it is given). Every part is written only by a newer write (order key
 // per part); fields A2S also reports are taken from the plugin only while
-// A2S is not fresh, except the map of a `server.map` event and of MvM.
+// A2S is not fresh, except the map of a `server.map` event and of MvM, and
+// the bots: A2S also counts SourceTV and MvM robots (#4919).
 import type { ServerRestartCause } from "@hype/db";
 
 import { applyPlayerChange, reconcilePlayers } from "./players";
@@ -150,6 +151,7 @@ function applySnapshot(
 		doc.connecting = s.connecting;
 		doc.reserved = s.reserved ?? 0; // A2S does not know it
 		doc.hidden = s.hidden ?? 0; // A2S counts them as players
+		doc.bots = s.bots; // applyA2sAnswer leaves them to the plugin
 	}
 	if (isNewer(doc.stamps.info, mark) && !a2sFresh(doc, now)) {
 		setInfo(doc, s, now);
@@ -159,7 +161,6 @@ function applySnapshot(
 	setMvmMap(doc, s, mark, now);
 	if (isNewer(doc.stamps.counts, mark) && !a2sFresh(doc, now)) {
 		doc.players = s.players;
-		doc.bots = s.bots;
 		doc.stamps.counts = mark;
 	}
 	if (isNewer(doc.stamps.round, mark)) {

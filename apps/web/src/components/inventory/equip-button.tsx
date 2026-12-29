@@ -26,6 +26,7 @@ import { toast } from "@/lib/toast";
 import { type NamedPreset, wornText } from "./equip-words";
 import { useQuickEquip } from "./quick-equip";
 import { useOwnedWearables } from "./use-loadout";
+import { type BriefWorn, WornWords } from "./worn-words";
 
 /* The equip step is a chunk of its own, loaded on first open. */
 const EquipDialog = dynamic(
@@ -128,7 +129,7 @@ function LoadoutEquip({
 	...look
 }: Look & {
 	activePreset: number;
-	brief: boolean;
+	brief: BriefWorn;
 	copyId: string | undefined;
 	onEquip: () => void;
 	owned: OwnedWearable;
@@ -158,10 +159,7 @@ function LoadoutEquip({
 			<ButtonBody
 				worn={
 					where ? (
-						<>
-							{t("Equipped")}
-							<span className={cn(brief && "max-md:hidden")}> · {where}</span>
-						</>
+						<WornWords brief={brief} label={t("Equipped")} where={where} />
 					) : null
 				}
 			/>
@@ -181,8 +179,11 @@ export function EquipButton({
 	variant = "outline",
 	...look
 }: Look & {
-	/** Only "Equipped" on a phone, where a row has no room for the slot. */
-	brief?: boolean;
+	/**
+	 * Only "Equipped" on a phone, where a row has no room for the slot, or
+	 * "always" where it never has any, as on a shop tile.
+	 */
+	brief?: BriefWorn;
 	item: EquipItem;
 	/** Opens the equip step (`useEquipDialog`), when there is a choice to make. */
 	onEquip: (item: EquipItem) => void;

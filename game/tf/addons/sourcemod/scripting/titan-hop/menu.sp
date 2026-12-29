@@ -5,9 +5,10 @@
 //              play what (titan-players/party_wants.sp, #2202), partner rows
 //              (partners.sp: Renown for MvM, also listed under By mode > its mode)
 //   lists      "[HK] name · map · players/slots" with (you're here) / (full) /
-//              (password) marks (globals.sp Hop_RowText); the current, full and
+//              (Titan+ only) / (password) marks (globals.sp Hop_RowText); the current, full and
 //              offline servers cannot be picked. Recommended starts with the
-//              player's own server, then nearest region first (nearest.sp);
+//              player's own server, then nearest region first (nearest.sp), and has
+//              (Titan+ only) servers only for those who get in there (#4819);
 //              By mode is sorted nearest first too (titantf/titan#957)
 //   search     `!hop <text>`: the servers whose name, map, mode or region fits;
 //              one hit opens its confirm panel at once (#1915)
@@ -224,7 +225,7 @@ static bool Menu_InView(int client, const HopServer server)
 {
 	switch (s_View[client])
 	{
-		case HopView_Recommended: return Hop_IsJoinable(server);
+		case HopView_Recommended: return Hop_IsJoinableFor(client, server);
 		case HopView_Region: return server.online && StrEqual(server.region, s_sViewKey[client]);
 		case HopView_Mode: return server.online && Cache_HasMode(server, s_sViewKey[client]);
 	}

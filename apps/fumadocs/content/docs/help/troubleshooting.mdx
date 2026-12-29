@@ -51,10 +51,13 @@ If the map is not in the Map Database or the download is broken, send a
 
 You have another file with the same map name, and the game doesn't replace it by itself.
 
-1. Open the `maps` folder inside your [tf folder](#find-your-tf-folder), and the `download/maps`
-   folder inside `tf`.
-2. Delete the `.bsp` file with the name of the map in both, if it is there.
-3. Join the server again. The game downloads the right file.
+1. Do you use Titan Launcher? Open the pack with our maps there, choose **Verify files**, then
+   **Repair**, and join again.
+2. Still the same? Close TF2 and open your [tf folder](#find-your-tf-folder).
+3. Search that folder for the name of the map. The wrong `.bsp` file can be in `maps`, in
+   `download/maps` or in a folder inside `custom`. TF2 reads `custom` first.
+4. Delete each `.bsp` file with that name.
+5. Start TF2 and join the server again. The game downloads the right file.
 
 ## Missing models, textures or sounds
 
@@ -125,6 +128,16 @@ and the same trace
 
 If your ping is only high on our servers and not on others in the same region, open a
 <SiteLink href="/tickets/new">support ticket</SiteLink> and tell us which server and where you play from.
+
+## "The last slot is reserved for Titan+ and staff"
+
+The server still had a free slot, but it is kept for [Titan+](/docs/economy/titan-plus#perks) members and
+staff: the last 2 slots of a server, 1 on Mann vs. Machine. Members and staff who already play there fill
+these slots first. You are usually told while the map still loads. Once you are in, you keep your slot, also
+after a map change.
+
+Pick another server on the <SiteLink href="/servers">Play</SiteLink> page, or type `!hop` in game. A server
+that has only such slots left says **Last 1 for Titan+** on its page, and **(Titan+ only)** in `!hop`.
 
 ## Buffer overflow in MvM
 

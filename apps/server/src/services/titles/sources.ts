@@ -19,6 +19,7 @@ import {
 	PostLikeModel,
 	PostModel,
 	ShopPurchaseModel,
+	SupplyOrderModel,
 	UserChallengeModel,
 	XpDayModel,
 } from "@hype/db";
@@ -133,7 +134,8 @@ const run = async (model: Aggregable, pipeline: Stage[]): Promise<RawScore[]> =>
 /**
  * Gifts (#1106), every way one player gives another something: shop
  * purchases delivered to another player (Titan Plus, gift cards, a gifted
- * cart or supply order), items that arrived as that player's gift or
+ * cart), supply orders on the day they arrive (a waiting one can still be
+ * cancelled), items that arrived as that player's gift or
  * giveaway prize (the drops feed's gift rows: shop and supply gifts, a
  * birthday gift, Secret Santa, another player's Basket of Eggs or Stack of
  * Chests) and gift cards bought through Polar for another player. Staff
@@ -147,10 +149,29 @@ const giftGiver: Source = {
 			{
 				$match: {
 					createdAt: within(period),
+					kind: { $ne: "supply" },
 					recipientId: { $exists: true },
 				},
 			},
 			{ $project: { createdAt: 1, recipientId: 1, userId: 1 } },
+			{
+				$unionWith: {
+					coll: SupplyOrderModel.collection.name,
+					pipeline: [
+						{
+							$match: { deliveredAt: within(period), status: "delivered" },
+						},
+						{
+							$project: {
+								_id: 0,
+								createdAt: "$deliveredAt",
+								recipientId: 1,
+								userId: "$buyerId",
+							},
+						},
+					],
+				},
+			},
 			{
 				$unionWith: {
 					coll: ItemDropModel.collection.name,

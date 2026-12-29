@@ -2,10 +2,10 @@
 // pages from an index, visible counts include legacy rows, search is a
 // phrase $text match and the Voting Board sorts from an index.
 import { describe, expect, test } from "bun:test";
-import { WorkshopSubmissionModel } from "@hype/db";
+import { VoteModel, VoteResultModel, WorkshopSubmissionModel } from "@hype/db";
 
-import { profiledReads, readsOn } from "../testing/plan-checks";
-import { oid, setupPlanDatabase } from "./datamodel-plans.fixtures";
+import { expectIndexed, profiledReads, readsOn } from "../testing/plan-checks";
+import { N, oid, raw, setupPlanDatabase } from "./datamodel-plans.fixtures";
 import { listSubmissions } from "./workshop/submission-queries";
 import { listVotes } from "./workshop/vote-queries";
 
@@ -99,6 +99,34 @@ describe("workshop lists and search", () => {
 				expect(op.planSummary ?? "").not.toContain("COLLSCAN");
 				expect(op.hasSortStage ?? false).toBe(false);
 			}
+		},
+		{ retry: 2 }
+	);
+
+	test(
+		"the Voting Board counts votes from the index, not from every ballot",
+		async () => {
+			await VoteResultModel.collection.deleteMany({});
+			// Votes at the top of the board, so all of them are on it.
+			const votes = await VoteModel.find({ deleted: false }, { _id: 1 })
+				.sort({ views: -1, _id: -1 })
+				.limit(20)
+				.lean();
+			await raw(VoteResultModel, (i) => ({
+				optionId: oid(),
+				userId: oid(),
+				voteId: votes[i % votes.length]?._id,
+				votingTicket: i % 10 === 0,
+			}));
+			const ops = await profiledReads(async () => {
+				const { closed, featured, open } = await listVotes(null);
+				const cards = [...closed, ...featured, ...open];
+				const sum = (key: "votes" | "votingTickets") =>
+					cards.reduce((total, card) => total + card[key], 0);
+				expect(sum("votes")).toBe(N * 0.9);
+				expect(sum("votingTickets")).toBe(N * 0.1);
+			});
+			expectIndexed(ops, "vote_results", 0);
 		},
 		{ retry: 2 }
 	);

@@ -5,7 +5,6 @@ import { CommerceError } from "./errors";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
-import { escapeRegex } from "@hype/db/lib/text";
 import type { ClientSession, ObjectId } from "./types";
 
 export interface CommerceProfile {
@@ -74,28 +73,6 @@ export async function getProfileBySteamInput(
 		throw new CommerceError(404, "PROFILE_NOT_FOUND", "Player not found");
 	}
 	return profile;
-}
-
-/** Recipient search (legacy search_recipients: 3+ characters). */
-export async function searchRecipients(query: string, limit = 10) {
-	const q = query.trim();
-	if (q.length < 3) {
-		return [];
-	}
-	const steamId = tryToSteamId64(q);
-	const filter = steamId
-		? { steamId }
-		: { name: { $options: "i", $regex: escapeRegex(q) } };
-	const rows = await ProfileModel.find(filter, "userId steamId name avatar")
-		.sort({ lastSeenWebAt: -1 })
-		.limit(limit)
-		.lean<CommerceProfile[]>();
-	return rows.map((p) => ({
-		avatar: p.avatar ?? "",
-		id: String(p.userId),
-		name: p.name ?? "",
-		steamId: p.steamId,
-	}));
 }
 
 export interface NotifyInput {

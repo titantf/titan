@@ -18,11 +18,13 @@ import { TicketIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
+import { SendError } from "@/components/core/send-error";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { VOTES_PAGES } from "@/config/workshop-pages";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
-import { api, newIdempotencyKey } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
 import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 import { fromViewerInput, toViewerInput } from "@/lib/utc";
@@ -35,19 +37,13 @@ import {
 	TagsInput,
 } from "./client";
 import { FormSection } from "./shared";
-import type { CreateVoteResult, VoteCategory, VoteDetail } from "./types";
+import type { CreateVoteResult, VoteDetail } from "./types";
+import { useVoteForm } from "./use-vote-form";
 import { VoteCategoryPicker } from "./vote-category-picker";
+import type { QuizDraft } from "./vote-form-state";
 import { movedAnswer, quizBody } from "./vote-quiz-answer";
 import { VoteQuizFields } from "./vote-quiz-fields";
 
-const WEEK_MS = 7 * 86_400_000;
-
-/** The end as a `datetime-local` value in `zone`; a week from now when there is none. */
-const endInput = (iso: string | null, zone: string): string =>
-	toViewerInput(iso ?? Date.now() + WEEK_MS, zone);
-
-const dollars = (amount: number) =>
-	amount > 0 ? (amount / 100).toFixed(2) : "";
 const toCents = (value: string) => {
 	const n = Number.parseFloat(value);
 	return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
@@ -77,42 +73,6 @@ function SwitchRow({
 			<Switch checked={checked} id={id} onCheckedChange={onChange} />
 		</div>
 	);
-}
-
-function initialVoteState(zone: string, initial?: VoteDetail) {
-	const v = initial?.vote;
-	if (!v) {
-		return {
-			allowMultiple: false,
-			allowTickets: false,
-			banner: "",
-			category: "none" as VoteCategory,
-			description: "",
-			endsAt: endInput(null, zone),
-			maxReward: "",
-			minReward: "",
-			noEnd: false,
-			official: false,
-			options: ["", ""],
-			tags: [] as string[],
-			title: "",
-		};
-	}
-	return {
-		allowMultiple: v.allowMultiple,
-		allowTickets: v.allowVotingTickets,
-		banner: v.banner,
-		category: v.category,
-		description: v.description,
-		endsAt: endInput(v.endsAt, zone),
-		maxReward: dollars(v.maxReward),
-		minReward: dollars(v.minReward),
-		noEnd: v.endsAt === null,
-		official: v.official,
-		options: initial.options.map((o) => o.text),
-		tags: v.tags,
-		title: v.title,
-	};
 }
 
 function DeleteVoteButton({ vote }: { vote: VoteDetail["vote"] }) {
@@ -151,14 +111,6 @@ function DeleteVoteButton({ vote }: { vote: VoteDetail["vote"] }) {
 		/>
 	);
 }
-
-const initialQuiz = (initial?: VoteDetail) => ({
-	correct: null as number | null,
-	on: Boolean(initial?.quiz),
-	reward: dollars(initial?.quiz?.reward ?? 0),
-});
-
-type QuizDraft = ReturnType<typeof initialQuiz>;
 
 /** The quiz switch and, when it is on, its fields (#394). */
 function QuizRows({
@@ -227,37 +179,40 @@ export function VoteForm({
 		queryKey: ["workshop", "tickets"],
 	});
 
-	// One key per form attempt: a retry after a network error replays the
-	// original creation instead of spending a second voting ticket.
-	const [attemptKey] = useState(newIdempotencyKey);
 	// The end is typed in the viewer's time zone, the same one for as long as
 	// the form is open. The server doesn't know it, so the field is empty and
 	// locked until hydrated.
 	const hydrated = useHydrated();
 	const [zone] = useState(viewerZone);
-	const [init] = useState(() => initialVoteState(zone, initial));
-	const [title, setTitle] = useState(init.title);
-	const [banner, setBanner] = useState(init.banner);
-	const [category, setCategory] = useState(init.category);
-	const [description, setDescription] = useState(init.description);
-	const [minReward, setMinReward] = useState(init.minReward);
-	const [maxReward, setMaxReward] = useState(init.maxReward);
-	const [tags, setTags] = useState<string[]>(init.tags);
-	const [allowMultiple, setAllowMultiple] = useState(init.allowMultiple);
-	const [allowTickets, setAllowTickets] = useState(init.allowTickets);
-	const [official, setOfficial] = useState(init.official);
-	const [options, setOptions] = useState<string[]>(init.options);
-	const [quiz, setQuiz] = useState(() => initialQuiz(initial));
-	const [noEnd, setNoEnd] = useState(init.noEnd);
-	const [endsAt, setEndsAt] = useState(init.endsAt);
+	const { attemptKey, clearDraft, form, renewAttempt, set } = useVoteForm({
+		hasResponses,
+		initial,
+		userId: me?.user.id,
+		zone,
+	});
+	const {
+		allowMultiple,
+		allowTickets,
+		banner,
+		category,
+		description,
+		endsAt,
+		maxReward,
+		minReward,
+		noEnd,
+		official,
+		options,
+		quiz,
+		tags,
+		title,
+	} = form;
 
 	const optionsLocked = editing && hasResponses;
 	// Once players voted, or saw the answer, the quiz stays as it is.
 	const quizLocked = optionsLocked || Boolean(initial?.quiz?.answer);
 	const changeOptions = (next: string[]) => {
 		const correct = movedAnswer(options, next, quiz.correct);
-		setQuiz({ ...quiz, correct });
-		setOptions(next);
+		set({ options: next, quiz: { ...quiz, correct } });
 	};
 
 	const body = () => ({
@@ -288,8 +243,12 @@ export function VoteForm({
 				: api.post<CreateVoteResult>("/api/workshop/votes", body(), {
 						idempotencyKey: attemptKey,
 					}),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: (error) => {
+			renewAttempt(error);
+			toast.error(errorMessage(error));
+		},
 		onSuccess: (data) => {
+			clearDraft();
 			toast.success(
 				editing ? "Vote updated." : "Vote was successfully created."
 			);
@@ -333,7 +292,7 @@ export function VoteForm({
 					<Input
 						id="vote-title"
 						maxLength={200}
-						onChange={(e) => setTitle(e.target.value)}
+						onChange={(e) => set({ title: e.target.value })}
 						required
 						value={title}
 					/>
@@ -342,7 +301,7 @@ export function VoteForm({
 					<Label htmlFor="vote-banner">Banner</Label>
 					<PictureField
 						id="vote-banner"
-						onChange={setBanner}
+						onChange={(next) => set({ banner: next })}
 						placeholder="https://… (leave empty for a default)"
 						value={banner}
 					/>
@@ -351,7 +310,7 @@ export function VoteForm({
 					<Label htmlFor="vote-description">Details</Label>
 					<MarkdownEditor
 						id="vote-description"
-						onChange={setDescription}
+						onChange={(next) => set({ description: next })}
 						value={description}
 					/>
 				</div>
@@ -364,7 +323,7 @@ export function VoteForm({
 							<Input
 								id="vote-min"
 								min="0"
-								onChange={(e) => setMinReward(e.target.value)}
+								onChange={(e) => set({ minReward: e.target.value })}
 								step="0.1"
 								type="number"
 								value={minReward}
@@ -375,7 +334,7 @@ export function VoteForm({
 							<Input
 								id="vote-max"
 								min="0"
-								onChange={(e) => setMaxReward(e.target.value)}
+								onChange={(e) => set({ maxReward: e.target.value })}
 								step="0.1"
 								type="number"
 								value={maxReward}
@@ -383,24 +342,31 @@ export function VoteForm({
 						</div>
 					</div>
 				) : null}
-				<VoteCategoryPicker onChange={setCategory} value={category} />
+				<VoteCategoryPicker
+					onChange={(next) => set({ category: next })}
+					value={category}
+				/>
 				<div className="grid gap-2">
 					<Label htmlFor="vote-tags">Tags</Label>
-					<TagsInput id="vote-tags" onChange={setTags} value={tags} />
+					<TagsInput
+						id="vote-tags"
+						onChange={(next) => set({ tags: next })}
+						value={tags}
+					/>
 				</div>
 				<SwitchRow
 					checked={allowMultiple}
 					description="Voters may pick more than one option."
 					id="vote-multiple"
 					label="Multiple Choice"
-					onChange={setAllowMultiple}
+					onChange={(on) => set({ allowMultiple: on })}
 				/>
 				<SwitchRow
 					checked={allowTickets}
 					description="Voters can spend voting tickets for extra votes."
 					id="vote-tickets"
 					label="Allow Voting Tickets"
-					onChange={setAllowTickets}
+					onChange={(on) => set({ allowTickets: on })}
 				/>
 				{isMod ? (
 					<SwitchRow
@@ -408,7 +374,7 @@ export function VoteForm({
 						description="Show this vote in the Featured section."
 						id="vote-official"
 						label="Featured"
-						onChange={setOfficial}
+						onChange={(on) => set({ official: on })}
 					/>
 				) : null}
 			</FormSection>
@@ -432,7 +398,7 @@ export function VoteForm({
 				<QuizRows
 					canSetReward={isMaster}
 					locked={quizLocked}
-					onChange={setQuiz}
+					onChange={(next) => set({ quiz: next })}
 					options={options}
 					quiz={quiz}
 					saved={Boolean(initial?.quiz)}
@@ -444,7 +410,7 @@ export function VoteForm({
 					description="Keep the vote open until it is closed manually."
 					id="vote-noend"
 					label="No End"
-					onChange={setNoEnd}
+					onChange={(on) => set({ noEnd: on })}
 				/>
 				{noEnd ? null : (
 					<div className="flex flex-wrap items-end gap-2">
@@ -455,7 +421,7 @@ export function VoteForm({
 							<Input
 								disabled={!hydrated}
 								id="vote-ends"
-								onChange={(e) => setEndsAt(e.target.value)}
+								onChange={(e) => set({ endsAt: e.target.value })}
 								required
 								type="datetime-local"
 								value={hydrated ? endsAt : ""}
@@ -463,7 +429,7 @@ export function VoteForm({
 						</div>
 						<Button
 							disabled={!hydrated}
-							onClick={() => setEndsAt(toViewerInput(Date.now(), zone))}
+							onClick={() => set({ endsAt: toViewerInput(Date.now(), zone) })}
 							type="button"
 							variant="outline"
 						>
@@ -472,10 +438,13 @@ export function VoteForm({
 					</div>
 				)}
 			</FormSection>
+			<SendError error={save.error} say={errorMessage} />
 			<div className="flex flex-wrap items-center justify-between gap-2 pt-4">
 				{v && !v.deleted ? <DeleteVoteButton vote={v} /> : <span />}
 				<Button busy={save.isPending} disabled={!hydrated} type="submit">
-					{editing ? "Save" : `Create (1 / ${ticketCount} tickets)`}
+					{editing
+						? "Save"
+						: `Create (1 / ${countLabel(ticketCount, "ticket")})`}
 				</Button>
 			</div>
 		</form>

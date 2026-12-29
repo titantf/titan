@@ -239,11 +239,20 @@ describe("the board", () => {
 		await expect(ids({ fulfil: true })).rejects.toMatchObject({
 			code: "SIGN_IN_REQUIRED",
 		});
-		// A present cannot be offered, so it fulfils nothing (#4273).
-		await InventoryItemModel.updateMany(
-			{ userId: viewer.userId },
-			{ $set: { wrap: { at: new Date(), by: viewer.userId } } }
-		);
+		// A broken weapon cannot be offered, so it fulfils nothing (#4273).
+		const ownKeys = { userId: viewer.userId };
+		await InventoryItemModel.collection.updateMany(ownKeys, {
+			$set: { weapon: { brokenAt: new Date() } },
+		});
+		expect(await ids({ fulfil: true }, viewer)).toEqual([]);
+		await InventoryItemModel.collection.updateMany(ownKeys, {
+			$unset: { weapon: "" },
+		});
+		expect(await ids({ fulfil: true }, viewer)).toEqual([a.id]);
+		// Neither can a present.
+		await InventoryItemModel.updateMany(ownKeys, {
+			$set: { wrap: { at: new Date(), by: viewer.userId } },
+		});
 		expect(await ids({ fulfil: true }, viewer)).toEqual([]);
 	});
 

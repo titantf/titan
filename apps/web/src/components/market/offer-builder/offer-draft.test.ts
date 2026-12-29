@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { InventoryEntry } from "../types";
 import {
+	autoAddEntries,
 	autoAddError,
 	availableEntries,
 	EMPTY_DRAFT,
@@ -91,6 +92,23 @@ describe("offer draft", () => {
 		expect(availableEntries(entries, [], "strange scat")).toHaveLength(1);
 		expect(availableEntries(entries, [], "")).toHaveLength(3);
 		expect(availableEntries(entries, [], "WEAPON bonk")).toHaveLength(2);
+	});
+
+	test("auto add leaves your favourites and untradable items out (#5008)", () => {
+		const entries = [
+			{ ...entry("1", "Ambassador"), favourite: true },
+			entry("2", "Batsaber"),
+			{ ...entry("3", "Cleaver"), refusals: { trade: "On hold." } },
+			entry("4", "Dalokohs Bar"),
+		];
+		const added = (side: "mine" | "theirs", search = "") =>
+			autoAddEntries(entries, ["4"], search, side).map(
+				(e) => e.inventoryItemId
+			);
+		expect(added("mine")).toEqual(["2"]);
+		expect(added("mine", "ambassador")).toEqual([]);
+		// What the partner favourited is theirs to refuse.
+		expect(added("theirs")).toEqual(["1", "2"]);
 	});
 
 	test("auto add needs a positive whole count within the available items", () => {

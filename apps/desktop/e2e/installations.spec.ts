@@ -54,6 +54,15 @@ for (const theme of THEMES) {
 			await expect(row(page, "temp")).toBeVisible();
 			await shot(page, `${theme}-${size}-closed`);
 
+			// The switch keeps clear of the arrow beside it.
+			const toggle = await page
+				.getByRole("switch", { exact: true, name: "Disable temp" })
+				.boundingBox();
+			const name = await row(page, "temp").boundingBox();
+			expect(
+				(name?.x ?? 0) - ((toggle?.x ?? 0) + (toggle?.width ?? 0))
+			).toBeGreaterThanOrEqual(8);
+
 			// Closed at first, all of them.
 			await expect(page.locator('tbody [aria-expanded="true"]')).toHaveCount(0);
 			await row(page, "temp").click();

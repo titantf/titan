@@ -107,6 +107,21 @@ describe("Gift Giver", () => {
 			[b.id, 1, false],
 		]);
 	});
+
+	test("a supply order counts on the day it arrives, not when it is ordered", async () => {
+		const [a, b, c, r1, r2] = await t.makePlayers(5);
+		// a: ordered the day before, arrived today. Its feed row is the same gift.
+		await t.supplyGift(a, r1, DAY_BEFORE, at(10));
+		await t.itemGift(a, r1, at(10), { via: "supply" });
+		await t.supplyGift(a, r2, DAY_BEFORE, at(11));
+		// b: ordered today and cancelled, and one that arrives tomorrow.
+		await t.supplyGift(b, r1, at(9), null);
+		await t.supplyGift(b, r2, at(9), DAY_AFTER);
+		// c: an order for themselves.
+		await t.supplyGift(c, c, DAY_BEFORE, at(12));
+
+		expect(await board("gift-giver")).toEqual([[a.id, 2, false]]);
+	});
 });
 
 describe("Fast Learner and Clock Puncher (counted per day, no moment)", () => {

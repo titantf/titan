@@ -317,12 +317,16 @@ export type RebirthResult = z.infer<typeof RebirthResult>;
 export const economyRebirth = defineEvent({
 	class: "value",
 	description:
-		"The player confirms a rebirth in game (`!rebirth`), the same as `POST /api/me/rebirth` on the website: every rebirth the XP since the last one pays for, in one step. The shown level starts over, career XP is boosted for good and each rebirth gives one Legendary chest; lifetime XP, items and currencies stay. `from` is the rebirth count the player saw (`profile.rebirth.count`). Rejected `LEVEL_TOO_LOW` below `profile.rebirth.nextLevel`, `REBIRTH_CHANGED` when `from` is stale (a repeat of a done confirm answers with its result), `PROFILE_NOT_FOUND`. Applied: the result, the `profile.*` hot values and the `economy.rebirth` notice.",
+		"The player confirms a rebirth in game (`!rebirth`), the same as `POST /api/me/rebirth` on the website: `count` rebirths in one step, 1 when it is left out. The shown level starts over, career XP is boosted for good and each rebirth gives one Legendary chest; lifetime XP, items and currencies stay. `from` is the rebirth count the player saw (`profile.rebirth.count`). Rejected `LEVEL_TOO_LOW` below `profile.rebirth.nextLevel`, `REBIRTH_CHANGED` when `from` is stale (a repeat of a done confirm answers with its result) or the XP does not pay for `count` rebirths (none is done), `PROFILE_NOT_FOUND`. Applied: the result, the `profile.*` hot values and the `economy.rebirth` notice.",
 	domain: "economy",
 	emitters: ["titan-economy"],
 	immediate: true,
 	limits: { perPlayerPerMinute: 5 },
-	payload: z.object({ from: z.number().int().min(0) }),
+	payload: z.object({
+		/** How many rebirths to do; 1 when left out. */
+		count: z.number().int().min(1).optional(),
+		from: z.number().int().min(0),
+	}),
 	result: RebirthResult,
 	type: "economy.rebirth",
 });

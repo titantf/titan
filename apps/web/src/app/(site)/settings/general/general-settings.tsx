@@ -4,7 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LockIcon, RefreshCwIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { CopyButton } from "@/components/core/copy-button";
 import {
 	OptionSelect,
@@ -25,10 +25,8 @@ import {
 } from "@/components/flair/avatar-change";
 import { PlusProfileSettings } from "@/components/loadout/plus-profile-card";
 import { QueryView } from "@/components/site/query-state";
-import {
-	type ProfileDraft,
-	ProfileForm,
-} from "@/components/social/profile-form";
+import { ProfileForm } from "@/components/social/profile-form";
+import { useProfileDraft } from "@/components/social/use-profile-draft";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { useViewerZone } from "@/hooks/use-viewer-zone";
@@ -105,7 +103,7 @@ export function GeneralSettings({
 
 function ProfileCard({ data }: { data: SettingsResponse }) {
 	const t = useT();
-	const [draft, setDraft] = useState<ProfileDraft | null>(null);
+	const [draft, setDraft] = useProfileDraft();
 	return (
 		<SettingsCard
 			description={t("How you appear across the site and in-game.")}
@@ -146,8 +144,9 @@ function AvatarRow({ identity }: { identity: SettingsResponse["identity"] }) {
 		<AvatarChange name={identity.name} steamId={identity.steamId}>
 			{(open) => (
 				<SettingRow
-					// Avatar frames stick out above the picture.
-					className="max-sm:gap-6"
+					// Avatar frames stick out above the picture, which goes under the
+					// text on phones and on narrow tablets.
+					className="max-sm:gap-6 sm:gap-y-6"
 					description={t(
 						"Your Steam picture, or your own 3D character on a backdrop you pick. It shows on your posts, in chat, on the leaderboards and in the launcher."
 					)}

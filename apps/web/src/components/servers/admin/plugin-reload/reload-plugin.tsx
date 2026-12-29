@@ -22,7 +22,7 @@ export function ReloadPlugin({
 			<ConfirmButton
 				busy={reload.isPending}
 				confirmLabel="Reload"
-				description={`It stops and starts again on ${server.name} right away, also while people play.`}
+				description={`It stops and starts again on ${server.name} right away, also while people play. During an MvM run you are asked again. An uploaded version that is waiting loads too.`}
 				onConfirm={() =>
 					reload.mutate({
 						cfg: "",
@@ -37,7 +37,18 @@ export function ReloadPlugin({
 				Reload with its phrases
 			</ConfirmButton>
 			{reload.data ? (
-				<ReloadResults sent={reload.data} sentAt={reload.submittedAt} />
+				<ReloadResults
+					busy={reload.isPending}
+					onReloadHeld={(held) =>
+						reload.mutate({
+							...reload.variables,
+							duringRun: true,
+							serverIds: held,
+						})
+					}
+					sent={reload.data}
+					sentAt={reload.submittedAt}
+				/>
 			) : null}
 		</div>
 	);

@@ -6,6 +6,10 @@
 // with an optional public note, or raise a private concern that only staff
 // read. Staff still decide; support is a signal, not a vote count that wins.
 import {
+	type ApplicationStatus,
+	isDecidedApplicationStatus,
+} from "@hype/contracts/application-text";
+import {
 	type CandidateBoard,
 	type CandidateDetail,
 	type CandidatePerson,
@@ -43,6 +47,7 @@ interface CandidateRow {
 	createdAt?: Date | null;
 	pitch?: string | null;
 	position?: string | null;
+	status?: ApplicationStatus;
 	steamId?: string | null;
 	supportClosesAt?: Date | null;
 	supporters?: number | null;
@@ -60,9 +65,19 @@ const toPerson = (p: PersonSummary): CandidatePerson => ({
 	steamId: p.steamId,
 });
 
-/** Numbers of the applications' conversations that are not closed, by id. */
-async function openThreads(ids: Oid[]): Promise<Map<string, number>> {
-	const threads = await casesById(ids);
+/**
+ * Numbers of the conversations of the applications staff still have to decide,
+ * by id. An accepted or rejected one is over, also while its conversation is
+ * open: staff write the reason there after the decision.
+ */
+async function openThreads(
+	apps: Pick<CandidateRow, "status" | "ticketId">[]
+): Promise<Map<string, number>> {
+	const threads = await casesById(
+		apps
+			.filter((a) => !isDecidedApplicationStatus(a.status))
+			.map((a) => a.ticketId)
+	);
 	return new Map(
 		[...threads]
 			.filter(([, t]) => t.status !== TICKET_STATUS.closed)
@@ -135,9 +150,9 @@ async function activeSupportCount(userId: string): Promise<number> {
 			_id: { $in: votes.map((v) => v.applicationId) },
 			supportClosesAt: { $gt: new Date() },
 		},
-		{ ticketId: 1 }
-	).lean();
-	const open = await openThreads(apps.map((a) => a.ticketId));
+		{ status: 1, ticketId: 1 }
+	).lean<Pick<CandidateRow, "status" | "ticketId">[]>();
+	const open = await openThreads(apps);
 	return apps.filter((a) => open.has(String(a.ticketId))).length;
 }
 
@@ -206,7 +221,7 @@ async function summaries(
 	});
 }
 
-/** Open candidacies, most supported first. Decided ones (closed) drop off. */
+/** Open candidacies, most supported first. Decided or closed ones drop off. */
 export async function listCandidates(
 	viewer: Actor | null,
 	position?: StaffPosition
@@ -219,7 +234,7 @@ export async function listCandidates(
 		.sort({ supportClosesAt: -1 })
 		.limit(BOARD_LIMIT)
 		.lean()) as CandidateRow[];
-	const open = await openThreads(rows.map((r) => r.ticketId));
+	const open = await openThreads(rows);
 	const live = rows.filter((r) => open.has(String(r.ticketId)));
 	const [items, state] = await Promise.all([
 		summaries(live, viewer),
@@ -252,7 +267,7 @@ export async function getCandidate(
 ): Promise<CandidateDetail> {
 	const row = await findCandidate(id);
 	const staff = isStaffRole(viewer?.role);
-	const open = await openThreads([row.ticketId]);
+	const open = await openThreads([row]);
 	const ticketNumber = open.get(String(row.ticketId)) ?? null;
 	if (ticketNumber === null && !staff) {
 		throw supportNotFound("This application has been decided");
@@ -309,7 +324,7 @@ async function voteGate(actor: Actor, id: string, needWindow: boolean) {
 	if (String(row.userId) === actor.userId) {
 		throw supportForbidden("You can't back or flag your own application.");
 	}
-	const open = await openThreads([row.ticketId]);
+	const open = await openThreads([row]);
 	const windowOpen = (row.supportClosesAt?.getTime() ?? 0) > Date.now();
 	if (!open.has(String(row.ticketId)) || (needWindow && !windowOpen)) {
 		throw supportConflict(
@@ -384,7 +399,7 @@ export async function raiseConcern(actor: Actor, id: string, reason: string) {
  */
 export async function withdrawVote(actor: Actor, id: string) {
 	const row = await findCandidate(id);
-	const open = await openThreads([row.ticketId]);
+	const open = await openThreads([row]);
 	if (!open.has(String(row.ticketId))) {
 		throw supportConflict("SUPPORT_CLOSED", "This application was decided.");
 	}

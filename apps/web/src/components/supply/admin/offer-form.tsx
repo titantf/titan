@@ -130,6 +130,16 @@ export function OfferForm({
 		},
 	});
 
+	const submit = () => {
+		const body = offerBody(draft, editing, offer ?? undefined);
+		if (Object.keys(body).length === 0) {
+			// Nothing was changed: there is nothing to save.
+			onClose();
+			return;
+		}
+		save.mutate();
+	};
+
 	const checks = () => {
 		const errors = draftErrors(draft, editing, Date.now());
 		return {
@@ -152,7 +162,7 @@ export function OfferForm({
 				<form
 					className="space-y-4"
 					noValidate
-					onSubmit={form.onSubmit(() => save.mutate(), checks)}
+					onSubmit={form.onSubmit(submit, checks)}
 				>
 					<DialogHeader>
 						<DialogTitle>

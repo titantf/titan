@@ -156,12 +156,12 @@ bool Victory_Over(bool settled, char[] why, int whyLen)
 	return false;
 }
 
-/** A person (no bot) is on RED, alive or not. */
-bool Victory_HasRedHuman()
+/** A person (no bot) is on the players' side, alive or not: RED, or BLU on Attack on Teufort (#4899). */
+bool Victory_HasHuman()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (IsClientInGame(client) && !IsFakeClient(client) && TF2_GetClientTeam(client) == TFTeam_Red)
+		if (IsClientInGame(client) && !IsFakeClient(client) && GetClientTeam(client) == Titan_HumanTeam())
 		{
 			return true;
 		}
@@ -198,7 +198,7 @@ public Action Command_FireworksTest(int client, int args)
 	if (Fireworks_StartNearRed("test", source, seconds, why, sizeof(why)))
 	{
 		LogAction(client, -1, "\"%L\" started a fireworks test of %d s", client, seconds);
-		Seasonal_Reply(client, "Fireworks test: %d s around the RED team (\"fireworks:\" lines in the server log).", seconds);
+		Seasonal_Reply(client, "Fireworks test: %d s around the players (\"fireworks:\" lines in the server log).", seconds);
 	}
 	else
 	{
@@ -208,17 +208,18 @@ public Action Command_FireworksTest(int client, int args)
 }
 
 /**
- * A spot near the RED team to launch from: the ground within VICTORY_RADIUS
- * of a living RED player (else a RED spawn point), in sight of them. Open sky
- * is preferred; indoors the shell bursts under the ceiling if there is room.
+ * A spot near the players' team (RED, or BLU on Attack on Teufort, #4899) to launch from: the ground
+ * within VICTORY_RADIUS of a living one of them (else one of their spawn points), in sight of them. Open
+ * sky is preferred; indoors the shell bursts under the ceiling if there is room.
  */
 bool Victory_LaunchSpot(float pos[3], float &burstZ)
 {
+	int team = Titan_HumanTeam();
 	float anchors[MAXPLAYERS + 1][3];
 	int count = 0;
 	for (int client = 1; client <= MaxClients && count < sizeof(anchors); client++)
 	{
-		if (IsClientInGame(client) && IsPlayerAlive(client) && TF2_GetClientTeam(client) == TFTeam_Red)
+		if (IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == team)
 		{
 			GetClientAbsOrigin(client, anchors[count]);
 			count++;
@@ -226,11 +227,11 @@ bool Victory_LaunchSpot(float pos[3], float &burstZ)
 	}
 	if (count == 0)
 	{
-		// Nobody alive on RED (a test between rounds): RED's own spawn points.
+		// Nobody alive there (a test between rounds): the team's own spawn points.
 		int spawn = -1;
 		while (count < 16 && (spawn = FindEntityByClassname(spawn, "info_player_teamspawn")) != -1)
 		{
-			if (GetEntProp(spawn, Prop_Data, "m_iTeamNum") == view_as<int>(TFTeam_Red)
+			if (GetEntProp(spawn, Prop_Data, "m_iTeamNum") == team
 				&& !(HasEntProp(spawn, Prop_Data, "m_bDisabled") && GetEntProp(spawn, Prop_Data, "m_bDisabled")))
 			{
 				GetEntPropVector(spawn, Prop_Data, "m_vecAbsOrigin", anchors[count]);

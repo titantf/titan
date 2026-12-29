@@ -74,6 +74,12 @@ export const registerPushTokenSchema = z.object({
 	deviceName: z.string().trim().max(100).optional(),
 	platform: z.enum(PUSH_PLATFORMS),
 	token: expoPushTokenSchema,
+	/**
+	 * True when the player turned push on on this phone, false when the app
+	 * registers by itself: a phone removed from another device then stays
+	 * removed. Missing (older apps, which cannot tell) counts as true.
+	 */
+	turnOn: z.boolean().optional(),
 });
 export type RegisterPushTokenRequest = z.infer<typeof registerPushTokenSchema>;
 
@@ -91,6 +97,8 @@ export interface RegisterPushTokenResponse {
 	device: PushTokenDto;
 	/** Devices removed to stay within {@link MAX_PUSH_TOKENS_PER_USER}. */
 	evicted: number;
+	/** The player removed this phone from another device: it was not registered. */
+	removed?: boolean;
 }
 
 /** `GET /api/core/push-tokens` → 200 (bounded: `nextCursor` is always null). */
@@ -167,6 +175,13 @@ export interface NotificationPreferences {
 	stormReminders: boolean;
 	/** The result when a vote or poll you voted in closes. As `newVotes`. */
 	voteResults: boolean;
+	/**
+	 * The shop sells an item on your wishlist again (#4987). Off = no
+	 * notification at all.
+	 */
+	wishlistBack: boolean;
+	/** An item on your wishlist goes on sale. As `wishlistBack`. */
+	wishlistSale: boolean;
 }
 
 /** `PATCH /api/core/settings/notifications` body — every field optional. */
@@ -189,6 +204,8 @@ export const updateNotificationPreferencesSchema = z
 		showPrivateText: z.boolean(),
 		stormReminders: z.boolean(),
 		voteResults: z.boolean(),
+		wishlistBack: z.boolean(),
+		wishlistSale: z.boolean(),
 	})
 	.partial();
 export type UpdateNotificationPreferencesRequest = z.infer<

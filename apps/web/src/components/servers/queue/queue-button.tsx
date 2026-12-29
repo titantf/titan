@@ -132,7 +132,7 @@ export function QueueButton({ playlist }: { playlist: Playlist }) {
 		);
 	}
 	if (isQueued(queue) && queue?.title === playlist.name) {
-		return follows ? (
+		return follows && !queue.mayLeave ? (
 			<SearchState state={queue} />
 		) : (
 			<>

@@ -342,7 +342,7 @@ public void OnQuery_DownloadFilter(QueryCookie cookie, int client, ConVarQueryRe
 {
 	if (result == ConVarQuery_Okay && Chat_IsHuman(client) && g_Cache[client].tips && !StrEqual(cvarValue, "all"))
 	{
-		PrintToChat(client, "\x01%sNon-optimal game settings was detected and it is recommended that you resolve this immediately.\n \n%scl_downloadfilter all", C_YELLOW, C_WHITE);
+		PrintToChat(client, "\x01%sSome of your game settings are not optimal. We recommend that you fix this right away.\n \n%scl_downloadfilter all", C_YELLOW, C_WHITE);
 		PrintToChat(client, "\x01%sCopy the above string into your developer console to avoid issues with custom content.", C_BLUE);
 	}
 }
@@ -351,7 +351,7 @@ public void OnQuery_Motd(QueryCookie cookie, int client, ConVarQueryResult resul
 {
 	if (result == ConVarQuery_Okay && Chat_IsHuman(client) && g_Cache[client].tips && StrEqual(cvarValue, "1"))
 	{
-		PrintToChat(client, "\x01%sNon-optimal game settings was detected and it is recommended that you resolve this immediately.\n \n%scl_disablehtmlmotd 0", C_YELLOW, C_WHITE);
+		PrintToChat(client, "\x01%sSome of your game settings are not optimal. We recommend that you fix this right away.\n \n%scl_disablehtmlmotd 0", C_YELLOW, C_WHITE);
 		PrintToChat(client, "\x01%sCopy the above string into your developer console to avoid issues with web pages.", C_BLUE);
 	}
 }

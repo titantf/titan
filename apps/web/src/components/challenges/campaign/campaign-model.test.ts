@@ -25,7 +25,6 @@ import {
 	stateWords,
 	stepSentence,
 	unlockPrice,
-	waitWords,
 } from "./campaign-model";
 
 const challenge = (name: string, progress = 0): HubChallenge => ({
@@ -183,7 +182,6 @@ describe("the campaign of an event", () => {
 	test("is locked until the player joins the event's server", () => {
 		const waiting = eventSet();
 		expect(isWaiting(waiting)).toBe(true);
-		expect(waitWords(waiting)).toBe("Join the event server to unlock");
 		expect(campaignOf(category([waiting]), waiting, "live").locked).toBe(true);
 		expect(statesOf(waiting)).toEqual(["locked", "locked"]);
 	});
@@ -198,7 +196,7 @@ describe("the campaign of an event", () => {
 			"Kills as Soldier",
 		]);
 		expect(statesOf(joined)).not.toContain("locked");
-		expect(waitWords(joined)).toBe("");
+		expect(isWaiting(joined)).toBe(false);
 	});
 
 	test("counts its finished contracts from the left", () => {
@@ -238,7 +236,6 @@ describe("a campaign with a start date (#1684)", () => {
 		expect(campaign.locked).toBe(true);
 		expect(campaign.ordered).toBe(false);
 		expect(statesOf(soon)).toEqual(["locked", "locked"]);
-		expect(waitWords(soon)).toBe("");
 	});
 
 	test("counts down to its start", () => {
@@ -341,10 +338,9 @@ test("a link to a campaign that its quick filter hides", () => {
 	expect(hidesLinked(hub, "gone", "live")).toBe(false);
 });
 
-test("a campaign that waits for another one names it", () => {
+test("a campaign that waits for another one is locked", () => {
 	const later = set("later", { buckets: ["available"], lockedBy: ["Act I"] });
 	expect(isWaiting(later)).toBe(true);
-	expect(waitWords(later)).toBe("Opens when you finish Act I");
 });
 
 test("the quick filters: All first, and open campaigns are In Progress", () => {
@@ -402,7 +398,6 @@ describe("a campaign to unlock with gems (#190, #751)", () => {
 	test("is locked and asks for its price", () => {
 		expect(isWaiting(priced)).toBe(true);
 		expect(unlockPrice(priced)).toBe(500);
-		expect(waitWords(priced)).toBe("");
 		expect(statesOf(priced)).toEqual(["locked", "locked"]);
 		expect(priceWords(priced, 500, NOW)).toBe("500 gems, free in 6 d");
 	});
@@ -415,7 +410,7 @@ describe("a campaign to unlock with gems (#190, #751)", () => {
 	test("the campaigns to finish first come before the price", () => {
 		const act = set("act-2", { gemPrice: 2000, lockedBy: ["Act I"] });
 		expect(unlockPrice(act)).toBeNull();
-		expect(waitWords(act)).toBe("Opens when you finish Act I");
+		expect(isWaiting(act)).toBe(true);
 	});
 
 	test("with no price it is open", () => {

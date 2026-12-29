@@ -83,11 +83,17 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	char challengeHint[TITAN_HINT_ROOM], doneHint[TITAN_HINT_ROOM], line[256];
 	bool ticked = false;
 	bool completed = false;
-	if (g_hSlots[client] != null)
+	// Every player gets this at each death and each half second: only the slots that count `code` are read.
+	int mask[CODES_WORDS];
+	if (g_hSlots[client] != null && Codes_Get(g_hCodes[client], code, mask))
 	{
 		int now = TitanAPI_Now();
 		for (int i = 0; i < g_hSlots[client].Length; i++)
 		{
+			if (!Codes_Has(mask, i))
+			{
+				continue;
+			}
 			ChallengeSlot slot;
 			g_hSlots[client].GetArray(i, slot, sizeof(slot));
 			if (!slot.local || slot.completing || slot.opensAt > now || (slot.expiresAt > 0 && now >= slot.expiresAt))

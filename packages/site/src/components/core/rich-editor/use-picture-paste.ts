@@ -7,11 +7,14 @@ import type { PlateEditor } from "platejs/react";
 import { type ClipboardEvent, type DragEvent, useCallback } from "react";
 
 import {
+	isPictureAtFault,
 	mediaUploadStatusQuery,
+	otherFileProblem,
 	picturesOf,
 	uploadErrorText,
 	uploadPicture,
 } from "@/lib/media-upload";
+import { holdForm } from "@/lib/picture-hold";
 import { toast } from "@/lib/toast";
 
 /** Pictures of one paste or drop; more is most likely a slip. */
@@ -81,15 +84,27 @@ export function usePicturePaste(
 		const status = queryClient.getQueryData<MediaUploadStatus>(
 			mediaUploadStatusQuery.queryKey
 		);
-		const files = status?.enabled ? picturesOf(data) : [];
-		if (files.length === 0) {
+		if (!status?.enabled) {
+			return false;
+		}
+		const files = picturesOf(data);
+		const problem = otherFileProblem(data);
+		if (files.length === 0 && !problem) {
 			return false;
 		}
 		event.preventDefault();
+		if (problem) {
+			toast.error(problem);
+		}
+		if (files.length === 0) {
+			return true;
+		}
 		if (onPictures) {
 			onPictures(files);
 		} else {
-			send(editor, files.slice(0, MAX_AT_ONCE), at);
+			// The form it is written in waits until they are in the text.
+			const release = holdForm(event.currentTarget.closest("form"));
+			send(editor, files, at).finally(release);
 		}
 		return true;
 	};
@@ -108,6 +123,40 @@ export function usePicturePaste(
 	};
 }
 
+/**
+ * Uploads pictures one after another, in the order given. One that is refused
+ * for itself leaves the others alone; anything else (no connection, the hourly
+ * share is used up) stops there. `problem` is null when all of them are in.
+ */
+export async function uploadInOrder(
+	files: readonly File[],
+	upload: (file: File) => Promise<{ url: string }> = uploadPicture
+): Promise<{ problem: string | null; urls: string[] }> {
+	const urls: string[] = [];
+	let reason =
+		files.length > MAX_AT_ONCE
+			? `At most ${MAX_AT_ONCE} pictures at once.`
+			: "";
+	for (const file of files.slice(0, MAX_AT_ONCE)) {
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: one at a time, in the order given
+			urls.push((await upload(file)).url);
+		} catch (error) {
+			reason = uploadErrorText(error);
+			if (!isPictureAtFault(error)) {
+				break;
+			}
+		}
+	}
+	const left = files.length - urls.length;
+	if (left === 0) {
+		return { problem: null, urls };
+	}
+	const count =
+		files.length > 1 ? ` ${left} of ${files.length} pictures not added.` : "";
+	return { problem: `${reason}${count}`, urls };
+}
+
 async function send(
 	editor: PlateEditor,
 	files: readonly File[],
@@ -120,23 +169,13 @@ async function send(
 			? "Uploading the picture"
 			: `Uploading ${files.length} pictures`
 	);
-	const urls: string[] = [];
-	let failure: string | null = null;
-	for (const file of files) {
-		try {
-			// biome-ignore lint/performance/noAwaitInLoops: one at a time, in the order given
-			urls.push((await uploadPicture(file)).url);
-		} catch (error) {
-			failure = uploadErrorText(error);
-			break;
-		}
-	}
+	const { problem, urls } = await uploadInOrder(files);
 	const range = place?.unref() ?? null;
 	if (urls.length > 0) {
 		insertPictures(editor, urls, range);
 	}
-	if (failure) {
-		toast.error(failure, { id });
+	if (problem) {
+		toast.error(problem, { id });
 	} else {
 		toast.dismiss(id);
 	}

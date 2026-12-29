@@ -2,9 +2,10 @@
 // take for players. Never on a live server.
 //
 //   nys_join <1-9> <red | spec>   "Person <n>" comes in and joins that team
+//   nys_flares                    how many flares of the firework shells are in the air
 //   nys_news                      "Person 1" gets a text where the countdown stands, as a new wave or a level-up is
 //
-// Lines: "NYS loaded <map>", "NYS Person <n> is in", "NYS law <name> <code> +<n>" (what titan-law told every plugin),
+// Lines: "NYS flares: <n>", "NYS loaded <map>", "NYS Person <n> is in", "NYS law <name> <code> +<n>" (what titan-law told every plugin),
 // "NYS news: <n> lines of the countdown for who had the news, <n> for Person 2, <n> after it for who had it" (#3254).
 #pragma semicolon 1
 #pragma newdecls required
@@ -30,6 +31,7 @@ public void OnPluginStart()
 {
 	RegServerCmd("nys_join", Command_Join);
 	RegServerCmd("nys_news", Command_News);
+	RegServerCmd("nys_flares", Command_Flares);
 	HookUserMessage(GetUserMessageId("HudMsg"), Message_Hud);
 }
 
@@ -54,6 +56,17 @@ Action Message_Hud(UserMsg id, BfRead msg, const int[] players, int count, bool 
 		g_iLines[players[i]]++;
 	}
 	return Plugin_Continue;
+}
+
+Action Command_Flares(int args)
+{
+	int count = 0;
+	for (int flare = -1; (flare = FindEntityByClassname(flare, "tf_projectile_flare")) != -1;)
+	{
+		count++;
+	}
+	LogMessage("NYS flares: %d", count);
+	return Plugin_Handled;
 }
 
 int Person(int number)

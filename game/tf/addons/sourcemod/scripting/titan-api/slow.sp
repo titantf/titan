@@ -41,6 +41,8 @@ void Slow_LogTold(Profiler clock, const char[] what)
 static Profiler s_Answer;
 static float s_fRead;
 static float s_fKeep;
+/** The part of s_fKeep that was spent in the local database. */
+static float s_fDatabase;
 
 void Slow_AnswerStart()
 {
@@ -51,12 +53,14 @@ void Slow_AnswerStart()
 void Slow_AnswerRead()
 {
 	s_fRead = Slow_Lap(s_Answer);
+	Store_TakeBusy();
 }
 
 /** Called by Players_ApplySnapshot before it tells the other plugins. */
 void Slow_AnswerKept()
 {
 	s_fKeep = Slow_Lap(s_Answer);
+	s_fDatabase = Store_TakeBusy();
 }
 
 /** The other plugins know it too: the end of the frame's work on this answer. */
@@ -67,8 +71,8 @@ void Slow_AnswerTold(int client, bool full)
 	float all = s_fRead + s_fKeep + tell;
 	if (all >= float(SLOW_ANSWER_MS))
 	{
-		LogMessage("%s a player's data took %.0f ms to unpack: %.0f to read, %.0f to keep, %.0f in the other plugins (%s, %d values held)",
-			PLUGIN_TAG, all, s_fRead, s_fKeep, tell,
+		LogMessage("%s a player's data took %.0f ms to unpack: %.0f to read, %.0f to keep (%.0f in the database), %.0f in the other plugins (%s, %d values held)",
+			PLUGIN_TAG, all, s_fRead, s_fKeep, s_fDatabase, tell,
 			full ? "everything" : "some sections", g_Flat[client] == null ? 0 : g_Flat[client].Size);
 	}
 }

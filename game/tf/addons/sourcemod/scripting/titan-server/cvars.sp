@@ -284,6 +284,8 @@ void Cvars_OnConfigsExecuted()
 {
 	Cvars_FormatHostname();
 	Cvars_ApplyTags();
+	// The next frame: the idle and template settings, which run after this, can still change the mode.
+	RequestFrame(Cvars_SetGameDescription);
 
 	// sourcemod / plugin settings
 	Cvars_SetInt("sm_menu_sounds", 1);
@@ -453,30 +455,29 @@ public Action Timer_UpdateConVars(Handle timer)
 	return Plugin_Continue;
 }
 
-/** Steam server-browser game description ("Mann vs. Machine (Wave 3/7)"). */
+/** Every minute: the wave in the game description. */
 public Action Timer_GameDescription(Handle timer)
+{
+	Cvars_SetGameDescription();
+	return Plugin_Continue;
+}
+
+/**
+ * Steam server-browser game description ("Mann vs. Machine (Wave 3/7)"). Steam
+ * keeps the last one over a map change, so each map sets its own (#4920).
+ */
+void Cvars_SetGameDescription()
 {
 	if (GetFeatureStatus(FeatureType_Native, "SteamWorks_SetGameDescription") != FeatureStatus_Available)
 	{
-		return Plugin_Continue;
+		return;
 	}
 	char type[64], description[100];
 	Server_GetType(type, sizeof(type));
 	int wave = (Server_IsMvM() || Server_IsAOT()) ? Server_MvMWave() : 0;
-	if (wave > 0)
-	{
-		FormatEx(description, sizeof(description), "%s (Wave %d/%d)", type, wave, Server_MvMTotalWaves());
-	}
-	else if (g_cvMultiMod.BoolValue)
-	{
-		FormatEx(description, sizeof(description), "%s (Multi-Mod)", type);
-	}
-	else
-	{
-		strcopy(description, sizeof(description), type);
-	}
+	int waves = wave > 0 ? Server_MvMTotalWaves() : 0;
+	Names_GameDescription(type, wave, waves, g_cvMultiMod.BoolValue, description, sizeof(description));
 	SteamWorks_SetGameDescription(description);
-	return Plugin_Continue;
 }
 
 void Cvars_OnPluginEnd()

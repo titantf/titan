@@ -156,6 +156,10 @@ export function sideAndClass(at: At): HubContract[] {
 			id: "class-decade",
 			kind: "class",
 			level: 5,
+			lockNeeds: [
+				{ by: "level", have: 42, need: 80 },
+				{ by: "grand", have: 0, need: 1 },
+			],
 			lockedReason: "Needs level 80. You are level 42.",
 			name: "The Long War",
 			rewards: [

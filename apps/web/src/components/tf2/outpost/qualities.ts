@@ -2,8 +2,6 @@
 // take in the game's backpack.
 
 import {
-	type ItemSpec,
-	paintById,
 	QUALITIES,
 	QUALITY_COLOR,
 	QUALITY_NAMES,
@@ -29,20 +27,4 @@ export function qualityOf(value: string | null): Quality | "" {
 /** The colour of an item of this quality; the yellow of a Unique for none. */
 export function qualityColor(quality: Quality | undefined): string {
 	return quality ? QUALITY_COLOR[quality] : TF2_UNIQUE;
-}
-
-/** What a spec says beside its name: craft number, paint, uncraftable. */
-export function specNotes(spec: ItemSpec): string[] {
-	const notes: string[] = [];
-	if (spec.craftable === false) {
-		notes.push("Uncraftable");
-	}
-	if (spec.craftNumber !== undefined) {
-		notes.push(`Craft #${spec.craftNumber}`);
-	}
-	const paint = spec.paint === undefined ? undefined : paintById(spec.paint);
-	if (paint) {
-		notes.push(`Painted ${paint.name}`);
-	}
-	return notes;
 }

@@ -162,6 +162,12 @@ static bool AfkVotes_NativeRunning()
 	return LibraryExists(AFKVOTES_NATIVE) && NativeVotes_IsVoteInProgress() && !AfkVotes_GameOwn();
 }
 
+/** Any vote is on: SourceMod's, NativeVotes' or the game's own. */
+bool AfkVotes_IsVoteOn()
+{
+	return IsVoteInProgress() || AfkVotes_NativeRunning() || AfkVotes_Controller() != -1;
+}
+
 /**
  * True while the vote on the controller is the game's own. NativeVotes always uses issue 0 there, so any other
  * issue is the game's. Issue 0 is one of the game's too: that one is known by the command that called it.

@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 import { CARD_ONLY } from "@/components/items/preview/hover-press";
 import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 
-import { BookTile } from "./collection-panels";
+import { BookGrid, BookTile } from "./collection-panels";
 import type { CollectionItem } from "./types";
 
 const noop = () => undefined;
@@ -38,4 +38,26 @@ test("a missing item you have no copy of opens its card", () => {
 test("an item in the backpack is slotted in, a slotted one taken out", () => {
 	expect(draw({ available: true })).not.toContain(CARD_ONLY);
 	expect(draw({ owned: true })).not.toContain(CARD_ONLY);
+});
+
+const many = Array.from(
+	{ length: 500 },
+	(_, i): CollectionItem => ({
+		available: false,
+		image: "/tag.png",
+		itemId: `tag-${i}`,
+		name: `Tag ${i}`,
+		owned: false,
+		quality: "Common",
+	})
+);
+const tilesOf = (wanted?: string) =>
+	renderWithSwitches(<BookGrid items={many} wanted={wanted} />, null).split(
+		CARD_ONLY
+	).length - 1;
+
+test("a long section starts with its first tiles, a link's item among them", () => {
+	expect(tilesOf()).toBe(60);
+	expect(tilesOf("tag-9")).toBe(60);
+	expect(tilesOf("tag-199")).toBe(200);
 });

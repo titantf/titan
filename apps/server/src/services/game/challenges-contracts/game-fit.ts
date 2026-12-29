@@ -14,7 +14,7 @@ import type { LawFilter } from "@hype/game-contract";
 import { NEWYEAR_SHOW } from "../../challenges/mode-modules";
 import { type GameSlot, gamePriority } from "../../challenges/rules";
 import { objectivesOf, type WithObjectives } from "./challenge-objectives";
-import { filterOf, type LawSource } from "./law";
+import { filterOnce, type LawSource } from "./law";
 
 /**
  * Server tags whose boxes run more modes than the tag names. The MvM servers
@@ -229,7 +229,7 @@ function fitOf(
 	modes: readonly GameMode[],
 	map: string
 ): Fit {
-	const filter = filterOf(law);
+	const filter = filterOnce(law);
 	const code = modules.get(String(law.lawModuleId)) ?? "";
 	const onMap = mapFit(filter, map);
 	let fit = gameFit(filter, code, modes);

@@ -3,6 +3,14 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import type { FeedPage, FeedPost } from "./types";
 
+/** A page as the loaded list keeps it: the first one knows a bit more. */
+export interface ListPage extends FeedPage {
+	/** What the viewer posted here since the page was read. */
+	posted?: string[];
+	/** Newer posts are asked for after this row; absent: after the first. */
+	readTo?: string;
+}
+
 /** Legacy: 25 posts on first load. */
 export const FIRST_PAGE = 25;
 
@@ -21,11 +29,38 @@ export const isShortRead = (data: InfiniteData<FeedPage> | undefined) =>
 export const shownAt = (post: FeedPost): string =>
 	post.repost?.at ?? post.createdAt;
 
-/** The newest row of the list: newer posts are asked for after this id. */
-export const newestOf = (page: FeedPage | undefined): string | undefined => {
+/**
+ * The newest row the list was read up to: newer posts are asked for after this
+ * id. Not the viewer's own new post: others may have posted before it.
+ */
+export const newestOf = (page: ListPage | undefined): string | undefined => {
 	const post = page?.items[0];
-	return post?.repost?.id ?? post?.id;
+	return page?.readTo ?? post?.repost?.id ?? post?.id;
 };
+
+const onTop = (posts: FeedPost[], items: FeedPost[]): FeedPost[] => {
+	const ids = new Set(posts.map((post) => post.id));
+	return [...posts, ...items.filter((post) => !ids.has(post.id))];
+};
+
+/** The first page with what the viewer just posted on top. */
+export const withPosted = (page: ListPage, post: FeedPost): ListPage => ({
+	...page,
+	items: onTop([post], page.items),
+	posted: [...(page.posted ?? []), post.id],
+	readTo: newestOf(page),
+});
+
+/** The first page with the new posts (`news`) of an `after=` read on top. */
+export const withNews = (
+	page: ListPage,
+	fresh: FeedPage,
+	news: FeedPost[]
+): ListPage => ({
+	...page,
+	items: onTop(news, page.items),
+	readTo: newestOf(fresh) ?? newestOf(page),
+});
 
 /**
  * Every page's posts, less the pinned ones (they are on top). A post that
@@ -64,9 +99,15 @@ export const dropPost = (queryClient: QueryClient, id: string) =>
 				: feed
 	);
 
-/** New posts to tell the viewer of: their own repost is no news to them. */
+/**
+ * New posts to tell the viewer of: their own repost is no news to them, nor is
+ * what they `posted` in this list.
+ */
 export const newsTo = (
 	viewerId: string | undefined,
-	posts: FeedPost[] = []
+	posts: FeedPost[] = [],
+	posted: string[] = []
 ): FeedPost[] =>
-	posts.filter(({ repost }) => !(repost && repost.by.id === viewerId));
+	posts.filter(({ id, repost }) =>
+		repost ? repost.by.id !== viewerId : !posted.includes(id)
+	);

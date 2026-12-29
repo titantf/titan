@@ -75,7 +75,7 @@ function Items({
 						<a
 							aria-current={current ? "location" : undefined}
 							className={cn(
-								"relative block rounded-full py-1 pr-2 text-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+								"relative block rounded-full py-1 pointer-coarse:py-[14px] pr-2 text-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
 								item.depth > 2 ? "pl-7" : "pl-4",
 								current
 									? "font-semibold text-foreground before:absolute before:top-1/2 before:left-0 before:h-4 before:w-1 before:-translate-y-1/2 before:rounded-full before:bg-brand"

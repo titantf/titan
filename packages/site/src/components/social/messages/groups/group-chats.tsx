@@ -58,7 +58,7 @@ export function GroupChats({
 	if (!data) {
 		return list.error ? (
 			<QueryError
-				className="border border-dashed py-4"
+				className="mb-2 border border-dashed py-4"
 				error={list.error}
 				onRetry={() => list.refetch()}
 				title="Couldn't load your group chats"

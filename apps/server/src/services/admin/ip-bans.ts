@@ -60,8 +60,6 @@ interface Row {
 
 const DAY_MS = 86_400_000;
 const { maxDays, maxRows } = IP_BAN_LIMITS;
-/** Players and staff a name search looks at. */
-const SEARCH_PEOPLE = 50;
 
 const personOf = (
 	people: Map<string, PersonSummary>,
@@ -80,7 +78,9 @@ const personOf = (
 
 /**
  * The rows a search finds: the reason, the player's SteamID, a player or
- * issuer by name, and for admins the start of the address.
+ * issuer by name, and for admins the start of the address. Names are looked up
+ * among the people in the bans, so others who share the start of a name never
+ * push one of them out.
  */
 async function searchFilter(
 	q: string | undefined,
@@ -90,12 +90,20 @@ async function searchFilter(
 	if (!text) {
 		return {};
 	}
-	const people = await ProfileModel.find(profileQuery(text), {
+	const [banned, issuers] = await Promise.all([
+		IpBanModel.distinct("steamId"),
+		IpBanModel.distinct("bannedById"),
+	]);
+	const inBans: Record<string, unknown> = {
+		$and: [
+			profileQuery(text),
+			{ $or: [{ steamId: { $in: banned } }, { userId: { $in: issuers } }] },
+		],
+	};
+	const people = await ProfileModel.find(inBans, {
 		steamId: 1,
 		userId: 1,
-	})
-		.limit(SEARCH_PEOPLE)
-		.lean<{ steamId: string; userId: ObjectId }[]>();
+	}).lean<{ steamId: string; userId: ObjectId }[]>();
 	const steamId = tryToSteamId64(text);
 	return {
 		$or: [

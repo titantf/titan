@@ -31,7 +31,9 @@ import {
 	expireOverdueInvoices,
 	expiryOutcome,
 	getInvoice,
+	getServer,
 	issueRenewalInvoices,
+	listMyServers,
 	placeOrder,
 	sendInvoiceReminders,
 	setCancellation,
@@ -340,6 +342,25 @@ describe("billing jobs", () => {
 		const after = await StartupOrderModel.findById(order._id);
 		expect((after?.nextPaymentAt.getTime() ?? 0) - expected.getTime()).toBe(
 			2_629_746_000
+		);
+	});
+
+	test("the list has only servers that also open", async () => {
+		for (const status of ["pending_payment", "pending_setup"] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: one order at a time
+			const order = await activeOrder(5, status);
+			const owner: Actor = { ...actor(), userId: String(order.userId) };
+			expect(await listMyServers(owner.userId)).toEqual([]);
+			await expect(getServer(order.number, owner)).rejects.toMatchObject({
+				status: 404,
+			});
+		}
+		const live = await activeOrder(5);
+		const owner: Actor = { ...actor(), userId: String(live.userId) };
+		const [listed] = await listMyServers(owner.userId);
+		expect(listed?.number).toBe(live.number);
+		expect((await getServer(live.number, owner)).server.number).toBe(
+			live.number
 		);
 	});
 

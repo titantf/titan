@@ -10,6 +10,7 @@ import {
 	type HistoryItem,
 	type HistoryPlayer,
 } from "@hype/contracts/item-history";
+import type { ItemGiftVia } from "@hype/contracts/item-origin";
 import {
 	ArrowLeftRightIcon,
 	BanknoteIcon,
@@ -43,6 +44,8 @@ import {
 } from "lucide-react";
 
 import { formatCredits } from "@/lib/format";
+
+import { GIFT_FOR } from "../gift-for";
 
 export type Part =
 	| string
@@ -103,6 +106,7 @@ const price = (event: EventFacts): Piece =>
 /** Where a game or a giveaway handed the item over (`via` of a `won` or a hold). */
 const HOLDERS: Record<string, string> = {
 	auction: "an auction",
+	birthdaygift: "a birthday gift",
 	challenge: "an event campaign",
 	challengeset: "an event campaign",
 	coinflip: "a coinflip",
@@ -112,10 +116,21 @@ const HOLDERS: Record<string, string> = {
 	mysterybox: "a bundle",
 	playercontract: "a Workshop contract",
 	safe: "Break the Safe",
+	secretsanta: "a Secret Santa gift",
 };
 
 const holder = (event: EventFacts): string =>
 	HOLDERS[event.via ?? ""] ?? "a game";
+
+/** #4851: from one player to another. The giver of a new copy is its actor. */
+const gifted = (event: EventFacts, way: ItemGiftVia): Part[] =>
+	say(
+		"Gifted by ",
+		who(event.from ?? event.actor),
+		" to ",
+		who(event.to),
+		GIFT_FOR[way]
+	);
 
 const found = (
 	icon: LucideIcon,
@@ -186,6 +201,19 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 	),
 	"created:gift": found(GiftIcon, "Gift", (e) =>
 		say("Bought in the shop", by(e.actor), " as a gift for ", who(e.to))
+	),
+	// #4851: found in what another player used in game, so nobody bought it.
+	"created:gift:basket-of-eggs": found(GiftIcon, "Gift", (e) =>
+		gifted(e, "basket-of-eggs")
+	),
+	"created:gift:gift_wrap": found(GiftIcon, "Gift", (e) =>
+		gifted(e, "gift_wrap")
+	),
+	"created:gift:giftapult": found(GiftIcon, "Gift", (e) =>
+		gifted(e, "giftapult")
+	),
+	"created:gift:stack-of-chests": found(GiftIcon, "Gift", (e) =>
+		gifted(e, "stack-of-chests")
 	),
 	"created:import": quiet(RotateCcwIcon, "Carried over", (e) =>
 		say("Carried over from the old site for ", who(e.to))
@@ -288,11 +316,23 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		text: (e) => say("Traded from ", who(e.from), " to ", who(e.to)),
 		tone: "trade",
 	},
+	"traded:birthdaygift": {
+		icon: GiftIcon,
+		label: "Gifted",
+		text: (e) => gifted(e, "birthday"),
+		tone: "trade",
+	},
 	// #1778: a wrapped present sent as a gift.
 	"traded:giftwrap": {
 		icon: GiftIcon,
 		label: "Gifted",
 		text: (e) => say("Gifted by ", who(e.from), " to ", who(e.to), ", wrapped"),
+		tone: "trade",
+	},
+	"traded:secretsanta": {
+		icon: GiftIcon,
+		label: "Gifted",
+		text: (e) => gifted(e, "secret-santa"),
 		tone: "trade",
 	},
 	// #843: the site handed a title's one item to its next holder.
@@ -379,12 +419,16 @@ const FALLBACK: EventKind = quiet(CircleHelpIcon, "Recorded", (e) => [
 	`Recorded: ${e.event}`,
 ]);
 
-/** `created:<this>` of a new copy. */
+/** `created:<this>` of a new copy: its origin, and its `via` if that has a row. */
 function creation({ origin, recorded, via }: EventFacts): string {
 	if (recorded === false || !origin) {
 		return "unrecorded";
 	}
-	return via === BRED_VIA ? "bred" : origin;
+	if (via === BRED_VIA) {
+		return "bred";
+	}
+	const way = `${origin}:${via}`;
+	return EVENT_KINDS[`created:${way}`] ? way : origin;
 }
 
 /** The table row of an entry: the most specific key that exists. */

@@ -54,7 +54,19 @@ void SideQuestNpc_OnMapStart()
 /** How much more often than its weight says the escort is drawn on this map. */
 int g_iSqCivilianOften = 1;
 
-/** After the server's config: is the Civilian's model on this server? */
+/**
+ * Team contracts run on this map, so the escort can be drawn (#4883). titan-modes names the mode only a
+ * second after the config, too late for the download list: sm_servertype is read as well.
+ */
+static bool SideQuestNpc_ContractsRun()
+{
+	char blocked[512], type[64];
+	g_cvSqBlocked.GetString(blocked, sizeof(blocked));
+	QL_GetServerType(type, sizeof(type));
+	return g_cvSqEnabled.BoolValue && !SideQuest_MapBlocked() && !SideQuest_IsBlocked(blocked, type, "");
+}
+
+/** After the server's config: is the Civilian's model on this server, and can he come on this map? */
 void SideQuestNpc_CheckModel()
 {
 	char model[PLATFORM_MAX_PATH];
@@ -76,6 +88,11 @@ void SideQuestNpc_CheckModel()
 	{
 		LogError("titan_sidequests_civilian_model %s has no animations, it would T-pose: no escort contract on this server.", model);
 		g_bSqCivilianReady = false;
+	}
+	if (g_bSqCivilianReady && !SideQuestNpc_ContractsRun())
+	{
+		g_bSqCivilianReady = false;
+		LogMessage("Side quests: no Civilian on this map, team contracts do not run here.");
 	}
 	bool ours = StrContains(model, "models/player/civilian/", false) == 0; // TF2's own models cost no download
 	g_iSqCivilianOften = ours ? SQ_CIVILIAN_MAPS : 1;

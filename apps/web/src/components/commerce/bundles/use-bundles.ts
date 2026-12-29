@@ -72,10 +72,16 @@ export function useBuyBundle({ name, slug }: ShopBundle) {
 			const settled = attempts.settle(scope, error);
 			const price = changedPrice(error);
 			if (price !== null) {
-				queryClient.setQueryData<MyShopBundle>(
+				const mine = queryClient.setQueryData<MyShopBundle>(
 					mineKey(slug),
 					(old) => old && { ...old, price }
 				);
+				if (!mine) {
+					// My price never loaded: ask again, or Buy offers the refused one.
+					queryClient
+						.invalidateQueries({ queryKey: mineKey(slug) })
+						.catch(() => undefined);
+				}
 			} else if (settled) {
 				invalidate().catch(() => undefined);
 			}

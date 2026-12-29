@@ -220,8 +220,7 @@ function Row({ row }: { row: BugReportRow }) {
 					{row.subject}
 				</span>
 				<span className={`text-xs ${quiet}`}>
-					{row.category} ·{" "}
-					<StaffTime className="inline-block align-top" date={when} />
+					{row.category} · <StaffTime date={when} line />
 				</span>
 			</span>
 			<Person

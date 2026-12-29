@@ -79,6 +79,7 @@ export function NotificationCenter({
 	view,
 	initialPage,
 	initialSummary,
+	readAt,
 }: {
 	view: NotificationView;
 	/**
@@ -87,6 +88,11 @@ export function NotificationCenter({
 	 */
 	initialPage?: CursorPage<CoreNotification>;
 	initialSummary?: NotificationSummary;
+	/**
+	 * When the server read them. Back brings the page as it was first sent, so
+	 * after a long time away the list is old and has to be read again.
+	 */
+	readAt: number;
 }) {
 	const invalidateMe = useInvalidateMe();
 	const { data: me } = useMe();
@@ -120,6 +126,7 @@ export function NotificationCenter({
 		initialData: initialPage
 			? { pageParams: [undefined], pages: [initialPage] }
 			: undefined,
+		initialDataUpdatedAt: readAt,
 		initialPageParam: undefined as string | undefined,
 		placeholderData: (previous) => previous,
 		queryFn: ({ pageParam }) =>
@@ -132,6 +139,7 @@ export function NotificationCenter({
 	}) as UseInfiniteQueryResult<InfiniteData<CursorPage<CoreNotification>>>;
 	const summary = useQuery({
 		initialData: initialSummary,
+		initialDataUpdatedAt: readAt,
 		placeholderData: (previous) => previous,
 		queryFn: () =>
 			api.get<NotificationSummary>("/api/core/notifications/summary", sq),
@@ -213,10 +221,12 @@ export function NotificationCenter({
 			<section className="min-w-0 space-y-4">
 				{/* Phone: category chips you can swipe. `relative` keeps the chips'
 				    screen-reader labels (absolute) inside the scroller; without it
-				    they stuck out and made the whole page scroll sideways. */}
+				    they stuck out and made the whole page scroll sideways. The
+				    room above and below a chip (36px) is the rest of its 44px tap area
+				    and shows its focus ring. */}
 				<nav
 					aria-label="Categories"
-					className="page-bleed relative -mt-1 flex gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] md:hidden"
+					className="page-bleed relative -mt-1.5 flex gap-1.5 overflow-x-auto py-1.5 [scrollbar-width:none] md:hidden"
 				>
 					{visibleTabs.map((t) => (
 						<Chip
@@ -279,20 +289,23 @@ export function NotificationCenter({
  * the box that scrolls the list (the window when none does), so the margin
  * counts there. A reader already past the end, in the footer, gets no page
  * on their own: the list would keep growing above them. "Load more" stays.
+ * A page that failed waits for "Retry", or it would be asked for on and on.
  */
 function useLoadMoreOnView({
 	fetchNextPage,
 	hasNextPage,
 	isFetchingNextPage,
+	isFetchNextPageError,
 }: {
 	fetchNextPage: () => unknown;
 	hasNextPage: boolean;
 	isFetchingNextPage: boolean;
+	isFetchNextPageError: boolean;
 }) {
 	const endRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		const node = endRef.current;
-		if (!(node && hasNextPage)) {
+		if (!(node && hasNextPage) || isFetchNextPageError) {
 			return;
 		}
 		return watchEnd(node, "400px 0px", () => {
@@ -300,7 +313,7 @@ function useLoadMoreOnView({
 				fetchNextPage();
 			}
 		});
-	}, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+	}, [fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError]);
 	return endRef;
 }
 

@@ -57,10 +57,11 @@ describe("rules", () => {
 		expect(playPaysNothing({ tags: ["mvm", "idle-rpg"] })).toBe(false);
 	});
 
-	test("only time played and what a player hands in counts", () => {
+	test("only time played, what a player hands in and bowling pins count", () => {
 		expect(idleLawCounts("play_time")).toBe(true);
 		expect(idleLawCounts("finish_job_guild")).toBe(true);
 		expect(idleLawCounts("newyear_show")).toBe(true);
+		expect(idleLawCounts("bowl_pin")).toBe(true);
 		expect(idleLawCounts("pet_play")).toBe(true);
 		expect(idleLawCounts("pet_feed")).toBe(true);
 		for (const code of ["kill", "win_round", "play_round", "xp", "damage"]) {
@@ -119,33 +120,45 @@ describe("challenge progress", () => {
 		await serverOf(tags);
 		const userId = await join(A);
 		const { set, u1 } = await seedChallenges(userId, A);
-		const law = await LawModuleModel.create({ code: "play_time" });
-		const challenge = await ChallengeModel.create({
-			lawModuleId: law._id,
-			name: "Gamma Time",
-			points: 100,
-			setId: set._id,
-			unlockAt: new Date(Date.now() - 1000),
+		const taken = async (code: string, name: string) => {
+			const law = await LawModuleModel.create({ code });
+			const challenge = await ChallengeModel.create({
+				lawModuleId: law._id,
+				name,
+				points: 100,
+				setId: set._id,
+				unlockAt: new Date(Date.now() - 1000),
+			});
+			return UserChallengeModel.create({
+				challengeId: challenge._id,
+				setId: set._id,
+				steamId: A,
+				userId,
+			});
+		};
+		const time = await taken("play_time", "Gamma Time");
+		const pins = await taken("bowl_pin", "Gamma Pins");
+		counters(A, {
+			[`challenge:${pins._id}`]: 6,
+			[`challenge:${time._id}`]: 1,
+			[`challenge:${u1}`]: 3,
 		});
-		const time = await UserChallengeModel.create({
-			challengeId: challenge._id,
-			setId: set._id,
-			steamId: A,
-			userId,
-		});
-		counters(A, { [`challenge:${time._id}`]: 1, [`challenge:${u1}`]: 3 });
 		await suite.sim.flush();
 		const of = async (id: unknown) =>
 			(await UserChallengeModel.findById(id).lean())?.progress ?? 0;
-		return { kill: await of(u1), time: await of(time._id) };
+		return {
+			kill: await of(u1),
+			pins: await of(pins._id),
+			time: await of(time._id),
+		};
 	}
 
-	test("a kill moves nothing on an idle server, time played does", async () => {
-		expect(await progressOn(["idle"])).toEqual({ kill: 0, time: 1 });
+	test("a kill moves nothing on an idle server, time played and pins do", async () => {
+		expect(await progressOn(["idle"])).toEqual({ kill: 0, pins: 6, time: 1 });
 	});
 
-	test("both move on a normal server", async () => {
-		expect(await progressOn([])).toEqual({ kill: 3, time: 1 });
+	test("all move on a normal server", async () => {
+		expect(await progressOn([])).toEqual({ kill: 3, pins: 6, time: 1 });
 	});
 });
 

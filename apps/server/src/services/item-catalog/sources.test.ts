@@ -204,6 +204,19 @@ test("an item without a source is on the staff list, a coming one is not", async
 	expect(await noSourceItemIds()).toEqual([String(lost._id)]);
 });
 
+test("an enchanted item is not on the staff list of items without a source", async () => {
+	const base = await makeItem({ price: 500 });
+	const made = await makeItem({
+		enchanted: true,
+		parentId: base._id,
+		price: 0,
+		quality: "Epic",
+	});
+	expect(await noSourceItemIds()).not.toContain(String(made._id));
+	const page = await catalogDetail(String(made._id));
+	expect(page?.ways.map((way) => way.label)).toEqual(["Enchanting"]);
+});
+
 describe("an item made after the snapshot (#3722)", () => {
 	const UNKNOWN = { more: 0, status: "unknown" as const, way: null };
 

@@ -40,7 +40,7 @@
 // (#1982). wave-afk, -pure: AFK time per player (#1985). versions, -pure: what it was played with (#1845). timer,
 // -pure: clock, best times and stars on screen (#1653). guide, -file, -show, -pure: help when stuck on Machine Attacks,
 // !hint (#1603). rating, -pure: stars, credit grade, bonus XP (#1483); rating-rewards: paid records (#1980);
-// rating-load, -pure, -times: star times in the mission file; rating-left: what it still sends (#4444). records, -*: !records (#1913). buffs, -*: !buffs (#2006). wave-team: team size (#1443).
+// rating-load, -pure, -times: star times in the mission file; rating-left: what it still sends (#4444). late-cash: money picked up after a won wave (#4723). records, -*: !records (#1913). buffs, -*: !buffs (#2006). wave-team: team size (#1443).
 // commands: what a player's game sends with values, at the station and for spells.
 #pragma semicolon 1
 #pragma newdecls required
@@ -52,6 +52,7 @@
 #define TITAN_AFK_WATCH
 #include <titan/afk>
 #include <titan/autoplay>
+#include <titan/slender>
 #include <titan/legends>
 #include <titan/hud>
 #include <titan/law>
@@ -80,6 +81,7 @@
 #include <titan/difficulty>
 #include <entitylump>
 #include <titan/giant>
+#include <titan/mvm-cash>
 #include <titan/gold-robot>
 #include <titan/gold-weapon>
 #include <titan/readyvote>

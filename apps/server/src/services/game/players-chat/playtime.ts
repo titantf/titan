@@ -16,7 +16,8 @@
 //   Maniac titles (active-time.ts);
 // - adds the seconds that count for the battle streak (battle-streak.ts);
 // - hands the clamped seconds to registered listeners (economy derives the
-//   time-based rewards from the non-AFK seconds, §6.1).
+//   time-based rewards from the non-AFK seconds, §6.1). Those that count in the
+//   player's state row share one read and one save of it (#4610).
 import { hoursPlayed } from "@hype/contracts/achievements";
 import { GamePlaytimeDayModel, ServerPlaytimeModel } from "@hype/db";
 import {
@@ -28,6 +29,7 @@ import {
 
 import { tierStepsSoon } from "../../achievements/sync-soon";
 import { sharePlaytime } from "../../social/moment-events-more";
+import { type PlayerState, playerStateOf } from "../core/player-state";
 import {
 	type CounterWindow,
 	type EventCtx,
@@ -69,7 +71,26 @@ export type PlaytimeListener = (
 	input: PlaytimeSeconds & { window: { from: Date; to: Date } }
 ) => Promise<void>;
 
-const listeners: PlaytimeListener[] = [];
+/** What a part that counts in the player's state row gets. */
+export type PlaytimeCount = PlaytimeSeconds & {
+	/** The player's row: read it here and set fields, never save it. */
+	state: PlayerState;
+	window: Pick<CounterWindow, "from" | "sessionStartedAt" | "to">;
+};
+
+/** Pays what a part counted, once the player's state row is saved. */
+export type PlaytimePay = () => Promise<void>;
+
+/**
+ * A listener in two steps (#4610): it counts in the player's state row, which
+ * all parts share, and returns what pays for it.
+ */
+export type PlaytimePart = (
+	ctx: EventCtx,
+	input: PlaytimeCount
+) => Promise<PlaytimePay | undefined>;
+
+const parts: PlaytimePart[] = [];
 
 /**
  * Subscribe to the clamped playtime seconds of every `counters.delta`
@@ -77,7 +98,15 @@ const listeners: PlaytimeListener[] = [];
  * through `services/game/players-chat/index.ts`.
  */
 export function onPlaytime(listener: PlaytimeListener): void {
-	listeners.push(listener);
+	parts.push((ctx, input) => Promise.resolve(() => listener(ctx, input)));
+}
+
+/**
+ * `onPlaytime` for a listener that counts in the player's state row. First all
+ * parts count, then the row is saved once, then they pay in the same order.
+ */
+export function onPlaytimeCount(part: PlaytimePart): void {
+	parts.push(part);
 }
 
 /** Seconds connected in the last `days` UTC days (today included). */
@@ -150,6 +179,25 @@ function clampTo(
 	const afk = Math.min(seconds.afk, total);
 	clamped ||= afk < seconds.afk;
 	return { clamped, kept: { afk, team, total } };
+}
+
+/** Let every part count, save the player's state row once, then let them pay. */
+async function runParts(ctx: EventCtx, input: PlaytimeCount): Promise<void> {
+	const pays: PlaytimePay[] = [];
+	for (const part of parts) {
+		// biome-ignore lint/performance/noAwaitInLoops: listeners run in order in the event transaction
+		const pay = await part(ctx, input);
+		if (pay) {
+			pays.push(pay);
+		}
+	}
+	// Before anything is paid: a payment reads the row (the perks of the pet) and
+	// writes in it (XP, the day totals of a pet task).
+	await input.state.save();
+	for (const pay of pays) {
+		// biome-ignore lint/performance/noAwaitInLoops: listeners run in order in the event transaction
+		await pay();
+	}
 }
 
 async function handlePlaytime(
@@ -246,10 +294,8 @@ async function handlePlaytime(
 		ctx.touch(steamId, "social");
 	}
 	const className = mostPlayedClass(active);
-	for (const listener of listeners) {
-		// biome-ignore lint/performance/noAwaitInLoops: listeners run in order in the event transaction
-		await listener(ctx, { ...kept, className, window });
-	}
+	const state = window.state ?? playerStateOf(ctx);
+	await runParts(ctx, { ...kept, className, state, window });
 	await settleBattleDay(ctx, today);
 	return { ignored };
 }

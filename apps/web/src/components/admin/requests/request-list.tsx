@@ -114,10 +114,7 @@ function Row({ path, row }: { path: string; row: SectionListRow }) {
 				</span>
 				<span className={`text-xs ${quiet}`}>
 					{row.category} ·{" "}
-					<StaffTime
-						className="inline-block align-top"
-						date={row.lastReplyAt ?? row.createdAt}
-					/>
+					<StaffTime date={row.lastReplyAt ?? row.createdAt} line />
 				</span>
 			</span>
 			<Person

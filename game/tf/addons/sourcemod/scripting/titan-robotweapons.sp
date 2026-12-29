@@ -5,7 +5,7 @@
 // weapon (titan-legends, #863) and Sentry Busters drop nothing. The drop is
 // the weapon's stock model, turning and glowing in the colour of its rarity
 // (#1656), with a marker and a chat
-// line for the players who can take it (#1454); the first RED human of the
+// line for the players who can take it (#1454); the first defender of the
 // robot's class who presses TF2's pickup key (H by default) at it takes it
 // (#1348). It takes the place of their own weapon of that slot and goes into
 // their titan inventory once.
@@ -64,6 +64,7 @@
 #include <tf2_stocks>
 #include <titan/ask-again>
 #include <titan/version>
+#include <titan/common/aot-side>
 #include <titan/common/chat>
 #include <titan/common/entity>
 #include <titan/common/fit>
@@ -138,6 +139,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Pickup_RegisterNatives();
 	Own_RegisterNatives();
 	LetGo_MarkOptional();
+	Titan_MarkAotOptional();
 	return APLRes_Success;
 }
 

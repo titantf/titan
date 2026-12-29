@@ -18,6 +18,10 @@
 // §4.1 caps
 #define OUTBOX_MAX_ROWS 50000
 #define OUTBOX_COMPACT_ABOVE 10000
+/** Compaction, once started, goes on down to this many rows. */
+#define OUTBOX_COMPACT_TO 5000
+/** Rows one tick merges or drops: all at once stopped the server for seconds. */
+#define COMPACT_ROWS 25
 #define DEFAULT_MAX_AGE 604800
 #define DEAD_LETTER_DAYS 7
 
@@ -144,7 +148,7 @@ bool g_bLoaded[MAXPLAYERS + 1];
 bool g_bFromCache[MAXPLAYERS + 1];
 bool g_bSnapshotInFlight[MAXPLAYERS + 1];
 int g_iSnapshotRetries[MAXPLAYERS + 1];
-/** Spread full refresh (recovery, every REVALIDATE_SECONDS): GetTime() when due (0 = none). */
+/** Next full refresh (recovery, every REVALIDATE_SECONDS, after a failed request): GetTime() when due (0 = none). */
 int g_iRefreshAt[MAXPLAYERS + 1];
 /**
  * TitanAPI_OnPlayerLoaded waits until the client is in game (dependents reset

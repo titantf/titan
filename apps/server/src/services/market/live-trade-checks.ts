@@ -16,7 +16,7 @@ import { getBalances } from "@hype/db/lib/wallet";
 import { isBroken } from "../inventory/broken";
 
 import type { Id } from "./common";
-import { type Looks, loadLooks } from "./live-trade-looks";
+import { type Looks, loadLooks, remembered } from "./live-trade-looks";
 import type { TableRow } from "./live-trade-store";
 import { tradeTaxPercent } from "./trade-tax";
 
@@ -107,12 +107,6 @@ function leaveSilent(row: TableRow, now: number): TradeState {
 const hasCurrency = (state: TradeState) =>
 	SEATS.some((s) => state.sides[s].credits > 0 || state.sides[s].gems > 0);
 
-/** What is on the table and does not look as it did when it was last seen. */
-const changedItems = (state: TradeState, seen: Looks, now: Looks): string[] =>
-	SEATS.flatMap((seat) => state.sides[seat].items).filter(
-		(id) => seen[id] !== now[id]
-	);
-
 export interface SettledTable {
 	looks: Looks;
 	state: TradeState;
@@ -133,9 +127,14 @@ export function settled(
 		state = tell(state, { itemId, type: "item_unavailable" }, now);
 	}
 	let { looks } = row;
-	for (const itemId of changedItems(state, row.looks, facts.looks)) {
-		state = tell(state, { itemId, type: "item_changed" }, now);
-		looks = { ...looks, [itemId]: facts.looks[itemId] ?? "" };
+	for (const itemId of SEATS.flatMap((seat) => state.sides[seat].items)) {
+		const look = remembered(looks[itemId], facts.looks[itemId]);
+		if (look === null) {
+			state = tell(state, { itemId, type: "item_changed" }, now);
+		}
+		if (look !== looks[itemId]) {
+			looks = { ...looks, [itemId]: look ?? facts.looks[itemId] ?? "" };
+		}
 	}
 	for (const seat of SEATS) {
 		const balance = facts.balances[seat];

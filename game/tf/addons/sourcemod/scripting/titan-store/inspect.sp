@@ -28,6 +28,9 @@ static StringMap s_TextAt;
 static bool s_bPanelOpen[MAXPLAYERS + 1];
 // Page of the text on that panel, from 0.
 static int s_iTextPage[MAXPLAYERS + 1];
+// Price of one and currency on that panel: the catalog can change under it.
+static int s_iShownPrice[MAXPLAYERS + 1];
+static int s_iShownCurrency[MAXPLAYERS + 1];
 
 /** The description kept for `id`; `stale` when older than INSPECT_FRESH_SECONDS. */
 static bool Inspect_GetText(const char[] id, char[] text, int maxlen, bool &stale)
@@ -316,6 +319,8 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 	panel.DrawItem(backRow, ITEMDRAW_CONTROL);
 	panel.DrawItem("[>]", ITEMDRAW_DISABLED);
 	panel.DrawItem("[X]", ITEMDRAW_CONTROL);
+	s_iShownPrice[client] = Store_UnitPrice(item);
+	s_iShownCurrency[client] = item.cur;
 	// Send cancels the panel on screen first (its handler clears the flag), then opens this one.
 	s_bPanelOpen[client] = panel.Send(client, Inspect_PanelHandler, MENU_TIME_FOREVER);
 	delete panel;
@@ -335,6 +340,23 @@ static void Inspect_NextPage(int client)
 	Inspect_Panel(client, g_sSelected[client], description);
 }
 
+/**
+ * Keys 1 to 3: never more than the panel said. Purchase_Start sends the price of
+ * the catalog of now, so the server cannot see that the panel is older.
+ */
+static void Inspect_Buy(int client, int quantity)
+{
+	CatalogItem item;
+	if (Catalog_Find(g_sSelected[client], item)
+		&& (item.cur != s_iShownCurrency[client] || Store_UnitPrice(item) > s_iShownPrice[client]))
+	{
+		Titan_PrintToChat(client, "%t", "Buy price changed");
+		Inspect_Show(client, g_sSelected[client], g_bItemFromCart[client]);
+		return;
+	}
+	Purchase_Start(client, g_sSelected[client], quantity);
+}
+
 public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int param)
 {
 	if (client > 0 && client <= MaxClients)
@@ -349,15 +371,15 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int pa
 	{
 		case 1:
 		{
-			Purchase_Start(client, g_sSelected[client], 1);
+			Inspect_Buy(client, 1);
 		}
 		case 2:
 		{
-			Purchase_Start(client, g_sSelected[client], 5);
+			Inspect_Buy(client, 5);
 		}
 		case 3:
 		{
-			Purchase_Start(client, g_sSelected[client], 10);
+			Inspect_Buy(client, 10);
 		}
 		case 4:
 		{

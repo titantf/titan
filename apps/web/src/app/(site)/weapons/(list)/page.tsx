@@ -39,12 +39,8 @@ export async function generateMetadata({
 }
 
 /** Every weapon once (#4586). */
-export default async function WeapondexPage({ searchParams }: Props) {
-	const [params, list, me] = await Promise.all([
-		searchParams,
-		loadWeapondex(),
-		getMe(),
-	]);
+export default async function WeapondexPage() {
+	const [list, me] = await Promise.all([loadWeapondex(), getMe()]);
 	// A failure leaves it to the client, which offers to try again.
 	const found = me
 		? await apiGet<WeaponDexFoundResponse>("/api/weapons/found").catch(
@@ -59,7 +55,6 @@ export default async function WeapondexPage({ searchParams }: Props) {
 			<PageHeader description={WEAPONDEX_ABOUT} title="Weapondex" />
 			<Weapondex
 				found={found}
-				initialFilters={parseWeaponFilters(params)}
 				list={list ?? undefined}
 				signedIn={Boolean(me)}
 			/>

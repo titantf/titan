@@ -63,6 +63,7 @@ import { getDailySales } from "../../services/commerce/daily-sales";
 import { dealsCache } from "../../services/commerce/daily-sales-pick";
 import {
 	rankRecipients,
+	searchRecipients,
 	suggestRecipients,
 } from "../../services/commerce/recipient-suggestions";
 import {
@@ -73,7 +74,6 @@ import {
 	buyPlusGift,
 } from "../../services/commerce/shop";
 import { getShopFront } from "../../services/commerce/shop-front";
-import { searchRecipients } from "../../services/commerce/users";
 import { myOwnedItems } from "../../services/inventory/owned-items";
 import { cartLimit, purchaseLimit, requestKey } from "./common";
 import { shopItemsQuerySchema } from "./shop-query";

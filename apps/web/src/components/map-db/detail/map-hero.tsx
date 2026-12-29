@@ -128,10 +128,10 @@ export function MapHero({
 				aria-label={count > 1 ? `Pictures of ${title}` : undefined}
 				aria-roledescription={count > 1 ? "carousel" : undefined}
 				className={cn(
-					"relative isolate overflow-hidden rounded-2xl bg-neutral-950 outline-none focus-visible:ring-3 focus-visible:ring-ring",
+					"relative isolate rounded-2xl bg-neutral-950 outline-none focus-visible:ring-3 focus-visible:ring-ring",
 					count > 0
-						? "aspect-[4/3] sm:aspect-video lg:aspect-[21/9]"
-						: "aspect-[5/2] sm:aspect-[4/1]"
+						? "aspect-[4/3] overflow-hidden sm:aspect-video lg:aspect-[21/9]"
+						: "grid aspect-[5/2] grid-cols-1 overflow-clip sm:aspect-[4/1]"
 				)}
 				onBlur={(event) => {
 					if (!event.currentTarget.contains(event.relatedTarget)) {
@@ -176,8 +176,15 @@ export function MapHero({
 					className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/85 via-black/40 to-transparent"
 				/>
 				{/* From lg the title shares a row with the controls, so a long one
-				    wraps beside them. Below lg they are in the top corner. */}
-				<div className="pointer-events-none absolute inset-0 flex items-end gap-4 p-4 sm:p-6 lg:p-8">
+				    wraps beside them. Below lg they are in the top corner. The low
+				    box without a picture grows with the words, so it is a grid that
+				    clips: a hidden overflow would keep it low. */}
+				<div
+					className={cn(
+						"pointer-events-none flex items-end gap-4 p-4 sm:p-6 lg:p-8",
+						count > 0 ? "absolute inset-0" : "relative"
+					)}
+				>
 					<div className="pointer-events-auto flex min-w-0 flex-1 flex-col gap-2">
 						<ModeChip className="self-start" mode={mode} onMedia />
 						<h1 className={TITLE}>{title}</h1>

@@ -1,12 +1,14 @@
 // The creation kinds the server stores: loadouts (the shared contract, where
 // its browse filter looks, and the item catalog check), whole presets of the
 // loadout page (the same check for each loadout) and MvM missions (a .pop file
-// the Mission Maker writes; the contract's checks are all it needs). A kind is added here together with its routes and its screens.
+// the Mission Maker writes; the contract's checks are all it needs, and a
+// deleted one leaves review). A kind is added here together with its routes and its screens.
 
 import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
 import { missionContract } from "@hype/contracts/tf2-creations/mission";
 import { presetContract } from "@hype/contracts/tf2-creations/preset";
 
+import { endMissionReview } from "../../servers/mission-submissions/take-back";
 import { createClassItems } from "../catalog/class-items";
 import { tf2JsonSource } from "../catalog/source";
 import { loadoutChanged, loadoutRemoved } from "./active";
@@ -64,6 +66,10 @@ export function presetKind(
 export const missionKind: CreationKindConfig<typeof missionContract> = {
 	contract: missionContract,
 	filterPaths: {},
+	// Its maker can't take it back once the saved mission is gone.
+	onRemove: async (record, session) => {
+		await endMissionReview(record._id, session);
+	},
 };
 
 let loadouts: CreationService | undefined;

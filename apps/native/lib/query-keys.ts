@@ -69,6 +69,8 @@ export const paths = {
 	inventoryItem: (id: string) => `/api/inventory/items/${enc(id)}`,
 	inventorySell: (id: string) => `/api/inventory/items/${enc(id)}/sell`,
 	itemListings: (ref: string) => `/api/market/listings/item/${enc(ref)}`,
+	/** The sellers of one item for credits, page by page. */
+	itemSellers: (ref: string) => `/api/market/items/${enc(ref)}/listings`,
 	listing: (id: string) => `/api/market/listings/${enc(id)}`,
 	listingBuy: (id: string) => `/api/market/listings/${enc(id)}/buy`,
 	listings: "/api/market/listings",
@@ -118,6 +120,8 @@ export const keys = {
 	inventory: () => apiKey(paths.inventory),
 	inventoryItem: (id: string) => apiKey(paths.inventoryItem(id)),
 	itemListings: (ref: string) => apiKey(paths.itemListings(ref)),
+	/** Every loaded page of the sellers. */
+	itemSellers: (ref: string) => apiKey(paths.itemSellers(ref)),
 	lottery: () => apiKey(paths.lottery),
 	marketInventory: () => apiKey(paths.marketInventory),
 	me: () => apiKey(paths.me),

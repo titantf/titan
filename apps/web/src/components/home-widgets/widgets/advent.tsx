@@ -211,16 +211,17 @@ function NextReward({
 		const left =
 			PLAY_MINUTES -
 			Math.min(PLAY_MINUTES, adventMinutes(viewer.playedTodaySeconds));
+		const toGo =
+			left === 1
+				? t("{count} minute of play to go", { count: left })
+				: t("{count} minutes of play to go", { count: left });
+		const status = todayDoor.state === "ready" ? t("Ready now") : toGo;
 		return (
 			<>
 				<dd className="font-semibold text-sm">
 					{t("Door {day}", { day: todayDoor.day })}
 				</dd>
-				<dd className="text-muted-foreground text-xs">
-					{todayDoor.state === "ready"
-						? t("Ready now")
-						: t("{count} minutes of play to go", { count: left })}
-				</dd>
+				<dd className="text-muted-foreground text-xs">{status}</dd>
 			</>
 		);
 	}

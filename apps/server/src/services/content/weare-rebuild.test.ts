@@ -135,6 +135,31 @@ describe("rebuildWearePack", () => {
 		expect(await packed()).toEqual([pathOf(1)]);
 	});
 
+	test("a video on the wall stays out and does not stop the pack", async () => {
+		await publishWith([1, 2]);
+		await hang([1, 2, 3]);
+		await GalleryImageModel.updateOne({ key: keyOf(2) }, { hidden: true });
+		await GalleryImageModel.create({
+			...picture(4),
+			ext: "webp",
+			height: 720,
+			set: "weare",
+			source: "submission",
+			video: { bytes: 10, seconds: 5 },
+			width: 1280,
+		});
+		// The key of a video is not the start of its still's MD5.
+		const { asked, hash } = reader([4]);
+		expect(await rebuildWearePack({ hash })).toMatchObject({
+			added: 1,
+			gone: 1,
+			pictures: 2,
+			state: "published",
+		});
+		expect(asked).toEqual([weareOriginalUrl(picture(3))]);
+		expect(await packed()).toEqual([pathOf(1), pathOf(3)]);
+	});
+
 	test("many pictures gone at once, or all of them: staff have to look", async () => {
 		await publishWith(numbers(40));
 		await hang(numbers(14));

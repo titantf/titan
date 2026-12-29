@@ -81,7 +81,7 @@ export function DocsSearchResults({
 					<li key={hit.id}>
 						<Link
 							className={cn(
-								"flex items-start gap-3 rounded-2xl px-3 py-2 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+								"flex pointer-coarse:min-h-[44px] items-start gap-3 rounded-2xl px-3 py-2 pointer-coarse:py-[12px] outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
 								page
 									? "font-semibold text-[15px]"
 									: "pl-6 text-muted-foreground text-sm hover:text-foreground"

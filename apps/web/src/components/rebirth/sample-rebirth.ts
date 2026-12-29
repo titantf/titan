@@ -27,7 +27,7 @@ const badges = (count: number) =>
 		rebirths,
 	}));
 
-/** Level 1,200 and no rebirth yet: one confirm does four. */
+/** Level 1,200 and no rebirth yet: the XP pays for four. */
 export const SAMPLE_REBIRTH_READY: RebirthStatus = {
 	badges: badges(0),
 	boost: 1,
@@ -48,7 +48,7 @@ export const SAMPLE_REBIRTH_READY: RebirthStatus = {
 	xp: 23_525_000,
 };
 
-/** The same player right after that confirm. */
+/** The same player after all four. */
 export const SAMPLE_REBIRTH_DONE: RebirthStatus = {
 	badges: badges(4),
 	boost: 3,

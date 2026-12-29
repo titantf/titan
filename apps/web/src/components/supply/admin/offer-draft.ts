@@ -87,12 +87,13 @@ export const priceOf = (draft: OfferDraft): number | null =>
 
 /**
  * Body of PATCH /offers/:id (`editing`) or POST /offers. `stored` is the offer
- * being edited: a date staff did not touch is sent back as it was.
+ * the form opened with: only what staff changed is sent, so an old form does
+ * not undo what others did since, such as ending the sale.
  */
 export function offerBody(
 	draft: OfferDraft,
 	editing: boolean,
-	stored?: Pick<SupplyAdminOffer, "endsAt" | "startsAt">
+	stored?: SupplyAdminOffer
 ) {
 	const perPlayerLimit = whole(draft.limit);
 	const terms = {
@@ -109,7 +110,14 @@ export function offerBody(
 	};
 	const startsAt = typedInstant(draft.startsAt, draft.zone, stored?.startsAt);
 	if (editing) {
-		return startsAt ? { ...terms, startsAt } : terms;
+		const all = startsAt ? { ...terms, startsAt } : terms;
+		return stored
+			? Object.fromEntries(
+					Object.entries(all).filter(
+						([key, value]) => stored[key as keyof SupplyAdminOffer] !== value
+					)
+				)
+			: all;
 	}
 	return {
 		...terms,

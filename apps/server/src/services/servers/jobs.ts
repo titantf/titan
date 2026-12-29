@@ -60,6 +60,12 @@ export interface SeedMessageInput {
 	siteUrl: string;
 }
 
+const CODE_BREAKERS = /[`\r\n]+/g;
+
+/** Text between backticks: one of its own, or a new line, would end them. */
+const inCode = (text: string): string =>
+	text.replace(CODE_BREAKERS, (found) => (found.includes("`") ? "'" : " "));
+
 /** Legacy send_seed.php Discord payload. */
 export function seedMessage(input: SeedMessageInput): DiscordMessage {
 	const { ping } = input;
@@ -80,7 +86,7 @@ export function seedMessage(input: SeedMessageInput): DiscordMessage {
 		embeds: [
 			{
 				color: hexColor("#f7852e"),
-				description: `Map: \`${ping.map}\`${mvm}\nRequest By: \`${input.requester.name} (${steam3}) on ${formatSeedDate(input.createdAt)}\``,
+				description: `Map: \`${ping.map}\`${mvm}\nRequest By: \`${inCode(input.requester.name)} (${steam3}) on ${formatSeedDate(input.createdAt)}\``,
 				title: `${input.countryId} - ${ping.hostname} (${ping.players} / ${ping.slots})`,
 				url: `${input.siteUrl}/servers?connect=${encodeURIComponent(input.serverAddress)}`,
 			},

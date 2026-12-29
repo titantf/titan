@@ -36,6 +36,18 @@ export function runLimitLabel(hours: number): string {
 	return `${hours} hour${hours === 1 ? "" : "s"}`;
 }
 
+/** What a player who may take the contract is told: how, or that it is full. */
+export const takeText = (job: { runLimitHours: number; slotsLeft: number }) =>
+	job.slotsLeft > 0
+		? {
+				text: `Join any server, open the ConTracker and pick it from the limited contracts. Finish within ${runLimitLabel(job.runLimitHours)} and turn it in.`,
+				title: "You can take this contract",
+			}
+		: {
+				text: "Every slot is taken. One opens again when a player drops the contract or runs out of time.",
+				title: "No slot is free right now",
+			};
+
 type TaskLike = PlayerContractTaskShape & { goal: number };
 
 /**

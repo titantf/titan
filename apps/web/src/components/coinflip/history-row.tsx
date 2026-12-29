@@ -29,7 +29,9 @@ export function HistoryRow({
 	return (
 		<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-3 @3xl:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1.2fr)_3.5rem_6.5rem] @3xl:gap-y-0.5">
 			<div className="flex min-w-0 items-center gap-2">{name}</div>
-			<div className="@3xl:row-span-2">{amount}</div>
+			<div className="justify-self-end @3xl:row-span-2 @3xl:justify-self-auto">
+				{amount}
+			</div>
 			<div className="col-span-2 flex min-w-0 items-center justify-between gap-3 @3xl:contents">
 				<div className="flex min-w-0 items-center gap-2 @3xl:row-span-2">
 					{winner}

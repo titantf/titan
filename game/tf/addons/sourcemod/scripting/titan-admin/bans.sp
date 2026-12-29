@@ -316,7 +316,14 @@ public void Bans_OnBanResult(TitanEventStatus status, const char[] eventId, cons
 	char steamId[32];
 	if (SteamId_To64(fallback, steamId, sizeof(steamId)))
 	{
-		IpBans_Forget(steamId); // the `bans` section or the local ban decides now
+		if (status == TitanEvent_Retry)
+		{
+			IpBans_Settle(steamId, status); // no ban on the website yet: the player stays out
+		}
+		else
+		{
+			IpBans_Forget(steamId); // the `bans` section or the local ban decides now
+		}
 	}
 	if (status == TitanEvent_Applied || status == TitanEvent_Duplicate)
 	{
@@ -341,7 +348,7 @@ public void Bans_OnBanResult(TitanEventStatus status, const char[] eventId, cons
 	}
 	if (status == TitanEvent_Retry)
 	{
-		return; // still queued
+		return; // still queued; titan-api calls back only once
 	}
 	if (actor > 0)
 	{
@@ -384,8 +391,12 @@ static void Bans_EmitUnban(int actor, const char[] targetSteamId)
 	payload.SetString("targetSteamId", targetSteamId);
 	payload.SetString("name", name);
 	payload.SetString("reason", "");
-	TitanAPI_Emit(actor, TITAN_EV_ADMIN_UNBAN, payload, TITAN_EV_ADMIN_UNBAN_FLAGS);
+	TitanAPI_EmitWithCallback(actor, TITAN_EV_ADMIN_UNBAN, payload, TITAN_EV_ADMIN_UNBAN_FLAGS, Bans_OnUnbanResult, GetClientUserId(actor));
 	delete payload;
+	if (!TitanAPI_IsOnline())
+	{
+		PrintToChat(actor, "%sThe website can't be reached now. A ban on titan.tf stays until it can.", TITAN_CHAT_TAG);
+	}
 }
 
 /* ------------------------------- SourceBans++ ------------------------------- */

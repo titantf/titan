@@ -2,6 +2,7 @@
 import { ensureBountyHeadItem } from "../services/bounty-heads/item";
 import { countItemOwners } from "../services/chemistry/targets";
 import { ensureThemeBundles } from "../services/commerce/theme-bundles";
+import { ensureHeadItems } from "../services/game/items/head-items";
 import { fillKeptWeaponPictures } from "../services/game/items/weapon-pictures";
 import { returnBankedItems } from "../services/inventory";
 import { ensureAfkSpriteItems } from "../services/inventory/afk-sprite-items";
@@ -199,7 +200,8 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureWeaponKitItems()) +
 			(await ensureArtItems()) +
 			(await ensureShopExclusives()) +
-			(await ensureHuntPrizeItems());
+			(await ensureHuntPrizeItems()) +
+			(await ensureHeadItems());
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}

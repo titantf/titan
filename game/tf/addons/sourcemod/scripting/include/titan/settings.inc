@@ -347,6 +347,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "mentionSoundVolume", "Mention Sound Volume", 7, TitanSetting_Integer, TitanAccess_Everyone, 100, false, 10, 100, 10, "%", 0, 0, "mentionSounds", 1 },
 	{ "mentionSound", "Free Mention Sound", 7, TitanSetting_Choice, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 140, 10, "mentionSounds", 1 },
 	{ "roundStartMusic", "Round Start Music", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "roundEndMusic", "Round End Music", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "seasonalMusic", "Seasonal Spawn Music", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "voicePitch", "Voice Pitch", 7, TitanSetting_Choice, TitanAccess_Everyone, 100, false, 0, 0, 0, "", 150, 8, "", 0 },
 	{ "customTitle", "Custom Title", 8, TitanSetting_Text, TitanAccess_Plus, 0, false, 0, 32, 0, "", 0, 0, "", 0 },

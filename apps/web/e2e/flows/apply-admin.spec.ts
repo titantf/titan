@@ -257,10 +257,23 @@ for (const size of SIZES) {
 		).toBeVisible();
 		await look(page, info, size, "passing-form");
 
-		// The form is open to them: ticked pledges unlock the button (not sent).
-		await expect(submitButton(page)).toBeDisabled();
-		await tickAll(page);
+		// The form is open to them, ticked or not. A pledge left out is named
+		// under it (the empty answers keep the form from being sent).
 		await expect(submitButton(page)).toBeEnabled();
+		await tickAll(page);
+		const pledge = page
+			.locator("form")
+			.filter({ has: submitButton(page) })
+			.getByRole("checkbox")
+			.first();
+		await pledge.uncheck();
+		await submitButton(page).click();
+		const missing = page.getByText("Tick this to apply.", { exact: true });
+		await expect(missing).toHaveCount(1);
+		await expect(missing).toBeVisible();
+		await expect(page).toHaveURL(/\/apply\/admin$/);
+		await pledge.check();
+		await expect(missing).toHaveCount(0);
 		await center(submitButton(page));
 		await look(page, info, size, "passing-submit");
 		await context.close();

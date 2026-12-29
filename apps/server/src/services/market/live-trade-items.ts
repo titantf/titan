@@ -18,7 +18,7 @@ import {
 import { asCopy, type Id, loadItemViews, type ObjectId } from "./common";
 import { marketPrices } from "./item-prices";
 import { isChanged, settleNow } from "./live-trade-checks";
-import { LOOK_FIELDS, lookOf } from "./live-trade-looks";
+import { LOOK_FIELDS, lookOf, remembered } from "./live-trade-looks";
 import {
 	loadTable,
 	saveTable,
@@ -86,7 +86,10 @@ async function copiesAt(row: TableRow): Promise<SeenCopy[]> {
 	).lean<SeenCopy[]>();
 }
 
-/** Whether each item on the table is its player's and looks as remembered. */
+/**
+ * Whether each item on the table is its player's and looks as remembered. New
+ * kills are remembered before they are shown, so they cannot leave unseen.
+ */
 function isAsRemembered(row: TableRow, copies: readonly SeenCopy[]): boolean {
 	const byId = new Map(copies.map((copy) => [String(copy._id), copy]));
 	return SEATS.every((seat) =>
@@ -95,7 +98,7 @@ function isAsRemembered(row: TableRow, copies: readonly SeenCopy[]): boolean {
 			return (
 				copy !== undefined &&
 				String(copy.userId) === String(seatId(row, seat)) &&
-				lookOf(copy) === row.looks[id]
+				remembered(row.looks[id], lookOf(copy)) === row.looks[id]
 			);
 		})
 	);

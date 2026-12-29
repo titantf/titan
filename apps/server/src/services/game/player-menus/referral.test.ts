@@ -127,7 +127,7 @@ describe("the pages", () => {
 		expect(first.text).toContain("Nobody has joined");
 		expect(first.site).toBe("/referrals");
 		expect(first.text).toContain(`titan.tf/join/${A}`);
-		expect(first.title).toBe("Invite friends");
+		expect(first.title).toBe("Referrals");
 		expect(ids(first)).toEqual(["who", "how"]);
 		expect((await read(A, "how")).text).toContain("5,000 gems");
 	});

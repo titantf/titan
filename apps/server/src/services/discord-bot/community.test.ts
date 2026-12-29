@@ -140,7 +140,21 @@ describe("roles", () => {
 		await report(ID.bravo, 0, "failed");
 		expect(await nextAt(ID.bravo)).toBeLessThan(before + 2 * HOUR);
 		await report(ID.bravo, 0, "absent");
-		expect(await nextAt(ID.bravo)).toBeGreaterThanOrEqual(before + 24 * HOUR);
+		expect(await nextAt(ID.bravo)).toBeGreaterThanOrEqual(before + 6 * HOUR);
+		expect(await nextAt(ID.bravo)).toBeLessThan(before + 7 * HOUR);
+	});
+
+	test("a member who joins is due at once, a stranger changes nothing", async () => {
+		expect(await rolesOf(ID.bravo)).toBeUndefined();
+		const joined = (discordId: string) => post("/roles/joined", { discordId });
+		expect((await joined(ID.bravo)).body).toEqual({ enabled: true });
+		expect(await rolesOf(ID.bravo)).toEqual([ROLE.five]);
+		await report(ID.bravo, 1);
+		expect(await rolesOf(ID.bravo)).toBeUndefined();
+
+		expect((await joined(ID.nobody)).body).toEqual({ enabled: true });
+		expect(await nextAt(ID.nobody)).toBeUndefined();
+		expect((await joined("12")).status).toBe(400);
 	});
 
 	test("a change while the bot sets the roles leaves the member due", async () => {

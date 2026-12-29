@@ -51,14 +51,16 @@ export function readError(state: {
 
 /**
  * Show the "queued" toast once per attempt: true the first time `key` is
- * seen paused. `seen` is the caller's per-hook memory.
+ * seen paused without a connection. TanStack also pauses a mutation that
+ * waits for an earlier one of its scope: that one is sent in a moment.
+ * `seen` is the caller's per-hook memory.
  */
 export function shouldAnnouncePaused(
-	isPaused: boolean,
+	state: { isPaused: boolean; online: boolean },
 	key: string | undefined,
 	seen: Set<string>
 ): boolean {
-	if (!(isPaused && key) || seen.has(key)) {
+	if (!(state.isPaused && key) || state.online || seen.has(key)) {
 		return false;
 	}
 	seen.add(key);

@@ -65,3 +65,40 @@ describe("shop item panel text", () => {
 		);
 	});
 });
+
+describe("shop item panel price", () => {
+	const buy = body("static void Inspect_Buy(");
+	const handler = body("public int Inspect_PanelHandler(");
+
+	test("the panel remembers the price and currency it shows", () => {
+		const send = panel.indexOf("panel.Send(");
+		const price = panel.indexOf(
+			"s_iShownPrice[client] = Store_UnitPrice(item);"
+		);
+		const currency = panel.indexOf("s_iShownCurrency[client] = item.cur;");
+		expect(price).toBeGreaterThan(-1);
+		expect(currency).toBeGreaterThan(-1);
+		expect(send).toBeGreaterThan(Math.max(price, currency));
+	});
+
+	test("every buy key checks the price on the panel first", () => {
+		for (const quantity of [1, 5, 10]) {
+			expect(handler).toContain(`Inspect_Buy(client, ${quantity});`);
+		}
+		expect(handler).not.toContain("Purchase_Start(");
+	});
+
+	test("a higher price or another currency is shown again, not charged", () => {
+		expect(buy).toContain(
+			"item.cur != s_iShownCurrency[client] || Store_UnitPrice(item) > s_iShownPrice[client]"
+		);
+		const told = buy.indexOf('"Buy price changed"');
+		const redraw = buy.indexOf("Inspect_Show(");
+		const stop = buy.indexOf("return;");
+		const charge = buy.indexOf("Purchase_Start(");
+		expect(told).toBeGreaterThan(-1);
+		expect(redraw).toBeGreaterThan(told);
+		expect(stop).toBeGreaterThan(redraw);
+		expect(charge).toBeGreaterThan(stop);
+	});
+});

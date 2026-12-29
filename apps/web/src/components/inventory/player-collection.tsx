@@ -8,7 +8,8 @@ import {
 	collectionHref,
 	collectionTitle,
 } from "@/config/collection-views";
-import { ApiError, apiGet, isMalformedRef } from "@/lib/api";
+import { ApiError, isMalformedRef } from "@/lib/api";
+import { readPlayerCollection } from "@/lib/og/inventory-alt";
 import { ownerIsOpen, ownerName } from "@/lib/og/inventory-model";
 import { describe, pageMetadata } from "@/lib/seo";
 import { count, plural } from "@/lib/seo-schema-social";
@@ -30,11 +31,7 @@ type CollectionRead =
 const read = cache(
 	async (user: string, view: CollectionView): Promise<CollectionRead> => {
 		try {
-			const data = await apiGet<CollectionResponse>(
-				`/api/inventory/collection/${encodeURIComponent(user)}`,
-				{ counts: "0", view }
-			);
-			return { data };
+			return { data: await readPlayerCollection(user, view) };
 		} catch (error) {
 			if (error instanceof ApiError) {
 				if (error.status === 404 || isMalformedRef(error)) {

@@ -1,18 +1,21 @@
 // titan-mvm: Novus MvM stats ingestion (new, §13 presentation-gamemodes).
 // Per human and wave: robot kills / assists, deaths, damage to robots, giant
 // damage and kills, tank damage, healing of teammates, cash picked up, canteens
-// used, score, and every class they played in the wave (#1893). Nothing of it counts
+// used, score, and every class they played in the wave (#1893). Cash is TF2's own count, which knows
+// what a Sniper's kill paid (titan/mvm-cash.inc). Nothing of it counts
 // while a bot plays for an AFK player (#4249).
 // When a wave ends (mvm_wave_complete / mvm_wave_failed) one server-scoped
 // `mvm.wave` lists every loaded human who fights it (Mvm_IsDefender); mvm_mission_complete makes
 // `mvm.mission.complete`, which rating.sp sends once the last money is counted
-// (#1483). A game is one `sessionKey` (random, plugin-side)
+// (#1483). Money picked up after a won wave follows it (late-cash.sp, #4723). A game is one `sessionKey` (random, plugin-side)
 // from its first wave until the mission is won or the map changes. A won Machine
 // Attacks episode gets its mvm_mission_complete from episode.sp (#1789).
 
 #include "wave-stats-pure.sp"
+#include "late-cash.sp"
 
 WaveStats g_Stats[MAXPLAYERS + 1];
+static int s_iCashSeen[MAXPLAYERS + 1] = { -1, ... };
 
 char g_sSessionKey[40];
 int g_iWaveNumber;
@@ -26,11 +29,11 @@ void Novus_Init()
 	HookEvent("mvm_mission_complete", Event_MissionComplete);
 	HookEvent("player_death", Event_NovusDeath);
 	HookEvent("player_hurt", Event_NovusHurt);
-	HookEvent("mvm_pickup_currency", Event_NovusCurrency);
 	HookEvent("player_healed", Event_NovusHealed);
 	HookEvent("player_spawn", Event_NovusSpawn);
 	HookEvent("player_used_powerup_bottle", Event_NovusCanteen);
 	WaveAfk_Init();
+	CreateTimer(1.0, Timer_NovusCash, _, TIMER_REPEAT);
 }
 
 void Novus_OnMapStart()
@@ -42,6 +45,8 @@ void Novus_OnMapStart()
 
 void Novus_OnDisconnect(int client)
 {
+	Novus_ReadCash(client);
+	s_iCashSeen[client] = -1;
 	WaveAfk_Forget(client); // keeps g_Stats for a return in the wave
 	WaveStats empty;
 	g_Stats[client] = empty;
@@ -70,11 +75,13 @@ static bool Novus_Counts(int client)
 
 public void Titan_OnAutoplayStart(int client)
 {
+	Novus_ReadCash(client);
 	WaveStats_BotStarts(g_Stats[client], Novus_Score(client));
 }
 
 public void Titan_OnAutoplayStop(int client)
 {
+	Novus_ReadCash(client);
 	WaveStats_BotStops(g_Stats[client], Novus_Score(client));
 }
 
@@ -84,6 +91,7 @@ void Novus_OnWaveStart()
 	{
 		return;
 	}
+	Novus_ReadCashAll(); // from before the wave
 	int wave = Mvm_CurrentWave();
 	g_bWaveActive = true;
 	// A new game: first wave seen on this map, another mission, or one restarted at wave 1.
@@ -146,7 +154,7 @@ bool Novus_IsGiant(int bot)
 
 public void Event_NovusDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!g_bWaveActive)
+	if (!g_bWaveActive || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER)) // nobody died in a feign
 	{
 		return;
 	}
@@ -200,13 +208,41 @@ public void Event_NovusHurt(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
-public void Event_NovusCurrency(Event event, const char[] name, bool dontBroadcast)
+/** Counts the money the client collected since the last time: for the wave, or for the one just won. */
+static void Novus_ReadCash(int client)
 {
-	int client = event.GetInt("player");
-	if (g_bWaveActive && Novus_Counts(client))
+	if (!Mvm_IsHuman(client))
 	{
-		g_Stats[client].cash += event.GetInt("currency");
+		return;
 	}
+	int amount = Titan_MvmCashNew(client, s_iCashSeen[client]);
+	if (amount <= 0 || !Novus_Counts(client))
+	{
+		return;
+	}
+	if (g_bWaveActive)
+	{
+		g_Stats[client].cash += amount;
+	}
+	else
+	{
+		LateCash_Add(client, amount);
+	}
+}
+
+static void Novus_ReadCashAll()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		Novus_ReadCash(client);
+	}
+}
+
+public Action Timer_NovusCash(Handle timer)
+{
+	Novus_ReadCashAll();
+	LateCash_Tick();
+	return Plugin_Continue;
 }
 
 /** Health given to another player, by any weapon or building; like the healing of the season boards (#472). */
@@ -326,12 +362,14 @@ void Novus_EndWave(bool success)
 		g_bWaveActive = false;
 		return;
 	}
+	Novus_ReadCashAll();
 	int wave = g_iWaveNumber < 1 ? 1 : g_iWaveNumber;
 	int ms = Times_SinceStart();
 	Times_OnWaveEnd(wave, success, ms);
 	if (success)
 	{
 		Rating_OnWaveEnd(wave);
+		LateCash_OnWaveWon(g_sSessionKey, wave, g_iWaveStartTick);
 	}
 	g_bWaveActive = false;
 	Timer_OnWaveEnd(wave, success);

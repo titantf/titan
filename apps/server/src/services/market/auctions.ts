@@ -26,6 +26,8 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit, debit } from "@hype/db/lib/wallet";
 
+import { isBeingErased } from "../core/account-data/erasing";
+import { sharesAddress } from "../core/shared-address";
 import { holdItems } from "../inventory";
 import {
 	AUCTION_REF,
@@ -66,6 +68,17 @@ const changed = () =>
 		"CONFLICT",
 		"This auction just changed. Reload and try again."
 	);
+
+/** An account that is being erased takes on nothing new. */
+async function assertKept(actor: Actor, session: Session): Promise<void> {
+	if (await isBeingErased(actor.userId, session)) {
+		throw new MarketError(
+			409,
+			"DELETION_STARTED",
+			"Your account is being deleted."
+		);
+	}
+}
 
 export interface StartAuctionInput {
 	/** "Buy now" price in cents, or null for none. */
@@ -139,6 +152,7 @@ async function startInTransaction(
 	assertMarketable(def);
 	const shopPrice = await referencePrice(def, session);
 	assertPrices(input, shopPrice);
+	await assertKept(actor, session);
 	await assertShelfFree(actor, session);
 	const _id = new mongoose.Types.ObjectId();
 	const [held] = await holdItems(
@@ -285,6 +299,7 @@ async function assertMayTrade(
 	now: Date,
 	session: Session
 ): Promise<void> {
+	await assertKept(actor, session);
 	const player = isPlayerAuction(auction);
 	await assertTransferAllowed({
 		actor,
@@ -300,6 +315,25 @@ async function assertMayTrade(
 		// Staff may have taken the item off the Marketplace since the start.
 		// Titan's own auctions may offer items players cannot sell.
 		await assertItemMarketable(auction.itemId, session);
+	}
+}
+
+/** The seller does not bid through a second account. It never says why. */
+async function assertNotSeller(
+	auction: AuctionLean,
+	userId: ObjectId,
+	now: Date,
+	session: Session
+): Promise<void> {
+	if (
+		isPlayerAuction(auction) &&
+		(await sharesAddress(userId, [auction.sellerId], now, session))
+	) {
+		throw new MarketError(
+			403,
+			"BID_REFUSED",
+			"You cannot bid on this auction."
+		);
 	}
 }
 
@@ -339,6 +373,7 @@ async function bidInTransaction(
 	assertTakesBids(auction, now);
 	await assertMayTrade(actor, auction, now, session);
 	assertBidAmount(charged, auction);
+	await assertNotSeller(auction, userId, now, session);
 	const bidder = await bidderNumber(auction, userId, session);
 	const wins = charged === winningBid(auctionLadder(auction));
 	const endsAt = new Date(endAfterBid(auction.endsAt.getTime(), now.getTime()));

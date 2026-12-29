@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 
-import { INVENTORY_FIRST_PAGE } from "@/components/inventory/constants";
-import type { InventoryPage } from "@/components/inventory/types";
 import { ProfilePage, profileMetadata } from "@/components/social/profile-page";
 import { profileHref } from "@/config/profile-pages";
-import { apiGet } from "@/lib/api";
+import { readFirstItems } from "@/lib/og/inventory-alt";
 import {
 	inventoryDescription,
 	ownerIsOpen,
@@ -18,15 +16,12 @@ interface Props {
 }
 
 /**
- * First page on the server, once for metadata and page: the grid is in the
- * first HTML instead of waiting for hydration + a browser fetch. Errors
+ * First page on the server, once for metadata, the picture text and page: the
+ * grid is in the first HTML instead of waiting for hydration + a fetch. Errors
  * (private, unknown player) fall through to the tab, which says why.
  */
 const readFirstPage = cache((steamId: string) =>
-	apiGet<InventoryPage>(
-		`/api/inventory/users/${encodeURIComponent(steamId)}/items`,
-		{ ...INVENTORY_FIRST_PAGE, mode: "inspect" }
-	).catch(() => undefined)
+	readFirstItems(steamId).catch(() => undefined)
 );
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

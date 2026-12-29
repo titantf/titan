@@ -108,6 +108,29 @@ describe("plus.set and plus.lostTrails.copy", () => {
 		expect(settings.targetHudColor).toBe("ABCDEF80");
 	});
 
+	test("old colours without their leading zeros are whole in the section", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A]);
+		await givePlus(A);
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{
+				$set: {
+					chatPrefixColor: "#ff",
+					customTitleColor: "FF00",
+					"gameSettings.targetHudColor": "0xff00",
+					trailColor: "",
+				},
+			}
+		);
+		expect(await section(sim, A, "plus")).toMatchObject({
+			chatPrefixColor: "0000FF",
+			customTitleColor: "00FF00",
+			targetHudColor: "00FF00",
+			trailColor: "",
+		});
+	});
+
 	test("target HUD status: the picks, who may use Founder, and the fallback (#372)", async () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A]);

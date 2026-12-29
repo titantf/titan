@@ -64,7 +64,7 @@ function queueText({ match, needed, state, waitingFor }: ServerQueueState) {
 		return "No server with it is up right now.";
 	}
 	if (waitingFor === "seat") {
-		return "Every server is full. You get a free place next.";
+		return "No room yet. You get a free place next.";
 	}
 	return needed === 1
 		? "One more player and it starts."

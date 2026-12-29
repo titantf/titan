@@ -63,4 +63,19 @@ export const COOKIE_ROWS: string[][] = [
 		"Remembers which menu picture the Play page shows you next",
 		"Until you close the browser",
 	],
+	[
+		"titan_ingame",
+		"Keeps the look of the in-game panel on pages you open from the in-game menu",
+		"2 hours",
+	],
+	[
+		"titan_shell",
+		"Set by the launcher: shows the site inside it without a second menu and footer",
+		"Until you close the launcher",
+	],
+	[
+		"titan_theme",
+		"Set by the launcher: shows the site in the launcher's dark or light theme",
+		"Until you close the launcher",
+	],
 ];

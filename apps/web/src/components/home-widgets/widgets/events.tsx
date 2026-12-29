@@ -10,6 +10,7 @@ import { useEventAnswer } from "@/components/events/use-event-answer";
 import {
 	addDays,
 	formatDate,
+	shownStart,
 	startOfDay,
 	steamConnectUrl,
 } from "@/components/events/utils";
@@ -104,7 +105,7 @@ function startLine(t: Translate, e: EventItem, nowMs: number): ReactNode {
 	}
 	return (
 		<time dateTime={e.startAt}>
-			{e.allDay ? formatDate(e.startAt) : formatViewerDateTime(e.startAt)}
+			{e.allDay ? formatDate(shownStart(e)) : formatViewerDateTime(e.startAt)}
 		</time>
 	);
 }

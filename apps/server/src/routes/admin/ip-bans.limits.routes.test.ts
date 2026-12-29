@@ -10,6 +10,7 @@ import {
 	GameServerModel,
 	IpBanModel,
 	mongoose,
+	ProfileModel,
 } from "@hype/db";
 import { IPBANS_SECTION_MAX } from "@hype/game-contract";
 
@@ -188,6 +189,35 @@ describe("IP ban limits", () => {
 			}
 		);
 		expect(tooLong.status).toBe(400);
+	});
+
+	test("a name search finds the banned player and the issuer, however many others share the start of the name", async () => {
+		// More players without an IP ban than one search used to read, all
+		// before the banned player and the issuer in the name index.
+		await ProfileModel.insertMany(
+			Array.from({ length: 55 }, (_, i) => ({
+				name: `Commonname ${String(i).padStart(2, "0")}`,
+				steamId: String(76_561_198_700_000_000n + BigInt(i)),
+				userId: new mongoose.Types.ObjectId(),
+			}))
+		);
+		const issuer = await makeUser("mod", "Commonname Yan");
+		const player = await makeUser("user", "Commonname Zed");
+		const now = Date.now();
+		const { insertedId } = await IpBanModel.collection.insertOne({
+			bannedById: new mongoose.Types.ObjectId(issuer.id),
+			createdAt: new Date(now),
+			expiresAt: new Date(now + 7 * DAY_MS),
+			ip: "198.51.100.201",
+			reason: "Evading",
+			source: "staff",
+			steamId: player.steamId,
+		});
+		const id = String(insertedId);
+		expect(idsOf(await page(undefined, "commonname"))).toEqual([id]);
+		expect(idsOf(await page(undefined, "commonname y"))).toEqual([id]);
+		expect(idsOf(await page(undefined, "commonname z"))).toEqual([id]);
+		expect(idsOf(await page(undefined, "commonname 0"))).toEqual([]);
 	});
 
 	test("an address banned with a 10-year account ban ends after a year", async () => {

@@ -19,7 +19,6 @@ const serversConfigSchema = new Schema(
 		nextMapUpdateNote: { default: "", maxlength: 140, type: String },
 		// monthlyGoal / monthlyGoalCurrency (the hand-typed S$200 cost goal) were
 		// removed: the goal is the real Azure cost now (titantf/titan#954).
-		patchWebhookUrl: { default: "", select: false, type: String },
 		seedRoleId: { default: "970646713448665128", type: String },
 		seedWebhookUrl: { default: "", select: false, type: String },
 		siteUrl: { default: "https://titan.tf", type: String },

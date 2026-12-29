@@ -95,6 +95,35 @@ describe("item history wording", () => {
 		);
 	});
 
+	// #4851: nobody bought these, and none of them was a trade or a game.
+	test("a gift says how it was given", () => {
+		const actor = player("Eli");
+		const to = player("Dana");
+		const made = (via: string) => text({ actor, origin: "gift", to, via });
+		expect(made("basket-of-eggs")).toBe(
+			"Gifted by Eli to Dana from a Basket of Eggs"
+		);
+		expect(made("stack-of-chests")).toBe(
+			"Gifted by Eli to Dana from a Stack of Chests"
+		);
+		expect(made("giftapult")).toBe("Gifted by Eli to Dana with a Giftapult");
+		expect(made("gift_wrap")).toBe("Gifted by Eli to Dana in Gift Wrap");
+		expect(made("supply")).toBe("Bought in the shop by Eli as a gift for Dana");
+
+		const sent = (via: string) =>
+			text({ event: "traded", from: actor, to, via });
+		expect(sent("birthdaygift")).toBe(
+			"Gifted by Eli to Dana for their birthday"
+		);
+		expect(sent("secretsanta")).toBe("Gifted by Eli to Dana for Secret Santa");
+		expect(text({ event: "locked", via: "birthdaygift" })).toBe(
+			"Held by a birthday gift"
+		);
+		expect(text({ event: "unlocked", via: "secretsanta" })).toBe(
+			"Released by a Secret Santa gift to its owner"
+		);
+	});
+
 	test("a copy older than the log says so, whatever its origin field holds", () => {
 		const first = entry({
 			origin: "unknown",

@@ -149,6 +149,24 @@ describe("the step", () => {
 		).toEqual(old);
 	});
 
+	test("keeps every day as it was, so the step can be undone", async () => {
+		await day();
+		await run();
+		const marker = await markers().findOne({ _id: HISTORY_MIGRATION_ID });
+		expect(marker).toMatchObject({
+			before: [
+				{
+					body: { text: "## Pets\n\n- Pets are on." },
+					cover: null,
+					id: "2026-12-24",
+					kind: "github",
+					media: [],
+					staffEditedAt: null,
+				},
+			],
+		});
+	});
+
 	test("tells nobody: no unread mark, chat line, Discord post or mail", async () => {
 		await day();
 		await run();

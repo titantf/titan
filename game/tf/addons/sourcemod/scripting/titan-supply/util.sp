@@ -143,28 +143,70 @@ bool Util_IsStuck(int client)
 	return entity > 0 && IsValidEdict(entity) && GetEntProp(entity, Prop_Data, "m_CollisionGroup", 4) != 2;
 }
 
-/** Push alive players out of a fresh supply spawn (legacy loop in the landing hooks). */
-void Util_UnstickPlayers(const char[] what)
+/** Solid for a player at a new place: the world too, but no other player and nothing that players walk through. */
+public bool Trace_BlocksPlace(int entity, int mask, any data)
 {
-	float pos[3], ang[3];
-	for (int i = 1; i <= MaxClients; i++)
+	return entity == 0 || (entity > MaxClients && GetEntProp(entity, Prop_Data, "m_CollisionGroup", 4) != 2);
+}
+
+/** The world and the walls and doors that a map adds to it. */
+public bool Trace_WallsOnly(int entity, int mask, any data)
+{
+	char classname[8];
+	return entity == 0
+		|| (entity > MaxClients && GetEntityClassname(entity, classname, sizeof(classname)) && strncmp(classname, "func_", 5) == 0);
+}
+
+/** Move a player to the nearest free place that no wall is in front of (#4796). False = there is none. */
+static bool Util_Unstick(int client)
+{
+	float mins[3], maxs[3], origin[3], middle[3], place[3], target[3], move[3];
+	GetClientMins(client, mins);
+	GetClientMaxs(client, maxs);
+	GetClientAbsOrigin(client, origin);
+	middle = origin;
+	middle[2] += maxs[2] * 0.5;
+	for (int i = 0; i < UNSTICK_TRIES; i++)
 	{
-		if (!Titan_IsValidClient(i) || !IsPlayerAlive(i))
+		Unstick_Move(i, move);
+		AddVectors(origin, move, place);
+		TR_TraceHullFilter(place, place, mins, maxs, MASK_PLAYERSOLID, Trace_BlocksPlace);
+		if (TR_DidHit())
 		{
 			continue;
 		}
-		int tries = 0;
-		while (Util_IsStuck(i) && tries < 10)
+		AddVectors(middle, move, target);
+		TR_TraceRayFilter(middle, target, MASK_PLAYERSOLID, RayType_EndPoint, Trace_WallsOnly);
+		if (!TR_DidHit())
 		{
-			GetClientAbsOrigin(i, pos);
-			GetClientEyeAngles(i, ang);
-			pos[1] += 10.0;
-			TeleportEntity(i, pos, ang, NULL_VECTOR);
-			tries++;
+			TeleportEntity(client, place, NULL_VECTOR, NULL_VECTOR);
+			return true;
 		}
-		if (tries > 0 && !IsFakeClient(i))
+	}
+	return false;
+}
+
+/** Push alive players out of a fresh supply spawn (legacy loop in the landing hooks). */
+void Util_UnstickPlayers(const char[] what)
+{
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!Titan_IsValidClient(i) || !IsPlayerAlive(i) || !Util_IsStuck(i))
 		{
-			PrintToChat(i, "\x07FF4040You were pushed away due to a %s spawn. Please type /stuck if you are stuck in a wall or object.", what);
+			continue;
+		}
+		bool moved = Util_Unstick(i);
+		if (IsFakeClient(i))
+		{
+			continue;
+		}
+		if (moved)
+		{
+			PrintToChat(i, "\x07FF4040You were pushed away due to a %s spawn.", what);
+		}
+		else
+		{
+			PrintToChat(i, "\x07FF4040A %s spawned on you and there is no room beside it. Can't move? Open the console and type: kill", what);
 		}
 	}
 }

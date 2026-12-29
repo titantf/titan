@@ -13,7 +13,7 @@
 // Pins are `challenges.pin`. The quick challenges are team contract kinds now
 // (titan-missions/sidequest-quick.sp, #1370).
 //
-// Modules (titan-challenges/*.sp): globals, objectives (contracts that ask for
+// Modules (titan-challenges/*.sp): globals, codes-pure (which contracts count a law module), objectives (contracts that ask for
 // several things, #248), cache (snapshot → contracts),
 // community, progress (Titan_OnLaw), summary (contracts that moved, at round end), community_page
 // (menu of the community goal), community_overtime (its stages after the goal, #1970), rewards (reward lines), reward_limit (rewards per day and week,
@@ -60,6 +60,7 @@
 
 #include "titan-challenges/row-pure.sp"
 #include "titan-challenges/globals.sp"
+#include "titan-challenges/codes-pure.sp"
 #include "titan-challenges/objectives.sp"
 #include "titan-challenges/cache.sp"
 #include "titan-challenges/community_overtime.sp"

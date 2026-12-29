@@ -94,7 +94,7 @@ export const ItemHistoryShape = () => (
 
 export const CatalogItemShape = () => (
 	<div className="grid gap-6 md:grid-cols-[minmax(0,320px)_1fr] md:gap-8">
-		<Skeleton className="aspect-square rounded-xl sm:max-w-[320px]" />
+		<Skeleton className="aspect-square max-w-40 rounded-xl md:max-w-[320px]" />
 		<div className="space-y-4">
 			<Skeleton className="h-6 w-24" />
 			<Skeleton className="h-9 w-72 max-w-full" />

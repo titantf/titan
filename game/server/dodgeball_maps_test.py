@@ -16,6 +16,15 @@ MGE_TEXT = b"Map not supported. MGEMod disabled."
 MGE = [dm.BREAK, dm.PUSH_C, 4, dm.SYSREQ_N, 71, 1, dm.BREAK, dm.PUSH_C, 0, dm.JUMP, 64, 48]
 # Freak Fortress's OnRevivePlayer: GetEntPropEnt(medigun, Prop_Send, "m_hHealingTarget"), then the check of what it healed.
 REVIVE = [dm.PUSH_C, 4, *[dm.BREAK] * 28, dm.LOAD_S_PRI, -12, dm.CONST_ALT, -1, dm.EQ, dm.JZER, 151584, dm.BREAK, 48, 46]
+# Gray Mann: the end of OnBombDropped with the text, then OnBombReturn: ReactConceptEnemy(GetClientTeam(activator), text).
+BOMB_OLD, BOMB_NEW = dm.CHECKS[5][4:]
+
+
+def bomb(cells):
+    return [dm.CONST_PRI, 4, *[dm.BREAK] * 60, dm.CONST_PRI, 28, dm.PUSH_PRI, *cells, dm.PUSH_C, 2, dm.CALL, 119760,
+            dm.BREAK, dm.ZERO_PRI, 48, 46, dm.BREAK, dm.BREAK]
+
+
 # VS Saxton Hale: runners left and dead, 151 cells before the text.
 _, _, _, _, HALE_OLD, HALE_NEW = dm.CHECKS[3]
 
@@ -91,6 +100,15 @@ class DodgeballMaps(unittest.TestCase):
         self.assertEqual(dm.unpack(new)[24:], dm.unpack(plugin(REVIVE[:at] + [dm.NEQ] + REVIVE[at + 1:], text=text))[24:])
         self.assertEqual(self.run_on(new), (3, None))
         self.assertEqual(self.run_on(plugin(REVIVE[:at - 1] + [0] + REVIVE[at:], text=text)), (1, None))
+
+    def test_a_bomb_that_returns_asks_for_no_player(self):
+        text = b"TLK_MVM_BOMB_DROPPED"
+        self.assertEqual(len(BOMB_OLD), len(BOMB_NEW))
+        code, new = self.run_on(plugin(bomb(BOMB_OLD), text=text))
+        self.assertEqual(code, 0)
+        self.assertEqual(dm.unpack(new)[24:], dm.unpack(plugin(bomb(BOMB_NEW), text=text))[24:])
+        self.assertEqual(self.run_on(new), (3, None))
+        self.assertEqual(self.run_on(plugin(bomb(BOMB_OLD[:4] + (39,) + BOMB_OLD[5:]), text=text)), (1, None))
 
     def test_a_second_time_does_nothing(self):
         _, new = self.run_on(plugin(CHECK))

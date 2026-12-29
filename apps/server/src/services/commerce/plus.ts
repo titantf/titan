@@ -1,5 +1,6 @@
 // Titan Plus: status, extension rules, free trial, top subscribers, monthly
 // goal, staff grants, subscriber settings.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	ActivityModel,
 	DonationModel,
@@ -199,7 +200,7 @@ export async function topSubscribers(limit = 10) {
 		const p = byUser.get(String(r._id));
 		return {
 			avatar: p?.avatar ?? "",
-			name: p?.name ?? "Unknown",
+			name: plainPlayerName(p?.name) || "Unknown",
 			nameColor: p?.nameColor ?? "",
 			rank: i + 1,
 			steamId: p?.steamId ?? "",

@@ -4,7 +4,7 @@
 // - spawn: April Fools phase 1 gives everyone the Binoculus; Halloween in MvM
 //   gives robots Halloween hats (1 in 5 a skeleton model) and every player
 //   the Halloween spells (voice, pumpkin bombs, green flames, death ghosts);
-//   Christmas in MvM gives BLU robots a festive hat;
+//   Christmas in MvM gives the robots a festive hat;
 // - death of a robot with a skeleton model: law `kill_skeleton` for the player
 //   who destroyed it (#3298);
 // - death: in Halloween a killed player may raise a skeleton (1 in 8, bots
@@ -14,7 +14,8 @@
 //   visit of a player; MvM switches to the 666 popfile
 //   type (Halloween bomb / tank skins);
 // - outside Halloween the Halloween health kit model and soul packs are removed,
-//   except on Ghost Town, whose challenge set counts souls all year (#363).
+//   except on Ghost Town, whose challenge set counts souls all year (#363). The MvM servers' sigsegv
+//   extension can stop the soul packs of MvM before they exist: Halloween_ApplySouls sets it (#4917).
 
 #define HALLOWEEN_HORDE_MAX_LIFE 60.0
 #define CRUMPKIN_MODEL "models/props_halloween/pumpkin_loot.mdl"
@@ -49,6 +50,20 @@ void Halloween_OnMapStart()
 	PrecacheModel("models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl", true);
 	PrecacheSound("items/pumpkin_pickup.wav", true);
 	PrecacheSound("items/pumpkin_drop.wav", true);
+}
+
+/**
+ * The config that ships with the sigsegv extension of the MvM servers turns off every soul pack in MvM.
+ * Off where souls count (Halloween, Ghost Town), on elsewhere: no pack is made only to be removed. The
+ * setting stays through a map change, so each map sets it. Other servers do not have it.
+ */
+void Halloween_ApplySouls()
+{
+	ConVar noSouls = FindConVar("sig_mvm_no_halloween_souls");
+	if (noSouls != null)
+	{
+		noSouls.BoolValue = !g_bHalloweenKeepSouls && !Holiday_Active(Holiday_Halloween);
+	}
 }
 
 public void Event_HolidaySpawn(Event event, const char[] name, bool dontBroadcast)
@@ -88,7 +103,7 @@ public void Event_HolidaySpawn(Event event, const char[] name, bool dontBroadcas
 			TF2Attrib_SetByName(client, "SPELL: Halloween death ghosts", 1.0);
 		}
 	}
-	if (Holiday_Active(Holiday_Christmas) && Seasonal_IsMvM() && GetClientTeam(client) == view_as<int>(TFTeam_Blue)
+	if (Holiday_Active(Holiday_Christmas) && Seasonal_IsMvM() && GetClientTeam(client) != Titan_HumanTeam()
 		&& IsFakeClient(client) && IsPlayerAlive(client))
 	{
 		Seasonal_StripHats(client);

@@ -22,6 +22,7 @@ import {
 	conflict,
 	findOrder,
 	isOwn,
+	noEndSince,
 	orderValue,
 	PAYOUT_SENDING_MAX_MS,
 	type PayoutOrderLean,
@@ -30,6 +31,7 @@ import {
 	sendingAllowed,
 	steamWaitSince,
 	WITHDRAWAL,
+	withoutEnd,
 } from "./payout-order";
 import { payoutPlayers } from "./payout-players";
 import { missingRequirements, nextApproved } from "./payout-requirements";
@@ -113,8 +115,9 @@ export async function approvePayout(
 
 /**
  * Take a withdrawal back from the bot. Before the claim it returns to the
- * staff queue. A claim that has no offer id after ten minutes goes to review:
- * staff must look at the bot's sent offers on Steam before they act on it.
+ * staff queue. A claim that has no offer id after ten minutes goes to review,
+ * and so does an accepted offer whose trade has no end after a day: staff must
+ * look at the bot's sent offers on Steam before they act on it.
  */
 export function takeBackPayout(
 	orderId: string,
@@ -134,10 +137,15 @@ export function takeBackPayout(
 						{
 							_id: orderId,
 							...WITHDRAWAL,
-							"payout.claimedAt": {
-								$lt: new Date(now.getTime() - PAYOUT_SENDING_MAX_MS),
-							},
-							"payout.state": "sending",
+							$or: [
+								{
+									"payout.claimedAt": {
+										$lt: new Date(now.getTime() - PAYOUT_SENDING_MAX_MS),
+									},
+									"payout.state": "sending",
+								},
+								withoutEnd(now),
+							],
 						},
 						{ $set: { "payout.reason": "STAFF", "payout.state": "review" } },
 						{ session }
@@ -217,6 +225,7 @@ export async function adminListPayouts(
 			items: serializeOrderItems(r),
 			metalTrades: metalTradesOf(r),
 			...missingOf(r._id),
+			noEndSince: isoOrNull(noEndSince(r.payout, now)),
 			offerIds: payoutOfferIds(r.payout),
 			reason: r.payout?.reason ?? null,
 			refined: isItemOrder(r)
@@ -297,6 +306,15 @@ export async function payoutLineStuckSince(
 	return moving || taken + orderValue(next) > config.payouts.dailyRefined
 		? null
 		: approvedAt;
+}
+
+/** Accepted by the player a day ago or more, and Steam shows no end of the trade. */
+export async function payoutsWithoutEnd(now = new Date()): Promise<string[]> {
+	const rows = await ExchangeOrderModel.find(
+		{ ...WITHDRAWAL, ...withoutEnd(now) },
+		{ _id: 1 }
+	).lean<Pick<PayoutOrderLean, "_id">[]>();
+	return rows.map((r) => String(r._id));
 }
 
 /** Withdrawals waiting for a person: in review, or claimed and never sent. */

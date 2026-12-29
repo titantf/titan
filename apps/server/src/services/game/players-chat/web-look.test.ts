@@ -193,6 +193,22 @@ describe("a website line in game (#1723)", () => {
 		);
 	});
 
+	test("an old title colour without its leading zeros", async () => {
+		const sim = await server();
+		await ProfileModel.updateOne(
+			{ steamId: B },
+			{
+				$set: {
+					customTitle: "Boss",
+					customTitleColor: "FF00",
+					"gameSettings.chatPrefix": "-1",
+				},
+			}
+		);
+		const line = await fromWeb(sim, "gg");
+		expect(line?.styled).toBe("\u000700FF00Boss\u00A0\u0007FFFFFFKiwi : gg");
+	});
+
 	test("a mention in it still shows the player's name", async () => {
 		const sim = await server();
 		const line = await fromWeb(sim, "hi @alpha!", {

@@ -224,7 +224,7 @@ function MissionProgress({
 			{chests ? (
 				<ul
 					aria-label={`Star chests of ${name}`}
-					className="mt-auto grid grid-cols-4 gap-1 pt-1"
+					className="mt-auto flex justify-around gap-1 pt-1"
 				>
 					{BOOK_STARS.map((star) => (
 						<StarChest

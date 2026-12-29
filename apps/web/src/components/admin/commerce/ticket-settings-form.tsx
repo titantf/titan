@@ -16,6 +16,7 @@ import { toastError } from "@/components/commerce/use-api-error";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { changedFields } from "@/lib/changed-fields";
 import { countLabel, formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -61,10 +62,12 @@ const toDraft = (s: RewardTicketSettings): Draft => ({
 function SettingsEditor({ data }: { data: RewardTicketSettingsResponse }) {
 	const queryClient = useQueryClient();
 	const attempt = useAttemptKey();
-	const [draft, setDraft] = useState<Draft>(() => toDraft(data));
+	// Only what was typed: the rest follows what is saved.
+	const [typed, setTyped] = useState<Partial<Draft>>({});
+	const draft: Draft = { ...toDraft(data), ...typed };
 	const [reason, setReason] = useState("");
 	const save = useMutation({
-		mutationFn: (body: RewardTicketSettings & { reason: string }) =>
+		mutationFn: (body: Partial<RewardTicketSettings> & { reason: string }) =>
 			api.put<RewardTicketSettingsResponse>(PATH, body, {
 				idempotencyKey: attempt.keyFor(body),
 			}),
@@ -75,7 +78,7 @@ function SettingsEditor({ data }: { data: RewardTicketSettingsResponse }) {
 		onSuccess: (res) => {
 			attempt.reset();
 			setReason("");
-			setDraft(toDraft(res));
+			setTyped({});
 			queryClient.setQueryData(KEY, res);
 			queryClient.invalidateQueries({ queryKey: ["tickets"] });
 			toast.success(
@@ -86,12 +89,14 @@ function SettingsEditor({ data }: { data: RewardTicketSettingsResponse }) {
 	const parsed = Object.fromEntries(
 		FIELDS.map((f) => [f.key, Number.parseInt(draft[f.key], 10)])
 	) as RewardTicketSettings;
+	const changed = changedFields(parsed, data);
 	const valid =
 		FIELDS.every((f) => Number.isInteger(parsed[f.key])) &&
+		Object.keys(changed).length > 0 &&
 		reason.trim().length >= 3;
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
-		save.mutate({ ...parsed, reason: reason.trim() });
+		save.mutate({ ...changed, reason: reason.trim() });
 	};
 	return (
 		<Panel>
@@ -113,7 +118,7 @@ function SettingsEditor({ data }: { data: RewardTicketSettingsResponse }) {
 								inputMode="numeric"
 								min={f.key === "perReport" || f.key === "perWorkshop" ? 0 : 1}
 								onChange={(e) =>
-									setDraft((d) => ({ ...d, [f.key]: e.target.value }))
+									setTyped((d) => ({ ...d, [f.key]: e.target.value }))
 								}
 								required
 								step={1}

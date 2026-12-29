@@ -46,7 +46,7 @@ import {
 	type NameLevel,
 	STYLED_LINE_BYTES,
 } from "./mention-draw";
-import { type PlayerLook, playerLooks } from "./mention-look";
+import { type PlayerLook, playerLooks, savedColour } from "./mention-look";
 import {
 	MENTION_ROOM,
 	paintRainbow,
@@ -66,7 +66,6 @@ const USERNAME_COLOR = "9A9A9A";
 const DEFAULT_CODE = "\u0001";
 // biome-ignore lint/suspicious/noControlCharactersInRegex: the colour codes of TF2 chat
 const CODE_RE = /\u0007[0-9A-F]{6}|\u0008[0-9A-F]{8}|\u0001/gu;
-const COLOUR_PREFIX_RE = /^(?:#|0x)/iu;
 
 /* --------------------------------- prefix ---------------------------------- */
 
@@ -150,12 +149,6 @@ async function prefixOf(player: PlayerLook): Promise<Run[]> {
 		: null;
 	return paintPrefix(prefix, runs ?? [], paint);
 }
-
-/** A stored colour; old ones may miss leading zeros. */
-const savedColour = (value: string | null | undefined): string | null => {
-	const hex = (value ?? "").trim().replace(COLOUR_PREFIX_RE, "");
-	return hex ? hexOf(hex.padStart(6, "0")) : null;
-};
 
 /* ---------------------------------- line ----------------------------------- */
 

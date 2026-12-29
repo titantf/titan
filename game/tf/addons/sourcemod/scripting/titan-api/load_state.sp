@@ -1,7 +1,7 @@
 // titan-api: each player's account load state (#333). Loaded (live data),
 // loading (the first fetch is on its way; the saved copy may show meanwhile)
-// or failed (the fetch failed before live data arrived; the rev poll, the
-// 10 min refresh and the breaker recovery keep fetching by themselves).
+// or failed (the fetch failed before live data arrived; fetch_retry.sp asks
+// again within seconds, after an outage the breaker recovery does).
 // TitanAPI_OnPlayerLoadFailed fires once per failure, only for a client in
 // game (like TitanAPI_OnPlayerLoaded). TitanAPI_RetryPlayerLoad sends one more
 // snapshot GET for a failed player, at most one per player every

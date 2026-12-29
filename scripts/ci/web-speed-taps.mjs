@@ -5,8 +5,9 @@
 // opened from it, by a tap on a link of the page or as the menu's link does.
 // `SPEED_RUNS` fresh sessions per page, the table has the median. No player or
 // topic is named in it. `SPEED_WHY=1` adds, per page, when its answer and its
-// scripts were in, how long the processor was busy, what was downloaded and,
-// from one more tap, which functions of the built files took the most time.
+// scripts were in, how long the processor was busy, what was downloaded, which
+// files were in last before the content and, from one more tap, which functions
+// of the built files took the most time.
 // `SPEED_MODES` and `SPEED_WITHOUT` are those of web-speed.mjs: with "auto" the
 // site itself leaves the 3D out on a weak phone, as on a player's first visit.
 import { appendFileSync } from "node:fs";
@@ -34,7 +35,12 @@ const TAPS = [
 	{ from: "/", name: "Shop", to: "/shop" },
 	{ from: "/", name: "Contracts", to: "/contracts" },
 	{ from: "/", name: "Petdex", to: "/pets" },
-	{ from: "/leaderboards", link: 'main a[href^="/u/"]', name: "A profile" },
+	{
+		from: "/leaderboards",
+		// A player's row, not one that holds its place while the board loads.
+		link: 'main a[href^="/u/"]:not([href^="/u/sample-"])',
+		name: "A profile",
+	},
 	{
 		from: "/forum",
 		link: 'main a[href^="/forum/thread/"]',
@@ -192,7 +198,9 @@ async function tap(browser, { from, link, to }, mode, isWatched = false) {
 		}, LONGEST_MS);
 		const seen = await watched(cdp, isWatched, async () => {
 			await target.tap();
-			await page.waitForFunction(() => window.__tap !== undefined);
+			await page.waitForFunction(() => window.__tap !== undefined, undefined, {
+				timeout: 90_000,
+			});
 			return await page.evaluate(() => window.__tap);
 		});
 		return { ...seen, ...loads };
@@ -238,6 +246,12 @@ function whyOf({ busy, files, ready }) {
 		kinds.set(key, { bytes: kind.bytes + file.bytes, count: kind.count + 1 });
 	}
 	const big = [...files].sort((a, b) => b.bytes - a.bytes).slice(0, 12);
+	const last = files
+		.filter(({ end }) => (end - start) * 1000 <= ready)
+		.sort((a, b) => b.end - a.end)
+		.slice(0, 12);
+	const lineOf = ({ at, bytes, end, url }) =>
+		`  ${kilobytes(bytes)} ${nameOf(url)} ${(at - start).toFixed(2)} to ${(end - start).toFixed(2)} s`;
 	return [
 		`content ${seconds(ready)}, answers in ${lastOf(files.filter(isAnswer))}, scripts in ${lastOf(files.filter(({ type }) => type === "Script"))}, processor busy ${seconds(busy)}`,
 		[...kinds]
@@ -245,10 +259,9 @@ function whyOf({ busy, files, ready }) {
 				([kind, { bytes, count }]) => `${kind} ${count} (${kilobytes(bytes)})`
 			)
 			.join(", "),
-		...big.map(
-			({ at, bytes, end, url }) =>
-				`  ${kilobytes(bytes)} ${nameOf(url)} ${(at - start).toFixed(2)} to ${(end - start).toFixed(2)} s`
-		),
+		...big.map(lineOf),
+		"in last before the content:",
+		...last.map(lineOf),
 	];
 }
 

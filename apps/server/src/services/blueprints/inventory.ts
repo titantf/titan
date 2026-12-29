@@ -6,6 +6,7 @@
 // fit. An item listed on the Marketplace has left the inventory.
 import { BLUEPRINT_ITEM_TYPE } from "@hype/contracts/blueprint-items";
 import type { OwnedItem } from "@hype/contracts/blueprints";
+import { quoted } from "@hype/contracts/item-tags";
 import { weaponWear } from "@hype/contracts/weapon-wear";
 import { InventoryItemModel, type mongoose } from "@hype/db";
 import type { KeptWeaponSource } from "@hype/game-contract";
@@ -13,7 +14,7 @@ import type { KeptWeaponSource } from "@hype/game-contract";
 import { tradedCopies } from "../inventory/auto-slot-rules";
 import { NOT_BROKEN } from "../inventory/broken";
 import { storeCatalog } from "../inventory/catalog-cache";
-import { rolledName } from "../inventory/copy-marks";
+import { type MarkRead, rolledName, tagText } from "../inventory/copy-marks";
 import { weaponStats } from "../inventory/item-stats";
 import type { Id } from "../inventory/items";
 import { weaponRarity } from "../inventory/weapon-rarity";
@@ -32,7 +33,10 @@ export const CRAFT_SOURCES: KeptWeaponSource[] = [
 	"legend",
 	"robot",
 ];
-/** Only the player puts these in, one by one. A Legend's weapon as well. */
+/**
+ * Only the player puts these in, one by one. A Legend's weapon as well, and
+ * one with a name or a text of the player's own (#1358).
+ */
 const BY_HAND: ReadonlySet<string> = new Set(["Exotic", "Mythic"]);
 
 /** A copy, and the hold (#483) and shop rule (#2038) of what is made from it. */
@@ -54,13 +58,24 @@ type CraftWeapon = Parameters<typeof weaponRarity>[0] &
 	Parameters<typeof weaponStats>[0] &
 	Parameters<typeof weaponWear>[0];
 
+type OwnTexts = Pick<MarkRead, "customName" | "customText">;
+
 /** What only a weapon has. A blueprint has none of it, so equal ones stack. */
-const weaponFields = (weapon: CraftWeapon) => ({
-	byHand: weapon.source === "legend" || BY_HAND.has(weaponRarity(weapon)),
+const weaponFields = (weapon: CraftWeapon, texts: OwnTexts) => ({
+	byHand:
+		weapon.source === "legend" ||
+		BY_HAND.has(weaponRarity(weapon)) ||
+		Boolean(tagText(texts.customName) || tagText(texts.customText)),
 	single: true,
 	stats: weaponStats(weapon),
 	wear: weaponWear(weapon),
 });
+
+/** The player's own name for a copy, with the real one next to it. */
+function shownName(name: string, { customName }: OwnTexts): string {
+	const own = tagText(customName);
+	return own ? `${quoted(own)} (${name})` : name;
+}
 
 export async function craftCopies(
 	userId: Id,
@@ -77,6 +92,8 @@ export async function craftCopies(
 			...NOT_WRAPPED,
 		},
 		{
+			customName: 1,
+			customText: 1,
 			favourite: 1,
 			heldUntil: 1,
 			itemId: 1,
@@ -110,14 +127,17 @@ export async function craftCopies(
 		const itemDef = craftItemDef(def);
 		const item: OwnedItem = {
 			...itemDef,
-			...(weapon ? weaponFields(weapon) : {}),
+			...(weapon ? weaponFields(weapon, row) : {}),
 			acquiredAt: row._id.getTimestamp().toISOString(),
 			equipped: worn.has(id),
 			favourite: Boolean(row.favourite),
 			id,
 			inTrade: traded.has(id),
 			listed: false,
-			name: (weapon ? rolledName(weapon) : null) ?? itemDef.name,
+			name: shownName(
+				(weapon ? rolledName(weapon) : null) ?? itemDef.name,
+				row
+			),
 			...(row.shiny ? { shiny: true } : {}),
 			tradable,
 			uncraftable: !tradable,

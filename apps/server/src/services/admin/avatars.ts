@@ -159,31 +159,44 @@ interface MissingAvatar {
 }
 
 /**
- * The random profiles of one run, picked in one read. A pick per batch read
- * every profile 16 times an hour and pushed the rest out of the database's
- * memory (#1516).
+ * How many profiles miss an avatar and the random ones of this run, in one
+ * read. Every read here goes over all profiles, which pushes the rest out of
+ * the database's memory: a pick per batch did it 16 times an hour (#1516).
  */
-async function pickMissing(): Promise<MissingAvatar[]> {
-	const profiles = await ProfileModel.aggregate<MissingAvatar>([
+async function pickMissing(): Promise<{
+	missing: number;
+	picked: MissingAvatar[];
+}> {
+	const [found] = await ProfileModel.aggregate<{
+		missing: { count: number }[];
+		picked: MissingAvatar[];
+	}>([
 		{ $match: MISSING },
 		{ $project: { steamId: 1, userId: 1 } },
-		{ $sample: { size: AVATAR_BATCHES * AVATAR_BATCH_SIZE } },
+		{
+			$facet: {
+				missing: [{ $count: "count" }],
+				picked: [{ $sample: { size: AVATAR_BATCHES * AVATAR_BATCH_SIZE } }],
+			},
+		},
 	]);
-	return profiles.filter((p) => isSteamId64(p.steamId));
+	return {
+		missing: found?.missing[0]?.count ?? 0,
+		picked: (found?.picked ?? []).filter((p) => isSteamId64(p.steamId)),
+	};
 }
 
 export async function backfillAvatars(
 	options: BackfillOptions
 ): Promise<AvatarRunResult> {
 	const { log = () => undefined, signal, wait = waitUnlessAborted } = options;
-	const missingBefore = await ProfileModel.countDocuments(MISSING);
+	const { missing: missingBefore, picked } = await pickMissing();
 	const result: AvatarRunResult = {
 		batches: 0,
 		missingBefore,
 		rateLimited: false,
 		updated: 0,
 	};
-	const picked = await pickMissing();
 	for (let batch = 1; batch <= AVATAR_BATCHES; batch += 1) {
 		const valid = picked.slice(
 			(batch - 1) * AVATAR_BATCH_SIZE,

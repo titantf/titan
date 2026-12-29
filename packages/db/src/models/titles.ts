@@ -14,6 +14,7 @@ import { GamePlaytimeDayModel } from "./game-players-chat";
 import { MarketListingModel } from "./market";
 import { ContractRunModel } from "./progression";
 import { PostLikeModel } from "./social";
+import { SupplyOrderModel } from "./supply";
 
 const { ObjectId } = Schema.Types;
 
@@ -94,6 +95,8 @@ raceIndex(
 // Gift Giver: gift cards bought through Polar, fulfilled in one day (#1106).
 // Item gifts are read off the drops feed, whose window index has createdAt.
 raceIndex(PaymentOrderModel, { slug: 1, fulfilledAt: 1 });
+// Gift Giver: supply orders that arrived in one day.
+raceIndex(SupplyOrderModel, { deliveredAt: 1 });
 // Fast Learner and the region owners: the XP rows of one day or one week.
 raceIndex(XpDayModel, { date: 1 });
 // Clock Puncher: the playtime rows of one day.

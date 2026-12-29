@@ -24,7 +24,7 @@ import {
 } from "../game/challenges-contracts/player-tracking";
 import { runSiteAction } from "../game/core/site-ctx";
 import { buildHub } from "./hub/hub";
-import { trackedCard } from "./tracked-card";
+import { trackedCard, trackedTeam } from "./tracked-card";
 
 type Id = mongoose.Types.ObjectId;
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
@@ -74,15 +74,7 @@ export async function trackingOf(userId: string): Promise<PlayerTracking> {
 	const cards = new Map(hub.contracts.map((c) => [`${c.kind}:${c.id}`, c]));
 	const items = t.items.flatMap((ref): TrackedItem[] => {
 		if (ref.kind === "team") {
-			const team = {
-				expiresAt: null,
-				goal: 0,
-				href: "/contracts",
-				name: "Team Contract",
-				progress: 0,
-				rewards: [],
-			};
-			return [{ ...ref, ...team }];
+			return [trackedTeam(ref)];
 		}
 		if (ref.kind === "challenge") {
 			const item = challenges.get(ref.id);

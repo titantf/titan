@@ -157,7 +157,7 @@ static void Actions_AcceptRefused(int client, const char[] code)
 	}
 	else if (StrEqual(code, "AUTHOR_PAYOUT_LIMIT"))
 	{
-		Titan_PrintToChat(client, "You were paid for 3 contracts by this author in the last 7 days.");
+		Titan_PrintToChat(client, "One author can pay you for 3 contracts in 7 days. The ones you hold count too.");
 	}
 	else
 	{

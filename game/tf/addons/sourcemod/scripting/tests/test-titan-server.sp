@@ -63,6 +63,7 @@ public void OnPluginStart()
 	Tests_Run("FarmTarget_MayStay only on a fresh yes", Test_FarmTargetMayStay);
 	Tests_Run("FarmTarget_HasRoom never the last slots", Test_FarmTargetHasRoom);
 	Tests_Run("Reserved_IsOpen members and staff fill the kept slots first", Test_ReservedIsOpen);
+	Tests_Run("Reserved_IsStale a member joins or leaves", Test_ReservedIsStale);
 	Tests_Run("Process_ParseExit clean, crash, anything else", Test_ParseExit);
 	Tests_Run("Process_Uptime from Linux's own numbers", Test_ProcessUptime);
 	Tests_End();
@@ -156,6 +157,14 @@ void Test_ReservedIsOpen()
 	AssertFalse("32 slots, 31 on, one member", Reserved_IsOpen(31, 32, Reserved_Left(2, 1)));
 	AssertTrue("32 slots, 31 on, two members", Reserved_IsOpen(31, 32, Reserved_Left(2, 2)));
 	AssertFalse("the member left: kept again for the next one", Reserved_IsOpen(9, 10, Reserved_Left(1, 0)));
+}
+
+void Test_ReservedIsStale()
+{
+	AssertTrue("a member joined", Reserved_IsStale(Reserved_Left(1, 0), Reserved_Left(1, 1)));
+	AssertTrue("the member left", Reserved_IsStale(Reserved_Left(1, 1), Reserved_Left(1, 0)));
+	AssertFalse("a second member changes nothing", Reserved_IsStale(Reserved_Left(1, 1), Reserved_Left(1, 2)));
+	AssertFalse("nothing was sent yet", Reserved_IsStale(-1, 1));
 }
 
 void Test_HexDigits()

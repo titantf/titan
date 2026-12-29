@@ -322,6 +322,16 @@ export async function setPlacement(
 			{ $set: { ...placement, updatedById: toObjectId(actor.id) } },
 			{ session, upsert: true }
 		);
+		// The item's own card and the staff editor show the price in credits.
+		await WorkshopSubmissionModel.updateOne(
+			{ _id: doc._id },
+			{
+				$set: {
+					itemPrice: placement.currency === "credits" ? placement.price : 0,
+				},
+			},
+			{ session }
+		);
 		// Staff vote on where it goes and for how much, too.
 		await changeWorkshopReview(
 			doc._id,

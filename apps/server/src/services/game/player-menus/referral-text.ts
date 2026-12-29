@@ -20,5 +20,5 @@ export const pageOf = (
 	rows,
 	site: "/referrals",
 	text,
-	title: name ? `Invite friends -> ${name}` : "Invite friends",
+	title: name ? `Referrals -> ${name}` : "Referrals",
 });

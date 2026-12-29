@@ -299,6 +299,46 @@ describe("selling into a buy order", () => {
 		expect(await MarketSaleModel.countDocuments({})).toBe(0);
 	});
 
+	test("an old stack is not sold as one copy: nothing moves", async () => {
+		const buyer = await makeUser("buyer", 5000);
+		const seller = await makeUser("seller");
+		const item = await makeItem(1000);
+		const order = await placeBuyOrder(buyer, {
+			itemId: item._id,
+			priceCents: 400,
+			quantity: 1,
+		});
+		const view = await resolveStoreItem(String(item._id));
+		if (!view) {
+			throw new Error("item view");
+		}
+		const picked = async () =>
+			(await itemViewerState(seller.userId, view)).sellInventoryItemId;
+		const stack = await giveItem(seller, item._id, { quantity: 3 });
+		expect(await picked()).toBeNull();
+		await expect(sellToBuyOrder(seller, stack._id, 1)).rejects.toMatchObject({
+			code: "ITEM_STACK",
+		});
+		expect(await creditsOf(seller)).toBe(0);
+		expect(await InventoryItemModel.findById(stack._id).lean()).toMatchObject({
+			quantity: 3,
+			userId: seller.userId,
+		});
+		expect(await MarketBuyOrderModel.findById(order.id).lean()).toMatchObject({
+			remaining: 1,
+			status: "open",
+		});
+		// A single copy beside it is the one that is sold, also without a quantity.
+		const single = await giveItem(seller, item._id);
+		await InventoryItemModel.updateOne(
+			{ _id: single._id },
+			{ $unset: { quantity: 1 } }
+		);
+		expect(await picked()).toBe(String(single._id));
+		await sellToBuyOrder(seller, single._id, 1);
+		expect(await creditsOf(seller)).toBe(400);
+	});
+
 	test("a weapon that broke meanwhile: the seller reads why, nothing moves", async () => {
 		const buyer = await makeUser("buyer", 5000);
 		const seller = await makeUser("seller");

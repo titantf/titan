@@ -2,6 +2,8 @@
 // holds only the few copies with one mark. A query of one player's marked
 // copies must name the field as the index's partialFilterExpression does, else
 // MongoDB reads every copy of that player (27,000 for the largest backpack).
+// Most are read by services/inventory/marked-copies.ts, which names the index: a
+// change of its keys or name here belongs there too.
 import type { Schema } from "mongoose";
 
 /** Declares the indexes of a player's copies with a mark. */
@@ -37,7 +39,7 @@ export function indexMarkedCopies(schema: Schema): void {
 		{ partialFilterExpression: { shiny: true } }
 	);
 	// With the Unusual ones, the copies that look different from their item
-	// (CHANGED_COPY in services/inventory/worn-copy.ts): the shop's Equip buttons
+	// (CHANGED_LOOK in services/inventory/marked-copies.ts): the shop's Equip buttons
 	// ask for all of a player's (#1459).
 	schema.index(
 		{ userId: 1, "paint.key": 1 },
@@ -50,6 +52,17 @@ export function indexMarkedCopies(schema: Schema): void {
 	schema.index(
 		{ userId: 1, styles: 1 },
 		{ partialFilterExpression: { "styles.0": { $exists: true } } }
+	);
+	// The copies they named or described (#1358). With the Strange ones
+	// (./item-tags.ts), each has a row of its own in the backpack in game, which
+	// counts all others from an index (services/game/items/backpack-rows.ts).
+	schema.index(
+		{ userId: 1, "customName.at": 1 },
+		{ partialFilterExpression: { "customName.at": { $exists: true } } }
+	);
+	schema.index(
+		{ userId: 1, "customText.at": 1 },
+		{ partialFilterExpression: { "customText.at": { $exists: true } } }
 	);
 	// Their pets, whose species is a number (services/inventory/pets/worn.ts).
 	schema.index(

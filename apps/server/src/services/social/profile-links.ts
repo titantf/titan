@@ -41,6 +41,31 @@ export interface ProfileLinksView {
 
 const GITHUB_LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
+interface LinkedRow {
+	showOnProfile?: boolean | null;
+	username?: string | null;
+}
+
+/** The owner shows this linked account on their profile. */
+const isShown = (
+	row: LinkedRow | null | undefined,
+	provider: "discord" | "github"
+): boolean =>
+	Boolean(
+		row?.username &&
+			(row.showOnProfile ?? LINKED_ACCOUNT_SHOWN_BY_DEFAULT[provider])
+	);
+
+/** The GitHub link a profile shows for this account, or null. */
+export function githubLinkOf(
+	row: LinkedRow | null | undefined
+): ProfileLinks["github"] {
+	const login = row?.username ?? "";
+	return isShown(row, "github") && GITHUB_LOGIN_RE.test(login)
+		? { login, url: `https://github.com/${login}` }
+		: null;
+}
+
 export async function profileLinksOf(
 	userId: mongoose.Types.ObjectId
 ): Promise<ProfileLinksView> {
@@ -63,18 +88,9 @@ export async function profileLinksOf(
 	]);
 	const discord = rows.find((r) => r.providerId === "discord");
 	const github = rows.find((r) => r.providerId === "github");
-	const shown = (
-		row: (typeof rows)[number] | undefined,
-		provider: "discord" | "github"
-	) =>
-		Boolean(
-			row?.username &&
-				(row.showOnProfile ?? LINKED_ACCOUNT_SHOWN_BY_DEFAULT[provider])
-		);
 	// "Don't wear it" (Settings > Connections) takes the chip off the profile.
 	const wears = contributorTitleMode(github?.contributorTitle) !== "off";
-	const login = github?.username ?? "";
-	const work = shown(github, "github") ? github : undefined;
+	const work = isShown(github, "github") ? github : undefined;
 	const repos = (work?.contributions ?? []).map((r) => ({
 		commits: r.commits,
 		repo: r.repo,
@@ -90,13 +106,10 @@ export async function profileLinksOf(
 		contributor: (repos.length > 0 || level) && wears ? { level, repos } : null,
 		links: {
 			discord:
-				discord?.username && shown(discord, "discord")
+				discord?.username && isShown(discord, "discord")
 					? { username: discord.username }
 					: null,
-			github:
-				shown(github, "github") && GITHUB_LOGIN_RE.test(login)
-					? { login, url: `https://github.com/${login}` }
-					: null,
+			github: githubLinkOf(github),
 		},
 	};
 }

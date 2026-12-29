@@ -29,15 +29,15 @@ import { heldManiacTitles } from "../titles/maniac-held";
 import { type RoleRules, wantedRoles } from "./community-settings";
 import { NUDGED } from "./role-nudge";
 
-export { checkRolesSoon } from "./role-nudge";
+export { checkRolesOfJoined, checkRolesSoon } from "./role-nudge";
 
 /** Members one call hands out; the bot asks once a minute. */
 export const ROLE_BATCH = 25;
 const HOUR_MS = 60 * 60_000;
 /** When a member is looked at again, by how the last look went. */
 const AGAIN_MS = {
-	/** Not in the server. */
-	absent: 24 * HOUR_MS,
+	/** Not in the server. The bot says so when they join, if it sees joins. */
+	absent: 6 * HOUR_MS,
 	/** Discord refused the change (the bot's role is too low, say). */
 	failed: HOUR_MS,
 	ok: 6 * HOUR_MS,

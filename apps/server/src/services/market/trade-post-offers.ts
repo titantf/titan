@@ -30,7 +30,7 @@ import {
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 
-import { NOT_BROKEN } from "../inventory/broken";
+import { brokenAmong, NOT_BROKEN } from "../inventory/broken";
 import { inventoryCopies } from "../inventory/item-copies";
 import {
 	type Actor,
@@ -55,6 +55,9 @@ import { type OfferLean, tradeRef } from "./trade-views";
 
 /** The part of a send-offer input that decides the partner. */
 interface OfferPartnerInput {
+	myCredits: number;
+	myGems: number;
+	myItems: string[];
 	partner: string;
 	/** Set only by `POST /market/posts/:id/offers`. */
 	postId?: string;
@@ -92,14 +95,10 @@ async function nothingToTrade(post: PostLean): Promise<boolean> {
 	if (post.has.length === 0 || post.hasCredits > 0 || post.hasGems > 0) {
 		return false;
 	}
-	const [refusals, brokenIds] = await Promise.all([
+	const [refusals, broken] = await Promise.all([
 		loadMoveRefusals(post.has.map((h) => h.itemId)),
-		InventoryItemModel.distinct("_id", {
-			_id: { $in: post.has.map((h) => h.inventoryItemId) },
-			"weapon.brokenAt": { $ne: null },
-		}),
+		brokenAmong(post.has.map((h) => h.inventoryItemId)),
 	]);
-	const broken = new Set(brokenIds.map(String));
 	return post.has.every(
 		(h) =>
 			broken.has(String(h.inventoryItemId)) ||

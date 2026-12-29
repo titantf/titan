@@ -64,12 +64,14 @@ void Rating_OnMapEnd()
 {
 	s_iRatingWave = 0;
 	Rating_Send(true);
+	LateCash_Send();
 }
 
 /** The plugin's callback is gone by the time the website answers. */
 void Rating_OnPluginEnd()
 {
 	Rating_Send(false);
+	LateCash_Send();
 }
 
 /* ---------------------------------- credits ---------------------------------- */
@@ -230,7 +232,7 @@ public Action Timer_RatingCredits(Handle timer)
 	return Plugin_Continue;
 }
 
-/** The credits are final: tell the wave's grade, then send the mission. */
+/** The credits are final: tell the wave's grade, then send the mission and the money picked up late. */
 static void Rating_Settle()
 {
 	int wave = s_iRatingWave;
@@ -250,6 +252,7 @@ static void Rating_Settle()
 		Rating_ReadMission();
 		Rating_Send(true);
 	}
+	LateCash_Close();
 }
 
 static void Rating_Send(bool answer)

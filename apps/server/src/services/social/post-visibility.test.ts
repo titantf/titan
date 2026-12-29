@@ -128,10 +128,28 @@ describe("displayable posts in the feeds", () => {
 			null
 		);
 		expect(ids(timeline.items)).toEqual([party, anchor]);
-		expect(ids(await listFeedAfter(anchor, { scope: "all" }, null))).toEqual([
-			party,
-		]);
+		const fresh = await listFeedAfter(anchor, { scope: "all" }, null);
+		expect(ids(fresh.items)).toEqual([party]);
+		expect(fresh.nextCursor).toBeNull();
 		expect(await latestPostId()).toBe(party);
+	});
+
+	test("polling says when there are more new posts than it answers with", async () => {
+		const anchor = await insert({ kind: "user", message: "read already" });
+		const added = await insertAll(
+			Array.from({ length: 51 }, (_, i) => ({
+				kind: "user",
+				message: `post ${i}`,
+			}))
+		);
+		const after = (id: string) => listFeedAfter(id, { scope: "all" }, null);
+		const full = await after(anchor);
+		expect(ids(full.items)).toEqual(added.slice(1).reverse());
+		expect(full.nextCursor).not.toBeNull();
+		// Fifty of them fit.
+		const fits = await after(added[0] ?? "");
+		expect(fits.items).toHaveLength(50);
+		expect(fits.nextCursor).toBeNull();
 	});
 
 	test("a backfilled payload shows the post again with no other change", async () => {

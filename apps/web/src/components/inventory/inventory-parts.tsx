@@ -19,12 +19,14 @@ function inventoryCount(head: InventoryPage | undefined, t: Translate): string {
 		return t("Browse and manage your inventory.");
 	}
 	const count = formatNumber(head.summary.total);
-	return head.owner.isOwner
-		? t("{count} items · {held} in games", {
-				count,
-				held: formatNumber(head.summary.held),
-			})
-		: t("{count} items", { count });
+	const one = head.summary.total === 1;
+	if (!head.owner.isOwner) {
+		return one ? t("{count} item", { count }) : t("{count} items", { count });
+	}
+	const held = formatNumber(head.summary.held);
+	return one
+		? t("{count} item · {held} in games", { count, held })
+		: t("{count} items · {held} in games", { count, held });
 }
 
 /** The line above the grid: the type or the search, and how many. */

@@ -15,6 +15,8 @@ import { SpeciesCard } from "./species-card";
 
 /** Cards in the row; the button shows the others. */
 const SHOWN = 12;
+/** Cards whose picture loads first: what a phone shows of the row. */
+const PRIORITY_CARDS = 3;
 
 /** The newest species with the day each was added, on top of the Petdex. */
 export function NewPets({
@@ -47,9 +49,15 @@ export function NewPets({
 			id="new-pets"
 			title="New pets"
 		>
-			{all.slice(0, SHOWN).map(({ added, id, name }) => (
+			{all.slice(0, SHOWN).map(({ added, id, name }, index) => (
 				<li className="flex w-36 shrink-0 snap-start sm:w-40" key={id}>
-					<SpeciesCard id={id} isNew mine={mine?.get(id)} name={name}>
+					<SpeciesCard
+						id={id}
+						isNew
+						mine={mine?.get(id)}
+						name={name}
+						priority={index < PRIORITY_CARDS}
+					>
 						{added ? `Added ${formatDayUtc(added)}` : "Just added"}
 					</SpeciesCard>
 				</li>

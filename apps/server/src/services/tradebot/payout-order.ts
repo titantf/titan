@@ -22,7 +22,14 @@ import { TradebotError } from "./errors";
 /** A claim without an offer id after this long needs a person. */
 export const PAYOUT_SENDING_MAX_MS = 10 * 60_000;
 
+/**
+ * Steam finishes an accepted trade in minutes. One without an end after this
+ * long needs a person (a trade that Steam holds is not counted).
+ */
+export const PAYOUT_NO_END_MS = 24 * 60 * 60_000;
+
 interface PayoutLean {
+	acceptedAt?: Date;
 	activeAt?: Date;
 	approvedAt: Date;
 	approvedById: ObjectId;
@@ -61,6 +68,23 @@ export const steamWaitSince = (
 	payout.steamWaitTriedAt &&
 	now.getTime() - payout.steamWaitTriedAt.getTime() < STEAM_TRY_MAX_AGE_MS
 		? payout.steamWaitSince
+		: null;
+
+/** Filter: the player accepted long ago, and Steam shows no end of the trade. */
+export const withoutEnd = (now: Date) => ({
+	"payout.acceptedAt": { $lte: new Date(now.getTime() - PAYOUT_NO_END_MS) },
+	"payout.state": "sent" as const,
+});
+
+/** The same rule for one order that was read: when the player accepted, or null. */
+export const noEndSince = (
+	payout: PayoutLean | null | undefined,
+	now: Date
+): Date | null =>
+	payout?.state === "sent" &&
+	payout.acceptedAt &&
+	now.getTime() - payout.acceptedAt.getTime() >= PAYOUT_NO_END_MS
+		? payout.acceptedAt
 		: null;
 
 /** A withdrawal nobody has finished yet. */

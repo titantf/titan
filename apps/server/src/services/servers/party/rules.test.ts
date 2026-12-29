@@ -77,6 +77,20 @@ describe("the leader", () => {
 		expect(steamIds(next)).toEqual([two.steamId, three.steamId]);
 	});
 
+	test("leaves or falls silent: who is away does not lead", () => {
+		const party = seen(partyOf([one, two, three]), two, PARTY_AWAY_MS + 1);
+		const gone = seen(party, one, PARTY_GONE_MS + 1);
+		expect(pruned(gone, NOBODY, NOW)?.leaderSteamId).toBe(three.steamId);
+		const isHere = ({ steamId }: PartyPlayer) => steamId === three.steamId;
+		expect(withoutMember(party, one.userId, isHere)?.leaderSteamId).toBe(
+			three.steamId
+		);
+		// Nobody is there: somebody has to lead.
+		expect(withoutMember(party, one.userId, () => false)?.leaderSteamId).toBe(
+			two.steamId
+		);
+	});
+
 	test("somebody else leaves: the leader stays", () => {
 		const next = withoutMember(partyOf([one, two]), two.userId);
 		expect(next?.leaderSteamId).toBe(one.steamId);

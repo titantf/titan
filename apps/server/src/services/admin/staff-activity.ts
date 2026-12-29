@@ -26,7 +26,7 @@ import {
 	UserModel,
 } from "@hype/db";
 
-import { STAFF_ACTION_SOURCES } from "../admin-xp/staff-profile";
+import { ACTION_SOURCE, STAFF_ACTION_SOURCES } from "../admin-xp/staff-profile";
 import { DAY_MS, dayOf } from "../core/zone-days";
 import { ACTION_REQUIRED, RATED_LOG } from "./logs";
 
@@ -96,7 +96,12 @@ async function actionsOf(
 		},
 		{
 			$group: {
-				_id: { source: "$source", userId: "$userId" },
+				_id: { action: "$sourceId", source: ACTION_SOURCE, userId: "$userId" },
+			},
+		},
+		{
+			$group: {
+				_id: { source: "$_id.source", userId: "$_id.userId" },
 				n: { $sum: 1 },
 			},
 		},

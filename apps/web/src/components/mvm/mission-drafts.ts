@@ -20,6 +20,8 @@ export interface DraftRemote {
 	/** When it was saved or opened: a draft edited later has unsaved changes. */
 	savedAt: number;
 	slug: string;
+	/** Marks what the account held then; older drafts don't have it. */
+	version?: string;
 	visibility: Visibility;
 }
 

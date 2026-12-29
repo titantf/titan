@@ -7,6 +7,7 @@ import { useToast } from "heroui-native/toast";
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo } from "react-native";
 
+import { useOnline } from "@/components/offline-banner";
 import { announceOnIos } from "@/lib/announce";
 import { apiFetch, newIdempotencyKey } from "@/lib/api";
 import { mutationErrorCopy } from "@/lib/mutation-toast";
@@ -133,17 +134,23 @@ export function useApiMutation<V = void, D = unknown, C = unknown>(
 	// Offline: the mutation is paused (queued) and neither fails nor
 	// succeeds until the connection is back — say so once per attempt
 	// instead of leaving only the optimistic edit (native-offline-no-feedback).
+	const online = useOnline();
 	const pausedSeen = useRef(new Set<string>());
-	const pausedKey = mutation.isPaused ? mutation.variables?.key : undefined;
+	const { isPaused } = mutation;
+	const attemptKey = mutation.variables?.key;
 	useEffect(() => {
 		if (
-			!shouldAnnouncePaused(Boolean(pausedKey), pausedKey, pausedSeen.current)
+			!shouldAnnouncePaused(
+				{ isPaused, online },
+				attemptKey,
+				pausedSeen.current
+			)
 		) {
 			return;
 		}
 		AccessibilityInfo.announceForAccessibility(PAUSED_MUTATION_LABEL);
 		toast.show({ label: PAUSED_MUTATION_LABEL });
-	}, [pausedKey, toast]);
+	}, [attemptKey, isPaused, online, toast]);
 
 	const userIdNow = () => sessionGate.getState().verifiedUserId ?? null;
 	const attemptFor = (vars: V): ApiAttempt<V> => {

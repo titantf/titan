@@ -14,7 +14,7 @@ import {
 	test,
 } from "bun:test";
 
-import { GameJackpotRoundModel } from "@hype/db";
+import { GameJackpotRoundModel, ProfileModel } from "@hype/db";
 import {
 	JACKPOT_LONE_BACKSTOP_SECONDS,
 	JACKPOT_REFUNDED_NOTICE,
@@ -251,6 +251,32 @@ describe("casino.jackpot.refund", () => {
 		}).lean();
 		expect(round?.refundReason).toBe("timeout");
 		expect((await expireCasinoEscrow()).jackpotRounds).toBe(0);
+	});
+
+	test("a deleted account in the round does not hold up the others", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A, B]);
+		await deposit(sim, A, "round-del");
+		await deposit(sim, B, "round-del");
+		// What the account deletion leaves: no profile, an empty Steam id.
+		await ProfileModel.deleteOne({ steamId: A });
+		await GameJackpotRoundModel.updateOne(
+			{ roundId: "round-del" },
+			{ $set: { "entries.0.steamId": "" } }
+		);
+		const end = ok<MapEndResult>(
+			await run(sim, "casino.mapEnd", null, { map: "pl_upward" })
+		);
+		expect(end.jackpot?.map((r) => r.steamId)).toEqual([B]);
+		expect(end.jackpotRefunds).toBe(1);
+		expect(await luckycoins(B)).toBe(100);
+		const round = await GameJackpotRoundModel.findOne({
+			roundId: "round-del",
+		}).lean();
+		expect(round?.status).toBe("refunded");
+		// The server can start the next round.
+		await deposit(sim, B, "round-next");
+		expect(await luckycoins(B)).toBe(90);
 	});
 
 	test("log line format", () => {

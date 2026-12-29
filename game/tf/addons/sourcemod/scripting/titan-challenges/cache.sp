@@ -7,6 +7,7 @@ void Cache_Clear(int client)
 {
 	delete g_hSlots[client];
 	delete g_hFilters[client];
+	delete g_hCodes[client];
 	delete g_hObjectives[client];
 	g_bFirstSteps[client] = false;
 }
@@ -45,16 +46,43 @@ static bool Cache_GetBool(int client, int index, const char[] field)
 	return value;
 }
 
+/** The challenges on the tracked list of the player Cache_ReadTracked read last. */
+static StringMap s_hTracked;
+
+/**
+ * Read the player's tracked list once for all their slots: each read of it is
+ * up to 10 natives. False before the `tracking` section is there.
+ */
+static bool Cache_ReadTracked(int client)
+{
+	if (s_hTracked == null)
+	{
+		s_hTracked = new StringMap();
+	}
+	s_hTracked.Clear();
+	int count = TitanTracking_Count(client);
+	char kind[16], id[40];
+	for (int i = 0; i < count; i++)
+	{
+		if (TitanTracking_At(client, i, kind, sizeof(kind), id, sizeof(id)) && StrEqual(kind, "challenge"))
+		{
+			s_hTracked.SetValue(id, true);
+		}
+	}
+	return count >= 0;
+}
+
 /**
  * On the player's tracked list (#748), so ★ is what the side panel shows
- * on a map where it can progress (#1419);
- * the `pinned` field before the `tracking` section is there.
+ * on a map where it can progress (#1419); the `pinned` field when there is no
+ * list yet. `listed`: what Cache_ReadTracked said just before.
  */
-static bool Cache_Tracked(int client, int index, const char[] id)
+static bool Cache_Tracked(int client, int index, const char[] id, bool listed)
 {
-	if (TitanTracking_Count(client) >= 0)
+	if (listed)
 	{
-		return TitanTracking_Is(client, "challenge", id);
+		bool tracked;
+		return s_hTracked.GetValue(id, tracked);
 	}
 	return Cache_GetBool(client, index, "pinned");
 }
@@ -62,11 +90,16 @@ static bool Cache_Tracked(int client, int index, const char[] id)
 /** The tracked list changed (the site or another menu): the stars follow it. */
 void Cache_OnTrackingUpdated(int client)
 {
-	for (int i = 0; g_bApi && i < Cache_Count(client); i++)
+	if (!g_bApi || Cache_Count(client) == 0)
+	{
+		return;
+	}
+	bool listed = Cache_ReadTracked(client);
+	for (int i = 0; i < Cache_Count(client); i++)
 	{
 		ChallengeSlot slot;
 		g_hSlots[client].GetArray(i, slot, sizeof(slot));
-		slot.pinned = Cache_Tracked(client, slot.index, slot.id);
+		slot.pinned = Cache_Tracked(client, slot.index, slot.id, listed);
 		g_hSlots[client].SetArray(i, slot, sizeof(slot));
 	}
 }
@@ -141,6 +174,8 @@ void Cache_Load(int client)
 	}
 	g_hSlots[client] = new ArrayList(sizeof(ChallengeSlot));
 	g_hFilters[client] = new ArrayList(sizeof(LawCompiledFilter));
+	g_hCodes[client] = new StringMap();
+	bool listed = Cache_ReadTracked(client);
 	int count = TitanAPI_GetArrayLength(client, "challenges.items");
 	for (int i = 0; i < count && i < CHALLENGES_MAX; i++)
 	{
@@ -161,7 +196,7 @@ void Cache_Load(int client)
 		slot.goal = Cache_GetInt(client, i, "goal");
 		slot.progress = Cache_GetInt(client, i, "progress");
 		slot.expiresAt = Cache_GetInt(client, i, "expiresAt");
-		slot.pinned = Cache_Tracked(client, i, slot.id);
+		slot.pinned = Cache_Tracked(client, i, slot.id, listed);
 		Cache_ReadStep(client, slot);
 		slot.completing = Titan_GoalWaiting(client, slot.id);
 		slot.filter = -1;
@@ -197,6 +232,7 @@ void Cache_Load(int client)
 			if (slot.local)
 			{
 				slot.filter = g_hFilters[client].PushArray(g_Scratch, sizeof(g_Scratch));
+				Codes_Add(g_hCodes[client], slot.module, g_hSlots[client].Length);
 			}
 			delete filter;
 		}
@@ -244,6 +280,7 @@ void Cache_OnSectionUpdated(int client)
 		Cache_Load(client);
 		return;
 	}
+	bool listed = Cache_ReadTracked(client);
 	char id[32];
 	for (int i = 0; i < count; i++)
 	{
@@ -260,7 +297,7 @@ void Cache_OnSectionUpdated(int client)
 		{
 			Objectives_Patch(client, slot);
 		}
-		slot.pinned = Cache_Tracked(client, slot.index, slot.id);
+		slot.pinned = Cache_Tracked(client, slot.index, slot.id, listed);
 		if (slot.firstStep > 0)
 		{
 			Cache_ReadStep(client, slot);

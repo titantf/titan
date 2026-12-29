@@ -1,6 +1,7 @@
 // Tests of when an AFK player is offered a busier server (titan-hop/afk_pure.sp, #181)
 // of the rules of Auto seed (titan-hop/auto_seed_pure.sp, #1691), and of the player names on the
-// "Join this server?" screen (titan-hop/roster_pure.sp, #1978).
+// "Join this server?" screen (titan-hop/roster_pure.sp, #1978), and of the slots kept for Titan+
+// (titan-hop/slots_pure.sp, #4819).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -11,6 +12,7 @@
 #include "../titan-hop/afk_pure.sp"
 #include "../titan-hop/auto_seed_pure.sp"
 #include "../titan-hop/roster_pure.sp"
+#include "../titan-hop/slots_pure.sp"
 
 public Plugin myinfo =
 {
@@ -35,7 +37,26 @@ public void OnPluginStart()
 	Tests_Run("Roster_Page", Test_RosterPage);
 	Tests_Run("Roster_Page: bytes", Test_RosterBytes);
 	Tests_Run("Roster_MayDraw", Test_RosterMayDraw);
+	Tests_Run("Slots_Open", Test_SlotsOpen);
+	Tests_Run("Slots_OnlyPlus", Test_SlotsOnlyPlus);
 	Tests_End();
+}
+
+void Test_SlotsOpen()
+{
+	AssertTrue("one of two is kept", Slots_Open(2, 1) == 1);
+	AssertTrue("the last one is kept", Slots_Open(1, 1) == 0);
+	AssertTrue("a member left with one slot free", Slots_Open(1, 2) == 0);
+	AssertTrue("none kept, or an older website", Slots_Open(3, 0) == 3);
+}
+
+void Test_SlotsOnlyPlus()
+{
+	AssertTrue("MvM, 9 of 10, the last one is kept", Slots_OnlyPlus(1, 1));
+	AssertTrue("32 slots, 31 on, two are kept", Slots_OnlyPlus(1, 2));
+	AssertFalse("one more is open", Slots_OnlyPlus(2, 1));
+	AssertFalse("a full server is full, not kept", Slots_OnlyPlus(0, 1));
+	AssertFalse("none kept", Slots_OnlyPlus(1, 0));
 }
 
 void Test_IsQuiet()

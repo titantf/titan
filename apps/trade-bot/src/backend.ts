@@ -462,6 +462,12 @@ export class BackendClient
 		await this.request("POST", "/payouts/active", input);
 	}
 
+	async acceptedPayout(
+		input: Parameters<PayoutBackend["acceptedPayout"]>[0]
+	): Promise<void> {
+		await this.request("POST", "/payouts/accepted", input);
+	}
+
 	async settlePayout(
 		input: Parameters<PayoutBackend["settlePayout"]>[0]
 	): Promise<void> {

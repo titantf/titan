@@ -50,13 +50,14 @@ void Outbox_ExpireUnsent()
 	delete expired;
 }
 
+/** A compaction is under way (Outbox_CompactStep): the session it was at last, and whether this round merged any. */
+static bool s_bCompacting;
+static char s_CompactPlayer[STEAMID_LEN], s_CompactSession[EVENT_ID_LEN];
+static bool s_bCompactMerged;
+
 /**
  * While not Online (Degraded, Misconfigured, Starting) and above 10 000 rows:
- * merge each session's NEVER-SENT counters.delta rows into its NEWEST one
- * (deltas summed per key, from = min, to = max; the newest row's occurredAt
- * covers every merged window, so the server credits the whole span); then,
- * only if still above the cap, drop never-sent social and settings rows
- * (§4.1). Rows that may have reached the server are never touched.
+ * start a compaction. The work is done by Outbox_CompactStep, a little each tick.
  */
 void Outbox_Compact()
 {
@@ -70,54 +71,82 @@ void Outbox_Compact()
 		s_LastBacklogLog = GetTime();
 		LogError("%s outbox backlog: %d rows queued while the API is not online (see sm_titanapi_status)", PLUGIN_TAG, g_iOutboxCount);
 	}
-	DBStatement stmt = Store_Prepare("SELECT steamid, session_id FROM outbox WHERE type = 'counters.delta' AND attempts = 0 GROUP BY steamid, session_id HAVING COUNT(*) > 1 LIMIT 50");
-	if (stmt == null)
+	if (!s_bCompacting)
 	{
-		return;
-	}
-	ArrayList players = new ArrayList(ByteCountToCells(STEAMID_LEN));
-	ArrayList sessions = new ArrayList(ByteCountToCells(EVENT_ID_LEN));
-	if (Store_Exec(stmt))
-	{
-		char steamid[STEAMID_LEN], session[EVENT_ID_LEN];
-		while (SQL_FetchRow(stmt))
-		{
-			SQL_FetchString(stmt, 0, steamid, sizeof(steamid));
-			SQL_FetchString(stmt, 1, session, sizeof(session));
-			players.PushString(steamid);
-			sessions.PushString(session);
-		}
-	}
-	delete stmt;
-	char steamid[STEAMID_LEN], session[EVENT_ID_LEN];
-	for (int i = 0; i < players.Length; i++)
-	{
-		players.GetString(i, steamid, sizeof(steamid));
-		sessions.GetString(i, session, sizeof(session));
-		Outbox_MergeCounters(steamid, session);
-	}
-	delete players;
-	delete sessions;
-
-	if (g_iOutboxCount > OUTBOX_MAX_ROWS)
-	{
-		Outbox_DropClass("social", g_iOutboxCount - OUTBOX_MAX_ROWS);
-	}
-	if (g_iOutboxCount > OUTBOX_MAX_ROWS)
-	{
-		Outbox_DropClass("settings", g_iOutboxCount - OUTBOX_MAX_ROWS);
+		s_bCompacting = true;
+		Outbox_CompactRound();
 	}
 }
 
-static void Outbox_MergeCounters(const char[] steamid, const char[] session)
+/** From the first session again. */
+static void Outbox_CompactRound()
 {
-	DBStatement stmt = Store_Prepare("SELECT seq, payload FROM outbox WHERE type = 'counters.delta' AND attempts = 0 AND steamid = ? AND session_id = ? ORDER BY seq DESC LIMIT 200");
-	if (stmt == null)
+	s_CompactPlayer[0] = '\0';
+	s_CompactSession[0] = '\0';
+	s_bCompactMerged = false;
+}
+
+/**
+ * One tick of a compaction, at most COMPACT_ROWS rows: merge a session's
+ * NEVER-SENT counters.delta rows into its NEWEST one (deltas summed per key,
+ * from = min, to = max; the newest row's occurredAt covers every merged window,
+ * so the server credits the whole span). The sessions take turns: players who
+ * are on get new rows all the time and would keep the others waiting. After a
+ * round, only if still above the cap, drop never-sent social and settings rows
+ * (§4.1). Rows that may have reached the server are never touched.
+ */
+void Outbox_CompactStep()
+{
+	if (!s_bCompacting)
 	{
 		return;
 	}
+	if (g_iOutboxCount <= OUTBOX_COMPACT_TO || g_State == TitanApi_Online)
+	{
+		s_bCompacting = false;
+		return;
+	}
+	DBStatement stmt = Store_Prepare("SELECT steamid, session_id FROM outbox WHERE type = 'counters.delta' AND attempts = 0 AND steamid >= ? AND (steamid > ? OR session_id > ?) GROUP BY steamid, session_id HAVING COUNT(*) > 1 ORDER BY steamid, session_id LIMIT 1");
+	if (stmt == null)
+	{
+		s_bCompacting = false;
+		return;
+	}
+	SQL_BindParamString(stmt, 0, s_CompactPlayer, true);
+	SQL_BindParamString(stmt, 1, s_CompactPlayer, true);
+	SQL_BindParamString(stmt, 2, s_CompactSession, true);
+	bool found = Store_Exec(stmt) && SQL_FetchRow(stmt);
+	if (found)
+	{
+		SQL_FetchString(stmt, 0, s_CompactPlayer, sizeof(s_CompactPlayer));
+		SQL_FetchString(stmt, 1, s_CompactSession, sizeof(s_CompactSession));
+	}
+	delete stmt;
+	if (found)
+	{
+		s_bCompactMerged = Outbox_MergeCounters(s_CompactPlayer, s_CompactSession) || s_bCompactMerged;
+		return;
+	}
+	int over = g_iOutboxCount - OUTBOX_MAX_ROWS;
+	if (over > 0 && (Outbox_DropClass("social", over) > 0 || Outbox_DropClass("settings", over) > 0))
+	{
+		return;
+	}
+	s_bCompacting = s_bCompactMerged;
+	Outbox_CompactRound();
+}
+
+/** False when nothing was merged: too many keys, too large, or the database failed. */
+static bool Outbox_MergeCounters(const char[] steamid, const char[] session)
+{
+	DBStatement stmt = Store_Prepare("SELECT seq, payload FROM outbox WHERE type = 'counters.delta' AND attempts = 0 AND steamid = ? AND session_id = ? ORDER BY seq DESC LIMIT ?");
+	if (stmt == null)
+	{
+		return false;
+	}
 	SQL_BindParamString(stmt, 0, steamid, false);
 	SQL_BindParamString(stmt, 1, session, false);
+	SQL_BindParamInt(stmt, 2, COMPACT_ROWS);
 	StringMap sums = new StringMap();
 	ArrayList keys = new ArrayList(ByteCountToCells(KEY_LEN));
 	ArrayList merged = new ArrayList();
@@ -172,6 +201,7 @@ static void Outbox_MergeCounters(const char[] steamid, const char[] session)
 		}
 	}
 	delete stmt;
+	bool done = false;
 	if (keep != 0 && merged.Length > 0 && keys.Length <= 200)
 	{
 		JSONObject payload = new JSONObject();
@@ -211,7 +241,8 @@ static void Outbox_MergeCounters(const char[] steamid, const char[] session)
 			{
 				Outbox_DropUnsent(merged.Get(i), "merged", "COMPACTED");
 			}
-			if (Store_Commit())
+			done = Store_Commit();
+			if (done)
 			{
 				// The merged rows' deltas now travel in the kept row: move their
 				// in-flight amounts under its seq, so its result settles them
@@ -231,17 +262,19 @@ static void Outbox_MergeCounters(const char[] steamid, const char[] session)
 	delete sums;
 	delete keys;
 	delete merged;
+	return done;
 }
 
-static void Outbox_DropClass(const char[] cls, int count)
+/** Returns how many rows were dropped. */
+static int Outbox_DropClass(const char[] cls, int count)
 {
 	DBStatement stmt = Store_Prepare("SELECT seq, type, steamid FROM outbox WHERE attempts = 0 AND class = ? ORDER BY seq LIMIT ?");
 	if (stmt == null)
 	{
-		return;
+		return 0;
 	}
 	SQL_BindParamString(stmt, 0, cls, false);
-	SQL_BindParamInt(stmt, 1, count > 5000 ? 5000 : count);
+	SQL_BindParamInt(stmt, 1, count > COMPACT_ROWS ? COMPACT_ROWS : count);
 	ArrayList seqs = new ArrayList();
 	ArrayList types = new ArrayList(ByteCountToCells(TYPE_LEN));
 	ArrayList steamids = new ArrayList(ByteCountToCells(STEAMID_LEN));
@@ -268,9 +301,11 @@ static void Outbox_DropClass(const char[] cls, int count)
 		steamids.GetString(i, steamid, sizeof(steamid));
 		Results_Dispatch(eventId, type, steamid, TitanEvent_Dropped, "OVERFLOW", null);
 	}
+	int dropped = seqs.Length;
 	delete seqs;
 	delete types;
 	delete steamids;
+	return dropped;
 }
 
 /**

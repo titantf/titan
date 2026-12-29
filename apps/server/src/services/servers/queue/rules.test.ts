@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	alreadyPlaying,
 	matchEnd,
+	mayLeave,
 	planMatches,
 	QUEUE_FRESH_MS,
 	type QueueRow,
@@ -159,6 +160,19 @@ describe("planMatches", () => {
 			{ serverId: "a", steamIds: ["p0"] },
 		]);
 	});
+	test("a member who never came does not send the party after them", () => {
+		const party = { partyId: "x", partyLeader: "p0" };
+		const late = kept(1, "a", { ...party, reservedUntil: ago(1) });
+		const world = worldOf(server("a", {}));
+		expect(planMatches(world, [row(0, party), late], NOW)).toEqual([]);
+		// Still on the way, or there: the leader follows.
+		const follows = [{ serverId: "a", steamIds: ["p0"] }];
+		expect(
+			planMatches(world, [row(0, party), kept(1, "a", party)], NOW)
+		).toEqual(follows);
+		const there = worldOf(server("a", { people: 1, playing: new Set(["p1"]) }));
+		expect(planMatches(there, [row(0, party), late], NOW)).toEqual(follows);
+	});
 	test("a party joins its leader on a server that waits for players", () => {
 		const party = { partyId: "x", partyLeader: "p0", serverIds: ["a", "b"] };
 		const three = rows(3, party);
@@ -186,6 +200,16 @@ describe("planMatches", () => {
 			{ serverId: "a", steamIds: ["p1", "p2", "p3", "p4"] },
 		]);
 	});
+});
+
+test("a member leaves on their own only when the leader does not wait", () => {
+	const party = { partyId: "x", partyLeader: "p0" };
+	const [leader, friend] = [row(0, party), row(1, party)];
+	expect(mayLeave(row(1), [leader, row(1)])).toBe(true);
+	expect(mayLeave(leader, [leader, friend])).toBe(true);
+	expect(mayLeave(friend, [leader, friend])).toBe(false);
+	expect(mayLeave(friend, [friend])).toBe(true);
+	expect(mayLeave(friend, [kept(0, "a", party), friend])).toBe(true);
 });
 
 describe("waitingInfo", () => {

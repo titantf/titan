@@ -9,9 +9,6 @@ import {
 } from "@hype/contracts/inventory-schemas";
 import { INVENTORY_ITEM_TYPES } from "@hype/contracts/inventory-types";
 import { MAX_PAGE } from "@hype/contracts/pagination";
-import { PET_GENDERS } from "@hype/contracts/pets/gender";
-import { SHINY_FILTERS } from "@hype/contracts/shiny";
-import { BROKEN_FILTERS } from "@hype/contracts/weapon-wear";
 import { ProfileModel, StoreItemModel } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -63,6 +60,7 @@ import { refreshMedalItems } from "../../services/medals/items";
 import { cardSetsOf } from "../../services/medals/progress";
 import { updatedResponse } from "../core/schemas";
 import { viewerOf } from "../social/context";
+import { listItemsQuery } from "./items-query";
 import {
 	findProfile,
 	idParam,
@@ -110,79 +108,38 @@ export const itemRoutes = new Hono<AppEnv>()
 	)
 
 	/** load_inventory_items.php — `user` = "me" | SteamID (any format) | legacy user id. */
-	.get(
-		"/users/:user/items",
-		validate(
-			"query",
-			z.object({
-				// In your collection book, or not in it yet (your own items, #1619).
-				book: z.enum(["in", "missing"]).optional(),
-				// Weapons that broke in game (#1599): none, or only them.
-				broken: z.enum(BROKEN_FILTERS).optional(),
-				category: z.string().max(64).optional(),
-				// Pets of one gender only (#2017).
-				gender: z.enum(PET_GENDERS).optional(),
-				// Copies of one item: its id or its legacy number.
-				item: z
-					.string()
-					.regex(/^(?:[a-f0-9]{24}|\d{1,9})$/i)
-					.optional(),
-				limit: z.coerce.number().int().min(1).max(500).default(200),
-				// Kept weapons of one map, by its readable name (#1652).
-				map: z.string().max(80).optional(),
-				mode: z.enum(INVENTORY_MODES).default("inspect"),
-				order: z.coerce.number().int().min(1).max(9).default(1),
-				page: z.coerce.number().int().min(1).max(10_000).default(1),
-				// Grouped: presents from others too, each on its own (#1624).
-				presents: z.enum(["1"]).optional(),
-				quality: z.string().max(32).optional(),
-				search: z.string().max(100).optional(),
-				// Shiny copies only, or none of them (#313).
-				shiny: z.enum(SHINY_FILTERS).optional(),
-				// Only what may be listed or traded.
-				tradable: z.enum(["1"]).optional(),
-				// Only the copies you have not looked at yet (#226).
-				unseen: z.enum(["1"]).optional(),
-				// Unusual copies: any effect, none, or one effect by its id (#1724).
-				unusual: z
-					.string()
-					.regex(/^(?:any|none|\d{1,6})$/)
-					.optional(),
-			})
-		),
-		async (c) => {
-			const { owner, profile } = await visibleInventoryOwner(
-				c,
-				c.req.param("user")
-			);
-			const query = c.req.valid("query");
-			// Quick modes only apply to your own inventory; grouping to any (#1624).
-			const mode =
-				owner.isOwner || query.mode === "group" ? query.mode : "inspect";
-			// Medals as items (#769): the owner's first page grants the medals they
-			// earned since the last look (throttled, bounded wait, never throws).
-			if (owner.isOwner && query.page === 1) {
-				await refreshMedalItems(profile.userId);
-			}
-			const [page, summary] = await Promise.all([
-				listInventory(
-					profile.userId,
-					{
-						...query,
-						facets: query.page === 1,
-						mode,
-						presents: query.presents === "1",
-						tradable: query.tradable === "1",
-						unseen: owner.isOwner && query.unseen === "1",
-					},
-					viewerOf(c)
-				),
-				inventorySummary(profile.userId),
-			]);
-			const body: InventoryPage = { ...page, mode, owner, summary };
-			return c.json(body);
+	.get("/users/:user/items", validate("query", listItemsQuery), async (c) => {
+		const { owner, profile } = await visibleInventoryOwner(
+			c,
+			c.req.param("user")
+		);
+		const query = c.req.valid("query");
+		// Quick modes only apply to your own inventory; grouping to any (#1624).
+		const mode =
+			owner.isOwner || query.mode === "group" ? query.mode : "inspect";
+		// Medals as items (#769): the owner's first page grants the medals they
+		// earned since the last look (throttled, bounded wait, never throws).
+		if (owner.isOwner && query.page === 1) {
+			await refreshMedalItems(profile.userId);
 		}
-	)
+		const [page, summary] = await Promise.all([
+			listInventory(
+				profile.userId,
+				{
+					...query,
+					facets: query.page === 1,
+					mode,
+					presents: query.presents === "1",
+					tradable: query.tradable === "1",
+					unseen: owner.isOwner && query.unseen === "1",
+				},
+				viewerOf(c)
+			),
+			inventorySummary(profile.userId),
+		]);
+		const body: InventoryPage = { ...page, mode, owner, summary };
+		return c.json(body);
+	})
 
 	/** load_inventory_item.php — inspect one item (owner gets action metadata). */
 	.get("/items/:id", validate("param", idParam), async (c) => {

@@ -28,7 +28,7 @@ import { activeSecondsOf } from "../../welcome-boost/start";
 import { playPaysNothing } from "../core/idle-server";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
-import type { PlaytimeSeconds } from "../players-chat/playtime";
+import type { PlaytimeCount, PlaytimePay } from "../players-chat/playtime";
 import { utcDayKey } from "./clock";
 import { isLucky } from "./pet-luck";
 import { petTenths } from "./pet-perks";
@@ -39,11 +39,8 @@ const PLAY_SECONDS = EGG_PLAY_MINUTES * 60;
 interface EggAccrual {
 	/** The UTC day of `petEggs`. */
 	petEggDay?: string;
-	/** Active seconds towards the next chance (./play-clock.ts). */
-	petEggSec?: number;
 	/** Eggs found on that day. */
 	petEggs?: number;
-	petEggUntil?: number;
 }
 
 export interface FoundEgg {
@@ -198,13 +195,16 @@ export async function dropEggs(
 	return drops;
 }
 
-/** Playtime listener: one chance for every EGG_PLAY_MINUTES of active play. */
+/**
+ * Playtime listener: one chance for every EGG_PLAY_MINUTES of active play. It
+ * counts the seconds, and returns the chance when one is due.
+ */
 export async function countEggPlay(
 	ctx: EventCtx,
-	{ afk, team, window }: PlaytimeSeconds & { window: { from: Date; to: Date } },
+	{ afk, state, team, window }: PlaytimeCount,
 	draws: EggDraws = DRAWS
-): Promise<void> {
-	const { session, steamId, userId } = ctx;
+): Promise<PlaytimePay | undefined> {
+	const { steamId, userId } = ctx;
 	const active = activeSecondsOf({ ...team, afk });
 	if (
 		!(steamId && userId && active > 0) ||
@@ -213,26 +213,21 @@ export async function countEggPlay(
 	) {
 		return;
 	}
-	const { petEggSec = 0, petEggUntil = 0 } = await accrualOf(steamId, session);
+	const { petEggSec = 0, petEggUntil = 0 } = (await state.load()).accrual;
 	const clock = countPlay(
 		{ seconds: petEggSec, until: petEggUntil },
 		{ active, now: ctx.occurredAt, window }
 	);
 	// One chance per report: what is left over counts for the next one.
 	const due = clock.seconds >= PLAY_SECONDS;
-	await GamePlayerStateModel.updateOne(
-		{ steamId },
-		{
-			$set: {
-				"accrual.petEggSec": due ? clock.seconds - PLAY_SECONDS : clock.seconds,
-				"accrual.petEggUntil": clock.until,
-				userId,
-			},
-			$setOnInsert: { steamId },
-		},
-		{ session, upsert: true }
-	);
-	if (due) {
-		await dropEggs(ctx, "play", [steamId], draws);
+	state.setAccrual({
+		petEggSec: due ? clock.seconds - PLAY_SECONDS : clock.seconds,
+		petEggUntil: clock.until,
+	});
+	if (!due) {
+		return;
 	}
+	return async () => {
+		await dropEggs(ctx, "play", [steamId], draws);
+	};
 }

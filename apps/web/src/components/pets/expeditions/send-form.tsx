@@ -80,12 +80,13 @@ const teamOf = (
 
 function Form({
 	note,
-	petId,
+	petIds,
 	pets,
 }: {
 	/** Which pets the list lacks. */
 	note: string | null;
-	petId: string | null;
+	/** The pets to start with; one that has to stay home is left out. */
+	petIds: readonly string[];
 	pets: PetsResponse;
 }) {
 	const [placeKey, setPlaceKey] = useState<ExpeditionPlaceKey>("ctf_2fort");
@@ -96,9 +97,9 @@ function Form({
 		blocked: staysHome(choice.own, now),
 	}));
 	const [ids, setIds] = useState<string[]>(() =>
-		choices.some(({ blocked, id }) => id === petId && !blocked) && petId
-			? [petId]
-			: []
+		petIds
+			.filter((id) => choices.some((one) => one.id === id && !one.blocked))
+			.slice(0, EXPEDITION_MAX_PETS)
 	);
 	const [picking, setPicking] = useState(false);
 	const send = useSendPets(() => setIds([]));
@@ -163,14 +164,13 @@ function Form({
 	);
 }
 
-export function SendForm({ petId }: { petId: string | null }) {
+export function SendForm({ petIds }: { petIds: readonly string[] }) {
 	const pets = useEveryOwnPet();
 	const choices = pets.data ? petChoices(pets.data) : [];
-	// The pet to start with can be on a page that is still on its way.
+	// The pets to start with can be on a page that is still on its way.
 	const waits =
-		petId !== null &&
 		pets.loadingRest &&
-		!choices.some(({ id }) => id === petId);
+		petIds.some((petId) => !choices.some(({ id }) => id === petId));
 	if (!pets.data || waits) {
 		return pets.error ? (
 			<QueryError
@@ -183,7 +183,7 @@ export function SendForm({ petId }: { petId: string | null }) {
 		);
 	}
 	return choices.length > 0 ? (
-		<Form note={pets.note} petId={petId} pets={pets.data} />
+		<Form note={pets.note} petIds={petIds} pets={pets.data} />
 	) : (
 		<NoPetYet />
 	);

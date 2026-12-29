@@ -3,6 +3,7 @@
 // or locked cards. Every time, fee and state comes from the same helpers the
 // game handlers and the overdue sweep use (`runClock`, `dropFeeCents`).
 
+import type { LockNeed } from "@hype/contracts/contract-lock";
 import type { HubContract } from "@hype/contracts/contracts-hub";
 import type { ContractsSettings } from "@hype/contracts/contracts-hub-staff";
 import {
@@ -35,6 +36,7 @@ import {
 	type RankViewer,
 	rankClears,
 	rankLockFor,
+	rankNeedsFor,
 	rankRules,
 } from "../../game/challenges-contracts/ranks";
 import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
@@ -305,6 +307,25 @@ function lockOf(
 }
 
 /**
+ * What `viewer` needs to unlock `info`, the parts they have too, so the card
+ * can tick them off. [] when no level or rank keeps it locked.
+ */
+function needsOf(
+	info: ContractInfo,
+	viewer: BoardViewer | null,
+	rank: RankViewer | null
+): LockNeed[] {
+	if (!viewer) {
+		return [];
+	}
+	const needs: LockNeed[] = rank ? rankNeedsFor(info, rank) : [];
+	if (needs.length === 0 && info.minLevel > 0) {
+		needs.push({ by: "level", have: viewer.level, need: info.minLevel });
+	}
+	return needs.some((n) => n.have < n.need) ? needs : [];
+}
+
+/**
  * The rank ladder and the viewer's clears, for class contract locks. Null
  * for a visitor.
  */
@@ -382,10 +403,10 @@ export async function boardContracts(
 		if (!info || rows.length === 0 || jobLock === undefined) {
 			return [];
 		}
-		const lockedReason =
-			jobLock ??
-			(usedUp.has(String(info.id)) ? GUILD_TAKES_FULL : null) ??
-			lockOf(info, viewer, side, rank);
+		const taken =
+			jobLock ?? (usedUp.has(String(info.id)) ? GUILD_TAKES_FULL : null);
+		const lockedReason = taken ?? lockOf(info, viewer, side, rank);
+		const lockNeeds = taken ? [] : needsOf(info, viewer, rank);
 		return [
 			{
 				...fromInfo(info, rows, look),
@@ -400,6 +421,7 @@ export async function boardContracts(
 				lastProgressAt: null,
 				lateFeeCents: lateFeeOf(info),
 				lockedReason,
+				...(lockNeeds.length > 0 ? { lockNeeds } : {}),
 				offerEndsAt: isoOrNull(group.expiresAt),
 				pinned: false,
 				playedSeconds: null,

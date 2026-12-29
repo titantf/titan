@@ -106,6 +106,7 @@ void Plus_Load(int client)
 		Effects_LoadSettings(client);
 	}
 	g_Plus[client].loaded = true;
+	Trail_CheckStatus(client);
 	Lost_CheckStatus(client, first);
 }
 

@@ -172,6 +172,8 @@ describe("rules", () => {
 			"christmas wonderland"
 		);
 		expect(whyNotAJob("kill", mode("*slender fortress"))).toBeNull();
+		// Every mode, as the New Year pack's kills and assists.
+		expect(whyNotAJob("kill", mode("*"))).toBeNull();
 		expect(whyNotAJob("place_bounty", { v: 1 })).toContain("place_bounty");
 	});
 });

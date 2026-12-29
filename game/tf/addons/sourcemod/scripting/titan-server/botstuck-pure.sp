@@ -3,6 +3,8 @@
 #define BOTSTUCK_SECONDS 20.0   // the game calls the bot stuck this long
 #define BOTSTUCK_AGAIN 30       // seconds between two moves of one bot
 #define BOTSTUCK_NEAR 128.0     // stuck this close to where it spawned: moving it there changes nothing
+#define BOTSTUCK_REPEAT 120     // seconds in which the same place counts as the same trouble (#4739)
+#define BOTSTUCK_AWAY 1000.0    // a teammate this far from the place gives the bot another way (#4739)
 
 /**
  * Reads the game's log line of a stuck bot:
@@ -45,4 +47,10 @@ bool BotStuck_Read(const char[] line, int &userid, float &seconds)
 bool BotStuck_ShouldMove(float seconds, int since, float distance)
 {
 	return seconds >= BOTSTUCK_SECONDS && since >= BOTSTUCK_AGAIN && distance > BOTSTUCK_NEAR;
+}
+
+/** Freed `since` seconds ago at a place `distance` from here: from its spawn it only walks back to it (#4739). */
+bool BotStuck_IsRepeat(int since, float distance)
+{
+	return since <= BOTSTUCK_REPEAT && distance <= BOTSTUCK_NEAR;
 }

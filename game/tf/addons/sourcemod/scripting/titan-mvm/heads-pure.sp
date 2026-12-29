@@ -1,5 +1,6 @@
 // titan-mvm: the rules of the robot heads (#883): which head a robot leaves, how often, how it
-// looks, who reaches it and how it fades, and the bosses of Freak Fortress with a head (#4163). Pure functions (tests/test-titan-mvm-heads.sp).
+// looks, who reaches it and how it fades, the bosses of Freak Fortress with a head (#4163),
+// and who gets one in Slender Fortress (#4593). Pure functions (tests/test-titan-mvm-heads.sp).
 
 #define HEADS_ROBOT 0
 #define HEADS_GIANT 1
@@ -7,6 +8,7 @@
 #define HEADS_BUSTER 3
 #define HEADS_SIZES 4
 #define HEADS_FF2 4             // a Freak Fortress boss: not a robot, so not in the table of chances
+#define HEADS_SF 5              // a Slender Fortress boss, the same
 
 #define HEADS_REACH 48.0        // how far to the side a defender picks a head up
 #define HEADS_REACH_DOWN 24.0   // ... below their feet
@@ -15,8 +17,9 @@
 #define HEADS_GIANT_SCALE 1.75  // a giant whose class has no giant head gib
 #define HEADS_BUSTER_SCALE 0.3  // the Buster's head is a small Buster
 
-#define BOSS_HEAD_KEY_BYTES 32
+#define BOSS_HEAD_KEY_BYTES 64
 #define BOSS_HEAD_SCALE 0.4             // a small figure of the boss
+#define SLENDER_HEAD_HEIGHT 32.0        // ... as tall as this: these bosses have every size
 #define BOSS_HEAD_ROUND_SECONDS 30.0    // a shorter round is no fight
 #define BOSS_HEAD_STILL_SECONDS 60.0    // a boss who touched nothing this long is away
 
@@ -80,6 +83,35 @@ stock bool BossHead_Fair(bool killed, int players, int least, float seconds, flo
 	return killed && players >= least && seconds >= BOSS_HEAD_ROUND_SECONDS && still <= BOSS_HEAD_STILL_SECONDS;
 }
 
+/** The head of a boss, not of a robot: the site takes a few a day of them and may refuse. */
+stock bool BossHead_Is(int size)
+{
+	return size == HEADS_FF2 || size == HEADS_SF;
+}
+
+/** Slender Fortress: this player got out, or was in the round when RED won it. Who was caught, a ghost or a proxy is not `inRound`. */
+stock bool SlenderHead_Made(bool inRound, bool escaped, bool redWon)
+{
+	return inRound && (escaped || redWon);
+}
+
+/** ... and may get a head for it: at the keys, in a round with enough real players that staff did not end. */
+stock bool SlenderHead_Fair(bool made, bool active, bool forced, int players, int least)
+{
+	return made && active && !forced && players >= least;
+}
+
+/** How big a model of this height is drawn, so that every boss is the same small figure. */
+stock float SlenderHead_Scale(float height)
+{
+	if (height < 1.0)
+	{
+		return BOSS_HEAD_SCALE; // the model does not say
+	}
+	float scale = SLENDER_HEAD_HEIGHT / height;
+	return scale > 1.0 ? 1.0 : scale < 0.05 ? 0.05 : scale;
+}
+
 /** True when the site refused a boss head because it does not know it: an older site, or another table. */
 stock bool BossHead_Unknown(const char[] code)
 {
@@ -135,6 +167,7 @@ stock void Heads_SizeId(int size, char[] out, int maxlen)
 		case HEADS_BOSS: strcopy(out, maxlen, "boss");
 		case HEADS_BUSTER: strcopy(out, maxlen, "buster");
 		case HEADS_FF2: strcopy(out, maxlen, "ff2");
+		case HEADS_SF: strcopy(out, maxlen, "sf");
 		default: strcopy(out, maxlen, "robot");
 	}
 }

@@ -36,6 +36,7 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { isInGame } from "../../lib/in-game/session";
 import { describe } from "../../lib/route-meta";
+import { successLimit } from "../../lib/success-limit";
 import { MAX_TEXT } from "../../services/support/constants";
 import {
 	applicationOverview,
@@ -132,7 +133,7 @@ export const adminApplicationBody = applicationBody("admin");
 export const heroApplicationBody = applicationBody("hero");
 export const cardDesignerApplicationBody = applicationBody("card-designer");
 
-const applyLimit = rateLimit({
+const applyLimit = successLimit({
 	key: "support.application",
 	max: 3,
 	windowMs: 24 * 60 * 60_000,

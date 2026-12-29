@@ -2,8 +2,9 @@
 // or deleted. Only what the row says this job made is removed: its own pack
 // entry, its own list entry, the files that carry its name. The store item
 // is retired, not deleted: copies players own stay theirs. Its own Supply
-// Store offer ends; orders players paid for are still delivered. Every step
-// finds nothing to do when it runs again.
+// Store offer ends; orders players paid for are still delivered. Its own
+// battle pass reward leaves the pass. Every step finds nothing to do when it
+// runs again.
 import {
 	GameContentFileModel,
 	StoreItemModel,
@@ -14,6 +15,7 @@ import {
 import { endOffer } from "../../commerce/supply/offer-admin";
 import { packFiles, patchPack } from "../../content/patch";
 import { setStaffItemRetired } from "../../inventory/staff-items/lifecycle";
+import { takeOwnReward } from "./pass-reward";
 import { rowFiles } from "./row-files";
 import {
 	done,
@@ -62,6 +64,7 @@ async function endOwnOffer(run: PublishRun): Promise<void> {
 
 export const undoShop: PublishStep = async (run) => {
 	await endOwnOffer(run);
+	await takeOwnReward(run, publishActor, RETIRE_REASON);
 	const { itemId } = run.row;
 	const item = await StoreItemModel.findById(itemId, {
 		retiredAt: 1,

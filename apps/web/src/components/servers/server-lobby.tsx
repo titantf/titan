@@ -25,8 +25,9 @@ import { useLauncherPings } from "@/lib/launcher-pings";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { usePings } from "@/lib/ping/use-pings";
 import { livePoll } from "@/lib/query-policy";
+import { toast } from "@/lib/toast";
 import { pingTargets, type Row, toRows } from "./browser-model";
-import { linkedServer, withoutJoin } from "./linked-server";
+import { deadLink, linkedServer, withoutJoin } from "./linked-server";
 import type { LobbyMe } from "./lobby/you-figure";
 import { PlayView } from "./play/play-view";
 import type { BrowserResponse } from "./types";
@@ -75,7 +76,9 @@ export function ServerLobby({
 	const thumbnails = useMapThumbnails();
 
 	const servers = browser.data?.servers;
-	// Discord seed links: /servers?connect=<host:port> opens Steam, once.
+	const statusKnown = browser.data?.statusKnown === true;
+	// Links from Discord: /servers?connect=<host:port> opens Steam, once, or
+	// says why it does not.
 	const joined = useRef(false);
 	useEffect(() => {
 		if (!(connect && servers) || joined.current) {
@@ -84,10 +87,13 @@ export function ServerLobby({
 		joined.current = true;
 		window.history.replaceState(null, "", withoutJoin(window.location.href));
 		const server = linkedServer(servers, connect);
-		if (server && announceJoin()) {
+		const dead = deadLink(server, statusKnown);
+		if (dead) {
+			toast.warning(dead.title, { description: dead.description });
+		} else if (server && announceJoin()) {
 			window.location.href = server.connectUrl;
 		}
-	}, [connect, servers]);
+	}, [connect, servers, statusKnown]);
 
 	const targets = useMemo(() => pingTargets(servers ?? []), [servers]);
 	const { readings } = usePings(targets);

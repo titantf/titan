@@ -91,6 +91,7 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [
 				{ code: "BUYOUT_TOO_LOW", status: 400 },
+				{ code: "DELETION_STARTED", status: 409 },
 				{ code: "INVALID_DURATION", status: 400 },
 				{ code: "NOT_TRADABLE", status: 409 },
 				{ code: "PRICE_TOO_HIGH", status: 400 },
@@ -125,7 +126,9 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [
 				{ code: "AUCTION_ENDED", status: 409 },
+				{ code: "BID_REFUSED", status: 403 },
 				{ code: "BID_TOO_LOW", status: 409 },
+				{ code: "DELETION_STARTED", status: 409 },
 				{ code: "NOT_STARTED", status: 409 },
 				{ code: "OWN_AUCTION", status: 403 },
 			],

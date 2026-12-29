@@ -138,7 +138,7 @@ describe("the pages", () => {
 		const screen = await read();
 		expect(screen).toMatchObject({
 			site: "/inventory/cards",
-			title: "Trading cards",
+			title: "Trading Cards",
 		});
 		expect(screen.text).toContain("You do not have any trading cards.");
 		expect(screen.rows[0]).toMatchObject({
@@ -163,7 +163,7 @@ describe("the pages", () => {
 	test("a set that is not full: the missing cards first, no craft", async () => {
 		await giveCards(MAPS.slice(0, 7), 3);
 		const { rows, text, title } = await read("s:2");
-		expect(title).toBe("Trading cards -> Series 2: Titan Maps");
+		expect(title).toBe("Trading Cards -> Series 2: Titan Maps");
 		expect(text).toContain("You have 7 of 8 cards.");
 		expect(text).toContain(
 			"A full set gives 10 random rewards: 1 Legendary, 3 Epic, 3 Rare and 3 Uncommon."

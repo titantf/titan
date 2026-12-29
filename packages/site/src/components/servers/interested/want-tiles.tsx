@@ -5,6 +5,7 @@ import {
 	INTERESTED_NEEDED,
 	type InterestedTarget,
 	MVM_TEAM,
+	PICK_TILES,
 	type PickKind,
 	parseInterested,
 } from "@hype/contracts/interested-limits";
@@ -16,12 +17,11 @@ import { HandIcon } from "lucide-react";
 import { SignInLink } from "@/components/site/sign-in-link";
 import { useMe } from "@/hooks/use-me";
 
-import { usePickTargets } from "../party/use-party";
+import { usePickTiles } from "../party/use-party";
 import { kindLine, nobodyYet } from "./interested-model";
 import { useSetInterested } from "./use-interested";
 import { WantPicture } from "./want-picture";
 
-const TILES = 5;
 const LOADING = ["a", "b", "c", "d", "e"];
 /** A swipe row on phones, three on a tablet, five on a desktop. */
 const ROW =
@@ -94,7 +94,7 @@ function Tile({ late, target }: { late: boolean; target: PickTarget }) {
  * kind, or the first of the kind the list is filtered on.
  */
 export function WantTiles({ kind }: { kind: PickKind | null }) {
-	const { data, isPending } = usePickTargets(true);
+	const { data, isPending } = usePickTiles();
 	if (isPending) {
 		return (
 			<div className={ROW}>
@@ -112,7 +112,7 @@ export function WantTiles({ kind }: { kind: PickKind | null }) {
 	}
 	const items = data?.items ?? [];
 	const shown = kind
-		? items.filter((item) => item.kind === kind).slice(0, TILES)
+		? items.filter((item) => item.kind === kind).slice(0, PICK_TILES)
 		: (data?.tips ?? []).flatMap(
 				(key) => items.find((item) => item.key === key) ?? []
 			);

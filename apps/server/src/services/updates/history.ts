@@ -11,6 +11,9 @@
 // Our copies of the pictures are made first. One that cannot be read, or that is
 // not the picture that was looked at, stops the step: nothing is written and the
 // next run tries again.
+//
+// To undo: the marker in `data_migrations` has the text, cover, pictures and
+// staff mark of every day as they were before.
 import {
 	UPDATE_BODY_FORMAT,
 	type UpdateSourceKind,
@@ -103,9 +106,20 @@ export type HistoryResult =
 	/** Days without a row: not the live site's database, so nothing is written. */
 	| { missing: string[] };
 
+/** A day's entry as it was before the step. */
+interface DayBefore {
+	body: unknown;
+	cover: unknown;
+	id: string;
+	kind: UpdateSourceKind;
+	media: unknown;
+	staffEditedAt: Date | null;
+}
+
 interface Marker {
 	_id: string;
 	at: Date;
+	before: DayBefore[];
 	created: number;
 	pictures: number;
 	updated: number;
@@ -215,11 +229,20 @@ async function write(
 	if (await markers().findOne({ _id: HISTORY_MIGRATION_ID }, { session })) {
 		return null;
 	}
+	const before: DayBefore[] = [];
 	for (const day of history.days) {
 		// biome-ignore lint/performance/noAwaitInLoops: one session takes one command at a time
 		const row = await UpdateEntryModel.findOne(rowOf(day), null, { session })
-			.select("body")
+			.select("body cover media staffEditedAt")
 			.lean();
+		before.push({
+			body: row?.body ?? null,
+			cover: row?.cover ?? null,
+			id: day.id,
+			kind: day.kind,
+			media: row?.media ?? [],
+			staffEditedAt: row?.staffEditedAt ?? null,
+		});
 		const pictures = ours(day.pictures, known);
 		await UpdateEntryModel.updateOne(
 			rowOf(day),
@@ -243,7 +266,7 @@ async function write(
 		updated: history.days.length,
 	};
 	await markers().insertOne(
-		{ _id: HISTORY_MIGRATION_ID, at: now, ...result },
+		{ _id: HISTORY_MIGRATION_ID, at: now, before, ...result },
 		{ session }
 	);
 	return result;

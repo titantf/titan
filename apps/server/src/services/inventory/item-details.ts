@@ -267,8 +267,8 @@ function plainDetails(
 	const paint = paintView(copy?.paint);
 	return {
 		collection: inCollectionBook(def)
-			? (COLLECTION_SECTIONS.find((section) => section.pick(view))?.title ??
-				null)
+			? (COLLECTION_SECTIONS.find((section) => section.pick(view, def))
+					?.title ?? null)
 			: null,
 		hold: mine ? own.hold : null,
 		customName: tagText(copy?.customName),

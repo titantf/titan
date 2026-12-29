@@ -15,7 +15,9 @@ import {
 import {
 	AccountModel,
 	DeviceSessionModel,
+	DonationModel,
 	mongoose,
+	PLUS_LIFETIME,
 	ProfileModel,
 	RoleGrantModel,
 	SERVER_LOG_STATUSES,
@@ -157,6 +159,46 @@ describe("staff roles (RoleGrant is the only store)", () => {
 		await removeStaff(plain.id, plain.steamId);
 		expect(await RoleGrantModel.exists({ steamId: plain.steamId })).toBeNull();
 		expect((await UserModel.findById(plain.id).lean())?.role).toBe("user");
+	});
+
+	test("the Titan+ of a role ends with it, unless they had their own", async () => {
+		const plusUntil = async (userId: mongoose.Types.ObjectId) =>
+			(await ProfileModel.findOne({ userId }).lean())?.plusUntil?.getTime();
+		const promote = (u: { id: mongoose.Types.ObjectId; steamId: string }) =>
+			upsertStaff(u.id, u.steamId, {
+				expiresAt: null,
+				flags: "o",
+				nickname: "",
+				role: "mod",
+			});
+		const mod = await makeUser();
+		await promote(mod);
+		expect(await plusUntil(mod.id)).toBe(PLUS_LIFETIME.getTime());
+		await removeStaff(mod.id, mod.steamId);
+		expect(await plusUntil(mod.id)).toBeLessThanOrEqual(Date.now());
+
+		// They paid for Titan+ too: what is left of it is not known, so it stays.
+		const payer = await makeUser();
+		await DonationModel.create({
+			months: 1,
+			steamId: payer.steamId,
+			userId: payer.id,
+		});
+		await promote(payer);
+		await removeStaff(payer.id, payer.steamId);
+		expect(await plusUntil(payer.id)).toBe(PLUS_LIFETIME.getTime());
+
+		// An old-site Titan+ grant that became a staff role is their own as well.
+		const imported = await makeUser();
+		await RoleGrantModel.create({
+			flags: "rt",
+			legacyId: 990_001,
+			steamId: imported.steamId,
+			userId: imported.id,
+		});
+		await promote(imported);
+		await removeStaff(imported.id, imported.steamId);
+		expect(await plusUntil(imported.id)).toBe(PLUS_LIFETIME.getTime());
 	});
 
 	test("users without a SteamID cannot be made staff", async () => {

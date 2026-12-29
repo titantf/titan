@@ -10,6 +10,7 @@ import {
 	OUTPOST_MAX_OPEN_PLUS,
 } from "@hype/contracts/outpost-limits";
 import {
+	InventoryItemModel,
 	ProfileModel,
 	StoreItemModel,
 	Tf2ListingModel,
@@ -260,5 +261,29 @@ describe("the auto-bump run", () => {
 		await tradable(true);
 		expect((await runAutoBumps(at(41))).titan).toBe(1);
 		expect(await bumps(dead)).toBe(1);
+	});
+
+	test("skips a post that offers only weapons that broke since (#4301)", async () => {
+		const member = await makeMember();
+		const weapon = await ownItem(member, "Worn Bat");
+		const hat = await ownItem(member, "Fine Hat");
+		const create = async (hasItems: string[]) => {
+			const { id } = await createPost(member, input({ hasItems }), at(0));
+			await setAutoBump(member, id, true);
+			return id;
+		};
+		const dead = await create([weapon.inv]);
+		const mixed = await create([weapon.inv, hat.inv]);
+		await InventoryItemModel.updateOne(
+			{ _id: weapon.inv },
+			{ $set: { "weapon.brokenAt": new Date() } }
+		);
+
+		expect((await runAutoBumps(at(40))).titan).toBe(1);
+		const bumped = await TradePostModel.findOne({ bumpCount: 1 }).lean();
+		expect(String(bumped?._id)).toBe(mixed);
+		await expect(bumpPost(member, dead, at(40))).rejects.toMatchObject({
+			code: "NOT_TRADABLE",
+		});
 	});
 });

@@ -208,5 +208,13 @@ export function itemGrid(count: number): { columns: number; tile: number } {
 	return count <= 4 ? { columns: 2, tile: 206 } : { columns: 3, tile: 138 };
 }
 
+/** One item large and up to three in a column beside it, as high as it. */
+export const LEAD_TILES = {
+	beside: 3,
+	gap: 16,
+	large: 330,
+	small: 99,
+} as const;
+
 /** Most pictures the grid holds. */
 export const GRID_MAX = 9;

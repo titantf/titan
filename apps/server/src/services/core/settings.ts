@@ -215,6 +215,8 @@ export const gameSettingsSchema = z
 		reloadConsumable: z.boolean(),
 		// Respawn effect stays until death instead of 7 seconds (#331)
 		respawnEffectUntilDeath: z.boolean(),
+		// Hears the music of other players when a round ends (#5068)
+		roundEndMusic: z.boolean(),
 		roundNotifications: z.boolean(),
 		// Hears the music of a random player when a round starts (#305)
 		roundStartMusic: z.boolean(),

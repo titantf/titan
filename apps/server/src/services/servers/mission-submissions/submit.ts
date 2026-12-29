@@ -31,8 +31,6 @@ import { cleanText } from "../../../lib/sanitize";
 import { missionService } from "../../tf2/creations/kinds";
 import { normalizeTags } from "../../workshop/common";
 import { SUBMISSION_GEMS_REQUIRED } from "../../workshop/submission-rules";
-import { voidWorkshopReview } from "../../workshop-reviews/store";
-import { endMissionTest } from "../mission-pools/end-test";
 import { alertNewMission } from "./alert";
 import { checkSaved, type FrozenMission, freezeMission } from "./prepare";
 import {
@@ -47,6 +45,7 @@ import {
 	toRow,
 	toSubmission,
 } from "./shared";
+import { endMissionReview } from "./take-back";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -409,27 +408,8 @@ export async function withdrawSubmission(
 ): Promise<void> {
 	const record = await missionService().loadOwned(slug, userId);
 	await withTransaction(async (session) => {
-		const doc = await WorkshopSubmissionModel.findOneAndUpdate(
-			{
-				...sentMissions(),
-				"mission.missionId": record._id,
-				result: { $in: ["pending", "changes"] },
-			},
-			{ $set: { remarks: "", result: "closed" } },
-			{ session }
-		).lean<StoredSubmission>();
-		if (!doc) {
+		if (!(await endMissionReview(record._id, session))) {
 			throw notFound("This mission is not in review");
 		}
-		await endMissionTest(
-			{ submissionId: String(doc._id), why: "its maker took it back" },
-			session
-		);
-		await voidWorkshopReview(
-			doc._id,
-			"The maker took it back.",
-			new Date(),
-			session
-		);
 	});
 }

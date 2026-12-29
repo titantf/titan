@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { ApiError } from "@/lib/api-client";
 import { firstLoadError, QueryState } from "./query-state";
 
 const FAILED = new Error("The site did not answer.");
@@ -35,5 +36,16 @@ describe("a request that failed", () => {
 
 	test("keeps an empty list that did load", () => {
 		expect(html({ data: [], error: FAILED })).toBe("Nothing here");
+	});
+
+	test("says it in plain words when the answer was not the site's own", () => {
+		const page = html({ error: new ApiError(502, "HTTP_502", "Bad Gateway") });
+		expect(page).toContain("Something went wrong on our side.");
+		expect(page).not.toContain("Bad Gateway");
+	});
+
+	test("keeps the words of the site's own refusal", () => {
+		const refusal = new ApiError(403, "FORBIDDEN", "Only for the owner.");
+		expect(html({ error: refusal })).toContain("Only for the owner.");
 	});
 });

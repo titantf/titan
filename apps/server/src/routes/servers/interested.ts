@@ -7,6 +7,7 @@
 //   POST /api/servers/interested/leave         { target } not any more
 //   GET  /api/servers/interested/join?target=  where the Join button goes
 //   GET  /api/servers/interested/targets       everything there is to pick
+//                                              (public; ?for=tiles: a few)
 import {
 	type InterestedTarget,
 	interestedInputSchema,
@@ -14,6 +15,7 @@ import {
 	interestedListSchema,
 	interestedStateSchema,
 	parseInterested,
+	pickTargetsQuerySchema,
 	pickTargetsSchema,
 } from "@hype/contracts/interested";
 import { mongoose } from "@hype/db";
@@ -22,6 +24,7 @@ import { Hono } from "hono";
 import {
 	type AppContext,
 	type AppEnv,
+	cacheFor,
 	currentProfile,
 	currentUser,
 	HttpError,
@@ -39,7 +42,10 @@ import {
 	readInterest,
 	type Viewer,
 } from "../../services/servers/interested/service";
-import { pickTargets } from "../../services/servers/interested/targets";
+import {
+	pickTargets,
+	tilesOf,
+} from "../../services/servers/interested/targets";
 import { assertNotBanned } from "../chat/context";
 
 const playerOf = (c: AppContext): InterestedPlayer => ({
@@ -146,5 +152,11 @@ export const interestedRoutes = new Hono<AppEnv>()
 			response: pickTargetsSchema,
 			summary: "Everything a player or a party can pick to play",
 		}),
-		async (c) => c.json(await pickTargets())
+		validate("query", pickTargetsQuerySchema),
+		async (c) => {
+			const all = await pickTargets();
+			// The same for everybody. The pages keep it a minute themselves.
+			cacheFor(c, 30, { staleWhileRevalidate: 60 });
+			return c.json(c.req.valid("query").for === "tiles" ? tilesOf(all) : all);
+		}
 	);

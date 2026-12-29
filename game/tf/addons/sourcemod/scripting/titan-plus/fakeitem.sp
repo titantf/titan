@@ -92,6 +92,12 @@ public Action Command_FakeItem(int client, int args)
 		Plus_Reply(client, "Usage: !fakeitem <client> <\"item method\"> <\"item quality\"> <\"item name\">");
 		return Plugin_Handled;
 	}
+	if (client != 0 && GetFeatureStatus(FeatureType_Native, "BaseComm_IsClientGagged") == FeatureStatus_Available
+		&& BaseComm_IsClientGagged(client))
+	{
+		Plus_Reply(client, "You are gagged, so you can't print an item message.");
+		return Plugin_Handled;
+	}
 	char pattern[MAX_TARGET_LENGTH], targetName[MAX_TARGET_LENGTH];
 	GetCmdArg(1, pattern, sizeof(pattern));
 	int targets[MAXPLAYERS];

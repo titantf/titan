@@ -16,6 +16,7 @@ import { toastError } from "@/components/commerce/use-api-error";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { changedFields } from "@/lib/changed-fields";
 import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -97,10 +98,12 @@ const toDraft = (s: WithdrawalSettings): Draft => ({
 function SettingsEditor({ data }: { data: WithdrawalSettingsResponse }) {
 	const queryClient = useQueryClient();
 	const attempt = useAttemptKey();
-	const [draft, setDraft] = useState<Draft>(() => toDraft(data));
+	// Only what was typed: the rest follows what is saved.
+	const [typed, setTyped] = useState<Partial<Draft>>({});
+	const draft: Draft = { ...toDraft(data), ...typed };
 	const [reason, setReason] = useState("");
 	const save = useMutation({
-		mutationFn: (body: WithdrawalSettings & { reason: string }) =>
+		mutationFn: (body: Partial<WithdrawalSettings> & { reason: string }) =>
 			api.put<WithdrawalSettingsResponse>(PATH, body, {
 				idempotencyKey: attempt.keyFor(body),
 			}),
@@ -111,7 +114,7 @@ function SettingsEditor({ data }: { data: WithdrawalSettingsResponse }) {
 		onSuccess: (res) => {
 			attempt.reset();
 			setReason("");
-			setDraft(toDraft(res));
+			setTyped({});
 			queryClient.setQueryData(KEY, res);
 			queryClient.invalidateQueries({ queryKey: ["commerce"] });
 			toast.success("Saved. New withdrawals follow these numbers now.");
@@ -120,13 +123,16 @@ function SettingsEditor({ data }: { data: WithdrawalSettingsResponse }) {
 	const parsed = Object.fromEntries(
 		FIELDS.map((f) => [f.key, Number.parseInt(draft[f.key], 10)])
 	) as WithdrawalSettings;
+	const changed = changedFields(parsed, data);
 	const valid =
 		FIELDS.every(
 			(f) => parsed[f.key] >= (f.min ?? 0) && parsed[f.key] <= f.max
-		) && reason.trim().length >= 3;
+		) &&
+		Object.keys(changed).length > 0 &&
+		reason.trim().length >= 3;
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
-		save.mutate({ ...parsed, reason: reason.trim() });
+		save.mutate({ ...changed, reason: reason.trim() });
 	};
 	return (
 		<Panel>
@@ -151,7 +157,7 @@ function SettingsEditor({ data }: { data: WithdrawalSettingsResponse }) {
 								max={f.max}
 								min={f.min ?? 0}
 								onChange={(e) =>
-									setDraft((d) => ({ ...d, [f.key]: e.target.value }))
+									setTyped((d) => ({ ...d, [f.key]: e.target.value }))
 								}
 								required
 								step={1}

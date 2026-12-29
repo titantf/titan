@@ -1,6 +1,7 @@
 // Who may hire and who may stand as a target (#1758): the level and account
-// age rules of Workshop contracts, no banned players, nobody who blocked the
-// other, and no deal between two accounts of the same person.
+// age rules of Workshop contracts, no banned players and none with a trade ban,
+// nobody who blocked the other, and no deal between two accounts of the same
+// person.
 import type { HireKind } from "@hype/contracts/hire-rules";
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
 import type { mongoose } from "@hype/db";
@@ -39,6 +40,9 @@ export async function hireReasons(
 		}
 		return [
 			...(standing.banned ? [`Banned players cannot ${verb}.`] : []),
+			...(standing.tradeBanned
+				? [`Players with a trade ban cannot ${verb}.`]
+				: []),
 			...(standing.level < level
 				? [
 						`You need level ${level} to ${verb}. You are level ${standing.level}.`,

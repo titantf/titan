@@ -6,6 +6,8 @@
 // formatted into SQL text. Schema changes are versioned migrations recorded in
 // `schema_version`. "No value" is stored as '' / 0 (DBI has no BindNull).
 
+#include <profiler>
+
 #define SCHEMA_VERSION 2
 
 static char g_Migration1[][] = {
@@ -156,46 +158,59 @@ DBStatement Store_Prepare(const char[] sql)
 
 /** A call to the local database this long with players on is logged (#2834). */
 #define STORE_SLOW_MS 50
+/** Engine time is too coarse to add up thousands of short calls. */
+static Profiler s_Clock;
+static float s_fBusy;
 
 /**
  * Every call here runs in a game frame, so a busy disk holds up all players.
  * The time of the line fits the "Freeze:" line of titan-server.
  */
-static void Store_LogSlow(const char[] what, float start)
+static void Store_Start()
 {
-	int ms = RoundToNearest((GetEngineTime() - start) * 1000.0);
-	if (ms >= STORE_SLOW_MS && Wal_HumansOn())
+	if (s_Clock == null)
 	{
-		LogMessage("%s the game waited %d ms for the local database: %.60s", PLUGIN_TAG, ms, what);
+		s_Clock = new Profiler();
 	}
+	s_Clock.Start();
+}
+
+static bool Store_Done(bool ok, Handle asked, const char[] what)
+{
+	s_Clock.Stop();
+	float ms = s_Clock.Time * 1000.0;
+	s_fBusy += ms;
+	if (ms >= float(STORE_SLOW_MS) && Wal_HumansOn())
+	{
+		LogMessage("%s the game waited %.0f ms for the local database: %.60s", PLUGIN_TAG, ms, what);
+	}
+	if (!ok)
+	{
+		char error[256];
+		SQL_GetError(asked, error, sizeof(error));
+		LogError("%s query failed: %s", PLUGIN_TAG, error);
+	}
+	return ok;
+}
+
+/** Milliseconds in the calls below since this was last asked. */
+float Store_TakeBusy()
+{
+	float ms = s_fBusy;
+	s_fBusy = 0.0;
+	return ms;
 }
 
 bool Store_Exec(DBStatement stmt)
 {
-	float start = GetEngineTime();
-	if (SQL_Execute(stmt))
-	{
-		Store_LogSlow("a prepared statement", start);
-		return true;
-	}
-	char error[256];
-	SQL_GetError(stmt, error, sizeof(error));
-	LogError("%s query failed: %s", PLUGIN_TAG, error);
-	return false;
+	Store_Start();
+	return Store_Done(SQL_Execute(stmt), stmt, "a prepared statement");
 }
 
 bool Store_Fast(const char[] sql)
 {
-	float start = GetEngineTime();
-	if (SQL_FastQuery(g_DB, sql))
-	{
-		Store_LogSlow(sql, start);
-		return true;
-	}
-	char error[256];
-	SQL_GetError(g_DB, error, sizeof(error));
-	LogError("%s query failed: %s", PLUGIN_TAG, error);
-	return false;
+	Store_Start();
+	return Store_Done(SQL_FastQuery(g_DB, sql), g_DB, sql);
 }
 
 /**

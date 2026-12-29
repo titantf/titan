@@ -58,10 +58,10 @@ import { useIsSample } from "@/components/site/skullet";
 import { TrySiteThemeButton } from "@/components/site-themes/try-site-theme-button";
 import { StrangeShopNote } from "@/components/strange/strange-shop-note";
 import { TitleSizeShopNote } from "@/components/title-size/title-size-shop-note";
+import { WishButton } from "@/components/wishlist/wish-button";
 import { mostAffordable } from "@/lib/amount";
 
 import { PartOfBundles } from "./bundles/part-of-bundles";
-import { FavouriteButton } from "./favourites";
 import { QualityTag } from "./item-visuals";
 import { OwnedCount } from "./owned-count";
 import { SaleRuleBadges } from "./sale-rules";
@@ -250,7 +250,7 @@ export function ItemBody({
 			) : null}
 			<DialogFooter className="flex-wrap gap-2 sm:justify-between">
 				<div className="flex flex-wrap gap-2">
-					<FavouriteButton itemId={item.id} withLabel />
+					<WishButton itemId={item.id} withLabel />
 					<Button
 						nativeButton={false}
 						render={

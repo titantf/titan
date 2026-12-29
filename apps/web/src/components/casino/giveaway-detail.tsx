@@ -75,11 +75,11 @@ function EntrantsCard({
 						<div className="space-y-1.5">
 							{list.map((e) => (
 								<div
-									className="arcade-row-in flex items-center justify-between text-sm"
+									className="arcade-row-in flex items-center justify-between gap-3 text-sm"
 									key={e.id}
 								>
 									<UserChip user={e.user} />
-									<span className="text-muted-foreground text-xs">
+									<span className="shrink-0 whitespace-nowrap text-muted-foreground text-xs">
 										<RelativeTime date={e.createdAt} />
 									</span>
 								</div>
@@ -150,8 +150,13 @@ export function GiveawayDetailView({ initial }: { initial: GiveawayDetail }) {
 				description={
 					<span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
 						Giveaway #{g.number} by <UserChip size="sm" user={g.host} />
-						<span aria-hidden>·</span> started{" "}
-						<RelativeTime date={g.startedAt} />
+						{/* On a phone the line breaks here: no dot in front of the next. */}
+						<span aria-hidden className="max-sm:hidden">
+							·
+						</span>
+						<span className="whitespace-nowrap">
+							started <RelativeTime date={g.startedAt} />
+						</span>
 					</span>
 				}
 				title={g.title}
@@ -199,8 +204,9 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 					</CardContent>
 				</Card>
 				{g.postId ? (
-					// The feed post's thread, as under any post (#467).
-					<Card className="px-2">
+					// The feed post's thread, as under any post (#467). It has its own
+					// side padding, that of the cards above.
+					<Card>
 						<Comments layout="page" postId={g.postId} />
 					</Card>
 				) : null}

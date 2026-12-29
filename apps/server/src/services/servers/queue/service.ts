@@ -12,6 +12,7 @@ import type {
 import {
 	GameServerModel,
 	mongoose,
+	PartyModel,
 	ServerQueueLockModel,
 	ServerQueueModel,
 } from "@hype/db";
@@ -24,10 +25,12 @@ import { tellAfter } from "../interested/fill";
 import { findPlace } from "../interested/places";
 import { askReadyAgain, partyPlays, partyToPlay } from "../party/play";
 import { dropOldPlaces, WAITING, writePlaces } from "../party/queue-rows";
-import { tellReady } from "../party/ready-notice";
+import { tellMatched } from "./notices";
 import {
 	alreadyPlaying,
 	matchEnd,
+	mayLeave,
+	partyStillWaits,
 	planMatches,
 	type QueueRow,
 	type QueueServer,
@@ -63,17 +66,40 @@ const IDLE: ServerQueueState = {
 
 const idOrNull = (id: unknown) => (id ? String(id) : null);
 
-async function loadRows(
-	session?: mongoose.ClientSession
-): Promise<StoredRow[]> {
-	const rows = await ServerQueueModel.find()
-		.session(session ?? null)
+/** Everybody in the parties that wait, by party: who arrived has no row. */
+async function membersOf(
+	rows: readonly { matchId?: string | null; partyId?: ObjectId | null }[],
+	session: mongoose.ClientSession | null
+): Promise<Map<string, string[]>> {
+	const waiting = rows.flatMap((row) =>
+		row.partyId && !row.matchId ? [String(row.partyId)] : []
+	);
+	if (waiting.length === 0) {
+		return new Map();
+	}
+	const parties = await PartyModel.find({ _id: { $in: [...new Set(waiting)] } })
+		.select("members.steamId")
+		.session(session)
 		.lean();
+	return new Map(
+		parties.map(({ _id, members }) => [
+			String(_id),
+			members.map(({ steamId }) => steamId),
+		])
+	);
+}
+
+async function loadRows(
+	session: mongoose.ClientSession | null = null
+): Promise<StoredRow[]> {
+	const rows = await ServerQueueModel.find().session(session).lean();
+	const members = await membersOf(rows, session);
 	return rows.map((row) => ({
 		joinedAt: row.joinedAt,
 		matchId: row.matchId ?? null,
 		partyId: idOrNull(row.partyId),
 		partyLeader: row.partyLeader ?? null,
+		partyMembers: members.get(String(row.partyId)) ?? [],
 		reservedUntil: row.reservedUntil ?? null,
 		seenAt: row.seenAt,
 		serverId: idOrNull(row.serverId),
@@ -96,29 +122,6 @@ async function ensureLock(): Promise<void> {
 			throw error;
 		}
 	}
-}
-
-/** Who plays on another server of ours reads it there. */
-async function tellMatched(
-	servers: Servers,
-	rows: readonly StoredRow[],
-	made: readonly { serverId: string; steamIds: readonly string[] }[],
-	now: Date
-): Promise<void> {
-	const titles = new Map(rows.map(({ steamId, title }) => [steamId, title]));
-	const until = new Date(now.getTime() + QUEUE_RESERVE_MS);
-	await Promise.all(
-		made.map(async ({ serverId, steamIds }) => {
-			const server = servers.get(serverId);
-			if (server) {
-				const going = steamIds.map((steamId) => ({
-					steamId,
-					title: titles.get(steamId) ?? "",
-				}));
-				await tellReady(server, going, until, now);
-			}
-		})
-	);
 }
 
 /** Gives everybody who can go a place on a server. One matching at a time. */
@@ -175,7 +178,8 @@ async function matchWaiting(servers: Servers, now: Date): Promise<void> {
 				)
 			),
 		]);
-		await tellMatched(servers, before, made, now);
+		const until = new Date(now.getTime() + QUEUE_RESERVE_MS);
+		await tellMatched(servers, before, made, until, now);
 		logEvent("info", {
 			action: "servers.queue.match",
 			matches: made.map(({ matchId, serverId, steamIds }) => ({
@@ -229,6 +233,7 @@ function stateOf(
 	return {
 		...base,
 		...waitingInfo(servers, everyone, steamId, now),
+		mayLeave: mayLeave(row, rows, servers),
 		state: "waiting",
 	};
 }
@@ -270,12 +275,17 @@ async function finish(
 
 /**
  * Back to waiting, at the old place: the server went down or filled up. A
- * party goes back together.
+ * party goes back together, without who is on that server already.
  */
-async function requeue(player: QueuePlayer, row: StoredRow): Promise<void> {
+async function requeue(
+	player: QueuePlayer,
+	row: StoredRow,
+	server: QueueServer | undefined
+): Promise<void> {
 	await ServerQueueModel.updateMany(
 		{
 			matchId: row.matchId,
+			steamId: { $nin: [...(server?.playing ?? [])] },
 			...(row.partyId ? { partyId: row.partyId } : { userId: player.userId }),
 		},
 		{ $set: WAITING }
@@ -286,6 +296,30 @@ async function requeue(player: QueuePlayer, row: StoredRow): Promise<void> {
 		lostMatchId: row.matchId,
 		lostServerId: row.serverId,
 	});
+}
+
+/** The end of a kept place; null: it is theirs still, or they wait again. */
+async function endOfPlace(
+	player: QueuePlayer,
+	row: StoredRow,
+	servers: Servers,
+	now: Date
+): Promise<ServerQueueState | null> {
+	if (!row.matchId) {
+		return null;
+	}
+	const server = servers.get(row.serverId ?? "");
+	const plus = server?.plusOnly
+		? await takesPlusSeat(player.userId, now)
+		: false;
+	const end = matchEnd(row, servers, now, plus);
+	if (end === "arrived" || end === "expired") {
+		return await finish(player, row, end, server, now);
+	}
+	if (end === "lost") {
+		await requeue(player, row, server);
+	}
+	return null;
 }
 
 /** The open page's question: keeps the place, matches, answers. */
@@ -302,7 +336,8 @@ export async function checkQueue(
 		return IDLE;
 	}
 	const servers = await loadQueueServers(now);
-	const row = (await loadRows()).find((one) => one.steamId === steamId);
+	const before = await loadRows();
+	const row = before.find((one) => one.steamId === steamId);
 	if (!row) {
 		return IDLE;
 	}
@@ -314,22 +349,20 @@ export async function checkQueue(
 		);
 	}
 	const joined = alreadyPlaying(row, servers);
-	if (joined) {
+	if (joined && !partyStillWaits(row, before, joined)) {
 		return await finish(player, row, "arrived", joined, now);
 	}
-	if (row.matchId) {
-		const server = servers.get(row.serverId ?? "");
-		const plus = server?.plusOnly ? await takesPlusSeat(userId, now) : false;
-		const end = matchEnd(row, servers, now, plus);
-		if (end === "arrived" || end === "expired") {
-			return await finish(player, row, end, server, now);
-		}
-		if (end === "lost") {
-			await requeue(player, row);
-		}
+	const ended = await endOfPlace(player, row, servers, now);
+	if (ended) {
+		return ended;
 	}
 	await matchWaiting(servers, now);
-	return stateOf(await loadRows(), servers, steamId, now);
+	const after = await loadRows();
+	// The party got its places here: they wait for nobody any more.
+	if (joined && !after.some((one) => one.steamId === steamId)) {
+		return await finish(player, row, "arrived", joined, now);
+	}
+	return stateOf(after, servers, steamId, now);
 }
 
 /** The servers and the name: those that were sent, else those of the target. */
@@ -411,23 +444,32 @@ export async function joinQueue(
 
 /**
  * Leaves the queue, or gives a kept place back ("Not now"). A party waits
- * together: its leader takes everybody out.
+ * together: its leader takes everybody out. When the leader does not wait any
+ * more (they are on a server, or said "Not now"), each leaves on their own.
  */
-export async function leaveQueue({
-	steamId,
-	userId,
-}: QueuePlayer): Promise<void> {
+export async function leaveQueue(
+	{ steamId, userId }: QueuePlayer,
+	now = new Date()
+): Promise<void> {
 	const own = await ServerQueueModel.findOne({ userId }).lean();
 	const waitsInParty = own?.partyId && !own.matchId;
-	if (waitsInParty && own.partyLeader !== steamId) {
-		throw new HttpError(
-			409,
-			"PARTY_LEADER_PICKS",
-			"Your party's leader can leave the queue for everybody. You can leave the party."
-		);
+	const leading = own?.partyLeader === steamId;
+	if (waitsInParty && !leading) {
+		const [rows, servers] = await Promise.all([
+			loadRows(),
+			loadQueueServers(now),
+		]);
+		const mine = rows.find((one) => one.steamId === steamId);
+		if (mine && !mayLeave(mine, rows, servers)) {
+			throw new HttpError(
+				409,
+				"PARTY_LEADER_PICKS",
+				"Your party's leader can leave the queue for everybody. You can leave the party."
+			);
+		}
 	}
 	const row = await ServerQueueModel.findOneAndDelete({ userId }).lean();
-	if (waitsInParty) {
+	if (waitsInParty && leading) {
 		await ServerQueueModel.deleteMany({ matchId: null, partyId: own.partyId });
 	}
 	if (row) {

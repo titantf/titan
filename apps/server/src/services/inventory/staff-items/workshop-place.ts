@@ -4,26 +4,31 @@
 //   chest pool    the same, with the chest's rarity, so the chest drops it;
 //   Supply Store  a store item not sold in the Shop, and its own offer at
 //                 the placement's price in credits or gems;
-//   battle pass   a store item not sold, rewarded on the season's next level.
+//   battle pass   a store item not sold, rewarded behind the season's last
+//                 reward and behind every player's level (#5054).
+// An item with an uploaded sound or picture waits: its offer is closed, and
+// its reward is not on the pass, until its files are out (#679).
 // The pick itself: ../../workshop/destinations.
 import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
+import { SUPPLY_LINGER_MS } from "@hype/contracts/supply";
 import {
 	WORKSHOP_DEFAULT_PRICE,
 	type WorkshopPlacement,
 } from "@hype/contracts/workshop-destinations";
 import {
 	BattlepassRewardModel,
-	type mongoose,
+	mongoose,
 	StoreItemChangeModel,
 	SupplyOfferModel,
 	WorkshopPlacementModel,
 } from "@hype/db";
-
+import { endOfPass } from "../../progression/pass-levels";
 import {
 	placementOf,
 	type ResolvedDestination,
 	resolveDestination,
 } from "../../workshop/destinations";
+import type { HeldPlace } from "../../workshop/publish/request";
 import { isPricedInGems } from "../variants";
 import { StaffItemError } from "./rules";
 
@@ -32,6 +37,12 @@ type Session = mongoose.ClientSession;
 
 /** Supply Store offers deliver a day after the order (the contract's minimum). */
 const SUPPLY_DELIVERY_HOURS = 24;
+
+/** A sale that was over before the Supply Store would still show it. */
+function closedSale() {
+	const endsAt = new Date(Date.now() - 2 * SUPPLY_LINGER_MS);
+	return { endsAt, startsAt: new Date(endsAt.getTime() - 1000) };
+}
 
 export interface WorkshopPlan {
 	placement: WorkshopPlacement;
@@ -116,20 +127,22 @@ export async function itemOf(
 /**
  * Inside the accept's transaction, after the store item is written: the
  * Supply Store offer or battle pass reward, and the placement marked done.
+ * Returns what `waits` for the item's files: the publishing opens it.
  */
 export async function placeItem(
 	session: Session,
 	plan: WorkshopPlan,
 	submissionId: string,
-	actorId: string
-): Promise<void> {
+	{ actorId, waits }: { actorId: string; waits: boolean }
+): Promise<HeldPlace> {
 	const itemId = await itemOf(submissionId, session);
 	if (!itemId) {
 		throw new Error("workshop placement: the store item was not found");
 	}
 	const { destination } = plan.resolved;
+	const held: HeldPlace = {};
 	if (destination.kind === "supply") {
-		await SupplyOfferModel.create(
+		const [offer] = await SupplyOfferModel.create(
 			[
 				{
 					createdById: actorId,
@@ -139,24 +152,26 @@ export async function placeItem(
 					pitch: "From the Workshop.",
 					price: Math.max(1, plan.placement.price),
 					title: plan.values.name,
+					...(waits ? closedSale() : {}),
 				},
 			],
 			{ session }
 		);
+		if (waits && offer) {
+			held.endedOffer = { endsAt: null, offerId: offer._id };
+		}
 	}
 	if (destination.kind === "battlepass") {
-		const [, campaignId] = destination.id.split(":");
-		const last = await BattlepassRewardModel.findOne(
-			{ campaignId },
-			{ level: 1 }
-		)
-			.sort({ level: -1 })
-			.session(session)
-			.lean<{ level?: number }>();
-		await BattlepassRewardModel.create(
-			[{ campaignId, itemId, level: (last?.level ?? 0) + 1 }],
-			{ session }
-		);
+		const [, passId] = destination.id.split(":");
+		const campaignId = new mongoose.Types.ObjectId(passId);
+		const level = await endOfPass(campaignId, session);
+		if (waits) {
+			held.endedReward = { campaignId, level };
+		} else {
+			await BattlepassRewardModel.create([{ campaignId, itemId, level }], {
+				session,
+			});
+		}
 	}
 	await WorkshopPlacementModel.updateOne(
 		{ submissionId },
@@ -170,4 +185,5 @@ export async function placeItem(
 		},
 		{ session, upsert: true }
 	);
+	return held;
 }

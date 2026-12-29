@@ -31,6 +31,18 @@ async function expectFits(page: Page) {
 	await page.setViewportSize(DESKTOP);
 }
 
+/** The picture of a weapon stays inside its card (#5036). */
+async function expectPictureInCard(page: Page) {
+	for (const size of SIZES) {
+		await page.setViewportSize(size);
+		const extra = await panel(page, "Preview").evaluate(
+			(card) => card.scrollWidth - card.clientWidth
+		);
+		expect(extra, `out of its card at ${size.width}`).toBeLessThanOrEqual(0);
+	}
+	await page.setViewportSize(DESKTOP);
+}
+
 const cards = (page: Page): Locator =>
 	page.getByRole("region", { name: "All weapons" }).getByRole("listitem");
 const results = (page: Page): Locator =>
@@ -109,6 +121,7 @@ test("Weapondex: the page of a weapon", async ({ browser }) => {
 	await expect(page.getByText("Not obtainable").first()).toBeVisible();
 	await expect(panel(page, "How to get it")).toHaveCount(0);
 	await picture(page, "weapon-page-robots-only");
+	await expectPictureInCard(page);
 	await expectFits(page);
 });
 

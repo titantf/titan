@@ -33,9 +33,10 @@ import {
 	SearchField,
 	SortSelect,
 } from "./kit/controls";
+import { LoadError } from "./kit/load-error";
 import { EmptyState, StaffPage } from "./kit/surface";
 import { useUrlFilters } from "./kit/use-url-filters";
-import { LoadError, RowsSkeleton } from "./people/list-states";
+import { RowsSkeleton } from "./people/list-states";
 import { PlayerPicker } from "./people/player-picker";
 import {
 	filterTeam,

@@ -272,6 +272,27 @@ describe("no refund", () => {
 		await reject(mod, event._id);
 		expect(await gemsOf(host)).toBe(0);
 	});
+
+	test("when staff reject the edit of an event they had approved", async () => {
+		const host = await person(100);
+		const { event } = await createEvent(host, input(100));
+		await approveEvent(mod, String(event._id));
+		const edited = await updateEvent(
+			host,
+			String(event._id),
+			input(undefined, "Renamed")
+		);
+		expect(edited.pending).toBe(true);
+		await reject(mod, event._id);
+		expect((await EventModel.findById(event._id).lean())?.deleted).toBe(true);
+		expect(await gemsOf(host)).toBe(0);
+		expect(await ledgerOf(host)).toEqual([["event.create", -100]]);
+		const note = await NotificationModel.findOne({
+			recipientId: host.userId,
+			type: "event.rejected",
+		}).lean();
+		expect(note?.message).toEndWith("(Reason: spam)");
+	});
 });
 
 describe("the setting", () => {

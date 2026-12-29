@@ -31,6 +31,7 @@ import {
 	mentionsToLinks,
 } from "./mention-node";
 import { BasePagePlugin } from "./page-node";
+import { tidyValue } from "./tidy";
 
 /** Blocks a list item can be: lists are indented blocks in Plate. */
 export const LIST_TARGETS = [
@@ -134,6 +135,15 @@ const MENTION_RE = /(^|[^A-Za-z0-9_\\])@((?:[A-Za-z0-9_]|\\_)+)/gmu;
 const EMOTE_RE = /:(?:[A-Za-z0-9_]|\\_)+:/gu;
 const URL_RE = /https?:\/\/\S+/giu;
 const ESCAPED_UNDERSCORE_RE = /\\_/gu;
+/**
+ * `https\://a.b`, `www\.a.b` and `me\@a.b`: an address the editor has not made
+ * a link yet, as nothing was typed after it. Without the backslash it links
+ * itself once posted, like every other address.
+ */
+const ADDRESS_START_RE =
+	/(?<=[ps])\\:(?=\/)|(?<=w)\\\.(?=[\w.-])|(?<=[\w+.-])\\@(?=[\w.-])/giu;
+/** `?a=1\&b=2` in an address. `\&copy;` stays: it would be read as a sign. */
+const ADDRESS_ESCAPE_RE = /\\(?:_|&(?![#\w]+;)|[*~](?=[\w/]))/gu;
 /** The reader escapes every `<` again, so `\<` is only ever a plain `<`. */
 const ESCAPED_ANGLE_RE = /\\</gu;
 /** A space next to a line break is written as `&#x20;`. */
@@ -181,6 +191,7 @@ function plainTildes(text: string): string {
 export function unescapeTokens(markdown: string): string {
 	return outsideCode(markdown, (text) =>
 		plainTildes(text)
+			.replace(ADDRESS_START_RE, (match) => match.slice(1))
 			.replace(TAG_ESCAPE_RE, "[")
 			.replace(MENTION_BRACKET_RE, "@[")
 			.replace(PLAIN_BRACKET_RE, "[$1")
@@ -190,7 +201,9 @@ export function unescapeTokens(markdown: string): string {
 					`${lead}@${name.replace(ESCAPED_UNDERSCORE_RE, "_")}`
 			)
 			.replace(EMOTE_RE, (match) => match.replace(ESCAPED_UNDERSCORE_RE, "_"))
-			.replace(URL_RE, (match) => match.replace(ESCAPED_UNDERSCORE_RE, "_"))
+			.replace(URL_RE, (match) =>
+				match.replace(ADDRESS_ESCAPE_RE, (escaped) => escaped.slice(1))
+			)
 			.replace(ESCAPED_ANGLE_RE, "<")
 			.replace(WWW_LINK_RE, "$1")
 			.replace(EMAIL_LINK_RE, "$1")
@@ -222,7 +235,7 @@ const ZERO_WIDTH_RE = /\u200B/gu;
 export function valueToMarkdown(value: Value): string {
 	// Zero-width spaces go first: an empty paragraph is then only blank lines.
 	const markdown = serializeMd(getConverter(), {
-		value: mentionsToLinks(value),
+		value: tidyValue(mentionsToLinks(value)),
 	}).replace(ZERO_WIDTH_RE, "");
 	return unescapeTokens(markdown)
 		.replace(TRAILING_SPACE_RE, "")

@@ -43,6 +43,8 @@ import {
 } from "@/lib/maintenance";
 import { maintenanceStatus } from "@/lib/maintenance-status";
 import { createNetworkLimit } from "@/lib/network-limit";
+import { createProfileLine } from "@/lib/profile-line";
+import { isPublicFile } from "@/lib/public-file";
 import { hasSessionCookie } from "@/lib/session-cookie";
 import { statusPageHtml } from "@/lib/status-html";
 
@@ -134,6 +136,8 @@ const apiWatch = createApiWatch(
 const crawlLimit = createCrawlLimit((line) => console.warn(line));
 /** And so do the signed-out visitors of one busy network together (#2032). */
 const networkLimit = createNetworkLimit((line) => console.warn(line));
+/** Many signed-out visits to profiles at the same moment take turns (#2032). */
+const profileLine = createProfileLine((line) => console.warn(line));
 
 const clientIp = (request: NextRequest) =>
 	resolveClientIp(request.headers, null, {
@@ -194,8 +198,14 @@ function tooManyPages(
 	);
 }
 
-/** The 429 answer when this visit is over the pace, else null. */
+/**
+ * The 429 answer when this visit is over the pace, else null. The pace is of
+ * pages: one page shows up to a hundred pictures, which would use it up.
+ */
 function overPace(request: NextRequest, requestId: string) {
+	if (isPublicFile(request.nextUrl.pathname)) {
+		return null;
+	}
 	const agent = request.headers.get("user-agent");
 	const visit = {
 		pathname: request.nextUrl.pathname,
@@ -216,6 +226,21 @@ function overPace(request: NextRequest, requestId: string) {
 	return busyNetwork
 		? tooManyPages(request, requestId, TOO_MANY.network)
 		: null;
+}
+
+/** Waits for this visit's turn. A click inside the site (`rsc`) never waits. */
+async function takeTurn(request: NextRequest) {
+	if (request.headers.has("rsc") || isRouterPrefetch(request)) {
+		return;
+	}
+	const wait = profileLine.waitOf({
+		agent: request.headers.get("user-agent"),
+		pathname: request.nextUrl.pathname,
+		signedIn: hasSessionCookie(request.cookies),
+	});
+	if (wait > 0) {
+		await new Promise((resolve) => setTimeout(resolve, wait));
+	}
 }
 
 /** Headers every 503 status answer carries: never cached, never indexed. */
@@ -411,6 +436,7 @@ export async function proxy(request: NextRequest) {
 	if (apiDown) {
 		return apiDownPage(csp, nonce, requestId);
 	}
+	await takeTurn(request);
 	const response = NextResponse.next({ request: { headers } });
 	response.headers.set("Content-Security-Policy", csp);
 	response.headers.set(REQUEST_ID_HEADER, requestId);

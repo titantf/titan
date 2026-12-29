@@ -39,3 +39,17 @@ test("every other objective counts at any time", () => {
 	expect(countsAtTime("kill", noon)).toBe(true);
 	expect(countsAtTime(NEWYEAR_SHOW, noon)).toBe(false);
 });
+
+test("counters put together after a long outage count when a show was in their time", () => {
+	const counts = (from: string, to: string) =>
+		countsAtTime(NEWYEAR_SHOW, new Date(to), new Date(from));
+	// The show of 16:00 is in there, the counters came at 16:40.
+	expect(counts("2026-12-31T15:50:00Z", "2026-12-31T16:40:00Z")).toBe(true);
+	expect(counts("2026-12-31T16:14:59Z", "2026-12-31T16:40:00Z")).toBe(true);
+	// The last show, and counters from after it.
+	expect(counts("2027-01-01T11:30:00Z", "2027-01-01T15:00:00Z")).toBe(true);
+	expect(counts("2027-01-01T12:15:00Z", "2027-01-01T15:00:00Z")).toBe(false);
+	// Between two shows, and before the first.
+	expect(counts("2026-12-31T16:15:00Z", "2026-12-31T16:59:59Z")).toBe(false);
+	expect(counts("2026-12-31T06:00:00Z", "2026-12-31T09:59:59Z")).toBe(false);
+});

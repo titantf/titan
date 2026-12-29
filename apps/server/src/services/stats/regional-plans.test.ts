@@ -189,11 +189,12 @@ describe("scoped boards read from an index in sort order", () => {
 	test("a player's region and country rank count index keys, not documents", async () => {
 		const ops = await profiled(async () => {
 			clearCache();
-			// Score 2991 is the best of Singapore (2990 is next) and second in
-			// Southeast Asia (after Malaysia's 2992).
-			const ranks = await standingRanks({ country: "Singapore", score: N - 9 });
-			expect(ranks.country).toMatchObject({ code: "SG", rank: 1 });
-			expect(ranks.region).toMatchObject({ id: "sea", rank: 2 });
+			// A player in the middle. For one of the best, the few documents above
+			// them cost MongoDB as little as the keys, so it may read either.
+			// From 1501 up, Singapore has 299 players and Malaysia 150.
+			const ranks = await standingRanks({ country: "Singapore", score: 1501 });
+			expect(ranks.country).toMatchObject({ code: "SG", rank: 299 });
+			expect(ranks.region).toMatchObject({ id: "sea", rank: 449 });
 		}, scoped);
 		expectIndexed(scoped(ops), 0);
 	});

@@ -68,7 +68,8 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
   not depend on where they were asked. A command that ever needs a server must say so in
   `src/definitions.ts` and keep `contexts: [0]`.
 - **Join buttons.** Discord buttons take web links only, so `/servers` links to
-  `GET /api/servers/{id}/connect`, which redirects to `steam://connect/<host:port>`.
+  `GET /api/servers/{id}/connect`, which redirects to the Play page. The page opens Steam, or
+  says why it cannot (a phone, a server that is down or gone).
 - **Image cards.** For a command with a card the bot first answers "thinking"
   (deferred, type 5, private when the reply is), draws the card with satori and
   `@resvg/resvg-wasm` and edits the reply through the interaction webhook (multipart,
@@ -259,7 +260,9 @@ above, the backend settings, and its own setting in the API:
   profile. A banned player gets none. A Titan+ start, renewal or end, a link, `/unlink`,
   an unlink on the website and a sharing change are looked at within a minute or two, the
   end of Titan+ on time, a Maniac title won or lost after the daily run, everything else
-  again every 6 hours. Each change is logged by the
+  again every 6 hours. Someone who joins the server is looked at within a minute or two while
+  the member log is on (`DISCORD_LOG_MEMBERS_CHANNEL`, the only part that asks Discord for
+  joins), else within 6 hours. Each change is logged by the
   role's name (`presence: roles: added "Titan Plus"`), never a user id. Taking a role out
   of the rules, or switching the part off, leaves the roles already given where they are.
   **Maniac roles** (`src/maniac-roles.ts`): while `DISCORD_ROLE_RULES` is set and an admin has

@@ -6,8 +6,9 @@ import { Label } from "@hype/ui/components/label";
 import { cn } from "@hype/ui/lib/utils";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 
+import { SendError } from "@/components/core/send-error";
 import type { SettingsResponse } from "@/components/core/types";
-import { useSaveSettings } from "@/components/core/use-settings";
+import { errorMessage, useSaveSettings } from "@/components/core/use-settings";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useInGame } from "@/hooks/use-in-game";
@@ -19,14 +20,16 @@ const BIO_MAX = 5000;
 /** Only what the player typed: the rest can change in another tab meanwhile. */
 export type ProfileDraft = Partial<SettingsResponse["general"]>;
 
-/** The typed fields that differ from `other`. */
+/** The typed fields that differ from `other`, but for the one `hidden` here. */
 export const draftBeside = (
 	draft: ProfileDraft | null,
-	other: ProfileDraft
+	other: ProfileDraft,
+	hidden?: keyof ProfileDraft
 ): ProfileDraft =>
 	Object.fromEntries(
 		Object.entries(draft ?? {}).filter(
-			([key, value]) => other[key as keyof ProfileDraft] !== value
+			([key, value]) =>
+				key !== hidden && other[key as keyof ProfileDraft] !== value
 		)
 	) as ProfileDraft;
 
@@ -56,7 +59,12 @@ export function ProfileForm({
 	const form = { ...data.general, ...draft };
 	const set = (part: ProfileDraft) => onDraft((now) => ({ ...now, ...part }));
 	const bioTooLong = form.bio.length > BIO_MAX;
-	const changed = draftBeside(draft, data.general);
+	// An address typed in Settings waits there: here nobody sees it go.
+	const changed = draftBeside(
+		draft,
+		data.general,
+		email && !inGame ? undefined : "contactEmail"
+	);
 	const dirty = Object.keys(changed).length > 0;
 
 	const submit = async (event: FormEvent) => {
@@ -135,11 +143,13 @@ export function ProfileForm({
 					value={form.bio}
 				/>
 			</div>
+			<SendError error={save.error} say={errorMessage} />
 			<div className="flex justify-end gap-2">
 				<Button
 					busy={save.isPending}
 					disabled={!dirty}
-					onClick={() => onDraft(null)}
+					// Clears what shows here: an address typed in Settings stays there.
+					onClick={() => onDraft((now) => draftBeside(now, changed))}
 					type="button"
 					variant="ghost"
 				>

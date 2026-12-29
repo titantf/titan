@@ -49,6 +49,26 @@ describe("communityPageOf", () => {
 		});
 	});
 
+	test("helpers with the same points share a place, as they are paid", () => {
+		const page = communityPageOf({
+			id: "week",
+			topContributors: [
+				helper("A", 60),
+				helper("B", 50),
+				helper("C", 40),
+				helper("D", 40),
+				helper("E", 30),
+			],
+		});
+		expect(page.week?.top.map((t) => [t.name, t.rank])).toEqual([
+			["A", 1],
+			["B", 2],
+			["C", 3],
+			["D", 3],
+			["E", 5],
+		]);
+	});
+
 	test("every reward fits one menu line of 32 characters", () => {
 		for (const rewardMultiplier of [undefined, 1, 1.5, 2, 2.5, 3]) {
 			const page = communityPageOf({

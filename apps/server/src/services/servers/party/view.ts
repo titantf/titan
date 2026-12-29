@@ -185,10 +185,14 @@ async function invitesOf(
 		.sort((a, b) => b.until.localeCompare(a.until));
 }
 
-/** The player's party and the invites that wait for them. Reads only. */
+/**
+ * The player's party and the invites that wait for them. Reads only.
+ * `loaded`: who plays where, when the caller has just read it.
+ */
 export async function readPartyState(
 	userId: ObjectId,
-	now = new Date()
+	now = new Date(),
+	loaded?: Playing
 ): Promise<PartyState> {
 	const [found, invited] = await Promise.all([
 		findPartyOf(userId),
@@ -197,7 +201,7 @@ export async function readPartyState(
 	if (!(found || invited)) {
 		return { invites: [], party: null };
 	}
-	const playing = await loadPlaying(now);
+	const playing = loaded ?? (await loadPlaying(now));
 	const party = found && pruned(found, playing, now);
 	const [invites, own] = await Promise.all([
 		invited ? invitesOf(userId, playing, now) : [],

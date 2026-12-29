@@ -4,20 +4,24 @@
 // These maps close the routes that are not drawn with func_nav_avoid zones. The game gives such a zone
 // only to the walk areas whose centre lies inside it (CFuncNavCost::UpdateAllNavCostDecoration), and
 // here the walk areas are bigger than the zones: the zones below held one centre or none, so the bomb
-// ignored the arrows. The script makes them as wide as the ways they are meant to close.
+// ignored the arrows. The script puts a second zone with the same name next to each, as wide as the way
+// it is meant to close. The map's relays switch both by that name.
 //
-// Attack on Teufort spawns the map's entities again at every restart of a wave or mission, so the
-// zones are set at each round start, and once more when a wave begins.
+// The game tests the walk areas against a zone's brush as long as it has one, whatever its size says.
+// The map's own zones have a brush, so they stay as they are and the new ones have none.
 //
-// The live servers take the network slot from entities that players never see
-// (sig_etc_entity_limit_manager_convert_server_entity). Such a zone has the number 0, and a write to one
-// of its networked properties crashes the server, so it stays as it is (titantf/titan#4634).
+// Attack on Teufort spawns the map's entities again at every restart of a wave or mission, which removes
+// the new zones, so they are made at each round start, and when a wave begins without them.
+//
+// Never write a networked property of a zone here (NetProps.SetProp...). Rafmod takes the network slot
+// from these zones on the live servers (sig_etc_entity_limit_manager_convert_server_entity), and such a
+// write crashes the server (titantf/titan#4634).
 
 if (!("TitanBombRoutes" in getroottable()))
 {
 	::TitanBombRoutes <-
 	{
-		// Map, zone, its new corners in the world.
+		// Map, name of the zone, corners of the wide one in the world.
 		maps =
 		{
 			mvm_decoyinvasion =
@@ -32,33 +36,36 @@ if (!("TitanBombRoutes" in getroottable()))
 			}
 		}
 
-		// Returns how many zones were changed now.
+		// Name, the wide zone that is there now.
+		wide = {}
+
+		// Returns how many wide zones were made now.
 		function Widen()
 		{
 			local map = GetMapName()
 			if (!(map in maps))
 				return 0
-			local changed = 0
+			local made = 0
 			foreach (name, box in maps[map])
 			{
-				local zone = null
-				while (zone = Entities.FindByName(zone, name))
-				{
-					if (zone.GetClassname() != "func_nav_avoid" || zone.entindex() == 0
-						|| NetProps.GetPropInt(zone, "m_Collision.m_nSolidType") == 2)
-						continue
-					// The game tests the walk areas against the zone's brush as long as it has one,
-					// whatever its solid type and size say. Without a model the size below counts.
-					NetProps.SetPropInt(zone, "m_nModelIndex", 0)
-					zone.SetSolid(2) // SOLID_BBOX
-					zone.SetSize(box[0] - zone.GetOrigin(), box[1] - zone.GetOrigin())
-					// Twice, so that the zone stays on or off as it was: the game reads the zones again.
-					EntFireByHandle(zone, "Toggle", "", 0, null, null)
-					EntFireByHandle(zone, "Toggle", "", 0, null, null)
-					changed++
-				}
+				if (name in wide && wide[name].IsValid())
+					continue
+				local zone = Entities.FindByName(null, name)
+				if (!zone)
+					continue
+				local twin = SpawnEntityFromTable("func_nav_avoid", {
+					targetname = name
+					origin = box[0]
+					team = 3 // the robots
+					tags = "bomb_carrier"
+					start_disabled = NetProps.GetPropBool(zone, "m_isDisabled") ? 1 : 0
+				})
+				twin.SetSolid(2) // SOLID_BBOX
+				twin.SetSize(Vector(0, 0, 0), box[1] - box[0])
+				wide[name] <- twin
+				made++
 			}
-			return changed
+			return made
 		}
 
 		function OnGameEvent_teamplay_round_start(params) { ::TitanBombRoutes.Widen() }
@@ -67,4 +74,4 @@ if (!("TitanBombRoutes" in getroottable()))
 	__CollectGameEventCallbacks(::TitanBombRoutes)
 }
 
-printl("titan_bomb_routes: on, " + ::TitanBombRoutes.Widen() + " zone(s) set at load")
+printl("titan_bomb_routes: on, " + ::TitanBombRoutes.Widen() + " wide zone(s) made at load")

@@ -226,17 +226,33 @@ async fn hash_present<R: Runtime>(
     Ok(out)
 }
 
-/// Moves downloaded files from staging into the pack folder.
-fn place(staging: &Path, dir: &Path, files: &[ManifestFile]) -> AppResult<()> {
-    for file in files {
-        let from = join_safe(staging, &file.path)?;
-        let to = join_safe(dir, &file.path)?;
-        if let Some(parent) = to.parent() {
-            std::fs::create_dir_all(parent)?;
+/// Moves downloaded files from staging into the pack folder. Also says how
+/// many of them, from the first on, are in place when it stops.
+fn place(staging: &Path, dir: &Path, files: &[ManifestFile]) -> (usize, AppResult<()>) {
+    for (placed, file) in files.iter().enumerate() {
+        if let Err(e) = place_one(staging, dir, &file.path) {
+            return (placed, Err(e));
         }
-        fsutil::rename_retry(&from, &to)?;
     }
-    Ok(())
+    (files.len(), Ok(()))
+}
+
+fn place_one(staging: &Path, dir: &Path, path: &str) -> AppResult<()> {
+    let from = join_safe(staging, path)?;
+    let to = join_safe(dir, path)?;
+    if let Some(parent) = to.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    fsutil::rename_retry(&from, &to)
+}
+
+/// The record after an update that stopped with only `placed` moved in. Without
+/// it, the next update takes those for pictures the player edited.
+fn with_placed(mut local: LocalPack, placed: &[ManifestFile]) -> LocalPack {
+    let paths: HashSet<&str> = placed.iter().map(|f| f.path.as_str()).collect();
+    local.files.retain(|f| !paths.contains(f.path.as_str()));
+    local.files.extend(placed.iter().cloned().map(LocalFile::from));
+    local
 }
 
 /// Removes these recorded files while their size is unchanged, and folders
@@ -328,7 +344,15 @@ pub async fn install<R: Runtime>(
 
     emit(app, ProgressEvent::new(key, Phase::Installing));
     let (from, to, files) = (staging.clone(), dir.clone(), plan.download.clone());
-    tokio::task::spawn_blocking(move || place(&from, &to, &files)).await??;
+    let (placed, done) = tokio::task::spawn_blocking(move || place(&from, &to, &files)).await?;
+    if let Err(stopped) = done {
+        if let Some(local) = recorded {
+            if let Err(e) = write_state(&dir, &with_placed(local, &plan.download[..placed])).await {
+                log::warn!("content {key}: the stopped update is not recorded: {e}");
+            }
+        }
+        return Err(stopped);
+    }
     let to = dir.clone();
     let removed_files = tokio::task::spawn_blocking(move || remove_recorded(&to, &leaving)).await?;
     let files = manifest

@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { TriangleAlertIcon } from "lucide-react";
 import { useId } from "react";
 
+import { TAP_TALL } from "@/lib/tap-area";
 import { chatColorWarning } from "./chat-colors";
 
 /** One quick colour: 6 hex digits, no `#`, and its name. */
@@ -42,13 +43,14 @@ export function SwatchRow({
 	swatches?: readonly Swatch[];
 }) {
 	return (
-		<div className="flex flex-wrap gap-1.5">
+		<div className="flex flex-wrap gap-1.5 pointer-coarse:gap-[8px]">
 			{swatches.map((swatch) => (
 				<button
 					aria-label={`${label}: ${swatch.name}`}
 					aria-pressed={selected === swatch.hex}
 					className={cn(
-						"size-7 rounded-full outline-none ring-offset-2 ring-offset-background focus-visible:ring-3 focus-visible:ring-ring",
+						TAP_TALL,
+						"size-7 pointer-coarse:size-[36px] rounded-full outline-none ring-offset-2 ring-offset-background focus-visible:ring-3 focus-visible:ring-ring",
 						selected === swatch.hex && "ring-2 ring-foreground"
 					)}
 					key={swatch.hex}

@@ -6,6 +6,7 @@
 // Writes are answered here and never reach titan.tf.
 
 import { breedingSets, petAt } from "./web-shots-breeding.mjs";
+import { myPetsSets } from "./web-shots-my-pets.mjs";
 import { SANDVICH } from "./web-shots-pets.mjs";
 import { signedInPage } from "./web-shots-signed-in.mjs";
 
@@ -62,7 +63,7 @@ const expeditionPage = async (html) => {
 	)(html.replace(CALLBACK, `$1${PAGE}\\"`));
 	return page.replace(
 		CALLBACK,
-		`$1${PAGE}\\",\\"petId\\":${pet ? `\\"${pet}\\"` : "null"}`
+		`$1${PAGE}\\",\\"petIds\\":[${pet ? `\\"${pet}\\"` : ""}]`
 	);
 };
 
@@ -146,9 +147,10 @@ const expeditions =
 const BACK = { hours: 8, left: 0, place: "pl_badwater" };
 const AWAY = { hours: 4, left: 1.6, place: "ctf_2fort" };
 
-/** The sets of breeding and of expeditions, which share their pets. */
+/** The sets of breeding, expeditions and My pets, which share their pets. */
 export const petTripSets = (viewer, inventory) => ({
 	...breedingSets(viewer, inventory),
+	...myPetsSets(viewer, inventory),
 	expeditions: expeditions(viewer, inventory),
 	"expeditions-away": expeditions(viewer, inventory, [AWAY]),
 	"expeditions-back": expeditions(viewer, inventory, [BACK, AWAY]),

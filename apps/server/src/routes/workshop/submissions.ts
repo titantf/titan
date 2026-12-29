@@ -32,6 +32,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { successLimit } from "../../lib/success-limit";
 import { WorkshopError } from "../../services/workshop/common";
 import { checkPlacement } from "../../services/workshop/destinations";
 import { missionCopy } from "../../services/workshop/mission-copy";
@@ -109,7 +110,7 @@ export const submissionRoutes = new Hono<AppEnv>()
 			summary: "Submit to the workshop",
 		}),
 		requireUser,
-		rateLimit({ key: "workshop.submit", max: 10, windowMs: 3_600_000 }),
+		successLimit({ key: "workshop.submit", max: 10, windowMs: 3_600_000 }),
 		idempotent(),
 		validate("json", submissionBody),
 		async (c) => {

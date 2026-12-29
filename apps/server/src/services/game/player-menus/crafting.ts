@@ -30,7 +30,7 @@ import { listBlueprints } from "../../blueprints/recipes";
 import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
 
 const SITE = "/blueprints";
-const TITLE = "Crafting";
+const TITLE = "Blueprints";
 
 /** The website's limit (routes/blueprints.ts), on the same counter. */
 const CRAFT_LIMIT = { key: "blueprints.craft", max: 30, windowMs: 60_000 };
@@ -60,7 +60,8 @@ const leftOf = ({ wear }: OwnedItem) => wear?.percent ?? 100;
  * What may go in without the player picking it, in the order of the website's
  * "Fill for me" (apps/web components/blueprints/fill.ts): plain before Shiny,
  * the lowest quality, the most worn, the item owned most often, the newest.
- * Locked items and Mythic, Exotic and Legend weapons are never in it.
+ * Locked items, Mythic, Exotic and Legend weapons and those the player named
+ * are never in it.
  */
 function usableItems(inventory: readonly OwnedItem[]): OwnedItem[] {
 	const owned = new Map<string, number>();
@@ -252,7 +253,7 @@ function keptText({ blueprint }: Plan, inventory: readonly OwnedItem[]) {
 	).length;
 	return kept === 0
 		? ""
-		: `${kept} more kept safe: equipped, favourite, in a trade or very rare.`;
+		: `${kept} more kept safe: equipped, favourite, in a trade, named or very rare.`;
 }
 
 function recipePage(plan: Plan, inventory: readonly OwnedItem[]): MenuScreen {

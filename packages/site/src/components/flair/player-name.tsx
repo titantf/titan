@@ -85,6 +85,21 @@ export function PlayerName({
 	);
 }
 
+/** Letters that are read from right to left: Hebrew, Arabic and their kin. */
+const RIGHT_TO_LEFT =
+	/[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}]/u;
+
+/**
+ * A right-to-left name in a line of its own direction: without it, the number
+ * or the time after the name is drawn in front of it.
+ */
+const inOwnDirection = (name: ReactNode): ReactNode =>
+	typeof name === "string" && RIGHT_TO_LEFT.test(name) ? (
+		<bdi>{name}</bdi>
+	) : (
+		name
+	);
+
 /** What stands after the name in a one-line row: it never shrinks. */
 const LINE_PART = "h-[1lh] shrink-0 whitespace-nowrap";
 
@@ -116,11 +131,8 @@ function FlairName({
 	const children =
 		typeof given === "string" ? plainPlayerName(given) || given : given;
 	const style = wornId(flair, "nameStyle");
-	const drawn = rainbow ? (
-		<span className="name-rainbow">{children}</span>
-	) : (
-		children
-	);
+	const text = inOwnDirection(children);
+	const drawn = rainbow ? <span className="name-rainbow">{text}</span> : text;
 	// Nameplates are a list piece; the profile header shows the banner instead.
 	const plate = context === "list" ? wornId(flair, "nameplate") : undefined;
 	const nameText = measured ? "" : undefined;
@@ -156,7 +168,7 @@ function FlairName({
 			style={nameColorStyle(nameColor)}
 		>
 			{plate ? <PlateArt id={plate} /> : null}
-			{tagged(style ? <StyledName id={style}>{children}</StyledName> : drawn)}
+			{tagged(style ? <StyledName id={style}>{text}</StyledName> : drawn)}
 		</span>
 	);
 }

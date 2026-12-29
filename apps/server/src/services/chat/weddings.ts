@@ -246,6 +246,23 @@ export async function cancelProposal(
 }
 
 /**
+ * What a block ends in weddings: a proposal between two players when one
+ * blocks the other (../social/blocks.ts), both ways. A marriage stays, only
+ * `!divorce` ends it. Matched by SteamID: older rows carry no account.
+ */
+export async function endProposals(a: ObjectId, b: ObjectId): Promise<void> {
+	const profiles = await ProfileModel.find(
+		{ userId: { $in: [a, b] } },
+		{ steamId: 1 }
+	).lean<{ steamId: string }[]>();
+	const both = { $in: profiles.map((p) => p.steamId) };
+	await MarriageProposalModel.deleteMany({
+		sourceSteamId: both,
+		targetSteamId: both,
+	});
+}
+
+/**
  * `!divorce`: removes `player`'s marriage and posts one public
  * `social.divorce` activity entry. False when no marriage is recorded.
  */

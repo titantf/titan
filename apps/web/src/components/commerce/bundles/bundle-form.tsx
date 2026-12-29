@@ -36,6 +36,7 @@ import { isSubmitEnter } from "@/lib/keys";
 
 import {
 	type BundleDraft,
+	bundleEditOf,
 	bundleInputOf,
 	type DraftItem,
 	draftFullPrice,
@@ -204,7 +205,9 @@ export function BundleForm({
 	const base = useId();
 	const form = useFormErrors();
 	const save = useSaveBundle(bundle?.id ?? null);
-	const [draft, setDraft] = useState(() => draftOf(bundle));
+	// The list can load again while the form is open; the draft does not follow.
+	const [opened] = useState(() => draftOf(bundle));
+	const [draft, setDraft] = useState(opened);
 	const change = (patch: Partial<BundleDraft>) =>
 		setDraft((d) => ({ ...d, ...patch }));
 	const id = (path: string) => `${base}-${path}`;
@@ -226,10 +229,15 @@ export function BundleForm({
 			])
 		);
 	const submit = () => {
-		const input = bundleInputOf(draft);
-		if (input) {
-			save.mutate(input, { onSuccess: onClose });
+		const input = bundle ? bundleEditOf(draft, opened) : bundleInputOf(draft);
+		if (!input) {
+			return;
 		}
+		if (Object.keys(input).length === 0) {
+			onClose();
+			return;
+		}
+		save.mutate(input, { onSuccess: onClose });
 	};
 	const isTheme = Boolean(bundle?.theme);
 	return (

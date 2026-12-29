@@ -18,6 +18,8 @@ export type ExchangePayoutState = (typeof EXCHANGE_PAYOUT_STATES)[number];
 /** A gem withdrawal the trade bot delivers. Absent = delivered by hand. */
 export const exchangePayoutSchema = new Schema(
 	{
+		/** The player accepted, and Steam has not finished the trade since then. */
+		acceptedAt: { type: Date },
 		/** The offer was confirmed and the player can see it. */
 		activeAt: { type: Date },
 		approvedAt: { required: true, type: Date },

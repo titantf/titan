@@ -22,10 +22,11 @@ name: CI
 #   side-1                         web-shots alone, so a proof picture never waits for art
 #   side-2                         web-speed, native-speed, theme-art
 #   side-3 to -6, side-12, side-13 trials (try) alone, each job in the emptiest one (scripts/ci/trial-lines.ts)
+#   side-14 to -19                 trials too, only while more than 7 machines are free (#2980)
 #   side-8, side-9                 one browser suite (e2e-one), so a slow one never holds up a trial
 #   full-1, full-2                 a hand-started run of this file: 4 hours of work, about 2 hours in all
-#   game-server-tests-1 to -4      the tests on a real game server; -3 and -4 are mostly MvM, Slender Fortress is spread over -1, -3 and -4 (#2980)
-#   game-server-tests-long, -long-2  its long measurements (10 to 70 minutes each); -long-2 is waves and maps
+#   game-server-tests-1 to -4      the tests on a real game server; the busiest ones take the emptiest line (server-lines.yml, #2980)
+#   game-server-tests-long, -long-2  its long measurements (10 to 90 minutes each); waves of missions and the cost of plugins take the emptiest
 #   suites-1 to -3                 the game and desktop suites (suites.yml), own lines per caller
 # A new heavy workflow joins one of these lines (`concurrency` with `queue: max`).
 #

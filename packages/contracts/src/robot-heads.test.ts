@@ -9,7 +9,10 @@ import {
 	robotHeadLookOf,
 	robotHeadModelFiles,
 	robotHeadPicture,
+	SLENDER_HEAD_LOOKS,
+	slenderHeadPicture,
 } from "./robot-heads";
+import { SLENDER_HEADS } from "./slender-heads";
 
 const CLASS_TYPES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -53,7 +56,9 @@ describe("robot heads", () => {
 			"models__bots__demo__bot_sentry_buster.glb"
 		);
 		expect(ROBOT_HEAD_LOOKS).toHaveLength(19);
-		expect(robotHeadModelFiles()).toHaveLength(15 + BOSS_HEADS.length);
+		expect(robotHeadModelFiles()).toHaveLength(
+			15 + BOSS_HEADS.length + SLENDER_HEADS.length
+		);
 	});
 
 	test("every Freak Fortress boss has a picture and a model of its own", () => {
@@ -64,6 +69,18 @@ describe("robot heads", () => {
 		expect(new Set(looks.map((look) => look?.model)).size).toBe(
 			BOSS_HEADS.length
 		);
+	});
+
+	test("every head of Slender Fortress has a picture and a model of its own", () => {
+		const looks = SLENDER_HEADS.map(({ key }) =>
+			robotHeadLookOf(slenderHeadPicture(key))
+		);
+		expect(looks).toEqual([...SLENDER_HEAD_LOOKS]);
+		expect(new Set(looks.map((look) => look?.model)).size).toBe(
+			SLENDER_HEADS.length
+		);
+		// A variant of these models is no team's: never the BLU one by chance.
+		expect(looks.every((look) => look?.skin !== undefined)).toBe(true);
 	});
 
 	test("only the Engineer's model needs a turn to stand up", () => {

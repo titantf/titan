@@ -84,7 +84,8 @@ next one.
   want it.
 - Type **`!nominate`** to put a map in the vote yourself. The menu lists the maps by group.
 
-[AFK players don't count](/docs/servers#votes-and-afk-players) in these votes.
+[AFK players don't count](/docs/servers#votes-and-afk-players) in these votes. In some modes they also sit out
+the rounds: see [AFK in each mode](/docs/getting-started/levels#afk-in-each-mode).
 
 ### In the vote by itself
 
@@ -114,6 +115,7 @@ These come up when somebody nominates a map:
 
 - **Movement:** Surf, Bunny Hop and Jump. On Jump maps **`!save`** keeps the spot you stand on and
   **`!tele`** brings you back to it, also after you leave. Each team and class has its own spot.
+  **`!goto`** takes you back to a jump you already reached.
 - **Fights:** Class Wars, Mann vs Mann, MGE, Official VS Saxton Hale, Randomizer, Smash Fortress
   and Stop That Tank.
 - **Teams and hiding:** Fort Wars, Jailbreak, Super Zombie Fortress, TF:GO, The Hidden and The
@@ -206,7 +208,6 @@ These packs are not in the vote. Some maps load one of them as their own:
 
 | Pack | Its bosses |
 | --- | --- |
-| Kart | Merasmus |
 | Boxing Ring | Argonite Giant, Argonite Magician, Count Hans, Hans Volter, Jaraxxus, KF2 Patriarch, Rage Sniper, Sett, Spaghetti Drek, Spaghetti Shrek, Swamp Monster King, The Count's Monster |
 | FNAF | BBOY, Bonnie, Chica, Foxy the Fox, Freddy Fazbear, Golden Freddy Fazbear, Mangle, The Marionette Puppet, Toy Bonnie, Toy Chica, Toy Freddy |
 | Parish | Tank, Witch |
@@ -217,6 +218,30 @@ These packs are not in the vote. Some maps load one of them as their own:
 
 The bosses use custom files, so allow all custom files in Options > Multiplayer. The mode has
 [rules of its own](/docs/rules/gamemodes).
+
+#### Slender boss heads
+
+Every boss has a head to collect, trade, gift or sell. Get out, or still be there when the survivors win, and
+you have a **10%** chance of the head of one of the bosses in that round. It goes straight into your inventory.
+
+On a boxing map a boss leaves its head on the ground **20%** of the time, when it is knocked out for the first
+time in a round. The first survivor to walk over it keeps it.
+
+| Rarity | Bosses |
+| --- | --- |
+| **Mythic** | Anathema, Cosmic Snatcher, Dark Candy Fiddlesticks, Foxy, Hyper Snatcher, The Marionette Puppet, Paranoia, SCP-096 |
+| **Legendary** | Argonite Giant, Argonite Magician, Cartoon Cat, Corrupted Jessie, Count Hans, The Count's Monster, Craig, Deathclaw, Emily, Flandre, Freddy Krueger, Golden Freddy, Hans Volter, Jaraxxus, KF2 Patriarch, Memphis Tennessee, Merasmus, Rage Sniper, Red Monster, Satori Komeiji, SCP-049, Sett, Spaghetti Drek, Spaghetti Shrek, Spy MeeM, Swamp Monster King, T-Pose Heavy, Trypophobia, Villar |
+| **Epic** | Amnesia Brute, Ao Oni, Barry, Beast Bendy, Bombinomicon, Bonnie, Chica, Chris Walker, D0g, The Executioner, Flesh Clown, Flesh Pound, Frank Manera, Freddy Fazbear, Fug, Garg, Guardian, Guilt, The Horror, Insanity, Jhin, King Eggman, King Fleshpound, Lewis, Moarg, The Patriarch, Quadralex, Queen Vanessa, Reinforced Blood Golem, Sawrunner, SCP-106, SCP-173, Shrek, Slender Man, Slowerno, Smiley 1, Smiley 2, Snatcher, Suicide Squidward, Suitor, Tank, Team Killer, Toy Bonnie, Toy Chica, Toy Freddy, Untitled, W. D. Gaster, Weeping Angel, Witch, Woody, Zombie Guard |
+| **Rare** | Angelo, Armless, Astolfo Bean Plushie, Athese, Bad Batter, Balloon Boy, BEN Drowned, Big Smoke, Bill Cipher, Black Dog, Book Simon, Bulldozer, Bunny Man, Chaos Insurgency, Charlie Metson Jr., Cheshire Smile, Cloth Wander, Corrupted Woody, Crimson Mutant, Death Egg Robot, Dr. Trager, Ethre, Eye Killer, Flesher, Grunt, Handsome Jack, Hell Knight, Horseless Headless Horsemann, Kate, Kuro Oni, Luigi, Luigi Doll, Mangle, Marcus, Masked Man, MeeM, MTF Guard, Mutant Brute, The Neighbor, Palpatine, Pyro MeeM, The Rake, Salad Fingers, Sawcrazy, Sha of Doubt, Skeleton King, Skulldozer, Slendyclaws, Slendytubbie, Sniper MeeM, TF2 Ghost, Tinky Winky, Villager, Walking Mask, Wheelchair Monster, Woormy Charles, Yuanti Pirate Boss, Zombie Scientist |
+
+Some of these bosses do not come by themselves, so you cannot collect their heads in a normal round.
+**Hyper Snatcher** only comes in the special round "MODified Bosses", and **Amnesia Brute** only on the map
+`slender_manor_final1`. **Cosmic Snatcher**, **Satori Komeiji** and **Slowerno** only come when staff call them.
+
+You can keep **5** boss heads a day, together with those of [Freak Fortress](/docs/economy/inventory#boss-heads).
+At least **4** real players have to be in the round when it starts. You get no head when you are caught, AFK, a ghost,
+joined late or got out with an Escape Ticket, or when staff ended the round. Versions of one boss, such as its
+Halloween or boxing one, can share a head.
 
 ### Zombie Mod
 
@@ -231,7 +256,8 @@ The plugin is [open source](https://github.com/titantf/Zombie-Mod), and any serv
 Titan made this one. Two lanes, pins, and a Loose Cannon that shoots the ball. It has a group
 of its own in the map vote and in `!nominate`, on the Hong Kong x1000 server. You can also bowl on
 [the Idle server](/docs/servers#the-idle-server) while its map is `bowl_alley_rc1`: there the pins join for your
-match and leave after it. A match needs **14** free slots and ends early when the server fills up.
+match and leave after it. A match needs **14** free slots and ends early when the server fills up. Pins count
+for Bowling contracts and challenges on both servers.
 
 Join a lane, say you are ready, and roll. The ball is a Loose Cannon shot, the pins are bots, and a
 game is ten frames. Aim a little up, hold fire for a moment and let go: the ball then blows up between the

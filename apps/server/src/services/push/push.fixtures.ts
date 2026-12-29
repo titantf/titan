@@ -71,13 +71,22 @@ export async function makeUser(): Promise<TestUser> {
 		steamId,
 		userId: new mongoose.Types.ObjectId(user.id),
 	});
-	const session = await ctx.internalAdapter.createSession(user.id);
+	return await signIn({ id: user.id, steamId });
+}
+
+/** One more session of the same player: another device, or signed in again. */
+export async function signIn({
+	id,
+	steamId,
+}: Pick<TestUser, "id" | "steamId">): Promise<TestUser> {
+	const ctx = await auth.$context;
+	const session = await ctx.internalAdapter.createSession(id);
 	const signature = createHmac("sha256", ENV.BETTER_AUTH_SECRET)
 		.update(session.token)
 		.digest("base64");
 	return {
 		cookie: `hype.session_token=${encodeURIComponent(`${session.token}.${signature}`)}`,
-		id: user.id,
+		id,
 		sessionId: session.id,
 		steamId,
 	};

@@ -13,6 +13,9 @@ import {
 	ProfileModel,
 	ServerLogModel,
 	StoreItemModel,
+	TradeItemModel,
+	TradeOfferModel,
+	TradePostModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -33,6 +36,9 @@ const MODELS = [
 	ChemistryRecipeModel,
 	ChemistrySetProgressModel,
 	ChemistryBenchModel,
+	TradeItemModel,
+	TradeOfferModel,
+	TradePostModel,
 ];
 
 export async function connectTestDb() {

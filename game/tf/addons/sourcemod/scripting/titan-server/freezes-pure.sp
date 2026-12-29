@@ -4,14 +4,22 @@
 #define FREEZE_MS 100
 /** The first seconds of a map are its loading, not play. */
 #define FREEZE_MAP_SECONDS 10.0
-/** Lines per map; the line at the end of the map counts them all. */
+/** Lines per map; after them one line per minute (#2834), and the line at the end of the map counts them all. */
 #define FREEZE_LINES 25
+/** Seconds that one line covers after the first FREEZE_LINES. */
+#define FREEZE_GROUP_SECONDS 60.0
 /** An event this many seconds ago is named as what came just before. */
 #define FREEZE_EVENT_SECONDS 5.0
 
 bool Freeze_Is(int ms, float mapSeconds, int humans)
 {
 	return ms >= FREEZE_MS && mapSeconds >= FREEZE_MAP_SECONDS && humans > 0;
+}
+
+/** Whether the freezes since `start` get their line now: there are some, and their minute is over. */
+bool Freeze_GroupOver(int count, float start, float now)
+{
+	return count > 0 && now - start >= FREEZE_GROUP_SECONDS;
 }
 
 /** The first minutes of a map, where its slow frames are counted apart: up to 10 s, 1 min and 5 min. */

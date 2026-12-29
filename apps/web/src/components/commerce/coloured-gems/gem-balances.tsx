@@ -13,6 +13,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { SIDE_TITLE } from "@/components/site/section-title";
+import { TAP_TALL } from "@/lib/tap-area";
 
 import { gemsOf } from "./gem-math";
 
@@ -63,7 +64,7 @@ function GemBalance({
 				</ul>
 			</div>
 			<Link
-				className="mt-auto text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
+				className={`${TAP_TALL} mt-auto text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground`}
 				href={`/bank/history?currency=${currency}` as Route}
 			>
 				History<span className="sr-only">{` of your ${colour} gems`}</span>

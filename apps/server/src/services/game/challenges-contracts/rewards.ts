@@ -5,7 +5,7 @@
 // items were announced only, never granted.
 import type { ItemSource } from "@hype/contracts/item-source";
 import { type mongoose, StoreItemModel } from "@hype/db";
-import type { RewardView } from "@hype/game-contract";
+import { BATTLEPASS, type RewardView } from "@hype/game-contract";
 
 import { rewardLabel, rewardName } from "../../challenges/rules";
 import { GameRejection } from "../core/errors";
@@ -184,6 +184,32 @@ export function toKernelReward(
 }
 
 /**
+ * Battle-pass XP of a reward. Staff may set more than one grant allows, so it
+ * is given in parts, until the pass takes no more.
+ */
+async function grantPassXp(
+	ctx: EventCtx,
+	userId: Id,
+	amount: number,
+	opts: { earned?: ItemSource; reason: string }
+): Promise<void> {
+	let left = amount;
+	while (left > 0) {
+		const part = Math.min(left, BATTLEPASS.maxGrant);
+		// biome-ignore lint/performance/noAwaitInLoops: each part starts at the level the last one reached
+		const { extra } = await ctx.rewards.grant(
+			userId,
+			[{ amount: part, kind: "battlepassXp" }],
+			opts
+		);
+		const took = extra.some(
+			({ result }) => (result as { applied?: boolean } | null)?.applied === true
+		);
+		left = took ? left - part : 0;
+	}
+}
+
+/**
  * Grant resolved rewards through the kernel. Battle-pass XP is granted on its
  * own first: when no `battlepassXp` handler is registered (quests-law not
  * deployed) the kernel refuses before writing anything, so it is skipped and
@@ -207,7 +233,7 @@ export async function grantResolved(
 		if (reward.kind === "battlepassXp") {
 			try {
 				// biome-ignore lint/performance/noAwaitInLoops: grants are ordered in one transaction
-				await ctx.rewards.grant(userId, [reward], { earned, reason });
+				await grantPassXp(ctx, userId, reward.amount, { earned, reason });
 				granted.push(r.view);
 			} catch (error) {
 				if (

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Value } from "platejs";
+import type { TText, Value } from "platejs";
 
 import {
 	markdownToValue,
@@ -192,6 +192,48 @@ describe("rich editor Markdown", () => {
 		).toBe("one\n\ntwo");
 		// Blank lines inside a code block are part of the code.
 		expect(roundTrip("```\na\n\n\nb\n```")).toBe("```\na\n\n\nb\n```");
+	});
+
+	const paragraph = (...children: TText[]) => ({ children, type: "p" });
+
+	test("an address typed last is posted as an address", () => {
+		for (const text of [
+			"https://titan.tf",
+			"see https://www.titan.tf/shop?b=1&t=3",
+			"www.titan.tf",
+			"me@titan.tf",
+			"[video]https://youtu.be/abc?a=1&t=3[/video]",
+		]) {
+			expect(valueToMarkdown([paragraph({ text })])).toBe(text);
+		}
+	});
+
+	test("a line break at the end of a paragraph is not written as HTML", () => {
+		expect(valueToMarkdown([paragraph({ text: "hello\n" })])).toBe("hello");
+		expect(valueToMarkdown([paragraph({ text: "\n" })])).toBe("");
+		expect(
+			valueToMarkdown([
+				paragraph({ text: "one\ntwo\n\n" }),
+				paragraph({ bold: true, text: "three" }, { text: "\n" }),
+				paragraph({ text: "four" }),
+			])
+		).toBe("one\ntwo\n\n**three**\n\nfour");
+		// A tag a player typed is their text.
+		expect(valueToMarkdown([paragraph({ text: "use <br />" })])).toBe(
+			"use <br />"
+		);
+	});
+
+	test("spaces at the edge of bold and italic text move out of it", () => {
+		const both = { bold: true, italic: true };
+		expect(
+			valueToMarkdown([paragraph({ ...both, text: "word " }, { text: "next" })])
+		).toBe("_**word**_ next");
+		expect(
+			valueToMarkdown([
+				paragraph({ text: "a" }, { ...both, text: " word" }, { text: " b" }),
+			])
+		).toBe("a _**word**_ b");
 	});
 
 	test("empty text is one empty paragraph", () => {

@@ -399,9 +399,12 @@ export function announce(
 }
 
 const RCON_UNSAFE_RE = /[;"\\{}\r\n]/gu;
+/** `//` starts a comment in the game console and would end the line there. */
+const SLASHES_RE = /\/{2,}/gu;
 
 /** Strip characters that could break out of (or inject colour tags into) an RCON command. */
-export const rconStrip = (text: string) => text.replace(RCON_UNSAFE_RE, "");
+export const rconStrip = (text: string) =>
+	text.replace(RCON_UNSAFE_RE, "").replace(SLASHES_RE, "/");
 export const rconSafe = (text: string) => rconStrip(text).trim();
 
 /**

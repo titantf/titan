@@ -77,6 +77,11 @@ void BossHeads_Stop()
 	LogMessage("titan-mvm: boss heads: the site does not know them yet, none until the next map");
 }
 
+bool BossHeads_Stopped()
+{
+	return g_bBossHeadsUnknown;
+}
+
 /** The site takes no more boss heads of this player today. */
 void BossHeads_SetFull(int client)
 {
@@ -237,8 +242,13 @@ static void BossHeads_Drop(int fallen)
 	SetVariantString("Stand_MELEE");
 	AcceptEntityInput(head, "SetAnimation");
 	int slot = Heads_Put(head, view_as<int>(TFClass_Soldier), HEADS_FF2);
-	g_iHeadBoss[slot] = boss;
+	BossHead_Key(boss, g_sHeadKey[slot], sizeof(g_sHeadKey[]));
 	g_iHeadNotTeam[slot] = g_iBossFallenTeam[fallen];
 	LogMessage("titan-mvm: boss heads: %s left its head", title);
+	BossHeads_Tell(title);
+}
+
+void BossHeads_Tell(const char[] title)
+{
 	Titan_PrintPlainAll("The head of %s%s%s is on the ground. Walk over it to keep it.", TITAN_COLOR_GOLD, title, TITAN_TAG_TEXT_COLOR);
 }

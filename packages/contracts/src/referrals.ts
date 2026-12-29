@@ -91,7 +91,7 @@ export interface ReferralInvite {
 	/** The player who invites. */
 	player: UserHit;
 	rules: ReferralRules;
-	/** Null while they are not on a listed server. */
+	/** Null while they are not on a listed server, or when their profile is private. */
 	server: ReferralInviteServer | null;
 }
 

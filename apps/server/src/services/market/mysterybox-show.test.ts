@@ -8,6 +8,7 @@ import {
 	MysteryboxModel,
 	NotificationModel,
 } from "@hype/db";
+import mongoose from "mongoose";
 
 import {
 	giveStakeItems,
@@ -20,7 +21,11 @@ import { createMysterybox, stakeItemsForBox } from "./mysteryboxes";
 
 setupMarketDatabase();
 
-const WRAP = { at: new Date("2026-12-20T00:00:00Z"), paper: "red" };
+const WRAP = {
+	at: new Date("2026-12-20T00:00:00Z"),
+	by: new mongoose.Types.ObjectId(),
+	paper: "red",
+};
 
 async function pausedBox(name: string) {
 	const seller = await makeTrader("seller");

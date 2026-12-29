@@ -7,7 +7,9 @@
  * - `chests`, `cards` (auto craft), `contracts` (Claim all) and `collection`
  *   (Auto slot, ./collection-auto-slot) are worked off in groups by the
  *   server; what they gave, or slotted, is in the drops list. So are `takeout`
- *   (copies back from the collection book, #1821) and `eggs` (pet eggs, #1997).
+ *   (copies back from the collection book, #1821), `eggs` (pet eggs, #1997),
+ *   `feed` (one meal for each chosen pet) and `sell` (each chosen pet on the
+ *   Market for its own price, both #4585). Those two give nothing.
  * - `lottery` (auto buy) and `safe` (random tries) are one transaction; the
  *   answer of their own route is kept as the job's `detail`.
  *
@@ -19,7 +21,10 @@
  *   `POST /api/inventory/collection/take-out/jobs` (`TakeOutJobRequest`) and
  *   `POST /api/progression/hub/contracts/claim-jobs` (`ContractsJobRequest`),
  *   all four `BulkJobStart`; `POST /api/pets/hatch/jobs` (`EggsJobRequest`,
- *   answer `EggsJobStart`). Lottery and safe keep their routes and answers.
+ *   answer `EggsJobStart`); `POST /api/pets/mine/feed-jobs`
+ *   (`FeedPetsJobRequest`) and `POST /api/pets/mine/sell-jobs`
+ *   (`SellPetsJobRequest`), both `BulkJobStart`. Lottery and safe keep their
+ *   routes and answers.
  * - `GET /api/bulk-jobs`: the viewer's running jobs and finished ones they
  *   have not seen, newest first (`BulkJobList`). Live topic `bulk-jobs`.
  * - `GET /api/bulk-jobs/:id`: one job with its `detail` (`BulkJobView`).
@@ -48,8 +53,10 @@ export const BULK_KINDS = [
 	"collection",
 	"contracts",
 	"eggs",
+	"feed",
 	"lottery",
 	"safe",
+	"sell",
 	"takeout",
 ] as const;
 export type BulkKind = (typeof BULK_KINDS)[number];
@@ -137,7 +144,8 @@ export interface BulkJobList {
  * What the drops list cannot say: the kept answer of a one-transaction kind,
  * the cards an auto craft used up, the XP of an Auto slot and the copies it
  * skipped, all rewards of the claimed contracts (their items are in the drops
- * list as well). Null for chests and for items taken out of the book.
+ * list as well). Null for chests, for items taken out of the book and for pets
+ * that were fed or put up for sale.
  */
 export type BulkDetail =
 	| { kind: "cards"; used: CraftBatchItem[] }
@@ -185,6 +193,18 @@ export interface ContractsJobRequest {
  */
 export interface TakeOutJobRequest {
 	ids: string[];
+	key: string;
+}
+
+/** `POST /api/pets/mine/feed-jobs` (#4585): one meal for each of these pets. */
+export interface FeedPetsJobRequest {
+	ids: string[];
+	key: string;
+}
+
+/** `POST /api/pets/mine/sell-jobs` (#4585): a listing for each of these pets. */
+export interface SellPetsJobRequest {
+	items: { id: string; priceCents: number }[];
 	key: string;
 }
 

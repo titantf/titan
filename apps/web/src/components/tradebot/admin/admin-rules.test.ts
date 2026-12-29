@@ -186,6 +186,7 @@ describe("trade bot admin rules", () => {
 			metalTrades: [],
 			missing: [],
 			name: "Player",
+			noEndSince: null,
 			offerIds: [],
 			owed: { credits: 0, gems: 0 },
 			reason: null,
@@ -204,6 +205,8 @@ describe("trade bot admin rules", () => {
 		expect(canApprove(row({ canApprove: false }), true)).toBe(false);
 		expect(canTakeBack(row({ state: "approved" }))).toBe(true);
 		expect(canTakeBack(row({ state: "sent" }))).toBe(false);
+		const noEndSince = new Date(0).toISOString();
+		expect(canTakeBack(row({ noEndSince, state: "sent" }))).toBe(true);
 		expect(canTakeBack(row())).toBe(false);
 	});
 });

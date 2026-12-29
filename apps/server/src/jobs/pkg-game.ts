@@ -11,6 +11,7 @@ import { sweepPresence } from "../services/game/core/presence";
 import { refreshListedPresence } from "../services/game/core/presence-live";
 import { economyGameJobs } from "../services/game/economy/jobs";
 import { itemsGameJobs } from "../services/game/items/jobs";
+import { mapsGameJobs } from "../services/game/maps/jobs";
 import { presentationGamemodesGameJobs } from "../services/game/presentation-gamemodes/jobs";
 import { questsLawGameJobs } from "../services/game/quests-law/jobs";
 import { serverAdminGameJobs } from "../services/game/server-admin/jobs";
@@ -59,12 +60,12 @@ const birthdayRevs = defineJob({
 	timeoutMs: 5 * 60_000,
 });
 
-/** Players in game whose Titan+ ended: refetch the look of the pet, the skins and the respawn effect. */
+/** Players in game whose Titan+ ended: refetch the look of the pet, the skins, the respawn effect and the Titan+ status. */
 const plusEndRevs = defineJob({
 	name: "game-plus-end-revs",
 	run: async (ctx) => {
 		const bumped = await bumpPlusEnds(new Date());
-		ctx.log("bumped loadout revs of ended Titan+", { bumped });
+		ctx.log("bumped revs of ended Titan+", { bumped });
 	},
 	schedule: "*/5 * * * *",
 	timeoutMs: 4 * 60_000,
@@ -120,5 +121,6 @@ export const gameJobs: Job[] = [
 	...challengesContractsGameJobs,
 	...casinoGameJobs,
 	...serverAdminGameJobs,
+	...mapsGameJobs,
 	...presentationGamemodesGameJobs,
 ];

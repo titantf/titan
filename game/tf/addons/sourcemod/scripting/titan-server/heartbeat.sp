@@ -4,12 +4,16 @@
 // when the API answers again: the reconcile of the live document, which the
 // status.sp events keep current between snapshots (a missed join or leave is
 // fixed here). The server identity comes from the Bearer token.
+// Also when the number of slots kept for Titan+ changed (#4821): members and
+// staff who join or leave change it, and only a snapshot tells the website.
 // It also carries the edicts in use (#410), how long the process has run and
 // how the one before it ended (#412), for the staff alerts.
 
 #define HEARTBEAT_INTERVAL 300.0
 #define HEARTBEAT_AFTER_MAP_START 60.0
 #define HEARTBEAT_AFTER_API_BACK 2.0
+/** Seconds between looks at the number of kept slots. */
+#define HEARTBEAT_KEPT_CHECK 5.0
 // Written by game/server/crash-capture.sh at every stop; "file://" is an absolute path for OpenFile.
 #define HEARTBEAT_LAST_EXIT "file:///srv/titan/last-exit"
 
@@ -17,6 +21,8 @@
 static int s_iLastExitAt;
 static bool s_bLastExitClean;
 static bool s_bHeartbeatLoaded;
+/** Kept slots in the last snapshot; -1 = none was sent yet. */
+static int s_iKeptTold = -1;
 
 void Heartbeat_OnMapStart()
 {
@@ -26,7 +32,7 @@ void Heartbeat_OnMapStart()
 		Heartbeat_OnFirstMap();
 	}
 	// Once players reconnected after the map change, then every 5 minutes.
-	CreateTimer(HEARTBEAT_AFTER_MAP_START, Timer_Heartbeat, _, TIMER_FLAG_NO_MAPCHANGE);
+	CreateTimer(HEARTBEAT_AFTER_MAP_START, Timer_HeartbeatFirst, _, TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(HEARTBEAT_INTERVAL, Timer_Heartbeat, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -112,6 +118,23 @@ public Action Timer_Heartbeat(Handle timer)
 	return Plugin_Continue;
 }
 
+/** Not before this: a snapshot drops players from the website who are still loading the new map. */
+public Action Timer_HeartbeatFirst(Handle timer)
+{
+	Heartbeat_Send();
+	CreateTimer(HEARTBEAT_KEPT_CHECK, Timer_HeartbeatKept, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	return Plugin_Stop;
+}
+
+public Action Timer_HeartbeatKept(Handle timer)
+{
+	if (Reserved_IsStale(s_iKeptTold, Reserved_Kept()))
+	{
+		Heartbeat_Send();
+	}
+	return Plugin_Continue;
+}
+
 void Heartbeat_Send()
 {
 	if (!g_bApi)
@@ -138,7 +161,8 @@ void Heartbeat_Send()
 	payload.SetInt("connecting", connecting > 0 ? connecting : 0);
 	payload.SetInt("bots", Server_CountPlayingBots());
 	payload.SetInt("slots", Status_Slots());
-	payload.SetInt("reserved", Reserved_Kept());
+	s_iKeptTold = Reserved_Kept();
+	payload.SetInt("reserved", s_iKeptTold);
 	if (hidden > 0)
 	{
 		payload.SetInt("hidden", hidden);

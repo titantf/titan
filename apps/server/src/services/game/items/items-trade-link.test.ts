@@ -1,11 +1,11 @@
 // items.tradeLink: the partner's links, once.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { ProfileModel } from "@hype/db";
+import { BlockModel, FollowModel, ProfileModel } from "@hype/db";
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import { joined, type Oid, resultsOf, run } from "./items.fixtures";
+import { joined, type Oid, profileOf, resultsOf, run } from "./items.fixtures";
 
 const A = "76561198000004321";
 const B = "76561198000000001";
@@ -79,5 +79,47 @@ describe("items.tradeLink", () => {
 		expect(
 			await run(community, "items.tradeLink", A, { partnerSteamId: B })
 		).toMatchObject({ code: "FORBIDDEN_TYPE", status: "rejected" });
+	});
+
+	test("the partner's Steam link obeys their Steam offer choice and blocks", async () => {
+		const sim = await createSimServer(app);
+		await joined(sim, A, B);
+		const askerId = (await profileOf(A))?.userId;
+		const partnerId = (await profileOf(B))?.userId;
+		const choose = (tradeOffersSteam: string) =>
+			ProfileModel.updateOne(
+				{ steamId: B },
+				{
+					$set: {
+						"settings.tradeOffersSteam": tradeOffersSteam,
+						tradeUrl:
+							"https://steamcommunity.com/tradeoffer/new/?partner=123&token=abcDEF12",
+					},
+				}
+			);
+		const steamUrl = async () => {
+			const res = await run(sim, "items.tradeLink", A, { partnerSteamId: B });
+			expect(res?.status).toBe("applied");
+			const link = res?.result as { steamUrl: string; titanUrl: string };
+			expect(link.titanUrl).toContain("/trading/new?");
+			return link.steamUrl;
+		};
+
+		await choose("private");
+		expect(await steamUrl()).toBe("");
+		await choose("friends");
+		expect(await steamUrl()).toBe("");
+		await FollowModel.create([
+			{ followeeId: partnerId, followerId: askerId },
+			{ followeeId: askerId, followerId: partnerId },
+		]);
+		expect(await steamUrl()).toContain("token=abcDEF12");
+
+		await choose("unlisted");
+		expect(await steamUrl()).toContain("token=abcDEF12");
+		await BlockModel.create({ blockedId: askerId, blockerId: partnerId });
+		expect(await steamUrl()).toBe("");
+		await choose("everyone");
+		expect(await steamUrl()).toBe("");
 	});
 });

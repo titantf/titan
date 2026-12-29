@@ -14,9 +14,14 @@ import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon, ListChecksIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
+import { SendError } from "@/components/core/send-error";
 import { pollFields } from "@/components/social/poll-draft";
 import { PollFields } from "@/components/social/poll-fields";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
+import { errorMessage } from "@/lib/error-message";
+import { draftKey, draftVersion } from "@/lib/form-draft";
 import type { DraftSession } from "@/lib/post-draft-session";
 import { MarkdownEditor } from "./markdown-editor";
 import { MAX_TAGS, TagSelect } from "./tag-select";
@@ -50,6 +55,7 @@ export function ThreadForm({ categories, initial }: ThreadFormProps) {
 	);
 }
 
+/** An edit keeps itself in this tab until it is saved or cancelled. */
 function EditedThread({ categories, initial }: Required<ThreadFormProps>) {
 	const [message, setMessage] = useState(initial.message);
 	const [thread, setThread] = useState<ThreadDraftPart>({
@@ -59,12 +65,26 @@ function EditedThread({ categories, initial }: Required<ThreadFormProps>) {
 		tagIds: initial.tagIds,
 		title: initial.title,
 	});
+	const { data: me } = useMe();
+	const [version] = useState(() =>
+		draftVersion([initial.message, initial.tagIds, initial.title])
+	);
+	const clearDraft = useKeptDraft(
+		draftKey("thread-edit", me?.user.id, `${initial.id}:${version}`),
+		{ message, tagIds: thread.tagIds, title: thread.title },
+		({ message: text, ...kept }) => {
+			setMessage(text);
+			setThread((now) => ({ ...now, ...kept }));
+		}
+	);
 	return (
 		<ThreadFields
 			categories={categories}
 			initial={initial}
 			message={message}
+			onCancel={clearDraft}
 			onMessage={setMessage}
+			onSaved={clearDraft}
 			onThread={(part) => setThread((now) => ({ ...now, ...part }))}
 			thread={thread}
 		/>
@@ -102,7 +122,9 @@ function ThreadFields({
 	drafts,
 	initial,
 	message,
+	onCancel,
 	onMessage,
+	onSaved,
 	onThread,
 	ready = true,
 	session = null,
@@ -111,7 +133,9 @@ function ThreadFields({
 	/** The draft buttons; `locked` while the thread is on its way. */
 	drafts?: (locked: boolean) => ReactNode;
 	message: string;
+	onCancel?: () => void;
 	onMessage: (message: string) => void;
+	onSaved?: () => void;
 	onThread: (part: Partial<ThreadDraftPart>) => void;
 	/** False until its draft is there: what is typed before that would be lost. */
 	ready?: boolean;
@@ -129,6 +153,7 @@ function ThreadFields({
 
 	const mutation = useSaveThread({
 		message,
+		onSaved,
 		opened: initial,
 		session,
 		thread,
@@ -249,9 +274,17 @@ function ThreadFields({
 					</CollapsibleContent>
 				</Collapsible>
 			)}
+			<SendError error={mutation.error} say={errorMessage} />
 			<div className="flex flex-wrap items-center justify-end gap-2">
 				{drafts?.(mutation.isPending)}
-				<Button onClick={() => router.back()} type="button" variant="ghost">
+				<Button
+					onClick={() => {
+						onCancel?.();
+						router.back();
+					}}
+					type="button"
+					variant="ghost"
+				>
 					Cancel
 				</Button>
 				<Button busy={mutation.isPending} disabled={!ready} type="submit">

@@ -6,11 +6,14 @@ import { useQuery } from "@tanstack/react-query";
 import { RotateCwIcon } from "lucide-react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
+import { ConfirmButton } from "@/components/core/confirm-button";
 import { errorMessage } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
 
 import { ServerPlaceName } from "../server-place-name";
 import {
 	allAnswered,
+	heldServers,
 	type ReloadLine,
 	reloadIds,
 	serverResult,
@@ -35,11 +38,18 @@ function AnswerLine({ line }: { line: ReloadLine }) {
 	);
 }
 
-/** What each server answered to a reload; fills in while they answer. */
+/**
+ * What each server answered to a reload; fills in while they answer. A server
+ * with an MvM run got nothing: `onReloadHeld` sends it there after a yes.
+ */
 export function ReloadResults({
+	busy,
+	onReloadHeld,
 	sent,
 	sentAt,
 }: {
+	busy: boolean;
+	onReloadHeld: (serverIds: string[]) => void;
 	sent: ServerReloadSent;
 	sentAt: number;
 }) {
@@ -47,6 +57,7 @@ export function ReloadResults({
 	const { data, error, refetch } = useQuery(reloadStatusQuery(ids, sentAt));
 	const items = data?.items ?? [];
 	const open = ids.length > 0 && !allAnswered(data?.items);
+	const held = heldServers(sent);
 	return (
 		<div className="space-y-3">
 			<div aria-live="polite" role="status">
@@ -55,7 +66,8 @@ export function ReloadResults({
 						const { lines, pill } = serverResult(
 							server.commandIds,
 							sent.commands,
-							items
+							items,
+							server.held
 						);
 						return (
 							<li className="space-y-2" key={server.id}>
@@ -80,6 +92,24 @@ export function ReloadResults({
 					})}
 				</ul>
 			</div>
+			{held.length > 0 ? (
+				<div className="space-y-2">
+					<p className="text-sm">
+						Players are in an MvM run on {countLabel(held.length, "server")}.
+						Restarting a plugin there can end what the run has: modifiers and
+						perks go off, and the mission no longer counts.
+					</p>
+					<ConfirmButton
+						busy={busy}
+						confirmLabel="Reload and end the run"
+						description="The players there lose their run."
+						onConfirm={() => onReloadHeld(held)}
+						title={`Reload on ${countLabel(held.length, "server")} during a run?`}
+					>
+						Reload there anyway
+					</ConfirmButton>
+				</div>
+			) : null}
 			{error ? (
 				<p className="text-destructive text-sm" role="alert">
 					{errorMessage(error, "Could not read the answers")}

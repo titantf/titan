@@ -40,7 +40,8 @@ const NOT_A_CRAWL =
 /** They bring players here, so they do not share the profile budget. */
 const SEARCH_ENGINE =
 	/^(?:googlebot|bingbot|duckduckbot|applebot|yandexbot|baiduspider)$/;
-const PROFILE = /^\/u\//;
+/** A player's profile and its tabs. */
+export const PROFILE = /^\/u\//;
 /** The browser inside Steam and the game. */
 const GAME_BROWSER = /valve|steam/;
 

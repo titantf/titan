@@ -16,14 +16,16 @@ const METALS = ["gold", "silver", "bronze"] as const;
 const NOT_LETTERS = /[^\p{L}\p{N} ]/gu;
 const SPACES = /\s+/;
 
-function initials(name: string): string {
+/** One or two letters for a player without a picture. */
+export function initials(name: string): string {
 	const letters = name
 		.replace(NOT_LETTERS, "")
 		.trim()
 		.split(SPACES)
-		.map((w) => w[0] ?? "")
+		.map((w) => [...w][0] ?? "")
+		.slice(0, 2)
 		.join("");
-	return (letters || name.slice(0, 1) || "?").slice(0, 2).toUpperCase();
+	return (letters || [...name][0] || "?").toUpperCase();
 }
 
 /**
@@ -71,7 +73,7 @@ export function TopContributors({
 							<li
 								className="cg-top-row"
 								data-metal={metal}
-								key={`${r.rank}-${r.name}`}
+								key={`${r.rank}-${r.href ?? r.name}`}
 								style={
 									{
 										"--cg-share": `${Math.max(4, (r.amount / lead) * 100)}%`,

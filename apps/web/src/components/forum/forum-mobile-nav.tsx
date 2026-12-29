@@ -16,6 +16,7 @@ import {
 	tagHref,
 } from "@/config/forum-pages";
 import { VOTES_PAGES } from "@/config/workshop-pages";
+import { TAP_TALL } from "@/lib/tap-area";
 
 import { FEED_ITEMS } from "./forum-nav";
 import type { Category } from "./types";
@@ -93,7 +94,7 @@ export function ForumMobileNav({
 			)}
 			<Link
 				aria-label="New Thread"
-				className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 font-medium text-primary-foreground text-sm"
+				className={`${TAP_TALL} inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 font-medium text-primary-foreground text-sm`}
 				href={"/forum/new" as Route}
 			>
 				<PlusIcon className="size-4" />

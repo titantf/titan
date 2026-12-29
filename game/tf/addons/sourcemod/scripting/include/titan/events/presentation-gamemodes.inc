@@ -75,6 +75,11 @@
 #define TITAN_EV_MVM_WAVE_CLASS "progress"
 #define TITAN_EV_MVM_WAVE_FLAGS (TitanEmit_ServerScoped)
 
+// mvm.wave.cash [progress] server-scoped, v1
+#define TITAN_EV_MVM_WAVE_CASH "mvm.wave.cash"
+#define TITAN_EV_MVM_WAVE_CASH_CLASS "progress"
+#define TITAN_EV_MVM_WAVE_CASH_FLAGS (TitanEmit_ServerScoped)
+
 // plus.lostTrails.copy [settings], v1
 #define TITAN_EV_PLUS_LOST_TRAILS_COPY "plus.lostTrails.copy"
 #define TITAN_EV_PLUS_LOST_TRAILS_COPY_CLASS "settings"

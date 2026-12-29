@@ -25,6 +25,15 @@ import { boardPlaces, playerRuns } from "./player-runs";
 /** Times on a profile. */
 export const PLAYER_MISSION_TIMES = 12;
 
+/** Somebody without a finished run. */
+const NO_RUNS: PlayerMissionTimes["runs"] = {
+	bestRank: null,
+	missions: 0,
+	records: 0,
+	runs: 0,
+	stars: 0,
+};
+
 interface BestRow extends VersionRow {
 	_id: SavedAs & { extended: boolean; x1000: boolean };
 	completedAt: Date;
@@ -105,6 +114,10 @@ async function invalidRuns(
 export async function playerMissionTimes(
 	steamId: string
 ): Promise<PlayerMissionTimes> {
+	// Most players never finished a mission: one look instead of four reads.
+	if (!(await NovusMissionCompletionModel.exists({ steamId }))) {
+		return { invalid: [], items: [], runs: NO_RUNS, total: 0 };
+	}
 	const [rows, records, places] = await Promise.all([
 		NovusMissionCompletionModel.aggregate<BestRow>([
 			{ $match: { ...RANKED, ...NOT_AFK, map: { $gt: "" }, steamId } },

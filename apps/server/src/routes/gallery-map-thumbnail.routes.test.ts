@@ -134,6 +134,20 @@ describe("the map's thumbnail", () => {
 		await expectError(await thumbnail("PUT", key), 404, CODES.pictureNotFound);
 	});
 
+	test("a take-down that stopped half way is finished by the next click", async () => {
+		const usual = await shots();
+		const key = await accepted();
+		expect((await thumbnail("PUT", key)).status).toBe(200);
+		// Hidden, but the server stopped before the thumbnail went.
+		const row = await db.GalleryImageModel.findOneAndUpdate(
+			{ key, set: "maps" },
+			{ $set: { hidden: true } }
+		).lean();
+		expect((await shots())[0]).toBe(urlOf(key));
+		expect(await hideGalleryImage(String(row?._id), mod.id)).toBe(false);
+		expect(await shots()).toEqual(usual);
+	});
+
 	test("only a picture of a map's gallery", async () => {
 		await expectError(
 			await thumbnail("PUT", "0a1b2c3d4e5f"),

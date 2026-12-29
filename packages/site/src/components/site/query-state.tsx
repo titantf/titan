@@ -42,6 +42,18 @@ function TwoStepButton({
 }
 
 /**
+ * Why a load failed, in the server's own words. An answer that is not the
+ * API's (a proxy's page while the site restarts) only has a status text such
+ * as "Bad Gateway" or "Request failed (502)", which tells a player nothing.
+ */
+function failureText(error: unknown): string {
+	if (error instanceof ApiError && error.code.startsWith("HTTP_")) {
+		return "Something went wrong on our side. Please try again in a moment.";
+	}
+	return error instanceof Error ? error.message : "Please try again.";
+}
+
+/**
  * "Couldn't load …" state with a Retry button (`refetch` of the query).
  * What two-step sign-in closed for a staff member also gets the button that
  * opens it. What the in-game sign-in may not load is no failure: it offers
@@ -76,16 +88,12 @@ export function QueryError({
 			</Empty>
 		);
 	}
-	const message =
-		error instanceof ApiError || error instanceof Error
-			? error.message
-			: "Please try again.";
 	const twoStep = isTwoStepRefusal(error);
 	return (
 		<Empty className={className}>
 			<EmptyHeader>
 				<EmptyTitle>{title}</EmptyTitle>
-				<EmptyDescription>{message}</EmptyDescription>
+				<EmptyDescription>{failureText(error)}</EmptyDescription>
 			</EmptyHeader>
 			{onRetry || twoStep ? (
 				<EmptyContent className="flex-row flex-wrap justify-center">

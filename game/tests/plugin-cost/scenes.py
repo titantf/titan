@@ -47,6 +47,8 @@ def scene(folder, sources):
     for log in logs: # the tally of the purchases goes on from second to second
         for line in console([log], r"^PCS orders.*$")[-1:] + console([log], r"^PCS (?:slow order|adds).*$")[:12]:
             print(f"\n- {line[4:]}")
+    for line in console(logs[:1], r"^PCS net: .*$"): # of one session: the others say the same
+        print(f"\n- {line[9:][:200]}")
     for line in console(logs, r"(?:Freeze: |Start of ).*$")[:10]:
         print(f"\n- {line[:260]}")
     if not runs:
@@ -93,7 +95,7 @@ def main(out, case, window, folders):
     for file, title in (("crashes.txt", "Crashes"), ("skipped.txt", "Not on this server (setup.sh)"), ("errors.txt", "Script errors, all sessions")):
         if os.path.exists(f"{out}/{file}") and os.path.getsize(f"{out}/{file}"):
             print(f"\n<details><summary>{title}</summary>\n\n```\n{open(f'{out}/{file}', errors='replace').read()[:6000]}\n```\n</details>")
-    print("\nLimits: only bots play, so the menus, HUD, profiles and network traffic of players are missing, and the machine is a GitHub runner that shares its processor. Not here: Rafmod and the plugins that are only on the servers' own disks.")
+    print("\nLimits: only bots play, so the menus, HUD and profiles of players are missing, and of the network traffic all but the sounds, effects and texts, and the machine is a GitHub runner that shares its processor. Not here: Rafmod and the plugins that are only on the servers' own disks.")
 
 
 if __name__ == "__main__":

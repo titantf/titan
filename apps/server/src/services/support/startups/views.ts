@@ -26,10 +26,13 @@ import {
 	toServer,
 } from "./shared";
 
-/** servers.php: own servers except pending_payment, ORDER BY status ASC, started DESC. */
+/**
+ * servers.php: own servers that were set up, the ones `getServer` opens,
+ * ORDER BY status ASC, started DESC. New orders are in billing.
+ */
 export async function listMyServers(userId: string) {
 	const orders = await StartupOrderModel.find({
-		status: { $ne: "pending_payment" },
+		status: { $nin: ["pending_payment", "pending_setup"] },
 		userId,
 	})
 		.sort({ status: 1, startedAt: -1 })

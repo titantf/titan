@@ -23,7 +23,7 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import { SITE_AUTHOR_ID } from "./people";
-import { submitContentReport } from "./submissions";
+import { listMyReports, submitContentReport } from "./submissions";
 import {
 	type Actor,
 	closeTicket,
@@ -174,6 +174,11 @@ describe("tickets", () => {
 		const ticket = await PlayerReportModel.findOne({ "ref.id": targetId });
 		expect(ticket?.category).toBe("Report Thread");
 		expect(ticket?.message).toContain(`/forum/thread/${targetId}`);
+		// It is under "My reports", once: the refused second one is not.
+		const mine = await listMyReports(me.userId, { limit: 10 });
+		expect(mine.items).toMatchObject([
+			{ ticketNumber: ticket?.number, type: `Thread #${targetId}` },
+		]);
 	});
 });
 

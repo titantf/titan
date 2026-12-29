@@ -160,6 +160,7 @@ describe("jobs that are made up for", () => {
 		const names = jobs.filter((job) => job.catchUp).map((job) => job.name);
 		expect(names).toEqual(
 			expect.arrayContaining([
+				"advent-last-door-reminder",
 				"casino-lottery-report",
 				"casino-safe-report",
 				"commerce-creator-credits",

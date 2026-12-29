@@ -14,7 +14,7 @@ import {
 
 import { syncActivityPosts } from "../social/activity-bridge";
 import { sendGlobalLine } from "../social/global-line-sender";
-import { ensureActiveSafe, tickSafe, tryCode } from "./safe";
+import { ensureActiveSafe, tickSafe, tryCode, unlockedText } from "./safe";
 import { tryBatch } from "./safe-batch";
 import { safeLoot, setSafeBonus } from "./safe-bonus";
 import { currentSafeView } from "./safe-reads";
@@ -186,4 +186,14 @@ describe("the bonus on the safe", () => {
 			outcomes.every((code) => code === "OK" || code === "SAFE_CHANGED")
 		).toBe(true);
 	});
+});
+
+test("the Discord line shows a player's name as it is written", () => {
+	const won = { bonus: 0, number: 3, pot: 100_000 };
+	expect(unlockedText("Bravo", won)).toBe(
+		`Bravo has unlocked the 3rd safe containing ${safeLoot(won)}!`
+	);
+	expect(unlockedText("_x_*Pro*", won)).toStartWith(
+		"\\_x\\_\\*Pro\\* has unlocked"
+	);
 });

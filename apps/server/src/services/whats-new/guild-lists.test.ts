@@ -13,11 +13,18 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { GuildContractWeekModel, GuildMemberModel, mongoose, PostModel } =
-	await import("@hype/db");
+const {
+	BlockModel,
+	GuildContractWeekModel,
+	GuildMemberModel,
+	mongoose,
+	PostModel,
+	ReplyModel,
+} = await import("@hype/db");
 const { newGuildContracts, newGuildPosts } = await import("./guild-lists");
 const { NEWS_START } = await import("./lists");
 const { newSince } = await import("./news");
+const { newComments } = await import("./player-lists");
 
 const HOUR = 3_600_000;
 const newId = () => new mongoose.Types.ObjectId();
@@ -118,4 +125,50 @@ test("posts of the others since you joined, also those for members only", async 
 	const { items } = await newGuildPosts(me, ago(24));
 	expect(items.map(({ id }) => id).sort()).toEqual([forAll, forUs].sort());
 	expect((await newGuildPosts(me, new Date())).items).toEqual([]);
+});
+
+test("a post by a player you blocked is not new to you", async () => {
+	const guildId = newId();
+	const me = await member(guildId, ago(2));
+	const [blocked, other] = [newId(), newId()];
+	const write = (authorId: Id) =>
+		PostModel.create({
+			authorId,
+			createdAt: ago(1),
+			guildId,
+			kind: "user",
+			message: "Raid tonight",
+		});
+	await write(blocked);
+	const shown = await write(other);
+	await BlockModel.create({
+		blockedId: blocked,
+		blockerId: new mongoose.Types.ObjectId(me.id),
+	});
+	const { items } = await newGuildPosts(me, ago(24));
+	expect(items.map(({ id }) => id)).toEqual([String(shown._id)]);
+});
+
+test("nor is their comment on your page", async () => {
+	const [me, blocked, other] = [newId(), newId(), newId()];
+	const [quiet, busy] = [newId(), newId()];
+	const comment = async (pageId: Id, authorId: Id) => {
+		const thread = await PostModel.create({
+			commentCount: 1,
+			kind: "page",
+			pageId: String(pageId),
+			pageType: "trade",
+		});
+		await ReplyModel.create({
+			authorId,
+			createdAt: ago(1),
+			message: "Still there?",
+			postId: thread._id,
+		});
+	};
+	await comment(quiet, blocked);
+	await comment(busy, other);
+	await BlockModel.create({ blockedId: blocked, blockerId: me });
+	const items = await newComments("trade", [quiet, busy], me, ago(24));
+	expect(items.map(({ id }) => id)).toEqual([String(busy)]);
 });

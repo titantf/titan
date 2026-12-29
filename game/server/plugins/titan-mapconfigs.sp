@@ -6,12 +6,16 @@
 // A match is left out when a longer match from another folder starts by unloading
 // every mode (exec unload_gamemodes.cfg): what it loads would go again in the same
 // tick, and that load and unload crashed the server on vsh_dr_ maps (titantf/titan#708).
+// A plugin that adds files to the download list when a map starts must go before that: unload_gamemodes.cfg
+// runs after it, so its files were also sent on the next map. unload_downloads.cfg names those plugins and
+// runs when the level is about to change (titantf/titan#4882).
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
 #include <titan/version>
 
 #define CONFIG_DIR "cfg/sourcemod/map-cfg"
+#define EARLY_CONFIG "unload_downloads.cfg"
 
 public Plugin myinfo = {
 	name = "titan-mapconfigs",
@@ -20,6 +24,26 @@ public Plugin myinfo = {
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
+
+public void OnPluginStart()
+{
+	// Votes, the end of a map and admins all change the map with this server command.
+	AddCommandListener(Listen_Changelevel, "changelevel");
+}
+
+// The command only asks for the change, the map ends after the command buffer: the config still runs on this map.
+public Action Listen_Changelevel(int client, const char[] command, int argc)
+{
+	char map[PLATFORM_MAX_PATH];
+	if (client != 0 || argc < 1)
+		return Plugin_Continue;
+	GetCmdArg(1, map, sizeof(map));
+	// Not a map on this server: the change fails or waits for a download, and this map goes on.
+	// The MvM servers have no such config.
+	if (IsMapValid(map) && FileExists(CONFIG_DIR ... "/" ... EARLY_CONFIG))
+		ServerCommand("exec sourcemod/map-cfg/%s", EARLY_CONFIG);
+	return Plugin_Continue;
+}
 
 public void OnAutoConfigsBuffered()
 {

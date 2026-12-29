@@ -3,6 +3,7 @@
 // recent contacts and online players before anything is typed, and contacts
 // and online players first among the matches while typing.
 import {
+	matchingUserIds,
 	type RankedPlayers,
 	rankMatches,
 	suggestPlayers,
@@ -10,6 +11,8 @@ import {
 
 /** At most this many suggestions. */
 export const SUGGESTED_RECIPIENTS = 8;
+/** Shortest name searched (legacy search_recipients: 3+ characters). */
+const MIN_QUERY = 3;
 
 export interface SuggestedRecipient {
 	/** Newest interaction (ISO), or null. */
@@ -54,6 +57,18 @@ export async function suggestRecipients(
 	now = new Date()
 ): Promise<SuggestedRecipient[]> {
 	return toRecipients(await suggestPlayers(userId, limit, now));
+}
+
+/** Recipient search: the players a typed SteamID or name means. */
+export async function searchRecipients(
+	query: string,
+	limit = 10
+): Promise<{ id: string }[]> {
+	const q = query.trim();
+	if (q.length < MIN_QUERY) {
+		return [];
+	}
+	return (await matchingUserIds(q, limit)).map((id) => ({ id }));
 }
 
 /** The search's matches (`items`, in its order) ranked for the sender. */

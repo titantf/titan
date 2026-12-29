@@ -1,11 +1,13 @@
 // Tests of titan-mvm/wave-stats-pure.sp (#3587): who leaves in a wave and comes back in it keeps the
 // kills, damage and healing from before, once, and nobody else gets them. The points a bot made for
-// an AFK player are not theirs (#4249).
+// an AFK player are not theirs (#4249). Money picked up after the wave adds up per player (#4723).
+// TF2's count of collected money (titan/mvm-cash.inc) gives each amount once.
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
+#include <titan/mvm-cash>
 
 #include "harness.sp"
 #include "../titan-mvm/wave-stats-pure.sp"
@@ -31,6 +33,8 @@ public void OnPluginStart()
 	Tests_Run("they are given back once, to the same player", Test_Once);
 	Tests_Run("the points of a bot are not the player's", Test_Bot);
 	Tests_Run("who leaves while a bot plays keeps their own points", Test_BotLeaves);
+	Tests_Run("money after the wave adds up per player", Test_LateCash);
+	Tests_Run("collected money counts once", Test_CashSince);
 	Tests_End();
 }
 
@@ -121,6 +125,34 @@ void Test_BotLeaves()
 	AssertEq("points of the wave", WaveStats_Points(after, 5), 35);
 	AssertFalse("they are back themselves", after.bot);
 	delete left;
+}
+
+void Test_LateCash()
+{
+	StringMap late = new StringMap();
+	int cash;
+	WaveStats_LateCash(late, ONE, 25);
+	WaveStats_LateCash(late, TWO, 5);
+	WaveStats_LateCash(late, ONE, 50);
+	WaveStats_LateCash(late, ONE, 0);
+	late.GetValue(ONE, cash);
+	AssertEq("both packs", cash, 75);
+	late.GetValue(TWO, cash);
+	AssertEq("the other player", cash, 5);
+	WaveStats_LateCash(late, "76561190000000003", 0);
+	AssertEq("nobody without money", late.Size, 2);
+	delete late;
+}
+
+void Test_CashSince()
+{
+	int seen = -1;
+	AssertEq("what was there before the first look is not new", Titan_MvmCashSince(seen, 500), 0);
+	AssertEq("a pack", Titan_MvmCashSince(seen, 550), 50);
+	AssertEq("nothing since", Titan_MvmCashSince(seen, 550), 0);
+	AssertEq("a new try starts from 0", Titan_MvmCashSince(seen, 0), 0);
+	AssertEq("and counts on", Titan_MvmCashSince(seen, 30), 30);
+	AssertEq("a new try with money already", Titan_MvmCashSince(seen, 20), 20);
 }
 
 void Test_Once()

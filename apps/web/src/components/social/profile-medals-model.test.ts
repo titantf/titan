@@ -6,10 +6,12 @@ import {
 	type PlayerMedals,
 } from "@hype/contracts/medal-progress";
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
+import type { PlayerSeasonsResponse } from "@hype/contracts/progression";
 
 import { DONOR_CENTS } from "@/components/badges-3d/medal-kit";
 
 import {
+	earnedMedals,
 	earnedShelves,
 	inspectMedal,
 	profileMedalSources,
@@ -76,6 +78,60 @@ describe("profile medals (#769)", () => {
 		]);
 		expect(ids("Legacy medals")).toEqual(["legacy-2"]);
 		expect(ids("Donor")).toEqual(["donor-2", "donor-1"]);
+	});
+
+	test("season places lead their shelf and the picker, the best first", () => {
+		type RankDto = PlayerSeasonsResponse["ranks"][number];
+		const badge = (kind: PlayerSeasonsResponse["badges"][number]["kind"]) => ({
+			awardedAt: "",
+			kind,
+			label: "",
+			season: 2,
+		});
+		const rank = (place: number, number: number): RankDto => ({
+			rank: place,
+			reward: {} as RankDto["reward"],
+			season: {
+				name: `Season ${number}`,
+				number,
+				startsAt: "2026-11-01T00:00:00.000Z",
+			} as RankDto["season"],
+		});
+		const sources = profileMedalSources({
+			levels,
+			medals,
+			now: NOW,
+			seasonList: [],
+			seasons: {
+				badges: [
+					badge("top1"),
+					badge("top10"),
+					badge("level5"),
+					badge("level15"),
+				],
+				current: null,
+				history: [],
+				ranks: [rank(7, 3), rank(1, 2)],
+			},
+		});
+		const ends = [
+			"season-end-top1",
+			"season-end-top10",
+			"season-end-level15",
+			"season-end-level5",
+		];
+		const ranks = ["season-rank-australium", "season-rank-silver"];
+		const shelves = earnedShelves(sources);
+		const shelf = (family: string) =>
+			shelves.find((s) => s.family === family)?.medals.map((m) => m.id);
+		expect(shelf("season-end")).toEqual(ends);
+		expect(shelf("season-rank")).toEqual(ranks);
+		const picks = (family: string) =>
+			earnedMedals(sources)
+				.filter((e) => e.group.family === family)
+				.map((e) => e.medal.id);
+		expect(picks("season-end")).toEqual(ends);
+		expect(picks("season-rank")).toEqual(ranks);
 	});
 
 	test("someone else's donor total reads as its tier, never an amount", () => {

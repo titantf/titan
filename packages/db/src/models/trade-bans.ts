@@ -67,6 +67,8 @@ const tradeBanSchema = new Schema(
 );
 tradeBanSchema.index({ userId: 1, createdAt: -1 });
 tradeBanSchema.index({ createdAt: -1 });
+// The bans of a player who deleted their account and came back.
+tradeBanSchema.index({ steamId: 1 });
 // The few appeals that wait for an answer (the staff queue and its count).
 tradeBanSchema.index(
 	{ "appeal.status": 1, createdAt: -1 },

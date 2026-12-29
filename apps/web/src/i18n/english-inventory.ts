@@ -242,6 +242,7 @@ export const INVENTORY_MESSAGES: readonly string[] = [
 	"{count} good stat",
 	"{count} good stats",
 	"{count} item",
+	"{count} item · {held} in games",
 	"{count} items · {held} in games",
 	"{count} new",
 	"{count} of {max} characters.",

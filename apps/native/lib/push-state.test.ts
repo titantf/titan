@@ -8,6 +8,7 @@ import {
 	keysForPush,
 	reminderChange,
 	reminderFailureCopy,
+	shouldRegisterOnReturn,
 	shouldRegisterPush,
 	shouldSoftAsk,
 } from "./push-state";
@@ -36,6 +37,30 @@ describe("push registration", () => {
 		expect(becameGranted(null, "granted")).toBe(true);
 		expect(becameGranted("granted", "granted")).toBe(false);
 		expect(becameGranted("granted", "denied")).toBe(false);
+	});
+
+	test("a registration that failed is tried again on return to the app", () => {
+		const granted = { next: "granted", previous: "granted" } as const;
+		expect(shouldRegisterOnReturn({ ...granted, lastTryFailed: true })).toBe(
+			true
+		);
+		expect(shouldRegisterOnReturn({ ...granted, lastTryFailed: false })).toBe(
+			false
+		);
+		expect(
+			shouldRegisterOnReturn({
+				lastTryFailed: false,
+				next: "granted",
+				previous: "denied",
+			})
+		).toBe(true);
+		expect(
+			shouldRegisterOnReturn({
+				lastTryFailed: true,
+				next: "denied",
+				previous: "granted",
+			})
+		).toBe(false);
 	});
 });
 

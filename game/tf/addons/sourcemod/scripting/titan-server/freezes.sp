@@ -3,6 +3,7 @@
 // The time between two frames is about 15 ms. While one frame takes 100 ms or more, everybody on the server stands still.
 // Nothing recorded that, so a freeze was only known when a player wrote about it. Each line has what is needed to group
 // them: how long, the map, how far into it, who was on, the entities made in that frame and the event just before.
+// After 25 lines on a map there is one line per minute, so a long row of freezes still shows when it began and ended.
 // The line at the end of the map has the count, the worst one and the total. A frame that never ends (the watchdog stops
 // the server) leaves no line here.
 //
@@ -17,6 +18,11 @@ float g_flFreezeMapStart;     // GetEngineTime()
 int g_iFreezeCount;           // this map
 int g_iFreezeTotal;           // ms, this map
 int g_iFreezeWorst;           // ms, this map
+int g_iFreezeGroupCount;      // freezes after the first FREEZE_LINES that wait for the line of their minute
+int g_iFreezeGroupTotal;      // ms
+int g_iFreezeGroupWorst;      // ms
+int g_iFreezeGroupHumans;     // the most players on in one of them
+float g_flFreezeGroupStart;   // GetEngineTime() of the first of them
 int g_iFreezeMade;            // entities made since the last frame
 Profiler g_hFreezePart;       // the same, up to the parts of a round start (#2834)
 float g_flFreezePart;         // ms in this frame that g_hFreezePart has counted
@@ -131,6 +137,7 @@ void Freezes_OnMapStart()
 {
 	g_flFreezeMapStart = GetEngineTime();
 	g_iFreezeCount = g_iFreezeTotal = g_iFreezeWorst = g_iFreezeMade = 0;
+	g_iFreezeGroupCount = 0;
 	g_sFreezeEvent[0] = '\0';
 	g_iFreezeJoined = 0;
 	for (int span = 0; span < FREEZE_SPANS; span++)
@@ -142,6 +149,7 @@ void Freezes_OnMapStart()
 
 void Freezes_OnMapEnd()
 {
+	Freezes_LogGroup();
 	if (g_iFreezeCount > 0)
 	{
 		LogMessage("Freezes on this map: %d of %d ms or more with players on, the worst %d ms, %d ms in total",
@@ -198,6 +206,42 @@ void Freezes_OnGameFrame()
 	{
 		Freezes_Log(ms, made, first, round);
 	}
+	if (g_iFreezeGroupCount > 0 && Freeze_GroupOver(g_iFreezeGroupCount, g_flFreezeGroupStart, GetEngineTime()))
+	{
+		Freezes_LogGroup();
+	}
+}
+
+/** The line for the freezes of one minute, after the first FREEZE_LINES of a map. */
+static void Freezes_LogGroup()
+{
+	if (g_iFreezeGroupCount == 0)
+	{
+		return;
+	}
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	LogMessage("Freezes in a minute: %d on %s, the first %.0f s into the map, the worst %d ms, %d ms in total, up to %d players",
+		g_iFreezeGroupCount, map, g_flFreezeGroupStart - g_flFreezeMapStart, g_iFreezeGroupWorst, g_iFreezeGroupTotal, g_iFreezeGroupHumans);
+	g_iFreezeGroupCount = 0;
+}
+
+static void Freezes_AddToGroup(int ms, float now, int humans)
+{
+	if (g_iFreezeGroupCount++ == 0)
+	{
+		g_flFreezeGroupStart = now;
+		g_iFreezeGroupTotal = g_iFreezeGroupWorst = g_iFreezeGroupHumans = 0;
+	}
+	g_iFreezeGroupTotal += ms;
+	if (ms > g_iFreezeGroupWorst)
+	{
+		g_iFreezeGroupWorst = ms;
+	}
+	if (humans > g_iFreezeGroupHumans)
+	{
+		g_iFreezeGroupHumans = humans;
+	}
 }
 
 static void Freezes_Log(int ms, int made, int first, int round)
@@ -240,6 +284,7 @@ static void Freezes_Log(int ms, int made, int first, int round)
 	}
 	if (g_iFreezeCount > FREEZE_LINES)
 	{
+		Freezes_AddToGroup(ms, now, humans);
 		return;
 	}
 	char map[PLATFORM_MAX_PATH], before[64], parts[128];

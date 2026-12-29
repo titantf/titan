@@ -22,6 +22,7 @@ import {
 import { isCollectableTier } from "./collectables";
 import { inventoryCopies, withCopy } from "./item-copies";
 import { oid } from "./queries";
+import { NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -35,6 +36,8 @@ export interface FavouriteRow {
 /**
  * Every favourite inventory row of the user with its item definition, oldest
  * row first (a stable order, so a fair index picks the same row on replay).
+ * Never a present (#1351): the game does not roll one, and a count with it
+ * would tell what kind of item is inside (#4677).
  */
 export async function favouritePool(
 	userId: Id,
@@ -44,7 +47,7 @@ export async function favouritePool(
 		_id: ObjectId;
 		item: FavouriteRow["item"];
 	}>([
-		{ $match: { favourite: true, userId: oid(userId) } },
+		{ $match: { favourite: true, userId: oid(userId), ...NOT_WRAPPED } },
 		{ $sort: { _id: 1 } },
 		{
 			$lookup: {

@@ -12,10 +12,12 @@ import {
 	LoadoutSlotModel,
 	mongoose,
 	NotificationModel,
+	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { equipItem } from "../../inventory/loadout";
 import { petCreditTenths, playCents } from "../core/play-credits";
 import type { EventCtx } from "../core/registry";
 import { grantRewards } from "../core/rewards";
@@ -44,6 +46,7 @@ import { petXpBoost } from "./pet-xp";
 setupEconomyTests();
 
 const DAY = 86_400_000;
+const OTHER_PRESET = 5;
 const nothing = () => undefined;
 
 /** Run `fn` as the handler of a game event of A; `fields` changes the event. */
@@ -131,6 +134,19 @@ describe("what the worn pet adds", () => {
 		expect(await tenthsOf(sim, "xp")).toBe(0);
 		await playedAt(A, new Date());
 		expect(await tenthsOf(sim, "credits")).toBe(ONE_PERK_TENTHS);
+	});
+
+	test("goes by the preset tied to the server, not the current one", async () => {
+		const { pet, sim } = await playing("xp");
+		await equipItem(await playerOf(A), pet.id, OTHER_PRESET, PET_SLOT_ID);
+		await LoadoutSlotModel.deleteMany({ preset: 0, slot: PET_SLOT_ID });
+		expect(await tenthsOf(sim, "xp")).toBe(0);
+		const link = { at: new Date(), preset: OTHER_PRESET };
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ $set: { [`serverPresets.${sim.serverId}`]: link } }
+		);
+		expect(await tenthsOf(sim, "xp")).toBe(ONE_PERK_TENTHS);
 	});
 
 	test("a share of less than one is a chance of one", () => {

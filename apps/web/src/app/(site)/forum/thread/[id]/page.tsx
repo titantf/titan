@@ -22,7 +22,7 @@ import {
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
-import { describe, pageMetadata } from "@/lib/seo";
+import { describe, NOINDEX, pageMetadata } from "@/lib/seo";
 import { type CommentInput, forumPostingNode } from "@/lib/seo-schema";
 
 const getThread = cache((id: string) =>
@@ -58,7 +58,7 @@ export async function generateMetadata({
 		return { title: "Thread not found" };
 	}
 	if (detail.thread.deleted !== 0) {
-		return { title: "Deleted thread" };
+		return { ...NOINDEX, title: "Deleted thread" };
 	}
 	const title = `${detail.thread.title} · Forum`;
 	return pageMetadata({

@@ -37,6 +37,14 @@ describe("timeAgo", () => {
 		expect(timeAgo(at(7200))).toBe("in 2 hours");
 	});
 
+	test("never says 60 seconds, 60 minutes or 24 hours", () => {
+		expect(timeAgo(at(-59.7))).toBe("1 minute ago");
+		expect(timeAgo(at(-3590))).toBe("1 hour ago");
+		expect(timeAgo(at(-85_000))).toBe("1 day ago");
+		expect(timeAgo(at(85_000))).toBe("in 1 day");
+		expect(timeAgo(at(-59))).toBe("59 seconds ago");
+	});
+
 	test("something that happened is never in the future (#249)", () => {
 		for (const seconds of [1, 90, 0, -3]) {
 			expect(timeAgo(at(seconds), { past: true })).toBe("just now");

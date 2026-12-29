@@ -28,6 +28,12 @@ export const PROFILE_PAGES = [
 	},
 	{
 		about: (name: string) =>
+			`What ${name} wishes for on titan.tf, and how to gift or trade it to them.`,
+		id: "wishlist",
+		title: "Wishlist",
+	},
+	{
+		about: (name: string) =>
 			`The contracts ${name} works on at titan.tf servers, how far they are and the ones they finished.`,
 		id: "contracts",
 		title: "Contracts",

@@ -58,6 +58,7 @@ void Times_OnMapStart()
 	s_iTimesCheatCarry = CHEAT_NONE;
 	s_sTimesPopfile[0] = '\0';
 	TimesAsk_OnMapStart();
+	TimesCheats_OnMapStart();
 	Times_Clear();
 }
 
@@ -80,6 +81,10 @@ static void Times_Clear()
 /** The mission starts over or another one loads: given cash is gone. A jump to another wave sends this too, and keeps it. */
 public void Times_OnReset(Event event, const char[] name, bool dontBroadcast)
 {
+	if (TimesCheats_NoSkip())
+	{
+		return; // the mission goes on where it was: no mark comes or goes (#4897)
+	}
 	bool jump = CashCarry_Jumping();
 	s_iTimesCarry = Times_CarryAfterReset(s_iTimesCarry, jump, TIMES_RANKED);
 	s_iTimesCheatCarry = Times_CarryAfterReset(s_iTimesCheatCarry, jump, CHEAT_SKIPPED);
@@ -326,6 +331,7 @@ void Times_OnWaveEnd(int wave, bool success, int ms)
 		return;
 	}
 	s_iTimesWon = wave;
+	TimesCheats_OnWon(wave);
 	s_iTimesFight += ms;
 	s_iTimesLast = ms;
 	if (wave >= 1 && wave <= TIMES_WAVES)

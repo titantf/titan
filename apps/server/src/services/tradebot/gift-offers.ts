@@ -8,10 +8,12 @@ import { declineMessage } from "./messages";
 
 /** Reasons that read differently for a gift than for an order. */
 const GIFT_REFUSALS: Record<string, string> = {
+	ADMIN_FAILED:
+		"Staff closed an order of yours around the time of this offer, so the bot did not take it as a gift. Your items were not taken. Send them again in an hour.",
 	ORDER_CANCELLED:
-		"You cancelled an order in the last hour, so the bot did not take this as a gift. Your items were not taken. Send them again later.",
+		"You cancelled an order around the time of this offer, so the bot did not take it as a gift. Your items were not taken. Send them again in an hour.",
 	ORDER_EXPIRED:
-		"An order of yours ran out in the last hour, so the bot did not take this as a gift. Your items were not taken. Send them again later.",
+		"An order of yours ran out around the time of this offer, so the bot did not take it as a gift. Your items were not taken. Send them again in an hour.",
 	ORDER_NOT_FOUND:
 		"The message looked like an order code, but there is no open order with it. Your items were not taken. Send a gift without a code.",
 };

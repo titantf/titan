@@ -1,4 +1,4 @@
-// Set Cash 1.2.4: the legacy MvM cash plugin (Tylerst), kept here so every release ships this copy
+// Set Cash 1.2.5: the legacy MvM cash plugin (Tylerst), kept here so every release ships this copy
 // (titantf/titan#829). 1.1.0 read m_nCurrency of index 0 (worldspawn) when a player left within
 // 0.1 s of spawning; 1.1.1 skips players who are gone.
 // 1.2.0 gives and takes the cash through titan-mvm (cash-keep.sp), so it is still there after a lost
@@ -10,10 +10,12 @@
 // 1.2.4: the server console's own sm_addcash for a group (@humans) is comcycle's cash over time. It goes into TF2's
 // own count through titan-mvm (TitanMvm_CashOverTime), so a rejoin, a refund and the spectators do not take it. A lost
 // wave takes back what came in it, like the cash robots drop (titantf/titan#3537).
+// 1.2.5: cash below 0 goes to 0 in TF2's own count too. That count kept the debt, so each lost wave, rejoin or refund
+// took it from the player again (titantf/titan#4957).
 #pragma semicolon 1
 #include <sourcemod>
 
-#define PLUGIN_VERSION "1.2.4"
+#define PLUGIN_VERSION "1.2.5"
 
 native bool:TitanMvm_GiveCash(client, amount);
 native bool:TitanMvm_CashComes(client);
@@ -77,7 +79,8 @@ public Action:Timer_CheckCash(Handle:timer, any:userid)
 		if(GetClientTeam(client) == 2) CreateTimer(0.5, Timer_CheckCash, userid, TIMER_FLAG_NO_MAPCHANGE);
 		return Plugin_Stop;
 	}
-	SetCash(client, 0);
+	// Out of TF2's own count too: else each lost wave, rejoin or refund takes it again (titantf/titan#4957).
+	AddOverTime(client, -GetCash(client));
 	return Plugin_Stop;
 }
 

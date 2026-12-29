@@ -1,7 +1,8 @@
 // Player contracts in the game event pipeline (called from
 // game/challenges-contracts/contracts.ts inside the event transaction):
 // - accept: completer gates, never the author, one run per player per job,
-//   at most 3 payouts from one author per completer per rolling 7 days;
+//   at most 3 payouts from one author per completer per rolling 7 days (the
+//   runs the player holds count, so none of them ends without its payout);
 // - turn-in: pay the per-completion reward from the author's escrow (never
 //   through the reward kernel, which mints), once per run and per player,
 //   plus the credits of the bonus steps the run finished (#1795), counted
@@ -61,6 +62,33 @@ export async function recentPayouts(
 }
 
 /**
+ * Payouts `authorId` made to the player in the window, plus the jobs of that
+ * author they hold now. Each of those is paid at its turn-in, so one more could
+ * be finished for nothing.
+ */
+export async function payoutsAndHeld(
+	authorId: Id,
+	userId: Id,
+	now: Date,
+	session?: mongoose.ClientSession
+): Promise<number> {
+	const paid = await recentPayouts(authorId, userId, now, session);
+	const jobs = await PlayerContractModel.distinct("contractId", {
+		authorId,
+		settledAt: null,
+	}).session(session ?? null);
+	const held = await ContractRunModel.countDocuments(
+		{
+			contractId: { $in: jobs },
+			status: { $in: ["active", "complete"] },
+			userId,
+		},
+		session ? { session } : {}
+	);
+	return paid + held;
+}
+
+/**
  * Why a player may not take this job (empty: allowed). Shared by the accept
  * event and the web detail page, so both say the same thing; the board
  * applies the same rules (./take-rules.ts) to every job it lists.
@@ -92,7 +120,7 @@ export async function takeBlockers(
 	if (taken) {
 		return takeBlockOf(pc, player, { ...NO_FACTS, taken: true });
 	}
-	const paid = await recentPayouts(pc.authorId, player.userId, now, session);
+	const paid = await payoutsAndHeld(pc.authorId, player.userId, now, session);
 	return takeBlockOf(pc, player, { ...NO_FACTS, paid });
 }
 

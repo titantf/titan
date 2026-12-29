@@ -3,8 +3,8 @@
 	"Advert1"
 	{
 		"en"		"{dodgerblue}[%s] {white}Say {lightblue}/tc {white}before messages about trading."
-		"hu"		"{dodgerblue}[%s] {white}Üzleteléshez használd a {lightblue}/tc {white}parancsot!."
-		"pl"		"{dodgerblue}[%s] {white}Pamiętaj, by wszelkie wiadomości na temat wymiany przedmiotów poprzedzać {lightblue}/T{white}."
+		"hu"		"{dodgerblue}[%s] {white}Üzleteléshez használd a {lightblue}/tc {white}parancsot!"
+		"pl"		"{dodgerblue}[%s] {white}Pamiętaj, by wszelkie wiadomości na temat wymiany przedmiotów poprzedzać {lightblue}/tc{white}."
 		"ru"		"{dodgerblue}[%s] {white}Пишите {lightblue}/tc {white} перед сообщением об обмене вещами."
 		"es"		"{dodgerblue}[%s] {white}Recuerda, pon {lightblue}/tc {white} antes de cualquier mensaje relacionado con el comercio."
 		"fr"		"{dodgerblue}[%s] {white}N'oubliez pas, tapez {lightblue}/tc {white}avant les messages pour trade."
@@ -24,14 +24,14 @@
 	}
 	"Advert3"
 	{
-		"en"		"{dodgerblue}[%s] {white}To send again your last offer, say {lightblue}/ltc{white}."
+		"en"		"{dodgerblue}[%s] {white}To send your last offer again, say {lightblue}/ltc{white}."
 		"hu"		"{dodgerblue}[%s] {white}Az utolsó ajánlatok megtekintéséhez írd be: {lightblue}/ltc{white}."
 		"pl"		"{dodgerblue}[%s] {white}By wysłać ponownie poprzednią ofertę, wpisz {lightblue}/ltc{white}."
 		"ko"		"{dodgerblue}[%s] {white}마지막으로 보낸 거래 메세지를 다시 보내려면, 채팅에 {lightblue}/ltc{white}을(를) 입력하세요."
 	}
 	"Advert4"
 	{
-		"en"		"{dodgerblue}[%s] {white}To check what was your last offer, say {lightblue}/mlt{white}."
+		"en"		"{dodgerblue}[%s] {white}To check what your last offer was, say {lightblue}/mlt{white}."
 		"pl"		"{dodgerblue}[%s] {white}By sprawdzić jaka była Twoja poprzednia oferta, wpisz {lightblue}/mlt{white}."
 		"ko"		"{dodgerblue}[%s] {white}자신이 마지막으로 보낸 거래 메세지를 확인하려면, 채팅에 {lightblue}/mlt{white}을(를) 입력하세요."
 	}

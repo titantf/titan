@@ -8,6 +8,7 @@ import type {
 	WeaponRobotsResponse,
 } from "@hype/contracts/weapons/dex";
 import { cn } from "@hype/ui/lib/utils";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -107,7 +108,12 @@ export function RobotsList({
 	initialFilters: RobotFilters;
 	slug: string;
 }) {
-	const [filters, setFilters] = useState(initialFilters);
+	// Not from the server: Back brings the page as it was first sent, while
+	// the address has the choices made since.
+	const params = useSearchParams();
+	const [filters, setFilters] = useState(() =>
+		parseRobotFilters(Object.fromEntries(params))
+	);
 	const href = robotsHref(slug, filters);
 	const isFirst = href === robotsHref(slug, initialFilters);
 	const query = useWeaponRobots(slug, filters, isFirst ? first : null);

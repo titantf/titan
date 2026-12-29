@@ -5,7 +5,7 @@
 // what to do, and most of them try again at once and are dropped again.
 // The server cannot write to a player who is still loading, but it can refuse
 // a connection with a text. So the first try after such a drop, on the same map
-// and within JOINHELP_SECONDS, is refused once with the steps that help. The
+// and within JoinHelp_Window, is refused once with the steps that help. The
 // try after that always goes through: nobody is kept out by this.
 //
 // Players are told apart by their address, the only thing known this early. It
@@ -19,14 +19,12 @@
 // two weeks after their last join, also over an update of this plugin: data/titan-used-mirror.txt holds a
 // number made from the address, not the address. The servers share these numbers through the website
 // (POST /server/second-address, #3421), so a player is dropped on one of them only. The lines of launcherlog.sp then say from=mirror.
-// The decisions and texts are in pure.sp.
+// The decisions and texts are in joinhelp-pure.sp.
 
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
 #define REQUIRE_EXTENSIONS
 
-/** Longer than a quick retry, shorter than a restart of TF2 with a new join. */
-#define JOINHELP_SECONDS 60
 /** Who gets the mirror, for all servers. */
 #define JOINHELP_SHARE_ROUTE "/server/second-address"
 /** Seconds between two looks at the list of the other servers: a dropped player tries another one within a minute or two. */
@@ -263,7 +261,7 @@ bool JoinHelp_OnClientConnect(int client, char[] rejectmsg, int maxlen)
 
 	char map[64];
 	Server_GetMapName(map, sizeof(map));
-	if (GetTime() - drop.at > JOINHELP_SECONDS || !StrEqual(map, drop.map))
+	if (GetTime() - drop.at > JoinHelp_Window(drop.why) || !StrEqual(map, drop.map))
 	{
 		return true;
 	}

@@ -1,8 +1,8 @@
 "use client";
 
 // Missions on the titan.tf account (#919): what a draft sends when it is
-// saved, how a saved mission becomes a draft again, what a refused save
-// says, and the lists of the Missions dialog. A saved mission keeps the .pop
+// saved (./mission-save sends it), how a saved mission becomes a draft again,
+// what a refused save says, and the lists of the Missions dialog. A saved mission keeps the .pop
 // file itself, so what comes back is exactly what the Download button gives.
 
 import {
@@ -10,7 +10,6 @@ import {
 	type MissionCreation,
 	NAME_MAX_LENGTH,
 	type Tf2CreationErrorCode,
-	type Visibility,
 } from "@hype/contracts/tf2-creations/index";
 import {
 	MISSION_POP_MAX_LENGTH,
@@ -24,27 +23,18 @@ import {
 
 import { ApiError } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
+import { draftVersion } from "@/lib/form-draft";
 import type { Mission } from "@/lib/mvm/mission";
 import { exportPop } from "@/lib/mvm/pop-export";
 import { importPop } from "@/lib/mvm/pop-import";
-import {
-	browseMissions,
-	createMission,
-	forkMission,
-	myMissions,
-	updateMission,
-} from "@/lib/tf2/missions";
+import { browseMissions, myMissions } from "@/lib/tf2/missions";
 
-import {
-	type Draft,
-	type DraftRemote,
-	hasUnsavedChanges,
-} from "./mission-drafts";
+import type { DraftRemote } from "./mission-drafts";
 
 export type MissionDetail = MissionCreation["Detail"];
 export type MissionSummary = MissionCreation["Summary"];
 type MissionPage = MissionCreation["Page"];
-type MissionPayload = MissionCreation["Payload"];
+export type MissionPayload = MissionCreation["Payload"];
 
 /** What the account keeps of a draft: the .pop file and its list preview. */
 export function missionPayload(mission: Mission): MissionPayload {
@@ -100,6 +90,13 @@ export function detailMission(
 	return { mission, ok: true };
 }
 
+/** A short mark of a mission's name and file, to see that one changed. */
+export const missionVersion = ({
+	name,
+	payload,
+}: Pick<MissionDetail, "name" | "payload">): string =>
+	draftVersion([name, payload.map, payload.needsRafmod, payload.pop]);
+
 /** The link a draft keeps to a saved mission, saved or opened at `savedAt`. */
 export const remoteOf = (
 	detail: MissionDetail,
@@ -108,38 +105,13 @@ export const remoteOf = (
 	owner: detail.owner,
 	savedAt,
 	slug: detail.slug,
+	version: missionVersion(detail),
 	visibility: detail.visibility,
 });
 
 /** The address that opens a saved mission in the Mission Maker. */
 export const missionHref = (slug: string) =>
 	`/studio/missions?m=${encodeURIComponent(slug)}`;
-
-/**
- * Saves over the player's own mission, copies someone else's (with what was
- * changed since it was opened on top), or saves a new one.
- */
-export async function saveDraft(
-	draft: Draft,
-	viewerId: string,
-	visibility: Visibility
-): Promise<MissionDetail> {
-	const name = draft.mission.name.trim();
-	// Loaded on demand: it reads the whole catalog, which the page loads late.
-	const { withNeededRafmod } = await import("@/lib/mvm/rafmod-need");
-	const payload = missionPayload(withNeededRafmod(draft.mission));
-	const { remote } = draft;
-	if (remote && remote.owner.id === viewerId) {
-		return updateMission(remote.slug, { name, payload, visibility });
-	}
-	if (remote) {
-		const copy = await forkMission(remote.slug, { name, visibility });
-		return hasUnsavedChanges(draft)
-			? updateMission(copy.slug, { payload })
-			: copy;
-	}
-	return createMission({ name, payload, visibility });
-}
 
 const TEXT: Partial<Readonly<Record<Tf2CreationErrorCode, string>>> = {
 	CREATION_QUOTA_EXCEEDED:

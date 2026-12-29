@@ -1,3 +1,4 @@
+import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
 import { Flag } from "@/components/core/flag";
@@ -7,6 +8,7 @@ import {
 	liveServers,
 	noLiveText,
 } from "@/components/social/live-servers";
+import { TAP_TALL } from "@/lib/tap-area";
 
 /**
  * The front page's live board: players right now and the five fullest
@@ -22,7 +24,10 @@ export function LiveBoard({ servers }: { servers: BrowserResponse | null }) {
 					<LiveTitle data={servers} />
 				</h3>
 				<Link
-					className="shrink-0 rounded-full font-bold text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					className={cn(
+						"shrink-0 rounded-full font-bold text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+						TAP_TALL
+					)}
 					href="/servers"
 				>
 					All servers

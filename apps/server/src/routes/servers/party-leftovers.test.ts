@@ -1,7 +1,13 @@
 // What a party leaves behind when somebody goes: places in the server queue,
 // invites and questions to join. The rest: party.test.ts.
 import { beforeEach, describe, expect, test } from "bun:test";
-import { PARTY_AWAY_MS, type PartyState } from "@hype/contracts/party";
+import {
+	type OpenParties,
+	PARTY_ASK_MS,
+	PARTY_AWAY_MS,
+	PARTY_GONE_MS,
+	type PartyState,
+} from "@hype/contracts/party";
 import type { ServerQueueState } from "@hype/contracts/server-queue";
 
 import {
@@ -68,8 +74,15 @@ const block = async (who: TestUser, whom: TestUser) => {
 	expect(res.ok).toBe(true);
 };
 
+/** The member's page was last open `ms` ago. */
+const silent = async ({ steamId }: TestUser, ms: number) =>
+	await PartyModel.updateOne(
+		{ "members.steamId": steamId },
+		{ $set: { "members.$.seenAt": new Date(Date.now() - ms) } }
+	);
+
 let port = 29_515;
-async function emptyServer() {
+async function serverWith(...on: TestUser[]) {
 	port += 1;
 	const { _id } = await GameServerModel.create({
 		address: `203.0.113.13:${port}`,
@@ -79,13 +92,21 @@ async function emptyServer() {
 		hostname: "[SG] Dustbowl #1",
 		map: "cp_dustbowl",
 		mission: "",
-		playerList: [],
-		players: 0,
+		playerList: on.map(({ steamId }, n) => ({
+			class: 3,
+			name: `P${n}`,
+			score: 0,
+			sessionTime: 60,
+			steamId,
+			team: 2,
+		})),
+		players: on.length,
 		slots: 10,
 	});
 	clearCache();
 	return String(_id);
 }
+const emptyServer = () => serverWith();
 
 test("queueing for something else: who is away stops waiting for the old one", async () => {
 	const [first, second] = [await emptyServer(), await emptyServer()];
@@ -124,6 +145,65 @@ test("queueing for something else: who is away stops waiting for the old one", a
 	expect((await read(other)).party?.members).toHaveLength(3);
 });
 
+test("a member who still waits after the leader left the queue can leave it", async () => {
+	const id = await emptyServer();
+	const { code } = await start();
+	await ok("/join", friend, { code });
+	await ok("/ready", friend, { ready: true });
+	const queued = await call("POST", "/servers/queue", {
+		body: { serverIds: [id], title: "Dustbowl" },
+		user: leader,
+	});
+	expect(queued.status).toBe(200);
+	const mine = async () =>
+		(await (
+			await call("GET", "/servers/queue", { user: friend })
+		).json()) as ServerQueueState;
+	const leave = () => call("POST", "/servers/queue/leave", { user: friend });
+
+	expect(await mine()).toMatchObject({ mayLeave: false, state: "waiting" });
+	expect(await codeOf(await leave())).toBe("PARTY_LEADER_PICKS");
+	// The leader got onto their server: that ends their own place alone.
+	await ServerQueueModel.deleteOne({ steamId: leader.steamId });
+	expect(await mine()).toMatchObject({ mayLeave: true, state: "waiting" });
+	expect((await leave()).status).toBe(200);
+	expect((await mine()).state).toBe("idle");
+	expect((await read(friend)).party?.members).toHaveLength(2);
+});
+
+test("the leader leaves: the lead goes to somebody who is there", async () => {
+	const { code } = await start();
+	await ok("/join", friend, { code });
+	await ok("/join", other, { code });
+	await silent(friend, PARTY_AWAY_MS + 1000);
+	await ok("/leave", leader);
+	expect((await read(other)).party?.leading).toBe(true);
+});
+
+test("a server that stops puts nobody out who just played on it", async () => {
+	await serverWith(friend);
+	const { code } = await start();
+	await ok("/join", friend, { code });
+	// They play since long ago, without a page.
+	await silent(friend, PARTY_GONE_MS + 1000);
+	expect((await ok("/check", leader)).party?.members).toHaveLength(2);
+	await ServerLiveModel.deleteMany({});
+	clearCache();
+	expect((await ok("/check", leader)).party?.members).toHaveLength(2);
+});
+
+test("a party that outgrew what it plays can still change who may join", async () => {
+	const { code } = await start();
+	await ok("/join", friend, { code });
+	// Started for one while the other was away.
+	await PartyModel.updateOne(
+		{ "members.steamId": leader.steamId },
+		{ $set: { size: 1 } }
+	);
+	const { party } = await ok("/settings", leader, { joinMode: "invite" });
+	expect(party?.joinMode).toBe("invite");
+});
+
 test("a removed member's invites open nothing any more", async () => {
 	const { code, id } = await start({ joinMode: "invite" });
 	await ok("/join", friend, { code });
@@ -137,6 +217,26 @@ test("a removed member's invites open nothing any more", async () => {
 	// The leader may still invite them.
 	await ok("/invites", leader, { steamId: other.steamId });
 	expect((await ok("/join", other, { id })).party?.members).toHaveLength(2);
+});
+
+test("a question to join that lapsed can be asked again", async () => {
+	const { id } = await start({ joinMode: "ask" });
+	const asked = async () => {
+		const res = await call("GET", "/servers/party/open", { user: friend });
+		return ((await res.json()) as OpenParties).items.map((one) => one.asked);
+	};
+	await ok("/join", friend, { id });
+	expect(await asked()).toEqual([true]);
+	// Nobody opened the party since: the question is still stored.
+	const longAgo = new Date(Date.now() - PARTY_ASK_MS - 1000);
+	await PartyModel.updateOne(
+		{ "requests.steamId": friend.steamId },
+		{ $set: { "requests.$.sentAt": longAgo } }
+	);
+	expect(await asked()).toEqual([false]);
+	await ok("/join", friend, { id });
+	expect(await asked()).toEqual([true]);
+	expect((await read(leader)).party?.requests).toHaveLength(1);
 });
 
 describe("a block", () => {

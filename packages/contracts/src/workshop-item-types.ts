@@ -211,7 +211,7 @@ const UNSOLD_DECISIONS: Readonly<Record<string, ClosedDecision>> = {
 	Medal: closed("It is earned in campaigns and events."),
 	Other: closed("It is an old item without a type of its own."),
 	Pet: closed("It hatches from a Pet Egg."),
-	"Robot Head": closed("It is earned by destroying robots."),
+	"Robot Head": closed("It is earned in game, from robots and bosses."),
 };
 
 export interface UpcomingCategory {

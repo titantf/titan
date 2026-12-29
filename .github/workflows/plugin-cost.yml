@@ -5,9 +5,16 @@
 # only, and "all" leaves the scenes out: those measure the busiest moments one by one (last waves, purchases, several
 # bosses, a full fight, the New Year show, the start of a map; plugin-cost/scenes.sh, #3370). Each case downloads the
 # whole game (about 14 GB) and takes about 90 minutes.
+# x1000-cosmetics-scenes puts pets, skins, titles and Unusual effects on the bots, which wear nothing in the other cases
+# (plugin-cost/cosmetics.sh); 2 rounds of 60 seconds are enough.
 # slender-rounds, also not in "all", compares two builds on one machine: how long the frame is in which a Slender Fortress
 # round starts, before and after a change (#2632). Give it 4 rounds of 400 seconds, and <patch> or <before>.
 # <patch> measures a change that is not pushed yet, in the form of try.yml. Steps: game/tests/plugin-cost.sh.
+# idle-farm-scenes measures the farm of the idle server (plugin-cost/farm.sh); 2 rounds of 60 seconds are enough.
+# ff2-scenes measures a full Freak Fortress 2 server (plugin-cost/ff2.sh); 2 rounds of 60 seconds are enough.
+# modes-scenes measures how a Multi-Mod server goes from one mode to another (plugin-cost/modes.sh); 2 rounds of 60 seconds.
+# contracts-scenes measures team contracts, their helper bots, driven cars and special robots (plugin-cost/contracts.sh);
+# 2 rounds of 60 seconds are enough.
 name: Cost of plugins on a server
 run-name: "Cost of plugins: ${{ inputs.case }}${{ inputs.patch && format(' with {0}', inputs.patch) || '' }}"
 
@@ -17,7 +24,7 @@ on:
       case:
         description: Which server
         type: choice
-        options: [all, mvm, x1000, slender, aot, mvm-scenes, ma-scenes, slender-scenes, x1000-scenes, slender-rounds]
+        options: [all, mvm, x1000, slender, aot, mvm-scenes, ma-scenes, slender-scenes, x1000-scenes, x1000-cosmetics-scenes, x1000-people-scenes, idle-farm-scenes, ff2-scenes, modes-scenes, contracts-scenes, slender-rounds]
         default: all
       rounds:
         description: Rounds, at least 2 without scenes. Of three sessions, or of one with all scenes (with our plugins, without or played by titan-autoplay, with every call timed)
@@ -36,15 +43,20 @@ permissions:
   contents: read
 
 jobs:
+  line:
+    uses: ./.github/workflows/server-lines.yml # the emptiest one (#2980)
+    with: { jobs: "${{ inputs.case == 'all' && 4 || 1 }}", long: true }
+    permissions: { actions: read, contents: read }
   cost:
-    name: ${{ matrix.case }}
+    needs: line
+    name: ${{ matrix.case }}, line ${{ fromJSON(needs.line.outputs.lines)[strategy.job-index] }}
     strategy:
       fail-fast: false
       matrix:
         case: ${{ fromJSON(inputs.case == 'all' && '["mvm","x1000","slender","aot"]' || format('["{0}"]', inputs.case)) }}
     # The long measurements take turns in a line of their own, so that a test of a
     # push never waits behind hours of them (#966, list in ci.yml).
-    concurrency: { group: game-server-tests-long, queue: max }
+    concurrency: { group: "game-server-tests-${{ fromJSON(needs.line.outputs.lines)[strategy.job-index] }}", queue: max }
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
     timeout-minutes: 130
     steps:

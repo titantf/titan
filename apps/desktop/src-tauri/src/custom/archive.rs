@@ -31,7 +31,8 @@ pub fn write(
 ) -> AppResult<()> {
     let tmp = dest.with_extension("zip.tmp");
     let written = write_to(&tmp, files, first, &progress)
-        .and_then(|()| Ok(std::fs::rename(&tmp, dest)?));
+        .and_then(|()| Ok(std::fs::rename(&tmp, dest)?))
+        .map_err(from_drive);
     if written.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
@@ -39,6 +40,15 @@ pub fn write(
     let total = files.len() as u64;
     progress(total, total);
     Ok(())
+}
+
+/// The zip writer wraps what the drive says, such as that it is full. Told as
+/// the drive's own error, the player doesn't read that a zip is damaged.
+fn from_drive(error: AppError) -> AppError {
+    match error {
+        AppError::Zip(zip::result::ZipError::Io(e)) => AppError::Io(e),
+        other => other,
+    }
 }
 
 fn write_to(
@@ -74,4 +84,21 @@ fn write_to(
     }
     zip.finish()?.flush()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Error, ErrorKind};
+
+    use zip::result::ZipError;
+
+    use super::*;
+
+    #[test]
+    fn a_full_drive_is_not_a_damaged_zip() {
+        let full = AppError::Zip(ZipError::Io(Error::from(ErrorKind::StorageFull)));
+        assert!(from_drive(full).is_drive_full());
+        let damaged = from_drive(AppError::Zip(ZipError::FileNotFound));
+        assert!(matches!(damaged, AppError::Zip(_)), "{damaged}");
+    }
 }

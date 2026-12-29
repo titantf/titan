@@ -77,7 +77,7 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_admin` | admin | `b` |  | alliedmodders/sourcemod 1.12 |
+| `sm_admin` | admin | `o` |  | configs/admin_overrides.cfg |
 
 ## Fun Votes
 
@@ -157,7 +157,7 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 | --- | --- | --- | --- | --- |
 | `sm_trail` | player |  | Trail menu | Nickelony/Trails-Chroma (2.4-era commit) |
 | `sm_trails` | player |  | Trail menu | Nickelony/Trails-Chroma (2.4-era commit) |
-| `sm_hide` | player |  | Hide other players' trails | Nickelony/Trails-Chroma (2.4-era commit) |
+| `sm_hide` | player |  | Hide other players' trails, and on Surf, Bunny Hop and Jump maps the players too | Nickelony/Trails-Chroma (2.4-era commit) |
 
 ## Super Spray Handler
 
@@ -197,10 +197,10 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_pad` | player |  | Pad menu | Starblaster64/TF2-Engineer-Pads |
-| `sm_pads` | player |  | Pad menu | Starblaster64/TF2-Engineer-Pads |
-| `sm_padhelp` | player |  | Help | Starblaster64/TF2-Engineer-Pads |
-| `sm_pad_help` | player |  | Help | Starblaster64/TF2-Engineer-Pads |
+| `sm_pad` | player |  | Turn your Engineer teleporters into boost or jump pads | game/server/plugins/engipads.sp |
+| `sm_pads` | player |  | Turn your Engineer teleporters into boost or jump pads | game/server/plugins/engipads.sp |
+| `sm_padhelp` | player |  | How boost and jump pads work | game/server/plugins/engipads.sp |
+| `sm_pad_help` | player |  | How boost and jump pads work | game/server/plugins/engipads.sp |
 
 ## List Disconnections
 
@@ -236,18 +236,18 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_pitch` | player |  |  | game/vendor/plugins-bytecode.json |
+| `sm_pitch` | player |  | Change your voice pitch | game/vendor/plugins-bytecode.json |
 | `sm_setpitch` | admin |  |  | game/vendor/plugins-bytecode.json |
 
 ## [TF2] Driveable Vehicles
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_veh` | admin | none (everyone; limit with an override) | Spawn, menu, remove vehicles | BattlefieldDuck/TF2_DrivableVehicles 1.0 |
-| `sm_vehicle` | admin | none (everyone; limit with an override) | Spawn, menu, remove vehicles | BattlefieldDuck/TF2_DrivableVehicles 1.0 |
-| `sm_vehmenu` | admin | none (everyone; limit with an override) | Spawn, menu, remove vehicles | BattlefieldDuck/TF2_DrivableVehicles 1.0 |
-| `sm_delveh` | admin | none (everyone; limit with an override) | Spawn, menu, remove vehicles | BattlefieldDuck/TF2_DrivableVehicles 1.0 |
-| `sm_delvehall` | admin | none (everyone; limit with an override) | Spawn, menu, remove vehicles | BattlefieldDuck/TF2_DrivableVehicles 1.0 |
+| `sm_veh` | admin | `b` | Spawn a vehicle | game/server/plugins/TF2_DrivableVehicles.sp |
+| `sm_vehicle` | admin | `b` | Spawn a vehicle | game/server/plugins/TF2_DrivableVehicles.sp |
+| `sm_vehmenu` | player |  | Vehicle menu | game/server/plugins/TF2_DrivableVehicles.sp |
+| `sm_delveh` | admin | `b` | Remove the vehicle you aim at | game/server/plugins/TF2_DrivableVehicles.sp |
+| `sm_delvehall` | admin | `b` | Remove all vehicles | game/server/plugins/TF2_DrivableVehicles.sp |
 
 ## Player Spawns
 
@@ -328,8 +328,10 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_t` | player |  | Say in trade chat | AlliedModders thread (name inferred from `/t`) |
-| `sm_togglechat` | player |  | Hide or show trade chat | AlliedModders thread (inferred) |
+| `sm_tc` | player |  | Send a trade offer to the trade chat: !tc <message> | game/server/plugins/tradechat.sp |
+| `sm_ltc` | player |  | Send your last trade offer again | game/server/plugins/tradechat.sp |
+| `sm_mlt` | player |  | Show your last trade offer | game/server/plugins/tradechat.sp |
+| `sm_togglechat` | player |  | Hide or show trade chat | game/server/plugins/tradechat.sp |
 | `sm_trade_gag` | admin | `j` |  | AlliedModders thread |
 | `sm_trade_ungag` | admin | `j` |  | AlliedModders thread |
 
@@ -343,7 +345,9 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_votemute` | player |  | Vote to mute | titan-players help menu (`say !votemute`); other commands unknown |
+| `sm_votemute` | player |  | Vote to mute a player | game/server/plugins/gamevoting.sp |
+| `sm_votekick` | player |  | Vote to kick a player | game/server/plugins/gamevoting.sp |
+| `sm_voteban` | player |  | Vote to ban a player | game/server/plugins/gamevoting.sp |
 
 ## Titan.TF - Be the Robot
 

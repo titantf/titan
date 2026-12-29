@@ -1,7 +1,8 @@
 // The reads behind the stored packs of the challenges hub (./hub.ts), started
 // together for the ids of the last request (../../lib/read-ahead.ts). One after
 // the other they were five waits: packs, steps, rewards, items (#3182).
-// Everything here is the same for every player.
+// Everything here is the same for every player, and requests of the same moment
+// share the rows: do not change them.
 import {
 	ChallengeModel,
 	ChallengeRequirementModel,

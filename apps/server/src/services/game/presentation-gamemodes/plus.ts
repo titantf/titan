@@ -248,8 +248,9 @@ export async function applyLostTrailsCopy(
 /* --------------------------------- section --------------------------------- */
 
 /**
- * Legacy colours may carry `#`/`0x` or junk: keep up to 6 hex digits, or 8
- * (RRGGBBAA) where the colour has an opacity.
+ * Legacy colours may carry `#`/`0x` or junk, or miss their leading zeros (the
+ * plugins read only 6 digits): RRGGBB, or RRGGBBAA where the colour has an
+ * opacity.
  */
 function hex(v: unknown, alpha = false): string {
 	if (typeof v !== "string") {
@@ -257,7 +258,7 @@ function hex(v: unknown, alpha = false): string {
 	}
 	const clean = v.replace(COLOR_PREFIX_RE, "");
 	return HEX6_RE.test(clean) || (alpha && HEX8_RE.test(clean))
-		? clean.toUpperCase()
+		? clean.toUpperCase().padStart(6, "0")
 		: "";
 }
 

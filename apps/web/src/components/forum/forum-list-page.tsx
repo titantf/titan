@@ -5,6 +5,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { FORUM_FEEDS, feedHref, type NavFeed } from "@/config/forum-pages";
 import { ApiError, apiGet, apiGetPublicForPage } from "@/lib/api";
+import { TAP_TALL } from "@/lib/tap-area";
 
 import { CategoryWatchButton } from "./category-watch-button";
 import { ForumFeedSubNav, ForumMobileNav } from "./forum-mobile-nav";
@@ -120,7 +121,7 @@ function HeaderActions({ category }: { category: Category | null }) {
 		<>
 			{category ? <CategoryWatchButton category={category} /> : null}
 			<a
-				className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-muted-foreground text-sm hover:text-foreground"
+				className={`${TAP_TALL} inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-muted-foreground text-sm hover:text-foreground`}
 				href="/api/forum/rss"
 			>
 				<RssIcon className="size-4" />

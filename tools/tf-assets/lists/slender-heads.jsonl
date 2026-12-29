@@ -117,7 +117,7 @@
 {"key": "slenderman", "model": "models/arrival/slenderman.mdl", "turn": [-90, 0, -90], "box": [-5, -4.5, 67.3, 11, 4.5, 79]}
 {"key": "slendyclaws", "model": "models/arrival/slendyclaws.mdl", "turn": [-90, 0, -90], "box": [-12.2, -11.2, 67, 10.2, 11.2, 81]}
 {"key": "slendytubbie", "model": "models/titan/sf2/slendytubbie/slendytubbie.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
-{"key": "Slowerno", "model": "models/cof/slowernofix.mdl", "turn": [-90, 0, 0], "bone": "Bip01 Head", "box": [-14, -14, 62, 16, 8, 80]}
+{"key": "slowerno", "model": "models/cof/slowernofix.mdl", "turn": [-90, 0, 0], "bone": "Bip01 Head", "box": [-14, -14, 62, 16, 8, 80]}
 {"key": "smiley1", "model": "models/manhunt/smileys/smiley2.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
 {"key": "smiley2", "model": "models/manhunt/smileys/smiley4.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1"}
 {"key": "smiley_barry", "model": "models/manhunt/smileys/smiley1.mdl", "turn": [-90, 0, 0], "bone": "ValveBiped.Bip01_Head1", "skin": 2}

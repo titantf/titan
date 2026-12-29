@@ -68,7 +68,7 @@ function OnClass({
 		? STAGE_SLOTS.find((one) => hasWeaponModel(catalog, cls.id, one, id))
 		: undefined;
 	return (
-		<figure className="m-0 grid gap-1.5">
+		<figure className="m-0 grid grid-cols-1 gap-1.5">
 			{slot === undefined ? (
 				<>
 					<div className={STAGE}>

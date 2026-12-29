@@ -15,6 +15,7 @@
 #define LIFT      30.0   // units up when a weapon comes to rest
 #define BOB_SPEED 5.0
 #define BOB_SIZE  20.0
+#define FULL_MOVE 8      // a real teleport in every 8th frame, see Move
 #define END_GAME  "EndGame_"   // in the name of an oddity that ends the game (titan-supply/oddity.sp)
 
 // From the VPhysics extension's own include (asherkin), only what is used here.
@@ -160,7 +161,26 @@ public void OnGameFrame()
 		{
 			GetEntPropVector(entity, Prop_Send, "m_vecOrigin", origin);
 			origin[2] += bob;
-			TeleportEntity(entity, origin, angles, NULL_VECTOR);
+			Move(entity, origin, angles);
 		}
 	}
+}
+
+/**
+ * One step of a floating thing. A teleport also moves the body in the physics engine, which nobody sees: a few
+ * things at a time get one, the others only the three values that a teleport sends to the players. The body is
+ * never more than 2.4 units and 3 degrees behind.
+ */
+void Move(int entity, const float origin[3], const float angles[3])
+{
+	int turn = GetGameTickCount() + entity;
+	if (turn % FULL_MOVE == 0)
+	{
+		TeleportEntity(entity, origin, angles, NULL_VECTOR);
+		return;
+	}
+	SetEntPropVector(entity, Prop_Send, "m_vecOrigin", origin);
+	SetEntPropVector(entity, Prop_Send, "m_angRotation", angles);
+	// Another number than in the frame before = no smoothing on the player's side, as after a teleport.
+	SetEntProp(entity, Prop_Send, "m_ubInterpolationFrame", turn % 4);
 }

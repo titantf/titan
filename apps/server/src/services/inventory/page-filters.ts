@@ -8,6 +8,7 @@ import type {
 } from "@hype/contracts/inventory";
 import { isKeepsakeItem } from "@hype/contracts/item-schema";
 import { itemSearchMatcher } from "@hype/contracts/item-search";
+import { isTaggableItemType } from "@hype/contracts/item-tags";
 import {
 	itemFilterKeys,
 	typeFilterTest,
@@ -15,6 +16,7 @@ import {
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 import type { PetGender } from "@hype/contracts/pets/gender";
 import type { ShinyFilter } from "@hype/contracts/shiny";
+import { isStrangeableItemType } from "@hype/contracts/strange-tools";
 import type { BrokenFilter } from "@hype/contracts/weapon-wear";
 
 import { moveBlockReason } from "../market/tradable";
@@ -23,6 +25,18 @@ import { type InventoryMode, isChestFunction, isSellable } from "./catalog";
 import type { CatalogItem } from "./catalog-cache";
 import { isPresentFilter } from "./present-view";
 import { fitsShiny, fitsUnusual, type StackMarks } from "./unusual-stacks";
+
+/**
+ * The items a tool can be used on (#4639): a Naming or Description Tag, or the
+ * tools of Strange items. The tool's own window lists them.
+ */
+export const TOOL_FILTERS = ["tag", "strange"] as const;
+export type ToolFilter = (typeof TOOL_FILTERS)[number];
+
+const TOOL_FITS: Record<ToolFilter, (type: string) => boolean> = {
+	strange: isStrangeableItemType,
+	tag: isTaggableItemType,
+};
 
 /** What the owner's collection book has, and what it has a place for (#1619). */
 export interface OwnBook {
@@ -53,6 +67,8 @@ export interface PageFilters {
 	search?: string;
 	/** Shiny copies (#313): only them, or none of them. */
 	shiny?: ShinyFilter;
+	/** Only what this tool can be used on. */
+	tool?: ToolFilter;
 	/** Only what may be listed or traded on the Marketplace. */
 	tradable?: boolean;
 	/** Unusual copies (#1724): "any", "none" or one effect's id. */
@@ -113,7 +129,7 @@ function filterTests(filters: PageFilters) {
 	const found = itemSearchMatcher(filters.search);
 	const deleting = filters.mode === "delete";
 	const selling = filters.mode === "sell";
-	const { book, item: only, ownBook } = filters;
+	const { book, item: only, ownBook, tool } = filters;
 	return {
 		base: (item: CatalogItem) =>
 			// Quick sell lists what the shop buys back, quick delete items with a
@@ -121,6 +137,7 @@ function filterTests(filters: PageFilters) {
 			(!selling || isSellable(item)) &&
 			(!deleting || (item.price > 0 && !isKeepsakeItem(item))) &&
 			(!only || isItem(item, only)) &&
+			(!tool || TOOL_FITS[tool](item.type)) &&
 			found(item.searchName),
 		book: (item: CatalogItem) => !book || bookSide(item, ownBook) === book,
 		quality: (item: CatalogItem) =>

@@ -10,6 +10,7 @@ import {
 	DeviceSessionModel,
 	EventModel,
 	GalleryImageModel,
+	GallerySubmitBanModel,
 	type mongoose,
 	PetBreedingModel,
 	ProfileModel,
@@ -158,6 +159,27 @@ async function clearWallCredit(
 		{ $unset: { credit: 1 } }
 	);
 	bump(tally.anonymised, "gallery_images", modifiedCount);
+}
+
+/**
+ * A stop on sending in screenshots stays, and is found again by the SteamID
+ * (@hype/db/lib/kept-bans). Rows from before that field get it here.
+ */
+async function keepSubmitBan(
+	{ steamId, userId }: Subject,
+	tally: Tally
+): Promise<void> {
+	if (!steamId) {
+		return;
+	}
+	try {
+		await GallerySubmitBanModel.collection.updateMany(
+			{ userId: idIn(userId) },
+			{ $set: { steamId } }
+		);
+	} catch {
+		tally.failed.push("gallery_submit_bans");
+	}
 }
 
 /** Take the player off the events they co-host; those belong to their host. */
@@ -332,6 +354,7 @@ export async function eraseAccount(
 		tally.failed.push("profiles");
 	}
 	await leaveTogether(subject.userId, tally);
+	await keepSubmitBan(subject, tally);
 	try {
 		await eraseGrowingEggs(subject.userId, tally);
 	} catch {

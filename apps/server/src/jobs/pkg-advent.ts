@@ -34,9 +34,11 @@ export const adventEnsureCalendarJob = defineJob({
 
 /**
  * 18:00 UTC every day; sends only on the day before the last door (24
- * December), once, to players who opened at least 10 doors.
+ * December), once, to players who opened at least 10 doors. A missed run is
+ * made up for that evening; the next one is a year away.
  */
 export const adventLastDoorReminderJob = defineJob({
+	catchUp: true,
 	name: "advent-last-door-reminder",
 	resume: true,
 	async run(ctx) {

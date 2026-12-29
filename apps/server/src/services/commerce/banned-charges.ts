@@ -9,7 +9,7 @@
 // the normal fulfilment and never calls Polar; staff act in Polar themselves.
 // A failure here fails the webhook, so Polar redelivers and the (idempotent)
 // fulfilment and this check run again.
-import { ADMIN_ROLE_PATTERN } from "@hype/auth";
+import { adminRoleQuery } from "@hype/auth";
 import type {
 	PolarFulfilment,
 	PolarOrder,
@@ -87,7 +87,7 @@ async function notifyStaff(
 	session: ClientSession
 ): Promise<number> {
 	const staff = await UserModel.find(
-		{ role: { $regex: ADMIN_ROLE_PATTERN } },
+		{ role: adminRoleQuery() },
 		{ _id: 1 },
 		{ session }
 	)

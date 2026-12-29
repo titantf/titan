@@ -2,7 +2,8 @@
 // mail and writes one outbox row per idempotency key; `dispatchEmails`
 // (the email-send job, and right after an enqueue) claims due rows, renders
 // them with the templates and hands them to useSend. Delivery is at least
-// once to useSend, which drops a repeat of the same idempotency key.
+// once to useSend, which drops a repeat of the same idempotency key. A row can
+// wait for hours while useSend is away, so who gets it is decided again then.
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	EmailAddressModel,
@@ -218,6 +219,29 @@ async function claim(now: Date): Promise<OutboxRow | null> {
 	).lean<OutboxRow>();
 }
 
+/**
+ * Where a claimed row goes now, or null when it may not go out any more: the
+ * player switched this mail off or took the address away since it was queued.
+ */
+async function recipientNow(row: OutboxRow): Promise<string | null> {
+	if (ADDRESS_GIVEN_KINDS.has(row.kind)) {
+		return row.to;
+	}
+	const target = await deliveryAddress(String(row.userId));
+	return target.ok && emailKindAllowed(target, row.kind)
+		? target.address
+		: null;
+}
+
+/** Forget a row that may not go out any more, as if it was never queued. */
+async function drop(row: OutboxRow): Promise<void> {
+	await EmailOutboxModel.deleteOne({ _id: row._id });
+	logEvent("info", {
+		action: "email.dropped",
+		email: { attempts: row.attempts, kind: row.kind },
+	});
+}
+
 async function render(row: OutboxRow) {
 	const target = unsubscribeTargetFor(row.kind);
 	const userId = String(row.userId);
@@ -305,6 +329,11 @@ export async function dispatchEmails({
 		}
 		let result: SendResult;
 		try {
+			const to = await recipientNow(row);
+			if (!to) {
+				await drop(row);
+				continue;
+			}
 			const { headers, mail } = await render(row);
 			result = await sendWithUseSend(
 				config,
@@ -314,7 +343,7 @@ export async function dispatchEmails({
 					idempotencyKey: row.idempotencyKey,
 					subject: mail.subject,
 					text: mail.text,
-					to: row.to,
+					to,
 				},
 				{ fetchImpl, signal }
 			);

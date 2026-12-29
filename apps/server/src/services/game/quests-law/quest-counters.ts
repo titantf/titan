@@ -41,8 +41,26 @@ interface ProgressRun {
 	bp: BattlepassStatus | null;
 	clamped: boolean;
 	readonly owner: QuestOwner;
+	/** New progress to save, by quest: together, after the last entry (#4611). */
+	readonly progress: Map<string, ActiveQuest["pq"]>;
 	readonly shown: ActiveQuest[];
 	readonly window: CounterWindow;
+}
+
+/** Save the progress of the quests that are not done yet, in one write. */
+async function saveProgress(ctx: EventCtx, run: ProgressRun): Promise<void> {
+	if (run.progress.size === 0) {
+		return;
+	}
+	await PlayerQuestModel.bulkWrite(
+		[...run.progress.values()].map((pq) => ({
+			updateOne: {
+				filter: { _id: pq._id, status: QUEST_STATUS.active },
+				update: { $set: { progress: pq.progress } },
+			},
+		})),
+		{ ordered: true, session: ctx.session }
+	);
 }
 
 /** One `quest:<playerQuestId>` entry; false when the key is ignored. */
@@ -75,14 +93,13 @@ async function applyQuestEntry(
 	if (after === before && after < goal) {
 		return true;
 	}
-	await PlayerQuestModel.updateOne(
-		{ _id: active.pq._id, status: QUEST_STATUS.active },
-		{ $set: { progress: after } },
-		{ session: ctx.session }
-	);
 	active.pq.progress = after;
 	ctx.hot(run.owner.steamId, `quests.items.${index}.progress`, after);
-	if (after >= goal) {
+	if (after < goal) {
+		run.progress.set(id, active.pq);
+	} else {
+		// Its last progress is saved with the completion itself.
+		run.progress.delete(id);
 		run.bp ??= await battlepassStatus(
 			run.owner.userId,
 			ctx.occurredAt,
@@ -124,6 +141,7 @@ export async function applyQuestCounters(
 			bp: null,
 			clamped: false,
 			owner,
+			progress: new Map(),
 			shown: visible(active, member),
 			window,
 		};
@@ -152,6 +170,8 @@ export async function applyQuestCounters(
 				ignored.push(e.key);
 			}
 		}
+		// Before the drop check, which reads the quests again.
+		await saveProgress(ctx, run);
 		if (run.clamped) {
 			ctx.audit({ clamped: true, questClamped: true });
 		}

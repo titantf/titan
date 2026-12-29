@@ -3,6 +3,10 @@
 // replaces a file, so each has a louder copy under a new name (release
 // content-20261227-louder-sounds, game/custom/louder-sounds/CREDITS.md), and
 // its items move over once the copy answers on FastDL.
+//
+// The same way for three sounds that players had as a 48 kHz file, which the
+// game does not play right (#5037): their 44.1 kHz copy has a new name
+// (release content-20261229-sounds-44k, game/custom/sounds-44k/CREDITS.md).
 import { StoreItemModel } from "@hype/db";
 
 import { type Fetcher, onFastDl, type SoundFile } from "./meme-sounds";
@@ -35,10 +39,25 @@ export const LOUDER_SOUNDS = [
 	louder("Medic Cry", "1406"),
 ];
 
+const at44k = (type: SoundFile["type"], from: string) => ({
+	from,
+	function: `${from}_44k`,
+	type,
+});
+
+/** The 48 kHz file (`from`) and its 44.1 kHz copy (`function`). */
+export const SOUNDS_44K = [
+	at44k("Battle Call", "2741"),
+	at44k("Ubercharge Reaction", "1418"),
+	at44k("Ubercharge Reaction", "1887"),
+];
+
+const BETTER_SOUNDS = [...LOUDER_SOUNDS, ...SOUNDS_44K];
+
 /**
- * Points the items on a quiet file at its louder copy, once FastDL has that.
- * Only an item still on the quiet file changes, so a staff edit stays; to go
- * back, take LOUDER_SUFFIX off again. The write moves updatedAt (the shop
+ * Points the items on an old file at its better copy, once FastDL has that.
+ * Only an item still on the old file changes, so a staff edit stays; to go
+ * back, take the suffix off again. The write moves updatedAt (the shop
  * catalog revision), so the game servers fetch the new name. Once all are
  * done, a run is a single read. Returns how many items changed.
  */
@@ -46,15 +65,15 @@ export async function moveToLouderSounds(
 	fetcher: Fetcher = fetch
 ): Promise<number> {
 	const rows = await StoreItemModel.find(
-		{ function: { $in: LOUDER_SOUNDS.map((s) => s.from) } },
+		{ function: { $in: BETTER_SOUNDS.map((s) => s.from) } },
 		{ function: 1, type: 1 }
 	).lean();
-	const waiting = LOUDER_SOUNDS.filter((s) =>
+	const waiting = BETTER_SOUNDS.filter((s) =>
 		rows.some((r) => r.function === s.from && r.type === s.type)
 	);
 	let changed = 0;
 	for (const sound of await onFastDl(waiting, fetcher)) {
-		// biome-ignore lint/performance/noAwaitInLoops: twelve rows, once
+		// biome-ignore lint/performance/noAwaitInLoops: fifteen rows, once
 		const { modifiedCount } = await StoreItemModel.updateMany(
 			{ function: sound.from, type: sound.type },
 			{ $set: { function: sound.function } }

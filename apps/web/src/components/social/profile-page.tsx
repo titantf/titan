@@ -472,6 +472,7 @@ export async function ProfilePage({
 					<MoreByButton whenStacked>
 						<ProfileTabs
 							achievements={<AchievementsBoardLazy profile={data} />}
+							avatar={data.user.avatar}
 							first={await first}
 							initialBlocked={blocked}
 							initialFeed={feed}

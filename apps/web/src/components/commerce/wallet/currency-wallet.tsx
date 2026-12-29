@@ -19,6 +19,7 @@ import {
 	formatNumber,
 	formatNumberFull,
 } from "@/lib/format";
+import { TAP_TALL } from "@/lib/tap-area";
 
 import { SAMPLE_WALLETS } from "../exchange/exchange-sample";
 import { formatSigned, WALLET_CURRENCIES } from "../exchange/ledger-format";
@@ -187,7 +188,7 @@ function ChangeLeather() {
 			<button
 				aria-controls={open ? id : undefined}
 				aria-expanded={open}
-				className="underline-offset-4 hover:text-foreground hover:underline"
+				className={`${TAP_TALL} underline-offset-4 hover:text-foreground hover:underline`}
 				onClick={() => setOpen((old) => !old)}
 				type="button"
 			>

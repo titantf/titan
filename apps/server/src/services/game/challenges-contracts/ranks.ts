@@ -2,8 +2,8 @@
 // (`ContractRankRule`, defaults in `@hype/contracts/contract-ranks`), what a
 // player has finished per rank, and the gate `contracts.accept` applies to a
 // class contract: the rank's player level and the finished contracts of the
-// rank below. The hub reuses `rankLockFor` for the reason it shows on a
-// locked card. Seed content: ./rank-contracts-seed.ts.
+// rank below. The hub reuses `rankLockFor` and `rankNeedsFor` for what it
+// shows on a locked card. Seed content: ./rank-contracts-seed.ts.
 import {
 	CLASS_TIERS,
 	type ClassTier,
@@ -11,8 +11,10 @@ import {
 	RANK_DEFAULTS,
 	RANK_NAMES,
 	type RankClears,
+	type RankNeed,
 	type RankRules,
 	rankLockReason,
+	rankNeeds,
 } from "@hype/contracts/contract-ranks";
 import {
 	ContractRankRuleModel,
@@ -176,6 +178,21 @@ export function rankLockFor(
 		return null;
 	}
 	return rankLockReason(contract.tier, viewer.rules[contract.tier], {
+		clears: viewer.clears,
+		contractMinLevel: contract.minLevel,
+		level: viewer.level,
+	});
+}
+
+/** What this contract's rank asks of the viewer, met or not ([]: no rank). */
+export function rankNeedsFor(
+	contract: RankedContract,
+	viewer: RankViewer
+): RankNeed[] {
+	if (contract.category !== "class" || !contract.tier) {
+		return [];
+	}
+	return rankNeeds(contract.tier, viewer.rules[contract.tier], {
 		clears: viewer.clears,
 		contractMinLevel: contract.minLevel,
 		level: viewer.level,

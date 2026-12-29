@@ -53,6 +53,25 @@ import { reportedPlayer } from "./reported-player";
 import { withTicketStatus } from "./shared";
 import { mayReportTrade, tradeRecord } from "./trade-record";
 
+/** Opens the case with its index row, the line under "My reports". Both or neither. */
+const openReport = (kind: "bug" | "player", input: OpenTicketInput) =>
+	withTransaction(async (session) => {
+		const ticket = await openTicket({ ...input, session });
+		await SupportReportModel.create(
+			[
+				{
+					kind,
+					steamId: input.actor.steamId ?? undefined,
+					ticketId: ticket._id,
+					type: input.subject,
+					userId: input.actor.userId,
+				},
+			],
+			{ session }
+		);
+		return ticket;
+	});
+
 /* ------------------------------ player / bug ------------------------------ */
 
 export interface PlayerReportInput {
@@ -71,32 +90,16 @@ export async function submitPlayerReport(
 	const { intro, nickname } = await reportedPlayer(actor, input);
 	const subject = `Player Report (${nickname})`;
 	const message = `**Player Information**\n\n${intro}${input.identity}\n\n\n\n**Evidence**\n\n${input.evidence}\n\n\n\n**Details**\n\n${input.description}`;
-	const ticket = await withTransaction(async (session) => {
-		const t = await openTicket({
-			actor,
-			category: "Player Report",
-			message,
-			ref: {
-				id: nickname.toLowerCase(),
-				steamId: input.steamId,
-				type: "player",
-			},
-			session,
-			subject,
-		});
-		await SupportReportModel.create(
-			[
-				{
-					kind: "player",
-					steamId: actor.steamId ?? undefined,
-					ticketId: t._id,
-					type: subject,
-					userId: actor.userId,
-				},
-			],
-			{ session }
-		);
-		return t;
+	const ticket = await openReport("player", {
+		actor,
+		category: "Player Report",
+		message,
+		ref: {
+			id: nickname.toLowerCase(),
+			steamId: input.steamId,
+			type: "player",
+		},
+		subject,
 	});
 	alertStaff({
 		color: DISCORD_COLORS.created,
@@ -113,29 +116,13 @@ export async function submitBugReport(
 	from: Pick<OpenTicketInput, "attachments" | "source"> = {}
 ) {
 	const message = `**Evidence**\n\n${input.evidence}\n \n**Details**\n\n${input.description}`;
-	const ticket = await withTransaction(async (session) => {
-		const t = await openTicket({
-			actor,
-			category: "Bug Report",
-			message,
-			ref: { id: "bug", type: "bug" },
-			session,
-			subject: "Bug Report",
-			...from,
-		});
-		await SupportReportModel.create(
-			[
-				{
-					kind: "bug",
-					steamId: actor.steamId ?? undefined,
-					ticketId: t._id,
-					type: "Bug Report",
-					userId: actor.userId,
-				},
-			],
-			{ session }
-		);
-		return t;
+	const ticket = await openReport("bug", {
+		actor,
+		category: "Bug Report",
+		message,
+		ref: { id: "bug", type: "bug" },
+		subject: "Bug Report",
+		...from,
 	});
 	alertStaff({
 		color: DISCORD_COLORS.created,
@@ -460,7 +447,7 @@ export async function submitContentReport(
 	}
 	const record = doc ? await recordOf(actor, input.type, doc) : "";
 	const message = `[${target.linkText}](${target.link(input.targetId, doc)})\n \n${record}${input.reason}`;
-	const ticket = await openTicket({
+	const ticket = await openReport("player", {
 		actor,
 		category: target.category,
 		message,

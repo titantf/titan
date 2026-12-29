@@ -16,6 +16,7 @@ import {
 } from "@hype/db";
 import { isAllServers, normalizeServers } from "@hype/db/lib/server-scope";
 
+import { endStaffPerk } from "../commerce/staff-perk-end";
 import {
 	clearGrantExpiryCache,
 	parseFlags,
@@ -185,8 +186,9 @@ export async function upsertStaff(
 /**
  * Remove a staff role: staff flags are dropped (a Titan+ 'r' flag survives,
  * otherwise the grant row is deleted — game servers must not keep kick/ban
- * flags) and the user goes back to "user". Returns the removed grant's
- * server scope (null without a grant) so those servers can be refreshed.
+ * flags), the Titan+ that only came with the role ends and the user goes back
+ * to "user". Returns the removed grant's server scope (null without a grant) so
+ * those servers can be refreshed.
  */
 export async function removeStaff(
 	userId: Id,
@@ -196,6 +198,8 @@ export async function removeStaff(
 	if (steamId) {
 		const grant = await RoleGrantModel.findOne({ steamId }).lean();
 		if (grant) {
+			// First: its rule reads the grant, and a retry still finds it.
+			await endStaffPerk(userId);
 			servers = normalizeServers(grant.servers);
 			const rest = grant.flags.replace(STAFF_LETTERS_RE, "");
 			if (rest) {

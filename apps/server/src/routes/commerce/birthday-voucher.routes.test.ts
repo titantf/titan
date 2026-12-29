@@ -49,6 +49,18 @@ describe("the birthday gift setting", () => {
 		});
 		expect(saved.status).toBe(200);
 		expect(await read()).toMatchObject({ enabled: false, value: 250 });
+		// A form that was open since before then sends only its days (#5052).
+		const later = await call("PUT", PATH, {
+			as: staff,
+			body: { reason: "Test", validDays: 7 },
+			role: "root",
+		});
+		expect(later.status).toBe(200);
+		expect(await read()).toMatchObject({
+			enabled: false,
+			validDays: 7,
+			value: 250,
+		});
 	});
 
 	test("a gift outside the limits, or without a reason, is refused", async () => {
@@ -61,8 +73,10 @@ describe("the birthday gift setting", () => {
 			{ validDays: 0 },
 			{ validDays: validDays + 1 },
 			{ reason: " " },
+			// A value without its kind.
+			{ kind: undefined },
 		]) {
-			// biome-ignore lint/performance/noAwaitInLoops: six small requests
+			// biome-ignore lint/performance/noAwaitInLoops: a few small requests
 			const res = await call("PUT", PATH, {
 				as: staff,
 				body: { ...BODY, ...wrong },

@@ -115,6 +115,16 @@ describe("PlayerName: chat colour codes in a Steam name (#745)", () => {
 		);
 	});
 
+	test("a right-to-left name keeps to itself, also with name tags", () => {
+		const name = "\u05E9\u05DC\u05D5\u05DD 7";
+		expect(renderToStaticMarkup(<PlayerName>{name}</PlayerName>)).toBe(
+			`<span><bdi>${name}</bdi></span>`
+		);
+		expect(
+			renderToStaticMarkup(<PlayerName tags={tags}>{name}</PlayerName>)
+		).toContain(`<bdi>${name}</bdi>`);
+	});
+
 	test("a caller's own markup is drawn as it is", () => {
 		expect(
 			renderToStaticMarkup(

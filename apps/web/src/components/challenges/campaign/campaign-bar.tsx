@@ -3,11 +3,15 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { CurrencyText } from "@/components/core/currency-amount";
-
 import { artOf, CampaignThumb } from "./campaign-art";
-import { LaneMark, lockWords } from "./campaign-list";
-import { type Campaign, type Show, segmentsOf } from "./campaign-model";
+import { LaneMark } from "./campaign-list";
+import { CampaignLockLine } from "./campaign-lock-line";
+import {
+	type Campaign,
+	type Show,
+	segmentsOf,
+	stepsWords,
+} from "./campaign-model";
 import { SegmentBar } from "./segment-bar";
 
 /** The look of the bar at the top of the screen. */
@@ -29,6 +33,7 @@ export function BarRow({
 }) {
 	const { category, done, locked, set, steps } = campaign;
 	const total = steps.length;
+	const idle = locked && done === 0;
 	return (
 		<span className="flex h-14 items-center gap-3 px-4 lg:px-6">
 			<CampaignThumb
@@ -42,7 +47,12 @@ export function BarRow({
 						{set.name}
 					</span>
 					<LaneMark lane={lane} />
-					{total > 0 ? (
+					{total > 0 && idle ? (
+						<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+							{stepsWords(total)}
+						</span>
+					) : null}
+					{total > 0 && !idle ? (
 						<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
 							{done} of {total}
 							<span className="hidden lg:inline">
@@ -52,9 +62,12 @@ export function BarRow({
 					) : null}
 				</span>
 				{locked ? (
-					<span className="block truncate text-muted-foreground text-xs">
-						<CurrencyText>{lockWords(set, nowMs)}</CurrencyText>
-					</span>
+					<CampaignLockLine
+						// The bar has one line for it.
+						className="flex-nowrap [&>:first-child]:truncate"
+						nowMs={nowMs}
+						set={set}
+					/>
 				) : (
 					<SegmentBar label="" segments={segmentsOf(campaign)} thin />
 				)}

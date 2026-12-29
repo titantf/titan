@@ -156,7 +156,8 @@ export const createListingEffect = Effect.fn("market.createListing")(function* (
 	actor: Actor,
 	inventoryItemId: Id,
 	priceCents: number,
-	wants: WantInput[] = []
+	wants: WantInput[] = [],
+	outer?: Session
 ) {
 	return yield* transaction(
 		(session) =>
@@ -249,7 +250,7 @@ export const createListingEffect = Effect.fn("market.createListing")(function* (
 					price: priceCents,
 				};
 			}),
-		LISTING_TX
+		{ ...LISTING_TX, session: outer }
 	);
 }, afterWriteEffect);
 

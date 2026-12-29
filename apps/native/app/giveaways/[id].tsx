@@ -25,6 +25,7 @@ import { useUserId } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
 import { keyedByOccurrence } from "@/lib/cache";
 import { formatCountdown, formatDateTime, htmlToText } from "@/lib/format";
+import { copyMarks, copyName } from "@/lib/item-copy";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -195,8 +196,12 @@ export default function GiveawayScreen() {
 					>
 						<ItemThumb item={item} size={40} />
 						<View className="flex-1">
-							<Text className="text-foreground text-sm">{item.name}</Text>
-							<Text className="text-muted text-xs">{item.quality}</Text>
+							<Text className="text-foreground text-sm">{copyName(item)}</Text>
+							{[item.quality, ...copyMarks(item)].map((line) => (
+								<Text className="text-muted text-xs" key={line}>
+									{line}
+								</Text>
+							))}
 						</View>
 						{item.price > 0 ? (
 							<CurrencyAmount amount={item.price} currency="credits" />

@@ -105,7 +105,11 @@ function BotState({ row }: { row: BotPayoutRow }) {
 		<>
 			{row.state ? (
 				<Badge
-					variant={NEEDS_STAFF.has(row.state) ? "destructive" : "secondary"}
+					variant={
+						NEEDS_STAFF.has(row.state) || row.noEndSince
+							? "destructive"
+							: "secondary"
+					}
 				>
 					{STATE[row.state]}
 				</Badge>
@@ -118,6 +122,13 @@ function BotState({ row }: { row: BotPayoutRow }) {
 			{row.reason === "REQUIREMENTS" && row.missing.length === 0 ? (
 				<div className="max-w-60 whitespace-normal text-xs">
 					Nothing is missing by the last check. It can go to the bot again.
+				</div>
+			) : null}
+			{row.noEndSince ? (
+				<div className="max-w-60 whitespace-normal text-xs">
+					The player accepted <RelativeTime date={row.noEndSince} />, and Steam
+					still shows no end of the trade. Look at it on Steam: the items may
+					still arrive. Take it back only when it is stuck.
 				</div>
 			) : null}
 			{row.steamWaitSince ? (

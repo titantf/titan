@@ -299,6 +299,7 @@ int SeqFromEventIdOf(const char[] installId, const char[] id)
  * server-scoped row, so a retrying heartbeat never blocks a jackpot draw.
  * The end of an MvM mission shares the chain of its waves: the API pays the run
  * from the waves it has, so the end must never overtake a wave that is resent.
+ * So does the money picked up after a wave: it is added to the saved wave (#4723).
  */
 void Outbox_ChainKey(const char[] steamid, const char[] type, char[] chain, int maxlen)
 {
@@ -306,7 +307,7 @@ void Outbox_ChainKey(const char[] steamid, const char[] type, char[] chain, int 
 	{
 		strcopy(chain, maxlen, steamid);
 	}
-	else if (StrEqual(type, "mvm.mission.complete"))
+	else if (StrEqual(type, "mvm.mission.complete") || StrEqual(type, "mvm.wave.cash"))
 	{
 		strcopy(chain, maxlen, "#mvm.wave");
 	}

@@ -18,6 +18,7 @@ import {
 	madeFrom,
 } from "../market/item-hold";
 import { shareCardSet } from "../social/moment-events-more";
+import { tradedCopies } from "./auto-slot-rules";
 import { betterRoll } from "./better-roll";
 import {
 	CARD_SERIES,
@@ -37,7 +38,6 @@ import { itemRefs, recordUnboxed } from "./found";
 import { rollPaint } from "./found-paint";
 import { assertNoGoldenKey, takeGoldenKey } from "./golden-key";
 import { inventoryCopies, withCopy } from "./item-copies";
-import { endCopy } from "./item-gateway";
 import {
 	type ClientSession,
 	consumeAndRelease,
@@ -50,7 +50,7 @@ import {
 } from "./items";
 import { pruneLoadout } from "./loadout";
 import { craftedBefore } from "./repeat-sets";
-import { sortSpec } from "./sort";
+import { endSpareCopy } from "./spare-copy";
 import { openSupplyCrate } from "./supply-crate";
 import {
 	assertCapsuleReady,
@@ -61,7 +61,7 @@ import {
 import { rollUnusual } from "./unusual";
 import type { UseOrigin } from "./use";
 import { droppableFilter } from "./variants";
-import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
+import { assertNotWrapped } from "./wrapped";
 
 /* --------------------------------- chests --------------------------------- */
 
@@ -369,15 +369,16 @@ export async function consumeSet(
 	cards: readonly Pick<StoreItemDoc, "_id">[],
 	session: ClientSession
 ): Promise<Date | undefined> {
+	const traded = await tradedCopies(owner.userId, session);
 	const used: HoldCopy[] = [];
 	for (const card of cards) {
 		// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
-		const removed = await endCopy(
-			// Never a wrapped present (#1351).
-			{ itemId: card._id, userId: owner.userId, ...NOT_WRAPPED },
+		const removed = await endSpareCopy(
+			owner.userId,
+			card._id,
+			traded,
 			{ event: "used", via: "craft" },
-			session,
-			sortSpec(["favourite", 1], ["shiny", 1], ["_id", 1])
+			session
 		);
 		if (!removed) {
 			throw new InventoryError(

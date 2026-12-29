@@ -16,7 +16,7 @@ static void Players_SetFlatSetting(int client, const char[] key, const char[] va
 	{
 		Players_TellSettings(client);
 	}
-	g_Flat[client].SetString(path, value);
+	Players_SetOnlyHere(client, path, value);
 	if (g_iNextCounterFlush[client] == 0)
 	{
 		g_iNextCounterFlush[client] = TitanAPI_NowInternal() + g_iCounterFlushSec;
@@ -98,7 +98,7 @@ void Players_KeepUnsentSettings(int client)
 			IntToString(g_SettingsPatch[client].GetInt(key), value, sizeof(value));
 		}
 		Format(path, sizeof(path), "settings.%s", key);
-		g_Flat[client].SetString(path, value);
+		Players_SetOnlyHere(client, path, value);
 	}
 	delete keys;
 }

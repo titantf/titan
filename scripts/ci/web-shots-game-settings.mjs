@@ -23,7 +23,7 @@ gravestones itemNotifications jobProgress jobStats levelHudTitle
 levelUpSounds lootSounds maHints mentionSounds missionProgress missionStats missions
 mvmAutoUpgrade mvmTimer mvmTimes mvmTimesPr mvmTimesStars mvmTimesWr
 othersFlair questNotifications roundNotifications
-roundStartMusic saySounds saySoundsChat
+roundEndMusic roundStartMusic saySounds saySoundsChat
 seasonalMusic siteMusic siteSnow siteSounds skinWeapons snow strangeHud
 supplyFaucets tankNotifications targetHud targetHudSpawn tips tradeAds
 tradeChat trailGun unreadNotifications voiceChat waveNotifications`;

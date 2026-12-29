@@ -113,10 +113,8 @@
 	{
 		"maxammo primary increased" "10" //+900% Primary Ammo
 		"aiming movespeed increased" "3.50"
-		"damage penalty on bodyshot" "2" // +100% bodyshot damage
-		"headshot damage increase" "1.5" // +50% increase headshot damage, playtest
-		"add cond on hit" "114" // To apply highlight effect on hale when hitting, need playtest
-		"add cond on hit duration" "2"
+		"damage penalty on bodyshot" "2" //+100% Bodyshot Damage
+		"headshot damage increase" "1.5" //+50% Headshot Damage
 	}	
 	"tf_weapon_minigun"
 	{
@@ -242,7 +240,7 @@
 	"tf_weapon_buff_item" //Buff Banner
 	{
 		"increase buff duration HIDDEN" "2.75" //175% Longer Buff Time
-		"rage receive scale" "0.60" // -40% rage gain from damage need playtest
+		"rage giving scale" "0.60" //-40% Banner charge from hits: tf2x10/banner.sp
 	}
 	"tf_weapon_flaregun" //Flare Gun
 	{
@@ -681,6 +679,7 @@
 		"increase buff duration HIDDEN" "1.3" // +30% duration
 		"rage receive scale" "0.60" // -40% rage gain from damage need playtest
 		"health from healers reduced" "0.25" //-75% Healing from Healers
+		"rage giving scale" "0.60" //-40% Banner charge from hits: tf2x10/banner.sp
 	}
 	"228" //Black Box
 	{
@@ -805,10 +804,10 @@
 	}
 	"307" //Ullapool Caber
 	{
-		"damage bonus" "5" // 'last resort'
-		"fire rate penalty" "3" // -200% Slower Swing Speed
-		"deploy time increased" "6"
-		"dmg taken from self reduced" "4" // ensures that demoman dies when 'last resort'
+		"damage bonus" "5" //+400% Damage
+		"deploy time increased" "6" //500% Longer Deploy Time
+		"fire rate penalty" "3" //200% Slower Firing Speed
+		"blast dmg to self increased" "4" //+300% Damage to yourself from its blast
 		"Blast radius increased" "5"
 		"SET BONUS: dmg taken from fire reduced set bonus" "0.05" //-100% Fire Vulnerability
 		"cancel falling damage" "1" //Cancel falling damage
@@ -955,6 +954,7 @@
 		"increase buff duration HIDDEN" "1.5" //(previous 3 = 10x) +50%? Banner duration
 		"rage receive scale" "0.60" // -40% rage gain from damage need playtest
 		"health regen" "20"
+		"rage giving scale" "0.60" //-40% Banner charge from hits: tf2x10/banner.sp
 	}
 	"355" //Fan-o-War
 	{
@@ -990,8 +990,8 @@
 	{
 		"explosive sniper shot" "2"
 		"mult sniper charge after headshot" "10"
-		"damage penalty on bodyshot" "2" // +100% bodyshot damage
-        "headshot damage increase" "1.5" // +50% increase headshot damage, playtest
+		"headshot damage increase" "1.5" //+50% Headshot Damage
+		"damage penalty on bodyshot" "2" //+100% Bodyshot Damage
 	}
 	"404" //The Persian Persuader
 	{
@@ -1050,13 +1050,19 @@
 	}
 	"414" //Liberty Launcher, The Nuke
 	{
+		// The Nuke: one slow rocket
 		"fire rate bonus" "0"
 		"rocket jump damage reduction" "0.1" 
-		"clip size penalty" "0.25" //-75% Clip Size, so that only has 1 rocket
+		"clip size penalty" "0.25" //One rocket
 		"mod mini-crit airborne deploy" "99999.0" //minicrit airborne targets
-		"damage bonus" "9" // +800% damage
+		"damage penalty" "1" //Takes off its own -25%
+		"damage bonus" "9" //+800% Damage
 		"auto fires full clip" "1"
-		"faster reload rate" "6" // -500% reload rate
+		"faster reload rate" "6" //500% Slower Reload
+		"Projectile speed increased" "0.1" //-90% Projectile Speed
+		"hidden primary max ammo bonus" "0.1" //-90% Primary Ammo
+		"Blast radius increased" "4" //+300% Explosion Radius
+		"use large smoke explosion" "1" //The big explosion of MvM
 		"dmg from melee increased" "5"
 		"Projectile speed increased" "0.1" // -90% projectile speed
 		"explosion particle" "hightower_explosion"
@@ -1228,15 +1234,15 @@
 	{
 		"sniper full charge damage bonus" "5" // +300% Damage at full charge
 		"SRifle Charge rate decreased" "0.75"
-		"headshot damage increase" "1"
-		"damage penalty on bodyshot" "2" // +100% bodyshot damage
+		"headshot damage increase" "1.5" //+50% Headshot Damage
+		"damage penalty on bodyshot" "2" //+100% Bodyshot Damage
 	}
 	"30665" //Shooting Star
 	{
 		"sniper full charge damage bonus" "5" // +300% Damage at full charge
 		"SRifle Charge rate decreased" "0.75"
-		"headshot damage increase" "1"
-		"damage penalty on bodyshot" "2" // +100% bodyshot damage
+		"headshot damage increase" "1.5" //+50% Headshot Damage
+		"damage penalty on bodyshot" "2" //+100% Bodyshot Damage
 	}
 	"527" //Widowmaker
 	{
@@ -1336,7 +1342,7 @@
 		"apply look velocity on damage" "1"
 		"apply z velocity on damage" "1"
 		"no crit boost" "1"
-		"crit mod disabled" "1"
+		"crit forces victim to laugh" "0" //its own value is 1
 		"crits_become_minicrits" "1"
 		"crit does no damage" "0"
 		"self dmg push force increased" "0.8"
@@ -1382,7 +1388,7 @@
 	}
 	"752" //Hitman's Heatmaker
 	{
-		"faster reload rate" "0.15" // +85% faster reload time
+		"faster reload rate" "0.15" //85% Faster Reload
 		"rage on kill" "70" //+70 rage on kill
 		"rage on assists" "30" //+30 Rage on assist
 		"increase buff duration HIDDEN" "2.5" //5x Buff duration
@@ -1448,6 +1454,13 @@
 		"headshot damage increase" "1.5" // +50% increase headshot damage, playtest
 		"add cond on hit" "114" // To apply highlight effect on hale when hitting, need playtest
 		"add cond on hit duration" "2"
+	}
+	"851" //AWPer Hand
+	{
+		"maxammo primary increased" "10" //+900% Primary Ammo
+		"aiming movespeed increased" "3.50"
+		"damage penalty on bodyshot" "2" //+100% Bodyshot Damage
+		"headshot damage increase" "1.5" //+50% Headshot Damage
 	}
 	"997" //The Rescue Ranger
 	{

@@ -101,7 +101,7 @@ export function PickContractList({
 									</span>
 								</p>
 								{contract.description ? (
-									<p className="line-clamp-2 text-muted-foreground text-xs">
+									<p className="text-muted-foreground text-xs">
 										{contract.description}
 									</p>
 								) : null}

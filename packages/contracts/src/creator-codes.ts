@@ -102,10 +102,10 @@ export const creatorCodeCreateSchema = z.object({
 });
 export type CreatorCodeCreate = z.infer<typeof creatorCodeCreateSchema>;
 
-/** PATCH /api/commerce/admin/creator-codes/:id (root). */
+/** PATCH /api/commerce/admin/creator-codes/:id (root): only what changes. */
 export const creatorCodeEditSchema = staffReasonSchema.extend({
-	monthMaxCents,
-	percent,
+	monthMaxCents: monthMaxCents.optional(),
+	percent: percent.optional(),
 });
 export type CreatorCodeEdit = z.infer<typeof creatorCodeEditSchema>;
 

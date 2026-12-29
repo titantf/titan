@@ -337,7 +337,7 @@ static void Say_StateTag(int client, bool teamOnly, char[] out, int maxlen)
 }
 
 /** " : " between name and message, or the equipped Prefix Divider. */
-static void Say_Divider(int client, char[] out, int maxlen)
+void Say_Divider(int client, char[] out, int maxlen)
 {
 	if (g_Cache[client].divider[0] != '\0')
 	{

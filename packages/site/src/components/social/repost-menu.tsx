@@ -14,7 +14,7 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
-import { withChangedPost } from "./post-edits";
+import { useRefreshPostPage, withChangedPost } from "./post-edits";
 import { answered, pressed, type Shares } from "./repost-shares";
 import type { FeedPage, FeedPost } from "./types";
 
@@ -65,6 +65,7 @@ function useSaveRepost({
 }: Pick<RepostMenuProps, "onShares" | "post" | "shares">) {
 	const queryClient = useQueryClient();
 	const show = useShowShares({ onShares, post });
+	const refreshPage = useRefreshPostPage();
 	return useMutation<RepostResult, Error, boolean, { before: Shares }>({
 		mutationFn: (reposted) =>
 			api.put<RepostResult>(`/api/social/posts/${post.id}/repost`, {
@@ -97,6 +98,7 @@ function useSaveRepost({
 					refetchType: "none",
 				});
 			}
+			refreshPage();
 		},
 	});
 }
@@ -111,6 +113,7 @@ export function RepostMenu({
 	const signedIn = Boolean(useMe().data);
 	const show = useShowShares({ onShares, post });
 	const save = useSaveRepost({ onShares, post, shares });
+	const refreshPage = useRefreshPostPage();
 	const [quoting, setQuoting] = useState<boolean | null>(null);
 	const limited = signedIn && !post.canShare;
 
@@ -158,6 +161,7 @@ export function RepostMenu({
 						// A quote only a guild can read is not counted.
 						if (!written.guild?.only) {
 							show({ ...shares, quoteCount: shares.quoteCount + 1 });
+							refreshPage();
 						}
 					}}
 					open={quoting}

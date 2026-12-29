@@ -66,15 +66,45 @@ export interface SeasonXpResult {
 
 const opts = (session?: ClientSession) => (session ? { session } : {});
 
+/**
+ * The season each open transaction read (#4611). One game report adds XP, stats
+ * and play time to the same season, and its transaction reads the same row
+ * every time, so once is enough.
+ */
+const seasonsRead = new WeakMap<
+	object,
+	{ endsAt: Date; number: number; startsAt: Date }
+>();
+
+/**
+ * The open transaction of a session, null without one. The driver makes a new
+ * object for every try, so a repeated transaction reads its season again.
+ */
+function openTransaction(session?: ClientSession): object | null {
+	if (!(session && "transaction" in session && session.inTransaction())) {
+		return null;
+	}
+	const { transaction } = session;
+	return typeof transaction === "object" ? transaction : null;
+}
+
 /** Season number and end at `now`, opening it when this is its first XP. */
 async function seasonAt(
 	now: Date,
 	session?: ClientSession
 ): Promise<{ endsAt: Date; number: number }> {
+	const transaction = openTransaction(session);
+	const known = transaction ? seasonsRead.get(transaction) : undefined;
+	if (known && now >= known.startsAt && now < known.endsAt) {
+		return { endsAt: known.endsAt, number: known.number };
+	}
 	const latest = await latestSeason(session);
 	if (latest && now < latest.endsAt) {
 		// The hot path: XP of the latest season, read from its own (stored) end.
 		if (now >= latest.startsAt) {
+			if (transaction) {
+				seasonsRead.set(transaction, latest);
+			}
 			return { endsAt: latest.endsAt, number: latest.number };
 		}
 		const earlier = await seasonAtTime(now, session);

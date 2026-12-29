@@ -7,6 +7,7 @@ import type {
 	StaffActivity,
 	StaffActivityMember,
 } from "@hype/contracts/staff-activity";
+import type { StaffProfileView } from "@hype/contracts/staff-profile";
 import type { ServerLogStatus } from "@hype/db";
 
 import {
@@ -15,6 +16,7 @@ import {
 	db,
 	errorCode,
 	inDays,
+	makeUser,
 	setUpCast,
 	type TestUser,
 	tearDown,
@@ -30,15 +32,17 @@ const act = (
 	user: TestUser,
 	source: AdminXpSource,
 	daysAgo: number,
-	kind: "grant" | "revoke" = "grant"
+	kind: "grant" | "revoke" = "grant",
+	event?: string
 ) => {
 	seq += 1;
+	const sourceId = event ?? `test-${seq}`;
 	return db.AdminXpEventModel.create({
 		createdAt: inDays(-daysAgo),
-		key: `${source}:test-${seq}:${kind}`,
+		key: `${source}:${sourceId}:${kind}`,
 		kind,
 		source,
-		sourceId: `test-${seq}`,
+		sourceId,
 		userId: user.id,
 		// A repeat on the same player pays nothing and still is an action.
 		xp: kind === "grant" ? 0 : -5,
@@ -176,6 +180,22 @@ describe("the period", () => {
 		const month = await rowOf(cast.mod, "?days=30");
 		expect(month.actions).toMatchObject({ bans: 3, mutes: 2, tickets: 1 });
 		expect(month.total).toBe(6);
+	});
+
+	test("counts a silence once, not as a mute and a gag", async () => {
+		// One `admin.log` event, two rows (services/admin-xp/hooks-comms.ts).
+		const silencer = await makeUser("mod");
+		await act(silencer, "mute", 1, "grant", "silence-1");
+		await act(silencer, "gag", 1, "grant", "silence-1");
+		await act(silencer, "gag", 2);
+		const { actions, total } = await rowOf(silencer);
+		expect({ mutes: actions.mutes, total }).toEqual({ mutes: 2, total: 2 });
+		const res = await call("GET", `/api/admin/staff-profile/${silencer.id}`, {
+			user: cast.root,
+		});
+		expect(res.status).toBe(200);
+		const { counts } = (await res.json()) as StaffProfileView;
+		expect(counts.actions).toEqual({ previous: 0, value: 2 });
 	});
 
 	test("adds up the hours in it, at most 24 a day", async () => {

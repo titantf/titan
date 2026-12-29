@@ -348,7 +348,8 @@ describe("eligibility from real data", () => {
 
 	test("days played counts distinct days, not joins", async () => {
 		const user = await player();
-		const at = Date.now() - 2 * DAY;
+		// Noon UTC: a minute later is still the same day, also in a run at midnight.
+		const at = (Math.floor(Date.now() / DAY) - 2 + 0.5) * DAY;
 		await ServerConnectModel.insertMany([
 			{ createdAt: new Date(at), steamId: user.steamId },
 			{ createdAt: new Date(at + 60_000), steamId: user.steamId },

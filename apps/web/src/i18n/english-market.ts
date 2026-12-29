@@ -26,6 +26,7 @@ export const MARKET_MESSAGES: readonly string[] = [
 	"Add an item, credits or gems to either side first.",
 	"Add their items",
 	"Add your items",
+	"Adding {count} item…",
 	"Adding {count} items…",
 	"Against median",
 	"An offer you send waits here until the other player answers.",

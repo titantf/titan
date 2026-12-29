@@ -218,6 +218,18 @@ export async function catalogBriefs(): Promise<CatalogBrief[]> {
 	return all.map(({ item }) => brief(item));
 }
 
+/** The catalog items among `ids`, the pets too (the wishlist, #4987). */
+export async function catalogItemsOf(
+	ids: ReadonlySet<string>
+): Promise<Map<string, CatalogItem>> {
+	const { all } = await snapshot();
+	return new Map(
+		all.flatMap(({ item }) =>
+			ids.has(item.id) ? [[item.id, item] as const] : []
+		)
+	);
+}
+
 const NO_MARKET = { listed: 0, lowest: null };
 
 /** One page of the catalog with the filters' values and market numbers. */

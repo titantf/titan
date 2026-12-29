@@ -1,13 +1,13 @@
 // XP reaches the site a few seconds after it was earned: the XP of a season's
 // last seconds counts for that season, not for the next one.
-import { describe, expect, test } from "bun:test";
-import { SeasonPlayerModel } from "@hype/db";
+import { describe, expect, spyOn, test } from "bun:test";
+import { mongoose, SeasonModel, SeasonPlayerModel } from "@hype/db";
 
 import { grantSeasonXp } from "../../game/core/xp-settle";
 import { addSeasonPlaytime } from "../../game/economy/progress";
 import { FREEZE_GRACE_MS } from "./freeze";
 import { makePlayer, S1_END, setupSeasonsDatabase } from "./seasons.fixtures";
-import { LATE_XP_MS, seasonXpTime } from "./xp";
+import { addSeasonStats, addSeasonXp, LATE_XP_MS, seasonXpTime } from "./xp";
 
 setupSeasonsDatabase();
 
@@ -77,6 +77,44 @@ describe("stats that arrive after the season ended", () => {
 			[1, 60],
 			[2, 60],
 		]);
+	});
+});
+
+describe("the season in a transaction (#4611)", () => {
+	test("is read once per try, and late XP still finds the season before", async () => {
+		const p = await makePlayer();
+		await grant(p, at(-60_000), at(-55_000));
+		await grant(p, at(1000), at(1000));
+		const session = await mongoose.startSession();
+		const read = spyOn(SeasonModel, "findOne");
+		const add = async (now: Date) => {
+			await addSeasonXp({ ...p, country: null, now, session, xp: 50 });
+			await addSeasonStats({ ...p, inc: { kills: 2 }, now, session });
+		};
+		try {
+			session.startTransaction();
+			await add(at(2000));
+			expect(read).toHaveBeenCalledTimes(1);
+			await session.abortTransaction();
+
+			// A new try keeps nothing of the one before.
+			session.startTransaction();
+			await add(at(2000));
+			expect(read).toHaveBeenCalledTimes(2);
+			await add(at(-5000));
+			await session.commitTransaction();
+		} finally {
+			read.mockRestore();
+			await session.endSession();
+		}
+		expect(await xpBySeason(p)).toEqual([
+			[1, 150],
+			[2, 150],
+		]);
+		const rows = await SeasonPlayerModel.find({ userId: p.userId })
+			.sort({ season: 1 })
+			.lean<{ stats?: { kills?: number } }[]>();
+		expect(rows.map((r) => r.stats?.kills)).toEqual([2, 2]);
 	});
 });
 

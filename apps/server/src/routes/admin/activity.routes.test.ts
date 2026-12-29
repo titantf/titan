@@ -2,7 +2,11 @@
 // Idempotency-Key, a retry is replayed and a second accept is a conflict.
 import { describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import type { ActivityResponse, ServerLogRow } from "@hype/contracts/admin";
+import type {
+	ActivityResponse,
+	AdminOverview,
+	ServerLogRow,
+} from "@hype/contracts/admin";
 import type { StaffProfileView } from "@hype/contracts/staff-profile";
 import { NotificationModel, ServerLogModel } from "@hype/db";
 
@@ -96,6 +100,22 @@ describe("accepting a follow up", () => {
 			state: "reviewed",
 			status: "accepted",
 		});
+	});
+});
+
+describe("the count of follow ups to review", () => {
+	const toReview = async () =>
+		(await getAsRoot<AdminOverview>("/api/admin/overview")).pendingReview;
+
+	test("has the ones the list shows, however old, and no map rating", async () => {
+		const before = await toReview();
+		await submittedLog(new Date(Date.now() - 30 * 86_400_000));
+		await ServerLogModel.create({
+			actorId: staff.mod.id,
+			message: "x<[U:1:1]><> rated map 5",
+			status: "submitted",
+		});
+		expect(await toReview()).toBe(before + 1);
 	});
 });
 

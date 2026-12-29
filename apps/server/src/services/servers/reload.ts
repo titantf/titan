@@ -1,7 +1,9 @@
 // Reload a plugin, the phrases or a config on running game servers from the
 // admin panel (titantf/titan#1076). Each server that is online gets the
 // commands through the RCON queue, which it polls; an offline one gets
-// nothing, or it would run them long after staff asked.
+// nothing, or it would run them long after staff asked. A plugin that restarts
+// ends an MvM run, so a server with one gets nothing either until staff say so
+// (titantf/titan#4749).
 import {
 	type ReloadParts,
 	reloadCommands,
@@ -18,7 +20,11 @@ import { liveHostnames } from "./live-names";
 
 /** Queue a reload on the servers that are online. */
 export async function sendReload(
-	{ serverIds, ...parts }: ReloadParts & { serverIds: readonly string[] },
+	{
+		duringRun = false,
+		serverIds,
+		...parts
+	}: ReloadParts & { duringRun?: boolean; serverIds: readonly string[] },
 	staff: StaffActor
 ): Promise<ServerReloadSent> {
 	const wanted = [...new Set(serverIds)];
@@ -36,11 +42,18 @@ export async function sendReload(
 		),
 	]);
 	const online = new Set(pings.map((ping) => String(ping.serverId)));
+	const held = new Set(
+		duringRun || parts.plugin.trim() === ""
+			? []
+			: pings
+					.filter((ping) => ping.totalWaves > 0 && ping.players > 0)
+					.map((ping) => String(ping.serverId))
+	);
 	const commands = reloadCommands(parts);
 	const createdAt = new Date();
 	// A server takes its commands by date, then id: made here, in order.
 	const docs = rows
-		.filter((row) => online.has(String(row._id)))
+		.filter((row) => online.has(String(row._id)) && !held.has(String(row._id)))
 		.flatMap((row) =>
 			commands.map((command) => ({
 				_id: new mongoose.Types.ObjectId(),
@@ -64,6 +77,7 @@ export async function sendReload(
 					commandIds: docs
 						.filter((doc) => String(doc.serverId) === id)
 						.map((doc) => String(doc._id)),
+					held: held.has(id),
 					id,
 				};
 			})

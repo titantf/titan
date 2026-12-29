@@ -61,6 +61,7 @@ void Calendar_ApplyCvars()
 		potions.SetInt(1, true, true);
 	}
 	ZombieMob_Apply(); // stock skeleton mobs (zombiemob.sp, #102)
+	Halloween_ApplySouls(); // soul packs in MvM (halloween.sp, #4917)
 }
 
 public Action Command_ForceHoliday(int client, int args)

@@ -22,6 +22,7 @@ import {
 import type { BulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
+import { countLabel } from "@/lib/format";
 import { StaffPersonLine } from "./person-chip";
 import { TicketStatusBadge } from "./status-badge";
 
@@ -85,7 +86,9 @@ function SubjectCell({
 			<span className="block truncate text-muted-foreground text-xs">
 				<Highlight text={ticketCategoryLabel(t.category)} words={words} />
 				{source}
-				{t.replyCount > 0 ? ` · ${t.replyCount} replies` : ""}
+				{t.replyCount > 0
+					? ` · ${countLabel(t.replyCount, "reply", "replies")}`
+					: ""}
 				{selection && t.assignee ? (
 					<span className="lg:hidden"> · {t.assignee.name}</span>
 				) : null}

@@ -39,15 +39,24 @@ function StaffRefs({ staff }: { staff: NonNullable<HistoryEvent["staff"]> }) {
 
 function EventRow({
 	event,
+	last,
 	quality,
 }: {
 	event: HistoryEvent;
+	/** Nothing below it: the rail ends at its marker. */
+	last: boolean;
 	quality: string;
 }) {
 	const kind = eventKind(event);
 	const Icon = kind.icon;
 	return (
 		<li className="relative flex gap-3 py-2.5">
+			{last ? null : (
+				<span
+					aria-hidden="true"
+					className="absolute top-6 -bottom-6 left-[19px] w-0.5 bg-tint-strong"
+				/>
+			)}
 			{/* The card colour under the tint keeps the rail from showing through. */}
 			<span className="relative size-10 shrink-0 rounded-full bg-card">
 				<span
@@ -111,13 +120,14 @@ export function HistoryTimeline({
 					{countLabel(total, "event")}, newest first
 				</p>
 			</div>
-			<ol className="relative">
-				<span
-					aria-hidden="true"
-					className="absolute top-6 bottom-6 left-[19px] w-0.5 rounded-full bg-tint-strong"
-				/>
-				{events.map((event) => (
-					<EventRow event={event} key={event.id} quality={quality} />
+			<ol>
+				{events.map((event, index) => (
+					<EventRow
+						event={event}
+						key={event.id}
+						last={index === events.length - 1}
+						quality={quality}
+					/>
 				))}
 			</ol>
 			{more.error && !more.isFetchingNextPage ? (

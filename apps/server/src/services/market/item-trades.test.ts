@@ -326,6 +326,30 @@ describe("trade for it", () => {
 		expect(await copiesOf(buyer, key._id)).toBe(0);
 	});
 
+	test("an old stack does not count as a copy and is not given", async () => {
+		const { buyer, crate, id, key } = await setup();
+		const stack = await giveItem(buyer, key._id, { quantity: 5 });
+		const one = await giveItem(buyer, key._id);
+		const box = await giveItem(buyer, crate._id);
+		const options = await tradeOptions(buyer.userId, id);
+		expect(options.canFulfil).toBe(false);
+		expect(options.wants[0]?.picked).toEqual([String(one._id)]);
+		await expect(tradeForListing(buyer, id)).rejects.toMatchObject({
+			code: "MISSING_ITEMS",
+		});
+		const give = [stack, one, box].map((copy) => String(copy._id));
+		await expect(tradeForListing(buyer, id, give)).rejects.toMatchObject({
+			code: "ITEM_STACK",
+		});
+		expect(await copiesOf(buyer, key._id)).toBe(2);
+		await giveItem(buyer, key._id);
+		await tradeForListing(buyer, id);
+		expect(await InventoryItemModel.findById(stack._id).lean()).toMatchObject({
+			quantity: 5,
+			userId: buyer.userId,
+		});
+	});
+
 	test("a copy on hold is given only when there is no other (#4275)", async () => {
 		const { buyer, crate, hat, id, key } = await setup();
 		const held = await giveItem(buyer, key._id, {
@@ -345,6 +369,41 @@ describe("trade for it", () => {
 			userId: buyer.userId,
 		}).lean();
 		expect(left.map((row) => String(row._id))).toEqual([String(held._id)]);
+	});
+
+	test("chosen copies follow the rules of every other sale (#4914)", async () => {
+		const { buyer, crate, hat, id, key } = await setup();
+		const wrap = { at: new Date(), by: buyer.userId };
+		const plain = await giveItem(buyer, key._id);
+		const box = await giveItem(buyer, crate._id);
+		const wanted = await giveItem(buyer, key._id, { wrap });
+		const other = await giveItem(buyer, hat._id, { wrap });
+		const broken = await giveItem(buyer, key._id);
+		await InventoryItemModel.collection.updateOne(
+			{ _id: broken._id },
+			{ $set: { weapon: { brokenAt: new Date() } } }
+		);
+		const give = (copy: { _id: unknown }) =>
+			tradeForListing(
+				buyer,
+				id,
+				[plain, copy, box].map((c) => String(c._id))
+			);
+		// The same answer for a present that fits and for one that does not.
+		const refused = {
+			code: "ITEM_WRAPPED",
+			message: "A wrapped present cannot be given here. Unwrap it first.",
+		};
+		await expect(give(wanted)).rejects.toMatchObject(refused);
+		await expect(give(other)).rejects.toMatchObject(refused);
+		await expect(give(broken)).rejects.toMatchObject({
+			code: "ITEM_BROKEN",
+			message: "A broken weapon cannot be traded.",
+		});
+		expect(await copiesOf(buyer, key._id)).toBe(3);
+		expect((await MarketListingModel.findById(id).lean())?.status).toBe(
+			"active"
+		);
 	});
 
 	test("each copy to pick from comes with its own details (#1621)", async () => {

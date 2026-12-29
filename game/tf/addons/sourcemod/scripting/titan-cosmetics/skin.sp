@@ -236,7 +236,13 @@ void Skin_Reload(int client)
 {
 	char before[SKIN_VALUE_MAX], after[SKIN_VALUE_MAX];
 	Skin_Current(client, before, sizeof(before));
+	bool first = !g_Cos[client].loaded;
 	Cosmetics_Load(client);
+	if (first)
+	{
+		// The spawn had no colour yet (#4741). Before the skin, as at a spawn; a colour of another plugin stays.
+		Skin_OnDisguise(client, false);
+	}
 	Skin_Current(client, after, sizeof(after));
 	if (!StrEqual(before, after))
 	{

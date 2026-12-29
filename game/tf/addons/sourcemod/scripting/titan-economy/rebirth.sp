@@ -1,8 +1,9 @@
 // !rebirth (#777): what a rebirth resets, what stays and what it gives, then
-// a confirm step that sends `economy.rebirth {from}`, the same as the
-// website's rebirth page. The API checks the level and applies every rebirth
-// the XP since the last one pays for; the `economy.rebirth` notice that comes
-// with the answer does the announcement (LevelUp_OnRebirth).
+// a step that asks how many (#4587), shows what that number does and sends
+// `economy.rebirth {from, count}`, the same as the website's rebirth page. The
+// API checks the number against the XP and never does more; the
+// `economy.rebirth` notice that comes with the answer does the announcement
+// (LevelUp_OnRebirth).
 // The panel also lists the rebirth perks (#756): the credit bonus and chest
 // luck come from the API (`profile.rebirth.creditPct` / `chestLuckPct`), the
 // next milestone from the display mirror below.
@@ -27,6 +28,8 @@ static const char g_sRebirthMilestoneText[7][] =
 };
 
 static bool g_bRebirthPending[MAXPLAYERS + 1];
+static int g_iRebirthPick[MAXPLAYERS + 1]; // how many, in the open panel
+static int g_iRebirthFrom[MAXPLAYERS + 1]; // the rebirths that panel started from
 
 void Rebirth_Init()
 {
@@ -158,6 +161,7 @@ public int Rebirth_InfoHandler(Menu menu, MenuAction action, int client, int ite
 	}
 	if (item == 1)
 	{
+		g_iRebirthPick[client] = 1;
 		Rebirth_ShowConfirm(client);
 	}
 	else if (item == 2)
@@ -169,31 +173,99 @@ public int Rebirth_InfoHandler(Menu menu, MenuAction action, int client, int ite
 	return 0;
 }
 
+/**
+ * How many, and what that number does. "Rebirth" is not the first key: a key
+ * pressed twice on the panel before this one must not confirm.
+ */
 static void Rebirth_ShowConfirm(int client)
 {
-	int next = g_iRebirths[client] + 1;
-	char name[TITAN_REBIRTH_NAME], line[192];
-	TitanLevel_RebirthName(next, name, sizeof(name));
+	int from = g_iRebirths[client];
+	int xp = TitanLevel_ShownXp(g_iScore[client], g_iSpentXp[client]);
+	int left;
+	int most = Rebirth_Plan(from, xp, 0, left);
+	if (most < 1)
+	{
+		Rebirth_ShowInfo(client, 0);
+		return;
+	}
+	int times = g_iRebirthPick[client];
+	times = times < 1 ? 1 : (times > most ? most : times);
+	g_iRebirthPick[client] = times;
+	g_iRebirthFrom[client] = from;
+	Rebirth_Plan(from, xp, times, left);
+
+	char name[TITAN_REBIRTH_NAME], level[16], used[16], multiplier[16], badges[64], line[192];
+	TitanLevel_RebirthName(from + times, name, sizeof(name));
+	Titan_FormatNumber(TitanLevel_FromXp(left), level, sizeof(level));
+	Titan_FormatNumber(xp - left, used, sizeof(used));
+	Boosts_Label(TITAN_REBIRTH_BOOST_PCT[TitanLevel_RuleIndex(from + times)], multiplier, sizeof(multiplier));
+	Rebirth_NewBadges(from, from + times, badges, sizeof(badges));
+
 	Panel panel = new Panel();
-	Titan_PanelTitle(panel, "Confirm rebirth\n \n");
-	Format(line, sizeof(line), "Take %s now?\nYour level starts over at 1.\nThis cannot be undone.\n \n", name);
+	Titan_PanelTitle(panel, "How many rebirths?\n \n");
+	Format(line, sizeof(line), "Rebirths: %d (your XP pays for %d)\n \n", times, most);
 	panel.DrawText(line);
-	panel.DrawItem("Yes, rebirth");
-	panel.DrawItem("No");
-	panel.Send(client, Rebirth_ConfirmHandler, 30);
+	Format(line, sizeof(line), "You become %s at level %s", name, level);
+	panel.DrawText(line);
+	Format(line, sizeof(line), " ⤷ Uses %s XP", used);
+	panel.DrawText(line);
+	Format(line, sizeof(line), " ⤷ Career XP %s for good", multiplier);
+	panel.DrawText(line);
+	Format(line, sizeof(line), " ⤷ %d Legendary chest%s", times, times == 1 ? "" : "s");
+	panel.DrawText(line);
+	if (badges[0] != '\0')
+	{
+		Format(line, sizeof(line), " ⤷ New badges: %s", badges);
+		panel.DrawText(line);
+	}
+	panel.DrawText("This cannot be undone.\n \n");
+	panel.DrawItem("One more", times < most ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	panel.DrawItem("One less", times > 1 ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	Format(line, sizeof(line), "Max (%d)", most);
+	panel.DrawItem(line, times < most ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	Format(line, sizeof(line), times == 1 ? "Rebirth once" : "Rebirth %d times", times);
+	panel.DrawItem(line);
+	panel.DrawItem("Back", ITEMDRAW_CONTROL);
+	panel.Send(client, Rebirth_ConfirmHandler, 60);
 	delete panel;
 }
 
 public int Rebirth_ConfirmHandler(Menu menu, MenuAction action, int client, int item)
 {
-	if (action == MenuAction_Select && item == 1)
+	if (action != MenuAction_Select)
+	{
+		return 0;
+	}
+	if (item == 5)
+	{
+		Rebirth_ShowInfo(client, 0); // "Back": where this step was opened
+		return 0;
+	}
+	if (g_iRebirths[client] != g_iRebirthFrom[client])
+	{
+		// Done on the website while the panel was open: its numbers are old.
+		Titan_PrintToChat(client, "Your rebirths changed in the meantime. Nothing was sent.");
+		Rebirth_ShowInfo(client, 0);
+		return 0;
+	}
+	if (item == 4)
 	{
 		Rebirth_Send(client);
+		return 0;
 	}
-	else if (action == MenuAction_Select && item == 2)
+	if (item == 1)
 	{
-		Rebirth_ShowInfo(client, 0); // "No": back to where the confirm was opened
+		g_iRebirthPick[client]++;
 	}
+	else if (item == 2)
+	{
+		g_iRebirthPick[client]--;
+	}
+	else
+	{
+		g_iRebirthPick[client] = cellmax; // the panel cuts it to what the XP pays for
+	}
+	Rebirth_ShowConfirm(client);
 	return 0;
 }
 
@@ -204,7 +276,8 @@ static void Rebirth_Send(int client)
 		return;
 	}
 	JSONObject payload = new JSONObject();
-	payload.SetInt("from", g_iRebirths[client]);
+	payload.SetInt("from", g_iRebirthFrom[client]);
+	payload.SetInt("count", g_iRebirthPick[client]);
 	g_bRebirthPending[client] = TitanAPI_EmitWithCallback(client, TITAN_EV_ECONOMY_REBIRTH, payload, TITAN_EV_ECONOMY_REBIRTH_FLAGS, Rebirth_OnResult, GetClientUserId(client));
 	delete payload;
 	if (g_bRebirthPending[client])
@@ -238,7 +311,7 @@ public void Rebirth_OnResult(TitanEventStatus status, const char[] eventId, cons
 	}
 	else if (StrEqual(code, "REBIRTH_CHANGED"))
 	{
-		Titan_PrintToChat(client, "Your rebirths changed in the meantime. Type !rebirth to see them again.");
+		Titan_PrintToChat(client, "Your level or rebirths changed in the meantime. Nothing was done. Type !rebirth to look again.");
 		TitanAPI_RefreshPlayer(client, "profile");
 	}
 	else if (status == TitanEvent_Rejected)

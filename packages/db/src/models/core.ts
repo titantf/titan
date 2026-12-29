@@ -294,10 +294,18 @@ const notificationSchema = new Schema(
 	{ collection: "notifications", versionKey: false }
 );
 notificationSchema.plugin(legacyPlugin);
-notificationSchema.index({ recipientId: 1, createdAt: -1 });
-notificationSchema.index({ recipientId: 1, read: 1 });
+// A player's list pages by (createdAt, _id), whole, unread or by category. The
+// category one ends in `read`, so the counts per category read no rows.
+notificationSchema.index({ recipientId: 1, createdAt: -1, _id: -1 });
+notificationSchema.index({ recipientId: 1, read: 1, createdAt: -1, _id: -1 });
 notificationSchema.index({ recipientId: 1, viewed: 1 });
-notificationSchema.index({ recipientId: 1, category: 1, createdAt: -1 });
+notificationSchema.index({
+	recipientId: 1,
+	category: 1,
+	createdAt: -1,
+	_id: -1,
+	read: 1,
+});
 notificationSchema.index({ recipientId: 1, _id: -1 });
 // Retention sweep (apps/server services/retention): oldest first, up to its cutoff.
 notificationSchema.index({ createdAt: 1, _id: 1 });

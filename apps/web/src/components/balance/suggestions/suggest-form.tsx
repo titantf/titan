@@ -38,12 +38,16 @@ import { AttributeChanges } from "@/components/balance/attribute-changes";
 import { BalanceFields } from "@/components/balance/balance-fields";
 import { BalanceListSelect } from "@/components/balance/list-select";
 import { WeaponTile } from "@/components/balance/weapon-tile";
+import { SendError } from "@/components/core/send-error";
 import {
 	useCloseDialog,
 	useDialogGuard,
 } from "@/components/site/route-dialog/context";
+import { useMe } from "@/hooks/use-me";
+import { useKeptDraft } from "@/hooks/use-session-draft";
 import { api, errorMessage } from "@/lib/api-client";
 import { draftPreview, tidyDraft } from "@/lib/balance/draft";
+import { draftKey, draftVersion } from "@/lib/form-draft";
 import { toast } from "@/lib/toast";
 
 import { ChangeLayout } from "./change-layout";
@@ -76,6 +80,9 @@ const rowOf = (list: BalanceListId) => {
 const iconOf = ({ id }: BalanceWeapon) => (
 	<WeaponTile className="size-10" id={id} />
 );
+
+const sendProblem = (error: unknown) =>
+	errorMessage(error, "Could not send the suggestion");
 
 /** What the search for one says, by what the list is. */
 const PICK = {
@@ -195,6 +202,16 @@ function Suggestion({
 	const [reason, setReason] = useState("");
 	const others = useOthers(list, id);
 	const rows = bans ? flipBan(now) : (edited ?? now);
+	const { data: me } = useMe();
+	const [startedFrom] = useState(() => draftVersion(now));
+	const clearDraft = useKeptDraft(
+		draftKey("balance-suggestion", me?.user.id, `${list}:${id}:${startedFrom}`),
+		{ reason, rows },
+		(kept) => {
+			setReason(kept.reason);
+			setEdited(bans || sameAttributes(kept.rows, now) ? null : kept.rows);
+		}
+	);
 	const after = tidyDraft(list, rows);
 	const isChanged = !sameAttributes(now, after);
 	const key = suggestionKey(id, now, after);
@@ -217,12 +234,13 @@ function Suggestion({
 				reason: reason.trim(),
 			}),
 		onError: (error) => {
-			toast.error(errorMessage(error, "Could not send the suggestion"));
+			toast.error(sendProblem(error));
 			// New live values, or the same change by somebody else.
 			router.refresh();
 			others.refetch().catch(() => undefined);
 		},
 		onSuccess: () => {
+			clearDraft();
 			toast.success("Your suggestion is open to votes.");
 			// Back to the list, with the new vote in it.
 			if (closeDialog) {
@@ -269,6 +287,7 @@ function Suggestion({
 						</Link>
 					</p>
 				) : null}
+				<SendError error={suggest.error} say={sendProblem} />
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 					<Button
 						aria-describedby={todo ? "balance-todo" : undefined}

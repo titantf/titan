@@ -58,6 +58,13 @@ const ProfileContracts = dynamic(
 	() => import("./profile-contracts").then((m) => m.ProfileContracts),
 	{ loading: TabLoading }
 );
+const ProfileWishlist = dynamic(
+	() =>
+		import("@/components/wishlist/profile-wishlist").then(
+			(m) => m.ProfileWishlist
+		),
+	{ loading: TabLoading }
+);
 const ProfileAnalysisTab = dynamic(
 	() => import("./profile-analysis").then((m) => m.ProfileAnalysisTab),
 	{ loading: TabLoading }
@@ -100,6 +107,7 @@ const ProfileWall = dynamic(
  */
 export function ProfileTabs({
 	steamId,
+	avatar,
 	name,
 	initialBlocked,
 	achievements,
@@ -109,6 +117,7 @@ export function ProfileTabs({
 	initialFeed,
 }: {
 	steamId: string;
+	avatar: string;
 	name: string;
 	/** The viewer blocked this player: a notice stands in for their posts. */
 	initialBlocked: boolean;
@@ -196,6 +205,11 @@ export function ProfileTabs({
 			<TabsContent value="collection">
 				{tab === "collection" ? (
 					<ProfileCollection first={first?.collection} steamId={steamId} />
+				) : null}
+			</TabsContent>
+			<TabsContent value="wishlist">
+				{tab === "wishlist" ? (
+					<ProfileWishlist avatar={avatar} name={name} steamId={steamId} />
 				) : null}
 			</TabsContent>
 			<TabsContent value="contracts">

@@ -2,6 +2,7 @@
 // that want players, and the one behind an invite link.
 import {
 	type OpenParty,
+	PARTY_ASK_MS,
 	type PartyPreview,
 	readPartyCode,
 } from "@hype/contracts/party";
@@ -108,9 +109,18 @@ export async function partySigns(
 	return [...others, ...mine].flatMap(({ signs }) => signs);
 }
 
-/** Read anew each time: the button answers the press at once. */
-async function askedIds(userId: mongoose.Types.ObjectId): Promise<Set<string>> {
-	const rows = await PartyModel.find({ "requests.userId": userId })
+/**
+ * Read anew each time: the button answers the press at once. A question that
+ * lapsed may still be stored, and the leader does not see it any more.
+ */
+async function askedIds(
+	userId: mongoose.Types.ObjectId,
+	now: Date
+): Promise<Set<string>> {
+	const sentAt = { $gt: new Date(now.getTime() - PARTY_ASK_MS) };
+	const rows = await PartyModel.find({
+		requests: { $elemMatch: { sentAt, userId } },
+	})
 		.select("_id")
 		.limit(LISTED_MAX)
 		.lean();
@@ -129,7 +139,7 @@ export async function openParties(
 			viewer,
 			parties.flatMap((party) => party.members.map((one) => one.userId))
 		),
-		viewer ? askedIds(viewer) : new Set<string>(),
+		viewer ? askedIds(viewer, now) : new Set<string>(),
 	]);
 	const shown = parties
 		.filter(

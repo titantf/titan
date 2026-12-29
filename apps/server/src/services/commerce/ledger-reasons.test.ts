@@ -228,6 +228,28 @@ describe("the reason table", () => {
 		});
 	});
 
+	test("a reward paid on the website reads the same as in game", () => {
+		for (const reason of [
+			"challenges.completed",
+			"challenges.setCompleted",
+			"contracts.abandon",
+			"contracts.turnIn",
+			"quests.completed",
+		]) {
+			expect(ledgerRule(`site:${reason}`), reason).toMatchObject({
+				group: "rewards",
+				known: true,
+				text: ledgerRule(`game:${reason}`).text,
+			});
+		}
+		expect(ledgerSentence("site:contracts.turnIn", 5)).toBe(
+			"Contract turned in"
+		);
+		expect(ledgerSentence("site:tournament.reward", 5)).toBe(
+			"Tournament reward"
+		);
+	});
+
 	test("an unknown reason falls back to a neutral sentence under Other", () => {
 		const rule = ledgerRule("brand.new.reason");
 		expect(rule.known).toBe(false);

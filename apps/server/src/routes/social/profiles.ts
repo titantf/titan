@@ -51,6 +51,7 @@ import {
 	listUserThreads,
 	recentChat,
 } from "../../services/social/profile-extras";
+import { loadProfileOwner } from "../../services/social/profile-owner";
 import { listProfileReplies } from "../../services/social/profile-replies";
 import {
 	canViewTrades,
@@ -59,7 +60,6 @@ import {
 import {
 	canViewProfile,
 	getProfilePage,
-	loadProfileDoc,
 	resolveProfile,
 } from "../../services/social/profiles";
 import {
@@ -137,7 +137,7 @@ async function assertViewable(
 	steamId: string,
 	viewer: ReturnType<typeof viewerOf>
 ) {
-	const profile = await loadProfileDoc(steamId);
+	const profile = await loadProfileOwner(steamId);
 	if (!canViewProfile(profile, viewer)) {
 		throw forbidden("This profile is private.");
 	}

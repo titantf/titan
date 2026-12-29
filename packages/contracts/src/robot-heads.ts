@@ -5,6 +5,7 @@
 // the normal head, larger. The models are BLU, like the robots.
 
 import { BOSS_HEADS } from "./boss-heads";
+import { SLENDER_HEADS } from "./slender-heads";
 
 /** Which robot a head came from. */
 export type RobotHeadKind = "boss" | "buster" | "giant" | "robot";
@@ -21,6 +22,8 @@ export interface RobotHeadLook {
 	 * z, z first). Most models already stand; the Engineer's lies on its back.
 	 */
 	pose?: readonly [number, number, number];
+	/** The colour variant of a model whose variants are no teams; the BLU one if absent. */
+	skin?: number;
 }
 
 /** Where the converted models are served. */
@@ -109,11 +112,29 @@ export const BOSS_HEAD_LOOKS: readonly RobotHeadLook[] = BOSS_HEADS.map(
 	})
 );
 
-const ALL_LOOKS = [...ROBOT_HEAD_LOOKS, ...BOSS_HEAD_LOOKS];
+/** The heads of Slender Fortress bosses (#4593): their models are stored upright. */
+export const SLENDER_HEAD_LOOKS: readonly RobotHeadLook[] = SLENDER_HEADS.map(
+	({ key, skin = 0 }) => ({
+		giant: true,
+		model: `boss-head-sf-${key}.glb`,
+		name: `boss-head-sf-${key}`,
+		skin,
+	})
+);
+
+const ALL_LOOKS = [
+	...ROBOT_HEAD_LOOKS,
+	...BOSS_HEAD_LOOKS,
+	...SLENDER_HEAD_LOOKS,
+];
 
 /** The picture path of a boss's head, as the item stores it. */
 export const bossHeadPicture = (key: string): string =>
 	`${PICTURE_DIR}boss-head-${key}.webp`;
+
+/** The picture path of a Slender Fortress boss's head, as the item stores it. */
+export const slenderHeadPicture = (key: string): string =>
+	`${PICTURE_DIR}boss-head-sf-${key}.webp`;
 
 /** The picture path of a robot's head, as the item stores it. */
 export function robotHeadPicture(

@@ -10,11 +10,17 @@
 //   DISCORD_ACTIVITY    on: count activity. Asks for the GUILD_MESSAGES
 //                       intent, which carries no message text
 //
+// Who joins the server gets their roles within a minute or two, as long as
+// Discord tells the bot about joins (GUILD_MEMBERS, a privileged intent that
+// the member log asks for, guild-features.ts). Without it the API's check
+// every 6 hours finds them.
+//
 // They also need BACKEND_URL and BOT_API_TOKEN_FILE, like the staff answers
 // (dm-relay.ts). A wrong setting turns only these parts off.
 import { type ActivityCounter, createActivityCounter } from "./activity";
 import { backendPost } from "./backend-post";
 import type { RelayConfig } from "./dm-relay";
+import { field, snowflake } from "./dm-reply";
 import { createRoleSync } from "./role-sync";
 
 const SNOWFLAKE = /^\d{15,22}$/;
@@ -57,6 +63,8 @@ export interface Community {
 	drain: () => Promise<void>;
 	/** Gateway events for the activity count, null when that is off. */
 	onEvent: ActivityCounter["onEvent"] | null;
+	/** Gateway events for the roles: someone who joins is looked at soon. */
+	onJoin: (type: string, data: unknown) => void;
 	/** Runs both parts every COMMUNITY_POLL_MS from now on. */
 	start: () => void;
 }
@@ -89,6 +97,24 @@ export function createCommunity(
 		}
 	}
 
+	function onJoin(type: string, data: unknown): void {
+		const user = field(data, "user");
+		const discordId = snowflake(field(user, "id"));
+		if (
+			!(roles && discordId) ||
+			type !== "GUILD_MEMBER_ADD" ||
+			field(data, "guild_id") !== config.guildId ||
+			field(user, "bot") === true
+		) {
+			return;
+		}
+		shared.backend("/roles/joined", { discordId }).catch((error: unknown) => {
+			// The 6-hourly check finds them. Never the id in the log.
+			const why = error instanceof Error ? error.message : "failed";
+			deps.log(`presence: roles: a join was not passed on: ${why}`);
+		});
+	}
+
 	return {
 		async drain() {
 			stopped = true;
@@ -98,6 +124,7 @@ export function createCommunity(
 			await counter?.flush(true);
 		},
 		onEvent: counter?.onEvent ?? null,
+		onJoin,
 		start() {
 			timer = setTimeout(tick, COMMUNITY_POLL_MS);
 		},

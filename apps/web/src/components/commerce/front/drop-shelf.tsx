@@ -112,9 +112,8 @@ function DropTile({
 				<h3
 					className={cn(
 						NAME_WRAP,
-						"line-clamp-2 @md:font-display @md:font-extrabold font-medium @md:text-2xl @md:uppercase @md:leading-none"
+						"@md:font-display @md:font-extrabold font-medium @md:text-2xl @md:uppercase @md:leading-none"
 					)}
-					title={offer.title}
 				>
 					{offer.title}
 				</h3>

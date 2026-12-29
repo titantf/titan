@@ -5,6 +5,9 @@
 // (duration "31.50"). A bot that is stuck for 20 seconds goes back to the place where it last spawned. The game chose
 // that place, so it is free and on the bot's own side, and the bot keeps its health, weapons and charge.
 //
+// From its spawn a bot can walk straight back into the same corner: Medics did, up to 38 times on one map (#4739).
+// Wedged again within two minutes at the place it was freed from, it goes next to a living teammate far from there.
+//
 // Not in MvM (titan-mvm/stuck.sp frees robots there), not on Slender Fortress maps (the spawn is the waiting room of
 // those who are out), and never a neutral legend, a guest robot or the farm target. `titan_bots_unstick 0` turns it off.
 
@@ -15,6 +18,7 @@ bool g_bBotStuckMap;                        // this map is not left alone
 bool g_bBotStuckSpawn[MAXPLAYERS + 1];      // g_BotStuckSpawn is known
 float g_BotStuckSpawn[MAXPLAYERS + 1][3];   // where the bot last spawned
 int g_BotStuckAt[MAXPLAYERS + 1];           // GetTime() of the last move
+float g_BotStuckPlace[MAXPLAYERS + 1][3];   // where it was wedged then
 int g_BotStuckMoved;                        // this map
 
 void BotStuck_Init()
@@ -22,7 +26,7 @@ void BotStuck_Init()
 	g_cvBotStuck = CreateConVar("titan_bots_unstick", "1", "1 = a bot that the game reports stuck for 20 seconds goes back to where it last spawned (#2301). Never in MvM or Slender Fortress.", _, true, 0.0, true, 1.0);
 	HookEvent("player_spawn", BotStuck_OnSpawn);
 	AddGameLogHook(BotStuck_OnGameLog);
-	LogMessage("Stuck bots on: a bot that is wedged for %.0f seconds goes back to its spawn (#2301)", BOTSTUCK_SECONDS);
+	LogMessage("Stuck bots on: a bot that is wedged for %.0f seconds goes back to its spawn (#2301), and next to a teammate when it is wedged there again (#4739)", BOTSTUCK_SECONDS);
 }
 
 void BotStuck_OnMapStart()
@@ -110,16 +114,55 @@ public void BotStuck_Move(DataPack pack)
 	}
 	float pos[3];
 	GetClientAbsOrigin(client, pos);
-	if (!BotStuck_ShouldMove(seconds, GetTime() - g_BotStuckAt[client], GetVectorDistance(pos, g_BotStuckSpawn[client])))
+	int since = GetTime() - g_BotStuckAt[client];
+	if (!BotStuck_ShouldMove(seconds, since, GetVectorDistance(pos, g_BotStuckSpawn[client])))
 	{
 		return;
 	}
+	int mate = BotStuck_IsRepeat(since, GetVectorDistance(pos, g_BotStuckPlace[client])) ? BotStuck_PickTeammate(client, pos) : 0;
+	float place[3];
+	place = g_BotStuckSpawn[client];
+	if (mate != 0)
+	{
+		GetClientAbsOrigin(mate, place);
+	}
 	g_BotStuckAt[client] = GetTime();
+	g_BotStuckPlace[client] = pos;
 	g_BotStuckMoved++;
-	TeleportEntity(client, g_BotStuckSpawn[client], NULL_VECTOR, view_as<float>({ 0.0, 0.0, 0.0 }));
+	TeleportEntity(client, place, NULL_VECTOR, view_as<float>({ 0.0, 0.0, 0.0 }));
 	if (g_BotStuckMoved <= BOTSTUCK_LOG_PER_MAP)
 	{
-		LogMessage("Stuck bots: a %s bot stood wedged at %.0f %.0f %.0f for %.0f s, back to its spawn (#2301)",
-			GetClientTeam(client) == view_as<int>(TFTeam_Red) ? "RED" : "BLU", pos[0], pos[1], pos[2], seconds);
+		LogMessage("Stuck bots: a %s bot stood wedged at %.0f %.0f %.0f for %.0f s, %s",
+			GetClientTeam(client) == view_as<int>(TFTeam_Red) ? "RED" : "BLU", pos[0], pos[1], pos[2], seconds,
+			mate != 0 ? "again, now next to a teammate (#4739)" : "back to its spawn (#2301)");
 	}
+}
+
+/**
+ * A random living teammate far from `pos` whose place has room for the bot: on the ground, not ducking, not
+ * smaller than the bot, and not a bot that was wedged itself a moment ago. 0 = none.
+ */
+static int BotStuck_PickTeammate(int client, const float pos[3])
+{
+	int mates[MAXPLAYERS + 1];
+	int count = 0;
+	float scale = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (i == client || !IsClientInGame(i) || !IsPlayerAlive(i) || GetClientTeam(i) != GetClientTeam(client)
+			|| GetEntityMoveType(i) != MOVETYPE_WALK
+			|| (GetEntityFlags(i) & (FL_ONGROUND | FL_DUCKING)) != FL_ONGROUND
+			|| GetEntPropFloat(i, Prop_Send, "m_flModelScale") < scale - 0.01
+			|| GetTime() - g_BotStuckAt[i] <= BOTSTUCK_REPEAT)
+		{
+			continue;
+		}
+		float origin[3];
+		GetClientAbsOrigin(i, origin);
+		if (GetVectorDistance(origin, pos) >= BOTSTUCK_AWAY)
+		{
+			mates[count++] = i;
+		}
+	}
+	return count > 0 ? mates[GetRandomInt(0, count - 1)] : 0;
 }

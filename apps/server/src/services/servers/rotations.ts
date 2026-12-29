@@ -16,7 +16,7 @@ import {
 	type mongoose,
 } from "@hype/db";
 
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached } from "../stats/cache";
 import { workshopMapName } from "./map-pools/workshop-names";
 import { LISTED_SERVERS } from "./servers-live";
 
@@ -74,6 +74,9 @@ async function readRotations(): Promise<Map<string, ServerRotation>> {
 	return out;
 }
 
-/** Rotation of every listed server that plays a pool, by server id. */
+/**
+ * Rotation of every listed server that plays a pool, by server id. The last
+ * ones are answered while they are read again (#4614).
+ */
 export const loadRotations = (): Promise<Map<string, ServerRotation>> =>
-	cached(ROTATIONS_CACHE, ROTATIONS_TTL_MS, readRotations);
+	cached(ROTATIONS_CACHE, ROTATIONS_TTL_MS, readRotations, BRIEF_STALE_MS);

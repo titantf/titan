@@ -186,11 +186,13 @@ function OwnerControls({
 	onBackdrop: () => void;
 	onHidden: (hidden: boolean) => void;
 }) {
+	const router = useRouter();
 	const hide = useInstantSave<boolean, WornHideResult>({
 		failed: (next) =>
 			next ? "Others can still see the card" : "The card is still hidden",
 		onSaved: (result) => onHidden(result.hidden),
-		refresh: () => undefined,
+		// The server drew the card: Back would bring it as it was before.
+		refresh: () => router.refresh(),
 		save: (next) => api.put<WornHideResult>("/api/worn-look", { hidden: next }),
 		scope: ["worn-look-hidden"],
 		// No query holds it: the card shows the tap itself.

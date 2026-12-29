@@ -33,6 +33,27 @@ void Effects_LoadSettings(int client)
 	g_bThirdPerson[client] = TitanAPI_GetSetting(client, "thirdPerson", value) && value != 0;
 }
 
+/**
+ * The account data came, from the saved copy or live. After the spawn (#4741): what the spawn had no data for goes on now.
+ * Live data after the saved copy brings the settings again, no section update tells of them.
+ */
+void Cosmetics_OnLoaded(int client)
+{
+	bool thirdPerson = g_bThirdPerson[client];
+	Skin_Reload(client);
+	Effects_LoadSettings(client);
+	SkinWeapons_Load(client);
+	ThirdPerson_OnSettings(client, thirdPerson);
+	Pyrovision_Apply(client);
+	Radio_OnSettings(client);
+	Choices_Update(client);
+	Footprints_Update(client);
+	Killstreak_Update(client);
+	Resize_Sync(client, false);
+	Glow_Sync(client, false);
+	Frame_RespawnBack(GetClientUserId(client));
+}
+
 public Action Command_ToggleEffects(int client, int args)
 {
 	if (!Cosmetics_IsHuman(client))

@@ -20,6 +20,7 @@ import { rememberOpened } from "../queue/queue-storage";
 import { useJoinQueue, useLeaveQueue } from "../queue/use-queue";
 import {
 	footLines,
+	mayStop,
 	myselfIn,
 	playLine,
 	readiness,
@@ -55,7 +56,7 @@ function JoinNow({ match }: { match: ServerQueueMatch }) {
 	);
 }
 
-/** The leader stops what they started. */
+/** The leader stops what they started, a member their own wait. */
 function StopButton({ waits }: { waits: Waits }) {
 	const leaveQueue = useLeaveQueue();
 	const leaveChallenge = useLeaveChallenge();
@@ -172,7 +173,7 @@ export function PartyFoot({
 			if (playing.ready && match) {
 				return <JoinNow match={match} />;
 			}
-			return party.leading ? <StopButton waits={waits} /> : null;
+			return mayStop(party, waits) ? <StopButton waits={waits} /> : null;
 		}
 		return party.leading ? (
 			<StartButton onPick={onPick} party={party} />

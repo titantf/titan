@@ -21,6 +21,7 @@ import {
 	breakdownOf,
 	mergeBoards,
 	placeOf,
+	type RankedEntry,
 	rankBoard,
 	serverLabel,
 	type TimelineBucket,
@@ -100,11 +101,15 @@ async function scopeOf(q: LegendPlayerStatsQuery): Promise<{
 	return { bosses: null, season: null, slot: null };
 }
 
-/** Rank among everyone over a season's legends (null without a season). */
-async function seasonRankOf(
-	steamId: string,
-	season: number | null
-): Promise<LegendPlayerStatsBody["season"]> {
+interface SeasonBosses {
+	bosses: StatsBoss[];
+	season: number;
+}
+
+/** A season's legends, the latest hunt's by default (null without a season). */
+async function seasonBossesOf(
+	season: number | undefined
+): Promise<SeasonBosses | null> {
 	const s = season ?? (await latestHunt())?.season ?? null;
 	if (s === null) {
 		return null;
@@ -112,8 +117,46 @@ async function seasonRankOf(
 	const bosses = await LegendBossModel.find({ season: s }, BOSS_FIELDS).lean<
 		StatsBoss[]
 	>();
-	const merged = rankBoard(
-		mergeBoards(await Promise.all(bosses.map((b) => rankedBoardOf(b))))
+	return { bosses, season: s };
+}
+
+type Boards = readonly RankedEntry[][];
+
+/** The last merged board of each season, and the boards it was made from. */
+const seasonBoards = new Map<number, { from: Boards; ranked: RankedEntry[] }>();
+
+/**
+ * A season's board: its legends' boards summed and ranked. It is kept only
+ * while every legend's board is still the same one (the memo of rankedBoardOf),
+ * so it is never older than a new sum of them (#4616).
+ */
+export function seasonBoardOf(season: number, boards: Boards): RankedEntry[] {
+	const last = seasonBoards.get(season);
+	if (
+		last?.from.length === boards.length &&
+		last.from.every((board, i) => board === boards[i])
+	) {
+		return last.ranked;
+	}
+	const ranked = rankBoard(mergeBoards(boards));
+	// Only a season with legends is kept: any number can be asked for.
+	if (boards.length > 0) {
+		seasonBoards.set(season, { from: boards, ranked });
+	}
+	return ranked;
+}
+
+/** Rank among everyone over a season's legends (null without a season). */
+async function seasonRankOf(
+	steamId: string,
+	of: SeasonBosses | null
+): Promise<LegendPlayerStatsBody["season"]> {
+	if (!of) {
+		return null;
+	}
+	const merged = seasonBoardOf(
+		of.season,
+		await Promise.all(of.bosses.map((b) => rankedBoardOf(b)))
 	);
 	const place = placeOf(merged, steamId);
 	const rank = place?.entry.rank ?? null;
@@ -123,7 +166,7 @@ async function seasonRankOf(
 		participants: merged.length,
 		percentile: pct?.percentile ?? null,
 		rank,
-		season: s,
+		season: of.season,
 		topPercent: pct?.topPercent ?? null,
 	};
 }
@@ -284,10 +327,30 @@ function playerTotalsOf(byBoss: readonly BossRow[]) {
 	};
 }
 
+/** The legends with these ids; only the ones `known` misses are read (#4616). */
+async function bossesById(
+	ids: readonly Id[],
+	known: readonly StatsBoss[]
+): Promise<Map<string, StatsBoss>> {
+	const byId = new Map(known.map((b) => [String(b._id), b]));
+	const missing = ids.filter((id) => !byId.has(String(id)));
+	if (missing.length === 0) {
+		return byId;
+	}
+	const rows = await LegendBossModel.find(
+		{ _id: { $in: missing } },
+		BOSS_FIELDS
+	).lean<StatsBoss[]>();
+	for (const boss of rows) {
+		byId.set(String(boss._id), boss);
+	}
+	return byId;
+}
+
 async function loadPlayerBody(
 	steamId: string,
 	bossIds: Id[] | null,
-	scopeSeason: number | null,
+	seasonBosses: SeasonBosses | null,
 	unit: LegendTimelineUnit,
 	showLoot: boolean
 ): Promise<LegendPlayerStatsBody> {
@@ -302,24 +365,19 @@ async function loadPlayerBody(
 		LegendLootModel.aggregate<LootFacet>(
 			pipeline([{ $match: match }, { $facet: LOOT_FACET }])
 		),
-		seasonRankOf(steamId, scopeSeason),
+		seasonRankOf(steamId, seasonBosses),
 		legendBadgesOf(steamId),
 	]);
 	const byBoss = facet?.byBoss ?? [];
 	const minutes = facet?.bestMinutes ?? [];
 	const robot = loot?.best[0];
-	const [bosses, servers] = await Promise.all([
-		LegendBossModel.find(
-			{
-				_id: {
-					$in: [...byBoss.map((b) => b._id), ...(robot ? [robot.bossId] : [])],
-				},
-			},
-			BOSS_FIELDS
-		).lean<StatsBoss[]>(),
+	const [bossById, servers] = await Promise.all([
+		bossesById(
+			[...byBoss.map((b) => b._id), ...(robot ? [robot.bossId] : [])],
+			seasonBosses?.bosses ?? []
+		),
 		serversOf((facet?.servers ?? []).map((g) => g._id)),
 	]);
-	const bossById = new Map(bosses.map((b) => [String(b._id), b]));
 	const bestById = new Map(minutes.map((m) => [String(m._id), m]));
 	const legends = await Promise.all(
 		byBoss.flatMap((row) => {
@@ -373,9 +431,11 @@ export async function legendPlayerStats(
 	q: LegendPlayerStatsQuery,
 	viewer: HistoryViewer | null
 ): Promise<LegendPlayerStats | null> {
-	const [scope, profiles] = await Promise.all([
+	const [scope, profiles, seasonBosses] = await Promise.all([
 		scopeOf(q),
 		profilesOf([steamId]),
+		// The season of the scope: the one asked for, else the latest hunt's.
+		seasonBossesOf(q.season),
 	]);
 	if (!scope) {
 		return null;
@@ -392,7 +452,7 @@ export async function legendPlayerStats(
 	const stats = await loadPlayerBody(
 		steamId,
 		scope.bosses ? scope.bosses.map((b) => b._id) : null,
-		scope.season,
+		seasonBosses,
 		q.unit ?? (scope.slot ? "hour" : "day"),
 		!hidesItems(profile?.settings) || seesHidden(profile, viewer)
 	);

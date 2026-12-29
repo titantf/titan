@@ -6,6 +6,17 @@ void Idle_RunTests()
 	Tests_Run("SpawnProtect_May", Test_SpawnProtectMay);
 	Tests_Run("SpawnProtect_Ends", Test_SpawnProtectEnds);
 	Tests_Run("AFK in spectator (#3174)", Test_SpecAfk);
+	Tests_Run("ArenaAfk_OneLife", Test_ArenaAfkOneLife);
+}
+
+void Test_ArenaAfkOneLife()
+{
+	AssertTrue("Car Fall, Tank War, Nuketown", ArenaAfk_OneLife(true, "Minigames"));
+	AssertTrue("Class Wars", ArenaAfk_OneLife(true, "Class Wars"));
+	AssertTrue("MW2 Highrise", ArenaAfk_OneLife(true, "MW2"));
+	AssertFalse("a minigame where players come back", ArenaAfk_OneLife(false, "Minigames"));
+	AssertFalse("an arena map on an idle server", ArenaAfk_OneLife(true, "Idle"));
+	AssertFalse("no mode", ArenaAfk_OneLife(true, ""));
 }
 
 void Test_SpecAfk()
@@ -26,6 +37,11 @@ void Test_SpecAfk()
 	AssertFalse("not AFK", SpecAfk_Returns(true, false, false));
 	AssertFalse("!afk by hand", SpecAfk_Returns(true, true, true));
 	AssertFalse("still on a team", SpecAfk_Returns(false, true, false));
+	AssertTrue("dead and clicks to the next player", SpecAfk_Holds("spec_next"));
+	AssertTrue("picks in a menu", SpecAfk_Holds("menuselect"));
+	AssertTrue("a voice line", SpecAfk_Holds("voicemenu"));
+	AssertFalse("a plugin may put them on a team", SpecAfk_Holds("jointeam"));
+	AssertFalse("idlesystem hears chat by itself", SpecAfk_Holds("say"));
 }
 
 void Test_SpawnProtectMay()

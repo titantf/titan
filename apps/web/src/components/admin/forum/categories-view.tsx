@@ -24,7 +24,8 @@ import { countLabel } from "@/lib/format";
 import { changeLists, instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
-import { fail, ListError } from "../content/parts";
+import { fail } from "../content/parts";
+import { LoadError } from "../kit/load-error";
 import { EmptyState, Panel } from "../kit/surface";
 import { CategoryDialog } from "./category-dialog";
 import {
@@ -240,7 +241,7 @@ export function CategoriesView({ canManage }: { canManage: boolean }) {
 				) : null}
 			</div>
 			{error && !data ? (
-				<ListError
+				<LoadError
 					error={error}
 					onRetry={() => refetch()}
 					title="Could not load the categories"

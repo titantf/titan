@@ -152,7 +152,7 @@ export function TagsInput({
 		<div className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-transparent bg-input px-1.5 py-1">
 			{value.map((tag) => (
 				<button
-					className="rounded-md bg-secondary px-1.5 py-0.5 text-xs hover:line-through"
+					className="pointer-coarse:min-h-[44px] rounded-md bg-secondary px-1.5 pointer-coarse:px-3 py-0.5 text-xs hover:line-through"
 					key={tag}
 					onClick={() => onChange(value.filter((t) => t !== tag))}
 					type="button"
@@ -162,7 +162,7 @@ export function TagsInput({
 			))}
 			<PlainInput
 				aria-label="Add tag"
-				className="h-6 min-w-24 flex-1 bg-transparent px-1 text-sm outline-none"
+				className="h-6 pointer-coarse:h-[36px] min-w-24 flex-1 bg-transparent px-1 text-sm outline-none"
 				id={id}
 				onBlur={commit}
 				onChange={(e) => setDraft(e.target.value)}

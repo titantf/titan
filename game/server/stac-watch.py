@@ -10,12 +10,13 @@ Only the last one leaves a server without anti-cheat, so this alerts when
   - titan-lock logged "StAC is not running: loading it again" (StAC was off until titan-lock loaded it),
 and once more when StAC is back after an "off" alert. A shutdown or restart of titan-tf2 inside the grace
 time is not an alert. Each alert carries the few log lines before the unload, which name the cause.
-staff-alert.py next to this file sends them, as for tf2-update.sh (titantf/titan#1339). Alerts also go to the
-journal (titan-stac-watch), so they are never lost.
+staff-alert.py next to this file sends them, as for tf2-update.sh (titantf/titan#1339), again every RETRY while
+nobody can be told. Alerts also go to the journal (titan-stac-watch).
 
 StAC writes what it detects to logs/stac/stac_*.log and does nothing else (cfg/stac.cfg). What one player did is
 put together and sent with staff-alert.py too: DELAY after their first detection, then every REPEAT while there
 is more. The API groups it and keeps it for staff. The journal names no player.
+What could not be sent yet when this service stops waits in KEPT for the next start.
 """
 import json, os, re, signal, socket, stat, subprocess, sys, time
 from collections import deque, namedtuple
@@ -29,10 +30,11 @@ RELOADED = "StAC is not running: loading it again"
 STOP = re.compile(r"^(Stopping|Stopped) titan TF2|titan-tf2\.service: (Main process exited|Deactivated|Failed)")
 NOISE = re.compile(r"umc-|DEBUG|^CPU |^map +:|SoundEmitter|breakpad|interfacemap\.cpp|^\s*$")
 
+KEPT = "/var/lib/titan-stac-watch/waiting.json"    # the unit's StateDirectory, for root only: a report names a player
 LOGS = "/srv/tf2/server/tf/addons/sourcemod/logs/stac"
 LOOK = 5.0            # seconds between two looks at StAC's log
 DELAY, REPEAT = 60.0, 1800.0
-RETRY, KEEP, WAITING = 300.0, 86400.0, 200    # a report that could not be sent: again after, dropped after, at most
+RETRY, KEEP, WAITING = 300.0, 86400.0, 200    # what could not be sent: again after, dropped after, at most
 READ_MAX = 1 << 20
 COUNT_MAX = 100000    # the kinds and limits: packages/game-contract server-anticheat-detections.ts
 HEADS = [(re.compile(p), kind) for p, kind in (
@@ -81,8 +83,8 @@ class Watch:
         elif LOAD.search(line):
             self.unload_at = None
             if self.off:
-                self.off = False
-                out += self._send("stacBack", "StAC anti-cheat is loaded again.", [], now)
+                self.off = False         # one "back" for each "off" alert, so QUIET holds for both
+                out.append(Alert("stacBack", f"{self.host}: StAC anti-cheat is loaded again.", []))
         elif STOP.search(line):
             self.unload_at = None        # shutdown or restart: StAC loads with the next start
         elif RELOADED in line:
@@ -97,9 +99,11 @@ class Watch:
     def tick(self, now):
         if self.unload_at is None or now - self.unload_at < GRACE:
             return []
-        self.unload_at, self.off = None, True
-        return self._send("stacOff", f"StAC anti-cheat UNLOADED and not back after {int(GRACE)} s. The server is "
-                          "running WITHOUT anti-cheat. Load it: sm plugins load stac", self.unload_ctx, now)
+        out = self._send("stacOff", f"StAC anti-cheat UNLOADED and not back after {int(GRACE)} s. The server is "
+                         "running WITHOUT anti-cheat. Load it: sm plugins load stac", self.unload_ctx, now)
+        if out or self.off:    # else the alert waits for the end of QUIET
+            self.unload_at, self.off = None, True
+        return out
 
 
 def steam64(text):
@@ -246,13 +250,20 @@ class Detections:
 
 
 class Outbox:
-    """Reports in order. send() returns True (sent), False (never will be) or None (try again later)."""
+    """Reports or alerts in order. send() returns True (sent), False (never will be) or None (try again later)."""
 
     def __init__(self, send):
         self.send, self.waiting, self.next = send, deque(maxlen=WAITING), 0.0
 
     def add(self, report, now):
         self.waiting.append((now, report))
+
+    def dump(self, now):
+        """What still waits, with its age: the clock can start again before load()."""
+        return [[now - since, report] for since, report in self.waiting]
+
+    def load(self, kept, now):
+        self.waiting.extend([(now - age, report) for age, report in kept])
 
     def run(self, now):
         while self.waiting and now >= self.next:
@@ -276,12 +287,36 @@ def send_report(report):
     return {0: True, 2: False}.get(code)
 
 
-def alert(a):
-    print("ALERT: " + " | ".join([a.text, *a.log]), flush=True)
+def send_alert(a):
+    kind, text, log = a    # an Alert, or the list that JSON makes of it
     try:
-        subprocess.run([sys.executable, "-I", SENDER, a.kind, a.text], input="\n".join(a.log), text=True, timeout=60)
-    except (OSError, subprocess.SubprocessError) as e:    # the journal line above keeps the alert
+        code = subprocess.run([sys.executable, "-I", SENDER, kind, text], input="\n".join(log), text=True,
+                              timeout=60).returncode
+    except (OSError, subprocess.SubprocessError) as e:
         print(f"staff alert failed: {type(e).__name__}", flush=True)
+        return None
+    return None if code else True
+
+
+def save_waiting(path, alerts, reports, now):
+    try:
+        with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+            json.dump({"alerts": alerts.dump(now), "reports": reports.dump(now)}, f)
+    except OSError as e:
+        print(f"what waits is not kept: {type(e).__name__}", flush=True)
+
+
+def load_waiting(path, alerts, reports, now):
+    try:
+        with open(path) as f:
+            kept = json.load(f)
+        os.unlink(path)    # so it is not sent again after a later start
+        alerts.load(kept["alerts"], now)
+        reports.load(kept["reports"], now)
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"what waited is not read: {type(e).__name__}", flush=True)
 
 
 def stop(*_):
@@ -291,6 +326,8 @@ def stop(*_):
 def main():
     import selectors
     w, logs, found, outbox = Watch(socket.gethostname()), StacLogs(LOGS), Detections(), Outbox(send_report)
+    alerts = Outbox(send_alert)
+    load_waiting(KEPT, alerts, outbox, time.monotonic())
     signal.signal(signal.SIGTERM, stop)
     p = subprocess.Popen(["journalctl", "-u", "titan-tf2", "-f", "-n", "0", "-o", "cat"], stdout=subprocess.PIPE)
     sel = selectors.DefaultSelector()
@@ -303,6 +340,11 @@ def main():
         for report in found.due(now):
             outbox.add(report, now)
 
+    def alert(a, now):
+        print("ALERT: " + " | ".join([a.text, *a.log]), flush=True)
+        alerts.add(a, now)
+        alerts.run(now)
+
     try:
         while True:
             for _ in sel.select(timeout=1.0):
@@ -313,23 +355,25 @@ def main():
                 rest = rest[-65536:]
                 for line in lines:
                     for t in w.feed(line.decode("utf-8", "replace"), time.monotonic()):
-                        alert(t)
+                        alert(t, time.monotonic())
             now = time.monotonic()
             for t in w.tick(now):
-                alert(t)
+                alert(t, now)
             if now >= look:
                 look = now + LOOK
+                alerts.run(now)
                 reports(now)
                 outbox.run(now)
     finally:
-        # The service stops (a setup run): what is not sent yet goes now.
+        # The service stops (a setup run): what is not sent yet goes now, or waits in KEPT for the next start.
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         p.terminate()
-        for d in logs.read():
+        for d in logs.read() + logs.read():    # the second look ends a detection that waits for its connection line
             found.add(d, 0.0, time.time())
         for report in found.due(float("inf")):
             outbox.add(report, time.monotonic())
         outbox.run(time.monotonic())
+        save_waiting(KEPT, alerts, outbox, time.monotonic())
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 // Work package: tradebot. Expire bot orders nobody paid in time and surface
 // what needs staff: accepted orders that are stuck (bot down, fulfil rejected,
-// escrow), withdrawals the bot could not finish, and a line of withdrawals that
-// waits for Steam or stands still.
+// escrow), withdrawals the bot could not finish or whose trade never ends, and a
+// line of withdrawals that waits for Steam or stands still.
 
 import { ENV } from "../env.server";
 import { setGauge } from "../lib/metrics";
@@ -10,11 +10,15 @@ import {
 	countStuckOrders,
 	expireStaleOrders,
 } from "../services/tradebot/orders";
-import { alertPayouts } from "../services/tradebot/payout-alert";
+import {
+	alertPayoutOnce,
+	alertPayouts,
+} from "../services/tradebot/payout-alert";
 import {
 	countPayoutsForStaff,
 	countPayoutsWaitingForSteam,
 	payoutLineStuckSince,
+	payoutsWithoutEnd,
 } from "../services/tradebot/payouts-admin";
 import { defineJob, type Job } from "./types";
 
@@ -43,6 +47,11 @@ export const expireKeyOrders = defineJob({
 		if (payouts > 0) {
 			await alertPayouts(ctx.name, "payouts-review");
 		}
+		const noEnd = await payoutsWithoutEnd();
+		for (const orderId of noEnd) {
+			// biome-ignore lint/performance/noAwaitInLoops: posts go out one after the other
+			await alertPayoutOnce("payout-no-end", orderId);
+		}
 		const config = tradebotConfigFromEnv(ENV);
 		const waiting = await countPayoutsWaitingForSteam(config);
 		setGauge("hype_tradebot_payouts_steam_wait", waiting);
@@ -54,7 +63,14 @@ export const expireKeyOrders = defineJob({
 		if (since) {
 			await alertPayouts(ctx.name, "payouts-line-stuck");
 		}
-		return { expired, payouts, since, stuck, waiting };
+		return {
+			expired,
+			noEnd: noEnd.length,
+			payouts,
+			since,
+			stuck,
+			waiting,
+		};
 	},
 	schedule: "*/15 * * * *",
 });

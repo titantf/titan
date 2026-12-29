@@ -210,6 +210,12 @@ async function sinceSnapshot(takenAt: Date): Promise<Map<string, Amounts>> {
 	return out;
 }
 
+/** `sinceSnapshot`, read at most once a minute; a new snapshot starts anew. */
+const sinceSnapshotKept = (takenAt: Date): Promise<Map<string, Amounts>> =>
+	cached(`economy:since:${new Date(takenAt).getTime()}`, FLOWS_CACHE_MS, () =>
+		sinceSnapshot(takenAt)
+	);
+
 /* -------------------------------- overview -------------------------------- */
 
 export function rangeStart(range: EconomyRange, now: Date): Date | null {
@@ -348,7 +354,7 @@ export async function economyOverview(
 ): Promise<EconomyOverview> {
 	const snapshot = await economySnapshot();
 	const [live, flows] = await Promise.all([
-		sinceSnapshot(snapshot.takenAt),
+		sinceSnapshotKept(snapshot.takenAt),
 		rangeFlows(query.range, query.currency, now),
 	]);
 	const place = query.country

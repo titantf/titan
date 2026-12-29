@@ -139,16 +139,6 @@ export const unlockPrice = (set: HubSet): number | null =>
 		? set.gemPrice
 		: null;
 
-/** What the player has to do to open it; "" when it is open, or has a date or a price. */
-export function waitWords(set: HubSet): string {
-	if (waitsForEvent(set)) {
-		return "Join the event server to unlock";
-	}
-	return set.lockedBy.length > 0
-		? `Opens when you finish ${set.lockedBy.join(" and ")}`
-		: "";
-}
-
 /** No step of an ended campaign is counting now, whatever its progress. */
 const stateIn = (set: HubSet, state: StepState): StepState =>
 	set.expired && state === "current" ? "next" : state;
@@ -195,6 +185,10 @@ export function campaignOf(
 		steps,
 	};
 }
+
+/** "8 steps", for a campaign that has none to count yet. */
+export const stepsWords = (total: number): string =>
+	total === 1 ? "1 step" : `${total} steps`;
 
 /** The campaign has a bonus row: set rewards or Titan Plus months. */
 export const hasBonus = (c: Campaign): boolean =>

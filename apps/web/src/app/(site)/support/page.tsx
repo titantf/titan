@@ -4,7 +4,6 @@ import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Card,
 	CardAction,
-	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
@@ -17,11 +16,11 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { HelpSearch } from "@/components/support/help-search";
-import { HELP_TOPICS } from "@/components/support/help-topics";
 import { requestPath } from "@/components/support/request-path";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { TicketTable } from "@/components/support/ticket-table";
+import { TopicCards } from "@/components/support/topic-cards";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -154,33 +153,7 @@ export default async function SupportPage() {
 				>
 					Topics
 				</h2>
-				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-					{HELP_TOPICS.map((topic) => (
-						<Card key={topic.href} size="sm">
-							<CardHeader>
-								<CardTitle>
-									<Link className="hover:underline" href={topic.href as Route}>
-										{topic.title}
-									</Link>
-								</CardTitle>
-							</CardHeader>
-							<CardContent>
-								<ul className="space-y-1.5 text-sm">
-									{topic.questions.map((question) => (
-										<li key={question.number}>
-											<Link
-												className="text-muted-foreground hover:text-foreground"
-												href={question.href as Route}
-											>
-												{question.question}
-											</Link>
-										</li>
-									))}
-								</ul>
-							</CardContent>
-						</Card>
-					))}
-				</div>
+				<TopicCards />
 				<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4">
 					<p className="text-sm">Can't find what you're looking for?</p>
 					<Link

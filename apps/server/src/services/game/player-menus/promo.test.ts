@@ -138,7 +138,7 @@ describe("the pages", () => {
 			expect(screen).toMatchObject({
 				rows: [],
 				site: "/promotions",
-				title: "Promo codes",
+				title: "Promotions",
 			});
 			expect(partsOf(screen)[0]).toBe(
 				"Type /promo and your code in chat, for example: /promo CODE"
@@ -153,7 +153,7 @@ describe("the pages", () => {
 		expect(screen).toMatchObject({
 			page: "find:WELCOME",
 			site: "/promotions",
-			title: "Promo codes -> Your code",
+			title: "Promotions -> Your code",
 		});
 		expect(partsOf(screen)).toEqual([
 			"Code: WELCOME",

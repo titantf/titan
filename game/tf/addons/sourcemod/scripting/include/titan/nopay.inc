@@ -2,7 +2,8 @@
 // there gives XP, credits, drops, or contract, quest and challenge progress, on players and on bots,
 // AFK or not. This is the one rule for every plugin: ask TitanNoPay_Is, never read `sm_servertype`
 // for it yourself. The API refuses the same by the server's tag (services/game/core/idle-server.ts).
-// Still paid there: time played, strange weapon levels, `!giveall` and `!giveitems`.
+// Still paid there: time played, strange weapon levels, `!giveall` and `!giveitems`. Bowling pins count for
+// contracts, quests and challenges (#4916), but give no XP.
 #if defined _titan_nopay_included
  #endinput
 #endif
@@ -37,12 +38,14 @@ stock bool TitanNoPay_Is()
 
 /**
  * Pure: the law codes that still count there, for time played, for being there at the
- * New Year show (#1684), for what a player hands in and for opening the inventory (#2089).
+ * New Year show (#1684), for what a player hands in, for opening the inventory (#2089)
+ * and for a bowling pin (#4916): the alley is on the idle servers, and a pin only falls
+ * in a match, with one ball for each turn.
  * The same list as IDLE_LAW_CODES of the API.
  */
 stock bool TitanNoPay_CodeCounts(const char[] code)
 {
 	return StrEqual(code, "play_time") || StrEqual(code, "play_active") || StrEqual(code, "take_job") || strncmp(code, "finish_job", 10) == 0
 		|| StrEqual(code, "complete_quest") || StrEqual(code, "place_bounty")
-		|| StrEqual(code, "newyear_show") || StrEqual(code, "open_inventory");
+		|| StrEqual(code, "newyear_show") || StrEqual(code, "open_inventory") || StrEqual(code, "bowl_pin");
 }

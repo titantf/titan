@@ -72,7 +72,7 @@ export function Figure({
 			<dd
 				className={cn(
 					"ln-figure truncate font-display font-extrabold text-[1.6rem] leading-none",
-					strong && "text-brand"
+					strong && "text-brand-text"
 				)}
 			>
 				{value}

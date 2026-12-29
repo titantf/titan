@@ -22,15 +22,30 @@ export interface GroupedEntry {
 const SHOP_ORIGINS = ["shop", "refund"];
 const REWARD_ORIGINS = ["drop", "chest", "craft", "reward", "event"];
 const KNOWN_ORIGINS = [...SHOP_ORIGINS, "gift", "staff", ...REWARD_ORIGINS];
-/** A game, giveaway, mystery box or Secret Santa parcel holding or paying out a copy. */
+/** A game, giveaway, mystery box or gift parcel holding or paying out a copy. */
 const HOLD_EVENTS = ["won", "locked", "unlocked"];
 const MARKET_EVENTS = ["listed", "unlisted", "sold"];
 const GONE_EVENTS = ["used", "destroyed"];
 const SHOP_GONE_VIAS = ["shop-sell", "refund"];
 const PLAYER_GONE_VIAS = [...SHOP_GONE_VIAS, "collection"];
-/** A giveaway, a title the site hands on (#843), a released pet (#3610). */
-const REWARD_HOLD_VIAS = ["giveaway", TITLE_MOVE_VIA, "straypet"];
-const HOLD_VIAS = ["auction", "mysterybox", "secretsanta", ...REWARD_HOLD_VIAS];
+/**
+ * A giveaway, a title the site hands on (#843), a released pet (#3610), the
+ * prizes of an event campaign or a Workshop contract (#4851).
+ */
+const REWARD_HOLD_VIAS = [
+	"giveaway",
+	TITLE_MOVE_VIA,
+	"straypet",
+	"challenge",
+	"challengeset",
+	"playercontract",
+];
+/**
+ * A gift one player sent another (#4851). Not `trade-gift`: that one was a
+ * trade offer, and its row links to the trade.
+ */
+const GIFT_VIAS = ["birthdaygift", "giftwrap", "secretsanta"];
+const HOLD_VIAS = ["auction", "mysterybox", ...GIFT_VIAS, ...REWARD_HOLD_VIAS];
 /**
  * Into a collection book and out of it (#1821), and a pet on an expedition
  * (#3612) or in a stadium (#3613); the old bank used them too.
@@ -65,7 +80,7 @@ function holdGroup(via: string | null | undefined): ItemLedgerGroup {
 	if (REWARD_HOLD_VIAS.includes(via ?? "")) {
 		return "rewards";
 	}
-	return via === "secretsanta" ? "gifts" : "casino";
+	return GIFT_VIAS.includes(via ?? "") ? "gifts" : "casino";
 }
 
 function goneGroup(entry: GroupedEntry): ItemLedgerGroup {
@@ -87,7 +102,7 @@ export function itemLedgerGroup(entry: GroupedEntry): ItemLedgerGroup {
 		return "market";
 	}
 	if (event === "traded") {
-		if (via === "secretsanta") {
+		if (GIFT_VIAS.includes(via ?? "")) {
 			return "gifts";
 		}
 		// A title the site handed to its next holder (#843) is no trade.
@@ -120,8 +135,8 @@ const FILTERS: Record<ItemLedgerGroup, Record<string, unknown>> = {
 	gifts: {
 		$or: [
 			created("gift"),
-			{ event: "traded", via: "secretsanta" },
-			held("secretsanta"),
+			{ event: "traded", via: { $in: GIFT_VIAS } },
+			held({ $in: GIFT_VIAS }),
 		],
 	},
 	market: {
@@ -156,7 +171,7 @@ const FILTERS: Record<ItemLedgerGroup, Record<string, unknown>> = {
 	},
 	trades: {
 		event: "traded",
-		via: { $nin: ["secretsanta", "listing", TITLE_MOVE_VIA] },
+		via: { $nin: [...GIFT_VIAS, "listing", TITLE_MOVE_VIA] },
 	},
 };
 

@@ -10,6 +10,7 @@ import {
 	BattlepassProgressModel,
 	BattlepassRewardModel,
 	CampaignModel,
+	ItemHistoryModel,
 	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
@@ -155,6 +156,50 @@ export interface BattlepassGrantResult {
 	xp: number;
 }
 
+interface LevelReward {
+	itemId: ObjectId;
+	level: number;
+	returned?: boolean;
+}
+
+/**
+ * `rewards` without the ones that came back to the pass and that this player
+ * got from it before (#5054). The item history says so for good, also when
+ * the copy was sold or used. Entries from before it kept what an item was
+ * earned with (#1963) count when a game event gave the item as a reward.
+ */
+async function notGivenYet(
+	ctx: EventCtx,
+	campaign: ActiveCampaign,
+	userId: ObjectId,
+	rewards: LevelReward[]
+): Promise<LevelReward[]> {
+	const returned = rewards.filter((r) => r.returned).map((r) => r.itemId);
+	if (returned.length === 0) {
+		return rewards;
+	}
+	const given = await ItemHistoryModel.find(
+		{
+			$or: [
+				{ "earned.id": campaign.slug, "earned.kind": "battlepass" },
+				{
+					earned: { $exists: false },
+					origin: "reward",
+					refType: "GameEvent",
+				},
+			],
+			at: { $gte: campaign.startsAt },
+			event: "created",
+			itemId: { $in: returned },
+			userIds: userId,
+		},
+		{ itemId: 1 },
+		{ session: ctx.session }
+	).lean<{ itemId: ObjectId }[]>();
+	const had = new Set(given.map((entry) => String(entry.itemId)));
+	return rewards.filter((r) => !(r.returned && had.has(String(r.itemId))));
+}
+
 /**
  * Reward kernel `battlepassXp` handler: adds XP to the active campaign and
  * runs the level-up loop (legacy `BattlePass_LevelUp`), granting each new
@@ -214,13 +259,14 @@ export const grantBattlepassXp: RewardHandler = async (
 		);
 	}
 	if (level > from) {
-		const rewards = await BattlepassRewardModel.find(
+		const reached = await BattlepassRewardModel.find(
 			{ campaignId: campaign._id, level: { $gt: from, $lte: level } },
-			{ itemId: 1, level: 1 },
+			{ itemId: 1, level: 1, returned: 1 },
 			{ session: ctx.session }
 		)
 			.sort({ level: 1, _id: 1 })
-			.lean<{ itemId: ObjectId; level: number }[]>();
+			.lean<LevelReward[]>();
+		const rewards = await notGivenYet(ctx, campaign, userId, reached);
 		if (rewards.length > 0) {
 			const summary = await ctx.rewards.grant(
 				userId,

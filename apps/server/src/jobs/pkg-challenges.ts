@@ -86,7 +86,10 @@ const communityChallengeComplete = defineJob({
 const communityChallengePayout = defineJob({
 	name: "community-challenge-payout",
 	async run(ctx) {
-		const result = await settleCommunityWeeks({ signal: ctx.signal });
+		const result = await settleCommunityWeeks({
+			signal: ctx.signal,
+			upMs: process.uptime() * 1000,
+		});
 		for (const week of result) {
 			ctx.log("payout", { ...week });
 		}

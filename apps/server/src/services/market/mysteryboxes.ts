@@ -39,6 +39,7 @@ import {
 	dollars,
 	type Id,
 	isInsufficientFunds,
+	isMarketError,
 	loadItemViewsEffect,
 	MarketError,
 	marketFail,
@@ -50,6 +51,7 @@ import {
 } from "./common";
 import { boxContents } from "./mysterybox-contents";
 import type { BoxLean } from "./mysterybox-list";
+import { assertMayLeave } from "./tradable";
 import { transferAllowedEffect } from "./transfer-guard";
 
 export const boxRef = (boxId: ObjectId) => ({
@@ -280,6 +282,25 @@ const releaseBoxItems = Effect.fnUntraced(function* (
 	}));
 });
 
+/**
+ * The items' own switches, asked again at the sale: staff can stop an item
+ * while it is in an open bundle, as in an open listing (#4814). Taking the
+ * bundle back never asks, so the seller always gets the items back.
+ */
+const assertBoxSellable = Effect.fnUntraced(function* (
+	boxId: ObjectId,
+	session: Session
+) {
+	const rows = yield* fromPromise(() =>
+		MysteryboxItemModel.find({ boxId }, { itemId: 1 }, { session }).lean()
+	);
+	const itemIds = rows.flatMap((row) => (row.itemId ? [row.itemId] : []));
+	yield* tryFromPromise(
+		() => assertMayLeave(itemIds, "market", session),
+		isMarketError
+	);
+});
+
 /** buy_mysterybox.php: pay the creator, move the box's items to the buyer's inventory. */
 export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 	actor: Actor,
@@ -322,6 +343,7 @@ export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 					"You cannot buy your own bundle."
 				);
 			}
+			yield* assertBoxSellable(box._id, session);
 			yield* transferAllowedEffect({
 				actor,
 				creditsFrom: [actor],

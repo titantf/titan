@@ -3,10 +3,11 @@
 // the owner's "who can see my friends" choice (`canViewFriends`). Each row says whether that player
 // follows the viewer ("Follows you") and whether the viewer follows them.
 
-import type {
-	FollowCounts,
-	FollowListKind,
-	FollowListPage,
+import {
+	FOLLOW_MAX,
+	type FollowCounts,
+	type FollowListKind,
+	type FollowListPage,
 } from "@hype/contracts/follows";
 import { FollowModel, mongoose, ProfileModel } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
@@ -15,7 +16,7 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { type AuthorSummary, loadAuthors } from "./authors";
 import { SocialError, socialForbidden } from "./errors";
 import { followeeIds } from "./follows";
-import { canViewFriends, friendCount } from "./friends";
+import { canViewFriends, friendsAmong } from "./friends";
 import { rememberLarge } from "./large-counts";
 import { canViewProfile, loadProfileDoc } from "./profiles";
 import type { Viewer } from "./viewer";
@@ -34,6 +35,26 @@ const followerCount = rememberLarge((userId) =>
 		followeeId: new mongoose.Types.ObjectId(userId),
 	})
 );
+
+/** How many players they follow, and how many of those follow them back. */
+async function followingOf(
+	profile: Parameters<typeof canViewFriends>[0],
+	viewer: Viewer | null
+): Promise<{ following: number; friends: number | null }> {
+	const { userId } = profile;
+	const count = () => FollowModel.countDocuments({ followerId: userId });
+	if (!(await canViewFriends(profile, viewer))) {
+		return { following: await count(), friends: null };
+	}
+	// Friends are looked up among the players they follow, so that one list
+	// answers both, unless it is as long as it can be.
+	const ids = await followeeIds(userId);
+	const [following, friends] = await Promise.all([
+		ids.length < FOLLOW_MAX ? ids.length : count(),
+		friendsAmong(userId, ids),
+	]);
+	return { following, friends };
+}
 
 /** The two counts are public; `friends` is null when the viewer may not see it. */
 export async function followCounts(
@@ -57,12 +78,9 @@ export async function followCounts(
 		);
 	}
 	const { userId } = profile;
-	const [followers, following, friends] = await Promise.all([
+	const [followers, { following, friends }] = await Promise.all([
 		followerCount(String(userId)),
-		FollowModel.countDocuments({ followerId: userId }),
-		canViewFriends(profile, viewer).then((shown) =>
-			shown ? friendCount(userId) : null
-		),
+		followingOf(profile, viewer),
 	]);
 	return { followers, following, friends, steamId: profile.steamId };
 }

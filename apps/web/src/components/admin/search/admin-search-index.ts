@@ -308,15 +308,6 @@ const FORM_SETTINGS: AdminSetting[] = [
 		title: "Force update",
 	},
 	{
-		anchor: "v-announce",
-		icon: TagIcon,
-		keywords: "new patch discord post build",
-		minRole: "root",
-		page: "/admin/servers/version",
-		sub: "Required version · post each new patch on Discord",
-		title: "Announce new patches",
-	},
-	{
 		anchor: "rotation-enabled",
 		icon: TruckIcon,
 		keywords: "daily drop rotation on off switch",

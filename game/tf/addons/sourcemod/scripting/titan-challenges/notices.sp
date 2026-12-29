@@ -57,6 +57,7 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	if (pos != -1)
 	{
 		g_hSlots[client].Erase(pos);
+		Codes_Erase(g_hCodes[client], pos);
 	}
 	TitanAPI_RefreshPlayer(client, "challenges");
 }

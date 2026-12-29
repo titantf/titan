@@ -2,8 +2,6 @@
 // `challenges` section: the snapshot and the counters of ./challenges.ts both
 // read them here, so a counter's index is the one the server was sent.
 import {
-	ChallengeModel,
-	ChallengeSetModel,
 	GamePlayerRevModel,
 	type mongoose,
 	UserChallengeModel,
@@ -16,14 +14,9 @@ import type {
 	CounterWindow,
 	EventCtx,
 } from "../core/registry";
-import {
-	type ActiveRow,
-	CHALLENGE_FIELDS,
-	ROW_FIELDS,
-	SET_FIELDS,
-} from "./active-row";
-import { isObjectId, moduleCodes } from "./caps";
-import { lawModulesOf } from "./challenge-objectives";
+import { type ActiveRow, ROW_FIELDS } from "./active-row";
+import { isObjectId } from "./caps";
+import { campaignDefinitions } from "./definitions";
 import { type GameServerAt, isStepOnHold, keepForServer } from "./game-fit";
 import { modesOnMap } from "./map-modes";
 import { counterMap } from "./session-map";
@@ -84,24 +77,18 @@ export async function activeRows(
 	if (rows.length === 0) {
 		return { edges: [], listed: 0, modules: new Map(), rows: [] };
 	}
-	const [challenges, sets] = await Promise.all([
-		ChallengeModel.find(
-			{ _id: { $in: rows.map((r) => r.challengeId) } },
-			CHALLENGE_FIELDS,
-			opts
-		).lean(),
-		ChallengeSetModel.find(
-			{ _id: { $in: [...new Set(rows.map((r) => String(r.setId)))] } },
-			SET_FIELDS,
-			opts
-		).lean(),
-	]);
-	const challengeById = new Map(challenges.map((c) => [String(c._id), c]));
-	const setById = new Map(sets.map((s) => [String(s._id), s]));
+	// The same for the list and the counters, and for every player (#4613).
+	const { challenges, modules, places, sets } = await campaignDefinitions();
 	const out: ActiveRow[] = [];
+	const dated = new Set<{ expiresAt?: Date | null; unlockAt?: Date | null }>();
 	for (const row of rows) {
-		const challenge = challengeById.get(String(row.challengeId));
-		const set = setById.get(String(row.setId));
+		const challenge = challenges.get(String(row.challengeId));
+		const set = sets.get(String(row.setId));
+		for (const found of [challenge, set]) {
+			if (found) {
+				dated.add(found);
+			}
+		}
 		if (
 			challenge &&
 			set &&
@@ -112,7 +99,7 @@ export async function activeRows(
 			countsOn(set, server.id)
 		) {
 			out.push({
-				challenge: challenge as ActiveRow["challenge"],
+				challenge,
 				row: {
 					_id: row._id,
 					fixedRewards: row.fixedRewards,
@@ -122,16 +109,13 @@ export async function activeRows(
 					receivedAt: row.receivedAt,
 					setId: row.setId,
 				},
-				set: set as ActiveRow["set"],
+				set,
 			});
 		}
 	}
-	const modules = await moduleCodes(
-		out.flatMap((r) => lawModulesOf(r.challenge)),
-		session
-	);
+	const placeOf = ({ challenge }: ActiveRow) => places.get(challenge) ?? 0;
 	const byName = (a: ActiveRow, b: ActiveRow) =>
-		a.challenge.name.localeCompare(b.challenge.name) ||
+		placeOf(a) - placeOf(b) ||
 		String(a.row._id).localeCompare(String(b.row._id));
 	const live = out.filter((r) => isLive(r.set, now));
 	const kept =
@@ -150,10 +134,9 @@ export async function activeRows(
 			!inList.has(r) &&
 			(!isLive(r.set, now) || also.includes(String(r.row._id)))
 	);
-	const edges = [
-		...sets.flatMap((s) => [s.unlockAt, s.expiresAt]),
-		...challenges.map((c) => c.unlockAt),
-	].flatMap((at) => (at ? [new Date(at).getTime()] : []));
+	const edges = [...dated]
+		.flatMap(({ expiresAt, unlockAt }) => [unlockAt, expiresAt])
+		.flatMap((at) => (at ? [new Date(at).getTime()] : []));
 	return {
 		edges,
 		listed: kept.length,

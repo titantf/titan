@@ -174,6 +174,9 @@ async function ratingPage(
 		.sort({ createdAt: -1, _id: -1 })
 		.limit(PAGE + 1)
 		.lean<RatingRow[]>();
+	if (rows.length === 0) {
+		return { items: [], nextCursor: null };
+	}
 	const page = cursorPage(rows, PAGE, (row) => ({
 		id: row._id,
 		v: row.createdAt,

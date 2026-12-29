@@ -17,6 +17,7 @@ on:
       - game/tf/addons/sourcemod/scripting/titan-seasonal/newyear_pure.sp
       - game/tf/addons/sourcemod/scripting/titan-law/newyear*.sp
       - game/tf/addons/sourcemod/scripting/include/titan/common/campaign.inc
+      - game/tf/addons/sourcemod/scripting/include/titan/common/frame-turns.inc
       - .github/workflows/newyear-show.yml
 
 permissions:

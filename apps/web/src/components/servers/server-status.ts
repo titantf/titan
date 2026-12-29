@@ -85,6 +85,20 @@ export function plusSeats(
 	return free <= (row.server.state?.reserved ?? 0) ? free : 0;
 }
 
+/** "Last 2 for Titan+" when nobody else can take a seat on the server, else null. */
+export function plusNote(server: ServerView): string | null {
+	const { state } = server;
+	const kept = state
+		? plusSeats({
+				connecting: state.connecting,
+				humans: state.players,
+				server,
+				slots: state.slots,
+			})
+		: 0;
+	return kept > 0 ? `Last ${kept} for Titan+` : null;
+}
+
 /** The server answers: it is up, whatever is on it. */
 export const isOnline = (row: Pick<Row, "occupancy">): boolean =>
 	row.occupancy !== "offline";

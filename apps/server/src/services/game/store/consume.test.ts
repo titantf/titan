@@ -19,6 +19,7 @@ import {
 	LoadoutSlotModel,
 	type mongoose,
 	ProfileModel,
+	TradePostModel,
 } from "@hype/db";
 import {
 	STACK_OF_CHESTS_TABLE,
@@ -257,6 +258,41 @@ describe("store.consume", () => {
 				(n) => n.kind === "store.gift" && n.steamId === B
 			)
 		).toHaveLength(2);
+	});
+
+	test("a copy in an open trade is used only when no other plain one is left (#4878)", async () => {
+		const ids = await seedCatalog();
+		const itemId = ids.get(CONSUMABLE);
+		const sim = await createSimServer(app);
+		const userId = await join(sim, A);
+		const [posted, , liked] = await give(A, itemId, 3);
+		await InventoryItemModel.updateOne(
+			{ _id: liked },
+			{ $set: { favourite: true } }
+		);
+		await TradePostModel.create({
+			code: "usedcopy",
+			expiresAt: new Date(Date.now() + DAY_MS),
+			has: [{ inventoryItemId: posted, itemId }],
+			slot: 0,
+			status: "open",
+			steamId: A,
+			userId,
+		});
+		const left = async () => {
+			sim.emit(
+				"store.consume",
+				A,
+				{ itemRef: String(CONSUMABLE), slot: 2 },
+				{ immediate: true }
+			);
+			await sim.flush();
+			const rows = await InventoryItemModel.find({ itemId }).lean();
+			return rows.map(({ _id }) => String(_id)).sort();
+		};
+		expect(await left()).toEqual([posted, liked].map(String).sort());
+		expect(await left()).toEqual([String(liked)]);
+		expect(await left()).toEqual([]);
 	});
 
 	test("not a consumable / unknown item are rejected", async () => {

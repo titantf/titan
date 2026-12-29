@@ -6,7 +6,7 @@
 // A server is an idle one by its tag (`idle`, or `sandbox` as in the plugins).
 // Refused counters are ignored and listed in the event's audit, refused events
 // are `rejected IDLE_SERVER`. Time played, strange weapon levels and what a
-// player does on the website still pay.
+// player does on the website still pay, and bowling pins count (#4916).
 import { PET_TASK_CODES } from "@hype/contracts/pets/tasks";
 
 import type { CounterEntryInput, EventCtx } from "./registry";
@@ -21,7 +21,9 @@ export const playPaysNothing = (server: Pick<GameServerCtx, "tags">): boolean =>
 /**
  * Law modules that still count there: time played, opening the inventory (the
  * First steps of a new player, #2089), being there at the New Year
- * show (#1684) and what a player hands in.
+ * show (#1684), what a player hands in, and a bowling pin (#4916): the alley
+ * is on the idle servers, and a pin only falls in a match, with one ball for
+ * each turn.
  * A trailing `*` is any ending. The same list as TitanNoPay_CodeCounts, with
  * the pet tasks (#2592): time not AFK with a pet, meals and hatches, which the
  * server counts by itself and no plugin sends.
@@ -35,6 +37,7 @@ export const IDLE_LAW_CODES = [
 	"complete_quest",
 	"place_bounty",
 	"newyear_show",
+	"bowl_pin",
 	...PET_TASK_CODES,
 ] as const;
 

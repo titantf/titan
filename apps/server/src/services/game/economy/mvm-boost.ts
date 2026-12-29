@@ -2,8 +2,9 @@
 // defender slot holds a human ("invite your friends"). Additive like the
 // legacy boosts (`boosts.ts`): +100 % on MvM, ramping to +300 % at full.
 //
-// Only real players fill the server: a defender is a SteamID on RED in the
-// live player list (`ServerLive.playerList`, plugin rows) that also has an
+// Only real players fill the server: a defender is a SteamID on the players'
+// side (RED, or BLU on the normal maps of Attack on Teufort) in the live
+// player list (`ServerLive.playerList`, plugin rows) that also has an
 // open game session (`GamePresence`, Steam-authenticated humans). Robots,
 // bots, SourceTV and spectators never count. The slots are the server's
 // visible slots clamped to TF2's MvM limits, so a server reporting 1 or 2
@@ -26,11 +27,11 @@ export const MVM_XP_BOOST = {
 	stepPct: 10,
 } as const;
 
-/** RED, the MvM defenders' team. */
-const DEFENDERS_TEAM = 2;
+const RED = 2;
+const BLU = 3;
 
 export interface MvmFill {
-	/** Humans on RED with an open session. */
+	/** Humans on the players' side with an open session. */
 	defenders: number;
 	/** The server's visible slots (A2S / `sv_visiblemaxplayers`); 0 = unknown. */
 	slots: number;
@@ -75,13 +76,18 @@ interface LiveRow {
 }
 
 /**
- * Humans defending on the server: open sessions that are on RED in the live
- * player list. Without plugin rows (old plugin, list not reported yet) the
- * open sessions alone count.
+ * Humans defending on the server: open sessions that are on the players' side
+ * in the live player list. On an `mvm_` map that is RED. On any other map
+ * (Attack on Teufort) it can be BLU: the side with the most humans. Without
+ * plugin rows (old plugin, list not reported yet) the open sessions alone count.
  */
 export async function loadMvmFill(
 	serverId: ObjectId,
-	live: { playerList?: LiveRow[] | null; slots?: number | null } | null
+	live: {
+		map?: string | null;
+		playerList?: LiveRow[] | null;
+		slots?: number | null;
+	} | null
 ): Promise<MvmFill> {
 	const open = await GamePresenceModel.distinct("steamId", {
 		endedAt: null,
@@ -89,15 +95,15 @@ export async function loadMvmFill(
 	});
 	const present = new Set(open.map(String));
 	const rows = (live?.playerList ?? []).filter((p) => Boolean(p.steamId));
-	const defenders =
-		rows.length === 0
-			? present.size
-			: new Set(
-					rows
-						.filter(
-							(p) => p.team === DEFENDERS_TEAM && present.has(String(p.steamId))
-						)
-						.map((p) => String(p.steamId))
-				).size;
+	const onSide = (team: number) =>
+		new Set(
+			rows
+				.filter((p) => p.team === team && present.has(String(p.steamId)))
+				.map((p) => String(p.steamId))
+		).size;
+	const map = live?.map ?? "";
+	const redOnly = !map || map.toLowerCase().includes("mvm_");
+	const played = redOnly ? onSide(RED) : Math.max(onSide(RED), onSide(BLU));
+	const defenders = rows.length === 0 ? present.size : played;
 	return { defenders, slots: live?.slots ?? 0 };
 }

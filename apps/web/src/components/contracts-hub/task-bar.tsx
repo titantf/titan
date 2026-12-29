@@ -73,23 +73,48 @@ export function Count({
 	);
 }
 
+/** The goal alone, for a contract that cannot count anything yet. */
+export function Target({ max, unit }: { max: number; unit?: string }) {
+	return (
+		<span className="shrink-0 font-semibold text-xs tabular-nums">
+			<span className="sr-only">Goal: </span>
+			<Num value={max} />
+			{unit ? ` ${unit}` : ""}
+		</span>
+	);
+}
+
+/** What stands at the end of a task's line. */
+function TaskCount({ locked, task }: { locked: boolean; task: HubTask }) {
+	return locked ? (
+		<Target max={task.goal} />
+	) : (
+		<Count max={task.goal} value={task.progress} />
+	);
+}
+
 /**
  * One task: its sentence (written from the rule unless staff named it), the
  * count, the bar, and the limits of the rule in one muted line. `bare` hides
  * the sentence where the card's title already is that sentence (quests);
- * `plain` lists the goal without a bar (offers, locked contracts).
+ * `plain` lists the goal without a bar (offers); `locked` says only the goal.
  */
 export function TaskBar({
 	task,
 	bare = false,
+	locked = false,
 	plain = false,
 }: {
 	task: HubTask;
 	bare?: boolean;
+	locked?: boolean;
 	plain?: boolean;
 }) {
 	const words = describeRule(task.rule, task.goal);
 	const sentence = task.label ?? words.sentence;
+	if (bare && locked && words.notes.length === 0) {
+		return null;
+	}
 	return (
 		<li className="space-y-1.5">
 			{bare ? null : (
@@ -114,12 +139,12 @@ export function TaskBar({
 							) : null}
 						</span>
 					</p>
-					{plain && task.goal <= 0 ? null : (
-						<Count max={task.goal} value={task.progress} />
+					{(plain || locked) && task.goal <= 0 ? null : (
+						<TaskCount locked={locked} task={task} />
 					)}
 				</div>
 			)}
-			{bare ? (
+			{bare && !locked ? (
 				<div className="flex items-center gap-3">
 					<FillBar
 						className="flex-1"
@@ -130,7 +155,7 @@ export function TaskBar({
 					<Count max={task.goal} value={task.progress} />
 				</div>
 			) : null}
-			{bare || plain ? null : (
+			{bare || plain || locked ? null : (
 				<FillBar label={sentence} max={task.goal} value={task.progress} />
 			)}
 			{words.notes.length > 0 ? (

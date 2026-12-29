@@ -56,6 +56,14 @@ static void Confirm_Info(int client, const HopServer server, char[] out, int max
 	{
 		StrCat(out, maxlen, "\nThe game asks for its password.");
 	}
+	if (Slots_OnlyPlus(server.free, server.reserved))
+	{
+		StrCat(out, maxlen, "\nOnly slots for Titan+ are left.");
+		if (!Hop_HasPlusSlot(client))
+		{
+			StrCat(out, maxlen, "\nWithout Titan+ you cannot get in now.");
+		}
+	}
 }
 
 /** Draw page `page` of the panel of the picked server (0 = the first). */
@@ -68,7 +76,7 @@ void Confirm_Draw(int client, int page)
 		Menu_Return(client);
 		return;
 	}
-	char tag[24], title[160], info[320], names[TITAN_PANEL_BYTES + 1];
+	char tag[24], title[160], info[384], names[TITAN_PANEL_BYTES + 1];
 	Hop_RegionTag(server, tag, sizeof(tag));
 	FormatEx(title, sizeof(title), "Join this server?\n%s%s", tag, server.name);
 	Confirm_Info(client, server, info, sizeof(info));

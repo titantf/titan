@@ -94,20 +94,6 @@ export async function fixRandomRewards<R extends Row>(
 	return [...out, ...gemRows.values()];
 }
 
-/** True when the player unlocked the pack with gems: it pays fixed rewards. */
-export async function hasFixedRewards(
-	userId: Id,
-	setId: Id,
-	session: Session
-): Promise<boolean> {
-	const row = await UserChallengeModel.exists({
-		fixedRewards: true,
-		setId,
-		userId,
-	}).session(session);
-	return row !== null;
-}
-
 interface PlayerRow {
 	fixedRewards?: boolean | null;
 	setId: Id;

@@ -7,7 +7,7 @@
 // - Bots, MvM robots and SourceTV are not players: only humans count.
 // - Fail open: a player whose website role is unknown (API down) stays. The
 //   saved copy of a role does not count, it can be older than their Titan+:
-//   while the live answer is on its way the check waits a few seconds for it.
+//   while the live answer is on its way the check waits a few seconds for it. First check: while the map loads.
 //
 // SourceMod's own reservedslots plugin stays at sm_reserved_slots 0: it counts
 // MvM robots as players and checks everyone again after a map change.
@@ -183,6 +183,47 @@ static bool Reserved_HasRoom(int client)
 }
 
 /**
+ * A human's Steam account is known and their map is only starting to load. On a full server the answer is known
+ * as soon as their live role is here, so they hear it now and not after a load of a minute or more (#4870).
+ * Nobody is let in here: who is not refused goes through Reserved_OnClientJoined as always.
+ */
+void Reserved_OnClientAuthorized(int client, const char[] auth)
+{
+	if (IsFakeClient(client) || FarmTarget_Is(client) || Reserved_WasAdmitted(client)
+		|| FindAdminByIdentity(AUTHMETHOD_STEAM, auth) != INVALID_ADMIN_ID) // an admin of the server's own files
+	{
+		return;
+	}
+	CreateTimer(RESERVED_EARLY_SECONDS, Timer_ReservedEarly, GetClientUserId(client), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_ReservedEarly(Handle timer, any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (client == 0 || !g_bApi || IsClientInGame(client) || IsClientInKickQueue(client) || Reserved_WasAdmitted(client))
+	{
+		return Plugin_Stop;
+	}
+	bool loaded = TitanAPI_GetPlayerLoadState(client) == TitanLoad_Loaded;
+	ReservedEarly answer = Reserved_EarlyAnswer(loaded, loaded && Reserved_IsRoleLive(client), Reserved_IsMemberByRole(client),
+		Reserved_HasRoom(client));
+	if (answer == ReservedEarly_Refuse)
+	{
+		Reserved_Refuse(client, " while the map loads");
+	}
+	return answer == ReservedEarly_Wait ? Plugin_Continue : Plugin_Stop;
+}
+
+/** Titan+ or staff by the website's answer alone: before they are in the game nobody has their admin flags yet. */
+static bool Reserved_IsMemberByRole(int client)
+{
+	char role[16], flags[32];
+	TitanAPI_GetString(client, "roles.siteRole", role, sizeof(role));
+	TitanAPI_GetString(client, "roles.flags", flags, sizeof(flags));
+	return Reserved_IsMemberRole(role, flags);
+}
+
+/**
  * A human passed the admin check, so their flags are known (titan-admin holds
  * the check until it has a role, live or saved). False: refused and
  * disconnected.
@@ -228,7 +269,7 @@ static bool Reserved_IsPlaying(int client)
 	return IsPlayerAlive(client) && GetClientTeam(client) > 1 && TF2_GetPlayerClass(client) != TFClass_Unknown;
 }
 
-/** Let the player in, or tell them why not and disconnect them (false). Keep both texts short: scripts/game/kick-texts.test.ts. */
+/** Let the player in, or tell them why not and disconnect them (false). */
 static bool Reserved_Decide(int client)
 {
 	if (Reserved_HasRoom(client) || Reserved_IsMember(client) || !Reserved_IsRoleLive(client))
@@ -241,9 +282,16 @@ static bool Reserved_Decide(int client)
 		Reserved_Admit(client);
 		return true;
 	}
+	Reserved_Refuse(client, "");
+	return false;
+}
+
+/** Say why and disconnect them. `when` is for the log. Keep both texts short: scripts/game/kick-texts.test.ts. */
+static void Reserved_Refuse(int client, const char[] when)
+{
 	int reserved = Reserved_Kept(client);
-	LogMessage("Reserved slots: %L refused, %d of %d slots taken and the last %d are for Titan+ and staff (#1479)",
-		client, Reserved_CountOthers(client), Reserved_Capacity(), reserved);
+	LogMessage("Reserved slots: %L refused%s, %d of %d slots taken and the last %d are for Titan+ and staff (#1479)",
+		client, when, Reserved_CountOthers(client), Reserved_Capacity(), reserved);
 	if (reserved == 1)
 	{
 		KickClient(client, "The last slot is reserved for Titan+ and staff. More servers: titan.tf/servers. Get Titan+: titan.tf/plus");
@@ -252,5 +300,4 @@ static bool Reserved_Decide(int client)
 	{
 		KickClient(client, "The last %d slots are reserved for Titan+ and staff. More servers: titan.tf/servers. Get Titan+: titan.tf/plus", reserved);
 	}
-	return false;
 }

@@ -240,8 +240,9 @@ export function SubmitStep({
 			<div className="grid gap-2">
 				<DestinationPicker onChange={setPlacement} value={placement} />
 				<p className="text-muted-foreground text-xs">
-					Accepted items go there straight away. Moderators may change the
-					destination or price before accepting.
+					Accepted items go there by themselves, once any files they need are in
+					the game. Moderators may change the destination or price before
+					accepting.
 				</p>
 			</div>
 

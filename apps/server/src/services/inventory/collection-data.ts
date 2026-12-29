@@ -31,6 +31,36 @@ export const COLLECTION_CATEGORIES: [string, string][] = [
 	["Dispenser Theme", "Dispenser Music"],
 ];
 
+/**
+ * Heads of robots and bosses (#4163, #4593): no shop sells them, so they go by
+ * the start of their `weaponKey` (game/items/heads.ts).
+ */
+export const COLLECTION_HEADS: readonly {
+	key: string;
+	starts: readonly string[];
+	subtitle: string;
+	title: string;
+}[] = [
+	{
+		key: "heads-robots",
+		starts: ["head:robot:", "head:giant:", "head:boss:", "head:buster"],
+		subtitle: "Left by destroyed robots",
+		title: "Robot Heads",
+	},
+	{
+		key: "heads-ff2",
+		starts: ["head:ff2:"],
+		subtitle: "Left by beaten bosses",
+		title: "Freak Fortress Heads",
+	},
+	{
+		key: "heads-sf",
+		starts: ["head:sf:"],
+		subtitle: "From bosses you got away from or knocked out",
+		title: "Slender Fortress Heads",
+	},
+];
+
 /** Category sections skip the Grand Quest 2017 range. */
 export const COLLECTION_CATEGORY_EXCLUDE: [number, number] = [2080, 2294];
 

@@ -1,6 +1,8 @@
 // The rebirth numbers of issue #675, checked against its table.
 import { describe, expect, test } from "bun:test";
 
+import { rebirthBadgesEarned } from "@hype/contracts/rebirth-plan";
+
 import { xpForLevel } from "../core/level";
 import { nextRebirth, planRebirth, rebirthBadges } from "./plan";
 
@@ -16,7 +18,7 @@ describe("planRebirth", () => {
 		});
 	});
 
-	test("level 1200 becomes R4 at level 245 with 3x in one confirm", () => {
+	test("level 1200 pays for four: R4 at level 245 with 3x", () => {
 		const xp = xpForLevel(1200);
 		expect(xp).toBe(23_525_000);
 		expect(planRebirth(0, xp)).toEqual({
@@ -26,6 +28,34 @@ describe("planRebirth", () => {
 			spentXp: 19_100_000,
 			to: 4,
 		});
+	});
+
+	test("a number stops it there, and never adds one the XP does not pay for", () => {
+		const xp = xpForLevel(1200);
+		expect(planRebirth(0, xp, 1)).toEqual({
+			boost: 1.5,
+			chests: 1,
+			levelAfter: 1073,
+			spentXp: 2_525_000,
+			to: 1,
+		});
+		expect(planRebirth(0, xp, 3)).toEqual({
+			boost: 2.5,
+			chests: 3,
+			levelAfter: 596,
+			spentXp: 12_075_000,
+			to: 3,
+		});
+		expect(planRebirth(0, xp, 4)).toEqual(planRebirth(0, xp));
+		expect(planRebirth(0, xp, 500)).toEqual(planRebirth(0, xp));
+		expect(planRebirth(0, xpForLevel(150) - 1, 1)).toBeNull();
+	});
+
+	test("the badges on the way", () => {
+		expect(rebirthBadgesEarned(0, 1)).toEqual([1]);
+		expect(rebirthBadgesEarned(0, 4)).toEqual([1, 2, 3, 4]);
+		expect(rebirthBadgesEarned(4, 12)).toEqual([5, 10]);
+		expect(rebirthBadgesEarned(5, 9)).toEqual([]);
 	});
 
 	test("each rebirth asks for its own level, from the fifth on always 450", () => {

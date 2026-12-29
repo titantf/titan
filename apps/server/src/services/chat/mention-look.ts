@@ -3,6 +3,7 @@
 // titan-chat draws it on their own server (Format_Name). Read here because
 // their server is often another one than the server that shows the line.
 // sender-look.ts draws the sender of a website line with it (#1723).
+import { hexOf } from "@hype/contracts/chat-prefix-look";
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { parseNameDye } from "@hype/contracts/name-tags";
 import { ProfileModel } from "@hype/db";
@@ -31,6 +32,15 @@ const TEAM_COLORS: Readonly<Record<number, string>> = {
 	3: "5885A2",
 };
 const WHITE = "FFFFFF";
+const COLOUR_PREFIX_RE = /^(?:#|0x)/iu;
+
+/** A stored colour; old ones may miss leading zeros. */
+export const savedColour = (
+	value: string | null | undefined
+): string | null => {
+	const hex = (value ?? "").trim().replace(COLOUR_PREFIX_RE, "");
+	return hex ? hexOf(hex.padStart(6, "0")) : null;
+};
 
 /** The Titan+ title and title colour of one team; empty without either. */
 function teamTitleOf(profile: GameProfile, team: number, plus: boolean) {
@@ -57,7 +67,10 @@ function titleOf(
 		stripGameMarkup(own.text ?? "", PLUS_TAG_MAX) ||
 		stripGameMarkup(profile.customTitle ?? "", PLUS_TAG_MAX);
 	return text
-		? { color: own.color || (profile.customTitleColor ?? ""), text }
+		? {
+				color: savedColour(own.color || profile.customTitleColor) ?? WHITE,
+				text,
+			}
 		: null;
 }
 

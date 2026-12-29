@@ -4,7 +4,7 @@ import { qualityColor } from "@hype/contracts/items";
 import { ListReset } from "@hype/ui/components/list-reset";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { useSearchParams } from "next/navigation";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import {
 	ListBar,
@@ -12,6 +12,8 @@ import {
 	ListLine,
 	NoMatch,
 } from "@/components/items/picker/list-bar";
+import { WishFilterChip } from "@/components/wishlist/book-wish-parts";
+import { useBookWishes } from "@/components/wishlist/book-wishes-provider";
 import type { CollectionView } from "@/config/collection-views";
 import { formatNumberFull } from "@/lib/format";
 
@@ -22,8 +24,11 @@ import {
 	BOOK_STATES,
 	bookQualities,
 	bookSections,
+	bookStates,
 	bookWeapons,
+	differentItems,
 	isBookFiltered,
+	isWishedOver,
 	PROFILE_BOOK_LISTS,
 	WEAPONS_SECTION,
 } from "./collection-filter";
@@ -43,14 +48,25 @@ const STATE_NAMES: Record<CollectionView, Readonly<Record<string, string>>> = {
 	checklist: { missing: "Missing", owned: "Owned" },
 };
 
+const NO_FILTERS = { quality: "", section: "", state: "", wished: "" } as const;
+
 const sum = <T,>(list: readonly T[], of: (one: T) => number): number =>
 	list.reduce((total, one) => total + of(one), 0);
 
-/** Items in these sections, each once: one item can be in several of them. */
-const countItems = (
-	sections: readonly { items: readonly CollectionItem[] }[]
-): number =>
-	new Set(sections.flatMap((one) => one.items.map((item) => item.itemId))).size;
+/**
+ * What of the book is on your wishlist; `ids` is null when none of it is, and
+ * `count` while the wishlist is not read.
+ */
+function useWished(sections: readonly CollectionSection[]) {
+	const wishes = useBookWishes();
+	const ids = wishes?.kind === "own" ? wishes.ids : null;
+	return useMemo(() => {
+		const count = ids
+			? differentItems(sections).filter((item) => ids.has(item.itemId)).length
+			: null;
+		return { count, ids: count ? ids : null };
+	}, [ids, sections]);
+}
 
 /** The choices of this page, the search, and what they leave to show. */
 function useBook({
@@ -81,24 +97,33 @@ function useBook({
 			? weapons.length > 0
 			: sections.some((one) => one.key === kept);
 	const section = known ? kept : "";
+	const onList = useWished(sections);
+	const wished = values.wished === "yes" ? onList.ids : null;
+	const over = isWishedOver(values.wished, onList.count);
+	useEffect(() => {
+		if (over) {
+			set({ wished: "" });
+		}
+	}, [over, set]);
 	const query = useMemo(
-		() => ({ quality, search: typed, section, sort, state }),
-		[quality, section, sort, state, typed]
+		() => ({ quality, search: typed, section, sort, state, wished }),
+		[quality, section, sort, state, typed, wished]
 	);
 	const found = useMemo(() => bookSections(sections, query), [query, sections]);
 	const foundWeapons = useMemo(
 		() => bookWeapons(weapons, query),
 		[query, weapons]
 	);
-	const shownItems = useMemo(() => countItems(found), [found]);
+	const shownItems = useMemo(() => differentItems(found).length, [found]);
 	return {
 		changed: changed || search !== "",
 		clear: () => {
 			setSearch("");
-			set({ quality: "", section: "", state: "" });
+			set(NO_FILTERS);
 		},
 		found,
 		foundWeapons,
+		onList: onList.count ?? 0,
 		pending,
 		query,
 		reset: () => {
@@ -142,15 +167,7 @@ function stateFilter(
 	{ query, set }: Book
 ): ListFilter {
 	const names = STATE_NAMES[view];
-	const owned = sum(sections, (one) => one.count);
-	const counts = {
-		available: sum(
-			sections,
-			(one) => one.items.filter((item) => item.available).length
-		),
-		missing: sum(sections, (one) => one.total) - owned,
-		owned,
-	};
+	const counts = bookStates(sections);
 	const states = BOOK_STATES.filter((one) => canSlot || one !== "available");
 	return {
 		anyLabel: view === "book" ? "Slotted or not" : "Owned or not",
@@ -196,7 +213,7 @@ export function BookSections({
 	const { found, foundWeapons, query, set, shown, shownItems } = book;
 	const qualities = useMemo(() => bookQualities(sections), [sections]);
 	const total = useMemo(
-		() => formatNumberFull(countItems(sections)),
+		() => formatNumberFull(differentItems(sections).length),
 		[sections]
 	);
 	const filtering = isBookFiltered(query);
@@ -222,14 +239,14 @@ export function BookSections({
 							value: query.quality,
 						},
 					]}
-					onClear={() => set({ quality: "", section: "", state: "" })}
+					onClear={() => set(NO_FILTERS)}
 					search={{
 						label: "Search items",
 						onChange: book.setSearch,
 						placeholder: "Search name or rarity",
 						value: book.search,
 					}}
-					shown={tiles}
+					shown={shownItems + foundWeapons.length}
 					sort={{
 						labels: BOOK_SORT_LABELS,
 						onChange: (value) =>
@@ -241,7 +258,16 @@ export function BookSections({
 					}}
 				/>
 				<ListLine
-					action={<ListReset changed={book.changed} onReset={book.reset} />}
+					action={
+						<>
+							<ListReset changed={book.changed} onReset={book.reset} />
+							<WishFilterChip
+								count={book.onList}
+								onChange={(on) => set({ wished: on ? "yes" : "" })}
+								pressed={Boolean(query.wished)}
+							/>
+						</>
+					}
 					status={
 						filtering
 							? `${formatNumberFull(shownItems)} of ${total} items`

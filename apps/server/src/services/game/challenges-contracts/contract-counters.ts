@@ -23,7 +23,7 @@ import type {
 import { petExtra, petTenths } from "../economy/pet-perks";
 import { dealFrontLegendDamage } from "../presentation-gamemodes/legends";
 import { clampDelta, goalCap, isObjectId, moduleCodes } from "./caps";
-import { boostDelta, contractBoostFactor } from "./contract-booster";
+import { boostDelta, boostsRun, contractBoostOf } from "./contract-booster";
 import {
 	type ContractInfo,
 	type HeldRun,
@@ -33,7 +33,7 @@ import {
 	saveTaskProgress,
 	singleRun,
 	type TaskRow,
-	tasksOf,
+	tasksByOwner,
 } from "./contract-info";
 import { refuseTasks } from "./place-refusals";
 import { playerJobsAllowed } from "./player-jobs";
@@ -185,92 +185,180 @@ function openEntries(
 	};
 }
 
-/** What a Contract Booster and a worn pet make of a counted number. */
+/** A run with counters in this batch. `paths`: where the game shows its progress. */
+interface Job {
+	entries: CounterEntryInput[];
+	held: HeldRun;
+	paths: readonly string[];
+}
+
+/** A job with its tasks, and which of its entries may still count. */
+interface OpenJob extends Job {
+	closed: string[];
+	open: CounterEntryInput[];
+	tasks: TaskRow[];
+}
+
+/** What one run became, to save and then to show. */
+interface CountedRun extends RunProgress {
+	complete: boolean;
+	job: OpenJob;
+}
+
+/** The tasks of all the runs, in one read (#4611). */
+async function openJobs(ctx: EventCtx, jobs: readonly Job[]) {
+	// A player job counts only where it may be paid: official servers, or
+	// community ones once PLAYER_JOBS_COMMUNITY_ENABLED is on (#1174).
+	const mayCount = ({ held }: Job) =>
+		!held.info.player || playerJobsAllowed(ctx.server);
+	const runIds = jobs.filter(mayCount).map(({ held }) => held.run._id);
+	const tasksOfRun =
+		runIds.length > 0
+			? await tasksByOwner({ runId: { $in: runIds } }, ctx.session)
+			: new Map<string, TaskRow[]>();
+	return jobs.map((job): OpenJob => {
+		const { run } = job.held;
+		if (!mayCount(job)) {
+			const closed = job.entries.map((e) => e.key);
+			return { ...job, closed, open: [], tasks: [] };
+		}
+		const tasks = tasksOfRun.get(String(run._id)) ?? [];
+		return { ...job, ...openEntries(run, tasks, job.entries), tasks };
+	});
+}
+
+/**
+ * What a Contract Booster and a worn pet make of a counted number, by run.
+ * Neither works on a player job: its author pays for the whole of it.
+ */
 async function growthOn(
 	ctx: EventCtx,
-	{ info, run }: HeldRun
-): Promise<(n: number) => number> {
-	const boost = await contractBoostFactor(ctx, run._id, Boolean(info.player));
-	// Neither works on a player job: its author pays for the whole of it.
-	const tenths = info.player
-		? 0
-		: await petTenths(ctx, ctx.userId, "contracts");
-	return (n) => {
-		const boosted = boostDelta(n, boost);
-		return boosted + petExtra(boosted, tenths);
+	jobs: readonly Job[]
+): Promise<(held: HeldRun) => (n: number) => number> {
+	const own = jobs.some(({ held }) => !held.info.player);
+	const boost =
+		own && ctx.userId
+			? await contractBoostOf(ctx.userId as Id, ctx.session)
+			: null;
+	const tenths = own ? await petTenths(ctx, ctx.userId, "contracts") : 0;
+	return ({ info, run }) => {
+		if (info.player) {
+			return (n) => n;
+		}
+		const factor = boostsRun(boost, run._id, ctx.occurredAt) ? 2 : 1;
+		return (n) => {
+			const boosted = boostDelta(n, factor);
+			return boosted + petExtra(boosted, tenths);
+		};
 	};
 }
 
-/** Count the entries of one run. `paths`: where the game shows its progress. */
-async function countRun(
+/** Count the open entries of every run, in memory. */
+async function countRuns(
 	ctx: EventCtx,
-	held: HeldRun,
-	paths: readonly string[],
-	entries: CounterEntryInput[],
+	jobs: readonly OpenJob[],
 	window: CounterWindow
-): Promise<string[]> {
-	const { info, run } = held;
-	// A player job counts only where it may be paid: official servers, or
-	// community ones once PLAYER_JOBS_COMMUNITY_ENABLED is on (#1174).
-	if (info.player && !playerJobsAllowed(ctx.server)) {
-		return entries.map((e) => e.key);
-	}
-	const steamId = ctx.steamId as string;
-	const tasks = await tasksOf({ runId: run._id }, ctx.session);
-	const { closed, open } = openEntries(run, tasks, entries);
-	if (open.length === 0) {
-		return closed;
-	}
+): Promise<CountedRun[]> {
+	const tasks = jobs.flatMap((job) => job.tasks);
 	const modules = await moduleCodes(
 		tasks.map((t) => t.lawModuleId),
 		ctx.session
 	);
-	const grow = await growthOn(ctx, held);
-	const may = await refuseTasks(ctx, open, tasks, modules, window);
-	const { changed, ignored, progress, score } = accumulate(
+	const growOf = await growthOn(ctx, jobs);
+	const may = await refuseTasks(
 		ctx,
-		run,
-		info,
+		jobs.flatMap((job) => job.open),
 		tasks,
 		modules,
-		may.allowed,
-		window,
-		grow
+		window
 	);
-	ignored.push(...closed, ...may.refused);
-	await saveTaskProgress(tasks, changed, progress, ctx.session);
-	// A finished run stays as it is: `completedAt` decides whether it is paid.
-	const complete =
-		run.status !== "complete" &&
-		(info.scoreGoal > 0
-			? score >= info.scoreGoal
-			: stepsComplete(tasks, progress));
-	const counted = ignored.length < entries.length;
+	const allowed = new Set(may.allowed);
+	return jobs.map((job): CountedRun => {
+		const { held, open } = job;
+		const { info, run } = held;
+		const counted = accumulate(
+			ctx,
+			run,
+			info,
+			job.tasks,
+			modules,
+			open.filter((e) => allowed.has(e)),
+			window,
+			growOf(held)
+		);
+		counted.ignored.push(
+			...job.closed,
+			...open.filter((e) => !allowed.has(e)).map((e) => e.key)
+		);
+		// A finished run stays as it is: `completedAt` decides whether it is paid.
+		const complete =
+			run.status !== "complete" &&
+			(info.scoreGoal > 0
+				? counted.score >= info.scoreGoal
+				: stepsComplete(job.tasks, counted.progress));
+		return { ...counted, complete, job };
+	});
+}
+
+/** Save every counted run: the tasks in one write, the runs in another. */
+async function saveRuns(ctx: EventCtx, runs: readonly CountedRun[]) {
+	const changed = new Set<number>();
+	let first = 0;
+	for (const one of runs) {
+		for (const i of one.changed) {
+			changed.add(first + i);
+		}
+		first += one.job.tasks.length;
+	}
+	await saveTaskProgress(
+		runs.flatMap((one) => one.job.tasks),
+		changed,
+		runs.flatMap((one) => one.progress),
+		ctx.session
+	);
 	// Always written: concurrent counter batches of one run conflict on this document.
-	await ContractRunModel.updateOne(
-		{ _id: run._id, status: run.status },
-		{
-			$set: {
-				score,
-				...(counted
-					? {
-							lastProgressAt: ctx.occurredAt,
-							...weekMarkAt(run, info, tasks, ctx.occurredAt),
-						}
-					: {}),
-				...(complete
-					? { completedAt: ctx.occurredAt, status: "complete" }
-					: {}),
-			},
-		},
-		{ session: ctx.session }
+	await ContractRunModel.bulkWrite(
+		runs.map(({ complete, ignored, job, score }) => {
+			const { info, run } = job.held;
+			const counted = ignored.length < job.entries.length;
+			return {
+				updateOne: {
+					filter: { _id: run._id, status: run.status },
+					update: {
+						$set: {
+							score,
+							...(counted
+								? {
+										lastProgressAt: ctx.occurredAt,
+										...weekMarkAt(run, info, job.tasks, ctx.occurredAt),
+									}
+								: {}),
+							...(complete
+								? { completedAt: ctx.occurredAt, status: "complete" }
+								: {}),
+						},
+					},
+				},
+			};
+		}),
+		{ ordered: true, session: ctx.session }
 	);
+}
+
+/** Tell the game what became of one run. */
+async function showRun(
+	ctx: EventCtx,
+	{ changed, complete, job, progress, score }: CountedRun
+): Promise<void> {
+	const { held, paths, tasks } = job;
+	const { info, run } = held;
+	const steamId = ctx.steamId as string;
 	if (complete) {
 		reportCompletion(ctx, run, info, tasks.length);
 		if (!info.player) {
 			await dealFrontLegendDamage(ctx, "finish_contract", 1);
 		}
-		return ignored;
+		return;
 	}
 	// The next task starts now: the game needs its rule, not only new numbers.
 	// So does a bonus that is done: its reward line changes (contract-section.ts).
@@ -279,7 +367,7 @@ async function countRun(
 		bonusEarned(tasks, changed, progress)
 	) {
 		ctx.touch(steamId, "contracts");
-		return ignored;
+		return;
 	}
 	for (const path of paths) {
 		ctx.hot(steamId, `${path}.score`, score);
@@ -287,7 +375,36 @@ async function countRun(
 			ctx.hot(steamId, `${path}.tasks.${i}.progress`, progress[i] ?? 0);
 		}
 	}
-	return ignored;
+}
+
+/**
+ * Count the entries of all the runs of a batch and return the ignored keys.
+ * The runs read what they need together and are saved together (#4611).
+ */
+async function countJobs(
+	ctx: EventCtx,
+	jobs: readonly Job[],
+	window: CounterWindow
+): Promise<string[]> {
+	if (jobs.length === 0) {
+		return [];
+	}
+	const all = await openJobs(ctx, jobs);
+	const open = all.filter((job) => job.open.length > 0);
+	// Nothing to count in these: they are not written.
+	const ignored = all
+		.filter((job) => job.open.length === 0)
+		.flatMap((job) => job.closed);
+	if (open.length === 0) {
+		return ignored;
+	}
+	const runs = await countRuns(ctx, open, window);
+	await saveRuns(ctx, runs);
+	for (const one of runs) {
+		// biome-ignore lint/performance/noAwaitInLoops: one transaction, one run after the other
+		await showRun(ctx, one);
+	}
+	return [...ignored, ...runs.flatMap((one) => one.ignored)];
 }
 
 /** `contract:<runId>:<taskId>` handler. */
@@ -299,7 +416,7 @@ export async function applyContractCounters(
 	const held = ctx.userId ? await heldRuns(ctx.userId as Id, ctx.session) : [];
 	const single = singleRun(held);
 	const byRun = Map.groupBy(entries, (entry) => entry.parts[0] ?? "");
-	const ignored: string[] = [];
+	const jobs: Job[] = [];
 	for (const [index, one] of held.entries()) {
 		const runId = String(one.run._id);
 		const own = byRun.get(runId);
@@ -311,8 +428,7 @@ export async function applyContractCounters(
 			...(one === single ? ["contracts.active"] : []),
 			`contracts.list.${index}`,
 		];
-		// biome-ignore lint/performance/noAwaitInLoops: one transaction, one run after the other
-		ignored.push(...(await countRun(ctx, one, paths, own, window)));
+		jobs.push({ entries: own, held: one, paths });
 	}
 	const late = ctx.userId
 		? await lateSideRuns(
@@ -324,11 +440,10 @@ export async function applyContractCounters(
 		: [];
 	for (const one of late) {
 		const runId = String(one.run._id);
-		const own = byRun.get(runId) ?? [];
+		jobs.push({ entries: byRun.get(runId) ?? [], held: one, paths: [] });
 		byRun.delete(runId);
-		// biome-ignore lint/performance/noAwaitInLoops: one transaction, one run after the other
-		ignored.push(...(await countRun(ctx, one, [], own, window)));
 	}
+	const ignored = await countJobs(ctx, jobs, window);
 	// Left over: another player's run, or one that is not running.
 	for (const rest of byRun.values()) {
 		ignored.push(...rest.map((e) => e.key));

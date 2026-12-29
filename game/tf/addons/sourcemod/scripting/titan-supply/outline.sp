@@ -88,6 +88,18 @@ int Outline_OwnerFor(int glow, int client)
 	return EntRefToEntIndex(g_iOutline[glow]);
 }
 
+/**
+ * The player aims at prop `owner` from `distance`. The hooks ask this for every
+ * living player on every tick, so a prop out of reach costs no trace.
+ */
+static bool Outline_AimedAt(int client, int owner, float distance)
+{
+	float eye[3], pos[3];
+	GetClientEyePosition(client, eye);
+	GetEntPropVector(owner, Prop_Data, "m_vecAbsOrigin", pos);
+	return Outline_InReach(eye, pos, distance) && Util_GetAimTarget(client, distance) == owner;
+}
+
 /** Glow of loot: seen from a distance. */
 public Action Hook_LootOutline(int glow, int client)
 {
@@ -111,14 +123,14 @@ public Action Hook_LootOutline(int glow, int client)
 			return Plugin_Continue;
 		}
 	}
-	return Util_GetAimTarget(client, LOOTING_DISTANCE_SUPPLY_DROP) == owner ? Plugin_Continue : Plugin_Handled;
+	return Outline_AimedAt(client, owner, LOOTING_DISTANCE_SUPPLY_DROP) ? Plugin_Continue : Plugin_Handled;
 }
 
 /** Glow of an oddity: seen only while the player aims at it from loot distance. */
 public Action Hook_AimedOutline(int glow, int client)
 {
 	int owner = Outline_OwnerFor(glow, client);
-	return owner > 0 && Util_GetAimTarget(client, LOOTING_DISTANCE) == owner ? Plugin_Continue : Plugin_Handled;
+	return owner > 0 && Outline_AimedAt(client, owner, LOOTING_DISTANCE) ? Plugin_Continue : Plugin_Handled;
 }
 
 /**

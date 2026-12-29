@@ -416,6 +416,20 @@ describe("world map", () => {
 		expect(data.markers.find((m) => m.id === "FR")?.servers).toBe(1);
 	});
 
+	test("the servers in Hong Kong and Malaysia have a pin too", async () => {
+		await seed(GameServerModel, [
+			{ address: "1.2.3.4:27015", countryId: "HK", enabled: true },
+			{ address: "5.6.7.8:27015", countryId: "MY", enabled: true },
+			{ address: "5.6.7.8:27016", countryId: "MY", enabled: true },
+		]);
+		const { markers } = await worldMap();
+		const pins = markers.map((m) => [m.id, m.name, m.servers]);
+		expect(pins.sort()).toEqual([
+			["HK", "Hong Kong", 1],
+			["MY", "Malaysia", 2],
+		]);
+	});
+
 	test("falls back to the legacy markers without registered servers", async () => {
 		const data = await worldMap();
 		expect(data.markerSource).toBe("legacy");

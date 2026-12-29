@@ -9,6 +9,7 @@ import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { claimPresenceBeat, presenceBeatDelay } from "./presence-throttle";
+import { claimRemembered } from "./referral-remembered";
 
 const REF_KEY = "hype.ref";
 const REF_CODE_RE = /^\d{1,17}$/;
@@ -32,6 +33,14 @@ function readStoredRef(): string | null {
 		return parsed.code;
 	} catch {
 		return null;
+	}
+}
+
+function forgetStoredRef(): void {
+	try {
+		window.localStorage.removeItem(REF_KEY);
+	} catch {
+		// ignore
 	}
 }
 
@@ -97,9 +106,14 @@ export function PresenceHeartbeat() {
 		}
 		const code = readStoredRef();
 		if (code) {
-			api
-				.post("/api/core/referrals/claim", { code })
-				.then(() => {
+			claimRemembered(
+				() => api.post("/api/core/referrals/claim", { code }),
+				forgetStoredRef
+			)
+				.then((recorded) => {
+					if (!recorded) {
+						return;
+					}
 					// Nothing is paid yet: both sides are paid once this
 					// account has reached the bar shown on /referrals.
 					toast.success("Your referral is recorded.", {
@@ -108,14 +122,7 @@ export function PresenceHeartbeat() {
 					});
 					return invalidateMe();
 				})
-				.catch(() => undefined)
-				.finally(() => {
-					try {
-						window.localStorage.removeItem(REF_KEY);
-					} catch {
-						// ignore
-					}
-				});
+				.catch(() => undefined);
 		}
 	}, [signedIn, invalidateMe]);
 

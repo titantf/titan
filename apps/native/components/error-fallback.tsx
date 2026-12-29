@@ -78,7 +78,12 @@ export function ErrorFallback({ error, retry }: ErrorBoundaryProps) {
 				</Pressable>
 				<Pressable
 					accessibilityRole="button"
-					onPress={() => router.replace("/")}
+					onPress={() => {
+						// The boundary of Home, the tabs or the app stays on screen
+						// after a navigation: it only goes away when cleared.
+						retry().catch(() => undefined);
+						router.replace("/");
+					}}
 					style={{ ...button, backgroundColor: foreground }}
 				>
 					<Text style={{ color: backgroundFor(theme) }}>Go home</Text>

@@ -71,6 +71,16 @@ stock bool Times_IsSkip(int wave, int won, bool seen)
 }
 
 /**
+ * A jump to `wave` leaves out or repeats a wave. Attack on Teufort jumps to the wave the mission is at when
+ * the players change sides, and to the next one after a wave its objective won: neither does (#4897).
+ * `won` is the wave won in this same tick, 0 for none: `current` is still that one then.
+ */
+stock bool Times_JumpSkips(int wave, int current, int won)
+{
+	return wave != (won > 0 ? won + 1 : current);
+}
+
+/**
  * What the next start of wave 1 is marked with after TF2's mvm_reset_stats: nothing when the mission
  * starts over. After a jump to another wave the mark stays, or it is `skipped`, as the cash stays.
  */

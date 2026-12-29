@@ -4,6 +4,7 @@ import type { EventEnvelope } from "@hype/game-contract";
 
 import type { BatchState } from "./batch-state";
 import { ensureGamePlayer, findGameProfile } from "./players";
+import { restorePlayingOn } from "./presence";
 import { checkCorroboration, checkSupersede } from "./presence-admission";
 import { checkPresence } from "./presence-checks";
 import type { GameProfile } from "./types";
@@ -38,13 +39,16 @@ export async function resolveActor(
 		);
 		return result.profile;
 	}
-	await checkPresence(
+	const reopened = await checkPresence(
 		b.install,
 		steamId,
 		env.sessionId,
 		occurredAt,
 		b.receivedAt
 	);
+	if (reopened) {
+		await restorePlayingOn(b.server, steamId, b.receivedAt);
+	}
 	const existing = await findGameProfile(steamId);
 	if (existing) {
 		return existing;

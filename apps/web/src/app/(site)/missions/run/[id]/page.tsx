@@ -1,10 +1,12 @@
 import type { MissionRunDetail } from "@hype/contracts/mission-runs";
 import type { Metadata } from "next";
 
+import { mapPictureUrl } from "@/components/servers/modes";
 import { missionTitle } from "@/components/stats/mission-name";
 import { MissionRun } from "@/components/stats/mission-run";
 import { missionRunHref } from "@/components/stats/mission-runs";
 import { apiGetPublicForPage } from "@/lib/api";
+import { loadMapCovers } from "@/lib/map-covers";
 import { missionRunDescription } from "@/lib/og/mission-run-model";
 import { readInterested } from "@/lib/read-interested";
 import { pageMetadata } from "@/lib/seo";
@@ -32,6 +34,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function MissionRunPage(props: Props) {
 	const run = await loadRun(props);
 	const { id, map } = run.mission;
-	const want = await readInterested({ kind: "record", map, mission: id });
-	return <MissionRun run={run} want={want} />;
+	const [want, covers] = await Promise.all([
+		readInterested({ kind: "record", map, mission: id }),
+		loadMapCovers(),
+	]);
+	return (
+		<MissionRun
+			cover={covers ? mapPictureUrl(covers, map) : undefined}
+			run={run}
+			want={want}
+		/>
+	);
 }

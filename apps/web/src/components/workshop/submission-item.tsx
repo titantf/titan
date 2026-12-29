@@ -7,7 +7,6 @@ import {
 	isSoundKind,
 } from "@hype/contracts/workshop-designer";
 import { buttonVariants } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 import { PictureField } from "@/components/core/picture-field";
@@ -98,7 +97,7 @@ export function ItemSections({
 	/** The stored function of the item being edited: which look it is. */
 	itemFunction?: string;
 	itemTypes: string[];
-	/** A new item: its price is set under Where it goes (#1352). */
+	/** A new item: the form asks where it goes and its price (#1352). */
 	placed: boolean;
 }) {
 	const needs = designed ? null : formDecisionOf(form.itemType);
@@ -143,17 +142,9 @@ export function ItemSections({
 							/>
 						</Field>
 						{placed ? null : (
-							<Field htmlFor="ws-iprice" label="Suggested Price ($)">
-								<Input
-									id="ws-iprice"
-									max="999999999.99"
-									min="0"
-									onChange={(e) => set("itemPrice", e.target.value)}
-									step="0.01"
-									type="number"
-									value={form.itemPrice}
-								/>
-							</Field>
+							<p className="text-muted-foreground text-xs">
+								To change the price, use Where it goes on the item's page.
+							</p>
 						)}
 						<Field
 							hint={needs?.picture}
@@ -196,7 +187,7 @@ export function ItemSections({
 						description={form.itemDescription}
 						image={form.itemImage}
 						name={form.itemName}
-						price={placed ? undefined : priceCents(form.itemPrice)}
+						price={placed ? undefined : priceCents(form.itemPrice) || undefined}
 						rarity={form.itemRarity}
 					/>
 				</div>

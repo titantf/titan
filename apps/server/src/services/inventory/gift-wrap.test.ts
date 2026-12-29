@@ -164,6 +164,20 @@ describe("which Gift Wrap is spent (#4322)", () => {
 	});
 });
 
+test("a Gift Wrap in an open trade is spent only when no other is left", async () => {
+	const dana = await makePlayer("Dana");
+	const kim = await makePlayer("Kim");
+	const { hat, id, paper } = await hatAndWraps(dana, 2);
+	const wraps = () =>
+		InventoryItemModel.find({ itemId: paper._id }).sort({ _id: 1 }).lean();
+	const offered = String((await wraps())[0]?._id);
+	await sendTrade(dana, kim, [offered]);
+	await wrapItem(dana, id);
+	expect((await wraps()).map((w) => String(w._id))).toEqual([offered]);
+	await wrapItem(dana, (await giveCopy(dana, hat._id)).id);
+	expect(await wraps()).toHaveLength(0);
+});
+
 describe("in the game's backpack", () => {
 	test("a present hides what is inside, and shows who gave it once opened", async () => {
 		const dana = await makePlayer("Dana");

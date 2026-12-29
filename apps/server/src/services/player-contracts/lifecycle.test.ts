@@ -214,11 +214,18 @@ describe("player contract lifecycle", () => {
 		);
 		const pc = await expectBalanced(job.oid);
 		expect(pc.status).toBe("taken_down");
-		expect(
-			await NotificationModel.countDocuments({
-				type: "player_contract.run_closed",
-			})
-		).toBe(1);
+		const closed = await NotificationModel.find({
+			type: "player_contract.run_closed",
+		}).lean();
+		// Its own page is only for the author and staff now.
+		expect(closed).toHaveLength(1);
+		expect(closed[0]?.payload).toMatchObject({ href: "/contracts" });
+		const down = await NotificationModel.findOne({
+			type: "player_contract.taken_down",
+		}).lean();
+		expect(down?.payload).toMatchObject({
+			href: `/workshop/contracts/${job.id}`,
+		});
 		expect(
 			await ServerLogModel.countDocuments({
 				message: TAKEDOWN_LOG,

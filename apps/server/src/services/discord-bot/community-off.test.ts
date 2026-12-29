@@ -43,6 +43,9 @@ test("off: nobody is due, nothing is paid, nothing is written", async () => {
 	expect((await post("/roles/report", REPORT)).body).toEqual({
 		enabled: false,
 	});
+	expect((await post("/roles/joined", { discordId: ID.bravo })).body).toEqual({
+		enabled: false,
+	});
 	expect((await post("/roles/maniac", MANIAC)).body).toEqual({
 		enabled: false,
 	});
@@ -67,6 +70,7 @@ test("only the bot's token opens them", async () => {
 	for (const [path, body] of [
 		["/roles/due", {}],
 		["/roles/report", REPORT],
+		["/roles/joined", { discordId: ID.bravo }],
 		["/roles/maniac", MANIAC],
 		["/activity", ACTIVITY],
 		["/starboard/post", { messageId: "200000000000000001" }],

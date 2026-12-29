@@ -265,7 +265,6 @@ export const registryRoutes = new Hono<AppEnv>()
 		return c.json({
 			...config,
 			mapRequestWebhookUrl: mask(config.mapRequestWebhookUrl),
-			patchWebhookUrl: mask(config.patchWebhookUrl),
 			seedWebhookUrl: mask(config.seedWebhookUrl),
 		});
 	})
@@ -276,11 +275,7 @@ export const registryRoutes = new Hono<AppEnv>()
 		validate("json", configSchema),
 		async (c) => {
 			const { was, ...body } = c.req.valid("json");
-			for (const key of [
-				"seedWebhookUrl",
-				"mapRequestWebhookUrl",
-				"patchWebhookUrl",
-			] as const) {
+			for (const key of ["seedWebhookUrl", "mapRequestWebhookUrl"] as const) {
 				const value = body[key];
 				if (value && !isDiscordWebhookUrl(value)) {
 					throw badRequest(`${key} must be a Discord webhook URL`);

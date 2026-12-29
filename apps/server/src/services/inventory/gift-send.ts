@@ -119,11 +119,14 @@ async function checkSend(
 	const blocked = giftBlockReason(item) ?? copyBlockReason(row, false);
 	if (blocked) {
 		// The reason tells what kind of item it is: only its wrapper knows that.
-		const own = String(row.wrap?.by) === String(owner.userId);
+		// A favourite says nothing about it, and its holder can undo it (#4641).
+		const heart = copyBlockReason({ favourite: row.favourite }, false);
+		const told =
+			blocked === heart || String(row.wrap?.by) === String(owner.userId);
 		throw new InventoryError(
 			409,
 			"NOT_GIVABLE",
-			own ? blocked : "This present cannot be given to another player."
+			told ? blocked : "This present cannot be given to another player."
 		);
 	}
 	// Told before the confirm; the item gateway asks again as the present moves.

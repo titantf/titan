@@ -7,23 +7,29 @@
 /** Saves the head of `slot` in the player's Titan inventory. False: titan-api did not take it, the head stays. */
 bool Heads_Keep(int client, int slot)
 {
-	int account = GetSteamAccountID(client);
-	bool boss = g_iHeadSize[slot] == HEADS_FF2;
 	g_fHeadsNext[client] = GetGameTime() + HEADS_KEEP_GAP;
-	char size[16], key[BOSS_HEAD_KEY_BYTES];
-	Heads_SizeId(g_iHeadSize[slot], size, sizeof(size));
+	return Heads_Send(client, g_iHeadClass[slot], g_iHeadSize[slot], g_sHeadKey[slot], g_iHeadRef[slot]);
+}
+
+/** `key` is the boss of a boss head, `ref` the head on the ground: none goes straight into the inventory. */
+bool Heads_Send(int client, int class, int size, const char[] key, int ref)
+{
+	int account = GetSteamAccountID(client);
+	bool boss = BossHead_Is(size);
+	char id[16];
+	Heads_SizeId(size, id, sizeof(id));
 	JSONObject payload = new JSONObject();
-	payload.SetInt("classType", g_iHeadClass[slot]);
-	payload.SetString("size", size);
+	payload.SetInt("classType", class);
+	payload.SetString("size", id);
 	if (boss)
 	{
-		BossHead_Key(g_iHeadBoss[slot], key, sizeof(key));
 		payload.SetString("boss", key);
 	}
 	DataPack pack = new DataPack();
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(account);
-	pack.WriteCell(boss ? g_iHeadRef[slot] : INVALID_ENT_REFERENCE);
+	pack.WriteCell(boss);
+	pack.WriteCell(boss ? ref : INVALID_ENT_REFERENCE);
 	bool sent = TitanAPI_EmitWithCallback(client, TITAN_EV_ITEMS_HEAD_KEEP, payload, TITAN_EV_ITEMS_HEAD_KEEP_FLAGS, Heads_OnKept, pack);
 	delete payload;
 	if (!sent)
@@ -46,9 +52,10 @@ public void Heads_OnKept(TitanEventStatus status, const char[] eventId, const ch
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
 	int account = pack.ReadCell();
+	bool boss = pack.ReadCell();
 	int bossRef = pack.ReadCell();
 	delete pack;
-	bool boss = bossRef != INVALID_ENT_REFERENCE;
+	bool ground = bossRef != INVALID_ENT_REFERENCE; // a boss head somebody walked over
 	bool kept = status == TitanEvent_Applied || status == TitanEvent_Duplicate, later = StrEqual(code, TITAN_FOUND_LATER_CODE);
 	char copy[32], title[96], quality[32];
 	strcopy(title, sizeof(title), boss ? "Boss Head" : "Robot Head");
@@ -84,7 +91,7 @@ public void Heads_OnKept(TitanEventStatus status, const char[] eventId, const ch
 	{
 		BossHeads_Stop();
 	}
-	else if (boss)
+	else if (ground)
 	{
 		Heads_Answered(bossRef, kept || later);
 	}
@@ -95,12 +102,15 @@ public void Heads_OnKept(TitanEventStatus status, const char[] eventId, const ch
 	if (full)
 	{
 		BossHeads_SetFull(client);
-		Titan_PrintPlain(client, "You have all the boss heads you can take today. This one is for the others.");
+		Titan_PrintPlain(client, "You have all the boss heads you can take today.%s", ground ? " This one is for the others." : "");
 		return;
 	}
 	if (unknown)
 	{
-		Titan_PrintPlain(client, "Boss heads cannot be kept yet. They start after the next update of titan.tf.");
+		if (ground)
+		{
+			Titan_PrintPlain(client, "Boss heads cannot be kept yet. They start after the next update of titan.tf.");
+		}
 		return;
 	}
 	if (!kept)
@@ -114,7 +124,7 @@ public void Heads_OnKept(TitanEventStatus status, const char[] eventId, const ch
 	{
 		char who[TITAN_CHAT_NAME_BYTES];
 		TitanChat_StyledName(client, who, sizeof(who));
-		Titan_PrintNamed(0, "\x01%s%s took the %s%s", TITAN_COLOR_DEFAULT, who, painted, TITAN_COLOR_DEFAULT);
+		Titan_PrintNamed(0, "\x01%s%s %s the %s%s", TITAN_COLOR_DEFAULT, who, ground ? "took" : "got", painted, TITAN_COLOR_DEFAULT);
 	}
 	Titan_PrintPlain(client, "%s is in your Titan inventory now.", painted);
 }

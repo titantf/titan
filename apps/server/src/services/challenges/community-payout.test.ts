@@ -34,7 +34,6 @@ import { clearCache } from "../stats/cache";
 import { communityPartOf, completeCommunityChallenge } from "./community";
 import {
 	COMMUNITY_PAYOUT_GRACE_MS,
-	rankByPoints,
 	settleCommunityWeeks,
 } from "./community-payout";
 
@@ -181,18 +180,6 @@ beforeEach(async () => {
 });
 
 describe("community contract rewards by place", () => {
-	test("ties share a place and the next place is skipped", () => {
-		const rows = [5, 9, 9, 1, 5].map((points) => ({ points }));
-		expect(rankByPoints(rows).map((r) => [r.points, r.rank])).toEqual([
-			[9, 1],
-			[9, 1],
-			[5, 3],
-			[5, 3],
-			[1, 5],
-		]);
-		expect(rankByPoints([])).toEqual([]);
-	});
-
 	test("both sides of every tier edge, and the goal's chest is not paid again", async () => {
 		const weekId = await endedWeek();
 		const helpers = await addHelpers(
@@ -320,6 +307,21 @@ describe("community contract rewards by place", () => {
 		expect(await Promise.all(helpers.map(got))).toEqual([
 			{ epic: 0, gems: 1000, legendary: 3, rare: 0 },
 			{ epic: 0, gems: 1000, legendary: 3, rare: 0 },
+		]);
+	});
+
+	test("right after an outage the week waits for the points still to come (#5003)", async () => {
+		const weekId = await endedWeek({
+			completedAt: null,
+			progress: GOAL - 10,
+			status: "active",
+		});
+		await addHelpers(weekId, [{ points: 30 }]);
+		expect(await settleCommunityWeeks({ upMs: 60_000 })).toEqual([]);
+		// A game server sends what it kept while the API was down.
+		await GameCommunityDeltaModel.create({ delta: 10, weekId });
+		expect(await settleCommunityWeeks({ upMs: HOUR })).toEqual([
+			{ paid: 1, state: "paid", week: 327 },
 		]);
 	});
 

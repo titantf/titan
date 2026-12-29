@@ -25,6 +25,10 @@ const found = (path: string, what: RegExp) =>
 
 const TO = /\sto="([^"]+)"/g;
 const ANCHOR = /\sanchor="([^"]+)"/g;
+/** Rows of a settings screen that stand in a file of their own. */
+const ROWS_OF: Partial<Record<string, string>> = {
+	"/settings/notifications": "components/wishlist-switches.tsx",
+};
 const PAGE = /<NewHere page="([^"]+)"/g;
 const SCREEN = /\.tsx$/;
 const LAYOUT = /_layout\.tsx$/;
@@ -45,7 +49,9 @@ describe("what the app has of the site's dated pages and settings", () => {
 	test("every listed setting has a date, and its row carries the mark", () => {
 		for (const [screen, anchors] of Object.entries(SETTINGS)) {
 			expect(anchors.filter((anchor) => !badgeOfRow(anchor))).toEqual([]);
-			expect(found(`app${screen}.tsx`, ANCHOR)).toEqual([...anchors].sort());
+			const files = [`app${screen}.tsx`, ROWS_OF[screen] ?? []].flat();
+			const rows = files.flatMap((file) => found(file, ANCHOR));
+			expect(rows.sort()).toEqual([...anchors].sort());
 		}
 	});
 
@@ -122,7 +128,9 @@ const player = (createdAt: string | null, seenBadges: string[] = []) => ({
 
 describe("to whom it is new", () => {
 	test("an account without a join date is old: all of it", () => {
-		const ids = freshMarks(player(null), [], NOW);
+		// A day on which each of them is out, and none for 30 days yet.
+		const all = Date.parse("2027-01-02T12:00:00Z");
+		const ids = freshMarks(player(null), [], all);
 		expect([...ids].sort()).toEqual(APP_MARKS.map(({ id }) => id).sort());
 	});
 

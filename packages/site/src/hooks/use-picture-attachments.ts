@@ -12,6 +12,7 @@ import {
 
 import {
 	mediaUploadStatusQuery,
+	otherFileProblem,
 	picturesOf,
 	removeUpload,
 	uploadErrorText,
@@ -126,6 +127,12 @@ export function usePictureAttachments(
 			onDrop: (event: DragEvent) => {
 				if (event.defaultPrevented || !enabled()) {
 					return;
+				}
+				const problem = otherFileProblem(event.dataTransfer);
+				if (problem) {
+					// Else the browser opens the file, and the draft is gone.
+					event.preventDefault();
+					toast.error(problem);
 				}
 				const files = picturesOf(event.dataTransfer);
 				if (files.length > 0) {

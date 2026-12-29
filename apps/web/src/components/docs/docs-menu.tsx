@@ -23,14 +23,17 @@ import { DocsSearchResults } from "./docs-search";
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** A row of the menu: the same pill the site's drawer uses for its links. */
+/**
+ * A row of the menu: the same pill the site's drawer uses for its links, 44px
+ * high for a finger (in pixels: the page's rem is under 16px on a phone).
+ */
 const ROW = cn(
-	"flex min-h-9 min-w-0 flex-1 items-center gap-3 rounded-full px-3 py-1.5 text-left text-[15px]",
+	"flex min-h-9 pointer-coarse:min-h-[44px] min-w-0 flex-1 items-center gap-3 rounded-full px-3 py-1.5 text-left text-[15px]",
 	FOCUS
 );
 
 const PAGE = cn(
-	"flex items-center gap-1.5 rounded-full py-1.5 pr-3 pl-11 text-muted-foreground text-sm transition-colors hover:bg-muted hover:text-foreground",
+	"flex pointer-coarse:min-h-[44px] items-center gap-1.5 rounded-full py-1.5 pr-3 pl-11 text-muted-foreground text-sm transition-colors hover:bg-muted hover:text-foreground",
 	FOCUS
 );
 
@@ -98,7 +101,7 @@ function Entry({
 			>
 				{entry.icon ?? <FileTextIcon aria-hidden="true" />}
 			</span>
-			<span className="truncate">{entry.title}</span>
+			<span className="min-w-0 break-words leading-snug">{entry.title}</span>
 		</>
 	);
 	const chevron = (
@@ -141,7 +144,7 @@ function Entry({
 						aria-expanded={open}
 						aria-label={`${open ? "Hide" : "Show"} the ${entry.title} pages`}
 						className={cn(
-							"grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground",
+							"grid size-9 pointer-coarse:size-[44px] shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground",
 							FOCUS
 						)}
 						onClick={() => setByHand(!open)}
@@ -196,7 +199,7 @@ export function DocsMenu({
 				/>
 				<Input
 					aria-label="Search the docs"
-					className="h-10 rounded-full pl-10 text-base md:text-sm"
+					className="h-10 pointer-coarse:h-[44px] rounded-full pl-10 text-base md:text-sm"
 					maxLength={DOCS_SEARCH_MAX_QUERY}
 					onChange={(event) => setQuery(event.target.value)}
 					placeholder="Search the docs"

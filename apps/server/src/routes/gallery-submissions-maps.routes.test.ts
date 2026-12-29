@@ -23,17 +23,19 @@ import {
 	pending,
 	registerSubmissionSuite,
 	reject,
+	type ShotOptions,
 	staffLog,
 	submit,
 	submitted,
 } from "../services/gallery/testing/kit";
 
 const MAP = "koth_shotmap_a1";
+const OTHER_MAP = "koth_shotmap_b1";
 
 registerSubmissionSuite();
 
 beforeAll(async () => {
-	await db.MapEntryModel.create({ name: MAP });
+	await db.MapEntryModel.create([{ name: MAP }, { name: OTHER_MAP }]);
 });
 
 const gallery = async (path: string): Promise<GalleryPage> => {
@@ -169,5 +171,60 @@ describe("the staff answer", () => {
 		expect(await ofMap()).toHaveLength(before);
 		const [note] = await inbox(player);
 		expect(note).toContain(`was not added to the gallery of ${MAP}. Reason: `);
+	});
+});
+
+describe("the same picture from two players", () => {
+	const pair = async (first: ShotOptions, second: ShotOptions) => {
+		const [one, two, mod] = await Promise.all([
+			makeUser(),
+			makeUser(),
+			makeUser("mod"),
+		]);
+		const bytes = newShot();
+		const shown = await submitted(one, first, bytes);
+		const waiting = await submitted(two, second, bytes);
+		expect((await accept(mod, shown.id)).status).toBe(200);
+		return { mod, shown, two, waiting };
+	};
+	const statusOf = async (id: string) =>
+		(await db.GallerySubmissionModel.findById(id).lean())?.status;
+
+	test("shown already: the second player is accepted too", async () => {
+		const { mod, two, waiting } = await pair({}, {});
+		expect((await accept(mod, waiting.id)).status).toBe(200);
+		expect(await inbox(two)).toHaveLength(1);
+	});
+
+	test("taken down: it is not accepted, and staff can reject it", async () => {
+		const { mod, shown, two, waiting } = await pair({}, {});
+		const down = await call("POST", `/admin/${shown.id}/take-down`, mod);
+		expect(down.status).toBe(200);
+		expect(
+			await expectError(
+				await accept(mod, waiting.id),
+				409,
+				CODES.alreadyDecided
+			)
+		).toContain("taken down");
+		expect(await inbox(two)).toEqual([]);
+		expect(await statusOf(waiting.id)).toBe("pending");
+		expect((await reject(mod, waiting.id)).status).toBe(200);
+	});
+
+	test("in another map's gallery: it is not accepted for this one", async () => {
+		const { mod, two, waiting } = await pair(
+			{ map: MAP, place: "map" },
+			{ map: OTHER_MAP, place: "map" }
+		);
+		expect(
+			await expectError(
+				await accept(mod, waiting.id),
+				409,
+				CODES.alreadyDecided
+			)
+		).toContain(MAP);
+		expect(await inbox(two)).toEqual([]);
+		expect(await statusOf(waiting.id)).toBe("pending");
 	});
 });

@@ -3,9 +3,11 @@ import { describe, expect, test } from "bun:test";
 import type { ForumComment } from "@hype/contracts/forum";
 
 import {
+	deletedThreadNote,
 	FORUM_MAX_TAGS,
 	forumRows,
 	pinnedFirst,
+	pollEnded,
 	rewardMessage,
 	threadDraftError,
 	toggleTag,
@@ -45,6 +47,24 @@ test("pinned threads are on top and not repeated below", () => {
 	expect(pinnedFirst([c], [a, b, c])).toEqual([c, a, b]);
 	expect(pinnedFirst(undefined, [a, b])).toEqual([a, b]);
 	expect(pinnedFirst([c], [])).toEqual([]);
+});
+
+test("a deleted thread says who deleted it", () => {
+	expect(deletedThreadNote(undefined)).toBeNull();
+	expect(deletedThreadNote(0)).toBeNull();
+	expect(deletedThreadNote(1)).toBe("The author has deleted this thread.");
+	expect(deletedThreadNote(2)).toBe(
+		"This thread was deleted by an administrator."
+	);
+});
+
+test("a poll ends by the clock, also with an older answer on screen", () => {
+	const expiresAt = "2026-12-29T12:00:00.000Z";
+	const end = Date.parse(expiresAt);
+	expect(pollEnded({ expired: false, expiresAt }, end - 1)).toBe(false);
+	expect(pollEnded({ expired: false, expiresAt }, end)).toBe(true);
+	expect(pollEnded({ expired: true, expiresAt }, end - 1)).toBe(true);
+	expect(pollEnded({ expired: false, expiresAt: null }, end)).toBe(false);
 });
 
 describe("rewardMessage", () => {

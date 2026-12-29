@@ -19,6 +19,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { ITEMS_EGG_FOUND_NOTICE } from "@hype/game-contract";
 
 import { releasePetItems } from "../../inventory/pet-items";
+import { playerStateOf } from "../core/player-state";
 import type { EventCtx } from "../core/registry";
 import { grantRewards } from "../core/rewards";
 import type { SimServer } from "../testing/sim";
@@ -244,16 +245,20 @@ describe("play time", () => {
 		const { result } = await asEvent(
 			sim,
 			async (ctx) => {
-				await countEggPlay(
+				const state = playerStateOf(ctx);
+				const pay = await countEggPlay(
 					ctx,
 					{
 						afk,
+						state,
 						team: { blu: 0, red: seconds, spectator: 0 },
 						total: seconds,
 						window: { from: new Date(to.getTime() - seconds * 1000), to },
 					},
 					draws
 				);
+				await state.save();
+				await pay?.();
 				return await InventoryItemModel.countDocuments(
 					{},
 					{ session: ctx.session }

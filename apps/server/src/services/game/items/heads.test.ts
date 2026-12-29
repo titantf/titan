@@ -9,6 +9,7 @@ import {
 	BOSS_HEADS_PER_DAY,
 	bossHeadName,
 } from "@hype/contracts/boss-heads";
+import { SLENDER_HEADS } from "@hype/contracts/slender-heads";
 import {
 	FoundEntryModel,
 	GamePlayerStateModel,
@@ -248,5 +249,47 @@ describe("the head of a Freak Fortress boss (#4163)", () => {
 			accrual?: { bossHeads?: number };
 		}>();
 		expect(state?.accrual?.bossHeads).toBe(1);
+	});
+
+	test("a Slender Fortress head is an item of its own (#4593)", async () => {
+		const sim = await joined();
+		const sf = { classType: 3, size: "sf" } as const;
+		expect(
+			(await keep(sim, { ...sf, boss: "Slowerno" }))?.result
+		).toMatchObject({ name: "Slowerno Head", quality: "Epic" });
+		expect(
+			await StoreItemModel.findOne({ weaponKey: "head:sf:slowerno" }).lean()
+		).toMatchObject({
+			image: "art/items/boss-head-sf-slowerno.webp",
+			isTradable: true,
+			type: ROBOT_HEAD_ITEM_TYPE,
+		});
+		expect(
+			await ItemDropModel.findOne({
+				notable: { $in: [true, false] },
+				steamId: A,
+			}).lean()
+		).toMatchObject({ activity: "slender-head", how: "drop" });
+		// The boxing version of a boss has the head of that boss.
+		const boxing = await keep(sim, { ...sf, boss: "sett_boxing" });
+		expect(boxing?.result).toMatchObject({ name: "Sett Head" });
+		expect(await keep(sim, { ...sf, boss: "saxtonhale" })).toMatchObject({
+			code: "ITEM_NOT_FOUND",
+			status: "rejected",
+		});
+	});
+
+	test("both modes share the heads of a day (#4593)", async () => {
+		const sim = await joined();
+		await keptToday(utcDayKey(new Date()), BOSS_HEADS_PER_DAY - 1);
+		expect((await keep(sim, hale))?.status).toBe("applied");
+		expect(
+			await keep(sim, { boss: "scp096", classType: 3, size: "sf" })
+		).toMatchObject({ code: "DAILY_LIMIT", status: "rejected" });
+	});
+
+	test("no two bosses have a head of the same name", () => {
+		const names = [...BOSS_HEADS, ...SLENDER_HEADS].map(bossHeadName);
+		expect(new Set(names).size).toBe(names.length);
 	});
 });

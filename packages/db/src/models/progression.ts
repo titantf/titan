@@ -333,6 +333,8 @@ const battlepassRewardSchema = new Schema(
 		campaignId: { ref: "Campaign", required: true, type: ObjectId }, // campaign_id
 		itemId: { ref: "StoreItem", required: true, type: ObjectId }, // item_id
 		level: { min: 0, required: true, type: Number }, // level
+		/** Was on the pass before: who got the item then does not get it again (#5054). */
+		returned: { type: Boolean },
 	},
 	{ collection: "battlepass_rewards", timestamps: true }
 );
@@ -365,6 +367,8 @@ const battlepassProgressSchema = new Schema(
 	{ collection: "battlepass_progress", timestamps: true }
 );
 battlepassProgressSchema.index({ campaignId: 1, userId: 1 }, { unique: true });
+// The highest level any player reached on a pass (#5054).
+battlepassProgressSchema.index({ campaignId: 1, level: -1 });
 
 export const BattlepassProgressModel = defineModel(
 	"BattlepassProgress",

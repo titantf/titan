@@ -171,17 +171,17 @@ bool Boosts_Applies(int client, int kind)
 		}
 		case BOOST_MVM:
 		{
-			// Same rule as the server (an mvm_ map), recomputed live: the bootstrap is per map.
-			return Gamemode_MapContains("mvm_");
+			// Same rule as the server (an mvm_ map or Attack on Teufort), recomputed live: the bootstrap is per map.
+			return Gamemode_IsMvM();
 		}
 	}
 	return g_Boost[kind].active;
 }
 
-/** MvM defenders (#140): humans on RED; bots, SourceTV and spectators never count. */
+/** MvM defenders (#140): humans on the players' side (BLU in Attack on Teufort); bots, SourceTV and spectators never count. */
 static int Boosts_MvMDefenders()
 {
-	return Titan_CountPlayers(2);
+	return Titan_CountPlayers(Titan_HumanTeam());
 }
 
 /** Defender slots of the MvM fill (sv_visiblemaxplayers, clamped like the server). */

@@ -20,12 +20,17 @@ process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
 const {
+	GameJackpotRoundModel,
 	GameServerModel,
 	HuntCardModel,
 	HuntModel,
 	InventoryItemModel,
+	LegendBossModel,
 	mongoose,
 	PostModel,
+	QuestModel,
+	SponsoredMapUploadModel,
+	SponsoredPluginUploadModel,
 	SponsoredServerModel,
 } = await import("@hype/db");
 await import("../../../services");
@@ -87,10 +92,15 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await Promise.all([
+		GameJackpotRoundModel.collection.deleteMany({}),
 		GameServerModel.collection.deleteMany({}),
 		HuntCardModel.collection.deleteMany({}),
 		HuntModel.collection.deleteMany({}),
+		LegendBossModel.collection.deleteMany({}),
 		PostModel.collection.deleteMany({}),
+		QuestModel.collection.deleteMany({}),
+		SponsoredMapUploadModel.collection.deleteMany({}),
+		SponsoredPluginUploadModel.collection.deleteMany({}),
 		SponsoredServerModel.collection.deleteMany({}),
 	]);
 });
@@ -311,5 +321,101 @@ describe("feed posts", () => {
 			{ name: other.name, rank: 2, steamId: other.steamId },
 		]);
 		expect(await payloadOf(kept)).toMatchObject(won(other));
+	});
+});
+
+describe("things that stay with others", () => {
+	test("a Legend, a jackpot, contracts and uploads stay, without the player", async () => {
+		const [gone, other] = [player("Vanished"), player("Present")];
+		const boss = (by: Player, slot: number) => ({
+			_id: newId(),
+			finalBlow: { steamId: by.steamId, userId: by.userId },
+			name: "Merasmus",
+			season: 1,
+			slot,
+			steamId: other.steamId,
+		});
+		await LegendBossModel.collection.insertMany([
+			boss(gone, 1),
+			boss(other, 2),
+		]);
+		const entry = (by: Player) => ({ ...by, cents: 0, coins: 5 });
+		await GameJackpotRoundModel.collection.insertOne({
+			entries: [entry(gone), entry(other)],
+			noticeSteamIds: [gone.steamId, other.steamId],
+			status: "refunded",
+			totalCoins: 10,
+		});
+		const sponsored = (name: string, href: string) => ({
+			description: "Get 5 kills",
+			sponsor: { cents: 5, href, name, sponsoredId: newId() },
+		});
+		await QuestModel.collection.insertMany([
+			sponsored(gone.name, `/u/${gone.steamId}`),
+			sponsored(other.name, `/u/${other.steamId}`),
+			sponsored("A server", "/servers/7"),
+		]);
+		const upload = ({ name, steamId, userId }: Player) => ({
+			uploader: { id: String(userId), name, role: "owner", steamId },
+		});
+		const uploads = [SponsoredMapUploadModel, SponsoredPluginUploadModel];
+		for (const model of uploads) {
+			// biome-ignore lint/performance/noAwaitInLoops: two inserts
+			await model.collection.insertMany([upload(gone), upload(other)]);
+		}
+
+		const tally = await erase(gone);
+		expect(tally.failed).toEqual([]);
+		expect(tally.anonymised).toMatchObject({
+			legends_bosses: 1,
+			quests: 1,
+			sponsored_map_uploads: 1,
+			sponsored_plugin_uploads: 1,
+		});
+
+		const bosses = await LegendBossModel.collection.find().toArray();
+		const rounds = await GameJackpotRoundModel.collection.find().toArray();
+		const quests = await QuestModel.collection.find().toArray();
+		const maps = await SponsoredMapUploadModel.collection.find().toArray();
+		const plugins = await SponsoredPluginUploadModel.collection
+			.find()
+			.toArray();
+		expectNoTrace([bosses, rounds, quests, maps, plugins], gone);
+
+		// Nothing of the other player changed.
+		expect(bosses[1]?.finalBlow.steamId).toBe(other.steamId);
+		expect(rounds[0]?.entries).toHaveLength(2);
+		expect(rounds[0]?.entries[1]).toMatchObject({
+			coins: 5,
+			name: other.name,
+			steamId: other.steamId,
+		});
+		expect(rounds[0]?.noticeSteamIds).toEqual([other.steamId]);
+		expect(quests.map(({ sponsor }) => sponsor.name)).toEqual([
+			"a player",
+			other.name,
+			"A server",
+		]);
+		expect(quests[2]?.sponsor.href).toBe("/servers/7");
+		for (const rows of [maps, plugins]) {
+			expect(rows[0]?.uploader.name).toBe("Unknown player");
+			expect(rows[1]?.uploader).toMatchObject({
+				name: other.name,
+				steamId: other.steamId,
+			});
+		}
+
+		// A run that tries again changes nothing more.
+		const again = await erase(gone);
+		expect(again.failed).toEqual([]);
+		for (const name of [
+			"game_jackpot_rounds",
+			"legends_bosses",
+			"quests",
+			"sponsored_map_uploads",
+			"sponsored_plugin_uploads",
+		]) {
+			expect(again.anonymised[name]).toBeUndefined();
+		}
 	});
 });

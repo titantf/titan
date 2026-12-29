@@ -96,6 +96,8 @@ export function useNewItems(
 			}
 		},
 		only,
+		/** What a link to the open page asks for. */
+		show: setWanted,
 		toggle: () => setWanted(!only),
 	};
 }

@@ -126,6 +126,25 @@ describe("notification → push dispatcher", () => {
 		expect(stats.skipped.quietHours).toBe(1);
 	});
 
+	test("a phone the player removed from another device gets no push", async () => {
+		const user = await makeUser();
+		const [kept, removed] = [await addDevice(user), await addDevice(user)];
+		await PushTokenModel.updateOne(
+			{ token: removed },
+			{ $set: { removedAt: new Date() } }
+		);
+		await notify({
+			category: "market",
+			message: "m",
+			recipientId: user.id,
+			title: "t",
+			type: "x",
+		});
+		const expo = mockExpo();
+		await dispatchPendingPushes({}, expo.client);
+		expect(expo.messages.map((m) => m.to)).toEqual([kept]);
+	});
+
 	test("users without devices, stale and legacy rows are never pushed", async () => {
 		const [noDevice, user] = [await makeUser(), await makeUser()];
 		await addDevice(user);

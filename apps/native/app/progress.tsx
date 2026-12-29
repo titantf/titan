@@ -33,7 +33,7 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
 import {
-	taskReopened,
+	resetPassed,
 	weeklyClaimPath,
 	weeklyTierView,
 	withWeeklyClaimed,
@@ -58,9 +58,14 @@ function useClaimDaily() {
 		DailyClaimResponse,
 		Awaited<ReturnType<typeof snapshot>>
 	>({
-		// Refused for a player who left the group: that is asked again.
-		invalidate: (task) =>
-			task === "steamGroup" ? [keys.me(), keys.steamGroup()] : [keys.me()],
+		invalidate: (task, result) => [
+			keys.me(),
+			// Refused for a player who left the group: that is asked again.
+			...(task === "steamGroup" ? [keys.steamGroup()] : []),
+			// After a failure the rolled back list can be wrong (already claimed,
+			// or an earlier failed claim still in it): ask the server.
+			...(result ? [] : [keys.dailies()]),
+		],
 		onError: (_error, _task, saved) => rollback(queryClient, saved),
 		onMutate: async (task) => {
 			const saved = await snapshot(queryClient, [keys.dailies()]);
@@ -168,13 +173,12 @@ function Dailies({ state }: { state: DailiesState }) {
 	const claimWeekly = useClaimWeekly();
 	const queryClient = useQueryClient();
 	const now = useNow();
-	const { tasks } = state;
 	// The screen stayed open past a reset: the button comes with the answer.
 	useEffect(() => {
-		if (taskReopened(tasks, now)) {
+		if (resetPassed(state, now)) {
 			queryClient.invalidateQueries({ queryKey: keys.dailies() });
 		}
-	}, [now, queryClient, tasks]);
+	}, [now, queryClient, state]);
 	return (
 		<View>
 			<SectionTitle
@@ -193,7 +197,7 @@ function Dailies({ state }: { state: DailiesState }) {
 				/>
 			</View>
 			<View className="border-border border-t">
-				{tasks.map((task) => (
+				{state.tasks.map((task) => (
 					<DailyTaskRow
 						claiming={claim.isPending && claim.variables === task.key}
 						key={task.key}

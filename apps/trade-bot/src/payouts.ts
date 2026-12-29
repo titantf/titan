@@ -25,20 +25,11 @@ import type {
 } from "./payout-backend";
 import { PayoutChecks, type PayoutSenderOptions } from "./payout-checks";
 import { choose, contents, givenAssets } from "./payout-choice";
+import { PayoutEnd } from "./payout-end";
 import { isOfferOf, LeftoverOffers } from "./payout-leftovers";
 import type { PayoutSteam, SentOffer } from "./steam-payouts";
-import {
-	FAILED_STATES,
-	RETURN_REASON,
-	stateName,
-	tradeStatusName,
-} from "./trade-wait";
-import {
-	type OfferItem,
-	OfferState,
-	TRADE_ROLLED_BACK,
-	TradeStatus,
-} from "./validator";
+import { FAILED_STATES, RETURN_REASON, stateName } from "./trade-wait";
+import { type OfferItem, OfferState } from "./validator";
 
 /** An unrecorded offer not found on Steam after this long does not exist. */
 const UNCLEAR_AFTER_MS = 10 * 60_000;
@@ -54,6 +45,7 @@ export class PayoutSender {
 	private readonly steam: PayoutSteam;
 	private readonly backend: PayoutBackend;
 	private readonly checks: PayoutChecks;
+	private readonly end: PayoutEnd;
 	/** Offers this bot sent for a withdrawal. */
 	private readonly known = new Set<string>();
 	private readonly leftovers: LeftoverOffers;
@@ -73,6 +65,12 @@ export class PayoutSender {
 			isStopped: () => this.stopped,
 			options,
 			withRetry: (fn) => this.withRetry(fn),
+		});
+		this.end = new PayoutEnd({
+			backend: options.backend,
+			logger: options.logger,
+			release: (orderId, reason) => this.release(orderId, reason),
+			steam: options.steam,
 		});
 		this.leftovers = new LeftoverOffers({
 			alert: options.alert,
@@ -415,7 +413,7 @@ export class PayoutSender {
 		this.recorded(tradeOfferId); // also when only the backend's answer was lost
 		const offer = await this.steam.sentOffer(tradeOfferId);
 		if (offer.state === OfferState.Accepted) {
-			await this.settleTrade(orderId, tradeOfferId);
+			await this.end.settleTrade(payout, tradeOfferId);
 			return;
 		}
 		const reason = RETURN_REASON[offer.state];
@@ -438,7 +436,9 @@ export class PayoutSender {
 			return;
 		}
 		if (offer.state === OfferState.InEscrow) {
-			return; // it is on its way, Steam holds it
+			// It is on its way, Steam holds it.
+			await this.end.reportAccepted(payout, tradeOfferId, true);
+			return;
 		}
 		const active = offer.state === OfferState.Active;
 		// Asked before staff confirm it on the phone too, not only after.
@@ -457,31 +457,6 @@ export class PayoutSender {
 		}
 		if (active && !payout.active) {
 			await this.backend.payoutActive({ orderId, tradeOfferId });
-		}
-	}
-
-	private async settleTrade(
-		orderId: string,
-		tradeOfferId: string
-	): Promise<void> {
-		const { status, tradeId } = await this.steam.sentExchange(tradeOfferId);
-		if (status === TradeStatus.Complete) {
-			await this.backend.settlePayout({
-				orderId,
-				result: "delivered",
-				tradeId,
-				tradeOfferId,
-				tradeStatus: status,
-			});
-			audit(this.log, "payout.delivered", { orderId, tradeId, tradeOfferId });
-			return;
-		}
-		if (TRADE_ROLLED_BACK.has(status)) {
-			this.log.warn(
-				{ orderId, tradeStatus: tradeStatusName(status) },
-				"withdrawal trade failed"
-			);
-			await this.release(orderId, "TRADE_FAILED");
 		}
 	}
 }

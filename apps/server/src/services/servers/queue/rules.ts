@@ -8,6 +8,9 @@
 // - The longest wait goes first. A party goes to one server or waits.
 // - A party with somebody on one of the servers already follows them there: its
 //   leader at once, another member when that makes a game.
+// - Once some of a party arrived, or have a place kept, the others go there or
+//   wait for a seat there: never to another server. Unless the leader plays on
+//   one of the servers and waits with them: that one is their first choice.
 import type { ServerQueueState } from "@hype/contracts/server-queue";
 
 /** Somebody whose page was not heard from this long does not start a game. */
@@ -44,6 +47,8 @@ export interface QueueRow {
 	matchId: string | null;
 	partyId: string | null;
 	partyLeader: string | null;
+	/** SteamID64 of everybody in the party, with or without a row. */
+	partyMembers?: readonly string[];
 	reservedUntil: Date | null;
 	seenAt: Date;
 	serverId: string | null;
@@ -125,24 +130,72 @@ function seatsOf(
 	return seats;
 }
 
-/** Where the party of `row` is: with a matched member, else with its leader. */
+/** They are on the server that was kept for them, or still on the way. */
+const isGoing = (row: QueueRow, servers: Servers, now: Date) =>
+	holdsSeat(row, servers, now) ||
+	Boolean(servers.get(row.serverId ?? "")?.playing.has(row.steamId));
+
+/**
+ * The one server left for `row`: some of its party have a place kept there, or
+ * arrived and are out of the queue. Null: the party can still pick together.
+ */
+function fixedServerOf(
+	row: QueueRow,
+	theirs: readonly QueueRow[],
+	servers: Servers,
+	now: Date
+): string | null {
+	const mine = row.serverIds.flatMap((id) => servers.get(id) ?? []);
+	const goes = mine.find((server) =>
+		theirs.some(
+			(one) => one.serverId === server.id && isGoing(one, servers, now)
+		)
+	);
+	if (goes) {
+		return goes.id;
+	}
+	// A leader who waits on one of them comes first, wherever a member went.
+	const leader = row.partyLeader ?? "";
+	const leaderWaits = theirs.some(
+		(one) => one.matchId === null && one.steamId === leader
+	);
+	if (leaderWaits && mine.some((server) => server.playing.has(leader))) {
+		return null;
+	}
+	const queued = new Set(theirs.map((one) => one.steamId));
+	const arrived = [leader, ...(row.partyMembers ?? [])].filter(
+		(steamId) => !queued.has(steamId)
+	);
+	for (const steamId of arrived) {
+		const there = mine.find((server) => server.playing.has(steamId));
+		if (there) {
+			return there.id;
+		}
+	}
+	return null;
+}
+
+/** Where the party of `row` is: the only server for it, or its first choice. */
 function partyServerOf(
 	row: QueueRow,
 	rows: readonly QueueRow[],
-	servers: Servers
-): string | null {
+	servers: Servers,
+	now: Date
+): { fixed: boolean; id: string | null } {
 	if (row.partyId === null) {
-		return null;
+		return { fixed: false, id: null };
 	}
-	const matched = rows.find((r) => r.partyId === row.partyId && r.serverId);
-	if (matched?.serverId) {
-		return matched.serverId;
+	const theirs = rows.filter((one) => one.partyId === row.partyId);
+	const only = fixedServerOf(row, theirs, servers, now);
+	if (only) {
+		return { fixed: true, id: only };
 	}
 	const leader = row.partyLeader;
-	if (!leader || leader === row.steamId) {
-		return null;
-	}
-	return [...servers.values()].find((s) => s.playing.has(leader))?.id ?? null;
+	const there =
+		leader && leader !== row.steamId
+			? [...servers.values()].find((one) => one.playing.has(leader))
+			: undefined;
+	return { fixed: false, id: there?.id ?? null };
 }
 
 /** Party members go together while they queue for a server they share. */
@@ -177,13 +230,14 @@ function unitsOf(
 		const key = row.partyId ?? `player:${row.steamId}`;
 		const units = parties.get(key) ?? [];
 		parties.set(key, units);
+		const { fixed, id: partyServer } = partyServerOf(row, rows, servers, now);
 		joinUnit(units, {
 			joinedAt: row.joinedAt.getTime(),
-			partyServer: partyServerOf(row, rows, servers),
+			partyServer,
 			seated: row.serverIds.some((id) =>
 				servers.get(id)?.playing.has(row.steamId)
 			),
-			serverIds: row.serverIds,
+			serverIds: fixed && partyServer ? [partyServer] : row.serverIds,
 			steamIds: [row.steamId],
 		});
 	}
@@ -304,6 +358,26 @@ export function planMatches(
 	return matches;
 }
 
+/**
+ * Whether a player who waits may leave on their own. A party waits together
+ * while its leader does: they take everybody out. A leader who plays on one of
+ * the servers already is in a game, so they hold nobody.
+ */
+export const mayLeave = (
+	row: QueueRow,
+	rows: readonly QueueRow[],
+	servers: Servers = new Map()
+): boolean =>
+	row.partyId === null ||
+	row.partyLeader === row.steamId ||
+	!rows.some(
+		(one) =>
+			one.matchId === null &&
+			one.partyId === row.partyId &&
+			one.steamId === row.partyLeader &&
+			!one.serverIds.some((id) => servers.get(id)?.playing.has(one.steamId))
+	);
+
 /** What somebody who waits is told. */
 export function waitingInfo(
 	servers: Servers,
@@ -369,3 +443,22 @@ export const alreadyPlaying = (row: QueueRow, servers: Servers) =>
 	row.serverIds
 		.map((id) => servers.get(id))
 		.find((s) => s?.playing.has(row.steamId) && s.people >= s.need) ?? null;
+
+/**
+ * They play on `joined`, but their party still waits for places or goes
+ * somewhere else: they stay in the queue with it.
+ */
+export const partyStillWaits = (
+	row: QueueRow,
+	rows: readonly QueueRow[],
+	joined: QueueServer
+): boolean =>
+	row.partyId !== null &&
+	(row.matchId === null
+		? rows.some(
+				(one) =>
+					one.partyId === row.partyId &&
+					one.matchId === null &&
+					!joined.playing.has(one.steamId)
+			)
+		: row.serverId !== joined.id);

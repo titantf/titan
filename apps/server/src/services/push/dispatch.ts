@@ -217,6 +217,8 @@ interface DeviceRow {
 }
 
 interface TokenRow extends DeviceRow {
+	/** Removed by the player from another device: never pushed to. */
+	removedAt?: Date | null;
 	token: string;
 }
 
@@ -280,13 +282,14 @@ async function loadRecipients(
 ): Promise<Map<string, Recipient | null>> {
 	const [tokens, browsers, launchers, profiles, users] = await Promise.all([
 		PushTokenModel.find({ userId: { $in: userIds } })
-			.select({ sessionId: 1, token: 1, userId: 1 })
+			.select({ removedAt: 1, sessionId: 1, token: 1, userId: 1 })
 			.lean<TokenRow[]>()
 			.then((rows) =>
 				liveDevices(rows, now, (ended) =>
 					PushTokenModel.deleteMany(endedFilter(ended))
 				)
-			),
+			)
+			.then((phones) => phones.filter((phone) => !phone.removedAt)),
 		webOn
 			? WebPushSubscriptionModel.find({ userId: { $in: userIds } })
 					.select({ shown: 0 })

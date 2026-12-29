@@ -56,6 +56,8 @@ ConVar g_cvWebUrl;
 
 ArrayList g_hSlots[MAXPLAYERS + 1];
 ArrayList g_hFilters[MAXPLAYERS + 1];
+/** Law module -> the slots that count it on this map (codes-pure.sp). */
+StringMap g_hCodes[MAXPLAYERS + 1];
 
 /** The player has First steps left (#2089, first_steps.sp). */
 bool g_bFirstSteps[MAXPLAYERS + 1];

@@ -94,10 +94,13 @@ export function PostForm({
 	initialPost,
 	onCancel,
 	onPosted,
+	startItem,
 }: {
 	initialPost?: TradePost;
 	onCancel?: () => void;
 	onPosted?: () => void;
+	/** The item a new post starts with (#4585). */
+	startItem?: string;
 }) {
 	const router = useRouter();
 	const { data: me } = useMe();
@@ -115,13 +118,17 @@ export function PostForm({
 		wantSearch: `${id}-want-search`,
 	};
 	const [start] = useState<PostDraft>(() =>
-		initialPost ? draftFromPost(initialPost) : EMPTY_DRAFT
+		initialPost
+			? draftFromPost(initialPost)
+			: { ...EMPTY_DRAFT, hasItems: startItem ? [startItem] : [] }
 	);
 	const [typed, setDraft, clearDraft] = useSessionDraft(
 		draftKey(
 			"trade-post",
 			me?.user.id,
-			initialPost ? `${initialPost.id}:${draftVersion(start)}` : ""
+			initialPost
+				? `${initialPost.id}:${draftVersion(start)}`
+				: (startItem ?? "")
 		),
 		start
 	);

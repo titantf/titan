@@ -22,6 +22,8 @@ import { useNow } from "@/hooks/use-now";
 import { keyedByOccurrence } from "@/lib/cache";
 import { showAlert } from "@/lib/dialog";
 import { formatCountdown, formatNumber, plural } from "@/lib/format";
+import { copyMarks, copyName } from "@/lib/item-copy";
+import { shownNumbers } from "@/lib/lottery";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -166,6 +168,7 @@ export default function LotteryScreen() {
 		);
 	}
 	const { lottery, rules } = data;
+	const { more, shown } = shownNumbers(mine.data?.items ?? []);
 	const maxAmount = Math.min(rules.maxBatch, data.luckycoins ?? rules.maxBatch);
 	const startNumber = Number.parseInt(start, 10);
 	const validStart =
@@ -295,17 +298,20 @@ export default function LotteryScreen() {
 				</Text>
 			)}
 
-			{(mine.data?.items.length ?? 0) > 0 ? (
+			{shown.length > 0 ? (
 				<>
 					<SectionTitle>Your numbers</SectionTitle>
 					<View className="flex-row flex-wrap gap-1.5 px-4">
-						{mine.data?.items.slice(0, 200).map((n) => (
+						{shown.map((n) => (
 							<View className="rounded bg-default px-2 py-1" key={n}>
 								<Text className="text-foreground text-xs tabular-nums">
 									#{n}
 								</Text>
 							</View>
 						))}
+						{more ? (
+							<Text className="py-1 text-muted text-xs">{more}</Text>
+						) : null}
 					</View>
 				</>
 			) : null}
@@ -321,9 +327,16 @@ export default function LotteryScreen() {
 								key={key}
 							>
 								<ItemThumb item={item} size={36} />
-								<Text className="flex-1 text-foreground text-sm">
-									{item.name}
-								</Text>
+								<View className="flex-1">
+									<Text className="text-foreground text-sm">
+										{copyName(item)}
+									</Text>
+									{copyMarks(item).map((mark) => (
+										<Text className="text-muted text-xs" key={mark}>
+											{mark}
+										</Text>
+									))}
+								</View>
 							</View>
 						))}
 					</View>

@@ -71,6 +71,14 @@ static void Actions_FailureText(const char[] type, const char[] code, char[] out
 	}
 }
 
+/** One copy less of the item the answer names: another one may be selected by now. */
+static void Actions_ItemGone(int client, JSONObject result)
+{
+	char inventoryId[ITEM_ID_LEN];
+	Actions_ResultString(result, "inventoryId", inventoryId, sizeof(inventoryId));
+	InvCache_Edit(client, Edit_Consume, inventoryId);
+}
+
 static void Actions_OnSuccess(int client, const char[] type, JSONObject result)
 {
 	char text[256];
@@ -78,7 +86,7 @@ static void Actions_OnSuccess(int client, const char[] type, JSONObject result)
 	{
 		Items_Hud(client, false, "Item Deleted.");
 		PrintToChat(client, "%s Item deleted.", CHAT_TAG);
-		InvCache_Edit(client, Edit_Consume, g_Selected[client].inventoryId); // the list below is drawn from memory
+		Actions_ItemGone(client, result); // the list below is drawn from memory
 		Backpack_ProcessPrevious(client);
 	}
 	else if (StrEqual(type, TITAN_EV_ITEMS_SELL))
@@ -90,7 +98,7 @@ static void Actions_OnSuccess(int client, const char[] type, JSONObject result)
 		// The list opens at once: a panel here would be replaced unread.
 		Items_Hud(client, false, text);
 		PrintToChat(client, "%s %s", CHAT_TAG, text);
-		InvCache_Edit(client, Edit_Consume, g_Selected[client].inventoryId);
+		Actions_ItemGone(client, result);
 		Backpack_ProcessPrevious(client);
 	}
 	else if (StrEqual(type, TITAN_EV_ITEMS_PRESET_SET))

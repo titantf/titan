@@ -1,3 +1,4 @@
+import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -5,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SubNav } from "@/components/site/sub-nav";
+import { TAP_TALL } from "@/lib/tap-area";
 
 import { LegalToc, type LegalTocItem } from "./legal-toc";
 
@@ -216,7 +218,7 @@ export function LegalDocument({
 								{toc.map((item) => (
 									<li key={item.id}>
 										<a
-											className="block rounded-lg px-2 py-1.5 text-[15px] text-foreground/80 hover:bg-foreground/5 hover:text-foreground"
+											className="block rounded-lg px-2 py-1.5 pointer-coarse:py-[11px] text-[15px] text-foreground/80 hover:bg-foreground/5 hover:text-foreground"
 											href={`#${item.id}`}
 										>
 											{item.label}
@@ -262,7 +264,10 @@ export function LegalDocument({
 						>
 							{DOCUMENTS.filter((d) => d.href !== current).map((d) => (
 								<Link
-									className="text-brand-text underline-offset-4 hover:underline"
+									className={cn(
+										TAP_TALL,
+										"text-brand-text underline-offset-4 hover:underline"
+									)}
 									href={d.href}
 									key={d.href}
 								>

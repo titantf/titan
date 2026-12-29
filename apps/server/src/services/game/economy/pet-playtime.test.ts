@@ -1,21 +1,27 @@
 // Play time with a worn pet (#1608): a minute is one XP and a little hunger,
-// once, whatever is sent again; nothing while AFK, without a pet or on a
-// developer's server; and the game reads the loadout again only when the level
-// or the hunger is another one.
+// once, whatever is sent again; for the pet of the preset and class they play
+// with; nothing while AFK, without a pet or on a developer's server; and the
+// game reads the loadout again only when the level or the hunger is another one.
 //
 // Run: bun test src/services/game/economy/pet-playtime.test.ts
 import { describe, expect, test } from "bun:test";
 import { PET_SLOT_ID } from "@hype/contracts/pets";
-import { GamePlaytimeDayModel, LoadoutSlotModel } from "@hype/db";
+import { loadoutLayer } from "@hype/contracts/preset-ids";
+import { GamePlaytimeDayModel, LoadoutSlotModel, ProfileModel } from "@hype/db";
 
+import { equipItem } from "../../inventory/loadout";
+import { givePet } from "../../inventory/pets/testing";
+import { changePreset } from "../../inventory/presets/edit";
 import type { SimServer } from "../testing/sim";
 import { A, setupEconomyTests, simServer } from "./economy.fixtures";
-import { accrualOf, storedPet, wearPet } from "./pet.fixtures";
+import { accrualOf, playerOf, storedPet, wearPet } from "./pet.fixtures";
 
 setupEconomyTests();
 
 /** How long before now the player joined. */
 const JOINED = 560;
+const OTHER_PRESET = 5;
+const MEDIC = 5;
 
 /** A server with A on it for long enough to report 540 seconds. */
 async function start(options?: Parameters<typeof simServer>[0]) {
@@ -29,13 +35,21 @@ async function start(options?: Parameters<typeof simServer>[0]) {
 /** Queue one playtime report over [from, to]. */
 function report(
 	sim: SimServer,
-	seconds: { afk?: number; red?: number; spectator?: number },
+	seconds: Record<string, number>,
 	window: { from: number; to: number }
 ) {
 	for (const [key, delta] of Object.entries(seconds)) {
 		sim.counter(A, `playtime:${key}`, delta);
 	}
 	sim.flushCounters(A, window);
+}
+
+/** A new pet of A, worn in this preset or class layer. */
+async function wornIn(layer: number): Promise<string> {
+	const player = await playerOf(A);
+	const { id } = await givePet(player, { xp: 0 });
+	await equipItem(player, id, layer, PET_SLOT_ID);
+	return id;
 }
 
 const loadoutRev = async (sim: SimServer) =>
@@ -131,6 +145,41 @@ describe("a minute with a pet", () => {
 		expect((await storedPet(second.id)).xp).toBe(1);
 		expect((await accrualOf(A)).petActiveAt).toBeUndefined();
 	});
+
+	test("counts for the preset tied to the server, not the current one", async () => {
+		const { now, sim } = await start();
+		const current = await wornIn(0);
+		const here = await wornIn(OTHER_PRESET);
+		const link = { at: new Date(), preset: OTHER_PRESET };
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ $set: { [`serverPresets.${sim.serverId}`]: link } }
+		);
+		report(sim, { red: 540 }, { from: now - 540, to: now });
+		await sim.flush();
+		expect((await storedPet(here)).xp).toBe(9);
+		expect((await storedPet(current)).xp).toBe(0);
+		expect(String((await accrualOf(A)).petActiveId)).toBe(here);
+	});
+
+	for (const played of ["medic", "scout"]) {
+		test(`as ${played} counts for the pet of that class, else the shared one`, async () => {
+			const { now, sim } = await start();
+			const shared = await wornIn(0);
+			const own = await wornIn(loadoutLayer(0, MEDIC));
+			await changePreset(await playerOf(A), 0, { perClass: true });
+			report(
+				sim,
+				{ [`active:none:${played}`]: 540, red: 540 },
+				{ from: now - 540, to: now }
+			);
+			await sim.flush();
+			// Scout has no pet of its own here.
+			const isMedic = played === "medic";
+			expect((await storedPet(own)).xp).toBe(isMedic ? 9 : 0);
+			expect((await storedPet(shared)).xp).toBe(isMedic ? 0 : 9);
+		});
+	}
 
 	test("counts nothing on a developer's server", async () => {
 		const { now, sim } = await start({ devSteamIds: [A], trust: "dev" });

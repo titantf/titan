@@ -16,6 +16,7 @@ import {
 
 import { serverRegion } from "../servers/format";
 import { liveRows } from "../servers/live-state/read";
+import { blockedIdsOf, notByBlocked } from "../social/block-checks";
 import {
 	searchBlogPosts,
 	searchPatchNotes,
@@ -108,11 +109,17 @@ async function authorNames(
 	);
 }
 
-async function searchPosts(q: string, limit: number): Promise<SearchResult[]> {
+/** Posts, without those by players the viewer blocked. */
+async function searchPosts(
+	q: string,
+	limit: number,
+	viewerId: string | null
+): Promise<SearchResult[]> {
 	const posts = await PostModel.find({
 		$text: phraseSearch(q),
 		deleted: DELETED.visible,
 		kind: "user",
+		...notByBlocked("authorId", await blockedIdsOf(viewerId)),
 	})
 		.sort({ createdAt: -1 })
 		.maxTimeMS(SEARCH_MAX_TIME_MS)
@@ -131,13 +138,16 @@ async function searchPosts(q: string, limit: number): Promise<SearchResult[]> {
 	}));
 }
 
+/** Threads, without those by players the viewer blocked, as in the forum. */
 async function searchThreads(
 	q: string,
-	limit: number
+	limit: number,
+	viewerId: string | null
 ): Promise<SearchResult[]> {
 	const threads = await ForumThreadModel.find({
 		$text: phraseSearch(q),
 		deleted: DELETED.visible,
+		...notByBlocked("authorId", await blockedIdsOf(viewerId)),
 	})
 		.sort({ viewCount: -1 })
 		.maxTimeMS(SEARCH_MAX_TIME_MS)

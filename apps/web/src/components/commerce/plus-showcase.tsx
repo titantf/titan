@@ -10,6 +10,7 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { Progress } from "@hype/ui/components/progress";
+import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon, PlayIcon, TrophyIcon } from "lucide-react";
 import Link from "next/link";
 import { PlayerLevel } from "@/components/player/player-level";
@@ -17,6 +18,7 @@ import { PlayerPicture } from "@/components/player/player-picture";
 import { CardArt } from "@/components/site/card-art";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { nameColorStyle } from "@/lib/name-color";
+import { TAP_AREA } from "@/lib/tap-area";
 import { formatUsd, goalSummary } from "./format";
 import { perkControl } from "./perk-control";
 import type { Perk } from "./plus-perks";
@@ -29,6 +31,12 @@ const RARITY_PLATE: Record<Perk["rarity"], string> = {
 	mythic: "bg-fuchsia-500/20",
 	rare: "bg-sky-500/20",
 };
+
+/** A small link or button in a perk's card, finger-sized on a phone. */
+const PERK_LINK = cn(
+	TAP_AREA,
+	"inline-flex items-center gap-1 rounded-md font-medium text-primary text-xs hover:underline"
+);
 
 /** Only with a real monthly server cost: the page hides it otherwise (#954). */
 export function GoalCard({ goal }: { goal: MonthlyGoal }) {
@@ -63,10 +71,7 @@ export function GoalCard({ goal }: { goal: MonthlyGoal }) {
 function PerkPageLink({ title }: { title: string }) {
 	const control = perkControl(title);
 	return control?.card === "page" ? (
-		<Link
-			className="inline-flex items-center gap-1 rounded-md font-medium text-primary text-xs hover:underline"
-			href={control.href}
-		>
+		<Link className={PERK_LINK} href={control.href}>
 			Start designing
 			<ArrowRightIcon aria-hidden className="size-3" />
 		</Link>
@@ -105,7 +110,7 @@ export function PerkGrid({
 							) : null}
 							{onTry && tryable?.has(p.title) ? (
 								<button
-									className="inline-flex items-center gap-1 rounded-md font-medium text-primary text-xs hover:underline"
+									className={PERK_LINK}
 									onClick={() => onTry(p.title)}
 									type="button"
 								>
@@ -127,14 +132,14 @@ export function TopSubscribers({ rows }: { rows: PlusPage["topSubscribers"] }) {
 		return <p className="text-muted-foreground text-sm">No subscribers yet.</p>;
 	}
 	return (
-		<div className="divide-y rounded-lg bg-tint">
+		<div className="rounded-lg bg-tint">
 			{rows.map((r) => (
 				<PlayerLink
 					className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50"
 					key={r.userId}
 					steamId={r.steamId}
 				>
-					<span className="w-6 text-center font-mono text-muted-foreground text-sm">
+					<span className="w-6 text-center text-muted-foreground text-sm tabular-nums">
 						{r.rank <= 3 ? <TrophyIcon className="mx-auto size-4" /> : r.rank}
 					</span>
 					<PlayerPicture className="size-8" player={r} />
@@ -147,7 +152,7 @@ export function TopSubscribers({ rows }: { rows: PlusPage["topSubscribers"] }) {
 						</span>
 						<PlayerLevel steamId={r.steamId} />
 					</span>
-					<span className="font-mono text-sm tabular-nums">
+					<span className="text-sm tabular-nums">
 						{formatUsd(r.totalCents)}
 					</span>
 				</PlayerLink>

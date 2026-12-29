@@ -32,7 +32,6 @@ import {
 	type MissionDetail,
 	missionErrorText,
 	missionPayload,
-	saveDraft,
 	saveProblem,
 	useRefreshMissions,
 } from "./mission-account";
@@ -46,6 +45,7 @@ import {
 	statusHint,
 	versionText,
 } from "./mission-review-text";
+import { SAVED_TEXT, saveDraft } from "./mission-save";
 import { TOUCH_ROW } from "./touch";
 import { useMissionReview } from "./use-mission-review";
 
@@ -204,12 +204,24 @@ export function SubmitReview({
 	const refreshMissions = useRefreshMissions();
 	const [open, setOpen] = useState(false);
 	const save = useMutation({
-		mutationFn: () => saveDraft(draft, viewerId, visibility),
+		mutationFn: () =>
+			saveDraft({
+				draft,
+				// As of 0: the draft still has changes to save.
+				onCopied: (copy) => onSaved(draft.id, copy, 0),
+				viewerId,
+				visibility,
+			}),
 		onError: (error) => toast.error(missionErrorText(error)),
 		onMutate: () => ({ startedAt: Date.now() }),
-		onSuccess: (saved, _none, { startedAt }) => {
-			onSaved(draft.id, saved, startedAt);
-			setOpen(true);
+		onSuccess: ({ as, detail }, _none, { startedAt }) => {
+			onSaved(draft.id, detail, startedAt);
+			if (as === "apart") {
+				// Not the mission they meant to send any more, so they look first.
+				toast.info(SAVED_TEXT.apart);
+			} else {
+				setOpen(true);
+			}
 			refreshMissions();
 		},
 	});

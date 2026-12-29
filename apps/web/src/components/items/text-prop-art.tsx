@@ -9,6 +9,8 @@
 // tilt; `width` and `height` are the room for the words. All are in the 128
 // unit frame and come from the scene's own camera, so a scene that changes
 // its shape needs new numbers.
+import { HeartText } from "@/components/social/heart-text";
+
 import { fitBlock, LINE } from "./block-fit";
 import { Frame } from "./generated-art";
 
@@ -231,7 +233,7 @@ export function TextPropArt({
 						x="0"
 						y={first + index * size * LINE}
 					>
-						{line}
+						<HeartText as="tspan">{line}</HeartText>
 					</tspan>
 				))}
 			</text>

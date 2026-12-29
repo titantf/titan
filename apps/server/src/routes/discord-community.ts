@@ -25,7 +25,11 @@ import {
 	recordManiacRole,
 	withManiacRoles,
 } from "../services/discord-bot/maniac-roles";
-import { dueMembers, recordRoleCheck } from "../services/discord-bot/role-sync";
+import {
+	checkRolesOfJoined,
+	dueMembers,
+	recordRoleCheck,
+} from "../services/discord-bot/role-sync";
 import { starPost } from "../services/discord-bot/star-posts";
 
 const snowflake = z.string().regex(/^\d{15,22}$/);
@@ -144,6 +148,23 @@ export const discordCommunityRoutes = (auth: string) =>
 					await recordRoleCheck(rules, c.req.valid("json"));
 				}
 				return c.json({ enabled: rules !== null });
+			}
+		)
+		.post(
+			"/roles/joined",
+			describe({
+				description: `${auth} Someone joined the server: when they are a member whose roles are looked after, they are due at once. Anyone else changes nothing.`,
+				response: z.object({ enabled: z.boolean() }),
+				summary: "Check a member's Discord roles after they join",
+				tags: ["discord"],
+			}),
+			validate("json", z.object({ discordId: snowflake })),
+			async (c) => {
+				const enabled = rolesEnabled();
+				if (enabled) {
+					await checkRolesOfJoined(c.req.valid("json").discordId);
+				}
+				return c.json({ enabled });
 			}
 		)
 		.post(

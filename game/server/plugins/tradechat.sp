@@ -240,6 +240,7 @@ public Action Command_Gag(int client, int args)
 		GetClientName(target, name, sizeof(name));
 		SayPhraseToAll(gag ? "TradeBan" : "TradeUnBan", admin, name);
 		LogToFile(g_sLog, "%L turned the trade chat %s for %L", client, gag ? "off" : "on", target);
+		LogAction(client, target, "\"%L\" turned the trade chat %s for \"%L\"", client, gag ? "off" : "on", target);
 	}
 	return Plugin_Handled;
 }

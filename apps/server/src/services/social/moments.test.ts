@@ -344,6 +344,10 @@ describe("headlines", () => {
 			"Hello and Bye.",
 			"/forum",
 		]);
+		const named = (name: string) =>
+			read("thread_new", { count: 1, things: [{ id: "a1", name }], total: 1 });
+		expect(named("Welcome to titan.tf!")[1]).toBe("Welcome to titan.tf!");
+		expect(named("Who plays tonight?")[1]).toBe("Who plays tonight?");
 		expect(read("vote_accepted", one)[2]).toBe("/forum/votes/a1");
 		expect(read("trade_sold", one)[2]).toBe("/market/posts/a1");
 	});

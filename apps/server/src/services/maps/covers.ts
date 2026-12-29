@@ -13,7 +13,7 @@ import {
 import { MapEntryModel, MapShotModel, NewMapModel } from "@hype/db";
 import type { Types } from "mongoose";
 
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached } from "../stats/cache";
 import { mapKey } from "./keys";
 
 /** Staff picture edits show within a minute, as on the map list. */
@@ -133,5 +133,10 @@ async function loadCovers(): Promise<Map<string, string>> {
 // live servers, which read this), so clearing the list clears the covers too.
 const COVERS_CACHE = "maps:list:covers";
 
-/** Every map's picture, shared by the server list and /api/maps/covers. */
-export const mapCovers = () => cached(COVERS_CACHE, COVERS_TTL_MS, loadCovers);
+/**
+ * Every map's picture, shared by the server list and /api/maps/covers. Who
+ * asks when the time is up gets the last ones: reading them all takes over
+ * half a second, and every read of the servers waited for it (#4614).
+ */
+export const mapCovers = () =>
+	cached(COVERS_CACHE, COVERS_TTL_MS, loadCovers, BRIEF_STALE_MS);

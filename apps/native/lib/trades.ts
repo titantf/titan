@@ -2,7 +2,7 @@
 import type { OfferSide, TradeOffer } from "@hype/contracts/market";
 import { afterTradeTax, tradeTaxOf } from "@hype/contracts/trade-tax-limits";
 
-import { formatCredits, formatNumber } from "./format";
+import { formatCreditsFull, formatNumberFull } from "./format";
 
 export type TradeAction = "accept" | "decline" | "cancel";
 
@@ -35,22 +35,25 @@ export function sidesOf(
 		: { mine: offer.partner, theirs: offer.sender };
 }
 
-/** In words, for alerts and screen readers: "2 items · $1.50 credits · 10 gems", or "nothing". */
+/**
+ * In words, for alerts and screen readers: "2 items · $1.50 credits · 10 gems",
+ * or "nothing". The exact amounts: a phone has no tooltip to look them up in.
+ */
 export function describeSide(
 	side: Pick<OfferSide, "credits" | "gems" | "items">
 ): string {
 	const parts: string[] = [];
 	if (side.items.length > 0) {
 		parts.push(
-			`${formatNumber(side.items.length)} ${side.items.length === 1 ? "item" : "items"}`
+			`${formatNumberFull(side.items.length)} ${side.items.length === 1 ? "item" : "items"}`
 		);
 	}
 	if (side.credits > 0) {
-		parts.push(`${formatCredits(side.credits)} credits`);
+		parts.push(`${formatCreditsFull(side.credits)} credits`);
 	}
 	if (side.gems > 0) {
 		parts.push(
-			`${formatNumber(side.gems)} ${side.gems === 1 ? "gem" : "gems"}`
+			`${formatNumberFull(side.gems)} ${side.gems === 1 ? "gem" : "gems"}`
 		);
 	}
 	return parts.length > 0 ? parts.join(" · ") : "nothing";

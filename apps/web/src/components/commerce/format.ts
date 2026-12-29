@@ -61,11 +61,11 @@ export function subscriptionText(sub: BillingSubscription): string {
 	return `Titan+ renews ${end ? `on ${end}` : "every month"}. Cancel any time: you keep Titan+ until the end of the month you paid for.`;
 }
 
-/** Display figures of the monthly goal, each amount in its own currency. */
+/** Display figures of the monthly goal, each amount in its own currency. 100% only once it is met. */
 export function goalSummary(goal: MonthlyGoal) {
 	const percent =
 		goal.targetCents > 0
-			? Math.round((goal.raisedCents / goal.targetCents) * 100)
+			? Math.floor((goal.raisedCents / goal.targetCents) * 100)
 			: 0;
 	return {
 		others: (goal.otherCurrencies ?? [])

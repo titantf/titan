@@ -117,6 +117,23 @@ describe("MvM defenders (who fills the server)", () => {
 		expect(fill).toEqual({ defenders: 2, slots: 10 });
 	});
 
+	test("on a normal map (Attack on Teufort) the players' side can be BLU", async () => {
+		await session("76561198000000001");
+		await session("76561198000000002");
+		await session("76561198000000003"); // spectating
+		const playerList = [
+			{ steamId: "76561198000000001", team: 3 },
+			{ steamId: "76561198000000002", team: 3 },
+			{ steamId: "76561198000000003", team: 1 },
+			{ steamId: "", team: 2 }, // a robot
+		];
+		const on = async (map: string) =>
+			(await loadMvmFill(serverId, { map, playerList, slots: 10 })).defenders;
+		expect(await on("pl_upward")).toBe(2);
+		// On an mvm_ map the defenders are RED: a human on BLU fills no slot.
+		expect(await on("mvm_decoy")).toBe(0);
+	});
+
 	test("without plugin rows the open sessions count", async () => {
 		await session("76561198000000001");
 		await session("76561198000000002");

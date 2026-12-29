@@ -157,6 +157,11 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 			"the gateway for pets on an expedition or in a stadium: an inventory row becomes a held row, each with a history entry (#3612, #3613)",
 		writes: ["InventoryItemModel.deleteOne", "BankItemModel.insertMany"],
 	},
+	"services/inventory/item-gateway-unit.ts": {
+		reason:
+			"the gateway for one unit that is used, sold back or deleted: an old stack stays, one lower (#5051); a single copy ends through endCopy",
+		writes: ["InventoryItemModel.findOneAndUpdate"],
+	},
 	"services/inventory/item-gateway-upgrade.ts": {
 		reason:
 			"the gateway for item upgrades: points a copy at a rarer definition of its item (#298) and puts it at a level (#265), in place, with a history entry; no owner change, create or delete",

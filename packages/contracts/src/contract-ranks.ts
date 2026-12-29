@@ -133,6 +133,41 @@ export function rankLockReason(
 	return null;
 }
 
+/** One thing a locked contract asks for, with how far the player is. */
+export interface RankNeed {
+	/** A player level, or finished contracts of a rank (`job`: market). */
+	by: RankPrior | "level";
+	have: number;
+	need: number;
+}
+
+/**
+ * Everything a contract of `tier` asks for, in the order `rankLockReason`
+ * checks it: also what the player has already, so a card can tick it off.
+ */
+export function rankNeeds(
+	tier: ClassTier,
+	rule: RankRule,
+	input: RankCheckInput
+): RankNeed[] {
+	const prior = rankPrior(tier);
+	const all: RankNeed[] = [
+		{
+			by: "level",
+			have: input.level,
+			need: Math.max(rule.minLevel, input.contractMinLevel ?? 0),
+		},
+		{ by: prior, have: input.clears[prior] ?? 0, need: rule.clears },
+	];
+	return all.filter((n) => n.need > 0);
+}
+
+/** "Reach level 35", "Finish 3 S Class contracts". */
+export const needText = ({ by, need }: RankNeed): string =>
+	by === "level"
+		? `Reach level ${need}`
+		: `Finish ${plural(need, priorContract(by))}`;
+
 /** The highest rank the player has finished at least once, or null. */
 export function highestRank(clears: RankClears): ClassTier | null {
 	for (let i = CLASS_TIERS.length - 1; i >= 0; i -= 1) {

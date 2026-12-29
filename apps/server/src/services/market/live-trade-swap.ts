@@ -23,7 +23,7 @@ import {
 	toObjectId,
 } from "./common";
 import { isChanged, settleNow, tell } from "./live-trade-checks";
-import { loadLooks } from "./live-trade-looks";
+import { loadLooks, remembered } from "./live-trade-looks";
 import {
 	changeTable,
 	saveTableEffect,
@@ -130,7 +130,7 @@ const swap = Effect.fnUntraced(function* (
 	// Taken off paint, moved kills: the item is not the one they confirmed.
 	const ids = [...done.sides.red.items, ...done.sides.blu.items];
 	const looks = yield* fromPromise(() => loadLooks(ids, session));
-	if (ids.some((id) => looks[id] !== row.looks[id])) {
+	if (ids.some((id) => remembered(row.looks[id], looks[id]) === null)) {
 		return yield* Effect.fail(new TableMoved("ITEM_CHANGED"));
 	}
 	const [offer] = yield* fromPromise(() =>

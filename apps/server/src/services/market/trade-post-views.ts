@@ -15,6 +15,7 @@ import { InventoryItemModel, TradeOfferModel, TradePostModel } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 
 import { loadUserCards, type UserCard } from "../core/user-cards";
+import { brokenAmong } from "../inventory/broken";
 import { inventoryCopies } from "../inventory/item-copies";
 import { hidesItem } from "../inventory/present-view";
 import {
@@ -252,14 +253,15 @@ export const everyItemGone = (post: PostLean, gone: Set<string>): boolean =>
 
 /**
  * Ids of the open posts nobody can get anything from: they offer only items,
- * and each one left the inventory or can't be traded any more (#4301).
+ * and each one left the inventory, broke or can't be traded any more (#4301).
  */
 export async function deadPosts(posts: PostLean[]): Promise<Set<string>> {
 	const itemsOnly = posts.filter(
 		(p) => p.has.length > 0 && !(p.hasCredits > 0 || p.hasGems > 0)
 	);
-	const [gone, refusals] = await Promise.all([
+	const [gone, broken, refusals] = await Promise.all([
 		goneItems(itemsOnly),
+		brokenAmong(itemsOnly.flatMap((p) => p.has.map((h) => h.inventoryItemId))),
 		loadMoveRefusals(itemsOnly.flatMap((p) => p.has.map((h) => h.itemId))),
 	]);
 	return new Set(
@@ -268,6 +270,7 @@ export async function deadPosts(posts: PostLean[]): Promise<Set<string>> {
 				p.has.every(
 					(h) =>
 						gone.has(`${String(p._id)}:${String(h.inventoryItemId)}`) ||
+						broken.has(String(h.inventoryItemId)) ||
 						stoppedPostItem(refusals.get(String(h.itemId)))
 				)
 			)

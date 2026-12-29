@@ -27,6 +27,7 @@ function Thing({ thing }: { thing: TradeThing }) {
 			count={thing.count}
 			image={thing.image}
 			label={counted(thing)}
+			look={thing.look}
 			size={TILE}
 			tone={thing.tone}
 		/>

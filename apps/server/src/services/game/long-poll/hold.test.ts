@@ -91,6 +91,31 @@ describe("while the change stream is not running", () => {
 	});
 });
 
+describe("when the connection drops during the claim", () => {
+	test("the next call gets the command as staff typed it, password included", async () => {
+		const { id, serverId } = await server();
+		const lines = ["sv_password winter-cup", "status"];
+		for (const command of lines) {
+			// biome-ignore lint/performance/noAwaitInLoops: queued in this order
+			await queueRconCommand({ command, serverId });
+		}
+		// There when the claim starts, gone when it is done.
+		let looks = 0;
+		const signal = {
+			get aborted() {
+				looks += 1;
+				return looks > 1;
+			},
+		} as AbortSignal;
+		expect(await holdRcon(id, { live, signal, wait: 0 })).toEqual({
+			items: [],
+			wait: 0,
+		});
+		const next = await holdRcon(id, { live, wait: 0 });
+		expect(next.items.map((item) => item.command)).toEqual(lines);
+	});
+});
+
 describe("when the process shuts down", () => {
 	test("a held call answers at once, and claims what was queued for it meanwhile", async () => {
 		await feedUp();

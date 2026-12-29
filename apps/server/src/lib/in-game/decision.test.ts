@@ -153,6 +153,7 @@ const NEED_STEAM: Record<string, string[]> = {
 		"GET /api/market/trades/steam/:steamId",
 		"POST /api/commerce/gifts/giftcard",
 		"POST /api/commerce/gifts/plus",
+		"POST /api/commerce/wishlist/players/:steamId/gifts",
 		"POST /api/birthday-gifts",
 		"PUT /api/secret-santa/gift",
 		"POST /api/guilds/:tag/transfer",
