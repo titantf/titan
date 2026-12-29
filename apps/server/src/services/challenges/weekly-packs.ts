@@ -1,7 +1,7 @@
 // Weekly packs, Week 11 on (titantf/titan#751, part 3): seven goals each, on
 // one theme, that players can finish on the servers that are up: Mann vs.
-// Machine, and an idle server, which counts play time, contracts and bounties
-// only. Every goal pays XP by itself and the pack pays gems. Week 11 is free
+// Machine, and an idle server, where play moves goals but gives no XP of its
+// own. Every goal pays XP by itself and the pack pays gems. Week 11 is free
 // from the first day. The packs after it are live too, for the players who
 // unlock them early with gems (gem-unlock.ts), and get free for everyone a
 // week apart (`freeAt`, midnight UTC). They never end. The season pack job

@@ -23,6 +23,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-nopay");
 	Tests_Run("TitanNoPay_ServerType", Test_ServerType);
 	Tests_Run("TitanNoPay_CodeCounts", Test_CodeCounts);
+	Tests_Run("TitanNoPay_LawCounts", Test_LawCounts);
 	Tests_End();
 }
 
@@ -51,4 +52,13 @@ void Test_CodeCounts()
 	{
 		AssertFalse(play[i], TitanNoPay_CodeCounts(play[i]));
 	}
+}
+
+void Test_LawCounts()
+{
+	AssertTrue("a kill with titan_idle_law 1", TitanNoPay_LawCounts("kill", true));
+	AssertTrue("damage with titan_idle_law 1", TitanNoPay_LawCounts("damage", true));
+	AssertFalse("a kill with titan_idle_law 0", TitanNoPay_LawCounts("kill", false));
+	AssertTrue("a bowling pin with titan_idle_law 0", TitanNoPay_LawCounts("bowl_pin", false));
+	AssertTrue("time played with titan_idle_law 0", TitanNoPay_LawCounts("play_time", false));
 }

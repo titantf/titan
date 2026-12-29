@@ -60,7 +60,7 @@ public Action Misc_SkeletonHurt(int skeleton, int &attacker, int &inflictor, flo
 {
 	int amount = RoundFloat(damage);
 	int health = GetEntProp(skeleton, Prop_Data, "m_iHealth");
-	if (g_bFarmServer || amount <= 0 || health <= 0 || !QL_IsHuman(attacker)
+	if (Law_FarmSilent() || amount <= 0 || health <= 0 || !QL_IsHuman(attacker)
 		|| GetEntProp(skeleton, Prop_Send, "m_iTeamNum") == GetClientTeam(attacker))
 	{
 		return Plugin_Continue;

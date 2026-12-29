@@ -6,7 +6,8 @@
 //   - no time limit, no team limit, no all talk
 //   - the grappling hook works and players can steer in the air, both as on x1000 (titantf/titan#3577)
 //   - only players and staff change the map (Idle_ReloadMap, titantf/titan#1814)
-//   - play pays nothing, only time played does (include/titan/nopay.inc, #1728); a chat line says so on join
+//   - play gives no XP, credits or drops, only time played does (include/titan/nopay.inc, #1728), but it moves
+//     contracts, quests and challenges, AFK or not (titan_idle_law); a chat line says so on join
 //   - the name says "titan.tf <region> | Idle" and the gamemode is "Idle"
 // Kicking for being AFK is off on every server already (cvars.sp); being AFK follows the same rules
 // here as anywhere. Set by setup.sh (TITAN_IDLE=1, game/server/IDLE-SERVER.md) or by a server template
@@ -127,7 +128,15 @@ static void Idle_Apply()
 /** Once per connection, after the first spawn (join.sp). */
 void Idle_OnWelcome(int client)
 {
-	if (TitanNoPay_Is())
+	if (!TitanNoPay_Is())
+	{
+		return;
+	}
+	if (TitanNoPay_LawOn())
+	{
+		Titan_PrintPlain(client, "\x0799CCFFIdle server:\x01 kills, objectives and round wins give no XP or credits here, but they move your contracts, quests and challenges. Time played still pays. Guide: titan.tf/docs/servers#the-idle-server");
+	}
+	else
 	{
 		Titan_PrintPlain(client, "\x0799CCFFIdle server:\x01 kills, objectives and round wins pay nothing here. Time played still pays, and strange weapons still level up. Guide: titan.tf/docs/servers#the-idle-server");
 	}

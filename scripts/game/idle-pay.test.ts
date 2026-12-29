@@ -1,5 +1,5 @@
-// Idle servers pay nothing for play (#1728): source pins that keep every plugin
-// on the one rule of include/titan/nopay.inc, in step with the API's
+// Idle servers pay no XP, credits or drops for play (#1728): source pins that
+// keep every plugin on the one rule of include/titan/nopay.inc, in step with the API's
 // (services/game/core/idle-server.ts). `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -52,7 +52,7 @@ describe("idle servers pay nothing for play", () => {
 
 	test("law progress, bounties, couples and legends ask it too", () => {
 		expect(read("titan-law/dispatch.sp")).toContain(
-			"if (!internal && QL_IsFarm() && !TitanNoPay_CodeCounts(code))"
+			"if (!internal && farm && !TitanNoPay_LawCounts(code, g_cvIdleLaw.BoolValue))"
 		);
 		for (const rel of [
 			"titan-bounty/claim.sp",

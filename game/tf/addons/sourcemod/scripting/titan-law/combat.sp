@@ -32,7 +32,7 @@ static bool Combat_Airborne(int client)
 
 public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_bFarmServer || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+	if (Law_FarmSilent() || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
 		return;
 	}
@@ -268,7 +268,7 @@ static bool Combat_IsTeamHit(int victim, int attacker)
 /** Legacy Law_OnTakeDamage: `damage` for the attacker, `absorb_damage` for the victim (custom damage type as extra). */
 public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
-	if (g_bFarmServer || damage <= 0.0 || attacker <= 0 || attacker > MaxClients || victim <= 0 || victim > MaxClients)
+	if (Law_FarmSilent() || damage <= 0.0 || attacker <= 0 || attacker > MaxClients || victim <= 0 || victim > MaxClients)
 	{
 		return Plugin_Continue;
 	}

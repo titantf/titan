@@ -8,7 +8,6 @@ import {
 } from "@hype/game-contract";
 
 import { refuseByPlace } from "../challenges-contracts/place-refusals";
-import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -147,23 +146,17 @@ export async function applyQuestCounters(
 		};
 		const questOf = ({ parts }: CounterEntryInput) =>
 			run.shown.find((s) => String(s.pq._id) === parts[0]);
-		const paid = refuseIdleLaw(
-			ctx,
-			"quests",
-			progressEntries,
-			(entry) => questOf(entry)?.code
-		);
 		const { allowed, refused } = await refuseByPlace(
 			ctx,
 			"quests",
-			paid.allowed,
+			progressEntries,
 			window,
 			(entry) => {
 				const held = questOf(entry);
 				return held && { code: held.code, filter: held.quest?.filter };
 			}
 		);
-		ignored.push(...paid.refused, ...refused);
+		ignored.push(...refused);
 		for (const e of allowed) {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction, ordered writes
 			if (!(await applyQuestEntry(ctx, run, e))) {

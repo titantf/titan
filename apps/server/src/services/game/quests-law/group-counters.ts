@@ -18,7 +18,6 @@ import {
 } from "@hype/game-contract";
 
 import { refuseByPlace } from "../challenges-contracts/place-refusals";
-import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -137,16 +136,10 @@ export async function applyGroupQuestCounters(
 	);
 	const defOf = ({ parts }: CounterEntryInput) => defs.get(parts[0] ?? "");
 	const known = entries.filter((entry) => defOf(entry));
-	const paid = refuseIdleLaw(
-		ctx,
-		"quests",
-		known,
-		(entry) => defOf(entry)?.code
-	);
 	const { allowed } = await refuseByPlace(
 		ctx,
 		"quests",
-		paid.allowed,
+		known,
 		window,
 		(entry) => {
 			const def = defOf(entry);

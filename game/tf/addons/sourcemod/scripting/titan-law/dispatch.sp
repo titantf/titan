@@ -87,13 +87,14 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 	{
 		return false; // a robot staff brought in or changed counts for nothing (#1639)
 	}
-	if (!internal && Law_AgainstUnplayed(client, client2, code))
+	bool farm = QL_IsFarm();
+	if (!internal && !(farm && g_cvIdleLaw.BoolValue) && Law_AgainstUnplayed(client, client2, code))
 	{
-		return false; // AFK or played by the server: free kills otherwise (#1417)
+		return false; // AFK or played by the server: free kills otherwise (#1417); idle servers count them
 	}
-	if (!internal && QL_IsFarm() && !TitanNoPay_CodeCounts(code))
+	if (!internal && farm && !TitanNoPay_LawCounts(code, g_cvIdleLaw.BoolValue))
 	{
-		return false; // an idle server: only time played and what a player hands in counts (#1728)
+		return false; // an idle server with titan_idle_law 0: only time played, hand-ins and pins (#1728)
 	}
 	if (!internal && Titan_IsPlayerBoss(client) && !TitanNoPay_CodeCounts(code))
 	{

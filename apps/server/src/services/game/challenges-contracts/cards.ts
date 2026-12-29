@@ -1,7 +1,7 @@
 // Challenge cards in the game (#111): the events of the in-game browser, the
 // `cards` section and the `card:<runId>` counters. The rules live in
 // services/challenge-cards. Points count like those of a Campaign contract:
-// the same caps, and nothing for play on an idle server or outside a round.
+// the same caps, and nothing for play outside a round.
 // A card gives no items, credits or XP.
 import { ChallengeCardRunModel } from "@hype/db";
 import {
@@ -24,7 +24,6 @@ import {
 } from "../../challenge-cards/play";
 import { isNetworkGagged } from "../../chat/network-gags";
 import { actor } from "../casino/common";
-import { refuseIdleLaw } from "../core/idle-server";
 import {
 	type CounterEntryInput,
 	type CounterWindow,
@@ -70,23 +69,17 @@ export async function applyCardCounters(
 	);
 	const find = ({ parts }: CounterEntryInput) =>
 		parts.length === 1 ? byId.get(parts[0] ?? "") : undefined;
-	const paid = refuseIdleLaw(
-		ctx,
-		"cards",
-		entries,
-		(entry) => find(entry)?.card.code
-	);
 	const { allowed, refused } = await refuseByPlace(
 		ctx,
 		"cards",
-		paid.allowed,
+		entries,
 		window,
 		(entry) => {
 			const code = find(entry)?.card.code;
 			return code === undefined ? undefined : { code, filter: lawOf(code) };
 		}
 	);
-	const ignored = [...paid.refused, ...refused];
+	const ignored = refused;
 	const hot: [string, number][] = [];
 	let completed = false;
 	for (const entry of allowed) {

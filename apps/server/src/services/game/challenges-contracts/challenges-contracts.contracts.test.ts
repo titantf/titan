@@ -250,7 +250,7 @@ describe("contracts", () => {
 		expect(again.result?.code).toBe("NOT_COMPLETE");
 	});
 
-	test("an idle server moves no task of play (#1728)", async () => {
+	test("an idle server moves tasks of play too (#1728)", async () => {
 		suite.sim = await createSimServer(suite.app, { tags: ["idle"] });
 		await join(A);
 		const { offerIds } = await seedContract();
@@ -263,9 +263,9 @@ describe("contracts", () => {
 		});
 		expect(
 			resultOf<{ ignored: string[] }>(await result(id)).ignored
-		).toHaveLength(2);
+		).toHaveLength(0);
 		expect((await activeSection(A))?.tasks.map((t) => t.progress)).toEqual([
-			0, 0,
+			100, 3,
 		]);
 	});
 

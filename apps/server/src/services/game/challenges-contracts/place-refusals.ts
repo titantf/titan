@@ -1,10 +1,8 @@
 // Every refusal of a counter batch by where it was earned, in one call: a rule
 // for real players sent from a robot place (./players-only.ts, #1607), then
-// progress of a player who is not in the round (./round-side.ts, #1747). The
-// contract tasks also pass the idle server rule (#1728) here.
+// progress of a player who is not in the round (./round-side.ts, #1747).
 import type { mongoose } from "@hype/db";
 
-import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -47,8 +45,8 @@ export async function refuseByPlace(
 }
 
 /**
- * The `contract:<runId>:<taskId>` counters of one run that may count: none of
- * play on an idle server (#1728), then `refuseByPlace`.
+ * The `contract:<runId>:<taskId>` counters of one run that may count, by
+ * `refuseByPlace`. Play counts on an idle server too (see core/idle-server.ts).
  */
 export async function refuseTasks(
 	ctx: EventCtx,
@@ -66,16 +64,10 @@ export async function refuseTasks(
 		const module = modules.get(String(task?.lawModuleId)) ?? "";
 		return task && { module, task };
 	};
-	const paid = refuseIdleLaw(
-		ctx,
-		"contracts",
-		entries,
-		(entry) => lawOf(entry)?.module
-	);
 	const may = await refuseByPlace(
 		ctx,
 		"contracts",
-		paid.allowed,
+		entries,
 		window,
 		(entry) => {
 			const law = lawOf(entry);
@@ -87,5 +79,5 @@ export async function refuseTasks(
 			);
 		}
 	);
-	return { allowed: may.allowed, refused: [...paid.refused, ...may.refused] };
+	return may;
 }

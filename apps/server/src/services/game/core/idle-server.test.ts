@@ -1,6 +1,6 @@
 // Idle servers pay nothing for play (#1728): the rules of ./idle-server.ts, and
-// the same counters and events sent by an idle and by a normal server. The
-// contract and quest counters are in the suites of those domains.
+// the same counters and events sent by an idle and by a normal server. Play
+// still moves challenges, contracts and quests there.
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -57,7 +57,7 @@ describe("rules", () => {
 		expect(playPaysNothing({ tags: ["mvm", "idle-rpg"] })).toBe(false);
 	});
 
-	test("only time played, what a player hands in and bowling pins count", () => {
+	test("with titan_idle_law 0 only time played, hand-ins and bowling pins count", () => {
 		expect(idleLawCounts("play_time")).toBe(true);
 		expect(idleLawCounts("finish_job_guild")).toBe(true);
 		expect(idleLawCounts("newyear_show")).toBe(true);
@@ -153,8 +153,8 @@ describe("challenge progress", () => {
 		};
 	}
 
-	test("a kill moves nothing on an idle server, time played and pins do", async () => {
-		expect(await progressOn(["idle"])).toEqual({ kill: 0, pins: 6, time: 1 });
+	test("a kill moves a challenge on an idle server too", async () => {
+		expect(await progressOn(["idle"])).toEqual({ kill: 3, pins: 6, time: 1 });
 	});
 
 	test("all move on a normal server", async () => {

@@ -1,5 +1,5 @@
-// Quests on an idle server (#1728): kills there move no quest, time played
-// still does.
+// Quests on an idle server (#1728): play gives no XP there, but kills move
+// quests like time played does.
 //
 // Run: TEST_DATABASE_URL=mongodb://127.0.0.1:27017/hype_test_game_quests-idle?replicaSet=rs0 \
 //      bun test src/services/game/quests-law/quests-idle.test.ts
@@ -46,7 +46,7 @@ async function quest(code: string, legacyId: number) {
 	return _id;
 }
 
-test("an idle server moves no quest of play, one for time played it does (#1728)", async () => {
+test("an idle server moves a quest of play, and one for time played (#1728)", async () => {
 	const kills = await quest("kill", 9001);
 	const minutes = await quest("play_time", 9002);
 	const sim = await createSimServer(app, { tags: ["idle"] });
@@ -83,6 +83,6 @@ test("an idle server moves no quest of play, one for time played it does (#1728)
 
 	const progress = async (id: string) =>
 		(await PlayerQuestModel.findById(id).lean())?.progress;
-	expect(await progress(kill)).toBe(0);
+	expect(await progress(kill)).toBe(4);
 	expect(await progress(time)).toBe(1);
 });

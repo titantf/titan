@@ -306,14 +306,14 @@ describe("server contracts", () => {
 		expect((await gemsOf(A)) - before).toBe(GEMS);
 	});
 
-	test("an idle server and an unknown contract count nothing", async () => {
+	test("an idle server counts, an unknown contract does not", async () => {
 		const id = await groupQuest("server", 10);
 		const sim = await createSimServer(app, { tags: ["idle"] });
 		await joined(sim, A);
 		await add(sim, A, String(id), 5);
 		await add(sim, A, String(new mongoose.Types.ObjectId()), 5);
-		expect(await GameGroupQuestPartModel.countDocuments()).toBe(0);
-		expect(await GameGroupQuestRunModel.countDocuments()).toBe(0);
+		expect(await GameGroupQuestPartModel.countDocuments()).toBe(1);
+		expect(await GameGroupQuestRunModel.countDocuments()).toBe(1);
 	});
 });
 

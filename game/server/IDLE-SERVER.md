@@ -154,20 +154,24 @@ From titantf/titan#3577, all as on the x1000 servers:
 
 ## What pays
 
-Play pays nothing on an idle server (titantf/titan#1728): no kill, assist, objective or round win gives XP,
-credits, drops, or contract, quest and challenge progress, on players and on bots, AFK or not.
+Play gives nothing of its own on an idle server (titantf/titan#1728): no kill, assist, objective or round win
+gives XP, credits or drops, on players and on bots, AFK or not.
 
 Still paid: time played (XP with its daily cap, gems, lucky coins, the item timer, "play for" contracts),
 strange weapon levels, `!giveall` and `!giveitems`.
 
-One kind of play counts: a pin knocked down in a Bowling match (`bowl_pin`, titantf/titan#4916) moves contracts,
-quests and challenges, because `bowl_alley_rc1` is in no other map list. It gives no XP, credits or drops.
+Play does move contracts, quests and challenges, so people who farm have a reason to come here: kills,
+assists, objectives, damage, and pins knocked down in a Bowling match (`bowl_pin`, titantf/titan#4916).
+AFK does not matter there: an AFK player's sentry counts, and so does a kill on an AFK player
+(`Law_AgainstUnplayed` is skipped on idle servers). `titan_idle_law 0` (titan-law) turns it off: then only time played, hand-ins
+and bowling pins count (`TitanNoPay_CodeCounts`). Finishing them pays as on any server.
 
 - **Plugins:** one rule, `TitanNoPay_Is` (`include/titan/nopay.inc`): `titan_idle 1`, or `sm_servertype` with
   "Idle" or "Sandbox" in it. A plugin that pays for play asks it and never reads the cvar itself.
-- **API:** refuses the same for a server with the tag `idle` or `sandbox` (`services/game/core/idle-server.ts`),
-  so the tag of step 6 below must be set. Counters are ignored, events are `rejected IDLE_SERVER`.
-- **Join:** a chat line tells each player that play pays nothing here.
+- **API:** refuses XP, credits and drops of play for a server with the tag `idle` or `sandbox`
+  (`services/game/core/idle-server.ts`), so the tag of step 6 below must be set. Those counters are ignored, events
+  that pay for play are `rejected IDLE_SERVER`. Contract, quest and challenge counters pass as on any server.
+- **Join:** a chat line tells each player that play gives no XP here but moves contracts, quests and challenges.
 - **Log:** `titan-economy: idle server, a kill by a player paid nothing (first on this map)`, and at the map's end
   `titan-economy: idle server, nothing paid on this map: ...` with the number of kills and other awards.
 

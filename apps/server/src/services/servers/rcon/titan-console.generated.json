@@ -1007,6 +1007,14 @@
 			"plugin": "titan-law"
 		},
 		{
+			"default": "1",
+			"description": "Idle servers: kills and other play move contracts, quests and challenges, AFK players included (never XP). 0 = only time played and bowling pins.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_idle_law",
+			"plugin": "titan-law"
+		},
+		{
 			"default": "0",
 			"description": "Log why each task counted an event or not (very chatty, for checks only).",
 			"max": "1",

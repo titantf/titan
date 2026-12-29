@@ -25,7 +25,6 @@ import {
 	overtimeView,
 	ownOvertimePoints,
 } from "../../challenges/community-overtime-view";
-import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -185,11 +184,10 @@ export async function applyCommunityCounters(
 		}
 		const law = await lawOf(week.challengeId, ctx.session);
 		const code = law?.module ?? "";
-		const paid = refuseIdleLaw(ctx, "community", [entry], () => code);
 		const round = await refuseOutsideRound(
 			ctx,
 			"community",
-			paid.allowed,
+			[entry],
 			window,
 			() => ({ code, filter: law?.filter })
 		);

@@ -22,7 +22,6 @@ import { countsAtTime } from "../../challenges/newyear-show";
 import { unescapeNewlines } from "../../challenges/rules";
 import { addGuildXp } from "../../guilds/xp";
 import { taskPot } from "../../item-rewards/campaign";
-import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -298,23 +297,17 @@ export async function applyChallengeCounters(
 	const active = await counterRows(ctx, entries, window);
 	const { map } = active;
 	const targetOf = targetsOf(active.rows, active.modules);
-	const paid = refuseIdleLaw(
-		ctx,
-		"challenges",
-		entries,
-		(entry) => targetOf(entry)?.code
-	);
 	const { allowed, refused } = await refuseByPlace(
 		ctx,
 		"challenges",
-		paid.allowed,
+		entries,
 		window,
 		(entry) => {
 			const target = targetOf(entry);
 			return target && { code: target.code, filter: target.filter() };
 		}
 	);
-	const ignored = [...paid.refused, ...refused];
+	const ignored = refused;
 	let touched = false;
 	const hot: [string, number][] = [];
 	// One the game's list has no place for has nothing to show there.
