@@ -24,7 +24,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { countLabel, formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { useInvalidateCommerce } from "../hooks";
 import type { Recipient } from "../types";
@@ -72,7 +72,7 @@ function gemsErrorOf(
 	if (gems.trim() && !DIGITS.test(gems.trim())) {
 		return "Enter a whole number of gems.";
 	}
-	return gemCount > have ? `You have ${formatNumber(have)} gems.` : null;
+	return gemCount > have ? `You have ${countLabel(have, "gem")}.` : null;
 }
 
 /** What is wrong with the recipient, if anything (`checked`: their gift setting is known). */

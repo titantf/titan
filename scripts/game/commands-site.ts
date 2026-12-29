@@ -41,6 +41,10 @@ type Usage = (name: string, help: string) => string;
 
 /** The /commands type of every staff command (one filter chip on the page). */
 export const STAFF_CATEGORY = "Staff";
+/** The /commands type of what only Titan+ members (and staff) can use. */
+export const PLUS_CATEGORY = "Titan+";
+/** The admin flag every Titan+ member has (custom6). */
+const PLUS_FLAG = "t";
 
 const SM_PREFIX_RE = /^sm_/u;
 const LAST_ALIAS_RE = /,[^,]*$/u;
@@ -131,6 +135,24 @@ function staffRow(c: CommandSource, usage: Usage): SiteCommand {
 	};
 }
 
+const isPlus = (c: CommandSource) =>
+	c.admin === PLUS_FLAG && (c.section ?? sectionOf(c.plugin)) === PLUS_CATEGORY;
+
+/** A Titan+ perk behind an admin flag: members type it like a player command. */
+function plusRow(c: CommandSource, usage: Usage): SiteCommand {
+	const row = playerRow(c, usage);
+	const help = row.description;
+	const sentence = SENTENCE_END_RE.test(help) ? help : `${help}.`;
+	return { ...row, description: `${sentence} Titan+ only.` };
+}
+
+function siteRow(c: CommandSource, usage: Usage): SiteCommand {
+	if (c.admin === null) {
+		return playerRow(c, usage);
+	}
+	return isPlus(c) ? plusRow(c, usage) : staffRow(c, usage);
+}
+
 /** Bulk-import lines for POST /servers/admin/commands/bulk (player commands). */
 export function renderServerCommands(
 	commands: CommandSource[],
@@ -156,7 +178,7 @@ export function siteCommands(
 ): SiteCommand[] {
 	const rows = new Map<string, SiteCommand>();
 	for (const c of commands) {
-		const row = c.admin === null ? playerRow(c, usage) : staffRow(c, usage);
+		const row = siteRow(c, usage);
 		const key = row.command.toLowerCase();
 		if (!rows.has(key)) {
 			rows.set(key, row);

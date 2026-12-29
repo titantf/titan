@@ -117,12 +117,14 @@ const bulkJobDropSchema = new Schema(
 		item: { required: true, type: Mixed },
 		jobId: { ref: "BulkJob", required: true, type: ObjectId },
 		/**
-		 * Item id, plus the Unusual effect, the Shiny mark and the bonus mark. A
-		 * pet is a row of its own, by its inventory id.
+		 * Item id, plus the Unusual effect, the paint, the Shiny mark and the
+		 * bonus mark. A pet is a row of its own, by its inventory id.
 		 */
 		key: { required: true, type: String },
 		/** Best level a copy rolled. */
 		level: { default: null, type: Number },
+		/** The paint the copies came with (contracts ItemPaintView). */
+		paint: { type: Mixed },
 		/** What the pet rolled (contracts PetCopyView). */
 		pet: { type: Mixed },
 		price: { default: 0, type: Number },

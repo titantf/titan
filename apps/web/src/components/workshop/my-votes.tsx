@@ -62,9 +62,9 @@ const SAMPLE_VOTES: MyVote[] = SAMPLE_TITLES.map((title, n) => ({
 const hasEnded = (endsAt: string | null): boolean =>
 	endsAt !== null && Date.parse(endsAt) <= Date.now();
 
-/** The end of a vote, or a dash when it never ends. */
-function VoteEnd({ endsAt }: Pick<MyVote, "endsAt">) {
-	return endsAt ? DATE_FORMAT.format(new Date(endsAt)) : "–";
+/** The end of a vote; one without an end date says so. */
+export function VoteEnd({ endsAt }: Pick<MyVote, "endsAt">) {
+	return endsAt ? DATE_FORMAT.format(new Date(endsAt)) : "Never";
 }
 
 function VoteStatus({ vote }: { vote: MyVote }) {

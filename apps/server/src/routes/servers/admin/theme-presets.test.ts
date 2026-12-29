@@ -9,6 +9,7 @@ import {
 	expect,
 	test,
 } from "bun:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
 	PLAIN_THEME_LOOK,
 	type ServerThemeLook,
@@ -177,6 +178,24 @@ describe("presets", () => {
 		expect(
 			(await send(admin, "PATCH", `${BASE}/nobody`, { title: "Abc" })).status
 		).toBe(404);
+	});
+
+	test("a form opened before somebody else's save does not undo it", async () => {
+		const { name, updatedAt: seen } = await made("Quiet woods");
+		const path = `${BASE}/${name}`;
+		// The two saves are never in the same millisecond.
+		await sleep(5);
+		const first = await send(admin, "PATCH", path, { seen, title: "Woods" });
+		expect(first.status).toBe(200);
+		const late = await send(admin, "PATCH", path, { seen, title: "Late" });
+		expect(late.status).toBe(409);
+		expect(await errorCode(late)).toBe("THEME_PRESET_CHANGED");
+		expect((await list())[0]?.title).toBe("Woods");
+		const gone = await send(admin, "PATCH", `${BASE}/nobody`, {
+			seen,
+			title: "Abc",
+		});
+		expect(gone.status).toBe(404);
 	});
 
 	test("a deleted one is gone, the second time is a 404", async () => {

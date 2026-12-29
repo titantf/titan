@@ -21,7 +21,7 @@ import type { StaffServerPlace } from "./staff-server-place";
 export const TEMPLATE_NAME_MAX = 60;
 export const TEMPLATE_DESCRIPTION_MAX = 300;
 /** Game modes of one template. */
-export const TEMPLATE_PACKS_MAX = 30;
+export const TEMPLATE_PACKS_MAX = 100;
 /** Saved versions kept per template, the newest ones. */
 export const TEMPLATE_VERSIONS_KEPT = 50;
 

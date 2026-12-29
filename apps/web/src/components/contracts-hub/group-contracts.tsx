@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useMemo } from "react";
 
 import { ContractWant } from "@/components/servers/interested/want-later";
+import { CountStepper } from "@/components/steps/stepper";
 
 import { LocalTime } from "./hub-clock";
 import { ZoneHeading } from "./hub-states";
 import { kindVars } from "./kind-meta";
 import { describeRule } from "./law-words";
 import { RewardRow } from "./reward-row";
-import { Count, FillBar } from "./task-bar";
+import { Count } from "./task-bar";
 import type { HubGroup } from "./types";
 
 const TEAMS = { blue: "BLU", red: "RED" } as const;
@@ -54,7 +55,7 @@ function OwnPart({ group, words }: { group: HubGroup; words: Words }) {
 				<span>{words.part}</span>
 				<Count max={group.minPart} value={group.mine} />
 			</div>
-			<FillBar label={words.part} max={group.minPart} value={group.mine} />
+			<CountStepper label={words.part} max={group.minPart} value={group.mine} />
 		</div>
 	);
 }
@@ -94,7 +95,7 @@ function GroupCard({
 					<p className="min-w-0 text-sm leading-5">{words.sentence}</p>
 					<Count max={group.goal} value={group.progress} />
 				</div>
-				<FillBar
+				<CountStepper
 					label={words.sentence}
 					max={group.goal}
 					value={group.progress}

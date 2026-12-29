@@ -2,6 +2,7 @@
 import { runEventReminders, runSeedingAlerts } from "../services/push/alerts";
 import { dispatchPendingPushes } from "../services/push/dispatch";
 import { checkReceipts } from "../services/push/sender";
+import { runPostBells } from "../services/social/post-bells/run";
 import { runVoteNotices } from "../services/vote-notices/run";
 import { runWishNotices } from "../services/wishlist/notices";
 import { defineJob, type Job } from "./types";
@@ -77,6 +78,26 @@ export const pushSeedingAlerts = defineJob({
 });
 
 /**
+ * New posts of players whose bell a follower turned on (#5094), told by
+ * services/social/post-bells/run.ts. Runs when such a post is made (job stream
+ * trigger); the schedule is the backstop. What a run does not finish in time
+ * goes on in the next one (`untilLimit`).
+ */
+export const postBells = defineJob({
+	name: "post-bells",
+	async run(ctx) {
+		const stats = await runPostBells({ signal: ctx.signal });
+		if (stats.told > 0) {
+			ctx.log("post bells", { ...stats });
+		}
+		return stats;
+	},
+	schedule: "*/5 * * * *",
+	timeoutMs: 10 * 60_000,
+	untilLimit: true,
+});
+
+/**
  * New votes and forum polls, and the results of closed ones, for the bell
  * (services/vote-notices/run.ts). What a run does not finish in time goes on
  * in the next one (`untilLimit`).
@@ -118,6 +139,7 @@ export const pushJobs: Job[] = [
 	pushReceipts,
 	pushEventReminders,
 	pushSeedingAlerts,
+	postBells,
 	voteNotices,
 	wishNotices,
 ];

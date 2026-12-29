@@ -76,6 +76,15 @@ function useChangeSessions() {
 	};
 }
 
+/** Says what failed and reads the list: a lost answer may have done it. */
+function useFailedChange() {
+	const queryClient = useQueryClient();
+	return (error: unknown) => {
+		toast.error(errorMessage(error));
+		queryClient.invalidateQueries({ queryKey: KEY });
+	};
+}
+
 function DeviceIcon({ session }: { session: SessionItem }) {
 	const t = useT();
 	if (session.browser === "Steam MOTD") {
@@ -93,6 +102,7 @@ function DeviceIcon({ session }: { session: SessionItem }) {
 export function SessionsSettings() {
 	const t = useT();
 	const change = useChangeSessions();
+	const onFailed = useFailedChange();
 	const list = useQuery({
 		queryFn: () => api.get<SessionList>("/api/core/sessions"),
 		queryKey: KEY,
@@ -100,7 +110,7 @@ export function SessionsSettings() {
 	const revoke = useMutation({
 		mutationFn: (id: string) =>
 			api.delete<{ current: boolean }>(`/api/core/sessions/${id}`),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: onFailed,
 		onSuccess: (result, id) => {
 			if (result.current) {
 				leaveSignedOut();
@@ -113,7 +123,7 @@ export function SessionsSettings() {
 	const revokeOthers = useMutation({
 		mutationFn: () =>
 			api.post<{ revoked: number }>("/api/core/sessions/revoke-others"),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: onFailed,
 		onSuccess: (result) => {
 			toast.success(
 				result.revoked === 1
@@ -182,11 +192,12 @@ function SessionRow({
 }) {
 	const t = useT();
 	const change = useChangeSessions();
+	const onFailed = useFailedChange();
 	const [editing, setEditing] = useState(false);
 	const [name, setName] = useState(session.name);
 	const rename = useMutation({
 		mutationFn: () => api.patch(`/api/core/sessions/${session.id}`, { name }),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: onFailed,
 		onSuccess: () => {
 			setEditing(false);
 			toast.success(t("Device name saved"));

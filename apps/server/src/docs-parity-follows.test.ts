@@ -10,6 +10,7 @@ import { FOLLOW_MAX } from "@hype/contracts/follows";
 import { FEED_SCOPES } from "@hype/contracts/news";
 
 import { FOLLOW_NOTICE_GAP_MS } from "./services/social/follows";
+import { POST_BELL_GAP_MS } from "./services/social/post-bells/run";
 
 const page = readFileSync(
 	join(
@@ -31,6 +32,11 @@ describe("activity feed docs quote the follow rules", () => {
 		expect(page).toContain("at most **once a day** from the same player");
 	});
 
+	test("one notification an hour for a player's new posts", () => {
+		expect(POST_BELL_GAP_MS).toBe(60 * 60 * 1000);
+		expect(page).toContain("at most **once an hour** per player");
+	});
+
 	test("the feed has the tabs and filters the page names", () => {
 		for (const scope of ["foryou", "trending", "all", "guild"] as const) {
 			expect(FEED_SCOPES).toContain(scope);
@@ -41,6 +47,6 @@ describe("activity feed docs quote the follow rules", () => {
 		for (const scope of ["following", "users", "news"] as const) {
 			expect(FEED_SCOPES).toContain(scope);
 		}
-		expect(page).toContain("**Following**, **Players** or **News**");
+		expect(page).toContain("**Everyone**, **Following** or **My Guild**");
 	});
 });

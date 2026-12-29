@@ -49,6 +49,7 @@ import {
 	type MyPet,
 	mineHref,
 	minePetsFor,
+	mineView,
 	NO_MINE_FILTERS,
 	PET_STATUSES,
 	parseMineFilters,
@@ -379,12 +380,15 @@ const NONE_AWAY: readonly AwayPet[] = [];
 
 function Loaded({
 	away,
+	awayRead,
 	foods,
 	held,
 	initialFilters,
 	note,
 }: {
 	away: readonly AwayPet[];
+	/** False when the pets that are away could not be read. */
+	awayRead: boolean;
 	foods: readonly PetFoodStock[];
 	held: readonly OwnPet[];
 	initialFilters: MineFilters;
@@ -392,7 +396,11 @@ function Loaded({
 }) {
 	const minor = useIsMinor();
 	const pets = everyPet(held, away);
-	return pets.length === 0 ? (
+	const view = mineView(pets.length, awayRead);
+	if (view === "unknown") {
+		return null;
+	}
+	return view === "none" ? (
 		<NoPets minor={minor} />
 	) : (
 		<PetList
@@ -432,6 +440,7 @@ export function MyPets({ initialFilters }: { initialFilters: MineFilters }) {
 			{held.data && !away.isPending ? (
 				<Loaded
 					away={away.data?.pets ?? NONE_AWAY}
+					awayRead={away.data !== undefined}
 					foods={held.data.foods}
 					held={petChoices(held.data).map(({ own }) => own)}
 					initialFilters={initialFilters}

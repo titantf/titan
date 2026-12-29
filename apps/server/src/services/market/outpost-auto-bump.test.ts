@@ -247,8 +247,13 @@ describe("the auto-bump run", () => {
 			StoreItemModel.updateOne({ _id: badge._id }, { $set: { isTradable } });
 		const bumps = async (id: string) =>
 			(await TradePostModel.findById(id).lean())?.bumpCount ?? 0;
+		const viewer = { id: String(member.userId), isStaff: false };
+		const switchOf = async (id: string) =>
+			(await getPostDetail(id, viewer)).post.autoBump;
 
 		await tradable(false);
+		expect(await switchOf(dead)).toBe("stopped");
+		expect(await switchOf(mixed)).toBe("on");
 		expect((await runAutoBumps(at(40))).titan).toBe(2);
 		expect(await bumps(dead)).toBe(0);
 		expect(await bumps(mixed)).toBe(1);
@@ -259,6 +264,7 @@ describe("the auto-bump run", () => {
 		expect((await TradePostModel.findById(dead).lean())?.status).toBe("open");
 
 		await tradable(true);
+		expect(await switchOf(dead)).toBe("on");
 		expect((await runAutoBumps(at(41))).titan).toBe(1);
 		expect(await bumps(dead)).toBe(1);
 	});

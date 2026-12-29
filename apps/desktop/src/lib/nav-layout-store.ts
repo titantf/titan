@@ -2,27 +2,31 @@
 // moment it changes, like the theme, and synced with the account when the
 // player is signed in (`get_nav_layout` / `save_nav_layout`, which call
 // `/api/me/nav-layout`). While the API answers 404 (the route isn't deployed
-// yet) the layout stays local, with no error.
+// yet) the layout stays local, with no error. The account it belongs to is
+// kept beside it, so it never goes to another player's account.
 import type { NavLayout } from "@hype/contracts/nav-layout";
 import { useEffect, useSyncExternalStore } from "react";
 
-import { newerLayout, parseNavLayout } from "./nav-layout";
+import type { SavedNav } from "./nav-layout";
+import { parseNavLayout, parseSavedNav, settleNav } from "./nav-layout";
 import { useAccount } from "./queries";
 import { call } from "./tauri";
 import { latestOnly } from "./write-guard";
 
 export const NAV_LAYOUT_KEY = "nav-layout:launcher";
 
-function load(): NavLayout | null {
+function load(): SavedNav | null {
 	try {
 		const raw = localStorage.getItem(NAV_LAYOUT_KEY);
-		return raw ? parseNavLayout(JSON.parse(raw)) : null;
+		return raw ? parseSavedNav(JSON.parse(raw)) : null;
 	} catch {
 		return null;
 	}
 }
 
-let layout: NavLayout | null = typeof window === "undefined" ? null : load();
+let saved: SavedNav | null = typeof window === "undefined" ? null : load();
+/** The signed-in player's id. */
+let account: string | null = null;
 let customising = false;
 const listeners = new Set<() => void>();
 
@@ -32,11 +36,15 @@ function notify() {
 	}
 }
 
-function store(next: NavLayout | null) {
-	layout = next;
+function store(next: SavedNav | null) {
+	saved = next;
 	try {
 		if (next) {
-			localStorage.setItem(NAV_LAYOUT_KEY, JSON.stringify(next));
+			// One flat object: an older launcher still reads the layout from it.
+			localStorage.setItem(
+				NAV_LAYOUT_KEY,
+				JSON.stringify({ ...next.layout, owner: next.owner })
+			);
 		} else {
 			localStorage.removeItem(NAV_LAYOUT_KEY);
 		}
@@ -53,16 +61,20 @@ let pushTimer: ReturnType<typeof setTimeout> | undefined;
 /**
  * One save at a time, newest layout only (#804): the API stamps each PUT
  * with its own save time, so two saves that overlapped could land in the
- * wrong order and leave an older layout on the account.
+ * wrong order and leave an older layout on the account. One that waited while
+ * another player signed in is dropped.
  */
-const sendLayout = latestOnly(async (next: NavLayout) => {
-	if (remote !== "on") {
+const sendLayout = latestOnly(async ({ layout, owner }: SavedNav) => {
+	if (remote !== "on" || owner !== account) {
 		return;
 	}
 	try {
-		const result = await call("save_nav_layout", { layout: next });
+		const result = await call("save_nav_layout", { layout });
 		if (!result.deployed) {
 			remote = "absent";
+		} else if (saved?.layout === layout) {
+			// A layout made signed out is this account's from now on.
+			store({ layout, owner });
 		}
 	} catch {
 		// Offline: the local copy is newer, so the next sign-in or start pushes it.
@@ -70,15 +82,15 @@ const sendLayout = latestOnly(async (next: NavLayout) => {
 });
 
 function push(): Promise<void> {
-	if (remote !== "on" || !layout) {
+	if (remote !== "on" || !saved) {
 		return Promise.resolve();
 	}
-	return sendLayout(layout);
+	return sendLayout({ layout: saved.layout, owner: account });
 }
 
 /** A Customise edit: saved here at once, sent to the account shortly after. */
 export function saveNavLayout(next: NavLayout) {
-	store(next);
+	store({ layout: next, owner: account });
 	clearTimeout(pushTimer);
 	pushTimer = setTimeout(push, 600);
 }
@@ -95,21 +107,27 @@ export const resetNavLayout = () =>
 		version: 1,
 	});
 
-/** Takes the account's copy or sends ours, whichever was saved last. */
-async function pull() {
+/** Takes the account's copy or sends ours, see `settleNav`. */
+async function pull(owner: string) {
 	try {
 		const result = await call("get_nav_layout");
+		if (owner !== account) {
+			return;
+		}
 		if (!result.deployed) {
 			remote = "absent";
 			return;
 		}
 		remote = "on";
-		const account = parseNavLayout(result.launcher);
-		const winner = newerLayout(layout, account);
-		if (winner === "remote") {
-			store(account);
-		} else if (winner === "local") {
+		const theirs = parseNavLayout(result.launcher);
+		const next = settleNav(saved, theirs, owner);
+		if (next === "take") {
+			store(theirs && { layout: theirs, owner });
+		} else if (next === "push") {
 			await push();
+		} else if (saved) {
+			// The same layout, maybe saved by an older launcher: now with its owner.
+			store({ layout: saved.layout, owner });
 		}
 	} catch {
 		// Offline or signed out meanwhile: stay local, try again next time.
@@ -118,18 +136,16 @@ async function pull() {
 
 /** Mount once: syncs with the account whenever a player signs in. */
 export function useNavLayoutSync() {
-	const signedIn = Boolean(useAccount().data);
+	const owner = useAccount().data?.user.id ?? null;
 	useEffect(() => {
-		if (!signedIn) {
-			if (remote === "on") {
-				remote = "off";
-			}
-			return;
+		account = owner;
+		if (remote === "on") {
+			remote = "off";
 		}
-		if (remote === "off") {
-			pull();
+		if (owner && remote === "off") {
+			pull(owner);
 		}
-	}, [signedIn]);
+	}, [owner]);
 }
 
 const subscribe = (listener: () => void) => {
@@ -137,7 +153,8 @@ const subscribe = (listener: () => void) => {
 	return () => listeners.delete(listener);
 };
 
-export const useNavLayout = () => useSyncExternalStore(subscribe, () => layout);
+export const useNavLayout = () =>
+	useSyncExternalStore(subscribe, () => saved?.layout ?? null);
 
 export const useCustomising = () =>
 	useSyncExternalStore(subscribe, () => customising);

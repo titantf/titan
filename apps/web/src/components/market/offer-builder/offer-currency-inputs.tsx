@@ -7,10 +7,9 @@ import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { LabeledField } from "@/components/core/labeled-field";
 import { useT } from "@/i18n/provider";
 import { formatCredits, formatNumber } from "@/lib/format";
+import { wholeAmount } from "@/lib/whole-amount";
 
 import type { SideDraft } from "./offer-draft";
-
-const NON_DIGITS = /\D/g;
 
 // The two fields share the width of a phone, so "max $1,234.56" is not cut.
 const FIELD = "min-w-0 flex-1 sm:flex-none";
@@ -87,9 +86,7 @@ export function OfferCurrencyInputs({
 							disabled={!canGems}
 							id={id}
 							inputMode="numeric"
-							onChange={(e) =>
-								onAmount("gems", e.target.value.replace(NON_DIGITS, ""))
-							}
+							onChange={(e) => onAmount("gems", wholeAmount(e.target.value))}
 							placeholder={
 								maxGems === undefined
 									? "0"

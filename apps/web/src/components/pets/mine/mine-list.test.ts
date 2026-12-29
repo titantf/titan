@@ -10,6 +10,7 @@ import {
 	type MineFilters,
 	mineHref,
 	minePetsFor,
+	mineView,
 	NO_MINE_FILTERS,
 	parseMineFilters,
 	sellable,
@@ -128,6 +129,14 @@ test("a pet that left between two reads is shown once, away", () => {
 	const listed = awayPet(REX);
 	expect(ids({}, [listed])).toEqual(["worn", "rex", "owl"]);
 	expect(ids({ status: "sale" }, [listed])).toEqual(["rex"]);
+});
+
+test("no pets is said only when the pets that are away were read too", () => {
+	const none = everyPet([], []).length;
+	expect(mineView(none, true)).toBe("none");
+	expect(mineView(none, false)).toBe("unknown");
+	expect(mineView(everyPet([REX], []).length, false)).toBe("list");
+	expect(mineView(everyPet([], [awayPet(REX)]).length, true)).toBe("list");
 });
 
 test("what a pet does", () => {

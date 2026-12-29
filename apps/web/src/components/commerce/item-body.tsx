@@ -13,7 +13,6 @@ import {
 	BULK_DISCOUNTS,
 	type PurchaseQuantity,
 } from "@hype/game-contract/domains/store/consumables";
-import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
 	DialogDescription,
@@ -62,6 +61,7 @@ import { WishButton } from "@/components/wishlist/wish-button";
 import { mostAffordable } from "@/lib/amount";
 
 import { PartOfBundles } from "./bundles/part-of-bundles";
+import { SaleMark } from "./front/tile-parts";
 import { QualityTag } from "./item-visuals";
 import { OwnedCount } from "./owned-count";
 import { SaleRuleBadges } from "./sale-rules";
@@ -105,9 +105,7 @@ function ItemHeading({
 	const name = (
 		<>
 			<ItemName name={sample ? "Loading the item" : shownName(item)} />
-			{item.sale > 0 ? (
-				<Badge variant="destructive">{Math.round(item.sale * 100)}% OFF</Badge>
-			) : null}
+			<SaleMark sale={item.sale} />
 		</>
 	);
 	const facts = (

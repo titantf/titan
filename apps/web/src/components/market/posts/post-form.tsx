@@ -22,10 +22,10 @@ import { type ReactNode, useId, useMemo, useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { SendError } from "@/components/core/send-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useKeptAttempt } from "@/hooks/use-kept-attempt";
 import { useMe } from "@/hooks/use-me";
 import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
-import { useAttemptKey } from "@/lib/attempt-keys";
 import { draftKey, draftVersion } from "@/lib/form-draft";
 
 import type { InventoryEntry, Items } from "../types";
@@ -122,14 +122,11 @@ export function PostForm({
 			? draftFromPost(initialPost)
 			: { ...EMPTY_DRAFT, hasItems: startItem ? [startItem] : [] }
 	);
+	const about = initialPost
+		? `${initialPost.id}:${draftVersion(start)}`
+		: (startItem ?? "");
 	const [typed, setDraft, clearDraft] = useSessionDraft(
-		draftKey(
-			"trade-post",
-			me?.user.id,
-			initialPost
-				? `${initialPost.id}:${draftVersion(start)}`
-				: (startItem ?? "")
-		),
+		draftKey("trade-post", me?.user.id, about),
 		start
 	);
 	const form = useFormErrors();
@@ -169,21 +166,22 @@ export function PostForm({
 		);
 	}, [usage.data, initialPost]);
 
-	const attempt = useAttemptKey();
+	const attempt = useKeptAttempt(
+		draftKey("trade-post-sent", me?.user.id, about)
+	);
 	const save = useMarketAction(
-		(body: TradePostBody) => {
-			const init = { idempotencyKey: attempt.keyFor(body) };
-			return initialPost
-				? api.patch<TradePost>(
-						`/api/market/posts/${initialPost.id}`,
-						body,
-						init
-					)
-				: api.post<TradePost>("/api/market/posts", body, init);
-		},
+		(body: TradePostBody) =>
+			attempt.send(body, (init) =>
+				initialPost
+					? api.patch<TradePost>(
+							`/api/market/posts/${initialPost.id}`,
+							body,
+							init
+						)
+					: api.post<TradePost>("/api/market/posts", body, init)
+			),
 		{
 			onSuccess: (post) => {
-				attempt.reset();
 				clearDraft();
 				if (onPosted) {
 					onPosted();

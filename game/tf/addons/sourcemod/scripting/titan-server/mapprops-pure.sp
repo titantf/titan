@@ -63,6 +63,7 @@ static const char MAPPROPS_FILES[][][] =
 	{ "slender_parish_b2b", "materials/models/props_highway/greygrid.vmt" },
 	{ "slender_skyhigh_vshfit_a1", "materials/concrete/concrete_floor_10.vmt" },
 	{ "slender_fiveroundsatfreddys_b5", "materials/models/i6nis/bonnie/freddy_skeleton.vmt" },
+	{ "slender_containmentbreach_v2a", "materials/effects/invulnfx_red.vmt" },
 	{ "vsh_horyuji_v1", "materials/etude/hyane2.vtf" },
 	{ "vsh_horyuji_v1", "materials/etude/hyane3.vtf" },
 	{ "vsh_horyuji_v1", "materials/etude/yanefinal.vtf" },

@@ -215,6 +215,8 @@ export interface VerifyReport {
 
 export interface BackupInfo {
 	created: number;
+	/** What a new backup had to leave out: a restore refuses these names. */
+	leftOut: string[];
 	name: string;
 	path: string;
 	size: number;
@@ -437,7 +439,7 @@ export interface Commands
 	};
 	restore_custom_backup: {
 		args: { path: string };
-		result: { files: number; previous: string | null };
+		result: { files: number; previous: string[] };
 	};
 	restore_legacy_content: {
 		args: { backup: string };

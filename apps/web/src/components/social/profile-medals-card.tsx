@@ -33,6 +33,7 @@ import {
 	type MedalShelf,
 	SHELF_SHOWN,
 } from "./profile-medals-model";
+import { MedalsPlace } from "./profile-medals-place";
 import {
 	StaffLevelShelfView,
 	shelfCount,
@@ -62,8 +63,8 @@ function clearParam() {
  * role levels (#1240, #1431) lead the card, every one reached. Any
  * of them opens the badge window (#1430): the medal large, how to earn it,
  * the progress and every medal of its family. The owner gets a link to every
- * medal, earned or not. Draws nothing until the medals are read, or when they
- * can't be (private).
+ * medal, earned or not. Keeps its place until the medals are read, and draws
+ * nothing when they can't be (private) or there are none.
  */
 export function ProfileMedalsCard({
 	adminBadge = null,
@@ -90,7 +91,7 @@ export function ProfileMedalsCard({
 	roleLevels?: readonly CommunityLevel[];
 	steamId: string;
 }) {
-	const { levelOf, sources } = useProfileMedals(steamId);
+	const { failed, levelOf, sources } = useProfileMedals(steamId);
 	const shelves = useMemo(
 		() => (sources ? earnedShelves(sources, donorLevel !== null) : []),
 		[donorLevel, sources]
@@ -125,6 +126,9 @@ export function ProfileMedalsCard({
 		}
 	}, [linked]);
 
+	if (!(sources || failed)) {
+		return <MedalsPlace />;
+	}
 	if (!sources || shelves.length + levelShelves.length === 0) {
 		return null;
 	}

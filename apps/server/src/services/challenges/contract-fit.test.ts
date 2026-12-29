@@ -32,10 +32,12 @@ import {
 	CONTRACT_FIT_MIGRATION_ID,
 	fitContractsOnce,
 	RETIRED_MODES_MIGRATION_ID,
+	ZOMBIE_MOD_MIGRATION_ID,
 } from "./contract-fit";
 import {
 	CONTRACT_FITS,
 	CONTRACT_FITS_RETIRED_MODES,
+	CONTRACT_FITS_ZOMBIE_MOD,
 } from "./contract-fit-data";
 
 setDefaultTimeout(60_000);
@@ -45,6 +47,7 @@ const ALPHAS = "6b17f60bc0fdef37b6a6e81a";
 const PINS = "6b17f60bc0fdef37b6a6e7be";
 const KILL = "6b17c131c0fdef37b62bb079";
 const DEFLECT = "6b17f60bc0fdef37b6a6e855";
+const ZOMBIE_FIRE = "6b17f60bc0fdef37b6a6e869";
 const TRANSPORT = "6b17f60bc0fdef37b6a6e81c";
 const REVIVES = "6b2bb3a14b723e50d38859ca";
 const CREDITS_MISSION = "6b183145c0fdef37b6008bff";
@@ -83,9 +86,11 @@ const challenge = (
 
 describe("contracts whose rule did not fit", () => {
 	test("each is in the list once", () => {
-		const ids = [...CONTRACT_FITS, ...CONTRACT_FITS_RETIRED_MODES].map(
-			(fit) => fit.id
-		);
+		const ids = [
+			...CONTRACT_FITS,
+			...CONTRACT_FITS_RETIRED_MODES,
+			...CONTRACT_FITS_ZOMBIE_MOD,
+		].map((fit) => fit.id);
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
@@ -171,6 +176,30 @@ describe("contracts whose rule did not fit", () => {
 		expect(await UserChallengeModel.findOne().lean()).toMatchObject({
 			progress: 12,
 			userId: user,
+		});
+		expect(await fitContractsOnce(NOW)).toBeNull();
+	});
+
+	test("fire damage counts for humans against zombies, also after the other lists (#5206)", async () => {
+		await fitContractsOnce(NOW);
+		await mongoose.connection
+			.collection<{ _id: string }>("data_migrations")
+			.deleteOne({ _id: ZOMBIE_MOD_MIGRATION_ID });
+		await challenge(ZOMBIE_FIRE, {
+			damageTypes: { any: [3] },
+			gamemodes: { any: ["*zombie mod"] },
+			self: ALIVE,
+			v: 1,
+		});
+		const result = await fitContractsOnce(NOW);
+		expect(result?.changed.map((row) => row.id)).toEqual([ZOMBIE_FIRE]);
+		const step = await ChallengeModel.findById(ZOMBIE_FIRE).lean();
+		expect(LawFilterSchema.parse(step?.filter)).toEqual({
+			damageTypes: { any: [3, 8, 17] },
+			gamemodes: { any: ["*zombie mod"] },
+			self: { ...ALIVE, teams: ["blue"] },
+			target: { sameTeam: false, self: false, teams: ["red"] },
+			v: 1,
 		});
 		expect(await fitContractsOnce(NOW)).toBeNull();
 	});

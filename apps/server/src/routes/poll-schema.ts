@@ -1,10 +1,12 @@
 // The poll a new forum thread or activity post (#354) may carry.
 import {
+	hasSameOptions,
 	POLL_DURATIONS,
 	POLL_MAX_OPTIONS,
 	POLL_MIN_OPTIONS,
 	POLL_OPTION_MAX,
 	POLL_QUESTION_MAX,
+	SAME_OPTIONS_MESSAGE,
 } from "@hype/contracts/polls";
 import { z } from "zod";
 
@@ -23,6 +25,9 @@ const pollSchema = z.object({
 		.transform((list) => list.filter(Boolean))
 		.refine((list) => list.length >= POLL_MIN_OPTIONS, {
 			message: `A poll needs at least ${POLL_MIN_OPTIONS} options`,
+		})
+		.refine((list) => !hasSameOptions(list), {
+			message: SAME_OPTIONS_MESSAGE,
 		}),
 	question: text(POLL_QUESTION_MAX).refine(Boolean, {
 		message: "Poll question required",

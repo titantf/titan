@@ -3,8 +3,9 @@
 
     files-check.py [--dry-run]      --dry-run: print what differs now, tell nobody and save nothing
 
-setup.sh and people put some files on a server that no updater carries: the missions, their upgrade lists, Attack on
-Teufort and a few plugins without a release. A server left out of a round keeps the old ones, and nobody sees it.
+setup.sh and people put some files on a server that no updater carries: Attack on Teufort and a few plugins without a
+release. A server left out of a round keeps the old ones, and nobody sees it. The missions and their upgrade lists follow
+the live site (mission-pull.sh, #5310); this sees it when they do not.
 titan-files-check.timer runs this once a day as root. It reads the public repository and this server's files, and
 changes neither:
 

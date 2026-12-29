@@ -29,7 +29,7 @@ done
 
 tf2_server
 for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
-cp "$ROOT"/game/tf/addons/sourcemod/gamedata/titan.*.txt $SM/gamedata/
+cp "$ROOT"/game/tf/addons/sourcemod/gamedata/{titan.*,tf2.titan}.txt $SM/gamedata/
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
 mkdir -p $SM/logs $SM/plugins/disabled
 cp /tmp/tests/*.smx $SM/plugins/disabled/

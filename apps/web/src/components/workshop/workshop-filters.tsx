@@ -278,7 +278,7 @@ export function WorkshopToolbar({
 	);
 	return (
 		<div className="space-y-3">
-			<div className="flex flex-wrap gap-2">
+			<div className="flex flex-wrap items-center gap-2">
 				<SearchField
 					{...typed}
 					className="min-w-48 flex-1"

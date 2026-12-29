@@ -7,6 +7,7 @@ import { BOT_PAYOUT_RETRY_REASONS } from "@hype/contracts/bot-exchange";
 import { CommerceError } from "../commerce/errors";
 
 interface ReviewLean {
+	acceptedAt?: Date | null | undefined;
 	offerIds?: string[] | null;
 	reason?: string | null | undefined;
 	state: string;
@@ -65,6 +66,8 @@ export const needsSteamCheck = (
 		!NO_OFFER_REASONS.has(payout?.reason ?? ""));
 
 export interface SteamCheck {
+	/** The player accepted: the question is how that trade ended. */
+	accepted?: true;
 	id: string;
 	offerIds: string[];
 	reason: string | null;
@@ -77,10 +80,16 @@ export const steamChecksOf = (
 	orders
 		.filter((o) => needsSteamCheck(o.payout))
 		.map((o) => ({
+			...(o.payout?.acceptedAt ? { accepted: true } : {}),
 			id: String(o._id),
 			offerIds: payoutOfferIds(o.payout),
 			reason: o.payout?.reason ?? null,
 		}));
+
+const NONE_TAKEN =
+	"The bot may have made an offer for this withdrawal. Check on Steam that none is open or accepted, then confirm it.";
+const TRADE_ENDED =
+	"The player accepted the bot's offer for this withdrawal. Check on Steam how that trade ended. Give the gems back only when it failed or was taken back and the items are with the bot again, then confirm it.";
 
 /** 409 until staff say that they looked. */
 export function assertSteamChecked(
@@ -91,19 +100,29 @@ export function assertSteamChecked(
 		throw new CommerceError(
 			409,
 			"STEAM_CHECK_REQUIRED",
-			"The bot may have made an offer for this withdrawal. Check on Steam that none is open or accepted, then confirm it.",
+			checks.some((c) => c.accepted) ? TRADE_ENDED : NONE_TAKEN,
 			{ details: { orders: checks } }
 		);
 	}
 }
 
-/** The staff log's words for the check. */
-export const steamCheckNote = (checks: SteamCheck[]): string =>
+const noteOf = (what: string, checks: SteamCheck[]): string =>
 	checks.length === 0
 		? ""
-		: `; checked on Steam that no offer is open or accepted: ${checks
+		: `; checked on Steam ${what}: ${checks
 				.map(
 					(c) =>
 						`${c.id} (${c.reason ?? "no reason"}, offers ${c.offerIds.join(", ") || "unknown"})`
 				)
 				.join(", ")}`;
+
+/** The staff log's words for the check. */
+export const steamCheckNote = (checks: SteamCheck[]): string =>
+	noteOf(
+		"that no offer is open or accepted",
+		checks.filter((c) => !c.accepted)
+	) +
+	noteOf(
+		"how the accepted trade ended",
+		checks.filter((c) => c.accepted)
+	);

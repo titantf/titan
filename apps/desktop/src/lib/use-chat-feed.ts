@@ -10,6 +10,7 @@ import type {
 	ChatMessage,
 	ChatPresence,
 	ChatViewers,
+	MessagesResponse,
 } from "@hype/contracts/chat";
 import { GLOBAL_CHANNEL } from "@hype/contracts/chat-limits";
 import { useQuery } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ import {
 	withEmotes,
 } from "./chat";
 import type { StreamStatus } from "./chat-stream";
+import { readGap } from "./chat-stream";
 import { listenToChannel } from "./chat-transport";
 import { call } from "./tauri";
 
@@ -67,6 +69,11 @@ export function useChatFeed(channel: string) {
 		before: null,
 		eventsAfter: null,
 	});
+	/**
+	 * Where a catch-up stopped with lines left to read. A live line moves
+	 * `cursor.after` past them, this stays.
+	 */
+	const gap = useRef<string | null>(null);
 
 	const open = useQuery({
 		gcTime: 0,
@@ -150,16 +157,45 @@ export function useChatFeed(channel: string) {
 		}
 	}, []);
 
+	/** One page of what came after the cursor, from a poll or a resync. */
+	const applyRead = useCallback(
+		(data: MessagesResponse) => {
+			gap.current = data.hasMore ? data.cursor.after : null;
+			cursor.current.after = laterId(cursor.current.after, data.cursor.after);
+			cursor.current.eventsAfter =
+				data.cursor.eventsAfter ?? cursor.current.eventsAfter;
+			addFresh(data.items, data.emotes);
+			addEvents(data.events, data.players);
+			setViewers(data.viewers);
+			addMaps(data.maps);
+		},
+		[addFresh, addEvents, addMaps]
+	);
+
+	const catchUp = useCallback(
+		(stopped: () => boolean) =>
+			readGap({
+				after: gap.current ?? cursor.current.after,
+				apply: applyRead,
+				read: (after) =>
+					call("chat_messages", {
+						after,
+						channel,
+						eventsAfter: cursor.current.eventsAfter,
+					}),
+				stopped,
+			}),
+		[applyRead, channel]
+	);
+
 	const activity = useActivity();
 	const poll = useQuery({
 		enabled: ready && status === "fallback",
 		gcTime: 0,
-		queryFn: () =>
-			call("chat_messages", {
-				after: cursor.current.after,
-				channel,
-				eventsAfter: cursor.current.eventsAfter,
-			}),
+		queryFn: async ({ signal }) => {
+			await catchUp(() => signal.aborted);
+			return null;
+		},
 		queryKey: ["chat", "poll", channel],
 		// Hidden, or out of focus while TF2 runs (activity.ts, #1101).
 		refetchInterval: activity === "active" ? POLL_MS : HIDDEN_POLL_MS,
@@ -167,20 +203,6 @@ export function useChatFeed(channel: string) {
 		retry: false,
 		staleTime: 0,
 	});
-
-	const pollData = poll.data;
-	useEffect(() => {
-		if (!pollData) {
-			return;
-		}
-		cursor.current.after = laterId(cursor.current.after, pollData.cursor.after);
-		cursor.current.eventsAfter =
-			pollData.cursor.eventsAfter ?? cursor.current.eventsAfter;
-		addFresh(pollData.items, pollData.emotes);
-		addEvents(pollData.events, pollData.players);
-		setViewers(pollData.viewers);
-		addMaps(pollData.maps);
-	}, [pollData, addFresh, addEvents, addMaps]);
 
 	/** Drops a deleted line (a staff delete here, or one the stream reports). */
 	const remove = useCallback((id: string) => {
@@ -192,7 +214,8 @@ export function useChatFeed(channel: string) {
 		if (!ready) {
 			return;
 		}
-		return listenToChannel(channel, live, {
+		let stopped = false;
+		const stop = listenToChannel(channel, live, {
 			onDelete: ({ id }) => remove(id),
 			onMap: ({ item }) => addMaps([item]),
 			// Players who crash or time out have no leave line, and web visitors
@@ -203,26 +226,32 @@ export function useChatFeed(channel: string) {
 			},
 			onMessage: ({ emotes: newEmotes, item }) => addFresh([item], newEmotes),
 			onPresence: ({ item }) => addEvents([item]),
-			// Missed events: one read of what came after the cursor.
+			// Missed events: read all that came after the last line shown.
 			onResync: () => {
-				call("chat_messages", {
-					after: cursor.current.after,
-					channel,
-					eventsAfter: cursor.current.eventsAfter,
-				})
-					.then((data) => {
-						cursor.current.eventsAfter =
-							data.cursor.eventsAfter ?? cursor.current.eventsAfter;
-						addFresh(data.items, data.emotes);
-						addEvents(data.events, data.players);
-						setViewers(data.viewers);
-						addMaps(data.maps);
-					})
-					.catch(() => refetchPoll());
+				gap.current ??= cursor.current.after;
+				catchUp(() => stopped).catch(() => {
+					if (!stopped) {
+						refetchPoll();
+					}
+				});
 			},
 			onStatus: setStatus,
 		});
-	}, [channel, live, ready, addFresh, addEvents, addMaps, refetchPoll, remove]);
+		return () => {
+			stopped = true;
+			stop();
+		};
+	}, [
+		channel,
+		live,
+		ready,
+		addFresh,
+		addEvents,
+		addMaps,
+		catchUp,
+		refetchPoll,
+		remove,
+	]);
 
 	const loadOlder = useCallback(async () => {
 		const { before } = cursor.current;

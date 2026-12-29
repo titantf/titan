@@ -10,13 +10,13 @@
 # it asks titan.tf while minimized or in the tray, and the slowest answers). Those of
 # launcher-packs.ps1: mvm, slender, disk, playing, many, update and pictures. Those of
 # launcher-repair.ps1: damaged and uninstall. That of launcher-idle.ps1: idle.
-# That of launcher-blocked.ps1: blocked.
+# That of launcher-blocked.ps1: blocked. That of launcher-account.ps1: account.
 #
 #   pwsh scripts/release/launcher-network.ps1 -Setup <setup.exe> -Version <x.y.z> -Part home -Out <folder>
 param(
 	[Parameter(Mandatory)] [string] $Setup,
 	[Parameter(Mandatory)] [string] $Version,
-	[Parameter(Mandatory)] [ValidateSet('home', 'pack', 'outage', 'slow', 'lists', 'behind', 'hidden', 'mvm', 'slender', 'disk', 'playing', 'damaged', 'uninstall', 'many', 'update', 'pictures', 'idle', 'blocked')] [string] $Part,
+	[Parameter(Mandatory)] [ValidateSet('home', 'pack', 'outage', 'slow', 'lists', 'behind', 'hidden', 'mvm', 'slender', 'disk', 'playing', 'damaged', 'uninstall', 'many', 'update', 'pictures', 'idle', 'blocked', 'account')] [string] $Part,
 	[string] $Out = 'out'
 )
 $ErrorActionPreference = 'Stop'
@@ -439,6 +439,7 @@ public static class Hide {
 . "$PSScriptRoot/launcher-repair.ps1"
 . "$PSScriptRoot/launcher-idle.ps1"
 . "$PSScriptRoot/launcher-blocked.ps1"
+. "$PSScriptRoot/launcher-account.ps1"
 
 Stop-Launcher
 Stop-Process $proxy -Force

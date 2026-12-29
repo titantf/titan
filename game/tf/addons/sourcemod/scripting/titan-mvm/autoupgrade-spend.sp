@@ -18,7 +18,8 @@
 //                        first, or it is the Medic's projectile shield (#1693)
 //   levels-enough        the plan buys no more levels of it here (autoupgrade-plans.sp, <n>x)
 //   does-nothing-on-it   TF2 would sell it, but it does nothing on this weapon (AutoLists_Useless)
-//   maxed                auto-upgrade bought it up to TF2's cap: done
+//   maxed                auto-upgrade bought it up to TF2's cap, or the player has all disposable sentries they can
+//                        have, bought by hand or not (disposable.sp, #5133): done
 //   not-for-item         TF2 sold none: not for the item in that slot, or the player maxed it by hand
 //   no-item              nothing in that slot
 //   no-shield            a charge upgrade, and the Demoman wears no shield
@@ -215,6 +216,13 @@ int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[
 		int cost = AutoUpgrade_Price(entry, step.slot, class);
 		while (!AutoUpgrade_IsRefused(client, step.slot, i))
 		{
+			if (Disposable_Full(client, entry.attr))
+			{
+				// Looked at each time and not kept as refused: after a refund the levels are bought again (#5133).
+				known |= AUTO_KNOWN_BOUGHT;
+				wants = false;
+				break;
+			}
 			int cash = AutoUpgrade_Cash(client);
 			enough = step.most > 0 && AutoUpgrade_Levels(client, class, step, i, levels) >= step.most;
 			if (enough)

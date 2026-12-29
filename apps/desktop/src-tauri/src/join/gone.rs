@@ -47,7 +47,7 @@ impl List {
 }
 
 /// Whether `address` is one of the ways to write the server's address.
-fn is_at(server: &Server, address: &str) -> bool {
+pub(super) fn is_at(server: &Server, address: &str) -> bool {
     let link = server.connect_url.strip_prefix("steam://connect/").unwrap_or_default();
     [server.address.trim(), server.connect_target(), link].iter().any(|at| at.eq_ignore_ascii_case(address))
 }

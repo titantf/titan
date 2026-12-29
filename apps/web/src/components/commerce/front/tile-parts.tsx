@@ -8,13 +8,34 @@ import { OwnedChip } from "../owned-count";
 import { ShopPrice } from "../shop-price";
 import type { ShopItem } from "../types";
 
-/** "-20%", top right of the art. */
-export function OffBadge({ sale }: { sale: number }) {
+/** "-20%": how every discount in the shop is written. */
+export function SaleMark({
+	sale,
+	className,
+}: {
+	sale: number;
+	className?: string;
+}) {
 	return sale > 0 ? (
-		<span className="pointer-events-none absolute top-2 right-2 z-10 rounded-full bg-success px-2 py-0.5 font-bold text-background text-xs tabular-nums">
+		<span
+			className={cn(
+				"rounded-full bg-success px-2 py-0.5 font-bold text-background text-xs tabular-nums",
+				className
+			)}
+		>
 			-{Math.round(sale * 100)}%
 		</span>
 	) : null;
+}
+
+/** The discount, top right of the art. */
+export function OffBadge({ sale }: { sale: number }) {
+	return (
+		<SaleMark
+			className="pointer-events-none absolute top-2 right-2 z-10"
+			sale={sale}
+		/>
+	);
 }
 
 /** "You own 3", top left of the art: absolute, so nothing moves when it loads. */

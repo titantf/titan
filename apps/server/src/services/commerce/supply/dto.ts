@@ -117,7 +117,7 @@ export async function loadLineItems(
 	}
 	const items = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		"legacyId name quality image type function price sale saleEndsAt saleStartsAt"
+		"legacyId name quality image type function price sale saleEndsAt saleStartsAt plusOnly shopLimit limitSold"
 	).lean<StoreItemLean[]>();
 	return new Map(items.map((i) => [String(i._id), i]));
 }
@@ -134,6 +134,25 @@ export const toLine = (
 	quantity: line.quantity,
 	type: item?.type ?? "",
 });
+
+type Items = Map<string, StoreItemLean>;
+
+/**
+ * The state a player sees: also sold out when an item's own sale limit (#1811)
+ * has too few copies left for one order.
+ */
+function stateFor(offer: OfferLean, items: Items, now: Date): SupplyOfferState {
+	const state = offerState(offer, now);
+	const short = offer.items.some(({ itemId, quantity }) => {
+		const item = items.get(String(itemId));
+		const limit = item?.shopLimit ?? 0;
+		return limit > 0 && limit - (item?.limitSold ?? 0) < quantity;
+	});
+	return state === "live" && short ? "sold_out" : state;
+}
+
+const needsPlus = (offer: OfferLean, items: Items): boolean =>
+	offer.items.some(({ itemId }) => items.get(String(itemId))?.plusOnly);
 
 export function toOfferDto(
 	offer: OfferLean,
@@ -153,12 +172,13 @@ export function toOfferDto(
 		limitPeriod: offer.limitPeriod ?? "offer",
 		perPlayerLimit: offer.perPlayerLimit ?? null,
 		pitch: offer.pitch ?? "",
+		...(needsPlus(offer, items) ? { plusOnly: true } : {}),
 		price: offer.price,
 		rotation: offer.rotation ?? null,
 		soldOutAt: isoOrNull(offer.soldOutAt),
 		sort: offer.sort ?? 0,
 		startsAt: new Date(offer.startsAt).toISOString(),
-		state: offerState(offer, now),
+		state: stateFor(offer, items, now),
 		stock: isLimited(offer)
 			? {
 					remaining: Math.max(0, offer.stockRemaining ?? 0),
@@ -178,6 +198,8 @@ export const toAdminOfferDto = (
 	...toOfferDto(offer, items, now, 0),
 	createdAt: new Date(offer.createdAt ?? offer.startsAt).toISOString(),
 	sold,
+	// The offer's own, as the staff list filters it.
+	state: offerState(offer, now),
 	valueItems: Boolean(offer.valueItems),
 });
 

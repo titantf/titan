@@ -7,7 +7,6 @@ import {
 	communityRewardText,
 	multiplyCommunityReward,
 } from "@hype/contracts/community-rewards";
-import { fullNumber } from "@hype/contracts/number-format";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, UsersIcon } from "lucide-react";
 import { useId } from "react";
@@ -16,6 +15,7 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { countLabelFull } from "@/lib/format";
 
 import { CommunityRewardTiles, type RewardArt } from "./community-reward-tiles";
 import { weekResult } from "./past-weeks-model";
@@ -71,7 +71,7 @@ function Helpers({ week }: { week: RecentCommunityWeek }) {
 					{top.map(({ points, user }, i) => (
 						<li key={user.userId}>
 							<PlayerLink
-								aria-label={`#${i + 1} ${plainPlayerName(user.name) || "Player"}, ${fullNumber(points)} points`}
+								aria-label={`#${i + 1} ${plainPlayerName(user.name) || "Player"}, ${countLabelFull(points, "point")}`}
 								className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								steamId={user.steamId}
 							>

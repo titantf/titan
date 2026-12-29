@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useDialogGuard } from "@/components/site/route-dialog/context";
@@ -28,6 +29,7 @@ export function TicketReplyBox({
 	name = "ticket",
 	number,
 	onChanged,
+	staleKey,
 	status,
 	mode,
 }: {
@@ -36,10 +38,13 @@ export function TicketReplyBox({
 	number: number;
 	/** Reloads what the page itself does not, such as a card in a list. */
 	onChanged?: () => void;
+	/** Client data on the same page that shows the old state after a change. */
+	staleKey?: readonly string[];
 	status: number;
 	mode: TicketMode;
 }) {
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const { data: me } = useMe();
 	// The account that opened the box: the text stays theirs after a sign-out.
 	const [userId] = useState(() => me?.user.id ?? "");
@@ -49,6 +54,9 @@ export function TicketReplyBox({
 	);
 	const changed = () => {
 		onChanged?.();
+		if (staleKey) {
+			queryClient.invalidateQueries({ queryKey: staleKey });
+		}
 		router.refresh();
 	};
 	const reply = useSubmit(

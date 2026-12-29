@@ -192,8 +192,8 @@ export function BoardView({
 				) : null}
 				{none}
 			</div>
-			<CompletedContracts list={completed}>
-				{(list) => cards(list, "Completed contracts", true)}
+			<CompletedContracts list={completed} nowMs={nowMs}>
+				{(list, part) => cards(list, `${part} contracts`, true)}
 			</CompletedContracts>
 			{tab === "market" && stock.length > 0 ? (
 				<Restock hub={hub} nowMs={nowMs} />

@@ -2,18 +2,21 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { isOnline } from "./connection";
 import { keys } from "./keys";
 import { editsNote, movedNote } from "./moved-packs";
-import { useEvent } from "./queries";
+import { damageText } from "./pack-look";
+import { useCommand, useEvent } from "./queries";
 import { call, errorMessage } from "./tauri";
-import type { InstallReport, ProgressEvent } from "./types";
+import type { InstallReport, ProgressEvent, VerifyReport } from "./types";
 
 /*
  * The queue behind Install all and Update all runs in Rust (#1101,
  * `content/queue.rs`), with the update of outdated packs: the page
  * is let go while the launcher sits in the tray or TF2 runs, and downloads
  * keep going without it. This side shows the queue and says how each pack
- * ended, including the ones that ended while no page was loaded.
+ * ended, including the ones that ended while no page was loaded: also an
+ * install or Verify by a pack's own button, whose page is gone.
  */
 
 /** The packs waiting, in order, and the one installing. */
@@ -22,7 +25,7 @@ export interface QueueView {
 	running: string | null;
 }
 
-/** How a queued pack ended. */
+/** How a pack ended. */
 export interface QueueOutcome {
 	/** The pack's name when auto-update installed it. */
 	autoName: string | null;
@@ -32,6 +35,8 @@ export interface QueueOutcome {
 	moved: InstallReport["moved"];
 	ok: boolean;
 	savedEdits?: number;
+	/** What Verify found; null for an install. */
+	verified?: VerifyReport | null;
 }
 
 export interface QueueCommands {
@@ -94,19 +99,77 @@ export function tellOutcome(outcome: QueueOutcome) {
 	);
 }
 
+/** The toast for what Verify found. */
+export function tellVerified(
+	name: string,
+	report: VerifyReport,
+	repair: () => void
+) {
+	const id = `verify-${report.key}`;
+	if (report.ok) {
+		toast.dismiss(id);
+		toast.success(`${name}: all ${report.checked} files verified`);
+		return;
+	}
+	const online = isOnline();
+	// Stays until it is closed or repaired: a missing file is easy to
+	// miss, and Verify may end long after the button was pressed.
+	toast.warning(damageText({ key: report.key, name }, report, online), {
+		action: online ? { label: "Repair", onClick: repair } : undefined,
+		closeButton: true,
+		duration: Number.POSITIVE_INFINITY,
+		id,
+	});
+}
+
 const EMPTY: QueueView = { queued: [], running: null };
 
 /** The app-wide queue; mounted once (components/install-provider.tsx). */
 export function useInstallQueue() {
 	const client = useQueryClient();
 	const [view, setView] = useState<QueueView>(EMPTY);
+	const { mutate: repair } = useCommand("install_content_pack", [
+		keys.content,
+		keys.custom,
+	]);
+	// Verify whose page is gone: the pack's name comes from the list.
+	const verified = useCallback(
+		async (report: VerifyReport) => {
+			const { key } = report;
+			const content = await client
+				.ensureQueryData({
+					queryFn: () => call("list_content_packs"),
+					queryKey: keys.content,
+				})
+				.catch(() => null);
+			const name = content?.packs.find((pack) => pack.key === key)?.name ?? key;
+			tellVerified(name, report, () =>
+				repair(
+					{ key, mode: "repair" },
+					{
+						onSuccess: ({ savedEdits }) =>
+							toast.success(
+								[`${name} is installed.`, editsNote(savedEdits)]
+									.filter(Boolean)
+									.join(" ")
+							),
+					}
+				)
+			);
+		},
+		[client, repair]
+	);
 	const settled = useCallback(
 		(outcome: QueueOutcome) => {
+			if (outcome.verified) {
+				verified(outcome.verified);
+				return;
+			}
 			tellOutcome(outcome);
 			client.invalidateQueries({ queryKey: keys.content });
 			client.invalidateQueries({ queryKey: keys.custom });
 		},
-		[client]
+		[client, verified]
 	);
 	useEvent("content://queue", setView);
 	useEvent("content://installed", settled);

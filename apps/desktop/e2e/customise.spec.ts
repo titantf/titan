@@ -311,6 +311,44 @@ test.describe("customise the sidebar", () => {
 		).toHaveCount(0);
 	});
 
+	test("the next player doesn't get the layout of the one before", async ({
+		page,
+	}) => {
+		const feed = navOf(page).getByRole("button", { exact: true, name: "Feed" });
+		const kept = () =>
+			page.evaluate(() => localStorage.getItem("nav-layout:launcher"));
+		await open(page, "downloads", ["no-auto-update", "signed-in"]);
+		await feed.click({ button: "right" });
+		await rowsOf(page).filter({ hasText: "Hide" }).click();
+		await expect(feed).toHaveCount(0);
+		await expect.poll(kept).toContain('"owner":"u1"');
+
+		// The mock knows one player, so the layout is made somebody else's here.
+		const theirs = (await kept())?.replace('"owner":"u1"', '"owner":"u2"');
+		await page.addInitScript((value) => {
+			localStorage.setItem("nav-layout:launcher", value);
+		}, theirs ?? "");
+		// An account with no layout of its own: the default menu.
+		await page.reload();
+		await expect(feed).toBeVisible();
+		expect(await kept()).toBeNull();
+
+		// An account with an older one: that one, not the newer copy on this PC.
+		await open(page, "downloads", [
+			"no-auto-update",
+			"signed-in",
+			"nav-layout-saved",
+		]);
+		await expect
+			.poll(async () => (await navLabels(page)).slice(0, 2))
+			.toEqual(["Home", "Downloads"]);
+		await expect(feed).toBeVisible();
+		await expect(
+			navOf(page).getByRole("button", { exact: true, name: "Chat" })
+		).toHaveCount(0);
+		await expect.poll(kept).toContain('"owner":"u1"');
+	});
+
 	test("without the account route the layout stays on this PC, with no error", async ({
 		page,
 	}) => {

@@ -167,10 +167,10 @@ Therefore **all `titan-api` SQLite access is synchronous on the main thread**: p
 is needed. The file is opened once in `OnPluginStart` with
 `SQLite_UseDatabase("titan_local", err)`, then
 `PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=50;`. A small
-transaction costs tens of microseconds. `synchronous=NORMAL` in WAL mode survives a process
-crash (the realistic failure); a power loss can lose the last few commits, which is
-acceptable. "Written before sent" is now literally true, and the async read-then-delete races
-of revision 1 disappear.
+transaction costs tens of microseconds, but waits while ext4 writes its journal for other files
+(50 to 300 ms), so our servers give `data/sqlite` its own small file system
+(`game/server/database-disk.sh`, #2834). `synchronous=NORMAL` in WAL mode survives a process
+crash; a power loss can lose the last few commits, which is acceptable.
 
 ```sql
 CREATE TABLE IF NOT EXISTS outbox (
@@ -2580,7 +2580,7 @@ The generated `include/titan/events/<domain>.inc` defines, for each type:
 Frozen domain interfaces:
 - `include/titan/law.inc`: `Titan_OnLaw`, `Law_Progress`, `LAW_*` codes and the
   compiled-filter stocks `Law_CompileFilter`, `Law_CompiledMatches`, `Law_FilterMatches`
-  and `Law_CurrentWave`. `complete_mission` carries the seconds since wave 1 started as `extra` (-1 unknown; clock rules in `titan-law/mvm.sp`); the filter `{ "maxDuration": 1200, "v": 1 }` (legacy `maxduration;1200`) counts a mission won within 20 minutes. `Law_GetEventCrit` says whether the hit of a damage or kill event was critical; the filter `{ "crit": true, "v": 1 }` (legacy `crit`) counts those hits only. `target.model` and `target.modelScale` (legacy `model;*bot_soldier_boss`, `scale;1.5;m`, #358) name the other player by model file and size (`include/titan/law/model.inc`). `Law_GetSide` says who is in the round: `include/titan/law/round.inc` has the rule per game mode (RED in Freak Fortress, VS Saxton Hale, Deathrun, The Hidden and the MvM modes, RED players who were not caught in Slender Fortress, both teams elsewhere). Titan-law sends no event of a player who is out, and one of the other side counts only for a filter whose `self.teams` is that team alone;
+  and `Law_CurrentWave`. `complete_mission` carries the seconds since wave 1 started as `extra` (-1 unknown; clock rules in `titan-law/mvm.sp`); the filter `{ "maxDuration": 1200, "v": 1 }` (legacy `maxduration;1200`) counts a mission won within 20 minutes. `Law_GetEventCrit` says whether the hit of a damage or kill event was critical; the filter `{ "crit": true, "v": 1 }` (legacy `crit`) counts those hits only. `target.model` and `target.modelScale` (legacy `model;*bot_soldier_boss`, `scale;1.5;m`, #358) name the other player by model file and size (`include/titan/law/model.inc`). `Law_GetTeam` says which team a player counts on (#5206): a human who was just infected in Zombie Mod counts as the human they were, and a task that names Zombie Mod means the same side in our own infection events, whose teams are the other way round. `Law_GetSide` says who is in the round: `include/titan/law/round.inc` has the rule per game mode (RED in Freak Fortress, VS Saxton Hale, Deathrun, The Hidden and the MvM modes, RED players who were not caught in Slender Fortress, both teams elsewhere). Titan-law sends no event of a player who is out, and one of the other side counts only for a filter whose `self.teams` is that team alone;
 - `hud.inc`: `TitanHud_SetPanelLine`, `TitanHud_ClearPanel`, `TitanHud_AddLevelXp`, `TitanHud_SetLevelPlace`, `TitanHud_OnPanelRefresh`;
 - `economy.inc`: `TitanEconomy_AwardXP`, `TitanEconomy_GetLevel`,
   `TitanEconomy_GetMultiplier`, `TitanEconomy_OnLevelUp`, `TitanEconomy_OnXpEarned`;

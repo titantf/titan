@@ -45,10 +45,10 @@ import { BoostBadge } from "./boosts/boost-badge";
 import { ServerBoostPanel } from "./boosts/server-boost-panel";
 import { WantBlock } from "./interested/want-later";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
+import { statsPoints } from "./server-detail-panels";
 import { NowAndNext } from "./server-now-next";
 import { nobodyText, noWayIn, plusNote } from "./server-status";
 import { LineChart } from "./sparkline-chart";
-import { chartTimeLabel } from "./sparkline-geometry";
 import { SponsorChip } from "./sponsor-chip";
 import type { ServerView, StatsResponse } from "./types";
 import { serverName, titleCase } from "./utils";
@@ -88,6 +88,9 @@ function ServerFacts({ server }: { server: ServerView }) {
 	const kept = plusNote(server);
 	return (
 		<Card>
+			<CardHeader>
+				<CardTitle className="text-sm">Details</CardTitle>
+			</CardHeader>
 			<CardContent>
 				<dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
 					<Fact
@@ -180,7 +183,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 	const { server, stats, statusKnown } = detail.data;
 	const { data: viewer } = useMe();
 	const s = server.state;
-	const hydrated = useHydrated();
+	const points = statsPoints(stats, useHydrated());
 	return (
 		<div className="space-y-4">
 			<PageHeader
@@ -321,12 +324,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 						<CardTitle className="text-sm">Last 24 hours</CardTitle>
 					</CardHeader>
 					<CardContent>
-						<LineChart
-							points={stats.last24h.map((p) => ({
-								label: chartTimeLabel(p.date, hydrated),
-								value: p.players,
-							}))}
-						/>
+						<LineChart points={points.last24h} />
 					</CardContent>
 				</Card>
 				<Card>
@@ -334,12 +332,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 						<CardTitle className="text-sm">All time (daily peak)</CardTitle>
 					</CardHeader>
 					<CardContent>
-						<LineChart
-							points={stats.allTime.map((p) => ({
-								label: p.day,
-								value: p.players,
-							}))}
-						/>
+						<LineChart points={points.allTime} />
 					</CardContent>
 				</Card>
 			</div>

@@ -3717,7 +3717,7 @@ WaveSchedule
 				Health 15000
 				Name "tank_blast"
 				Speed 75
-				StartingPathTrackNode "tank_path_fire_blast_b"
+				StartingPathTrackNode "tank_path_blast_start_b"
 				OnBombDroppedOutput
 				{
 					Target boss_deploy_relay 					

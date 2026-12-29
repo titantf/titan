@@ -121,10 +121,12 @@ export default async function PlayerJobsPage({
 					) : (
 						<JobBoard first={board} query={filters} />
 					)}
-					<p className="text-muted-foreground text-xs">
-						<Num value={board.total} /> live contract
-						{board.total === 1 ? "" : "s"}
-					</p>
+					{/* With all of them on the page, the list's own end says how many. */}
+					{board.total > board.items.length ? (
+						<p className="text-muted-foreground text-xs">
+							<Num value={board.total} /> live contracts
+						</p>
+					) : null}
 				</div>
 			</RememberedList>
 		</PageContainer>

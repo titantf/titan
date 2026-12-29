@@ -20,7 +20,7 @@ something answer with an image card.
 | `/season` | The current season: days left, your rank, level and next reward, and the top players. |
 | `/contracts` | Your running contracts, Daily contracts and Campaign contracts, how far each one is and the time left, plus your Daily contract and side contract limits. Needs a linked account. |
 | `/challenge` | This week's community goal: how close everyone is to the goal, your points and place, and the top players. |
-| `/guild` | A guild by its tag (`/guild tag:TTN`): members, XP, playtime, last week's place in guild contracts and the top members. |
+| `/guild` | A guild by its tag (`/guild tag:TTN`): members, XP, playtime, last week's place in guild contracts and the top members. `/guild tag:TTN accept:True` takes the invite that guild sent you. Needs a linked account. |
 | `/item` | An item by name (`/item name:hat`): its shop price, the cheapest listing on the market and other items with a similar name. |
 | `/market` | The market of an item by name: listings, the top buy order, median prices and how many sold. |
 | `/inventory` | How many items you have, what they are worth and your most valuable ones. Needs a linked account. |
@@ -34,8 +34,8 @@ something answer with an image card.
 | `/sharing` | Shows whether others can look you up. `/sharing state:On` allows it, `/sharing state:Off` stops it and also hides your player in chat. |
 | `/help` | Lists every command with what it does. |
 
-Replies about your own account (`/link`, `/unlink`, `/sharing`, `/inventory`, `/wallet` and `/help`,
-and `/rank`, `/profile`, `/season`, `/contracts` and `/challenge` when your profile is private) are
+Replies about your own account (`/link`, `/unlink`, `/sharing`, `/inventory`, `/wallet`, `/help` and
+`/guild` with `accept:True`, and `/rank`, `/profile`, `/season`, `/contracts` and `/challenge` when your profile is private) are
 only shown to you. Send the bot any other direct message and it answers with
 a short list of its commands.
 
@@ -65,6 +65,9 @@ it on: link Discord, then turn on **Titan may message me on Discord** in **Setti
 For each new invite you then get one direct message that names the guild and who invited you, with
 **Accept** and **Decline** buttons. They do the same as the buttons on the website. An invite that
 you answered elsewhere, that was withdrawn or that lapsed says so when you press one.
+
+The same switch lets the bot tell you when a [Hunt Card](/docs/servers/the-hunt) you hold is about to
+leave you, or has left you.
 
 The bot can only reach you if you are on our Discord server or added the bot to your account, and
 if your Discord settings let it message you. Turn the setting off, or unlink Discord, and the

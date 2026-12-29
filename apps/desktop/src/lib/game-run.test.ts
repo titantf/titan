@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
 
-import { gameStatusText, hasStopped, stopTip } from "./game-run";
+import {
+	gameStatusText,
+	hasStopped,
+	idleBlock,
+	idleWaits,
+	stopTip,
+} from "./game-run";
 
 const install = {
 	customDir: "",
@@ -29,6 +35,16 @@ test("Stop is done when TF2 has closed, or was the player's own", () => {
 	expect(hasStopped(false, { ...run, idle: "late", running: false })).toBe(
 		false
 	);
+});
+
+test("Play and Join are off only while Steam holds Idle mode's start", () => {
+	expect(idleBlock("starting")).toBe("Stop Idle mode first");
+	expect(idleWaits("starting") && idleWaits("late")).toBe(true);
+	expect(idleWaits("joining") || idleWaits(null)).toBe(false);
+	expect(idleBlock("late")).toBe("Stop Idle mode first");
+	for (const idle of [undefined, null, "joining", "running", "left"] as const) {
+		expect(idleBlock(idle)).toBeUndefined();
+	}
 });
 
 test("Stop says what it does to TF2", () => {

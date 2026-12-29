@@ -2,7 +2,6 @@ import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import { Separator } from "@hype/ui/components/separator";
 import { Switch } from "@hype/ui/components/switch";
 import {
 	FolderSearchIcon,
@@ -23,6 +22,7 @@ import { SeasonNote, SeasonPreview } from "../components/season-settings";
 import {
 	ConcurrencySlider,
 	Row,
+	RowCard,
 	rowIds,
 	SectionTitle,
 	UpdateAction,
@@ -139,90 +139,89 @@ export function SettingsPage() {
 					<SectionTitle group="Game" id="settings-game">
 						Game
 					</SectionTitle>
-					<Row
-						description={<FolderNote game={g} problem={game.error} />}
-						setting="tf2-folder"
-					>
-						{g?.install ? (
-							<Badge variant="secondary">
-								<Dot tone="ok" />
-								{g.install.source === "manual" ? "Manual" : "Detected"}
-							</Badge>
-						) : (
-							<Badge variant="destructive">Not found</Badge>
-						)}
-						{s?.tf2Path ? (
-							<Button
-								onClick={() => update.mutate({ patch: { tf2Path: null } })}
-								size="icon"
-								title="Use auto-detection"
-								variant="ghost"
-							>
-								<RotateCcwIcon />
-							</Button>
-						) : null}
-						<Button onClick={chooseFolder} variant="outline">
-							<FolderSearchIcon data-icon="inline-start" />
-							Choose…
-						</Button>
-					</Row>
-					{g?.install && twoInstalls ? (
-						<Row id="tf2-install" setting="tf2-install">
-							<OptionSelect
-								className="w-72"
-								disabled={update.isPending}
-								id="tf2-install"
-								onValueChange={(path) =>
-									update.mutate({ patch: { tf2Path: path } })
-								}
-								options={g.candidates.map(({ bottle, path }) => ({
-									label: bottle ?? path,
-									title: path,
-									value: path,
-								}))}
-								placeholder="A folder you chose"
-								value={g.install.gameDir}
-							/>
-						</Row>
-					) : null}
-					{g && g.steamRoots.length > 0 ? (
-						<p className="-mt-2 break-words pb-4 text-muted-foreground text-xs">
-							Steam: {g.steamRoots.join(", ")} · {g.libraries.length}{" "}
-							{g.libraries.length === 1 ? "library" : "libraries"}
-						</p>
-					) : null}
-					<Separator />
-					<Row
-						description={
-							<>
-								{SETTINGS["launch-options"].description}
-								{accountNote("launchOptions", "Launch options")}
-							</>
-						}
-						id="launch-options"
-						setting="launch-options"
-					>
-						<Input
-							aria-label="Launch options"
-							className="w-72"
-							id="launch-options"
-							onChange={(e) => setLaunchOptions(e.target.value)}
-							placeholder="-novid -high"
-							value={launchOptions}
-						/>
-						<Button
-							className="min-w-24"
-							disabled={!s || launchOptions === s.launchOptions}
-							onClick={() => update.mutate({ patch: { launchOptions } })}
-							variant="outline"
+					<RowCard>
+						<Row
+							description={<FolderNote game={g} problem={game.error} />}
+							setting="tf2-folder"
 						>
-							Save
-						</Button>
-					</Row>
-					<Separator />
-					<IdleModeRow />
-					<Separator />
-					<ChatPrefixRow {...chatPrefix} />
+							{g?.install ? (
+								<Badge variant="secondary">
+									<Dot tone="ok" />
+									{g.install.source === "manual" ? "Manual" : "Detected"}
+								</Badge>
+							) : (
+								<Badge variant="destructive">Not found</Badge>
+							)}
+							{s?.tf2Path ? (
+								<Button
+									onClick={() => update.mutate({ patch: { tf2Path: null } })}
+									size="icon"
+									title="Use auto-detection"
+									variant="ghost"
+								>
+									<RotateCcwIcon />
+								</Button>
+							) : null}
+							<Button onClick={chooseFolder} variant="outline">
+								<FolderSearchIcon data-icon="inline-start" />
+								Choose…
+							</Button>
+						</Row>
+						{g?.install && twoInstalls ? (
+							<Row id="tf2-install" setting="tf2-install">
+								<OptionSelect
+									className="w-72"
+									disabled={update.isPending}
+									id="tf2-install"
+									onValueChange={(path) =>
+										update.mutate({ patch: { tf2Path: path } })
+									}
+									options={g.candidates.map(({ bottle, path }) => ({
+										label: bottle ?? path,
+										title: path,
+										value: path,
+									}))}
+									placeholder="A folder you chose"
+									value={g.install.gameDir}
+								/>
+							</Row>
+						) : null}
+						{g && g.steamRoots.length > 0 ? (
+							<p className="-mt-1 break-words pb-3 text-muted-foreground text-xs">
+								Steam: {g.steamRoots.join(", ")} · {g.libraries.length}{" "}
+								{g.libraries.length === 1 ? "library" : "libraries"}
+							</p>
+						) : null}
+						<Row
+							description={
+								<>
+									{SETTINGS["launch-options"].description}
+									{accountNote("launchOptions", "Launch options")}
+								</>
+							}
+							id="launch-options"
+							setting="launch-options"
+						>
+							<Input
+								aria-label="Launch options"
+								className="w-72"
+								id="launch-options"
+								onChange={(e) => setLaunchOptions(e.target.value)}
+								placeholder="-novid -high"
+								value={launchOptions}
+							/>
+							<Button
+								className="min-w-24"
+								disabled={!s || launchOptions === s.launchOptions}
+								onClick={() => update.mutate({ patch: { launchOptions } })}
+								variant="outline"
+							>
+								Save
+							</Button>
+						</Row>
+						<IdleModeRow />
+						<ChatPrefixRow {...chatPrefix} />
+					</RowCard>
 
 					<SectionTitle
 						className="mt-6"
@@ -231,36 +230,36 @@ export function SettingsPage() {
 					>
 						Downloads
 					</SectionTitle>
-					<Row
-						description={
-							<>
-								{SETTINGS["auto-update"].description}
-								{accountNote("autoUpdateContent", "Auto-update content")}
-							</>
-						}
-						id="auto-update"
-						setting="auto-update"
-					>
-						<Switch
-							aria-labelledby={rowIds("auto-update").label}
-							checked={s?.autoUpdateContent ?? false}
+					<RowCard>
+						<Row
+							description={
+								<>
+									{SETTINGS["auto-update"].description}
+									{accountNote("autoUpdateContent", "Auto-update content")}
+								</>
+							}
 							id="auto-update"
-							onCheckedChange={(v) =>
-								update.mutate({ patch: { autoUpdateContent: v } })
-							}
-						/>
-					</Row>
-					<Separator />
-					<Row setting="concurrency">
-						<ConcurrencySlider
-							disabled={!s}
-							onChange={(concurrency) =>
-								update.mutate({ patch: { concurrency } })
-							}
-							value={s?.concurrency ?? 1}
-						/>
-					</Row>
-					<Separator />
+							setting="auto-update"
+						>
+							<Switch
+								aria-labelledby={rowIds("auto-update").label}
+								checked={s?.autoUpdateContent ?? false}
+								id="auto-update"
+								onCheckedChange={(v) =>
+									update.mutate({ patch: { autoUpdateContent: v } })
+								}
+							/>
+						</Row>
+						<Row setting="concurrency">
+							<ConcurrencySlider
+								disabled={!s}
+								onChange={(concurrency) =>
+									update.mutate({ patch: { concurrency } })
+								}
+								value={s?.concurrency ?? 1}
+							/>
+						</Row>
+					</RowCard>
 
 					<NoticeSettingsSection
 						here={here}
@@ -272,107 +271,99 @@ export function SettingsPage() {
 				</section>
 				<section aria-labelledby="settings-app" hidden={search.searching}>
 					<SectionTitle
-						className="@5xl:mt-0 mt-6"
+						className="@5xl/main:mt-0 mt-6"
 						group="App"
 						id="settings-app"
 					>
 						App
 					</SectionTitle>
-					<Row
-						description={
-							signedIn
-								? `${SETTINGS.theme.description} Saved to your titan.tf account.`
-								: undefined
-						}
-						id="theme"
-						setting="theme"
-					>
-						<ThemePill id="theme" labelledBy={rowIds("theme").label} />
-					</Row>
-					<Separator />
-					<LiteRow />
-					<Separator />
-					<Row id="close-to-tray" setting="close-to-tray">
-						<Switch
-							aria-labelledby={rowIds("close-to-tray").label}
-							checked={s?.closeToTray ?? false}
-							id="close-to-tray"
-							onCheckedChange={(v) =>
-								update.mutate({ patch: { closeToTray: v } })
+					<RowCard>
+						<Row
+							description={
+								signedIn
+									? `${SETTINGS.theme.description} Saved to your titan.tf account.`
+									: undefined
 							}
-						/>
-					</Row>
-					<Separator />
-					<LinkHandlerRow
-						checked={Boolean(s?.linkHandler)}
-						onChange={(v) => update.mutate({ patch: { linkHandler: v } })}
-						portable={portable}
-					/>
-					<Row setting="sidebar">
-						<Button onClick={() => setCustomising(true)} variant="outline">
-							<PanelLeftIcon data-icon="inline-start" />
-							Customise sidebar
-						</Button>
-					</Row>
-					<Separator />
-					<Row id="others-flair" setting="others-flair">
-						<Switch
-							aria-labelledby={rowIds("others-flair").label}
-							checked={othersFlair}
-							id="others-flair"
-							onCheckedChange={chooseFlair}
-						/>
-					</Row>
-					<Separator />
-					<Row
-						description={<SeasonNote />}
-						id="seasonal-effects"
-						setting="seasonal-effects"
-					>
-						<Switch
-							aria-labelledby={rowIds("seasonal-effects").label}
-							checked={effects.enabled}
-							id="seasonal-effects"
-							onCheckedChange={setSeasonalEffects}
-						/>
-					</Row>
-					<Separator />
-					<Row id="season-preview" setting="season-preview">
-						<SeasonPreview id="season-preview" />
-					</Row>
-					<Separator />
-					<Row
-						description={updateDescription(updates.data, info.data)}
-						setting="updates"
-					>
-						<UpdateAction />
-					</Row>
-					<Separator />
-					<Row
-						description={
-							<span className="font-mono">{info.data?.logDir ?? ""}</span>
-						}
-						setting="logs"
-					>
-						<Button
-							onClick={() => openLogs.mutate(undefined)}
-							variant="outline"
+							id="theme"
+							setting="theme"
 						>
-							<ScrollTextIcon data-icon="inline-start" />
-							Open logs
-						</Button>
-					</Row>
-					<Separator />
-					<Row setting="licenses">
-						<LicensesDialog />
-					</Row>
-					<Separator />
-					<Row setting="quit">
-						<Button onClick={() => quit.mutate(undefined)} variant="outline">
-							<PowerIcon data-icon="inline-start" />
-							Quit
-						</Button>
-					</Row>
+							<ThemePill id="theme" labelledBy={rowIds("theme").label} />
+						</Row>
+						<LiteRow />
+						<Row id="close-to-tray" setting="close-to-tray">
+							<Switch
+								aria-labelledby={rowIds("close-to-tray").label}
+								checked={s?.closeToTray ?? false}
+								id="close-to-tray"
+								onCheckedChange={(v) =>
+									update.mutate({ patch: { closeToTray: v } })
+								}
+							/>
+						</Row>
+						<LinkHandlerRow
+							checked={Boolean(s?.linkHandler)}
+							onChange={(v) => update.mutate({ patch: { linkHandler: v } })}
+							portable={portable}
+						/>
+						<Row setting="sidebar">
+							<Button onClick={() => setCustomising(true)} variant="outline">
+								<PanelLeftIcon data-icon="inline-start" />
+								Customise sidebar
+							</Button>
+						</Row>
+						<Row id="others-flair" setting="others-flair">
+							<Switch
+								aria-labelledby={rowIds("others-flair").label}
+								checked={othersFlair}
+								id="others-flair"
+								onCheckedChange={chooseFlair}
+							/>
+						</Row>
+						<Row
+							description={<SeasonNote />}
+							id="seasonal-effects"
+							setting="seasonal-effects"
+						>
+							<Switch
+								aria-labelledby={rowIds("seasonal-effects").label}
+								checked={effects.enabled}
+								id="seasonal-effects"
+								onCheckedChange={setSeasonalEffects}
+							/>
+						</Row>
+						<Row id="season-preview" setting="season-preview">
+							<SeasonPreview id="season-preview" />
+						</Row>
+						<Row
+							description={updateDescription(updates.data, info.data)}
+							setting="updates"
+						>
+							<UpdateAction />
+						</Row>
+						<Row
+							description={
+								<span className="font-mono">{info.data?.logDir ?? ""}</span>
+							}
+							setting="logs"
+						>
+							<Button
+								onClick={() => openLogs.mutate(undefined)}
+								variant="outline"
+							>
+								<ScrollTextIcon data-icon="inline-start" />
+								Open logs
+							</Button>
+						</Row>
+						<Row setting="licenses">
+							<LicensesDialog />
+						</Row>
+						<Row setting="quit">
+							<Button onClick={() => quit.mutate(undefined)} variant="outline">
+								<PowerIcon data-icon="inline-start" />
+								Quit
+							</Button>
+						</Row>
+					</RowCard>
 				</section>
 			</PageBody>
 		</>
@@ -470,16 +461,13 @@ function LinkHandlerRow({
 		return null;
 	}
 	return (
-		<>
-			<Row id="link-handler" setting="link-handler">
-				<Switch
-					aria-labelledby={rowIds("link-handler").label}
-					checked={checked}
-					id="link-handler"
-					onCheckedChange={onChange}
-				/>
-			</Row>
-			<Separator />
-		</>
+		<Row id="link-handler" setting="link-handler">
+			<Switch
+				aria-labelledby={rowIds("link-handler").label}
+				checked={checked}
+				id="link-handler"
+				onCheckedChange={onChange}
+			/>
+		</Row>
 	);
 }

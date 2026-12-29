@@ -29,6 +29,11 @@ zodGlobal.__zod_globalConfig.jitless = true;
 // Before any page can rewrite its address, so Back always finds its way.
 if (typeof window !== "undefined") {
 	keepNextHistory(window.history);
+	// Low performance mode's "Auto": a weak device needs it before React's work,
+	// not after it (#5179). Without its code the page is the full one.
+	import("@/lib/lite-watch")
+		.then(({ startLiteWatch }) => startLiteWatch())
+		.catch(() => undefined);
 }
 
 /**

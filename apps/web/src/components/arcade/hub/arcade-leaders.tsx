@@ -16,6 +16,7 @@ type RecordKey = Exclude<keyof CasinoLeaderboardRow, "rank" | "score" | "user">;
 
 /** What the table tells about each player; `tone` colours it above zero. */
 const RECORDS: readonly { key: RecordKey; label: string; tone?: string }[] = [
+	{ key: "wins", label: "Wins" },
 	{ key: "coinflipWins", label: "Coinflip wins", tone: "text-success" },
 	{
 		key: "coinflipLosses",
@@ -31,7 +32,7 @@ const RECORDS: readonly { key: RecordKey; label: string; tone?: string }[] = [
 const WIDE = "hidden @3xl:table-cell";
 
 /**
- * The top arcade players. On a phone the five numbers stand under the name,
+ * The top arcade players. On a phone the six numbers stand under the name,
  * where they fit, because as columns they were past the edge of the screen.
  */
 export function ArcadeLeaders({ rows }: { rows: CasinoLeaderboardRow[] }) {

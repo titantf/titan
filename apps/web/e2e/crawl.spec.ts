@@ -96,6 +96,14 @@ function expectedReason(
 	if (issue.status === 404 && new URL(issue.url).pathname === "/api/legends") {
 		return "no-legend-hunt";
 	}
+	// The wishlist page of a player who keeps theirs private says so. Its read is
+	// refused then.
+	if (
+		issue.status === 403 &&
+		WISHLIST_READ_RE.test(new URL(issue.url).pathname)
+	) {
+		return "private-wishlist";
+	}
 	// What the player has equipped is read from Steam. A run without a key for
 	// it (CI) answers 503, and /loadout shows the slots as empty.
 	if (
@@ -127,6 +135,8 @@ function expectedReason(
  * and the list of taunts. */
 const LEGACY_PATH_RE =
 	/^\/(?:assets\/|update\/tf2-[a-z]+\.ttf$|api\/tf2-data\/files\/(?:items-|taunts\.json$))/;
+
+const WISHLIST_READ_RE = /^\/api\/commerce\/wishlist\/players\/\d+$/;
 
 const RESOURCE_FAILURE_RE = /Failed to load resource: (net::\S+)/;
 const RESOURCE_STATUS_RE =

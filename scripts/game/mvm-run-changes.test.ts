@@ -26,7 +26,7 @@ describe("records and rating (#3255)", () => {
 		expect(body("fast.sp", "public any Native_FastMission(")).toContain(
 			"return Fast_Counts();"
 		);
-		expect(body("times.sp", "void Times_CheckSettings()")).toContain(
+		expect(body("times-cheats.sp", "void Times_CheckSettings()")).toContain(
 			"Fast_Counts()"
 		);
 		expect(read("rating-load.sp")).not.toContain("Fast_On()");

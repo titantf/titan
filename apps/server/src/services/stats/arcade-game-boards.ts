@@ -22,12 +22,12 @@ import {
 	FortuneBoardModel,
 	JackpotModel,
 	LotteryModel,
-	mongoose,
+	type mongoose,
 	SafeModel,
 } from "@hype/db";
 
 import { ALL_TIME } from "../climb/runs";
-import { coinflipsPlayed } from "./casino-leaderboard";
+import { coinflipsPlayed, WON } from "./casino-leaderboard";
 import {
 	addNameTags,
 	assignRanks,
@@ -37,12 +37,6 @@ import {
 } from "./player-ref";
 
 type Id = mongoose.Types.ObjectId;
-
-/**
- * Rounds with a winner. A lower bound and not `$ne: null`, so the read is one
- * range of the `winnerId` index without the rounds nobody won.
- */
-const WON = { $gte: new mongoose.Types.ObjectId("0".repeat(24)) };
 
 /** The figures of each player with their card, ranked in the given order. */
 async function ranked<Best extends { userId: Id }, Figures extends object>(

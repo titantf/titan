@@ -71,6 +71,7 @@ import {
 	switchedOff,
 	withdrawMoments,
 } from "../../services/social/moment-posts";
+import { shownBackground } from "../../services/social/shown-background";
 
 /** The body sends another value than the saved one (forms send every field). */
 const changes = (sent: string | undefined, saved?: string | null) =>
@@ -148,7 +149,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 			},
 			plus: {
 				active: isPlus(p, shownRole(user.role)),
-				background: p.background,
+				background: shownBackground(p.background),
 				customTitle: p.customTitle,
 				customTitleColor: p.customTitleColor,
 				customUrl: p.customUrl ?? "",

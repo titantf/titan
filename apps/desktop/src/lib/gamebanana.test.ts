@@ -7,6 +7,7 @@ import {
 	installedText,
 	isModsItem,
 	type ModCard,
+	modFigures,
 	modIdOf,
 	modStatus,
 	modsOf,
@@ -77,6 +78,17 @@ describe("words", () => {
 		expect(cardFigures({ downloads: null, licence: "", likes: 31 })).toBe(
 			"31 likes"
 		);
+	});
+
+	test("a list row has a line for each, and none for no licence", () => {
+		const licence = "CC BY 4.0";
+		expect(modFigures({ downloads: 753, licence, likes: 31 })).toEqual([
+			"753 downloads",
+			licence,
+		]);
+		expect(modFigures({ downloads: null, licence: "", likes: 1 })).toEqual([
+			"1 like",
+		]);
 	});
 
 	test("says what an install did", () => {

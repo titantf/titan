@@ -1,6 +1,6 @@
 /*
  * The moving colours of the item tiles wait until the page can be used and the
- * device was looked at (lite-watch.tsx sets the mark). A weak device gets low
+ * device was looked at (lib/lite-watch.ts sets the mark). A weak device gets low
  * performance mode at that moment, so it never starts them: 50 of them on a
  * profile took a third of its pictures a second and held up its first ones
  * (#1459). They rest clear, so nothing jumps when they start.

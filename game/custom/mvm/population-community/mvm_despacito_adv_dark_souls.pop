@@ -1,0 +1,542 @@
+#base robot_giant.pop
+#base robot_standard.pop
+
+WaveSchedule
+{
+
+	StartingCurrency		5000
+	RespawnWaveTime 		1
+	CanBotsAttackWhileInSpawnRoom no
+
+	Mission // sentry buster
+	{
+		Objective DestroySentries
+
+		InitialCooldown 120
+		Where spawnbot
+		BeginAtWave 1
+		RunForThisManyWaves 1
+
+		CooldownTime 120            
+
+            TFBot
+			{
+				Template T_TFBot_SentryBuster
+				Name "Alta's bro"
+            }
+	}
+	Mission // Spy - wave 1
+	{
+		Objective Spy  
+
+		InitialCooldown 180
+		Where spawnbot_spy
+		BeginAtWave 1
+		RunForThisManyWaves 1
+		CooldownTime 120
+		DesiredCount 4
+
+		TFBot
+		{
+			Class Spy
+			Skill Expert
+			Name Spy
+		}
+	}	
+	Mission // Sniper - wave 1
+	{
+		Objective Sniper
+
+		InitialCooldown 120
+		Where spawnbot_sniper
+		BeginAtWave 1
+		RunForThisManyWaves 1
+		CooldownTime 120
+		DesiredCount 4
+
+		TFBot
+		{
+			Class Sniper
+			Skill Hard
+			Name Sniper
+			MaxVisionRange 3000
+		}
+	}
+	
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay_404
+				Action Trigger
+			}
+
+		Checkpoint Yes
+		
+	//STAGE 01 //Currency 500 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		WaveSpawn //WAVE 01a: 60 total, 10 active, Scout (bonk) 
+		{
+			Name "wave01"
+			Where spawnbot
+			TotalCount 30
+			MaxActive 10
+			SpawnCount 10
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 0
+			TotalCurrency 200		
+		
+			TFBot
+			{
+				Template T_TFBot_Scout_Bonk
+				Name "W+M1 Artistry's-wannabe"
+				Attributes AlwaysCrit
+				Item "Point and Shoot"
+			}
+		}
+		WaveSpawn //WAVE 01b: 32 total, 8 active, Pyro (always fire)
+		{
+			Name "wave01"
+			Where spawnbot
+			TotalCount 32
+			MaxActive 8
+			SpawnCount 8
+			WaitBeforeStarting 3
+			WaitBetweenSpawns 7
+			TotalCurrency 200		
+		
+			TFBot
+			{
+				Class Pyro
+				Skill Easy
+				Name "Immigrant Pyro"
+				Attributes AlwaysFireWeapon
+				Item "Old Guadalajara"
+			}
+		}
+		WaveSpawn //WAVE 01c: [GIANT] 16 total, 4 active, Demoman (demoknight)
+		{
+			Name "wave01"
+			Where spawnbot
+			TotalCount 16
+			MaxActive 4
+			SpawnCount 4
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 5
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_DemoMan_PrinceTavish
+				Name "The OTHER Tavish"
+				Attributes AlwaysCrit
+				Item "Demoman Tricorne"
+			}
+		}
+	//STAGE 02 //Currency 400 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		WaveSpawn //WAVE 02a: [GIANT] 10(20) total, 10(20) active, Soldier (slow crit + uber medic)
+		{
+			Name "wave02"
+			Where spawnbot
+			TotalCount 20
+			MaxActive 20
+			SpawnCount 4
+			WaitForAllDead "wave01"
+			WaitBeforeStarting 15
+			WaitBetweenSpawns 2
+			TotalCurrency 400		
+		
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Soldier_Crit
+					Name "BOT Spartan-117"
+					Item "Defiant Spartan"
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber
+					Name "Skyrim Medic"
+					Item "The Warsworn Helmet"
+				}
+			}
+		}
+	//STAGE 03 //Currency 1000 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		WaveSpawn //WAVE 03a: 40 total, 10 active, Soldier 
+		{
+			Name "wave03"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 10
+			SpawnCount 5
+			WaitForAllDead "wave02"
+			WaitBeforeStarting 15
+			WaitBetweenSpawns 2
+			TotalCurrency 300		
+		
+			TFBot
+			{
+				Class Soldier
+				Skill Easy
+				Name "BOT Spartan"
+				Item "Defiant Spartan"
+			}
+		}
+		WaveSpawn //WAVE 03b: 40 total, 10 active, Heavyweapons 
+		{
+			Name "wave03"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 10
+			SpawnCount 5
+			WaitForAllDead "wave02"
+			WaitBeforeStarting 15
+			WaitBetweenSpawns 2
+			TotalCurrency 300		
+		
+			TFBot
+			{
+				Class Heavyweapons
+				Skill Easy
+				Name "Harry Pootis"
+				Item "Witch Hat"
+			}
+		}
+		WaveSpawn //WAVE 03c: [GIANT] 5 total, 2 active, Soldier 
+		{
+			Name "wave03"
+			Where spawnbot
+			TotalCount 5
+			MaxActive 2
+			SpawnCount 1
+			WaitForAllDead "wave02"
+			WaitBeforeStarting 15
+			WaitBetweenSpawns 30
+			TotalCurrency 200		
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier_Spammer
+				Name "LMAOBox Soldier"
+				Item "Dr's Dapper Topper"
+			}
+		}
+		WaveSpawn //WAVE 03d: [GIANT] 5 total, 2 active, Heavyweapons 
+		{
+			Name "wave03"
+			Where spawnbot
+			TotalCount 5
+			MaxActive 2
+			SpawnCount 1
+			WaitForAllDead "wave02"
+			WaitBeforeStarting 15
+			WaitBetweenSpawns 30
+			TotalCurrency 200		
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_Heavyweapons
+				Name "Gladiator Heavy"
+				Item "tw_heavybot_helmet"
+			}
+		}
+	//STAGE 04 //Currency 900 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		WaveSpawn //WAVE 04a: 80 total, 10 active, Scout
+		{
+			Name "wave04"
+			Where spawnbot
+			TotalCount 80
+			MaxActive 10
+			SpawnCount 5
+			WaitForAllDead "wave03"
+			WaitBeforeStarting 15
+			WaitBetweenSpawns 8
+			TotalCurrency 300		
+		
+			TFBot
+			{
+				Class Scout
+				Skill Easy
+				Name "W+M1 Artistry's Minion"
+				Attributes AlwaysCrit
+				Item "Point and Shoot"
+			}
+		}
+	//STAGE 05 //Currency 600 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		WaveSpawn //WAVE 05a: [GIANT] 40 total, 15 active, Demoman
+		{
+			Name "wave05"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 15
+			SpawnCount 5
+			WaitForAllDead "wave04"
+			WaitBeforeStarting 30
+			WaitBetweenSpawns 10
+			TotalCurrency 300		
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_Demo_RapidFire
+				Name "Rapid-Fire Phone Choker"
+				Item "Private Eye"
+			}
+		}
+		WaveSpawn //WAVE 05b: 40 total, 5 active, Demoman (Eyelander + Charge N Targe)
+		{
+			Name "wave05"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 5
+			SpawnCount 5
+			WaitForAllDead "wave04"
+			WaitBeforeStarting 35
+			WaitBetweenSpawns 8
+			TotalCurrency 300		
+		
+			TFBot
+			{
+				Template T_TFBot_Demoman_Knight
+				Name "Rapid-Fire Phone Choker"
+				Attributes AlwaysCrit
+				Item "Private Eye"
+			}
+		}
+	//STAGE 06 //Currency 600 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		WaveSpawn //WAVE 06a: 20 total, 20 active, Soldier (Direct hit, buff banner)
+		{
+			Name "wave06"
+			Where spawnbot
+			TotalCount 20
+			MaxActive 20
+			SpawnCount 10
+			WaitForAllDead "wave05"
+			WaitBeforeStarting 15
+			WaitBetweenSpawns 2
+			TotalCurrency 200		
+		
+			TFBot
+			{
+				Class Soldier
+				Skill Expert
+				WeaponRestrictions PrimaryOnly
+				Name "Commander Painful"
+				Item "The Direct Hit"
+				Item "The Buff Banner"
+				Item "Soldier's Stash"
+				Attributes SpawnWithFullCharge
+				CharacterAttributes 
+				{
+					"increase buff duration"	9.0
+				}
+			}
+		}
+		WaveSpawn //WAVE 06b: [GIANT] 2(4) total, 2(4) active, Heavyweapons (Always Crit + Giant medic)
+		{
+			Name "wave06"
+			Where spawnbot
+			TotalCount 4
+			MaxActive 4
+			SpawnCount 2
+			WaitForAllDead "wave04"
+			WaitBeforeStarting 30
+			WaitBetweenSpawns 30
+			TotalCurrency 400		
+		
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Heavyweapons_Deflector
+					Name "Russian War Machine"
+					Attributes AlwaysCrit
+					Item "The U-clank-a"
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic
+					Name "German Healing Machine"
+					Item "The Gentleman's Ushanka"
+				}
+			}
+		}
+	//STAGE 07 //Currency 1200 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		WaveSpawn //WAVE 07b: 64 total, 16 active, Spy 
+		{
+			Name "wave06"
+			Where spawnbot
+			TotalCount 64
+			MaxActive 16
+			SpawnCount 8
+			WaitForAllDead "wave05"
+			WaitBeforeStarting 40
+			WaitBetweenSpawns 5
+			TotalCurrency 1200		
+		
+			TFBot
+			{
+				Class Spy
+				Name "Mischa - CyberVodkaBaguette"
+				Skill Expert
+			}
+		}
+		WaveSpawn //WAVE 07a: [TANK]  
+		{
+			Name "wave07"
+			TotalCount 4
+			WaitForAllDead "wave06"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 30
+			TotalCurrency 0 // titan.tf: no tank comes here, so its 1000 is with the spies below (#3992)
+			
+			FirstSpawnOutput                                                                                                                                                            
+			{
+				 Target boss_spawn_relay                                            
+				 Action Trigger                         
+			}
+
+		}
+	//STAGE 08 //Currency `00 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		WaveSpawn //WAVE 08a: 24 total, 16 active, Sniper (Huntsman)
+		{
+			Name "wave08a"
+			Where spawnbot
+			TotalCount 24
+			MaxActive 16
+			SpawnCount 8
+			WaitForAllDead "wave07"
+			WaitBeforeStarting 25
+			WaitBetweenSpawns 5
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Template T_TFBot_Sniper_Huntsman
+				Item "Medieval Akuan Hood"
+				Attributes AlwaysCrit
+			}
+		}
+		WaveSpawn //WAVE 08b: 24 total, 16 active, Soldier (Always Crit)
+		{
+			Name "wave08b"
+			Where spawnbot
+			TotalCount 24
+			MaxActive 16
+			SpawnCount 8
+			WaitForAllSpawned "wave08a"
+			WaitBeforeStarting 25
+			WaitBetweenSpawns 5
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Class Soldier
+				Skill Expert
+				Attributes AlwaysCrit
+				Item "The Baronial Badge"
+			}
+		}
+		WaveSpawn //WAVE 08c: 24 total, 16 active, Demoman (Always Crit)
+		{
+			Name "wave08c"
+			Where spawnbot
+			TotalCount 24
+			MaxActive 16
+			SpawnCount 8
+			WaitForAllSpawned "wave08b"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 5
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Class Demoman
+				Skill Expert
+				Name "Not-Travingel clones"
+				Attributes AlwaysCrit
+				Item "Private Eye"
+			}
+		}
+		WaveSpawn //WAVE 08d: 24 total, 16 active, Pyro (Always Crit)
+		{
+			Name "wave08d"
+			Where spawnbot
+			TotalCount 24
+			MaxActive 16
+			SpawnCount 8
+			WaitForAllSpawned "wave08c"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 5
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Class Pyro
+				Skill Expert
+				Name "BOT Pedro"
+				Attributes AlwaysCrit
+				Item "Old Guadalajara"
+			}
+		}
+		WaveSpawn //WAVE 08e: 24 total, 16 active, Scout (Always Crit)
+		{
+			Name "wave08e"
+			Where spawnbot
+			TotalCount 24
+			MaxActive 16
+			SpawnCount 8
+			WaitForAllSpawned "wave08d"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 5
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Class Scout
+				Name "W+M1 Artistry's Minion"
+				Skill Expert
+				Attributes AlwaysCrit
+				Item "Point and Shoot"
+			}
+		}
+		WaveSpawn //WAVE 08f: 48 total, 22 active, Heavyweapons (Always Crit + Uber medic)
+		{
+			Name "wave08f"
+			Where spawnbot
+			TotalCount 48
+			MaxActive 22
+			SpawnCount 4
+			WaitForAllSpawned "wave08e"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 1
+			TotalCurrency 200		
+		
+			Squad
+			{
+				TFBot
+				{
+					Class Heavyweapons
+					Skill Expert
+					Name "Micro Gear Elsirin"
+					Attributes AlwaysCrit
+					Item "the war goggles"
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber
+					Name "Enslaved Medic"
+					Item "The Warsworn Helmet"
+				}
+			}
+		}
+		
+	}	
+}

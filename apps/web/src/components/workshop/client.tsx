@@ -78,6 +78,7 @@ export function StringListInput({
 	placeholder,
 	addLabel = "Add more",
 	disabled,
+	maxLength,
 	min = 0,
 }: {
 	values: string[];
@@ -85,6 +86,8 @@ export function StringListInput({
 	placeholder?: (index: number) => string;
 	addLabel?: string;
 	disabled?: boolean;
+	/** The most characters of one string. */
+	maxLength?: number;
 	min?: number;
 }) {
 	return (
@@ -96,6 +99,7 @@ export function StringListInput({
 						aria-label={placeholder?.(index) || `Option ${index + 1}`}
 						className="h-8 w-full rounded-lg border border-transparent bg-input px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-50 dark:bg-input/30"
 						disabled={disabled}
+						maxLength={maxLength}
 						onChange={(e) =>
 							onChange(values.map((v, i) => (i === index ? e.target.value : v)))
 						}

@@ -147,6 +147,8 @@ Attack on Teufort is its own release, unchanged; `game/server/plugins/aot/pin.en
 Randomizer is FortyTwoFortyTwo's 1.11.3.282 (GPL-3.0), built from upstream's commit with the patch in
 `game/server/plugins/randomizer` (titantf/titan#2904).
 JSE Tracker is Jump Academy's 0.3.4 (GPL-3.0), built the same way from `game/server/plugins/jse-tracker` (titantf/titan#3540).
+The main plugin of Freak Fortress 2 Rewrite is Batfoxkid's 1.3.319 (GPL-3.0), built the same way from
+`game/server/plugins/freakfortress` (titantf/titan#5209); its other plugins are the release's own.
 
 ## Vendored SourcePawn includes (`game/vendor/includes.json`)
 

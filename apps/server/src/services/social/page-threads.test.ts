@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
 	EventModel,
+	FollowModel,
 	mongoose,
 	NotificationModel,
 	PostModel,
@@ -114,6 +115,30 @@ describe("comments on a page", () => {
 		await deleteComment(host, answer.id);
 		expect((await listPageComments("event", id, null)).items).toHaveLength(1);
 		expect((await threads())[0]?.commentCount).toBe(1);
+	});
+
+	test("names the writers there whom the viewer follows, and nobody else", async () => {
+		const host = await viewer("Host");
+		const ann = await viewer("Ann");
+		const bob = await viewer("Bob");
+		const away = await viewer("Away");
+		const id = await event(host);
+		await FollowModel.create([
+			{ followeeId: ann.userId, followerId: host.userId },
+			{ followeeId: away.userId, followerId: host.userId },
+			{ followeeId: host.userId, followerId: bob.userId },
+		]);
+		const { comment } = await addPageComment(ann, "event", id, "first");
+		await addPageComment(ann, "event", id, "and again");
+		await addPageComment(bob, "event", id, "me too");
+		const followed = async (who: typeof host | null) =>
+			(await listPageComments("event", id, who)).following;
+		expect(await followed(host)).toEqual([ann.id]);
+		expect(await followed(bob)).toEqual([]);
+		expect(await followed(null)).toEqual([]);
+		expect((await readReplyThread(comment.id, host)).following).toEqual([
+			ann.id,
+		]);
 	});
 
 	test("the page's row is one, and no post", async () => {

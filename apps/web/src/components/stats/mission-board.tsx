@@ -51,7 +51,8 @@ import {
 } from "./mission-times-table";
 import { missionTitle } from "./mission-title";
 
-const CHIPS = "page-bleed flex gap-1.5 overflow-x-auto py-1";
+const CHIPS =
+	"page-bleed flex gap-1.5 overflow-x-auto py-1 max-sm:[scrollbar-width:none]";
 
 /** What a group's runs are called after the mission's name. */
 const GROUP_NOTES: Record<MissionTimeGroup["best"], string> = {

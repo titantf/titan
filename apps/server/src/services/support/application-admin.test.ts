@@ -17,6 +17,7 @@ import { SupportError } from "./errors";
 import {
 	addedMessage,
 	applicationChanges,
+	assertUndecided,
 } from "./submissions/application-admin";
 import {
 	type ApplicantFacts,
@@ -253,6 +254,15 @@ describe("edits", () => {
 			position: "card-designer",
 			type: "Card designer Application (December 2026)",
 		});
+	});
+
+	test("Accept and Decline only decide an undecided one", () => {
+		for (const status of [undefined, "new", "reviewing"] as const) {
+			expect(() => assertUndecided(status)).not.toThrow();
+		}
+		for (const status of ["accepted", "rejected"] as const) {
+			expect(() => assertUndecided(status)).toThrow(SupportError);
+		}
 	});
 
 	test("a card designer application cannot be listed", () => {

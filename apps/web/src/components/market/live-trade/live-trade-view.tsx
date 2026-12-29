@@ -87,7 +87,7 @@ export function LiveTradeView({
 	onAction: (action: ViewerAction) => void;
 	/** Invite the same player again, after an ending. */
 	onAgain?: () => void;
-	onSend: (text: string) => void;
+	onSend: (text: string) => Promise<unknown>;
 	session: LiveTradeSession;
 	trade: TradeState;
 }) {

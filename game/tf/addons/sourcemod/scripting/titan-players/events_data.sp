@@ -36,7 +36,7 @@ char g_sEventDetailKeys[][] =
 };
 char g_sEventDetailWhen[][] =
 {
-	"21 Jan - end of Feb",
+	"15 days in January or February", // the days of this year: lunar_pure.sp
 	"10 - 24 Feb",
 	"1 - 8 Apr",
 	"8 Apr - 31 May",
@@ -100,7 +100,7 @@ char g_sEventDetailType[][] =
 };
 char g_sEventDetailDescription[][] =
 {
-	"It's a new year, new beginning.",
+	"Happy Lunar New Year! It runs to the\nLantern Festival.",
 	"There is love everywhere.",
 	"Celebrating jokes.",
 	"Remembering our fallen soldier.",
@@ -132,7 +132,7 @@ char g_sEventDetailDescription[][] =
 };
 char g_sEventDetailChanges[][] =
 {
-	"Changes\nThere are currently no changes for this\nevent.",
+	"Changes\n  - One free Red Packet of credits, on\n    titan.tf after 5 hours of play",
 	"Changes\nThere are currently no changes for this\nevent.",
 	"Changes\n  - Explosive Supply Drops\n  - Joke Challenges (!challenges)\n  - Ducks when you take damage\n  - 1 Apr Only\n    - goOglY eYEs",
 	"Changes\n  - Soldier Statue Spawns",

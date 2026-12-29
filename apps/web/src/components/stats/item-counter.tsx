@@ -2,9 +2,9 @@
 
 // The live item counter (owner seq 2119): items that exist now and the
 // number of the newest item ever created, from GET /api/stats/items (public,
-// shared by every viewer and refreshed every few seconds on the server). One
-// plain block on the Statistics page and in the Black Market header; Designer
-// restyles it.
+// shared by every viewer and refreshed every few seconds on the server): two
+// tiles on the Statistics page. The Market shows the same two numbers among its
+// own (market-header.tsx).
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Num } from "@/components/core/num";
@@ -23,6 +23,16 @@ export interface ItemCount {
 /** The server caches the count for 5 s; asking more often shows nothing new. */
 const REFRESH_MS = 10_000;
 
+/** The live count; undefined until the first answer. */
+export function useItemCount(initial?: ItemCount | null) {
+	return useQuery({
+		initialData: initial ?? undefined,
+		queryFn: () => api.get<ItemCount>("/api/stats/items"),
+		queryKey: ["stats", "items"],
+		refetchInterval: livePoll(REFRESH_MS),
+	}).data;
+}
+
 export function ItemCounter({
 	className,
 	initial,
@@ -31,15 +41,7 @@ export function ItemCounter({
 	/** The count read by the page on the server (first paint without a wait). */
 	initial?: ItemCount | null;
 }) {
-	const query = useQuery({
-		initialData: initial ?? undefined,
-		queryFn: () => api.get<ItemCount>("/api/stats/items"),
-		queryKey: ["stats", "items"],
-		refetchInterval: livePoll(REFRESH_MS),
-	});
-	const count = query.data;
-	const show = (value: number | undefined) =>
-		value === undefined ? "..." : formatNumberFull(value);
+	const count = useItemCount(initial);
 	return (
 		<section
 			// No live region: a number that changes every few seconds would
@@ -55,7 +57,7 @@ export function ItemCounter({
 			<StatTile
 				icon="bolt"
 				label="Latest item number"
-				value={count ? `#${show(count.latestId)}` : "..."}
+				value={count ? `#${formatNumberFull(count.latestId)}` : "..."}
 			/>
 		</section>
 	);

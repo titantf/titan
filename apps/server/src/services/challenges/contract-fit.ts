@@ -1,4 +1,4 @@
-// One-time data steps (#1747, #2910): put the stored contracts right whose rule
+// One-time data steps (#1747, #2910, #5206): put the stored contracts right whose rule
 // did not fit their mode or their own words (./contract-fit-data.ts). Nothing is
 // deleted, progress is kept and paid rewards stay paid. A player who holds a
 // daily contract whose goal or reward changes keeps what they got
@@ -15,6 +15,7 @@ import { questBase } from "../progression/quest-build";
 import {
 	CONTRACT_FITS,
 	CONTRACT_FITS_RETIRED_MODES,
+	CONTRACT_FITS_ZOMBIE_MOD,
 	type ContractFit,
 	type FitCollection,
 	type FitRow,
@@ -26,11 +27,13 @@ type StoredRow = FitRow & { _id: mongoose.Types.ObjectId };
 
 export const CONTRACT_FIT_MIGRATION_ID = "contracts-fit-modes-1747";
 export const RETIRED_MODES_MIGRATION_ID = "contracts-fit-modes-2910";
+export const ZOMBIE_MOD_MIGRATION_ID = "contracts-fit-modes-5206";
 
 /** Each runs once, under its own marker: a new list is a new step. */
 const STEPS: readonly { fits: readonly ContractFit[]; id: string }[] = [
 	{ fits: CONTRACT_FITS, id: CONTRACT_FIT_MIGRATION_ID },
 	{ fits: CONTRACT_FITS_RETIRED_MODES, id: RETIRED_MODES_MIGRATION_ID },
+	{ fits: CONTRACT_FITS_ZOMBIE_MOD, id: ZOMBIE_MOD_MIGRATION_ID },
 ];
 
 export interface ContractsFitted {

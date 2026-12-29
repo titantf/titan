@@ -14,11 +14,10 @@ import {
 	PinButton,
 } from "./contract-card";
 import { placesTaken, yourContracts } from "./contract-places";
-import { progressOf } from "./contract-row";
+import { ContractStepper } from "./contract-stepper";
 import { displayState } from "./hub-model";
 import { clockLine } from "./hub-sections";
 import { KindTab, kindVars } from "./kind-meta";
-import { Count, FillBar } from "./task-bar";
 import type { ContractsHub, HubActions, HubContract } from "./types";
 
 interface Props {
@@ -37,7 +36,6 @@ function YourContract({
 	const [open, setOpen] = useState(false);
 	const state = displayState(contract, nowMs);
 	const title = contractTitle(contract);
-	const progress = progressOf(contract);
 	return (
 		<article
 			aria-label={title}
@@ -61,13 +59,8 @@ function YourContract({
 					{title}
 				</button>
 			</h3>
-			<div className="mt-auto flex items-center gap-2 pr-1">
-				<FillBar
-					className="h-1.5 min-w-0 flex-1"
-					label="Progress"
-					{...progress}
-				/>
-				<Count {...progress} />
+			<div className="mt-auto pr-1">
+				<ContractStepper contract={contract} />
 			</div>
 			<p
 				className={cn(

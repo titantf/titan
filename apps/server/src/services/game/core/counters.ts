@@ -24,6 +24,8 @@ import {
 	getCounterPrefixHandler,
 	registerEvent,
 } from "./registry";
+import { holdSeasonStats, saveSeasonStats } from "./season-report";
+import { loadSessionRow } from "./session-row";
 
 interface Cap {
 	burst: number;
@@ -129,18 +131,7 @@ async function loadCreditWindow(
 	ctx: EventCtx,
 	payload: { from: number; to: number }
 ): Promise<SessionCredit> {
-	const presence = ctx.sessionId
-		? await GamePresenceModel.findOne(
-				{ installId: ctx.install.installId, sessionId: ctx.sessionId },
-				{ credited: 1, creditedTo: 1, startedAt: 1 },
-				{ session: ctx.session }
-			).lean<{
-				_id: unknown;
-				credited?: Record<string, number> | null;
-				creditedTo?: number | null;
-				startedAt: Date;
-			}>()
-		: null;
+	const presence = await loadSessionRow(ctx);
 	const bounded = boundWindow({
 		creditedTo: presence?.creditedTo ?? null,
 		from: payload.from,
@@ -327,6 +318,8 @@ export function registerCounters(): void {
 			kept,
 		} = await clampEntries(ctx, allowed, credit, state);
 		ignored.push(...unknownKeys);
+		// What the report adds to the season is one write (#4611).
+		holdSeasonStats(ctx);
 		ignored.push(
 			...(await dispatchPrefixes(ctx, kept, {
 				allow: allowFrom(credit),
@@ -336,6 +329,7 @@ export function registerCounters(): void {
 				to: new Date(credit.to * 1000),
 			}))
 		);
+		await saveSeasonStats(ctx);
 		if (credit.presenceId) {
 			await GamePresenceModel.updateOne(
 				{ _id: credit.presenceId },

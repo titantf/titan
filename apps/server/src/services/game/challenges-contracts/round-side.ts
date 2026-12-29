@@ -28,6 +28,9 @@ const MVM_MAP = /^mvm_/iu;
 /** The modes that run Attack on Teufort on a map of another mode. */
 const AOT_MODES = new Set(["attack-on-teufort", "mvm"]);
 const BOWLING_MAP = /^bowl_/iu;
+/** Freak Fortress plays VS Saxton Hale here (titan-modes/names.sp, #5180). */
+const HALE_PREFIX = "vsh_";
+const HALE_MODE = "official-vsh";
 const TEAM = { blue: 3, red: 2 } as const;
 
 /** A mode where one team plays the round. */
@@ -46,7 +49,12 @@ export function modesOfMap(map: string): GameMode[] {
 			...mode.maps.filter((p) => name.startsWith(p)).map((p) => p.length)
 		);
 	const best = Math.max(...GAME_MODES.map(lengthOf));
-	return best === 0 ? [] : GAME_MODES.filter((mode) => lengthOf(mode) === best);
+	const hale = best === HALE_PREFIX.length && name.startsWith(HALE_PREFIX);
+	return best === 0
+		? []
+		: GAME_MODES.filter(
+				(mode) => lengthOf(mode) === best || (hale && mode.id === HALE_MODE)
+			);
 }
 
 /**

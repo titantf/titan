@@ -4,6 +4,7 @@ map nor part of the game (titantf/titan#3707). Players see purple and black squa
 
   map-missing.py <map | file.bsp | file.bsp.bz2> [...]     a map name is read from our FastDL
   map-missing.py --vote "Freak Fortress"                   every map of that group of umc_mapcycle.txt
+  map-missing.py --find "crane_hook,net.vmt" --out <folder> <maps>    which of these maps pack a file with such a name
 
 The names of the game's own files come from the public lists of SteamTracking/GameTracking-TF2 (--lists <folder> keeps
 them), so it needs no game. Only Python, nothing to install. .github/workflows/map-missing.yml runs it.
@@ -17,6 +18,8 @@ A file that only our FastDL has is named as such: players get it only on a serve
 import argparse
 import bz2
 import collections
+import hashlib
+import http.client
 import io
 import lzma
 import os
@@ -38,6 +41,8 @@ MAIN = {"$basetexture", "$basetexture2"}
 SMALL = {"$bumpmap", "$bumpmap2", "$normalmap", "$detail", "$envmapmask", "$phongexponenttexture", "$selfillummask", "$blendmodulatetexture", "$lightwarptexture"}
 # Drawn by the game itself, or never.
 NEVER = ("tools/", "_rt_", "env_cubemap", "engine/", "white", "black", "error")
+# Entities that only the map editor draws: their models never show in the game.
+UNSEEN = ("info_player_teamspawn", "info_teleport_destination", "path_track")
 
 
 def get(url, missing=None):
@@ -51,7 +56,7 @@ def get(url, missing=None):
                 return missing
             if attempt == 2:
                 raise
-        except OSError:
+        except (OSError, http.client.HTTPException):  # the second one: a download that breaks off
             if attempt == 2:
                 raise
 
@@ -160,12 +165,16 @@ class Check:
     def has(self, path):
         return path in self.map.pak or path in self.game
 
+    def below(self, name, ending):
+        """The name below materials/. Some maps have a folder materials/ in there, and mean that one (#5258)."""
+        return name if self.has(f"materials/{name}{ending}") else name.removeprefix("materials/")
+
     def note(self, where, path, what):
         where.setdefault(path, what)
 
     def material(self, name, who, level):
         """A material by name, without materials/ and .vmt."""
-        name = clean(name).removeprefix("materials/").removesuffix(".vmt")
+        name = self.below(clean(name).removesuffix(".vmt"), ".vmt")
         if not name or name.startswith(NEVER):
             return
         path = f"materials/{name}.vmt"
@@ -187,7 +196,7 @@ class Check:
                 self.material(value.strip(), f"{who}, through {path}", level)
             if key not in MAIN and key not in SMALL:
                 continue
-            picture = clean(value.strip()).removeprefix("materials/").removesuffix(".vtf")
+            picture = self.below(clean(value.strip()).removesuffix(".vtf"), ".vtf")
             if not picture or picture.startswith(NEVER) or picture.startswith("["):
                 continue
             picture = f"materials/{picture}.vtf"
@@ -251,7 +260,7 @@ class Check:
             for key, value in entity:
                 low = clean(value)
                 who = f"{kind} {keys.get('targetname', '')}".strip()
-                if low.endswith(".mdl") and "," not in low and "\x1b" not in low:
+                if low.endswith(".mdl") and "," not in low and "\x1b" not in low and kind not in UNSEEN:
                     self.model(low, who, int(keys["skin"]) if re.fullmatch(r"\d+", keys.get("skin", "")) else 0)
                 elif low.endswith(".vmt") and "," not in low and "\x1b" not in low:
                     self.material(low, who, self.small)
@@ -260,6 +269,7 @@ class Check:
                 for sound in re.split(r"[,\x1b]", low):
                     if not sound.endswith((".wav", ".mp3")):
                         continue
+                    sound = re.sub(r"^play ", "", sound)  # a map that has the console play it
                     sound = "sound/" + re.sub(r"^[*#@<>^)}$!?]+", "", sound).removeprefix("sound/")
                     if not self.has(sound):
                         self.note(self.small, sound, who)
@@ -302,15 +312,41 @@ def load(name):
     return bz2.decompress(data) if data[:3] == b"BZh" else data
 
 
+def find(maps, parts, out):
+    """Which maps pack a file with one of these parts in its path; the files go to a folder, each content once."""
+    for name in maps:
+        try:
+            packed = Map(load(name)).pak
+        except (ValueError, OSError, EOFError, struct.error, zipfile.BadZipFile, lzma.LZMAError) as error:
+            print(f"- {name}: cannot be read: {error}", flush=True)
+            continue
+        for path, data in packed.items():
+            if not any(part in path for part in parts):
+                continue
+            digest = hashlib.sha1(data).hexdigest()
+            print(f"- {name}: `{path}` {len(data)} bytes, {digest}", flush=True)
+            if out:
+                target = os.path.join(out, digest[:10], *[re.sub(r"[^\w. ()-]", "_", step) for step in path.split("/") if step not in ("", ".", "..")])
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                with open(target, "wb") as handle:
+                    handle.write(data)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("maps", nargs="*")
     parser.add_argument("--vote", action="append", default=[])
+    parser.add_argument("--find", default="", help="parts of file paths, split by commas")
+    parser.add_argument("--out", help="folder for the files that --find finds")
     parser.add_argument("--lists", default=os.path.join(tempfile.gettempdir(), "tf2-file-lists"))
     args = parser.parse_args()
     maps = args.maps + [name for title in args.vote for name in group(title)]
     if not maps:
         parser.error("no map")
+    parts = [part.strip().lower() for part in args.find.split(",") if part.strip()]
+    if parts:
+        find(maps, parts, args.out)
+        return
     game = game_files(args.lists)
     broken = 0
     for name in maps:

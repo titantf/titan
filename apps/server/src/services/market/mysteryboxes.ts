@@ -49,6 +49,7 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
+import { assertKept } from "./kept";
 import { boxContents } from "./mysterybox-contents";
 import type { BoxLean } from "./mysterybox-list";
 import { assertMayLeave } from "./tradable";
@@ -137,6 +138,7 @@ export const createMysteryboxEffect = Effect.fn("market.createMysterybox")(
 		return yield* transaction((session) =>
 			Effect.gen(function* () {
 				yield* transferAllowedEffect({ actor, kind: "market", session });
+				yield* tryFromPromise(() => assertKept(actor, session), isMarketError);
 				// The picker leaves these out, but a copy can change while the form
 				// is open: say why, not that it is gone.
 				const rows = yield* fromPromise(() =>

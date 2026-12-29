@@ -209,7 +209,7 @@ function Accordion({
 			id={id}
 			value={id ?? title}
 		>
-			<AccordionTrigger className="py-3.5 text-[15px]">
+			<AccordionTrigger className="items-center gap-3 py-3.5 text-[15px]">
 				{title}
 			</AccordionTrigger>
 			<AccordionContent className="docs-flush pb-4 text-[15px]">

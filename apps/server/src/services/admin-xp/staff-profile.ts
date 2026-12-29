@@ -340,8 +340,9 @@ async function lastActionAt(userId: ObjectId): Promise<string | null> {
 
 const FOLLOWUP_STATE: Record<string, StaffFollowupState> = {
 	accepted: "reviewed",
-	not_accepted: "reviewed",
-	rejected: "reviewed",
+	// Not accepted: the staff member has to write it again.
+	not_accepted: "asked",
+	rejected: "asked",
 	required: "asked",
 	submitted: "written",
 };

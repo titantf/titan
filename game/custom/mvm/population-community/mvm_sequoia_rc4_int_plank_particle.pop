@@ -760,7 +760,7 @@ WaveSchedule
 		{
 			Class Soldier
 			Name "Charged Atomic Soldier"
-			ClassIcon soldier_atomic_dex
+			ClassIcon soldier_nuker
 			Health 27500
 			
 			

@@ -2,6 +2,7 @@
 // (item art, poster card, "no longer has this item" marks, the owner's offer
 // count) and the id / share-code lookup. Reads only.
 
+import type { AutoBumpState } from "@hype/contracts/outpost-limits";
 import {
 	TRADE_POST_BUMP_MINUTES,
 	TRADE_POST_CODE_RE,
@@ -131,6 +132,14 @@ async function pendingOfferCounts(
 	return new Map(rows.map((r) => [String(r._id), r.n]));
 }
 
+/** What the auto-bump switch does now; the job skips a dead post (#4301). */
+function autoBumpOf(plus: boolean, dead: boolean): AutoBumpState {
+	if (!plus) {
+		return "paused";
+	}
+	return dead ? "stopped" : "on";
+}
+
 /** Map posts to DTOs. `viewerId` decides `isOwner` and the offer count. */
 export async function toPostViews(
 	posts: PostLean[],
@@ -143,7 +152,11 @@ export async function toPostViews(
 		...p.has.map((h) => h.itemId),
 		...p.wants.flatMap((w) => (w.itemId ? [w.itemId] : [])),
 	]);
-	const [items, cards, gone, offers, copies, prices, refusals] =
+	const ownBumped = posts.filter(
+		(p) =>
+			p.autoBump && p.status === "open" && String(p.userId) === String(viewerId)
+	);
+	const [items, cards, gone, offers, copies, prices, refusals, dead] =
 		await Promise.all([
 			loadItemViews(itemIds),
 			loadUserCards(posts.map((p) => p.userId)),
@@ -157,6 +170,7 @@ export async function toPostViews(
 			),
 			marketPrices(itemIds),
 			loadMoveRefusals(posts.flatMap((p) => p.has.map((h) => h.itemId))),
+			deadPosts(ownBumped),
 		]);
 	/** The item's Market price as a field, left out when nobody knows one. */
 	const priced = (itemId: ObjectId | null | undefined) => {
@@ -170,7 +184,7 @@ export async function toPostViews(
 		return {
 			allowOffers: p.allowOffers !== false,
 			...(isOwner && p.autoBump && p.status === "open"
-				? { autoBump: card?.plus ? ("on" as const) : ("paused" as const) }
+				? { autoBump: autoBumpOf(Boolean(card?.plus), dead.has(id)) }
 				: {}),
 			bumpedAt: p.bumpedAt.toISOString(),
 			closedAt: p.closedAt ? p.closedAt.toISOString() : null,

@@ -1,116 +1,30 @@
-// Casino hub (legacy casino.php "Casino Leaderboards"): top 25 players by
-// score with coinflip wins/losses, jackpot wins, safes opened, lotteries won.
-// What the hub's cards show live is ../arcade/overview.ts.
-import {
-	CoinflipModel,
-	GiveawayModel,
-	JackpotModel,
-	LotteryModel,
-	ProfileModel,
-	SafeModel,
-} from "@hype/db";
+// Arcade hub (legacy casino.php "Casino Leaderboards"): the top 25 players by
+// arcade wins with coinflip wins/losses, jackpot wins, safes opened, lotteries
+// won. What the hub's cards show live is ../arcade/overview.ts.
+import { GiveawayModel } from "@hype/db";
 
 import { BRIEF_STALE_MS, cached } from "../stats/cache";
-import type { ObjectId } from "./types";
+import { topArcadeRecords } from "../stats/casino-leaderboard";
+import { countByUserField } from "../stats/sources";
 
 /** Leaderboard cache TTL (public, identical for every viewer). */
 export const LEADERBOARD_TTL_MS = 60_000;
 
-type CountRows = { _id: ObjectId; n: number }[];
-
-const toCountMap = (rows: CountRows) =>
-	new Map(rows.map((r) => [String(r._id), r.n]));
-
-/** `{ field: count }` for the given users (index-backed `$match` first). */
-function countByUser(
-	model:
-		| typeof CoinflipModel
-		| typeof GiveawayModel
-		| typeof JackpotModel
-		| typeof LotteryModel
-		| typeof SafeModel,
-	match: Record<string, unknown>,
-	field: string
-): Promise<Map<string, number>> {
-	return (
-		model.aggregate([
-			{ $match: match },
-			{ $group: { _id: `$${field}`, n: { $sum: 1 } } },
-		]) as unknown as Promise<CountRows>
-	).then(toCountMap);
-}
-
-/** casino.php leaderboard (top 25 by score), uncached. */
+/** The hub's leaderboard (top 25 by arcade wins), uncached. */
 export async function computeCasinoLeaderboard(limit = 25) {
-	const profiles = await ProfileModel.find(
-		{},
-		{
-			avatar: 1,
-			country: 1,
-			name: 1,
-			nameColor: 1,
-			score: 1,
-			steamId: 1,
-			userId: 1,
-		}
-	)
-		.sort({ score: -1 })
-		.limit(limit)
-		.lean();
-	const ids = profiles.map((p) => p.userId);
-	const [
-		coinflipWins,
-		coinflipHosted,
-		coinflipJoined,
-		jackpotWins,
-		safeMap,
-		lotteryMap,
-		giveawayMap,
-	] = await Promise.all([
-		countByUser(
-			CoinflipModel,
-			{ ended: true, winnerId: { $in: ids } },
-			"winnerId"
-		),
-		countByUser(CoinflipModel, { ended: true, hostId: { $in: ids } }, "hostId"),
-		countByUser(
-			CoinflipModel,
-			{ ended: true, participantId: { $in: ids } },
-			"participantId"
-		),
-		countByUser(
-			JackpotModel,
-			{ ended: true, winnerId: { $in: ids } },
-			"winnerId"
-		),
-		countByUser(
-			SafeModel,
-			{ status: "unlocked", winnerId: { $in: ids } },
-			"winnerId"
-		),
-		countByUser(
-			LotteryModel,
-			{ status: "drawn", winnerId: { $in: ids } },
-			"winnerId"
-		),
-		countByUser(
-			GiveawayModel,
-			{ returnedToHost: false, status: "ended", winnerId: { $in: ids } },
-			"winnerId"
-		),
-	]);
-	return profiles.map((p, i) => {
+	const records = await topArcadeRecords(limit);
+	const giveaways = await countByUserField(
+		GiveawayModel,
+		"winnerId",
+		records.map(({ profile }) => profile.userId),
+		{ returnedToHost: false, status: "ended" }
+	);
+	return records.map(({ profile: p, ...record }, i) => {
 		const id = String(p.userId);
-		const wins = coinflipWins.get(id) ?? 0;
-		const total = (coinflipHosted.get(id) ?? 0) + (coinflipJoined.get(id) ?? 0);
 		return {
-			coinflipLosses: Math.max(0, total - wins),
-			coinflipWins: wins,
-			giveawaysWon: giveawayMap.get(id) ?? 0,
-			jackpotWins: jackpotWins.get(id) ?? 0,
-			lotteriesWon: lotteryMap.get(id) ?? 0,
+			...record,
+			giveawaysWon: giveaways.get(id) ?? 0,
 			rank: i + 1,
-			safesOpened: safeMap.get(id) ?? 0,
 			score: p.score ?? 0,
 			user: {
 				avatar: p.avatar ?? "",
@@ -128,7 +42,7 @@ export type CasinoLeaderboardRow = Awaited<
 	ReturnType<typeof computeCasinoLeaderboard>
 >[number];
 
-/** casino.php leaderboard, shared by every viewer for LEADERBOARD_TTL_MS. */
+/** The hub's leaderboard, shared by every viewer for LEADERBOARD_TTL_MS. */
 export const casinoLeaderboard = (): Promise<CasinoLeaderboardRow[]> =>
 	cached(
 		"casino:leaderboard",

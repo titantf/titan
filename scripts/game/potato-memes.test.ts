@@ -29,7 +29,7 @@ const UPGRADES_PATH =
 	/^(?![ \t]*\/\/).*?scripts\/items\/(?<file>[\w.-]+\.txt)/gimu;
 const BLOB_SHA = /^[0-9a-f]{40}$/u;
 const ROW_SOURCE =
-	/^(titan|release:content-\d{8}-[a-z0-9-]+|potato-tf\/\w+@[0-9a-f]{40})$/u;
+	/^(titan|release:content-\d{8}[a-z]?-[a-z0-9-]+|potato-tf\/\w+@[0-9a-f]{40})$/u;
 const ROW_PATH =
 	/^(maps|materials|models|sound|particles|scripts)\/[\w./()-]+$/u;
 const gitBlob = (data: Buffer) =>

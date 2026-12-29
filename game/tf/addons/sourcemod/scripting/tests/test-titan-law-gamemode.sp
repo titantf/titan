@@ -10,6 +10,7 @@
 #include <titan/law/gamemode>
 
 #include "harness.sp"
+#include "../titan-modes/names.sp"
 
 public Plugin myinfo =
 {
@@ -26,6 +27,8 @@ public void OnPluginStart()
 	Tests_Run("x1000 servers", Test_X1000);
 	Tests_Run("Machine Attacks", Test_MachineAttacks);
 	Tests_Run("on hold", Test_OnHold);
+	Tests_Run("Names_Gamemode", Test_Names);
+	Tests_Run("VS Saxton Hale (#5180)", Test_SaxtonHale);
 	Tests_Run("Titan_MapNameStarts", Test_MapNameStarts);
 	Tests_End();
 }
@@ -48,6 +51,36 @@ void Test_MachineAttacks()
 void Test_OnHold()
 {
 	AssertFalse("counts on no server", Law_GamemodeRuleMatches("paused", "MvM x1000|MvM"));
+}
+
+void Test_Names()
+{
+	char name[128];
+	Names_Gamemode("MvM x1000", "mvm", "MvM", "mvm_decoy", name, sizeof(name));
+	AssertStrEq("server type and mode", name, "MvM x1000|MvM");
+	Names_Gamemode("mvm", "mvm", "MvM", "mvm_decoy", name, sizeof(name));
+	AssertStrEq("the same", name, "mvm");
+	Names_Gamemode("", "mvm", "MvM", "mvm_decoy", name, sizeof(name));
+	AssertStrEq("no server type", name, "MvM");
+	Names_Gamemode("Idle", "", "", "vsh_silo_park_b1", name, sizeof(name));
+	AssertStrEq("no mode", name, "Idle");
+}
+
+void Test_SaxtonHale()
+{
+	char name[128];
+	Names_Gamemode("Freak Fortress x10", "freakfortress", "Freak Fortress x10", "vsh_silo_park_b1", name, sizeof(name));
+	AssertStrEq("a community map", name, "VS Saxton Hale|Freak Fortress x10");
+	AssertTrue("a task for VS Saxton Hale", Law_GamemodeRuleMatches("*vs saxton hale", name));
+	AssertTrue("a task for Freak Fortress", Law_GamemodeRuleMatches("*freak fortress", name));
+	AssertFalse("not Valve's own mode", Law_GamemodeRuleMatches("Official VS Saxton Hale", name));
+	Names_Gamemode("Freak Fortress x10", "freakfortress", "Freak Fortress x10", "ff2_military", name, sizeof(name));
+	AssertFalse("a Freak Fortress map", Law_GamemodeRuleMatches("*vs saxton hale", name));
+	Names_Gamemode("Deathrun", "deathrun", "Deathrun", "vsh_dr_bank_v12a", name, sizeof(name));
+	AssertStrEq("a Deathrun map", name, "Deathrun");
+	Names_Gamemode("Official VS Saxton Hale", "official-vsh", "Official VS Saxton Hale", "vsh_skirmish", name, sizeof(name));
+	AssertStrEq("Valve's own map", name, "Official VS Saxton Hale");
+	AssertTrue("a task there", Law_GamemodeRuleMatches("*vs saxton hale", name));
 }
 
 void Test_MapNameStarts()

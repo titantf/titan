@@ -160,8 +160,8 @@ interface MissingAvatar {
 
 /**
  * How many profiles miss an avatar and the random ones of this run, in one
- * read. Every read here goes over all profiles, which pushes the rest out of
- * the database's memory: a pick per batch did it 16 times an hour (#1516).
+ * read. The {avatar} index finds them, so only those profiles are opened, not
+ * all of them; a pick per batch opened them 16 times an hour (#1516, #5235).
  */
 async function pickMissing(): Promise<{
 	missing: number;

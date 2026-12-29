@@ -196,9 +196,10 @@ public Action Command_ReportQuestCancel(int client, int args)
 	if (client > 0)
 	{
 		float started = GetEngineTime();
+		bool reporting = g_sReportQuest[client][0] != '\0';
 		Report_Close(client);
 		g_sReportQuest[client][0] = '\0';
-		Titan_PrintToChat(client, "Contract reporting has been cancelled.");
+		Titan_PrintToChat(client, reporting ? "Contract reporting has been cancelled." : "You are not reporting a contract.");
 		TitanPerf_Log("quest-report-cancel", "cache", started);
 	}
 	return Plugin_Handled;

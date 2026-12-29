@@ -735,7 +735,7 @@ WaveSchedule
 			
 			Tank
 			{
-				StartingPathTrackNode    tank_path_a3_01
+				StartingPathTrackNode    tank_path_a3
 				Health	24000
 				Name	Tank
 				Speed	65

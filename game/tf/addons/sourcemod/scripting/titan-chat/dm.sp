@@ -56,14 +56,14 @@ static int s_iDmHidden[MAXPLAYERS + 1];    // tick of the last line nobody else 
 
 void Dm_Init()
 {
-	RegConsoleCmd("sm_dm", Command_Dm, "Write to a player in private: sm_dm <player> <message>");
-	RegConsoleCmd("sm_pm", Command_Dm, "Write to a player in private: sm_dm <player> <message>");
-	RegConsoleCmd("sm_msg", Command_Dm, "Write to a player in private: sm_dm <player> <message>");
-	RegConsoleCmd("sm_w", Command_Dm, "Write to a player in private: sm_dm <player> <message>");
-	RegConsoleCmd("sm_whisper", Command_Dm, "Write to a player in private: sm_dm <player> <message>");
-	RegConsoleCmd("sm_tell", Command_Dm, "Write to a player in private: sm_dm <player> <message>");
-	RegConsoleCmd("sm_r", Command_DmAnswer, "Answer the last player who wrote to you in private: sm_r <message>");
-	RegConsoleCmd("sm_reply", Command_DmAnswer, "Answer the last player who wrote to you in private: sm_r <message>");
+	RegConsoleCmd("sm_dm", Command_Dm, "Write to a player in private: sm_dm [player] [message]");
+	RegConsoleCmd("sm_pm", Command_Dm, "Write to a player in private: sm_dm [player] [message]");
+	RegConsoleCmd("sm_msg", Command_Dm, "Write to a player in private: sm_dm [player] [message]");
+	RegConsoleCmd("sm_w", Command_Dm, "Write to a player in private: sm_dm [player] [message]");
+	RegConsoleCmd("sm_whisper", Command_Dm, "Write to a player in private: sm_dm [player] [message]");
+	RegConsoleCmd("sm_tell", Command_Dm, "Write to a player in private: sm_dm [player] [message]");
+	RegConsoleCmd("sm_r", Command_DmAnswer, "Answer the last player who wrote to you in private: sm_r [message]");
+	RegConsoleCmd("sm_reply", Command_DmAnswer, "Answer the last player who wrote to you in private: sm_r [message]");
 	RegConsoleCmd("sm_pc", Command_DmParty, "Write to your party, or read its chat: sm_pc [message]");
 }
 

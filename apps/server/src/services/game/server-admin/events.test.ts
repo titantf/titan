@@ -38,6 +38,8 @@ import {
 
 /** Admin XP pay notes (services/admin-xp) are logged beside the ban. */
 const ADMIN_XP_LINE = / team XP: /;
+/** The staff log line of an unban while somebody else's ban still counts. */
+const BAN_LEFT_LINE = / unbanned "\d+", another ban stays$/;
 
 let app: App;
 
@@ -259,6 +261,37 @@ describe("admin.unban", () => {
 		});
 		const snap = await sim.snapshot(PLAYER, { sections: ["bans"] });
 		expect(sectionOf(snap, "bans")).toEqual({ active: null, banned: false });
+	});
+
+	test("someone else's ban stays, and the unban is logged", async () => {
+		const sim = await staffed();
+		sim.connect(ADMIN, "Admin");
+		sim.emit("admin.ban", MOD, ban(PLAYER, 0));
+		await sim.flush();
+		const expiresAt = new Date(Date.now() + 600_000);
+		await BanModel.create({
+			bannedById: await userIdOf(ADMIN),
+			expiresAt,
+			lengthSeconds: 600,
+			permanent: false,
+			reason: "Other",
+			steamId: PLAYER,
+		});
+		await setSiteRole(MOD, "admin");
+		const row = sim.emit("admin.unban", MOD, { targetSteamId: PLAYER });
+		const flush = await sim.flush();
+		expect(resultOf(sim, flush, row)).toMatchObject({
+			result: { revoked: 1 },
+			status: "applied",
+		});
+		expect(await UserModel.findOne({ steamId: PLAYER }).lean()).toMatchObject({
+			banExpires: expiresAt,
+			banned: true,
+			banReason: "Other",
+		});
+		expect(
+			await ServerLogModel.countDocuments({ message: BAN_LEFT_LINE })
+		).toBe(1);
 	});
 });
 

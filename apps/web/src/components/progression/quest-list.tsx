@@ -1,6 +1,5 @@
 import { DAILY_SCOPE_LABELS } from "@hype/contracts/daily-contract-rules";
 import { Badge } from "@hype/ui/components/badge";
-import { Progress } from "@hype/ui/components/progress";
 import type { ReactNode } from "react";
 
 import { QualityChip } from "@/components/items/quality-chip";
@@ -19,19 +18,17 @@ export function HardBadge() {
 	);
 }
 
-/** One quest row: description, badges, right-aligned progress text. */
+/** One quest row: description, badges, right-aligned text. */
 export function QuestRow({
 	quest,
 	right,
 	note,
-	progress,
 	words = [],
 }: {
 	/** A muted line under the description. */
 	note?: string;
 	quest: QuestSummary;
 	right: ReactNode;
-	progress?: number;
 	/** Searched words to mark in the description. */
 	words?: readonly string[];
 }) {
@@ -71,17 +68,6 @@ export function QuestRow({
 					{right}
 				</span>
 			</div>
-			{progress === undefined ? null : (
-				<Progress
-					aria-label="Contract progress"
-					className="[&_[data-slot=progress-track]]:h-1"
-					value={
-						quest.points > 0
-							? Math.min(100, Math.round((progress / quest.points) * 100))
-							: 0
-					}
-				/>
-			)}
 		</li>
 	);
 }

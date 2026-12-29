@@ -1,0 +1,35 @@
+// titan-server/navguns.sp (#5172): TF2 looks up the navigation area that a player or a building stands on, and the area
+// it found the last time. Linux keeps both symbols in .symtab. Without them nothing changes and the plugin logs that once.
+"Games"
+{
+	"tf"
+	{
+		"Signatures"
+		{
+			// void CBaseCombatCharacter::UpdateLastKnownArea()
+			"CBaseCombatCharacter::UpdateLastKnownArea"
+			{
+				"library"	"server"
+				"linux"		"@_ZN20CBaseCombatCharacter19UpdateLastKnownAreaEv"
+				"linux64"	"@_ZN20CBaseCombatCharacter19UpdateLastKnownAreaEv"
+			}
+			// CNavArea *CBaseCombatCharacter::GetLastKnownArea() const
+			"CBaseCombatCharacter::GetLastKnownArea"
+			{
+				"library"	"server"
+				"linux"		"@_ZNK20CBaseCombatCharacter16GetLastKnownAreaEv"
+				"linux64"	"@_ZNK20CBaseCombatCharacter16GetLastKnownAreaEv"
+			}
+		}
+		"Functions"
+		{
+			"CBaseCombatCharacter::UpdateLastKnownArea"
+			{
+				"signature"	"CBaseCombatCharacter::UpdateLastKnownArea"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+			}
+		}
+	}
+}

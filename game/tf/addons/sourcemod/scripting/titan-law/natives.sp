@@ -6,6 +6,7 @@ void Natives_Register()
 	CreateNative("Law_GetEventWeapon", Native_GetEventWeapon);
 	CreateNative("Law_GetEventCrit", Native_GetEventCrit);
 	CreateNative("Law_GetSide", Native_GetSide); // round.sp
+	CreateNative("Law_GetTeam", Native_GetTeam); // round.sp
 }
 
 /** native bool Law_Progress(int client, int client2, const char[] code, int points = 1, int additional = -1); */

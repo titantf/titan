@@ -76,9 +76,10 @@ const WITH_DROPS: ReadonlySet<BulkKind> = new Set([
 /** Kinds that give nothing, but say what did not go through (#4585). */
 const WITH_LINES: ReadonlySet<BulkKind> = new Set(["feed", "sell"]);
 
-const tileItem = ({ item, level, pet, shiny, unusual }: BulkDrop) => ({
+const tileItem = ({ item, level, paint, pet, shiny, unusual }: BulkDrop) => ({
 	...item,
 	level,
+	paint,
 	pet,
 	shiny,
 	unusual,

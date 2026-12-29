@@ -107,6 +107,7 @@ ConVar cvarCritsDiamondback;
 ConVar cvarCritsManmelter;
 ConVar cvarZatoichiSheathThreshold;
 ConVar cvarFeignDeathDuration;
+ConVar cvarRandomizer; // null while no Randomizer is loaded: Randomizer_Runs()
 
 // The website's lists over the config files (titantf/titan#1706).
 #define BALANCE_DEFAULT  "x10"
@@ -2169,6 +2170,21 @@ bool isCompatibleItem(char[] classname, int iItemDefinitionIndex)
 			iItemDefinitionIndex == 642));
 }
 
+/**
+ * True while the old Randomizer plugin gives the weapons. A search for a console variable that is not there goes through
+ * all of them, about 0.1 ms, and a round start asks for every player several times: one search per frame (titantf/titan#5209).
+ */
+bool Randomizer_Runs()
+{
+	static int searched = -1;
+	if (cvarRandomizer == null && searched != GetGameTickCount())
+	{
+		searched = GetGameTickCount();
+		cvarRandomizer = FindConVar("tf2items_rnd_enabled");
+	}
+	return cvarRandomizer != null && cvarRandomizer.BoolValue;
+}
+
 public Action OnPostInventoryApplication(Handle event, const char[] name, bool dontBroadcast)
 {
 	if (!cvarEnabled.BoolValue)
@@ -2177,15 +2193,7 @@ public Action OnPostInventoryApplication(Handle event, const char[] name, bool d
 	}
 
 	int userid = GetEventInt(event, "userid");
-	float delay;
-	if (FindConVar("tf2items_rnd_enabled"))
-	{
-		delay = FindConVar("tf2items_rnd_enabled").BoolValue ? 0.3 : 0.1;
-	}
-	else
-	{
-		delay = 0.1;
-	}
+	float delay = Randomizer_Runs() ? 0.3 : 0.1;
 
 	// Vita-Saw organ collection * 10: only the charge kept over a death, not at a resupply locker
 	int client = GetClientOfUserId(userid);
@@ -2229,7 +2237,7 @@ public Action Timer_FixClips(Handle hTimer, any userid)
 			// TF2 filled the clip for the stats it has: this only empties one that is loaded while firing
 			Clips_Fit(weapon, Clips_Factor(weapon));
 
-			if (FindConVar("tf2items_rnd_enabled") && FindConVar("tf2items_rnd_enabled").BoolValue)
+			if (Randomizer_Runs())
 			{
 				Randomizer_CheckAmmo(client, weapon);
 			}

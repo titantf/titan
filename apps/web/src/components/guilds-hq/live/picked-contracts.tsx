@@ -46,8 +46,15 @@ const CATEGORY_ICONS: Record<GuildPickedContract["category"], LucideIcon> = {
 /** Columns for the cards of the week, the pick slot among them. */
 const COLUMNS: Record<number, string> = {
 	2: "md:grid-cols-2",
-	3: "md:grid-cols-2 lg:grid-cols-3",
+	// Two beside each other on a tablet: the third takes the whole next row.
+	3: "md:grid-cols-2 md:max-lg:*:last:col-span-2 lg:grid-cols-3",
 };
+
+/**
+ * A card's two parts sit on rows that the cards beside it share, so the bars
+ * stand on one line however long a text or a list of names is.
+ */
+const SHARED_ROWS = "md:row-span-2 md:grid md:grid-rows-subgrid";
 
 /** Officers get the pin button; members see the "Focus" mark on the pinned one. */
 function PinMark({
@@ -230,8 +237,9 @@ export function PickedContractCard({
 			aria-label={contract.name}
 			className={cn(
 				"flex min-w-0 flex-col gap-3.5 rounded-2xl bg-card p-4",
-				wide &&
-					"lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-x-8 lg:p-5"
+				wide
+					? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-x-8 lg:p-5"
+					: SHARED_ROWS
 			)}
 		>
 			<div className="flex min-w-0 flex-col gap-3.5">
@@ -259,7 +267,7 @@ export function PickedContractCard({
 				{action ?? <OnContractsPage contract={contract} />}
 				<TakesLine contract={contract} />
 			</div>
-			<div className="mt-auto flex min-w-0 flex-col gap-3.5">
+			<div className={cn("flex min-w-0 flex-col gap-3.5", wide && "mt-auto")}>
 				<div>
 					<MedalBar
 						goal={contract.goal}
@@ -315,7 +323,7 @@ function PickSlot({
 	return (
 		<article
 			aria-label="Open picks"
-			className="flex min-h-44 flex-col items-center justify-center gap-4 rounded-2xl bg-tint p-5 text-center"
+			className="flex min-h-44 flex-col items-center justify-center gap-4 rounded-2xl bg-tint p-5 text-center md:row-span-2"
 		>
 			<div>
 				<h3 className="font-display font-extrabold text-xl uppercase leading-none">

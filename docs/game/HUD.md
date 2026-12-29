@@ -17,7 +17,7 @@ one exception, below.
 
 | Height | Name | For |
 | --- | --- | --- |
-| 0.18 | `TITAN_HUD_TOP_Y` | what stays while you play, three lines: the Legend, the question of a Trivia Blitz. After a mission: its rating |
+| 0.18 | `TITAN_HUD_TOP_Y` | what stays while you play, three lines: the Legend, the question of a Trivia Blitz, the jackpot on the Idle server. After a mission: its rating |
 | 0.30 | `TITAN_HUD_NEWS_Y` | a few seconds of news, two lines: level-ups, Team Contract, a wait for the server, the New Year countdown, a new wave |
 | 0.38 | `TITAN_HUD_TANK_Y` | one line under the news: a new tank's health (Mann vs. Machine) |
 | 0.38 | `TITAN_HUD_MUSIC_Y` | two lines under the news, 10 seconds: whose REM plays at the end of a round, or whose round start music. It ends where TF2's win panel starts |
@@ -31,6 +31,8 @@ one exception, below.
 - **Strange display** (Idle server only, #1754): the left edge, 0.03 from the side and 0.2 from the top, up to 11
   lines: under the level HUD and above the chat.
 - **Farm time** (Idle server only, #1754): one line above it, at 0.03 and 0.16, while a farm perk works.
+- **Jackpot** (`titan-casino/jackpot.sp`), for players in the round: the left edge at half the height, four lines. On the
+  Idle server the strange display is there, so it is centred at `TITAN_HUD_TOP_Y`, in three lines.
 - **New Year countdown** (#3254): at the height of the news for a minute and a half around each midnight. It makes way for
   any other centred text there, of any plugin or map, for as long as that one shows (`titan-seasonal/newyear_hud.sp`).
 - **Two plugins at the height of the news** (#3423): level-ups and the Team Contract are drawn with

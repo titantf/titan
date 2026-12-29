@@ -40,22 +40,22 @@
 !invite|!referral, !referrals|Invite friends, or say who invited you. You both get gems.|Profile, settings and stats
 !advent||Open today's door of the advent calendar.|Profile, settings and stats
 !calendar|!cal|See what is on now and next, and sign up for events.|Profile, settings and stats
-!maps||Look up maps: ratings and records, and rate them.|Profile, settings and stats
+!maps [name]||Look up maps: ratings and records, and rate them: sm_maps [name]|Profile, settings and stats
 !weaponvotes|!weaponvote|Vote on weapon changes other players suggest.|Profile, settings and stats
 !bank|!key, !keys|See your credits, gems and keys, and what each one is for.|Profile, settings and stats
 !supply|!supplies|See what the Supply Store sells and order it.|Profile, settings and stats
-!market|!bm, !ls, !listings|Look for items on the market, buy them, and see your listings.|Profile, settings and stats
+!market [name]|!bm, !ls, !listings|Find and buy items on the market, see your listings: sm_market [name]|Profile, settings and stats
 !promo|!promotions, !prom, !promotion|Use a promo code: type it after the command.|Profile, settings and stats
 !crafting|!craft, !blueprint, !blueprints|Craft new items out of items you own.|Profile, settings and stats
-!collection|!collections|See your collection book and add items to it.|Profile, settings and stats
+!collection [name]|!collections|See your collection book and add items to it: sm_collection [name]|Profile, settings and stats
 !cards|!card|See your trading cards and craft full sets.|Profile, settings and stats
 !drops||See what players found on our servers.|Profile, settings and stats
 !support|!sup|See your tickets, answer staff or open a new one.|Profile, settings and stats
 !rules|!rule, !tos|Read the rules.|Profile, settings and stats
 !winrun|!winruns|Start a win run: win games and climb its rewards.|Profile, settings and stats
 !account||See whether your account data (level, items, progress) loaded, and retry it|Profile, settings and stats
-!dm <player> <message>|!pm, !msg, !w, !whisper, !tell|Write to a player in private: sm_dm <player> <message>|Chat
-!r <message>|!reply|Answer the last player who wrote to you in private: sm_r <message>|Chat
+!dm [player] [message]|!pm, !msg, !w, !whisper, !tell|Write to a player in private: sm_dm [player] [message]|Chat
+!r [message]|!reply|Answer the last player who wrote to you in private: sm_r [message]|Chat
 !pc [message]||Write to your party, or read its chat: sm_pc [message]|Chat
 !cb [1-8]|!bubble, !bubbles, !chatbubble|Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8]|Chat
 !chatprefix [name or short]|!prefix|Pick your chat prefix, or "short" for short numbers: sm_chatprefix [name or short]|Chat
@@ -63,10 +63,10 @@
 !gc <text>|!irc, !global, !world|Send a message to every Titan server: sm_gc <text>|Chat
 !report [what is wrong]|!rep, !reports|Report a bug: sm_report [what is wrong]|Chat
 !reportmsg <text>||Explain the bug you reported: sm_reportmsg <text>|Chat
-!marry|!propose|Propose to a player|Chat
+!marry [name]|!propose|Propose to a player: sm_marry [name]|Chat
 !proposals||Your marriage proposals|Chat
-!accept||Accept a marriage proposal|Chat
-!decline||Decline a marriage proposal|Chat
+!accept [name]||Accept a marriage proposal: sm_accept [name]|Chat
+!decline [name]||Decline a marriage proposal: sm_decline [name]|Chat
 !revoke|!cancelproposal|Take back your marriage proposal|Chat
 !divorce||Divorce your partner|Chat
 !couple||Your couple: partner, score, time together, rank|Chat
@@ -134,14 +134,14 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !challenges [name]|!cha, !challenge|Open your campaign contracts, or find one: sm_challenges [name]|Challenges
 !contracker [name]|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the contracts menu, or find a contract: sm_contracts [name]|Contracts
 !casino|!mg, !mini, !minigame, !minigames, !game, !games, !arcade|Open the casino|In-game casino
-!jackpot <coins>|!dep, !deposit, !jp, !jack, !pot|Enter the jackpot with Lucky Coins: !jackpot <coins>|In-game casino
+!jackpot [coins]|!dep, !deposit, !jp, !jack, !pot|Enter the jackpot with Lucky Coins: !jackpot [coins]|In-game casino
 !coinflip [coins]|!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf|Coinflip: flip for fun or start a duel: sm_coinflip [coins]|In-game casino
 !rps [coins]|!rock, !stone, !paper, !scissor, !scissors|Betrayal rock, paper, scissors: sm_rps [coins]|In-game casino
-!coinbet <coins>||Start a coinflip duel for Lucky Coins: !coinbet <coins>|In-game casino
-!rpsbet <coins>||Start an rps duel for Lucky Coins: !rpsbet <coins>|In-game casino
+!coinbet [coins]||Start a coinflip duel for Lucky Coins: !coinbet [coins]|In-game casino
+!rpsbet [coins]||Start an rps duel for Lucky Coins: !rpsbet [coins]|In-game casino
 !towers|!tow, !tower|Play towers (15 Lucky Coins)|In-game casino
 !bounties|!b, !bounty, !listbounties, !topbounties|Show the open bounties|Bounties
-!setbounty <amount>||Set the bounty reward: !setbounty <amount>|Bounties
+!setbounty [amount]||Set the bounty reward: !setbounty [amount]|Bounties
 !version|!v|Show the running Titan build.|Server, links and fun
 !seed|!seeds|Ask for more players to join this server.|Server, links and fun
 !news|!updates, !new, !newspaper, !change|Show the latest updates.|Server, links and fun
@@ -174,7 +174,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !fix|!stats|Restore your weapon stats (before the round starts, or between MvM waves).|Server, links and fun
 !hop [name]|!servers, !server, !serverhop|Join another Titan server, or find one by name, map, mode or region: sm_hop [name]|Server hop
 !autoseed [on/off]||Go to a server that needs players while you are AFK, for extra XP: sm_autoseed [on/off]|Server hop
-!call|!calladmin|Call staff to this server about a player|Administration
+!call [player] [reason]|!calladmin|Call staff to this server about a player: sm_call [player] [reason]|Administration
 !t|!tag|Set your Titan+ chat tag|Titan+
 !tcolor <hex or reset>||Set your Titan+ chat tag colour: sm_tcolor <hex or reset>|Titan+
 !pcolor <hex or reset>||Set the colour of your chat prefix: sm_pcolor <hex or reset>|Titan+
@@ -234,11 +234,11 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !times||The times of this MvM run's waves and the best ones|Mann vs. Machine
 !hint||Show the team what to do next and where on a Machine Attacks map, more each time (!hint off and !hint on for the automatic hints)|Mann vs. Machine
 !records [mission]|!missionrecords, !stars|Star times, best runs and your own best of the MvM missions: sm_records [mission]|Mann vs. Machine
-!buffs||Spend leftover cash on buffs until the wave ends (MvM)|Mann vs. Machine
+!buffs [buff] [amount]||Spend leftover cash on buffs until the wave ends (MvM): sm_buffs [buff] [amount]|Mann vs. Machine
 !mvmc|!machallenges|This MvM map's bonus goals and how far the team is|Mann vs. Machine
 !dtop||Dodgeball top players|Dodgeball
 !drrecords [map]|!drtop|The fastest runners of a Deathrun map and your own best: sm_drrecords [map]|Deathrun
-!snow|!hidesnow, !togglesnow, !fog, !hidefog, !togglefog|Toggle snow and fog|Seasonal events
+!snow|!hidesnow, !togglesnow, !fog, !hidefog, !togglefog|Hide or show snow, rain, leaves and fog|Seasonal events
 !adminmenu||Admin menu|Seasonal events
 !kickadmins||Kick every admin|Seasonal events
 !farm||Open your Titan Farm: water, harvest and plant|Titan Farm

@@ -10,7 +10,7 @@ import Link from "next/link";
 
 import { APPLY_PAGE, APPLY_PAGES } from "@/config/apply-pages";
 
-import { CheckRow } from "./eligibility-checklist";
+import { CheckRow, ChecksStepper } from "./eligibility-checklist";
 import { PROGRESS_POSITION } from "./staff-progress";
 
 /**
@@ -23,16 +23,10 @@ export function StaffProgressCard({
 }: {
 	eligibility: Pick<Eligibility, "checks" | "eligible">;
 }) {
-	const met = e.checks.filter((c) => c.met).length;
 	return (
 		<Card size="sm">
 			<CardHeader>
-				<CardTitle className="flex items-baseline justify-between gap-2">
-					Join the staff team
-					<span className="font-mono font-normal text-muted-foreground text-xs tabular-nums">
-						{met}/{e.checks.length} met
-					</span>
-				</CardTitle>
+				<CardTitle>Join the staff team</CardTitle>
 			</CardHeader>
 			<CardContent className="space-y-3">
 				<p className="text-muted-foreground text-sm">
@@ -40,6 +34,7 @@ export function StaffProgressCard({
 						? "You meet every moderator requirement. Only you see this."
 						: "Your progress towards the moderator requirements. Only you see this."}
 				</p>
+				<ChecksStepper checks={e.checks} />
 				<ul className="divide-y divide-border/60">
 					{e.checks.map((c) => (
 						<CheckRow brief check={c} key={c.key} />

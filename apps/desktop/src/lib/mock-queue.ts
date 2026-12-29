@@ -11,10 +11,31 @@ interface Item {
 	key: string;
 }
 
+/** What Verify found while the window was gone. */
+const MISSED_DAMAGE: QueueOutcome[] = [
+	{
+		autoName: null,
+		code: null,
+		key: "core",
+		message: null,
+		moved: [],
+		ok: true,
+		verified: {
+			checked: 827,
+			corrupted: [],
+			extra: [],
+			key: "core",
+			missing: ["materials/titan/logo.vtf"],
+			ok: false,
+		},
+	},
+];
+
 export function createQueueMock(deps: {
 	autoUpdate: () => boolean;
 	emit: Emit;
 	install: (key: string) => Promise<InstallReport>;
+	missedDamage: boolean;
 	packs: PackView[];
 }) {
 	const waiting: Item[] = [];
@@ -96,7 +117,7 @@ export function createQueueMock(deps: {
 					0
 				);
 			}
-			return { ...view(), missed: [] };
+			return { ...view(), missed: deps.missedDamage ? MISSED_DAMAGE : [] };
 		},
 	};
 	return { commands };

@@ -95,7 +95,7 @@ export function ListSort<V extends string>({
 	return (
 		<ParamSelect
 			clearValue={defaultValue}
-			label="Sort"
+			label="Sort by"
 			options={options}
 			param={param}
 			value={value}

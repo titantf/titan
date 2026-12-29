@@ -19,7 +19,7 @@ import {
 } from "@hype/db";
 
 import { ownedKept } from "../inventory/staff-items/facts";
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached } from "../stats/cache";
 import { dayKey } from "./daily-sales-pick";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
@@ -195,7 +195,10 @@ async function marketSales(itemId: ObjectId): Promise<ItemSales["market"]> {
 		: null;
 }
 
-/** One item's sales in the shop and between players. */
+/**
+ * One item's sales in the shop and between players. Past their minute they
+ * still answer for a few more while they are read again (#5284).
+ */
 export const itemSales = (id: string): Promise<ItemSales> =>
 	cached(
 		`${ITEM_NUMBERS_CACHE_PREFIX}sales:${id}`,
@@ -207,12 +210,13 @@ export const itemSales = (id: string): Promise<ItemSales> =>
 				shopSales(itemId, new Date()),
 			]);
 			return { market, shop };
-		}
+		},
+		BRIEF_STALE_MS
 	);
 
 /**
- * How many copies of an item exist and how many players own one, at most a few
- * minutes old. Totals of everybody, private players too: they name nobody.
+ * How many copies of an item exist and how many players own one, about an hour
+ * old at most. Totals of everybody, private players too: they name nobody.
  */
 export async function itemCirculation(
 	id: string

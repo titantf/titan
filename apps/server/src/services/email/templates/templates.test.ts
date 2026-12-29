@@ -40,6 +40,7 @@ const SIGN_OFFS: Partial<Record<EmailKind, string>> = {
 	"ticket-reply": "Titan support",
 };
 
+const SETUP_CODE = /white-space:nowrap;color:[^"]+">KM7QP-4XTRW</;
 const ALL_CAPS_BRAND = /\bTITAN\b(?! \|)/;
 
 describe("email templates", () => {
@@ -365,6 +366,17 @@ describe("email copy", () => {
 			SAMPLE_CONTEXT
 		);
 		expect(birthday.text).toContain("(1 h, 1 round)");
+	});
+
+	test("both emails with a code show it large on its own line", () => {
+		const check = render("verify-address");
+		const setup = render("two-step-setup");
+		expect(check.html).toContain("letter-spacing:10px;color:");
+		expect(check.text).toContain("\n    482913\n");
+		// Longer, so set smaller: at 40px it was wider than a phone.
+		expect(setup.html).toContain("font-size:26px;line-height:32px;");
+		expect(setup.html).toMatch(SETUP_CODE);
+		expect(setup.text).toContain("\n    KM7QP-4XTRW\n");
 	});
 
 	test("a sign-in link names the page to go back to", () => {

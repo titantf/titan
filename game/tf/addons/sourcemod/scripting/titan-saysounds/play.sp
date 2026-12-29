@@ -120,6 +120,10 @@ void Play_Try(int client, int sound, bool picked = false)
 	s_fLastAny = now;
 	s_Played.SetValue(key, played + 1);
 	Play_Everyone(client, sound);
+	if (picked && !Play_SettingOn(client, "saySounds"))
+	{
+		Titan_PrintToChat(client, "The others heard it. You did not, because say sounds are off in your settings.");
+	}
 }
 
 static int Play_Limit(int client)

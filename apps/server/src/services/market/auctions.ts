@@ -26,7 +26,6 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit, debit } from "@hype/db/lib/wallet";
 
-import { isBeingErased } from "../core/account-data/erasing";
 import { sharesAddress } from "../core/shared-address";
 import { holdItems } from "../inventory";
 import {
@@ -48,6 +47,7 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
+import { assertKept } from "./kept";
 import { listRefusal } from "./listings";
 import { referencePrice, validateListingPrice } from "./price-cap";
 import { heldWear } from "./sale-wear";
@@ -68,17 +68,6 @@ const changed = () =>
 		"CONFLICT",
 		"This auction just changed. Reload and try again."
 	);
-
-/** An account that is being erased takes on nothing new. */
-async function assertKept(actor: Actor, session: Session): Promise<void> {
-	if (await isBeingErased(actor.userId, session)) {
-		throw new MarketError(
-			409,
-			"DELETION_STARTED",
-			"Your account is being deleted."
-		);
-	}
-}
 
 export interface StartAuctionInput {
 	/** "Buy now" price in cents, or null for none. */
@@ -152,7 +141,6 @@ async function startInTransaction(
 	assertMarketable(def);
 	const shopPrice = await referencePrice(def, session);
 	assertPrices(input, shopPrice);
-	await assertKept(actor, session);
 	await assertShelfFree(actor, session);
 	const _id = new mongoose.Types.ObjectId();
 	const [held] = await holdItems(

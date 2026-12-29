@@ -74,6 +74,24 @@ fn a_session_from_the_old_site_address_moves_with_it() {
     assert!(rebind_moved(&local).is_none());
 }
 
+#[tokio::test]
+async fn a_late_answer_only_drops_the_session_it_was_about() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let state = AppState::new(crate::settings::Settings::default(), dir.path().join("settings.json")).expect("state");
+    let session = |cookie: &str| Session {
+        origin: "https://titan.tf".into(),
+        cookie: cookie.into(),
+    };
+    let (old, new) = (session("hype.session_token=old"), session("hype.session_token=new"));
+    *state.session.write().await = Some(new.clone());
+    assert!(!drop_session(&state, &old).await, "a sign-in finished meanwhile");
+    assert_eq!(*state.session.read().await, Some(new.clone()));
+
+    assert!(drop_session(&state, &new).await);
+    assert_eq!(*state.session.read().await, None);
+    assert!(!drop_session(&state, &new).await, "already signed out");
+}
+
 fn pending(started: Instant) -> PendingSignIn {
     PendingSignIn {
         state: STATE.into(),

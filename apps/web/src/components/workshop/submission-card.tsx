@@ -79,6 +79,7 @@ function CardMenu({ item }: { item: WorkshopListItem }) {
 			</DropdownMenu>
 			{adding ? (
 				<AddToCollectionDialog
+					closed={item.result === "closed" || item.result === "closed_mod"}
 					onOpenChange={setAdding}
 					open
 					submissionId={item.id}

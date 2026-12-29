@@ -23,6 +23,7 @@ import {
 	SleighCard,
 } from "@/components/arcade/hub/game-cards";
 import { ArcadeOverviewProvider } from "@/components/arcade/hub/overview-provider";
+import { WinningsNote } from "@/components/arcade/winnings-note";
 import type { CasinoLeaderboardRow } from "@/components/casino/types";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -93,6 +94,7 @@ export default async function ArcadePage() {
 				description="Grow a crop on Titan Farm, spend lucky coins earned on the servers and host giveaways. Every game that picks a winner is provably fair."
 				title="Arcade"
 			/>
+			<WinningsNote />
 			{view === "sign-in" ? <ArcadeSignInCard /> : null}
 			{view === "question" ? <ArcadeConfirmCard /> : null}
 			<FarmTeaser />
@@ -109,13 +111,13 @@ export default async function ArcadePage() {
 				<CardHeader>
 					<CardTitle>Arcade leaderboards</CardTitle>
 					<CardDescription>
-						Top players by score and their arcade record.
+						Top players by arcade wins, with their record.
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="px-0">
 					{leaderboard.items.length === 0 ? (
 						<p className="px-6 py-8 text-center text-muted-foreground text-sm">
-							No players yet.
+							No wins yet.
 						</p>
 					) : (
 						<ArcadeLeaders rows={leaderboard.items} />

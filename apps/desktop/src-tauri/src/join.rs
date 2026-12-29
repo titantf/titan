@@ -11,6 +11,7 @@
 //! - Outdated Titan packs are updated before TF2 starts (`before_play.rs`,
 //!   #1442): the click is answered and TF2 starts after them.
 //! - TF2 isn't started for a server that went offline meanwhile (`gone.rs`).
+//! - A TF2 that stops by itself soon after a join is noticed (`ended.rs`).
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -26,10 +27,12 @@ use url::Url;
 use crate::content::before_play;
 use crate::error::{AppError, AppResult};
 use crate::launcher::{connect_url, open, start, validate_address, Ask};
+use crate::settings::close_quote;
 use crate::state::AppState;
 use crate::steam::running::tf2_running;
 use crate::window_chrome::main_window;
 
+mod ended;
 mod gone;
 
 /// A sentence about a join or start that went wrong after the click was
@@ -42,6 +45,8 @@ pub const JOIN_PATH: &str = "/api/servers/join";
 
 const NOT_FOUND: &str = "Couldn't find that server's address. Check your internet and try again.";
 const NOT_STARTED: &str = "TF2 hasn't started yet. Check Steam for a message, then press Play.";
+/// The Play menu's words (`src/lib/game-run.ts`).
+const STOP_IDLE: &str = "Stop Idle mode first.";
 
 /// Steam's port when an address has none.
 const DEFAULT_PORT: u16 = 27015;
@@ -115,10 +120,23 @@ fn end_join(click: u32) {
     }
 }
 
-/// Idle mode starts TF2: a click that still waits for updates is over.
-pub fn forget() {
-    next_click();
+/// Idle mode starts TF2, or Stop closes it: the click before is over, also one
+/// that still waits for updates. Returns the number to ask [`still_newest`].
+pub fn forget() -> u32 {
+    let click = next_click();
     *locked(&WAITING) = None;
+    click
+}
+
+/// An error once a click came after `click`: what the player asked for last
+/// counts (#5279).
+pub fn still_newest(click: u32) -> AppResult<()> {
+    if newest() == click {
+        Ok(())
+    } else {
+        log::info!("#{click}: click #{} replaced it", newest());
+        Err(AppError::Cancelled)
+    }
 }
 
 /// Host and port of a checked address; no port for one that names none, and
@@ -184,6 +202,24 @@ fn told(running: Option<bool>) -> &'static str {
     }
 }
 
+/// While Steam still holds Idle mode's start, a click would start TF2 beside
+/// it, and that TF2 would then be taken for Idle mode's.
+fn check_idle(from: Place, starting: bool) -> AppResult<()> {
+    if from.is_click() && starting {
+        return Err(AppError::invalid(STOP_IDLE));
+    }
+    Ok(())
+}
+
+/// How a join ends that a newer click replaced. The player doesn't have to
+/// know, but Idle mode does: its TF2 went elsewhere.
+fn replaced(from: Place) -> AppResult<()> {
+    match from {
+        Place::Idle => Err(AppError::Cancelled),
+        Place::Window | Place::Tray | Place::Auto => Ok(()),
+    }
+}
+
 /// Auto moves the TF2 that is open; one the player closed stays closed.
 fn reopens_for_auto(from: Place, running: Option<bool>) -> bool {
     matches!(from, Place::Auto) && running == Some(false)
@@ -199,6 +235,7 @@ fn with_join(options: &str, join: Option<&str>) -> String {
 
 /// Joins `address` through Steam.
 pub async fn connect(app: &AppHandle, state: &AppState, address: &str, from: Place) -> AppResult<()> {
+    check_idle(from, crate::idle::is_starting())?;
     let click = next_click();
     log::info!("join #{click} from {}: {address:?}", from.name());
     if from.is_click() {
@@ -250,7 +287,7 @@ async fn updates_first(app: &AppHandle, state: &AppState, click: u32, from: Plac
         let state = app.state::<AppState>();
         let done = match &address {
             Some(address) => join(&app, &state, address, click, from).await,
-            None => play(&app, &state, click).await,
+            None => play(&app, &state, click, from).await,
         };
         if let Err(e) = done {
             log::error!("#{click} stopped before Steam: {e}");
@@ -272,6 +309,12 @@ async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32, from
     let target = target?;
     let url = connect_url(&target)?;
     let running = is_running().await;
+    // The lookups take seconds: Steam is only asked for the newest click.
+    if newest() != click {
+        log::info!("join #{click}: click #{} replaced it", newest());
+        end_join(click);
+        return replaced(from);
+    }
     if reopens_for_auto(from, running) {
         return Err(AppError::invalid("TF2 was closed, so Auto does not move it."));
     }
@@ -284,9 +327,13 @@ async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32, from
         crate::idle::forget();
     }
     if running == Some(false) {
-        watch(app, click, Some(target));
+        watch(app, click, Some(target), from);
     } else {
         end_join(click);
+        if running == Some(true) && from.is_click() {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { ended::look_after(&app, click, target).await });
+        }
     }
     Ok(())
 }
@@ -294,13 +341,14 @@ async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32, from
 /// Starts TF2 through Steam with the player's launch options. Pressed while
 /// packs are updated first, it skips them.
 pub async fn launch(app: &AppHandle, state: &AppState, from: Place) -> AppResult<()> {
+    check_idle(from, crate::idle::is_starting())?;
     let click = next_click();
     log::info!("play #{click} from {}", from.name());
     carry_join(click);
     if !before_play::skip(app, state).await && updates_first(app, state, click, from, None).await {
         return Ok(());
     }
-    let done = play(app, state, click).await;
+    let done = play(app, state, click, from).await;
     if let Err(e) = &done {
         log::error!("play #{click} stopped before Steam: {e}");
         end_join(click);
@@ -308,7 +356,7 @@ pub async fn launch(app: &AppHandle, state: &AppState, from: Place) -> AppResult
     done
 }
 
-async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
+async fn play(app: &AppHandle, state: &AppState, click: u32, from: Place) -> AppResult<()> {
     let running = is_running().await;
     // An open TF2 takes no options, so there is no join left to carry.
     let waiting = match running {
@@ -330,7 +378,7 @@ async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
         }
         None => None,
     };
-    let own = state.settings.read().await.launch_options.clone();
+    let own = close_quote(state.settings.read().await.launch_options.clone());
     // The game settings from Downloads go in before the server (#844).
     let with = crate::game_settings::play_options(state, &own, running).await;
     let options = with_join(with.as_deref().unwrap_or(&own), join.as_deref());
@@ -341,7 +389,7 @@ async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
     open(app, state, ask).await?;
     log::info!("play #{click}: handed to Steam; {}", told(running));
     if running == Some(false) {
-        watch(app, click, join);
+        watch(app, click, join, from);
     } else {
         end_join(click);
     }
@@ -350,32 +398,38 @@ async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
 
 /// Follows a start until TF2 runs, a newer click replaces it or time is up.
 /// `join`: the server it is for; a PLAY in the meantime joins it too.
-fn watch(app: &AppHandle, click: u32, join: Option<String>) {
+/// Once TF2 runs, the join of a player's click is looked after ([`ended`]).
+fn watch(app: &AppHandle, click: u32, join: Option<String>, from: Place) {
+    let joined = join.clone().filter(|_| from.is_click());
     *locked(&WAITING) = join.map(|address| (click, address));
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        follow(&app, click).await;
+        let started = follow(&app, click).await;
         end_join(click);
+        if let Some(address) = joined.filter(|_| started) {
+            ended::look_after(&app, click, address).await;
+        }
     });
 }
 
-async fn follow(app: &AppHandle, click: u32) {
+/// Whether TF2 started.
+async fn follow(app: &AppHandle, click: u32) -> bool {
     let start = Instant::now();
     let mut warned = false;
     loop {
         tokio::time::sleep(LOOK_EVERY).await;
         if newest() != click {
             log::info!("#{click}: click #{} replaced it", newest());
-            return;
+            return false;
         }
         let waited = start.elapsed();
         if is_running().await == Some(true) {
             log::info!("#{click}: TF2 started after {} s", waited.as_secs());
-            return;
+            return true;
         }
         if waited >= GIVE_UP_AFTER {
             log::warn!("#{click}: still no TF2 after {} s", waited.as_secs());
-            return;
+            return false;
         }
         if waited >= TELL_AFTER && !warned {
             warned = true;
@@ -409,91 +463,4 @@ pub fn asked_address(link: &Url) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::io::{Error, ErrorKind};
-
-    use super::*;
-
-    async fn found(ips: &[&str], port: u16) -> std::io::Result<Vec<SocketAddr>> {
-        Ok(ips.iter().map(|ip| SocketAddr::new(ip.parse().expect("ip"), port)).collect())
-    }
-
-    async fn no_dns() -> std::io::Result<Vec<SocketAddr>> {
-        Err(Error::new(ErrorKind::TimedOut, "no DNS"))
-    }
-
-    #[tokio::test]
-    async fn numbers_are_never_looked_up() {
-        for address in ["203.0.113.7:27015", "203.0.113.7", "[2001:db8::1]:27015"] {
-            let kept = numeric(address, |_, _| no_dns()).await;
-            assert_eq!(kept.expect("kept"), address);
-        }
-    }
-
-    #[tokio::test]
-    async fn a_name_becomes_its_ipv4_address() {
-        let named = numeric("MvM.example.test:27016", |name, port| async move {
-            assert_eq!(name, "mvm.example.test");
-            found(&["2001:db8::1", "203.0.113.7"], port).await
-        });
-        assert_eq!(named.await.expect("address"), "203.0.113.7:27016");
-        let no_port = numeric("x1000.example.test", |_, port| async move { found(&["203.0.113.8"], port).await });
-        assert_eq!(no_port.await.expect("address"), "203.0.113.8:27015");
-    }
-
-    #[tokio::test]
-    async fn the_last_answer_serves_while_dns_is_down() {
-        let first = numeric("kept.example.test:27015", |_, port| async move { found(&["203.0.113.9"], port).await });
-        first.await.expect("address");
-        let again = numeric("Kept.example.test:27020", |_, _| no_dns()).await;
-        assert_eq!(again.expect("kept"), "203.0.113.9:27020");
-    }
-
-    #[tokio::test]
-    async fn an_unknown_name_is_an_error_never_a_link() {
-        let failed = numeric("gone.example.test:27015", |_, _| no_dns()).await.expect_err("no address");
-        assert_eq!(failed.friendly(), NOT_FOUND);
-        let blocked = numeric("blocked.example.test", |_, port| async move { found(&["0.0.0.0"], port).await });
-        assert!(blocked.await.is_err(), "a blocked name");
-        let six = numeric("six.example.test", |_, port| async move { found(&["2001:db8::1"], port).await });
-        assert!(six.await.is_err(), "TF2 has no IPv6");
-    }
-
-    #[test]
-    fn play_after_a_join_keeps_the_server() {
-        assert_eq!(with_join("-novid", None), "-novid");
-        assert_eq!(with_join(" -novid ", Some("203.0.113.7:27015")), "-novid +connect 203.0.113.7:27015");
-        assert_eq!(with_join("", Some("203.0.113.7:27015")), "+connect 203.0.113.7:27015");
-        assert_eq!(
-            start(&with_join("", Some("203.0.113.7:27015"))).expect("start").steam_args(),
-            ["-applaunch", "440", "+connect", "203.0.113.7:27015"]
-        );
-    }
-
-    #[test]
-    fn only_the_players_own_click_ends_idle_mode_and_opens_tf2() {
-        assert!(Place::Window.is_click() && Place::Tray.is_click());
-        assert!(!Place::Auto.is_click() && !Place::Idle.is_click());
-        assert!(reopens_for_auto(Place::Auto, Some(false)) && !reopens_for_auto(Place::Auto, Some(true)));
-        assert!(!reopens_for_auto(Place::Auto, None) && !reopens_for_auto(Place::Window, Some(false)));
-    }
-
-    #[test]
-    fn a_later_play_takes_the_join_over() {
-        *locked(&WAITING) = Some((1, "203.0.113.7:27015".into()));
-        carry_join(2);
-        end_join(1);
-        assert_eq!(*locked(&WAITING), Some((2, "203.0.113.7:27015".into())), "the join's own end keeps it");
-        end_join(2);
-        assert_eq!(*locked(&WAITING), None);
-        carry_join(3);
-        assert_eq!(*locked(&WAITING), None);
-    }
-
-    #[test]
-    fn the_sites_join_link_names_the_address() {
-        let link = |text: &str| asked_address(&Url::parse(text).expect("link"));
-        assert_eq!(link("https://titan.tf/api/servers/join?address=mvm.titan.tf%3A27015"), "mvm.titan.tf:27015");
-        assert_eq!(link("https://titan.tf/api/servers/join"), "");
-    }
-}
+mod tests;

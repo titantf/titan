@@ -1,10 +1,11 @@
 /**
- * Cover cards: a blog post, art contest or update with a banner shares
- * that banner, cropped to 1200x630 so the share tags carry its size and alt
- * text. No banner, a host the cards may not fetch, a picture too small to
- * fill the card or a failed read: a detail card with its title and first
- * words. Records are read like load.ts reads them: without a session, so a
- * draft shares as the site.
+ * Cover cards: a blog post or art contest with a banner shares that banner,
+ * cropped to 1200x630 so the share tags carry its size and alt text. No
+ * banner, a host the cards may not fetch, a picture too small to fill the card
+ * or a failed read: a detail card with its title and first words. An update
+ * always shares that card, with its picture whole in the panel. Records are
+ * read like load.ts reads them: without a session, so a draft shares as the
+ * site.
  */
 import type { Contest } from "@hype/contracts/art-contests-schemas";
 import type { UpdateEntry } from "@hype/contracts/updates";
@@ -120,6 +121,26 @@ export async function loadContestCover(
 		: null;
 }
 
+/**
+ * The card of an update. Its cover is nearly always a picture of a page of the
+ * site: cut to the card it lost its heading and nothing named the update, so
+ * the card says what is new and shows the picture whole beside it.
+ */
+export function updateCover(
+	entry: Pick<UpdateEntry, "cover" | "summary" | "title">
+): CoverModel {
+	const { alt, card } = cover("Update", {
+		src: null,
+		text: entry.summary,
+		title: entry.title,
+	});
+	return {
+		alt,
+		card: { ...card, art: { kind: "shot", src: entry.cover?.url ?? null } },
+		src: null,
+	};
+}
+
 /** An update read on the hub (`/updates/<slug>`). */
 export async function loadUpdateCover(
 	slug: string | undefined
@@ -128,14 +149,7 @@ export async function loadUpdateCover(
 		return null;
 	}
 	const entry = await read<UpdateEntry>(`/api/updates/${slug}`);
-	return entry
-		? cover("Update", {
-				alt: entry.cover?.alt,
-				src: entry.cover?.url,
-				text: entry.summary,
-				title: entry.title,
-			})
-		: null;
+	return entry ? updateCover(entry) : null;
 }
 
 /**

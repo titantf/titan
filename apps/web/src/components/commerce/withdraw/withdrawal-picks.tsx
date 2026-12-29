@@ -11,7 +11,7 @@ import { ChevronUpIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { countLabel, formatNumberFull } from "@/lib/format";
+import { countLabel, countLabelFull } from "@/lib/format";
 
 import { BlockNotice, ExactGems, PickList, PickSummary } from "./picks-panel";
 import type { Withdrawal } from "./use-withdrawal";
@@ -85,7 +85,7 @@ export function ConfirmOrder({
 			onConfirm={onConfirm}
 			onOpenChange={onOpenChange}
 			open={open}
-			title={`Withdraw ${countLabel(count, "item")} for ${formatNumberFull(total)} gems?`}
+			title={`Withdraw ${countLabel(count, "item")} for ${countLabelFull(total, "gem")}?`}
 		/>
 	);
 }

@@ -311,6 +311,10 @@ describe("low performance mode", () => {
 				"utf8"
 			);
 			expect(links.split('hasAttribute("data-lite")')).toHaveLength(3);
+			// Nor from the made-up rows of a loading placeholder, in any mode.
+			expect(links).toContain(
+				'closest("[skullet-loading], [data-unseen-layout]")'
+			);
 		}
 	);
 

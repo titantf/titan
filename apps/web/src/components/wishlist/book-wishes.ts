@@ -2,6 +2,7 @@
 // of the missing items, in a friend's the empty places you can fill.
 import type { BookGaps } from "@hype/contracts/wishlist";
 
+import { isOnSale } from "@/components/commerce/sale-block";
 import type { CollectionItem } from "@/components/inventory/types";
 import { countLabel, formatNumber } from "@/lib/format";
 
@@ -59,7 +60,7 @@ export function sectionGaps(
 	const options = items.flatMap(
 		({ image, itemId, name, owned, quality }): WishOption[] => {
 			const gap = owned ? undefined : gaps.get(itemId);
-			return gap
+			return gap && (gap.mine || isOnSale(gap.shop))
 				? [
 						{
 							item: { id: itemId, image, name, quality },
@@ -109,5 +110,7 @@ export function tileLine(
 	if (gap?.mine) {
 		return { good: true, text: `You have ${formatNumber(gap.mine.spare)}` };
 	}
-	return gap ? { good: false, text: "In the shop" } : null;
+	return gap && isOnSale(gap.shop)
+		? { good: false, text: "In the shop" }
+		: null;
 }

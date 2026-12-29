@@ -14,6 +14,7 @@ import { isPlusActive } from "../../core/badges";
 import { bannedAmong } from "../../core/bans";
 import { tradeBannedAmong } from "../../core/trade-bans";
 import { blockedEitherWay } from "../../social/block-checks";
+import { BRIEF_STALE_MS, cached } from "../../stats/cache";
 import type { ObjectId } from "../core/types";
 import { listItem, openTraders, outpostViews, playersOn } from "./outpost";
 
@@ -25,6 +26,9 @@ const TURN_MS = 30 * 60_000;
 /** Has text of an ad, longest first: the name loadout decides which one fits. */
 const WIDTHS = [60, 50, 40, 32, 24] as const;
 const NARROWEST = 24;
+/** The cache key of everyone who may be shown (tests clear it), and its time. */
+export const ADVERTISERS_KEY = "outpost:ads:traders";
+const ADVERTISERS_TTL_MS = 60_000;
 
 interface Trader {
 	plus: boolean;
@@ -61,6 +65,18 @@ async function mayAdvertise(
 		}));
 }
 
+/**
+ * Every trader whose listings may be shown, for all servers and some minutes
+ * old at most (#5287): `adOf` asks again for the one it picks.
+ */
+const advertisers = (): Promise<Trader[]> =>
+	cached(
+		ADVERTISERS_KEY,
+		ADVERTISERS_TTL_MS,
+		async () => mayAdvertise(await openTraders(), new Date()),
+		BRIEF_STALE_MS
+	);
+
 function shuffled<T>(rows: readonly T[]): T[] {
 	const out = [...rows];
 	for (let i = out.length - 1; i > 0; i -= 1) {
@@ -88,22 +104,29 @@ async function blockedHere(
 		.map((row) => row.steamId);
 }
 
-/** The ad of one trader; null when they are gagged or have nothing left to sell. */
+/**
+ * The ad of one trader; null when they may not be shown any more, are gagged
+ * or have nothing left to sell.
+ */
 async function adOf(
-	trader: Trader,
+	steamId: string,
 	{ present, room }: { present: readonly string[]; room: number },
 	now: Date
 ): Promise<OutpostAd | null> {
-	if (await isNetworkGagged(trader.steamId, now)) {
+	const [gagged, [trader]] = await Promise.all([
+		isNetworkGagged(steamId, now),
+		mayAdvertise([steamId], now),
+	]);
+	if (gagged || !trader) {
 		return null;
 	}
 	const [{ views }, looks] = await Promise.all([
-		outpostViews({ kind: "all", limit: TURN_LISTINGS }, [trader.steamId]),
-		mentionLooks([trader.steamId]),
+		outpostViews({ kind: "all", limit: TURN_LISTINGS }, [steamId]),
+		mentionLooks([steamId]),
 	]);
 	const turn = trader.plus ? Math.floor(now.getTime() / TURN_MS) : 0;
 	const view = views[turn % Math.max(views.length, 1)];
-	const look = looks.get(trader.steamId);
+	const look = looks.get(steamId);
 	if (!(view && look)) {
 		return null;
 	}
@@ -128,16 +151,13 @@ export async function nextAd(
 	serverId: ObjectId,
 	now = new Date()
 ): Promise<OutpostAd | null> {
-	const [open, present] = await Promise.all([
-		openTraders(),
+	const [everyone, present] = await Promise.all([
+		advertisers(),
 		playersOn(serverId),
 	]);
 	// Nobody else would read the ad of the only player on the server.
 	const alone = present.length === 1 ? present[0] : null;
-	const traders = await mayAdvertise(
-		open.filter((steamId) => steamId !== alone),
-		now
-	);
+	const traders = everyone.filter(({ steamId }) => steamId !== alone);
 	const others = traders.filter(({ steamId }) => steamId !== last);
 	const waiting = new Set(skip);
 	const due = (others.length > 0 ? others : traders).filter(
@@ -147,9 +167,9 @@ export async function nextAd(
 		...shuffled(due.filter(({ plus }) => plus)),
 		...shuffled(due.filter(({ plus }) => !plus)),
 	].slice(0, MAX_TRIES);
-	for (const trader of turns) {
+	for (const { steamId } of turns) {
 		// biome-ignore lint/performance/noAwaitInLoops: the first trader nearly always has an ad
-		const ad = await adOf(trader, { present, room }, now);
+		const ad = await adOf(steamId, { present, room }, now);
 		if (ad) {
 			return ad;
 		}

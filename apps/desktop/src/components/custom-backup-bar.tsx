@@ -19,6 +19,17 @@ import { pickZip } from "../lib/tauri";
 import type { BackupProgress } from "../lib/types";
 import { ConfirmAction } from "./confirm-action";
 
+const SHOWN = 5;
+
+/** The files and folders whose names a restore refuses. */
+function leftOut(names: readonly string[]): string {
+	if (names.length === 0) {
+		return "";
+	}
+	const more = names.length - SHOWN;
+	return ` Also left out, because their names can't be restored: ${names.slice(0, SHOWN).join(", ")}${more > 0 ? ` and ${formatNumber(more)} more` : ""}.`;
+}
+
 /** Back up or restore the custom folders, with progress (the Installations page header). */
 export function BackupBar({ unavailable }: { unavailable: boolean }) {
 	const [progress, setProgress] = useState<BackupProgress | null>(null);
@@ -26,14 +37,14 @@ export function BackupBar({ unavailable }: { unavailable: boolean }) {
 	useEvent("custom://backup", onProgress);
 	const backup = useCommand("backup_custom_folder", [], {
 		success: (b) =>
-			`Backup saved: ${b.path} (${formatBytes(b.size)}). Titan's own packs are left out, with any files you edited in them.`,
+			`Backup saved: ${b.path} (${formatBytes(b.size)}). Titan's own packs are left out, with any files you edited in them.${leftOut(b.leftOut)}`,
 	});
 	const restore = useCommand(
 		"restore_custom_backup",
 		[keys.custom, keys.content],
 		{
 			success: (r) =>
-				`Restored ${formatNumber(r.files)} files${r.previous ? `. Previous folder kept in ${r.previous}` : ""}`,
+				`Restored ${formatNumber(r.files)} files${r.previous.length > 0 ? `. Previous folders kept in ${r.previous.join(" and ")}` : ""}`,
 		}
 	);
 	const busy = backup.isPending || restore.isPending;
@@ -91,7 +102,8 @@ export function BackupBar({ unavailable }: { unavailable: boolean }) {
 							Your current custom and custom_disabled folders are replaced by
 							the backup; installed Titan packs stay as they are. The replaced
 							folders are kept in tf/titan_staging/pre-restore (the three most
-							recent restores).
+							recent restores). If one of them is a link to another drive, its
+							old files are kept in titan_staging beside the folder it leads to.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

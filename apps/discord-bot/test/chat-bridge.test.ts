@@ -260,6 +260,29 @@ describe("a restart", () => {
 		]);
 	});
 
+	test("an API that is away for a minute loses no message", async () => {
+		const down = Array.from({ length: 5 }, () => new Error("down"));
+		const { bridge, lines, sent } = setup([...down, { result: "posted" }]);
+		bridge.onEvent("MESSAGE_CREATE", written());
+		await bridge.settled();
+		expect(sent).toHaveLength(6);
+		expect(lines).toEqual([]);
+	});
+
+	test("an API that stays away is one log line and does not hold a stop", async () => {
+		const down = Array.from({ length: 20 }, () => new Error("down"));
+		const { bridge, lines, sent } = setup(down);
+		bridge.onEvent("MESSAGE_CREATE", written());
+		await bridge.settled();
+		expect(sent).toHaveLength(6);
+		expect(lines).toEqual([
+			"presence: warning: global chat: sending to global chat: down",
+		]);
+		bridge.onEvent("MESSAGE_CREATE", written({ id: idFrom(0) }));
+		await bridge.drain();
+		expect(sent.length).toBeLessThanOrEqual(6 + 3);
+	});
+
 	test("a new session reads what was written in the gap, oldest first and once", async () => {
 		const [old, first, second] = [150_000, 60_000, 5000].map(idFrom);
 		const discord = fakeDiscord(() => ({

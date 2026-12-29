@@ -56,3 +56,28 @@ describe("AFK players in team contracts (#1957)", () => {
 		expect(lifecycle).toContain("SideQuest_Finish(SQ_RESULT_OFF, why, false);");
 	});
 });
+
+describe("MvM team contracts that wait or start in the setup (#5175)", () => {
+	test("a contract that staff force pays nothing after its wait too", () => {
+		const sniper = read("sidequest-sniper");
+		expect(sniper).toContain("s_bSqSniperWaitForced = g_bContractForced;");
+		const ready = sniper.slice(
+			sniper.indexOf("public Action SideQuestSniper_RobotReady(")
+		);
+		const forced = ready.indexOf("g_bContractForced = s_bSqSniperWaitForced;");
+		const begin = ready.indexOf("SideQuest_Begin(SQ_KIND_SNIPER");
+		expect(forced).toBeGreaterThan(-1);
+		expect(begin).toBeGreaterThan(forced);
+		expect(ready.indexOf("Titan_MarkTestRun(")).toBeGreaterThan(begin);
+	});
+
+	test("a mission that starts over in the setup is no lost wave", () => {
+		for (const name of ["sidequest-fort", "sidequest-noupgrades"]) {
+			const text = read(name);
+			const handler = text.slice(text.indexOf("_OnWaveFailed(Event event"));
+			const body = handler.slice(0, handler.indexOf("\n}"));
+			expect(body).toContain("SideQuest_WaveFailed(");
+			expect(body).not.toContain("SideQuest_Finish(");
+		}
+	});
+});

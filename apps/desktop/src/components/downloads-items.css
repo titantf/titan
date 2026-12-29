@@ -183,13 +183,14 @@
 	overflow: hidden;
 	border-radius: 20px;
 }
+/* The button's line sits at the bottom, so the buttons of a row line up. */
 .dl-body {
 	position: relative;
 	display: flex;
 	flex: 1;
 	flex-wrap: wrap;
 	gap: 10px;
-	align-content: flex-start;
+	align-content: space-between;
 	align-items: center;
 	padding: 0 12px 13px 14px;
 }
@@ -245,14 +246,14 @@
 }
 
 /* A mod's own name and author can be any length. */
-.dl-card[data-plain] .dl-name {
+.dl-card[data-plain] .dl-name,
+.dl-row[data-plain] .dl-name {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
 	-webkit-line-clamp: 2;
 }
-.dl-card[data-plain] .dl-name + .dl-meta,
-.dl-row[data-plain] .dl-name {
+.dl-card[data-plain] .dl-name + .dl-meta {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -269,7 +270,7 @@
 }
 /* No logo between the picture and the name. */
 .dl-row[data-plain] {
-	grid-template-columns: 112px minmax(0, 1fr) 150px 130px 112px;
+	grid-template-columns: 112px minmax(0, 1fr) 132px 116px 112px;
 }
 .dl-thumb {
 	border-radius: 10px;

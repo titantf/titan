@@ -121,8 +121,9 @@ function readSales(now: number) {
 			.sort({ soldAt: -1 })
 			.limit(PULSE_TICKER_LIMIT * 3)
 			.lean<SaleRow[]>(),
+		// "Most traded" takes the sales the item page counts: no wash trades.
 		MarketSaleModel.find(
-			{ soldAt: { $gte: dayAgo } },
+			{ excluded: null, soldAt: { $gte: dayAgo } },
 			{ _id: 0, itemId: 1, price: 1 }
 		)
 			.sort({ soldAt: -1 })

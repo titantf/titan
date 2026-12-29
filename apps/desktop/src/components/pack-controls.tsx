@@ -12,17 +12,17 @@ import {
 } from "@hype/ui/components/alert-dialog";
 import type { MouseEvent } from "react";
 import { useState } from "react";
-import { toast } from "sonner";
 
-import { useConnection } from "../lib/connection";
 import { packMenuItems } from "../lib/element-menus";
 import { useTf2Open } from "../lib/game-run";
+import { tellVerified } from "../lib/install-queue";
 import { entryName, isMod } from "../lib/mods";
 import { editsNote, movedNote } from "../lib/moved-packs";
 import { packState, waitNote } from "../lib/pack-look";
 import { canFetchPack, isPicturesPack } from "../lib/pack-target";
 import {
 	clearContentProgress,
+	dropContentProgress,
 	isActivePhase,
 	keys,
 	useCommand,
@@ -30,7 +30,7 @@ import {
 	useSettings,
 } from "../lib/queries";
 import { errorCode } from "../lib/tauri";
-import type { PackView, ProgressEvent, VerifyReport } from "../lib/types";
+import type { PackView, ProgressEvent } from "../lib/types";
 import { ConfirmAction } from "./confirm-action";
 import { useInstalls } from "./install-provider";
 import { useOneHud } from "./one-hud";
@@ -52,26 +52,6 @@ export function openMenuFrom(event: MouseEvent<HTMLElement>) {
 	);
 }
 
-const countFiles = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
-
-/** What Verify found wrong, and what puts it right. */
-function damageText(pack: PackView, report: VerifyReport, online: boolean) {
-	const { corrupted, missing } = report;
-	const found = [
-		missing.length > 0 && `${countFiles(missing.length)} missing`,
-		corrupted.length > 0 && `${countFiles(corrupted.length)} changed`,
-	]
-		.filter(Boolean)
-		.join(", ");
-	let fix = "Repair it once you're back online.";
-	if (online) {
-		fix = isMod(pack.key)
-			? "Repair puts the original files back and saves yours in #your-edits."
-			: "Repair puts the original files back.";
-	}
-	return `${pack.name}: ${found}. ${fix}`;
-}
-
 export function usePackControls(
 	pack: PackView,
 	progress: ProgressEvent | undefined,
@@ -79,7 +59,6 @@ export function usePackControls(
 ) {
 	const { key, name } = pack;
 	const queue = useInstalls();
-	const online = useConnection().state === "online";
 	const { data: content } = useContent();
 	const named = (entries: string[]) =>
 		entries.map((entry) => entryName(entry, content?.packs ?? [])).join(", ");
@@ -110,30 +89,16 @@ export function usePackControls(
 	const verify = useCommand("verify_content_pack", [], {
 		error: unlock,
 		success: (r) => {
-			const id = `verify-${key}`;
-			if (r.ok) {
-				toast.dismiss(id);
-				return `${name}: all ${r.checked} files verified`;
-			}
-			// Stays until it is closed or repaired: a missing file is easy to
-			// miss, and Verify may end long after the button was pressed.
-			toast.warning(damageText(pack, r, online), {
-				action: online
-					? {
-							label: "Repair",
-							onClick: () => install.mutate({ key, mode: "repair" }),
-						}
-					: undefined,
-				closeButton: true,
-				duration: Number.POSITIVE_INFINITY,
-				id,
-			});
+			tellVerified(name, r, () => install.mutate({ key, mode: "repair" }));
 			return null;
 		},
 	});
 	const uninstall = useCommand("uninstall_content_pack", invalidate, {
 		running: `Uninstalling ${name}`,
-		success: () => `${name} uninstalled`,
+		success: () => {
+			dropContentProgress(key);
+			return `${name} uninstalled`;
+		},
 	});
 	const cancel = useCommand("cancel_content_operation", [keys.content], {
 		success: (cancelled) => {

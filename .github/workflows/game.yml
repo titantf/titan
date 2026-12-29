@@ -60,6 +60,10 @@ jobs:
       # game/server/plugins/jse-tracker/pin.env with titan's patch.
       - name: Compile JSE Tracker (SM 1.12)
         run: bash game/scripts/compile-jse-tracker.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins/jse_tracker.smx
+      # Freak Fortress 2 (titantf/titan#5209): upstream's source at the commit in
+      # game/server/plugins/freakfortress/pin.env with titan's patch.
+      - name: Compile Freak Fortress 2 (SM 1.12)
+        run: bash game/scripts/compile-ff2.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins/freak_fortress_2.smx
       # Ultimate Mapchooser (vendored upstream source with UMC_DEBUG 0,
       # titantf/titan#827): the ten plugins the x1000 Hub loads.
       - name: Compile Ultimate Mapchooser (SM 1.12)
@@ -105,8 +109,12 @@ jobs:
         run: python3 game/server/staff_alert_test.py
       - name: Logs in memory (log-memory.sh)
         run: python3 game/server/log_memory_test.py && bash -n game/server/log-memory.sh && sh -n game/server/log-memory-install.sh
+      - name: The databases' own file system (database-disk.sh)
+        run: python3 game/server/database_disk_test.py && bash -n game/server/database-disk.sh && sh -n game/server/database-disk-install.sh
       - name: Health check (health-check.sh)
         run: python3 game/server/health_check_test.py && bash -n game/server/health-check.sh && sh -n game/server/health-check-install.sh
+      - name: Missions follow the live site (mission-pull.sh)
+        run: python3 game/server/mission_pull_test.py && bash -n game/server/mission-pull.sh && bash -n game/server/setup-missions.sh && sh -n game/server/mission-pull-install.sh
       - name: Files behind main (files-check.py)
         run: python3 game/server/files_check_test.py
       - name: Console feed (console-feed.py)

@@ -1,5 +1,4 @@
 import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { itemFrame } from "@/components/items/item-image";
@@ -14,6 +13,7 @@ import { NewMark } from "@/components/site/new-mark";
 import { PoseTile, poseOfImage } from "@/components/wardrobe/pose-tile";
 import { isSoundItemType } from "@/lib/item-sounds";
 
+import { OffBadge } from "./front/tile-parts";
 import { QualityTag } from "./item-visuals";
 import { OwnedChip } from "./owned-count";
 import { SaleRuleBadges } from "./sale-rules";
@@ -58,11 +58,7 @@ export function ItemCard({
 			{corner ? (
 				<div className="absolute top-1.5 left-1.5 z-10">{corner}</div>
 			) : null}
-			{item.sale > 0 ? (
-				<Badge className="absolute top-2 right-2 z-10" variant="destructive">
-					{Math.round(item.sale * 100)}% OFF
-				</Badge>
-			) : null}
+			<OffBadge sale={item.sale} />
 			<button
 				className="flex flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
 				disabled={!onInspect}

@@ -53,7 +53,17 @@ const askInWorker = () =>
 		worker.onerror = () => answer(null);
 	});
 
-/** The name of what draws 3D: null without any, "" when the browser won't say. */
-export async function rendererName(): Promise<string | null> {
-	return (await askInWorker().catch(() => null)) ?? askOnPage();
+/**
+ * The name of what draws 3D: null without any, "" when the browser won't say.
+ * `calm` is the moment the page itself may be asked, when a worker cannot say.
+ */
+export async function rendererName(
+	calm: () => Promise<void>
+): Promise<string | null> {
+	const name = await askInWorker().catch(() => null);
+	if (name !== null) {
+		return name;
+	}
+	await calm();
+	return askOnPage();
 }

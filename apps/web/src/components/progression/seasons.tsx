@@ -31,7 +31,7 @@ import {
 	DataTable,
 	HEADER_BUTTON,
 } from "@/components/stats/data-table";
-import { PlayerCell } from "@/components/stats/player-cell";
+import { PlayerCell, YouPill } from "@/components/stats/player-cell";
 
 /**
  * Change the `?season=` / `?country=` / `?stat=` query of the page
@@ -241,7 +241,12 @@ export function SeasonTable({
 			sort: (r) => r.level,
 		},
 		{
-			cell: (r) => <PlayerCell player={r.player} />,
+			cell: (r) => (
+				<PlayerCell
+					beside={r.player.steamId === highlight ? <YouPill /> : null}
+					player={r.player}
+				/>
+			),
 			fit: "name",
 			header: "Name",
 			id: "name",
@@ -258,7 +263,7 @@ export function SeasonTable({
 									<span className="truncate">{r.country.name}</span>
 								</span>
 							) : (
-								<span className="text-muted-foreground">-</span>
+								<span className="text-muted-foreground">None</span>
 							),
 						header: "Country",
 						id: "country",
@@ -301,7 +306,8 @@ export function SeasonTable({
 			noun={noun}
 			pageSize={ROWS_AT_ONCE}
 			rowClassName={(r) =>
-				r.player.steamId === highlight ? "bg-muted/60" : undefined
+				// On the cells, like the other boards: the body stripes the rows itself.
+				r.player.steamId === highlight ? "[&>td]:bg-brand/15" : undefined
 			}
 			rowKey={(r) => r.player.steamId}
 			rows={rows}

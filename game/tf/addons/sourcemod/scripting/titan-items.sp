@@ -133,6 +133,7 @@ public void OnPluginStart()
 	LogMessage("titan-items: item styles ready (up to %d per item)", STYLE_ROWS_MAX);
 	LogMessage("titan-items: menu sweep, lists reopen where they were, search by chat, presets in one menu, delete asks first");
 	LogMessage("titan-items: one press opens a chest (question, chest list, Open another)");
+	LogMessage("titan-items: the chest menus say that winnings can't be withdrawn");
 	LogMessage("titan-items: loadout search ready (%d slots in %d groups)", Slots_Count(), LoadoutGroup_Count);
 }
 

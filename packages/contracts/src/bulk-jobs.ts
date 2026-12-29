@@ -43,6 +43,7 @@ import type {
 	CraftBatchItem,
 	ItemDef,
 } from "./inventory";
+import type { ItemPaintView } from "./item-paint";
 import type { HatchPetResponse } from "./pets/api";
 import type { PetCopyView } from "./pets/copy-view";
 import type { UnusualEffectView } from "./unusual-effects";
@@ -94,6 +95,8 @@ export interface BulkDrop {
 	key: string;
 	/** The best level a copy rolled; null when the item has no level. */
 	level: number | null;
+	/** The copies came painted (#309): a row of their own. */
+	paint?: ItemPaintView;
 	/** What this pet rolled, as it hatched. */
 	pet?: PetCopyView;
 	/** The copies are Shiny (#313): a row of their own. */

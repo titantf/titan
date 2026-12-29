@@ -1,5 +1,5 @@
 /**
- * What low performance mode's "Auto" asks (components/site/lite-watch.tsx):
+ * What low performance mode's "Auto" asks (lib/lite-watch.ts):
  * is this a weak device, and are its pages clearly slow? Pure, so it is
  * tested without a browser (apps/web lib/slow-device.test.ts).
  */

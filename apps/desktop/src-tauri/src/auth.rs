@@ -17,6 +17,7 @@
 //! loopback address instead (`loopback`), and the session is kept in its
 //! own folder (`store`).
 
+mod forget;
 mod loopback;
 mod pending;
 mod store;
@@ -30,6 +31,8 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+pub(crate) use self::forget::forget_session;
+use self::forget::{drop_session, forget_account};
 use self::pending::{cancel, cancels, take_pending, waiting_url, SIGN_IN_TTL};
 use crate::api;
 use crate::error::{AppError, AppResult};
@@ -456,31 +459,26 @@ pub fn cancel_sign_in(state: State<'_, AppState>) {
 /// can't be reached: what it last answered (#1380).
 #[tauri::command]
 pub async fn get_account(app: AppHandle, state: State<'_, AppState>) -> AppResult<Option<Account>> {
-    if !has_session_for_site(&state).await {
-        return Ok(None);
-    }
-    match api::get_kept::<Account>(&state, "/core/me", api::MAX_JSON_BYTES, Keep::Account).await {
-        Ok(kept) => Ok(Some(kept.value)),
-        Err(AppError::Api { status: 401, .. }) => {
-            // Signed out on another device: the window's titan.tf page and what
-            // the UI holds of the account go too.
-            forget_session(&app, &state).await?;
-            Ok(None)
+    loop {
+        let Some(asked) = session_for_site(&state).await else {
+            return Ok(None);
+        };
+        match api::get_kept::<Account>(&state, "/core/me", api::MAX_JSON_BYTES, Keep::Account).await {
+            Ok(kept) => return Ok(Some(kept.value)),
+            Err(AppError::Api { status: 401, .. }) => {
+                // Signed out on another device: the window's titan.tf page and what
+                // the UI holds of the account go too. After a new sign-in meanwhile
+                // this answer is about the session before it: ask again.
+                if drop_session(&state, &asked).await {
+                    if let Err(e) = forget_account(&app, &state).await {
+                        log::warn!("cannot delete the ended session from the keyring: {e}");
+                    }
+                    return Ok(None);
+                }
+            }
+            Err(e) => return Err(e),
         }
-        Err(e) => Err(e),
     }
-}
-
-/// Forgets the local session (memory, keyring and the titan.tf page inside
-/// the window) and tells the UI.
-pub(crate) async fn forget_session(app: &AppHandle, state: &AppState) -> AppResult<()> {
-    *state.session.write().await = None;
-    state.offline.forget_account().await;
-    let origin = state.settings.read().await.site_origin();
-    crate::site_view::signed_out(app, &origin);
-    store::delete().await?;
-    let _ = app.emit(EVENT_AUTH_CHANGED, false);
-    Ok(())
 }
 
 #[tauri::command]

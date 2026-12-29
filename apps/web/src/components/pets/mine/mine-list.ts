@@ -147,6 +147,20 @@ export function everyPet(
 	];
 }
 
+/**
+ * What My pets shows. "unknown": no pet at home, and the pets that are away
+ * could not be read. The page says that above, not that there are no pets.
+ */
+export function mineView(
+	pets: number,
+	awayRead: boolean
+): "list" | "none" | "unknown" {
+	if (pets > 0) {
+		return "list";
+	}
+	return awayRead ? "none" : "unknown";
+}
+
 const rests = ({ restsUntil }: OwnPet, now: Date): boolean =>
 	isRestingPet(restsUntil ? new Date(restsUntil) : null, now);
 

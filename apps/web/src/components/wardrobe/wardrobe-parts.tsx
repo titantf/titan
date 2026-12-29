@@ -9,6 +9,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { CountStepper } from "@/components/steps/stepper";
 
 import { progressOf } from "./state";
 
@@ -61,19 +62,7 @@ export function Progress({
 	const p = progressOf(item, balance);
 	return (
 		<div className="space-y-1.5">
-			<div
-				aria-hidden="true"
-				// A track that shows on cards and dialogs alike, light and dark.
-				className="h-1.5 overflow-hidden rounded-full bg-foreground/10"
-			>
-				<div
-					className={cn(
-						"h-full rounded-full transition-[width] duration-700",
-						p.ready ? "bg-success" : "bg-brand"
-					)}
-					style={{ width: `${p.percent}%` }}
-				/>
-			</div>
+			<CountStepper max={item.priceCents} thin value={balance} />
 			<p
 				className={cn(
 					"text-xs",

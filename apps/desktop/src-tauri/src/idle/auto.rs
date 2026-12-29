@@ -22,7 +22,7 @@ use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Manager};
 use tokio::sync::Notify;
 
-use super::can_idle_on;
+use super::{can_idle_on, Seat};
 use crate::error::{AppError, AppResult};
 use crate::launcher::{self, Server};
 use crate::state::AppState;
@@ -328,17 +328,29 @@ async fn rest(ticket: u64, wait: Duration) -> bool {
     }
 }
 
+/// TF2 left its server or never got there ([`super::keep`]).
+fn is_off(seat: Option<Seat>) -> bool {
+    matches!(seat, Some(Seat::Out | Seat::Left))
+}
+
+/// The server titan.tf is told the player is on. None once TF2 isn't there:
+/// titan.tf would answer "stay", so TF2 would never be sent back.
+fn current_of(shown: Option<Shown>, seat: Option<Seat>) -> Option<String> {
+    shown.filter(|_| !is_off(seat)).map(|shown| shown.server.id)
+}
+
 /// One question and what follows from it; how long until the next one.
 async fn step(app: &AppHandle, state: &AppState, ticket: u64) -> AppResult<Duration> {
     let servers = launcher::fetch_servers(state).await?;
-    let current = shown().map(|shown| shown.server.id);
+    let current = current_of(shown(), super::seat());
     let answer = ask(state, &servers, current.as_deref()).await?;
     let wait = wait_until(&answer.check_again_at, SystemTime::now());
     // Stop or PLAY was pressed while titan.tf thought about it.
     if !is_current(ticket) {
         return Ok(wait);
     }
-    if answer.action == Action::Move {
+    let moves = answer.action == Action::Move;
+    if moves {
         let place = answer.server.as_ref();
         let Some(server) = place.and_then(|to| servers.iter().find(|s| s.server_id == to.id && can_idle_on(s))) else {
             log::warn!("auto: the server to move to can't be joined now");
@@ -353,6 +365,10 @@ async fn step(app: &AppHandle, state: &AppState, ticket: u64) -> AppResult<Durat
             shown.server = server;
         }
     });
+    // On its way again: `keep` gives it the time to join.
+    if moves && is_current(ticket) && is_off(super::seat()) {
+        super::sit(Seat::Joining);
+    }
     Ok(wait)
 }
 
@@ -455,6 +471,19 @@ mod tests {
                 "server": { "id": ID, "name": "Titan SEA #2" },
             })
         );
+    }
+
+    #[test]
+    fn a_tf2_that_is_off_its_server_is_on_none() {
+        let Answer { boost, reason, server, .. } = answer("move", "needed", true);
+        let shown = Shown { boost, reason, server: server.expect("server") };
+        for seat in [None, Some(Seat::Unasked), Some(Seat::Joining), Some(Seat::In)] {
+            assert_eq!(current_of(Some(shown.clone()), seat).as_deref(), Some(ID), "{seat:?}");
+        }
+        for seat in [Seat::Out, Seat::Left] {
+            assert_eq!(current_of(Some(shown.clone()), Some(seat)), None, "{seat:?}");
+        }
+        assert_eq!(current_of(None, Some(Seat::In)), None);
     }
 
     #[test]

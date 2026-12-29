@@ -170,7 +170,7 @@ export function TradeRow({
 						onClick={() => bookmarks.toggle(listing.id)}
 						size="icon-sm"
 						title={bookmarked ? "Remove bookmark" : "Bookmark"}
-						variant="secondary"
+						variant="outline"
 					>
 						<BookmarkIcon
 							aria-hidden

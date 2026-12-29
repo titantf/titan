@@ -59,6 +59,8 @@ export function MissionStepper({
 			</Step>
 			<div className="min-w-0 flex-1 sm:flex-none">
 				<LinkSelect
+					// Beside the arrows there is room for the whole name.
+					className="w-full sm:w-auto sm:max-w-lg"
 					label="Go to a mission"
 					options={list.map((other) => {
 						const best = bestTime(other);

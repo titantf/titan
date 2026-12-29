@@ -101,6 +101,6 @@ describe("a run past its time limit", () => {
 				.filter((job) => job.untilLimit)
 				.map((job) => job.name)
 				.sort()
-		).toEqual(["email-news", "vote-notices"]);
+		).toEqual(["email-news", "post-bells", "vote-notices"]);
 	});
 });

@@ -253,6 +253,15 @@ describe("root in a guild of somebody else (#5083)", () => {
 		expect(cards([], false)).toContain("The officers have not picked");
 	});
 
+	test("three on a tablet leave no empty half, and their bars share a line", () => {
+		const picks = ["a", "b", "c"].map((id) => contract({ contractId: id }));
+		const LAST_WIDE = "md:max-lg:*:last:col-span-2";
+		expect(cards(picks, true)).toContain(LAST_WIDE);
+		expect(cards(picks.slice(1), true)).not.toContain(LAST_WIDE);
+		expect(cards(picks, true)).toContain("md:grid-rows-subgrid");
+		expect(cards(picks.slice(2), true)).not.toContain("md:grid-rows-subgrid");
+	});
+
 	test("the cards list the tasks without a run or a share of the reader", () => {
 		const picks = [contract({ run: run({ status: null, taken: 1 }) })];
 		expect(cards(picks, true)).toContain("Take it on the Contracts page");

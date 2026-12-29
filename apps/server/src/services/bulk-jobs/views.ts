@@ -13,7 +13,7 @@ import { type BulkJobDropDoc, BulkJobDropModel, BulkJobModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 
 import { shinyMark } from "../inventory/shiny";
-import { ownCopy } from "./drops";
+import { ownCopy, paintMark } from "./drops";
 import type { BulkJobRow } from "./types";
 import { wakeWorker } from "./wake";
 
@@ -82,6 +82,7 @@ const toBulkDrop = (row: BulkJobDropDoc): BulkDrop => ({
 	item: row.item,
 	key: row.key,
 	level: row.level ?? null,
+	...paintMark(row.paint),
 	...shinyMark(row.shiny),
 	unusual: unusualView(row.unusual),
 });

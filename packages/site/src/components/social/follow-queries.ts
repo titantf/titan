@@ -24,8 +24,12 @@ import { followVia } from "./post-view-via";
 
 import type { AuthorSummary } from "./types";
 
-/** The two directions of a follow between the viewer and a player. */
-export type FollowLink = Pick<FollowStatus, "followedBy" | "following">;
+/**
+ * The two directions of a follow between the viewer and a player, and the bell
+ * for new posts (#5094), which the rows of a list do not know.
+ */
+export type FollowLink = Pick<FollowStatus, "followedBy" | "following"> &
+	Partial<Pick<FollowStatus, "notifyPosts">>;
 export type FollowRow = FollowListEntry<AuthorSummary>;
 
 const ROOT = ["social", "follows"] as const;
@@ -56,6 +60,24 @@ export const followKeys = {
 export const STATUS_FRESH_MS = 30_000;
 
 /**
+ * Changes of the follow with one player are sent one after the other. The bell
+ * is saved with `following: true`, so one that arrived after an unfollow would
+ * follow again.
+ */
+export const followTurn = (steamId: string) => ({
+	id: followKeys.set(steamId).join("/"),
+});
+
+/** A list row's state, with the bell this player's entry has already. */
+export const withKnownBell = (
+	link: FollowLink,
+	known: FollowLink | undefined
+): FollowLink =>
+	link.following && known?.following
+		? { ...link, notifyPosts: known.notifyPosts }
+		: link;
+
+/**
  * Puts each list row's state into that player's entry, which the row's button
  * and badge read. A follow that is on its way keeps its own.
  */
@@ -63,10 +85,10 @@ export function seedFollowLinks(queryClient: QueryClient, rows: FollowRow[]) {
 	for (const row of rows) {
 		const id = row.player.steamId;
 		if (queryClient.isMutating({ mutationKey: followKeys.set(id) }) === 0) {
-			queryClient.setQueryData<FollowLink>(followKeys.status(id), {
-				followedBy: row.followsYou,
-				following: row.following,
-			});
+			const link = { followedBy: row.followsYou, following: row.following };
+			queryClient.setQueryData<FollowLink>(followKeys.status(id), (known) =>
+				withKnownBell(link, known)
+			);
 		}
 	}
 }
@@ -195,6 +217,8 @@ export function useSetFollow(steamId: string) {
 			queryClient.setQueryData<FollowLink>(key, {
 				followedBy: before?.followedBy ?? false,
 				following,
+				// Off on a new follow, and an unfollow takes it along (#5094).
+				notifyPosts: false,
 			});
 			return { before };
 		},
@@ -202,8 +226,10 @@ export function useSetFollow(steamId: string) {
 			queryClient.setQueryData<FollowLink>(key, {
 				followedBy: next.followedBy,
 				following: next.following,
+				notifyPosts: next.notifyPosts,
 			});
 			refreshAfterFollow(queryClient, steamId, viewer);
 		},
+		scope: followTurn(steamId),
 	});
 }

@@ -4,7 +4,7 @@
 // scanner that opens the link uses nothing up.
 import { z } from "zod";
 
-import { button, note, paragraph, renderLayout, statTable } from "./layout";
+import { button, codeBlock, note, paragraph, renderLayout } from "./layout";
 import { parseData, type Template } from "./registry";
 
 export const twoStepSetupData = z.object({
@@ -20,7 +20,7 @@ export const twoStepSetup: Template = (data, ctx) => {
 				"Someone signed in to your Titan staff account is setting up two-step sign-in. If it is you, open the link in the same browser, or type the code on the page that asks for it."
 			),
 			button("Continue the setup", `/two-step#code=${d.code}`),
-			statTable([{ label: "Code", value: d.code }]),
+			codeBlock(d.code),
 			note(
 				`It works once, for ${d.expiresInMinutes} minutes, only on the device that asked. Not you? Do not share the code, change your Steam password and tell an owner.`
 			),

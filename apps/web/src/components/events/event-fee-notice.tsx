@@ -2,7 +2,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { GetCurrencyButton } from "@/components/commerce/swap/get-currency-button";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
-import { formatNumber } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 import type { Keep } from "@/lib/kept-choices";
 
 import type { useEventFee } from "./use-event-fee";
@@ -40,18 +40,18 @@ export function EventFeeNotice({
 	return (
 		<div className="space-y-1 rounded-2xl bg-card p-4 text-sm">
 			<p className="font-semibold text-base">
-				<CurrencyText>{`Creating this event costs ${formatNumber(gems)} gems`}</CurrencyText>
+				<CurrencyText>{`Creating this event costs ${countLabel(gems, "gem")}`}</CurrencyText>
 			</p>
 			{short > 0 ? (
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<p className="font-medium text-destructive">
-						<CurrencyText>{`You have ${formatNumber(balance)} gems. You need ${formatNumber(short)} more gems to create it.`}</CurrencyText>
+						<CurrencyText>{`You have ${countLabel(balance, "gem")}. You need ${countLabel(short, "more gem")} to create it.`}</CurrencyText>
 					</p>
 					<GetCurrencyButton amount={short} currency="gems" keep={keep} />
 				</div>
 			) : (
 				<p>
-					<CurrencyText>{`You have ${formatNumber(balance)} gems.`}</CurrencyText>
+					<CurrencyText>{`You have ${countLabel(balance, "gem")}.`}</CurrencyText>
 				</p>
 			)}
 			<p className="text-muted-foreground">

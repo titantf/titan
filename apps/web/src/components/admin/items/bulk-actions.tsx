@@ -24,6 +24,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
+import { measureBottomBar } from "@/components/site/bottom-bar";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
@@ -296,7 +297,8 @@ export function BulkDialog({
 
 /**
  * The bar shown while rows are selected: the count and the five actions.
- * Stuck above the phone tab bar below `md`.
+ * Stuck above the phone tab bar below `md`, solid over the rows, with the
+ * corner's buttons above it, as admin/bulk/bulk-bar.tsx.
  */
 export function BulkBar({
 	count,
@@ -311,7 +313,9 @@ export function BulkBar({
 	return (
 		<div
 			aria-label="Actions for the selected items"
-			className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-xl bg-tint-strong p-3 md:bottom-3"
+			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-xl bg-popover p-3 shadow-lg md:bottom-3"
+			data-bottom-bar=""
+			ref={measureBottomBar}
 			role="toolbar"
 		>
 			<span className="mr-auto font-medium text-sm tabular-nums">

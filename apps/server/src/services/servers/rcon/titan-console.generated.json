@@ -277,8 +277,8 @@
 			"plugin": "titan-admin"
 		},
 		{
-			"args": "",
-			"description": "Print a fake item found message",
+			"args": "<player> <method> <quality> <item>",
+			"description": "Print a fake item found message: sm_fakeitem <player> <method> <quality> <item>",
 			"name": "sm_fakeitem",
 			"plugin": "titan-plus"
 		},

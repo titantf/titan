@@ -29,6 +29,7 @@ import { serverBoostXp } from "../../servers/boosts/active";
 import { findServerSponsor } from "../../servers/sponsored/lookup";
 import { activeWelcomeBoost } from "../../welcome-boost/active";
 import type { XpBoostInput } from "../core/rewards";
+import { sessionRowOf } from "../core/session-row";
 import type { GameServerCtx, ObjectId } from "../core/types";
 import { BUDDY_BOND_PCT, buddyBondPct } from "../store/buddy-active";
 import {
@@ -302,11 +303,7 @@ async function sessionSeconds(input: XpBoostInput): Promise<number> {
 		ctx.userId !== null &&
 		String(ctx.userId) === String(input.userId);
 	const presence = isActor
-		? await GamePresenceModel.findOne(
-				{ installId: ctx.install.installId, sessionId: ctx.sessionId },
-				{ carriedSeconds: 1, startedAt: 1 },
-				{ session: ctx.session }
-			).lean()
+		? await sessionRowOf(ctx)
 		: await GamePresenceModel.findOne(
 				{
 					endedAt: null,

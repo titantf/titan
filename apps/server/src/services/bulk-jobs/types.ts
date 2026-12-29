@@ -9,6 +9,7 @@ import type {
 } from "@hype/contracts/bulk-jobs";
 import type { AutoSlotRules } from "@hype/contracts/collection-auto-slot";
 import type { ChestResult, ItemDef } from "@hype/contracts/inventory";
+import type { ItemPaintView } from "@hype/contracts/item-paint";
 import type { HatchPetResponse } from "@hype/contracts/pets/api";
 import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
@@ -79,6 +80,8 @@ export interface BulkGain {
 	eggImage?: string;
 	item: ItemDef;
 	level?: number | null;
+	/** The paint it came with (#309). */
+	paint?: ItemPaintView | null;
 	/** What the pet rolled (#1997). */
 	pet?: PetCopyView;
 	/** A Shiny copy (#313). */

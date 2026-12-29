@@ -149,9 +149,9 @@ export async function supplyPage(
 	);
 	return {
 		now: now.toISOString(),
-		offers: open.map((o) =>
-			toOfferDto(o, items, now, bought.get(String(o._id)) ?? 0)
-		),
+		offers: open
+			.map((o) => toOfferDto(o, items, now, bought.get(String(o._id)) ?? 0))
+			.filter(({ state }) => !limitedOnly || state === "live"),
 		rotation,
 		waiting,
 	};

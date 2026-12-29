@@ -205,12 +205,12 @@ for (const size of SIZES) {
 			name: "Requirements for admin",
 		});
 		await expect(
-			list.getByText(`${met}/${checks.length} met`, { exact: true })
+			list.getByText(`${met} of ${checks.length} done`, { exact: true })
 		).toBeVisible();
 		await expect(list.getByRole("listitem")).toHaveCount(checks.length);
 		const failed = list
 			.getByRole("listitem")
-			.filter({ hasText: ": not met yet" });
+			.filter({ hasText: "Still to do: " });
 		await expect(failed).toHaveCount(1);
 		await expect(failed).toContainText(label);
 		await expect(failed).toContainText(
@@ -253,7 +253,9 @@ for (const size of SIZES) {
 			name: "You meet every admin requirement",
 		});
 		await expect(
-			list.getByText(`${checks.length}/${checks.length} met`, { exact: true })
+			list.getByText(`${checks.length} of ${checks.length} done`, {
+				exact: true,
+			})
 		).toBeVisible();
 		await look(page, info, size, "passing-form");
 

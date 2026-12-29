@@ -229,11 +229,11 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 		{
 			if (g_Menu[client].filter[0] != '\0')
 			{
-				Titan_MenuTitle(menu, "Backpack -> Chests -> \"" ... FIT_NAME ... "\"\n \n", g_Menu[client].filter);
+				Titan_MenuTitle(menu, "Backpack -> Chests -> \"" ... FIT_NAME ... "\"\n \n" ... TITAN_WINNINGS_NOTE, g_Menu[client].filter);
 			}
 			else
 			{
-				Titan_MenuTitle(menu, g_Menu[client].chestLook ? "Backpack -> Chests -> What's inside\n \n" : "Backpack -> Chests\nPick one to open it\n \n");
+				Titan_MenuTitle(menu, "Backpack -> Chests%s\n \n" ... TITAN_WINNINGS_NOTE, g_Menu[client].chestLook ? " -> What's inside" : "\nPick one to open it");
 			}
 			menu.AddItem("#web", "[Web UI: Chests]");
 			menu.AddItem("#look", g_Menu[client].chestLook ? "[Open chests instead]" : "[See what's inside first]");

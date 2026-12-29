@@ -4,10 +4,15 @@ import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { ChallengeCategoryModel, ChallengeSetModel } from "@hype/db";
+import {
+	ChallengeCategoryModel,
+	ChallengeSetModel,
+	EventModel,
+} from "@hype/db";
 
 import {
 	CAMPAIGN_PICTURES,
+	EVENT_PICTURES,
 	ensureCampaignPictures,
 	GROUP_PICTURES,
 	pictureAt,
@@ -35,6 +40,7 @@ test("an empty picture is filled, an old group picture is replaced, staff's stay
 
 	expect(await ensureCampaignPictures()).toEqual({
 		campaigns: [emptyName],
+		events: [],
 		groups: [old?.picture ?? ""],
 	});
 	const image = async (id: string) =>
@@ -47,7 +53,29 @@ test("an empty picture is filled, an old group picture is replaced, staff's stay
 	expect(await banner(ownId)).toBe(STAFF);
 
 	// All in place: nothing left to do.
-	expect(await ensureCampaignPictures()).toEqual({ campaigns: [], groups: [] });
+	expect(await ensureCampaignPictures()).toEqual({
+		campaigns: [],
+		events: [],
+		groups: [],
+	});
+});
+
+test("an old event whose picture is gone gets one of ours, staff's stays", async () => {
+	const [[goneId = "", gone] = [], [chosenId = ""] = []] =
+		Object.entries(EVENT_PICTURES);
+	const startAt = new Date("2021-02-21T16:10:00.000Z");
+	await EventModel.insertMany([
+		{ _id: goneId, banner: `${gone?.old}a.jpg`, startAt, title: "Gone" },
+		{ _id: chosenId, banner: STAFF, startAt, title: "Chosen" },
+	]);
+	expect((await ensureCampaignPictures()).events).toEqual([
+		gone?.picture ?? "",
+	]);
+	const banner = async (id: string) =>
+		(await EventModel.findById(id).lean())?.banner;
+	expect(await banner(goneId)).toBe(gone?.picture);
+	expect(await banner(chosenId)).toBe(STAFF);
+	expect((await ensureCampaignPictures()).events).toEqual([]);
 });
 
 test("each campaign has its own picture, with its credit", () => {
@@ -64,7 +92,10 @@ test("each campaign has its own picture, with its credit", () => {
 		]);
 		expect(credits).toContain(`\`${name}.webp\``);
 	}
-	for (const { picture } of Object.values(GROUP_PICTURES)) {
+	for (const { picture } of [
+		...Object.values(GROUP_PICTURES),
+		...Object.values(EVENT_PICTURES),
+	]) {
 		expect([picture, existsSync(join(PUBLIC, picture))]).toEqual([
 			picture,
 			true,

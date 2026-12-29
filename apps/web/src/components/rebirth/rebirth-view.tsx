@@ -7,7 +7,6 @@ import {
 	type RebirthStatus,
 } from "@hype/contracts/rebirth";
 import { Button } from "@hype/ui/components/button";
-import { Progress } from "@hype/ui/components/progress";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
@@ -18,6 +17,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { LevelNum, Num } from "@/components/core/num";
 import { LevelBadge } from "@/components/progression/level-badge";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { CountStepper } from "@/components/steps/stepper";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
@@ -115,9 +115,10 @@ function NextRebirth({
 					<Num value={next.xp} />
 				</span>
 			</p>
-			<Progress
-				aria-label="XP towards the next rebirth"
-				value={Math.min(100, (status.xp / next.xp) * 100)}
+			<CountStepper
+				label="XP towards the next rebirth"
+				max={next.xp}
+				value={status.xp}
 			/>
 			<p className="text-muted-foreground text-sm">
 				It gives you {next.boost}x career XP

@@ -41,6 +41,11 @@ export const PRESET_TITLE_TAKEN = {
 	description: "Another theme or preset has this name",
 	status: 409,
 };
+export const PRESET_CHANGED = {
+	code: "THEME_PRESET_CHANGED",
+	description: "Somebody else changed the preset since it was opened",
+	status: 409,
+};
 export const PRESETS_FULL = {
 	code: "THEME_PRESETS_FULL",
 	description: "There are as many presets as the servers can keep",
@@ -272,11 +277,18 @@ export async function createThemePreset(
 	}
 }
 
-/** Another title or another look for a preset. */
+/**
+ * Another title or another look for a preset. `seen`: its `updatedAt` when the
+ * editor opened it; the save is refused when it changed since.
+ */
 export async function changeThemePreset(
 	actor: LogActor,
 	name: string,
-	{ look, title }: { look?: ServerThemeLook; title?: string },
+	{
+		look,
+		seen,
+		title,
+	}: { look?: ServerThemeLook; seen?: string; title?: string },
 	source: PresetSource = {}
 ): Promise<ServerThemePreset> {
 	if (look) {
@@ -286,7 +298,7 @@ export async function changeThemePreset(
 		throw titleTaken(title);
 	}
 	const before = await ServerThemePresetModel.findOneAndUpdate(
-		{ name },
+		{ name, ...(seen ? { updatedAt: new Date(seen) } : {}) },
 		{
 			$inc: { rev: 1 },
 			$set: {
@@ -301,6 +313,13 @@ export async function changeThemePreset(
 			throw title && isDuplicateKeyError(error) ? titleTaken(title) : error;
 		});
 	if (!before) {
+		if (seen && (await ServerThemePresetModel.exists({ name }))) {
+			throw new HttpError(
+				409,
+				PRESET_CHANGED.code,
+				"Somebody changed this preset while you had it open. Open it again to see it, then save."
+			);
+		}
 		throw notFound("This preset is gone. Somebody may have deleted it.");
 	}
 	const did = [

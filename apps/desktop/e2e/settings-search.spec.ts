@@ -46,6 +46,22 @@ test("typing narrows the page to matching settings, marked", async ({
 	expect(problems).toEqual([]);
 });
 
+test("the two columns of Settings start on one line", async ({ page }) => {
+	await open(page, "settings", ["no-auto-update"]);
+	const top = async (id: string) =>
+		(await page.locator(`#${id}`).boundingBox())?.y ?? Number.NaN;
+	const gap = async () =>
+		(await top("settings-app")) - (await top("settings-game"));
+	// Just wide enough for two columns, and well past it.
+	for (const width of [1280, 1320, 1440]) {
+		await page.setViewportSize({ height: 800, width });
+		await expect.poll(gap).toBe(0);
+	}
+	// One column: App comes below the sections before it.
+	await page.setViewportSize({ height: 800, width: 1000 });
+	await expect.poll(gap).toBeGreaterThan(100);
+});
+
 test("nothing found says so and clears", async ({ page }) => {
 	await open(page, "settings", ["no-auto-update"]);
 	const box = searchBox(page);

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { FortuneGame } from "@/components/arcade/fortune/fortune-game";
+import { WinningsNote } from "@/components/arcade/winnings-note";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -81,6 +82,7 @@ export default async function FortunePage({
 			<PageContainer>
 				<JsonLd data={CRUMBS} />
 				<PageHeader description={FORTUNE_TAGLINE} title={FORTUNE_NAME} />
+				<WinningsNote className="pb-4" />
 				<SignInRequired
 					callbackURL={PATH}
 					description="Sign in to spin and build your own maps."

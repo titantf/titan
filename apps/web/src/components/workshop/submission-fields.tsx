@@ -6,7 +6,7 @@ import { Checkbox } from "@hype/ui/components/checkbox";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { withCurrency } from "@/components/core/currency-amount";
 import { PictureField } from "@/components/core/picture-field";
 import type { FormState, SetField } from "./submission-form-state";
@@ -137,6 +137,17 @@ export function MultiCheck({
 	);
 }
 
+/** A name for each row. One that was removed never comes back. */
+interface RowNames {
+	ids: number[];
+	next: number;
+}
+
+const named = ({ ids, next }: RowNames, count: number): RowNames => ({
+	ids: Array.from({ length: count }, (_, i) => ids[i] ?? next + i),
+	next: next + count,
+});
+
 /** Repeater of rows with text inputs (screenshots, weapon stats). */
 export function RowsEditor<T extends Record<string, string>>({
 	rows,
@@ -162,13 +173,39 @@ export function RowsEditor<T extends Record<string, string>>({
 	/** The most rows it takes. */
 	max?: number;
 }) {
-	const update = (index: number, key: keyof T, value: string) =>
-		onChange(rows.map((r, j) => (j === index ? { ...r, [key]: value } : r)));
+	const [names, setNames] = useState(() =>
+		named({ ids: [], next: 0 }, rows.length)
+	);
+	if (names.ids.length !== rows.length) {
+		setNames(named(names, rows.length));
+	}
+	const { ids } = names;
+	// A picture can arrive long after it was picked: rows were typed in, added
+	// or removed since, so it goes to its row by name, or nowhere.
+	const latest = useRef({ ids, rows });
+	useEffect(() => {
+		latest.current = { ids, rows };
+	}, [ids, rows]);
+	const update = (id: number | undefined, key: keyof T, value: string) => {
+		const now = latest.current;
+		const index = id === undefined ? -1 : now.ids.indexOf(id);
+		if (index === -1) {
+			return;
+		}
+		const next = now.rows.map((r, j) =>
+			j === index ? { ...r, [key]: value } : r
+		);
+		latest.current = { ids: now.ids, rows: next };
+		onChange(next);
+	};
+	const remove = (index: number) => {
+		setNames({ ...names, ids: ids.filter((_, j) => j !== index) });
+		onChange(rows.filter((_, j) => j !== index));
+	};
 	return (
 		<>
 			{rows.map((row, i) => (
-				// biome-ignore lint/suspicious/noArrayIndexKey: positional rows without identity
-				<div className={`grid gap-2 ${gridClass}`} key={i}>
+				<div className={`grid gap-2 ${gridClass}`} key={ids[i]}>
 					{columns.map((col) => {
 						const field = {
 							"aria-label": `${col.placeholder} (row ${i + 1})`,
@@ -179,7 +216,7 @@ export function RowsEditor<T extends Record<string, string>>({
 							<PictureField
 								compact
 								key={col.key}
-								onChange={(address) => update(i, col.key, address)}
+								onChange={(address) => update(ids[i], col.key, address)}
 								preview={false}
 								required
 								{...field}
@@ -188,14 +225,14 @@ export function RowsEditor<T extends Record<string, string>>({
 							<Input
 								key={col.key}
 								maxLength={col.maxLength}
-								onChange={(e) => update(i, col.key, e.target.value)}
+								onChange={(e) => update(ids[i], col.key, e.target.value)}
 								{...field}
 							/>
 						);
 					})}
 					<Button
 						aria-label="Remove row"
-						onClick={() => onChange(rows.filter((_, j) => j !== i))}
+						onClick={() => remove(i)}
 						size="icon"
 						type="button"
 						variant="ghost"

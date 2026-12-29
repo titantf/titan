@@ -33,6 +33,7 @@ import { SERVER_STAT_SLOT_MS, saveServerStats } from "./server-stat";
 import {
 	computeStatistics,
 	getStatisticsSnapshot,
+	randomAvatars,
 	refreshStatisticsOnce,
 	STATISTICS_KEY,
 } from "./statistics";
@@ -47,6 +48,20 @@ import {
 } from "./stats.fixtures";
 
 setupStatsDatabase();
+
+describe("banner avatars", () => {
+	test("gives only players with a picture, and no more than asked", async () => {
+		const withPicture = ["a.jpg", "b.jpg", "c.jpg"];
+		for (const avatar of [...withPicture, "", undefined]) {
+			// biome-ignore lint/performance/noAwaitInLoops: five small writes
+			await makeProfile(avatar === undefined ? {} : { avatar });
+		}
+		expect((await randomAvatars(10)).toSorted()).toEqual(withPicture);
+		const two = await randomAvatars(2);
+		expect(two).toHaveLength(2);
+		expect(withPicture).toEqual(expect.arrayContaining(two));
+	});
+});
 
 describe("save-server-stat job", () => {
 	test("snapshots live servers + 'all' row and is idempotent per slot", async () => {

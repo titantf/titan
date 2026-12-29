@@ -141,9 +141,16 @@ function PlusProfileForm({ data, onSaved, settings }: CardProps) {
 
 	const values = { ...settings.values, ...draft };
 	const changed = changedIn(ON_PROFILE, values, settings.values);
-	const profileChanged =
-		form.background !== data.plus.background ||
-		form.customUrl !== data.plus.customUrl;
+	// Only what differs is sent: another tab may have changed the other one.
+	const profilePatch = {
+		...(form.background === data.plus.background
+			? {}
+			: { background: form.background }),
+		...(form.customUrl === data.plus.customUrl
+			? {}
+			: { customUrl: form.customUrl }),
+	};
+	const profileChanged = Object.keys(profilePatch).length > 0;
 
 	const submit = async (event: FormEvent) => {
 		event.preventDefault();
@@ -155,7 +162,12 @@ function PlusProfileForm({ data, onSaved, settings }: CardProps) {
 		try {
 			// The address first: it can be taken, and then nothing is saved.
 			if (profileChanged) {
-				await saveProfile.mutateAsync(form);
+				await saveProfile.mutateAsync(profilePatch);
+				// From here the saved ones show; what was typed since stays.
+				setEdits(({ background, customUrl }) => ({
+					background: background === form.background ? undefined : background,
+					customUrl: customUrl === form.customUrl ? undefined : customUrl,
+				}));
 			}
 			if (changed.length > 0) {
 				await saveSettings.mutateAsync(patch);

@@ -14,7 +14,7 @@ use crate::content::manifest::{is_valid_key, PACK_PREFIX, STATE_FILE};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::steam::running;
-use crate::tf2::{Tf2Install, CUSTOM_DIR, DISABLED_DIR};
+use crate::tf2::{is_plain_name, Tf2Install, CUSTOM_DIR, DISABLED_DIR};
 
 pub const EVENT_BACKUP: &str = "custom://backup";
 const MARKER: &str = "titan-backup.json";
@@ -34,14 +34,17 @@ pub struct BackupInfo {
     pub name: String,
     pub size: u64,
     pub created: u64,
+    /// What a new backup had to leave out: a restore refuses these names.
+    pub left_out: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RestoreReport {
     pub files: u64,
-    /// Where the previous folders were moved (kept for safety).
-    pub previous: Option<PathBuf>,
+    /// Where the previous folders were moved (kept for safety). Two places
+    /// when one of them is a link to another drive.
+    pub previous: Vec<PathBuf>,
 }
 
 fn now_secs() -> u64 {
@@ -71,18 +74,35 @@ fn holds_tf2(link: &Path, tf2: &[PathBuf]) -> bool {
     std::fs::canonicalize(link).is_ok_and(|target| tf2.iter().any(|dir| dir.starts_with(&target)))
 }
 
-/// The files of the custom folders, with their names in the zip. Linked folders
-/// count like normal ones, as the game sees them; a loop ends where it starts.
-fn collect(tf_dir: &Path, include_titan: bool) -> AppResult<Vec<(PathBuf, String)>> {
+/// The name of a file or folder in the zip.
+fn zip_name(tf_dir: &Path, path: &Path) -> Option<String> {
+    let rel = path.strip_prefix(tf_dir).ok()?;
+    let parts: Vec<_> = rel.components().map(|c| c.as_os_str().to_string_lossy()).collect();
+    Some(parts.join("/"))
+}
+
+/// A file and its name in the zip.
+type Named = (PathBuf, String);
+
+/// The files of the custom folders with their names in the zip, and the names
+/// that are left out because a restore refuses them. Linked folders count like
+/// normal ones, as the game sees them; a loop ends where it starts.
+fn collect(tf_dir: &Path, include_titan: bool) -> AppResult<(Vec<Named>, Vec<String>)> {
     let own: Vec<PathBuf> = [tf_dir.to_path_buf(), tf_dir.join(CUSTOM_DIR), tf_dir.join(DISABLED_DIR)]
         .iter()
         .filter_map(|dir| std::fs::canonicalize(dir).ok())
         .collect();
     let mut out = Vec::new();
+    let mut left_out = Vec::new();
     let mut seen = 0usize;
     for top in [CUSTOM_DIR, DISABLED_DIR] {
         let walk = walkdir::WalkDir::new(tf_dir.join(top)).follow_links(true).into_iter().filter_entry(|e| {
             if e.depth() == 1 && !include_titan && is_titan_pack(e) {
+                return false;
+            }
+            if e.depth() > 0 && !is_plain_name(&e.file_name().to_string_lossy()) {
+                log::warn!("backup: {} has a name that can't be restored, left out", e.path().display());
+                left_out.extend(zip_name(tf_dir, e.path()));
                 return false;
             }
             let skip = e.depth() > 0 && e.path_is_symlink() && e.file_type().is_dir() && holds_tf2(e.path(), &own);
@@ -111,26 +131,22 @@ fn collect(tf_dir: &Path, include_titan: bool) -> AppResult<Vec<(PathBuf, String
             if !entry.file_type().is_file() {
                 continue;
             }
-            if let Ok(rel) = entry.path().strip_prefix(tf_dir) {
-                let name = rel
-                    .components()
-                    .map(|c| c.as_os_str().to_string_lossy())
-                    .collect::<Vec<_>>()
-                    .join("/");
+            if let Some(name) = zip_name(tf_dir, entry.path()) {
                 out.push((entry.path().to_path_buf(), name));
             }
         }
     }
-    Ok(out)
+    Ok((out, left_out))
 }
 
+/// Returns how many files are in it, and the names that were left out.
 fn write_zip(
     tf2: &Tf2Install,
     dest: &Path,
     include_titan: bool,
     progress: impl Fn(u64, u64),
-) -> AppResult<u64> {
-    let files = collect(&tf2.tf_dir, include_titan)?;
+) -> AppResult<(u64, Vec<String>)> {
+    let (files, left_out) = collect(&tf2.tf_dir, include_titan)?;
     let total = files.len() as u64;
     let marker = serde_json::json!({
         "app": "titan-desktop",
@@ -141,7 +157,7 @@ fn write_zip(
     });
     let marker = serde_json::to_vec_pretty(&marker)?;
     archive::write(dest, &files, Some((MARKER, marker)), progress)?;
-    Ok(total)
+    Ok((total, left_out))
 }
 
 /// Writes a zip of the custom folders. `dest` defaults to the app's backups
@@ -165,7 +181,7 @@ pub async fn backup_custom_folder(
     let include = include_titan_packs.unwrap_or(false);
     let emitter = app.clone();
     let path = dest.clone();
-    tokio::task::spawn_blocking(move || {
+    let (_, left_out) = tokio::task::spawn_blocking(move || {
         write_zip(&tf2, &path, include, |files_done, files_total| {
             let _ = emitter.emit(
                 EVENT_BACKUP,
@@ -188,6 +204,7 @@ pub async fn backup_custom_folder(
         path: dest,
         size,
         created: now_secs(),
+        left_out,
     })
 }
 
@@ -214,6 +231,7 @@ pub async fn list_backups(app: AppHandle) -> AppResult<Vec<BackupInfo>> {
                 .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
                 .map(|d| d.as_secs())
                 .unwrap_or_default(),
+            left_out: Vec::new(),
         });
     }
     out.sort_by_key(|b| std::cmp::Reverse(b.created));

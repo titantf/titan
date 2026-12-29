@@ -104,6 +104,24 @@ describe("a friend's book", () => {
 		});
 	});
 
+	test("one that is sold out is no gap you can fill", () => {
+		const saleRules = {
+			endsAt: null,
+			left: 0,
+			limit: 50,
+			plusOnly: false,
+			startsAt: null,
+		};
+		const soldOut = new Map([gap("sold", { shop: { ...SHOP, saleRules } })]);
+		expect(sectionGaps(items, soldOut)).toEqual([]);
+		const wishes: BookWishes = {
+			gaps: soldOut,
+			kind: "friend",
+			onAct: () => undefined,
+		};
+		expect(tileLine(item("sold"), wishes)).toBeNull();
+	});
+
 	test("marks the tiles", () => {
 		const wishes: BookWishes = {
 			gaps,

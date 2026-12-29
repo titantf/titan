@@ -12,6 +12,10 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { shopItemHref } from "@/components/commerce/shop-filters";
 import { ShopPrice } from "@/components/commerce/shop-price";
+import {
+	SALE_BLOCK_TEXT,
+	useSaleBlock,
+} from "@/components/commerce/use-sale-block";
 import { useRowDrag } from "@/hooks/use-row-drag";
 import { keyPlace, moveItem } from "@/lib/mvm/reorder";
 import { TAP_AREA } from "@/lib/tap-area";
@@ -29,17 +33,24 @@ import {
 
 const gripId = (id: string) => `wish-grip-${id}`;
 
-/** Buy it in the shop, or read where it comes from. */
+/** Buy it in the shop, why you cannot now, or where it comes from. */
 function GetButton({ first, wish }: { first: boolean; wish: Wish }) {
 	const { item, shop } = wish;
+	const block = useSaleBlock(shop?.saleRules);
 	return shop ? (
 		<Button
 			className={WISH_ACTION}
 			nativeButton={false}
 			render={<Link href={shopItemHref(item) as Route} />}
-			variant={first ? "default" : "secondary"}
+			variant={first && !block ? "default" : "secondary"}
 		>
-			Buy <ShopPrice amount={shop.salePrice} currency={shop.currency} />
+			{block ? (
+				SALE_BLOCK_TEXT[block]
+			) : (
+				<>
+					Buy <ShopPrice amount={shop.salePrice} currency={shop.currency} />
+				</>
+			)}
 		</Button>
 	) : (
 		<Button

@@ -63,12 +63,12 @@ const COLUMNS: Column<Placed>[] = [
 					title={`Players of ${r.name}`}
 				>
 					<Flag code={r.code} />
-					<span className="truncate">{r.name}</span>
+					<span className="min-w-0 whitespace-normal">{r.name}</span>
 				</Link>
 			) : (
 				<span className="flex min-w-0 items-center gap-1.5 font-medium">
 					<Flag code={r.code} />
-					<span className="truncate">{r.name}</span>
+					<span className="min-w-0 whitespace-normal">{r.name}</span>
 				</span>
 			),
 		fit: "name",

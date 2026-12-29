@@ -13,7 +13,6 @@ import {
 } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { asShown } from "../../lib/staff-buttons";
-import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
 import { pageCommentCounts } from "../social/page-counts";
 import { findOpenReviewOf } from "../workshop-reviews/store";
@@ -31,6 +30,7 @@ import {
 	type ObjectId,
 	toObjectId,
 } from "./common";
+import { descriptionHtml } from "./description-html";
 import { loadDesignView } from "./design-view";
 import { type MissionListQuery, missionFilters } from "./mission-rules";
 import { loadMissionView } from "./mission-view";
@@ -157,7 +157,7 @@ const num = (v: unknown): number => (typeof v === "number" ? v : 0);
 const list = (v: unknown): string[] => (Array.isArray(v) ? v : []);
 
 /** Public fields of a submission document. */
-function submissionView(
+async function submissionView(
 	doc: LeanSubmission,
 	author: AuthorView,
 	updatedAt: Date
@@ -169,7 +169,7 @@ function submissionView(
 		creator: Boolean(doc.author),
 		deleted: Boolean(doc.deleted),
 		description,
-		descriptionHtml: renderContentMarkdown(description),
+		descriptionHtml: await descriptionHtml(doc, description),
 		file: str(doc.file),
 		id: String(doc._id),
 		itemDescription: str(doc.itemDescription),
@@ -308,7 +308,7 @@ export async function getSubmissionDetail(
 			id: String(s._id),
 			type: s.type ?? "",
 		})),
-		submission: submissionView(
+		submission: await submissionView(
 			doc,
 			authorOf(authors, doc.userId),
 			changelogs.at(-1)?.createdAt ?? doc.createdAt

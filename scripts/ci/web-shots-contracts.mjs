@@ -8,6 +8,8 @@
 //                     another one and one to unlock with gems
 //   contracts-unlock  the same, and open again from the second "refetch" on:
 //                     the lock springs open
+// The sets of the shared progress bar are in web-shots-steppers.mjs.
+import { stepperSets } from "./web-shots-steppers.mjs";
 
 const CLAIMED = 3;
 const HOUR_MS = 3_600_000;
@@ -131,4 +133,5 @@ export const contractSets = (viewer) => ({
 	"contracts-empty": contractsEmpty(viewer),
 	"contracts-locked": contractsLocked(viewer, false),
 	"contracts-unlock": contractsLocked(viewer, true),
+	...stepperSets(viewer),
 });

@@ -7,7 +7,8 @@
 // install.
 //
 // `SPEED_PAGES`: paths on titan.tf or full ma.titan.tf addresses, split by
-// spaces. `SPEED_MODES`: the low performance modes to load them in (#1646):
+// spaces; `/u/first` is the profile of the first player on the leaderboards,
+// whose name and number are in no log or table. `SPEED_MODES`: the low performance modes to load them in (#1646):
 // "auto" is a player's first visit, where the site itself turns it on for a
 // weak device; "off" and "on" are a player's own pick. With "off" the 3D is
 // drawn in software, which no real phone does. Each number is the median of
@@ -18,12 +19,21 @@
 // the machine GitHub gives (the same page: 6 fps on one, 54 on another), so its
 // processor is under the table. `SPEED_STYLE`: CSS to try. Each page is then
 // loaded in turns as it is and with these rules added, both on this machine: the
-// two rows show what the rules change.
+// two rows show what the rules change. "Smooth from" is the second from which the
+// page kept 50 frames a second or more until it was scrolled. "Frames, still" is
+// counted from 20 s on since 29 Dec 2026: older numbers of it do not compare.
 import { appendFileSync } from "node:fs";
 import { cpus } from "node:os";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
 import { chromium } from "playwright-core";
 
+import {
+	framesLine,
+	framesUntilNow,
+	jumpsUntilNow,
+	recordFrames,
+	smoothFrom,
+} from "./web-speed-frames.mjs";
 import { slowLine } from "./web-speed-line.mjs";
 import { watchLoad, watchStyles } from "./web-speed-why.mjs";
 
@@ -33,7 +43,15 @@ const PATTERN = /^[\w\-/.*:]+$/;
 const GIT_BASH_ROOT = /(?<!\S)[A-Z]:\/(?:Program Files\/)?Git\//g;
 const GIT_BASH_DRIVE = /(?<!\S)([A-Z]):\//g;
 const SITE = "https://titan.tf";
-const addressOf = (page) => (page.startsWith("/") ? `${SITE}${page}` : page);
+const FIRST_PROFILE = "/u/first";
+const PROFILE_LINK = /href="(\/u\/\d+)"/;
+const PLAYER_NUMBER = /\d{17}/g;
+let firstProfile = "";
+const addressOf = (page) => {
+	const path = page === FIRST_PROFILE ? firstProfile : page;
+	return path.startsWith("/") ? `${SITE}${path}` : path;
+};
+const withoutPlayers = (text) => text.replaceAll(PLAYER_NUMBER, "(player)");
 const wordsOf = (text) => (text ?? "").split(WORDS).filter(Boolean);
 /**
  * Git Bash on Windows rewrites a path before `gh` sends it: `/shop` arrives as
@@ -71,6 +89,15 @@ if (!without.every((pattern) => PATTERN.test(pattern))) {
 	process.exit(64);
 }
 
+if (pages.includes(FIRST_PROFILE)) {
+	const boards = await (await fetch(`${SITE}/leaderboards`)).text();
+	firstProfile = PROFILE_LINK.exec(boards)?.[1] ?? "";
+	if (!firstProfile) {
+		console.error("The leaderboards show no player to measure a profile of");
+		process.exit(1);
+	}
+}
+
 const MBIT = 125_000;
 const DEVICES = [
 	{
@@ -96,6 +123,8 @@ const DEVICES = [
 const PRESSES = 3;
 /** How long the page is watched after its load: once still, once scrolled. */
 const WATCH_MS = 5000;
+/** Since the page was asked for: the slow phone has started by then. */
+const STARTED_MS = 20_000;
 const NO_PAINT = { at: 0, what: "" };
 
 /**
@@ -209,6 +238,7 @@ async function onDevice(browser, device, mode, use) {
 			},
 		]);
 		const page = await context.newPage();
+		await page.addInitScript(recordFrames);
 		if (mode === "auto") {
 			// The site leaves a browser driven by a program out of "Auto".
 			await page.addInitScript(() => {
@@ -235,11 +265,13 @@ async function onDevice(browser, device, mode, use) {
  */
 async function visit(page, path) {
 	await page.goto(addressOf(path), { timeout: 120_000, waitUntil: "load" });
-	await page.waitForTimeout(4000);
+	const age = await page.evaluate(() => performance.now());
+	await page.waitForTimeout(Math.max(4000, STARTED_MS - age));
 	const still = await page.evaluate(countFrames, {
 		ms: WATCH_MS,
 		scroll: false,
 	});
+	const frames = await page.evaluate(framesUntilNow);
 	const paints = await page.evaluate(() => window.__speed?.paints ?? []);
 	const largest =
 		paints.findLast(({ spoken }) => !spoken) ?? paints.at(-1) ?? NO_PAINT;
@@ -247,7 +279,14 @@ async function visit(page, path) {
 		ms: WATCH_MS,
 		scroll: true,
 	});
-	return { lcp: largest.at, paints, scrolled, still, what: largest.what };
+	return {
+		frames,
+		lcp: largest.at,
+		paints,
+		scrolled,
+		still,
+		what: largest.what,
+	};
 }
 
 /**
@@ -288,6 +327,7 @@ const load = (browser, device, path, mode, extra) =>
 			requests += 1;
 		});
 		const {
+			frames,
 			lcp,
 			paints: steps,
 			scrolled,
@@ -304,7 +344,9 @@ const load = (browser, device, path, mode, extra) =>
 		const { usedSize } = await cdp.send("Runtime.getHeapUsage");
 		return {
 			blocked: paints.blocked,
+			frames,
 			heap: usedSize / 1_048_576,
+			jumps: await page.evaluate(jumpsUntilNow),
 			lcp,
 			loaded: paints.loaded,
 			press: paints.press,
@@ -313,6 +355,7 @@ const load = (browser, device, path, mode, extra) =>
 			scrolled,
 			shift: paints.shift,
 			size: bytes / 1_048_576,
+			smooth: smoothFrom(frames.counts),
 			steps,
 			still,
 			what,
@@ -346,6 +389,11 @@ const COLUMNS = [
 	["Layout shift", "shift", (v) => v.toFixed(3)],
 	["Shift after keys", "pressShift", (v) => v.toFixed(3)],
 	["Key press", "press", (v) => (v > 0 ? `${v.toFixed(0)} ms` : "< 16 ms")],
+	[
+		"Smooth from",
+		"smooth",
+		(v) => (Number.isFinite(v) ? `${(v / 1000).toFixed(0)} s` : "never"),
+	],
 	["Frames, still", "still", (v) => `${v.toFixed(0)} fps`],
 	["Frames, scrolling", "scrolled", (v) => `${v.toFixed(0)} fps`],
 	["Memory (JS)", "heap", (v) => `${v.toFixed(0)} MB`],
@@ -365,7 +413,7 @@ const stepsOf = ({ steps }) =>
 	steps
 		.map(
 			({ at, size, spoken, text, what }) =>
-				`${(at / 1000).toFixed(1)} s ${what} ${size} px${text ? ` "${text}"` : ""}${spoken ? " (spoken, left out)" : ""}`
+				`${(at / 1000).toFixed(1)} s ${what} ${size} px${text && !firstProfile ? ` "${text}"` : ""}${spoken ? " (spoken, left out)" : ""}`
 		)
 		.join(" > ");
 
@@ -390,7 +438,9 @@ for (const device of DEVICES) {
 						results[index].push(await load(chrome, device, path, mode, extra));
 					} catch (error) {
 						console.error(
-							`${device.name} ${path} ${mode}: ${String(error).slice(0, 200)}`
+							withoutPlayers(
+								`${device.name} ${path} ${mode}: ${String(error).slice(0, 200)}`
+							)
 						);
 					}
 				}
@@ -408,16 +458,24 @@ for (const device of DEVICES) {
 				console.log(line);
 				for (const result of results[index]) {
 					console.log(`  ${stepsOf(result)}`);
+					console.log(`  Frames each second: ${framesLine(result.frames)}`);
+					for (const jump of result.jumps) {
+						console.log(`  Jump at ${jump}`);
+					}
 				}
 				lines.push(line);
 			}
 			if (process.env.SPEED_WHY === "1") {
 				try {
-					reasons.push(...(await why(chrome, device, path, mode)));
+					reasons.push(
+						...(await why(chrome, device, path, mode)).map(withoutPlayers)
+					);
 				} catch (error) {
 					failed += 1;
 					console.error(
-						`why ${device.name} ${path}: ${String(error).slice(0, 200)}`
+						withoutPlayers(
+							`why ${device.name} ${path}: ${String(error).slice(0, 200)}`
+						)
 					);
 				}
 			}

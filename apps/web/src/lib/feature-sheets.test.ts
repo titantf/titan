@@ -32,7 +32,6 @@ const FEATURE_SHEETS: Record<string, string[]> = {
 	"blueprints-press": ["blueprints"],
 	"brand-cards": [],
 	community: [],
-	contracts: [],
 	docs: [],
 	gallery: [],
 	market: [],

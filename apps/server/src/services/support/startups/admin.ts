@@ -205,11 +205,23 @@ export async function adminCreateInvoice(
 	});
 }
 
-/** _edit_invoice.php update. */
+/** The status somebody else set stays: the form has to be opened again. */
+const statusChanged = () =>
+	new SupportError(
+		409,
+		"STALE",
+		"The status changed in the meantime. Reload and try again."
+	);
+
+/**
+ * _edit_invoice.php update. `statusWas`: the status the editor saw; the save
+ * is refused when it is another one by now.
+ */
 export async function adminUpdateInvoice(
 	number: number,
 	actor: Actor,
-	input: Partial<AdminInvoiceInput>
+	input: Partial<AdminInvoiceInput>,
+	statusWas?: StartupInvoiceStatus
 ) {
 	const set: Record<string, unknown> = {};
 	for (const [k, v] of Object.entries(input)) {
@@ -218,11 +230,14 @@ export async function adminUpdateInvoice(
 		}
 	}
 	const doc = await StartupInvoiceModel.findOneAndUpdate(
-		{ number },
+		{ number, ...(statusWas ? { status: statusWas } : {}) },
 		{ $set: set },
 		{ returnDocument: "after", runValidators: true }
 	).lean<InvoiceDoc>();
 	if (!doc) {
+		if (statusWas && (await StartupInvoiceModel.exists({ number }))) {
+			throw statusChanged();
+		}
 		throw supportNotFound("Invoice not found.");
 	}
 	await audit(
@@ -284,11 +299,12 @@ async function audit(actor: Actor, action: string, session?: ClientSession) {
 	);
 }
 
-/** _edit_server.php "Update" (server info + status). */
+/** _edit_server.php "Update" (server info + status; `statusWas` as above). */
 export async function adminUpdateServer(
 	number: number,
 	actor: Actor,
-	input: AdminServerInput
+	input: AdminServerInput,
+	statusWas?: StartupOrderStatus
 ) {
 	const set = Object.fromEntries(
 		Object.entries(input).filter(([, v]) => v !== undefined)
@@ -297,11 +313,14 @@ export async function adminUpdateServer(
 		set.endedAt = new Date();
 	}
 	const doc = await StartupOrderModel.findOneAndUpdate(
-		{ number },
+		{ number, ...(statusWas ? { status: statusWas } : {}) },
 		{ $set: set },
 		{ returnDocument: "after", runValidators: true }
 	).lean<OrderDoc>();
 	if (!doc) {
+		if (statusWas && (await StartupOrderModel.exists({ number }))) {
+			throw statusChanged();
+		}
 		throw supportNotFound("Sponsored server not found.");
 	}
 	await audit(

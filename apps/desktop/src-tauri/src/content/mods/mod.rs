@@ -214,6 +214,14 @@ async fn clashing_with(tf2: &Tf2Install, group: Option<Group>, own: &str) -> App
     .await?)
 }
 
+/// The enabled upgrade stations to turn off before a parked entry with these
+/// lowercase paths is turned on; none when it isn't an upgrade station. One
+/// with the same name counts too: an older copy can come back.
+pub async fn other_stations(tf2: &Tf2Install, paths: &[String]) -> AppResult<Vec<String>> {
+    let group = group_of(paths).filter(|group| *group == Group::UpgradeHud);
+    clashing_with(tf2, group, "").await
+}
+
 async fn clashing(state: &AppState, m: &'static Mod) -> AppResult<Vec<String>> {
     let tf2 = state.tf2().await?;
     // It is on already, next to whatever the player turned on since.

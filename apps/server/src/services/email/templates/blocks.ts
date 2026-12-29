@@ -64,9 +64,16 @@ export const panelOpen = (
 	`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:${margin};"><tr><td${fill ? "" : ' class="t-surface"'} bgcolor="${fill ?? COLORS.surface}" style="background:${fill ?? COLORS.surface};border-radius:${PANEL_RADIUS}px;padding:${pad};">`;
 export const PANEL_CLOSE = "</td></tr></table>";
 
+/** Six digits are set large; the longer staff code has to fit a phone in one line. */
+const CODE_LARGE_MAX = 8;
+const codeSize = (code: string) =>
+	code.length > CODE_LARGE_MAX
+		? "font-size:26px;line-height:32px;font-weight:800;letter-spacing:3px;white-space:nowrap"
+		: "font-size:40px;line-height:44px;font-weight:800;letter-spacing:10px";
+
 /** A big code (verification) on a soft panel, wide and spaced. */
 export const codeBlock = (code: string): Block => ({
-	html: `${panelOpen("22px 12px")}<p class="t-ink" style="margin:0;text-align:center;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:40px;line-height:44px;font-weight:800;letter-spacing:10px;color:${COLORS.ink};">${esc(code)}</p>${PANEL_CLOSE}`,
+	html: `${panelOpen("22px 12px")}<p class="t-ink" style="margin:0;text-align:center;font-family:${DISPLAY_FONT};font-stretch:125%;${codeSize(code)};color:${COLORS.ink};">${esc(code)}</p>${PANEL_CLOSE}`,
 	text: `    ${code}`,
 });
 

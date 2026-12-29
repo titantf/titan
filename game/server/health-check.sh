@@ -26,7 +26,8 @@ titan-console-feed.service|the live console
 titan-stac-watch.service|the anti-cheat watch
 titan-log-memory.service|the copy of the game's logs
 titan-tf2-update.service|TF2 updates
-titan-files-check.service|the daily look at missions and plugins"
+titan-files-check.service|the daily look at missions and plugins
+titan-mission-pull.service|the missions from titan.tf"
 # The terminal repeats what the Alchemy agent and staff type, maybe also while the game hangs.
 TYPED='^(status|stats|echo .*|sm .*|sm_[a-z_]+( .*)?)$'
 

@@ -2,6 +2,7 @@
 // last winners, and random tickets for lucky coins with the website's auto buy.
 // Picking numbers and putting items in the pot stay on the website.
 import { LOTTERY_BATCH_MAX } from "@hype/contracts/casino";
+import { WINNINGS_NOTE } from "@hype/contracts/gem-withdrawals";
 import { formatLeft } from "@hype/contracts/guilds-week";
 import { fullCents, fullNumber } from "@hype/contracts/number-format";
 import { LOTTERY_RULES, ProfileModel } from "@hype/db";
@@ -94,6 +95,7 @@ async function firstPage(player: MenuPlayer): Promise<MenuScreen> {
 			drawText(drawAt),
 			mineText(mine, ticketCount, view.chance),
 			`Lucky coins: ${fullNumber(coins)}`,
+			WINNINGS_NOTE,
 		],
 		title: "Lottery",
 	};

@@ -20,7 +20,7 @@ import {
 	serializeHeld,
 } from "./comment-serialize";
 import { socialNotFound } from "./errors";
-import { followeeIds } from "./follows";
+import { followedAmong } from "./follows";
 import { isObjectIdString } from "./ids";
 import { type FeedPost, serializePosts } from "./posts";
 import { type ReplyScope, replyRulesOf } from "./reply-rules";
@@ -119,14 +119,18 @@ async function pageRules(
 	viewer: Viewer | null,
 	comments: readonly FeedComment[]
 ): Promise<{ following: string[]; rules: ReplyRules }> {
+	const ids = new Set(comments.map((c) => c.author.id));
+	const writers = [...ids].filter(isObjectIdString);
 	const [access, followed] = await Promise.all([
 		guildPostAccess(post, viewer),
-		viewer ? followeeIds(new ObjectId(viewer.id)) : [],
+		followedAmong(
+			viewer,
+			writers.map((id) => new ObjectId(id))
+		),
 	]);
-	const writers = new Set(comments.map((c) => c.author.id));
 	return {
 		/** Writers here the viewer follows: the Following filter (#790). */
-		following: followed.map(String).filter((id) => writers.has(id)),
+		following: [...followed],
 		rules: await replyRulesOf(
 			post,
 			viewer?.id ?? null,

@@ -116,6 +116,7 @@ const NAME_PARTS: Record<string, string> = {
 	titantf: "titan.tf",
 	totalwar: "Total War",
 	vsh: "VSH",
+	vshfit: "VSH Fit",
 	wip: "WIP",
 };
 /** Maps with a name that is not in their file. */

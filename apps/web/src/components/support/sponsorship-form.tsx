@@ -2,7 +2,7 @@
 
 import {
 	CREATOR_HANDLE_HINT,
-	CREATOR_HANDLE_PATTERN,
+	normalizeCreatorHandle,
 } from "@hype/contracts/creator-limits";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -16,16 +16,19 @@ import { Textarea } from "@hype/ui/components/textarea";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useSubmit } from "@/components/support/use-submit";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
 
 import { ticketPath } from "./format";
 
+const HTTP_URL = /^https?:\/\//i;
 const EMPTY = { description: "", handle: "", link: "" };
 
 /** Kept in this tab until it is sent; then the request opens (#2065). */
 export function YoutubeSponsorshipForm({ userId }: { userId: string }) {
 	const router = useRouter();
+	const form = useFormErrors();
 	const [draft, setDraft, clearDraft] = useSessionDraft(
 		`titan:sponsorship-draft:${userId}`,
 		EMPTY
@@ -50,10 +53,21 @@ export function YoutubeSponsorshipForm({ userId }: { userId: string }) {
 	);
 	return (
 		<form
-			onSubmit={(e) => {
-				e.preventDefault();
-				submit.mutate(undefined);
-			}}
+			noValidate
+			onSubmit={form.onSubmit(
+				() => submit.mutate(undefined),
+				() => ({
+					"sp-description": description.trim()
+						? null
+						: "This field is required.",
+					"sp-handle": normalizeCreatorHandle(handle)
+						? null
+						: CREATOR_HANDLE_HINT,
+					"sp-link": HTTP_URL.test(link.trim())
+						? null
+						: "Enter a full URL (https://…).",
+				})
+			)}
 		>
 			<FieldGroup>
 				<Field>
@@ -61,12 +75,17 @@ export function YoutubeSponsorshipForm({ userId }: { userId: string }) {
 					<Input
 						id="sp-link"
 						maxLength={300}
-						onChange={(e) => change({ link: e.target.value })}
+						onChange={(e) => {
+							change({ link: e.target.value });
+							form.clear("sp-link");
+						}}
 						placeholder="https://www.youtube.com/watch?v=…"
 						required
 						type="url"
 						value={link}
+						{...form.invalid("sp-link")}
 					/>
+					{form.error("sp-link")}
 				</Field>
 				<Field>
 					<FieldLabel htmlFor="sp-handle">YouTube channel handle</FieldLabel>
@@ -74,13 +93,16 @@ export function YoutubeSponsorshipForm({ userId }: { userId: string }) {
 						autoComplete="off"
 						id="sp-handle"
 						maxLength={129}
-						onChange={(e) => change({ handle: e.target.value })}
-						pattern={CREATOR_HANDLE_PATTERN}
+						onChange={(e) => {
+							change({ handle: e.target.value });
+							form.clear("sp-handle");
+						}}
 						placeholder="@YourChannel"
 						required
-						title={CREATOR_HANDLE_HINT}
 						value={handle}
+						{...form.invalid("sp-handle")}
 					/>
+					{form.error("sp-handle")}
 					<FieldDescription>
 						The channel the video is on. An approved sponsorship gives your
 						Steam account the YouTuber chat tag on our servers.
@@ -91,12 +113,17 @@ export function YoutubeSponsorshipForm({ userId }: { userId: string }) {
 					<Textarea
 						id="sp-description"
 						maxLength={8000}
-						onChange={(e) => change({ description: e.target.value })}
+						onChange={(e) => {
+							change({ description: e.target.value });
+							form.clear("sp-description");
+						}}
 						placeholder="Give a brief description of what the video is about"
 						required
 						rows={6}
 						value={description}
+						{...form.invalid("sp-description")}
 					/>
+					{form.error("sp-description")}
 				</Field>
 				<div className="rounded-xl bg-tint p-3 text-muted-foreground text-xs">
 					<p className="mb-1 font-medium text-foreground">Submission</p>

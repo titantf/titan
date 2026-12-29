@@ -40,7 +40,14 @@ export function poolIds(
 	const known = pools.get(session) ?? new Map<string, Promise<ItemId[]>>();
 	pools.set(session, known);
 	const key = keyOf(filter);
-	const ids = known.get(key) ?? readPool(filter, session);
+	const kept = known.get(key);
+	if (kept) {
+		return kept;
+	}
+	const ids = readPool(filter, session);
 	known.set(key, ids);
+	// `withTransaction` tries again on the same session: a read that failed is
+	// not the answer of the next try (#5170).
+	ids.catch(() => known.delete(key));
 	return ids;
 }

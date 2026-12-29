@@ -16,7 +16,8 @@
 // itself is ./staff-vote.ts, shared with the Workshop). Each voter votes once,
 // with a reason, and every vote is visible to all staff. When "lift" reaches
 // the number the bans issued up to the case's opening are lifted; when
-// "uphold" does, they stay. Root may decide a case without the
+// "uphold" does, they stay. Root lifting the bans on the player's page lifts
+// every one of them. Root may decide a case without the
 // vote (with a reason, all staff are told). Who lifts a ban also says whether
 // it was a false ban or is lifted for another reason: a false ban gives the
 // staff member who issued it a strike (./strike-false-ban.ts, #221). Everyone
@@ -33,6 +34,7 @@ import {
 	type BanReviewVoteInput,
 } from "@hype/contracts/ban-reviews";
 import { BanReviewModel, type mongoose } from "@hype/db";
+import { longestActiveBan } from "@hype/db/lib/bans";
 import { withTransaction } from "@hype/db/lib/tx";
 import {
 	type AppealXpInput,
@@ -114,6 +116,8 @@ export async function runAfterDecision(
 
 interface CaseEnd {
 	by: StaffActor;
+	/** Lift every ban of the player, also ones issued after the case opened. */
+	everyBan?: boolean;
 	/** Only counts for a lifted ban. */
 	falseBan: boolean;
 	note: string | null;
@@ -183,7 +187,11 @@ export async function settleBanReview(
 	const target = { id: doc.userId, steamId: doc.steamId ?? null };
 	const liftedBans = lifted
 		? await liftActiveBanRows(
-				{ issuedUpTo: doc.openedAt, revokedById: end.by.id, target },
+				{
+					...(end.everyBan ? {} : { issuedUpTo: doc.openedAt }),
+					revokedById: end.by.id,
+					target,
+				},
 				now,
 				session
 			)
@@ -209,12 +217,16 @@ export async function settleBanReview(
 		end.by.id
 	);
 	if (lifted) {
+		const left = target.steamId
+			? await longestActiveBan(target.steamId, now, session)
+			: null;
 		await notify(
 			{
 				category: "system",
 				href: "/",
-				message:
-					"Staff reviewed your ban and lifted it. You can sign in and play again.",
+				message: left
+					? "Staff reviewed your ban and lifted it. You got another ban since, and that one is still active."
+					: "Staff reviewed your ban and lifted it. You can sign in and play again.",
 				recipientId: doc.userId,
 				title: "Your ban was lifted",
 				type: "ban-review.lifted",
@@ -339,6 +351,7 @@ export async function settleByRootUnban(
 		doc,
 		{
 			by: actor,
+			everyBan: true,
 			falseBan: false,
 			note: reason,
 			outcome: "lifted",

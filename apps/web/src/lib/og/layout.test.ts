@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	fillShare,
 	gradientLine,
+	insideBox,
 	isLight,
 	itemNameStep,
 	qualityFill,
@@ -114,5 +115,21 @@ describe("tooSmall (server covers)", () => {
 
 	test("boxes without a limit take any size", () => {
 		expect(tooSmall(16, 16, { height: 300, width: 300 })).toBe(false);
+	});
+});
+
+test("insideBox: the whole picture, in the middle of its box", () => {
+	const box = { height: 470, width: 450 };
+	expect(insideBox(1440, 900, box)).toEqual({
+		height: 281,
+		left: 0,
+		top: 94,
+		width: 450,
+	});
+	expect(insideBox(250, 750, box)).toEqual({
+		height: 470,
+		left: 146,
+		top: 0,
+		width: 157,
 	});
 });

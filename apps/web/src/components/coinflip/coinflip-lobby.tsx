@@ -4,14 +4,10 @@ import { type CreateCoinflipResult, coinsText } from "@hype/contracts/coinflip";
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
-import {
-	Card,
-	CardContent,
-	CardHeader,
-	CardTitle,
-} from "@hype/ui/components/card";
+import { Card, CardContent, CardHeader } from "@hype/ui/components/card";
 import {
 	Empty,
+	EmptyContent,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
@@ -22,7 +18,7 @@ import { EyeIcon, PlusIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { priceLine } from "@/components/casino/stake-price";
 import { ItemStrip } from "@/components/items/item-tile";
 import { ListSearch } from "@/components/site/list-search";
@@ -89,11 +85,6 @@ function CoinflipRow({
 			</p>
 			<div className="flex shrink-0 items-center justify-end gap-2 sm:w-40">
 				<CommentCount value={cf.commentCount} />
-				{cf.ended ? (
-					<Badge variant="secondary">Closed</Badge>
-				) : (
-					<Badge variant="outline">Open</Badge>
-				)}
 				{joinable ? (
 					<Button
 						aria-label={`Join coinflip #${cf.number}`}
@@ -183,50 +174,57 @@ function NewCoinflipDialog({
 	);
 }
 
-/** The open flips, then the recently closed ones under their own heading. */
+/** One card of the lobby: its name, how many flips it holds, then the flips. */
+function LobbyCard({
+	action,
+	children,
+	count,
+	title,
+}: {
+	action?: ReactNode;
+	children: ReactNode;
+	/** Null while it is not known. */
+	count: number | null;
+	title: string;
+}) {
+	const id = useId();
+	return (
+		<section aria-labelledby={id}>
+			<Card className="gap-0 py-0">
+				<CardHeader className="flex min-h-13 flex-row items-center gap-2 py-2">
+					<h2 className="font-semibold text-base" id={id}>
+						{title}
+					</h2>
+					{count === null ? null : (
+						<Badge className="tabular-nums" variant="secondary">
+							{count}
+						</Badge>
+					)}
+					{action ? <div className="ml-auto">{action}</div> : null}
+				</CardHeader>
+				<CardContent className="px-0">{children}</CardContent>
+			</Card>
+		</section>
+	);
+}
+
 function CoinflipRows({
-	open,
-	recent,
+	flips,
+	label,
 	viewerId,
 	words,
 }: {
-	open: CoinflipSummary[];
-	recent: CoinflipSummary[];
+	flips: CoinflipSummary[];
+	label: string;
 	viewerId: string | null;
 	words: readonly string[];
 }) {
 	return (
-		<>
-			{open.length > 0 ? (
-				<ul aria-label="Open coinflips" className="divide-y">
-					{open.map((cf) => (
-						<CoinflipRow
-							cf={cf}
-							key={cf.id}
-							viewerId={viewerId}
-							words={words}
-						/>
-					))}
-				</ul>
-			) : null}
-			{recent.length > 0 ? (
-				<>
-					<h2 className="border-y bg-muted/40 px-4 py-1.5 font-medium text-muted-foreground text-xs">
-						Recently closed
-					</h2>
-					<ul aria-label="Recently closed coinflips" className="divide-y">
-						{recent.map((cf) => (
-							<CoinflipRow
-								cf={cf}
-								key={cf.id}
-								viewerId={viewerId}
-								words={words}
-							/>
-						))}
-					</ul>
-				</>
-			) : null}
-		</>
+		<ul aria-label={label} className="divide-y">
+			{flips.map((cf) => (
+				<CoinflipRow cf={cf} key={cf.id} viewerId={viewerId} words={words} />
+			))}
+		</ul>
 	);
 }
 
@@ -234,13 +232,15 @@ function CoinflipRows({
 function PlayButton({
 	signedIn,
 	onCreate,
+	variant,
 }: {
 	signedIn: boolean;
 	onCreate: () => void;
+	variant?: "outline";
 }) {
 	if (signedIn) {
 		return (
-			<Button onClick={onCreate}>
+			<Button onClick={onCreate} variant={variant}>
 				<PlusIcon />
 				New coinflip
 			</Button>
@@ -257,49 +257,128 @@ function PlayButton({
 	);
 }
 
-/** While loading, after a failed load with nothing to show, or with no flips at all. */
-function LobbyState({
+/** The Open card without a flip: loading, a failed load, no match or none open. */
+function NoOpenFlips({
 	error,
-	pending,
 	onRetry,
-	showsRows,
-	total,
+	pending,
+	play,
+	searching,
 }: {
 	/** The lobby query's error (null or undefined when it loaded). */
 	error: unknown;
-	pending: boolean;
 	onRetry: () => void;
-	showsRows: boolean;
-	total: number;
+	pending: boolean;
+	play: ReactNode;
+	/** There are open flips, but the search leaves none. */
+	searching: boolean;
 }) {
+	if (pending) {
+		return (
+			<div className="space-y-2 p-4">
+				{Array.from({ length: 4 }, (_, i) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: static skeleton
+					<Skeleton className="h-12 w-full" key={i} />
+				))}
+			</div>
+		);
+	}
+	if (searching) {
+		return (
+			<p className="px-4 py-8 text-center text-muted-foreground text-sm">
+				No open coinflip matches your search.
+			</p>
+		);
+	}
+	if (error) {
+		return (
+			<div className="p-4">
+				<QueryError
+					error={error}
+					onRetry={onRetry}
+					title="Couldn't load the coinflips"
+				/>
+			</div>
+		);
+	}
+	return (
+		<Empty className="py-10">
+			<EmptyHeader>
+				<EmptyTitle>No open coinflips</EmptyTitle>
+				<EmptyDescription>Start one with your lucky coins.</EmptyDescription>
+			</EmptyHeader>
+			<EmptyContent>{play}</EmptyContent>
+		</Empty>
+	);
+}
+
+/**
+ * The flips to join in one card, the latest finished ones in a second card
+ * under it (#5174). Each header counts its own flips, or its matches.
+ */
+export function LobbyCards({
+	error,
+	lobby,
+	onRetry,
+	pending,
+	play,
+	query,
+	viewerId,
+}: {
+	error: unknown;
+	lobby: CoinflipLobby | undefined;
+	onRetry: () => void;
+	pending: boolean;
+	/** The button that starts a flip, for when none is open. */
+	play: ReactNode;
+	query: string;
+	viewerId: string | null;
+}) {
+	const words = searchWords(query);
+	const open = filterByWords(lobby?.open ?? [], query, coinflipSearchText);
+	const closed = filterByWords(lobby?.recent ?? [], query, coinflipSearchText);
 	return (
 		<>
-			{pending ? (
-				<div className="space-y-2 p-4">
-					{Array.from({ length: 4 }, (_, i) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: static skeleton
-						<Skeleton className="h-12 w-full" key={i} />
-					))}
-				</div>
-			) : null}
-			{error && !showsRows ? (
-				<div className="p-4">
-					<QueryError
+			<LobbyCard count={lobby ? open.length : null} title="Open">
+				{open.length > 0 ? (
+					<CoinflipRows
+						flips={open}
+						label="Open coinflips"
+						viewerId={viewerId}
+						words={words}
+					/>
+				) : (
+					<NoOpenFlips
 						error={error}
 						onRetry={onRetry}
-						title="Couldn't load the coinflips"
+						pending={pending}
+						play={play}
+						searching={(lobby?.open.length ?? 0) > 0}
 					/>
-				</div>
-			) : null}
-			{!(pending || error) && total === 0 ? (
-				<Empty className="py-10">
-					<EmptyHeader>
-						<EmptyTitle>No coinflips yet</EmptyTitle>
-						<EmptyDescription>
-							Start one with your lucky coins.
-						</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
+				)}
+			</LobbyCard>
+			{closed.length > 0 ? (
+				<LobbyCard
+					action={
+						<Button
+							nativeButton={false}
+							render={<Link href="/arcade/coinflips/history" />}
+							size="sm"
+							variant="ghost"
+						>
+							View history
+						</Button>
+					}
+					count={closed.length}
+					title="Closed"
+				>
+					<CoinflipRows
+						flips={closed}
+						label="Closed coinflips"
+						viewerId={viewerId}
+						words={words}
+					/>
+				</LobbyCard>
 			) : null}
 		</>
 	);
@@ -326,20 +405,10 @@ export function CoinflipLobbyView({
 		retry: false,
 	});
 	const words = searchWords(query);
-	const open = filterByWords(lobby.data?.open ?? [], query, coinflipSearchText);
-	const recent = filterByWords(
-		lobby.data?.recent ?? [],
-		query,
-		coinflipSearchText
-	);
-	const data = lobby.data ? { open, recent } : undefined;
-	const total = lobby.data
-		? lobby.data.open.length + lobby.data.recent.length
-		: 0;
-	const rows = [...open, ...recent];
-	const viewerId = me.data?.user.id ?? null;
+	const flips = lobby.data ? [...lobby.data.open, ...lobby.data.recent] : [];
+	const matches = filterByWords(flips, query, coinflipSearchText).length;
 	const noMatch =
-		words.length > 0 && total > 0 && rows.length === 0 && !lobby.error;
+		words.length > 0 && flips.length > 0 && matches === 0 && !lobby.error;
 
 	return (
 		<div className="space-y-4">
@@ -357,7 +426,7 @@ export function CoinflipLobbyView({
 				/>
 				<SearchSummary
 					clearHref="/arcade/coinflips"
-					count={rows.length}
+					count={matches}
 					noun={["coinflip", "coinflips"]}
 					query={words.length > 0 && lobby.data ? query : ""}
 				/>
@@ -370,35 +439,21 @@ export function CoinflipLobbyView({
 					what="coinflips"
 				/>
 			) : (
-				<Card className="gap-0 py-0">
-					<CardHeader className="py-3">
-						<CardTitle className="flex items-center justify-between text-sm">
-							<span>Coinflips</span>
-							<span className="font-normal text-muted-foreground text-xs">
-								{data
-									? `${data.open.length} open · ${data.recent.length} recently closed`
-									: null}
-							</span>
-						</CardTitle>
-					</CardHeader>
-					<CardContent className="px-0">
-						<LobbyState
-							error={lobby.error}
-							onRetry={() => lobby.refetch()}
-							pending={lobby.isPending}
-							showsRows={rows.length > 0}
-							total={total}
+				<LobbyCards
+					error={lobby.error}
+					lobby={lobby.data}
+					onRetry={() => lobby.refetch()}
+					pending={lobby.isPending}
+					play={
+						<PlayButton
+							onCreate={() => setCreating(true)}
+							signedIn={Boolean(me.data)}
+							variant="outline"
 						/>
-						{data && rows.length > 0 ? (
-							<CoinflipRows
-								open={data.open}
-								recent={data.recent}
-								viewerId={viewerId}
-								words={words}
-							/>
-						) : null}
-					</CardContent>
-				</Card>
+					}
+					query={query}
+					viewerId={me.data?.user.id ?? null}
+				/>
 			)}
 
 			<NewCoinflipDialog onOpenChange={setCreating} open={creating} />

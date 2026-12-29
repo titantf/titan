@@ -138,7 +138,11 @@ const FF2_PLUGINS = [
 ];
 const LOAD = /^sm plugins load (?<plugin>\S+)/gmu;
 
-const addons = read("server/setup-addons.sh");
+// setup-addons.sh as it runs: with the part it sources for this mode.
+const addons = read("server/setup-addons.sh").replace(
+	'. "$G/server/setup-ff2.sh"',
+	() => read("server/setup-ff2.sh")
+);
 const vsh = read("custom/hub/map-cfg/freakfortress/vsh_.cfg");
 const loads = [...vsh.matchAll(LOAD)].map((m) => m.groups?.plugin ?? "");
 

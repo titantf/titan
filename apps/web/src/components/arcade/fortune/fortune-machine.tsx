@@ -27,8 +27,8 @@ import {
 import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
-
 import { TodoMark } from "@/components/site/section-count";
+import { WinningsNote } from "../winnings-note";
 
 import { fortuneSymbolSrc } from "./fortune-art";
 import { FortunePic } from "./fortune-board";
@@ -426,6 +426,7 @@ export function FortuneMachine({
 					What pays
 				</button>
 			</div>
+			<WinningsNote className="ff-soft text-xs" />
 		</section>
 	);
 }

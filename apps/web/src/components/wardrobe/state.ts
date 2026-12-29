@@ -16,10 +16,6 @@ export function progressOf(
 	const missingCents = Math.max(0, item.priceCents - balanceCents);
 	return {
 		missingCents,
-		percent:
-			item.priceCents > 0
-				? Math.min(100, (balanceCents / item.priceCents) * 100)
-				: 100,
 		ready: missingCents === 0,
 	};
 }

@@ -373,8 +373,12 @@ async fn rebuild<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let monitors = window.available_monitors().unwrap_or_default();
     let screens: Vec<Screen> = monitors.iter().map(|m| (*m.position(), *m.size())).collect();
     if let Some((size, position)) = frame.reachable(&screens) {
-        let _ = window.set_size(size);
+        // The place first: a screen with another scale changes the size.
         let _ = window.set_position(position);
+        let _ = window.set_size(size);
+        if !frame.maximized {
+            keep_size(&window, size);
+        }
     }
     if frame.maximized {
         let _ = window.maximize();
@@ -382,6 +386,25 @@ async fn rebuild<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     unload.gone.store(false, Ordering::SeqCst);
     log::info!("window opened again");
     Ok(())
+}
+
+/// Windows may tell a hidden window about its screen's scale only once it is
+/// shown, and that changes the size: then it is set once more.
+fn keep_size<R: Runtime>(window: &Window<R>, size: PhysicalSize<u32>) {
+    let window = window.clone();
+    tauri::async_runtime::spawn(async move {
+        let hidden = window.scale_factor().ok();
+        // The page shows it, or `window_chrome` after five seconds.
+        for _ in 0..200 {
+            if window.is_visible().unwrap_or(true) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        if window.scale_factor().ok() != hidden {
+            let _ = window.set_size(size);
+        }
+    });
 }
 
 /// Watches TF2 (and the tray icon's theme) every few seconds.

@@ -20,6 +20,7 @@
 #   - content-20261228-skangus-upgrade-lists holds the two lists of Collateral Damage for the FastDL (#4140).
 #   - release:content-20261229-mvm-map-files: models and textures that a map itself names and its map file lacks
 #     (#4696). setup-potato-memes.sh marks them `map` in the list, and map-downloads.sp sends every marked file.
+#   - release:content-20261229b-mvm-map-files: the same for fifteen more maps (#5258).
 # A file several maps use is listed once per map. Change a file only under a new name (FastDL never replaces one).
 mvm_4_5_3_15_25_a42	1532dc31463fdf1ed0e7c1e911448450a5d340e3	56752940	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	maps/mvm_4_5_3_15_25_a42.bsp
 mvm_coastrock_rc3	5d612485e2e11b47531c38ee27433d66011fbb2a	21983295	potato-tf/BB2Assets@e49f56ce20c4eca8656f9bff0b20d673774f556f	maps/mvm_coastrock_rc3.bsp
@@ -1315,3 +1316,41 @@ mvm_overflow_b6	4d195d6090c9a81372a75b82e723115ef859d54c	1693	release:content-20
 mvm_overflow_b6	73d9d4e77ff9bb7ca83752359bb9908b471016bf	7232	release:content-20261229-mvm-map-files	models/props_construction/ibeam_64.vvd
 mvm_snowflake_b3	5eaebd176967cb7ebd7ba376c82a89b26b30cf7b	201	release:content-20261229-mvm-map-files	materials/glass/medievalglass002.vmt
 mvm_snowflake_b3	c19f2ed564faf740b10602c4903068d3128be731	349760	release:content-20261229-mvm-map-files	materials/glass/medievalglass002.vtf
+mvm_5gorge_cp	1f41a43b8994a59e5c297875c40dc892c66a60e5	60	release:content-20261229b-mvm-map-files	materials/maps/cp_5gorge/metal/metalchrome001_-3648_-1488_-400.vmt
+mvm_5gorge_cp	5e9e8e4f9fd0dbd22f9bbd9a94c7ae8bd593cc19	131	release:content-20261229b-mvm-map-files	materials/maps/cp_5gorge/nature/blendrockgroundwallforest_wvt_patch.vmt
+mvm_citytower	a73d3157f0cdc2ef7f7cff9667bdf4519a7cd687	175	release:content-20261229b-mvm-map-files	materials/sign_parts.vmt
+mvm_citytower	4a5bafb41dfd1ec21c487706713da4a536c30416	349760	release:content-20261229b-mvm-map-files	materials/sign_parts.vtf
+mvm_coaltownxma	5c997b63927ef3d78ac5db8051dde66d07dbc266	67	release:content-20261229b-mvm-map-files	materials/ma/nuclear_bonus_v2.vmt
+mvm_coaltownxma	2f3583d491c55ee191e6f1179b0a2a8690fbf5e5	699272	release:content-20261229b-mvm-map-files	materials/ma/nuclear_bonus_v2.vtf
+mvm_damm_r1	77b390611a53eb04790ea2ddb2ffc54edb93bde2	334	release:content-20261229b-mvm-map-files	materials/concrete/bunkerfloor001.vmt
+mvm_damm_r1	815274732aceaffd56b6effe2e57885125a3927f	699272	release:content-20261229b-mvm-map-files	materials/concrete/bunkerfloor001.vtf
+mvm_damm_r1	c57bdbabb9d24c86b787986e05414042dd5e2fd6	1398336	release:content-20261229b-mvm-map-files	materials/concrete/bunkerfloor001_height-ssbump.vtf
+mvm_doppler_b14	d5b39f058a76c3b1c4a0e7aa8e8806876ae24b73	171	release:content-20261229b-mvm-map-files	materials/hud/leaderboard_class_spy_enforcer.vmt
+mvm_doppler_b14	04f4ea3127a10199312422e66d819a5789da3758	4304	release:content-20261229b-mvm-map-files	materials/hud/leaderboard_class_spy_enforcer.vtf
+mvm_doppler_b14	fc2ca67cd1f7ffa7a8887eef1f3c35c96a455668	167	release:content-20261229b-mvm-map-files	materials/hud/leaderboard_class_spy_enforcer_giant.vmt
+mvm_echoe_a4	8305509a75f4da4b3227c5230a00a3604e2fb334	66	release:content-20261229b-mvm-map-files	materials/signs/bubbas_bacon_sign.vmt
+mvm_estate_rc1	17d1c2cc00e5005fcd547016c94c6447525395f7	49232	release:content-20261229b-mvm-map-files	materials/watergate/wall028a.vtf
+mvm_havana_b3	3ca7e2f9f950f77a90b32ed6b3bce992292ecff7	349760	release:content-20261229b-mvm-map-files	materials/skybox/sky_goldrush_02up.vtf
+mvm_hydro_a3	123c691e7904a4b099fa523cacd507a669f3037c	106	release:content-20261229b-mvm-map-files	materials/advancedweaponiser/sickle_sniper/scythe.vmt
+mvm_hydro_a3	9754fffca7a91ca562a7e1c06b00faf8c3bf3f37	16463	release:content-20261229b-mvm-map-files	materials/advancedweaponiser/sickle_sniper/scythe.vtf
+mvm_memorial_b1	6dd39ea8714ad833a59377e2d7199a1374456f82	61	release:content-20261229b-mvm-map-files	materials/halloween/wood_floor01.vmt
+mvm_minceraft_a13	dc9a19011c1aeafcd6192b7b6e36f1694e7d748d	60	release:content-20261229b-mvm-map-files	materials/models/minecraft/tnt_bottom.vmt
+mvm_minceraft_a13	0a9fb96c85e500ff35c1a8eb13b1353409e3085a	58	release:content-20261229b-mvm-map-files	materials/models/minecraft/tnt_side.vmt
+mvm_minceraft_a13	0d14f7567409808a56be86dfcf2fd335b53880c9	57	release:content-20261229b-mvm-map-files	materials/models/minecraft/tnt_top.vmt
+mvm_seabed_b1	da6fa98386100368bf0e991446937bd8e85bc4c5	65	release:content-20261229b-mvm-map-files	materials/water/water_aqua_beneath.vmt
+mvm_sharp_rc9	210710382293d398fd82100fef455ad13ffff464	169	release:content-20261229b-mvm-map-files	materials/hud/leaderboard_class_sniper_blast.vmt
+mvm_sharp_rc9	184928ec3b9fdbf57622bb5bc2daf78cd758a7a0	22052	release:content-20261229b-mvm-map-files	materials/hud/leaderboard_class_sniper_blast.vtf
+mvm_sharp_rc9	210710382293d398fd82100fef455ad13ffff464	169	release:content-20261229b-mvm-map-files	materials/hud/leaderboard_class_sniper_blast_sgtc.vmt
+mvm_spybase_b4	32da8e94e6917eaeba388492c3db01192be56337	2507	release:content-20261229b-mvm-map-files	materials/models/bots/boss_bot/tank_tracks_ubered.vmt
+mvm_spybase_b4	4ccedb948d6b76b6bcc409d3a5d306041f31a571	1398336	release:content-20261229b-mvm-map-files	materials/models/bots/boss_bot/tank_tracks_ubered.vtf
+mvm_spybase_b4	cad771dc8cc74649296b03ba3426984e80824b25	2513	release:content-20261229b-mvm-map-files	materials/models/bots/boss_bot/tankbody1_damage1_ubered.vmt
+mvm_spybase_b4	cbb5d151137a85c66d880cceb83cccb00bac8228	1398336	release:content-20261229b-mvm-map-files	materials/models/bots/boss_bot/tankbody1_damage1_ubered.vtf
+mvm_spybase_b4	e31293b21d6afc4dd69a66b2d0beb72d2e0c5a69	2505	release:content-20261229b-mvm-map-files	materials/models/bots/boss_bot/tankbody1_ubered.vmt
+mvm_spybase_b4	a41659ea10efc426290756b08f9e759f947f0801	1398336	release:content-20261229b-mvm-map-files	materials/models/bots/boss_bot/tankbody1_ubered.vtf
+mvm_spybase_b4	005765a4dc7f13ffe0d38e8fb168866b004df403	2505	release:content-20261229b-mvm-map-files	materials/models/bots/boss_bot/tankbody2_ubered.vmt
+mvm_spybase_b4	1debc281c0f1d53cd00f12a9462bea646574a3ce	1398336	release:content-20261229b-mvm-map-files	materials/models/bots/boss_bot/tankbody2_ubered.vtf
+mvm_spybase_b4	e5c9a3c42b8dc9065e1d3ecd59c497f807407af3	112389	release:content-20261229b-mvm-map-files	models/bots/boss_bot/boss_tank_ubered.dx90.vtx
+mvm_spybase_b4	8d18956f3597313ae5d0e3ee29aa97427e3d5801	16928	release:content-20261229b-mvm-map-files	models/bots/boss_bot/boss_tank_ubered.mdl
+mvm_spybase_b4	a4eb35f0a24d878f1e5a8638645ec6bb44117026	1929	release:content-20261229b-mvm-map-files	models/bots/boss_bot/boss_tank_ubered.phy
+mvm_spybase_b4	ea99dfa08eaf0f07fbcd7acac2db375fbc7b23bb	517184	release:content-20261229b-mvm-map-files	models/bots/boss_bot/boss_tank_ubered.vvd
+mvm_yucatan_rc4	12e8ddfe605fdff796cf563ed42009ac25081595	60	release:content-20261229b-mvm-map-files	materials/boo_textures/boo_mayan_floor2.vmt

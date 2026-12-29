@@ -3,8 +3,8 @@
 import type { WeeklyPlaytimeTier } from "@hype/contracts/progression";
 
 export interface TierProgress {
-	/** 0..100 for the bar. */
-	percent: number;
+	/** Hours that count toward the tier, never over it. */
+	hours: number;
 	/** "4.2 / 10 h", or "10 / 10 h" once reached. */
 	text: string;
 }
@@ -20,7 +20,7 @@ export function tierProgress(
 		? tier.hours
 		: Math.min(Math.max(weeklyHours, 0), tier.hours);
 	return {
-		percent: tier.hours > 0 ? Math.round((hours / tier.hours) * 100) : 0,
+		hours,
 		text: `${oneDecimal(hours)} / ${tier.hours} h`,
 	};
 }

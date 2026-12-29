@@ -7,6 +7,7 @@
 // writes on their own application.
 import { hasRole, type Role } from "@hype/auth/role-rank";
 import {
+	APPLICATION_STATUSES,
 	type ApplicationCreateInput,
 	type ApplicationDetail,
 	type ApplicationUpdateInput,
@@ -58,6 +59,23 @@ export const addedMessage = (staff: string, text: string) =>
 
 /** Who writes on an application, with the role they have. */
 type ApplicationActor = StaffActor & { role: Role };
+
+export const ALREADY_DECIDED = {
+	code: "ALREADY_DECIDED",
+	status: 409,
+} as const;
+
+/** Accept and Decline never replace a decision somebody else just made. */
+export const assertUndecided = (status: ApplicationDoc["status"]) => {
+	const known = APPLICATION_STATUSES.find((s) => s === status);
+	if (isDecidedApplicationStatus(known)) {
+		throw new SupportError(
+			ALREADY_DECIDED.status,
+			ALREADY_DECIDED.code,
+			"Somebody already decided this application. Reload the page to see it."
+		);
+	}
+};
 
 export const OWN_APPLICATION = {
 	code: "OWN_APPLICATION",
@@ -196,16 +214,27 @@ export async function updateApplication(
 ): Promise<ApplicationDetail> {
 	const current = await loadApplicationDoc(id);
 	assertNotOwn(actor, current.userId);
+	if (input.undecided) {
+		assertUndecided(current.status);
+	}
 	const { changed, set } = applicationChanges(current, input);
 	if (changed.length > 0) {
 		const moved =
 			typeof set.position === "string" ? (set.position as StaffPosition) : null;
 		await withTransaction(async (session) => {
-			await StaffApplicationModel.updateOne(
-				{ _id: current._id },
+			const saved = await StaffApplicationModel.updateOne(
+				{
+					_id: current._id,
+					...(input.undecided
+						? { status: { $nin: ["accepted", "rejected"] } }
+						: {}),
+				},
 				{ $set: set },
 				{ session }
 			);
+			if (input.undecided && saved.matchedCount === 0) {
+				assertUndecided("accepted");
+			}
 			if (moved) {
 				// Its conversation follows: category, ref and subject name the position.
 				const { records } = await storeOfId(current.ticketId, session);

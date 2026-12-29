@@ -390,6 +390,8 @@ export const MARKET_MESSAGES: readonly string[] = [
 	"in 7 days",
 	"item for sale",
 	"items for sale",
+	"items in existence",
+	"latest item number",
 	"limited offer live",
 	"limited offers live",
 	"max {maxGems}",

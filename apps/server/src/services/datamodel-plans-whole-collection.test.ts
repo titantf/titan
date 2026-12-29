@@ -1,6 +1,7 @@
 // Query-plan guards for reads that go over a whole collection: the world map
-// counts every profile from an index, the hourly avatar job goes over them
-// once, and a profile page asks nothing about a player who is not married.
+// counts every profile from an index, the hourly avatar and Richest jobs find
+// theirs in one, and a profile page asks nothing about a player who is not
+// married.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { MarriageModel, ProfileModel } from "@hype/db";
 
@@ -10,6 +11,7 @@ import { backfillAvatars } from "./admin/avatars";
 import { coupleOf, profileCouple } from "./chat/couples";
 import { N, setupPlanDatabase } from "./datamodel-plans.fixtures";
 import { clearCache } from "./stats/cache";
+import { computeRichest } from "./stats/richest-leaderboard";
 import { worldMap } from "./stats/worldmap";
 
 setupPlanDatabase("whole_collection", ["profiles"]);
@@ -44,7 +46,7 @@ describe("reads over a whole collection", () => {
 		expect(allTime?.docsExamined).toBe(0);
 	});
 
-	test("the avatar job goes over the profiles once", async () => {
+	test("the avatar job finds the profiles without a picture in an index, once", async () => {
 		const fetchImpl = (() =>
 			Promise.resolve(
 				Response.json({ response: { players: [] } })
@@ -61,7 +63,30 @@ describe("reads over a whole collection", () => {
 		);
 		expect(result.missingBefore).toBe(N);
 		expect(result.batches).toBe(16);
-		expect(readsOn(ops, "profiles")).toHaveLength(1);
+		const reads = readsOn(ops, "profiles");
+		expect(reads).toHaveLength(1);
+		expect(reads[0]?.planSummary).toContain("avatar: 1");
+		expect(reads[0]?.planSummary).not.toContain("COLLSCAN");
+	});
+
+	test("the Richest job opens only the profiles with the most credits", async () => {
+		await ProfileModel.collection.updateMany(
+			{ steamId: { $in: [...PARTNERS] } },
+			{ $set: { credits: 500 } }
+		);
+		const byCredits = (found: Parameters<typeof readsOn>[0]) =>
+			readsOn(found, "profiles").filter((op) =>
+				op.planSummary?.includes("credits: -1")
+			);
+		const { ops, result } = await profileReads(
+			() => computeRichest(),
+			{},
+			(found) => byCredits(found).length > 0
+		);
+		expect(result.items.map((row) => row.totalCents)).toEqual([500, 500]);
+		const [read] = byCredits(ops);
+		expect(read?.docsExamined).toBe(PARTNERS.length);
+		expect(read?.hasSortStage ?? false).toBe(false);
 	});
 
 	test("a profile page reads nothing for a player who is not married", async () => {

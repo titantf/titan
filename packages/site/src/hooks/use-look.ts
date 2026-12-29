@@ -29,7 +29,8 @@ import {
 
 const listeners = new Set<() => void>();
 
-function subscribe(listener: () => void) {
+/** Calls `listener` after each change of the look; the answer ends it. */
+export function subscribeLook(listener: () => void) {
 	listeners.add(listener);
 	return () => {
 		listeners.delete(listener);
@@ -148,7 +149,7 @@ export function showSiteTheme(theme: SiteThemeId | null) {
  * to the account is the caller's job (useSaveLook).
  */
 export function useLook() {
-	const key = useSyncExternalStore(subscribe, readKey, serverKey);
+	const key = useSyncExternalStore(subscribeLook, readKey, serverKey);
 	const look = fromKey(key);
 	const setLook = useCallback((patch: Partial<Look>) => {
 		applyLook({ ...fromKey(readKey()), ...patch });

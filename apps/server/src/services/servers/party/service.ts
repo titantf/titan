@@ -38,7 +38,7 @@ import {
 	withRemoved,
 	withRequest,
 } from "./rules";
-import { keptUntil, notePlaying, noteSeen } from "./seen";
+import { keptUntil, notePlaying, noteSeen, seenNow } from "./seen";
 import {
 	findParty,
 	findPartyOf,
@@ -108,20 +108,27 @@ export async function changeOwnParty(
 	return changed.next;
 }
 
-/** The open page's question: I am here, and who has gone is out. */
+/**
+ * The open page's question: I am here, and who has gone is out. Every open
+ * page asks this every few seconds, so each step that waits for the one
+ * before it counts (#4614).
+ */
 export async function checkParty(
 	{ userId }: PartyPlayer,
 	now = new Date()
 ): Promise<PartyState> {
-	await noteSeen({ userId }, now);
-	const party = await findPartyOf(userId);
-	if (!party) {
-		return await readPartyState(userId, now);
+	const found = await findPartyOf(userId);
+	if (!found) {
+		return await readPartyState(userId, now, { party: null });
 	}
-	const playing = await loadPlaying(now);
-	await notePlaying(party, playing, now);
-	await settleParty(party, playing, now);
-	return await readPartyState(userId, now, playing);
+	const seen = seenNow(found, userId, now);
+	const [playing] = await Promise.all([
+		loadPlaying(now),
+		seen === found ? null : noteSeen({ userId }, now),
+	]);
+	await notePlaying(seen, playing, now);
+	const party = await settleParty(seen, playing, now);
+	return await readPartyState(userId, now, { party, playing });
 }
 
 /** The name of what they want to play; it has to be there to be played. */

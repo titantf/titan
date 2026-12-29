@@ -8,6 +8,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 
 import { EarlyPicture } from "@/components/site/early-picture";
+import { bannerSrc, uploadSrc } from "@/lib/art-src";
 import { siteArt } from "@/lib/platform";
 
 import { BannerArt } from "./art";
@@ -23,6 +24,16 @@ import { ThemeBannerMotion } from "./theme-scene";
 export const DEFAULT_BANNER = "/art/banners/titan-hq.webp";
 /** The same, 960 pixels wide: a third of the bytes on a slow phone (#1459). */
 export const DEFAULT_BANNER_PHONE = "/art/banners/titan-hq-phone.webp";
+
+/** Pixels across for a phone, whose banner is 320 to 640 CSS pixels wide. */
+const PHONE_PX = 900;
+/**
+ * A phone's copy of a player's own background (#1459): of an upload, of a
+ * legacy picture and of one on imgur. From every other place, and of a GIF, it
+ * is the picture itself.
+ */
+const phoneCopy = (background: string): string =>
+	uploadSrc(background) ?? siteArt(bannerSrc(background, PHONE_PX));
 
 /** The two screens, as Tailwind's `sm:` splits them. */
 const WIDER = "(min-width: 40rem)";
@@ -104,7 +115,9 @@ export function ProfileBanner({
 			? theme
 			: undefined;
 	const src = siteArt(background || DEFAULT_BANNER);
-	const phone = background ? src : siteArt(DEFAULT_BANNER_PHONE);
+	const phone = background
+		? phoneCopy(background)
+		: siteArt(DEFAULT_BANNER_PHONE);
 	const cover = banner ? themeOfSetItem(banner) : undefined;
 	const picture = {
 		"--banner-phone": `url(${JSON.stringify(phone)})`,

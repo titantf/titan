@@ -52,6 +52,7 @@ function Approval({ up, down }: { up: number; down: number }) {
 function AddToCollection({ detail }: { detail: WorkshopDetail }) {
 	const { data: me } = useMe();
 	const [open, setOpen] = useState(false);
+	const { id, result, title } = detail.submission;
 	return (
 		<>
 			<Button
@@ -69,10 +70,11 @@ function AddToCollection({ detail }: { detail: WorkshopDetail }) {
 			</Button>
 			{open ? (
 				<AddToCollectionDialog
+					closed={result === "closed" || result === "closed_mod"}
 					onOpenChange={setOpen}
 					open
-					submissionId={detail.submission.id}
-					title={detail.submission.title}
+					submissionId={id}
+					title={title}
 				/>
 			) : null}
 		</>

@@ -18,6 +18,8 @@ on:
     paths:
       - game/tests/ff2-bosses*
       - game/server/plugins/titan-ff2-abilities**
+      - game/server/plugins/freakfortress/**
+      - game/scripts/compile-ff2.sh
       - game/tf/addons/sourcemod/configs/freak_fortress_2/**
       - game/tf/addons/sourcemod/data/freak_fortress_2/**
       - .github/workflows/ff2-bosses.yml

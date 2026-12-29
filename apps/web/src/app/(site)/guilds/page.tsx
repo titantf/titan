@@ -12,6 +12,7 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { SearchIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
+import Link from "next/link";
 
 import { GuildList } from "@/components/guilds/guild-list";
 import { MyGuildPanel } from "@/components/guilds/my-guild-panel";
@@ -52,6 +53,39 @@ function boardHref(q: string, board: GuildRankingBoard): Route {
 	}
 	const qs = params.toString();
 	return (qs ? `/guilds?${qs}` : "/guilds") as Route;
+}
+
+/** Why the list is empty: past its last page, no match, or no guild at all. */
+function NoGuilds({
+	board,
+	q,
+	total,
+}: {
+	board: GuildRankingBoard;
+	q: string;
+	total: number;
+}) {
+	let why = "No guilds yet. Be the first to start one.";
+	if (total > 0) {
+		why = "There are no more guilds on this page.";
+	} else if (q) {
+		why = "No guild matches that tag or name.";
+	}
+	return (
+		<div className="space-y-3 rounded-xl bg-tint p-6 text-center text-muted-foreground text-sm">
+			<p>{why}</p>
+			{total > 0 ? (
+				<Button
+					nativeButton={false}
+					render={<Link href={boardHref(q, board)} />}
+					size="sm"
+					variant="outline"
+				>
+					Go to the first page
+				</Button>
+			) : null}
+		</div>
+	);
 }
 
 /** Search by tag or name: a plain form, so the result has its own address. */
@@ -161,11 +195,7 @@ export default async function GuildsPage({ searchParams }: Props) {
 						q={q}
 					/>
 				) : (
-					<p className="rounded-xl bg-tint p-6 text-center text-muted-foreground text-sm">
-						{q
-							? "No guild matches that tag or name."
-							: "No guilds yet. Be the first to start one."}
-					</p>
+					<NoGuilds board={board} q={q} total={list.total} />
 				)}
 			</section>
 		</PageContainer>

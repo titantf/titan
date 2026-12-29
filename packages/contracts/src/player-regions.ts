@@ -50,7 +50,7 @@ const REGION_COUNTRIES: Readonly<Record<PlayerRegion, string>> = {
 		"TD TF TG TN TZ UG YT ZA ZM ZW",
 	// North and Central America and the Caribbean.
 	na:
-		"AG AI AN BB BM BS BZ CA CR CU DM DO GD GL GP GT HN HT JM KN KY LC MQ MS " +
+		"AG AI BB BM BS BZ CA CR CU CW DM DO GD GL GP GT HN HT JM KN KY LC MQ MS " +
 		"MX NI PA PM PR SV TC TT UM US VC VG VI",
 	// Australia, New Zealand and the Pacific islands (and Antarctica).
 	oce:

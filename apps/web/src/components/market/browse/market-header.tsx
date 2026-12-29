@@ -3,31 +3,23 @@
 import type { MarketPulse } from "@hype/contracts/market-browse";
 import { BROWSE_SEARCH_MAX } from "@hype/contracts/market-browse-limits";
 import { Button } from "@hype/ui/components/button";
-import { Card } from "@hype/ui/components/card";
+import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon, TagIcon } from "lucide-react";
 import { Num } from "@/components/core/num";
 import { ListSearchBox } from "@/components/items/picker/list-bar";
 import { useIsSample } from "@/components/site/skullet";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { useItemCount } from "@/components/stats/item-counter";
+import { StatGrid, StatTile } from "@/components/stats/stat-tile";
 import { useT } from "@/i18n/provider";
+import { formatNumberFull } from "@/lib/format";
 
 import { MarketTitle } from "./market-title";
 
-function Fact({ value, label }: { value: number; label: string }) {
-	return (
-		<Card className="min-w-0 flex-col-reverse gap-1 px-4" size="sm">
-			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="font-display font-extrabold text-3xl tabular-nums leading-none">
-				<Num value={value} />
-			</dd>
-		</Card>
-	);
-}
-
 /**
  * What matters on the market right now, as numbers from the live routes: the
- * list's own `pulse` and the Supply Store's limited offers. A number whose
- * route did not answer is left out, never made up.
+ * list's own `pulse`, the Supply Store's limited offers and the site's item
+ * counter. A number whose route did not answer is left out, never made up.
  */
 function Facts({
 	facts,
@@ -37,47 +29,64 @@ function Facts({
 	limited: number | null;
 }) {
 	const t = useT();
-	if (!facts && limited === null) {
-		return null;
-	}
+	const count = useItemCount();
 	return (
-		<dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+		<StatGrid
+			className={cn(
+				"lg:grid-cols-3",
+				limited === null ? "xl:grid-cols-5" : "xl:grid-cols-6"
+			)}
+		>
 			{facts ? (
 				<>
-					<Fact
+					<StatTile
 						label={
 							facts.forSale === 1 ? t("item for sale") : t("items for sale")
 						}
-						value={facts.forSale}
+						value={<Num value={facts.forSale} />}
 					/>
-					<Fact label={t("sold in the last 24 hours")} value={facts.sold24h} />
-					<Fact
+					<StatTile
+						label={t("sold in the last 24 hours")}
+						value={<Num value={facts.sold24h} />}
+					/>
+					<StatTile
 						label={
 							facts.openOrders === 1
 								? t("open buy order")
 								: t("open buy orders")
 						}
-						value={facts.openOrders}
+						value={<Num value={facts.openOrders} />}
 					/>
 				</>
 			) : null}
 			{limited === null ? null : (
-				<Fact
+				<StatTile
 					label={
 						limited === 1 ? t("limited offer live") : t("limited offers live")
 					}
-					value={limited}
+					value={<Num value={limited} />}
 				/>
 			)}
-		</dl>
+			{count ? (
+				<>
+					<StatTile
+						label={t("items in existence")}
+						value={<Num value={count.total} />}
+					/>
+					<StatTile
+						label={t("latest item number")}
+						value={`#${formatNumberFull(count.latestId)}`}
+					/>
+				</>
+			) : null}
+		</StatGrid>
 	);
 }
-
 /**
  * Top of the market page, under its sections (market-tabs.tsx): the page
  * title and, from a tablet up, the two things a player can start here (on a
  * phone those live in the bar that stays on screen, market-browser.tsx),
- * then the search and the live facts as a row of cards. On the loading screen
+ * then the search and the live facts as number tiles. On the loading screen
  * the title already stands above it (market-title.tsx).
  */
 export function MarketHeader({

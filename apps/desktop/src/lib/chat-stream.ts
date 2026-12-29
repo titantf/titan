@@ -6,7 +6,7 @@
 // status turns `fallback` (the feed polls instead) and the stream is tried
 // again every minute until it opens. Platform-free (bun-tested); the Tauri
 // transport is chat-transport.ts.
-import type { ChatStreamEvents } from "@hype/contracts/chat";
+import type { ChatStreamEvents, MessagesResponse } from "@hype/contracts/chat";
 import { parseRetryAfter } from "@hype/contracts/http-client";
 import type {
 	LiveTimers,
@@ -27,6 +27,8 @@ export const STREAM_RETRY_AFTER_FALLBACK_MS = 60_000;
 export const STREAM_RETRY_MS = 3000;
 /** No byte, not even the 15 s heartbeat, for this long: the connection is dead. */
 export const STREAM_IDLE_MS = 45_000;
+/** Pages one catch-up reads at most (the website's limit). */
+export const CATCH_UP_MAX_PAGES = 20;
 
 /** What the channel does with each live event. */
 export interface ChatStreamHandlers {
@@ -261,4 +263,38 @@ export function openChatStream({
 		retry = null;
 		closeCurrent();
 	};
+}
+
+/**
+ * Reads everything that came after `after`, page by page and oldest first.
+ * Each page is applied before the next is asked, so a later one that fails
+ * loses nothing. Once `stopped`, an answer still on its way is dropped.
+ */
+export async function readGap<
+	T extends Pick<MessagesResponse, "cursor" | "hasMore">,
+>({
+	after,
+	apply,
+	read,
+	stopped,
+}: {
+	after: string | null;
+	apply: (data: T) => void;
+	read: (after: string | null) => Promise<T>;
+	stopped: () => boolean;
+}): Promise<void> {
+	let from = after;
+	for (let page = 0; page < CATCH_UP_MAX_PAGES; page += 1) {
+		// biome-ignore lint/performance/noAwaitInLoops: each page starts where the last ended
+		const data = await read(from);
+		if (stopped()) {
+			return;
+		}
+		apply(data);
+		const next = data.cursor.after;
+		if (!(data.hasMore && next) || next === from) {
+			return;
+		}
+		from = next;
+	}
 }

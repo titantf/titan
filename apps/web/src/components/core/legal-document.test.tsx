@@ -6,7 +6,7 @@ import Link from "next/link";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 
 import { TAP_TALL } from "@/lib/tap-area";
-import { LegalDocument } from "./legal-document";
+import { LegalDocument, LegalTable } from "./legal-document";
 
 const LINK: unknown = Link;
 
@@ -35,6 +35,16 @@ const page = parts(
 		updated: "2026-01-02",
 	})
 );
+
+describe("LegalTable", () => {
+	test("shows a row on a phone as a card without a bullet", () => {
+		const table = parts(LegalTable({ head: ["What"], rows: [["Country"]] }));
+		const classOf = (type: string) =>
+			table.find((e) => e.type === type)?.props.className;
+		expect(classOf("ul")).toContain("list-none! space-y-2 ps-0!");
+		expect(classOf("li")).toContain("p-3!");
+	});
+});
 
 describe("LegalDocument", () => {
 	test("makes each row of the contents tall on a touch screen", () => {

@@ -8,6 +8,7 @@ import { isValidEffectFunction } from "@hype/contracts/item-effect-functions";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { canFail, FAIL_CHANCE_MAX } from "@hype/contracts/item-fail-chance";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
+import { lacksOwnMusicPicture } from "@hype/contracts/music-item-art";
 import { ignoresSale } from "@hype/contracts/sale-price";
 import { losesPrice } from "@hype/contracts/shop-currency";
 import { SITE_ITEM_TYPE, siteItemOfFunction } from "@hype/contracts/site-items";
@@ -163,6 +164,18 @@ export function functionProblem(type: string, fn: string): string | null {
 	return itemKindFitsType(kind, type)
 		? null
 		: `A ${ITEM_KIND_BY_ID[kind].label.toLowerCase()} function does not belong on an item of type ${type}.`;
+}
+
+/** Every music track has a picture of its own, never a shared one (#5173). */
+function assertMusicPicture(check: EditCheck): void {
+	if (changed(check, "image") && lacksOwnMusicPicture(check.after)) {
+		throw new StaffItemError(
+			400,
+			"ITEM_MUSIC_PICTURE",
+			"Give this track a picture of its own: no other track may have the same one.",
+			{ fields: ["image"] }
+		);
+	}
 }
 
 /**
@@ -427,6 +440,7 @@ export function checkEdit(check: EditCheck): EditVerdict {
 	assertPermissions(check);
 	assertIdentity(check);
 	assertFunction(check);
+	assertMusicPicture(check);
 	assertCollectable(check);
 	assertFailChance(check);
 	assertSlotAndLevels(check);

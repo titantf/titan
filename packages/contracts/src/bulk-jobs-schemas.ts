@@ -24,6 +24,7 @@ import { autoSlotSkippedSchema } from "./collection-auto-slot-schemas";
 import { HubRewardSchema } from "./contracts-hub";
 import type { ChestResult } from "./inventory";
 import { itemCopyDefSchema, itemDefSchema } from "./inventory-schemas";
+import { paintSchema } from "./item-copy";
 import type { PageResult } from "./pagination";
 import { hatchPetResponseSchema } from "./pets/api-schemas";
 import { petCopySchema } from "./pets/copy-schema";
@@ -38,6 +39,7 @@ export const bulkDropSchema = z.object({
 	item: itemDefSchema,
 	key: z.string(),
 	level: z.number().nullable(),
+	paint: paintSchema.optional(),
 	pet: petCopySchema.optional(),
 	shiny: z.boolean().optional(),
 	unusual: unusualEffectSchema.nullable(),

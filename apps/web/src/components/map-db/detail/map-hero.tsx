@@ -194,7 +194,7 @@ export function MapHero({
 								<HeroCreators creators={creators} />
 							) : null}
 							{credit ? (
-								<span className="before:mr-2 before:content-['·']">
+								<span className="max-sm:basis-full sm:before:mr-2 sm:before:content-['·']">
 									{credit}
 								</span>
 							) : null}

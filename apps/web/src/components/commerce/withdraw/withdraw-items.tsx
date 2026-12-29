@@ -12,6 +12,7 @@ import type { WithdrawalRequirementsResponse } from "@hype/contracts/withdrawal-
 import { cn } from "@hype/ui/lib/utils";
 import { useMemo, useState } from "react";
 
+import { WinningsNote } from "@/components/arcade/winnings-note";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { FilterPill } from "@/components/items/picker/facet-select";
 import { ItemPicker } from "@/components/items/picker/item-picker";
@@ -94,6 +95,7 @@ function Heading({
 				be withdrawn. All others, like gems bought by card or from another
 				player, are for spending here.
 			</p>
+			<WinningsNote />
 		</header>
 	);
 }

@@ -68,6 +68,26 @@ describe("poolIds", () => {
 		}
 	});
 
+	test("a read that fails is read again on the next try (#5170)", async () => {
+		const fault = Object.assign(new Error("connection lost"), {
+			errorLabels: ["TransientTransactionError"],
+		});
+		const find = spyOn(StoreItemModel, "find").mockImplementationOnce(() => {
+			throw fault;
+		});
+		let tries = 0;
+		try {
+			const item = await withTransaction((session) => {
+				tries += 1;
+				return pickRandomItem({ quality: "Common" }, session);
+			});
+			expect(item?.quality).toBe("Common");
+			expect(tries).toBe(2);
+		} finally {
+			find.mockRestore();
+		}
+	});
+
 	test("the whole pool is in it, and filters that differ in a pattern stay apart", async () => {
 		await withTransaction(async (session) => {
 			const without = (pattern: RegExp) =>

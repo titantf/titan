@@ -78,4 +78,15 @@ export function indexProfileSchema(schema: Schema): void {
 		"settings.privateInventory": 1,
 		"settings.privateProfile": 1,
 	});
+	// The hourly Richest board takes the players with the most credits
+	// (services/stats/richest-leaderboard.ts). Without this it read and sorted
+	// all 474,000 profiles for 500 of them (1.3 s each time, titan#4874).
+	schema.index(
+		{ credits: -1, _id: 1 },
+		{ partialFilterExpression: { credits: { $gt: 0 } } }
+	);
+	// The hourly avatar job looks for the few profiles without a picture
+	// (services/admin/avatars.ts), also those that never had the field: a
+	// partial index can't hold the last, so this one has every profile.
+	schema.index({ avatar: 1 });
 }

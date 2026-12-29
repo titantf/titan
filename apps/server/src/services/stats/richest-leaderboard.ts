@@ -11,7 +11,8 @@
 // quantity} index, a few items of the same price in each, summed per player
 // here, with no join. The job rests after each one, so requests get their turn.
 // Candidates are then:
-// - the CANDIDATES players with the most credits (Profile {credits} sort), and
+// - the CANDIDATES players with the most credits (the top of the partial
+//   {credits, _id} index, @hype/db models/profile-indexes.ts), and
 // - the CANDIDATES players whose items are worth the most.
 // A player outside both lists has less credits than the last of the first
 // list and less item value than the last of the second, so the board is exact
@@ -21,7 +22,6 @@
 // `!networth` agree when the board is worked out.
 //
 // Players who keep their profile or their inventory private are left out.
-// Profile has no {credits} index: the credits side is one top-k sort.
 import { setTimeout as sleep } from "node:timers/promises";
 
 import type {

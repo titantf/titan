@@ -31,14 +31,12 @@ import {
 	useEventFilters,
 } from "./event-filters";
 import type { EventItem } from "./types";
+import { groupEvents } from "./upcoming-groups";
 import {
-	addDays,
 	isOver,
-	listedOn,
 	QUARTERS,
 	type RangeId,
 	rangeFor,
-	shownStart,
 	startOfDay,
 	weekStrip,
 } from "./utils";
@@ -52,40 +50,6 @@ const dayHeading = zonedFormat("en-GB", {
 	month: "long",
 });
 const weekday = zonedFormat("en-US", { weekday: "long" });
-
-interface Group {
-	day: Date;
-	events: EventItem[];
-	key: string;
-}
-
-/** Week: 7 day buckets, each event in one of them. Quarter: one bucket per distinct start date. */
-function groupEvents(
-	id: RangeId,
-	from: Date,
-	events: EventItem[],
-	zone: string
-): Group[] {
-	if (id === "week") {
-		return Array.from({ length: 7 }, (_, i) => {
-			const day = addDays(from, i, zone);
-			return {
-				day,
-				events: events.filter((e) => listedOn(e, day, from, zone)),
-				key: day.toISOString(),
-			};
-		});
-	}
-	const byDay = new Map<string, Group>();
-	for (const e of events) {
-		const day = startOfDay(shownStart(e, zone), zone);
-		const key = day.toISOString();
-		const group = byDay.get(key) ?? { day, events: [], key };
-		group.events.push(e);
-		byDay.set(key, group);
-	}
-	return [...byDay.values()].sort((a, b) => a.day.getTime() - b.day.getTime());
-}
 
 const scrollToDay = (key: string) =>
 	document
@@ -122,7 +86,7 @@ export function Upcoming() {
 	}, [data, now, range]);
 	const types = useMemo(() => eventTypes(events), [events]);
 	const shown = applyFilters(events, filters);
-	const groups = groupEvents(range, from, shown, zone);
+	const groups = groupEvents(range, from, shown, zone, today);
 	const nonEmpty = groups.filter((g) => g.events.length > 0);
 	const filtered = filters.going || !!filters.type;
 	const hydrated = useHydrated();
@@ -174,9 +138,10 @@ export function Upcoming() {
 									"flex flex-col items-center rounded-xl py-2 text-xs transition-colors",
 									i === 0
 										? "bg-foreground text-background"
-										: "bg-muted hover:bg-tint",
+										: "bg-muted enabled:hover:bg-tint",
 									i > 0 && g.events.length === 0 && "text-muted-foreground"
 								)}
+								disabled={g.events.length === 0}
 								key={g.key}
 								onClick={() => scrollToDay(g.key)}
 								type="button"

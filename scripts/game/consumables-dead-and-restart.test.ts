@@ -186,6 +186,27 @@ describe("a restart while an item waits for a line, a respawn or the next round 
 	});
 });
 
+describe("a Reanimator counts for contracts (#5180)", () => {
+	const timer = body(read("reanimate.sp"), "public Action Timer_Reanimate(");
+
+	test("once, for who used it, read before it is forgotten", () => {
+		const user = timer.indexOf("int user = s_iReanimateUser[client];");
+		expect(user).toBeGreaterThan(-1);
+		expect(timer.indexOf("s_iReanimateUser[client] = 0;")).toBeGreaterThan(
+			user
+		);
+		expect(timer.match(/Cons_LawProgress\(.*\);/gu)).toEqual([
+			"Cons_LawProgress(user, LAW_REANIMATE);",
+		]);
+	});
+
+	test("only after the target is back", () => {
+		expect(timer.indexOf("Cons_LawProgress(")).toBeGreaterThan(
+			timer.indexOf("TF2_RespawnPlayer(client);")
+		);
+	});
+});
+
 describe("the Queue Cutter Disc", () => {
 	test("uses the commands the boss plugins register", () => {
 		const command = body(read("bridge.sp"), "bool Bridge_Command(");

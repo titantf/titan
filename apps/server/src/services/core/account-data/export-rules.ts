@@ -44,8 +44,9 @@ export const EXPORT_HIDDEN: Record<string, readonly string[]> = {
 	// How the timing of a round looked to the cheat check.
 	rhythm_rounds: ["spread", "tooExact"],
 	role_levels: ["reason"],
-	// That the other player said no to being friends.
-	social_follows: ["friendDeclinedAt"],
+	// That the other player said no to being friends, and who of the followers
+	// hears about new posts.
+	social_follows: ["friendDeclinedAt", "postBellAt", "postToldAt"],
 	sponsor_order_threads: CASE_TRIAGE,
 	// Why staff gave the server to a sponsor, and who agreed it.
 	sponsored_servers: ["note"],

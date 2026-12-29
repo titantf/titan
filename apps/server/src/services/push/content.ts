@@ -94,6 +94,7 @@ const TEMPLATES: Record<string, PushText> = {
 	"social.group_message": { body: OPEN, title: "New group message" },
 	"social.mention": { body: OPEN, title: "You were mentioned" },
 	"social.message": { body: OPEN, title: "New private message" },
+	"social.post": { body: OPEN, title: "New post by a player you follow" },
 	"support.": { body: OPEN, title: "Support update" },
 	"support.invoice.": { body: OPEN, title: "Invoice update" },
 	"support.ticket.closed": { body: OPEN, title: "Your ticket was closed" },

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import type { usePlay } from "../lib/game-run";
+import { STOP_IDLE_FIRST, type usePlay } from "../lib/game-run";
 import { AUTO, autoNote, type IdleRow, idleRows } from "../lib/idle-mode";
 import { useIdleMode } from "../lib/use-idle-mode";
 import { Dot } from "./page";
@@ -66,7 +66,7 @@ function MenuRow({
 function playNote(play: Play): string {
 	const { idle, launching, running, status, updating } = play;
 	if (idle) {
-		return "Stop Idle mode first";
+		return STOP_IDLE_FIRST;
 	}
 	if (running) {
 		return "TF2 is running";
@@ -208,6 +208,7 @@ function ServerChoice({
 function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 	const idle = useIdleMode(play);
 	const { on, retry } = idle;
+	const starts = !on || retry;
 	const stopLabel = play.stopping ? "Stopping…" : "Stop Idle mode";
 	const readyLabel = retry ? "Try again" : "Start Idle mode";
 	const startLabel = idle.busy ? "Starting…" : readyLabel;
@@ -238,13 +239,13 @@ function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 			{idle.note ? (
 				<p className="mt-2 text-muted-foreground text-xs">{idle.note}</p>
 			) : null}
-			{!on || retry ? (
+			{starts ? (
 				<ServerChoice
 					disabled={idle.busy || (play.running && !idle.open)}
 					idle={idle}
 				/>
 			) : null}
-			{!on || retry ? (
+			{starts ? (
 				<Button
 					className="mt-3 w-full rounded-full"
 					disabled={!idle.canStart}
@@ -256,13 +257,13 @@ function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 			) : null}
 			{idle.canStop ? (
 				<Button
-					className={cn("w-full rounded-full", retry ? "mt-2" : "mt-3")}
+					className={cn("w-full rounded-full", starts ? "mt-2" : "mt-3")}
 					disabled={play.stopping}
 					onClick={() => {
 						play.stop();
 						onDone();
 					}}
-					variant={retry ? "outline" : "default"}
+					variant={starts ? "outline" : "default"}
 				>
 					<SquareIcon className="fill-current" data-icon="inline-start" />
 					{stopLabel}

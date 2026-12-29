@@ -63,7 +63,7 @@ export interface Job {
 	/**
 	 * Also run once when the scheduler starts (each deploy), under the same
 	 * lock: for cheap idempotent syncs a deploy should not leave stale until
-	 * the next slot.
+	 * the next slot. Only a few of them run at the same time (./start.ts).
 	 */
 	runOnStart?: boolean;
 	/**

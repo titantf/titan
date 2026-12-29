@@ -19,7 +19,7 @@ import { errorText, MarketNotice } from "./market-notice";
 const FIRST_ROW = 2;
 /** One a row with very large text (under 19rem): in half the width the price was cut. */
 const GRID =
-	"grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4";
+	"grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1 sm:gap-3 md:grid-cols-3 xl:grid-cols-4";
 
 export function GridSkeleton({ count = 8 }: { count?: number }) {
 	return (

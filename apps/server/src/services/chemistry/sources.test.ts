@@ -75,6 +75,7 @@ describe("allowed targets", () => {
 			"Chemistry Set",
 			"Battle Pass",
 			"Medal",
+			"Custom Weapon",
 			"Trash",
 		]) {
 			expect(isAllowedTarget({ ...ok, type })).toBe(false);

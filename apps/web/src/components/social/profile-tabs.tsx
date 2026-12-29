@@ -5,7 +5,7 @@ import type { PlayerRunsSummary } from "@hype/contracts/mission-runs";
 import { Tabs, TabsContent } from "@hype/ui/components/tabs";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SubNav } from "@/components/site/sub-nav";
@@ -16,6 +16,7 @@ import {
 	RefreshingCircle,
 } from "@/components/social/pull-to-refresh";
 import type { FeedPage } from "@/components/social/types";
+import { useReached } from "@/components/worn-look/use-reached";
 import { collectionPageOf, collectionTitle } from "@/config/collection-views";
 import {
 	PROFILE_PAGES,
@@ -29,6 +30,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { roleOf } from "@/lib/staff-role";
 import { ActivityFeedChunk } from "./feed-chunk";
 import { useOfferGuestbook } from "./guestbook-target";
+import { LateFeed, useRuns } from "./late-tabs";
 import { ProfileBlocked } from "./profile-blocked";
 import type { ProfileFirst } from "./profile-first";
 import { useTabRefresh } from "./use-tab-refresh";
@@ -111,7 +113,8 @@ export function ProfileTabs({
 	name,
 	initialBlocked,
 	achievements,
-	runs,
+	late,
+	runs: readRuns,
 	statistics,
 	first,
 	initialFeed,
@@ -123,6 +126,8 @@ export function ProfileTabs({
 	initialBlocked: boolean;
 	/** The Achievements tab: years of service and the coins. */
 	achievements: ReactNode;
+	/** The posts and the runs did not come with the page (./late-tabs). */
+	late: boolean;
 	/** Their finished MvM runs added up; `null` when it could not be read. */
 	runs: PlayerRunsSummary | null;
 	statistics: ReactNode;
@@ -147,6 +152,9 @@ export function ProfileTabs({
 	const own = me.data?.profile?.steamId === steamId;
 	useOfferGuestbook(name, steamId, !(own || blocked));
 	const refresh = useTabRefresh(steamId, tab);
+	const top = useRef<HTMLDivElement>(null);
+	const near = useReached(top);
+	const runs = useRuns(steamId, readRuns, late && near);
 	const hasRuns = runs !== null && runs.runs > 0;
 	const shown = PROFILE_PAGES.filter(({ id }) => {
 		if (id === "runs") {
@@ -181,17 +189,20 @@ export function ProfileTabs({
 			/>
 			<PullToRefresh atScreenTop onRefresh={refresh.reload} />
 			{/* No height, and none of the gap between the parts. */}
-			<div className="relative -mb-2">
+			<div className="relative -mb-2" ref={top}>
 				<RefreshingCircle refreshing={refresh.refreshing} />
 			</div>
 			<TabsContent value="activity">
-				{notice ?? (
-					<ActivityFeedChunk
-						author={steamId}
-						// Read while blocked, it is empty: after Unblock it loads.
-						initial={initialBlocked ? undefined : initialFeed}
-					/>
-				)}
+				{notice ??
+					(late ? (
+						<LateFeed near={near} steamId={steamId} />
+					) : (
+						<ActivityFeedChunk
+							author={steamId}
+							// Read while blocked, it is empty: after Unblock it loads.
+							initial={initialBlocked ? undefined : initialFeed}
+						/>
+					))}
 			</TabsContent>
 			<TabsContent value="inventory">
 				{tab === "inventory" ? (

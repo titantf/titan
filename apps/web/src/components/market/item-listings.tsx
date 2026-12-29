@@ -187,7 +187,7 @@ export function ItemListings({
 					book: market.book,
 					history: market.history,
 					onCancelOrder: (order) => market.cancel.mutate(order.id),
-					onPlaceOrder: (body) => market.place.mutate(body),
+					onPlaceOrder: (body) => market.place.mutateAsync(body),
 					onSellNow: (inventoryItemId, minPrice) =>
 						market.sellNow.mutate({ inventoryItemId, minPrice }),
 					onTrade: (listing, give) =>

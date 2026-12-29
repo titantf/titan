@@ -127,7 +127,7 @@ export const casinoRoutes = new Hono<AppEnv>()
 			)
 		);
 	})
-	/** GET /api/casino/leaderboard — casino.php (top 25 by score), cached 60 s. */
+	/** GET /api/casino/leaderboard — casino.php (top 25 by arcade wins), cached 60 s. */
 	.get("/leaderboard", async (c) => {
 		const items = await casinoLeaderboard();
 		cacheFor(c, 60);

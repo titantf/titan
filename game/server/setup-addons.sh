@@ -289,45 +289,7 @@ addons_install() {
 		tf2_install "$W_ECON" "$SM/plugins/disabled/"
 		tf2_install "$W_ECON_GD" "$SM/gamedata/"
 	fi
-	# Freak Fortress 2 (F_NEW and the boss packs): map-cfg/freakfortress/vsh_.cfg loads it from
-	# plugins/disabled/freakfortress. data/freak_fortress_2 gets the release's maps.cfg and this repo's
-	# characters.cfg (the boss list), modifiers.cfg (difficulties, #4296) and empty loadout.cfg (FF2 reads it on every
-	# map, #1122); never the release's loadout.cfg or weapons_*.cfg: their rebalance would stack on tf2x10's x10 one.
-	# Boss configs: the release's, then this repo's over them (titan's balance). Models,
-	# materials and sounds go into tf/ (FastDL has the same files). gamedata/ff2.txt is this repo's (setup.sh).
-	if [[ -n ${F_NEW:-} ]]; then
-		f=$BUILD/ff2; rm -rf "$f"; mkdir -p "$f"
-		for a in "$F_NEW" "$F_BLITZ" "$F_SCOUT" "$F_GRAY"; do unzip -qo "$a" -d "$f"; done; chmod -R a+rX "$f"
-		p=$f/New-Install-Package/addons/sourcemod; d=$SM/plugins/disabled
-		as_tf2 mkdir -p "$d/freakfortress" "$d/deathrun" "$SM/configs/freak_fortress_2" "$SM/data/freak_fortress_2" "$SM/translations/ru"
-		tf2_install "$p"/plugins/*.smx "$d/freakfortress/"
-		tf2_install "$p/data/freak_fortress_2/maps.cfg" "$G"/tf/addons/sourcemod/data/freak_fortress_2/{characters,loadout,modifiers}.cfg "$SM/data/freak_fortress_2/"
-		tf2_install "$f"/*/addons/sourcemod/configs/freak_fortress_2/*.cfg "$SM/configs/freak_fortress_2/"
-		tf2_install "$G"/tf/addons/sourcemod/configs/freak_fortress_2/*.cfg "$SM/configs/freak_fortress_2/"
-		tf2_install "$p/translations/ff2_rewrite.phrases.txt" "$G/tf/addons/sourcemod/translations/goomba.phrases.txt" "$SM/translations/"
-		tf2_install "$p/translations/ru/ff2_rewrite.phrases.txt" "$SM/translations/ru/"
-		for a in "$f"/*/; do for x in models materials sound scripts; do [[ -d $a$x ]] && as_tf2 cp -r "$a$x" "$TF/"; done; done
-		# Ninja Spy's model names two eye materials that its pack lacks: they point at the eyes of TF2's Spy (#3720).
-		for x in l r; do
-			printf 'patch\n{\n\tinclude "materials/models/player/spy/eyeball_%s.vmt"\n}\n' "$x" >"$f/eyeball_$x.vmt"
-			tf2_install -D "$f/eyeball_$x.vmt" "$TF/materials/freak_fortress_2/ninjaspy/eyeball_$x.vmt"
-		done
-		# x10's own configs (titantf/Freak-Fortress-x10): vsh_.cfg sets sm_tf2x10_setmod vshff2.
-		tf2_install "$G"/tf/addons/sourcemod/configs/x10.{default,vshff2}.txt "$SM/configs/"
-		# Built here: the bots' walking (plugins/vshbots_move.sp, deathrun's copy has the same bug) and the boss
-		# abilities without slow motion (plugins/titan-ff2-abilities.sp, #3580).
-		s=$BUILD/sm/addons/sourcemod/scripting
-		for x in vshbots_move titan-ff2-abilities; do
-			"$s/spcomp64" "$G/server/plugins/$x.sp" -i"$s/include" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 -o"$f/$x.smx" >>"$LOG" 2>&1 \
-				|| { say "$x compile FAILED (see $LOG)"; exit 1; }
-			tf2_install "$f/$x.smx" "$d/freakfortress/"
-		done
-		tf2_install "$f/vshbots_move.smx" "$d/deathrun/"
-		# Deathrun's !freerun (plugins/freerun.sp, #4070): the archive's build left the traps on.
-		"$s/spcomp64" "$G/server/plugins/freerun.sp" -i"$s/include" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 -o"$f/freerun.smx" >>"$LOG" 2>&1 \
-			|| { say "freerun compile FAILED (see $LOG)"; exit 1; }
-		tf2_install "$f/freerun.smx" "$d/deathrun/"
-	fi
+	if [[ -n ${F_NEW:-} ]]; then . "$G/server/setup-ff2.sh"; fi   # Freak Fortress 2, its bots and Deathrun's !freerun
 	# TF2 Utils (U_SMX): map-cfg/load_base.cfg, freakfortress, mannvsmann and scp load plugins/disabled/tf2utils.
 	if [[ -n ${U_SMX:-} ]]; then
 		tf2_install "$U_SMX" "$SM/plugins/disabled/"

@@ -7,6 +7,7 @@ import { type KeyboardEvent, useEffect, useRef } from "react";
 import { Padlock } from "@/components/contract-lock/lock-art";
 import { Highlight } from "@/components/site/highlight";
 import { NewMark } from "@/components/site/new-mark";
+import { Stepper } from "@/components/steps/stepper";
 import { scrollBehavior } from "@/lib/a11y";
 import { scrollArea } from "@/lib/scroll-area";
 
@@ -26,7 +27,6 @@ import {
 	stepsWords,
 	timeLeft,
 } from "./campaign-model";
-import { SegmentBar } from "./segment-bar";
 
 export interface ListProps {
 	/** The arrows only move the focus, and Enter picks (in the drawer). */
@@ -114,7 +114,7 @@ function RowLine({
 	const total = campaign.steps.length;
 	return (
 		<span className="flex items-center gap-2">
-			<SegmentBar
+			<Stepper
 				className="flex-1"
 				label={`${campaign.done} of ${total} steps done`}
 				segments={segmentsOf(campaign)}

@@ -187,3 +187,20 @@ export function tooSmall(
 	}
 	return Math.max(box.width / width, box.height / height) > box.maxUpscale;
 }
+
+/** Where a `width` x `height` picture lands when it is fitted whole inside `box`. */
+export function insideBox(
+	width: number,
+	height: number,
+	box: { height: number; width: number }
+): { height: number; left: number; top: number; width: number } {
+	const scale = Math.min(box.width / width, box.height / height);
+	const w = Math.round(width * scale);
+	const h = Math.round(height * scale);
+	return {
+		height: h,
+		left: Math.floor((box.width - w) / 2),
+		top: Math.floor((box.height - h) / 2),
+		width: w,
+	};
+}

@@ -286,3 +286,16 @@ mvm_rottenburg_adv_the_machine_complex:393	TotalCount 24	TotalCount "24" Name sc
 mvm_rottenburg_adv_vergessenheit:1001	WaitForAllSpawned tank	WaitForAllSpawned "tank2"
 mvm_rottenburg_adv_vergessenheit:1046	WaitForAllSpawned tank	WaitForAllSpawned "tank2"
 mvm_rustvalley_rc4_adv_roadblock_retaliation:404	WaitForAllDead "wave03a"	WaitForAllDead "wave02a"
+
+// Missions without their last bracket: the game closes them itself, but every load writes an error to the server log.
+// The number gets quotes too, so that a second run finds nothing left to change
+mvm_ghost_town_adv_30wave_v60_lvl1:23066	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_ghost_town_adv_30wave_v60_lvl2:25494	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_ghost_town_adv_30wave_v60_lvl3:26766	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_rottenburg_adv_30wave_v60_lvl1:23066	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_rottenburg_adv_30wave_v60_lvl2:25590	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_rottenburg_adv_30wave_v60_lvl3:26860	"airblast vulnerability multiplier" 1.0	"airblast vulnerability multiplier" "1.0" }
+mvm_on_titan_adv_default:1620	"cannot pick up intelligence" 1	"cannot pick up intelligence" "1" }
+mvm_on_titan_int_chainsofcommand:406	Template T_TFBot_Soldier_Extended_Concheror	"Template" T_TFBot_Soldier_Extended_Concheror }
+robots_code_custom:545	"heal on kill" 7000	"heal on kill" "7000" }
+mvm_rottenburg_int_siege:573	ItemAttributes	-

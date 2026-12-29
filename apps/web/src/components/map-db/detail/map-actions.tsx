@@ -107,7 +107,7 @@ export function MapActions({
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 				{addedAt ? (
 					<RelativeTime
-						className="text-muted-foreground text-xs"
+						className="text-muted-foreground text-xs max-sm:basis-full"
 						date={addedAt}
 						prefix="Added"
 						withTitle

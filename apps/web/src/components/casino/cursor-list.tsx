@@ -18,6 +18,12 @@ import { api } from "@/lib/api-client";
 const ROW_KEYS = ["a", "b", "c", "d", "e"];
 
 /**
+ * What a list without a sample passes on. Never its own rows: QueryView reads
+ * a value that is the sample as the loading skeleton, without "Load more".
+ */
+const NO_SAMPLE: never[] = [];
+
+/**
  * Infinite list over a cursor-paginated endpoint (`{ items, nextCursor }`).
  * `initial` (server-rendered first page) is shown while the client query runs.
  * `params` (search, sort, filters) go with every page; put them in
@@ -114,7 +120,7 @@ export function CursorList<T>({
 			label={label}
 			loading={loading}
 			onRetry={() => query.refetch()}
-			sample={sample ?? items}
+			sample={sample ?? NO_SAMPLE}
 		>
 			{(value, isSample) => (
 				<div className="space-y-3">

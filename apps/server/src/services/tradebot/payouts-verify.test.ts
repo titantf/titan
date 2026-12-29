@@ -239,6 +239,22 @@ describe("a withdrawal that stays complete", () => {
 	});
 });
 
+test("trades without an answer do not hold back the others", async () => {
+	const ids = [
+		(await delivered()).orderId,
+		(await delivered()).orderId,
+		(await delivered()).orderId,
+	];
+	const seen: string[] = [];
+	for (const hour of [0, 1, 2]) {
+		// biome-ignore lint/performance/noAwaitInLoops: one look after the other
+		const rows = await listDeliveredPayouts(later(1 + hour / 24), 1);
+		seen.push(...rows.map((row) => row.orderId));
+	}
+	expect(seen).toEqual(ids);
+	expect(await dueAt(later(1.5))).toEqual(ids);
+});
+
 describe("a withdrawal the bot did not deliver", () => {
 	test("is never looked at: its offer says nothing about the delivery", async () => {
 		const open = await sent();

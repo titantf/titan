@@ -16,6 +16,10 @@ import { viewerOf } from "@/lib/staff-role";
 
 import { useCloseDialog } from "./route-dialog/context";
 import { SubNav } from "./sub-nav";
+import { SubNavMore } from "./sub-nav-more";
+
+/** With more tabs than this, a tablet is too narrow for them (#5276). */
+const FIT_A_TABLET = 7;
 
 function Tabs({
 	pathname,
@@ -49,6 +53,7 @@ function Tabs({
 		<SubNav
 			items={items}
 			label={`${section.title} pages`}
+			more={items.length > FIT_A_TABLET ? SubNavMore : undefined}
 			prefetch={prefetch}
 		/>
 	) : null;

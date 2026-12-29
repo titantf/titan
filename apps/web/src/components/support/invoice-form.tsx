@@ -20,6 +20,7 @@ import { useState } from "react";
 import { useSubmit } from "@/components/support/use-submit";
 import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
+import { changedFields } from "@/lib/changed-fields";
 import { zonePlace } from "@/lib/zone";
 
 const STATUSES: InvoiceStatus[] = [
@@ -69,13 +70,24 @@ export function InvoiceForm({
 		txGateway: v.txGateway,
 		txId: v.txId,
 	});
+	// Only what this form changed is sent: others may save while it is open.
+	const [opened, setOpened] = useState(body);
+	const update = async (number: number) => {
+		const now = body();
+		const changed = changedFields(now, opened);
+		if (Object.keys(changed).length > 0) {
+			await api.patch(`/api/support/admin/startups/invoices/${number}`, {
+				...changed,
+				...(changed.status ? { statusWas: opened.status } : {}),
+			});
+		}
+		setOpened(now);
+		return { number };
+	};
 	const save = useSubmit(
 		() =>
 			invoice
-				? api.patch<{ number: number }>(
-						`/api/support/admin/startups/invoices/${invoice.number}`,
-						body()
-					)
+				? update(invoice.number)
 				: api.post<{ number: number }>("/api/support/admin/startups/invoices", {
 						...body(),
 						orderNumber: Number(v.orderNumber),

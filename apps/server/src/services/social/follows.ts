@@ -6,7 +6,7 @@
 import { FOLLOW_MAX, type FollowStatus } from "@hype/contracts/follows";
 import {
 	FollowModel,
-	type mongoose,
+	mongoose,
 	NotificationModel,
 	ProfileModel,
 } from "@hype/db";
@@ -115,6 +115,24 @@ export async function followeeIds(userId: ObjectId): Promise<ObjectId[]> {
 	return rows.map((r) => r.followeeId);
 }
 
+/** Those of `userIds` the viewer follows; nobody without a viewer. */
+export async function followedAmong(
+	viewer: { id: string } | null,
+	userIds: readonly ObjectId[]
+): Promise<Set<string>> {
+	if (!viewer || userIds.length === 0) {
+		return new Set();
+	}
+	const rows = await FollowModel.find(
+		{
+			followeeId: { $in: [...userIds] },
+			followerId: new mongoose.Types.ObjectId(viewer.id),
+		},
+		{ followeeId: 1 }
+	).lean<{ followeeId: ObjectId }[]>();
+	return new Set(rows.map((r) => String(r.followeeId)));
+}
+
 export async function followStatus(
 	viewerId: ObjectId,
 	steamId: string
@@ -127,8 +145,8 @@ export async function followStatus(
 				{ followeeId: viewerId, followerId: target.userId },
 			],
 		},
-		{ createdAt: 1, followerId: 1 }
-	).lean<{ createdAt: Date; followerId: ObjectId }[]>();
+		{ createdAt: 1, followerId: 1, postBellAt: 1 }
+	).lean<{ createdAt: Date; followerId: ObjectId; postBellAt?: Date }[]>();
 	const following = rows.find((r) => r.followerId.equals(viewerId));
 	const followedBy = rows.find((r) => r.followerId.equals(target.userId));
 	return {
@@ -143,6 +161,7 @@ export async function followStatus(
 						)
 					).toISOString()
 				: null,
+		notifyPosts: Boolean(following?.postBellAt),
 		steamId: target.steamId,
 	};
 }
@@ -274,13 +293,36 @@ export async function removeFollow(
 }
 
 /**
+ * Turns the bell for new posts on or off on a follow that exists (#5094). On
+ * again keeps its first date, and `postToldAt` stays when it goes off, so
+ * pressing it again and again does not get around the hourly limit.
+ */
+async function setPostBell(
+	followerId: ObjectId,
+	followeeId: ObjectId,
+	on: boolean
+): Promise<void> {
+	const pair = { followeeId, followerId };
+	if (on) {
+		await FollowModel.updateOne(
+			{ ...pair, postBellAt: { $exists: false } },
+			{ $set: { postBellAt: new Date() } }
+		);
+	} else {
+		await FollowModel.updateOne(pair, { $unset: { postBellAt: 1 } });
+	}
+}
+
+/**
  * Follow (`following: true`) or unfollow a player. Idempotent: following
  * twice keeps the first follow and its date, and tells them only once.
+ * `notifyPosts` sets the bell of the follow; left out, it stays as it is.
  */
 export async function setFollow(
 	viewerId: ObjectId,
 	steamId: string,
-	following: boolean
+	following: boolean,
+	notifyPosts?: boolean
 ): Promise<FollowStatus> {
 	const target = await userBySteamId(steamId);
 	if (target.userId.equals(viewerId)) {
@@ -301,6 +343,9 @@ export async function setFollow(
 			await notice(viewerId, target.userId).catch((error: unknown) => {
 				logEvent("warn", { action: "social.follow.notice_failed" }, error);
 			});
+		}
+		if (notifyPosts !== undefined) {
+			await setPostBell(viewerId, target.userId, notifyPosts);
 		}
 	} else {
 		await removeFollow(viewerId, target.userId);

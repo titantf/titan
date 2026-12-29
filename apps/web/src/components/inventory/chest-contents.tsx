@@ -31,6 +31,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { PackageSearchIcon } from "lucide-react";
 import { useState } from "react";
+import { WinningsNote } from "@/components/arcade/winnings-note";
 import { WindowList } from "@/components/core/window-list";
 import { shownItem } from "@/components/items/preview/preview-from";
 import { RewardItem } from "@/components/items/reward-item";
@@ -364,6 +365,7 @@ export function ChestContentsPanel({
 					to come out Shiny. That only changes how it looks.
 				</p>
 			) : null}
+			<WinningsNote className="text-xs" />
 		</section>
 	);
 }

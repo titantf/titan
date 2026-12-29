@@ -232,14 +232,14 @@ const ensureAotPacksJob = defineJob({
 });
 
 /**
- * The old campaigns' own pictures (#2397), where staff set none, and groups
- * whose picture came from another website. A no-op once all is in place.
+ * The old campaigns' own pictures (#2397), where staff set none, and groups and
+ * old events whose picture came from another website. A no-op once all is in place.
  */
 const ensureCampaignPicturesJob = defineJob({
 	name: "challenges-ensure-campaign-pictures",
 	async run(ctx) {
 		const result = await ensureCampaignPictures();
-		if (result.campaigns.length + result.groups.length > 0) {
+		if (Object.values(result).some((list) => list.length > 0)) {
 			ctx.log("campaign pictures", { ...result });
 		}
 		return result;

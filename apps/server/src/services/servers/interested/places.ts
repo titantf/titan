@@ -55,6 +55,8 @@ import { findContract, type WantedContract } from "./contracts";
 const TTL_MS = 5000;
 /** Everybody's list and every party ask for the same few targets. */
 const PLACE_TTL_MS = 3000;
+/** A page that only shows a place may show it as it was this long ago. */
+const SHOWN_STALE_MS = 30_000;
 
 export type JoinServer = Pick<
 	ChallengeServer,
@@ -394,6 +396,23 @@ export const findPlace = (
 		`servers:interested:place:${interestedKey(target)}`,
 		PLACE_TTL_MS,
 		() => readPlace(target, now)
+	);
+
+/**
+ * The same for a page that only shows it: the last answer comes at once while
+ * the place is read again. To work one out can read every server, mission and
+ * mission pool, and an open party asks every few seconds (#4614). Whoever goes
+ * there is sent by `findPlace`.
+ */
+export const shownPlace = (
+	target: InterestedTarget,
+	now: Date
+): Promise<Place | null> =>
+	cached(
+		`servers:interested:shown:${interestedKey(target)}`,
+		PLACE_TTL_MS,
+		() => findPlace(target, now),
+		SHOWN_STALE_MS
 	);
 
 /**

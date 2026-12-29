@@ -86,9 +86,14 @@ export function EmailCard() {
 	const [code, setCode] = useState("");
 	const onSaved = (next: EmailStatus) =>
 		queryClient.setQueryData(EMAIL_QUERY_KEY, next);
+	// The answer can be lost after the server did it: read what holds now.
+	const onFailed = (error: unknown) => {
+		toast.error(errorMessage(error));
+		queryClient.invalidateQueries({ queryKey: EMAIL_QUERY_KEY });
+	};
 	const sendCode = useMutation({
 		mutationFn: () => api.post<EmailStatus>(`${PATH}/verify/send`),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: onFailed,
 		onSuccess: (next) => {
 			onSaved(next);
 			setCode("");
@@ -99,7 +104,7 @@ export function EmailCard() {
 	});
 	const confirm = useMutation({
 		mutationFn: () => api.post<EmailStatus>(`${PATH}/verify`, { code }),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: onFailed,
 		onSuccess: (next) => {
 			onSaved(next);
 			toast.success(t("Email confirmed"));

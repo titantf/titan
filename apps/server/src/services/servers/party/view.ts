@@ -16,7 +16,7 @@ import {
 } from "@hype/db";
 
 import { loadUserCards, type UserCard } from "../../core/user-cards";
-import { findPlace, type Place } from "../interested/places";
+import { type Place, shownPlace } from "../interested/places";
 import { peopleOf, publicOnly } from "../public-people";
 import { chatNews } from "./chat";
 import {
@@ -65,7 +65,7 @@ async function placeOf(
 	now: Date
 ): Promise<Pick<Place, "map" | "play">> {
 	const target = parseInterested(party.target ?? "");
-	const place = target && (await findPlace(target, now));
+	const place = target && (await shownPlace(target, now));
 	return place ?? { map: "", play: null };
 }
 
@@ -187,21 +187,21 @@ async function invitesOf(
 
 /**
  * The player's party and the invites that wait for them. Reads only.
- * `loaded`: who plays where, when the caller has just read it.
+ * `loaded`: the party and who plays where, when the caller has just read them.
  */
 export async function readPartyState(
 	userId: ObjectId,
 	now = new Date(),
-	loaded?: Playing
+	loaded: { party?: PartyRow | null; playing?: Playing } = {}
 ): Promise<PartyState> {
 	const [found, invited] = await Promise.all([
-		findPartyOf(userId),
+		loaded.party === undefined ? findPartyOf(userId) : loaded.party,
 		PartyModel.exists({ "invites.userId": userId }),
 	]);
 	if (!(found || invited)) {
 		return { invites: [], party: null };
 	}
-	const playing = loaded ?? (await loadPlaying(now));
+	const playing = loaded.playing ?? (await loadPlaying(now));
 	const party = found && pruned(found, playing, now);
 	const [invites, own] = await Promise.all([
 		invited ? invitesOf(userId, playing, now) : [],

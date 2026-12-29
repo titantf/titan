@@ -17,10 +17,11 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { useSubmit } from "@/components/support/use-submit";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { useKeptAttempt } from "@/hooks/use-kept-attempt";
 import { useSessionDraft } from "@/hooks/use-session-draft";
-import { api, newIdempotencyKey } from "@/lib/api-client";
+import { api, outcomeUncertain } from "@/lib/api-client";
 import { usd } from "./format";
 import { hostingText } from "./sponsored-price";
 
@@ -29,6 +30,10 @@ const PLAN_LABEL = {
 	Biannually: "Biannually",
 	Monthly: "Monthly",
 };
+
+/** Spaces alone pass the browser's own check. */
+const filled = (text: string) =>
+	text.trim() ? null : "This field is required.";
 
 const EMPTY = {
 	files: "",
@@ -51,9 +56,10 @@ export function OrderForm({
 	userId: string;
 }) {
 	const router = useRouter();
-	// One Idempotency-Key per form instance: a double click or a retry after a
-	// lost response re-sends the same key and the API replays the first order.
-	const [idempotencyKey] = useState(newIdempotencyKey);
+	const form = useFormErrors();
+	// The same order again after a lost answer, also after a refresh, opens the
+	// first one: it is never placed and billed twice.
+	const attempt = useKeptAttempt(`titan:server-order-sent:${userId}`);
 	const [draft, setDraft, clearDraft] = useSessionDraft(
 		`titan:server-order-draft:${userId}`,
 		EMPTY
@@ -64,12 +70,18 @@ export function OrderForm({
 	// A kept plan or region may be gone from the lists since.
 	const plan = meta.plans.find((p) => p.id === draft.plan)?.id ?? "Monthly";
 	const region = meta.regions.includes(draft.region) ? draft.region : "";
+	const pickGamemode = (name: string) => {
+		change({ gamemode: name });
+		form.clear("o-gamemode");
+	};
 	const submit = useSubmit(
 		() =>
-			api.post<{ number: number; invoiceNumber: number }>(
-				"/api/support/startups/orders",
-				{ files, gamemode, plan, region, settings, slots },
-				{ idempotencyKey }
+			attempt.send({ files, gamemode, plan, region, settings, slots }, (init) =>
+				api.post<{ number: number; invoiceNumber: number }>(
+					"/api/support/startups/orders",
+					{ files, gamemode, plan, region, settings, slots },
+					init
+				)
 			),
 		{
 			onSuccess: (r) => {
@@ -88,10 +100,11 @@ export function OrderForm({
 	return (
 		<form
 			className="space-y-8"
-			onSubmit={(e) => {
-				e.preventDefault();
-				submit.mutate(undefined);
-			}}
+			noValidate
+			onSubmit={form.onSubmit(
+				() => submit.mutate(undefined),
+				() => ({ "o-files": filled(files), "o-gamemode": filled(gamemode) })
+			)}
 		>
 			<FieldSet>
 				<FieldLegend>1 · Server</FieldLegend>
@@ -130,12 +143,17 @@ export function OrderForm({
 							<FieldLabel htmlFor="o-region">Region</FieldLabel>
 							<OptionSelect
 								id="o-region"
-								onValueChange={(next) => change({ region: next })}
+								onValueChange={(next) => {
+									change({ region: next });
+									form.clear("o-region");
+								}}
 								options={meta.regions.map((r) => ({ label: r, value: r }))}
 								placeholder="Select a region"
 								required
 								value={region}
+								{...form.invalid("o-region")}
 							/>
+							{form.error("o-region")}
 						</Field>
 						<Field>
 							<FieldLabel htmlFor="o-slots">Player slots</FieldLabel>
@@ -143,11 +161,16 @@ export function OrderForm({
 								id="o-slots"
 								max={32}
 								min={1}
-								onChange={(e) => change({ slots: e.target.value })}
+								onChange={(e) => {
+									change({ slots: e.target.value });
+									form.clear("o-slots");
+								}}
 								required
 								type="number"
 								value={slots}
+								{...form.invalid("o-slots")}
 							/>
+							{form.error("o-slots")}
 							<FieldDescription>
 								No difference in cost. Maximum 32 for PvP and 10 for MvM.
 							</FieldDescription>
@@ -158,11 +181,13 @@ export function OrderForm({
 						<Input
 							id="o-gamemode"
 							maxLength={100}
-							onChange={(e) => change({ gamemode: e.target.value })}
+							onChange={(e) => pickGamemode(e.target.value)}
 							placeholder="Freak Fortress"
 							required
 							value={gamemode}
+							{...form.invalid("o-gamemode")}
 						/>
+						{form.error("o-gamemode")}
 						<FieldDescription>
 							The gamemode must already exist with an accessible codebase. Need
 							ideas? We'd love help hosting:{" "}
@@ -170,7 +195,7 @@ export function OrderForm({
 								<span key={s.name}>
 									<button
 										className="underline underline-offset-2 hover:text-foreground"
-										onClick={() => change({ gamemode: s.name })}
+										onClick={() => pickGamemode(s.name)}
 										type="button"
 									>
 										{s.name}
@@ -193,14 +218,19 @@ export function OrderForm({
 							className="font-mono text-xs"
 							id="o-files"
 							maxLength={8000}
-							onChange={(e) => change({ files: e.target.value })}
+							onChange={(e) => {
+								change({ files: e.target.value });
+								form.clear("o-files");
+							}}
 							placeholder={
 								"Plugins:\n 1. FF2 Unofficial 1.20.2\n\nMaps:\nvsh_2fortdesk_v8\nvsh_manncohq_v14"
 							}
 							required
 							rows={8}
 							value={files}
+							{...form.invalid("o-files")}
 						/>
+						{form.error("o-files")}
 						<FieldDescription>
 							List all maps, assets (materials, models, sounds) and plugin /
 							config files required. For private plugins, include them here.
@@ -235,6 +265,18 @@ export function OrderForm({
 					trade offers (keys). The order is cancelled if not paid within 10
 					days.
 				</p>
+				{form.summary()}
+				{submit.error && outcomeUncertain(submit.error) ? (
+					<p className="text-destructive text-sm">
+						No answer came back, so your order may already be placed. Send it
+						again as it is and you get that same order, never a second one. You
+						can also look in{" "}
+						<Link className="underline" href="/servers/sponsored/billing">
+							Billing
+						</Link>
+						.
+					</p>
+				) : null}
 				<div className="flex justify-end">
 					<Button busy={submit.isPending} type="submit">
 						{submit.isPending ? "Placing order…" : "Create order"}

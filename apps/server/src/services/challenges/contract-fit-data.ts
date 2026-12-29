@@ -143,6 +143,22 @@ const onDuelMaps = rule(({ gamemodes, ...filter }) =>
 /** "On any server": no team, and alive or not. */
 const anywhere = rule((filter) => (filter.self ? { v: 1 } : null));
 
+/** TF2's damage types of fire: flames and afterburn, a flare, a burning arrow. */
+const [BURNING, ...OTHER_FIRE] = [3, 8, 17];
+/** A human (BLU) against the zombies (RED), with any kind of fire. */
+const firesAtZombies = rule((filter) =>
+	filter.gamemodes?.any?.includes("*zombie mod") &&
+	!(filter.target || filter.self?.teams?.length) &&
+	filter.damageTypes?.any?.join() === String(BURNING)
+		? {
+				...filter,
+				damageTypes: { ...filter.damageTypes, any: [BURNING, ...OTHER_FIRE] },
+				self: { ...filter.self, teams: ["blue"] },
+				target: { sameTeam: false, self: false, teams: ["red"] },
+			}
+		: null
+);
+
 const items = counts(PICKUP_ITEM, COLLECT_ITEM);
 const off = set("enabled", true, false);
 
@@ -269,4 +285,9 @@ export const CONTRACT_FITS_RETIRED_MODES: readonly ContractFit[] = [
 			inMode("*uberupgrades", "*mvm*")
 		),
 	}),
+];
+
+/** "Damage Zombies with Fire" named neither side, so a zombie could do it (#5206). */
+export const CONTRACT_FITS_ZOMBIE_MOD: readonly ContractFit[] = [
+	...fits("challenges", { "6b17f60bc0fdef37b6a6e869": firesAtZombies }),
 ];

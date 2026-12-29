@@ -34,6 +34,7 @@ import {
 	type FollowLink,
 	followKeys,
 	useViewerSteamId,
+	withKnownBell,
 } from "./follow-queries";
 import { MoreWhenSeen } from "./more-when-seen";
 import { PlayerLink } from "./profile-hover";
@@ -65,10 +66,13 @@ function usePostLikes(postId: string, enabled: boolean) {
 			for (const row of viewer ? page.items : []) {
 				const id = row.player.steamId;
 				if (queryClient.isMutating({ mutationKey: followKeys.set(id) }) === 0) {
-					queryClient.setQueryData<FollowLink>(followKeys.status(id), {
+					const link = {
 						followedBy: row.followsYou,
 						following: row.following,
-					});
+					};
+					queryClient.setQueryData<FollowLink>(followKeys.status(id), (known) =>
+						withKnownBell(link, known)
+					);
 				}
 			}
 			return page;

@@ -18,6 +18,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { OpenSection } from "@/components/core/open-section";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { CountStepper } from "@/components/steps/stepper";
 
 import { utcDayLabel } from "../shared/season";
 import { lateReady, PLAY_MINUTES } from "./copy";
@@ -55,19 +56,12 @@ function PlayProgress({ late, seconds }: { late: boolean; seconds: number }) {
 				<span className="tabular-nums">{minutes}</span> of {PLAY_MINUTES}{" "}
 				minutes {what}
 			</p>
-			<div
-				aria-label={`Minutes ${what}`}
-				aria-valuemax={PLAY_MINUTES}
-				aria-valuemin={0}
-				aria-valuenow={minutes}
-				className="mt-2 h-2.5 overflow-hidden rounded-full bg-tint-strong"
-				role="progressbar"
-			>
-				<div
-					className="h-full rounded-full bg-brand transition-[width] duration-500 motion-reduce:transition-none"
-					style={{ width: `${(minutes / PLAY_MINUTES) * 100}%` }}
-				/>
-			</div>
+			<CountStepper
+				className="mt-2"
+				label={`Minutes ${what}`}
+				max={PLAY_MINUTES}
+				value={minutes}
+			/>
 			<p className="mt-2 text-muted-foreground text-sm">
 				Play on any Titan server. This updates about every{" "}
 				{ADVENT_REFRESH_SECONDS === 60

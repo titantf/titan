@@ -68,6 +68,19 @@ export function isKnownVisitor(agent: string | null | undefined): boolean {
 	);
 }
 
+/**
+ * Always gets a profile as a whole (profile-visit.ts): search engines, link
+ * previews, uptime checks, Steam and the game.
+ */
+export function readsWholePage(agent: string | null | undefined): boolean {
+	const lower = agent?.toLowerCase() ?? "";
+	return (
+		NOT_A_CRAWL.test(lower) ||
+		GAME_BROWSER.test(lower) ||
+		SEARCH_ENGINE.test(crawlerName(agent) ?? "")
+	);
+}
+
 /** What the limit has to know about a visit besides its browser. */
 export interface CrawlVisit {
 	pathname: string;

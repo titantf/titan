@@ -3,6 +3,8 @@
 # The list is on the run's page. Steps: game/tests/maps/map-missing.py.
 #   gh workflow run map-missing.yml -f vote="Freak Fortress"
 #   gh workflow run map-missing.yml -f maps="koth_a cp_b"
+# With `find` it looks instead for maps that do pack a file, and keeps the files with the run:
+#   gh workflow run map-missing.yml -f maps="koth_a cp_b" -f find="crane_hook,signs/net.vmt"
 name: Missing map files
 
 on:
@@ -13,6 +15,9 @@ on:
         default: ""
       maps:
         description: Maps on our FastDL, without .bsp, split by spaces
+        default: ""
+      find:
+        description: Parts of file paths to look for in the maps, split by commas
         default: ""
 
 permissions:
@@ -34,9 +39,17 @@ jobs:
         env:
           VOTE: ${{ inputs.vote }}
           MAPS: ${{ inputs.maps }}
+          FIND: ${{ inputs.find }}
         run: |
           set -euo pipefail
           read -ra maps <<< "$MAPS"
           [[ -z $VOTE ]] || maps+=(--vote "$VOTE")
-          python3 game/tests/maps/map-missing.py "${maps[@]}" | tee "$RUNNER_TEMP/missing.md"
+          python3 game/tests/maps/map-missing.py --find "$FIND" --out "$RUNNER_TEMP/found" "${maps[@]}" | tee "$RUNNER_TEMP/missing.md"
           head -c 900000 "$RUNNER_TEMP/missing.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.find != ''
+        with:
+          name: found
+          path: ${{ runner.temp }}/found
+          retention-days: 3
+          if-no-files-found: ignore

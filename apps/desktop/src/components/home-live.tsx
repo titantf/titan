@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { useFavorites } from "../lib/favorites";
+import { useIdleBlock } from "../lib/game-run";
 import { bestServer } from "../lib/home";
 import type { LiveLegend, LiveNext, LiveRaid } from "../lib/live-events";
 import {
@@ -81,6 +82,7 @@ export function HomeLive() {
 	const { favorites } = useFavorites();
 	const plus = useAccount().data?.plus ?? false;
 	const connect = useCommand("connect_server");
+	const blocked = useIdleBlock();
 	const now = useNow();
 	const zone = useTimeZone();
 	const count = liveCount(events);
@@ -98,6 +100,7 @@ export function HomeLive() {
 			<div className={cn("grid gap-3", COLUMNS[count])}>
 				{events.legend ? (
 					<LegendCard
+						blocked={blocked}
 						className={count === 3 ? LEGEND_SPAN : undefined}
 						connecting={connect.isPending}
 						join={legendJoinServer(servers, favorites, plus)}
@@ -111,6 +114,7 @@ export function HomeLive() {
 				{events.raid ? (
 					<RaidCard
 						beside={count > 1}
+						blocked={blocked}
 						connecting={connect.isPending}
 						favorites={favorites}
 						now={now}
@@ -188,6 +192,7 @@ function LegendHealthBar({
  * rotation, Join (the best legend server) and Fight.
  */
 function LegendCard({
+	blocked,
 	className,
 	connecting,
 	join,
@@ -197,6 +202,8 @@ function LegendCard({
 	onJoin,
 	zone,
 }: {
+	/** Why nothing can be joined now. */
+	blocked: string | undefined;
 	className?: string;
 	connecting: boolean;
 	join: Server | null;
@@ -282,8 +289,9 @@ function LegendCard({
 					<button
 						aria-label={`Join a legend server: ${serverName(join)}`}
 						className={PRIMARY}
-						disabled={connecting}
+						disabled={connecting || Boolean(blocked)}
 						onClick={() => onJoin(join)}
+						title={blocked}
 						type="button"
 					>
 						Join
@@ -336,6 +344,7 @@ function Thumb({
  */
 function RaidCard({
 	beside,
+	blocked,
 	connecting,
 	favorites,
 	now,
@@ -347,6 +356,8 @@ function RaidCard({
 }: {
 	/** Another card stands in the same row. */
 	beside: boolean;
+	/** Why nothing can be joined now. */
+	blocked: string | undefined;
 	connecting: boolean;
 	favorites: readonly FavoriteServer[];
 	now: number;
@@ -396,8 +407,9 @@ function RaidCard({
 					<button
 						aria-label={`Join the daily raid: ${serverName(best)}`}
 						className={SECONDARY}
-						disabled={connecting}
+						disabled={connecting || Boolean(blocked)}
 						onClick={() => onJoin(best)}
+						title={blocked}
 						type="button"
 					>
 						Join

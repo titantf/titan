@@ -265,7 +265,8 @@ export const templateRoutes = new Hono<AppEnv>()
 				await setSponsorPick(
 					c.req.valid("param").id,
 					c.req.valid("json").sponsorPick,
-					logAs(c)
+					logAs(c),
+					scopeOf(c)
 				)
 			)
 	)

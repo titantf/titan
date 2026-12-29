@@ -20,7 +20,8 @@ native bool TitanMode_HasSet(const char[] set);
 /**
  * The game mode names law filters compare against: `sm_servertype` and the name
  * of the detected mode as "MvM x1000|MvM" (Law_GamemodeRuleMatches tries each),
- * one name when they are the same or one is missing. Use 128 cells.
+ * one name when they are the same or one is missing. "VS Saxton Hale" is in
+ * front where Freak Fortress runs a vsh_ map (#5180). Use 128 cells.
  */
 native void TitanMode_GetGamemode(char[] buffer, int maxlen);
 

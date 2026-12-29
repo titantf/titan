@@ -904,7 +904,7 @@ WaveSchedule
 				Health	25000
 				Name	Tank_a3
 				Speed	75
-				StartingPathTrackNode	tank_path_a3_1
+				StartingPathTrackNode	tank_path_a3
 				OnKilledOutput
 				{
 					Target	boss_dead_relay
@@ -1413,7 +1413,7 @@ WaveSchedule
 				Health	30000
 				Name	Tank_a3
 				Speed	75
-				StartingPathTrackNode    tank_path_a3_1
+				StartingPathTrackNode    tank_path_a3
 				OnKilledOutput
 				{
 					Target	boss_dead_relay

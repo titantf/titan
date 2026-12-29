@@ -1,6 +1,6 @@
-// What a bulk job gave: one `bulk_job_drops` row per item, Unusual effect and
-// Shiny mark (#313), or per pet (#1997), and the job's best item. Both are
-// written in the transaction of the group that gave them (./engine.ts).
+// What a bulk job gave: one `bulk_job_drops` row per item, Unusual effect,
+// paint and Shiny mark (#313), or per pet (#1997), and the job's best item. Both
+// are written in the transaction of the group that gave them (./engine.ts).
 import type { BulkDrop } from "@hype/contracts/bulk-jobs";
 import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 import type { PetCopyView } from "@hype/contracts/pets/copy-view";
@@ -61,15 +61,20 @@ export function bestDrop(
 }
 
 function dropKey(gain: BulkGain): string {
-	const { bonus, copyId, item, shiny, unusual, weaponName } = gain;
+	const { bonus, copyId, item, paint, shiny, unusual, weaponName } = gain;
 	if (copyId) {
 		return `copy:${copyId}`;
 	}
 	const effect = unusual ? `:u${unusual.id}` : "";
 	const rolled = weaponName ? `:w:${weaponName}` : "";
+	const coat = paint ? `:p:${paint.spec}` : "";
 	const mark = shiny ? ":shiny" : "";
-	return `${item.itemId}${effect}${rolled}${mark}${bonus ? ":bonus" : ""}`;
+	return `${item.itemId}${effect}${rolled}${coat}${mark}${bonus ? ":bonus" : ""}`;
 }
+
+/** The paint as a row keeps it: absent on plain copies. */
+export const paintMark = (paint: BulkGain["paint"]): Pick<BulkDrop, "paint"> =>
+	paint ? { paint } : {};
 
 /** What only a row of one copy has. */
 export const ownCopy = ({
@@ -103,6 +108,7 @@ export function tallyDrops(gains: readonly BulkGain[]): BulkDrop[] {
 				item: plainItem(gain.item),
 				key,
 				level,
+				...paintMark(gain.paint),
 				...shinyMark(gain.shiny),
 				unusual: gain.unusual ?? null,
 			});
@@ -140,6 +146,7 @@ export async function saveDrops(
 						...ownCopy(drop),
 						item: stored(drop.item),
 						...dropRank(drop),
+						...paintMark(drop.paint),
 						...shinyMark(drop.shiny),
 						...(drop.unusual ? { unusual: drop.unusual.id } : {}),
 					},

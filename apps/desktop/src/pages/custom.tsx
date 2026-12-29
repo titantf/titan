@@ -1,8 +1,12 @@
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+} from "@hype/ui/components/input-group";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
-import { FolderOpenIcon } from "lucide-react";
+import { FolderOpenIcon, SearchIcon } from "lucide-react";
 import { useDeferredValue, useMemo } from "react";
 import type { BranchedMenuSection } from "../components/branched-menu";
 import { BranchedMenu } from "../components/branched-menu";
@@ -17,7 +21,7 @@ import {
 import { LoadError } from "../components/load-error";
 import { PageBody, PageHeader, Stat } from "../components/page";
 import { formatBytes, formatNumber } from "../lib/format";
-import { filterEntries, type InstallFilter } from "../lib/installs";
+import { emptyText, filterEntries, type InstallFilter } from "../lib/installs";
 import { rowId, setInstallsView, useInstallsView } from "../lib/installs-view";
 import { useCommand, useCustom } from "../lib/queries";
 
@@ -147,13 +151,17 @@ export function CustomPage() {
 							</button>
 						))}
 					</fieldset>
-					<Input
-						aria-label="Filter entries"
-						className="max-w-56 rounded-full"
-						onChange={(e) => setInstallsView({ query: e.target.value })}
-						placeholder="Filter…"
-						value={query}
-					/>
+					<InputGroup className="max-w-56 rounded-full bg-card">
+						<InputGroupAddon>
+							<SearchIcon aria-hidden="true" />
+						</InputGroupAddon>
+						<InputGroupInput
+							aria-label="Filter entries"
+							onChange={(e) => setInstallsView({ query: e.target.value })}
+							placeholder="Search by name"
+							value={query}
+						/>
+					</InputGroup>
 				</div>
 				{custom.isPending ? <Skeleton className="h-64" /> : null}
 				{custom.isPending || unavailable ? null : (
@@ -192,7 +200,7 @@ export function CustomPage() {
 											className="py-10 text-center text-muted-foreground"
 											colSpan={6}
 										>
-											Nothing here.
+											{emptyText(data?.entries.length ?? 0, filter, wanted)}
 										</td>
 									</tr>
 								) : null}

@@ -5,11 +5,12 @@ import type {
 	WithdrawalRequirement,
 	WithdrawalRequirementsResponse,
 } from "@hype/contracts/withdrawal-requirements";
-import { cn } from "@hype/ui/lib/utils";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { CircleCheckIcon, CircleDashedIcon } from "lucide-react";
 
 import { QueryView } from "@/components/site/query-state";
+import { DoneMark } from "@/components/steps/done-mark";
+import { CountStepper, DoneStepper } from "@/components/steps/stepper";
+import { partSegments } from "@/components/steps/stepper-model";
 import { api } from "@/lib/api-client";
 
 /** What the player needs to withdraw, as the server checks it (#1695). */
@@ -30,6 +31,23 @@ export function dailyRoom(data: WithdrawalRequirementsResponse): number {
 	return Math.max(0, (limit?.need ?? 0) - (limit?.have ?? 0));
 }
 
+/** What a player works towards. The other numbers are limits, not a way to go. */
+const COUNTED: readonly WithdrawalRequirement["key"][] = [
+	"accountAge",
+	"level",
+	"playtime",
+];
+
+/** How far an open requirement is, or null when it is only met or not. */
+function countOf({ have, key, need, state }: WithdrawalRequirement) {
+	return state === "missing" &&
+		COUNTED.includes(key) &&
+		have !== null &&
+		need !== null
+		? { have, need }
+		: null;
+}
+
 function RequirementRow({
 	requirement,
 }: {
@@ -37,23 +55,20 @@ function RequirementRow({
 }) {
 	const met = requirement.state === "met";
 	const { detail, title } = withdrawalRequirementText(requirement);
-	const Icon = met ? CircleCheckIcon : CircleDashedIcon;
+	const count = countOf(requirement);
 	return (
-		<li className="flex gap-2.5">
-			<Icon
-				aria-hidden
-				className={cn(
-					"mt-0.5 size-4 shrink-0",
-					met ? "text-success" : "text-warning"
-				)}
-			/>
-			<div className="min-w-0">
-				<p className="font-medium">
-					{title}
-					<span className="sr-only">{met ? ": met" : ": not met yet"}</span>
-				</p>
-				<p className="text-muted-foreground text-xs">{detail}</p>
+		<li className="space-y-2">
+			<div className="flex gap-2.5">
+				<DoneMark done={met} />
+				<div className="min-w-0 flex-1">
+					<p className="font-medium">{title}</p>
+					<p className="text-muted-foreground text-xs">{detail}</p>
+				</div>
 			</div>
+			{/* As wide as its column, like the bar over the list (#5267). */}
+			{count ? (
+				<CountStepper label={title} max={count.need} thin value={count.have} />
+			) : null}
 		</li>
 	);
 }
@@ -100,11 +115,22 @@ export function WithdrawRequirements({
 				sample={SAMPLE_REQUIREMENTS}
 			>
 				{({ requirements }) => (
-					<ul className="grid gap-3 sm:grid-cols-2">
-						{requirements.map((r) => (
-							<RequirementRow key={r.key} requirement={r} />
-						))}
-					</ul>
+					<div className="space-y-3">
+						<DoneStepper
+							segments={partSegments(
+								requirements.map((r) => ({
+									count: countOf(r),
+									done: r.state === "met",
+									id: r.key,
+								}))
+							)}
+						/>
+						<ul className="grid gap-3 sm:grid-cols-2">
+							{requirements.map((r) => (
+								<RequirementRow key={r.key} requirement={r} />
+							))}
+						</ul>
+					</div>
 				)}
 			</QueryView>
 		</section>

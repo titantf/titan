@@ -34,7 +34,7 @@ function weekBefore(previous: GuildWeekStanding | null): string | null {
 	if (previous.place === null) {
 		return "The week before: no points.";
 	}
-	return `The week before: ${ordinal(previous.place)} of ${previous.of} with ${amount(previous.score)} points.`;
+	return `The week before: ${ordinal(previous.place)} of ${previous.of} with ${amount(previous.score)} ${previous.score === 1 ? "point" : "points"}.`;
 }
 
 /** The week has just ended and its scores are not stored yet (#4278). */

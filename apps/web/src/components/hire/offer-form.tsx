@@ -25,7 +25,7 @@ import { useState } from "react";
 
 import { withCurrency } from "@/components/core/currency-amount";
 import { type FormErrors, useFormErrors } from "@/hooks/use-form-errors";
-import { countLabel, formatNumberFull } from "@/lib/format";
+import { countLabel, countLabelFull } from "@/lib/format";
 
 import { fullSplit, wholeIn } from "./hire-model";
 import { useSaveOffer } from "./use-hire";
@@ -83,8 +83,8 @@ function example(
 	});
 	const time = countLabel(minutes, "minute");
 	return kind === "target"
-		? `For ${time} you get ${formatNumberFull(paidGems)} gems after the ${feePercent}% fee.`
-		: `For ${time} you pay ${formatNumberFull(grossGems)} gems. The target gets ${formatNumberFull(paidGems)} gems after the ${feePercent}% fee.`;
+		? `For ${time} you get ${countLabelFull(paidGems, "gem")} after the ${feePercent}% fee.`
+		: `For ${time} you pay ${countLabelFull(grossGems, "gem")}. The target gets ${countLabelFull(paidGems, "gem")} after the ${feePercent}% fee.`;
 }
 
 function OfferForm({

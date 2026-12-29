@@ -28,8 +28,17 @@ const asked = (banner: ReactElement) =>
 	);
 
 test("without flair it is the background", () => {
-	const own = "https://media.titan.tf/uploads/background.webp";
+	const own = "https://pictures.example/background.webp";
 	expect(asked(<ProfileBanner background={own} preload />)).toEqual([own]);
+});
+
+test("an uploaded background has a small copy for phones", () => {
+	const file = `uploads/${"0a".repeat(16)}.webp`;
+	const own = `https://media.titan.tf/${file}`;
+	expect(asked(<ProfileBanner background={own} preload />)).toEqual([
+		own,
+		`/img/v1/1024/media/${file}.webp`,
+	]);
 });
 
 test("the default banner has a small copy for phones, and a screen asks for one", () => {

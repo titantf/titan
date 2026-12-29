@@ -10,7 +10,14 @@ import { TicketThreadView } from "@/components/support/ticket-thread";
  * a sponsorship, a map or Titanium request, a server order): what was sent, the replies and the reply box. `number` is null
  * when the conversation is gone. Server component.
  */
-export async function StaffConversation({ number }: { number: number | null }) {
+export async function StaffConversation({
+	number,
+	staleKey,
+}: {
+	number: number | null;
+	/** Client data of the record that a reply or closing changes. */
+	staleKey?: readonly string[];
+}) {
 	const thread =
 		number === null
 			? null
@@ -30,6 +37,7 @@ export async function StaffConversation({ number }: { number: number | null }) {
 				mode="staff"
 				name="conversation"
 				number={ticket.number}
+				staleKey={staleKey}
 				status={ticket.status}
 			/>
 		</>

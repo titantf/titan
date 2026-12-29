@@ -1,8 +1,9 @@
 // Signs of life of a party's members (titantf/titan#2202). The game's session
-// events call this too, so it needs the model alone.
+// events call this too, so it needs little else.
 import { type mongoose, PartyModel } from "@hype/db";
 
-import type { PartyRow, Playing } from "./rules";
+import { shortLivedWrite } from "../../../lib/short-lived-write";
+import { memberOf, type PartyRow, type Playing } from "./rules";
 
 /** Nobody heard of for this long: the database clears the party. */
 const KEPT_MS = 6 * 60 * 60_000;
@@ -32,9 +33,33 @@ export async function notePlaying(
 		await PartyModel.updateOne(
 			{ _id },
 			{ $set: { expiresAt: keptUntil(now), "members.$[one].seenAt": now } },
-			{ arrayFilters: [{ "one.steamId": { $in: steamIds } }] }
+			{
+				arrayFilters: [{ "one.steamId": { $in: steamIds } }],
+				...shortLivedWrite(),
+			}
 		);
 	}
+}
+
+/**
+ * The party with the member as seen now. The same party when that was noted a
+ * moment ago: then there is nothing to write (`noteSeen`).
+ */
+export function seenNow(
+	party: PartyRow,
+	userId: mongoose.Types.ObjectId,
+	now: Date
+): PartyRow {
+	const member = memberOf(party, userId);
+	if (!member || member.seenAt.getTime() >= now.getTime() - SEEN_EVERY_MS) {
+		return party;
+	}
+	return {
+		...party,
+		members: party.members.map((one) =>
+			one === member ? { ...one, seenAt: now } : one
+		),
+	};
 }
 
 /** A member's page is open, or they joined or left a server. */
@@ -51,6 +76,7 @@ export async function noteSeen(
 				},
 			},
 		},
-		{ $set: { expiresAt: keptUntil(now), "members.$.seenAt": now } }
+		{ $set: { expiresAt: keptUntil(now), "members.$.seenAt": now } },
+		shortLivedWrite()
 	);
 }

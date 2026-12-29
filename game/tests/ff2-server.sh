@@ -21,6 +21,7 @@ ff2_plugins() { # plugin sources without .sp, compiled into /tmp/plugins: first,
 	local utils=https://github.com/nosoop/SM-TFUtils/releases/download/1.5.1.2 econ=https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10
 	pinned https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite/releases/download/1.3.319/New-Install-Package-1.3.319.zip \
 		08ce8ab9d53809f1f5d7b8fb899d73ee1e481973f690bf03bdfbe5eeeccc48a4 ff2.zip
+	bash "$ROOT/game/scripts/compile-ff2.sh" $s/spcomp64 /tmp/ff2/freak_fortress_2.smx || die "our build of FF2 does not compile"
 	pinned $utils/tf2utils.smx 5e5245674c987ba4493bf0b56b8a5cf857671c70431d6368152e8c5a0fd9c0e8 tf2utils.smx
 	pinned $utils/tf2.utils.nosoop.txt 2b25355214dde7aec76d349e65daf6feb14ab165ba3855f4fa8f5b720d796ebb tf2.utils.nosoop.txt
 	pinned $econ/tf_econ_data.smx 80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca67 tf_econ_data.smx
@@ -34,6 +35,7 @@ ff2_install() { # the only boss, a file of configs/freak_fortress_2: all of it i
 	unzip -qo /tmp/ff2/ff2.zip -d /tmp/ff2/zip
 	mkdir -p $SM/logs $SM/{configs,data}/freak_fortress_2 $TF/cfg/sourcemod
 	cp $FF2/addons/sourcemod/plugins/*.smx /tmp/ff2/{tf2utils,tf_econ_data}.smx /tmp/plugins/*.smx $SM/plugins/
+	cp /tmp/ff2/freak_fortress_2.smx $SM/plugins/ # ours over the release's (#5209)
 	for x in ff2r_gray_abilities ff2r_danmaku_abilities; do # corrected as on our servers (#4540, #4750)
 		python3 -I "$ROOT/game/server/dodgeball_maps.py" "$FF2/addons/sourcemod/plugins/$x.smx" "$SM/plugins/$x.smx" || die "$x is not the file dodgeball_maps.py corrects"
 	done

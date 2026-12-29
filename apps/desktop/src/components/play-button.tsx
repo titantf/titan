@@ -7,7 +7,7 @@ import { cn } from "cn";
 import { ChevronUpIcon, SquareIcon, ZapIcon } from "lucide-react";
 import { useState } from "react";
 
-import { stopTip, usePlay } from "../lib/game-run";
+import { idleWaits, stopTip, usePlay } from "../lib/game-run";
 import { idleDoubt } from "../lib/idle-mode";
 import { updateTip, useUpdateLine } from "../lib/play-update";
 import { useIdleServerName } from "../lib/use-idle-mode";
@@ -214,7 +214,7 @@ export function PlayButton({
 	const { line, tip, title } = words(play, server, update);
 	// TF2 runs, waits for updates or Idle mode starts: the same block, quiet.
 	const quiet = running || idle !== null || update !== "";
-	const stoppable = (running && play.canStop) || idle === "late";
+	const stoppable = (running && play.canStop) || idleWaits(idle);
 
 	return (
 		<div

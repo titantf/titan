@@ -310,6 +310,8 @@ function PresetForm({
 	const errors = useFormErrors();
 	const save = useSavePreset();
 	const { presets } = useThemePresets();
+	// The version this form started from: a newer one is not overwritten.
+	const [seen] = useState(preset?.updatedAt);
 	const [title, setTitle] = useState(preset?.title ?? "");
 	const [start, setStart] = useState(from);
 	const [look, setLook] = useState(
@@ -323,7 +325,7 @@ function PresetForm({
 			onSubmit={errors.onSubmit(
 				() =>
 					save.mutate(
-						{ look, name: preset?.name ?? null, title: title.trim() },
+						{ look, name: preset?.name ?? null, seen, title: title.trim() },
 						{ onSuccess: () => router.push(THEMES_HREF) }
 					),
 				() => ({ [id]: titleProblem(title) })

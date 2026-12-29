@@ -6,6 +6,8 @@ import type {
 	WishMine,
 } from "@hype/contracts/wishlist";
 
+import { isOnSale } from "@/components/commerce/sale-block";
+
 /** The words of the setting, the same ones as on the settings page. */
 export const AUDIENCE_LABELS: Record<WishlistAudience, string> = {
 	everyone: "Everyone",
@@ -52,7 +54,7 @@ export function underFilter(wish: PlayerWish, filter: WishFilter): boolean {
 		case "spare":
 			return wish.mine !== null;
 		case "shop":
-			return wish.shop !== null;
+			return isOnSale(wish.shop);
 		case "book":
 			return wish.fillsBook;
 		default:
@@ -79,7 +81,9 @@ export function giveLine(items: readonly PlayerWish[]): {
 	strong: string;
 } {
 	const spares = items.filter((wish) => wish.mine !== null).length;
-	const gifts = items.filter((wish) => !wish.mine && wish.shop).length;
+	const gifts = items.filter(
+		(wish) => !wish.mine && isOnSale(wish.shop)
+	).length;
 	const all = `${items.length} ${items.length === 1 ? "item" : "items"}`;
 	if (spares > 0) {
 		return {

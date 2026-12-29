@@ -2,6 +2,16 @@
 // Law_TraceAttack): deaths, assists, damage, healing and other
 // player-vs-player events.
 
+/** As in TF2: who hurt a player this shortly before their death helped. */
+#define COMBAT_ASSIST_SECONDS 3.0
+
+/**
+ * The last two enemies (userids) who hurt each player, bots too, and when. TF2 names nobody who helped with an
+ * infection of Zombie Mod, as nobody dies (Combat_HelperOf, #5206).
+ */
+static int s_iHurtBy[MAXPLAYERS + 1][2];
+static float s_fHurtAt[MAXPLAYERS + 1][2];
+
 void Combat_Init()
 {
 	HookEvent("player_death", Combat_PlayerDeath, EventHookMode_Pre);
@@ -23,6 +33,39 @@ void Combat_HookClient(int client)
 {
 	SDKHook(client, SDKHook_OnTakeDamage, Combat_OnTakeDamage);
 	SDKHook(client, SDKHook_TraceAttack, Combat_TraceAttack);
+}
+
+void Combat_ForgetHurt(int victim)
+{
+	s_iHurtBy[victim][0] = 0;
+	s_iHurtBy[victim][1] = 0;
+}
+
+static void Combat_NoteHurt(int victim, int attacker)
+{
+	int userid = GetClientUserId(attacker);
+	if (s_iHurtBy[victim][0] != userid)
+	{
+		s_iHurtBy[victim][1] = s_iHurtBy[victim][0];
+		s_fHurtAt[victim][1] = s_fHurtAt[victim][0];
+		s_iHurtBy[victim][0] = userid;
+	}
+	s_fHurtAt[victim][0] = GetGameTime();
+}
+
+/** The last other enemy who hurt `victim` just before `attacker` got them, 0 when nobody did. */
+int Combat_HelperOf(int victim, int attacker)
+{
+	for (int i = 0; i < 2; i++)
+	{
+		int helper = GetClientOfUserId(s_iHurtBy[victim][i]);
+		if (helper > 0 && helper != attacker && IsClientInGame(helper)
+			&& GetGameTime() - s_fHurtAt[victim][i] <= COMBAT_ASSIST_SECONDS)
+		{
+			return helper;
+		}
+	}
+	return 0;
 }
 
 static bool Combat_Airborne(int client)
@@ -57,9 +100,10 @@ public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 		Law_Fire(victim, 0, LAW_INTERNAL_DEATH);
 	}
 
-	if (QL_IsHuman(attacker) && attacker != victim && assister != victim)
+	// A bot's kill too: Law_Fire sends nothing for the bot, but a player who helped has an assist (#5206).
+	if (attacker > 0 && IsClientInGame(attacker) && attacker != victim && assister != victim)
 	{
-		if (QL_IsHuman(victim))
+		if (QL_IsHuman(attacker) && QL_IsHuman(victim))
 		{
 			Combat_BossDeath(victim);
 		}
@@ -282,6 +326,10 @@ public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 	if (amount <= 0 || Combat_IsTeamHit(victim, attacker))
 	{
 		return Plugin_Continue;
+	}
+	if (attacker != victim)
+	{
+		Combat_NoteHurt(victim, attacker);
 	}
 	// The places of top damage are for the players of the round (#1747).
 	if (attacker != victim && Round_Side(attacker) == LawSide_Round)

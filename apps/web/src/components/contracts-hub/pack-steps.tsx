@@ -3,33 +3,32 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { ClassIcon } from "@/components/core/class-icon";
+import {
+	StepLink,
+	StepMarker,
+	TotalMark,
+} from "@/components/steps/step-marker";
+import {
+	foldWindow,
+	STATE_WORDS,
+	type StepState,
+	stepStates,
+} from "@/components/steps/step-model";
+import { CountStepper, DoneStepper } from "@/components/steps/stepper";
+import { shareOf } from "@/components/steps/stepper-model";
 
 import { LocalTime } from "./hub-clock";
 import { describeRule } from "./law-words";
-import { Count, FillBar, Target } from "./task-bar";
+import { Count, Target } from "./task-bar";
 import type { HubContract, HubPack, HubPackStep, HubTask } from "./types";
 
 const LEADING_ON = /^on\s+/i;
 
-/** Steps shown before "Show all": most packs fit, long tours fold. */
-const FOLDED = 6;
-
-type StepState = "done" | "current" | "locked";
-
-const isDone = (task: HubTask) => task.goal > 0 && task.progress >= task.goal;
-
-function stateOf(task: HubTask | undefined, packLocked: boolean): StepState {
-	if (!task) {
-		return "locked";
-	}
-	if (isDone(task)) {
-		return "done";
-	}
-	return packLocked ? "locked" : "current";
-}
+/** The rings of the steps have the colour of the contract. */
+const RING = { "--step": "var(--kind)" } as CSSProperties;
 
 /** The pack art: the banner of its group across the top of the card. */
 export function PackArt({ pack }: { pack: Pick<HubPack, "image"> }) {
@@ -117,52 +116,40 @@ function detailOf(
 	return notes.some((n) => n.toLowerCase().includes(bare)) ? "" : text;
 }
 
-function StepMark({ state, n }: { state: StepState; n: number }) {
-	return (
-		<span
-			aria-hidden="true"
-			className={cn(
-				"mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full font-semibold text-[11px] tabular-nums",
-				state === "done" && "bg-success text-background",
-				state === "current" &&
-					"border-(--kind-text) border-2 text-(--kind-text)",
-				state === "locked" && "bg-tint-strong text-muted-foreground"
-			)}
-		>
-			{state === "done" ? <CheckIcon className="size-3" /> : null}
-			{state === "locked" ? <LockIcon className="size-3" /> : null}
-			{state === "current" ? n : null}
-		</span>
-	);
-}
-
-const STATE_WORDS: Record<StepState, string> = {
-	current: "counting",
-	done: "done",
-	locked: "locked",
-};
-
 function Step({
-	step,
+	link,
 	n,
-	task,
-	packLocked,
 	nowMs,
+	ordered,
+	state,
+	step,
+	task,
 }: {
-	step: HubPackStep;
+	/** Draw the line down to the next step. */
+	link: boolean;
 	n: number;
-	task: HubTask | undefined;
-	packLocked: boolean;
 	nowMs: number;
+	/** The steps have to be done in this order: they get their numbers. */
+	ordered: boolean;
+	state: StepState;
+	step: HubPackStep;
+	task: HubTask | undefined;
 }) {
-	const state = stateOf(task, packLocked);
 	const words = task ? describeRule(task.rule, task.goal) : null;
 	const name = step.name ?? "Locked step";
 	const detail = words ? detailOf(step, words.sentence, words.notes) : "";
 	return (
 		<li className="flex gap-2.5">
-			<StepMark n={n} state={state} />
-			<div className="min-w-0 flex-1 space-y-1">
+			<div className="flex w-7 shrink-0 flex-col items-center gap-1">
+				<StepMarker
+					goal={task?.goal ?? 0}
+					n={ordered ? n : null}
+					progress={task?.progress ?? 0}
+					state={state}
+				/>
+				{link ? <StepLink solid={state === "done"} /> : null}
+			</div>
+			<div className="min-w-0 flex-1 space-y-1 pt-1 pb-3">
 				<div className="flex items-start justify-between gap-3">
 					<p className="flex min-w-0 items-start gap-1.5 text-sm leading-5">
 						<span className="sr-only">
@@ -193,7 +180,12 @@ function Step({
 					</p>
 				) : null}
 				{state === "current" && task && task.goal > 1 ? (
-					<FillBar label={name} max={task.goal} value={task.progress} />
+					<CountStepper
+						label={name}
+						max={task.goal}
+						thin
+						value={task.progress}
+					/>
 				) : null}
 				{words && words.notes.length > 0 ? (
 					<p className="text-muted-foreground text-xs">
@@ -210,22 +202,12 @@ function Step({
 	);
 }
 
-/** Which steps to show folded: from just before the first one left to do. */
-function foldWindow(states: StepState[]): [number, number] {
-	if (states.length <= FOLDED) {
-		return [0, states.length];
-	}
-	const next = states.findIndex((s) => s !== "done");
-	const from = Math.max(
-		0,
-		Math.min((next < 0 ? states.length : next) - 1, states.length - FOLDED)
-	);
-	return [from, from + FOLDED];
-}
+const keyOf = (step: HubPackStep, i: number) =>
+	step.taskId ?? `${step.unlockAt}-${i}`;
 
 /**
- * The steps of a campaign in order, each with its own progress: done,
- * counting now, or locked (and what opens it). The pack rules sit above them.
+ * The steps of a campaign, each with its own progress: done, counting now, or
+ * locked (and what opens it). The pack rules and the bar sit above them.
  */
 export function PackSteps({
 	contract,
@@ -239,28 +221,52 @@ export function PackSteps({
 	const [all, setAll] = useState(false);
 	const tasks = new Map(contract.tasks.map((t) => [t.id, t]));
 	const packLocked = contract.status === "locked";
-	const states = pack.steps.map((s) =>
-		stateOf(s.taskId ? tasks.get(s.taskId) : undefined, packLocked)
-	);
+	const steps = pack.steps.map((step) => {
+		const task = step.taskId ? tasks.get(step.taskId) : undefined;
+		return {
+			goal: task?.goal ?? 0,
+			open: Boolean(task) && !packLocked,
+			progress: task?.progress ?? 0,
+			step,
+			task,
+		};
+	});
+	const states = stepStates(steps, pack.ordered);
 	const done = states.filter((s) => s === "done").length;
-	const count =
-		pack.steps.length === 1 ? "1 step" : `${pack.steps.length} steps`;
-	const caption = packLocked && done === 0 ? count : `${count}, ${done} done`;
 	const [from, to] = all ? [0, pack.steps.length] : foldWindow(states);
 	const hidden = pack.steps.length - (to - from);
 	return (
 		<div className="space-y-3">
 			<PackRules locked={packLocked} pack={pack} total={pack.steps.length} />
-			<p className="font-medium text-muted-foreground text-xs">{caption}</p>
-			<ol className="space-y-3">
-				{pack.steps.slice(from, to).map((step, i) => (
+			{packLocked && done === 0 ? (
+				<p className="font-medium text-muted-foreground text-xs">
+					{steps.length === 1 ? "1 step" : `${steps.length} steps`}
+				</p>
+			) : (
+				// The columns of the steps, so its bar is as wide as theirs (#5267).
+				<div className="flex items-center gap-2.5">
+					<TotalMark done={done === steps.length} />
+					<DoneStepper
+						className="flex-1"
+						segments={steps.map(({ goal, progress, step }, i) => ({
+							done: states[i] === "done",
+							id: keyOf(step, i),
+							share: states[i] === "current" ? shareOf(progress, goal) : null,
+						}))}
+					/>
+				</div>
+			)}
+			<ol style={RING}>
+				{steps.slice(from, to).map(({ step, task }, i) => (
 					<Step
-						key={step.taskId ?? `${step.unlockAt}-${from + i}`}
+						key={keyOf(step, from + i)}
+						link={pack.ordered && from + i < to - 1}
 						n={from + i + 1}
 						nowMs={nowMs}
-						packLocked={packLocked}
+						ordered={pack.ordered}
+						state={states[from + i] ?? "locked"}
 						step={step}
-						task={step.taskId ? tasks.get(step.taskId) : undefined}
+						task={task}
 					/>
 				))}
 			</ol>

@@ -56,6 +56,9 @@ function stateText(
 			</>
 		);
 	}
+	if (state === "stopped") {
+		return "Paused: items are missing or can't be traded";
+	}
 	if (state === "on") {
 		return wait ? `Next bump in ${wait} min` : "Next bump within a minute";
 	}

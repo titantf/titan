@@ -1,8 +1,8 @@
 // How a download looks on the Downloads page (pure, unit tested): its team
 // colour, its figures in words and what it is doing right now.
 import { formatBytes, formatNumber } from "./format";
-import { MODS } from "./mods";
-import type { PackView, ProgressEvent } from "./types";
+import { isMod, MODS } from "./mods";
+import type { PackView, ProgressEvent, VerifyReport } from "./types";
 
 export type Team = "blu" | "brand" | "grn" | "red";
 
@@ -179,6 +179,30 @@ export function waitNote(
 		return "Updates when you close TF2";
 	}
 	return pack.target === "pictures" ? null : "Close TF2 to update";
+}
+
+const countFiles = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
+
+/** What Verify found wrong, and what puts it right. */
+export function damageText(
+	pack: Pick<PackView, "key" | "name">,
+	report: VerifyReport,
+	online: boolean
+) {
+	const { corrupted, missing } = report;
+	const found = [
+		missing.length > 0 && `${countFiles(missing.length)} missing`,
+		corrupted.length > 0 && `${countFiles(corrupted.length)} changed`,
+	]
+		.filter(Boolean)
+		.join(", ");
+	let fix = "Repair it once you're back online.";
+	if (online) {
+		fix = isMod(pack.key)
+			? "Repair puts the original files back and saves yours in #your-edits."
+			: "Repair puts the original files back.";
+	}
+	return `${pack.name}: ${found}. ${fix}`;
 }
 
 /** Packs that need each other, in both directions. */

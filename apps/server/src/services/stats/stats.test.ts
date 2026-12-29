@@ -139,6 +139,19 @@ describe("formulas", () => {
 		expect(countryName("SG")).toBe("Singapore");
 	});
 
+	test("the old code of the Netherlands Antilles is Curaçao", () => {
+		for (const stored of ["AN", "an", "CW", "Netherlands Antilles"]) {
+			expect(countryCode(stored)).toBe("CW");
+			expect(countryName(stored)).toBe("Curaçao");
+		}
+		expect(countryStoredValues("CW").sort()).toEqual([
+			"AN",
+			"CW",
+			"Curaçao",
+			"Netherlands Antilles",
+		]);
+	});
+
 	test("country normalisation: every spelling the legacy site stored", () => {
 		// The values of real profiles that had no code before (30 Nov 2026).
 		const stored: [string, string][] = [
@@ -330,14 +343,42 @@ describe("leaderboards", () => {
 			lotteriesWon: 0,
 			rank: 1,
 			safesOpened: 2,
+			wins: 4,
 		});
 		expect(rb).toMatchObject({
 			coinflipLosses: 2,
 			coinflipWins: 1,
 			jackpotWins: 1,
 			lotteriesWon: 1,
+			rank: 2,
 			safesOpened: 0,
+			wins: 3,
 		});
+	});
+
+	test("casino: ranks by arcade wins, not by score, and only winners (#5122)", async () => {
+		await makeProfile({ name: "rich", score: 1_000_000 });
+		const one = await makeProfile({ name: "one", score: 900 });
+		const three = await makeProfile({ name: "three", score: 1 });
+		const won = { ended: true, winnerId: three.userId };
+		await seed(JackpotModel, [
+			{ ...won, round: 1 },
+			{ ...won, round: 2 },
+			{ ended: true, round: 3, winnerId: one.userId },
+			{ ended: false, round: 4 },
+		]);
+		await seed(LotteryModel, [
+			{ status: "drawn", winnerId: three.userId },
+			{ status: "drawn", winnerId: null },
+			// A winner whose site profile is gone has no card.
+			{ status: "drawn", winnerId: new ObjectId() },
+		]);
+		const rows = await casinoLeaderboard(25);
+		expect(rows.map((r) => [r.rank, r.player.name, r.wins])).toEqual([
+			[1, "three", 3],
+			[2, "one", 1],
+		]);
+		expect(await casinoLeaderboard(1)).toHaveLength(1);
 	});
 
 	test("activity: visible posts/threads, likes given vs received (not self)", async () => {

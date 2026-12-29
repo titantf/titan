@@ -1,4 +1,5 @@
 // Generated from legacy inc/functions.php `$countrycodes` (ISO2 → country name).
+// Its "AN" (Netherlands Antilles) is CW here, see STORED_ALIASES in countries.ts.
 // Legacy `user.country` stored the NAME; new sign-ups store Steam's ISO2 `loccountrycode`.
 export const COUNTRY_NAMES: Readonly<Record<string, string>> = {
 	AD: "Andorra",
@@ -8,7 +9,6 @@ export const COUNTRY_NAMES: Readonly<Record<string, string>> = {
 	AI: "Anguilla",
 	AL: "Albania",
 	AM: "Armenia",
-	AN: "Netherlands Antilles",
 	AO: "Angola",
 	AQ: "Antarctica",
 	AR: "Argentina",
@@ -51,6 +51,7 @@ export const COUNTRY_NAMES: Readonly<Record<string, string>> = {
 	CR: "Costa Rica",
 	CU: "Cuba",
 	CV: "Cape Verde",
+	CW: "Curaçao",
 	CX: "Christmas Island",
 	CY: "Cyprus",
 	CZ: "Czech Republic",

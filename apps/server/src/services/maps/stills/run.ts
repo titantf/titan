@@ -202,8 +202,9 @@ async function fromCapture(
 
 type GamebananaPick = Extract<StillPick, { kind: "gamebanana" }>;
 
-const gamebananaVersion = (pick: GamebananaPick) =>
-	`gamebanana:${pick.mod}:${pick.file}`;
+/** Names the crop too, so another crop is a new picture and hides the old one. */
+const gamebananaVersion = ({ crop, file, mod }: GamebananaPick) =>
+	`gamebanana:${mod}:${file}${crop ? `@${crop.width}x${crop.height}+${crop.left}+${crop.top}` : ""}`;
 
 async function fromGamebanana(
 	ctx: Context,
@@ -228,7 +229,7 @@ async function fromGamebanana(
 			mapName: ref.name,
 			sourceUrl: gamebananaPageUrl(pick.mod),
 			sourceVersion: version,
-			still: await encodeStill(await gamebananaPicture(pick.file)),
+			still: await encodeStill(await gamebananaPicture(pick.file), pick.crop),
 		},
 	};
 }
@@ -264,7 +265,11 @@ async function stillsOf(ctx: Context, ref: MapRef): Promise<Outcome> {
 	for (const [at, pick] of picks.entries()) {
 		outcomes.push(
 			// biome-ignore lint/performance/noAwaitInLoops: one picture at a time, the cover first.
-			await stillOf(ctx, ref, pick, { cover: at === 0, keep })
+			await stillOf(ctx, ref, pick, {
+				byHand: pick.kind !== "auto",
+				cover: at === 0,
+				keep,
+			})
 		);
 	}
 	return (

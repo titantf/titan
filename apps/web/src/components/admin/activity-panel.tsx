@@ -187,6 +187,11 @@ function FollowupDialog({
 }) {
 	const queryClient = useQueryClient();
 	const [text, setText] = useState("");
+	// The text belongs to one entry: the next one starts empty.
+	const close = () => {
+		setText("");
+		onClose();
+	};
 	const mutation = useMutation({
 		mutationFn: (vars: { id: string; explanation: string }) =>
 			api.post(`/api/admin/activity/${vars.id}/followup`, {
@@ -197,15 +202,14 @@ function FollowupDialog({
 			toast.success("Follow up submitted");
 			queryClient.invalidateQueries({ queryKey: ADMIN_ACTIVITY_KEY });
 			queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
-			setText("");
-			onClose();
+			close();
 		},
 	});
 	return (
 		<Dialog
 			onOpenChange={(open) => {
 				if (!open) {
-					onClose();
+					close();
 				}
 			}}
 			open={row !== null}
@@ -237,7 +241,7 @@ function FollowupDialog({
 					</div>
 				) : null}
 				<DialogFooter>
-					<Button onClick={onClose} variant="outline">
+					<Button onClick={close} variant="outline">
 						Cancel
 					</Button>
 					<Button
@@ -328,6 +332,10 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 					Requested
 				</span>
 			);
+		}
+		if (!row.actorId) {
+			// No staff member is linked to it: nobody could answer.
+			return null;
 		}
 		return (
 			<Button

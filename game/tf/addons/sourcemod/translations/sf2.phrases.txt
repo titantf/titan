@@ -299,7 +299,7 @@
 
 	"SF2 Help Objective Description 2"
 	{
-		"en"	"Only a certain amount of players will be\nselected on BLU to play the game. The rest of\nthe players will have to wait on BLU until it's\n their turn. BLU can observe RED in real-time\n by using the command !slghost without having\nto spectate."
+		"en"	"Only some of the players are picked to play\nthe round on RED. The others wait on BLU until\nit is their turn. BLU can watch RED live with\nthe command !slghost, without having to\nspectate."
 		"ru"	"Только определённое количество игроков будет\nвыбрано для игры за КРАСНЫХ. Остальным игрокам\nнеобходимо ждать своей очереди в команде СИНИХ.\nСиние могут наблюдать за красными,\nиспользуя команду !slghost."
 		"fi"	"Vain osa pelaajista valitaan RED:lle\npelaamaan peliä. Muut pelaajat joutuvat odottamaan\nvuoroaan BLU:lla kunnes on heidän vuoronsa.\nBLU pystyy katsomaan RED:iä reaaliaikaisesti\nkäyttäen komentoa !slghost."
 		"chi"	"只有一部分的蓝队玩家会被选入游戏\n剩下的玩家必须在蓝队等待直到轮到自己\n蓝队可以使用!slghost来实时观察红队\n而不用进入观察者队伍。"
@@ -317,11 +317,11 @@
 
 	"SF2 Help Commands Description"
 	{
-		"en"	"!slender - Displays the main menu.\n!slnext - Displays a list of players showing who's next.\n!slghost - Displays the Ghost Mode menu.\n!slhelp - Shows the Help menu.\n!slcredits - Shows the awesome guys who helped with this mod."
-		"ru"	"!slender - Показать главное меню.\n!slnext - Показать следующих игроков в очереди.\n!slghost - Показать меню режима призрака.\n!slhelp - Показать меню помощи.\n!slcredits - Показать тех замечательных людей, кто помог с этим модом."
-		"fi"	"!slender - Näyttää päävalikon.\n!slnext - Näyttää listan seuraavista pelaajista.\n!slghost - Näyttää Haamu Tilan valikon.\n!slhelp - Näyttää ohjevalikon.\n!slcredits - Näyttää mahtavat henkilöt jotka auttoivat tämän pelimuodon kanssa."
-		"chi"	"!slender - 显示主菜单。\n!slnext - 显示列表谁是下一个玩家。\n!slghost - 显示幽灵模式菜单。\n!slhelp - 显示帮助菜单。\n!slcredits - 显示帮助制作此mod的人。"
-		"pt"	"!slender — exibe o menu principal.\n!slnext — exibe a fila de espera de quem vai jogar.\n!slghost — exibe o menu do modo fantasma.\n!slhelp — exibe o menu de ajuda.\n!slcredits — exibe os nomes de quem ajudou a desenvolver este modo."
+		"en"	"!slender - Displays the main menu.\n!slnext - Displays a list of players showing who's next.\n!slghost - Turns Ghost Mode on or off.\n!slhelp - Shows the Help menu.\n!slcredits - Shows the awesome guys who helped with this mod."
+		"ru"	"!slender - Показать главное меню.\n!slnext - Показать следующих игроков в очереди.\n!slghost - Включить или выключить режим призрака.\n!slhelp - Показать меню помощи.\n!slcredits - Показать тех замечательных людей, кто помог с этим модом."
+		"fi"	"!slender - Näyttää päävalikon.\n!slnext - Näyttää listan seuraavista pelaajista.\n!slghost - Laittaa Haamu Tilan päälle tai pois.\n!slhelp - Näyttää ohjevalikon.\n!slcredits - Näyttää mahtavat henkilöt jotka auttoivat tämän pelimuodon kanssa."
+		"chi"	"!slender - 显示主菜单。\n!slnext - 显示列表谁是下一个玩家。\n!slghost - 开启或关闭幽灵模式。\n!slhelp - 显示帮助菜单。\n!slcredits - 显示帮助制作此mod的人。"
+		"pt"	"!slender: exibe o menu principal.\n!slnext: exibe a fila de espera de quem vai jogar.\n!slghost: liga ou desliga o modo fantasma.\n!slhelp: exibe o menu de ajuda.\n!slcredits: exibe os nomes de quem ajudou a desenvolver este modo."
 	}
 
 	"SF2 Help Ghost Mode Menu Title"
@@ -357,7 +357,7 @@
 		"ru"	"\"ЛКМ\" - Взять предмет\n\"ПКМ\" - Вкл./выкл. Фонарик\n\"Перезарядка\" - Моргнуть\nУдерж. \"Специальная атака\" - Бег"
 		"fi"	"Ensisijainen hyökkäys - Kerää lappu\nToissijainen hyökkäys - Ottaa taskulampun käyttöön\nLataa - Räpäyttää\nErityis hyökkäys - Juokse"
 		"chi"	"主要攻击键 - 拾取物品\n次要攻击键 - 开关闪光灯\n装填弹药键 - 眨眼\n按住特殊攻击键 - 冲刺"
-		"pt"	"Ataque primário — coletar página\nAtaque secundário — alternar lanterna\nRecarregar — piscar\nSEGURAR \"ataque especial\" — correr"
+		"pt"	"Ataque primário: coletar página\nAtaque secundário: alternar lanterna\nRecarregar: piscar\nSEGURAR \"ataque especial\": correr"
 	}
 
 	"SF2 Help Sprinting And Stamina Menu Title"
@@ -935,7 +935,7 @@
 		"ru"	"Бег - Удерж. кнопку \"Специальная атака\""
 		"fi"	"Juokse - Pidä Pohjassa Erityis Hyökkäystäsi"
 		"chi"	"冲刺 - 按住特殊攻击键"
-		"pt"	"Correr — SEGURAR \"ataque especial\""
+		"pt"	"Correr: SEGURAR \"ataque especial\""
 	}
 
 	"SF2 Hint Flashlight"
@@ -944,7 +944,7 @@
 		"ru"	"Фонарик - ПКМ"
 		"fi"	"Taskulamppu - Toissijainen Hyökkäys"
 		"chi"	"闪光灯 - 次要攻击键"
-		"pt"	"Lanterna — ataque secundário"
+		"pt"	"Lanterna: ataque secundário"
 	}
 
 	"SF2 Hint Blink"
@@ -953,7 +953,7 @@
 		"ru"	"Моргнуть - \"Перезарядка\""
 		"fi"	"Räpäytys - Lataa"
 		"chi"	"眨眼 - 装填弹药键"
-		"pt"	"Piscar — recarregar"
+		"pt"	"Piscar: recarregar"
 	}
 
 	"SF2 Hint Main Menu"
@@ -962,7 +962,7 @@
 		"ru"	"Главное меню - Напишите в чате !sf2 или !slender"
 		"fi"	"Päävalikko - Kirjoita !sf2 tai !slender chattiin"
 		"chi"	"主菜单 - 在聊天键入!sf2。"
-		"pt"	"Menu principal — digite !sf2 ou !slender na janela de conversa"
+		"pt"	"Menu principal: digite !sf2 ou !slender na janela de conversa"
 	}
 	
 	"SF2 Hint Trap"
@@ -971,7 +971,7 @@
 		"ru"	"Выбраться из ловушки - нажмите клавишу прыжка несколько раз."
 		"fi"	"Poistu Ansasta - Paina hyppy nappia pari kertaa."
 		"chi"	"跳出陷阱 - 按几次跳跃键。"
-		"pt"	"Sair da armadilha — pressione \"Pular\" algumas vezes."
+		"pt"	"Sair da armadilha: pressione \"Pular\" algumas vezes."
 	}
 
 	"SF2 Admin Menu Boss Main"

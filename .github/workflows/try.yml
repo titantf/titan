@@ -119,7 +119,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Ultracite (Biome)
         if: ${{ contains(inputs.parts, 'lint') }}
-        run: bun x ultracite check
+        # Biome lists 20 findings, notes first: a failure shows its errors again.
+        run: bun x ultracite check || { bun x ultracite check --diagnostic-level=error --max-diagnostics=100; exit 1; }
       - name: Repository hygiene (scripts/hygiene)
         if: ${{ !cancelled() && contains(inputs.parts, 'lint') }}
         run: bun run check:hygiene

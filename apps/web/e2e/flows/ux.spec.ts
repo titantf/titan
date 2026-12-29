@@ -259,7 +259,9 @@ test("coinflip lobby counts open and closed flips; server h1 holds only the name
 	const { context, page } = await openSession(browser, "user2");
 	await page.goto("/arcade/coinflips");
 	await settle(page);
-	await expect(page.getByText(/\d+ open · \d+ recently closed/)).toBeVisible();
+	await expect(
+		page.getByRole("region", { exact: true, name: "Open" })
+	).toContainText(/^Open\d+/);
 
 	const slug = loadSeedIds().routes["servers/[slug]"];
 	if (slug) {

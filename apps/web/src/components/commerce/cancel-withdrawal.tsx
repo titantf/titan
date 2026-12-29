@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { toastError } from "./use-api-error";
 
@@ -27,7 +27,7 @@ export function CancelWithdrawalButton({ orderId }: { orderId: string }) {
 		onSuccess: (res) => {
 			toast.success(
 				res.refundedGems > 0
-					? `Withdrawal cancelled, ${formatNumber(res.refundedGems)} gems are back in your wallet`
+					? `Withdrawal cancelled, ${countLabel(res.refundedGems, "gem")} ${res.refundedGems === 1 ? "is" : "are"} back in your wallet`
 					: "Withdrawal cancelled"
 			);
 			queryClient.invalidateQueries({ queryKey: ["commerce"] });

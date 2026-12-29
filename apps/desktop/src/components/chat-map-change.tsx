@@ -9,6 +9,7 @@ import { cn } from "cn";
 import { MapIcon } from "lucide-react";
 import { useState } from "react";
 
+import { useIdleBlock } from "../lib/game-run";
 import { useCommand } from "../lib/queries";
 import { useTimeZone } from "../lib/time";
 import { RelativeTime } from "./chat-bubbles";
@@ -112,6 +113,7 @@ function MapChangeLine({
 	server: ChatMapChangeServer;
 }) {
 	const connect = useCommand("connect_server");
+	const blocked = useIdleBlock();
 	const address = server.connectUrl.startsWith(CONNECT_PREFIX)
 		? server.connectUrl.slice(CONNECT_PREFIX.length)
 		: "";
@@ -133,8 +135,9 @@ function MapChangeLine({
 					<span aria-hidden="true">·</span>
 					<button
 						className="rounded-sm px-1 py-0.5 font-medium text-brand-text underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-						disabled={connect.isPending}
+						disabled={connect.isPending || Boolean(blocked)}
 						onClick={() => connect.mutate({ address })}
+						title={blocked}
 						type="button"
 					>
 						Connect<span className="sr-only"> to {server.name}</span>

@@ -20,6 +20,7 @@
 # ff2-effects-none  The Blitzkrieg does not attack: 1 alive on BLU, as in the scenes below
 # ff2-effects       he fires his launcher all the time, with rages and what he does when he loses a life
 # ff2-round         a round with Saxton Hale as the bots play it
+# ff2-round-starts  one round start after the other: the frames that players notice as a freeze (#5209)
 # ff2-round-none    the same teams on the same map with the seven plugins of FF2 unloaded. Last, as they do not come back
 
 FF2_PLUGINS=(titan-ff2-abilities ff2r_menu_abilities ff2r_danmaku_abilities ff2r_gray_abilities ff2r_epic_abilities ff2r_default_abilities freak_fortress_2)
@@ -57,6 +58,9 @@ ff2_scenes() {
 	ff2_round ff2-effects-none 'pcf_boss "The Blitzkrieg" 0 0 -1 0' || return 1
 	ff2_round ff2-effects 'pcf_boss "The Blitzkrieg" 0 2 1 4' || return 1
 	ff2_round ff2-round 'pcf_boss "Saxton Hale" 0 1 0 0' || return 1
+	send 'pcf_rounds 1'
+	scene ff2-round-starts 5 '' || return 1
+	send 'pcf_rounds 0'
 	for plugin in "${FF2_PLUGINS[@]}"; do send "sm plugins unload disabled/freakfortress/$plugin"; sleep 1; done
 	# FF2 sets these back when it goes
 	send 'sm_cvar tf_arena_use_queue 0'; send 'sm_cvar mp_teams_unbalance_limit 0'; send 'sm_cvar mp_autoteambalance 0'; send 'sm_cvar tf_arena_first_blood 0'

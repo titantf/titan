@@ -128,18 +128,24 @@ describe("supply format", () => {
 			perPlayerLimit: 2,
 			state: "live",
 		} as const;
-		expect(orderBlock(offer)).toBeNull();
+		expect(orderBlock(offer, false)).toBeNull();
+		expect(orderBlock({ ...offer, plusOnly: true }, true)).toBeNull();
+		expect(orderBlock({ ...offer, plusOnly: true }, false)).toContain("Titan+");
 		expect(atLimit(offer)).toBe(false);
 		expect(atLimit({ ...offer, perPlayerLimit: null, bought: 9 })).toBe(false);
-		expect(orderBlock({ ...offer, bought: 2 })).toBe(limitReachedText("offer"));
-		expect(orderBlock({ ...offer, bought: 2, limitPeriod: "day" })).toContain(
-			"resets at 00:00 UTC"
+		expect(orderBlock({ ...offer, bought: 2 }, true)).toBe(
+			limitReachedText("offer")
 		);
-		expect(orderBlock({ ...offer, state: "sold_out" })).toContain("Sold out");
-		expect(orderBlock({ ...offer, state: "ended" })).toBe(
+		expect(
+			orderBlock({ ...offer, bought: 2, limitPeriod: "day" }, true)
+		).toContain("resets at 00:00 UTC");
+		expect(orderBlock({ ...offer, state: "sold_out" }, true)).toContain(
+			"Sold out"
+		);
+		expect(orderBlock({ ...offer, state: "ended" }, true)).toBe(
 			"This sale has ended."
 		);
-		expect(orderBlock({ ...offer, state: "scheduled" })).not.toBeNull();
+		expect(orderBlock({ ...offer, state: "scheduled" }, true)).not.toBeNull();
 	});
 
 	test("daily limits start over at the next 00:00 UTC", () => {

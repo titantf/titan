@@ -15,6 +15,11 @@ export const FOLLOW_LIST_PAGE = 30;
 
 export const followBodySchema = z.object({
 	following: z.boolean(),
+	/**
+	 * The bell (#5094): tell me about their new posts. Left out, it stays as it
+	 * is; an unfollow always turns it off.
+	 */
+	notifyPosts: z.boolean().optional(),
 	/** The post the follow was made from: counts in its insights (#790). */
 	viaPostId: z
 		.string()
@@ -30,6 +35,8 @@ export const followStatusSchema = z.object({
 	following: z.boolean(),
 	/** When both follows exist: the later of the two (friends since). */
 	mutualSince: isoDate.nullable(),
+	/** You are told about their new posts (#5094). */
+	notifyPosts: z.boolean(),
 	steamId: z.string(),
 });
 export type FollowStatus = z.infer<typeof followStatusSchema>;

@@ -69,8 +69,9 @@ export interface ConfigPart {
 	settings: ConfigSetting[];
 }
 
-/** The level of one map, inside a game mode. */
+/** The last level, inside a game mode: one map, or every map with one start. */
 export interface ConfigMap extends ConfigPart {
+	/** `vsh_moon`, or `vsh_moon_*`: only the entry that fits a map best counts. */
 	map: string;
 }
 
@@ -209,6 +210,7 @@ const COMMANDS = new Set([
 	"sm_cvar",
 	"sm_execcfg",
 	"sm_rcon",
+	"sm_tf2x10_setmod",
 	"stuffcmds",
 	"sv_rcon_whitelist_address",
 	"writeid",
@@ -312,6 +314,26 @@ export function packsClash(
 	return b.matches.find((match) => taken.has(keyOf(match))) ?? null;
 }
 
+/**
+ * The entry of a game mode for one map, chosen as the game mode itself is: the
+ * whole name beats a start with a star, a longer start beats a shorter one.
+ */
+export function entryForMap(
+	maps: readonly ConfigMap[],
+	map: string
+): ConfigMap | null {
+	let best: ConfigMap | null = null;
+	let bestScore = -1;
+	for (const entry of maps) {
+		const score = matchScore(entry.map, map);
+		if (score > bestScore) {
+			best = entry;
+			bestScore = score;
+		}
+	}
+	return best;
+}
+
 type Layer = readonly [ConfigLevel, readonly { name: string; value: string }[]];
 
 function merge(layers: readonly Layer[]): ResolvedValue[] {
@@ -349,7 +371,7 @@ export function resolveConfig({
 	template?: (ConfigPart & { id: string; name: string }) | null;
 }): ResolvedConfig {
 	const pack = packForMap(packs, map);
-	const one = pack?.maps.find((entry) => keyOf(entry.map) === keyOf(map));
+	const one = pack ? entryForMap(pack.maps, map) : null;
 	const parts: [ConfigLevel, ConfigPart | null | undefined][] = [
 		["all", all],
 		["template", template],
@@ -428,9 +450,9 @@ export function configProblem(
 	if (badMatch !== undefined) {
 		return `"${badMatch}" is not a map. ${MAP_MATCH_HINT}`;
 	}
-	const badMap = maps.find(({ map }) => !isPoolMap(map));
+	const badMap = maps.find(({ map }) => map === "*" || !isMapMatch(map));
 	if (badMap) {
-		return `"${badMap.map}" is not a map name`;
+		return `"${badMap.map}" is not a map. ${MAP_MATCH_HINT}`;
 	}
 	const repeated = twice(matches) ?? twice(maps.map((entry) => entry.map));
 	if (repeated) {

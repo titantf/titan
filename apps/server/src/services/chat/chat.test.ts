@@ -252,7 +252,15 @@ describe("emotes", () => {
 		expect(list.map((e) => e.name)).toEqual(["bbb", "aaa"]);
 		expect(list[0]?.favourites).toBe(2);
 		expect(list[0]?.isFavourite).toBe(true);
+		expect(list[1]?.favourites).toBe(0);
 		await unfavouriteEmote(fan1, b.id);
+		// One each: the older emote is first again.
+		await favouriteEmote(fan1, a.id);
+		const even = await listEmotes(null);
+		expect(even.map((e) => [e.name, e.favourites])).toEqual([
+			["aaa", 1],
+			["bbb", 1],
+		]);
 		expect(await EmoteFavouriteModel.countDocuments({ emoteId: b.id })).toBe(1);
 	});
 });

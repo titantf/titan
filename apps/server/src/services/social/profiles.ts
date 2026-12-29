@@ -47,6 +47,7 @@ import {
 	type ProfileLinksView,
 	profileLinksOf,
 } from "./profile-links";
+import { shownBackground } from "./shown-background";
 import { canViewInventory, isModerator, type Viewer } from "./viewer";
 
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -430,7 +431,7 @@ async function openView(
 	]);
 	return {
 		activity: { ...activity, score: activityScore(activity) },
-		background: profile.background ?? "",
+		background: shownBackground(profile.background),
 		badgeShowcase: badge,
 		casino,
 		contributor: linked.contributor,

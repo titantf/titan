@@ -8,7 +8,6 @@ import type {
 } from "@hype/contracts/hunt";
 import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-limits";
 import { Button } from "@hype/ui/components/button";
-import { Progress } from "@hype/ui/components/progress";
 import { AwardIcon, TrophyIcon } from "lucide-react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
@@ -19,6 +18,7 @@ import { ItemPicture } from "@/components/items/item-picture";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { PlayerCell } from "@/components/stats/player-cell";
+import { CountStepper } from "@/components/steps/stepper";
 
 import { endWords, heldLine, leavesTogether } from "./hunt-words";
 
@@ -213,7 +213,7 @@ export function HuntHand({
 	return (
 		<div className="space-y-3">
 			<p className="font-semibold text-sm">{line}</p>
-			<Progress aria-label={line} max={total} value={held} />
+			<CountStepper label={line} max={total} value={held} />
 		</div>
 	);
 }

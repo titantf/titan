@@ -56,12 +56,15 @@ export function NoMatches({
 	query,
 	what,
 	clearHref,
+	clearLabel = `Show all ${what}`,
 }: {
 	query: string;
 	/** Plural, e.g. "patch notes". */
 	what: string;
 	/** The list with no search and no filters. */
 	clearHref: Route;
+	/** For a link that is not to the whole list. */
+	clearLabel?: string;
 }) {
 	const words = query.trim();
 	return (
@@ -85,7 +88,7 @@ export function NoMatches({
 					size="sm"
 					variant="outline"
 				>
-					Show all {what}
+					{clearLabel}
 				</Button>
 			</EmptyContent>
 		</Empty>

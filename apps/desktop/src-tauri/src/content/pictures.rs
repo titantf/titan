@@ -65,10 +65,12 @@ pub async fn is_recorded(state: &AppState, key: &str) -> bool {
     recorded(state, key).await.is_some()
 }
 
+/// Where the pack is or goes. A folder that was on a drive that is gone, or on
+/// another PC (portable launcher), is not used again.
 async fn folder_for(state: &AppState, key: &str, name: &str) -> AppResult<PathBuf> {
     match recorded(state, key).await {
-        Some(dir) => Ok(dir),
-        None => Ok(pictures_root()?.join(folder_name(name))),
+        Some(dir) if dir.is_dir() || dir.parent().is_some_and(Path::is_dir) => Ok(dir),
+        _ => Ok(pictures_root()?.join(folder_name(name))),
     }
 }
 

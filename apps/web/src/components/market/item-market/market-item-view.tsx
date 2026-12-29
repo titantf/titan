@@ -49,7 +49,7 @@ export interface ItemMarketProps {
 	book: Block<BuyOrderBook>;
 	history: PriceHistoryState;
 	onCancelOrder: (order: BuyOrder) => void;
-	onPlaceOrder: (body: PlaceBuyOrderBody) => void;
+	onPlaceOrder: (body: PlaceBuyOrderBody) => Promise<unknown>;
 	onSellNow: (inventoryItemId: string, minPrice: number) => void;
 	onTrade: (listing: Listing, give: string[]) => void;
 	/** A buy order, sale or trade request is on its way. */
@@ -188,9 +188,13 @@ export function MarketItemView({
 					item={item}
 					onBuyNow={onBuy}
 					onOpenChange={setOrderOpen}
-					onSubmit={(body) => {
-						market.onPlaceOrder(body);
-						setOrderOpen(false);
+					onSubmit={async (body) => {
+						try {
+							await market.onPlaceOrder(body);
+							setOrderOpen(false);
+						} catch {
+							// The toast says why; what was filled in stays.
+						}
 					}}
 					open={orderOpen}
 					pending={market.pending}

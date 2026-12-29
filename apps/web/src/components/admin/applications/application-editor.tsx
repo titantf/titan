@@ -39,6 +39,7 @@ import {
 	type PickedPlayer,
 	PlayerField,
 } from "@/components/admin/pickers/player-field";
+import { changedFields } from "@/lib/changed-fields";
 import { toast } from "@/lib/toast";
 
 import { ROLE_OPTIONS, STATUS_OPTIONS } from "./application-text";
@@ -250,6 +251,7 @@ export function EditApplicationButton({
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState(() => draftOf(application));
+	const [opened, setOpened] = useState(draft);
 	const set = (patch: Partial<EditDraft>) =>
 		setDraft((d) => ({ ...d, ...patch }));
 	const update = useUpdateApplication(application.id, () => {
@@ -259,11 +261,27 @@ export function EditApplicationButton({
 		router.refresh();
 	});
 	const candidacy = isCandidatePosition(draft.position);
+	const save = () => {
+		// Only what this form changed: others may decide while it is open.
+		const { listed, pitch, ...changed } = changedFields(draft, opened);
+		const body = {
+			...changed,
+			...(candidacy && listed !== undefined ? { listed } : {}),
+			...(candidacy && pitch !== undefined ? { pitch } : {}),
+		};
+		if (Object.keys(body).length === 0) {
+			setOpen(false);
+			return;
+		}
+		update.mutate(body);
+	};
 	return (
 		<>
 			<Button
 				onClick={() => {
-					setDraft(draftOf(application));
+					const now = draftOf(application);
+					setOpened(now);
+					setDraft(now);
 					setOpen(true);
 				}}
 				variant="secondary"
@@ -274,13 +292,7 @@ export function EditApplicationButton({
 				busy={update.isPending}
 				description="Changes are logged in the staff log. Accepting records the decision; the staff role is given after it, on this page."
 				onOpenChange={setOpen}
-				onSubmit={() =>
-					update.mutate({
-						position: draft.position,
-						status: draft.status,
-						...(candidacy ? { listed: draft.listed, pitch: draft.pitch } : {}),
-					})
-				}
+				onSubmit={save}
 				open={open}
 				submitLabel={update.isPending ? "Saving…" : "Save"}
 				title="Edit application"

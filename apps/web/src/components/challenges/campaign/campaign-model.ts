@@ -11,6 +11,7 @@ import {
 	stepStates,
 	stepsLeft,
 } from "@/components/steps/step-model";
+import type { Segment } from "@/components/steps/stepper-model";
 
 import { isIn, startsAt, waitsForEvent } from "../hub-search";
 import type {
@@ -235,13 +236,6 @@ export function stepSentence(name: string, about: string): string {
 		return `${name} ${about}`;
 	}
 	return ONLY_A_PART.test(about) ? `${name}, ${about.toLowerCase()}` : about;
-}
-
-export interface Segment {
-	done: boolean;
-	id: string;
-	/** The step counting now in a sequence: how far it is, 0 to 1. */
-	share: number | null;
 }
 
 /**

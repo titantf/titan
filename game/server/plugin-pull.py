@@ -23,7 +23,7 @@ A swap or a rollback that was cut off (reboot, kill, full disk) is undone by the
 Nothing is pulled or reloaded in the minutes of a New Year show; --rollback always works (plugin_pause.py, #2770).
 Exit: 0 ok (changed or not), 1 failed (nothing of that source swapped), 2 bad use or nothing published, 75 another pull runs.
 """
-import argparse, datetime, fcntl, glob, hashlib, json, os, re, shutil, sys, time, urllib.error, urllib.request
+import argparse, datetime, fcntl, glob, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.request
 
 import plugin_events as events
 import plugin_github as github
@@ -106,12 +106,20 @@ def write_json(path, data):
     os.replace(path + ".part", path)
 
 
-def put(data, dest):
+def put(data, dest, now=True):
+    """now: on the disk before this returns. A download leaves that to on_disk(), once for all its files."""
     with open(dest, "wb") as out:
         out.write(data)
-        out.flush()
-        os.fsync(out.fileno())
+        if now:
+            out.flush()
+            os.fsync(out.fileno())
     os.chmod(dest, 0o644)
+
+
+def on_disk(*folders):
+    """Everything written so far, in one go. A wait per file (70 to 100 in a release) kept the disk's journal busy for up
+    to a minute, and the game waits for that journal when it saves to its own database (#2834)."""
+    subprocess.run(["sync", "-f", *folders], check=True)
 
 
 def runs(backup_dir):
@@ -171,7 +179,7 @@ def download(a, todo, fetch):
                 raise ValueError(f"{f['name']}: size or sha256 does not match the manifest")
             parts.append((f, part))
             os.makedirs(os.path.dirname(part), exist_ok=True)  # the folder of a new language or boss pack
-            put(data, part)
+            put(data, part, now=False)
             log(f"  fetched {f['name']} {f['size']} bytes in {time.monotonic() - t1:.3f}s, sha256 ok")
     except Exception:
         for _, p in parts:
@@ -189,8 +197,7 @@ def swap(a, parts, manifests, installed):
     for name in replaced:  # keep every previous file and the record first, so a cut-off swap can be rolled back
         os.makedirs(os.path.dirname(os.path.join(run, name)), exist_ok=True)
         shutil.copy2(dest_of(a, name), os.path.join(run, name))
-        with open(os.path.join(run, name), "rb") as f:
-            os.fsync(f.fileno())  # after a power cut undo() needs all of it
+    on_disk(run, a.plugins_dir)  # the new files too: after a power cut undo() needs all of it
     info = {
         "target": a.target, "version": ", ".join(f"{m['key']} {m['version']}" for m in manifests), "time": stamp,
         "manifests": {m["key"]: m["sha"] for m in manifests}, "staged": [f["name"] for f, _ in parts], "replaced": replaced,

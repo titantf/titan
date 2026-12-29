@@ -119,6 +119,30 @@ class CutOffTest(base.TitanZip, unittest.TestCase):
         self.assertEqual((self.files(), len(self.runs())), (b"222", 1), out)
         self.assertIn("cut off before it swapped a file", out)
 
+    def test_a_release_is_on_the_disk_before_its_record(self):
+        seen, fsync, real, run_real = [], [], os.fsync, pull.subprocess.run
+
+        def on_disk(command, **kw):
+            if command[0] != "sync":  # gh, who built it
+                return run_real(command, **kw)
+            run = pull.runs(self.backup)[-1]
+            seen.append((command[:2], sorted(os.listdir(run)), self.files(),
+                         sum(n.endswith(".part") for n in os.listdir(self.plugins))))
+            return run_real(command, **kw)
+        with mock.patch.object(pull.subprocess, "run", on_disk), \
+                mock.patch.object(pull.os, "fsync", lambda fd: (fsync.append(os.readlink(f"/proc/self/fd/{fd}")), real(fd))):
+            code, out = self.run_pull(TITAN)
+        self.assertEqual((code, self.files()), (0, b"222"), out)
+        # once: the old files are kept, the new ones are there, no record yet and nothing swapped
+        self.assertEqual(seen, [(["sync", "-f"], sorted(NAMES), b"111", len(NAMES))])
+        self.assertEqual([p for p in fsync if ".smx" in p], [], "no wait per file (#2834)")
+
+    def test_a_sync_that_fails_swaps_nothing(self):
+        with mock.patch.object(pull, "on_disk", side_effect=OSError("no sync")), self.assertRaises(OSError):
+            self.run_pull(TITAN)
+        self.assertEqual(self.files(), b"111")
+        self.assertEqual((self.run_pull(TITAN)[0], self.files(), len(self.runs())), (0, b"222", 1))
+
     def test_rollback_passes_over_a_folder_without_a_record(self):
         self.run_pull(TITAN)
         os.makedirs(os.path.join(self.backup, "29990101T000000Z"))

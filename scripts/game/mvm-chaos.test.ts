@@ -145,7 +145,7 @@ describe("MvM Chaos mode (#693)", () => {
 		);
 		expect(check).toBeGreaterThan(on.indexOf("g_bChaosOn = true;"));
 		expect(
-			body(read("titan-mvm/times.sp"), "\nvoid Times_CheckSettings()")
+			body(read("titan-mvm/times-cheats.sp"), "\nvoid Times_CheckSettings()")
 		).toContain("g_bChaosOn");
 	});
 

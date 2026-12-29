@@ -1,6 +1,7 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
+import { hasSameOptions, SAME_OPTIONS_MESSAGE } from "@hype/contracts/polls";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -9,10 +10,10 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
+import { FieldError } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { Switch } from "@hype/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TicketIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -27,8 +28,8 @@ import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
-import { fromViewerInput, toViewerInput } from "@/lib/utc";
-import { viewerZone, zonePlace } from "@/lib/zone";
+import { fromViewerInput } from "@/lib/utc";
+import { viewerZone } from "@/lib/zone";
 
 import {
 	errorMessage,
@@ -38,42 +39,19 @@ import {
 } from "./client";
 import { FormSection } from "./shared";
 import type { CreateVoteResult, VoteDetail } from "./types";
-import { useVoteForm } from "./use-vote-form";
+import { sentBefore, useVoteForm } from "./use-vote-form";
 import { VoteCategoryPicker } from "./vote-category-picker";
 import type { QuizDraft } from "./vote-form-state";
+import { VotingPeriod } from "./vote-period";
 import { movedAnswer, quizBody } from "./vote-quiz-answer";
 import { VoteQuizFields } from "./vote-quiz-fields";
+import { VoteSentNotice } from "./vote-sent-notice";
+import { SwitchRow } from "./vote-switch-row";
 
 const toCents = (value: string) => {
 	const n = Number.parseFloat(value);
 	return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
 };
-
-function SwitchRow({
-	id,
-	label,
-	description,
-	checked,
-	onChange,
-}: {
-	id: string;
-	label: string;
-	description?: string;
-	checked: boolean;
-	onChange: (checked: boolean) => void;
-}) {
-	return (
-		<div className="flex items-start justify-between gap-4 rounded-lg bg-tint p-3">
-			<div className="space-y-0.5">
-				<Label htmlFor={id}>{label}</Label>
-				{description ? (
-					<p className="text-muted-foreground text-xs">{description}</p>
-				) : null}
-			</div>
-			<Switch checked={checked} id={id} onCheckedChange={onChange} />
-		</div>
-	);
-}
 
 function DeleteVoteButton({ vote }: { vote: VoteDetail["vote"] }) {
 	const router = useRouter();
@@ -184,12 +162,8 @@ export function VoteForm({
 	// locked until hydrated.
 	const hydrated = useHydrated();
 	const [zone] = useState(viewerZone);
-	const { attemptKey, clearDraft, form, renewAttempt, set } = useVoteForm({
-		hasResponses,
-		initial,
-		userId: me?.user.id,
-		zone,
-	});
+	const { attemptKey, clearDraft, form, nextAttempt, renewAttempt, set } =
+		useVoteForm({ hasResponses, initial, userId: me?.user.id, zone });
 	const {
 		allowMultiple,
 		allowTickets,
@@ -208,6 +182,9 @@ export function VoteForm({
 	} = form;
 
 	const optionsLocked = editing && hasResponses;
+	const sameOptions = !optionsLocked && hasSameOptions(options);
+	// Said once it was sent like that: "Blue" and "Blue" may become "Blue 2".
+	const [saySame, setSaySame] = useState(false);
 	// Once players voted, or saw the answer, the quiz stays as it is.
 	const quizLocked = optionsLocked || Boolean(initial?.quiz?.answer);
 	const changeOptions = (next: string[]) => {
@@ -237,15 +214,17 @@ export function VoteForm({
 
 	const queryClient = useQueryClient();
 	const save = useMutation({
-		mutationFn: () =>
+		mutationFn: (idempotencyKey: string) =>
 			editing && v
 				? api.patch<{ id: string }>(`/api/workshop/votes/${v.id}`, body())
 				: api.post<CreateVoteResult>("/api/workshop/votes", body(), {
-						idempotencyKey: attemptKey,
+						idempotencyKey,
 					}),
 		onError: (error) => {
 			renewAttempt(error);
-			toast.error(errorMessage(error));
+			if (!sentBefore(error)) {
+				toast.error(errorMessage(error));
+			}
 		},
 		onSuccess: (data) => {
 			clearDraft();
@@ -283,7 +262,12 @@ export function VoteForm({
 		<form
 			onSubmit={(e) => {
 				e.preventDefault();
-				save.mutate();
+				setSaySame(sameOptions);
+				if (sameOptions) {
+					toast.error(SAME_OPTIONS_MESSAGE);
+				} else {
+					save.mutate(attemptKey);
+				}
 			}}
 		>
 			<FormSection step={1} title="Vote Details">
@@ -300,16 +284,20 @@ export function VoteForm({
 				<div className="grid gap-2">
 					<Label htmlFor="vote-banner">Banner</Label>
 					<PictureField
+						aria-describedby="vote-banner-hint"
 						id="vote-banner"
 						onChange={(next) => set({ banner: next })}
-						placeholder="https://… (leave empty for a default)"
 						value={banner}
 					/>
+					<p className="text-muted-foreground text-xs" id="vote-banner-hint">
+						Leave it empty for a default picture.
+					</p>
 				</div>
 				<div className="grid gap-2">
 					<Label htmlFor="vote-description">Details</Label>
 					<MarkdownEditor
 						id="vote-description"
+						maxLength={20_000}
 						onChange={(next) => set({ description: next })}
 						value={description}
 					/>
@@ -390,11 +378,15 @@ export function VoteForm({
 				) : null}
 				<StringListInput
 					disabled={optionsLocked}
+					maxLength={200}
 					min={1}
 					onChange={changeOptions}
 					placeholder={(i) => `Option ${i + 1}`}
 					values={options}
 				/>
+				{saySame && sameOptions ? (
+					<FieldError>{SAME_OPTIONS_MESSAGE}</FieldError>
+				) : null}
 				<QuizRows
 					canSetReward={isMaster}
 					locked={quizLocked}
@@ -404,41 +396,22 @@ export function VoteForm({
 					saved={Boolean(initial?.quiz)}
 				/>
 			</FormSection>
-			<FormSection step={4} title="Voting Period">
-				<SwitchRow
-					checked={noEnd}
-					description="Keep the vote open until it is closed manually."
-					id="vote-noend"
-					label="No End"
-					onChange={(on) => set({ noEnd: on })}
+			<VotingPeriod
+				editing={editing}
+				endsAt={endsAt}
+				hydrated={hydrated}
+				noEnd={noEnd}
+				onChange={set}
+				zone={zone}
+			/>
+			{sentBefore(save.error) ? (
+				<VoteSentNotice
+					busy={save.isPending}
+					onCreateAnother={() => save.mutate(nextAttempt())}
 				/>
-				{noEnd ? null : (
-					<div className="flex flex-wrap items-end gap-2">
-						<div className="grid gap-2">
-							<Label htmlFor="vote-ends">
-								{hydrated ? `Ends On (${zonePlace(zone)})` : "Ends On"}
-							</Label>
-							<Input
-								disabled={!hydrated}
-								id="vote-ends"
-								onChange={(e) => set({ endsAt: e.target.value })}
-								required
-								type="datetime-local"
-								value={hydrated ? endsAt : ""}
-							/>
-						</div>
-						<Button
-							disabled={!hydrated}
-							onClick={() => set({ endsAt: toViewerInput(Date.now(), zone) })}
-							type="button"
-							variant="outline"
-						>
-							Now
-						</Button>
-					</div>
-				)}
-			</FormSection>
-			<SendError error={save.error} say={errorMessage} />
+			) : (
+				<SendError error={save.error} say={errorMessage} />
+			)}
 			<div className="flex flex-wrap items-center justify-between gap-2 pt-4">
 				{v && !v.deleted ? <DeleteVoteButton vote={v} /> : <span />}
 				<Button busy={save.isPending} disabled={!hydrated} type="submit">

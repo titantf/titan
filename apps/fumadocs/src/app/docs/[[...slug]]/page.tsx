@@ -41,6 +41,12 @@ const GUIDE_TITLE_CLASS =
 const API_TITLE_CLASS =
 	"text-balance font-bold font-display text-[1.375rem] leading-tight md:text-[1.75rem]";
 
+/**
+ * The buttons under a title: a name stays on one line (the row wraps on a
+ * narrow phone), and a finger gets 44px.
+ */
+const ACTION_CLASS = "whitespace-nowrap pointer-coarse:min-h-11";
+
 /** Last git change of a guide page; API reference pages are generated and have none. */
 function lastModifiedOf(page: DocsSourcePage): Date | undefined {
 	return page.type === "openapi" ? undefined : page.data.lastModified;
@@ -76,14 +82,16 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 			<DocsDescription className="mb-0 text-[15px]">
 				{page.data.description}
 			</DocsDescription>
-			<div className="flex flex-row items-center gap-2 pb-4">
-				<MarkdownCopyButton markdownUrl={markdownUrl} />
+			<div className="flex flex-wrap items-center gap-2 pb-4">
+				<MarkdownCopyButton
+					className={ACTION_CLASS}
+					markdownUrl={markdownUrl}
+				/>
 				{/* Not in the menu below: that opens every item in a new tab, and this
 				    page is ours. The menu keeps only the third-party links. */}
 				<a
 					className={buttonVariants({
-						className:
-							"gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground",
+						className: `${ACTION_CLASS} gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground`,
 						size: "sm",
 						variant: "secondary",
 					})}
@@ -92,7 +100,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 					<TextIcon />
 					View Markdown
 				</a>
-				<ViewOptionsPopover />
+				<ViewOptionsPopover className={ACTION_CLASS} />
 			</div>
 		</>
 	);

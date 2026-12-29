@@ -99,6 +99,44 @@ test.describe("downloads", () => {
 		).toBeVisible();
 	});
 
+	test("a failed pack that is uninstalled doesn't say Failed any more", async ({
+		page,
+	}) => {
+		await open(page, "content", ["no-auto-update", "pack-fails"]);
+		const pack = page.locator(".ln-pack").filter({
+			has: page.getByRole("button", { name: "Titan Core: details" }),
+		});
+		await pack.getByRole("button", { name: "Titan Core: update" }).click();
+		const failed = pack.locator("[data-kind='failed']");
+		await expect(failed).toBeVisible();
+		await pack.click({ button: "right", position: { x: 120, y: 12 } });
+		await page.getByRole("menuitem", { name: "Uninstall" }).click();
+		await page
+			.getByRole("alertdialog")
+			.getByRole("button", { name: "Uninstall" })
+			.click();
+		await expect(
+			pack.getByRole("button", { name: "Titan Core: install" })
+		).toBeVisible();
+		await expect(failed).toHaveCount(0);
+	});
+
+	test("Verify that ended while the window was gone says so, with Repair", async ({
+		page,
+	}) => {
+		await open(page, "home", ["no-auto-update", "missed-damage"]);
+		await expect(
+			page.getByText(/^Titan Core: 1 file missing\./u)
+		).toBeVisible();
+		await page
+			.locator("[data-sonner-toast]")
+			.getByRole("button", { exact: true, name: "Repair" })
+			.click();
+		await expect(page.getByText("Titan Core is installed.")).toBeVisible({
+			timeout: 20_000,
+		});
+	});
+
 	test("packs are grouped in sections, each with its own bulk action", async ({
 		page,
 	}) => {

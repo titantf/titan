@@ -68,6 +68,25 @@ test("only the copies with nothing of their own are counted and poured in", asyn
 	);
 });
 
+test("a broken copy is never counted or poured in (#5184)", async () => {
+	const owner = await makeOwner();
+	const target = await makeItem();
+	const run = await startSet(owner, await giveSet(owner, target));
+	await giveCopies(owner, target._id, 2);
+	const [broken] = await InventoryItemModel.find().sort({ _id: 1 }).lean();
+	await InventoryItemModel.collection.updateOne(
+		{ _id: broken?._id },
+		{ $set: { weapon: { brokenAt: at } } }
+	);
+	expect(await countCopies(owner, target._id)).toEqual({
+		eligible: 1,
+		protectedCopies: 0,
+	});
+	expect((await addCopies(owner, run.id, 10, true)).added).toBe(1);
+	const left = await InventoryItemModel.find().lean();
+	expect(left.map((row) => String(row._id))).toEqual([String(broken?._id)]);
+});
+
 test("a wrapped set is neither listed nor started (#4636)", async () => {
 	const owner = await makeOwner();
 	const giver = await makeOwner();

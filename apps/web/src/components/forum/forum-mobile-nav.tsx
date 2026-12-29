@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 
 import { SectionCount } from "@/components/site/section-count";
 import { SubNav } from "@/components/site/sub-nav";
+import { SubNavMore } from "@/components/site/sub-nav-more";
 import {
 	FORUM_FEEDS,
 	type ForumTab,
@@ -23,7 +24,10 @@ import type { Category } from "./types";
 
 const ALL = "all";
 
-/** The forum's feeds and votes below `lg`: the SubNav above the title. */
+/**
+ * The forum's feeds and votes below `lg`: the SubNav above the title. Ten tabs
+ * are more than a tablet is wide: what does not fit goes under More.
+ */
 export function ForumFeedSubNav({
 	activeFeed,
 	activeCategory,
@@ -52,6 +56,7 @@ export function ForumFeedSubNav({
 				},
 			]}
 			label="Forum feeds"
+			more={SubNavMore}
 		/>
 	);
 }

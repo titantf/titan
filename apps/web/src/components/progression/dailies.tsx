@@ -87,6 +87,8 @@ function StreakPearls({ state }: { state: DailiesState }) {
 	);
 }
 
+const gemWord = (n: number): string => (n === 1 ? "gem" : "gems");
+
 function TaskRow({
 	blocked,
 	task,
@@ -160,7 +162,7 @@ function TaskRow({
 				<Badge className="font-mono" variant="outline">
 					<GemsIcon aria-hidden="true" />
 					<Num value={task.gems} />
-					<span className="sr-only">gems</span>
+					<span className="sr-only">{gemWord(task.gems)}</span>
 				</Badge>
 			)}
 			{task.available && !blocked ? (

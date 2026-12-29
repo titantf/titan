@@ -51,6 +51,8 @@ export function DraftEditor({ draft }: { draft?: BlogDraft }) {
 	const [id, setId] = useState(draft?.id ?? null);
 	const [values, setValues] = useState(draft ? textOf(draft) : EMPTY_BLOG_TEXT);
 	const [saved, setSaved] = useState(values);
+	// The version `saved` is: the server refuses to write over a newer one.
+	const [version, setVersion] = useState(draft?.updatedAt);
 	const changed = FIELDS.some((field) => values[field] !== saved[field]);
 	const { data: me } = useMe();
 	// Text typed over an older version never goes over what was saved since.
@@ -74,11 +76,15 @@ export function DraftEditor({ draft }: { draft?: BlogDraft }) {
 			return id;
 		}
 		const row = id
-			? await api.patch<BlogDraft>(`${BLOG_DRAFTS_PATH}/${id}`, values)
+			? await api.patch<BlogDraft>(`${BLOG_DRAFTS_PATH}/${id}`, {
+					...values,
+					updatedAt: version,
+				})
 			: await api.post<BlogDraft>(BLOG_DRAFTS_PATH, values);
 		// Kept even when sending fails after this: trying again changes this
 		// draft and does not start a second one.
 		setId(row.id);
+		setVersion(row.updatedAt);
 		// The server trims the text. What is typed next is kept over its version,
 		// which is the one a refresh compares it with.
 		const stored = textOf(row);

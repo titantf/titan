@@ -11,7 +11,7 @@ import {
 	type HudPlan,
 	makesRoom,
 } from "../lib/huds";
-import { keys, useCommand } from "../lib/queries";
+import { dropContentProgress, keys, useCommand } from "../lib/queries";
 import { call, pickZip } from "../lib/tauri";
 import { HudWindow } from "./hud-window";
 
@@ -71,7 +71,15 @@ export function useHudActions(
 				parked: !hud.enabled,
 				run: () =>
 					hud.pack
-						? uninstall.mutate({ key: hud.pack }, done)
+						? uninstall.mutate(
+								{ key: hud.pack },
+								{
+									onSuccess: (_done, { key }) => {
+										dropContentProgress(key);
+										done.onSuccess();
+									},
+								}
+							)
 						: remove.mutate({ enabled: hud.enabled, name: hud.name }, done),
 				title: `Delete ${name}`,
 			});

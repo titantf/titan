@@ -72,6 +72,16 @@ void TimesCheats_Check()
 	}
 }
 
+/** Fast mode (or its extra cash, #3255), Chaos, a run modifier or another weapon list is on: the run is not ranked. */
+void Times_CheckSettings()
+{
+	TimesCheats_Check();
+	if (Fast_Counts() || g_bChaosOn || g_iMods != 0 || !Versions_Same())
+	{
+		Times_Flaw(TIMES_SETTINGS);
+	}
+}
+
 public void Times_OnCheats(ConVar convar, const char[] oldValue, const char[] newValue)
 {
 	TimesCheats_Check();

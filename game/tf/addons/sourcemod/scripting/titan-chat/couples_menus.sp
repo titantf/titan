@@ -18,11 +18,11 @@ static char g_sCouplePickName[MAXPLAYERS + 1][COUPLE_NAME];
 
 void CouplesMenus_Init()
 {
-	RegConsoleCmd("sm_marry", Command_CoupleMarry, "Propose to a player");
-	RegConsoleCmd("sm_propose", Command_CoupleMarry, "Propose to a player");
+	RegConsoleCmd("sm_marry", Command_CoupleMarry, "Propose to a player: sm_marry [name]");
+	RegConsoleCmd("sm_propose", Command_CoupleMarry, "Propose to a player: sm_marry [name]");
 	RegConsoleCmd("sm_proposals", Command_CoupleProposals, "Your marriage proposals");
-	RegConsoleCmd("sm_accept", Command_CoupleAccept, "Accept a marriage proposal");
-	RegConsoleCmd("sm_decline", Command_CoupleDecline, "Decline a marriage proposal");
+	RegConsoleCmd("sm_accept", Command_CoupleAccept, "Accept a marriage proposal: sm_accept [name]");
+	RegConsoleCmd("sm_decline", Command_CoupleDecline, "Decline a marriage proposal: sm_decline [name]");
 	RegConsoleCmd("sm_revoke", Command_CoupleRevoke, "Take back your marriage proposal");
 	RegConsoleCmd("sm_cancelproposal", Command_CoupleRevoke, "Take back your marriage proposal");
 	RegConsoleCmd("sm_divorce", Command_CoupleDivorce, "Divorce your partner");

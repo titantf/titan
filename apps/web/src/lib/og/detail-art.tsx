@@ -42,6 +42,8 @@ export interface DetailSide {
 export type DetailArt =
 	| { kind: "none" }
 	| { kind: "cover"; src: string | null }
+	/** A picture of a page: shown whole, a cut would take its words. */
+	| { kind: "shot"; src: string | null }
 	| { caption?: string; kind: "avatar"; src: string | null }
 	| {
 			color?: string | null;
@@ -69,6 +71,7 @@ const GAP = 16;
 /** Left edge of what sits on the panel, clear of its slant. */
 const LEFT = 84;
 const INNER = WIDTH - LEFT - 26;
+const SHOT_HEIGHT = 470;
 const SIDE_TOPS = [70, 340] as const;
 const SIDE_AVATAR = 124;
 const SIDE_ITEMS = 4;
@@ -90,6 +93,37 @@ async function coverPanel(src: string | null): Promise<Panel> {
 	return cover
 		? { panel: <Backdrop src={cover} width={WIDTH} /> }
 		: markPanel();
+}
+
+async function shotPanel(src: string | null): Promise<Panel> {
+	const shot = await picture(src, {
+		fit: "contain",
+		format: "png",
+		height: SHOT_HEIGHT,
+		maxUpscale: 3,
+		round: 14,
+		width: INNER,
+	});
+	if (!shot) {
+		return markPanel();
+	}
+	return {
+		content: (
+			// biome-ignore lint/performance/noImgElement: satori draws <img>, not next/image.
+			<img
+				alt=""
+				height={SHOT_HEIGHT}
+				src={shot}
+				style={{
+					left: LEFT,
+					position: "absolute",
+					top: (HEIGHT - SHOT_HEIGHT) / 2,
+				}}
+				width={INNER}
+			/>
+		),
+		panel: <Backdrop src={null} width={WIDTH} />,
+	};
 }
 
 async function avatarPanel(
@@ -415,6 +449,8 @@ export function panelOf(art: DetailArt, text: Drawable): Promise<Panel> {
 	switch (art.kind) {
 		case "cover":
 			return coverPanel(art.src);
+		case "shot":
+			return shotPanel(art.src);
 		case "avatar":
 			return avatarPanel(art.src, text(art.caption ?? ""));
 		case "flag":

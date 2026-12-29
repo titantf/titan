@@ -28,14 +28,14 @@ export const formatHours = (seconds: number): string =>
 	dec1.format(Math.max(0, seconds) / 3600);
 
 /**
- * Time a couple played together: "12 h", or "45 min" under an hour, "-" for
- * none. Here and not in the board: the profile reads it too, and must not load
- * the board's search and sort controls (#1835).
+ * Time a couple played together: "12 h", or "45 min" under an hour, "None"
+ * under a minute. Here and not in the board: the profile reads it too, and must
+ * not load the board's search and sort controls (#1835).
  */
 export function togetherLabel(seconds: number | undefined): string {
 	const s = Math.max(0, Math.floor(seconds ?? 0));
 	if (s < 60) {
-		return "-";
+		return "None";
 	}
 	return s < 3600
 		? `${Math.floor(s / 60)} min`

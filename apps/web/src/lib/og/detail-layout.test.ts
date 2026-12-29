@@ -17,7 +17,7 @@ describe("detail card layout", () => {
 	test("a longer title is set smaller", () => {
 		expect(detailTitleStep("Coinflip #12")).toEqual({ lines: 2, size: 72 });
 		expect(detailTitleStep("Strange Professional Killstreak").size).toBe(56);
-		expect(detailTitleStep("x".repeat(60))).toEqual({ lines: 3, size: 44 });
+		expect(detailTitleStep("x".repeat(60))).toEqual({ lines: 4, size: 36 });
 	});
 
 	test("the text gets the lines the title, the person and the facts leave", () => {
@@ -32,6 +32,21 @@ describe("detail card layout", () => {
 	test("a word too wide for the column is set smaller", () => {
 		expect(detailTitleStep("WWWWWWWWWW").size).toBe(44);
 		expect(detailTitleStep("Dust").size).toBe(72);
+	});
+
+	test("a long name is set so that it is not cut", () => {
+		for (const title of [
+			"Overclocked Grandpa, the 90-year-old gamer's Rocket Launcher",
+			"Patch 2.1.98: Discord Enhancements, XP Badges, Supplies Update",
+			"Strange Professional Killstreak",
+		]) {
+			const { lines, size } = detailTitleStep(title);
+			expect(wrappedLines(title, size)).toBeLessThanOrEqual(lines);
+			// Under it there is still room for a line, with a person and facts.
+			expect(
+				textLines({ facts: true, person: true, title })
+			).toBeGreaterThanOrEqual(1);
+		}
 	});
 
 	test("a title is counted in the lines it takes, not in characters", () => {

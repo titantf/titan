@@ -190,7 +190,7 @@ static void Duels_ShowAnswerMenu(int opponent, int challenger)
 	char text[256];
 	Duels_ChallengeText(opponent, challenger, text, sizeof(text));
 	Menu menu = new Menu(Duels_OpponentHandler);
-	Titan_MenuTitle(menu, "%s", text);
+	Titan_MenuTitle(menu, "%s\n \n" ... TITAN_WINNINGS_NOTE, text);
 	menu.AddItem("withdraw", "Run Away (withdraw)");
 	if (g_Duel[opponent].game == Duel_Coinflip)
 	{

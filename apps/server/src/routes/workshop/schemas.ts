@@ -18,6 +18,7 @@ import {
 	SORTS,
 	type WorkshopSort,
 } from "../../services/workshop/submission-rules";
+import { wholeText } from "../forum/shared";
 import { designerBody } from "./designer-schemas";
 
 /* --------------------------------- actors --------------------------------- */
@@ -87,12 +88,12 @@ export const voteBody = z
 		banner: httpUrl.default(""),
 		/** Left out on an edit: the vote keeps its category. */
 		category: z.enum(VOTE_CATEGORIES).optional(),
-		description: text(20_000).default(""),
+		description: wholeText(20_000).default(""),
 		endsAt: z.iso.datetime({ offset: true }).nullable().default(null),
 		maxReward: z.number().int().min(0).max(10_000_000).optional(),
 		minReward: z.number().int().min(0).max(10_000_000).optional(),
 		official: z.boolean().optional(),
-		options: z.array(text(200)).max(100).default([]),
+		options: z.array(wholeText(200)).max(100).default([]),
 		/** One option is the correct answer (#394); left out on an edit: as it was. */
 		quiz: z
 			.object({
@@ -104,7 +105,7 @@ export const voteBody = z
 			.nullable()
 			.optional(),
 		tags: z.array(z.string().max(64)).max(20).default([]),
-		title: text(200).pipe(z.string().min(1, "Question is required")),
+		title: wholeText(200).pipe(z.string().min(1, "Question is required")),
 	})
 	.transform(({ endsAt, ...rest }) => ({
 		...rest,

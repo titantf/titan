@@ -323,6 +323,31 @@ describe("sale window (UTC instants, start inclusive, end exclusive)", () => {
 	});
 });
 
+describe("sale rules of the items in an offer (#5185)", () => {
+	test("Titan+ only is said, and too few copies left is sold out", async () => {
+		const offerWith = async (fields: Record<string, unknown>, quantity = 1) =>
+			await makeOffer({
+				items: [{ itemId: await makeItem(fields), quantity }],
+				stock: 5,
+			});
+		const plain = await offerWith({});
+		const plus = await offerWith({ plusOnly: true });
+		const enough = await offerWith({ limitSold: 1, shopLimit: 3 }, 2);
+		const short = await offerWith({ limitSold: 2, shopLimit: 3 }, 2);
+		const { offers } = await supplyPage(null);
+		const seen = new Map(offers.map((o) => [o.id, [o.state, o.plusOnly]]));
+		expect(seen.get(plain)).toEqual(["live", undefined]);
+		expect(seen.get(plus)).toEqual(["live", true]);
+		expect(seen.get(enough)).toEqual(["live", undefined]);
+		expect(seen.get(short)).toEqual(["sold_out", undefined]);
+		const shelf = await supplyPage(null, new Date(), { limitedOnly: true });
+		const onShelf = new Set(shelf.offers.map(({ id }) => id));
+		expect(
+			[plain, plus, enough, short].filter((id) => onShelf.has(id))
+		).toEqual([plain, plus, enough]);
+	});
+});
+
 describe("no instant delivery", () => {
 	test("an offer saved at 0 hours before the floor still takes a day", async () => {
 		const u = await makeUser({ credits: 1000 });

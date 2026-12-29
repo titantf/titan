@@ -2,7 +2,7 @@
 // Following feed; their profile says "Follows you" when they follow you.
 //
 //   GET /follows/:steamId               user    do I follow them, do they follow me
-//   PUT /follows/:steamId { following } user    follow or unfollow (explicit state)
+//   PUT /follows/:steamId { following } user    follow or unfollow (explicit state); notifyPosts: the bell
 //   GET /follows/:steamId/counts        public  followers, following and friends counts
 //   GET /follows/:steamId/followers     public  who follows them (privacy settings: owner, staff)
 //   GET /follows/:steamId/following     public  who they follow (same rule)
@@ -123,13 +123,18 @@ export const followRoutes = new Hono<AppEnv>()
 		validate("json", followBodySchema),
 		async (c) => {
 			const { steamId } = c.req.valid("param");
-			const { following, viaPostId } = c.req.valid("json");
+			const { following, notifyPosts, viaPostId } = c.req.valid("json");
 			const fromPost = following && viaPostId ? viaPostId : null;
 			// A follow from a post counts in its insights when it is new (#790).
 			const before = fromPost
 				? await followStatus(viewerId(c), steamId).catch(() => null)
 				: null;
-			const status = await setFollow(viewerId(c), steamId, following);
+			const status = await setFollow(
+				viewerId(c),
+				steamId,
+				following,
+				notifyPosts
+			);
 			const viewer = viewerOf(c);
 			if (fromPost && viewer && before && !before.following) {
 				await countFollowFromPost(fromPost, viewer, steamId);

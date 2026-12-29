@@ -1,7 +1,12 @@
 // The sentence about withdrawing gems in the docs (#524): it says the rate the
 // server uses, and never promises winnings.
 import { describe, expect, test } from "bun:test";
-import { GEM_WITHDRAWAL_TEXT } from "@hype/contracts/gem-withdrawals";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+	GEM_WITHDRAWAL_TEXT,
+	WINNINGS_NOTE,
+} from "@hype/contracts/gem-withdrawals";
 
 import { WITHDRAW_GEMS_PER_REFINED } from "./constants";
 
@@ -40,6 +45,19 @@ describe("the text about withdrawing gems", () => {
 		}
 		expect(GEM_WITHDRAWAL_TEXT.rules.replace("24 hours", "")).not.toMatch(
 			A_NUMBER
+		);
+	});
+
+	test("the game servers say the same about winnings (#5104)", () => {
+		const include = readFileSync(
+			join(
+				import.meta.dir,
+				"../../../../../game/tf/addons/sourcemod/scripting/include/titan/arcade.inc"
+			),
+			"utf8"
+		);
+		expect(include).toContain(
+			`#define TITAN_WINNINGS_NOTE "${WINNINGS_NOTE.replace(" as ", "\\nas ")}"`
 		);
 	});
 

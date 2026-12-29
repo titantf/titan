@@ -25,7 +25,7 @@ itself up on first boot (log: `/var/log/titan-setup.log`, then `/srv/titan/setup
 | Admins | `/srv/titan/admins/titan-admins.list` | one SteamID64 per line, kept only on the VM; written as group `titan-admins` (every flag but root, `a`-`t`, immunity 90; nobody gets `z`, #1312) |
 | MvM missions | `tf/scripts/population` | the Machine Attacks popfiles from `game/custom/mvm/population` ([MvM x1000 server](#mvm-x1000-server)) |
 | Map helper | `/srv/titan/bin/mapfetch.py`, `titan-mapfetch.service` | maps on demand, below |
-| systemd | `titan-tf2`, `titan-mapfetch`, `titan-stac-watch`, `titan-console-feed` ([live console](LIVE-CONSOLE.md)), `titan-tf2-update.timer`, `titan-tf2-health.timer` ([health check](HEALTH-CHECK.md)), `titan-log-memory.timer` (the game's logs are in memory, with a copy in `/srv/titan/logs-on-disk` every 5 minutes: `log-memory.sh`, titantf/titan#2834) | plus a daily log and map clean-up (`/etc/cron.d/titan-tf2-clean`) and a limit of 2,000 MB for the system log (`/etc/systemd/journald.conf.d`, titantf/titan#2441) |
+| systemd | `titan-tf2`, `titan-mapfetch`, `titan-stac-watch`, `titan-console-feed` ([live console](LIVE-CONSOLE.md)), `titan-tf2-update.timer`, `titan-tf2-health.timer` ([health check](HEALTH-CHECK.md)), `titan-log-memory.timer` (the game's logs are in memory, with a copy in `/srv/titan/logs-on-disk` every 5 minutes: `log-memory.sh`, titantf/titan#2834). The plugins' local databases (`data/sqlite`) are on a file system of their own, `/srv/titan/database/image`, with a copy from the last stop in `/srv/titan/database/on-disk` (`database-disk.sh`, titantf/titan#2834) | plus a daily log and map clean-up (`/etc/cron.d/titan-tf2-clean`) and a limit of 2,000 MB for the system log (`/etc/systemd/journald.conf.d`, titantf/titan#2441) |
 
 The firewall is the cloud's (Azure NSG): UDP only on the game port (never TCP: RCON listens on
 TCP there), and SSH only from admin addresses. The script opens no ports. Any daily on/off
@@ -364,7 +364,7 @@ The old Titan Hub ran every game mode on one server: on each map, a loader ran t
 
 - Freak Fortress 2 (`vsh_` and `ff2_` maps, titantf/titan#626) is FF2 Rewrite 1.3.319 (Batfoxkid) with
   its Blitzkrieg, Epic Scout and Gray Mann packs, pinned releases replaced on every run with
-  `TITAN_MODE=x1000` into `plugins/disabled/freakfortress/`. The boss list is
+  `TITAN_MODE=x1000` into `plugins/disabled/freakfortress/`. `freak_fortress_2.smx` itself is our build of that release, [plugins/freakfortress](plugins/freakfortress/README.md) (titantf/titan#5209). The boss list is
   `data/freak_fortress_2/characters.cfg` (all 12 on every map, Gray Mann is out for now, #4710) and Titan's boss balance `configs/freak_fortress_2/*.cfg`,
   both from this repo (the release's configs with Titan's values, marked `// titan`). The three packs
   get Titan's health and rage curves times their own ratio to the release's standard boss, so Blitzkrieg

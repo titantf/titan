@@ -7,13 +7,18 @@ import {
 } from "@hype/contracts/live-trade-rules";
 import type { LiveTrade } from "@hype/contracts/live-trades";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import {
 	errorMessage,
 	MARKET_KEY,
 } from "@/components/market/use-market-action";
 import { useInvalidateMe } from "@/hooks/use-me";
-import { api, isUnauthorized } from "@/lib/api-client";
+import {
+	api,
+	attemptFinished,
+	isUnauthorized,
+	newIdempotencyKey,
+} from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
 import { liveTradeKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -23,7 +28,7 @@ import { LIVE_TRADES_API } from "./paths";
 import { useBeat } from "./use-beat";
 
 type Press =
-	| { body: { text: string }; to: "messages" }
+	| { body: { text: string }; key: string; to: "messages" }
 	| { body: ViewerAction & { version?: number }; to: "actions" };
 
 const isOpen = (trade: TradeState) =>
@@ -45,6 +50,8 @@ export function useLiveTrade(first: LiveTrade) {
 	const client = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const attempts = useAttemptKeys();
+	/** Chat lines without an answer, with the key that sends them again. */
+	const unanswered = useRef(new Map<string, string>());
 	const path = `${LIVE_TRADES_API}/${id}`;
 
 	const newest = (next: LiveTrade): LiveTrade => {
@@ -61,11 +68,14 @@ export function useLiveTrade(first: LiveTrade) {
 		retry: false,
 	});
 
-	const { mutate } = useMutation({
+	const { mutate, mutateAsync } = useMutation({
 		meta: { refreshed: true },
-		mutationFn: ({ body, to }: Press) =>
-			api.post<LiveTrade>(`${path}/${to}`, body, {
-				idempotencyKey: attempts.keyFor(JSON.stringify(body)),
+		mutationFn: (press: Press) =>
+			api.post<LiveTrade>(`${path}/${press.to}`, press.body, {
+				idempotencyKey:
+					press.to === "messages"
+						? press.key
+						: attempts.keyFor(JSON.stringify(press.body)),
 			}),
 		onError: (error, { body }) => {
 			attempts.settle(JSON.stringify(body), error);
@@ -109,7 +119,20 @@ export function useLiveTrade(first: LiveTrade) {
 	return {
 		onAction: (action: ViewerAction) =>
 			mutate({ body: withVersion(action, trade.version), to: "actions" }),
-		onSend: (text: string) => mutate({ body: { text }, to: "messages" }),
+		/** Rejects when the line did not go through (the toast says why). */
+		onSend: async (text: string) => {
+			// Each line has its own key, so saying the same twice shows twice.
+			const key = unanswered.current.get(text) ?? newIdempotencyKey();
+			unanswered.current.delete(text);
+			try {
+				await mutateAsync({ body: { text }, key, to: "messages" });
+			} catch (error) {
+				if (!attemptFinished(error)) {
+					unanswered.current.set(text, key);
+				}
+				throw error;
+			}
+		},
 		table,
 	};
 }

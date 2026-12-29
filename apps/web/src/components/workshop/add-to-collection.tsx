@@ -24,11 +24,12 @@ import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { QueryView } from "@/components/site/query-state";
 import { COLLECTIONS_PAGES } from "@/config/workshop-pages";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
+import { useAttemptKey } from "@/lib/attempt-keys";
 import { countLabel } from "@/lib/format";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
@@ -84,11 +85,14 @@ const withTick = (
  * a new collection with it. Render it only for a signed-in viewer.
  */
 export function AddToCollectionDialog({
+	closed,
 	submissionId,
 	title,
 	open,
 	onOpenChange,
 }: {
+	/** A closed submission can leave a collection, but not join one. */
+	closed: boolean;
 	submissionId: string;
 	/** The submission's title. */
 	title: string;
@@ -140,22 +144,45 @@ export function AddToCollectionDialog({
 
 	const [name, setName] = useState("");
 	const form = useFormErrors();
+	const attempt = useAttemptKey();
+	// The collection that was made while the submission did not get in: trying
+	// again adds it there, not to a second collection of the same name.
+	const made = useRef<{ id: string; title: string } | null>(null);
+	const collectionFor = async (collectionTitle: string) => {
+		if (made.current?.title === collectionTitle) {
+			return made.current.id;
+		}
+		const { id: newId } = await api.post<{ id: string }>(
+			"/api/workshop/collections",
+			{ title: collectionTitle },
+			{ idempotencyKey: attempt.keyFor(collectionTitle) }
+		);
+		attempt.reset();
+		made.current = { id: newId, title: collectionTitle };
+		return newId;
+	};
 	const create = useMutation({
 		mutationFn: async (collectionTitle: string) => {
-			const made = await api.post<{ id: string }>("/api/workshop/collections", {
-				title: collectionTitle,
-			});
+			const collectionId = await collectionFor(collectionTitle);
 			await api.put<CollectionItemsResult>(
-				itemPath({ collectionId: made.id, submissionId })
+				itemPath({ collectionId, submissionId })
 			);
 			return collectionTitle;
 		},
-		onError: socialErrorToast,
+		onError: (error) => {
+			attempt.settle(error);
+			// Deleted in the meantime.
+			if (error instanceof ApiError && error.status === 404) {
+				made.current = null;
+			}
+			socialErrorToast(error);
+		},
 		// Also after a failure: the collection may exist without the item.
 		onSettled: () => {
 			queryClient.invalidateQueries({ queryKey });
 		},
 		onSuccess: (collectionTitle) => {
+			made.current = null;
 			setName("");
 			toast.success(`Added to your new collection "${collectionTitle}".`);
 			changed();
@@ -179,8 +206,9 @@ export function AddToCollectionDialog({
 					data={query.data}
 					empty={
 						<p className="rounded-lg bg-tint px-3 py-4 text-muted-foreground text-sm">
-							You have no collections yet. Name one below and this submission
-							becomes its first item.
+							{closed
+								? "You have no collections yet."
+								: "You have no collections yet. Name one below and this submission becomes its first item."}
 						</p>
 					}
 					error={query.error}
@@ -204,7 +232,7 @@ export function AddToCollectionDialog({
 										>
 											<Checkbox
 												checked={c.contains}
-												disabled={full}
+												disabled={full || (closed && !c.contains)}
 												id={`collection-${c.id}`}
 												onCheckedChange={(checked) =>
 													toggle.mutate({
@@ -234,12 +262,18 @@ export function AddToCollectionDialog({
 						</ul>
 					)}
 				</QueryView>
-				{atLimit ? (
+				{closed ? (
+					<p className="text-muted-foreground text-sm">
+						This submission is closed, so it can't be added to a collection.
+					</p>
+				) : null}
+				{atLimit && !closed ? (
 					<p className="text-muted-foreground text-sm">
 						You have {query.data?.max} collections, the most a player can have.
 						Delete one to start another.
 					</p>
-				) : (
+				) : null}
+				{atLimit || closed ? null : (
 					<form
 						className="space-y-2"
 						noValidate

@@ -46,6 +46,7 @@ interface PayoutLean {
 	tradeOfferId?: string;
 	tradeStatus?: number;
 	verifiedAt?: Date;
+	verifyTriedAt?: Date;
 }
 
 export type PayoutOrderLean = Omit<ExchangeOrderLean, "payout"> & {

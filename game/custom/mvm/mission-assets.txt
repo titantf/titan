@@ -1457,7 +1457,6 @@ materials/hud/leaderboard_class_soldier_armored_conch_scallops_blue.vmt	map
 materials/hud/leaderboard_class_soldier_armorpiercer.vmt	core
 materials/hud/leaderboard_class_soldier_armourbreaker.vmt	core
 materials/hud/leaderboard_class_soldier_armourbreaker_chief.vmt	core
-materials/hud/leaderboard_class_soldier_atomic_dex.vmt	core
 materials/hud/leaderboard_class_soldier_atomic_quad.vmt	core
 materials/hud/leaderboard_class_soldier_backup.vmt	stock
 materials/hud/leaderboard_class_soldier_backup_blast_heal_spammer_reload.vmt	core

@@ -68,6 +68,8 @@ export const supplyOfferSchema = z.object({
 	limitPeriod: z.enum(SUPPLY_LIMIT_PERIODS),
 	perPlayerLimit: z.number().int().nullable(),
 	pitch: z.string(),
+	/** Holds an item only Titan+ players can buy; left out when it does not. */
+	plusOnly: z.boolean().optional(),
 	price: z.number().int(),
 	/** Put up by the daily rotation (drop or deal shelf); null = by staff. */
 	rotation: z.enum(SUPPLY_ROTATIONS).nullable(),

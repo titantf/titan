@@ -17,11 +17,20 @@ const byId = (id: string) => {
 
 test("a list is cut by state, in one order, and no part is empty", () => {
 	const sections = sectionsOf(hub.contracts, NOW);
-	expect(sections.map((s) => s.id)).toEqual(["active", "completed", "locked"]);
+	expect(sections.map((s) => s.id)).toEqual([
+		"active",
+		"completed",
+		"ended",
+		"locked",
+	]);
 	expect(sections.reduce((n, s) => n + s.list.length, 0)).toBe(
 		hub.contracts.length
 	);
 	expect(sections.find((s) => s.id === "completed")?.ready).toBe(1);
+	// Ran out of time or late for good: not completed.
+	expect(sections.find((s) => s.id === "ended")?.list.map((c) => c.id)).toEqual(
+		["done-stand", "done-late"]
+	);
 	expect(sectionsOf([], NOW)).toEqual([]);
 });
 

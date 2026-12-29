@@ -339,6 +339,7 @@ describe("coverage", () => {
 		"global-chat-lines",
 		"send-seeds",
 		"push-seeding-alerts",
+		"post-bells",
 		"updates-hype-sync",
 		"workshop-publish",
 		"map-adds",

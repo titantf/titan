@@ -20,6 +20,7 @@ import { orderDeliveryHours } from "../../commerce/supply/delivery-times";
 import { supplyPage } from "../../commerce/supply/offers";
 import { buySupplyOffer } from "../../commerce/supply/orders";
 import { getProfileByUserId } from "../../commerce/users";
+import { isPlusActive } from "../../core/badges";
 import { plainCredits, plainGems } from "../../market/trade-post-text";
 import { fitText, MENU_WIDTH } from "./screen";
 import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
@@ -38,7 +39,10 @@ const PAGE_RE = /^([oi]):([0-9a-f]{24})$/;
 /** Offer, the currency and price on the confirm, the id of that confirm. */
 const BUY_RE = /^buy:([0-9a-f]{24}):([cg])([1-9]\d{0,8}):[0-9a-f]{16}$/;
 
-type Balances = Record<SupplyCurrency, number>;
+interface Balances extends Record<SupplyCurrency, number> {
+	/** The player has Titan+ now. */
+	plus: boolean;
+}
 
 const moneyText = (currency: SupplyCurrency, amount: number) =>
 	currency === "gems" ? plainGems(amount) : plainCredits(amount);
@@ -47,8 +51,12 @@ const priceOf = ({ currency, price }: SupplyOffer) =>
 	moneyText(currency, price);
 
 async function balancesOf({ userId }: MenuPlayer): Promise<Balances> {
-	const { credits, gems } = await getProfileByUserId(userId);
-	return { credits: credits ?? 0, gems: gems ?? 0 };
+	const { credits, gems, plusUntil } = await getProfileByUserId(userId);
+	return {
+		credits: credits ?? 0,
+		gems: gems ?? 0,
+		plus: isPlusActive(plusUntil),
+	};
 }
 
 const spanTo = (iso: string) => formatSpan(Date.parse(iso) - Date.now());
@@ -127,8 +135,9 @@ function priceText(offer: SupplyOffer): string {
 }
 
 /** Why the player can not order it now; "" when they can. */
-function refusalOf(offer: SupplyOffer, balance: number): string {
+function refusalOf(offer: SupplyOffer, balances: Balances): string {
 	const { bought, currency, limitPeriod, perPlayerLimit, price } = offer;
+	const balance = balances[currency];
 	if (offer.state === "scheduled") {
 		return `Not on sale yet. Opens in ${spanTo(offer.startsAt)}.`;
 	}
@@ -137,6 +146,9 @@ function refusalOf(offer: SupplyOffer, balance: number): string {
 	}
 	if (offer.state === "ended") {
 		return "This sale has ended.";
+	}
+	if (offer.plusOnly && !balances.plus) {
+		return "Only Titan+ players can buy it.";
 	}
 	if (perPlayerLimit !== null && bought >= perPlayerLimit) {
 		return limitPeriod === "day"
@@ -225,7 +237,7 @@ async function offerPage(player: MenuPlayer, id: string): Promise<MenuScreen> {
 		balancesOf(player),
 	]);
 	const balance = balances[offer.currency];
-	const refusal = refusalOf(offer, balance);
+	const refusal = refusalOf(offer, balances);
 	return {
 		rows: [
 			buyRow(offer, balance, refusal !== ""),

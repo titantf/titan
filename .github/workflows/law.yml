@@ -9,7 +9,9 @@ on:
     branches: [main]
     paths:
       - game/tests/law*
+      - game/tf/addons/sourcemod/scripting/titan-law/combat.sp
       - game/tf/addons/sourcemod/scripting/titan-law/dispatch.sp
+      - game/tf/addons/sourcemod/scripting/titan-law/misc.sp
       - game/tf/addons/sourcemod/scripting/titan-law/mvm.sp
       - game/tf/addons/sourcemod/scripting/titan-law/objective.sp
       - game/tf/addons/sourcemod/scripting/titan-law/round.sp

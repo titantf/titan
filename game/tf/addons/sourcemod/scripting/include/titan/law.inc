@@ -58,6 +58,17 @@ native bool Law_GetEventCrit(int client);
  */
 native LawSide Law_GetSide(int client);
 
+/**
+ * The team `client` counts on for a task (#5206). For a kill or an assist by an
+ * infection it is the one the victim was on: they are a zombie by then.
+ *
+ * @param named       The task names a game mode. Its RED and BLU are then those
+ *                    of that mode: zombies are RED and humans BLU in Zombie Mod,
+ *                    and the other way round in our own infection events.
+ * @return            A TFTeam, 0 when `client` is not in the game.
+ */
+native int Law_GetTeam(int client, bool named = false);
+
 // The interface, one concern per file under include/titan/law/:
 #include <titan/law/codes>      // LAW_* module codes
 #include <titan/law/filter>     // compiled filter types
@@ -84,5 +95,6 @@ public void __pl_titan_law_SetNTVOptional()
 	MarkNativeAsOptional("Law_GetEventWeapon");
 	MarkNativeAsOptional("Law_GetEventCrit");
 	MarkNativeAsOptional("Law_GetSide");
+	MarkNativeAsOptional("Law_GetTeam");
 }
 #endif

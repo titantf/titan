@@ -67,7 +67,7 @@ MAIN = {"titan", "Deathrun-Rebalance", "Freak-Fortress-x10", "Machine-Attacks", 
 # Repo -> the plugins it may replace. titan-*.smx and the server's own plugins (game/server/plugins) are titan's.
 REPOS = {
     "titan": {"Amplifier", "TF2_DrivableVehicles", "achievement_strange", "addcond", "brofist", "buildinghats", "cash", "customvotes", "default-dance", "engipads",
-              "extendmap", "freerun", "gamevoting", "jse_tracker", "map-downloads", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "pose", "preventnsfwsprays", "qswf", "randomizer", "rockthevote", "rtd", "sandbox-limits", "sandbox-noupdater", "sf2", "sm_dev_cmds", "smugdance",
+              "extendmap", "freak_fortress_2", "freerun", "gamevoting", "jse_tracker", "map-downloads", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "pose", "preventnsfwsprays", "qswf", "randomizer", "rockthevote", "rtd", "sandbox-limits", "sandbox-noupdater", "sf2", "sm_dev_cmds", "smugdance",
               "steamtools-noop", "tf2attributes", "tf2x10", "tf2x1000", "tradechat", "translationhook",
               "umc-adminmenu", "umc-core", "umc-echonextmap", "umc-endvote", "umc-endvote-warnings", "umc-mapcommands",
               "umc-nominate", "umc-rockthevote", "umc-timelimits", "umc-votecommand", "unrestricted_fov",

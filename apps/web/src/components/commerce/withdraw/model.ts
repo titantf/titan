@@ -23,7 +23,7 @@ import {
 
 import type { PickerItem } from "@/components/items/picker/item-picker";
 import { classNames, KIND_NAMES } from "@/components/tf2/outpost/picker-items";
-import { countLabel, formatNumberFull } from "@/lib/format";
+import { countLabel, countLabelFull, formatNumberFull } from "@/lib/format";
 
 import { SCRAP_PER_REFINED } from "../format";
 import type { ExchangeOrder } from "../types";
@@ -292,7 +292,7 @@ export function withdrawBlock(facts: WithdrawFacts): WithdrawBlock | null {
 	const total = linesTotal(lines);
 	if (total > gems) {
 		return {
-			detail: `You can withdraw ${formatNumberFull(gems)} gems and need ${formatNumberFull(total - gems)} gems more.`,
+			detail: `You can withdraw ${countLabelFull(gems, "gem")} and need ${countLabelFull(total - gems, "gem")} more.`,
 			title: "Not enough gems to withdraw",
 		};
 	}

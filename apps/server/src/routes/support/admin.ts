@@ -305,16 +305,21 @@ export const supportAdminRoutes = new Hono<AppEnv>()
 				region: line(100).optional(),
 				slots: z.coerce.number().int().min(1).max(100).optional(),
 				status: z.enum(STARTUP_ORDER_STATUSES).optional(),
+				/** The status the form was opened with: another one now is a 409. */
+				statusWas: z.enum(STARTUP_ORDER_STATUSES).optional(),
 			})
 		),
-		async (c) =>
-			c.json(
+		async (c) => {
+			const { statusWas, ...input } = c.req.valid("json");
+			return c.json(
 				await adminUpdateServer(
 					c.req.valid("param").number,
 					actorOf(c),
-					c.req.valid("json")
+					input,
+					statusWas
 				)
-			)
+			);
+		}
 	)
 	/** POST /admin/startups/servers/:number/billing { nextPaymentAt } | { advance: true, expected } */
 	.post(
@@ -404,15 +409,24 @@ export const supportAdminRoutes = new Hono<AppEnv>()
 		requireRole("root"),
 		idempotent(),
 		validate("param", numberParam),
-		validate("json", invoiceBody.partial()),
-		async (c) =>
-			c.json(
+		validate(
+			"json",
+			invoiceBody.partial().extend({
+				/** The status the form was opened with: another one now is a 409. */
+				statusWas: z.enum(STARTUP_INVOICE_STATUSES).optional(),
+			})
+		),
+		async (c) => {
+			const { statusWas, ...input } = c.req.valid("json");
+			return c.json(
 				await adminUpdateInvoice(
 					c.req.valid("param").number,
 					actorOf(c),
-					toInvoiceInput(c.req.valid("json"))
+					toInvoiceInput(input),
+					statusWas
 				)
-			)
+			);
+		}
 	)
 	/** POST /admin/startups/invoices/:number/notify-paid — "payment received" notification. */
 	.post(

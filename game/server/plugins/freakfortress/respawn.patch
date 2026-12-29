@@ -1,0 +1,14 @@
+diff --git a/addons/sourcemod/scripting/freak_fortress_2/core/gamemode.sp b/addons/sourcemod/scripting/freak_fortress_2/core/gamemode.sp
+index c36c67b..2a6a061 100644
+--- a/addons/sourcemod/scripting/freak_fortress_2/core/gamemode.sp
++++ b/addons/sourcemod/scripting/freak_fortress_2/core/gamemode.sp
+@@ -252,0 +253,4 @@ void Gamemode_RoundSetup()
++									// titan: who is on this team already, the game itself respawns later in this same call (titantf/titan#5209)
++									if(GetClientTeam(players[b]) == MercTeam)
++										continue;
++
+@@ -311,0 +316,4 @@ void Gamemode_RoundSetup()
++					// titan: who is on this team already, the game itself respawns later in this same call (titantf/titan#5209)
++					if(GetClientTeam(players[i]) == MercTeam)
++						continue;
++

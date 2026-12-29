@@ -115,6 +115,7 @@ describe("map names", () => {
 	test("the prefix of a community mode is not part of the name", () => {
 		const names = [
 			["2koth_abbey", "Abbey"],
+			["slender_skyhigh_vshfit_a1", "Skyhigh VSH Fit"],
 			["szf_turtle_attack", "Turtle Attack"],
 			["trade_plaza", "Plaza"],
 			["VSH_Skirmish", "Skirmish"],

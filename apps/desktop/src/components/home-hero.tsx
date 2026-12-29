@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { FolderIcon, ImageIcon, PlayIcon, SquareIcon } from "lucide-react";
 
 import { useFavorites } from "../lib/favorites";
-import { stopTip, usePlay } from "../lib/game-run";
+import { idleBlock, stopTip, usePlay } from "../lib/game-run";
 import { bestServer, heroScene } from "../lib/home";
 import { SCENES } from "../lib/home-assets";
 import { updateTip, useUpdateLine } from "../lib/play-update";
@@ -58,6 +58,7 @@ function GameLine({
 /** The pack updated before TF2 starts (#1442), and Play now to skip it. */
 function HeroUpdate({ play }: { play: ReturnType<typeof usePlay> }) {
 	const line = useUpdateLine(play.updating);
+	const blocked = idleBlock(play.idle);
 	return (
 		<>
 			<span
@@ -77,9 +78,9 @@ function HeroUpdate({ play }: { play: ReturnType<typeof usePlay> }) {
 			<Button
 				className={cn(PILL, "bg-white text-black hover:bg-white/85")}
 				data-hold-tip=""
-				disabled={play.launching}
+				disabled={play.launching || Boolean(blocked)}
 				onClick={play.launch}
-				title="Skips the update"
+				title={blocked ?? "Skips the update"}
 			>
 				<PlayIcon className="fill-current" data-icon="inline-start" />
 				Play now
@@ -99,6 +100,7 @@ function HeroPlay({
 	if (!play.running && play.updating.length > 0) {
 		return <HeroUpdate play={play} />;
 	}
+	const blocked = idleBlock(play.idle);
 	if (!play.running) {
 		return (
 			<Button
@@ -107,9 +109,9 @@ function HeroPlay({
 					"bg-brand text-brand-foreground uppercase hover:bg-brand/90"
 				)}
 				data-hold-tip=""
-				disabled={!found || play.launching}
+				disabled={!found || play.launching || Boolean(blocked)}
 				onClick={play.launch}
-				title={play.status}
+				title={blocked ?? play.status}
 			>
 				<PlayIcon className="fill-current" data-icon="inline-start" />
 				Play
@@ -150,14 +152,16 @@ function HeroPlay({
  * group shot with TF2's state, PLAY (PLAYING and Stop while TF2 runs) and
  * Quick connect to the busiest server with a free seat. Without TF2: Choose
  * TF2 folder and Look again. The photo credit sits in the bottom corner,
- * with room kept for it beside the buttons; in a narrow header (under 32rem)
- * it goes under them instead, so it never covers one (#736).
+ * with room kept for it beside the buttons; in a narrow header (under 36rem,
+ * as in the smallest window) it goes under them instead, so it never covers
+ * one (#736).
  */
 export function HomeHero() {
 	const game = useGame();
 	const servers = useServers();
 	const { favorites } = useFavorites();
 	const play = usePlay();
+	const blocked = idleBlock(play.idle);
 	const connect = useCommand("connect_server");
 	const folder = useTf2Folder();
 	const install = game.data?.install;
@@ -209,7 +213,7 @@ export function HomeHero() {
 			<h1 className="mt-2 font-display font-extrabold text-[2.6rem] uppercase leading-none tracking-tight">
 				{headline}
 			</h1>
-			<div className="mt-5 flex flex-wrap items-center gap-2 @lg:pr-56">
+			<div className="mt-5 flex flex-wrap items-center gap-2 @xl:pr-56">
 				{missing ? (
 					<>
 						<Button
@@ -243,13 +247,16 @@ export function HomeHero() {
 									PILL,
 									"max-w-full bg-white/15 text-white backdrop-blur hover:bg-white/25"
 								)}
-								disabled={!install || connect.isPending}
+								disabled={!install || connect.isPending || Boolean(blocked)}
 								onClick={() => connect.mutate({ address: connectTarget(best) })}
-								title="Join the busiest server with a free seat"
+								title={blocked ?? "Join the busiest server with a free seat"}
 							>
 								Quick connect{" "}
-								<span className="truncate font-normal text-white/80">
-									{serverName(best)} · {best.state.players} / {best.state.slots}
+								<span className="flex min-w-0 font-normal text-white/80">
+									<span className="truncate">{serverName(best)}</span>
+									<span className="shrink-0 whitespace-pre">
+										{` · ${best.state.players} / ${best.state.slots}`}
+									</span>
 								</span>
 							</Button>
 						) : null}
@@ -258,7 +265,7 @@ export function HomeHero() {
 			</div>
 			{SCENE ? (
 				<Button
-					className="@lg:absolute @lg:right-4 @lg:bottom-4 @max-lg:mt-4 h-8 @lg:max-w-56 max-w-full @max-lg:self-start rounded-full bg-black/55 px-3 font-semibold text-white text-xs backdrop-blur hover:bg-black/70 hover:text-white has-data-[icon=inline-start]:pl-3"
+					className="@xl:absolute @xl:right-4 @xl:bottom-4 @max-xl:mt-4 h-8 @xl:max-w-56 max-w-full @max-xl:self-start rounded-full bg-black/55 px-3 font-semibold text-white text-xs backdrop-blur hover:bg-black/70 hover:text-white has-data-[icon=inline-start]:pl-3"
 					onClick={() => openSitePage("/weare")}
 					title="See the whole picture wall on titan.tf"
 					variant="ghost"

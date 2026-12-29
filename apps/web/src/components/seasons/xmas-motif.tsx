@@ -1,11 +1,19 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { useEffect, useId, useState } from "react";
+import {
+	type ComponentProps,
+	type ReactNode,
+	useEffect,
+	useId,
+	useState,
+} from "react";
 
 import {
-	Tf2Bulb,
+	TF2_TONES,
+	Tf2BulbPart,
 	Tf2LightDefs,
+	type Tf2Tone,
 	tf2Tone,
 } from "@/components/holiday/tf2-lights";
 import { useSnowSetting } from "@/hooks/use-seasonal-theme";
@@ -90,81 +98,130 @@ const GARLAND = (() => {
 /** Bulb glass width (holiday/tf2-lights.tsx). */
 const BULB = 5;
 
-/**
- * A pine garland across the top of a dark stage: four swags, a satin bow at
- * each join, TF2 Festivizer lights, snow on the boughs.
- * `slice` keeps the boughs at their size and crops the sides on a phone.
- */
-export function XmasGarland({ className }: { className?: string }) {
-	const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+/** One picture of the garland. All of them have the same place and size. */
+function GarlandLayer({
+	children,
+	className,
+}: {
+	children: ReactNode;
+	className?: string;
+}) {
 	return (
 		<svg
-			aria-hidden="true"
-			className={cn("xmas-garland", className)}
+			aria-hidden
+			className={className}
 			focusable="false"
 			preserveAspectRatio="xMidYMin slice"
 			viewBox={`0 0 ${W} 120`}
 		>
-			<Tf2LightDefs id={uid} />
-			{/* The wire the bulbs hang from, under the boughs. */}
-			<g fill="none" stroke="var(--tf2-wire)" strokeWidth="1.4">
-				{ANCHORS.slice(0, -1).map((a, i) => {
-					const b = ANCHORS[i + 1] ?? W;
-					return (
-						<path
-							d={`M${a} ${TOP + 3}Q${(a + b) / 2} ${SAG + 10} ${b} ${TOP + 3}`}
-							key={a}
-						/>
-					);
-				})}
-			</g>
-			<defs>
-				<g fill="none" id={`${uid}-swag`} strokeLinecap="round">
-					<g strokeWidth="2.4">
-						{GARLAND.needles.map((d, i) => (
-							<path d={d} key={NEEDLE_SHADES[i]} stroke={NEEDLE_SHADES[i]} />
-						))}
-					</g>
-					<path
-						className="xmas-garland-snow"
-						d={GARLAND.snow}
-						stroke="#f7fbff"
-						strokeWidth="4.5"
-					/>
+			{children}
+		</svg>
+	);
+}
+
+/** One part of every bulb, or of the bulbs of one colour. */
+const bulbParts = (
+	id: string,
+	part: ComponentProps<typeof Tf2BulbPart>["part"],
+	only?: Tf2Tone
+) =>
+	GARLAND.bulbs.map((b, i) =>
+		only && tf2Tone(i) !== only ? null : (
+			<Tf2BulbPart
+				id={id}
+				key={b.x.toFixed(0)}
+				part={part}
+				size={BULB}
+				tone={tf2Tone(i)}
+				x={b.x}
+				y={b.y + b.drop - 0.75}
+			/>
+		)
+	);
+
+/**
+ * A pine garland across the top of a dark stage: four swags, a satin bow at
+ * each join, TF2 Festivizer lights, snow on the boughs.
+ * `slice` keeps the boughs at their size and crops the sides on a phone.
+ *
+ * The lights lie in pictures of their own, one for each colour, between the
+ * boughs and the bows. In one picture with them, each step of a light drew
+ * every needle again, on every frame the page was open.
+ */
+export function XmasGarland({ className }: { className?: string }) {
+	const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+	return (
+		<span aria-hidden="true" className={cn("xmas-garland", className)}>
+			<GarlandLayer>
+				<Tf2LightDefs id={uid} />
+				{/* The wire the bulbs hang from, under the boughs. */}
+				<g fill="none" stroke="var(--tf2-wire)" strokeWidth="1.4">
+					{ANCHORS.slice(0, -1).map((a, i) => {
+						const b = ANCHORS[i + 1] ?? W;
+						return (
+							<path
+								d={`M${a} ${TOP + 3}Q${(a + b) / 2} ${SAG + 10} ${b} ${TOP + 3}`}
+								key={a}
+							/>
+						);
+					})}
 				</g>
-			</defs>
-			{ANCHORS.slice(0, -1).map((a, i) => (
-				<use
-					href={`#${uid}-swag`}
-					key={a}
-					transform={
-						i % 2 === 0
-							? `translate(${a} 0)`
-							: `translate(${a + SWAG} 0) scale(-1 1)`
-					}
-				/>
-			))}
-			{/* Festivizer bulbs on short drops, their tips where they were */}
-			{GARLAND.bulbs.map((b, i) => (
-				<g key={`${b.x.toFixed(0)}`}>
+				<defs>
+					<g fill="none" id={`${uid}-swag`} strokeLinecap="round">
+						<g strokeWidth="2.4">
+							{GARLAND.needles.map((d, i) => (
+								<path d={d} key={NEEDLE_SHADES[i]} stroke={NEEDLE_SHADES[i]} />
+							))}
+						</g>
+						<path
+							className="xmas-garland-snow"
+							d={GARLAND.snow}
+							stroke="#f7fbff"
+							strokeWidth="4.5"
+						/>
+					</g>
+				</defs>
+				{ANCHORS.slice(0, -1).map((a, i) => (
+					<use
+						href={`#${uid}-swag`}
+						key={a}
+						transform={
+							i % 2 === 0
+								? `translate(${a} 0)`
+								: `translate(${a + SWAG} 0) scale(-1 1)`
+						}
+					/>
+				))}
+				{/* Festivizer bulbs on short drops, their tips where they were */}
+				{GARLAND.bulbs.map((b) => (
 					<path
 						d={`M${b.x} ${b.y}v${b.drop - 1.2}`}
+						key={b.x.toFixed(0)}
 						stroke="var(--tf2-wire)"
 						strokeWidth="1.2"
 					/>
-					<Tf2Bulb
-						id={uid}
-						size={BULB}
-						tone={tf2Tone(i)}
-						x={b.x}
-						y={b.y + b.drop - 0.75}
-					/>
-				</g>
+				))}
+				{bulbParts(uid, "off")}
+			</GarlandLayer>
+			<span className="tf2-halo">
+				{TF2_TONES.map((tone) => (
+					<GarlandLayer className={`tf2-lit tf2-lit--${tone}`} key={tone}>
+						{bulbParts(uid, "halo", tone)}
+					</GarlandLayer>
+				))}
+			</span>
+			{TF2_TONES.map((tone) => (
+				<GarlandLayer className={`tf2-lit tf2-lit--${tone}`} key={tone}>
+					{bulbParts(uid, "on", tone)}
+				</GarlandLayer>
 			))}
-			{ANCHORS.map((x) => (
-				<Bow key={x} x={x} y={TOP + 2} />
-			))}
-		</svg>
+			<GarlandLayer>
+				{bulbParts(uid, "trim")}
+				{ANCHORS.map((x) => (
+					<Bow key={x} x={x} y={TOP + 2} />
+				))}
+			</GarlandLayer>
+		</span>
 	);
 }
 

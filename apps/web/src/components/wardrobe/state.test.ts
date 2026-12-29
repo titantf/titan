@@ -24,11 +24,9 @@ describe("wardrobe unlock state", () => {
 	test("progress toward an item", () => {
 		expect(progressOf(stance, 900)).toEqual({
 			missingCents: 900,
-			percent: 50,
 			ready: false,
 		});
 		expect(progressOf(stance, 9000)).toMatchObject({
-			percent: 100,
 			ready: true,
 		});
 	});

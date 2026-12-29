@@ -43,11 +43,11 @@ export function Count({
 	);
 }
 
-const DAY = 86_400;
+const HOUR = 3600;
 const MINUTE = 60;
 
 /**
- * "draws in 4h 1m 9s", and `ended` once the time is up. With a day or more to
+ * "draws in 4h 1m", and `ended` once the time is up. With an hour or more to
  * go it leaves out the seconds: their width made the line break and join
  * again, and every card below it jumped.
  */
@@ -61,7 +61,7 @@ export function Until({
 	to: string;
 }) {
 	const left = Math.round((Date.parse(to) - useNow()) / 1000);
-	const shown = left >= DAY ? left - (left % MINUTE) : left;
+	const shown = left >= HOUR ? left - (left % MINUTE) : left;
 	const time = left > 0 ? formatDuration(shown) : ended;
 	return (
 		<span suppressHydrationWarning>

@@ -200,7 +200,7 @@ public void SideQuestFort_OnWaveFailed(Event event, const char[] name, bool dont
 {
 	if (g_iSqKind == SQ_KIND_FORT)
 	{
-		SideQuest_Finish(-1, "the wave was lost", false);
+		SideQuest_WaveFailed(g_bSqFortLive);
 	}
 }
 

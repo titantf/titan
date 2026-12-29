@@ -513,12 +513,13 @@
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_A_CANDIDACY`","x-error-codes":["NOT_A_CANDIDACY"]},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`OWN_APPLICATION`","x-error-codes":["OWN_APPLICATION"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ALREADY_DECIDED`","x-error-codes":["ALREADY_DECIDED"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["admin"],
 				"summary": "Edit a staff application (logged)",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"listed":{"type":"boolean"},"pitch":{"type":"string","maxLength":600},"position":{"type":"string","enum":["moderator","admin","hero","card-designer"]},"status":{"type":"string","enum":["new","reviewing","accepted","rejected"]}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"listed":{"type":"boolean"},"pitch":{"type":"string","maxLength":600},"position":{"type":"string","enum":["moderator","admin","hero","card-designer"]},"status":{"type":"string","enum":["new","reviewing","accepted","rejected"]},"undecided":{"type":"boolean"}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -8588,6 +8589,7 @@
 																	"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																	"key": {"type":"string"},
 																	"level": {"type":["number","null"]},
+																	"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 																	"pet": {
 																		"type": "object",
 																		"properties": {
@@ -8846,6 +8848,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 																"pet": {
 																	"type": "object",
 																	"properties": {
@@ -8941,6 +8944,7 @@
 													"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 													"key": {"type":"string"},
 													"level": {"type":["number","null"]},
+													"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 													"pet": {
 														"type": "object",
 														"properties": {
@@ -9022,6 +9026,7 @@
 														"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 														"key": {"type":"string"},
 														"level": {"type":["number","null"]},
+														"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 														"pet": {
 															"type": "object",
 															"properties": {
@@ -9115,6 +9120,7 @@
 														"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 														"key": {"type":"string"},
 														"level": {"type":["number","null"]},
+														"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 														"pet": {
 															"type": "object",
 															"properties": {
@@ -13312,6 +13318,7 @@
 													"limitPeriod": {"type":"string","enum":["offer","day"]},
 													"perPlayerLimit": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 													"pitch": {"type":"string"},
+													"plusOnly": {"type":"boolean"},
 													"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"rotation": {"anyOf":[{"type":"string","enum":["drop","deal"]},{"type":"null"}]},
 													"soldOutAt": {"type":["string","null"]},
@@ -13368,6 +13375,7 @@
 										"limitPeriod": {"type":"string","enum":["offer","day"]},
 										"perPlayerLimit": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 										"pitch": {"type":"string"},
+										"plusOnly": {"type":"boolean"},
 										"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"rotation": {"anyOf":[{"type":"string","enum":["drop","deal"]},{"type":"null"}]},
 										"soldOutAt": {"type":["string","null"]},
@@ -13449,6 +13457,7 @@
 										"limitPeriod": {"type":"string","enum":["offer","day"]},
 										"perPlayerLimit": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 										"pitch": {"type":"string"},
+										"plusOnly": {"type":"boolean"},
 										"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"rotation": {"anyOf":[{"type":"string","enum":["drop","deal"]},{"type":"null"}]},
 										"soldOutAt": {"type":["string","null"]},
@@ -13524,6 +13533,7 @@
 										"limitPeriod": {"type":"string","enum":["offer","day"]},
 										"perPlayerLimit": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 										"pitch": {"type":"string"},
+										"plusOnly": {"type":"boolean"},
 										"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"rotation": {"anyOf":[{"type":"string","enum":["drop","deal"]},{"type":"null"}]},
 										"soldOutAt": {"type":["string","null"]},
@@ -13575,6 +13585,7 @@
 										"limitPeriod": {"type":"string","enum":["offer","day"]},
 										"perPlayerLimit": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 										"pitch": {"type":"string"},
+										"plusOnly": {"type":"boolean"},
 										"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"rotation": {"anyOf":[{"type":"string","enum":["drop","deal"]},{"type":"null"}]},
 										"soldOutAt": {"type":["string","null"]},
@@ -15816,6 +15827,7 @@
 													"limitPeriod": {"type":"string","enum":["offer","day"]},
 													"perPlayerLimit": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 													"pitch": {"type":"string"},
+													"plusOnly": {"type":"boolean"},
 													"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"rotation": {"anyOf":[{"type":"string","enum":["drop","deal"]},{"type":"null"}]},
 													"soldOutAt": {"type":["string","null"]},
@@ -31620,6 +31632,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 																"pet": {
 																	"type": "object",
 																	"properties": {
@@ -31801,6 +31814,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 																"pet": {
 																	"type": "object",
 																	"properties": {
@@ -32147,6 +32161,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 																"pet": {
 																	"type": "object",
 																	"properties": {
@@ -32379,6 +32394,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 																"pet": {
 																	"type": "object",
 																	"properties": {
@@ -39265,7 +39281,7 @@
 												"type": "object",
 												"properties": {
 													"allowOffers": {"type":"boolean"},
-													"autoBump": {"type":"string","enum":["on","paused"]},
+													"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 													"bumpedAt": {"type":"string"},
 													"closedAt": {"type":["string","null"]},
 													"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -39538,7 +39554,7 @@
 									"type": "object",
 									"properties": {
 										"allowOffers": {"type":"boolean"},
-										"autoBump": {"type":"string","enum":["on","paused"]},
+										"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 										"bumpedAt": {"type":"string"},
 										"closedAt": {"type":["string","null"]},
 										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -39818,7 +39834,7 @@
 									"type": "object",
 									"properties": {
 										"allowOffers": {"type":"boolean"},
-										"autoBump": {"type":"string","enum":["on","paused"]},
+										"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 										"bumpedAt": {"type":"string"},
 										"closedAt": {"type":["string","null"]},
 										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -40098,7 +40114,7 @@
 									"type": "object",
 									"properties": {
 										"allowOffers": {"type":"boolean"},
-										"autoBump": {"type":"string","enum":["on","paused"]},
+										"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 										"bumpedAt": {"type":"string"},
 										"closedAt": {"type":["string","null"]},
 										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -40361,7 +40377,7 @@
 									"type": "object",
 									"properties": {
 										"allowOffers": {"type":"boolean"},
-										"autoBump": {"type":"string","enum":["on","paused"]},
+										"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 										"bumpedAt": {"type":"string"},
 										"closedAt": {"type":["string","null"]},
 										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -40622,7 +40638,7 @@
 									"type": "object",
 									"properties": {
 										"allowOffers": {"type":"boolean"},
-										"autoBump": {"type":"string","enum":["on","paused"]},
+										"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 										"bumpedAt": {"type":"string"},
 										"closedAt": {"type":["string","null"]},
 										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -41035,7 +41051,7 @@
 											"type": "object",
 											"properties": {
 												"allowOffers": {"type":"boolean"},
-												"autoBump": {"type":"string","enum":["on","paused"]},
+												"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 												"bumpedAt": {"type":"string"},
 												"closedAt": {"type":["string","null"]},
 												"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -41298,7 +41314,7 @@
 									"type": "object",
 									"properties": {
 										"allowOffers": {"type":"boolean"},
-										"autoBump": {"type":"string","enum":["on","paused"]},
+										"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 										"bumpedAt": {"type":"string"},
 										"closedAt": {"type":["string","null"]},
 										"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -41679,7 +41695,7 @@
 												"type": "object",
 												"properties": {
 													"allowOffers": {"type":"boolean"},
-													"autoBump": {"type":"string","enum":["on","paused"]},
+													"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 													"bumpedAt": {"type":"string"},
 													"closedAt": {"type":["string","null"]},
 													"closedReason": {"anyOf":[{"type":"string","enum":["owner","expired","items_gone","staff"]},{"type":"null"}]},
@@ -46213,6 +46229,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 																"pet": {
 																	"type": "object",
 																	"properties": {
@@ -46489,6 +46506,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 																"pet": {
 																	"type": "object",
 																	"properties": {
@@ -46589,6 +46607,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 																"pet": {
 																	"type": "object",
 																	"properties": {
@@ -50482,6 +50501,7 @@
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
+																"paint": {"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},
 																"pet": {
 																	"type": "object",
 																	"properties": {
@@ -53332,6 +53352,58 @@
 				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/configs/multi-mod": {
+			"get": {
+				"operationId": "get_api_servers_admin_configs_multi_mod",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"items":{"type":"array","items":{"type":"object","properties":{"existing":{"anyOf":[{"type":"object","properties":{"key":{"type":"string"},"name":{"type":"string"}},"required":["key","name"],"additionalProperties":false},{"type":"null"}]},"leftOut":{"type":"array","items":{"type":"string"}},"mapCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"matches":{"type":"array","items":{"type":"string"}},"name":{"type":"string"},"pluginCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"settingCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["existing","leftOut","mapCount","matches","name","pluginCount","settingCount"],"additionalProperties":false}}},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Game modes of the Multi-Mod files, and which are here already",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_servers_admin_configs_multi_mod",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {"type":"array","items":{"type":"object","properties":{"existing":{"anyOf":[{"type":"object","properties":{"key":{"type":"string"},"name":{"type":"string"}},"required":["key","name"],"additionalProperties":false},{"type":"null"}]},"leftOut":{"type":"array","items":{"type":"string"}},"mapCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"matches":{"type":"array","items":{"type":"string"}},"name":{"type":"string"},"pluginCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"settingCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["existing","leftOut","mapCount","matches","name","pluginCount","settingCount"],"additionalProperties":false}},
+										"created": {"type":"array","items":{"type":"string"}}
+									},
+									"required": ["items","created"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Create the game modes of the Multi-Mod files that are missing",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
 			}
 		},
 		"/api/servers/admin/configs/packs": {
@@ -56412,7 +56484,7 @@
 				"summary": "Create a server template",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
-					"content": {"application/json":{"schema":{"type":"object","properties":{"description":{"type":"string","maxLength":300},"name":{"type":"string","maxLength":60},"packIds":{"default":[],"maxItems":30,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"plugins":{"default":[],"maxItems":250,"type":"array","items":{"type":"object","properties":{"name":{"type":"string","maxLength":400},"on":{"type":"boolean"}},"required":["name","on"]}},"poolId":{"default":null,"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},"settings":{"default":[],"maxItems":300,"type":"array","items":{"type":"object","properties":{"name":{"type":"string","maxLength":400},"value":{"type":"string","maxLength":400}},"required":["name","value"]}}},"required":["name"]}}},
+					"content": {"application/json":{"schema":{"type":"object","properties":{"description":{"type":"string","maxLength":300},"name":{"type":"string","maxLength":60},"packIds":{"default":[],"maxItems":100,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"plugins":{"default":[],"maxItems":250,"type":"array","items":{"type":"object","properties":{"name":{"type":"string","maxLength":400},"on":{"type":"boolean"}},"required":["name","on"]}},"poolId":{"default":null,"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},"settings":{"default":[],"maxItems":300,"type":"array","items":{"type":"object","properties":{"name":{"type":"string","maxLength":400},"value":{"type":"string","maxLength":400}},"required":["name","value"]}}},"required":["name"]}}},
 					"required": true
 				},
 				"security": [{"session":[]}],
@@ -56504,7 +56576,7 @@
 				"summary": "Save a server template; servers get it at the next map",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
-					"content": {"application/json":{"schema":{"type":"object","properties":{"description":{"type":"string","maxLength":300},"name":{"type":"string","maxLength":60},"packIds":{"maxItems":30,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"plugins":{"maxItems":250,"type":"array","items":{"type":"object","properties":{"name":{"type":"string","maxLength":400},"on":{"type":"boolean"}},"required":["name","on"]}},"poolId":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},"revision":{"type":"integer","minimum":1,"maximum":9007199254740991},"settings":{"maxItems":300,"type":"array","items":{"type":"object","properties":{"name":{"type":"string","maxLength":400},"value":{"type":"string","maxLength":400}},"required":["name","value"]}}},"required":["revision"]}}},
+					"content": {"application/json":{"schema":{"type":"object","properties":{"description":{"type":"string","maxLength":300},"name":{"type":"string","maxLength":60},"packIds":{"maxItems":100,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"plugins":{"maxItems":250,"type":"array","items":{"type":"object","properties":{"name":{"type":"string","maxLength":400},"on":{"type":"boolean"}},"required":["name","on"]}},"poolId":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]},"revision":{"type":"integer","minimum":1,"maximum":9007199254740991},"settings":{"maxItems":300,"type":"array","items":{"type":"object","properties":{"name":{"type":"string","maxLength":400},"value":{"type":"string","maxLength":400}},"required":["name","value"]}}},"required":["revision"]}}},
 					"required": true
 				},
 				"security": [{"session":[]}],
@@ -57106,7 +57178,7 @@
 						"description": "Success"
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`THEME_LOOK_UNKNOWN`: A sky or a set of colours that is not in the list","x-error-codes":["THEME_LOOK_UNKNOWN"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`THEME_PRESET_TITLE_TAKEN`: Another theme or preset has this name","x-error-codes":["THEME_PRESET_TITLE_TAKEN"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`THEME_PRESET_TITLE_TAKEN`: Another theme or preset has this name; `THEME_PRESET_CHANGED`: Somebody else changed the preset since it was opened","x-error-codes":["THEME_PRESET_TITLE_TAKEN","THEME_PRESET_CHANGED"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
@@ -57130,6 +57202,7 @@
 										},
 										"required": ["colors","fog","light","sky","strength","weather"]
 									},
+									"seen": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
 									"title": {"type":"string","minLength":2,"maxLength":24,"pattern":"^[\\p{L}\\p{N} '&!.,+-]+$"}
 								}
 							}
@@ -60279,14 +60352,17 @@
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PATCH_NOT_FOUND`","x-error-codes":["PATCH_NOT_FOUND"]},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FORBIDDEN`; `NOT_A_WRITER`","x-error-codes":["FORBIDDEN","NOT_A_WRITER"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`DRAFT_IN_REVIEW`; `DRAFT_PUBLISHED`","x-error-codes":["DRAFT_IN_REVIEW","DRAFT_PUBLISHED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`DRAFT_IN_REVIEW`; `DRAFT_PUBLISHED`; `DRAFT_CHANGED`","x-error-codes":["DRAFT_IN_REVIEW","DRAFT_PUBLISHED","DRAFT_CHANGED"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["social"],
 				"summary": "Change your blog draft",
-				"description": "Refused while the post is in review and once it is published, so what staff read and what is on the blog cannot change.",
+				"description": "Refused while the post is in review and once it is published, so what staff read and what is on the blog cannot change. With the `updatedAt` of the version that was changed, it is also refused when the draft was saved again since.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"banner":{"default":"","type":"string","maxLength":2048},"content":{"type":"string","minLength":1,"maxLength":100000},"title":{"type":"string","minLength":1,"maxLength":200},"patchNumber":{"default":"","anyOf":[{"type":"string","minLength":1,"maxLength":32,"pattern":"^[\\w.-]+$"},{"type":"string","const":""}]}},"required":["content","title"],"additionalProperties":false}}},"required":true},
+				"requestBody": {
+					"content": {"application/json":{"schema":{"type":"object","properties":{"banner":{"default":"","type":"string","maxLength":2048},"content":{"type":"string","minLength":1,"maxLength":100000},"title":{"type":"string","minLength":1,"maxLength":200},"patchNumber":{"default":"","anyOf":[{"type":"string","minLength":1,"maxLength":32,"pattern":"^[\\w.-]+$"},{"type":"string","const":""}]},"updatedAt":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}},"required":["content","title"],"additionalProperties":false}}},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -60688,7 +60764,7 @@
 		"/api/social/follows/{steamId}": {
 			"get": {
 				"operationId": "get_api_social_follows_steamId",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"}},"required":["followedBy","following","mutualSince","steamId"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"notifyPosts":{"type":"boolean"},"steamId":{"type":"string"}},"required":["followedBy","following","mutualSince","notifyPosts","steamId"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["social"],
 				"summary": "Whether you follow a player and whether they follow you",
 				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}],
@@ -60698,7 +60774,7 @@
 			"put": {
 				"operationId": "put_api_social_follows_steamId",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"}},"required":["followedBy","following","mutualSince","steamId"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"notifyPosts":{"type":"boolean"},"steamId":{"type":"string"}},"required":["followedBy","following","mutualSince","notifyPosts","steamId"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_FOLLOW_SELF`","x-error-codes":["CANNOT_FOLLOW_SELF"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
 					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FOLLOW_LIMIT`","x-error-codes":["FOLLOW_LIMIT"]},
@@ -60707,7 +60783,7 @@
 				"tags": ["social"],
 				"summary": "Follow or unfollow a player (explicit state, safe to retry)",
 				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"following":{"type":"boolean"},"viaPostId":{"type":"string","pattern":"^[a-f\\d]{24}$"}},"required":["following"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"following":{"type":"boolean"},"notifyPosts":{"type":"boolean"},"viaPostId":{"type":"string","pattern":"^[a-f\\d]{24}$"}},"required":["following"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -60739,7 +60815,7 @@
 			"delete": {
 				"operationId": "delete_api_social_friends_steamId",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"notifyPosts":{"type":"boolean"},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","notifyPosts","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_FRIEND_SELF`","x-error-codes":["CANNOT_FRIEND_SELF"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -60770,7 +60846,7 @@
 			"post": {
 				"operationId": "post_api_social_friends_steamId_accept",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"notifyPosts":{"type":"boolean"},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","notifyPosts","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_FRIEND_SELF`","x-error-codes":["CANNOT_FRIEND_SELF"]},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BLOCKED`","x-error-codes":["BLOCKED"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
@@ -60788,7 +60864,7 @@
 			"post": {
 				"operationId": "post_api_social_friends_steamId_decline",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"notifyPosts":{"type":"boolean"},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","notifyPosts","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_FRIEND_SELF`","x-error-codes":["CANNOT_FRIEND_SELF"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -60804,7 +60880,7 @@
 			"delete": {
 				"operationId": "delete_api_social_friends_steamId_request",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"notifyPosts":{"type":"boolean"},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","notifyPosts","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_FRIEND_SELF`","x-error-codes":["CANNOT_FRIEND_SELF"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -60818,7 +60894,7 @@
 			"put": {
 				"operationId": "put_api_social_friends_steamId_request",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"notifyPosts":{"type":"boolean"},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","notifyPosts","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_FRIEND_SELF`","x-error-codes":["CANNOT_FRIEND_SELF"]},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BLOCKED`","x-error-codes":["BLOCKED"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
@@ -60835,7 +60911,11 @@
 		"/api/social/friends/{steamId}/status": {
 			"get": {
 				"operationId": "get_api_social_friends_steamId_status",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"notifyPosts":{"type":"boolean"},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","notifyPosts","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["social"],
 				"summary": "Whether you and a player are friends, or which request is open between you",
 				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}],
@@ -64341,7 +64421,7 @@
 				},
 				"tags": ["stats"],
 				"summary": "Best players of one arcade game (top 100)",
-				"description": "Everybody ranks, of all time: Titan Farm by crops collected, The Climb by best floor, Fort Fortune by stars, coinflips by finished flips won, and the Super Jackpot, the lottery and Break the Safe by rounds won. Only results the server worked out itself count. The arcade records of the top players by XP together: /api/stats/leaderboards/casino.",
+				"description": "Everybody ranks, of all time: Titan Farm by crops collected, The Climb by best floor, Fort Fortune by stars, coinflips by finished flips won, and the Super Jackpot, the lottery and Break the Safe by rounds won. Only results the server worked out itself count. The players with the most arcade wins of all chance games together: /api/stats/leaderboards/casino.",
 				"parameters": [{"in":"path","name":"game","required":true,"schema":{"type":"string","enum":["farm","climb","fortune","coinflips","jackpot","lottery","breakthesafe"]}}]
 			}
 		},
@@ -64444,8 +64524,8 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"items": {"type":"array","items":{"type":"object","properties":{"coinflipLosses":{"type":["number","null"]},"coinflipWins":{"type":["number","null"]},"jackpotWins":{"type":["number","null"]},"lotteriesWon":{"type":["number","null"]},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"safesOpened":{"type":["number","null"]}},"required":["coinflipLosses","coinflipWins","jackpotWins","lotteriesWon","player","rank","safesOpened"],"additionalProperties":false}},
-										"rows": {"type":"array","items":{"type":"object","properties":{"coinflipLosses":{"type":["number","null"]},"coinflipWins":{"type":["number","null"]},"jackpotWins":{"type":["number","null"]},"lotteriesWon":{"type":["number","null"]},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"safesOpened":{"type":["number","null"]}},"required":["coinflipLosses","coinflipWins","jackpotWins","lotteriesWon","player","rank","safesOpened"],"additionalProperties":false}},
+										"items": {"type":"array","items":{"type":"object","properties":{"coinflipLosses":{"type":["number","null"]},"coinflipWins":{"type":["number","null"]},"jackpotWins":{"type":["number","null"]},"lotteriesWon":{"type":["number","null"]},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"safesOpened":{"type":["number","null"]},"wins":{"type":"number"}},"required":["coinflipLosses","coinflipWins","jackpotWins","lotteriesWon","player","rank","safesOpened","wins"],"additionalProperties":false}},
+										"rows": {"type":"array","items":{"type":"object","properties":{"coinflipLosses":{"type":["number","null"]},"coinflipWins":{"type":["number","null"]},"jackpotWins":{"type":["number","null"]},"lotteriesWon":{"type":["number","null"]},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"safesOpened":{"type":["number","null"]},"wins":{"type":"number"}},"required":["coinflipLosses","coinflipWins","jackpotWins","lotteriesWon","player","rank","safesOpened","wins"],"additionalProperties":false}},
 										"scope": {
 											"oneOf": [
 												{"type":"object","properties":{"kind":{"type":"string","const":"global"},"players":{"type":"number"}},"required":["kind","players"],"additionalProperties":false},
@@ -64466,7 +64546,7 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["stats"],
-				"summary": "Casino records of the top 25 players by XP",
+				"summary": "Casino records of the top 25 players by arcade wins",
 				"parameters": [{"in":"query","name":"country","required":false,"schema":{"description":"ISO 3166-1 alpha-2 code: rank only this country's players","type":"string"}},{"in":"query","name":"region","required":false,"schema":{"description":"Player region id: rank only this region's players","type":"string","enum":["sea","eu","na","sa","oce","asia","mea"]}}]
 			}
 		},
@@ -66116,7 +66196,20 @@
 				"requestBody": {
 					"content": {
 						"application/json": {
-							"schema": {"type":"object","properties":{"description":{"type":"string"},"itemId":{"type":"string"},"paidAt":{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"null"}]},"price":{"type":"number","minimum":0,"maximum":100000},"status":{"type":"string","enum":["pending_payment","paid","pending_setup","expired","cancelled"]},"txAmount":{"type":"string","maxLength":200},"txGateway":{"type":"string","enum":["-","Steam","Paypal"]},"txId":{"type":"string","maxLength":200}}}
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {"type":"string"},
+									"itemId": {"type":"string"},
+									"paidAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"null"}]},
+									"price": {"type":"number","minimum":0,"maximum":100000},
+									"status": {"type":"string","enum":["pending_payment","paid","pending_setup","expired","cancelled"]},
+									"txAmount": {"type":"string","maxLength":200},
+									"txGateway": {"type":"string","enum":["-","Steam","Paypal"]},
+									"txId": {"type":"string","maxLength":200},
+									"statusWas": {"type":"string","enum":["pending_payment","paid","pending_setup","expired","cancelled"]}
+								}
+							}
 						}
 					},
 					"required": true
@@ -66143,7 +66236,7 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["support"],
 				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"customIp":{"type":"string","maxLength":200},"gamemode":{"type":"string"},"hostname":{"type":"string","maxLength":100},"ip":{"type":"string","maxLength":100},"region":{"type":"string"},"slots":{"type":"integer","minimum":1,"maximum":100},"status":{"type":"string","enum":["pending_payment","pending_setup","active","pending_cancellation","cancelled","expired"]}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"customIp":{"type":"string","maxLength":200},"gamemode":{"type":"string"},"hostname":{"type":"string","maxLength":100},"ip":{"type":"string","maxLength":100},"region":{"type":"string"},"slots":{"type":"integer","minimum":1,"maximum":100},"status":{"type":"string","enum":["pending_payment","pending_setup","active","pending_cancellation","cancelled","expired"]},"statusWas":{"type":"string","enum":["pending_payment","pending_setup","active","pending_cancellation","cancelled","expired"]}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
 			}
@@ -71055,7 +71148,7 @@
 																			"note": {"type":"string"},
 																			"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 																			"status": {"type":"string","enum":["open","bumped","closed"]},
-																			"autoBump": {"type":"string","enum":["on","paused"]},
+																			"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 																			"haves": {
 																				"type": "array",
 																				"items": {
@@ -72034,7 +72127,7 @@
 													"note": {"type":"string"},
 													"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 													"status": {"type":"string","enum":["open","bumped","closed"]},
-													"autoBump": {"type":"string","enum":["on","paused"]},
+													"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 													"haves": {
 														"type": "array",
 														"items": {
@@ -72154,7 +72247,7 @@
 										"note": {"type":"string"},
 										"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 										"status": {"type":"string","enum":["open","bumped","closed"]},
-										"autoBump": {"type":"string","enum":["on","paused"]},
+										"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 										"haves": {
 											"type": "array",
 											"items": {
@@ -72301,7 +72394,7 @@
 										"note": {"type":"string"},
 										"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 										"status": {"type":"string","enum":["open","bumped","closed"]},
-										"autoBump": {"type":"string","enum":["on","paused"]},
+										"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 										"haves": {
 											"type": "array",
 											"items": {
@@ -72394,7 +72487,7 @@
 										"note": {"type":"string"},
 										"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 										"status": {"type":"string","enum":["open","bumped","closed"]},
-										"autoBump": {"type":"string","enum":["on","paused"]},
+										"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 										"haves": {
 											"type": "array",
 											"items": {
@@ -72530,7 +72623,7 @@
 										"note": {"type":"string"},
 										"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 										"status": {"type":"string","enum":["open","bumped","closed"]},
-										"autoBump": {"type":"string","enum":["on","paused"]},
+										"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 										"haves": {
 											"type": "array",
 											"items": {
@@ -72663,7 +72756,7 @@
 										"note": {"type":"string"},
 										"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 										"status": {"type":"string","enum":["open","bumped","closed"]},
-										"autoBump": {"type":"string","enum":["on","paused"]},
+										"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 										"haves": {
 											"type": "array",
 											"items": {
@@ -72806,7 +72899,7 @@
 													"note": {"type":"string"},
 													"owner": {"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["id","image","name","steamId"],"additionalProperties":false},
 													"status": {"type":"string","enum":["open","bumped","closed"]},
-													"autoBump": {"type":"string","enum":["on","paused"]},
+													"autoBump": {"type":"string","enum":["on","paused","stopped"]},
 													"haves": {
 														"type": "array",
 														"items": {

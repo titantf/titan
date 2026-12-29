@@ -57,6 +57,7 @@
 #include "titan-law/objective.sp"
 #include "titan-law/mvm.sp"
 #include "titan-law/misc.sp"
+#include "titan-law/playtime_pure.sp"
 #include "titan-law/playtime.sp"
 #include "titan-law/distance.sp"
 #include "titan-law/newyear_pure.sp"
@@ -99,6 +100,7 @@ public void OnPluginStart()
 	Distance_Init();
 	NewYearLaw_Init();
 	LogMessage("titan-law: play_active ready, minutes a player is not AFK (#2089)");
+	LogMessage("titan-law: Zombie Mod tasks ready: infections count for the right team, help with them is an assist, a minute is of one side (#5206)");
 
 	g_bFriendly = LibraryExists("friendlysimple");
 

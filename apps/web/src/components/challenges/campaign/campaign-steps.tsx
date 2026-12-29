@@ -14,6 +14,7 @@ import { ContractWant } from "@/components/servers/interested/want-later";
 import { StepLink, StepMarker } from "@/components/steps/step-marker";
 import { foldWindow, type StepView } from "@/components/steps/step-model";
 import { StepPreview } from "@/components/steps/step-preview";
+import { CountStepper } from "@/components/steps/stepper";
 
 import { stepContract } from "../challenge-place";
 import { startsAt } from "../hub-search";
@@ -30,6 +31,7 @@ import {
 } from "./campaign-model";
 import { LaterRewardTile } from "./later-pictures";
 import { RewardAmount } from "./reward-amount";
+import { STEP_INNER, STEP_MARK, STEP_ROW } from "./step-grid";
 import { objectiveNotes, StepObjectives } from "./step-objectives";
 import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
 import { RuleChips, stepRuleNotes } from "./step-rules";
@@ -40,7 +42,7 @@ const FinishersList = dynamic(
 	{ loading: () => <Skeleton className="h-10" />, ssr: false }
 );
 
-/** The colour of the rings and bars: titan blue. */
+/** The colour of the rings and bars: the brand's. */
 const ACCENT = {
 	"--kind": "var(--brand)",
 	"--step": "var(--brand)",
@@ -145,6 +147,7 @@ function StepRow({
 	link,
 	nowMs,
 	onOpen,
+	ordered,
 	waiting,
 	words,
 }: {
@@ -161,6 +164,8 @@ function StepRow({
 	link: boolean;
 	nowMs: number;
 	onOpen: () => void;
+	/** The steps have to be done in this order: they get their numbers. */
+	ordered: boolean;
 	/** The whole campaign is locked, and its head says why. */
 	waiting: boolean;
 	/** The step's state, for screen readers. */
@@ -168,16 +173,15 @@ function StepRow({
 }) {
 	const c = step.challenge;
 	const current = step.state === "current";
-	const share = step.goal > 0 ? Math.min(1, step.progress / step.goal) : 0;
 	const status = (
 		<Status n={n} nowMs={nowMs} start={start} step={step} waiting={waiting} />
 	);
 	return (
-		<li className="flex gap-3">
-			<div className="flex w-7 shrink-0 flex-col items-center gap-1 pt-3">
+		<li className={STEP_ROW}>
+			<div className={cn(STEP_MARK, "pt-3")}>
 				<StepMarker
 					goal={step.goal}
-					n={n}
+					n={ordered ? n : null}
 					progress={step.progress}
 					state={step.state}
 				/>
@@ -187,7 +191,8 @@ function StepRow({
 				<button
 					aria-haspopup="dialog"
 					className={cn(
-						"flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+						STEP_INNER,
+						"block w-full space-y-2 rounded-xl py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
 						current ? "bg-tint" : "hover:bg-tint",
 						step.state === "done" && "opacity-60",
 						step.state === "locked" && "opacity-75"
@@ -195,46 +200,44 @@ function StepRow({
 					onClick={onOpen}
 					type="button"
 				>
-					<span className="min-w-0 flex-1 space-y-1">
-						<span className="sr-only">
-							Step {n} of {total}, {words}:{" "}
+					<span className="flex items-start gap-3">
+						<span className="min-w-0 flex-1 space-y-1">
+							<span className="sr-only">
+								Step {n} of {total}, {words}:{" "}
+							</span>
+							<span className="flex items-baseline justify-between gap-3">
+								<span className="min-w-0 font-semibold text-[15px] leading-5">
+									{c.name ?? "Hidden step"}
+								</span>
+								<span className="hidden shrink-0 text-sm @md:inline">
+									{status}
+								</span>
+							</span>
+							{c.description?.trim() ? (
+								<span className="line-clamp-2 block whitespace-pre-line text-[13px] text-muted-foreground leading-5">
+									{c.description.trim()}
+								</span>
+							) : null}
+							<span className="block text-[13px] @md:hidden">{status}</span>
+							{c.rewardLimited ? (
+								<span className="block text-[13px] leading-5">
+									{noRewardWords(c.rewardLimited)}
+								</span>
+							) : null}
+							<StepObjectives challenge={c} />
+							<RuleChips rules={c.rules} />
 						</span>
-						<span className="flex items-baseline justify-between gap-3">
-							<span className="min-w-0 font-semibold text-[15px] leading-5">
-								{c.name ?? "Hidden step"}
-							</span>
-							<span className="hidden shrink-0 text-sm @md:inline">
-								{status}
-							</span>
-						</span>
-						{c.description?.trim() ? (
-							<span className="line-clamp-2 block whitespace-pre-line text-[13px] text-muted-foreground leading-5">
-								{c.description.trim()}
-							</span>
-						) : null}
-						<span className="block text-[13px] @md:hidden">{status}</span>
-						{current && step.goal > 1 ? (
-							<span className="block h-1 overflow-hidden rounded-full bg-tint-strong">
-								<span
-									className="block h-full rounded-full bg-brand"
-									style={{ width: `${Math.round(share * 100)}%` }}
-								/>
-							</span>
-						) : null}
-						{c.rewardLimited ? (
-							<span className="block text-[13px] leading-5">
-								{noRewardWords(c.rewardLimited)}
-							</span>
-						) : null}
-						<StepObjectives challenge={c} />
-						<RuleChips rules={c.rules} />
+						<StepReward
+							bonus={bonus}
+							bonusOnly={bonusOnly}
+							paid={step.state === "done" && !c.rewardLimited}
+							rewards={c.rewards}
+						/>
 					</span>
-					<StepReward
-						bonus={bonus}
-						bonusOnly={bonusOnly}
-						paid={step.state === "done" && !c.rewardLimited}
-						rewards={c.rewards}
-					/>
+					{/* On its own line: no reward and no word moves its ends (#5267). */}
+					{current && step.goal > 1 ? (
+						<CountStepper max={step.goal} thin value={step.progress} />
+					) : null}
 				</button>
 			</div>
 		</li>
@@ -342,6 +345,7 @@ export function CampaignSteps({
 						n={from + i + 1}
 						nowMs={nowMs}
 						onOpen={() => setOpenAt(from + i)}
+						ordered={ordered}
 						start={start}
 						step={step}
 						total={steps.length}

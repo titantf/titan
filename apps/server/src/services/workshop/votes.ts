@@ -2,6 +2,7 @@
 // create (costs a voting ticket), edit, delete, close/accept and ballots
 // (normal ballots pay a random credit reward; ticket ballots cost tickets).
 // Reads live in ./vote-queries, pure rules in ./vote-rules.
+import { hasSameOptions, SAME_OPTIONS_MESSAGE } from "@hype/contracts/polls";
 import {
 	mongoose,
 	type ReviewResult,
@@ -85,6 +86,13 @@ function rewardsFor(actor: Actor, input: Partial<VoteInput>) {
 const cleanOptions = (options: string[]) =>
 	options.map((o) => o.trim()).filter((o) => o.length > 0);
 
+/** Nobody could tell two options with the same words apart. */
+function assertOptionsDiffer(options: readonly string[]): void {
+	if (hasSameOptions(options)) {
+		throw new WorkshopError(422, "SAME_OPTIONS", SAME_OPTIONS_MESSAGE);
+	}
+}
+
 const VOTE_POST_LABELS = {
 	accepted: "Vote accepted",
 	closed: "Vote closed",
@@ -140,6 +148,14 @@ export async function createVote(
 	}
 	const rewards = rewardsFor(actor, input) ?? { maxReward: 0, minReward: 0 };
 	const quiz = newQuiz(actor, input, { endsAt: input.endsAt, options });
+	assertOptionsDiffer(options);
+	if (input.endsAt && input.endsAt.getTime() <= Date.now()) {
+		throw new WorkshopError(
+			422,
+			"END_IN_PAST",
+			"This end date has passed. Pick a later one."
+		);
+	}
 	let voteId: ObjectId;
 	try {
 		voteId = await withTransaction(async (session) => {
@@ -250,6 +266,9 @@ export async function updateVote(actor: Actor, id: string, input: VoteInput) {
 			Object.assign(set, rewards);
 		}
 		const replaced = responses === 0 && !betsEndAt;
+		if (replaced) {
+			assertOptionsDiffer(options);
+		}
 		await logVoteEdit(actor, vote, set, replaced ? options : null, session);
 		await VoteModel.updateOne({ _id: vote._id }, { $set: set }, { session });
 		if (replaced) {

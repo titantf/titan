@@ -201,6 +201,25 @@ async fn a_vpk_is_unpacked_to_loose_files() {
     assert_eq!(player.read("custom/titan-test-vpk/materials/x/a.vmt").as_deref(), Some("pp"));
 }
 
+#[test]
+fn a_read_only_edit_replaces_the_one_saved_before() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (installed, next) = (dir.path().join("installed"), dir.path().join("next"));
+    std::fs::create_dir_all(installed.join(edits::SAVED)).expect("mkdir");
+    std::fs::create_dir(&next).expect("mkdir");
+    for (path, text) in [(installed.join(edits::SAVED).join("a.res"), "older"), (installed.join("a.res"), "newest")] {
+        std::fs::write(&path, text).expect("write");
+        let mut perms = std::fs::metadata(&path).expect("meta").permissions();
+        perms.set_readonly(true);
+        std::fs::set_permissions(&path, perms).expect("read-only");
+    }
+    let file = |data: &[u8]| LocalFile { path: "a.res".into(), size: data.len() as u64, sha256: sha(data) };
+    let carried = edits::carry_over(&installed, &[file(b"1")], &next, &[file(b"2")], InstallMode::Install);
+    assert_eq!(carried.expect("carried"), edits::Carried { kept: 1, saved: 1 });
+    let saved = std::fs::read_to_string(next.join(edits::SAVED).join("a.res")).expect("read");
+    assert_eq!(saved, "newest");
+}
+
 #[tokio::test]
 async fn an_update_keeps_the_players_changes() {
     let player = Player::new();

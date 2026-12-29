@@ -6,7 +6,6 @@
 import type { ProfileViewSource } from "@hype/contracts/profile-insights";
 import {
 	DELETED,
-	FollowModel,
 	mongoose,
 	type PostInsightKind,
 	PostInsightModel,
@@ -19,7 +18,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { logEvent } from "../../lib/request-log";
 import { guildPostAccess } from "../guilds/post-access";
-import { userBySteamId } from "./follows";
+import { followedAmong, userBySteamId } from "./follows";
 import { isObjectIdString } from "./ids";
 import { noteViewers, viewSourceOf } from "./profile-insights/record";
 import { isBotReader, type Reader, readerKey, utcDay } from "./reader";
@@ -103,21 +102,6 @@ async function countablePosts(
 	return readable.filter((p): p is CountedPost => p !== null);
 }
 
-/** Authors among `authorIds` the signed-in reader follows. */
-async function followedAuthors(
-	viewer: Reader["viewer"],
-	authorIds: ObjectIdT[]
-): Promise<Set<string>> {
-	if (!viewer || authorIds.length === 0) {
-		return new Set();
-	}
-	const rows = await FollowModel.find(
-		{ followeeId: { $in: authorIds }, followerId: new ObjectId(viewer.id) },
-		"followeeId"
-	).lean<{ followeeId: ObjectIdT }[]>();
-	return new Set(rows.map((r) => String(r.followeeId)));
-}
-
 /** Writes one row per post unless the reader already has one today. */
 async function writeRows(
 	posts: CountedPost[],
@@ -131,7 +115,7 @@ async function writeRows(
 	if (!viewer || posts.length === 0) {
 		return 0;
 	}
-	const followed = await followedAuthors(
+	const followed = await followedAmong(
 		reader.viewer,
 		posts.map((p) => p.authorId as ObjectIdT)
 	);

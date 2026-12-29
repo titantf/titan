@@ -21,15 +21,6 @@ export const viewport: Viewport = {
 	],
 };
 
-/**
- * The site's seasonal look (apps/web/src/lib/seasonal-theme.ts): from 1 Dec
- * up to 16 Jan (UTC) <html> carries `data-season="christmas"`, which turns
- * dark mode into the winter night of global.css. The docs pages are built
- * ahead of time, so the date is read in the browser before the first paint.
- */
-const SEASON_SCRIPT =
-	'(function(){var d=new Date(),m=d.getUTCMonth();if(m===11||(m===0&&d.getUTCDate()<16)){document.documentElement.setAttribute("data-season","christmas")}})()';
-
 export default function Layout({ children }: LayoutProps<"/">) {
 	return (
 		<html
@@ -37,12 +28,6 @@ export default function Layout({ children }: LayoutProps<"/">) {
 			lang="en"
 			suppressHydrationWarning
 		>
-			<head>
-				<script
-					// biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string, no user input
-					dangerouslySetInnerHTML={{ __html: SEASON_SCRIPT }}
-				/>
-			</head>
 			<body className="flex min-h-screen flex-col">
 				<RootProvider components={{ Link: GuideLink }}>{children}</RootProvider>
 			</body>

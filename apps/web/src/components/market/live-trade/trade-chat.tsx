@@ -33,7 +33,7 @@ export function TradeChat({
 	canChat: boolean;
 	className?: string;
 	messages: TradeMessage[];
-	onSend: (text: string) => void;
+	onSend: (text: string) => Promise<unknown>;
 	session: LiveTradeSession;
 	trade: TradeState;
 }) {
@@ -84,10 +84,15 @@ export function TradeChat({
 
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
-		const text = draft.trim();
+		const text = draft.trim().slice(0, TRADE_CHAT_MAX);
 		if (text) {
-			onSend(text.slice(0, TRADE_CHAT_MAX));
 			setDraft("");
+			// A line that did not go through is put back, before what was typed since.
+			onSend(text).catch(() =>
+				setDraft((now) =>
+					(now ? `${text} ${now}` : text).slice(0, TRADE_CHAT_MAX)
+				)
+			);
 		}
 	};
 

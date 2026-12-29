@@ -3,7 +3,9 @@ import type { LiveTimers } from "@hype/contracts/live-connection";
 
 import type { ChatTransportHandlers, StreamStatus } from "./chat-stream";
 import {
+	CATCH_UP_MAX_PAGES,
 	openChatStream,
+	readGap,
 	STREAM_RETRY_AFTER_FALLBACK_MS,
 	STREAM_RETRY_MS,
 } from "./chat-stream";
@@ -209,5 +211,85 @@ describe("chat stream", () => {
 		expect(log).toEqual([]);
 		expect(net.opened.length).toBe(1);
 		expect(time.pending.size).toBe(0);
+	});
+});
+
+describe("catching up", () => {
+	const page = (after: string, hasMore: boolean) => ({
+		cursor: { after, before: null, eventsAfter: null },
+		hasMore,
+	});
+	/** Answers with `pages` in turn; an Error fails that read. */
+	function setupGap(pages: (Error | ReturnType<typeof page>)[]) {
+		const asked: (string | null)[] = [];
+		const shown: (string | null)[] = [];
+		let stopped = false;
+		const run = (onRead?: () => void) =>
+			readGap({
+				after: "m0",
+				apply: (data: ReturnType<typeof page>) => shown.push(data.cursor.after),
+				read: (after) => {
+					const next = pages[asked.length] ?? new Error("no such page");
+					asked.push(after);
+					onRead?.();
+					return next instanceof Error
+						? Promise.reject(next)
+						: Promise.resolve(next);
+				},
+				stopped: () => stopped,
+			});
+		return {
+			asked,
+			run,
+			shown,
+			stop: () => {
+				stopped = true;
+			},
+		};
+	}
+
+	test("reads on while there is more, each page from the end of the last", async () => {
+		const { asked, run, shown } = setupGap([
+			page("m50", true),
+			page("m100", true),
+			page("m120", false),
+		]);
+		await run();
+		expect(asked).toEqual(["m0", "m50", "m100"]);
+		expect(shown).toEqual(["m50", "m100", "m120"]);
+	});
+
+	test("a later page that fails keeps the lines already read", async () => {
+		const { run, shown } = setupGap([page("m50", true), new Error("offline")]);
+		await expect(run()).rejects.toThrow("offline");
+		expect(shown).toEqual(["m50"]);
+	});
+
+	test("after a channel switch nothing more is added or asked", async () => {
+		const { asked, run, shown, stop } = setupGap([
+			page("m50", true),
+			page("m100", true),
+			page("m120", false),
+		]);
+		await run(() => {
+			if (asked.length === 2) {
+				stop();
+			}
+		});
+		expect(asked).toEqual(["m0", "m50"]);
+		expect(shown).toEqual(["m50"]);
+	});
+
+	test("stops at the page limit, and on a page that leads nowhere", async () => {
+		const endless = setupGap(
+			Array.from({ length: CATCH_UP_MAX_PAGES + 5 }, (_, i) =>
+				page(`p${i}`, true)
+			)
+		);
+		await endless.run();
+		expect(endless.asked.length).toBe(CATCH_UP_MAX_PAGES);
+		const stuck = setupGap([page("m0", true), page("m0", true)]);
+		await stuck.run();
+		expect(stuck.asked).toEqual(["m0"]);
 	});
 });

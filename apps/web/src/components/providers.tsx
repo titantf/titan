@@ -127,14 +127,6 @@ const BulkJobsHost = dynamic(
 		),
 	{ ssr: false }
 );
-/** Turns low performance mode on by itself on a slow device (#1646). */
-const LiteWatch = dynamic(
-	() =>
-		optionalPart(
-			import("@/components/site/lite-watch").then((m) => m.LiteWatch)
-		),
-	{ ssr: false }
-);
 /** Holds endless animations still while they are off screen (#1819). */
 const RestOffScreen = dynamic(
 	() =>
@@ -355,7 +347,6 @@ export default function Providers({
 					<TwoStepHost />
 					<PushSync />
 					<BulkJobsHost />
-					<LiteWatch />
 					<RestOffScreen />
 					<StillPictures />
 					<Toaster />

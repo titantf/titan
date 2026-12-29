@@ -53,8 +53,8 @@ public OnPluginStart()
 	LoadTranslations("common.phrases");
 	CreateConVar("sm_setcash_version", PLUGIN_VERSION, "SetCash", FCVAR_SPONLY|FCVAR_REPLICATED|FCVAR_NOTIFY);
 	RegAdminCmd("sm_setcash", Command_SetCash, ADMFLAG_GENERIC, "Set target(s) cash for Mann vs Machine mode, Usage: sm_setcash \"target\" \"amount\"");
-	RegAdminCmd("sm_addcash", Command_AddCash, ADMFLAG_GENERIC, "Add to target(s) cash for Mann vs Machine mode, Usage: sm_setcash \"target\" \"amount\"");
-	RegAdminCmd("sm_removecash", Command_RemoveCash, ADMFLAG_GENERIC, "Add to target(s) cash for Mann vs Machine mode, Usage: sm_setcash \"target\" \"amount\"");
+	RegAdminCmd("sm_addcash", Command_AddCash, ADMFLAG_GENERIC, "Add to target(s) cash for Mann vs Machine mode, Usage: sm_addcash \"target\" \"amount\"");
+	RegAdminCmd("sm_removecash", Command_RemoveCash, ADMFLAG_GENERIC, "Take from target(s) cash for Mann vs Machine mode, Usage: sm_removecash \"target\" \"amount\"");
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 }

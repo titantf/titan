@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 
 import { StaffPage } from "@/components/admin/kit/surface";
 import { ReportDetailView } from "@/components/admin/reports/report-detail";
+import { REPORTS_KEY } from "@/components/admin/reports/report-text";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { ReportReviewPanel } from "@/components/support/report-review";
 import { ReportedCommentPanel } from "@/components/support/reported-comment";
@@ -38,6 +39,7 @@ function Conversation({
 				<ReportedCommentPanel
 					number={ticket.number}
 					refType={ticket.ref?.type}
+					staleKey={REPORTS_KEY}
 					status={ticket.status}
 				/>
 			) : null}
@@ -46,6 +48,7 @@ function Conversation({
 				mode="staff"
 				name="report"
 				number={ticket.number}
+				staleKey={REPORTS_KEY}
 				status={ticket.status}
 			/>
 		</>

@@ -45,8 +45,11 @@ const POST_WAITS_MS = [
 ] as const;
 /** Tries at most once the bot stops: the next start posts what is left. */
 const CLOSING_TRIES = 3;
-/** Waits between the tries to hand something to the API (a site release). */
-const HAND_WAITS_MS = [1000, 4000];
+/**
+ * Waits between the tries to hand something to the API, about a minute in all
+ * (titantf/titan#5283). It takes messages up to two minutes old.
+ */
+const HAND_WAITS_MS = [1000, 4000, 10_000, 15_000, 30_000] as const;
 /** Line ids kept to drop a line the API hands over twice. */
 const MAX_KNOWN = 500;
 /** Messages read at a new session, and how old they may be (the API's limit). */
@@ -305,19 +308,25 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 
 	/** One call, again when the API is away. Twice is safe: ids name the lines. */
 	async function handIn(path: string, body: unknown): Promise<void> {
-		for (const wait of HAND_WAITS_MS) {
+		for (let attempt = 1; ; attempt += 1) {
 			try {
 				// biome-ignore lint/performance/noAwaitInLoops: one try after the other
 				await call(path, body);
 				return;
 			} catch (error) {
-				if (error instanceof BackendError && error.status < 500) {
+				const wait = HAND_WAITS_MS[attempt - 1];
+				const refused = error instanceof BackendError && error.status < 500;
+				const stopping = closing.signal.aborted;
+				if (
+					refused ||
+					wait === undefined ||
+					(stopping && attempt >= CLOSING_TRIES)
+				) {
 					throw error;
 				}
+				await (stopping ? sleep(GAP_MS) : Promise.race([sleep(wait), stopped]));
 			}
-			await sleep(wait);
 		}
-		await call(path, body);
 	}
 
 	/** Hands something in, one after the other, in Discord's order. */

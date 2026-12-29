@@ -1,13 +1,15 @@
 // The disposable sentries part of buffs-test.sp (titantf/titan#3467): never more than two for each player.
 //
 //   bufftest sentries   the Engineer of "bufftest" gets a sentry, then disposable ones, and buys the upgrade from a list
-//                       of Machine Attacks, where TF2 would sell it 18 times
+//                       of Machine Attacks, where TF2 would sell it 18 times. Then auto-upgrade is on: it leaves the
+//                       upgrade alone, and buys one level after a refund (#5133). buffs.sh reads its log lines
 //
 // The sentries are made here and not placed, as a bot has no keys. TF2's event is fired as at a real one.
 
 #define SENTRY_LIST "scripts/ma_pu/mvm_pu.txt"
 #define SENTRY_COST 740
 #define SENTRY_SLOT 5 // the build PDA
+#define SENTRY_AUTO 45 // seconds: auto-upgrade asks for 10 upgrades each half second, and the list is long
 
 int g_iSentry[5];
 
@@ -57,6 +59,24 @@ Action SentrySteps(int step)
 			SentryBuy(place, -1, -SENTRY_COST, "the level sold");
 			SentryBuy(place, 3, SENTRY_COST, "three levels at once, of which one counts");
 			SentryStation(false);
+			Gift(g_iEngineer, GIFT * 10);
+			SetEntProp(g_iEngineer, Prop_Send, "m_bInUpgradeZone", 1); // there auto-upgrade buys at any time
+			LogMessage("UPTEST auto-upgrade on, the player has the sentries");
+			FakeClientCommand(g_iEngineer, "sm_autoupgrade on");
+			g_iWait = SENTRY_AUTO;
+		}
+		case 86:
+		{
+			LogMessage("UPTEST auto-upgrade: %d cash left, now a refund", Cash(g_iEngineer));
+			Script(g_iEngineer, "self.GrantOrRemoveAllUpgrades(true, true)");
+			g_iWait = SENTRY_AUTO;
+		}
+		case 87:
+		{
+			LogMessage("UPTEST auto-upgrade: %d cash left at the end", Cash(g_iEngineer));
+			FakeClientCommand(g_iEngineer, "sm_autoupgrade off");
+			SetEntProp(g_iEngineer, Prop_Send, "m_bInUpgradeZone", 0);
+			Script(g_iEngineer, "self.GrantOrRemoveAllUpgrades(true, true)");
 			SentryList("scripts/items/mvm_upgrades.txt");
 			return End();
 		}

@@ -182,8 +182,8 @@ export function GuildPicks({
 					week={week}
 				/>
 			) : null}
-			<CompletedContracts list={completed}>
-				{(list) => cards(list, "Completed guild contracts")}
+			<CompletedContracts list={completed} nowMs={nowMs}>
+				{(list, part) => cards(list, `${part} guild contracts`)}
 			</CompletedContracts>
 		</>
 	);

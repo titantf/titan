@@ -9,6 +9,7 @@
 // round or the map ended) the user gets the item back and it does not count for the round.
 // Not in an MvM run that keeps the downed down (Hardcore, No Respawns; #2893): refused before
 // the use, and one that is counting down when that starts is given back.
+// A use counts for contracts and quests once the target is back, for the player who used it (#5180).
 
 #define SOUND_REANIMATED "Titan2.1/Content/Items/1/4.mp3"
 #define REANIMATE_HELD 99998.0 // titan-mvm holds RED's respawn time at 99999 (MODS_RESPAWN_LOCK, mods-pure.sp)
@@ -274,6 +275,7 @@ public Action Timer_Reanimate(Handle timer, int userid)
 		Reanimate_GiveBack(client);
 		return Plugin_Stop;
 	}
+	int user = s_iReanimateUser[client]; // 0 = they left
 	s_iReanimateUser[client] = 0; // delivered
 	Keep_Drop(s_sReanimateEvent[client]);
 	if ((Gamemode_IsFF2() || Gamemode_IsVSH()) && TF2_GetClientTeam(client) == TFTeam_Blue)
@@ -288,7 +290,8 @@ public Action Timer_Reanimate(Handle timer, int userid)
 		SetHudTextParams(-1.0, -1.0, 2.0, 255, 255, 255, 255);
 		ShowSyncHudText(client, g_hReanimateHud, "You have successfully reanimated.");
 	}
-	Cons_LawProgress(client, LAW_REANIMATE);
+	Cons_LawProgress(user, LAW_REANIMATE);
+	Cons_Log(user, "Item_Reanimate", user == client ? "delivered on=self" : "delivered on=other");
 	return Plugin_Stop;
 }
 

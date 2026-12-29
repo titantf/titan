@@ -5,6 +5,7 @@
 WaveSchedule
 {
 	StartingCurrency 800
+	PrecacheSound "upgradestation.mp3" // the map script plays it; named here so players get the file
 	CanBotsAttackWhileInSpawnRoom no
 	RespawnWaveTime 5
 	Advanced 1

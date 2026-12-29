@@ -23,7 +23,7 @@ WaveSchedule
         //Offense Classes
         T_TFBot_Scout_Cane
 		{
-			Class   scout_crit
+			ClassIcon   scout_crit
 			Name 	"Heal-on-Kill Scout"
 			Class	Scout
 			Skill	Expert

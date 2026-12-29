@@ -1,4 +1,5 @@
 {
   "title": "Developer reference",
+  "icon": "CodeXml",
   "pages": ["index", "ids", "natives", "commands", "config"]
 }

@@ -211,6 +211,24 @@ textarea,
 	box-shadow: none;
 }
 
+/* The type chips on Installations (TYPE_TEAM in lib/installs.ts). */
+.ln-team[data-team="blu"] {
+	color: #fff;
+	background: var(--ln-blu);
+}
+.ln-team[data-team="red"] {
+	color: #fff;
+	background: var(--ln-red);
+}
+.ln-team[data-team="ylw"] {
+	color: var(--ln-ink);
+	background: var(--ln-ylw);
+}
+.ln-team[data-team="grn"] {
+	color: var(--ln-ink);
+	background: var(--ln-grn);
+}
+
 /*
  * Out of focus behind a running TF2 (lib/activity.ts, #1101): every running
  * animation holds still, so the launcher draws nothing while the game plays.

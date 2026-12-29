@@ -199,13 +199,13 @@ const leaderboardRoutes = new Hono<AppEnv>()
 			return c.json(body);
 		}
 	)
-	/** GET /leaderboards/casino — coinflip/jackpot/safe/lottery records of the top 25 (casino.php). */
+	/** GET /leaderboards/casino — coinflip/jackpot/safe/lottery records of the top 25 by arcade wins (casino.php). */
 	.get(
 		"/casino",
 		describe({
 			errors: SCOPE_ERRORS,
 			response: casinoResponse,
-			summary: "Casino records of the top 25 players by XP",
+			summary: "Casino records of the top 25 players by arcade wins",
 			tags: ["stats"],
 		}),
 		validate("query", scopeQuery),

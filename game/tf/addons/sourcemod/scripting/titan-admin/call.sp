@@ -54,8 +54,8 @@ StringMap g_hCallWaits;
 void StaffCall_Init()
 {
 	g_hCallWaits = new StringMap();
-	RegConsoleCmd("sm_calladmin", Command_Call, "Call staff to this server about a player");
-	RegConsoleCmd("sm_call", Command_Call, "Call staff to this server about a player");
+	RegConsoleCmd("sm_calladmin", Command_Call, "Call staff to this server about a player: sm_call [player] [reason]");
+	RegConsoleCmd("sm_call", Command_Call, "Call staff to this server about a player: sm_call [player] [reason]");
 }
 
 void StaffCall_Reset(int client)

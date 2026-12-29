@@ -3,6 +3,7 @@
 // ones and their fairness data stay on the website.
 import type { GiveawayDetail, GiveawayRow } from "@hype/contracts/casino";
 import { formatSpan } from "@hype/contracts/contract-time";
+import { WINNINGS_NOTE } from "@hype/contracts/gem-withdrawals";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import { GiveawayEntryModel } from "@hype/db";
 import { PLAYER_MENU_ROWS_MAX } from "@hype/game-contract";
@@ -72,7 +73,11 @@ async function firstPage({ actor, userId }: MenuPlayer): Promise<MenuScreen> {
 		return {
 			rows: [],
 			site: SITE,
-			text: ["No giveaways right now.", "Players host them on the website."],
+			text: [
+				"No giveaways right now.",
+				"Players host them on the website.",
+				WINNINGS_NOTE,
+			],
 			title: TITLE,
 		};
 	}
@@ -89,6 +94,7 @@ async function firstPage({ actor, userId }: MenuPlayer): Promise<MenuScreen> {
 		text: [
 			`${running.length} running, you joined ${joined.size}. Joining is free.`,
 			"Each row: prize, time left, players in.",
+			WINNINGS_NOTE,
 			shown.length < running.length
 				? `These ${shown.length} end first. The rest is on the website.`
 				: "",

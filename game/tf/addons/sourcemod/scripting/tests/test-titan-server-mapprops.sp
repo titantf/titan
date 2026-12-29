@@ -108,6 +108,7 @@ void Test_Files()
 {
 	AssertTrue("turbine", CountFiles("slender_turbine_lz_b6b_fix1") == 4);
 	AssertTrue("assault", CountFiles("slender_assault_final") == 5);
+	AssertTrue("containment breach", CountFiles("slender_containmentbreach_v2a") == 1);
 	AssertTrue("horyuji", CountFiles("vsh_horyuji_v1") == 3);
 	AssertTrue("midas", CountFiles("slender_midas_v5") == 0);
 }

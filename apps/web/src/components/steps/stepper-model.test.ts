@@ -1,0 +1,78 @@
+/// <reference types="bun" />
+import { describe, expect, test } from "bun:test";
+
+import {
+	countSegments,
+	type Part,
+	partSegments,
+	percentOf,
+	SEGMENTS_MAX,
+} from "./stepper-model";
+
+const part = (id: string, have: number, need: number): Part => ({
+	count: { have, need },
+	done: have >= need,
+	id,
+});
+
+test("a percent reads 100 only when all of it is there", () => {
+	expect(percentOf(3120, 5000)).toBe(62);
+	expect(percentOf(4999, 5000)).toBe(99);
+	expect(percentOf(9000, 5000)).toBe(100);
+	expect(percentOf(1, 0)).toBe(0);
+});
+
+describe("several things to do", () => {
+	test("nothing done: the first one is up next, the rest wait", () => {
+		expect(partSegments([part("a", 0, 5), part("b", 0, 60)])).toEqual([
+			{ done: false, id: "a", share: 0 },
+			{ done: false, id: "b", share: null },
+		]);
+	});
+
+	test("each open one with progress shows its own, where it stands", () => {
+		const parts = [part("a", 0, 5), part("b", 15, 60), part("c", 3, 3)];
+		expect(partSegments(parts)).toEqual([
+			{ done: false, id: "a", share: null },
+			{ done: false, id: "b", share: 0.25 },
+			{ done: true, id: "c", share: null },
+		]);
+	});
+
+	test("one without a count is only done or not", () => {
+		const parts = [
+			{ count: null, done: true, id: "a" },
+			{ count: null, done: false, id: "b" },
+		];
+		expect(partSegments(parts).map((s) => s.share)).toEqual([null, 0]);
+	});
+
+	test("all done: nothing counts any more", () => {
+		const all = partSegments([part("a", 5, 5), part("b", 9, 3)]);
+		expect(all.every((s) => s.done && s.share === null)).toBe(true);
+	});
+});
+
+describe("one count", () => {
+	const done = (have: number, need: number) =>
+		countSegments(have, need)?.filter((s) => s.done).length;
+
+	test("a small one has a segment for each unit", () => {
+		const jobs = countSegments(3, SEGMENTS_MAX);
+		expect(jobs).toHaveLength(SEGMENTS_MAX);
+		expect(jobs?.map((s) => s.share).slice(2, 5)).toEqual([null, 0, null]);
+		expect(done(3, SEGMENTS_MAX)).toBe(3);
+	});
+
+	test("never more or less than there are", () => {
+		expect(done(-2, 5)).toBe(0);
+		expect(done(12, 5)).toBe(5);
+	});
+
+	test("a large one, or one that is no whole number, is one smooth bar", () => {
+		expect(countSegments(30, 60)).toBeNull();
+		expect(countSegments(1, SEGMENTS_MAX + 1)).toBeNull();
+		expect(countSegments(1, 2.5)).toBeNull();
+		expect(countSegments(0, 0)).toBeNull();
+	});
+});

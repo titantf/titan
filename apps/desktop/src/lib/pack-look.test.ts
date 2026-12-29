@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	damageText,
 	packCount,
 	packFigures,
 	packState,
@@ -140,6 +141,24 @@ describe("pack state", () => {
 			).label
 		).toBe("Starting");
 	});
+});
+
+test("says what Verify found and what puts it right", () => {
+	const report = {
+		checked: 9,
+		corrupted: ["b", "c"],
+		extra: [],
+		key: "core",
+		missing: ["a"],
+		ok: false,
+	};
+	const core = { key: "core", name: "Titan Core" };
+	expect(damageText(core, report, true)).toBe(
+		"Titan Core: 1 file missing, 2 files changed. Repair puts the original files back."
+	);
+	expect(damageText(core, report, false)).toEndWith(
+		"Repair it once you're back online."
+	);
 });
 
 describe("what runs, in one line", () => {

@@ -9,7 +9,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { countLabel, formatCredits } from "@/lib/format";
 import { parseCents } from "./table-view";
 import type { TradeBalance } from "./types";
 
@@ -67,7 +67,7 @@ export function AmountForm({
 		if (gemCount === null) {
 			gemsError = "Enter a whole number.";
 		} else if (gemCount > balance.gems) {
-			gemsError = `You have ${formatNumber(balance.gems)} gems.`;
+			gemsError = `You have ${countLabel(balance.gems, "gem")}.`;
 		}
 		return { "trade-credits": creditsError, "trade-gems": gemsError };
 	};

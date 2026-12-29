@@ -50,7 +50,7 @@ export interface ExportAccount {
 
 type ExportCollection = z.infer<typeof exportCollectionSchema>;
 
-type Row = Record<string, unknown>;
+type Row = Record<string, unknown> & { _id?: unknown };
 
 /** Fields that the site shows from a moment on: the file has them from then on too. */
 const SHOWN_FROM: Readonly<
@@ -70,6 +70,13 @@ function shownNow(collection: string, row: Row, now: Date): Row {
 		: row;
 }
 
+const byText = (a: string, b: string): number => {
+	if (a === b) {
+		return 0;
+	}
+	return a < b ? -1 : 1;
+};
+
 async function readCollection(
 	plan: CollectionPlan,
 	subject: Subject,
@@ -81,9 +88,10 @@ async function readCollection(
 	}
 	const hidden = [...plan.hidden, ...(EXPORT_HIDDEN[plan.collection] ?? [])];
 	const projection = Object.fromEntries(hidden.map((p) => [p, 0]));
+	// Not sorted by the database: to find the first of a very long history it
+	// would read all of it, or walk the whole collection by _id (#4579).
 	const docs = (await plan.model.collection
 		.find(filter, { maxTimeMS: QUERY_MS, projection })
-		.sort({ _id: 1 })
 		.limit(ROW_LIMIT + 1)
 		.toArray()) as Row[];
 	if (docs.length === 0) {
@@ -93,6 +101,7 @@ async function readCollection(
 	const now = new Date();
 	const rows = docs
 		.slice(0, ROW_LIMIT)
+		.sort((a, b) => byText(String(a._id), String(b._id)))
 		.map((doc) => redactDocument(shownNow(plan.collection, doc, now), ctx));
 	return { count: rows.length, rows, truncated };
 }

@@ -38,6 +38,7 @@ import type { MapRequestItem } from "./types";
 
 const TYPES = ["Map Addition", "Map Update", "Map Removal"] as const;
 const TYPE_OPTIONS = TYPES.map((t) => ({ label: t, value: t }));
+const HTTP_URL = /^https?:\/\/\S+$/i;
 const EMPTY = { link: "", mapName: "", reason: "", type: "" };
 const MINE_KEY = ["servers", "map-requests", "mine"] as const;
 
@@ -155,6 +156,10 @@ export function MapRequestForm() {
 						onSubmit={form.onSubmit(
 							() => mutation.mutate(),
 							() => ({
+								"map-link":
+									link === "" || HTTP_URL.test(link)
+										? null
+										: "Enter a full URL (https://…).",
 								"map-name": mapName.trim() ? null : "This field is required.",
 								"map-reason": reason.trim() ? null : "This field is required.",
 								"map-type": type ? null : "Choose a request type.",
@@ -200,6 +205,7 @@ export function MapRequestForm() {
 								</FieldLabel>
 								<Input
 									id="map-link"
+									maxLength={500}
 									onChange={(e) => {
 										set({ link: e.target.value });
 										form.clear("map-link");

@@ -338,7 +338,8 @@ const myEntryPath = (logId: Id) => `/admin?activity=mine&entry=${logId}`;
 /**
  * Root reviews a log: `request` (→ required; allowed from any status except
  * required), `accept` (submitted → accepted) or `reject` (submitted →
- * rejected). The owner is notified only when the transition actually happened
+ * rejected). An entry without a staff account cannot be asked for: nobody
+ * could answer it. The owner is notified only when the transition actually happened
  * (legacy notified even on failure).
  */
 export function reviewFollowup(
@@ -348,7 +349,11 @@ export function reviewFollowup(
 ) {
 	const step = REVIEW[action];
 	return withTransaction(async (session) => {
-		const filter: Record<string, unknown> = { _id: logId, status: step.from };
+		const filter: Record<string, unknown> = {
+			_id: logId,
+			status: step.from,
+			...(action === "request" ? { actorId: { $ne: null } } : {}),
+		};
 		const updated = await ServerLogModel.findOneAndUpdate(
 			filter,
 			{
@@ -361,11 +366,18 @@ export function reviewFollowup(
 			{ returnDocument: "after", session }
 		).lean();
 		if (!updated) {
-			const exists = await ServerLogModel.exists({ _id: logId }).session(
-				session
-			);
-			if (!exists) {
+			const log = await ServerLogModel.findById(logId, { actorId: 1 })
+				.session(session)
+				.lean();
+			if (!log) {
 				throw new AdminError(404, "NOT_FOUND", "Log not found");
+			}
+			if (action === "request" && !log.actorId) {
+				throw new AdminError(
+					409,
+					"NO_STAFF_MEMBER",
+					"Nobody can answer this entry: no staff member is linked to it."
+				);
 			}
 			throw new AdminError(409, "INVALID_STATUS", step.conflict);
 		}

@@ -18,6 +18,16 @@ const SHOP = {
 	sale: 0,
 	salePrice: 1200,
 } as const;
+const SOLD_OUT = {
+	...SHOP,
+	saleRules: {
+		endsAt: null,
+		left: 0,
+		limit: 50,
+		plusOnly: false,
+		startsAt: null,
+	},
+};
 const MINE = { canGive: true, canTrade: true, copyId: "c", spare: 2 };
 
 const wish = (id: string, fields: Partial<PlayerWish> = {}): PlayerWish => ({
@@ -84,6 +94,19 @@ describe("the line under a friend's name", () => {
 			strong: "",
 		});
 		expect(giveLine([wish("a")])).toEqual({ rest: "1 item", strong: "" });
+	});
+
+	test("one that is sold out is no gift, one for Titan+ is", () => {
+		const plus = {
+			...SOLD_OUT,
+			saleRules: { ...SOLD_OUT.saleRules, left: 3, plusOnly: true },
+		};
+		const items = [
+			wish("gone", { shop: SOLD_OUT }),
+			wish("plus", { shop: plus }),
+		];
+		expect(giveLine(items).rest).toBe("2 items. You can gift 1 of these.");
+		expect(items.map((one) => underFilter(one, "shop"))).toEqual([false, true]);
 	});
 });
 

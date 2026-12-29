@@ -74,8 +74,8 @@ void Duels_Init()
 	{
 		RegConsoleCmd(rps[i], Command_Rps, "Betrayal rock, paper, scissors: sm_rps [coins]");
 	}
-	RegConsoleCmd("sm_coinbet", Command_CoinBet, "Start a coinflip duel for Lucky Coins: !coinbet <coins>");
-	RegConsoleCmd("sm_rpsbet", Command_RpsBet, "Start an rps duel for Lucky Coins: !rpsbet <coins>");
+	RegConsoleCmd("sm_coinbet", Command_CoinBet, "Start a coinflip duel for Lucky Coins: !coinbet [coins]");
+	RegConsoleCmd("sm_rpsbet", Command_RpsBet, "Start an rps duel for Lucky Coins: !rpsbet [coins]");
 	Duels_ResetAll();
 }
 

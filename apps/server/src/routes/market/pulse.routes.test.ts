@@ -35,13 +35,14 @@ describe("GET /pulse", () => {
 	});
 
 	test("facts count what is live", async () => {
-		// 6 active listings of 4 items; 3 sales in the last day (one an item
-		// trade); 1 open order that has not expired.
+		// 6 active listings of 4 items; 4 sales in the last day (one an item
+		// trade, one between the same two players again); 1 open order that has
+		// not expired.
 		expect((await pulse()).facts).toEqual({
 			forSale: 6,
 			items: 4,
 			openOrders: 1,
-			sold24h: 3,
+			sold24h: 4,
 		});
 	});
 
@@ -50,6 +51,7 @@ describe("GET /pulse", () => {
 		expect(body.ticker.map((s) => [s.item.name, s.price])).toEqual([
 			["Alpha Trail", 400],
 			["Alpha Trail", 600],
+			["Alpha Trail", 9000],
 			["Beta Tag", 1900],
 			["Alpha Trail", 300],
 		]);
@@ -75,7 +77,7 @@ describe("GET /pulse", () => {
 		]);
 	});
 
-	test("most traded today counts credit sales of the last 24 hours", async () => {
+	test("most traded today: credit sales of the last 24 hours that count", async () => {
 		const { mostTraded } = await pulse();
 		expect(mostTraded).toHaveLength(1);
 		expect(mostTraded[0]).toMatchObject({

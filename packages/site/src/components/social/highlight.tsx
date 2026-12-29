@@ -15,7 +15,7 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { formatNumber } from "@/lib/format";
+import { countLabel, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
 import { isHighlighted } from "./highlight-mark";
@@ -27,8 +27,8 @@ const PRICE = `${formatNumber(POST_HIGHLIGHT_GEMS)} gems`;
 /** What the player has, against the price. */
 const balanceWords = (gems: number): string =>
 	gems < POST_HIGHLIGHT_GEMS
-		? `You have ${formatNumber(gems)} gems, ${formatNumber(POST_HIGHLIGHT_GEMS - gems)} short.`
-		: `You have ${formatNumber(gems)} gems.`;
+		? `You have ${countLabel(gems, "gem")}, ${formatNumber(POST_HIGHLIGHT_GEMS - gems)} short.`
+		: `You have ${countLabel(gems, "gem")}.`;
 
 /**
  * The highlight in a post's menu (#345): the author buys one for a day, and

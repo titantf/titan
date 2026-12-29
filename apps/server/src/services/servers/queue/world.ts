@@ -39,20 +39,16 @@ export async function takesPlusSeat(
 	});
 }
 
-/** The live state of every server, as `loadLive` reads it. */
-type Live = Awaited<ReturnType<typeof loadLive>>;
-
 /**
  * Every listed server that is up and has no password, by id, with the views
- * they came from. `loaded`: the live state, when the caller has it already.
+ * they came from.
  */
 export async function loadQueueWorld(
-	now: Date,
-	loaded?: Live
+	now: Date
 ): Promise<{ servers: Map<string, QueueServer>; views: ServerView[] }> {
 	const [{ views }, live, places] = await Promise.all([
 		getServerViews(now.getTime(), false),
-		loaded ?? loadLive(),
+		loadLive(),
 		challengePlaces(now),
 	]);
 	const names = new Map(

@@ -3,7 +3,9 @@
 // Content that is there from the start does not go through the skeleton
 // engine (#1459): the server wrote every such list twice.
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
+import { ATTR_LOADING } from "skullet";
 
 import { SkeletonOf, useIsSample } from "./skullet";
 
@@ -42,6 +44,17 @@ describe("a skeleton whose data is there from the start", () => {
 	test("still says so when it is handed the sample itself", () => {
 		expect(html(SAMPLE)).toContain('data-sample="true"');
 	});
+});
+
+// The rows of a placeholder are made up, so are the pages they link to. Next
+// loads no page ahead from inside these two (patches/next@*.patch).
+test("an unseen layout says that it is one", () => {
+	const source = readFileSync(
+		new URL("./skullet.tsx", import.meta.url),
+		"utf8"
+	);
+	expect(source).toContain('data-unseen-layout=""');
+	expect(ATTR_LOADING).toBe("skullet-loading");
 });
 
 test("without data, or failed, the plain content is not drawn", () => {

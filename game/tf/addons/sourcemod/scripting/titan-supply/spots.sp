@@ -265,7 +265,8 @@ public Action Command_Spots(int client, int args)
 	}
 	TitanSpotOptions opt;
 	opt.Init();
-	opt.count = args > 0 ? GetCmdArgInt(1) : 8;
+	int wanted = args > 0 ? GetCmdArgInt(1) : 8;
+	opt.count = wanted < 1 ? 1 : (wanted > TITAN_SPOTS_MAX ? TITAN_SPOTS_MAX : wanted);
 	opt.remember = false;
 	float spots[TITAN_SPOTS_MAX][3];
 	TitanSpotSource sources[TITAN_SPOTS_MAX];

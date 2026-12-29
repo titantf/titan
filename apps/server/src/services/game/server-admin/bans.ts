@@ -27,6 +27,7 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
+import { mirrorActiveBan } from "../../admin/ban-lift";
 import { signOutBannedStaff } from "../../admin/ban-sessions";
 import { logStaffAction } from "../../admin/logs";
 import { gameBanXp, gameUnbanXp } from "../../admin-xp/hooks-bans";
@@ -257,6 +258,26 @@ async function liftOwnBans(
 	};
 }
 
+/**
+ * After a lifted website ban, the user document shows the reason and the end
+ * of the longest website ban that is left.
+ */
+async function mirrorBanLeft(
+	steamId: string,
+	liftedSiteBan: boolean,
+	session: mongoose.ClientSession
+): Promise<void> {
+	if (!liftedSiteBan) {
+		return;
+	}
+	const user = await UserModel.findOne({ steamId }, { _id: 1 })
+		.session(session)
+		.lean();
+	if (user?._id) {
+		await mirrorActiveBan(user._id, steamId, new Date(), session);
+	}
+}
+
 /** Clear the website ban mirrored on the user; true when one was cleared. */
 async function clearUserBan(
 	targetSteamId: string,
@@ -426,6 +447,7 @@ export function registerBanEvents(): void {
 		await refuseMovedAccount(ctx, p.targetSteamId, session);
 		const lifted = await liftOwnBans(ctx, p.targetSteamId, actor.id, session);
 		gameUnbanXp(ctx, actor.id, lifted.own);
+		const reason = p.reason ? ` (${hideIps(p.reason)})` : "";
 		if (lifted.siteBanStays) {
 			if (lifted.revoked === 0) {
 				ctx.reject(
@@ -433,7 +455,16 @@ export function registerBanEvents(): void {
 					"This ban was issued by someone else; lift it on the website"
 				);
 			}
+			await mirrorBanLeft(p.targetSteamId, lifted.liftedSiteBan, session);
+			await announceUnban(
+				ctx,
+				actor,
+				p.targetSteamId,
+				`${reason}, another ban stays`,
+				session
+			);
 			ctx.touch(p.targetSteamId, "bans");
+			ctx.audit({ targetSteamId: p.targetSteamId });
 			return { revoked: lifted.revoked };
 		}
 		// Reached with a lifted ban for every server, or with no Ban row at all
@@ -452,7 +483,6 @@ export function registerBanEvents(): void {
 		if (revoked === 0) {
 			ctx.reject("NOT_BANNED", "The player has no active ban");
 		}
-		const reason = p.reason ? ` (${hideIps(p.reason)})` : "";
 		await announceUnban(ctx, actor, p.targetSteamId, reason, session);
 		ctx.touch(p.targetSteamId, "bans");
 		ctx.audit({ targetSteamId: p.targetSteamId });

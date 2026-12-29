@@ -2,6 +2,7 @@
 
 import { COMMENT_REPORT_TYPES } from "@hype/contracts/support";
 import { Button } from "@hype/ui/components/button";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { useSubmit } from "@/components/support/use-submit";
@@ -19,20 +20,27 @@ export function ReportedCommentPanel({
 	number,
 	onChanged,
 	refType,
+	staleKey,
 	status,
 }: {
 	number: number;
 	/** Reloads what the page itself does not, such as a card in a list. */
 	onChanged?: () => void;
 	refType: string | undefined;
+	/** Client data on the same page that shows the old state after a change. */
+	staleKey?: readonly string[];
 	status: number;
 }) {
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const restore = useSubmit(
 		() => api.post(`/api/support/admin/tickets/${number}/report/restore`),
 		{
 			onSuccess: () => {
 				onChanged?.();
+				if (staleKey) {
+					queryClient.invalidateQueries({ queryKey: staleKey });
+				}
 				router.refresh();
 			},
 			success: "Report closed. The comment shows again for everyone.",

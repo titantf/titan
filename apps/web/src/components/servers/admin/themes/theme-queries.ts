@@ -107,6 +107,8 @@ export interface PresetSave {
 	look: ServerThemeLook;
 	/** The preset to change; null = a new one. */
 	name: string | null;
+	/** `updatedAt` of the preset the form was opened with. */
+	seen: string | undefined;
 	title: string;
 }
 
@@ -114,15 +116,18 @@ export interface PresetSave {
 export function useSavePreset() {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: ({ look, name, title }: PresetSave) =>
+		mutationFn: ({ look, name, seen, title }: PresetSave) =>
 			name === null
 				? api.post<ServerThemePreset>(PRESETS_API, { look, title })
 				: api.patch<ServerThemePreset>(`${PRESETS_API}/${name}`, {
 						look,
+						seen,
 						title,
 					}),
 		onError: (error) => {
 			toast.error(errorMessage(error, "Could not save the preset"));
+			// Opened again, the form starts from what is saved now.
+			queryClient.invalidateQueries({ queryKey: themePresetsQuery.queryKey });
 		},
 		onSuccess: (saved) => {
 			queryClient.setQueryData(themePresetsQuery.queryKey, (list) =>

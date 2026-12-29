@@ -386,13 +386,10 @@ if [[ -n $TITAN_HUB_PLUGINS ]]; then
 	tf2_install "$G/custom/hub/umc_mapcycle.txt" "$TF/"
 fi
 # Machine Attacks (game/custom/mvm/README.md): popfiles, upgrade stations (Ep7, Ep8), soundscapes. The game reads tf/custom first: a ma_pu folder there is set aside (.old).
-as_tf2 mkdir -p "$TF"/{custom,scripts/{population,ma_pu,titan_upgrades}}; as_tf2 find "$TF/custom" -depth -maxdepth 3 -type d -path '*/scripts/ma_pu' -exec mv -T --backup=numbered {} {}.old \;
+as_tf2 mkdir -p "$TF/custom"; as_tf2 find "$TF/custom" -depth -maxdepth 3 -type d -path '*/scripts/ma_pu' -exec mv -T --backup=numbered {} {}.old \;
 [[ -z $(find "$TF/custom" -maxdepth 3 -ipath '*/scripts/ma_pu' -print -quit) ]] || say "WARNING: tf/custom still has a scripts/ma_pu folder: the game reads it instead of this version's upgrade files"
-. "$G/server/setup-mission-renames.sh"   # #1151: old mission names on the server take the mvm_<map>_<difficulty>_<mission> name first
-tf2_install "$G"/custom/mvm/population/*.pop "$TF/scripts/population/"
-tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"; as_tf2 mkdir -p "$TF/scripts/vscripts"; tf2_install "$G"/custom/mvm/mission-vscripts/*.nut "$TF/scripts/vscripts/"; tf2_install "$G/custom/mvm/missions-pulled.txt" "$SM/configs/"; . "$G/server/setup-potato-memes.sh"   # #708: missions titan-mvm never picks or offers; #962
-tf2_install "$G"/custom/mvm/scripts/ma_pu/*.txt "$TF/scripts/ma_pu/"; tf2_install "$G"/custom/mvm/scripts/titan_upgrades/*.txt "$TF/scripts/titan_upgrades/"   # #1640
-tf2_install "$G"/custom/mvm/scripts/soundscapes_*.txt "$TF/scripts/"; . "$G/server/setup-ma-latest.sh"   # #791: older MA versions go
+. "$G/server/setup-missions.sh"   # popfiles, their scripts and lists, upgrade stations, soundscapes (#5310)
+. "$G/server/setup-ma-latest.sh"   # #791: older MA versions go
 [[ $TITAN_GAMEMODES == 1 || $TITAN_GAMEMODES == mvm ]] && . "$G/server/setup-amplifier.sh"   # #1345: the Amplifier model where Amplifier runs
 . "$G/server/setup-golden.sh"; . "$G/server/setup-taunts.sh"; . "$G/server/setup-fox-tail.sh"   # #1346: the Golden skin's statue class models; #1696: the custom taunts; #368: the Fox Tail (titan-cosmetics)
 

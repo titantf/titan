@@ -17,7 +17,7 @@
  *
  * If the browser cannot draw WebGL, `fallback` shows instead.
  */
-import { formatNumber } from "@/lib/format";
+import { countLabel as countWords } from "@/lib/format";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globe-map.css";
 
@@ -189,7 +189,7 @@ const stillMotion = () => prefersReducedMotion();
 export function GlobeMap({
 	label,
 	countries,
-	countLabel = (n) => `${formatNumber(n)} players`,
+	countLabel = (n) => countWords(n, "player"),
 	pins = [],
 	selectedPin = null,
 	onPinSelect,

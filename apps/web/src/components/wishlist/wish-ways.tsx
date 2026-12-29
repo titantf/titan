@@ -7,6 +7,10 @@ import { ArrowLeftRightIcon, GiftIcon } from "lucide-react";
 import Link from "next/link";
 
 import { ShopPrice } from "@/components/commerce/shop-price";
+import {
+	SALE_BLOCK_TEXT,
+	useSaleBlock,
+} from "@/components/commerce/use-sale-block";
 
 import type { WishOption } from "./wish-list";
 import { howToGetHref, WISH_ACTION } from "./wish-parts";
@@ -22,6 +26,7 @@ export function WishWays({
 	wish: WishOption;
 }) {
 	const { item, mine, shop } = wish;
+	const block = useSaleBlock(shop?.saleRules);
 	if (!(mine || shop)) {
 		return (
 			<Button
@@ -47,7 +52,17 @@ export function WishWays({
 					{mine.canGive ? "Give yours" : "Trade yours"}
 				</Button>
 			) : null}
-			{shop ? (
+			{block && !mine ? (
+				<Button
+					className={WISH_ACTION}
+					disabled
+					size={size}
+					variant="secondary"
+				>
+					{SALE_BLOCK_TEXT[block]}
+				</Button>
+			) : null}
+			{shop && !block ? (
 				<Button
 					className={WISH_ACTION}
 					onClick={() => onAct({ kind: "gift", wish })}

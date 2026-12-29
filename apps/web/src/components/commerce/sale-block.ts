@@ -34,3 +34,11 @@ export function saleBlockOf(
 	}
 	return rules.plusOnly && !hasActivePlus(plusUntil) ? "plus" : null;
 }
+
+/** Whether the shop sells it now, to Titan+ players at least. */
+export function isOnSale(
+	shop: { saleRules?: SaleRules | undefined } | null
+): boolean {
+	const block = shop && saleBlockOf(shop.saleRules, null);
+	return shop !== null && (block === null || block === "plus");
+}

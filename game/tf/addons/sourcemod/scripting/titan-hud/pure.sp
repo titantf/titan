@@ -26,7 +26,7 @@ void Hud_FormatIdle(int idle, char[] out, int maxlen)
 	}
 	else if (idle > 60)
 	{
-		Format(out, maxlen, "AFK for %.0f mins", idle / 60.0);
+		Format(out, maxlen, "AFK for %d min%s", idle / 60, idle >= 120 ? "s" : "");
 	}
 	else
 	{

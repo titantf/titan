@@ -10,13 +10,14 @@ import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 
-import { progressPercent } from "@/components/contracts/contract-math";
 import { logLine } from "@/components/guilds-hq/hq/log-line";
 import { activityFrom } from "@/components/guilds-hq/live/activity-from";
 import { guildVars } from "@/components/guilds-hq/parts";
 import { MEDAL_NAMES } from "@/components/guilds-hq/words";
 import type { BrowserResponse } from "@/components/servers/types";
 import { RelativeTime } from "@/components/site/relative-time";
+import { CountStepper } from "@/components/steps/stepper";
+import { percentOf } from "@/components/steps/stepper-model";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -135,7 +136,7 @@ export function ContractLine({ guild }: { guild: GuildSummary }) {
 			</p>
 		);
 	}
-	const done = progressPercent(contract.progress, contract.goal);
+	const done = percentOf(contract.progress, contract.goal);
 	return (
 		<Link
 			className="-mx-2 mb-2 block rounded-xl px-2 py-1.5 hover:bg-background/70"
@@ -149,22 +150,16 @@ export function ContractLine({ guild }: { guild: GuildSummary }) {
 					{done}%
 				</span>
 			</span>
-			<span
-				aria-label={t("{name}: {percent}% done", {
+			<CountStepper
+				className="my-1.5"
+				label={t("{name}: {percent}% done", {
 					name: contract.name,
 					percent: done,
 				})}
-				aria-valuemax={100}
-				aria-valuemin={0}
-				aria-valuenow={done}
-				className="my-1.5 block h-1 overflow-hidden rounded-full bg-foreground/10"
-				role="progressbar"
-			>
-				<span
-					className="block h-full rounded-full bg-brand"
-					style={{ width: `${done}%` }}
-				/>
-			</span>
+				max={contract.goal}
+				thin
+				value={contract.progress}
+			/>
 			<span className="block text-muted-foreground text-xs tabular-nums">
 				{formatNumber(Math.min(contract.progress, contract.goal))} /{" "}
 				{formatNumber(contract.goal)} ·{" "}

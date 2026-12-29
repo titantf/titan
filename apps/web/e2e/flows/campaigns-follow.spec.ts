@@ -18,8 +18,12 @@ const PATH = "/contracts/campaign?show=all";
 /** Draws the 3D merchant without a graphics card first, which takes seconds. */
 const OPEN = { timeout: 25_000 };
 
+/**
+ * In `main`: while the page still loads, the server's copy of the campaigns can
+ * wait hidden at the end of the document, beside the ones on the screen.
+ */
 const slot = (page: Page, id: string) =>
-	page.locator(`[data-campaign="${id}"]`);
+	page.locator(`main [data-campaign="${id}"]`);
 const bar = (page: Page, id: string) =>
 	slot(page, id).locator("[data-campaign-bar]");
 /** The phone's bar, which opens the list. */
@@ -33,7 +37,7 @@ const named = (page: Page) => new URL(page.url()).searchParams.get("set");
 
 /** The campaigns, without the two samples of the page that still loads. */
 const listed = (page: Page) =>
-	page.locator('[data-campaign]:not([data-campaign^="sample-"])');
+	page.locator('main [data-campaign]:not([data-campaign^="sample-"])');
 
 /** The campaign the list marks (the wide list, or the strip of phones). */
 const marked = (page: Page) =>
@@ -84,6 +88,35 @@ async function expectPinned(page: Page, id: string) {
 	await expect(async () => {
 		expect((await pinned.boundingBox())?.y).toBeCloseTo(0, 0);
 	}).toPass({ timeout: 5000 });
+}
+
+/**
+ * The bar over all steps, the one that stays at the top and the bar of each step
+ * begin and end at the same place, whatever words and rewards are there (#5267).
+ */
+async function expectOneEdge(page: Page) {
+	const all = await listed(page).evaluateAll((cards) =>
+		cards.map((card) =>
+			[
+				'header [role="img"]',
+				'[data-campaign-bar] span[aria-hidden="true"]',
+				'ol button > span[aria-hidden="true"]',
+			].flatMap((bars) =>
+				[...card.querySelectorAll(bars)]
+					.map((el) => el.getBoundingClientRect())
+					.filter(({ width }) => width > 100)
+					.map(({ left, right }) => ({ left, right }))
+			)
+		)
+	);
+	const several = all.filter((bars) => bars.length > 1);
+	expect(several.length).toBeGreaterThan(0);
+	for (const [first, ...others] of several) {
+		for (const { left, right } of others) {
+			expect(Math.abs(left - (first?.left ?? 0))).toBeLessThanOrEqual(1);
+			expect(Math.abs(right - (first?.right ?? 0))).toBeLessThanOrEqual(1);
+		}
+	}
 }
 
 const drawer = (page: Page) => page.getByRole("dialog", { name: "Campaigns" });
@@ -171,6 +204,7 @@ for (const size of SIZES) {
 		// At the top: the full head, no bar, a plain address.
 		await expect(bar(page, one)).toHaveAttribute("data-campaign-bar", "hidden");
 		expect(named(page)).toBeNull();
+		await expectOneEdge(page);
 
 		// Mid-list its bar is pinned.
 		await wheelTo(page, one, () => pastHead(page, one));

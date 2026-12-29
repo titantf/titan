@@ -296,6 +296,7 @@ bool CustomTaunts_Try(int client, int taunt)
 	}
 	if (result == TauntDance_Plain)
 	{
+		Cosmetics_Reply(client, "The %s can't show right now, so you do the Kazotsky Kick.", g_sCtName[taunt]);
 		CustomTaunts_LogPlain(client, taunt, "the model or a stand-in could not be put on");
 		return true;
 	}

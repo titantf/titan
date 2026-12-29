@@ -17,7 +17,7 @@ static const char g_sQualityColors[][] =
 
 void FakeItem_Init()
 {
-	RegAdminCmd("sm_fakeitem", Command_FakeItem, ADMFLAG_CUSTOM6, "Print a fake item found message");
+	RegAdminCmd("sm_fakeitem", Command_FakeItem, ADMFLAG_CUSTOM6, "Print a fake item found message: sm_fakeitem <player> <method> <quality> <item>");
 }
 
 /** Legacy method aliases ("Found" → "has found:", "Craft" → "has crafted:", …). */

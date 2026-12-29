@@ -8,6 +8,7 @@ import { useConnection } from "../lib/connection";
 import { useCurrentGame } from "../lib/current-game";
 import { useFavorites } from "../lib/favorites";
 import { formatNumber } from "../lib/format";
+import { useIdleBlock } from "../lib/game-run";
 import {
 	fillOf,
 	freeSeats,
@@ -70,12 +71,15 @@ function MapArt({ server }: { server: Server }) {
  * players bar, or under the name in a narrow card.
  */
 function ServerRow({
+	blocked,
 	connect,
 	pending,
 	ping,
 	quiet,
 	server,
 }: {
+	/** Why nothing can be joined now. */
+	blocked: string | undefined;
 	connect: (address: string) => void;
 	pending: boolean;
 	ping: PingValue;
@@ -143,9 +147,10 @@ function ServerRow({
 						</>
 					) : null}
 					<span className="truncate" title={map}>
-						{map} · {placeOf(server)}
+						{map}
 					</span>
-					<span className="@lg:hidden shrink-0 tabular-nums">
+					<span className="shrink-0">· {placeOf(server)}</span>
+					<span className="@xl:hidden shrink-0 tabular-nums">
 						· {players}/{slots}
 					</span>
 				</div>
@@ -154,12 +159,12 @@ function ServerRow({
 				) : null}
 				{quiet ? (
 					<ServerWant
-						className="mt-1 flex @lg:hidden flex-wrap items-center gap-x-2"
+						className="mt-1 flex @xl:hidden flex-wrap items-center gap-x-2"
 						serverId={server.serverId}
 					/>
 				) : null}
 			</div>
-			<div className="@max-lg:hidden w-36 shrink-0">
+			<div className="@max-xl:hidden w-36 shrink-0">
 				<p className="text-muted-foreground text-xs">
 					<span className="font-semibold text-foreground tabular-nums">
 						{players}
@@ -188,8 +193,9 @@ function ServerRow({
 						players > 0 &&
 						"bg-brand text-brand-foreground hover:bg-brand/90"
 				)}
-				disabled={pending}
+				disabled={pending || Boolean(blocked)}
 				onClick={() => connect(connectTarget(server))}
+				title={blocked}
 				variant={full || players === 0 ? "secondary" : "default"}
 			>
 				{full ? "Full" : "Connect"}
@@ -207,6 +213,7 @@ export function ServersCard() {
 	const online = useConnection().state === "online";
 	const { favorites } = useFavorites();
 	const connect = useCommand("connect_server");
+	const blocked = useIdleBlock();
 	const pings = useServerPings();
 	const all = servers.data ?? [];
 	const live = all.filter((s) => s.live);
@@ -245,6 +252,7 @@ export function ServersCard() {
 				<ul className="-mx-2 -my-1 flex flex-col">
 					{top.map((server) => (
 						<ServerRow
+							blocked={blocked}
 							connect={(address) => connect.mutate({ address })}
 							key={server.serverId}
 							pending={connect.isPending}

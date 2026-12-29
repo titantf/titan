@@ -19,6 +19,7 @@ import { useSubmit } from "@/components/support/use-submit";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
+import { changedFields } from "@/lib/changed-fields";
 import { formatUtcDateTime, formatViewerDateTime } from "@/lib/utc";
 import { zonePlace } from "@/lib/zone";
 
@@ -51,6 +52,9 @@ export function ServerEditForm({
 		slots: String(server.slots || ""),
 		status: server.status,
 	});
+	const body = () => ({ ...v, slots: Number(v.slots) });
+	// Only what this form changed is sent: others may save while it is open.
+	const [opened, setOpened] = useState(body);
 	const next = useZonedInput(server.nextPaymentAt);
 	// UTC first, so the server's text and the first one here are the same.
 	const dateTime = useHydrated() ? formatViewerDateTime : formatUtcDateTime;
@@ -59,7 +63,17 @@ export function ServerEditForm({
 	const base = `/api/support/admin/startups/servers/${server.number}`;
 	const refresh = () => router.refresh();
 	const save = useSubmit(
-		() => api.patch(base, { ...v, slots: Number(v.slots) }),
+		async () => {
+			const now = body();
+			const changed = changedFields(now, opened);
+			if (Object.keys(changed).length > 0) {
+				await api.patch(base, {
+					...changed,
+					...(changed.status ? { statusWas: opened.status } : {}),
+				});
+			}
+			setOpened(now);
+		},
 		{ onSuccess: refresh, success: "The server was successfully updated." }
 	);
 	const billing = useSubmit(

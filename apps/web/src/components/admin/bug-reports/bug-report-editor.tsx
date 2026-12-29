@@ -39,6 +39,7 @@ import {
 	PlayerField,
 } from "@/components/admin/pickers/player-field";
 import { type FormErrors, useFormErrors } from "@/hooks/use-form-errors";
+import { changedFields } from "@/lib/changed-fields";
 import { toast } from "@/lib/toast";
 
 import { bugReportHref } from "./bug-report-text";
@@ -340,10 +341,22 @@ export function AddBugReportButton() {
 }
 
 /** "Edit": every field but the reporter, and the status. */
+/** What an edit can change. */
+const bodyOf = (d: Draft) => ({
+	area: d.area || null,
+	category: d.category,
+	issue: d.issue,
+	message: d.message,
+	severity: d.severity || null,
+	status: d.status,
+	subject: d.subject,
+});
+
 export function EditBugReportButton({ report }: { report: BugReportDetail }) {
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
 	const start = draftOf(report);
+	const [opened, setOpened] = useState(start);
 	const { draft, form, ids, issueError, set, setDraft } = useDraftForm(start);
 	const update = useUpdateBugReport(report.number, () => {
 		setOpen(false);
@@ -351,23 +364,22 @@ export function EditBugReportButton({ report }: { report: BugReportDetail }) {
 		// The conversation under it shows the new status.
 		router.refresh();
 	});
-	const was = statusOf(report.status);
-	const send = () =>
-		update.mutate({
-			area: draft.area || null,
-			category: draft.category,
-			issue: draft.issue,
-			message: draft.message,
-			severity: draft.severity || null,
-			subject: draft.subject,
-			// "Open" would also turn a player's reply into Open: only a change.
-			...(draft.status === was ? {} : { status: draft.status }),
-		});
+	const send = () => {
+		// Only what this form changed: others may save while it is open, and
+		// "Open" would also turn a player's reply into Open.
+		const changed = changedFields(bodyOf(draft), bodyOf(opened));
+		if (Object.keys(changed).length === 0) {
+			setOpen(false);
+			return;
+		}
+		update.mutate(changed);
+	};
 	return (
 		<>
 			<Button
 				className="pointer-coarse:h-11 max-sm:h-11"
 				onClick={() => {
+					setOpened(start);
 					setDraft(start);
 					form.clear(ids.issue);
 					setOpen(true);

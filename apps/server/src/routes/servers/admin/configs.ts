@@ -3,7 +3,8 @@
 // up create, edit, restore and delete, staff limited to some servers only what
 // reaches no other. Which templates use a game mode: ./templates. An edit sends
 // the revision it started from, so two people cannot overwrite each other, and
-// reaches the servers at their next map change.
+// reaches the servers at their next map change. The game modes of the Multi-Mod
+// files are imported here too (titantf/titan#690).
 import { isPoolMap, POOL_MAP_HINT } from "@hype/contracts/staff-map-pools";
 import {
 	CONFIG_DESCRIPTION_MAX,
@@ -37,6 +38,10 @@ import {
 	restoreVersion,
 	saveConfig,
 } from "../../../services/servers/configs";
+import {
+	importMultiMod,
+	listMultiMod,
+} from "../../../services/servers/configs/multi-mod";
 import {
 	CONFIG_CHANGED,
 	getConfig,
@@ -122,6 +127,21 @@ const versionsResponse = z.object({
 		})
 	),
 });
+const multiModResponse = z.object({
+	items: z.array(
+		z.object({
+			/** The game mode that has its name or one of its maps. */
+			existing: z.object({ key: z.string(), name: z.string() }).nullable(),
+			/** Lines of the files that a game mode cannot hold. */
+			leftOut: z.array(z.string()),
+			mapCount: z.number().int(),
+			matches: z.array(z.string()),
+			name: z.string(),
+			pluginCount: z.number().int(),
+			settingCount: z.number().int(),
+		})
+	),
+});
 const resolvedValues = z.array(
 	z.object({
 		from: z.enum(CONFIG_LEVELS),
@@ -179,6 +199,25 @@ export const configRoutes = new Hono<AppEnv>()
 			const { map, server } = c.req.valid("query");
 			return c.json(await configResult(server, map));
 		}
+	)
+	.get(
+		"/configs/multi-mod",
+		describe({
+			response: multiModResponse,
+			summary: "Game modes of the Multi-Mod files, and which are here already",
+		}),
+		requireRole("mod"),
+		async (c) => c.json(await listMultiMod())
+	)
+	.post(
+		"/configs/multi-mod",
+		describe({
+			response: multiModResponse.extend({ created: z.array(z.string()) }),
+			summary: "Create the game modes of the Multi-Mod files that are missing",
+		}),
+		requireRole("admin"),
+		idempotent(),
+		async (c) => c.json(await importMultiMod(logAs(c)))
 	)
 	.post(
 		"/configs/packs",

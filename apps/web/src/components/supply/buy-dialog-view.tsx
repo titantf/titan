@@ -1,6 +1,7 @@
 "use client";
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { hasActivePlus } from "@hype/contracts/plus-support";
 import type { SupplyOffer } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -178,11 +179,12 @@ function WhoFor({
 /**
  * Why this offer cannot be ordered now: the server's reason when it refused
  * the last try (409: sold out, limit reached, ended, a changed price), else
- * what the latest page says (sold out, ended, the limit). `stopped`: the pay
+ * what the latest page says (sold out, ended, Titan+, the limit). `stopped`: the pay
  * button stays off; only a changed price may be paid again at once.
  */
 function refusalOf(
 	offer: SupplyOffer,
+	hasPlus: boolean,
 	error: unknown,
 	triedOfferId: string | undefined
 ): { reason: string | null; stopped: boolean } {
@@ -192,7 +194,7 @@ function refusalOf(
 		triedOfferId === offer.id
 			? error
 			: null;
-	const block = orderBlock(offer);
+	const block = orderBlock(offer, hasPlus);
 	return {
 		reason: refused?.message ?? block,
 		stopped:
@@ -336,7 +338,12 @@ export function BuyDialogView({
 	const charge = (
 		<CurrencyAmount amount={offer.price} currency={offer.currency} />
 	);
-	const refusal = refusalOf(offer, buy.error, buy.variables?.offer.id);
+	const refusal = refusalOf(
+		offer,
+		hasActivePlus(me?.profile?.plusUntil),
+		buy.error,
+		buy.variables?.offer.id
+	);
 	let notice: ReactNode = refusal.reason;
 	if (notice === null && missing > 0) {
 		notice = (

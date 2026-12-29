@@ -66,6 +66,8 @@ export interface ExchangeOrderLean {
 	paymentOrderId?: ObjectId | null;
 	/** Set once staff handed the withdrawal to the trade bot. */
 	payout?: {
+		/** The player accepted, and Steam has not finished the trade since. */
+		acceptedAt?: Date | null;
 		/** When the bot confirmed its offer: from then on the player sees it. */
 		activeAt?: Date | null;
 		offerIds?: string[] | null;

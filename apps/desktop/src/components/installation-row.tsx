@@ -39,6 +39,7 @@ import {
 	fromDownloads,
 	placeOf,
 	TYPE_LABEL,
+	TYPE_TEAM,
 } from "../lib/installs";
 import {
 	carryRow,
@@ -57,14 +58,6 @@ import { ConfirmAction } from "./confirm-action";
 import { menuKeys, useContextMenu } from "./context-menu";
 import { FileSearch, FileTree } from "./file-tree";
 import { ModPicture } from "./mod-picture";
-
-/** Type chips in the team colours (index.css `.ln-team`), the rest plain. */
-const TYPE_TEAM: Partial<Record<ContentType, "blu" | "grn" | "red" | "ylw">> = {
-	hitsound: "ylw",
-	hud: "blu",
-	map: "grn",
-	skin: "red",
-};
 
 /** A row with more files than this has a search box. */
 const SEARCH_FROM = 20;

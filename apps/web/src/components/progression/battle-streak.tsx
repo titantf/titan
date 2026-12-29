@@ -3,10 +3,10 @@ import {
 	ROBOTS_PER_KILL,
 } from "@hype/contracts/progression";
 import { Badge } from "@hype/ui/components/badge";
-import { Progress } from "@hype/ui/components/progress";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { GemsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
+import { CountStepper } from "@/components/steps/stepper";
 
 import { Section } from "./section";
 
@@ -81,10 +81,11 @@ function Goal({
 		<li className="space-y-2 px-3 py-2.5 text-sm">
 			<span>{label}</span>
 			<div className="flex items-center gap-2">
-				<Progress
-					aria-label={label}
+				<CountStepper
 					className="flex-1"
-					value={Math.round((reached / goal) * 100)}
+					label={label}
+					max={goal}
+					value={reached}
 				/>
 				<span className="w-20 shrink-0 text-right text-muted-foreground text-xs tabular-nums">
 					{reached} / {goal} {unit}

@@ -65,20 +65,23 @@ const TITLE_STEPS = [
 	[34, 56, 3],
 	[Number.POSITIVE_INFINITY, 44, 3],
 ] as const;
+/** For a title that even the smallest step above would cut. */
+const LONG_TITLE: TextStep = { lines: 4, size: 36 };
 
 /**
  * Title: 72px up to 16 characters, 56px up to 34, 44px beyond, and a size
- * smaller while its longest word is wider than the column.
+ * smaller while a word or a line of it would be cut.
  */
 export function detailTitleStep(title: string): TextStep {
 	const { size } = stepFor(title, TITLE_STEPS);
 	const words = title.split(" ");
-	const steps = TITLE_STEPS.filter((step) => step[1] <= size);
-	const hit =
-		steps.find((step) =>
-			words.every((word) => textWidth(word, step[1]) <= DETAIL_TEXT)
-		) ?? steps.at(-1);
-	return { lines: hit?.[2] ?? 3, size: hit?.[1] ?? 44 };
+	const hit = TITLE_STEPS.find(
+		([, step, lines]) =>
+			step <= size &&
+			words.every((word) => textWidth(word, step) <= DETAIL_TEXT) &&
+			wrappedLines(title, step) <= lines
+	);
+	return hit ? { lines: hit[2], size: hit[1] } : LONG_TITLE;
 }
 
 /** Lines `text` takes in the title face, word by word like the card itself. */

@@ -2,7 +2,7 @@
 // on the market, and every place that gives the item out.
 //
 // Copies: `InventoryItem` rows of the definition, counted from the
-// { itemId, userId, quantity } index and kept for a minute (`ownedKept`). The
+// { itemId, userId, quantity } index and kept for a while (`ownedKept`). The
 // list keeps its own counts (./owned-counts.ts). A change that depends on the
 // copies counts them live (./copies.ts).
 import { artOfItem } from "@hype/contracts/art-pieces";
@@ -31,7 +31,7 @@ import {
 } from "@hype/db";
 import { BASKET_OF_EGGS_IDS, STACK_OF_CHESTS_TABLE } from "@hype/game-contract";
 
-import { BRIEF_STALE_MS, cached, clearCache } from "../../stats/cache";
+import { cached, clearCache, STALE_MS } from "../../stats/cache";
 import {
 	CARD_SERIES,
 	DROP_EXCLUDED_FUNCTION_RE,
@@ -76,8 +76,8 @@ export async function ownedOf(
 /**
  * `ownedOf`, kept for a minute: one count for the staff page, the item's page,
  * its card and the shop. It walks every holder of the item, up to 3 s for the
- * common ones, so past its minute the last count still answers while the next
- * one runs (#1459, #4617).
+ * common ones, so for an hour past its minute the last count still answers
+ * while the next one runs (#1459, #4617, #5284).
  */
 export const ownedKept = (
 	itemId: ObjectId
@@ -86,7 +86,7 @@ export const ownedKept = (
 		`${OWNED_CACHE_PREFIX}${itemId}`,
 		OWNED_TTL_MS,
 		() => ownedOf(itemId),
-		BRIEF_STALE_MS
+		STALE_MS
 	);
 
 /** Active market listings per item id: how many and the lowest price. */

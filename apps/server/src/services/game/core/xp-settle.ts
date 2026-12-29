@@ -6,6 +6,7 @@ import { progressInLevel } from "@hype/game-contract";
 import { careerXpOf } from "../../core/career-xp";
 import { addSeasonXp, seasonXpTime } from "../../progression/seasons/xp";
 import type { EventCtx } from "./registry";
+import { heldSeasonStats, seasonStatsTaken } from "./season-report";
 import type { ObjectId } from "./types";
 
 /** The player an XP grant is for. */
@@ -19,17 +20,21 @@ export interface XpUser {
 /**
  * The XP without the rebirth boost also goes to the player's season XP (never
  * to a wallet, never through the level-up hooks); the `season` section's hot
- * paths follow.
+ * paths follow. The stats of the same report go in the same write.
  */
 export async function grantSeasonXp(ctx: EventCtx, user: XpUser, xp: number) {
 	const season = await addSeasonXp({
 		country: user.country,
 		now: seasonXpTime(ctx.occurredAt, ctx.receivedAt),
 		session: ctx.session,
+		stats: heldSeasonStats(ctx, user.userId),
 		steamId: user.steamId,
 		userId: user.userId,
 		xp,
 	});
+	if (season && String(ctx.userId) === String(user.userId)) {
+		seasonStatsTaken(ctx);
+	}
 	// Late XP of a season that is over: the game shows the running season.
 	if (!season || season.endsAt <= ctx.receivedAt) {
 		return;

@@ -165,6 +165,9 @@ describe("the list", () => {
 			title: "Giveaways",
 		});
 		expect(screen.text).toContain("No giveaways right now.");
+		expect(screen.text).toContain(
+			"Winnings can't be withdrawn as TF2 items or money."
+		);
 	});
 
 	test("prize, time left, entries, and which ones are joined or the player's own", async () => {
@@ -190,6 +193,9 @@ describe("the list", () => {
 			"Yours: $2.50, 59 min, 0 in",
 		]);
 		expect(screen.text).toContain("3 running, you joined 1.");
+		expect(screen.text).toContain(
+			"Winnings can't be withdrawn as TF2 items or money."
+		);
 	});
 });
 

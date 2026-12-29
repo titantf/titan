@@ -58,15 +58,30 @@ export async function emoteQuota(actor: ChatActor): Promise<EmoteQuota> {
 	return { limit: emoteLimitFor(actor), used };
 }
 
-interface EmoteAggRow {
+interface EmoteRow {
 	_id: ObjectId;
 	createdAt: Date;
 	creatorId?: ObjectId;
 	description?: string;
-	favourites: number;
 	image: string;
 	name: string;
 	steamId: string;
+}
+
+/**
+ * How many people favourited each emote, in one read of the index. A lookup
+ * per emote asked the database once for every emote there is (#5309).
+ */
+async function favouriteCounts(): Promise<Map<string, number>> {
+	const rows = await EmoteFavouriteModel.aggregate<{
+		_id: ObjectId;
+		n: number;
+	}>([
+		// The sort lets the group read the emoteId index and no documents.
+		{ $sort: { emoteId: 1 } },
+		{ $group: { _id: "$emoteId", n: { $sum: 1 } } },
+	]);
+	return new Map(rows.map(({ _id, n }) => [String(_id), n]));
 }
 
 /**
@@ -79,33 +94,26 @@ async function emoteItems(
 		| (typeof EMOTE_WAITING & { creatorId?: ObjectId }),
 	viewer: ChatActor | null
 ): Promise<EmoteListItem[]> {
-	const rows = await EmoteModel.aggregate<EmoteAggRow>([
-		{ $match: match },
-		{
-			$lookup: {
-				as: "favs",
-				foreignField: "emoteId",
-				from: EmoteFavouriteModel.collection.name,
-				localField: "_id",
-				pipeline: [{ $count: "n" }],
-			},
-		},
-		{
-			$addFields: {
-				favourites: { $ifNull: [{ $first: "$favs.n" }, 0] },
-			},
-		},
-		{ $project: { favs: 0 } },
-		// Key order matters: favourites first, then oldest first.
-		{ $sort: { favourites: -1, createdAt: 1, _id: 1 } },
+	// Oldest first: emotes with as many favourites keep that order.
+	const found = await EmoteModel.find(match)
+		.sort({ createdAt: 1, _id: 1 })
+		.lean<EmoteRow[]>();
+	if (found.length === 0) {
+		return [];
+	}
+	const [counts, mineFavs, authors] = await Promise.all([
+		favouriteCounts(),
+		viewer
+			? EmoteFavouriteModel.find({ userId: toObjectId(viewer.userId) })
+					.select("emoteId createdAt")
+					.lean<{ createdAt: Date; emoteId: ObjectId }[]>()
+			: [],
+		loadAuthors(found.map((r) => r.steamId)),
 	]);
-	const mineFavs = viewer
-		? await EmoteFavouriteModel.find({ userId: toObjectId(viewer.userId) })
-				.select("emoteId createdAt")
-				.lean<{ createdAt: Date; emoteId: ObjectId }[]>()
-		: [];
+	const rows = found
+		.map((r) => ({ ...r, favourites: counts.get(String(r._id)) ?? 0 }))
+		.toSorted((x, y) => y.favourites - x.favourites);
 	const favAt = new Map(mineFavs.map((f) => [String(f.emoteId), f.createdAt]));
-	const authors = await loadAuthors(rows.map((r) => r.steamId));
 	return rows.map((r) => {
 		const mine = !!viewer && String(r.creatorId) === viewer.userId;
 		const favouritedAt = favAt.get(String(r._id)) ?? null;

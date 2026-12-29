@@ -27,7 +27,7 @@ export async function generateMetadata({
 	const { where } = await loadBoard<Board>(API, searchParams);
 	const seo = pageMetadata({
 		description:
-			"Arcade records of the top 25 Titan players by score: coinflip wins and losses, Super Jackpot wins, safes opened and lotteries won. Global, by region or country.",
+			"The top 25 Titan players by arcade wins: coinflips, Super Jackpots, safes and lotteries won. Global, by region or country.",
 		path: "/leaderboards/arcade",
 		title: "Arcade Leaderboards",
 	});
@@ -47,7 +47,7 @@ export default async function ArcadeLeaderboardPage({ searchParams }: Props) {
 				])}
 			/>
 			<PageHeader
-				description={`Arcade records of the top 25 players by score${where}.`}
+				description={`The top 25 players by arcade wins${where}: coinflips, jackpots, safes and lotteries.`}
 				title="Arcade Leaderboards"
 			/>
 			<ArcadeGameNav />
