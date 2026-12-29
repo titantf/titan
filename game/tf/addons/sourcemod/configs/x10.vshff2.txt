@@ -74,7 +74,7 @@
 	}
 	"tf_weapon_wrench"
 	{
-		"engy sentry fire rate increased" "0.1" //40% Faster firing speed
+		"engy sentry fire rate increased" "0.1" // 90% Faster firing speed
 		"Repair rate increased" "1.5" //+200% Repair rate
 		"engineer sentry build rate multiplier" "0.92"
 		"building cost reduction" "0" //-100% Building cost
@@ -113,8 +113,8 @@
 	{
 		"maxammo primary increased" "10" //+900% Primary Ammo
 		"aiming movespeed increased" "3.50"
-		"damage bonus" "2.5" // +150% bonus damage 
-		"headshot damage increase" "0.5" // -50% Headshot Damage
+		"damage penalty on bodyshot" "2" // +100% bodyshot damage
+        "headshot damage increase" "1.5" // +50% increase headshot damage, playtest
 	}	
 	"tf_weapon_minigun"
 	{
@@ -318,7 +318,7 @@
 	}
 	"38" //Axtinguisher
 	{
-		"dmg penalty vs nonburning" "0" //-100% Damage vs Non-Burning Targets
+		"dmg penalty vs nonburning" "0.05" //-95% Damage vs Non-Burning Targets
 		"no crit vs nonburning" "1" //No Crits vs Non-Burning Targets
 		"damage bonus" "5" //+400% Damage Boost on crits.
 		"damage penalty" "1"
@@ -442,7 +442,7 @@
 	{
 		"Blast radius decreased" "0.01" //-99% Explosive Radius
 		"Projectile speed increased" "2.6" //+160% Projectile Speed
-		"damage bonus" "3.5" //+250% Damage
+		"damage bonus" "3" // +200% Damage
 		"mod mini-crit airborne deploy" "99999.0" //minicrit airborne targets
 		"minicrits become crits" "1.0" //no idea
 		"mod crit while airborne" "1"
@@ -607,7 +607,7 @@
 		"move speed bonus" "1.2" //+20% Movement Speed
 		"provide on active" "0" //Remove on Active Only
 		"dmg taken increased" "1" //Remove Damage Taken
-		"max health additive bonus" "25" //+25 Health
+		"max health additive bonus" "35" //+35 Health
 	}
 	"215" //Degreaser
 	{
@@ -851,6 +851,8 @@
 		"drop health pack on kill" "0" //Remove attribute
 		"healing received bonus"	"1.5"
 		"health regen" "5"
+		"heal on hit for rapidfire" "12"
+		"fire rate bonus" "0.9"
 	}
 	"325" //Boston Basher
 	{
@@ -984,8 +986,8 @@
 	{
 		"explosive sniper shot" "2"
 		"mult sniper charge after headshot" "10"
-		"damage bonus" "2.5" // +150% bonus damage 
-		"headshot damage increase" "0.5" // -50% Headshot Damage
+		"damage penalty on bodyshot" "2" // +100% bodyshot damage
+        "headshot damage increase" "1.5" // +50% increase headshot damage, playtest
 	}
 	"404" //The Persian Persuader
 	{
@@ -1015,10 +1017,10 @@
 	}
 	"411" //Quick-Fix
 	{
-		"heal rate bonus" "5" //+350% Heal Rate
-		"ubercharge rate bonus" "2.5" //+250% Ubercharge rate
+		"heal rate bonus" "5" //+400% Heal Rate
+		"ubercharge rate bonus" "2.0" //+200% Ubercharge rate
 		"medigun charge is megaheal" "1"
-		"overheal penalty" "0" //25% overheal
+		"overheal penalty" "0.15" // -85% overheal, Changed 0 to 0.45 so that quick-fix has an actual overheal now. Issue was no overheal, so TF2 spaghetti code gives it increased ubercharge which we don't want.
 		"revive" "1"
 	}
 	"412" //Overdose
@@ -1053,11 +1055,11 @@
 		"damage bonus" "9" //+800% Damage
 		"auto fires full clip" "1"
 		"faster reload rate" "6" //500% Slower Reload
-		"Projectile speed increased" "0.2" //-80% Projectile Speed
+		"Projectile speed increased" "0.3" //-70% Projectile Speed
 		"hidden primary max ammo bonus" "0.1" //-90% Primary Ammo
-		"Blast radius increased" "4.5" //+350% Explosion Radius
+		"Blast radius increased" "6" //+500% Explosion Radius
 		"use large smoke explosion" "1" //The big explosion of MvM
-		"dmg from melee increased" "2" // Lowered from 5 to 2, as it's no longer a rocket-jumping weapon but still kept as it's a nuke
+		"mult dmgtaken from melee" "2" // Changed from 5 to 2, as it's no longer a rocket-jumping weapon but still kept as it's a nuke
 	}
 	"415" //Reserve Shooter
 	{
@@ -1221,23 +1223,23 @@
 	}
 	"526" //Machina
 	{
-		"sniper full charge damage bonus" "5" //+400% Damage at full charge
+		"sniper full charge damage bonus" "3" //+200% Damage at full charge
 		"SRifle Charge rate decreased" "0.75"
-		"damage bonus" "2.5" // +150% bonus damage 
-		"headshot damage increase" "0.5" // -50% Headshot Damage
+		"damage penalty on bodyshot" "2" // +100% bodyshot damage
+        "headshot damage increase" "1.5" // +50% increase headshot damage, playtest
 	}
 	"30665" //Shooting Star
 	{
-		"sniper full charge damage bonus" "5" //+400% Damage at full charge
+		"sniper full charge damage bonus" "3" //+200% Damage at full charge
 		"SRifle Charge rate decreased" "0.75"
-		"damage bonus" "2.5" // +150% bonus damage 
-		"headshot damage increase" "0.5" // -50% Headshot Damage
+		"damage penalty on bodyshot" "2" // +100% bodyshot damage
+        "headshot damage increase" "1.5" // +50% increase headshot damage, playtest
 	}
 	"527" //Widowmaker
 	{
 		"mod ammo per shot" "3" //30 Ammo Per Shot (15)
 		"add onhit addammo" "10" //Add a maximum of 100 ammo on hit (75)
-		"damage bonus bullet vs sentry target" "5"
+		"damage bonus bullet vs sentry target" "2" //100% 
 		"damage bonus" "2"
 	}
 	"528" //Short Circuit
@@ -1270,9 +1272,8 @@
 	}
 	"593" //Third Degree
 	{
-		"ubercharge rate bonus for healer" "4"
-		"health from healers increased" "2"
-		"add uber charge on hit" "0.25" //100% Uber on hit
+		"ubercharge rate bonus for healer" "2"
+		"health from healers increased" "1.4" // 40% more health from healing
 		"mod flamethrower push" "262144" //Crits vs overhealed players
 		"crit mod disabled" "0" //No random crits
 	}
@@ -1376,7 +1377,7 @@
 	}
 	"752" //Hitman's Heatmaker
 	{
-		"faster reload rate" "0.15" //85% Faster Reload
+		"faster reload rate" "0.10" //90% Faster Reload
 		"rage on kill" "70" //+70 rage on kill
 		"rage on assists" "30" //+30 Rage on assist
 		"increase buff duration HIDDEN" "2.5" //5x Buff duration
@@ -1434,28 +1435,13 @@
 		"fire rate bonus" "0.1"
 		"damage penalty" "0.6" //-40% Damage
 	}
-	"833" //Flying Guillotine
-	{
-		"crit vs stunned players" "65536" //Crit vs Stunned Players
-		"effect bar recharge rate increased" "0.05" //10x Faster recharge speed
-		"fire rate bonus" "0.1"
-		"damage penalty" "0.6" //-40% Damage
-	}
 	"813" //Neon Annihilator
 	{
-		"damage penalty" "0.4" //-70% damage
+		"damage penalty" "0.4" // -70% damage
 		"dmg penalty vs players" "1"
 		"fire rate bonus" "0.3"
 		"max health additive penalty" "-75" //-50 Health
-		"move speed bonus" "1.4"	//140% more run speed
-	}
-	"834" //Neon Annihilator
-	{
-		"damage penalty" "0.4" //-70% damage
-		"dmg penalty vs players" "1"
-		"fire rate bonus" "0.3"
-		"max health additive penalty" "-75" //-50 Health
-		"move speed bonus" "1.4"	//140% more run speed
+		"move speed bonus" "1.25" // 25% more run speed
 	}
 	"851" //AWPer Hand
 	{
@@ -1563,9 +1549,8 @@
 	"1151" //The Iron Bomber
 	{
 		"fire rate bonus" "0" //85% Faster Firing Speed
-		"maxammo primary increased"	"2"
+		"maxammo primary increased"	"7" // 600% increased ammo reserves
 		"rocket jump damage reduction HIDDEN" "0.5"
-		"crit vs non burning players" "1"
 		"Reload time decreased"	"0.1" //+90% faster reload speed
 	}
 	"1153" //The Panic Attack
