@@ -298,6 +298,17 @@ describe("link and unlink", () => {
 		const res = await run(command("link", ID.hidden));
 		expect(res.data.content).toContain("Hidden");
 	});
+
+	test("/link does not promise that chat shows a private profile", async () => {
+		const { run } = setup();
+		for (const id of [ID.hidden, ID.nobody]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one after the other on purpose
+			const res = await run(command("link", id));
+			expect(res.data.content).toContain(
+				"shows as your Titan player, unless your profile is private or you turn that off"
+			);
+		}
+	});
 });
 
 describe("dispatch", () => {

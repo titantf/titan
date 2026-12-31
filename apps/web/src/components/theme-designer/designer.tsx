@@ -119,7 +119,7 @@ function Loading() {
 
 const TABS = [
 	{ label: "Scene", value: "scene" },
-	{ label: "Colors", value: "colors" },
+	{ label: "Colours", value: "colors" },
 	{ label: "Fonts", value: "fonts" },
 	{ label: "Page", value: "page" },
 	{ label: "Motion", value: "motion" },

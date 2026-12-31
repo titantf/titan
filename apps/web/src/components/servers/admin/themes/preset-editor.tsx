@@ -44,7 +44,9 @@ import {
 } from "@/components/admin/kit/surface";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
+import { LeaveGuard } from "../leave-guard";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
+import { isPresetChanged } from "./preset-draft";
 import {
 	lookText,
 	startLook,
@@ -310,11 +312,15 @@ function PresetForm({
 	const errors = useFormErrors();
 	const save = useSavePreset();
 	const { presets } = useThemePresets();
-	const [title, setTitle] = useState(preset?.title ?? "");
+	// The version this form started from: a newer one is not overwritten.
+	const [seen] = useState(preset?.updatedAt);
+	const [first] = useState(() => ({
+		look: preset?.look ?? startLook(from, presets),
+		title: preset?.title ?? "",
+	}));
+	const [title, setTitle] = useState(first.title);
 	const [start, setStart] = useState(from);
-	const [look, setLook] = useState(
-		() => preset?.look ?? startLook(from, presets)
-	);
+	const [look, setLook] = useState(first.look);
 	const [group, setGroup] = useState(() => groupOf(look.sky));
 	return (
 		<form
@@ -323,7 +329,7 @@ function PresetForm({
 			onSubmit={errors.onSubmit(
 				() =>
 					save.mutate(
-						{ look, name: preset?.name ?? null, title: title.trim() },
+						{ look, name: preset?.name ?? null, seen, title: title.trim() },
 						{ onSuccess: () => router.push(THEMES_HREF) }
 					),
 				() => ({ [id]: titleProblem(title) })
@@ -376,6 +382,14 @@ function PresetForm({
 				</Button>
 				<p className="text-muted-foreground text-sm">{lookText(look)}</p>
 			</div>
+			<LeaveGuard
+				description={
+					preset
+						? "Your changes to this preset are not saved and are lost."
+						: "The new preset is not saved. What you chose is lost."
+				}
+				dirty={!save.isSuccess && isPresetChanged({ look, title }, first)}
+			/>
 		</form>
 	);
 }

@@ -10,7 +10,10 @@ import { type RateLimitOptions, rateLimit } from "./rate-limit";
 /** Tries a minute, refused ones too: enough to correct a form, not to hammer. */
 export const TRIES_PER_MINUTE = 20;
 
-/** `max` successful requests in each window; put it where `rateLimit` goes. */
+/**
+ * `max` successful requests in each window. It goes after `idempotent()`: a
+ * request sent again gets its first answer and is not counted twice (#5346).
+ */
 export const successLimit = (
 	options: Pick<RateLimitOptions, "by" | "key" | "max" | "windowMs">
 ): MiddlewareHandler<AppEnv> => {

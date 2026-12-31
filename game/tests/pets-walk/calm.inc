@@ -10,6 +10,7 @@
 #define CALM_PART   8.0    // units: the parts of its way whose directions are compared
 #define CALM_ALL    8      // trials in one round: four kinds of pets, a fast and a slow owner
 #define CALM_TRIES  3
+#define CALM_PLACES 200    // places for a big pet next to an owner at each end of the flat floors
 
 enum { Calm_None, Calm_Settle, Calm_Walk, Calm_Stop, Calm_Turned, Calm_Into, Calm_After };
 
@@ -146,15 +147,50 @@ Action Command_Calm(int args)
 	LogMessage("PW calm on %d flat places, %d trials", g_hFlats.Length, jobs);
 	StopClock();
 	g_bCalm = true;
+	bool looked = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_Stroll[client].step = Calm_None;
 		if (IsClientInGame(client) && IsFakeClient(client) && GetClientTeam(client) == 2)
 		{
+			if (!looked)
+			{
+				looked = true;
+				Calm_Places(client);
+			}
 			Calm_Next(client);
 		}
 	}
 	return Plugin_Handled;
+}
+
+/** Where the plugin puts a big pet next to its owner there must be room for it (titantf/titan#5491). */
+void Calm_Places(int client)
+{
+	Call_Pet(client, 2);
+	int all = 0;
+	for (int i = 0; i < 2 * g_hFlats.Length; i++)
+	{
+		float flat[6], goal[3];
+		g_hFlats.GetArray(i / 2, flat);
+		for (int k = 0; k < 3; k++)
+		{
+			goal[k] = flat[k + (i % 2) * 3];
+		}
+		int bad = 0;
+		Call_StartFunction(FindPluginByFile(PETS), Pets("Test_Places"));
+		Call_PushCell(client);
+		Call_PushArray(goal, sizeof(goal));
+		Call_PushCell(CALM_PLACES);
+		Call_Finish(bad);
+		all += bad;
+		if (bad > 0)
+		{
+			LogMessage("PW FAIL %s: %d of %d places for a big pet next to %.0f %.0f %.0f are in or against a wall", g_sBuild, bad, CALM_PLACES,
+				goal[0], goal[1], goal[2]);
+		}
+	}
+	LogMessage("PW calm places: %d of %d in or against a wall", all, 2 * g_hFlats.Length * CALM_PLACES);
 }
 
 void Calm_Next(int client)

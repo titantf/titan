@@ -4,6 +4,7 @@
 import { InventoryItemModel } from "@hype/db";
 
 import { NOT_BROKEN } from "../inventory/broken";
+import { plainCopiesFirst } from "../inventory/plain-copies";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import type { ObjectId } from "./common";
 import {
@@ -11,6 +12,13 @@ import {
 	marketBlockReason,
 	type TradableDef,
 } from "./tradable";
+
+interface SellableCopy {
+	_id: ObjectId;
+	heldUntil?: Date | null;
+	shiny?: boolean | null;
+	unusual?: number | null;
+}
 
 /**
  * The newest copy of `def` that `userId` can list, or null. An Unusual one
@@ -32,13 +40,11 @@ export async function sellableCopyId(
 		itemId: def._id,
 		userId,
 	};
-	const copy = await InventoryItemModel.findOne(mine, {
-		heldUntil: 1,
-		shiny: 1,
-		unusual: 1,
-	})
-		.sort({ unusual: 1, shiny: 1, _id: -1 })
-		.lean();
+	const [copy] = await plainCopiesFirst<SellableCopy>(
+		mine,
+		{ heldUntil: 1, shiny: 1, unusual: 1 },
+		{ limit: 1, newest: true }
+	);
 	if (!copy) {
 		return null;
 	}

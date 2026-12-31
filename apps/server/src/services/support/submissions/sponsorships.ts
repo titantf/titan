@@ -6,6 +6,12 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { parseCreatorHandle } from "../../game/players-chat/creator";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { SupportError, supportConflict } from "../errors";
+import {
+	type ClientSession,
+	LOCK_TX,
+	lockSends,
+	type ObjectIdType,
+} from "../mongo";
 import { type Actor, openTicket } from "../tickets";
 import { withTicketStatus } from "./shared";
 
@@ -43,6 +49,28 @@ export function normalizeYoutubeLink(link: string): string | null {
 		: null;
 }
 
+/**
+ * One payout per video: no other sponsorship may hold the link. Call it first
+ * in the transaction that saves the link, so the same video sent twice at once
+ * is refused the second time.
+ */
+export async function assertLinkFree(
+	link: string,
+	session: ClientSession,
+	except?: ObjectIdType
+) {
+	await lockSends(`sponsorship:${link}`, session);
+	const taken = await SponsorshipRequestModel.exists(
+		except ? { _id: { $ne: except }, link } : { link }
+	).session(session);
+	if (taken) {
+		throw supportConflict(
+			"ALREADY_REQUESTED",
+			"A sponsorship has already been requested for this video."
+		);
+	}
+}
+
 export async function submitYoutubeSponsorship(
 	actor: Actor,
 	input: { link: string; description: string; youtubeHandle: string }
@@ -56,15 +84,10 @@ export async function submitYoutubeSponsorship(
 			"Enter a link to a YouTube video."
 		);
 	}
-	// "Must not be submitted for a sponsorship request before" (one payout per video).
-	if (await SponsorshipRequestModel.exists({ link })) {
-		throw supportConflict(
-			"ALREADY_REQUESTED",
-			"A sponsorship has already been requested for this video."
-		);
-	}
 	const type = `YouTube Sponsorship (${link})`;
 	const ticket = await withTransaction(async (session) => {
+		// "Must not be submitted for a sponsorship request before".
+		await assertLinkFree(link, session);
 		const t = await openTicket({
 			actor,
 			category: "Sponsorship Request",
@@ -89,7 +112,7 @@ export async function submitYoutubeSponsorship(
 			{ session }
 		);
 		return t;
-	});
+	}, LOCK_TX);
 	alertStaff({
 		color: DISCORD_COLORS.created,
 		description: input.description,

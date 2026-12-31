@@ -214,6 +214,18 @@ test.describe("home", () => {
 		await expect(
 			play.getByRole("button", { name: /Quick connect/u })
 		).toHaveCount(0);
+
+		// Installed meanwhile: the Downloads card knows it too.
+		const note = page.getByText(/^TF2 not found\. Choose its folder above/u);
+		await expect(note).toBeVisible();
+		await page.evaluate(() =>
+			(window as unknown as { installTf2: () => void }).installTf2()
+		);
+		await play.getByRole("button", { name: "Look again" }).click();
+		await expect(
+			play.getByRole("heading", { name: "Ready to play" })
+		).toBeVisible();
+		await expect(note).toHaveCount(0);
 	});
 
 	test("a Mac without TF2: how to get it, in plain words", async ({ page }) => {
@@ -339,6 +351,24 @@ test.describe("home", () => {
 		await expect(
 			updates.getByRole("button", { name: "All updates" })
 		).toBeVisible();
+	});
+
+	test("in light, the numbers that ask for attention can be read", async ({
+		page,
+	}) => {
+		await page.addInitScript(() => localStorage.setItem("theme", "light"));
+		await open(page, "home", ["no-auto-update", "signed-in"]);
+		await expect(
+			page
+				.getByRole("region", { name: "Downloads" })
+				.getByText("update waiting")
+		).toBeVisible();
+		await expect(
+			page
+				.getByRole("region", { name: "Account" })
+				.getByText(/^new notifications?$/u)
+		).toBeVisible();
+		expect(await seriousViolations(page)).toEqual([]);
 	});
 
 	test("signed in and out: no serious axe violations", async ({ page }) => {

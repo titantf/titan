@@ -1,69 +1,45 @@
 "use client";
 
-// The console search's recent searches, kept in this browser only.
-import { useCallback, useSyncExternalStore } from "react";
+// The console search's recent searches, kept in this browser only, for each
+// staff member apart.
+import { useCallback, useEffect, useMemo } from "react";
+
+import { useAccountValue } from "@/hooks/use-account-value";
 
 import { pushRecent } from "./admin-search-match";
 
 const KEY = "titan.admin-search.recent";
 const MAX = 6;
-const EMPTY: string[] = [];
 
-const listeners = new Set<() => void>();
-let cache: { raw: string | null; list: string[] } = { list: EMPTY, raw: null };
-
-function read(): string[] {
-	let raw: string | null = null;
+/** What the browser kept; anything it cannot read is no searches. */
+export function readRecent(text: string | null): string[] {
 	try {
-		raw = window.localStorage.getItem(KEY);
+		const kept: unknown = JSON.parse(text ?? "[]");
+		return Array.isArray(kept)
+			? kept.filter((q): q is string => typeof q === "string").slice(0, MAX)
+			: [];
 	} catch {
-		return EMPTY;
-	}
-	if (raw === cache.raw) {
-		return cache.list;
-	}
-	let list: string[] = EMPTY;
-	try {
-		const parsed: unknown = raw ? JSON.parse(raw) : [];
-		list = Array.isArray(parsed)
-			? parsed.filter((q): q is string => typeof q === "string").slice(0, MAX)
-			: EMPTY;
-	} catch {
-		list = EMPTY;
-	}
-	cache = { list, raw };
-	return list;
-}
-
-function write(list: string[]) {
-	try {
-		if (list.length === 0) {
-			window.localStorage.removeItem(KEY);
-		} else {
-			window.localStorage.setItem(KEY, JSON.stringify(list));
-		}
-	} catch {
-		// Private mode or a full store: recents just are not kept.
-	}
-	for (const listener of listeners) {
-		listener();
+		return [];
 	}
 }
-
-const subscribe = (listener: () => void) => {
-	listeners.add(listener);
-	return () => {
-		listeners.delete(listener);
-	};
-};
 
 /** Recent searches, newest first, with `remember` and `clear`. */
 export function useRecentSearches() {
-	const recent = useSyncExternalStore(subscribe, read, () => EMPTY);
+	const [stored, setStored] = useAccountValue(KEY);
+	const recent = useMemo(() => readRecent(stored), [stored]);
+	// The list from before it had an owner: nobody knows whose words it holds.
+	useEffect(() => {
+		try {
+			window.localStorage.removeItem(KEY);
+		} catch {
+			// Storage is blocked: there is no list.
+		}
+	}, []);
 	const remember = useCallback(
-		(query: string) => write(pushRecent(read(), query, MAX)),
-		[]
+		(query: string) =>
+			setStored(JSON.stringify(pushRecent(recent, query, MAX))),
+		[recent, setStored]
 	);
-	const clear = useCallback(() => write([]), []);
+	const clear = useCallback(() => setStored(null), [setStored]);
 	return { clear, recent, remember };
 }

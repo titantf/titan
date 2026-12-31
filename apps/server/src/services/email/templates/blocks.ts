@@ -64,9 +64,17 @@ export const panelOpen = (
 	`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:${margin};"><tr><td${fill ? "" : ' class="t-surface"'} bgcolor="${fill ?? COLORS.surface}" style="background:${fill ?? COLORS.surface};border-radius:${PANEL_RADIUS}px;padding:${pad};">`;
 export const PANEL_CLOSE = "</td></tr></table>";
 
+/** Six digits are set large; the longer staff code has to fit a phone in one line. */
+const CODE_LARGE_MAX = 8;
+/** The left padding is the space after the last letter, so the code is centred. */
+const codeSize = (code: string) =>
+	code.length > CODE_LARGE_MAX
+		? "padding-left:3px;font-size:26px;line-height:32px;font-weight:800;letter-spacing:3px;white-space:nowrap"
+		: "padding-left:10px;font-size:40px;line-height:44px;font-weight:800;letter-spacing:10px";
+
 /** A big code (verification) on a soft panel, wide and spaced. */
 export const codeBlock = (code: string): Block => ({
-	html: `${panelOpen("22px 12px")}<p class="t-ink" style="margin:0;text-align:center;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:40px;line-height:44px;font-weight:800;letter-spacing:10px;color:${COLORS.ink};">${esc(code)}</p>${PANEL_CLOSE}`,
+	html: `${panelOpen("22px 12px")}<p class="t-ink" style="margin:0;text-align:center;font-family:${DISPLAY_FONT};font-stretch:125%;${codeSize(code)};color:${COLORS.ink};">${esc(code)}</p>${PANEL_CLOSE}`,
 	text: `    ${code}`,
 });
 
@@ -191,8 +199,9 @@ const ROW_TABLE = `role="presentation" width="100%" cellpadding="0" cellspacing=
 const GUTTER_CELL = `<td class="t-gut" width="${STAT_GRID.gutter}" style="width:${STAT_GRID.gutter};font-size:0;line-height:0;">&nbsp;</td>`;
 const GAP_ROW = `<tr><td class="t-gaprow" height="${STAT_GRID.row}" style="height:${STAT_GRID.row}px;font-size:0;line-height:0;">&nbsp;</td></tr>`;
 
+/** 24 px on the left, where the text of every panel starts. */
 function statCell(cell: StatRow, width: string, number: string): string {
-	return `<td class="t-surface t-statcell" width="${width}" valign="top" bgcolor="${COLORS.surface}" style="width:${width};background:${COLORS.surface};border-radius:${PANEL_RADIUS}px;padding:16px 18px;"><p class="t-muted" style="margin:0 0 6px;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:11px;line-height:14px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:${COLORS.muted};">${esc(cell.label)}</p>${number}${cell.hint ? `<p class="t-muted" style="margin:4px 0 0;font-family:${TEXT_FONT};font-size:13px;line-height:18px;color:${COLORS.muted};">${esc(cell.hint)}</p>` : ""}</td>`;
+	return `<td class="t-surface t-statcell" width="${width}" valign="top" bgcolor="${COLORS.surface}" style="width:${width};background:${COLORS.surface};border-radius:${PANEL_RADIUS}px;padding:16px 12px 16px 24px;"><p class="t-muted" style="margin:0 0 6px;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:12px;line-height:16px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:${COLORS.muted};">${esc(cell.label)}</p>${number}${cell.hint ? `<p class="t-muted" style="margin:4px 0 0;font-family:${TEXT_FONT};font-size:13px;line-height:18px;color:${COLORS.muted};">${esc(cell.hint)}</p>` : ""}</td>`;
 }
 
 function statRow(

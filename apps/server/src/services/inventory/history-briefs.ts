@@ -5,6 +5,8 @@
 import { type HistoryBrief, OWNER_EVENTS } from "@hype/contracts/item-history";
 import { ItemHistoryModel } from "@hype/db";
 
+import { TEST_VIA } from "../core/test-accounts";
+
 /** Owners and first sight of each serial (serials without entries are absent). */
 export async function historyBriefs(
 	serials: Iterable<number | null | undefined>
@@ -21,7 +23,13 @@ export async function historyBriefs(
 		foundAt: Date;
 		owners: number;
 	}>([
-		{ $match: { event: { $in: [...OWNER_EVENTS] }, serial: { $in: wanted } } },
+		{
+			$match: {
+				event: { $in: [...OWNER_EVENTS] },
+				serial: { $in: wanted },
+				via: { $ne: TEST_VIA },
+			},
+		},
 		{
 			$group: {
 				_id: "$serial",

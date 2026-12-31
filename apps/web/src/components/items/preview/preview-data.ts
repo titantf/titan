@@ -126,13 +126,14 @@ export interface Tf2PreviewItem {
 	/** Its class with it on, for Inspect (#2037); unset when the 3D merc can't
 	 * show this copy as it is. */
 	figure?: WornFigure;
-	/** Backpack icon, as the catalog names it. */
+	/** Backpack icon, as the catalog names it, or its full address. */
 	icon: string;
 	/** What it has on it: effect, killstreak, spells and the rest (#1909). */
 	look?: Tf2Look;
 	paint?: Tf2Paint | null;
-	/** "Primary", "Melee", "Cosmetic" (the slot it was picked for). */
-	slot: string;
+	/** "Primary", "Melee", "Cosmetic" (the slot it was picked for); null where
+	 * the place does not know, as in a trade. */
+	slot: string | null;
 }
 
 export type LineTone = "positive" | "negative" | "neutral" | "unusual";
@@ -240,6 +241,9 @@ export function previewTitle(item: PreviewItem): string {
 export function previewKindLine(item: PreviewItem): string | null {
 	if (item.tf2) {
 		const { slot } = item.tf2;
+		if (!slot) {
+			return null;
+		}
 		if (slot.startsWith("Cosmetic")) {
 			return "Cosmetic item";
 		}

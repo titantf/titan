@@ -1,5 +1,6 @@
 // A Titan+ that ends by the clock (#366, plus-end-revs.ts): players in game get
-// a `loadout` and a `cosmetics` rev bump when it ends, nobody else does.
+// a `loadout`, a `cosmetics` and a `profile` rev bump when it ends, nobody else
+// does. `profile` holds `plus.active`, which most Titan+ perks go by (#4888).
 //
 // Run: bun test src/services/game/core/plus-end-revs.test.ts
 import { beforeAll, expect, test } from "bun:test";
@@ -51,7 +52,7 @@ beforeAll(async () => {
 	await setupGameTests(["GamePresence", "GamePlayerRev", "Profile"]);
 }, 120_000);
 
-test("bumps the loadout and looks of players in game whose Titan+ just ended, only theirs", async () => {
+test("bumps the loadout, looks and Titan+ status of players in game whose Titan+ just ended, only theirs", async () => {
 	const ended = await player(minutes(-3));
 	const others = [
 		await player(minutes(-3), false),
@@ -61,10 +62,15 @@ test("bumps the loadout and looks of players in game whose Titan+ just ended, on
 	];
 	expect(await bumpPlusEnds(NOW)).toBe(1);
 	const rev = revFromDate(NOW);
-	expect(await revsOf(ended)).toMatchObject({ cosmetics: rev, loadout: rev });
+	expect(await revsOf(ended)).toMatchObject({
+		cosmetics: rev,
+		loadout: rev,
+		profile: rev,
+	});
 	for (const revs of await Promise.all(others.map(revsOf))) {
 		expect(revs?.cosmetics).toBeUndefined();
 		expect(revs?.loadout).toBeUndefined();
+		expect(revs?.profile).toBeUndefined();
 	}
 	// One missed run loses nobody, and after that it is over.
 	const later = (periods: number) =>

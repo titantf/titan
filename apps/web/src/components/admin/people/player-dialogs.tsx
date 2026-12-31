@@ -34,7 +34,7 @@ function useReasonAction<T>(
 	return useMutation({
 		mutationFn: send,
 		onError: (e) => toast.error(errorMessage(e)),
-		// The dialog is gone by now: say that it runs (#1533).
+		// The dialog may be closed before the answer: say that it runs (#1533).
 		onMutate: () => {
 			toast.loading("Saving", { id });
 		},
@@ -76,7 +76,7 @@ function UnbanDialog({
 					? "Lifts every active ban of this player, website and in-game, now. An open staff vote ends as your decision, and all staff are told."
 					: "Lifts the bans you issued now. A ban someone else issued goes to a staff vote instead: enough staff must agree to lift it."
 			}
-			onConfirm={(reason) => unban.mutate(reason)}
+			onConfirm={(reason) => unban.mutateAsync(reason)}
 			onOpenChange={onClose}
 			open={open}
 			title={`Unban ${name}?`}
@@ -98,7 +98,7 @@ function SignOutDialog({ data, onClose, onDone, open }: DialogProps) {
 			confirmLabel="Sign out everywhere"
 			description="Ends every website and app session of this player. They can sign in again."
 			destructive
-			onConfirm={(reason) => revoke.mutate(reason)}
+			onConfirm={(reason) => revoke.mutateAsync(reason)}
 			onOpenChange={onClose}
 			open={open}
 			title={`Sign ${name} out everywhere?`}
@@ -135,7 +135,7 @@ function SeasonDialog({ data, onClose, onDone, open }: DialogProps) {
 					? "This account is ranked on the season boards again and can be paid a top 100 place at the next freeze."
 					: "For staff automation accounts. This account leaves the season boards, gets no season rank or rank badge and is never paid a top 100 place, so the next player moves up. It keeps its season XP and level."
 			}
-			onConfirm={(reason) => toggle.mutate(reason)}
+			onConfirm={(reason) => toggle.mutateAsync(reason)}
 			onOpenChange={onClose}
 			open={open}
 			title={

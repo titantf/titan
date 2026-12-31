@@ -4,6 +4,7 @@
 // checklist. The real submit calls `assertEligible`; staff previewing the form
 // (#1360) may ask for the checklist "as" an eligible or ineligible player.
 
+import { fullNumber } from "@hype/contracts/number-format";
 import {
 	STAFF_POSITIONS,
 	type StaffPosition,
@@ -203,7 +204,8 @@ function ineligibleSignals(known: Eligibility["known"]): EligibilitySignals {
 
 /* -------------------------------- checks ---------------------------------- */
 
-const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+const plural = (n: number, one: string) =>
+	`${fullNumber(n)} ${n === 1 ? one : `${one}s`}`;
 
 /** "You have 40 hours." or "You have 40 hours. 60 hours to go." */
 const progressLine = (
@@ -262,7 +264,7 @@ const levelCheck: CheckFn = (rules, s) => {
 		return null;
 	}
 	return {
-		detail: `You're level ${s.level}, counting all XP you ever earned.`,
+		detail: `You're level ${fullNumber(s.level)}, counting all XP you ever earned.`,
 		have: s.level,
 		key: "level",
 		label: `Level ${need} or higher`,
@@ -304,7 +306,7 @@ const staffCasesCheck: CheckFn = (rules, s) => {
 	}
 	return {
 		detail: progressLine(
-			`You handled ${s.staffCases} in the last ${rule.window} days`,
+			`You handled ${fullNumber(s.staffCases)} in the last ${rule.window} days`,
 			s.staffCases,
 			rule.cases,
 			"case"

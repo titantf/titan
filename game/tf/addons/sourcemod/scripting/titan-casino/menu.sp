@@ -57,7 +57,7 @@ void Menu_ShowHub(int client)
 	Titan_FormatAmount(Casino_LuckyCoins(client), coins, sizeof(coins));
 
 	Menu menu = new Menu(Menu_HubHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	Titan_MenuTitle(menu, "Arcade\nLucky Coins: %s", coins);
+	Titan_MenuTitle(menu, "Arcade\nLucky Coins: %s\n \n" ... TITAN_WINNINGS_NOTE, coins);
 	menu.AddItem("1", "Bounty Hunt");
 	menu.AddItem("2", "Jackpot");
 	menu.AddItem("3", "Towers");

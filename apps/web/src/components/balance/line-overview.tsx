@@ -16,7 +16,7 @@ import type { OverviewWeapon } from "@/lib/balance/overview";
 import { countLabel } from "@/lib/format";
 
 import { OverviewCard } from "./overview-card";
-import { episodeHref } from "./suggestions/vote-links";
+import { episodeHref, type VotesShown } from "./suggestions/vote-links";
 
 const PAGE = 48;
 
@@ -28,12 +28,15 @@ export function LineOverview({
 	episodes,
 	lines,
 	list,
+	votes,
 }: {
 	episode: string;
 	episodes: readonly string[];
 	/** Of this episode. */
 	lines: readonly OverviewWeapon[];
 	list: BalanceListId;
+	/** The votes above, which another episode keeps. */
+	votes: VotesShown;
 }) {
 	const router = useRouter();
 	const [search, setSearch] = useState("");
@@ -54,7 +57,7 @@ export function LineOverview({
 								aria-label="Episode"
 								className={inDrawer ? undefined : "w-40"}
 								onValueChange={(next) =>
-									router.push(episodeHref(list, next), { scroll: false })
+									router.push(episodeHref(list, next, votes), { scroll: false })
 								}
 								options={episodes.map((value) => ({
 									label: `Episode ${value}`,

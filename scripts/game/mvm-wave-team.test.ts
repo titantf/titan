@@ -33,6 +33,21 @@ describe("the team of a run", () => {
 		expect(read("novus")).toContain("Rating_OnWaveStart(wave, newRun);");
 		expect(read("wave-team")).toContain("if (wave <= 1 || newRun)");
 	});
+
+	test("is forgotten when a mission loads or starts over, not for a jump", () => {
+		const times = read("times");
+		const start = times.indexOf("public void Times_OnReset(");
+		expect(start).toBeGreaterThan(0);
+		expect(times.slice(start, times.indexOf("\n}", start))).toContain(
+			"if (!jump)\n\t{\n\t\ts_bTimesNext = s_bTimesDone;\n\t\tWaveTeam_Forget();"
+		);
+	});
+
+	test("a finished run is over for the setup of the next one", () => {
+		const times = read("times");
+		expect(times).toContain("return s_bTimesDone && !s_bTimesNext;");
+		expect(times).toContain("!g_bWaveActive && !Times_Finished();");
+	});
 });
 
 test("a wave counts for Phantom Siege on the side the players are on (#4648)", () => {

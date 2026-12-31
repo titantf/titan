@@ -68,7 +68,7 @@ function MyMissions({
 			</div>
 		);
 	}
-	if (list.isError) {
+	if (list.isLoadingError) {
 		return (
 			<div className="grid justify-items-start gap-2">
 				<p className="text-destructive text-sm">
@@ -126,7 +126,7 @@ export function MissionPicker() {
 			<FormSection
 				description="Missions come from the Mission Maker. Pick one you saved."
 				step={2}
-				title="Your Mission"
+				title="Your mission"
 			>
 				<MyMissions onPick={setSlug} slug={slug} />
 				<Link
@@ -140,7 +140,7 @@ export function MissionPicker() {
 				<FormSection
 					description="Staff look at every mission before it goes on a server."
 					step={3}
-					title="Workshop Details"
+					title="Workshop details"
 				>
 					<MissionSubmitForm
 						key={slug}

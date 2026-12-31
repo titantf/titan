@@ -9,7 +9,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { InputGroup, InputGroupAddon } from "@hype/ui/components/input-group";
 import { PlainInput } from "@hype/ui/components/plain-input";
-import { useLitRow } from "@hype/ui/hooks/use-lit-row";
+import { showLitRow, useLitRow } from "@hype/ui/hooks/use-lit-row";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
 import { CheckIcon, SearchIcon } from "lucide-react";
@@ -68,8 +68,12 @@ function CommandDialog({
 	);
 }
 
+/** The keys that move the lit row. */
+const MOVES = new Set(["ArrowDown", "ArrowUp", "End", "Home"]);
+
 function CommandInput({
 	className,
+	onKeyDown,
 	...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
 	const box = useRef<HTMLDivElement>(null);
@@ -85,6 +89,15 @@ function CommandInput({
 						className
 					)}
 					data-slot="command-input"
+					onKeyDown={(event) => {
+						onKeyDown?.(event);
+						if (MOVES.has(event.key)) {
+							// By the next frame the new row is lit.
+							requestAnimationFrame(() =>
+								showLitRow(box.current?.closest("[cmdk-root]"))
+							);
+						}
+					}}
 					{...props}
 				>
 					<PlainInput aria-activedescendant={litRow} />

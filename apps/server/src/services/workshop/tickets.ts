@@ -7,6 +7,7 @@ import {
 } from "@hype/db";
 
 import { spendFromStack } from "../inventory";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 import { type ClientSession, type ObjectId, toObjectId } from "./common";
 
 export class NoVotingTickets extends DomainError {
@@ -36,7 +37,10 @@ export async function votingTicketItemId(
 	return item?._id ?? null;
 }
 
-/** Legacy: SUM(item_quantity) FROM store_inventory WHERE item_id=3698 AND steamid=me. */
+/**
+ * Legacy: SUM(item_quantity) FROM store_inventory WHERE item_id=3698 AND
+ * steamid=me. A ticket wrapped as a present is not one to spend (#5009).
+ */
 export async function countVotingTickets(
 	userId: string | ObjectId,
 	session?: ClientSession | null
@@ -46,16 +50,17 @@ export async function countVotingTickets(
 		return 0;
 	}
 	const [row] = await InventoryItemModel.aggregate<{ total: number }>([
-		{ $match: { itemId, userId: toObjectId(userId) } },
+		{ $match: { ...NOT_WRAPPED, itemId, userId: toObjectId(userId) } },
 		{ $group: { _id: null, total: { $sum: "$quantity" } } },
 	]).session(session ?? null);
 	return row?.total ?? 0;
 }
 
 /**
- * Consume `count` tickets inside the caller's transaction. Each ticket is a
- * guarded `$inc: -1` on a stack with quantity ≥ 1 (legacy deleted a whole row
- * instead — fixed); emptied stacks are removed. Throws NoVotingTickets.
+ * Consume `count` tickets inside the caller's transaction, favourited ones
+ * last. Each ticket is a guarded `$inc: -1` on a stack with quantity ≥ 1
+ * (legacy deleted a whole row instead — fixed); emptied stacks are removed.
+ * Throws NoVotingTickets.
  */
 export async function consumeVotingTickets(
 	userId: string | ObjectId,

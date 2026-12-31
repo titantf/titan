@@ -45,6 +45,7 @@ import { assertItemsShareable } from "./item-share";
 import { loadNewsItems } from "./news/serialize";
 import { notifyMentions } from "./notify";
 import { loadPageLinks, type PageLink } from "./page-threads";
+import { ringPostBells } from "./post-bells/announce";
 import type { PostLean } from "./post-fields";
 import { type GuildLabel, loadPostGuilds, postGuildOf } from "./post-guilds";
 import { loadPostItems, type PostItems } from "./post-items";
@@ -454,6 +455,7 @@ export async function createPost(
 			[{ postId: post._id, steamId: viewer.steamId, userId: authorId }],
 			{ session }
 		);
+		await ringPostBells(post, session);
 		return String(post._id);
 	});
 	const result = {

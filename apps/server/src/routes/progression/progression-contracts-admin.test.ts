@@ -10,6 +10,7 @@ import {
 	ContractModel,
 	ContractOfferModel,
 	ContractTaskModel,
+	GameContractMetaModel,
 	GameContractRewardModel,
 	LawModuleModel,
 	mongoose,
@@ -69,14 +70,18 @@ describe("an item sold for gems is no reward (#233)", () => {
 				{ rewards: [{ itemId: String(id), quantity: 1 }] },
 				as
 			);
-		const ofPass = (id: unknown) =>
-			send(
+		const passPath = `/admin/campaigns/${campaignId}/rewards`;
+		const ofPass = async (id: unknown) => {
+			const opened = await send("GET", passPath, admin, null, as);
+			const { version } = (await opened.json()) as { version: string };
+			return await send(
 				"PUT",
-				`/admin/campaigns/${campaignId}/rewards`,
+				passPath,
 				admin,
-				{ rewards: [{ itemId: String(id), level: 1 }] },
+				{ rewards: [{ itemId: String(id), level: 1 }], version },
 				as
 			);
+		};
 		expect((await ofContract(plain._id)).status).toBe(200);
 		expect((await ofPass(plain._id)).status).toBe(200);
 
@@ -307,6 +312,54 @@ describe("contract templates (tasks + rewards)", () => {
 			{ tasks: [] }
 		);
 		expect(res.status).toBe(403);
+	});
+});
+
+describe("the time limit of a ranked contract (admin)", () => {
+	const as = { role: "admin" };
+	const DAY = 86_400;
+
+	test("a save that leaves it alone keeps the rank's; a typed one is its own", async () => {
+		const admin = await makeUser();
+		const contract = await ContractModel.create({ name: "Hundred years" });
+		const contractId = contract._id;
+		// As the class contracts are seeded: no time limit of its own.
+		await GameContractMetaModel.create({
+			author: "The Administrator",
+			category: "class",
+			contractId,
+			level: 5,
+			tier: "year100",
+			timeLimitSeconds: 0,
+		});
+		const path = `/admin/contracts/${String(contractId)}/meta`;
+		const save = async (meta: object) => {
+			const res = await send("PUT", path, admin, { meta, reason: "test" }, as);
+			expect(res.status).toBe(200);
+			return (await res.json()) as { timeLimitSeconds: number };
+		};
+		const stored = async () =>
+			(await GameContractMetaModel.findOne({ contractId }).lean())
+				?.timeLimitSeconds;
+
+		const read = await send("GET", path, admin, null, as);
+		const shown = (await read.json()) as { timeLimitSeconds: number };
+		expect(shown.timeLimitSeconds).toBe(120 * DAY);
+
+		const renamed = await save({ ...shown, author: "Miss Pauling" });
+		expect(renamed.timeLimitSeconds).toBe(120 * DAY);
+		expect(await stored()).toBe(0);
+		// Another rank and the time limit left alone: it gets the new rank's.
+		const moved = await save({ ...renamed, tier: "s" });
+		expect(moved.timeLimitSeconds).toBe(7 * DAY);
+		expect(await stored()).toBe(0);
+
+		const typed = await save({ ...moved, timeLimitSeconds: 2 * DAY });
+		expect(typed.timeLimitSeconds).toBe(2 * DAY);
+		expect(await stored()).toBe(2 * DAY);
+		// Its own time limit stays its own.
+		await save({ ...typed, author: "Saxton Hale" });
+		expect(await stored()).toBe(2 * DAY);
 	});
 });
 

@@ -7,10 +7,12 @@
 // worked out by the `richest-board` job (jobs/pkg-stats.ts) at most once an
 // hour, stored as a statistics snapshot, and the route only reads that.
 //
-// Item value of every player: one small aggregate per priced store item over
-// the {itemId, userId, quantity} index, summed per player here, with no join.
+// Item value of every player: small aggregates over the {itemId, userId,
+// quantity} index, a few items of the same price in each, summed per player
+// here, with no join. The job rests after each one, so requests get their turn.
 // Candidates are then:
-// - the CANDIDATES players with the most credits (Profile {credits} sort), and
+// - the CANDIDATES players with the most credits (the top of the partial
+//   {credits, _id} index, @hype/db models/profile-indexes.ts), and
 // - the CANDIDATES players whose items are worth the most.
 // A player outside both lists has less credits than the last of the first
 // list and less item value than the last of the second, so the board is exact
@@ -20,7 +22,8 @@
 // `!networth` agree when the board is worked out.
 //
 // Players who keep their profile or their inventory private are left out.
-// Profile has no {credits} index: the credits side is one top-k sort.
+import { setTimeout as sleep } from "node:timers/promises";
+
 import type {
 	PlayerRef,
 	RichestLeaderboard,
@@ -106,16 +109,44 @@ const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
 const toObjectId = (id: string): UserId => new mongoose.Types.ObjectId(id);
 
-/** One player's quantity of one store item (all their rows of it). */
+/** One player's quantity of the items of one read (all their rows of them). */
 interface ItemOwner {
 	_id: UserId;
 	quantity: number;
 }
 
+/** Items of one price that one read adds up at most. */
+const ITEMS_PER_READ = 25;
+/** The longest rest after one read. */
+const REST_MAX_MS = 2000;
+
+interface PricedItem {
+	_id: UserId;
+	price: number;
+}
+
+/** The items (sorted by price) in groups of one price, `ITEMS_PER_READ` at most. */
+function samePriceGroups(
+	items: readonly PricedItem[]
+): { itemIds: UserId[]; price: number }[] {
+	const groups: { itemIds: UserId[]; price: number }[] = [];
+	for (const { _id, price } of items) {
+		const last = groups.at(-1);
+		if (last?.price === price && last.itemIds.length < ITEMS_PER_READ) {
+			last.itemIds.push(_id);
+		} else {
+			groups.push({ itemIds: [_id], price });
+		}
+	}
+	return groups;
+}
+
 /**
  * Store value (cents, before rounding) of the items of every player, by user
  * id. The pricing is `!networth`'s: quantity per item times the store price;
- * items with no price add nothing and are not read.
+ * items with no price add nothing and are not read. Items of the same price
+ * are one read: a player who owns ten of them is one row here, not ten. After
+ * each read it rests as long as the read took, so it takes twice the time.
  */
 export async function allItemValues(
 	signal?: AbortSignal
@@ -124,20 +155,24 @@ export async function allItemValues(
 		{ price: { $gt: 0 } },
 		{ _id: 1, price: 1 }
 	)
-		.sort({ _id: 1 })
-		.lean<{ _id: UserId; price: number }[]>();
+		.sort([
+			["price", 1],
+			["_id", 1],
+		])
+		.lean<PricedItem[]>();
 	const values = new Map<string, number>();
-	for (const item of items) {
+	for (const { itemIds, price } of samePriceGroups(items)) {
 		signal?.throwIfAborted();
+		const started = Date.now();
 		const owners = InventoryItemModel.aggregate([
-			{ $match: { itemId: item._id } },
+			{ $match: { itemId: { $in: itemIds } } },
 			{ $group: { _id: "$userId", quantity: { $sum: "$quantity" } } },
 		])
 			.allowDiskUse(true)
 			// On the aggregate: on `.cursor()` it limits the first reply only (#2032).
 			.option({ batchSize: 5000 })
 			.cursor<ItemOwner>();
-		// biome-ignore lint/performance/noAwaitInLoops: one item at a time keeps the 6.4M-row scan light on prod
+		// biome-ignore lint/performance/noAwaitInLoops: one read at a time keeps the 6.4M-row scan light on prod
 		for await (const owner of owners) {
 			const id = String(owner._id);
 			// Rows with no user or a user id that is not an ObjectId (old
@@ -145,8 +180,10 @@ export async function allItemValues(
 			if (!OBJECT_ID.test(id)) {
 				continue;
 			}
-			values.set(id, (values.get(id) ?? 0) + owner.quantity * item.price);
+			values.set(id, (values.get(id) ?? 0) + owner.quantity * price);
 		}
+		const rest = Math.min(Date.now() - started, REST_MAX_MS);
+		await sleep(rest, undefined, { signal });
 	}
 	return values;
 }

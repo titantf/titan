@@ -5,13 +5,7 @@ import type {
 	MissionPoolSummary,
 } from "@hype/contracts/staff-mission-pools";
 import type { ServerTemplate } from "@hype/contracts/staff-server-templates";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -53,7 +47,6 @@ function MissionPoolForm({
 	const [picked, setPicked] = useState<string | null>(null);
 	const value = picked ?? now?.id ?? NO_POOL;
 	const shown = pools.find((pool) => pool.id === value);
-	const names = new Map(pools.map((pool) => [pool.id, pool.name]));
 	const change = missionPoolChange(
 		pools,
 		template.id,
@@ -87,25 +80,16 @@ function MissionPoolForm({
 	});
 	return (
 		<div className="mt-3 space-y-3">
-			<Select
+			<OptionSelect
+				aria-label="Mission pool"
 				disabled={!canEdit || save.isPending}
-				onValueChange={(next) => setPicked(next ? String(next) : NO_POOL)}
+				onValueChange={setPicked}
+				options={[
+					{ label: NO_POOL_TEXT, value: NO_POOL },
+					...pools.map(({ id, name }) => ({ label: name, value: id })),
+				]}
 				value={value}
-			>
-				<SelectTrigger aria-label="Mission pool" className="w-full">
-					<SelectValue>
-						{(id: string) => names.get(id) ?? NO_POOL_TEXT}
-					</SelectValue>
-				</SelectTrigger>
-				<SelectContent>
-					<SelectItem value={NO_POOL}>{NO_POOL_TEXT}</SelectItem>
-					{pools.map((pool) => (
-						<SelectItem key={pool.id} value={pool.id}>
-							{pool.name}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
+			/>
 			{shown ? (
 				<p className="text-muted-foreground text-sm">
 					{countLabel(shown.onCount, "mission")} on. Its missions:{" "}

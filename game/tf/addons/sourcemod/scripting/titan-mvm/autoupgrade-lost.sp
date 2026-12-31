@@ -110,7 +110,7 @@ bool AutoLost_Swapped(int client)
 
 static bool AutoLost_Sweep(int client, bool weapons)
 {
-	if (!IsClientInGame(client) || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red)
+	if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != Mvm_HumanTeam())
 	{
 		return false;
 	}

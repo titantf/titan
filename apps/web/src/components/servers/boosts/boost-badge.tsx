@@ -12,14 +12,14 @@ import { PlayerName } from "@/components/flair/player-name";
 import { PlayerRole } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 
 import { TapHint } from "../tap-hint";
 import { BOOST_XP, boostedBy, boosterName, boostTip } from "./boosts-model";
 
 /** Mounted while the hint is open, so a long list runs no clocks. */
 function Tip({ boost }: { boost: ServerBoostMark }) {
-	const now = useNow(30_000);
+	const now = useServerNow(30_000);
 	return <>{boostTip(boost, now)}</>;
 }
 

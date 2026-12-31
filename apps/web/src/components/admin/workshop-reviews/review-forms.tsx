@@ -9,11 +9,16 @@ import type {
 import {
 	AnswerForm,
 	type AnswerText,
+	useReasonDraft,
 } from "@/components/admin/kit/answer-form";
 import { useStaffAnswer } from "@/components/admin/kit/use-staff-answer";
 import { MISSION_SUBMISSIONS_KEY } from "@/components/admin/mission-submissions/submission-queries";
 
 import { WORKSHOP_REVIEWS_KEY } from "./review-bits";
+
+/** The reason belongs to the version of the work it was written about. */
+const aboutOf = (review: WorkshopReviewDetail, path: "decide" | "vote") =>
+	`workshop-review:${review.id}:${review.revision}:${path}`;
 
 /** Sends a vote or a decision, then shows where the vote stands now. */
 function useAnswer<
@@ -45,11 +50,13 @@ const VOTE_TEXT: AnswerText = {
 };
 
 export function VoteForm({ review }: { review: WorkshopReviewDetail }) {
-	const vote = useAnswer<WorkshopReviewVoteInput>(review, "vote", (next) =>
-		next.status === "closed"
+	const why = useReasonDraft(aboutOf(review, "vote"));
+	const vote = useAnswer<WorkshopReviewVoteInput>(review, "vote", (next) => {
+		why.clear();
+		return next.status === "closed"
 			? "Vote counted. Your vote decided it."
-			: "Vote counted."
-	);
+			: "Vote counted.";
+	});
 	return (
 		<AnswerForm
 			blocked={review.blocked}
@@ -57,6 +64,7 @@ export function VoteForm({ review }: { review: WorkshopReviewDetail }) {
 				vote.mutate({ choice, reason, revision: review.revision })
 			}
 			pending={vote.isPending}
+			reason={why}
 			text={VOTE_TEXT}
 		/>
 	);
@@ -73,13 +81,16 @@ const DECIDE_TEXT: AnswerText = {
 
 /** Root ends a vote that ran out of time, or that nobody may vote on. */
 export function DecideForm({ review }: { review: WorkshopReviewDetail }) {
+	const why = useReasonDraft(aboutOf(review, "decide"));
 	const decide = useAnswer<WorkshopReviewDecideInput>(
 		review,
 		"decide",
-		(next) =>
-			next.outcome === "accepted"
+		(next) => {
+			why.clear();
+			return next.outcome === "accepted"
 				? "Accepted. Staff were told."
-				: "Declined. Staff were told."
+				: "Declined. Staff were told.";
+		}
 	);
 	return (
 		<AnswerForm
@@ -92,6 +103,7 @@ export function DecideForm({ review }: { review: WorkshopReviewDetail }) {
 				})
 			}
 			pending={decide.isPending}
+			reason={why}
 			text={DECIDE_TEXT}
 		/>
 	);

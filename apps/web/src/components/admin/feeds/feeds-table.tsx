@@ -121,7 +121,7 @@ function Actions({
 				>
 					<EllipsisIcon />
 				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end" className="w-44">
+				<DropdownMenuContent align="end" className="w-44" phoneTitle="Actions">
 					<DropdownMenuItem onClick={() => actions.onTest(feed)}>
 						<FlaskConicalIcon /> Test this feed
 					</DropdownMenuItem>

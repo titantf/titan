@@ -1,6 +1,7 @@
 // The Titan+ trail (!ctrail, titan-plus/trail.sp) and Low Performance Mode
 // (#1646): the setting says that it hides trails, so it hides this one like the
-// item trails, on a disguised Spy too. `bun run game:test`.
+// item trails, on a disguised Spy too. It also ends with Titan+, not at the next
+// death (#4889; the rule: tests/test-titan-plus.sp). `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -60,5 +61,25 @@ describe("the Titan+ trail in Low Performance Mode", () => {
 		).toContain(
 			"(trail ? g_bLowPerformance[viewer] : g_bHideEffects[viewer]) ? Plugin_Handled : Plugin_Continue"
 		);
+	});
+});
+
+describe("the Titan+ trail when the account changes", () => {
+	test("each load of the account checks the trail", () => {
+		const load = body(
+			read("titan-plus/globals.sp"),
+			"void Plus_Load(int client)"
+		);
+		expect(load.indexOf("Trail_CheckStatus(client);")).toBeGreaterThan(
+			load.indexOf("g_Plus[client].trailType = ")
+		);
+	});
+
+	test("without Titan+ no trail is wanted, and a wrong one goes", () => {
+		const check = body(TRAIL, "void Trail_CheckStatus(int client)");
+		expect(check).toContain(
+			"int wanted = g_Plus[client].plus ? g_Plus[client].trailType : 0;"
+		);
+		expect(check).toContain("Trail_Remove(client);");
 	});
 });

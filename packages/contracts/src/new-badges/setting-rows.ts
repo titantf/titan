@@ -30,6 +30,7 @@ const OWN_ROWS = {
 			"setting-phone-notifications",
 			"notification-topics",
 			"setting-message-text",
+			"whats-new",
 		],
 		"2026-12-24": [
 			"setting-storm-reminders",
@@ -37,6 +38,7 @@ const OWN_ROWS = {
 			"setting-vote-results",
 			"setting-age",
 		],
+		"2026-12-29": ["setting-wishlist-sale", "setting-wishlist-back"],
 	},
 	"/settings/privacy": { "2026-12-21": ["blocked-players"] },
 } as const satisfies Record<string, Record<string, readonly string[]>>;

@@ -28,7 +28,7 @@ import {
 } from "../lib/collections";
 import type { MenuEntry } from "../lib/context-menu";
 import { canFetchPack } from "../lib/pack-target";
-import { keys, useCommand } from "../lib/queries";
+import { dropContentProgress, keys, useCommand } from "../lib/queries";
 import { ConfirmAction } from "./confirm-action";
 import { useInstalls } from "./install-provider";
 
@@ -72,6 +72,7 @@ export function useCollectionControls(
 			for (const { key } of removal.remove) {
 				// biome-ignore lint/performance/noAwaitInLoops: one folder at a time, so an error stops the rest
 				await uninstallPack.mutateAsync({ key });
+				dropContentProgress(key);
 			}
 			toast.success(`${name} uninstalled`);
 		} catch {

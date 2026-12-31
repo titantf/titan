@@ -102,6 +102,20 @@ test.describe("HUD builder", () => {
 		await expect(page.getByText(TOONHUD_PARKED)).toBeVisible();
 	});
 
+	test("a step chosen beside a running TF2 shows at once", async ({ page }) => {
+		await open(page, "huds/builder", ["no-auto-update"]);
+		await expect(board(page)).toBeVisible({ timeout: 20_000 });
+		// What lib/activity.ts sets while TF2 has the focus.
+		await page.evaluate(() =>
+			document.documentElement.setAttribute("data-quiet", "")
+		);
+		await tab(page, "Install").click();
+		await expect(page.getByRole("tabpanel", { name: "Install" })).toHaveCSS(
+			"opacity",
+			"1"
+		);
+	});
+
 	test("a HUD made here opens again, and its older version is kept", async ({
 		page,
 	}) => {

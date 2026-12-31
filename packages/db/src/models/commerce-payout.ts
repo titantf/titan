@@ -48,6 +48,8 @@ export const exchangePayoutSchema = new Schema(
 		tradeStatus: { type: Number },
 		/** The last look at the trade on Steam after it was delivered. */
 		verifiedAt: { type: Date },
+		/** When the bot was last asked to look; no answer from Steam moves it back. */
+		verifyTriedAt: { type: Date },
 	},
 	{ _id: false }
 );

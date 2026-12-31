@@ -15,6 +15,7 @@ import { ApiError, newIdempotencyKey } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
+import { sendWithLeft } from "../../send-with-left";
 import { FARM_KEY } from "../use-farm";
 import { DEFENCE_BOARD_KEY, startRun } from "./defence-api";
 import { isSending, sendDefence, statusOf } from "./defence-send";
@@ -105,45 +106,8 @@ export function useDefenceSave() {
 		[]
 	);
 
-	const close = useCallback(
-		async (finished: FinishedDefence) => {
-			const run = issued.current;
-			if (!run) {
-				return;
-			}
-			const unsent = unsentOf(run, finished);
-			const land = (next: SaveStatus) => {
-				// An old run's answer never lands on a new run.
-				if (issued.current === run) {
-					setStatus(next);
-				}
-			};
-			land({ kind: "saving" });
-			keepUnsent(unsent);
-			const sent = await sendDefence(unsent);
-			land(statusOf(sent, defenceFailure));
-			if (sent.kind === "saved") {
-				showPlayReward(sent.result.play);
-			}
-			if (sent.kind === "saved" || sent.kind === "stored") {
-				refresh();
-			}
-		},
-		[refresh]
-	);
-
-	/** Keeps the run and tries to send it; the next visit sends it otherwise. */
-	const leave = useCallback((finished: FinishedDefence) => {
-		const run = issued.current;
-		if (run) {
-			const unsent = unsentOf(run, finished);
-			keepUnsent(unsent);
-			sendDefence(unsent).catch(() => undefined);
-		}
-	}, []);
-
 	/** Sends what an earlier visit or a lost connection left behind. */
-	useEffect(() => {
+	const resend = useCallback(() => {
 		const sendAgain = async (left: UnsentDefence) => {
 			// The run may still be the one the result panel is about.
 			const onPanel = () => issued.current?.id === left.runId;
@@ -176,15 +140,53 @@ export function useDefenceSave() {
 				refresh();
 			}
 		};
-		const resend = () => {
-			for (const left of readUnsent().filter((r) => !isSending(r.runId))) {
-				sendAgain(left).catch(() => undefined);
+		for (const left of readUnsent().filter((r) => !isSending(r.runId))) {
+			sendAgain(left).catch(() => undefined);
+		}
+	}, [refresh]);
+
+	const close = useCallback(
+		async (finished: FinishedDefence) => {
+			const run = issued.current;
+			if (!run) {
+				return;
 			}
-		};
+			const unsent = unsentOf(run, finished);
+			const land = (next: SaveStatus) => {
+				// An old run's answer never lands on a new run.
+				if (issued.current === run) {
+					setStatus(next);
+				}
+			};
+			land({ kind: "saving" });
+			keepUnsent(unsent);
+			const sent = await sendWithLeft(() => sendDefence(unsent), resend);
+			land(statusOf(sent, defenceFailure));
+			if (sent.kind === "saved") {
+				showPlayReward(sent.result.play);
+			}
+			if (sent.kind === "saved" || sent.kind === "stored") {
+				refresh();
+			}
+		},
+		[refresh, resend]
+	);
+
+	/** Keeps the run and tries to send it; the next visit sends it otherwise. */
+	const leave = useCallback((finished: FinishedDefence) => {
+		const run = issued.current;
+		if (run) {
+			const unsent = unsentOf(run, finished);
+			keepUnsent(unsent);
+			sendDefence(unsent).catch(() => undefined);
+		}
+	}, []);
+
+	useEffect(() => {
 		resend();
 		window.addEventListener("online", resend);
 		return () => window.removeEventListener("online", resend);
-	}, [refresh]);
+	}, [resend]);
 
 	return { close, leave, open, status };
 }

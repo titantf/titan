@@ -74,7 +74,7 @@ function TabsScroller({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			className={cn(
-				"scroll-fade-x -mb-1.5 max-w-full overflow-x-auto pb-1.5 pointer-coarse:-mt-1.5 pointer-coarse:pt-1.5 pointer-coarse:[--tap-y:-9px] [&>[data-slot=tabs-list]]:justify-start",
+				"scroll-fade-x -mb-1.5 max-w-full overflow-x-auto pb-1.5 [scrollbar-width:none] pointer-coarse:-mt-1.5 pointer-coarse:pt-1.5 pointer-coarse:[--tap-y:-9px] [&>[data-slot=tabs-list]]:justify-start",
 				className
 			)}
 			data-slot="tabs-scroller"

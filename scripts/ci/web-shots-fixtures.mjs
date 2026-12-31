@@ -1,7 +1,5 @@
-// Test data for the Web shots workflow (`SHOT_FIXTURES`, web-shots.mjs). The
-// page is the live site's; only the answers below are replaced, and only
-// inside the CI browser. The player is made up: no real name, account id,
-// session or inventory. Each set is a function, so every shot starts fresh. `reads` answers a GET path, given titan.tf's own signed-out
+// Test data for the Web shots workflow (`SHOT_FIXTURES`, web-shots.mjs). The page is the live site's; only the
+// answers below are replaced, and only inside the CI browser. The player is made up: no real name, account id, session or inventory. Each set is a function, so every shot starts fresh. `reads` answers a GET path, given titan.tf's own signed-out
 // answer and the query (URLSearchParams); `writes` answers a write, given the path match and the body sent.
 // A path that ends in "/*" stands for all under it, and `pages` changes the page's own HTML. Any other write is blocked.
 
@@ -16,8 +14,8 @@ import { bulkSets } from "./web-shots-bulk-jobs.mjs";
 import { chat } from "./web-shots-chat.mjs";
 import { chemistry } from "./web-shots-chemistry.mjs";
 import { CHEST_PULLS, chestOpen } from "./web-shots-chest.mjs";
-import { climbHat } from "./web-shots-climb.mjs";
-import { coinflipSettles } from "./web-shots-coinflip.mjs";
+import { climbSets } from "./web-shots-climb.mjs";
+import { coinflipSets } from "./web-shots-coinflip.mjs";
 import { consumables } from "./web-shots-consumables.mjs";
 import { contractSets } from "./web-shots-contracts.mjs";
 import { equipSets } from "./web-shots-equip.mjs";
@@ -34,6 +32,7 @@ import { foundGrid, foundSteps } from "./web-shots-items-found.mjs";
 import { liveCounts } from "./web-shots-live-counts.mjs";
 import { loadoutSets } from "./web-shots-loadout.mjs";
 import { lookDesigner } from "./web-shots-look-pieces.mjs";
+import { lostAnswers } from "./web-shots-lost-answers.mjs";
 import { marketBuy } from "./web-shots-market-buy.mjs";
 import { markSets } from "./web-shots-marks.mjs";
 import { miniHats } from "./web-shots-mini-hats.mjs";
@@ -50,6 +49,7 @@ import { postEdit } from "./web-shots-post-edit.mjs";
 import { presets, withPresets } from "./web-shots-presets.mjs";
 import { queueSets } from "./web-shots-queue.mjs";
 import { quick } from "./web-shots-quick.mjs";
+import { rebirth } from "./web-shots-rebirth.mjs";
 import { roleMarks } from "./web-shots-role-marks.mjs";
 import { roundMusic } from "./web-shots-round-music.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
@@ -67,7 +67,7 @@ import { tournament } from "./web-shots-tournament.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
 import { unusualPairs } from "./web-shots-unusual-pairs.mjs";
 import { upgrades } from "./web-shots-upgrades.mjs";
-import { wardrobeLooks, wornLooks } from "./web-shots-wardrobe.mjs";
+import { wardrobeSets } from "./web-shots-wardrobe.mjs";
 import { workshopAdmin } from "./web-shots-workshop.mjs";
 import { wornAvatar, wornUnusuals } from "./web-shots-worn-avatar.mjs";
 import { wornPose } from "./web-shots-worn-pose.mjs";
@@ -390,8 +390,8 @@ export const FIXTURES = {
 	chat: chat(TEST_VIEWER),
 	chemistry: chemistry(TEST_VIEWER),
 	"chest-open": chestOpen,
-	"climb-hat": climbHat,
-	"coinflip-settles": coinflipSettles,
+	...climbSets,
+	...coinflipSets(TEST_VIEWER),
 	consumables: consumables(TEST_VIEWER),
 	"contract-item": contractItem,
 	...contractSets(TEST_VIEWER),
@@ -413,6 +413,7 @@ export const FIXTURES = {
 	"look-designer": lookDesigner(TEST_VIEWER),
 	"look-designer-ended": lookDesigner(TEST_VIEWER, { plus: false }),
 	"look-designer-five": lookDesigner(TEST_VIEWER, { count: 5 }),
+	"lost-answers": lostAnswers,
 	"market-buy": marketBuy(TEST_VIEWER),
 	...markSets(TEST_VIEWER),
 	"mini-hats": miniHats(TEST_VIEWER, inventory, chestOpen),
@@ -433,6 +434,7 @@ export const FIXTURES = {
 	quick: quick(TEST_VIEWER, inventory),
 	"quick-full": quick(TEST_VIEWER, inventory, { full: true }),
 	"quick-none": quick(TEST_VIEWER, inventory, { full: true, waits: false }),
+	rebirth: rebirth(TEST_VIEWER),
 	"role-marks": roleMarks(TEST_VIEWER),
 	"round-music": roundMusic(TEST_VIEWER, inventory),
 	"safe-try": safeTry(TEST_VIEWER),
@@ -463,19 +465,14 @@ export const FIXTURES = {
 	"unusual-pairs": unusualPairs(TEST_VIEWER, inventory),
 	upgrades: upgrades(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
-	"wardrobe-looks": wardrobeLooks(TEST_VIEWER),
-	"wardrobe-old": wardrobeLooks(TEST_VIEWER, { old: true }),
+	...wardrobeSets(TEST_VIEWER),
 	"weapon-kits": weaponKits(TEST_VIEWER, inventory),
 	"workshop-admin": workshopAdmin(TEST_VIEWER),
 	"worn-avatar": wornAvatar(TEST_VIEWER),
-	"worn-each": wornLooks("unusual", "taunt", "stance"),
-	"worn-effect": wornLooks("unusual"),
 	"worn-pose": wornPose(TEST_VIEWER),
 	"worn-pose-crowd": wornPose(TEST_VIEWER, { crowd: "moving" }),
 	"worn-pose-steam": wornPose(TEST_VIEWER, { steam: true }),
-	"worn-stance": wornLooks("stance"),
 	"worn-still-crowd": wornPose(TEST_VIEWER, { crowd: "still" }),
-	"worn-taunt": wornLooks("taunt"),
 	"worn-unusuals": wornUnusuals(TEST_VIEWER),
 };
 

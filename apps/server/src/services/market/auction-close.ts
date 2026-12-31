@@ -16,6 +16,7 @@ import { MarketAuctionModel, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
+import { TEST_VIA } from "../core/test-accounts";
 import { awardHeldItems, grantItems, releaseHeldItems } from "../inventory";
 import {
 	type AuctionLean,
@@ -183,6 +184,7 @@ export async function sellToLeader(
 		{
 			event: "sold",
 			scope: { ids: [auction.heldItemId], userId: auction.sellerId },
+			...(auction.test ? { via: TEST_VIA } : {}),
 		}
 	);
 	if (rows.length !== 1) {
@@ -201,19 +203,22 @@ export async function sellToLeader(
 			{ session }
 		);
 	}
-	await recordSale(
-		{
-			auctionId: auction._id,
-			buyerId: leaderId,
-			fee,
-			itemId: auction.itemId,
-			price: currentBid,
-			sellerId: auction.sellerId,
-			soldAt: now,
-			source: "auction",
-		},
-		session
-	);
+	// The price of a test is not a market price.
+	if (!auction.test) {
+		await recordSale(
+			{
+				auctionId: auction._id,
+				buyerId: leaderId,
+				fee,
+				itemId: auction.itemId,
+				price: currentBid,
+				sellerId: auction.sellerId,
+				soldAt: now,
+				source: "auction",
+			},
+			session
+		);
+	}
 	const label = await auctionLabel(auction, session);
 	const notes: NotifyInput[] = [
 		{

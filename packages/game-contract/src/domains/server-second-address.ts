@@ -6,8 +6,8 @@
 // A player whose game cannot reach our download host is dropped once, then
 // gets the files from another host (#1690). A server sends the list it has and
 // the answer is the list of all servers, so the player is dropped on one of
-// them only. A key is a number made from the player's address: it says neither
-// the address nor the player. Official servers only.
+// them only. A key is a number made from the player's address or from their
+// account, so a player whose address changes is known too. Official servers only.
 import { z } from "zod";
 
 /** A player is forgotten this long after the last join. USED_LATELY_KEEP of the plugin, in hours. */

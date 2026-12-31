@@ -1,5 +1,7 @@
 // The one look of every post the site makes in Discord: Titan blue edge, a
 // linked title, and the mark with the site's name underneath.
+import { cutText } from "@hype/game-contract";
+
 import { absoluteSiteUrl } from "../../lib/site";
 
 /** Titan blue (the bot cards' brand colour). */
@@ -47,11 +49,11 @@ export function cardMessage(card: Card): Record<string, unknown> {
 					icon_url: absoluteSiteUrl("/apple-icon.png"),
 					text: card.footer ? `titan.tf · ${card.footer}` : "titan.tf",
 				},
-				title: card.title.slice(0, TITLE_MAX),
+				title: cutText(card.title, TITLE_MAX),
 				...(url ? { url } : {}),
 				...(card.author ? { author: { name: card.author } } : {}),
 				...(card.description
-					? { description: card.description.slice(0, DESCRIPTION_MAX) }
+					? { description: cutText(card.description, DESCRIPTION_MAX) }
 					: {}),
 				...(image ? { image: { url: image } } : {}),
 				...(card.timestamp ? { timestamp: card.timestamp.toISOString() } : {}),

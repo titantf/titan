@@ -69,6 +69,7 @@
 #define REQUIRE_PLUGIN
 
 #include "titan-players/globals.sp"
+#include "titan-players/lunar_pure.sp"
 #include "titan-players/stocks.sp"
 #include "titan-players/lists_pure.sp"
 #include "titan-players/lists.sp"

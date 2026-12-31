@@ -75,6 +75,8 @@ export const SNAPSHOT_SECTIONS = {
 	/** What is left of the daily XP limit for finished missions (#2943). */
 	limits: { hotPaths: ["limits.*"], owner: "economy", visibility: "private" },
 	loadout: { hotPaths: [], owner: "items", visibility: "public" },
+	/** Who of the player's party is on the server too, for the team on join (#4954). */
+	party: { hotPaths: [], owner: "players-chat", visibility: "private" },
 	plus: { hotPaths: [], owner: "presentation-gamemodes", visibility: "public" },
 	profile: {
 		hotPaths: [

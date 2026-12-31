@@ -1,42 +1,26 @@
 // Discord announcements (legacy discord.php, external/admin/discord.php and
-// discord_api.php). Webhook URLs are server-side config (legacy exposed them in
-// the HTML and posted to whatever URL the client sent → SSRF); the client only
-// picks a channel key.
-//
-// Env (optional, read at call time):
-//   DISCORD_WEBHOOK_NEWS     — "Heavy (#news)"
-//   DISCORD_WEBHOOK_RULES    — "Spy (#rules)"
-//   DISCORD_WEBHOOK_UPDATES  — "Soldier (#updates)" (also used by the API endpoint)
-//   DISCORD_API_KEY          — Bearer key for POST /api/admin/discord/updates
+// discord_api.php). The client only picks a channel key. A post comes from the
+// titan.tf bot in the channel DISCORD_FEED_CHANNELS names for that key
+// (news, rules, updates), else through the key's webhook (DISCORD_WEBHOOK_NEWS,
+// _RULES, _UPDATES): see services/discord-feeds/place.ts. Both are server-side
+// config (legacy exposed the webhooks in the HTML and posted to whatever URL the
+// client sent → SSRF). DISCORD_API_KEY is the Bearer key for
+// POST /api/admin/discord/updates.
 
 import { randomInt } from "@hype/db/lib/fair";
-import { ENV } from "../../env.server";
 
+import { type PlaceDeps, sendToPlace } from "../discord-feeds/place";
+import { feedTarget } from "../discord-feeds/webhooks";
 import { AdminError } from "./errors";
 
-export const DISCORD_CHANNELS = {
-	news: { env: "DISCORD_WEBHOOK_NEWS", label: "Heavy (#news)" },
-	rules: { env: "DISCORD_WEBHOOK_RULES", label: "Spy (#rules)" },
-	updates: { env: "DISCORD_WEBHOOK_UPDATES", label: "Soldier (#updates)" },
-} as const;
-export type DiscordChannel = keyof typeof DISCORD_CHANNELS;
-export const DISCORD_CHANNEL_KEYS = Object.keys(
-	DISCORD_CHANNELS
-) as DiscordChannel[];
-
-const WEBHOOK_RE =
-	/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
-
-export function webhookUrl(channel: DiscordChannel): string | null {
-	const value = ENV[DISCORD_CHANNELS[channel].env]?.trim();
-	return value && WEBHOOK_RE.test(value) ? value : null;
-}
+export const DISCORD_CHANNEL_KEYS = ["news", "rules", "updates"] as const;
+export type DiscordChannel = (typeof DISCORD_CHANNEL_KEYS)[number];
 
 export function listChannels() {
 	return DISCORD_CHANNEL_KEYS.map((key) => ({
-		configured: webhookUrl(key) !== null,
+		configured: feedTarget(key) !== null,
 		key,
-		label: DISCORD_CHANNELS[key].label,
+		label: `#${key}`,
 	}));
 }
 
@@ -66,43 +50,39 @@ export function buildEmbed(input: DiscordEmbedInput) {
 export const DISCORD_UNCLEAR = "DISCORD_UNCLEAR";
 
 /**
- * POST an embed to the configured webhook of `channel`. Without an answer from
- * Discord it throws 503 DISCORD_UNCLEAR: the post may be out (#4267).
+ * Posts an embed to `channel`. Without an answer from Discord (or a 504) it
+ * throws 503 DISCORD_UNCLEAR: the post may be out (#4267).
  */
 export async function postAnnouncement(
 	channel: DiscordChannel,
 	input: DiscordEmbedInput,
-	fetchImpl: typeof fetch = fetch
+	deps?: PlaceDeps
 ): Promise<void> {
-	const url = webhookUrl(channel);
-	if (!url) {
+	const answer = await sendToPlace(
+		channel,
+		`admin.discord.${channel}`,
+		{ allowed_mentions: { parse: [] }, embeds: [buildEmbed(input)] },
+		deps
+	);
+	if (!answer) {
 		throw new AdminError(
 			503,
 			"DISCORD_NOT_CONFIGURED",
-			`No webhook configured for ${DISCORD_CHANNELS[channel].label}`
+			`Posts to #${channel} are not set up`
 		);
 	}
-	const res = await fetchImpl(url, {
-		body: JSON.stringify({
-			allowed_mentions: { parse: [] },
-			embeds: [buildEmbed(input)],
-		}),
-		headers: { "content-type": "application/json" },
-		method: "POST",
-		signal: AbortSignal.timeout(10_000),
-	}).catch((cause: unknown) => {
+	if (answer.status === null || answer.status === 504) {
 		throw new AdminError(
 			503,
 			DISCORD_UNCLEAR,
-			`Discord did not answer. The post may already be out: look in #${channel} before you post it again.`,
-			{ cause }
+			`Discord did not answer. The post may already be out: look in #${channel} before you post it again.`
 		);
-	});
-	if (!res.ok) {
+	}
+	if (!answer.ok) {
 		throw new AdminError(
 			502,
 			"DISCORD_ERROR",
-			`Discord rejected the message (${res.status})`
+			`Discord rejected the message (${answer.status})`
 		);
 	}
 }

@@ -206,7 +206,7 @@ export function MarkdownToolbar({
 			</ToolButton>
 			<LazyTool
 				icon={<PaletteIcon />}
-				label="Colors"
+				label="Colours"
 				popup={(trigger) => (
 					<ColorsMenu
 						icon={<PaletteIcon />}

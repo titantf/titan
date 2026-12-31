@@ -60,15 +60,6 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		title: "Map request webhook",
 	},
 	{
-		anchor: "cfg-patchWebhookUrl",
-		icon: ServerCogIcon,
-		keywords: "discord server builds updates",
-		minRole: "root",
-		page: "/admin/servers/config",
-		sub: "Server settings · Discord channel for new server builds",
-		title: "Patch announcement webhook",
-	},
-	{
 		anchor: "cfg-autoSeed-enabled",
 		icon: ServerCogIcon,
 		keywords: "afk seeding move xp boost limit ping moves hour",

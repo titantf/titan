@@ -40,6 +40,7 @@ import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
 import { profileHref } from "@/components/site/user-chip";
+import { useCloseOnNewPage } from "@/hooks/use-close-on-new-page";
 import { useLook } from "@/hooks/use-look";
 import { useI18n, useT } from "@/i18n/provider";
 import { ACCENTS, parseAccent } from "@/lib/accent";
@@ -243,6 +244,8 @@ function AccountDropdown({
 	/** The rail's account row: open beside the closed rail (`useRailAnchor`). */
 	anchor?: ReturnType<typeof useRailAnchor>["anchor"];
 }) {
+	const [open, setOpen] = useState(false);
+	useCloseOnNewPage(() => setOpen(false));
 	const t = useT();
 	const router = useRouter();
 	const { lang } = useI18n();
@@ -251,7 +254,7 @@ function AccountDropdown({
 	const profileLink = ((profileHref(me.user.steamId) as string | null) ??
 		"/profiles/me") as Route;
 	return (
-		<DropdownMenu>
+		<DropdownMenu onOpenChange={setOpen} open={open}>
 			<DropdownMenuTrigger render={trigger}>{face}</DropdownMenuTrigger>
 			<DropdownMenuContent
 				{...(anchor ? { ...RAIL_MENU, anchor } : { align: "end" as const })}

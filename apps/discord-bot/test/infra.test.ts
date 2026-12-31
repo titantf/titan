@@ -30,6 +30,7 @@ describe("config", () => {
 		const { config, warnings } = loadConfig(ENV);
 		expect(config.SITE_URL).toBe("https://hype.example.com");
 		expect(config.BACKEND_URL).toBe(API);
+		expect(config.SITE_NAME).toBe("Titan");
 		expect(config.HOST).toBe("127.0.0.1");
 		expect(config.PORT).toBe(8080);
 		expect(config.BACKEND_TIMEOUT_MS).toBe(2500);

@@ -81,14 +81,18 @@ export async function guildTakes(
 	return taken;
 }
 
-/** The player's guild picks with how often they took each this week. */
+/**
+ * The player's guild picks with how often they took each this week. `picking`:
+ * the picks, when another part of the request reads them.
+ */
 export async function guildPicksTaken(
 	userId: Id,
-	at: Date
+	at: Date,
+	picking = guildPicksOf(userId, at)
 ): Promise<(GuildPick & { taken: number })[]> {
 	// All takes of the week: they need not wait for the picks (#3182).
 	const [picks, taken] = await Promise.all([
-		guildPicksOf(userId, at),
+		picking,
 		guildTakes(userId, "all", at),
 	]);
 	return picks.map((pick) => ({

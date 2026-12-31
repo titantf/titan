@@ -52,13 +52,22 @@ async function itemKeys(
 		: [
 				[...INVENTORY_KEY, "collection", steamId],
 				[...PETS_KEY, "book", steamId],
+				// The MvM Book (stats/mission-list/mission-list.tsx).
+				["stats", "mission-list", steamId],
 			];
 }
 
 /** Everything the open tab lists; empty for a tab that came with the page. */
-async function keysOf(steamId: string, tab: ProfileTab): Promise<QueryKey[]> {
+export async function keysOf(
+	steamId: string,
+	tab: ProfileTab
+): Promise<QueryKey[]> {
 	if (tab === "inventory" || tab === "collection") {
 		return itemKeys(steamId, tab);
+	}
+	if (tab === "wishlist") {
+		const { WISHLIST_KEY } = await import("@/components/wishlist/use-wishlist");
+		return [WISHLIST_KEY];
 	}
 	const list = TAB_LIST[tab];
 	const keys: QueryKey[] = list ? [["social", list, steamId]] : [];

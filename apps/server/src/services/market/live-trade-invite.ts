@@ -17,6 +17,11 @@ import {
 	type ObjectId,
 	toObjectId,
 } from "./common";
+import {
+	type LiveTradeAccess,
+	OPEN_TO_ALL,
+	tableKind,
+} from "./live-trade-access";
 import { isChanged, settleNow, tell } from "./live-trade-checks";
 import {
 	alreadySeated,
@@ -150,12 +155,20 @@ const openTables = async (userIds: ObjectId[], at: Date) => {
 	return settledRows.filter((row) => row.open);
 };
 
-/** Invites a player to the table. The answer is the id of the table. */
+/**
+ * Invites a player to the table. The answer is the id of the table. A player
+ * outside `access` answers like one who does not exist.
+ */
 export const inviteToTradeEffect = Effect.fn("market.liveTradeInvite")(
-	function* (actor: Actor, typed: string) {
+	function* (
+		actor: Actor,
+		typed: string,
+		access: LiveTradeAccess = OPEN_TO_ALL
+	) {
 		const at = yield* now;
 		const check = yield* findPartner(typed.trim(), actor.userId);
-		if (!check) {
+		const kind = check && tableKind(access, actor.userId, check.partner.userId);
+		if (!(check && kind)) {
 			return yield* marketFail(
 				404,
 				"PARTNER_NOT_FOUND",
@@ -243,6 +256,7 @@ export const inviteToTradeEffect = Effect.fn("market.liveTradeInvite")(
 						seen: { blu: at, red: at },
 						state: createTrade(at.getTime()),
 						taxPercent,
+						...(kind === "test" ? { test: true } : {}),
 					},
 				]),
 			isDuplicate
@@ -251,8 +265,11 @@ export const inviteToTradeEffect = Effect.fn("market.liveTradeInvite")(
 	}
 );
 
-export const inviteToTrade = (actor: Actor, typed: string): Promise<string> =>
-	runPromise(inviteToTradeEffect(actor, typed));
+export const inviteToTrade = (
+	actor: Actor,
+	typed: string,
+	access?: LiveTradeAccess
+): Promise<string> => runPromise(inviteToTradeEffect(actor, typed, access));
 
 /** The seats, for reads that need both players of a row. */
 export const partnerIdOf = (row: TableRow, userId: Id): ObjectId =>

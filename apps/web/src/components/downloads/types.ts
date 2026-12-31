@@ -16,6 +16,15 @@ export interface DownloadPicture {
 	caption?: string;
 	/** Show the whole picture, not a crop (the spray). */
 	contain?: boolean;
+	/**
+	 * A picture with words in it, on one flat colour: a tile fills with that
+	 * colour and never cuts the words, whatever its shape.
+	 */
+	ground?: {
+		color: string;
+		/** The words stand in the middle, with wide empty sides a tile may cut. */
+		middle?: boolean;
+	};
 	height: number;
 	/** The full picture, a path under `public/`. */
 	src: string;

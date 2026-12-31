@@ -6,6 +6,7 @@ import { cache } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { InviteJoinButton } from "@/components/core/invite-join-button";
+import { LinkEnded } from "@/components/core/link-ended";
 import { barText } from "@/components/core/referral-steps";
 import { UserAvatar } from "@/components/core/user-chip";
 import { PageContainer } from "@/components/site/page-header";
@@ -46,30 +47,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	};
 }
 
-function NotFound() {
-	return (
-		<PageContainer className="max-w-xl">
-			<div className="rounded-3xl bg-card px-6 py-12 text-center">
-				<h1 className="font-display font-extrabold text-3xl uppercase leading-none">
-					This invite does not exist
-				</h1>
-				<p className="mx-auto mt-3 max-w-sm text-muted-foreground text-sm">
-					Ask your friend for the link again, or pick a server yourself.
-				</p>
-				<Link className={buttonVariants({ className: "mt-6" })} href="/servers">
-					See all servers
-				</Link>
-			</div>
-		</PageContainer>
-	);
-}
-
 /** /join/[code]: what a player's invite link opens (#2090). */
 export default async function JoinPage({ params }: Props) {
 	const { code } = await params;
 	const invite = await load(code);
 	if (!invite) {
-		return <NotFound />;
+		return (
+			<LinkEnded
+				href="/servers"
+				label="See all servers"
+				title="This invite does not exist"
+			>
+				Ask your friend for the link again, or pick a server yourself.
+			</LinkEnded>
+		);
 	}
 	const { player, rules, server } = invite;
 	const name = nameOf(invite);

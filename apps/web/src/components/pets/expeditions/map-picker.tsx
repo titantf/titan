@@ -7,9 +7,9 @@ import { PET_MOOD_NAMES } from "@hype/contracts/pets/words";
 import { cn } from "@hype/ui/lib/utils";
 
 const LEVEL_LOOK = {
-	easy: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-	hard: "bg-red-500/15 text-red-700 dark:text-red-300",
-	medium: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+	easy: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+	hard: "bg-red-500/15 text-red-800 dark:text-red-300",
+	medium: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
 } as const;
 
 /** The maps, each with how hard it is and which pets do well there. */
@@ -28,7 +28,7 @@ export function MapPicker({
 					<label
 						className={cn(
 							"flex cursor-pointer flex-col gap-1.5 rounded-xl bg-tint p-3 text-sm ring-2 ring-transparent hover:bg-tint-strong has-focus-visible:ring-ring",
-							picked === key && "ring-brand"
+							picked === key && "ring-brand-text"
 						)}
 						key={key}
 					>

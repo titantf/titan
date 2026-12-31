@@ -11,7 +11,12 @@ import type {
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ContractTaskList } from "./contract-tasks";
-import { ContractContributors, PickedContractCard } from "./picked-contracts";
+import {
+	ContractContributors,
+	PickedContractCard,
+	PickedContracts,
+} from "./picked-contracts";
+import { withoutViewer } from "./without-viewer";
 
 const BARS = /role="progressbar"/g;
 
@@ -132,7 +137,7 @@ describe("PickedContractCard", () => {
 		expect(html).not.toContain('href="/contracts/guild"');
 	});
 
-	test("a new member reads to wait before they take it, not that it will count", () => {
+	test("a new member reads to wait before they finish it, not that it will count", () => {
 		const wait = (ms: number) =>
 			card({
 				mine: {
@@ -142,10 +147,28 @@ describe("PickedContractCard", () => {
 				},
 			});
 		expect(wait(3_600_000)).toContain(
-			"to take it: taken earlier, it adds no points for the guild."
+			"to finish it: finished earlier, it adds no points for the guild."
 		);
-		expect(wait(-3_600_000)).toContain("Taken from now on, it counts");
+		expect(wait(-3_600_000)).toContain("Finished from now on, it counts");
 		expect(card()).not.toContain("counts for the guild");
+	});
+
+	test("a finished run without points says why (#5445)", () => {
+		const why = "You finished it in your first 24 hours in the guild";
+		const done = run({ status: "rewarded" });
+		const none = { counted: 0, raw: 0 };
+		expect(card({ mine: none, run: done })).toContain(why);
+		expect(card({ mine: { counted: 43, raw: 100 }, run: done })).not.toContain(
+			why
+		);
+		expect(card({ mine: none, run: run({ status: "active" }) })).not.toContain(
+			why
+		);
+		// While they still wait, the clock says it.
+		const countsFrom = new Date(Date.now() + 3_600_000).toISOString();
+		expect(card({ mine: { ...none, countsFrom }, run: done })).not.toContain(
+			why
+		);
 	});
 
 	test("an answer without progress still lists the task texts", () => {
@@ -221,5 +244,51 @@ describe("ContractTaskList", () => {
 		expect(html.match(BARS)).toHaveLength(1);
 		expect(html).toContain('aria-valuenow="40"');
 		expect(html).toContain("Made up task 2");
+	});
+});
+
+describe("root in a guild of somebody else (#5083)", () => {
+	const week = (contracts: GuildPickedContract[]) => ({
+		canManage: false,
+		contracts,
+		picksMax: 3,
+		weekEnd: "2026-12-28T00:00:00.000Z",
+		weekStart: "2026-12-21T00:00:00.000Z",
+	});
+	const nowMs = Date.parse("2026-12-22T00:00:00.000Z");
+	const cards = (contracts: GuildPickedContract[], own: boolean) =>
+		renderToStaticMarkup(
+			<PickedContracts
+				members={5}
+				nowMs={nowMs}
+				own={own}
+				week={own ? week(contracts) : withoutViewer(week(contracts))}
+			/>
+		);
+
+	test("no pick yet: only a member has officers of their own", () => {
+		expect(cards([], true)).toContain("Your officers have not picked");
+		expect(cards([], false)).toContain("The officers have not picked");
+	});
+
+	test("three on a tablet leave no empty half, and their bars share a line", () => {
+		const picks = ["a", "b", "c"].map((id) => contract({ contractId: id }));
+		const LAST_WIDE = "md:max-lg:*:last:col-span-2";
+		expect(cards(picks, true)).toContain(LAST_WIDE);
+		expect(cards(picks.slice(1), true)).not.toContain(LAST_WIDE);
+		expect(cards(picks, true)).toContain("md:grid-rows-subgrid");
+		expect(cards(picks.slice(2), true)).not.toContain("md:grid-rows-subgrid");
+	});
+
+	test("the cards list the tasks without a run or a share of the reader", () => {
+		const picks = [contract({ run: run({ status: null, taken: 1 }) })];
+		expect(cards(picks, true)).toContain("Take it on the Contracts page");
+		expect(cards(picks, true)).toContain("Your share");
+		const html = cards(picks, false);
+		expect(html).toContain("Made up task 1");
+		expect(html).not.toContain("Your");
+		expect(html).not.toContain("Not started yet");
+		expect(html).not.toContain("Take it on the Contracts page");
+		expect(html).not.toContain("taken this week");
 	});
 });

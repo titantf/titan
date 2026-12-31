@@ -1,6 +1,7 @@
 // titan.tf with faults, for launcher-network.ps1: passes every read on to
 // titan.tf and counts it, answers nothing while it is told to be slow, signs a
 // made-up player in and gives them a long chat. A write never reaches titan.tf.
+// For launcher-account.ps1 it also keeps that player's settings and live stream.
 //
 //   node scripts/release/launcher-site.mjs <port>
 import { createServer } from "node:http";
@@ -21,8 +22,12 @@ const PLAYER = {
 const LINES = 400;
 const SAY_EVERY_MS = 500;
 const readers = new Set();
+const lives = new Set();
+const PING_EVERY_MS = 15_000;
 let said = 0;
 let slow = false;
+/** The player's settings, and whether they are still signed in; only for launcher-account.ps1. */
+let account = null;
 let signIn = null;
 let seen = {};
 
@@ -127,6 +132,64 @@ function chat(url, response) {
 	return true;
 }
 
+/** The live stream of titan.tf: `resumed` for a launcher that was here before. */
+function stream(incoming, response) {
+	count("/api/live", "none");
+	const last = incoming.headers["last-event-id"] ?? "";
+	const own = account.signedIn && incoming.headers.cookie;
+	response.writeHead(200, { "content-type": "text/event-stream" });
+	response.write("id: check.1\n");
+	tell(response, "ready", {
+		live: "check.1",
+		resumed: last.startsWith("check."),
+		scopes: own ? ["public", "own"] : ["public"],
+	});
+	const ping = setInterval(tell, PING_EVERY_MS, response, "ping", {});
+	lives.add(response);
+	response.on("close", () => {
+		clearInterval(ping);
+		lives.delete(response);
+	});
+}
+
+function endLives() {
+	for (const response of lives) {
+		response.end();
+	}
+}
+
+async function settings(incoming, response) {
+	if (incoming.method === "PATCH") {
+		let body = "";
+		for await (const part of incoming) {
+			body += part;
+		}
+		Object.assign(account.values, JSON.parse(body));
+	}
+	json(response, {
+		saved: Object.keys(account.values),
+		values: { appearance: "system", ...account.values },
+	});
+}
+
+/** What titan.tf answers about the account; false for the rest. */
+function ofAccount(path, incoming, response) {
+	if (path === "/api/live") {
+		stream(incoming, response);
+	} else if (!incoming.headers.cookie) {
+		return false;
+	} else if (!account.signedIn && path.startsWith("/api/core/")) {
+		count(path, "none");
+		response.writeHead(401, { "content-type": "application/json" });
+		response.end("{}");
+	} else if (path === "/api/core/player-settings") {
+		settings(incoming, response);
+	} else {
+		return false;
+	}
+	return true;
+}
+
 /** The script's own questions, never the launcher's. */
 function control(url, response) {
 	const step = url.pathname.slice("/check/".length);
@@ -136,8 +199,17 @@ function control(url, response) {
 		say(Number(url.searchParams.get("lines")));
 	} else if (step === "clear") {
 		seen = {};
+	} else if (step === "account") {
+		account = { signedIn: true, values: {} };
+	} else if (step === "theme") {
+		account.values.appearance = url.searchParams.get("is");
+	} else if (step === "drop") {
+		endLives();
+	} else if (step === "sign-out") {
+		account.signedIn = false;
+		endLives();
 	}
-	json(response, { seen, signIn, slow });
+	json(response, { account, seen, signIn, slow });
 }
 
 function pass(incoming, response, path) {
@@ -175,6 +247,8 @@ createServer((incoming, response) => {
 		control(url, response);
 	} else if (slow) {
 		count(path, "never answered");
+	} else if (account && ofAccount(path, incoming, response)) {
+		// Answered.
 	} else if (path === "/api/auth/steam/sign-in") {
 		const back = new URL(url.searchParams.get("callbackURL"));
 		signIn = back.searchParams.get("state");

@@ -281,6 +281,7 @@ the warp assassin	The Wrap Assassin
 the warrior's spirit	Warrior's Spirit
 the yule hog	Yule Hog
 thunderdome	Thunder Dome
+tippler's tricone	Demoman Tricorne
 tippler's tricorne	Demoman Tricorne
 titanium towel	The Titanium Towel
 tournament medal - ugchldiv1 winners	TournamentMedal - UGCHLDiv1 Winners

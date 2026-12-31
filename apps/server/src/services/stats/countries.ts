@@ -8,7 +8,6 @@ const EXTRA_NAMES: Readonly<Record<string, string>> = {
 	AW: "Aruba",
 	BL: "Saint Barthélemy",
 	BQ: "Caribbean Netherlands",
-	CW: "Curaçao",
 	MF: "Saint Martin",
 	SS: "South Sudan",
 	SX: "Sint Maarten",
@@ -49,6 +48,8 @@ const DISPLAY_NAMES: Readonly<Record<string, string>> = {
 const STORED_ALIASES: Readonly<Record<string, readonly string[]>> = {
 	AX: ["Åland"],
 	CD: ["Congo, The Democratic Republic of the"],
+	// Split up in 2010. Browsers call its old code Curaçao too.
+	CW: ["AN", "Netherlands Antilles"],
 	FR: ["France, Metropolitan"],
 	JO: ["Hashemite Kingdom of Jordan"],
 	LT: ["Republic of Lithuania"],
@@ -113,7 +114,10 @@ export function countryCode(value: string | null | undefined): string | null {
 	}
 	if (ISO2.test(v)) {
 		const upper = v.toUpperCase();
-		return NAMES_BY_CODE.has(upper) ? upper : null;
+		// An old code ("AN") is one of the names of the country it is now.
+		return NAMES_BY_CODE.has(upper)
+			? upper
+			: (BY_NAME.get(v.toLowerCase()) ?? null);
 	}
 	return BY_NAME.get(v.toLowerCase()) ?? null;
 }

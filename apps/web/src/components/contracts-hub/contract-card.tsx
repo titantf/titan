@@ -16,8 +16,10 @@ import { Num } from "@/components/core/num";
 import { ChallengeContractButton } from "@/components/servers/challenge-now/challenge-button";
 import { ContractWant } from "@/components/servers/interested/want-later";
 import { NewMark } from "@/components/site/new-mark";
+import { CountStepper, DoneStepper } from "@/components/steps/stepper";
 import { DropAction, ReportAction } from "./card-actions";
 import { ClaimButton } from "./claim-button";
+import { taskSegments } from "./contract-stepper";
 import { type DisplayState, displayState, isOpen } from "./hub-model";
 import { KindTab, kindVars, Stars, TIERS } from "./kind-meta";
 import { describeRule } from "./law-words";
@@ -27,7 +29,7 @@ import { RewardRow } from "./reward-row";
 import { RuleDetails } from "./rule-details";
 import { TakeAction } from "./take-action";
 import { entryFeeLine, takesFromBoard } from "./take-words";
-import { Count, FillBar, Target, TaskBar } from "./task-bar";
+import { Count, Target, TaskBar } from "./task-bar";
 import { TimeStrip } from "./time-strip";
 import type { ContractsHub, HubActions, HubContract } from "./types";
 
@@ -118,7 +120,7 @@ function ScoreBody({
 				</p>
 			) : (
 				<div className="flex items-center gap-3">
-					<FillBar
+					<CountStepper
 						className="flex-1"
 						label="Contract score"
 						max={contract.scoreGoal}
@@ -143,7 +145,10 @@ function ScoreBody({
 	);
 }
 
-/** The tasks of a contract: its score, its steps, or a line for each. */
+/**
+ * The tasks of a contract: its score, its steps, or a line for each, under a
+ * bar with a segment for each once it runs.
+ */
 function CardBody({
 	contract,
 	nowMs,
@@ -160,18 +165,26 @@ function CardBody({
 	if (contract.pack) {
 		return <PackSteps contract={contract} nowMs={nowMs} pack={contract.pack} />;
 	}
+	const waiting = locked || state === "offered";
+	const several = contract.tasks.length > 1;
 	return (
-		<ul className="space-y-3 empty:hidden">
-			{contract.tasks.map((task) => (
-				<TaskBar
-					bare={isSolo(contract)}
-					key={task.id}
-					locked={locked}
-					plain={locked || state === "offered"}
-					task={task}
-				/>
-			))}
-		</ul>
+		<>
+			{several && !waiting ? (
+				<DoneStepper segments={taskSegments(contract.tasks)} />
+			) : null}
+			<ul className="space-y-3 empty:hidden">
+				{contract.tasks.map((task) => (
+					<TaskBar
+						bare={isSolo(contract)}
+						key={task.id}
+						locked={locked}
+						plain={waiting}
+						several={several}
+						task={task}
+					/>
+				))}
+			</ul>
+		</>
 	);
 }
 
@@ -231,6 +244,7 @@ function BoardAction({
  */
 export function MainAction({
 	contract,
+	nowMs,
 	state,
 	pending,
 	actions,
@@ -246,6 +260,7 @@ export function MainAction({
 	viewer: ContractsHub["viewer"];
 	/** Why no more can be taken now, or null while there is a free place. */
 	full: string | null;
+	nowMs: number;
 }) {
 	const board = takesFromBoard(contract);
 	const locked = state === "locked";
@@ -285,6 +300,7 @@ export function MainAction({
 				busy={pending}
 				className="w-full bg-success text-background hover:bg-success/90"
 				contracts={[contract]}
+				nowMs={nowMs}
 				onClaim={actions.onClaim}
 				size="lg"
 			>
@@ -445,6 +461,7 @@ export function ContractCard({
 					actions={actions}
 					contract={contract}
 					full={full}
+					nowMs={nowMs}
 					pending={pending}
 					state={state}
 					title={title}

@@ -70,7 +70,7 @@ export const AdminPresencePayload = z
 	.object({
 		/** Humans in game now, staff included (bots, SourceTV and replay are not). */
 		humans: z.number().int().min(0).max(101),
-		/** In-game players with an admin flag (`b` generic or `z` root). */
+		/** In-game players with an admin flag (`b` admin, `o` moderator or `z` root). */
 		staff: z.array(AdminPresenceStaff).min(1).max(101),
 	})
 	.strict();
@@ -78,7 +78,7 @@ export const AdminPresencePayload = z
 export const adminPresence = defineEvent({
 	class: "admin",
 	description:
-		"Staff on the server (#1164): every 5 minutes (`ADMIN_PRESENCE_INTERVAL_SECONDS`) while players with admin flag `b` or `z` are in game, titan-admin lists them with their flags, team, idle state (idlesystem; null without it), the seconds of the window they were in game and `activeSeconds`, the part of it they were not idle with at least `ADMIN_PRESENCE_MIN_HUMANS` humans on (sampled every `ADMIN_PRESENCE_SAMPLE_SECONDS`), plus the humans on the server now. A listed player's `activeSeconds` count as active admin time when the API finds a staff grant (or staff site role) that covers this server; `active` is how many players that was. Feeds admin XP (`server_time`).",
+		"Staff on the server (#1164): every 5 minutes (`ADMIN_PRESENCE_INTERVAL_SECONDS`) while players with admin flag `b`, `o` or `z` are in game, titan-admin lists them with their flags, team, idle state (idlesystem; null without it), the seconds of the window they were in game and `activeSeconds`, the part of it they were not idle with at least `ADMIN_PRESENCE_MIN_HUMANS` humans on (sampled every `ADMIN_PRESENCE_SAMPLE_SECONDS`), plus the humans on the server now. A listed player's `activeSeconds` count as active admin time when the API finds a staff grant (or staff site role) that covers this server; `active` is how many players that was. Feeds admin XP (`server_time`).",
 	domain: "server-admin",
 	emitters: ["titan-admin"],
 	limits: { perServerPerMinute: 2 },

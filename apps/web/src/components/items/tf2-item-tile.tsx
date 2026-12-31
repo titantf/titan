@@ -5,7 +5,8 @@
 // The TF2 builder, the weapon loadout, the Outpost and the mission editor all
 // draw it. An Unusual has the purple border of every Unusual on the site
 // (#1971), a painted item its paint as a dot, and one with a killstreak or a
-// spell a small mark for each. Given a name and an icon of the TF2 catalog, the
+// spell a small mark for each. Given a name and an icon of the TF2 catalog (its
+// path there, or the full address the server made of it), the
 // picture opens the item preview card.
 
 import { TF2_UNIQUE } from "@hype/contracts/tf2-trading/quality-color";
@@ -134,8 +135,9 @@ export function Tf2ItemTile({
 	paint?: number;
 	/** How many of it; written on the tile when more than one. */
 	quantity?: number;
-	/** The slot it goes in ("Primary", "Cosmetic 1"), for the card. */
-	slot?: string;
+	/** The slot it goes in ("Primary", "Cosmetic 1"), for the card; null where
+	 * the place does not know. */
+	slot?: string | null;
 	/** Too small for marks: only the paint dot, and that small too. */
 	small?: boolean;
 	/** The picture's own address, where a list hands one over. */

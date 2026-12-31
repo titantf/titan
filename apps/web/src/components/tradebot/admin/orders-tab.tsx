@@ -10,6 +10,7 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
+import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { ADMIN_KEY_PAYMENTS_KEY } from "@/lib/live/query-keys";
@@ -61,9 +62,11 @@ export function OrdersTab() {
 		<div className="space-y-3">
 			<NewOrdersState />
 			<OrderFilters onChange={set} view={view} />
-			{orders.isPending ? (
-				<Skeleton className="h-64 w-full" />
-			) : (
+			{orders.isPending ? <Skeleton className="h-64 w-full" /> : null}
+			{orders.isError && !orders.data ? (
+				<QueryError error={orders.error} onRetry={() => orders.refetch()} />
+			) : null}
+			{orders.data ? (
 				<AdminTable
 					columns={COLUMNS}
 					empty={
@@ -108,15 +111,15 @@ export function OrdersTab() {
 							</StackCell>
 							<StackCell className="space-x-1 text-right">
 								<OrderActions
-									onClose={() => actions.setFailFor(o)}
-									onFulfil={() => actions.setFulfilFor(o)}
+									onClose={() => actions.openFail(o)}
+									onFulfil={() => actions.openFulfil(o)}
 									order={o}
 								/>
 							</StackCell>
 						</TableRow>
 					))}
 				/>
-			)}
+			) : null}
 			<FulfilOrderDialog actions={actions} />
 			<CloseOrderDialog actions={actions} />
 		</div>

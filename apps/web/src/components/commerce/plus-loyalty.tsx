@@ -33,7 +33,7 @@ export function PlusLoyalty({ months, active }: PlusLoyaltyProps) {
 			className="overflow-hidden rounded-xl bg-tint"
 			data-testid="plus-loyalty"
 		>
-			<div className="grid md:grid-cols-[250px_1fr]">
+			<div className="grid lg:grid-cols-[250px_1fr]">
 				<Hero loyalty={p} paused={paused} />
 
 				<div className="min-w-0 p-5 sm:p-6">
@@ -60,7 +60,10 @@ export function PlusLoyalty({ months, active }: PlusLoyaltyProps) {
 	);
 }
 
-/** Your crest, big, on a panel tinted in its metal. */
+/**
+ * Your crest, big, on a panel tinted in its metal. Beside the ladder from `lg`
+ * only: on a tablet the eight crests need the whole width (#5073).
+ */
 function Hero({
 	loyalty: p,
 	paused,
@@ -75,7 +78,7 @@ function Hero({
 	return (
 		<div
 			className={cn(
-				"relative flex flex-col items-center gap-3 border-b px-6 py-7 text-center md:border-r md:border-b-0",
+				"relative flex flex-col items-center gap-3 border-b px-6 py-7 text-center lg:border-r lg:border-b-0",
 				shown
 					? "bg-[color-mix(in_srgb,var(--crest-tint)_18%,var(--card))]"
 					: "bg-muted/40"

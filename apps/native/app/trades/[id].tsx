@@ -156,6 +156,7 @@ export default function TradeScreen() {
 					action.mutate({
 						action: kind,
 						id: data.id,
+						looks: data.looks,
 						taxPercent: data.taxPercent,
 					}),
 				style: kind === "accept" ? "default" : "destructive",

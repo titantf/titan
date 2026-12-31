@@ -58,7 +58,7 @@ function Socket({ slot }: { slot: Slot }) {
 				className={cn(
 					base,
 					"rounded-xl p-0.5 ring-2 ring-inset",
-					slot.state === "today" ? "ring-brand" : "ring-border"
+					slot.state === "today" ? "ring-brand-text" : "ring-border"
 				)}
 			>
 				<Crate
@@ -81,7 +81,7 @@ function Socket({ slot }: { slot: Slot }) {
 				base,
 				"rounded-full ring-2 ring-inset",
 				slot.state === "today"
-					? "text-brand-text ring-brand"
+					? "text-brand-text ring-brand-text"
 					: "text-muted-foreground ring-border"
 			)}
 		>

@@ -91,7 +91,7 @@ check() { # what, regex in the plugin log
 never() { # what, regex
 	local n; n=$(smlog | grep -cE "$2" || true)
 	if ((n == 0)); then echo "ok: $1" | tee -a "$OUT/checks.txt"; else
-		echo "FAIL: $1 ($n lines)" | tee -a "$OUT/checks.txt"; BAD=$((BAD + 1)); smlog | grep -E "$2" | head -n 5; fi
+		echo "FAIL: $1 ($n lines)" | tee -a "$OUT/checks.txt"; BAD=$((BAD + 1)); smlog | grep -m 5 -E "$2" || true; fi # the checks after it still run
 }
 
 # What a full refund spends its time on, by TF2 function, for profile.txt. Only a help: it never fails the test.

@@ -175,7 +175,13 @@ export async function claimEarnedTiers(
 	if (earned.length === 0) {
 		return granted;
 	}
-	// Most reports come after the tiers were claimed: one read says so.
+	// Most reports come after the tiers were claimed. A tier granted this week
+	// stays so until the next one, so the profile the event came with can say it.
+	// Anything else (open, last week, a flag without a week) is read here.
+	const week = weekStamp(ctx.receivedAt);
+	if (earned.every(({ flag }) => Number(ctx.profile?.weekly?.[flag]) >= week)) {
+		return granted;
+	}
 	const profile = await ProfileModel.findOne(
 		{ userId: ctx.userId },
 		{ weekly: 1 },

@@ -114,6 +114,9 @@ export const defenceFinishResultSchema = z.object({
 	/** What a raid run did for its row; null on other runs, and when the raid
 	 * was over before the run came in. */
 	raid: raidResultSchema.nullable(),
+	/** True on a raid run that did not count for its row: the raid was over, or
+	 * the player defended another row that day. */
+	raidMissed: z.boolean().optional(),
 	/** Waves held. */
 	waves: z.number().int().nonnegative(),
 });

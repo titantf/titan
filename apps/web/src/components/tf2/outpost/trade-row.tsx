@@ -1,10 +1,9 @@
 "use client";
 
 // One trade, laid out the way TF2 Outpost did it: who and when on a bar,
-// then one row that reads left to right: the items they have, the arrow, the
-// items they want. Their notes sit under it, and under the notes the
-// comments, closed until the count is pressed. When the row is too long the
-// arrow and the wanted items move to the next line together.
+// then the items they have, the arrow and the items they want, in the same two
+// halves as a Titan post (#5355). Their notes sit under it, and under the notes
+// the comments, closed until the count is pressed.
 
 import { type Listing, tradeOfferPartner } from "@hype/contracts/tf2-trading";
 import { ITEMS_GONE_LABEL } from "@hype/contracts/trade-close";
@@ -12,7 +11,6 @@ import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
-	ArrowRightIcon,
 	BookmarkIcon,
 	FlagIcon,
 	LinkIcon,
@@ -20,6 +18,12 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import {
+	PostSide,
+	Seam,
+	TRADE_BAR,
+	TRADE_HALVES,
+} from "@/components/market/posts/trade-halves";
 import { RelativeTime } from "@/components/site/relative-time";
 import { NewHere } from "@/components/site/section-visit";
 import { useIsSample } from "@/components/site/skullet";
@@ -35,7 +39,7 @@ import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { SideTotal } from "./item-price";
 import { ReportDialog } from "./report-dialog";
-import { TradeItem, TradeSide, WantTile } from "./trade-items";
+import { TradeItem, WantTile } from "./trade-items";
 import { KindBadge } from "./trade-kind";
 import { TradeAutoBump, TradeOwnerActions } from "./trade-owner-actions";
 import { TraderChip } from "./trader-chip";
@@ -129,8 +133,7 @@ export function TradeRow({
 			aria-label={`Trade by ${listing.owner.name}`}
 			className="rounded-xl bg-card"
 		>
-			{/* Its own corners, not a cut on the card: a hat stands out above it. */}
-			<header className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-t-xl bg-tint px-3 py-2 sm:px-4">
+			<header className={TRADE_BAR}>
 				<KindBadge kind="tf2" />
 				<NewHere id={listing.id} />
 				<TraderChip trader={listing.owner} />
@@ -170,7 +173,7 @@ export function TradeRow({
 						onClick={() => bookmarks.toggle(listing.id)}
 						size="icon-sm"
 						title={bookmarked ? "Remove bookmark" : "Bookmark"}
-						variant="secondary"
+						variant="outline"
 					>
 						<BookmarkIcon
 							aria-hidden
@@ -191,9 +194,11 @@ export function TradeRow({
 				</span>
 			</header>
 			<div className="space-y-3 p-3 sm:p-4">
-				<div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-					<TradeSide
-						name="Has"
+				<div className={TRADE_HALVES}>
+					<PostSide
+						label="Has"
+						tone="has"
+						top
 						total={
 							<SideTotal
 								lines={listing.haves.map(({ price }) => ({
@@ -206,31 +211,23 @@ export function TradeRow({
 						{listing.haves.map((item) => (
 							<TradeItem item={item} key={item.assetId} />
 						))}
-					</TradeSide>
-					<div className="flex min-w-0 items-start gap-3">
-						{/* As tall as a tile, so the arrow points at the pictures. */}
-						<span
-							aria-hidden
-							className="flex h-14 shrink-0 items-center sm:h-16"
-						>
-							<span className="flex size-9 items-center justify-center rounded-full bg-brand text-brand-foreground">
-								<ArrowRightIcon className="size-5" />
-							</span>
-						</span>
-						<TradeSide
-							name="Wants"
-							total={
-								<SideTotal
-									lines={wantedLines(listing.wants)}
-									offers={listing.wants.some((want) => want.kind === "offers")}
-								/>
-							}
-						>
-							{listing.wants.map((want, index) => (
-								<WantTile key={wantKey(want, index)} want={want} />
-							))}
-						</TradeSide>
-					</div>
+					</PostSide>
+					<Seam />
+					<PostSide
+						label="Wants"
+						tone="wants"
+						top
+						total={
+							<SideTotal
+								lines={wantedLines(listing.wants)}
+								offers={listing.wants.some((want) => want.kind === "offers")}
+							/>
+						}
+					>
+						{listing.wants.map((want, index) => (
+							<WantTile key={wantKey(want, index)} want={want} />
+						))}
+					</PostSide>
 				</div>
 				{listing.note ? (
 					<p className="whitespace-pre-line break-words text-sm">

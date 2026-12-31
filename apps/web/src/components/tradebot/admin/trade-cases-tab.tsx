@@ -13,12 +13,14 @@ import {
 	useUrlFilters,
 } from "@/components/admin/kit/use-url-filters";
 import { FilterChip } from "@/components/site/filter-chip";
+import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
 import { ADMIN_KEY_PAYMENTS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
+import { ProductAmount } from "../panel/product-amount";
 import { type AdminColumn, AdminTable } from "./admin-table";
 import { SettleDebt } from "./settle-debt";
 
@@ -79,6 +81,9 @@ const COLUMNS: AdminColumn[] = [
 	{ label: "Trade offer" },
 ];
 
+/** The most cases the server sends for one view (listTradeCases). */
+const MOST = 200;
+
 // Module constant: useUrlFilters wants a stable object.
 const VIEW_DEFAULTS = { user: "", view: "held" };
 
@@ -104,6 +109,8 @@ function HoldCell({ hold }: { hold: TradeCase["hold"] }) {
 }
 
 function CaseRow({ row }: { row: TradeCase }) {
+	// What is taken back is money: credits (in cents) or gems, never Titan+.
+	const currency = row.product === "credits" ? "credits" : "gems";
 	return (
 		<TableRow>
 			<StackCell className="whitespace-nowrap" label="When">
@@ -134,16 +141,19 @@ function CaseRow({ row }: { row: TradeCase }) {
 				) : null}
 			</StackCell>
 			<StackCell className="text-right tabular-nums" label="Taken back">
-				{row.revoked || "—"}
+				{row.revoked ? (
+					<ProductAmount months={0} payout={row.revoked} product={currency} />
+				) : (
+					"—"
+				)}
 			</StackCell>
 			<StackCell className="text-right tabular-nums" label="Owed">
 				{row.owed ? (
 					<>
-						<span className="font-medium text-destructive">{row.owed}</span>
-						<SettleDebt
-							currency={row.product === "credits" ? "credits" : "gems"}
-							userId={row.userId}
-						/>
+						<span className="font-medium text-destructive">
+							<ProductAmount months={0} payout={row.owed} product={currency} />
+						</span>
+						<SettleDebt currency={currency} userId={row.userId} />
 					</>
 				) : (
 					"—"
@@ -200,17 +210,27 @@ export function TradeCasesTab() {
 				))}
 				<span className="text-muted-foreground text-sm">{hint}</span>
 			</div>
-			{cases.isPending ? (
-				<Skeleton className="h-64 w-full" />
-			) : (
+			{cases.isPending ? <Skeleton className="h-64 w-full" /> : null}
+			{cases.isError && !cases.data ? (
+				<QueryError error={cases.error} onRetry={() => cases.refetch()} />
+			) : null}
+			{cases.data ? (
 				<AdminTable
 					columns={COLUMNS}
 					empty="No trades in this view."
-					rows={(cases.data?.cases ?? []).map((row) => (
+					rows={cases.data.cases.map((row) => (
 						<CaseRow key={row.id} row={row} />
 					))}
 				/>
-			)}
+			) : null}
+			{(cases.data?.cases.length ?? 0) >= MOST ? (
+				<p className="text-muted-foreground text-sm">
+					Only the newest {MOST} are shown.
+					{user
+						? ""
+						: " For older ones, open Problem trades on a player's staff page."}
+				</p>
+			) : null}
 		</div>
 	);
 }

@@ -234,7 +234,7 @@ export async function saveSponsoredSettings(
 	);
 }
 
-/** The owner's whole list of co-admins; only the owner may call this. */
+/** The owner's whole list of co-admins; not for a co-admin to call. */
 export async function setSponsoredCoAdmins(
 	access: SponsoredAccess,
 	steamIds: readonly string[],
@@ -253,7 +253,7 @@ export async function setSponsoredCoAdmins(
 			steamId === access.ownerSteamId ||
 			cards.get(steamId)?.userId === ownerId
 		) {
-			throw badRequest("You are the owner already");
+			throw badRequest("This player is the owner already");
 		}
 		if (!(cards.has(steamId) || access.coAdminSteamIds.includes(steamId))) {
 			throw badRequest("This player has no titan.tf profile yet");
@@ -262,7 +262,7 @@ export async function setSponsoredCoAdmins(
 	const nameOf = (steamId: string) =>
 		`${cards.get(steamId)?.name || "a player"} (${steamId})`;
 	await withTransaction(async (session) => {
-		// Only while this person is still the owner: the server may have a new one.
+		// Only while the owner is still the same: the server may have a new one.
 		const before = await SponsoredServerModel.findOneAndUpdate(
 			{ active: true, gameServerId: access.server._id, userId: access.ownerId },
 			{ $set: { coAdminSteamIds: wanted } },

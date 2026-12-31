@@ -8,6 +8,7 @@
 // `season-result:<userId>:<season>`).
 import { SeasonBadgeModel, SeasonModel, SeasonStandingModel } from "@hype/db";
 
+import { Failures } from "../../lib/failures";
 import { emailSendConfig } from "./config";
 import { enqueueEmail } from "./outbox";
 import {
@@ -128,19 +129,25 @@ export async function sendSeasonResultEmails(
 	if (players.length === 0) {
 		return stats;
 	}
+	const failures = new Failures();
 	for (const { data, userId } of await resultsOf(season, players)) {
 		if (options.signal?.aborted) {
 			break;
 		}
 		stats.due += 1;
 		// biome-ignore lint/performance/noAwaitInLoops: one player at a time keeps the job light and lets the abort signal stop it between players
-		const result = await enqueue({
-			data,
-			idempotencyKey: keyOf(userId, season.number),
-			kind: "season-result",
-			userId,
-		});
-		stats[result.status === "queued" ? "queued" : "skipped"] += 1;
+		const result = await failures.run(
+			{ action: "email.season_result_failed", userId },
+			() =>
+				enqueue({
+					data,
+					idempotencyKey: keyOf(userId, season.number),
+					kind: "season-result",
+					userId,
+				})
+		);
+		stats[result?.status === "queued" ? "queued" : "skipped"] += 1;
 	}
+	failures.throwIfAny("season results could not be queued");
 	return stats;
 }

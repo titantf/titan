@@ -3,18 +3,23 @@
 // is out comes first, what is used up is named, and a player without a pet is
 // told so.
 import { describe, expect, test } from "bun:test";
+import type { InventoryRow } from "@hype/contracts/inventory";
 import type {
 	OwnPet,
 	PetFoodStock,
 	PetsResponse,
 	PetTitleStock,
 } from "@hype/contracts/pets/api";
+import type { PetCopyView } from "@hype/contracts/pets/copy-view";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import {
 	allSwitches,
 	renderWithSwitches,
 } from "@/lib/testing/render-with-switches";
 
+import { PETS_KEY } from "./pet-api";
+import { PetCare } from "./pet-care";
 import { missingPets, petChoices, pickedLine, withRest } from "./pet-choice";
 import { type PetUse, UseOnPetCard } from "./use-on-pet";
 
@@ -161,6 +166,36 @@ describe("a player with more pets than one page", () => {
 		expect(every.pets.map(({ id }) => id)).toEqual(["bob", "rex", "carl"]);
 		expect(every.worn).toEqual(REX);
 		expect(withRest(first, []).pets).toEqual(first.pets);
+	});
+
+	test("opens a pet of a later page with all it has (#5939)", () => {
+		const full = pet({
+			food: 100,
+			id: "carl",
+			title: { colour: "FFFFFF", earned: "level-10", text: "Best Friend" },
+		} as Partial<OwnPet>);
+		const open = (rest?: PetsResponse[]) => {
+			const client = new QueryClient();
+			client.setQueryData(PETS_KEY, answer({ pages: 2, total: 3 }));
+			if (rest) {
+				client.setQueryData([...PETS_KEY, "rest", 2], rest);
+			}
+			return renderWithSwitches(
+				<QueryClientProvider client={client}>
+					<PetCare
+						item={{ ...full.item, id: full.id } as InventoryRow}
+						pet={full as unknown as PetCopyView}
+						stays={false}
+					/>
+				</QueryClientProvider>,
+				allSwitches(true)
+			);
+		};
+		const html = open([answer({ page: 2, pets: [full] })]);
+		expect(html).toContain("Your pet is full.");
+		expect(html).toContain("Best Friend");
+		// While the later page is read, no food can be given by mistake.
+		expect(open()).not.toContain("Feed Fishcake");
 	});
 
 	test("reads which pets the list lacks", () => {

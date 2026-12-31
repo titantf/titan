@@ -5,6 +5,7 @@ import { InventoryItemModel, type mongoose } from "@hype/db";
 
 import { NOT_BROKEN } from "./broken";
 import { primaryAction } from "./catalog";
+import { PLAIN } from "./plain-copies";
 import { isSealed } from "./time-capsule";
 import { NOT_WRAPPED } from "./wrapped";
 
@@ -36,18 +37,26 @@ export async function ownCopy(
 	userId: ObjectId,
 	copyId?: string
 ): Promise<CatalogMine["copy"]> {
-	const copy = await InventoryItemModel.findOne(
-		{
-			...NOT_BROKEN,
-			...NOT_WRAPPED,
-			...(copyId ? { _id: copyId } : {}),
-			itemId: def._id,
-			userId,
-		},
-		{ _id: 1, opensAt: 1 }
-	)
-		.sort({ favourite: 1, unusual: 1, shiny: 1, _id: -1 })
-		.lean();
+	const mine = {
+		...NOT_BROKEN,
+		...NOT_WRAPPED,
+		...(copyId ? { _id: copyId } : {}),
+		itemId: def._id,
+		userId,
+	};
+	const fields = { _id: 1, opensAt: 1 } as const;
+	// The newest plain copy comes from the index; only without one are the
+	// others sorted (./plain-copies.ts).
+	const copy =
+		(await InventoryItemModel.findOne(
+			{ ...mine, ...PLAIN, favourite: { $ne: true } },
+			fields
+		)
+			.sort({ _id: -1 })
+			.lean()) ??
+		(await InventoryItemModel.findOne(mine, fields)
+			.sort({ favourite: 1, unusual: 1, shiny: 1, _id: -1 })
+			.lean());
 	if (!copy) {
 		return null;
 	}

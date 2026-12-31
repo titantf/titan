@@ -31,8 +31,8 @@ void Menu_ShowJob(int client)
 		char name[HIRE_NAME_LEN];
 		Hire_NameOf(job, isTarget, name, sizeof(name));
 		Menu_Terms(g_Jobs[job].minutes, g_Jobs[job].price, g_Jobs[job].feePercent, isTarget, text, sizeof(text));
-		Titan_MenuTitle(menu, "Farm Market -> %s\n%s\n%d seconds left to answer",
-			name, text, Hire_Left(g_Jobs[job].answerIn, g_Jobs[job].at));
+		int left = Hire_Left(g_Jobs[job].answerIn, g_Jobs[job].at);
+		Titan_MenuTitle(menu, "Farm Market -> %s\n%s\n%d %s left to answer", name, text, left, left == 1 ? "second" : "seconds");
 		if (isAsker)
 		{
 			Menu_AddAction(menu, "end", job, "Take my question back");
@@ -95,6 +95,7 @@ static void Menu_GoToSpot(int client, const char[] jobId)
 	int job = Hire_FindJob(jobId);
 	if (job == -1)
 	{
+		Titan_PrintToChat(client, "This job is over already.");
 		return;
 	}
 	int hirer, target;

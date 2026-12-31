@@ -130,6 +130,8 @@ export function MessagePanel({
 						maxLength={1000}
 						onChange={(e) => setText(e.target.value)}
 						placeholder="The servers restart in 10 minutes."
+						// Words typed while it is sent would be gone with it.
+						readOnly={send.isPending}
 						value={text}
 					/>
 					<p

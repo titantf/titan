@@ -29,6 +29,7 @@ import { GuildError } from "./errors";
 import {
 	addMember,
 	type GuildActor,
+	holdGuild,
 	holdRank,
 	loadGuildByTag,
 	type ObjectId,
@@ -125,6 +126,7 @@ export async function createGuildLink(
 				`This guild already has ${GUILD_MAX_OPEN_LINKS} invite links. Cancel one first.`
 			);
 		}
+		await holdGuild(guild, session);
 		const [doc] = await GuildInviteLinkModel.create(
 			[
 				{

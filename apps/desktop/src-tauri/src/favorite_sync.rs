@@ -36,6 +36,10 @@ const MIN_INTERVAL: Duration = Duration::from_secs(15);
 pub struct FavoriteChange {
     pub server_id: String,
     pub favorited: bool,
+    /// Made while its account was signed in, which has signed out since: no
+    /// other account gets it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub left_behind: bool,
 }
 
 /// One sync at a time; remembers whose session it last asked about.
@@ -80,12 +84,24 @@ pub fn note_change(settings: &mut Settings, server_id: &str, favorited: bool) {
     settings.favorites_pending.push(FavoriteChange {
         server_id: server_id.to_owned(),
         favorited,
+        left_behind: false,
     });
+}
+
+/// The account signed out: what it has not saved yet waits for that account.
+/// False when nothing changed.
+pub fn leave_behind(settings: &mut Settings) -> bool {
+    let mut changed = false;
+    for change in &mut settings.favorites_pending {
+        changed |= !change.left_behind;
+        change.left_behind = true;
+    }
+    changed
 }
 
 /// Makes the saved list the copy of `user_id`'s favourites. A list that was
 /// only on this PC is added to the account; another account's copy is not,
-/// only what was starred here since.
+/// only what was starred here since it signed out.
 pub fn adopt(settings: &mut Settings, user_id: &str) {
     match settings.favorites_account.as_deref() {
         Some(owner) if owner == user_id => return,
@@ -97,11 +113,12 @@ pub fn adopt(settings: &mut Settings, user_id: &str) {
                 .map(|f| FavoriteChange {
                     server_id: f.server_id.clone(),
                     favorited: true,
+                    left_behind: false,
                 })
                 .collect();
         }
         Some(_) => {
-            settings.favorites_pending.retain(|c| c.favorited);
+            settings.favorites_pending.retain(|c| c.favorited && !c.left_behind);
             let pending = &settings.favorites_pending;
             settings
                 .favorites

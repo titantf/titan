@@ -4,9 +4,14 @@ import { UserSearch } from "@/components/inventory/user-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { messagesFor } from "@/i18n/server";
 import { translate } from "@/i18n/translate";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Search inventories" };
+export const metadata: Metadata = privateMetadata({
+	description:
+		"Find a player by name, user ID or Steam ID and open their inventory on titan.tf.",
+	path: "/inventory/search",
+	title: "Search inventories",
+});
 
 export default async function InventorySearchPage() {
 	const messages = await messagesFor("inventory");

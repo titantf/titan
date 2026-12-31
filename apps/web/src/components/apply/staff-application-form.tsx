@@ -36,9 +36,12 @@ import { useRouter } from "next/navigation";
 
 import { ticketPath } from "@/components/support/format";
 import { useSubmit } from "@/components/support/use-submit";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { useKeptAttempt } from "@/hooks/use-kept-attempt";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { applicationProblems } from "./application-checks";
 import { useApplicationDraft } from "./use-application-draft";
 
 const INPUT_TYPE: Record<Question["kind"], string> = {
@@ -113,19 +116,22 @@ export function StaffApplicationForm({
 		position,
 		knownAnswers(position, eligibility?.known)
 	);
+	const form = useFormErrors();
 	const english = Number(values.english ?? 50);
 	const setEnglish = (n: number) =>
 		setValues((s) => ({ ...s, english: String(n) }));
 	const listed = values.listed !== "no";
-	const setListed = (v: boolean) =>
+	const setListed = (v: boolean) => {
 		setValues((s) => ({ ...s, listed: v ? "yes" : "no" }));
+		// The pitch goes with it, so nothing may still ask for it.
+		form.clear("app-pitch");
+	};
 	const pitch = values.pitch ?? "";
 	const setPitch = (v: string) => setValues((s) => ({ ...s, pitch: v }));
 	const requirements = APPLICATION_REQUIREMENTS[position];
 	const set = (k: string, v: string) => setValues((s) => ({ ...s, [k]: v }));
 	/** Ticks are kept in the draft too; `answers` never sends them. */
 	const ticked = (k: string) => values[`req:${k}`] === "yes";
-	const allReqs = requirements.every(([k]) => ticked(k));
 	/** Unknown (checklist failed to load) counts as eligible: the server decides. */
 	const eligible = eligibility?.eligible ?? true;
 	const availability = asksAvailability(position);
@@ -154,12 +160,19 @@ export function StaffApplicationForm({
 		pitch: candidacy ? pitch : "",
 		requirements: Object.fromEntries(requirements.map(([k]) => [k, true])),
 	});
+	// Sent again after a lost answer it opens the first application (#5333).
+	const attempt = useKeptAttempt(`titan:apply-sent:${userId}:${position}`);
 	const submit = useSubmit(
-		() =>
-			api.post<{ candidateId: string | null; number: number }>(
-				`/api/support/applications/${position}`,
-				body()
-			),
+		() => {
+			const sent = body();
+			return attempt.send(sent, (init) =>
+				api.post<{ candidateId: string | null; number: number }>(
+					`/api/support/applications/${position}`,
+					sent,
+					init
+				)
+			);
+		},
 		{
 			onSuccess: (r) => {
 				clearDraft();
@@ -196,11 +209,14 @@ export function StaffApplicationForm({
 		const id = `app-${q.key}`;
 		const common = {
 			id,
-			onChange: (e: { target: { value: string } }) =>
-				set(q.key, e.target.value),
+			onChange: (e: { target: { value: string } }) => {
+				set(q.key, e.target.value);
+				form.clear(id);
+			},
 			placeholder: q.placeholder,
 			required: !q.optional,
 			value: values[q.key] ?? "",
+			...form.invalid(id),
 		};
 		return (
 			<Field key={q.key}>
@@ -218,31 +234,44 @@ export function StaffApplicationForm({
 						type={INPUT_TYPE[q.kind]}
 					/>
 				)}
+				{form.error(id)}
 			</Field>
+		);
+	};
+
+	const time = (label: string, key: string) => {
+		const id = `app-${key}`;
+		return (
+			<Input
+				aria-label={label}
+				id={id}
+				onChange={(e) => {
+					set(key, e.target.value);
+					form.clear(id);
+				}}
+				required
+				type="time"
+				value={values[key] ?? ""}
+				{...form.invalid(id)}
+			/>
 		);
 	};
 
 	const timeRange = (label: string, from: string, to: string) => (
 		<Field>
 			<FieldLabel>{label}</FieldLabel>
-			<div className="flex items-center gap-2">
-				<Input
-					aria-label={`${label} from`}
-					onChange={(e) => set(from, e.target.value)}
-					required
-					type="time"
-					value={values[from] ?? ""}
-				/>
-				<span className="shrink-0 whitespace-nowrap text-muted-foreground text-sm">
+			<div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+				{time(`${label} from`, from)}
+				<span className="whitespace-nowrap text-muted-foreground text-sm">
 					to
 				</span>
-				<Input
-					aria-label={`${label} to`}
-					onChange={(e) => set(to, e.target.value)}
-					required
-					type="time"
-					value={values[to] ?? ""}
-				/>
+				{time(`${label} to`, to)}
+				<div className="col-start-1 empty:hidden">
+					{form.error(`app-${from}`)}
+				</div>
+				<div className="col-start-3 empty:hidden">
+					{form.error(`app-${to}`)}
+				</div>
 			</div>
 		</Field>
 	);
@@ -250,10 +279,11 @@ export function StaffApplicationForm({
 	return (
 		<form
 			className="space-y-8"
-			onSubmit={(e) => {
-				e.preventDefault();
-				(preview ? dryRun : submit).mutate(undefined);
-			}}
+			noValidate
+			onSubmit={form.onSubmit(
+				() => (preview ? dryRun : submit).mutate(undefined),
+				() => applicationProblems(position, values)
+			)}
 		>
 			{requirements.length > 0 ? (
 				<FieldSet>
@@ -264,20 +294,28 @@ export function StaffApplicationForm({
 							: "Tick all of them to apply."}
 					</FieldDescription>
 					<FieldGroup className="gap-3">
-						{requirements.map(([key, label]) => (
-							<Field key={key} orientation="horizontal">
-								<Checkbox
-									checked={ticked(key)}
-									id={`req-${key}`}
-									onCheckedChange={(v) =>
-										set(`req:${key}`, v === true ? "yes" : "no")
-									}
-								/>
-								<FieldLabel className="font-normal" htmlFor={`req-${key}`}>
-									{label}
-								</FieldLabel>
-							</Field>
-						))}
+						{requirements.map(([key, label]) => {
+							const id = `req-${key}`;
+							return (
+								<div className="space-y-1" key={key}>
+									<Field orientation="horizontal">
+										<Checkbox
+											checked={ticked(key)}
+											id={id}
+											onCheckedChange={(v) => {
+												set(`req:${key}`, v === true ? "yes" : "no");
+												form.clear(id);
+											}}
+											{...form.invalid(id)}
+										/>
+										<FieldLabel className="font-normal" htmlFor={id}>
+											{label}
+										</FieldLabel>
+									</Field>
+									{form.error(id)}
+								</div>
+							);
+						})}
 					</FieldGroup>
 				</FieldSet>
 			) : null}
@@ -311,12 +349,17 @@ export function StaffApplicationForm({
 									<Textarea
 										id="app-pitch"
 										maxLength={PITCH_MAX}
-										onChange={(e) => setPitch(e.target.value)}
+										onChange={(e) => {
+											setPitch(e.target.value);
+											form.clear("app-pitch");
+										}}
 										placeholder={`Who you are, where you play, and what you'd do as ${withArticle(title)}.`}
 										required
 										rows={4}
 										value={pitch}
+										{...form.invalid("app-pitch")}
 									/>
+									{form.error("app-pitch")}
 									<FieldDescription>
 										{pitch.length}/{PITCH_MAX}. No contact details: this is
 										public.
@@ -394,13 +437,14 @@ export function StaffApplicationForm({
 					</strong>
 				</p>
 			</div>
+			{form.summary()}
 			<div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
 				{eligible ? null : (
 					<p className="text-muted-foreground text-sm sm:mr-auto">
 						Meet every requirement at the top to submit.
 					</p>
 				)}
-				<Button busy={pending} disabled={!(allReqs && eligible)} type="submit">
+				<Button busy={pending} disabled={!eligible} type="submit">
 					{submitLabel(Boolean(preview), pending)}
 				</Button>
 			</div>

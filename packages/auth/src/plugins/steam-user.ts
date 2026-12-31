@@ -2,6 +2,7 @@
 // SteamID64 (plugins/steam.ts `complete`), and the persona name + avatar
 // read for it. Runs only after Steam confirmed the assertion.
 import type { GenericEndpointContext } from "@better-auth/core";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import type { User } from "better-auth";
 
 import type { SteamPlayerSummary } from "./steam";
@@ -49,8 +50,32 @@ export interface SteamUserResult {
 	user: SteamUser;
 }
 
-/** Find the user owning the `steam` account, or create user + account. */
+/** One more than the unique rows (user, account) another request can win. */
+const CREATE_TRIES = 3;
+
+/**
+ * Find the user owning the `steam` account, or create user + account. Another
+ * sign-in, or the player's first join on a game server, may create the same
+ * rows at this moment (duplicate key): then they are read and used, so both
+ * sign-ins go through.
+ */
 export async function findOrCreateSteamUser(
+	ctx: GenericEndpointContext,
+	steamId: string,
+	summary: SteamPlayerSummary | null,
+	tries = CREATE_TRIES
+): Promise<SteamUserResult> {
+	try {
+		return await findOrCreateOnce(ctx, steamId, summary);
+	} catch (error) {
+		if (tries <= 1 || !isDuplicateKeyError(error)) {
+			throw error;
+		}
+		return findOrCreateSteamUser(ctx, steamId, summary, tries - 1);
+	}
+}
+
+async function findOrCreateOnce(
 	ctx: GenericEndpointContext,
 	steamId: string,
 	summary: SteamPlayerSummary | null

@@ -77,4 +77,25 @@ describe("idle servers pay nothing for play", () => {
 			[...IDLE_LAW_CODES].sort()
 		);
 	});
+
+	test("a goal that can't go up there is not shown as one that can (#5948)", () => {
+		const fits = body(
+			"include/titan/law/map.inc",
+			"stock bool Law_CodeFitsMap("
+		);
+		expect(fits).toContain(
+			"if (TitanNoPay_Is() && !TitanNoPay_GoalCounts(code))"
+		);
+		const goals = body(
+			"include/titan/nopay.inc",
+			"stock bool TitanNoPay_GoalCounts("
+		);
+		expect(goals).toContain("TitanNoPay_CodeCounts(code)");
+		const prefixes = [...goals.matchAll(PREFIX_CODE)].map(
+			([, prefix = ""]) => prefix
+		);
+		for (const code of PET_TASK_CODES) {
+			expect(prefixes.some((prefix) => code.startsWith(prefix))).toBe(true);
+		}
+	});
 });

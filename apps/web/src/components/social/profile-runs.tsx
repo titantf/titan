@@ -135,7 +135,8 @@ export function ProfileRuns({
 			) : null}
 			<QueryView
 				data={query.data ? items : undefined}
-				empty={<NoRuns onReset={changed ? reset : undefined} />}
+				// Filters kept from another profile don't hide what is not there.
+				empty={<NoRuns onReset={changed && played ? reset : undefined} />}
 				error={query.error}
 				errorTitle="Couldn't load the runs"
 				isEmpty={(rows) => rows.length === 0}

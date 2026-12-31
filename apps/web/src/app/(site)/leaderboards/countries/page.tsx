@@ -12,7 +12,7 @@ export const metadata: Metadata = pageMetadata({
 	description:
 		"Regions and countries of Titan's TF2 players ranked against each other by the total XP of their players. Open a region or country to see its best players.",
 	path: "/leaderboards/countries",
-	title: "Country Leaderboards",
+	title: "Country leaderboards",
 });
 
 export default async function CountryLeaderboardPage() {
@@ -32,7 +32,7 @@ export default async function CountryLeaderboardPage() {
 			/>
 			<PageHeader
 				description="Regions and countries against each other, by the total XP of their players. Open one to see its players."
-				title="Country Leaderboards"
+				title="Country leaderboards"
 			/>
 			<RegionStandingsStrip regions={regions.items} />
 			<CountryStandingsTable rows={rows} />

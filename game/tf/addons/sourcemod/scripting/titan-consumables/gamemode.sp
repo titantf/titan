@@ -236,6 +236,12 @@ bool Gamemode_PicksClass()
 	return ModeClass_Picks(id, type, map);
 }
 
+/** Class Wars: every few minutes, or by !cwvote, both teams get another class in the middle of a life. */
+bool Gamemode_ChangesClassMidLife()
+{
+	return Gamemode_TypeContains("Class Wars");
+}
+
 /** The Hidden: the mode takes this class from the player again; `wanted` unknown asks for every class (modeclass_pure.sp). */
 bool Gamemode_RefusesClass(int client, TFClassType wanted = TFClass_Unknown)
 {

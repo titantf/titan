@@ -10,8 +10,13 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 import { MyInvoiceList } from "@/components/support/cursor-list";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Server invoices" };
+export const metadata: Metadata = privateMetadata({
+	description: "Invoices for your sponsored Titan servers.",
+	path: "/servers/sponsored/billing",
+	title: "Server invoices",
+});
 
 export default async function BillingPage({
 	searchParams,

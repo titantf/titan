@@ -70,6 +70,21 @@ export const TAB_HREF = {
 	team: "/contracts/team",
 } as const satisfies Record<HeaderTab, string>;
 
+/** Opens the saved tab, and then the address becomes that tab's own. */
+const BARE_HREF = "/contracts";
+
+/**
+ * The Handler above the tabs (#1602), drawn by the layout. On the big tabs
+ * the banner stands there instead (#1667), and on the bare address the page
+ * knows which tab it opened, so there it is `isHandlerInPage`.
+ */
+export const isHandlerInLayout = (pathname: string): boolean =>
+	pathname !== BARE_HREF && !BIG_TABS.some((tab) => TAB_HREF[tab] === pathname);
+
+/** The same Handler above the tab a bare /contracts opened. */
+export const isHandlerInPage = (pathname: string, tab: HeaderTab): boolean =>
+	pathname === BARE_HREF && !isBigTab(tab);
+
 /**
  * The tabs' names, short because the page is already called Contracts; the
  * sidebar and the phone menu use the same ones (config/nav-groups.ts, #1329).

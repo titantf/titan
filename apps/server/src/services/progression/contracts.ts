@@ -205,8 +205,8 @@ export async function purgeOffers(now = new Date()): Promise<number> {
  * Nor are runs of an ended theme's or event's job (#1495) or of a campaign
  * pack out of play (#1627): players finish the one they hold and keep the
  * finished ones. An open run gets its entry fee back (#214). A finished run
- * that was paid stays with its tasks: medals, rankings and guild contracts
- * count it (#4606).
+ * stays with its tasks: one that was paid counts for medals, rankings and guild
+ * contracts (#4606), one that was not waits for its claim (#5942).
  */
 export async function purgeDisabledRuns(now = new Date()): Promise<{
 	purgedRuns: number;
@@ -227,7 +227,10 @@ export async function purgeDisabledRuns(now = new Date()): Promise<{
 	}
 	return withTransaction(async (session) => {
 		const runIds = await ContractRunModel.find(
-			{ contractId: { $in: disabled }, status: { $ne: "rewarded" } },
+			{
+				contractId: { $in: disabled },
+				status: { $nin: ["complete", "rewarded"] },
+			},
 			{ _id: 1 },
 			{ session }
 		)
@@ -241,7 +244,7 @@ export async function purgeDisabledRuns(now = new Date()): Promise<{
 				_id: { $in: runIds },
 				"entryFee.amount": { $gt: 0 },
 				"entryFee.refundedAt": null,
-				status: { $in: ["active", "complete"] },
+				status: "active",
 			},
 			{ entryFee: 1, userId: 1 },
 			{ session }

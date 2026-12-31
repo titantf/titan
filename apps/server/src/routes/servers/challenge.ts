@@ -17,6 +17,7 @@ import { z } from "zod";
 import {
 	type AppContext,
 	type AppEnv,
+	cacheFor,
 	currentProfile,
 	currentUser,
 	rateLimit,
@@ -58,7 +59,13 @@ export const challengeRoutes = new Hono<AppEnv>()
 			response: challengeTargetsSchema,
 			summary: "Maps and missions Challenge now can start",
 		}),
-		async (c) => c.json(await challengeTargets())
+		async (c) => {
+			const targets = await challengeTargets();
+			// The same for everybody, and the pages keep it five minutes. What is
+			// asked for is checked again when a player presses the button.
+			cacheFor(c, 60, { staleWhileRevalidate: 240 });
+			return c.json(targets);
+		}
 	)
 	.post(
 		"/",

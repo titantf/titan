@@ -32,7 +32,9 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { mongoose, ProfileModel, UserModel } = await import("@hype/db");
+const { CoinflipModel, mongoose, ProfileModel, UserModel } = await import(
+	"@hype/db"
+);
 const { createApp } = await import("../app");
 const { auth } = await import("../services");
 const { ENV } = await import("../env.server");
@@ -226,6 +228,15 @@ describe("player boards in a scope", () => {
 	});
 
 	test("casino, dodgeball and activity take the same scope", async () => {
+		// The arcade board lists winners: everybody has won one coinflip.
+		const winners = await ProfileModel.find().select("userId").lean();
+		await CoinflipModel.collection.insertMany(
+			winners.map(({ userId }, number) => ({
+				ended: true,
+				number,
+				winnerId: userId,
+			}))
+		);
 		const casino = await board<{ player: { name: string }; rank: number }>(
 			"/casino?region=eu"
 		);

@@ -151,7 +151,7 @@ export const contentRoutes = new Hono<AppEnv>()
 				),
 				defaultColor: z.string(),
 			}),
-			summary: "Discord announcement channels (configured webhooks)",
+			summary: "Discord announcement channels and whether each is set up",
 		}),
 		requireAccess("discord"),
 		(c) =>

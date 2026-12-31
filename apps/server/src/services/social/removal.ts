@@ -5,7 +5,6 @@ import type { StaffContentKind } from "@hype/contracts/staff-content";
 import {
 	DELETED,
 	mongoose,
-	NotificationModel,
 	PostModel,
 	ProfileModel,
 	WITH_GUESTBOOK,
@@ -18,6 +17,7 @@ import { adminXpForRemoval } from "../admin-xp/hooks-site";
 import { guildPostAccess } from "../guilds/post-access";
 import { SocialError, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
+import { dropNotices } from "./post-notices";
 import { isModerator, type Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
@@ -58,28 +58,6 @@ export function deletedFields(
 			? { deletedReason: options.reason }
 			: {}),
 	};
-}
-
-/**
- * Takes the notifications of a deleted post, or of one comment on it, out of
- * every inbox (#4427): their link is dead and they quote what is gone. An award
- * stays, it is what the player got.
- */
-export async function dropNotices(
-	{ commentId, postId }: { commentId?: unknown; postId: unknown },
-	session: mongoose.ClientSession
-) {
-	const id = String(commentId);
-	await NotificationModel.deleteMany(
-		{
-			"payload.postId": String(postId),
-			type: { $ne: "social.award" },
-			...(commentId
-				? { $or: [{ "payload.commentId": id }, { "payload.targetId": id }] }
-				: {}),
-		},
-		{ session }
-	);
 }
 
 /**

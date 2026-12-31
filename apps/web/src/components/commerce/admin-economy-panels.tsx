@@ -44,7 +44,10 @@ const count = (n: number, one: string, many: string) =>
 
 /** Width of a bar, as a share of the biggest one. */
 const share = (value: number, max: number) =>
-	`${max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0}%`;
+	`${max > 0 && value > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0}%`;
+
+/** Three amounts side by side: "+$9,999.99" has to fit in a third of the panel. */
+const FLOW_SIZE = "text-lg @2xl:text-xl";
 
 /** What came in, what went out and why, for the selected currency and range. */
 export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
@@ -58,29 +61,44 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 				icon={ArrowLeftRightIcon}
 				title={`${label} in and out`}
 			/>
-			<div className="grid gap-3 sm:grid-cols-3">
-				<StatTile
-					className="bg-tint"
-					hint={count(flows.entries, "ledger entry", "ledger entries")}
-					label="Came in"
-					value={<CurrencyAmount amount={flows.in} currency={currency} />}
-				/>
-				<StatTile
-					className="bg-tint"
-					hint={count(flows.players, "player", "players")}
-					label="Went out"
-					value={<CurrencyAmount amount={flows.out} currency={currency} />}
-				/>
-				<StatTile
-					className="bg-tint"
-					hint={flows.net >= 0 ? "More came in" : "More went out"}
-					label="Net"
-					value={
-						<span className={signTone(flows.net)}>
-							<SignedAmount currency={currency} delta={flows.net} />
-						</span>
-					}
-				/>
+			{/* This panel shares its row on a computer: the tiles go by its own width. */}
+			<div className="@container">
+				<div className="grid gap-3 @xl:grid-cols-3">
+					<StatTile
+						className="bg-tint"
+						hint={count(flows.entries, "ledger entry", "ledger entries")}
+						label="Came in"
+						value={
+							<CurrencyAmount
+								amount={flows.in}
+								className={FLOW_SIZE}
+								currency={currency}
+							/>
+						}
+					/>
+					<StatTile
+						className="bg-tint"
+						hint={count(flows.players, "player", "players")}
+						label="Went out"
+						value={
+							<CurrencyAmount
+								amount={flows.out}
+								className={FLOW_SIZE}
+								currency={currency}
+							/>
+						}
+					/>
+					<StatTile
+						className="bg-tint"
+						hint={flows.net >= 0 ? "More came in" : "More went out"}
+						label="Net"
+						value={
+							<span className={cn(FLOW_SIZE, signTone(flows.net))}>
+								<SignedAmount currency={currency} delta={flows.net} />
+							</span>
+						}
+					/>
+				</div>
 			</div>
 			{flows.groups.length === 0 ? (
 				<p className="text-muted-foreground text-sm">
@@ -109,9 +127,17 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 								/>
 							</span>
 							<span className="col-start-2 text-muted-foreground text-xs tabular-nums">
-								<CurrencyAmount amount={g.in} currency={currency} sign="+" />
+								<CurrencyAmount
+									amount={g.in}
+									currency={currency}
+									sign={g.in > 0 ? "+" : ""}
+								/>
 								{" / "}
-								<CurrencyAmount amount={g.out} currency={currency} sign="-" />
+								<CurrencyAmount
+									amount={g.out}
+									currency={currency}
+									sign={g.out > 0 ? "-" : ""}
+								/>
 							</span>
 						</li>
 					))}

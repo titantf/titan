@@ -21,6 +21,9 @@ const CTX: RenderContext = {
 	legacyMentions: LEGACY_MENTIONS,
 };
 
+const SPOILER_START_RE = /class="fm-spoiler"/g;
+const HIDDEN_WORDS_RE = /medic|did|ran/;
+
 const legacy = (key: keyof typeof LEGACY_FORUM) =>
 	renderForumMarkdown(LEGACY_FORUM[key], CTX, { legacy: true }).trim();
 
@@ -90,6 +93,33 @@ describe("new forum text", () => {
 			"[quote]x[/quote]"
 		);
 		expect(renderForumMarkdown("Literal \\n typed")).toContain("\\n");
+	});
+
+	test("a spoiler over paragraphs hides all of them", () => {
+		const md =
+			"[spoiler]the [color: red]medic\n\ndid[/color] it\n\n- and\n- ran[/spoiler]\n\nbye";
+		const html = renderForumMarkdown(md);
+		expect(html).toContain(
+			'<p><span class="fm-spoiler"><span class="fm-color-red">did</span> it</span></p>'
+		);
+		expect(html).toContain('<li><span class="fm-spoiler">ran</span></li>');
+		expect(html).toContain("<p>bye</p>");
+		// Nor does the thread's card give it away.
+		expect(forumExcerpt(md)).not.toMatch(HIDDEN_WORDS_RE);
+	});
+
+	test("a tag on a line of its own leaves no empty spoiler", () => {
+		expect(
+			renderForumMarkdown("[spoiler]\n\none\n\n[/spoiler]").match(
+				SPOILER_START_RE
+			)
+		).toHaveLength(1);
+	});
+
+	test("a spoiler that is never closed ends with its paragraph", () => {
+		expect(renderForumMarkdown("[spoiler]one\n\ntwo").trim()).toBe(
+			'<p><span class="fm-spoiler">one</span></p>\n<p>two</p>'
+		);
 	});
 
 	test("only rows with a legacy id are legacy", () => {

@@ -57,6 +57,8 @@ export function mergePreferences(
 		quietHours: { ...prefs.quietHours, ...patch.quietHours },
 		stormReminders: patch.stormReminders ?? prefs.stormReminders,
 		voteResults: patch.voteResults ?? prefs.voteResults,
+		wishlistBack: patch.wishlistBack ?? prefs.wishlistBack,
+		wishlistSale: patch.wishlistSale ?? prefs.wishlistSale,
 	};
 }
 

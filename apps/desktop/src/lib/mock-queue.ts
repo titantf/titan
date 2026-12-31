@@ -2,20 +2,46 @@
 // time, Cancel all empties what waits, and the first page asks it to update
 // the outdated packs when auto-update is on, as the app does at start.
 import type { QueueOutcome, QueueView } from "./install-queue";
+import { LATE } from "./mock-late";
 import type { Commands, Events, InstallReport, PackView } from "./types";
+
+type Mode = Commands["install_content_pack"]["args"]["mode"];
 
 type Emit = <E extends keyof Events>(event: E, payload: Events[E]) => void;
 
 interface Item {
 	auto: string | null;
+	fresh?: boolean;
 	key: string;
 }
+
+/** What Verify found while the window was gone. */
+const MISSED_DAMAGE: QueueOutcome[] = [
+	{
+		autoName: null,
+		code: null,
+		key: "core",
+		message: null,
+		moved: [],
+		ok: true,
+		verified: {
+			checked: 827,
+			corrupted: [],
+			extra: [],
+			key: "core",
+			missing: ["materials/titan/logo.vtf"],
+			ok: false,
+		},
+	},
+];
 
 export function createQueueMock(deps: {
 	autoUpdate: () => boolean;
 	emit: Emit;
-	install: (key: string) => Promise<InstallReport>;
+	install: (key: string, mode?: Mode) => Promise<InstallReport>;
 	packs: PackView[];
+	/** `missed-damage` and `late-results`: what ended while no page was there. */
+	scenarios: ReadonlySet<string>;
 }) {
 	const waiting: Item[] = [];
 	let running: string | null = null;
@@ -37,6 +63,7 @@ export function createQueueMock(deps: {
 			const outcome: QueueOutcome = {
 				autoName: item.auto,
 				code: null,
+				fresh: item.fresh,
 				key: item.key,
 				message: null,
 				moved: [],
@@ -44,7 +71,11 @@ export function createQueueMock(deps: {
 			};
 			try {
 				// biome-ignore lint/performance/noAwaitInLoops: one pack at a time by design
-				outcome.moved = (await deps.install(item.key)).moved;
+				const done = await deps.install(
+					item.key,
+					item.fresh ? "fresh" : undefined
+				);
+				outcome.moved = done.moved;
 			} catch (error) {
 				const { code, message } = error as { code?: string; message: string };
 				Object.assign(outcome, { code: code ?? null, message, ok: false });
@@ -59,8 +90,11 @@ export function createQueueMock(deps: {
 
 	function push(items: Item[]) {
 		for (const item of items) {
-			if (running !== item.key && !waiting.some((w) => w.key === item.key)) {
+			const there = waiting.findIndex((w) => w.key === item.key);
+			if (there < 0 && running !== item.key) {
 				waiting.push(item);
+			} else if (there >= 0 && item.fresh) {
+				waiting[there] = item;
 			}
 		}
 		announce();
@@ -84,8 +118,8 @@ export function createQueueMock(deps: {
 			announce();
 			return view();
 		},
-		enqueue_installs: ({ keys }) =>
-			push(keys.map((key) => ({ auto: null, key }))),
+		enqueue_installs: ({ fresh, keys }) =>
+			push(keys.map((key) => ({ auto: null, fresh, key }))),
 		install_queue: () => {
 			if (!autoStarted && deps.autoUpdate()) {
 				autoStarted = true;
@@ -96,7 +130,12 @@ export function createQueueMock(deps: {
 					0
 				);
 			}
-			return { ...view(), missed: [] };
+			return {
+				...view(),
+				backup: null,
+				late: deps.scenarios.has("late-results") ? LATE : [],
+				missed: deps.scenarios.has("missed-damage") ? MISSED_DAMAGE : [],
+			};
 		},
 	};
 	return { commands };

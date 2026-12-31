@@ -43,6 +43,7 @@ import {
 	useCloseDialog,
 	useDialogGuard,
 } from "@/components/site/route-dialog/context";
+import { useKeptAttempt } from "@/hooks/use-kept-attempt";
 import { useMe } from "@/hooks/use-me";
 import { useKeptDraft } from "@/hooks/use-session-draft";
 import { api, errorMessage } from "@/lib/api-client";
@@ -166,6 +167,18 @@ function Others({
 	);
 }
 
+/** The change is suggested already, by somebody else or by the player. */
+function SameChange({ id, isMine }: { id: string; isMine: boolean }) {
+	return (
+		<p className="rounded-lg bg-warning/15 px-3 py-2 text-sm" role="status">
+			{isMine ? "You" : "Somebody"} suggested this change already.{" "}
+			<Link className="underline" href={suggestionHref(id)}>
+				Open {isMine ? "your" : "that"} suggestion
+			</Link>
+		</p>
+	);
+}
+
 /** What is still missing before it can go to votes; null when nothing is. */
 function missing(
 	list: BalanceListId,
@@ -220,19 +233,32 @@ function Suggestion({
 				(item) => suggestionKey(id, item.before, item.after) === key
 			)
 		: undefined;
+	// Sent before, and the answer got lost (#5334).
+	const isMine = same !== undefined && same.author.id === me?.user.id;
 	const todo = missing(list, {
 		isChanged,
 		isValid: bans || balanceProblems(list, after, now).length === 0,
 		reason,
 	});
+	const attempt = useKeptAttempt(
+		draftKey("balance-suggestion-sent", me?.user.id, `${list}:${id}`)
+	);
 	const suggest = useMutation({
-		mutationFn: () =>
-			api.post<BalanceSuggestion>(`/api/balance/${list}/suggestions`, {
+		mutationFn: () => {
+			const body = {
 				attributes: after,
 				base: version,
 				id,
 				reason: reason.trim(),
-			}),
+			};
+			return attempt.send(body, (init) =>
+				api.post<BalanceSuggestion>(
+					`/api/balance/${list}/suggestions`,
+					body,
+					init
+				)
+			);
+		},
 		onError: (error) => {
 			toast.error(sendProblem(error));
 			// New live values, or the same change by somebody else.
@@ -252,7 +278,7 @@ function Suggestion({
 	});
 	useDialogGuard({
 		busy: suggest.isPending,
-		dirty: edited !== null || reason.trim() !== "",
+		dirty: !isMine && (edited !== null || reason.trim() !== ""),
 	});
 	return (
 		<ChangeLayout
@@ -276,18 +302,8 @@ function Suggestion({
 					</div>
 				)}
 				<ReasonField onChange={setReason} value={reason} />
-				{same ? (
-					<p
-						className="rounded-lg bg-warning/15 px-3 py-2 text-sm"
-						role="status"
-					>
-						Somebody suggested this change already.{" "}
-						<Link className="underline" href={suggestionHref(same.id)}>
-							Open that suggestion
-						</Link>
-					</p>
-				) : null}
-				<SendError error={suggest.error} say={sendProblem} />
+				{same ? <SameChange id={same.id} isMine={isMine} /> : null}
+				<SendError error={isMine ? null : suggest.error} say={sendProblem} />
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 					<Button
 						aria-describedby={todo ? "balance-todo" : undefined}
@@ -371,7 +387,11 @@ export function SuggestForm({
 				name,
 				words: [
 					...keys,
-					...attributes.flatMap((row) => [row.name, statWords(row)]),
+					// "−10%" on the page, "-10%" on a keyboard.
+					...attributes.flatMap((row) => [
+						row.name,
+						statWords(row).replaceAll("−", "-"),
+					]),
 				].join(" "),
 			})),
 		[weapons]

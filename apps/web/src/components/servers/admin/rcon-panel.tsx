@@ -9,13 +9,7 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { Field, FieldLabel } from "@hype/ui/components/field";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
 	Table,
@@ -30,6 +24,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, TerminalIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
+import { EmptyState } from "@/components/admin/kit/surface";
 import {
 	IN_PLACE,
 	useUrlFilters,
@@ -73,6 +68,10 @@ interface RconData {
  */
 const FILTERS = { host: "" };
 
+/** A server in the menu, and in the closed box once chosen. */
+const serverLine = (s: RconData["online"][number]) =>
+	`${s.countryId} - ${s.hostname} - ${s.map} - ${s.address}`;
+
 /** Legacy /admin/rcon: queue a console command for a live server. */
 export function RconPanel() {
 	const queryClient = useQueryClient();
@@ -83,8 +82,8 @@ export function RconPanel() {
 	});
 	const [filters, setFilters] = useUrlFilters(FILTERS, IN_PLACE);
 	// A server that went offline is not in the menu: none is chosen then.
-	const serverId =
-		data?.online.find((server) => server.id === filters.host)?.id ?? "";
+	const chosen = data?.online.find((server) => server.id === filters.host);
+	const serverId = chosen?.id ?? "";
 	const [command, setCommand] = useState("");
 	const run = useMutation({
 		mutationFn: (line: string) =>
@@ -103,12 +102,16 @@ export function RconPanel() {
 		},
 	});
 
-	const { ask, dialog } = useRconConfirm(run.mutate);
+	const { ask, dialog } = useRconConfirm(
+		run.mutate,
+		chosen ? `${chosen.hostname} (${chosen.address})` : undefined
+	);
 
 	if (isPending) {
 		return <Skeleton className="h-64 w-full" />;
 	}
-	if (error) {
+	// What is loaded stays when a later refresh fails.
+	if (error && !data) {
 		return (
 			<QueryError
 				error={error}
@@ -127,7 +130,7 @@ export function RconPanel() {
 				</CardHeader>
 				<CardContent>
 					<form
-						className="grid gap-3 md:grid-cols-[minmax(0,320px)_1fr_auto] md:items-end"
+						className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,320px)_1fr_auto] md:items-end"
 						onSubmit={(e) => {
 							e.preventDefault();
 							if (serverId && command.trim() && !run.isPending) {
@@ -136,22 +139,17 @@ export function RconPanel() {
 						}}
 					>
 						<Field>
-							<FieldLabel>Server</FieldLabel>
-							<Select
-								onValueChange={(v) => setFilters({ host: String(v ?? "") })}
+							<FieldLabel htmlFor="rcon-server">Server</FieldLabel>
+							<OptionSelect
+								id="rcon-server"
+								onValueChange={(host) => setFilters({ host })}
+								options={(data?.online ?? []).map((s) => ({
+									label: serverLine(s),
+									value: s.id,
+								}))}
+								placeholder="Select a server"
 								value={serverId}
-							>
-								<SelectTrigger aria-label="Server" className="w-full">
-									<SelectValue placeholder="- Select a server -" />
-								</SelectTrigger>
-								<SelectContent>
-									{(data?.online ?? []).map((s) => (
-										<SelectItem key={s.id} value={s.id}>
-											{s.countryId} - {s.hostname} - {s.map} - {s.address}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
+							/>
 						</Field>
 						<Field>
 							<FieldLabel htmlFor="rcon-command">Command</FieldLabel>
@@ -182,7 +180,11 @@ export function RconPanel() {
 				</CardContent>
 			</Card>
 			<PanelCard contentClassName="px-0" title="Recent RCONs">
-				<RecentTable recent={data?.recent ?? []} />
+				{data?.recent.length ? (
+					<RecentTable recent={data.recent} />
+				) : (
+					<EmptyState title="No commands yet" />
+				)}
 			</PanelCard>
 		</div>
 	);

@@ -1,4 +1,4 @@
-// titan-server: did several games crash while they loaded the same map (#1453)? dropwatch.sp calls this. Log only.
+// titan-server: did several games crash while they loaded the same map (#1453)? dropwatch.sp calls this.
 //
 // A game that loads a map is often silent for a while, so silence alone says nothing here. Only a player whose
 // connection ends with "timed out" before entering counts, at the time of their last packet: the engine can take
@@ -10,13 +10,23 @@
 // started = seconds from the start of the map to the first of these last packets, below 0 = before it. spread = from
 // the first to the last of them. quiet = players still on the list as loading, whose game went silent in the same
 // moments. loading = all who load now, players = who is in the game, silent = those of them who went silent then too.
+//
+// A game that stopped while it joined holds a seat until the engine gives up, after five minutes (#5270). On a full
+// server it is disconnected after DROPLOADING_GIVE_UP seconds without a packet. Who played here before the map
+// change keeps the seat. The limit can go down once the log says how long games are silent that do come back:
+//
+//   [Drop] [U:1:123] loading: back after 45s
+//   [Drop] [U:1:123] loading: seat given back after 180s, the server is full
 
 /** The last games of a group are given up a little later: the line waits this many seconds. */
 #define DROPLOADING_SETTLE 10.0
 #define DROPLOADING_KEEP 32
+/** A shorter silence while loading is not worth a line. */
+#define DROPLOADING_NOTE 30.0
 
 static bool s_bDropLoading[MAXPLAYERS + 1];
 static float s_fLoadingSilent[MAXPLAYERS + 1]; // time of the last packet, 0 = answers
+static int s_iLoadingEntered[MAXPLAYERS + 1];  // user id of the player who was in the game before, on any map
 static float s_fLoadingGone[DROPLOADING_KEEP]; // last packets of those who timed out, the oldest is overwritten
 static int s_iLoadingGone;
 static float s_fLoadingNoted;                  // see DropLoading_Step
@@ -39,7 +49,12 @@ void DropLoading_OnClientConnected(int client)
 
 void DropLoading_OnClientPutInServer(int client)
 {
+	if (s_bDropLoading[client])
+	{
+		DropLoading_NoteBack(client, GetEngineTime());
+	}
 	s_bDropLoading[client] = false;
+	s_iLoadingEntered[client] = GetClientUserId(client);
 }
 
 /** The player leaves. */
@@ -77,6 +92,7 @@ void DropLoading_Tick(const float[] silent, float now, float quiet)
 		}
 		if (!IsClientTimingOut(client))
 		{
+			DropLoading_NoteBack(client, now);
 			s_fLoadingSilent[client] = 0.0;
 		}
 		else if (s_fLoadingSilent[client] == 0.0)
@@ -84,11 +100,28 @@ void DropLoading_Tick(const float[] silent, float now, float quiet)
 			// Silent since the last map already: the game was gone before this one.
 			s_fLoadingSilent[client] = silent[client] != 0.0 ? silent[client] : now - quiet;
 		}
+		else if (DropLoading_IsGivenUp(s_fLoadingSilent[client], now, s_iLoadingEntered[client] == GetClientUserId(client), Reserved_IsFull())
+			&& !IsClientInKickQueue(client))
+		{
+			LogMessage("[Drop] [U:1:%d] loading: seat given back after %ds, the server is full",
+				GetSteamAccountID(client, false), RoundToFloor(now - s_fLoadingSilent[client]));
+			// "timed out" sorts it with the engine's own: DropLoading_OnDisconnect, JoinHelp_Why.
+			KickClient(client, "Your game timed out while it loaded the map. Please join again.");
+		}
 	}
 	if (s_fLoadingWrite != 0.0 && now >= s_fLoadingWrite)
 	{
 		s_fLoadingWrite = 0.0;
 		DropLoading_Write(silent);
+	}
+}
+
+/** The game answers again, or the player is in: how long was it silent? */
+static void DropLoading_NoteBack(int client, float now)
+{
+	if (s_fLoadingSilent[client] != 0.0 && now - s_fLoadingSilent[client] >= DROPLOADING_NOTE)
+	{
+		LogMessage("[Drop] [U:1:%d] loading: back after %ds", GetSteamAccountID(client, false), RoundToFloor(now - s_fLoadingSilent[client]));
 	}
 }
 

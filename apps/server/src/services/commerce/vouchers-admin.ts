@@ -18,16 +18,17 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { CommerceError, isDuplicateKey, wrapError } from "./errors";
 import { cleanItemName, isShopItem, type StoreItemLean } from "./items";
-import type { ObjectId } from "./types";
+import type { ClientSession, ObjectId } from "./types";
 import {
 	itemNames,
 	type VoucherRow,
 	voucherCodeKey,
 	voucherFacts,
+	wasEnded,
 } from "./vouchers";
 
 function stateOf(voucher: VoucherRow, now: Date): VoucherState {
-	if (voucher.endedAt) {
+	if (wasEnded(voucher)) {
 		return "ended";
 	}
 	if (voucher.expiresAt <= now) {
@@ -144,6 +145,29 @@ async function voucherItem(id: string): Promise<StoreItemLean> {
 	return item;
 }
 
+/**
+ * An item is one voucher at a time, and one that ran out still counts as that
+ * one until it has an `endedAt` (#6090). It gets the moment it ran out.
+ */
+async function freeItem(
+	itemId: ObjectId,
+	session: ClientSession
+): Promise<void> {
+	const old = await VoucherModel.findOne(
+		{ endedAt: null, expiresAt: { $lte: new Date() }, itemId },
+		{ expiresAt: 1 }
+	)
+		.session(session)
+		.lean<Pick<VoucherRow, "_id" | "expiresAt">>();
+	if (old) {
+		await VoucherModel.updateOne(
+			{ _id: old._id, endedAt: null },
+			{ $set: { endedAt: old.expiresAt } },
+			{ session }
+		);
+	}
+}
+
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 /** Make a voucher: a code, or an item players get like any other. */
@@ -159,6 +183,9 @@ export async function createVoucher(
 	const expiresAt = new Date(Date.now() + input.validSeconds * 1000);
 	try {
 		const id = await withTransaction(async (session) => {
+			if (item) {
+				await freeItem(item._id, session);
+			}
 			const [doc] = await VoucherModel.create(
 				[
 					{

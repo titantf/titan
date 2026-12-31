@@ -175,7 +175,11 @@ function Chip({
 	return (
 		<Button
 			aria-pressed={on}
-			className={cn("gap-1.5", TOUCH, on && "bg-brand/20 ring-2 ring-brand")}
+			className={cn(
+				"gap-1.5",
+				TOUCH,
+				on && "bg-brand/20 ring-2 ring-brand-text"
+			)}
 			onClick={onClick}
 			size="sm"
 			variant="outline"

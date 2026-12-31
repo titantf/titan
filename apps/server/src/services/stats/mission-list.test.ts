@@ -201,6 +201,15 @@ describe("filters", () => {
 		});
 		expect(ids((await one({ live: true })).items)).toEqual([AMBUSH]);
 	});
+
+	test("a server whose last place somebody is connecting to is full", async () => {
+		const { _id } = await server({ address: "127.0.0.1:27015", enabled: true });
+		const state = { map: DECOY, mission: "adv_ambush", players: 9, slots: 10 };
+		await seedLive(_id, state, ago(1000));
+		expect(ids((await one({ live: true })).items)).toEqual([AMBUSH]);
+		await seedLive(_id, { ...state, connecting: 1 });
+		expect(ids((await one({ live: true })).items)).toEqual([]);
+	});
 });
 
 describe("orders", () => {

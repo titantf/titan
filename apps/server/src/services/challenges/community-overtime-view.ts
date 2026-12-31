@@ -57,13 +57,15 @@ export function overtimeStagesOf(
 }
 
 /** The stages of the weeks that start from now on, as staff set them. */
-export async function nextOvertimeStages(): Promise<
-	readonly CommunityOvertimeStage[]
-> {
+export async function nextOvertimeStages(
+	session?: mongoose.ClientSession
+): Promise<readonly CommunityOvertimeStage[]> {
 	const doc = await ContractsConfigModel.findOne(
 		{ key: CONTRACTS_CONFIG_KEY },
 		{ communityOvertimeStages: 1 }
-	).lean<{ communityOvertimeStages?: unknown }>();
+	)
+		.session(session ?? null)
+		.lean<{ communityOvertimeStages?: unknown }>();
 	return overtimeStagesOf(doc?.communityOvertimeStages);
 }
 

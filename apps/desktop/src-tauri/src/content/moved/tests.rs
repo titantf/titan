@@ -201,6 +201,11 @@ impl Site {
         *self.lost.lock().expect("lock") = (prefix.to_owned(), answers);
     }
 
+    /// titan.tf works, but its pack list answers with an error.
+    pub(crate) fn withhold_list(&self) {
+        self.routes.lock().expect("lock").remove("/api/content/packs").expect("published");
+    }
+
     /// The file with these contents is gone until it is published again.
     pub(crate) fn withhold(&self, contents: &str) {
         let blob = format!("/blob/{}", hex::encode(Sha256::digest(contents)));

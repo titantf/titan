@@ -39,7 +39,9 @@ import {
 	type StoredCopy,
 	withCopy,
 } from "../inventory/item-copies";
+import { hidesItem } from "../inventory/present-view";
 import { dollars } from "../market/common";
+import { copyHold, loadOwnerHold } from "../market/item-hold";
 import {
 	creditValueOf,
 	gemPriceValue,
@@ -197,7 +199,8 @@ export const loadGiftDefs = (
 /**
  * One copy as the picker and the parcel show it, with its view as the reader
  * sees it (../inventory/item-copies.ts): a Gift Wrap present (#1351) shows as
- * the present to anyone but the player who wrapped it.
+ * the present to anyone but the player who wrapped it, with no value: that
+ * would tell what is inside (#5330).
  */
 export const toParcelItem = (
 	item: Pick<ParcelItemDoc, "inventoryItemId" | "itemId" | "valueCents">,
@@ -212,7 +215,7 @@ export const toParcelItem = (
 			name: def ? cleanItemName(def.name) : "Unknown item",
 			quality: def?.quality ?? "Common",
 			type: def?.type ?? "Miscellaneous",
-			valueCents: item.valueCents ?? 0,
+			valueCents: hidesItem(copy?.wrap) ? 0 : (item.valueCents ?? 0),
 		},
 		copy
 	);
@@ -223,7 +226,7 @@ export const toParcelItem = (
  */
 export function giftRefusal(
 	def: GiftDef | undefined,
-	copy: { favourite?: boolean | null },
+	copy: { favourite?: boolean | null; hidden?: boolean },
 	valueCents: number,
 	minCents: number
 ): string | null {
@@ -241,6 +244,9 @@ export function giftRefusal(
 		return "Favourited. Unfavourite it in your inventory to give it.";
 	}
 	if (valueCents <= minCents) {
+		if (copy.hidden) {
+			return "What is inside is not worth enough for this gift.";
+		}
 		return valueCents > 0
 			? `Worth ${dollars(valueCents)}. Each item must be worth more than ${dollars(minCents)}.`
 			: `Has no shop value. Each item must be worth more than ${dollars(minCents)}.`;
@@ -251,6 +257,7 @@ export function giftRefusal(
 interface CopyRow extends MarkRead {
 	_id: ObjectId;
 	favourite?: boolean | null;
+	heldUntil?: Date | null;
 	itemId: ObjectId;
 }
 
@@ -344,7 +351,7 @@ export async function listGiftable(
 	const [rows, held] = await Promise.all([
 		InventoryItemModel.find(
 			{ userId },
-			{ ...MARK_FIELDS, favourite: 1, itemId: 1 }
+			{ ...MARK_FIELDS, favourite: 1, heldUntil: 1, itemId: 1 }
 		)
 			.sort({ _id: -1 })
 			.lean<CopyRow[]>(),
@@ -359,17 +366,20 @@ export async function listGiftable(
 		).values(),
 	]);
 	const defOf = new Map(defs.map((d) => [String(d._id), d]));
-	const [values, views] = await Promise.all([
+	const [values, views, ownerHold] = await Promise.all([
 		giftValues(defs),
 		copyViews(
 			[...rows.map((row) => ({ ...row, userId })), ...held.map((h) => h.copy)],
 			userId
 		),
+		loadOwnerHold(userId),
 	]);
 	const valueFor = (itemId: ObjectId) => values.get(String(itemId)) ?? 0;
 	const items = rows.map((row, i) => {
 		const def = defOf.get(String(row.itemId));
 		const valueCents = valueFor(row.itemId);
+		const { favourite } = row;
+		const hidden = hidesItem(views[i]?.wrap);
 		return {
 			...toParcelItem(
 				{ inventoryItemId: row._id, itemId: row.itemId, valueCents },
@@ -377,7 +387,10 @@ export async function listGiftable(
 				views[i]
 			),
 			addedAt: row._id.getTimestamp().toISOString(),
-			blocked: giftRefusal(def, row, valueCents, minCents),
+			blocked:
+				giftRefusal(def, { favourite, hidden }, valueCents, minCents) ??
+				copyHold(ownerHold, row)?.text ??
+				null,
 		};
 	});
 	for (const [i, copy] of held.entries()) {

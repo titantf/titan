@@ -22,6 +22,8 @@ enum struct PetMove
 	float behind;    // a big pet in a narrow place: this far right behind its owner, 0 = beside them
 	float nextRoom;  // when to look at the walls again, and when it may leave that place
 	float roomFrom;
+	float roomAt[2]; // where its owner was at the last look, and whether they stood then
+	bool roomStood;
 	bool moving;     // on its way to the spot, else resting
 	bool turning;    // resting, turning to its owner
 	bool still;      // the entity has no velocity or spin

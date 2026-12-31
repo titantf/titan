@@ -25,15 +25,38 @@ export interface RowDrag {
 	line: number | null;
 }
 
+/** What the page of `box` scrolls in: an area of the window, else the window. */
+function pageScroller(box: HTMLElement): Element | null {
+	let area = box.parentElement;
+	while (area && area !== document.body) {
+		if (
+			area.scrollHeight > area.clientHeight &&
+			["auto", "scroll"].includes(getComputedStyle(area).overflowY)
+		) {
+			return area;
+		}
+		area = area.parentElement;
+	}
+	return document.scrollingElement;
+}
+
+/** Where a scroller's edges are on the screen. */
+const edgesOf = (scroller: Element) =>
+	scroller === document.scrollingElement
+		? { bottom: window.innerHeight, top: 0 }
+		: scroller.getBoundingClientRect();
+
 /**
  * Drag to reorder a list of `[data-row]` elements by a grip. The list scrolls
  * by itself near the edges of its `[data-row-scroll]` box (or sheet body), so a
- * long menu in a half-height phone sheet can be dragged from end to end.
+ * long menu in a half-height phone sheet can be dragged from end to end. With
+ * `page`, a list without such a box scrolls the page.
  */
 export function useRowDrag(
 	list: RefObject<HTMLElement | null>,
 	ids: readonly string[],
-	onDrop: (id: string, to: number) => void
+	onDrop: (id: string, to: number) => void,
+	page = false
 ) {
 	const [drag, setDrag] = useState<RowDrag | null>(null);
 	const abort = useRef<(() => void) | null>(null);
@@ -71,9 +94,9 @@ export function useRowDrag(
 		const others = rows
 			.filter((_, i) => i !== from)
 			.map((row) => (row.top + row.bottom) / 2);
-		const scroller = box.closest<HTMLElement>(
-			"[data-row-scroll], [data-sheet-body]"
-		);
+		const scroller =
+			box.closest("[data-row-scroll], [data-sheet-body]") ??
+			(page ? pageScroller(box) : null);
 		// Measured from the list, not the window, so scrolling it counts too.
 		const grabbed = event.clientY - origin;
 		let pointerY = event.clientY;
@@ -100,7 +123,7 @@ export function useRowDrag(
 			if (!scroller) {
 				return;
 			}
-			const rect = scroller.getBoundingClientRect();
+			const rect = edgesOf(scroller);
 			const over =
 				Math.max(0, pointerY - (rect.bottom - EDGE)) -
 				Math.max(0, rect.top + EDGE - pointerY);

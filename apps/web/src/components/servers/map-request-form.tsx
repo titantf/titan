@@ -38,6 +38,7 @@ import type { MapRequestItem } from "./types";
 
 const TYPES = ["Map Addition", "Map Update", "Map Removal"] as const;
 const TYPE_OPTIONS = TYPES.map((t) => ({ label: t, value: t }));
+const HTTP_URL = /^https?:\/\/\S+$/i;
 const EMPTY = { link: "", mapName: "", reason: "", type: "" };
 const MINE_KEY = ["servers", "map-requests", "mine"] as const;
 
@@ -155,6 +156,10 @@ export function MapRequestForm() {
 						onSubmit={form.onSubmit(
 							() => mutation.mutate(),
 							() => ({
+								"map-link":
+									link === "" || HTTP_URL.test(link)
+										? null
+										: "Enter a full URL (https://…).",
 								"map-name": mapName.trim() ? null : "This field is required.",
 								"map-reason": reason.trim() ? null : "This field is required.",
 								"map-type": type ? null : "Choose a request type.",
@@ -166,6 +171,8 @@ export function MapRequestForm() {
 								<FieldLabel htmlFor="map-type">Request type</FieldLabel>
 								<OptionSelect
 									className="w-full"
+									// Sent: what is chosen or typed now would be gone with it.
+									disabled={mutation.isPending}
 									id="map-type"
 									{...form.invalid("map-type")}
 									onValueChange={(v) => {
@@ -189,6 +196,7 @@ export function MapRequestForm() {
 									}}
 									{...form.invalid("map-name")}
 									placeholder="mvm_ghost_town"
+									readOnly={mutation.isPending}
 									required
 									value={mapName}
 								/>
@@ -200,12 +208,14 @@ export function MapRequestForm() {
 								</FieldLabel>
 								<Input
 									id="map-link"
+									maxLength={500}
 									onChange={(e) => {
 										set({ link: e.target.value });
 										form.clear("map-link");
 									}}
 									{...form.invalid("map-link")}
 									placeholder="https://gamebanana.com/maps/999999"
+									readOnly={mutation.isPending}
 									type="url"
 									value={link}
 								/>
@@ -226,6 +236,7 @@ export function MapRequestForm() {
 										form.clear("map-reason");
 									}}
 									{...form.invalid("map-reason")}
+									readOnly={mutation.isPending}
 									required
 									rows={4}
 									value={reason}

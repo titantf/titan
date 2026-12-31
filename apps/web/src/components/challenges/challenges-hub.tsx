@@ -199,7 +199,7 @@ export function ChallengesHub({
 							<Button
 								onClick={() => setCodeOpen(true)}
 								size="sm"
-								variant="ghost"
+								variant="outline"
 							>
 								<TicketIcon aria-hidden="true" />
 								Redeem event code

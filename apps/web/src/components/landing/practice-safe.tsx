@@ -100,7 +100,7 @@ export function PracticeSafe() {
 							<ChevronUpIcon aria-hidden="true" className="size-5" />
 						</button>
 						<span
-							className="tl-digit font-black font-display text-5xl leading-none"
+							className="tl-digit pointer-events-none font-black font-display text-5xl leading-none"
 							key={digits[wheel]}
 						>
 							{digits[wheel]}

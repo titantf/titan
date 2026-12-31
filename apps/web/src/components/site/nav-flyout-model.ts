@@ -62,6 +62,14 @@ export function openTrail(
 	return best;
 }
 
+/** Ctrl, Alt or Cmd with an arrow is the browser's own (Back, Forward), not
+ *  the menu's. */
+export const isMenuKey = (event: {
+	altKey: boolean;
+	ctrlKey: boolean;
+	metaKey: boolean;
+}): boolean => !(event.altKey || event.ctrlKey || event.metaKey);
+
 /**
  * What a key does inside a flyout of `count` links, from link `index` (-1:
  * none of them). A number is the link to focus (the ends wrap round);

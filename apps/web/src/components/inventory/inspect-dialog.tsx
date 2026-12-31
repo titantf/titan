@@ -283,7 +283,7 @@ function ItemBody({
 				quality={item.quality}
 				serial={item.serial}
 			/>
-			<ShareInventoryButton item={item} />
+			<ShareInventoryButton item={item} own={Boolean(actions)} />
 			{actions ? <ChemistryInventoryLink item={item} onDone={onDone} /> : null}
 			{actions ? <CraftPanels item={item} /> : null}
 			{actions ? <ArtPieceLink item={item} /> : null}

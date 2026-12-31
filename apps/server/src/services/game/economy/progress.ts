@@ -29,7 +29,6 @@ import {
 
 import { type TierStep, tierStepsSoon } from "../../achievements/sync-soon";
 import { earnFromEvent } from "../../coloured-gems/earn";
-import { addSeasonStats, seasonXpTime } from "../../progression/seasons/xp";
 import { shareAchievements } from "../../social/moment-events";
 import type {
 	CounterEntryInput,
@@ -37,6 +36,7 @@ import type {
 	EventCtx,
 } from "../core/registry";
 import type { Reward } from "../core/rewards";
+import { countSeasonStats } from "../core/season-report";
 import { countBattleKills } from "../players-chat/battle-streak";
 import { luckyPerCoin, serverBoostState } from "./boosts";
 import { localTime } from "./clock";
@@ -264,14 +264,7 @@ async function addStats(
 	}
 	tierStepsSoon(userId, steps, ctx.session);
 	if (ctx.server.trust !== "dev") {
-		await addSeasonStats({
-			inc: seasonStatsOf(inc),
-			// The same rule as the season XP: a finished season does not change.
-			now: seasonXpTime(ctx.occurredAt, ctx.receivedAt),
-			session: ctx.session,
-			steamId,
-			userId,
-		});
+		await countSeasonStats(ctx, seasonStatsOf(inc));
 		await shareAchievements(
 			userId,
 			after?.stats ?? {},
@@ -327,16 +320,9 @@ export async function addSeasonPlaytime(
 	ctx: EventCtx,
 	team: { blu: number; red: number }
 ): Promise<void> {
-	const { steamId, userId } = ctx;
 	const seconds = Math.floor(team.red + team.blu);
-	if (!(steamId && userId) || seconds <= 0 || ctx.server.trust === "dev") {
+	if (seconds <= 0 || ctx.server.trust === "dev") {
 		return;
 	}
-	await addSeasonStats({
-		inc: { timePlayed: seconds },
-		now: seasonXpTime(ctx.occurredAt, ctx.receivedAt),
-		session: ctx.session,
-		steamId,
-		userId,
-	});
+	await countSeasonStats(ctx, { timePlayed: seconds });
 }

@@ -1,40 +1,20 @@
 "use client";
 
 import type { BalanceListId } from "@hype/contracts/balance/lists";
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 
-import {
-	type BalanceDraft,
-	draftKey,
-	NO_DRAFT,
-	readDraft,
-} from "./balance-draft";
+import { useAccountValue } from "@/hooks/use-account-value";
 
-/** The unsaved changes of a list, kept in this browser. */
+import { type BalanceDraft, draftName, readDraft } from "./balance-draft";
+
+/** The viewer's unsaved changes of a list, kept in this browser. */
 export function useBalanceDraft(
 	list: BalanceListId
 ): [BalanceDraft, (draft: BalanceDraft) => void] {
-	const [draft, setDraft] = useState(NO_DRAFT);
-	useEffect(() => {
-		try {
-			setDraft(readDraft(localStorage.getItem(draftKey(list))));
-		} catch {
-			// No storage: the draft lasts as long as the page.
-		}
-	}, [list]);
+	const [stored, setStored] = useAccountValue(draftName(list));
+	const draft = useMemo(() => readDraft(stored), [stored]);
 	return [
 		draft,
-		(next) => {
-			setDraft(next);
-			try {
-				if (next.edits.length === 0) {
-					localStorage.removeItem(draftKey(list));
-				} else {
-					localStorage.setItem(draftKey(list), JSON.stringify(next));
-				}
-			} catch {
-				// As above.
-			}
-		},
+		(next) => setStored(next.edits.length === 0 ? null : JSON.stringify(next)),
 	];
 }

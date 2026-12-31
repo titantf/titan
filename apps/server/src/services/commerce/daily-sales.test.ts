@@ -209,6 +209,34 @@ describe("staff controls", () => {
 		).toBe(2);
 	});
 
+	test("two forms open at once: both changes stay, the same setting is refused (#5850)", async () => {
+		const seen = DAILY_SALE_DEFAULTS;
+		await updateDailySaleSettings(actor, { ...seen, count: 10, seen });
+		const both = await updateDailySaleSettings(actor, {
+			...seen,
+			maxPercent: 30,
+			seen,
+		});
+		expect(both.settings).toEqual({ ...seen, count: 10, maxPercent: 30 });
+
+		const mine = { ...seen, count: 8 };
+		await expect(
+			updateDailySaleSettings(actor, { ...mine, seen })
+		).rejects.toMatchObject({
+			code: "CHANGED_MEANWHILE",
+			details: { stored: both.settings },
+			message: expect.stringContaining("Deals a day is now 10"),
+			status: 409,
+		});
+		expect((await getDailySalesAdmin()).settings).toEqual(both.settings);
+		const saved = await updateDailySaleSettings(actor, {
+			...both.settings,
+			count: 8,
+			seen: both.settings,
+		});
+		expect(saved.settings).toEqual({ ...both.settings, count: 8 });
+	});
+
 	test("a reroll replaces today's items", async () => {
 		await makeItems(12);
 		await ensureDailySales({ now: DAY });

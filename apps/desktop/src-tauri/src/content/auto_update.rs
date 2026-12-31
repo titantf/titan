@@ -51,7 +51,11 @@ async fn outdated(state: &AppState, queue: &Queue) -> Option<Vec<Item>> {
         return None;
     }
     let packs = list.packs.into_iter().filter(|pack| pack.status == PackStatus::Outdated);
-    let items = packs.map(|pack| Item { repair: damage::is_repair(&pack), key: pack.key, auto: Some(pack.name) });
+    let items = packs.map(|pack| Item {
+        repair: damage::is_repair(&pack),
+        auto: Some(pack.name),
+        ..Item::new(pack.key)
+    });
     Some(items.filter(|item| !item.repair || !queue.was_repaired(&item.key)).collect())
 }
 

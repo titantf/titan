@@ -35,6 +35,8 @@ const MESSAGE_MAX = 2000;
 const LINE_MAX = 500;
 /** Suppress embeds (4) and notifications (4096). */
 const QUIET_FLAGS = 4100;
+/** The API holds a listen call for up to 8 seconds, and may be busy after it. */
+const LISTEN_TIMEOUT_MS = 20_000;
 /** Between two calls that brought lines: a burst becomes one message. */
 const GAP_MS = 1000;
 const RETRY_MS = 5000;
@@ -45,8 +47,11 @@ const POST_WAITS_MS = [
 ] as const;
 /** Tries at most once the bot stops: the next start posts what is left. */
 const CLOSING_TRIES = 3;
-/** Waits between the tries to hand something to the API (a site release). */
-const HAND_WAITS_MS = [1000, 4000];
+/**
+ * Waits between the tries to hand something to the API, about a minute in all
+ * (titantf/titan#5283). It takes messages up to two minutes old.
+ */
+const HAND_WAITS_MS = [1000, 4000, 10_000, 15_000, 30_000] as const;
 /** Line ids kept to drop a line the API hands over twice. */
 const MAX_KNOWN = 500;
 /** Messages read at a new session, and how old they may be (the API's limit). */
@@ -177,6 +182,11 @@ export function messagesOf(lines: readonly Line[]): Line[] {
 export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	const { channelId, log } = deps;
 	const call: BackendPost = backendPost(deps.backend, deps.fetch ?? fetch);
+	const listen = backendPost(
+		deps.backend,
+		deps.fetch ?? fetch,
+		LISTEN_TIMEOUT_MS
+	);
 	const send =
 		deps.send ??
 		createDiscordQueue({ fetch: deps.fetch, log, token: deps.botToken });
@@ -237,7 +247,8 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 		closing.signal.addEventListener("abort", () => resolve(), { once: true });
 	});
 
-	async function post({ id, line }: Line): Promise<void> {
+	/** Posts one message. False when the bot stops before Discord takes it. */
+	async function post({ id, line }: Line): Promise<boolean> {
 		for (let attempt = 1; ; attempt += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: one try after the other
 			const { status } = await send({
@@ -262,7 +273,7 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 			) {
 				const ok = status >= 200 && status < 300;
 				note("posting in Discord", ok ? "" : `Discord answered ${status}`);
-				return;
+				return !(lost && stopping);
 			}
 			await (stopping ? sleep(GAP_MS) : Promise.race([sleep(wait), stopped]));
 		}
@@ -271,7 +282,7 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 	async function pass(): Promise<boolean> {
 		let answer: unknown;
 		try {
-			answer = await call(
+			answer = await listen(
 				"/chat/listen",
 				cursor ? { cursor } : {},
 				closing.signal
@@ -286,7 +297,12 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 		cursor = textOf(field(answer, "cursor")) || undefined;
 		for (const message of messagesOf(fresh(linesOf(answer)))) {
 			// biome-ignore lint/performance/noAwaitInLoops: lines stay in order
-			await post(message);
+			if (!(await post(message))) {
+				// The API still has the place before these lines, and the next
+				// start goes on from there: this one must not be saved.
+				cursor = undefined;
+				break;
+			}
 		}
 		return true;
 	}
@@ -305,19 +321,25 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 
 	/** One call, again when the API is away. Twice is safe: ids name the lines. */
 	async function handIn(path: string, body: unknown): Promise<void> {
-		for (const wait of HAND_WAITS_MS) {
+		for (let attempt = 1; ; attempt += 1) {
 			try {
 				// biome-ignore lint/performance/noAwaitInLoops: one try after the other
 				await call(path, body);
 				return;
 			} catch (error) {
-				if (error instanceof BackendError && error.status < 500) {
+				const wait = HAND_WAITS_MS[attempt - 1];
+				const refused = error instanceof BackendError && error.status < 500;
+				const stopping = closing.signal.aborted;
+				if (
+					refused ||
+					wait === undefined ||
+					(stopping && attempt >= CLOSING_TRIES)
+				) {
 					throw error;
 				}
+				await (stopping ? sleep(GAP_MS) : Promise.race([sleep(wait), stopped]));
 			}
-			await sleep(wait);
 		}
-		await call(path, body);
 	}
 
 	/** Hands something in, one after the other, in Discord's order. */
@@ -385,7 +407,7 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 		await inbound;
 	}
 
-	/** The last lines are posted; the API hears that they are. */
+	/** The API hears that the last lines are posted, when they are. */
 	async function endOutbound(): Promise<void> {
 		await passing;
 		if (!cursor) {

@@ -1,6 +1,6 @@
 [package]
 name = "titan-desktop"
-version = "0.2.57"
+version = "0.2.66"
 description = "Titan Launcher — TF2 custom content manager for titan.tf"
 authors = ["titan.tf"]
 license = "AGPL-3.0-only"
@@ -49,7 +49,7 @@ rar-reader = "=0.1.0"
 sevenz-rust2 = { version = "0.28", default-features = false, features = ["deflate", "ppmd"] }
 # GameBanana lists only the MD5 of its files.
 md-5 = "0.11"
-keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+keyring = "4.2"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
@@ -83,6 +83,10 @@ tauri = { version = "2", features = ["test"] }
 tempfile = "3"
 sevenz-rust2 = { version = "0.28", default-features = false, features = ["compress"] }
 tokio = { version = "1", features = ["net"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+# Writes a session as older launchers did (`auth/store.rs`, #3445).
+windows-sys = { version = "0.101", features = ["Win32_Security_Credentials"] }
 
 [profile.release]
 codegen-units = 1

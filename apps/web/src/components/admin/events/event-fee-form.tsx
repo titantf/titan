@@ -14,7 +14,11 @@ import { type FormEvent, useState } from "react";
 
 import { toastError } from "@/components/commerce/use-api-error";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatDateTime } from "@/lib/format";
@@ -118,7 +122,7 @@ export function EventFeeForm() {
 	return (
 		<QueryState
 			empty={null}
-			error={query.error}
+			error={firstLoadError(query)}
 			errorTitle="Couldn't load the price of an event"
 			isEmpty={false}
 			loading={query.isPending}

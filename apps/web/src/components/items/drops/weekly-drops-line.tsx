@@ -9,9 +9,24 @@ import { ResetClock } from "@/components/core/reset-clock";
 import { useIsSample } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
 
 import { ITEMS_KEY } from "../query-keys";
 import { WEEKLY_DROPS_PATH } from "./drop-text";
+
+const POLL_MS = 60_000;
+
+/**
+ * The read of the count. An open page asks again every minute: the week starts
+ * anew on Monday 00:00 UTC, and a drop can come at any moment (#5956).
+ */
+export const WEEKLY_DROPS_READ = {
+	queryFn: () => api.get<WeeklyDrops>(WEEKLY_DROPS_PATH),
+	queryKey: [...ITEMS_KEY, "drops-weekly"],
+	refetchInterval: livePoll<WeeklyDrops>(POLL_MS),
+	retry: false,
+	staleTime: POLL_MS,
+};
 
 /**
  * "3 of 7 weekly drops" (#157) for the signed-in player: the item drops of this
@@ -30,12 +45,9 @@ export function WeeklyDropsLine({
 	const { data: me } = useMe();
 	const signedIn = Boolean(me?.user.steamId) && !sample;
 	const { data } = useQuery({
+		...WEEKLY_DROPS_READ,
 		enabled: signedIn,
 		initialData: initial,
-		queryFn: () => api.get<WeeklyDrops>(WEEKLY_DROPS_PATH),
-		queryKey: [...ITEMS_KEY, "drops-weekly"],
-		retry: false,
-		staleTime: 60_000,
 	});
 	if (!(signedIn && data && data.goal > 0)) {
 		return null;

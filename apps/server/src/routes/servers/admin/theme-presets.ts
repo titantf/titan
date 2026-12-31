@@ -22,6 +22,7 @@ import {
 	createThemePreset,
 	deleteThemePreset,
 	listThemePresets,
+	PRESET_CHANGED,
 	PRESET_LOOK_UNKNOWN,
 	PRESET_TITLE_TAKEN,
 	PRESETS_FULL,
@@ -71,7 +72,7 @@ export const themePresetRoutes = new Hono<AppEnv>()
 	.patch(
 		"/themes/presets/:name",
 		describe({
-			errors: [PRESET_TITLE_TAKEN, PRESET_LOOK_UNKNOWN],
+			errors: [PRESET_TITLE_TAKEN, PRESET_CHANGED, PRESET_LOOK_UNKNOWN],
 			response: presetResponse,
 			summary: "Change the name or the look of a map theme preset",
 		}),
@@ -84,6 +85,7 @@ export const themePresetRoutes = new Hono<AppEnv>()
 			z
 				.object({
 					look: MapThemeLook.optional(),
+					seen: z.iso.datetime().optional(),
 					title: MapThemePresetTitle.optional(),
 				})
 				.refine((body) => body.look || body.title, "Nothing to change")

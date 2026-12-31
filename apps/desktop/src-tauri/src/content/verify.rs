@@ -3,16 +3,47 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
+use serde::Serialize;
 use tauri::{AppHandle, Runtime};
 use tokio_util::sync::CancellationToken;
 
 use super::manifest::{join_safe, LocalFile, PackTarget, STATE_FILE};
 use super::{
-    damage, download, emit, fetch_manifest, mods, pictures, read_local, until_cancelled, PackPaths, Phase,
-    ProgressEvent, VerifyReport,
+    damage, download, emit, fetch_manifest, job_key, mods, pictures, read_local, until_cancelled, PackPaths, Phase,
+    ProgressEvent,
 };
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VerifyReport {
+    pub key: String,
+    pub ok: bool,
+    pub checked: u64,
+    pub missing: Vec<String>,
+    pub corrupted: Vec<String>,
+    pub extra: Vec<String>,
+}
+
+/// The check as the pack's job. Like installs, it always ends with a done /
+/// failed / cancelled event.
+pub(super) async fn verify<R: Runtime>(app: &AppHandle<R>, state: &AppState, key: &str) -> AppResult<VerifyReport> {
+    let guard = state.begin_job(&job_key(key))?;
+    let result = run_verify(app, state, key, &guard.token).await;
+    let mut last = ProgressEvent::new(key, Phase::Done);
+    match &result {
+        Ok(_) => {}
+        Err(AppError::Cancelled) => last.phase = Phase::Cancelled,
+        Err(e) => {
+            log::warn!("content {key}: verify failed: {e}");
+            last.phase = Phase::Failed;
+            last.message = Some(e.friendly());
+        }
+    }
+    emit(app, last);
+    result
+}
 
 /// Checks the version that is installed: against titan.tf's list while that is
 /// the same version, else against what the install recorded.

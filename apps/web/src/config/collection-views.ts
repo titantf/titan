@@ -14,7 +14,7 @@ export const COLLECTION_PAGES: readonly {
 	title: string;
 }[] = [
 	{ id: "book", tab: "Book", title: "Collection" },
-	{ id: "checklist", tab: "Checklist", title: "Collection Checklist" },
+	{ id: "checklist", tab: "Checklist", title: "Collection checklist" },
 	{ id: "pets", tab: "Pets", title: "Pet Book" },
 	{ id: "mvm", tab: "MvM", title: "MvM Book" },
 ];

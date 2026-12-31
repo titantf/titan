@@ -95,31 +95,44 @@ export const COLLECTION_PAGES: Readonly<
 	},
 };
 
-/** Public pages the nav does not link, listed when their parent section is. */
+/** The pages every arcade game has: how it is fair, and its past rounds. */
+const gamePages = (game: string) => [
+	`/arcade/${game}/fair`,
+	`/arcade/${game}/history`,
+];
+
+/**
+ * Public pages the nav does not link, listed when their parent section is.
+ * Left out on purpose: /gradient, a hidden page with no menu entry.
+ */
 export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/activity": ["/feed/recent", "/feed/players", "/feed/news"],
-	"/arcade/bingo": ["/arcade/bingo/fair"],
-	"/arcade/blackjack": ["/arcade/blackjack/fair"],
-	"/arcade/breakthesafe": ["/arcade/breakthesafe/fair"],
-	"/arcade/coinflips": ["/arcade/coinflips/fair"],
-	"/arcade/crash": ["/arcade/crash/fair"],
+	"/apply": ["/apply/candidates"],
+	"/arcade/bingo": gamePages("bingo"),
+	"/arcade/blackjack": gamePages("blackjack"),
+	"/arcade/breakthesafe": gamePages("breakthesafe"),
+	"/arcade/coinflips": gamePages("coinflips"),
+	"/arcade/crash": gamePages("crash"),
 	"/arcade/farm": [
 		"/arcade/farm/defence",
 		"/arcade/farm/guilds",
 		"/arcade/farm/world",
 	],
-	"/arcade/jackpot": ["/arcade/jackpot/fair"],
-	"/arcade/lottery": ["/arcade/lottery/fair"],
-	"/arcade/poker": ["/arcade/poker/fair", "/arcade/poker/practice"],
-	"/arcade/roulette": ["/arcade/roulette/fair"],
+	"/arcade/jackpot": gamePages("jackpot"),
+	"/arcade/lottery": gamePages("lottery"),
+	"/arcade/poker": [...gamePages("poker"), "/arcade/poker/practice"],
+	"/arcade/roulette": gamePages("roulette"),
 	"/events": [EVENTS_PAGES.past.path],
 	"/forum": LISTED_FEED_PATHS,
+	"/guilds": ["/guilds/discover"],
 	"/leaderboards/arcade": ARCADE_BOARD_PATHS,
 	"/missions": ["/missions/runs"],
 	"/titles": [TITLES_PAGES.weekly.path],
 	"/market": ["/market/bundles"],
 	"/pets": EGG_SPECIES.map(petPagePath),
-	"/shop": [SHOP_SEASONAL_PATH],
+	"/servers": ["/servers/disconnects"],
+	"/shop": [SHOP_SEASONAL_PATH, "/bank"],
+	"/stats": ["/stats/games", "/stats/servers", "/stats/players", "/stats/chat"],
 	"/supply": ["/supply/exclusives", "/supply/stock"],
 	"/updates": ["/blog"],
 };
@@ -152,6 +165,7 @@ export const NOINDEX_SECTIONS: ReadonlySet<string> = new Set([
 	"/theme",
 	"/trading",
 	"/win-run",
+	"/wishlist",
 	"/workshop/collections/mine",
 	"/workshop/contracts/mine",
 	"/workshop/favourites",

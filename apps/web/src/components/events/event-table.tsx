@@ -26,7 +26,7 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
-import { QueryState } from "@/components/site/query-state";
+import { firstLoadError, QueryState } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { RsvpIcon, TagList } from "./event-card";
@@ -148,7 +148,7 @@ export function EventTable({
 			api.get<EventPage>(endpoint, { ...query, limit: 20, page: pageParam }),
 		queryKey: ["events", "table", endpoint, query, "list"],
 	});
-	const { error, isPending, refetch } = list;
+	const { isPending, refetch } = list;
 	const data = list.data
 		? { items: uniqueItems(list.data.pages, (e) => e.id) }
 		: undefined;
@@ -156,7 +156,7 @@ export function EventTable({
 		return (
 			<QueryState
 				empty={null}
-				error={error}
+				error={firstLoadError(list)}
 				errorTitle="Couldn't load events"
 				isEmpty={false}
 				loading={isPending}

@@ -14,6 +14,7 @@ import {
 	STREAM_FAILURES_BEFORE_FALLBACK,
 	STREAM_IDLE_MS,
 	STREAM_WAKE_GAP_MS,
+	streamRetryDelay,
 	streamStale,
 	streamUrl,
 	typingLabel,
@@ -42,6 +43,14 @@ describe("stream url and data", () => {
 		expect(parseData<{ id: string }>('{"id":"a"}')).toEqual({ id: "a" });
 		expect(parseData("{nope")).toBeNull();
 		expect(parseData(undefined)).toBeNull();
+	});
+
+	test("refused readers come back spread out, not together", () => {
+		expect(streamRetryDelay(false, 0)).toBe(1500);
+		expect(streamRetryDelay(false, 0.5)).toBe(3000);
+		expect(streamRetryDelay(false, 1)).toBe(4500);
+		expect(streamRetryDelay(true, 0)).toBe(30_000);
+		expect(streamRetryDelay(true, 1)).toBe(60_000);
 	});
 
 	test("falls back to polling only after repeated failures", () => {

@@ -34,7 +34,7 @@ function SearchBox({ q, navigate }: { q: string; navigate: ListNavigate }) {
 				{...typed}
 				label="Search maps"
 				maxLength={MAP_SEARCH_MAX}
-				placeholder="Search by name or creator"
+				placeholder="Map or creator"
 			/>
 		</search>
 	);

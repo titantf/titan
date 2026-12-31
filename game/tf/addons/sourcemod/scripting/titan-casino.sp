@@ -37,6 +37,7 @@
 #include <titan/common/number>
 #include <titan/common/format>
 #include <titan/common/string>
+#include <titan/common/hudplace>
 #include <titan/casino>
 #include <titan/arcade>
 #include <titan/perf>
@@ -90,6 +91,7 @@ public void OnPluginStart()
 		Casino_CloseLeftOpen();
 	}
 	LogMessage("titan-casino: menu sweep, stake menu, one press to play, play again, how it works");
+	LogMessage("titan-casino: every game of chance says that winnings can't be withdrawn");
 }
 
 public void OnLibraryAdded(const char[] name)

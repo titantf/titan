@@ -198,7 +198,7 @@ describe("ff2PackFiles", () => {
 		const bosses = ff2BossList(list);
 		expect(bosses).toContain("blitzkrieg");
 		expect(bosses).toContain("epicscout");
-		expect(bosses).toContain("graymann");
+		expect(bosses).not.toContain("graymann"); // out for now (#4710)
 		const { files, missingConfigs } = ff2PackFiles(list, (name) => {
 			try {
 				return readFileSync(

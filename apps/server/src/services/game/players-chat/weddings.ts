@@ -12,6 +12,7 @@ import {
 	type WeddingOutcome,
 } from "@hype/game-contract";
 
+import { forgetMarriedPlayers } from "../../chat/couples";
 import {
 	acceptProposal,
 	addCoupleProgress,
@@ -106,15 +107,18 @@ export function registerWeddings(): void {
 			return result("unofficial");
 		}
 		await requireNoBlock(ctx, partner);
-		return result(
-			await proposeMarriage({
-				at: ctx.occurredAt,
-				partner,
-				proposer: actorOf(ctx),
-				server: ctx.server.name,
-				session,
-			})
-		);
+		const outcome = await proposeMarriage({
+			at: ctx.occurredAt,
+			partner,
+			proposer: actorOf(ctx),
+			server: ctx.server.name,
+			session,
+		});
+		// Proposing back marries at once.
+		if (outcome === "accepted") {
+			ctx.afterCommit(forgetMarriedPlayers);
+		}
+		return result(outcome);
 	});
 
 	registerEvent(socialAccept, async (ctx, payload, session) => {
@@ -123,15 +127,17 @@ export function registerWeddings(): void {
 			return result("unofficial");
 		}
 		await requireNoBlock(ctx, proposer);
-		return result(
-			await acceptProposal({
-				accepter: actorOf(ctx),
-				at: ctx.occurredAt,
-				proposer,
-				server: ctx.server.name,
-				session,
-			})
-		);
+		const outcome = await acceptProposal({
+			accepter: actorOf(ctx),
+			at: ctx.occurredAt,
+			proposer,
+			server: ctx.server.name,
+			session,
+		});
+		if (outcome === "ok") {
+			ctx.afterCommit(forgetMarriedPlayers);
+		}
+		return result(outcome);
 	});
 
 	registerEvent(socialDecline, async (ctx, payload, session) =>

@@ -34,7 +34,7 @@ export function ThreadActionsMenu({
 			<DropdownMenuTrigger render={trigger}>
 				<EllipsisIcon aria-hidden />
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-48">
+			<DropdownMenuContent align="end" className="w-48" phoneTitle="Actions">
 				{actions.map((action) => (
 					<DropdownMenuItem
 						key={action}

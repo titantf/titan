@@ -73,7 +73,7 @@ export async function makeBackground(
 	stage: SfmStage,
 	userId: string | null
 ): Promise<{ before: Blob | null }> {
-	const before = await pageBackgroundBlob();
+	const before = await pageBackgroundBlob(userId);
 	const still = await stage.still(
 		BACKGROUND_SIZE.width,
 		BACKGROUND_SIZE.height

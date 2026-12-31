@@ -56,8 +56,9 @@ The first page of **All commands** has the key commands:
 | `!report` | Report a bug |
 | `!tp` / `!fp` | Third / first person |
 
-`!glow` (or `!rainbow`) turns on your glow and `!resizeme` (or `!body`, `!big`) changes your size, on
-the servers that have them. See [in-game settings](/docs/getting-started/in-game-settings#items).
+`!glow` (or `!rainbow`) turns on your glow. With [Titan+](/docs/economy/titan-plus), `!resizeme` (or
+`!body`, `!big`) changes your size. Both work on the servers that have them. See
+[in-game settings](/docs/getting-started/in-game-settings#items).
 
 **Start here** opens by itself once, the first time you ever play on a titan.tf server. Press
 `0` to close it. `!help` brings it back. Your
@@ -101,14 +102,18 @@ titan.tf server.
   already left, or you have proof, use the <SiteLink href="/support/report">report page</SiteLink>.
 </Callout>
 
-`!freerun`: Comes from the deathrun gamemode plugin, which the server loads only on deathrun maps.
-See the [gamemode rules](/docs/rules/gamemodes) for when to use it.
+`!freerun` (or `!fr`): On Deathrun maps, for the boss (Death) once the round has started. The boss can't set
+off traps for the rest of the round, so the runners get a free run. See the
+[gamemode rules](/docs/rules/gamemodes) for when to use it.
 
 `!drrecords`: On Deathrun maps every run is timed from the moment the runners are let go to the end of
 the course. The command shows the fastest runners of the map and your own best; `!drrecords dr_playstation`
 shows another map, and `!records` does the same on a Deathrun map. A time counts when you ran the whole
 course alive. Free runs and each weapon multiplier (x10, x1000) have their own list. All of them are on
 <SiteLink href="/deathrun">Deathrun records</SiteLink>.
+
+`!hide`: Hides the trails of other players, for you only, until you leave or the map changes. Type it again to
+show them. On Surf, Bunny Hop and Jump maps it also hides the other players.
 
 ## In-game chat
 
@@ -118,7 +123,7 @@ Chat prefixes, colours, mentions and hiding chat are on [In-game chat](/docs/cha
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 253 commands, 569 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands, and work in chat with a `!` too. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 259 commands, 582 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands, and work in chat with a `!` too. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -166,14 +171,14 @@ Every command the titan.tf server plugins register for players: 253 commands, 56
 | `!invite` | `!referral`, `!referrals` | Invite friends, or say who invited you. You both get gems. |
 | `!advent` |  | Open today's door of the advent calendar. |
 | `!calendar` | `!cal` | See what is on now and next, and sign up for events. |
-| `!maps` |  | Look up maps: ratings and records, and rate them. |
+| `!maps [name]` |  | Look up maps: ratings and records, and rate them: sm_maps [name] |
 | `!weaponvotes` | `!weaponvote` | Vote on weapon changes other players suggest. |
 | `!bank` | `!key`, `!keys` | See your credits, gems and keys, and what each one is for. |
 | `!supply` | `!supplies` | See what the Supply Store sells and order it. |
-| `!market` | `!bm`, `!ls`, `!listings` | Look for items on the market, buy them, and see your listings. |
+| `!market [name]` | `!bm`, `!ls`, `!listings` | Find and buy items on the market, see your listings: sm_market [name] |
 | `!promo` | `!promotions`, `!prom`, `!promotion` | Use a promo code: type it after the command. |
 | `!crafting` | `!craft`, `!blueprint`, `!blueprints` | Craft new items out of items you own. |
-| `!collection` | `!collections` | See your collection book and add items to it. |
+| `!collection [name]` | `!collections` | See your collection book and add items to it: sm_collection [name] |
 | `!cards` | `!card` | See your trading cards and craft full sets. |
 | `!drops` |  | See what players found on our servers. |
 | `!support` | `!sup` | See your tickets, answer staff or open a new one. |
@@ -185,8 +190,8 @@ Every command the titan.tf server plugins register for players: 253 commands, 56
 
 | Command | Aliases | Description |
 | --- | --- | --- |
-| `!dm <player> <message>` | `!pm`, `!msg`, `!w`, `!whisper`, `!tell` | Write to a player in private: sm_dm \<player\> \<message\> |
-| `!r <message>` | `!reply` | Answer the last player who wrote to you in private: sm_r \<message\> |
+| `!dm [player] [message]` | `!pm`, `!msg`, `!w`, `!whisper`, `!tell` | Write to a player in private: sm_dm [player] [message] |
+| `!r [message]` | `!reply` | Answer the last player who wrote to you in private: sm_r [message] |
 | `!pc [message]` |  | Write to your party, or read its chat: sm_pc [message] |
 | `!cb [1-8]` | `!bubble`, `!bubbles`, `!chatbubble` | Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8] |
 | `!chatprefix [name or short]` | `!prefix` | Pick your chat prefix, or "short" for short numbers: sm_chatprefix [name or short] |
@@ -194,10 +199,10 @@ Every command the titan.tf server plugins register for players: 253 commands, 56
 | `!gc <text>` | `!irc`, `!global`, `!world` | Send a message to every Titan server: sm_gc \<text\> |
 | `!report [what is wrong]` | `!rep`, `!reports` | Report a bug: sm_report [what is wrong] |
 | `!reportmsg <text>` |  | Explain the bug you reported: sm_reportmsg \<text\> |
-| `!marry` | `!propose` | Propose to a player |
+| `!marry [name]` | `!propose` | Propose to a player: sm_marry [name] |
 | `!proposals` |  | Your marriage proposals |
-| `!accept` |  | Accept a marriage proposal |
-| `!decline` |  | Decline a marriage proposal |
+| `!accept [name]` |  | Accept a marriage proposal: sm_accept [name] |
+| `!decline [name]` |  | Decline a marriage proposal: sm_decline [name] |
 | `!revoke` | `!cancelproposal` | Take back your marriage proposal |
 | `!divorce` |  | Divorce your partner |
 | `!couple` |  | Your couple: partner, score, time together, rank |
@@ -296,11 +301,11 @@ Every command the titan.tf server plugins register for players: 253 commands, 56
 | Command | Aliases | Description |
 | --- | --- | --- |
 | `!casino` | `!mg`, `!mini`, `!minigame`, `!minigames`, `!game`, `!games`, `!arcade` | Open the casino |
-| `!jackpot <coins>` | `!dep`, `!deposit`, `!jp`, `!jack`, `!pot` | Enter the jackpot with Lucky Coins: !jackpot \<coins\> |
+| `!jackpot [coins]` | `!dep`, `!deposit`, `!jp`, `!jack`, `!pot` | Enter the jackpot with Lucky Coins: !jackpot [coins] |
 | `!coinflip [coins]` | `!coin`, `!coins`, `!random`, `!toss`, `!flip`, `!flips`, `!flipc`, `!flipcoin`, `!coinf` | Coinflip: flip for fun or start a duel: sm_coinflip [coins] |
 | `!rps [coins]` | `!rock`, `!stone`, `!paper`, `!scissor`, `!scissors` | Betrayal rock, paper, scissors: sm_rps [coins] |
-| `!coinbet <coins>` |  | Start a coinflip duel for Lucky Coins: !coinbet \<coins\> |
-| `!rpsbet <coins>` |  | Start an rps duel for Lucky Coins: !rpsbet \<coins\> |
+| `!coinbet [coins]` |  | Start a coinflip duel for Lucky Coins: !coinbet [coins] |
+| `!rpsbet [coins]` |  | Start an rps duel for Lucky Coins: !rpsbet [coins] |
 | `!towers` | `!tow`, `!tower` | Play towers (15 Lucky Coins) |
 
 ### Bounties
@@ -308,7 +313,7 @@ Every command the titan.tf server plugins register for players: 253 commands, 56
 | Command | Aliases | Description |
 | --- | --- | --- |
 | `!bounties` | `!b`, `!bounty`, `!listbounties`, `!topbounties` | Show the open bounties |
-| `!setbounty <amount>` |  | Set the bounty reward: !setbounty \<amount\> |
+| `!setbounty [amount]` |  | Set the bounty reward: !setbounty [amount] |
 
 ### Server, links and fun
 
@@ -365,8 +370,14 @@ Every command the titan.tf server plugins register for players: 253 commands, 56
 | `!ctrail` |  | Pick your Titan+ custom trail |
 | `!ctc <hex or reset>` |  | Set your Titan+ custom trail colour: sm_ctc \<hex or reset\> |
 | `!losttrails [effect name]` | `!lt`, `!lost`, `!losttrail` | Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name] |
+| `!fakeitem <player> <method> <quality> <item>` |  | Print a fake item found message: sm_fakeitem \<player\> \<method\> \<quality\> \<item\>. Titan+ only. |
 | `!propgun` |  | Turn your Titan+ trail gun on or off: right click with a melee weapon launches a random prop |
 | `!plus` | `!tplus`, `!donate`, `!don`, `!dono` | Your Titan+ and its perks, or what Titan+ gives. |
+| `!resizeme` | `!body`, `!big` | Resize your body. Titan+ only. |
+| `!resizemyhead` | `!head`, `!heads` | Resize your head. Titan+ only. |
+| `!resizemytorso` | `!torso` | Resize your torso. Titan+ only. |
+| `!resizemyhands` | `!hands`, `!hand` | Resize your hands. Titan+ only. |
+| `!resetme` |  | Set your body, head, torso and hands back to normal. Titan+ only. |
 
 ### Cosmetics
 
@@ -425,14 +436,14 @@ Every command the titan.tf server plugins register for players: 253 commands, 56
 | `!times` |  | The times of this MvM run's waves and the best ones |
 | `!hint` |  | Show the team what to do next and where on a Machine Attacks map, more each time (!hint off and !hint on for the automatic hints) |
 | `!records [mission]` | `!missionrecords`, `!stars` | Star times, best runs and your own best of the MvM missions: sm_records [mission] |
-| `!buffs` |  | Spend leftover cash on buffs until the wave ends (MvM) |
+| `!buffs [buff] [amount]` |  | Spend leftover cash on buffs until the wave ends (MvM): sm_buffs [buff] [amount] |
 | `!mvmc` | `!machallenges` | This MvM map's bonus goals and how far the team is |
 
 ### Seasonal events
 
 | Command | Aliases | Description |
 | --- | --- | --- |
-| `!snow` | `!hidesnow`, `!togglesnow`, `!fog`, `!hidefog`, `!togglefog` | Toggle snow and fog |
+| `!snow` | `!hidesnow`, `!togglesnow`, `!fog`, `!hidefog`, `!togglefog` | Hide or show snow, rain, leaves and fog |
 | `!adminmenu` |  | Admin menu |
 | `!kickadmins` |  | Kick every admin |
 
@@ -459,7 +470,7 @@ Every command the titan.tf server plugins register for players: 253 commands, 56
 | `!battlepass` | `!battlepasses` | Show your battle pass. |
 | `!challenges [name]` | `!cha`, `!challenge` | Open your campaign contracts, or find one: sm_challenges [name] |
 | `!contracker [name]` | `!j`, `!jm`, `!job`, `!jobm`, `!jobmarket`, `!jobsmarket`, `!cont`, `!contract`, `!contracts`, `!jobs` | Open the contracts menu, or find a contract: sm_contracts [name] |
-| `!call` | `!calladmin` | Call staff to this server about a player |
+| `!call [player] [reason]` | `!calladmin` | Call staff to this server about a player: sm_call [player] [reason] |
 | `!dtop` |  | Dodgeball top players |
 | `!drrecords [map]` | `!drtop` | The fastest runners of a Deathrun map and your own best: sm_drrecords [map] |
 | `!farm` |  | Open your Titan Farm: water, harvest and plant |

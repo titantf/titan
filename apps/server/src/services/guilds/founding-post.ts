@@ -12,6 +12,7 @@ import {
 	GUILD_NEWS_KINDS,
 	sharesMoment,
 } from "../social/moment-posts";
+import { dropNoticesOfPosts } from "../social/post-notices";
 import { publishSystemPost } from "../social/system-posts";
 import type { GuildLean } from "./dto";
 import { type GuildActor, type ObjectId, oid, type Session } from "./guards";
@@ -89,14 +90,20 @@ export async function renameAnnouncement(
 	}
 }
 
-/** The guild is gone: so is the post (hidden, like every removed post). */
+/**
+ * The guild is gone: so is the post (hidden, like every removed post), with
+ * the notifications about it.
+ */
 export async function withdrawAnnouncement(
 	guildId: ObjectId,
 	byId: string | ObjectId,
 	session: Session
 ): Promise<void> {
+	const shown = { ...of(guildId), deleted: DELETED.visible };
+	const posts = await PostModel.find(shown, "_id", { session }).lean();
+	await dropNoticesOfPosts(posts, session);
 	await PostModel.updateMany(
-		{ ...of(guildId), deleted: DELETED.visible },
+		shown,
 		{
 			$set: {
 				deleted: DELETED.admin,

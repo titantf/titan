@@ -3,7 +3,8 @@
 // titan.tf bot in that channel (#1339); otherwise through its webhook, as
 // before, and also when Discord refuses the bot there. Webhook addresses and
 // the token are secrets and live only in the server's environment. A feed with
-// neither is off.
+// neither is off. The staff log and the channels staff write announcements in
+// are placed the same way, but keep no feed of posts (place.ts).
 import type { DiscordFeed } from "@hype/db";
 import { ENV } from "../../env.server";
 import { botToken } from "./bot";
@@ -13,6 +14,14 @@ export const WEBHOOK_RE =
 
 const CHANNEL_ID_RE = /^\d{17,20}$/;
 const PAIR_SEPARATOR_RE = /[\s,]+/;
+
+/** A feed, the staff log, or a channel of the staff announcement page. */
+export type DiscordPlace =
+	| DiscordFeed
+	| "news"
+	| "rules"
+	| "staff-log"
+	| "updates";
 
 /** Where a feed's posts go: as the bot into a channel, or a webhook. */
 export type FeedTarget =
@@ -32,26 +41,34 @@ export type FeedEnv = Partial<
 		| "DISCORD_RAIDS_WEBHOOK_URL"
 		| "DISCORD_STEAM_GROUP_WEBHOOK_URL"
 		| "DISCORD_TF2_NEWS_WEBHOOK_URL"
+		| "DISCORD_WEBHOOK_NEWS"
+		| "DISCORD_WEBHOOK_RULES"
+		| "DISCORD_WEBHOOK_UPDATES"
 		| "DISCORD_X_WEBHOOK_URL"
+		| "GAME_ADMIN_DISCORD_WEBHOOK"
 		| "SUPPORT_DISCORD_WEBHOOK_URL"
 		| "WORKSHOP_DISCORD_WEBHOOK_URL",
 		string | undefined
 	>
 >;
 
-const webhooks: Record<DiscordFeed, (env: FeedEnv) => string | undefined> = {
+const webhooks: Record<DiscordPlace, (env: FeedEnv) => string | undefined> = {
 	activity: (env) => env.DISCORD_ACTIVITY_WEBHOOK_URL,
 	announcements: (env) => env.DISCORD_ANNOUNCEMENTS_WEBHOOK_URL,
 	casino: (env) => env.CASINO_DISCORD_WEBHOOK_URL,
 	challenges: (env) => env.DISCORD_CHALLENGES_WEBHOOK_URL,
 	events: (env) => env.DISCORD_EVENTS_WEBHOOK_URL,
 	forum: (env) => env.DISCORD_FORUM_WEBHOOK_URL,
+	news: (env) => env.DISCORD_WEBHOOK_NEWS,
 	raids: (env) => env.DISCORD_RAIDS_WEBHOOK_URL,
+	rules: (env) => env.DISCORD_WEBHOOK_RULES,
 	// Its webhook is on the servers settings page (servers/jobs.ts).
 	seeds: () => undefined,
+	"staff-log": (env) => env.GAME_ADMIN_DISCORD_WEBHOOK,
 	"steam-group": (env) => env.DISCORD_STEAM_GROUP_WEBHOOK_URL,
 	"tf2-news": (env) => env.DISCORD_TF2_NEWS_WEBHOOK_URL,
 	tickets: (env) => env.SUPPORT_DISCORD_WEBHOOK_URL,
+	updates: (env) => env.DISCORD_WEBHOOK_UPDATES,
 	votes: (env) => env.WORKSHOP_DISCORD_WEBHOOK_URL,
 	x: (env) => env.DISCORD_X_WEBHOOK_URL,
 };
@@ -63,12 +80,12 @@ const webhooks: Record<DiscordFeed, (env: FeedEnv) => string | undefined> = {
  */
 export function feedChannels(
 	value: string | undefined
-): Partial<Record<DiscordFeed, string>> {
-	const channels: Partial<Record<DiscordFeed, string>> = {};
+): Partial<Record<DiscordPlace, string>> {
+	const channels: Partial<Record<DiscordPlace, string>> = {};
 	for (const pair of (value ?? "").split(PAIR_SEPARATOR_RE)) {
 		const [feed, id] = pair.split("=").map((part) => part.trim());
 		if (feed && id && Object.hasOwn(webhooks, feed) && CHANNEL_ID_RE.test(id)) {
-			channels[feed as DiscordFeed] = id;
+			channels[feed as DiscordPlace] = id;
 		}
 	}
 	return channels;
@@ -79,7 +96,7 @@ interface FeedPlace {
 	webhook?: string;
 }
 
-function placeOf(feed: DiscordFeed, env: FeedEnv): FeedPlace {
+function placeOf(feed: DiscordPlace, env: FeedEnv): FeedPlace {
 	const channels = feedChannels(env.DISCORD_FEED_CHANNELS);
 	const own = { channel: channels[feed], webhook: webhooks[feed](env)?.trim() };
 	// Raids have their own place when either of theirs is set, else events'.
@@ -94,7 +111,7 @@ function placeOf(feed: DiscordFeed, env: FeedEnv): FeedPlace {
  * token and the feed a channel.
  */
 export function feedTarget(
-	feed: DiscordFeed,
+	feed: DiscordPlace,
 	env: FeedEnv = ENV,
 	token: string | null = botToken()
 ): FeedTarget | null {
@@ -108,7 +125,7 @@ export function feedTarget(
 
 /** The feed's webhook, or null when it has none (the bot may still post). */
 export function feedWebhook(
-	feed: DiscordFeed,
+	feed: DiscordPlace,
 	env: FeedEnv = ENV
 ): string | null {
 	const url = placeOf(feed, env).webhook;

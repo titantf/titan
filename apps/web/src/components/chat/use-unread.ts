@@ -2,7 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { Entry } from "@/components/chat/message-groups";
-import { channelReadMark, markRead } from "./chat-reads";
+import { useAccountKey } from "@/hooks/use-account-value";
+import { CHAT_READS, channelReadMark, markRead } from "./chat-reads";
 import {
 	anchorOf,
 	fromOthers,
@@ -32,6 +33,7 @@ export function useUnread(
 	atBottom: () => boolean,
 	folded: boolean
 ) {
+	const marksKey = useAccountKey(CHAT_READS);
 	const [anchor, setAnchor] = useState<UnreadAnchor | null>(null);
 	const [count, setCount] = useState(0);
 	/** True from showing the page again until its catch-up read is in. */
@@ -76,15 +78,15 @@ export function useUnread(
 		showDivider.current = false;
 		setCount(0);
 		if (newest.current) {
-			markRead(channelId, newest.current);
+			markRead(marksKey, channelId, newest.current);
 		}
-	}, [channelId, reading]);
+	}, [channelId, marksKey, reading]);
 
 	/** The channel's first load is in (time order). */
 	const opened = useCallback(
 		(entries: readonly Entry[]) => {
 			newest.current = newestAt(entries, null);
-			const unread = unreadSince(entries, channelReadMark(channelId));
+			const unread = unreadSince(entries, channelReadMark(marksKey, channelId));
 			const [first] = unread;
 			if (first) {
 				place(anchorOf(first));
@@ -93,7 +95,7 @@ export function useUnread(
 				showDivider.current = true;
 			}
 		},
-		[channelId, place]
+		[channelId, marksKey, place]
 	);
 
 	/** New lines came in (time order). */
@@ -128,9 +130,9 @@ export function useUnread(
 		place(null);
 		setCount(0);
 		if (newest.current) {
-			markRead(channelId, newest.current);
+			markRead(marksKey, channelId, newest.current);
 		}
-	}, [channelId, place]);
+	}, [channelId, marksKey, place]);
 
 	/** The page was hidden or lost focus. */
 	const leave = useCallback(() => {

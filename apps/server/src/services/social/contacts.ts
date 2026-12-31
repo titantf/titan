@@ -64,6 +64,7 @@ const NOTIFICATION_KINDS: Record<string, { reason: string; weight: number }> = {
 	"party.request": { reason: "Asked to join your party", weight: 6 },
 	"santa.matched": { reason: "Your Secret Santa match", weight: 12 },
 	"shop.gift.cart": { reason: "Sent you a gift", weight: 15 },
+	"shop.gift.item": { reason: "Sent you a gift", weight: 15 },
 	"social.award": { reason: "Gave your post an award", weight: 8 },
 	"social.comment": { reason: "Commented on your post", weight: 10 },
 	"social.like": { reason: "Liked your post", weight: 4 },

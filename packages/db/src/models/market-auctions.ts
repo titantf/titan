@@ -63,6 +63,8 @@ const marketAuctionSchema = new Schema(
 			required: true,
 			type: String,
 		},
+		/** Made by the two test accounts while the feature was off (#535). */
+		test: { type: Boolean },
 		winnerId: { ref: "User", type: ObjectId },
 	},
 	{ collection: "market_auctions", timestamps: true, versionKey: false }

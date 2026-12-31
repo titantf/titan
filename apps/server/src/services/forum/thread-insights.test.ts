@@ -225,6 +225,21 @@ describe("engagement", () => {
 		expect(others.metrics.follows.value).toBe(1);
 	});
 
+	test("a reply under a deleted comment does not count", async () => {
+		const author = await user();
+		const other = await user();
+		const id = await threadAt(author, 5);
+		const row = {
+			authorId: other.userId,
+			steamId: other.steamId,
+			threadId: oid(id),
+		};
+		const top = await ForumCommentModel.create({ ...row, deleted: 1 });
+		await ForumCommentModel.create({ ...row, parentId: top._id });
+		const { metrics } = await threadInsights(id, author, ALL);
+		expect(metrics.replies.value).toBe(0);
+	});
+
 	test("the typical thread needs 3 earlier threads at the same age", async () => {
 		const author = await user();
 		const readers = await Promise.all([user(), user(), user(), user()]);

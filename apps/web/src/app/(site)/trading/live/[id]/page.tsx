@@ -7,11 +7,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { LiveTradeTable } from "@/components/market/live-trade/live-trade-table";
+import { liveTradesOpen } from "@/components/market/live-trade/open";
 import { liveTradePath } from "@/components/market/live-trade/paths";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetForPage } from "@/lib/api";
-import { getFeatureFlags } from "@/lib/feature-flags";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
@@ -25,12 +25,12 @@ export default async function LiveTradePage({
 }: {
 	params: Promise<{ id: string }>;
 }) {
-	const [{ id }, { liveTrades }, me] = await Promise.all([
+	const [{ id }, open, me] = await Promise.all([
 		params,
-		getFeatureFlags(),
+		liveTradesOpen(),
 		getMe(),
 	]);
-	if (!(liveTrades && OBJECT_ID_RE.test(id))) {
+	if (!(open && OBJECT_ID_RE.test(id))) {
 		notFound();
 	}
 	const callbackURL = liveTradePath(id);

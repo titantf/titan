@@ -87,6 +87,7 @@ export function ProfileLookup() {
 								<Button
 									aria-label={`Go: ${l.label}`}
 									busy={busy}
+									disabled={!(values[l.id] ?? "").trim()}
 									type="submit"
 									variant="outline"
 								>

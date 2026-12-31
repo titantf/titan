@@ -13,6 +13,8 @@ import {
 	ItemPickerDialog,
 	type PickerItem,
 } from "@/components/items/picker/item-picker";
+import { lostPicks } from "@/components/items/picker/lost-picks";
+import { LostPicksNote } from "@/components/items/picker/lost-picks-note";
 import { marketPickerItem } from "@/components/market/market-picker";
 import type { InventoryEntry, Items } from "@/components/market/types";
 import { MARKET_KEY } from "@/components/market/use-market-action";
@@ -20,23 +22,27 @@ import { api } from "@/lib/api-client";
 import { countLabel, formatNumber } from "@/lib/format";
 import { idTime } from "@/lib/object-id";
 
-/** One inventory copy as the shared item picker lists it. */
+/** One inventory copy as the shared item picker lists it: greyed out with the reason when it cannot be traded (#6244). */
 const toPickerItem = (e: InventoryEntry): PickerItem => ({
 	...marketPickerItem(e.inventoryItemId, e.item),
 	addedAt: idTime(e.inventoryItemId),
+	blocked: e.refusals?.trade ?? null,
 });
 
 /**
  * Items to send, picked from the sender's own inventory with the site's
  * shared item picker (#937). Shows what is picked; the picker opens on
- * demand (a bottom drawer on a phone) so the send dialog stays short.
+ * demand (a bottom drawer on a phone) so the send dialog stays short. A pick
+ * that was sold, listed or traded meanwhile, or that is on hold now, is named
+ * with a way to take it out.
  */
 export function SendItems({
 	selected,
 	onChange,
 }: {
-	selected: string[];
-	onChange: (ids: string[]) => void;
+	/** Whole items, not ids: one that is gone keeps its name. */
+	selected: PickerItem[];
+	onChange: (items: PickerItem[]) => void;
 }) {
 	const [open, setOpen] = useState(false);
 	const [hint, setHint] = useState("");
@@ -54,14 +60,18 @@ export function SendItems({
 		() => inventory.data?.items.map(toPickerItem),
 		[inventory.data]
 	);
+	const lost = lostPicks(selected, items);
+	const lostIds = new Set(lost.map(({ item }) => item.id));
+	const takeOut = (ids: string[]) =>
+		onChange(selected.filter(({ id }) => !ids.includes(id)));
 	const toggle = (item: PickerItem) => {
 		setHint("");
-		if (selected.includes(item.id)) {
-			onChange(selected.filter((x) => x !== item.id));
+		if (selected.some(({ id }) => id === item.id)) {
+			takeOut([item.id]);
 		} else if (selected.length >= TRADE_MAX_ITEMS_PER_SIDE) {
 			setHint(`An offer holds at most ${TRADE_MAX_ITEMS_PER_SIDE} items.`);
 		} else {
-			onChange([...selected, item.id]);
+			onChange([...selected, item]);
 		}
 	};
 
@@ -86,11 +96,11 @@ export function SendItems({
 					{selected.length > 0 ? "Change items" : "Add items"}
 				</Button>
 			</div>
-			{selected.length > 0 ? (
+			{selected.length > lost.length ? (
 				<ul className="flex flex-wrap gap-1.5">
-					{selected.map((id) => {
-						const entry = byId.get(id);
-						return (
+					{selected
+						.filter(({ id }) => !lostIds.has(id))
+						.map(({ id, name }) => (
 							<li key={id}>
 								<ItemTile
 									badge={
@@ -99,16 +109,16 @@ export function SendItems({
 											className="absolute top-0 right-0 size-3.5 rounded-full bg-background"
 										/>
 									}
-									item={entry?.item ?? null}
-									label={`Remove ${plainText(entry?.item.name ?? "item")}`}
-									onClick={() => onChange(selected.filter((x) => x !== id))}
+									item={byId.get(id)?.item ?? null}
+									label={`Remove ${plainText(name)}`}
+									onClick={() => takeOut([id])}
 									size={44}
 								/>
 							</li>
-						);
-					})}
+						))}
 				</ul>
 			) : null}
+			<LostPicksNote into="offer" lost={lost} onTakeOut={takeOut} />
 			<ItemPickerDialog
 				description="Nothing leaves your inventory until they accept the offer."
 				empty={
@@ -133,7 +143,7 @@ export function SendItems({
 				onRetry={() => inventory.refetch()}
 				onToggle={toggle}
 				open={open}
-				picked={selected}
+				picked={selected.map(({ id }) => id)}
 				title="Pick items to send"
 			/>
 		</div>

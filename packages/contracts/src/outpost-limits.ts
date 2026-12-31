@@ -15,7 +15,8 @@ export const maxOpenListings = (plus: boolean): number =>
 
 /**
  * The auto-bump switch of an own open listing when it is on. paused: their
- * Titan+ ended; it goes on by itself once they have Titan+ again.
+ * Titan+ ended; it goes on by itself once they have Titan+ again. stopped: its
+ * items are missing or can't be traded; it goes on once they are back.
  */
-export const AUTO_BUMP_STATES = ["on", "paused"] as const;
+export const AUTO_BUMP_STATES = ["on", "paused", "stopped"] as const;
 export type AutoBumpState = (typeof AUTO_BUMP_STATES)[number];

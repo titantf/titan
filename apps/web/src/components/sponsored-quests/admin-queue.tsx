@@ -12,10 +12,12 @@ import {
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { HeartHandshakeIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { EmptyState } from "@/components/admin/kit/surface";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { FilterChipLink } from "@/components/site/filter-chip";
 import { InfiniteEnd } from "@/components/site/infinite-list";
@@ -70,19 +72,22 @@ function ActionButton({ action, id }: { action: Action; id: string }) {
 			attempt.settle(error);
 			toast.error(errorMessage(error));
 		},
+		onSettled: () => {
+			// Also after a refusal: other staff may have decided it first. The
+			// rows live in the query cache, the tab counts on the page.
+			queryClient.invalidateQueries({ queryKey: QUEUE_KEY });
+			router.refresh();
+		},
 		onSuccess: () => {
 			attempt.reset();
 			toast.success(ACTION[action].done);
-			// The rows live in the query cache, the tab counts on the page.
-			queryClient.invalidateQueries({ queryKey: QUEUE_KEY });
-			router.refresh();
 		},
 	});
 	return (
 		<ReasonDialog
 			confirmLabel={ACTION[action].label}
 			destructive={action !== "approve"}
-			onConfirm={(reason) => run.mutate(reason)}
+			onConfirm={(reason) => run.mutateAsync(reason)}
 			title={ACTION[action].title}
 			trigger={
 				<Button
@@ -180,7 +185,7 @@ export function SponsoredQuestQueueView({
 					search={
 						<ListSearch
 							label="Search sponsored quests"
-							placeholder="Search by text, server, player or SteamID"
+							placeholder="Text, server, player or SteamID"
 						/>
 					}
 				/>
@@ -199,9 +204,10 @@ export function SponsoredQuestQueueView({
 				/>
 			) : null}
 			{!query && items.length === 0 ? (
-				<p className="rounded-xl bg-muted/40 p-6 text-center text-muted-foreground text-sm">
-					Nothing here.
-				</p>
+				<EmptyState
+					icon={HeartHandshakeIcon}
+					title={`No ${SPONSORED_QUEST_PAGES[tab].label.toLowerCase()} quests`}
+				/>
 			) : null}
 			{items.length > 0 ? (
 				<ul className="space-y-3">

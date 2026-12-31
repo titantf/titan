@@ -1,0 +1,9 @@
+# Links that the game leaves out of a navigation mesh. nav_link.py adds them when nav-mesh.sh has made the mesh of that map.
+#
+#   <map> <from x y z> <to x y z>     both points on the floor, each inside one area of the mesh
+#
+# A link goes one way, so a drop is one line and a way for both directions is two. Of a drop, the lower point has to be
+# where a bot (54 units wide) falls free of every wall: the game lets it walk off the ledge over the middle of that area.
+
+# Out of the RED room, down the shaft in its floor to the belt 272 units below (titantf/titan#6147).
+ach_idle_superbox_v1 825 187 264 825 237 -8

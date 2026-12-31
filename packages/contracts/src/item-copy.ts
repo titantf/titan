@@ -17,7 +17,7 @@ import type { TitleSizeView } from "./title-size";
 import { unusualEffectSchema } from "./unusual-schemas";
 import { weaponWearSchema } from "./weapon-wear-schema";
 
-const paintSchema = z.object({
+export const paintSchema = z.object({
 	at: z.string(),
 	key: z.string(),
 	spec: z.string(),

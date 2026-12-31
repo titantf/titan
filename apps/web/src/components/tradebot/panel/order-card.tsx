@@ -24,7 +24,7 @@ import { SteamOfferButton } from "@/components/commerce/steam-offer-button";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CopyButton } from "@/components/core/copy-button";
 import { CurrencyText } from "@/components/core/currency-amount";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 import { formatClock, formatDate } from "@/lib/format";
 
 import type { KeyOrder } from "../types";
@@ -278,7 +278,7 @@ function WaitingActions({
 /** The player's order, live: what to send, what the bot does, what arrived. */
 export function OrderCard({ onDone, paused, ...rest }: OrderCardProps) {
 	const { botSendsOffers, order } = rest;
-	const now = useNow();
+	const now = useServerNow();
 	const waiting = order.status === "pending";
 	const finished = order.status === "fulfilled";
 	const left = Date.parse(order.expiresAt) - now;

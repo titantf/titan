@@ -23,7 +23,11 @@ import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { toastError } from "@/components/commerce/use-api-error";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
@@ -70,7 +74,7 @@ function RemoveButton({ card }: { card: CardAdminItem }) {
 			confirmLabel="Remove card"
 			description="The card leaves the game for everyone, and players on it stop counting. This can't be undone."
 			destructive
-			onConfirm={(reason) => remove.mutate(reason)}
+			onConfirm={(reason) => remove.mutateAsync(reason)}
 			title="Remove this card?"
 			trigger={<Button busy={remove.isPending} size="sm" variant="secondary" />}
 		>
@@ -150,7 +154,7 @@ export function CardAdminCards() {
 						title={tab === "open" ? "No open cards" : "No removed cards"}
 					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={cards.length === 0}
 				loading={
 					query.isPending || (query.isPlaceholderData && cards.length === 0)

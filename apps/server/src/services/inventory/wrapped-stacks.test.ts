@@ -13,7 +13,7 @@ import {
 	makeItem,
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
-import { type Owner, setFavouriteForItem } from "./items";
+import { type Owner, setFavourite, setFavouriteForItem } from "./items";
 import { type ListInventoryInput, listInventory } from "./queries";
 
 setupInventoryDatabase();
@@ -153,6 +153,12 @@ describe("favouriting a whole stack (#4270)", () => {
 		expect(await mark(true)).toMatchObject({ updated: 3 });
 		expect(await favourites()).toEqual([ids.plain, ...ids.twins].sort());
 		expect(await favourites()).not.toContain(foreign);
+	});
+
+	test("a present from somebody else is marked alone", async () => {
+		const foreign = await give(title, wrappedBy(new mongoose.Types.ObjectId()));
+		await setFavourite(owner, foreign, true);
+		expect(await favourites()).toEqual([foreign]);
 	});
 });
 

@@ -126,7 +126,7 @@ export function SidebarAccount({
 			<WithSettings onOpenSettings={onOpenSettings} rail={rail}>
 				<FooterButton
 					icon={CloudOffIcon}
-					label="Can't reach Titan"
+					label="Offline"
 					onClick={onOpenAccount}
 					rail={rail}
 				/>

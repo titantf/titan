@@ -96,7 +96,7 @@ static void SideQuestLastStand_Mark(int client)
 	Titan_CleanClientName(client, player, sizeof(player));
 	if (Titan_IsMvM())
 	{
-		FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Keep %s alive through the wave", player);
+		FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Keep %s alive until the clock or the wave ends", player);
 	}
 	else
 	{

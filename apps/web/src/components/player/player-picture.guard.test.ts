@@ -94,6 +94,8 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"stands in for a wanted player's head; the name beside it has the level",
 	"apps/web/src/components/theme-designer/preview-popover.tsx":
 		"the made-up player a signed-out visitor tries a design on has no level",
+	"apps/web/src/components/wishlist/player-wishlist.tsx":
+		"a tab of the player's own profile: the level is in the header above it",
 	"packages/site/src/components/servers/party/party-bar.tsx":
 		"three tiny faces on the bar, decorative; the window has names and levels",
 	"packages/site/src/components/social/author-marks.tsx":

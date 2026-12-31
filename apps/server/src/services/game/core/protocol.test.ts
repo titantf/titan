@@ -62,6 +62,43 @@ describe("presence", () => {
 		expect(p?.endedBy).toBe("event");
 	});
 
+	test("session.start saves the country the player connects from", async () => {
+		const sim = await createSimServer(app);
+		const stored = async () =>
+			(await ProfileModel.findOne({ steamId: A }).lean())?.country;
+		const join = async (country?: string) => {
+			sim.connect(A, "Alice", undefined, country);
+			await sim.flush();
+			const now = await stored();
+			sim.disconnect(A);
+			await sim.flush();
+			return now;
+		};
+		// A new player.
+		expect(await join("SG")).toBe("SG");
+		// The server does not know it, or sends no real code: it stays.
+		expect(await join("")).toBe("SG");
+		expect(await join("ZZ")).toBe("SG");
+		// The newest session wins.
+		expect(await join("DE")).toBe("DE");
+		// The same country in the old site's spelling is left alone.
+		await ProfileModel.updateOne({ steamId: A }, { country: "Germany" });
+		expect(await join("DE")).toBe("Germany");
+	});
+
+	test("a replayed start of an older session does not change the country", async () => {
+		const s1 = await createSimServer(app);
+		const s2 = await createSimServer(app);
+		const t = s1.now();
+		s2.connect(A, "Alice", t - 10, "DE");
+		await s2.flush();
+		s1.connect(A, "Alice", t - 120, "SG");
+		await s1.flush();
+		expect((await ProfileModel.findOne({ steamId: A }).lean())?.country).toBe(
+			"DE"
+		);
+	});
+
 	test("a player moving to another server: the old server's later events are NOT_PRESENT, wallet consistent", async () => {
 		const s1 = await createSimServer(app);
 		const s2 = await createSimServer(app);

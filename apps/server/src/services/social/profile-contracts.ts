@@ -6,12 +6,15 @@
 
 import type { HubContract } from "@hype/contracts/contracts-hub";
 import type { ProfileContracts } from "@hype/contracts/profile-contracts";
+import { UserChallengeModel } from "@hype/db";
 import type { Types } from "mongoose";
 
+import { loadActive } from "../game/quests-law/quest-rows";
 import { heldChallenges } from "../progression/hub/hub-challenges";
 import { groupContracts } from "../progression/hub/hub-groups";
 import { heldQuests } from "../progression/hub/hub-quests";
 import { heldContracts } from "../progression/hub/hub-runs";
+import { hubShared } from "../progression/hub/hub-shared";
 import { isModerator, type Viewer } from "./viewer";
 
 interface ContractsOwner {
@@ -48,6 +51,21 @@ const needsCode = ({ pack }: HubContract) =>
 const isStarted = ({ status, tasks }: HubContract) =>
 	status === "rewarded" || tasks.some(({ progress }) => progress > 0);
 
+/**
+ * The campaigns of a player. Every live campaign is read for its cards, so one
+ * short look comes first: who got nowhere in any has none to show (#1459).
+ */
+async function campaigns(
+	userId: Types.ObjectId,
+	now: Date
+): Promise<HubContract[]> {
+	const started = await UserChallengeModel.exists({
+		$or: [{ progress: { $gt: 0 } }, { status: "completed" }],
+		userId,
+	});
+	return started ? await heldChallenges(userId, now) : [];
+}
+
 /** The card as everyone may see it. */
 function publicCard(card: HubContract): HubContract {
 	const {
@@ -77,11 +95,17 @@ export async function profileContracts(
 	now = new Date()
 ): Promise<ProfileContracts> {
 	const { plusUntil = null, settings, steamId, userId } = owner;
+	const person = { steamId, userId };
+	// What several parts need is read once, as in the hub.
+	const shared = hubShared(userId, now);
 	const [runs, quests, packs, groups] = await Promise.all([
-		heldContracts(userId, now, ["rewarded"]),
-		heldQuests({ steamId, userId }, { plusUntil }, now),
-		heldChallenges(userId, now),
-		groupContracts({ steamId, userId }, now),
+		heldContracts(userId, now, ["rewarded"], shared),
+		heldQuests(person, { plusUntil }, now, {
+			active: loadActive(person),
+			pass: shared.pass,
+		}),
+		campaigns(userId, now),
+		groupContracts(person, now, undefined, shared.pass),
 	]);
 	const cards = [
 		...runs.cards.filter((card) => !isGuildOnly(card)),

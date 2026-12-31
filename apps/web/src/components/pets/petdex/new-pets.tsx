@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 
 import { Shelf } from "@/components/market/browse/shelf";
 import { countLabel, formatDayUtc } from "@/lib/format";
@@ -11,10 +12,12 @@ import {
 	dexCardsFor,
 	NO_DEX_FILTERS,
 } from "./dex-list";
-import { SpeciesCard } from "./species-card";
+import { LATE_CARD, SpeciesCard } from "./species-card";
 
 /** Cards in the row; the button shows the others. */
 const SHOWN = 12;
+/** Cards whose picture loads first: what a phone shows of the row. */
+const PRIORITY_CARDS = 3;
 
 /** The newest species with the day each was added, on top of the Petdex. */
 export function NewPets({
@@ -47,9 +50,21 @@ export function NewPets({
 			id="new-pets"
 			title="New pets"
 		>
-			{all.slice(0, SHOWN).map(({ added, id, name }) => (
-				<li className="flex w-36 shrink-0 snap-start sm:w-40" key={id}>
-					<SpeciesCard id={id} isNew mine={mine?.get(id)} name={name}>
+			{all.slice(0, SHOWN).map(({ added, id, name }, index) => (
+				<li
+					className={cn(
+						"flex w-36 shrink-0 snap-start sm:w-40",
+						index >= PRIORITY_CARDS && LATE_CARD
+					)}
+					key={id}
+				>
+					<SpeciesCard
+						id={id}
+						isNew
+						mine={mine?.get(id)}
+						name={name}
+						priority={index < PRIORITY_CARDS}
+					>
 						{added ? `Added ${formatDayUtc(added)}` : "Just added"}
 					</SpeciesCard>
 				</li>

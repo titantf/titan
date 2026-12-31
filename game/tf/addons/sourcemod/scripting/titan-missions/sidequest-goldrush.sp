@@ -28,7 +28,8 @@ int SideQuestGoldrush_Tick(bool timeUp, char[] status, int maxlen, char[] why, i
 	SideQuestPickups_Due(false);
 	char score[40];
 	SideQuestRace_Score(score, sizeof(score));
-	FormatEx(status, maxlen, "%s, %d bars out", score, SideQuestPickups_Live());
+	int out = SideQuestPickups_Live();
+	FormatEx(status, maxlen, "%s, %d bar%s out", score, out, out == 1 ? "" : "s");
 	int red = RoundToFloor(g_flSqRaceScore[SQ_TEAM_RED]);
 	int blu = RoundToFloor(g_flSqRaceScore[SQ_TEAM_BLU]);
 	int end = SideQuest_CountRaceEnd(red, blu, -1, timeUp);

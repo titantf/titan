@@ -3,7 +3,11 @@
 import { Badge } from "@hype/ui/components/badge";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Num } from "@/components/core/num";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -16,27 +20,42 @@ import { SuspensionStatus } from "./suspension-status";
 import { TrustSelect } from "./trust-select";
 import type { SyncView } from "./types";
 
+/** One server's sync health; nothing is read while no server is picked. */
+export const useServerSync = (serverId: string | null) =>
+	useQuery({
+		enabled: serverId !== null,
+		queryFn: () =>
+			api.get<SyncView>(`/api/game/v1/admin/servers/${serverId}/sync`),
+		queryKey: adminGameSyncKey(serverId ?? ""),
+		refetchInterval: livePoll(30_000),
+	});
+
 /**
  * One server's sync health: trust, open sessions, suspension, event and
  * budget counters for the last hour, plugin installs and recent alerts.
  * Live hints refresh it; polls every 30 s while the live stream is down.
  */
-export function SyncCard({ serverId }: { serverId: string }) {
+export function SyncCard({
+	name,
+	serverId,
+}: {
+	/** The server's name, once the list is here. */
+	name?: string;
+	serverId: string;
+}) {
 	const qc = useQueryClient();
-	const sync = useQuery({
-		queryFn: () =>
-			api.get<SyncView>(`/api/game/v1/admin/servers/${serverId}/sync`),
-		queryKey: adminGameSyncKey(serverId),
-		refetchInterval: livePoll(30_000),
-	});
+	const sync = useServerSync(serverId);
 	const refresh = () =>
 		qc.invalidateQueries({ queryKey: adminGameSyncKey(serverId) });
 	const view = sync.data;
 	return (
-		<PanelCard contentClassName="space-y-4 p-4" title="Sync status">
+		<PanelCard
+			contentClassName="space-y-4 p-4"
+			title={name ? `Sync status: ${name}` : "Sync status"}
+		>
 			<QueryState
 				empty={null}
-				error={sync.error}
+				error={firstLoadError(sync)}
 				errorTitle="Couldn't load the sync view"
 				isEmpty={!view}
 				loading={sync.isPending}

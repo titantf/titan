@@ -70,7 +70,7 @@ static bool Look_CanReport(int client)
 		return false;
 	}
 	// Bosses, props and players in robot form do not look like themselves.
-	return Players_IsNormalMode() && !(Players_IsMvM() && team == TFTeam_Blue);
+	return Players_IsNormalMode() && !(Players_IsMvM() && GetClientTeam(client) != Titan_HumanTeam());
 }
 
 static void Look_Report(int client)

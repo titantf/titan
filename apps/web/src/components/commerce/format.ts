@@ -45,11 +45,18 @@ export const billingAction = (
 	return history?.payments.length ? "receipts" : "plus";
 };
 
-/** What happens next with a Titan+ card subscription, in one or two sentences. */
-export function subscriptionText(sub: BillingSubscription): string {
+/**
+ * What happens next with a Titan+ card subscription, in one or two sentences.
+ * `zone` is `useShownZone()`: the server renders this text too (#5955).
+ */
+export function subscriptionText(
+	sub: BillingSubscription,
+	zone: string
+): string {
 	const end = sub.currentPeriodEnd
 		? new Date(sub.currentPeriodEnd).toLocaleDateString("en-US", {
 				dateStyle: "medium",
+				timeZone: zone,
 			})
 		: null;
 	if (sub.cancelAtPeriodEnd) {
@@ -97,6 +104,18 @@ export type OrderLine = { sign: "+" | "-" } & (
 	| { amount: number; currency: "credits" | "gems" }
 );
 
+/** What gems were bought with: metal, keys, or nothing for a gift from staff. */
+function givenForGems(o: ExchangeOrder): OrderLine | null {
+	if (!o.metalRefined && o.given) {
+		return { label: o.given, sign: "-" };
+	}
+	// Rows of the old site have an invoice number, and only the gems.
+	const refined = o.metalRefined || (o.invoice === null ? 0 : o.amount / 1000);
+	return refined
+		? { label: `${formatRefined(refined)} Refined Metal`, sign: "-" }
+		: null;
+}
+
 /** "You get / you give" lines per order type (history.php display rules). */
 export function describeOrder(o: ExchangeOrder): {
 	get: OrderLine;
@@ -130,11 +149,7 @@ export function describeOrder(o: ExchangeOrder): {
 		case "Buy Gems":
 			return {
 				get: { amount: o.amount, currency: "gems", sign: "+" },
-				give: {
-					// A metal order states its metal; older rows only have the gems.
-					label: `${formatRefined(o.metalRefined || o.amount / 1000)} Refined Metal`,
-					sign: "-",
-				},
+				give: givenForGems(o),
 			};
 		case "Sell Gems":
 			return {

@@ -49,7 +49,7 @@ export interface ItemMarketProps {
 	book: Block<BuyOrderBook>;
 	history: PriceHistoryState;
 	onCancelOrder: (order: BuyOrder) => void;
-	onPlaceOrder: (body: PlaceBuyOrderBody) => void;
+	onPlaceOrder: (body: PlaceBuyOrderBody) => Promise<unknown>;
 	onSellNow: (inventoryItemId: string, minPrice: number) => void;
 	onTrade: (listing: Listing, give: string[]) => void;
 	/** A buy order, sale or trade request is on its way. */
@@ -59,6 +59,8 @@ export interface ItemMarketProps {
 	/** Listings that ask for items instead of credits. */
 	trades: Block<Listing[]>;
 	tradesFooter?: ReactNode;
+	/** More listings that ask for items can load. */
+	tradesMore?: boolean;
 	viewerState: ViewerState | undefined;
 }
 
@@ -131,6 +133,7 @@ export function MarketItemView({
 					copy && sellNow ? () => market.onSellNow(copy, sellNow) : undefined
 				}
 				pending={buyPending || market.pending}
+				sellMarks={viewerState?.sellMarks}
 				sellNow={sellNow}
 				stopped={stopped}
 				viewer={viewer}
@@ -163,6 +166,7 @@ export function MarketItemView({
 					<ForTradeList
 						footer={market.tradesFooter}
 						listings={market.trades}
+						more={market.tradesMore}
 						onTrade={setTrading}
 						pending={market.pending}
 						viewer={viewer}
@@ -188,9 +192,13 @@ export function MarketItemView({
 					item={item}
 					onBuyNow={onBuy}
 					onOpenChange={setOrderOpen}
-					onSubmit={(body) => {
-						market.onPlaceOrder(body);
-						setOrderOpen(false);
+					onSubmit={async (body) => {
+						try {
+							await market.onPlaceOrder(body);
+							setOrderOpen(false);
+						} catch {
+							// The toast says why; what was filled in stays.
+						}
 					}}
 					open={orderOpen}
 					pending={market.pending}

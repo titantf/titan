@@ -35,9 +35,9 @@ export function useReloadWhenApiBack(
 	const [secondsLeft, setSecondsLeft] = useState(every);
 	useEffect(() => {
 		let stopped = false;
-		const ask = async (reloadIfReady: boolean) => {
+		const ask = async (reloadIfReady: boolean, signal?: AbortSignal) => {
 			try {
-				const res = await fetch("/readyz", { cache: "no-store" });
+				const res = await fetch("/readyz", { cache: "no-store", signal });
 				if (stopped) {
 					return;
 				}
@@ -56,7 +56,7 @@ export function useReloadWhenApiBack(
 		};
 		ask(false).catch(() => undefined);
 		const { seen, tick } = apiRecheck({
-			ask: () => ask(true),
+			ask: (signal) => ask(true, signal),
 			every,
 			onLeft: (seconds) => {
 				if (!stopped) {

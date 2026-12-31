@@ -26,7 +26,7 @@ public Plugin myinfo =
 	name = "Titan 2 - Vote Extend",
 	author = "myst",
 	description = "Players vote for more time on the map",
-	version = "2.2",
+	version = "2.3",
 	url = "https://titan.tf"
 };
 
@@ -92,6 +92,11 @@ void Vote(int client)
 		return;
 	}
 	TitanAfk_Touch(client);
+	if (!CanExtend())
+	{
+		PrintToChat(client, "%sThis map has no time limit, so there is nothing to extend.", TITAN_TAG);
+		return;
+	}
 	int afk;
 	int active = TitanAfk_Count(afk);
 	if (active + afk < g_cvMinPlayers.IntValue) // a limit of the server, not of the vote
@@ -117,12 +122,18 @@ void Vote(int client)
 	Recount();
 }
 
+/** MvM maps have no time limit: a passed vote would change nothing there. */
+bool CanExtend()
+{
+	return FindConVar("mp_timelimit").IntValue > 0 || g_cvRound.BoolValue;
+}
+
 /** Gives the map more time once enough of the active players want it. */
 void Recount()
 {
 	int afk;
 	int active = TitanAfk_Count(afk);
-	if (active + afk >= g_cvMinPlayers.IntValue && TitanAfk_Met(CountVotes(), TitanAfk_Needed(active, g_cvShare.FloatValue)))
+	if (CanExtend() && active + afk >= g_cvMinPlayers.IntValue && TitanAfk_Met(CountVotes(), TitanAfk_Needed(active, g_cvShare.FloatValue)))
 	{
 		ExtendCurrentMap();
 	}

@@ -1,6 +1,6 @@
 // Global chat in a Discord channel (src/chat-bridge.ts): what the bot posts
 // there, what it hands to the API and what it leaves alone. No network.
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 
 import {
 	chatConfig,
@@ -131,6 +131,17 @@ describe("global chat to Discord", () => {
 		expect(discord.posts().map(contentOf)).toEqual(["line a", "line b"]);
 	});
 
+	test("a listen call gets well over the 8 seconds the API holds it", async () => {
+		const { bridge } = setup([{ cursor: "c1", lines: [] }]);
+		const limit = spyOn(AbortSignal, "timeout");
+		try {
+			await bridge.pass();
+			expect(limit.mock.calls).toEqual([[20_000]]);
+		} finally {
+			limit.mockRestore();
+		}
+	});
+
 	test("messages stay within Discord's length", () => {
 		const long = "x".repeat(1200);
 		expect(messagesOf([line("a", long), line("b", long), line("c")])).toEqual([
@@ -227,6 +238,39 @@ describe("a restart", () => {
 		expect(lines).toEqual([]);
 	});
 
+	test("a line Discord does not take before a stop is left for the next start", async () => {
+		let answer: () => void = () => undefined;
+		const answered = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+		const discord = fakeDiscord(() => ({ status: 503 }));
+		const slow = {
+			...discord,
+			send: async (call: DiscordCall) => {
+				await answered;
+				return await discord.send(call);
+			},
+		};
+		const first = "x".repeat(1500);
+		const lines = [line("a", first), line("b", "y".repeat(1500))];
+		const { bridge, sent } = setup(
+			[
+				{ cursor: "c1", lines: [] },
+				{ cursor: "c2", lines },
+			],
+			slow
+		);
+		await bridge.pass();
+		bridge.start();
+		await flush();
+		const stopped = bridge.drain();
+		answer();
+		await stopped;
+		expect(discord.posts().map(contentOf)).toEqual([first, first, first]);
+		// The API keeps "c1", the place before both lines.
+		expect(sent.map((s) => s.body)).toEqual([{}, { cursor: "c1" }]);
+	});
+
 	test("an open listen call does not hold a stop", async () => {
 		const { bridge, lines, sent } = setup([{ cursor: "c1", lines: [] }, OPEN]);
 		await bridge.pass();
@@ -258,6 +302,29 @@ describe("a restart", () => {
 		expect(lines).toEqual([
 			"presence: warning: global chat: sending to global chat: backend answered 400",
 		]);
+	});
+
+	test("an API that is away for a minute loses no message", async () => {
+		const down = Array.from({ length: 5 }, () => new Error("down"));
+		const { bridge, lines, sent } = setup([...down, { result: "posted" }]);
+		bridge.onEvent("MESSAGE_CREATE", written());
+		await bridge.settled();
+		expect(sent).toHaveLength(6);
+		expect(lines).toEqual([]);
+	});
+
+	test("an API that stays away is one log line and does not hold a stop", async () => {
+		const down = Array.from({ length: 20 }, () => new Error("down"));
+		const { bridge, lines, sent } = setup(down);
+		bridge.onEvent("MESSAGE_CREATE", written());
+		await bridge.settled();
+		expect(sent).toHaveLength(6);
+		expect(lines).toEqual([
+			"presence: warning: global chat: sending to global chat: down",
+		]);
+		bridge.onEvent("MESSAGE_CREATE", written({ id: idFrom(0) }));
+		await bridge.drain();
+		expect(sent.length).toBeLessThanOrEqual(6 + 3);
 	});
 
 	test("a new session reads what was written in the gap, oldest first and once", async () => {

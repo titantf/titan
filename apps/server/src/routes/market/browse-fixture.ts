@@ -31,7 +31,7 @@ const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
 const { clearCache } = await import("../../services/stats/cache");
 
-export { MarketListingModel };
+export { MarketListingModel, StoreItemModel };
 
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
@@ -197,6 +197,9 @@ async function seed(): Promise<Fixture> {
 		sale(alpha._id, 400, now - MINUTE),
 		sale(alpha._id, 600, now - 2 * MINUTE),
 		sale(alpha._id, 300, now - 3 * DAY),
+		// The same two players again within 7 days: a real sale, but it stays
+		// out of every median, count and price line.
+		{ ...sale(alpha._id, 9000, now - 4 * MINUTE), excluded: "repeat_pair" },
 		// An item trade has no price: it stays out of every price figure.
 		sale(gamma._id, 0, now - 3 * MINUTE, "item_trade"),
 		// Older than a day: not "today".

@@ -1,6 +1,7 @@
 // Which items a Chemistry Set may name, and how a dropped set picks one.
 // Allowed: base items (no parent) of a quality that is neither crafted,
-// staff-only nor Iconic (one moment, #299), that are not chests, sets, medals, robot heads, pets (their eggs and food too), trash or battle
+// staff-only nor Iconic (one moment, #299), that are not chests, sets, medals,
+// custom weapons (a crafted one would have no values, #5184), robot heads, pets (their eggs and food too), trash or battle
 // passes, do not
 // stay with the player who earned them (a look, #438), are not a title the
 // site hands out (`titleKey`: a set would use it up, #843) or another reward
@@ -32,7 +33,10 @@ import {
 	VOTING_TICKET_LEGACY_ITEM_ID,
 } from "@hype/db";
 import { pickWeighted } from "@hype/db/lib/fair";
-import { ROBOT_HEAD_ITEM_TYPE } from "@hype/game-contract";
+import {
+	KEPT_WEAPON_ITEM_TYPE,
+	ROBOT_HEAD_ITEM_TYPE,
+} from "@hype/game-contract";
 
 import { isUsableItem, usableClauses } from "../inventory/collectables";
 import type { ClientSession, Id, StoreItemDoc } from "../inventory/items";
@@ -49,6 +53,7 @@ export const EXCLUDED_TARGET_TYPES = [
 	CHEMISTRY_SET_TYPE,
 	"Display",
 	HUNT_CARD_TYPE,
+	KEPT_WEAPON_ITEM_TYPE,
 	MEDAL_ITEM_TYPE,
 	...PET_ITEM_TYPES,
 	ROBOT_HEAD_ITEM_TYPE,

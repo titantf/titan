@@ -148,6 +148,9 @@ describe("describeSystemPost on legacy posts", () => {
 		const out = card("safe_status", "1////31640////337");
 		expect(out.title).toBe("The 1st safe currently has $31,640");
 		expect(out.subtitle).toBe("with a total of 337 unlock attempts.");
+		expect(card("safe_status", "1////31640////1").subtitle).toBe(
+			"with a total of 1 unlock attempt."
+		);
 		expect(card("safe_status", "135////22831////0").subtitle).toBe(
 			"No unlock attempts yet."
 		);
@@ -166,6 +169,9 @@ describe("describeSystemPost on legacy posts", () => {
 		const out = card("lottery_status", "1////111821.86////837");
 		expect(out.title).toBe("Lottery #1 currently has $111,821.86");
 		expect(out.subtitle).toBe("with a total of 837 tickets.");
+		expect(card("lottery_status", "1////5////1").subtitle).toBe(
+			"with a total of 1 ticket."
+		);
 		const empty = card("lottery_status", "275////0////0");
 		expect(empty.title).toBe("Lottery #275 is open");
 		expect(empty.subtitle).toBe("No tickets have been bought yet.");

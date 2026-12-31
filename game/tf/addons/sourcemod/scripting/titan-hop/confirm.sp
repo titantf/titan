@@ -61,7 +61,7 @@ static void Confirm_Info(int client, const HopServer server, char[] out, int max
 		StrCat(out, maxlen, "\nOnly slots for Titan+ are left.");
 		if (!Hop_HasPlusSlot(client))
 		{
-			StrCat(out, maxlen, "\nWithout Titan+ you are refused after loading.");
+			StrCat(out, maxlen, "\nWithout Titan+ you cannot get in now.");
 		}
 	}
 }

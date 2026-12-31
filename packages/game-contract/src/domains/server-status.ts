@@ -9,7 +9,7 @@
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
 
-import { optionalText, SteamId64 } from "../common";
+import { optionalText, ScoreboardScore, SteamId64 } from "../common";
 import { defineEvent, EmptyResult } from "../registry";
 
 /** Round states the plugin reports (`status` of the live document). */
@@ -27,7 +27,6 @@ export const SERVER_PLAYER_ACTIONS = ["join", "update", "leave"] as const;
 const count = z.number().int().min(0).max(1000).default(0);
 const team = z.number().int().min(0).max(3).default(0);
 const tfClass = z.number().int().min(0).max(9).default(0);
-const score = z.number().int().min(-100_000).max(1_000_000).default(0);
 
 export const ServerMapPayload = z
 	.object({
@@ -111,7 +110,7 @@ export const ServerPlayerPayload = z
 		afk: z.boolean().optional(),
 		class: tfClass,
 		name: optionalText(64),
-		score,
+		score: ScoreboardScore,
 		steamId: SteamId64,
 		team,
 	})

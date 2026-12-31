@@ -64,6 +64,8 @@ export interface AuctionLean {
 	startedAt: Date;
 	startPrice: number;
 	status: AuctionStatus;
+	/** Between the two test accounts (./auction-kinds.ts). */
+	test?: boolean | null;
 	winnerId?: ObjectId | null;
 }
 
@@ -197,8 +199,10 @@ async function ownAuctions(
 	const bidOn = [...bids.keys()].slice(0, AUCTION_OWN_LIMIT).map(toObjectId);
 	const [started, joined] = await Promise.all([
 		MarketAuctionModel.find({
-			...auctionKindFilter(kinds),
-			$or: [{ status: "active" }, { endsAt: { $gte: since } }],
+			$and: [
+				auctionKindFilter(kinds),
+				{ $or: [{ status: "active" }, { endsAt: { $gte: since } }] },
+			],
 			sellerId: toObjectId(viewerId),
 		})
 			.sort({ endsAt: -1, _id: -1 })

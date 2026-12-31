@@ -229,7 +229,7 @@ test("forum: create a thread and reply to it", async ({ browser }) => {
 	await page
 		.getByLabel("Content")
 		.fill("Created by the Playwright journey. **Markdown** works.");
-	await page.getByRole("button", { name: "Create Thread" }).click();
+	await page.getByRole("button", { name: "Create thread" }).click();
 	await page.waitForURL(/\/forum\/thread\/[a-f0-9]{24}/);
 	await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
@@ -262,7 +262,8 @@ test("coinflip: two players put in the same lucky coins, the winner gets them al
 	await host.page.goto("/arcade/coinflips");
 	const create = host.page.getByRole("dialog", { name: "New coinflip" });
 	await clickUntil(
-		host.page.getByRole("button", { name: "New coinflip" }),
+		// With no open flip the Open card has one too.
+		host.page.getByRole("button", { name: "New coinflip" }).first(),
 		create,
 		SLOW_PAGE_MS
 	);

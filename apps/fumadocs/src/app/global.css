@@ -8,10 +8,9 @@
 /*
  * Titan docs: the site's own tokens (packages/ui/src/styles/globals.css), so a
  * docs page reads as a page of titan.tf. Ink on white in light mode, black in
- * dark mode (the winter night while the Christmas season is on, as in
- * apps/web/src/holiday.css). Titan blue marks links and the page you are on.
- * Borderless like the site: `--color-fd-border` is transparent and surfaces
- * are told apart by their fill.
+ * dark mode, in the Christmas season too (as in apps/web/src/holiday.css).
+ * Titan blue marks links and the page you are on. Borderless like the site:
+ * `--color-fd-border` is transparent and surfaces are told apart by their fill.
  */
 @theme {
 	--font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
@@ -81,16 +80,6 @@
 	--color-fd-success: oklch(0.72 0.17 150);
 	--color-fd-warning: oklch(0.82 0.15 80);
 	--color-fd-error: oklch(0.704 0.191 22.216);
-}
-
-/* The Christmas season's winter night instead of pure black (holiday.css). */
-html[data-season="christmas"].dark {
-	--color-fd-background: oklch(0.155 0.026 262);
-	--color-fd-card: oklch(0.205 0.028 260);
-	--color-fd-popover: oklch(0.235 0.03 260);
-	--color-fd-secondary: oklch(0.255 0.026 260);
-	--color-fd-muted: oklch(0.225 0.026 260);
-	--color-fd-accent: oklch(0.285 0.028 260);
 }
 
 /* The display face is set wide, as on the site: heavy, wide capitals read as

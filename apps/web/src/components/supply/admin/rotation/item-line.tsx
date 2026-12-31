@@ -31,7 +31,9 @@ export function ItemLine({
 		<div className="flex min-w-0 items-center gap-2.5">
 			<ItemTile className="bg-background" item={item} size={40} />
 			<div className="min-w-0">
-				<p className="truncate font-medium text-sm">{itemName(item)}</p>
+				<p className="wrap-anywhere line-clamp-2 font-medium text-sm">
+					{itemName(item)}
+				</p>
 				<p className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs">
 					<QualityTag quality={item.quality} />
 					<span>{item.type}</span>

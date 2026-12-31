@@ -27,7 +27,7 @@ import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
 import { PetFacts } from "@/components/pets/pet-facts";
 import { RelativeTime } from "@/components/site/relative-time";
 
-import { HistoryPlayerChip } from "./history-parts";
+import { HistoryPlayerChip, IN_SENTENCE } from "./history-parts";
 
 // Few copies are a bounty head: its picture code loads with one.
 const HeadStage = dynamic(() =>
@@ -177,7 +177,7 @@ function StateLine({ history }: { history: ItemHistory }) {
 				{state.lead}{" "}
 				{!state.gone && holder ? (
 					<>
-						<HistoryPlayerChip player={holder} />{" "}
+						<HistoryPlayerChip className={IN_SENTENCE} player={holder} />{" "}
 					</>
 				) : null}
 				{state.gone ? "on" : "since"} <DateText iso={since} />
@@ -214,7 +214,7 @@ function GiftLine({ gift }: { gift: ItemGiftView }) {
 				{player ? (
 					<>
 						{gift.kind === "gift" ? "Gifted by" : "from"}{" "}
-						<HistoryPlayerChip player={player} /> ·{" "}
+						<HistoryPlayerChip className={IN_SENTENCE} player={player} /> ·{" "}
 					</>
 				) : null}
 				<DateText iso={gift.at} />
@@ -265,7 +265,7 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 	);
 	return (
 		<section
-			className="relative overflow-hidden rounded-3xl bg-card p-4 sm:p-7"
+			className="relative overflow-hidden rounded-3xl bg-card p-4 sm:p-6"
 			style={qualityVar(item.quality)}
 		>
 			<div

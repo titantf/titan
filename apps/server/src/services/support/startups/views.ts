@@ -10,7 +10,8 @@ import {
 	cursorPage,
 } from "@hype/db/lib/pagination";
 
-import { INVOICE_WINDOW_MS, payOptions } from "../constants";
+import { ownerOrRoot } from "../../../lib/owner-or-root";
+import { payOptions } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { SupportError, supportNotFound } from "../errors";
 import { loadPeople, personOrUnknown } from "../people";
@@ -19,9 +20,13 @@ import { keyCents } from "./prices";
 import {
 	billingInfo,
 	type InvoiceDoc,
+	invoiceDue,
+	invoiceExpiresAt,
+	invoiceRowState,
 	isMaster,
 	liveStatusFor,
 	type OrderDoc,
+	orderEnded,
 	toInvoiceRow,
 	toServer,
 } from "./shared";
@@ -48,20 +53,32 @@ export async function listMyServers(userId: string) {
 	}));
 }
 
-/** server.php: one server, owner or master; pending orders are only visible in billing. */
+/** As whom the actor opens a page of this owner; anybody else gets 404. */
+function accessOf(actor: Actor, ownerId: OrderDoc["userId"], missing: string) {
+	const access = ownerOrRoot({ id: actor.userId, role: actor.role }, ownerId);
+	if (!access) {
+		throw supportNotFound(missing);
+	}
+	return access;
+}
+
+const NO_SERVER = "Sponsored server not found.";
+
+/**
+ * server.php: one server, for its owner or root (#5077); a player sees pending
+ * orders only in billing. Paying and cancelling stay with the owner.
+ */
 export async function getServer(number: number, actor: Actor) {
 	const master = isMaster(actor.role);
-	const order = await StartupOrderModel.findOne({
-		number,
-		...(master ? {} : { userId: actor.userId }),
-	}).lean<OrderDoc>();
+	const order = await StartupOrderModel.findOne({ number }).lean<OrderDoc>();
 	if (
 		!order ||
 		(!master &&
 			(order.status === "pending_payment" || order.status === "pending_setup"))
 	) {
-		throw supportNotFound("Sponsored server not found.");
+		throw supportNotFound(NO_SERVER);
 	}
+	const access = accessOf(actor, order.userId, NO_SERVER);
 	const invoices = await StartupInvoiceModel.find({ orderId: order._id })
 		.sort({ number: -1 })
 		.lean<InvoiceDoc[]>();
@@ -70,9 +87,17 @@ export async function getServer(number: number, actor: Actor) {
 		master ? loadPeople([order.userId]) : null,
 		keyCents(),
 	]);
+	// Paid, and staff have not moved the date on yet: nothing to pay twice.
+	const paid = invoices.some(
+		(i) =>
+			invoiceRowState(i) === "paid" &&
+			invoiceDue(i).getTime() === order.nextPaymentAt.getTime()
+	);
+	const billing = paid ? null : billingInfo(order, key);
 	return {
-		billing: billingInfo(order, key),
-		canCancel: String(order.userId) === actor.userId,
+		access,
+		billing: billing && access === "root" ? { ...billing, pay: null } : billing,
+		canCancel: access === "owner",
 		canEdit: master,
 		invoices: invoices.map(toInvoiceRow),
 		lastPayment:
@@ -159,16 +184,16 @@ export async function listMyInvoices(userId: string, query: CursorQuery) {
 	};
 }
 
-/** invoice.php / print.php: owner or master. */
+/** invoice.php / print.php: owner or root, who reads it and cannot pay it. */
 export async function getInvoice(number: number, actor: Actor) {
 	const master = isMaster(actor.role);
 	const invoice = await StartupInvoiceModel.findOne({
 		number,
-		...(master ? {} : { userId: actor.userId }),
 	}).lean<InvoiceDoc>();
 	if (!invoice) {
 		throw supportNotFound("No Invoice");
 	}
+	const access = accessOf(actor, invoice.userId, "No Invoice");
 	const [order, people, key] = await Promise.all([
 		StartupOrderModel.findById(invoice.orderId).lean<OrderDoc>(),
 		loadPeople([invoice.userId]),
@@ -176,11 +201,12 @@ export async function getInvoice(number: number, actor: Actor) {
 	]);
 	let display: "unpaid" | "paid" | "expired" = "expired";
 	if (invoice.status === "pending_payment") {
-		display = "unpaid";
+		display = order && orderEnded(order) ? "expired" : "unpaid";
 	} else if (invoice.status === "paid" || invoice.status === "pending_setup") {
 		display = "paid";
 	}
 	return {
+		access,
 		canEdit: master,
 		display,
 		invoice: {
@@ -195,12 +221,12 @@ export async function getInvoice(number: number, actor: Actor) {
 		},
 		order: order ? toServer(order) : null,
 		owner: personOrUnknown(people, invoice.userId),
-		pay: display === "unpaid" ? payOptions(invoice.priceCents, key) : null,
-		/** The billing job expires an unpaid invoice from this moment (#2065). */
-		payBy:
-			display === "unpaid"
-				? new Date(invoice.issuedAt.getTime() + INVOICE_WINDOW_MS)
+		pay:
+			display === "unpaid" && access === "owner"
+				? payOptions(invoice.priceCents, key)
 				: null,
+		/** The billing job expires an unpaid invoice from this moment (#2065). */
+		payBy: display === "unpaid" ? invoiceExpiresAt(invoice) : null,
 		transaction: invoice.txId
 			? {
 					amount: invoice.txAmount ?? "",

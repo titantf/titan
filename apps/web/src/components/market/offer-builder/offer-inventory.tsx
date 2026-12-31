@@ -11,6 +11,7 @@ import { toast } from "@/lib/toast";
 import { entryPickerItem, PagePicker, shopPrice } from "../market-picker";
 import type { InventoryEntry, MarketUser } from "../types";
 import {
+	autoAddEntries,
 	autoAddError,
 	availableEntries,
 	roomFor,
@@ -33,7 +34,8 @@ const NONE: string[] = [];
  * Both inventories as tabs, each in the site's item picker: the side's
  * currency inputs (`children`) on top, then the items. A tap adds an item
  * to the open tab's side or takes it off again (offered items stay ticked).
- * "Auto add" puts the first N items that match the search on the side.
+ * "Auto add" puts the first N items that match the search on the side, but
+ * never a favourite of yours.
  */
 export function OfferInventory({
 	children,
@@ -89,11 +91,7 @@ export function OfferInventory({
 	};
 
 	const autoAdd = () => {
-		const available = availableEntries(
-			(entries ?? []).filter((e) => !e.refusals?.trade),
-			selected,
-			search
-		);
+		const available = autoAddEntries(entries ?? [], selected, search, tab);
 		const error = autoAddError(autoCount, available.length, selected.length, t);
 		if (error) {
 			toast.error(error);

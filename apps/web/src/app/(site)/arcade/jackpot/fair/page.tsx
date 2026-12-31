@@ -53,7 +53,7 @@ export default async function JackpotFairPage({
 	const result = valid
 		? await apiGetOrNull<JackpotVerification>("/api/coinflip/jackpot/fair", {
 				hash,
-			}).catch(() => null)
+			})
 		: null;
 	return (
 		<PageContainer className="space-y-4">

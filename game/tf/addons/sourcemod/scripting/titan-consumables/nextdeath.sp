@@ -279,6 +279,7 @@ static void NextDeath_Consume(int client, int kind, const float pos[3], float ya
 	pending.state = CONSUME_WAIT;
 	pending.queuedAt = GetEngineTime();
 	g_Pending.SetArray(eventId, pending, sizeof(pending));
+	Results_KeepWaiting(client, eventId, pending.func);
 	Cons_Log(client, s_sNextFunction[kind], "use path=wait");
 }
 

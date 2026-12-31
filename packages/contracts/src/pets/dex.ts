@@ -45,7 +45,7 @@ export interface PetRarityCount {
 	rarity: PetRarity;
 }
 
-/** What players have of a species: in their inventories and on the Market. */
+/** What players have of a species: in their inventories, away and on the Market. */
 export interface PetDexNumbers {
 	/** Pets there are. */
 	exist: number;

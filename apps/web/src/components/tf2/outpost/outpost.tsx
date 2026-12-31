@@ -16,7 +16,7 @@ import { Button } from "@hype/ui/components/button";
 import { PlusIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
 import { ListSearchBox } from "@/components/items/picker/list-bar";
 import { PageHeader } from "@/components/site/page-header";
@@ -245,16 +245,25 @@ function MyTrades({
 	meId: string;
 	post: ReactNode;
 }) {
-	const [closed, setClosed] = useState(false);
+	// In the address, so a refresh and Back keep the list that was open.
+	const [{ closed }, goTo] = useOutpostAddress();
 	const query = useMyTrades(closed ? "closed" : "live", true);
 	return (
 		<div className="space-y-4">
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for form fields */}
 			<div aria-label="Which trades" className="flex gap-1.5" role="group">
-				<Choice className={PICK} on={!closed} onClick={() => setClosed(false)}>
+				<Choice
+					className={PICK}
+					on={!closed}
+					onClick={() => goTo({ closed: false })}
+				>
 					Open
 				</Choice>
-				<Choice className={PICK} on={closed} onClick={() => setClosed(true)}>
+				<Choice
+					className={PICK}
+					on={closed}
+					onClick={() => goTo({ closed: true })}
+				>
 					Closed
 				</Choice>
 			</div>
@@ -305,7 +314,7 @@ export function Outpost() {
 		});
 
 	const post = <PostButton goTo={goTo} kind={kind} signedIn={meId !== null} />;
-	const lists: readonly { id: OutpostShow; name: string; on: boolean }[] = [
+	const every: readonly { id: OutpostShow; name: string; on: boolean }[] = [
 		{ id: "open", name: "Open trades", on: true },
 		{
 			id: "bookmarks",
@@ -315,6 +324,11 @@ export function Outpost() {
 		},
 		{ id: "mine", name: "My trades", on: meId !== null },
 	];
+	const lists = every.filter((list) => list.on);
+	// Signed out the open trades are the only list: nothing to choose, except
+	// as the way back from one trade.
+	const showLists =
+		me === undefined || lists.length > 1 || Boolean(address.trade);
 	const listed = !address.trade && (show === "open" || show === "mine");
 
 	return (
@@ -325,10 +339,9 @@ export function Outpost() {
 				description="Trade Titan and TF2 items with other players: say what you have and what you want, then swap item for item."
 				title="The Outpost"
 			/>
-			<nav aria-label="Outpost lists" className="flex flex-wrap gap-1.5">
-				{lists
-					.filter((list) => list.on)
-					.map((list) => (
+			{showLists ? (
+				<nav aria-label="Outpost lists" className="flex flex-wrap gap-1.5">
+					{lists.map((list) => (
 						<Choice
 							className={PICK}
 							key={list.id}
@@ -341,7 +354,8 @@ export function Outpost() {
 							) : null}
 						</Choice>
 					))}
-			</nav>
+				</nav>
+			) : null}
 			{listed ? <KindChoice kind={kind} onKind={onKind} /> : null}
 			<OutpostView
 				address={address}

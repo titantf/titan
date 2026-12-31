@@ -16,7 +16,7 @@ import { useState } from "react";
 import { ActionMenu, type MenuAction } from "@/components/core/action-menu";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
-import { api } from "@/lib/api-client";
+import { deleteOrGone } from "@/lib/delete-gone";
 import { platform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
 import { CommentEditDialog } from "./comment-edit-dialog";
@@ -66,7 +66,7 @@ export function CommentMenu({
 	const [editing, setEditing] = useState(false);
 	const [reporting, setReporting] = useState(false);
 	const remove = useMutation({
-		mutationFn: () => api.delete(source.address(comment.id)),
+		mutationFn: () => deleteOrGone(source.address(comment.id)),
 		onError: (error) => errorToast(error),
 		// The dialog is gone by now: say that it runs (#1533).
 		onMutate: () => {

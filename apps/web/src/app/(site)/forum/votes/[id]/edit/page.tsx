@@ -11,7 +11,7 @@ import { getMe } from "@/lib/session";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
-export const metadata: Metadata = { ...NOINDEX, title: "Edit Vote" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit vote" };
 
 export default async function EditVotePage({
 	params,
@@ -41,7 +41,7 @@ export default async function EditVotePage({
 	return (
 		<PageContainer className="max-w-4xl">
 			<BackLink href={`/forum/votes/${id}`}>{detail.vote.title}</BackLink>
-			<PageHeader title="Edit Vote" />
+			<PageHeader title="Edit vote" />
 			<VoteForm
 				hasResponses={detail.stats.votes + detail.stats.votingTickets > 0}
 				initial={detail}

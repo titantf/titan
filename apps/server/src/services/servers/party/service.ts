@@ -8,18 +8,19 @@ import {
 	type PartyState,
 	readPartyCode,
 } from "@hype/contracts/party";
-import { mongoose, PartyModel, ServerQueueModel } from "@hype/db";
+import { mongoose, PartyModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { HttpError } from "../../../lib/http";
-import { logEvent } from "../../../lib/request-log";
+import { logEvent, timedPart } from "../../../lib/request-log";
 import { blockedEitherWay } from "../../social/block-checks";
-import { leaveChallenge } from "../challenge-now/service";
+import { dropOldChallenge, leaveChallenge } from "../challenge-now/service";
 import { tellAfter } from "../interested/fill";
 import { findPlace } from "../interested/places";
 import { noteMoves } from "./contracts";
 import { postParty } from "./feed";
 import { tellRequest } from "./notices";
+import { takeOver } from "./queue-rows";
 import {
 	asksFor,
 	isAway,
@@ -38,10 +39,11 @@ import {
 	withRemoved,
 	withRequest,
 } from "./rules";
-import { keptUntil, notePlaying, noteSeen } from "./seen";
+import { keptUntil, notePlaying, noteSeen, seenNow } from "./seen";
 import {
 	findParty,
 	findPartyOf,
+	hasGone,
 	inTransaction,
 	loadPlaying,
 	newCode,
@@ -50,7 +52,7 @@ import {
 	settled,
 	settleParty,
 } from "./store";
-import { readPartyState } from "./view";
+import { isInvited, readPartyState } from "./view";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -108,20 +110,39 @@ export async function changeOwnParty(
 	return changed.next;
 }
 
-/** The open page's question: I am here, and who has gone is out. */
+/**
+ * The open page's question: I am here, and who has gone is out. Every open
+ * page asks this every few seconds, so each step that waits for the one
+ * before it counts (#4614): when the API is busy, every step waits again.
+ */
 export async function checkParty(
 	{ userId }: PartyPlayer,
 	now = new Date()
 ): Promise<PartyState> {
-	await noteSeen({ userId }, now);
-	const party = await findPartyOf(userId);
-	if (!party) {
-		return await readPartyState(userId, now);
+	const [found, playing, invited] = await timedPart(
+		"partyReads",
+		Promise.all([findPartyOf(userId), loadPlaying(now), isInvited(userId)])
+	);
+	if (!found) {
+		return await readPartyState(userId, now, { invited, party: null, playing });
 	}
-	const playing = await loadPlaying(now);
-	await notePlaying(party, playing, now);
-	await settleParty(party, playing, now);
-	return await readPartyState(userId, now, playing);
+	const seen = seenNow(found, userId, now);
+	const notes = Promise.all([
+		seen === found ? null : noteSeen({ userId }, now),
+		notePlaying(seen, playing, now),
+	]);
+	// Who has gone is dropped from the saved party, so the notes come first.
+	const party = hasGone(seen, playing, now)
+		? await notes.then(() => settleParty(seen, playing, now))
+		: seen;
+	const [state] = await timedPart(
+		"partyView",
+		Promise.all([
+			readPartyState(userId, now, { invited, party, playing }),
+			notes,
+		])
+	);
+	return state;
 }
 
 /** The name of what they want to play; it has to be there to be played. */
@@ -173,12 +194,7 @@ export async function createParty(
 	};
 	await PartyModel.create([party], { session });
 	noteMoves(null, party, session);
-	// They queue already: that place is the party's now.
-	await ServerQueueModel.updateOne(
-		{ userId },
-		{ $set: { partyId: party._id, partyLeader: steamId } },
-		{ session }
-	);
+	await takeOver(party, session);
 	return party;
 }
 
@@ -188,8 +204,11 @@ export async function startParty(
 	{ joinMode, target }: PartySettingsInput,
 	now = new Date()
 ): Promise<PartyState> {
-	const existing = await findPartyOf(player.userId);
-	if (existing) {
+	const found = await findPartyOf(player.userId);
+	// Back after a break: the party they had is over, so this is a new one.
+	const existing =
+		found && (await settleParty(found, await loadPlaying(now), now));
+	if (existing && memberOf(existing, player.userId)) {
 		return leads(existing, player.userId)
 			? await changeSettings(player, { joinMode, target }, now)
 			: await checkParty(player, now);
@@ -222,6 +241,7 @@ export async function changeSettings(
 	now = new Date()
 ): Promise<PartyState> {
 	const what = await targetFields(target, now);
+	let picked = false;
 	const changed = await changeOwnParty(
 		player,
 		{ leader: true, what: "settings" },
@@ -240,11 +260,15 @@ export async function changeSettings(
 					`This is for ${size} players and your party has ${party.members.length}.`
 				);
 			}
+			picked = next.target !== party.target;
 			// Ready was for what they were going to play.
-			return next.target === party.target ? next : nobodyReady(next);
+			return picked ? nobodyReady(next) : next;
 		},
 		now
 	);
+	if (picked) {
+		await dropOldChallenge(player, changed?.target ?? null);
+	}
 	await Promise.all([
 		what ? tellAfter(changed?.target, now) : null,
 		postParty(changed, now),

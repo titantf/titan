@@ -36,7 +36,11 @@ import { useNothingHidden } from "@/components/admin/kit/use-url-filters";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 
 import { ReportCard } from "./report-card";
 import {
@@ -146,10 +150,7 @@ function Row({ row }: { row: ReportRow }) {
 				</span>
 				<span className={`text-xs ${quiet}`}>
 					{ticketCategoryLabel(row.category)} ·{" "}
-					<StaffTime
-						className="inline-block align-top"
-						date={row.lastReplyAt ?? row.createdAt}
-					/>
+					<StaffTime date={row.lastReplyAt ?? row.createdAt} line />
 				</span>
 			</span>
 			<Person
@@ -192,7 +193,7 @@ export function ReportList({ viewerId }: { viewerId: string }) {
 				<SearchField
 					label="Search reports"
 					onChange={setSearch}
-					placeholder="Subject, category or #number"
+					placeholder="Subject or #number"
 					value={search}
 				/>
 				<PhoneFilters {...controls} />
@@ -227,7 +228,7 @@ export function ReportList({ viewerId }: { viewerId: string }) {
 						title={title}
 					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}

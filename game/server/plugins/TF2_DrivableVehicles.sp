@@ -62,7 +62,10 @@ int g_iVehicleData[MAX_HOOK_ENTITIES][SEATS + 1];
 /** Per player: [0] seat number (0 = in no vehicle), [1] vehicle reference, [2] info_target reference (seat mode 1). */
 int g_iPlayerInVehicle[MAXPLAYERS + 1][3];
 
-/** Per player: [0] vehicle speed, [1] enter/leave cooldown, [2][3][4] sound cooldowns, [5] not used, [6] seat height. */
+/**
+ * Per player: [0] vehicle speed, [1] enter/leave cooldown, [2][3][4] when the engine, horn and brake may sound again,
+ * [5] not used, [6] seat height. [2] and [4] are 0 while the engine and the brake are silent.
+ */
 float g_fPlayerData[MAXPLAYERS + 1][7];
 
 public void OnPluginStart()

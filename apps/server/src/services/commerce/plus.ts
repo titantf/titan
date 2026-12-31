@@ -19,9 +19,9 @@ import { getServerCosts } from "../servers/costs";
 import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { PROMOTION_FREE_TRIAL } from "./constants";
 import { CommerceError, isDuplicateKey, wrapError } from "./errors";
+import { type PaymentRow, paymentCents, rateTable } from "./paid-usd";
 import { plusLoyalty } from "./plus-loyalty";
-import { sortBy } from "./sort";
-import { hasRenewingPlus } from "./staff-perk";
+import { cardSubscription } from "./staff-perk";
 import type { ClientSession, ObjectId } from "./types";
 import { type CommerceProfile, getProfileByUserId, notify } from "./users";
 
@@ -182,22 +182,29 @@ export async function hasHadPlus(
 
 /* ---------------------------------- page ---------------------------------- */
 
+/** Who paid the most for Titan+, in US cents whatever they paid in. */
 export async function topSubscribers(limit = 10) {
-	const rows = await DonationModel.aggregate<{
-		_id: ObjectId;
-		total: number;
-	}>([
-		{ $group: { _id: "$userId", total: { $sum: "$amountCents" } } },
-		{ $sort: sortBy(["total", -1], ["_id", 1]) },
-		{ $limit: limit },
-	]);
+	const payments = await DonationModel.find(
+		{ amountCents: { $gt: 0 } },
+		{ amountCents: 1, createdAt: 1, currency: 1, date: 1, userId: 1 }
+	).lean<(PaymentRow & { userId: ObjectId })[]>();
+	const rates = await rateTable(payments);
+	const totals = new Map<string, number>();
+	for (const row of payments) {
+		const id = String(row.userId);
+		totals.set(id, (totals.get(id) ?? 0) + paymentCents(row, rates));
+	}
+	const rows = [...totals]
+		.map(([id, total]) => ({ id, total }))
+		.sort((a, b) => b.total - a.total || (a.id < b.id ? -1 : 1))
+		.slice(0, limit);
 	const profiles = await ProfileModel.find(
-		{ userId: { $in: rows.map((r) => r._id) } },
+		{ userId: { $in: rows.map((r) => r.id) } },
 		"userId steamId name avatar nameColor"
 	).lean<CommerceProfile[]>();
 	const byUser = new Map(profiles.map((p) => [String(p.userId), p]));
 	return rows.map((r, i) => {
-		const p = byUser.get(String(r._id));
+		const p = byUser.get(r.id);
 		return {
 			avatar: p?.avatar ?? "",
 			name: plainPlayerName(p?.name) || "Unknown",
@@ -205,7 +212,7 @@ export async function topSubscribers(limit = 10) {
 			rank: i + 1,
 			steamId: p?.steamId ?? "",
 			totalCents: r.total,
-			userId: String(r._id),
+			userId: r.id,
 		};
 	});
 }
@@ -246,14 +253,14 @@ export async function monthlyGoal(
 export async function plusStatus(userId: Id) {
 	const profile = await getProfileByUserId(userId);
 	const until = profile.plusUntil ?? null;
-	const [hadPlus, trial, loyalty, renewing] = await Promise.all([
+	const [hadPlus, trial, loyalty, card] = await Promise.all([
 		hasHadPlus(profile),
 		PromotionClaimModel.exists({
 			promotionId: PROMOTION_FREE_TRIAL,
 			userId,
 		}),
 		plusLoyalty(profile.userId, until),
-		hasRenewingPlus(userId),
+		cardSubscription(userId),
 	]);
 	return {
 		// The subscription itself: staff do not count (services/core/badges).
@@ -262,9 +269,11 @@ export async function plusStatus(userId: Id) {
 		lifetime: isLifetime(until),
 		/** Whole months with Titan+ (./plus-loyalty.ts). */
 		loyalty,
+		/** The last card renewal was refused; a second subscription is refused too. */
+		paymentFailed: card === "payment-failed",
 		plusUntil: until ? until.toISOString() : null,
 		/** Pays by card every month: a second subscription is refused (./checkout.ts). */
-		renewing,
+		renewing: card === "renews",
 		trialClaimed: Boolean(trial),
 	};
 }
@@ -370,7 +379,8 @@ export function grantPlus(input: GrantPlusInput) {
 					amountCents: input.amountCents,
 					currency: input.currency,
 					grantedById: input.grantedBy.id,
-					months: input.months,
+					// The bonus month too: the loyalty crest counts these.
+					months,
 					steamId: input.target.steamId,
 					type: "plus",
 					userId: input.target.userId,
@@ -392,6 +402,7 @@ export function grantPlus(input: GrantPlusInput) {
 					payload: {
 						amountCents: input.amountCents,
 						currency: input.currency,
+						// Announced in the game: the months paid for.
 						months: input.months,
 					},
 					refType: "Donation",

@@ -51,11 +51,17 @@ export function UpdatePrompt() {
 					takes a few seconds.
 				</p>
 				<div className="mt-3 flex justify-end gap-2">
-					<Button onClick={() => setDismissed(true)} size="sm" variant="ghost">
+					<Button
+						className="rounded-full"
+						onClick={() => setDismissed(true)}
+						size="sm"
+						variant="ghost"
+					>
 						Later
 					</Button>
 					<Button
 						busy={restart.isPending}
+						className="rounded-full"
 						onClick={() => restart.mutate(undefined)}
 						size="sm"
 					>

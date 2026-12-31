@@ -992,7 +992,7 @@ public Action Timer_Dalokohx1000(Handle timer, any userid)
 	int client = GetClientOfUserId(userid);
 	if(!IsValidClient(client) || !IsPlayerAlive(client) || !TF2_IsPlayerInCondition(client, TFCond_Taunting))
 	{
-		dalokohsTimer[client] = 0.0;
+		// dalokohsTimer runs on: OnPreThink ends the extra health when its 30 seconds are over (#4790)
 		return Plugin_Stop;
 	}
 

@@ -48,6 +48,14 @@ describe("the Outpost's link", () => {
 		expect(readOutpost(`/outpost/${TRADE}`, "")).toEqual(trade);
 	});
 
+	test("your closed trades have a link, and no other list takes it over", () => {
+		const closed = { ...OUTPOST_HOME, closed: true, show: "mine" } as const;
+		expect(writeOutpost(closed)).toBe("/outpost/mine?closed=1");
+		expect(readOutpost("/outpost/mine", "?closed=1")).toEqual(closed);
+		expect(writeOutpost({ ...closed, show: "open" }, "closed=1")).toBe(HREF);
+		expect(readOutpost(HREF, "?closed=1")).toEqual(OUTPOST_HOME);
+	});
+
 	test("what else the address holds stays", () => {
 		expect(writeOutpost(OUTPOST_HOME, "ingame=1&item=hat")).toBe(
 			"/outpost?ingame=1"

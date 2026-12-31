@@ -8,6 +8,7 @@ import {
 	uniqueItems,
 } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
+import { longList } from "@/lib/long-list";
 
 import { MapCard } from "./map-card";
 import { apiQuery, type MapListState } from "./url-state";
@@ -43,6 +44,7 @@ export function MapWall({
 			<ul
 				className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4"
 				data-long-list="cards"
+				ref={longList}
 			>
 				{items.map((map, index) => (
 					<li className="grid" key={map.name}>

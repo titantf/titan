@@ -22,6 +22,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-infection");
 	Tests_Run("Command words", Test_Parse);
 	Tests_Run("First infected", Test_First);
+	Tests_Run("Who joins a round", Test_Join);
 	Tests_Run("Scientists", Test_Scientists);
 	Tests_Run("Samples needed", Test_Samples);
 	Tests_Run("Class speed and health", Test_Class);
@@ -51,6 +52,14 @@ void Test_First()
 	AssertEq("full", Rules_FirstInfected(32, 8), 4);
 	AssertEq("a human is left", Rules_FirstInfected(4, 1), 3);
 	AssertEq("no ratio", Rules_FirstInfected(10, 0), 1);
+}
+
+void Test_Join()
+{
+	AssertTrue("on BLU during a round", Rules_ArmsInPlace(true, InfectionRole_Infected, true));
+	AssertFalse("on RED: moved and spawned again", Rules_ArmsInPlace(true, InfectionRole_Infected, false));
+	AssertFalse("before a round", Rules_ArmsInPlace(true, InfectionRole_Human, true));
+	AssertFalse("infected already", Rules_ArmsInPlace(false, InfectionRole_Infected, true));
 }
 
 void Test_Scientists()

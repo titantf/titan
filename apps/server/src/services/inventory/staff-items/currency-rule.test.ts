@@ -50,6 +50,22 @@ describe("the currency of an item", () => {
 		expect(plan({ price: 1000, sale: 0 })).toEqual({ set: { sale: 0.25 } });
 	});
 
+	test("a bulk sale skips an item after its last day, not before its first", () => {
+		const DAY_MS = 86_400_000;
+		const plan = (saleStartsAt: number, saleEndsAt: number) =>
+			bulkPlan(
+				{ action: "sale", sale: 0.25 },
+				{
+					retired: false,
+					values: { ...BASE, price: 1000, sale: 0, saleEndsAt, saleStartsAt },
+				}
+			);
+		const now = Date.now();
+		expect(plan(0, now - DAY_MS)).toEqual({ skip: "no longer sold" });
+		expect(plan(now + DAY_MS, 0)).toEqual({ set: { sale: 0.25 } });
+		expect(plan(now - DAY_MS, now + DAY_MS)).toEqual({ set: { sale: 0.25 } });
+	});
+
 	test("an item with its own way of selling keeps it", () => {
 		expect(code({ ...GEMS, function: "Item_Gift25" })).toBe(
 			"ITEM_CURRENCY_NOT_SOLD"

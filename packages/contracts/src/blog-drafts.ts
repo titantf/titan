@@ -70,6 +70,8 @@ export const BLOG_DRAFTS_OPEN_MAX = 20;
 
 /** Error codes of the routes, for the site's messages and the tests. */
 export const BLOG_DRAFT_ERROR_CODES = {
+	/** Saved again since the text on the screen was loaded. */
+	changed: "DRAFT_CHANGED",
 	/** The draft waits for staff: take it back first. */
 	inReview: "DRAFT_IN_REVIEW",
 	limit: "DRAFT_LIMIT",

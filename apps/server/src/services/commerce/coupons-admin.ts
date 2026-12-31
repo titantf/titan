@@ -223,7 +223,7 @@ export function editCoupon(
 				throw new CommerceError(
 					409,
 					"COUPON_CHANGED",
-					`This code has ${before.usesRemaining} uses left now, not ${edit.seenUsesRemaining}. Nothing was saved. Open it again to check the number.`
+					`The number of uses left is now ${before.usesRemaining}, not ${edit.seenUsesRemaining}. Nothing was saved. Open it again to check the number.`
 				);
 			}
 			$set.usesRemaining = edit.usesRemaining;

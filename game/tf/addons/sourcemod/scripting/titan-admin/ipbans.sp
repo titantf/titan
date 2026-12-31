@@ -33,7 +33,7 @@ enum struct FreshBan
 {
 	int end;   // unix seconds, 0 = permanent
 	int sent;  // when the website accepted it, 0 = still queued
-	bool lost; // still queued when this plugin was loaded anew: the answer went to the one before it
+	bool lost; // still queued, and no answer will come: the plugin was loaded anew, or it was told "still queued"
 }
 
 static StringMap g_hFresh; // IP address or SteamID64 → FreshBan
@@ -134,9 +134,16 @@ void IpBans_Hold(const char[] key, int minutes)
 void IpBans_Settle(const char[] key, TitanEventStatus status)
 {
 	FreshBan ban;
-	if (status == TitanEvent_Retry || !g_hFresh.GetArray(key, ban, sizeof(ban)))
+	if (!g_hFresh.GetArray(key, ban, sizeof(ban)))
 	{
-		return; // still queued
+		return;
+	}
+	if (status == TitanEvent_Retry)
+	{
+		// titan-api still sends the event, but calls back only once: IpBans_Found settles it.
+		ban.lost = true;
+		IpBans_Put(key, ban);
+		return;
 	}
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
@@ -378,6 +385,39 @@ public void IpBans_OnUnbanResult(TitanEventStatus status, const char[] eventId, 
 	else
 	{
 		PrintToChat(actor, "%sThe website did not lift an IP ban (%s). See titan.tf/admin/ip-bans.", TITAN_CHAT_TAG, code[0] != '\0' ? code : "offline");
+	}
+}
+
+/**
+ * The website answered `sm_unban <SteamID>` (Bans_EmitUnban). SourceMod already
+ * said "Removed bans matching", which is only about the list on this server.
+ */
+public void Bans_OnUnbanResult(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any userId)
+{
+	int actor = GetClientOfUserId(userId);
+	if (actor == 0)
+	{
+		return;
+	}
+	if (status == TitanEvent_Applied || status == TitanEvent_Duplicate)
+	{
+		PrintToChat(actor, "%sThe website lifted the ban. If someone else banned this player too, that ban stays.", TITAN_CHAT_TAG);
+	}
+	else if (status == TitanEvent_Retry)
+	{
+		PrintToChat(actor, "%sThe website has not lifted the ban yet. Check the player's page on titan.tf in a few minutes.", TITAN_CHAT_TAG);
+	}
+	else if (StrEqual(code, "WEB_UNBAN_REQUIRED"))
+	{
+		PrintToChat(actor, "%sThe player is still banned: someone else gave this ban. It can only be lifted on titan.tf.", TITAN_CHAT_TAG);
+	}
+	else if (StrEqual(code, "NOT_BANNED"))
+	{
+		PrintToChat(actor, "%sThis player has no ban on the website.", TITAN_CHAT_TAG);
+	}
+	else
+	{
+		PrintToChat(actor, "%sThe website did not lift the ban (%s).", TITAN_CHAT_TAG, code[0] != '\0' ? code : "offline");
 	}
 }
 

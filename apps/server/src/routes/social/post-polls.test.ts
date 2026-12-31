@@ -93,6 +93,7 @@ describe("a new poll", () => {
 			},
 			{ ...NEW_POLL, question: " " },
 			{ ...NEW_POLL, length: 7 },
+			{ ...NEW_POLL, options: ["red", " red"] },
 		]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one case at a time
 			expect((await send(bad)).status).toBe(400);

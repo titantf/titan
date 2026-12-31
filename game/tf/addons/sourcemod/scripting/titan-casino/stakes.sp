@@ -76,7 +76,7 @@ void Stakes_Show(int client, StakeFor what)
 	char coins[40];
 	Casino_CoinsText(have, coins, sizeof(coins));
 	Menu menu = new Menu(Stakes_Handler);
-	Titan_MenuTitle(menu, "%s\nYou have %s.\nOther amount: type !%s 25", s_Titles[what], coins, s_Commands[what]);
+	Titan_MenuTitle(menu, "%s\nYou have %s.\nOther amount: type !%s 25\n \n" ... TITAN_WINNINGS_NOTE, s_Titles[what], coins, s_Commands[what]);
 	if (last > 0 && last <= have)
 	{
 		Stakes_Add(menu, last, " (last time)");

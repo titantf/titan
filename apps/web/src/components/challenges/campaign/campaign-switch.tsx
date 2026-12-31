@@ -90,7 +90,7 @@ export function CampaignSwitch({
 					>
 						<ChevronsUpDownIcon
 							aria-hidden="true"
-							className="size-4 shrink-0 text-muted-foreground"
+							className="size-4 shrink-0 self-center text-muted-foreground"
 						/>
 					</BarRow>
 				</button>

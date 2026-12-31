@@ -1,5 +1,5 @@
 // Where TF2 is, for the browser mock. Scenarios:
-// - `no-tf2`: not found on a Linux PC;
+// - `no-tf2`: not found on a Linux PC, until `window.installTf2()`;
 // - `mac-no-tf2`: a Mac without any Wine bottle;
 // - `mac-bottles`: a Mac with TF2 in a CrossOver and in a Whisky bottle;
 // - `playing`: TF2 runs already (PLAY starts it in any scenario);
@@ -9,6 +9,7 @@
 // - `idle-auto`: the same, with Auto on SEA #3 (needs `signed-in`);
 // - `idle-no-server`: Idle mode's TF2 opened, but got no server to join;
 // - `idle-unknown`: the options it got can't be read;
+// - `idle-starting`: Start was pressed, TF2 isn't open yet;
 // - `idle-late`, `idle-joining`, `idle-not-joined`, `idle-left`: Steam hasn't
 //   opened TF2 yet; on its way; never got there; was there;
 // - `idle-kept`: Idle mode took over a TF2 that was open (Stop leaves it);
@@ -18,11 +19,12 @@
 // - `no-stop`: the system has no Stop (Linux).
 
 import type { CurrentGame } from "./current-game";
-import type {
-	AutoRun,
-	GameCommands,
-	IdlePhase,
-	UpdatingPack,
+import {
+	type AutoRun,
+	type GameCommands,
+	type IdlePhase,
+	idleWaits,
+	type UpdatingPack,
 } from "./game-run";
 import { AUTO, idleServers } from "./idle-mode";
 import { mockServers } from "./mock-servers";
@@ -64,6 +66,7 @@ const DOUBTS: Record<string, IdlePhase> = {
 	"idle-left": "left",
 	"idle-no-server": "noServer",
 	"idle-not-joined": "notJoined",
+	"idle-starting": "starting",
 	"idle-unknown": "unknown",
 };
 
@@ -128,7 +131,7 @@ export function createGameMock(
 	const idleNow = Boolean(doubt) || autoNow || kept || scenarios.has("idle");
 	let opened: IdlePhase = doubt?.[1] ?? "running";
 	let running =
-		(idleNow && opened !== "late") ||
+		(idleNow && !idleWaits(opened)) ||
 		RUNNING.some((name) => scenarios.has(name));
 	let idle: IdlePhase | null = idleNow ? opened : null;
 	let auto = autoNow ? AUTO_RUN : null;
@@ -226,8 +229,17 @@ const WHISKY = "/Users/player/Library/Containers/com.isaacmarovitz.Whisky";
 const STEAM = "drive_c/Program Files (x86)/Steam";
 const TF2 = "steamapps/common/Team Fortress 2";
 
+let installed = false;
+if (typeof window !== "undefined") {
+	Object.assign(window, {
+		installTf2: () => {
+			installed = true;
+		},
+	});
+}
+
 export const hasTf2 = (scenarios: ReadonlySet<string>) =>
-	!(scenarios.has("no-tf2") || scenarios.has("mac-no-tf2"));
+	installed || !(scenarios.has("no-tf2") || scenarios.has("mac-no-tf2"));
 
 /** The Steam folders with TF2 in them, and the bottle each is in. */
 function finds(scenarios: ReadonlySet<string>, mac: boolean) {

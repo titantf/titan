@@ -158,6 +158,8 @@ export interface VoteDetail {
 		deleted: boolean;
 		description: string;
 		descriptionHtml: string;
+		/** The last edit; an edit names the one it began with (#6073). */
+		editedAt?: string | null;
 		endsAt: string | null;
 		id: string;
 		maxReward: number;

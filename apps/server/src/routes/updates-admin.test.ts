@@ -319,6 +319,57 @@ test("the game command an old post holds is no link, and an edit keeps it", asyn
 	expect(await stored()).toBeNull();
 });
 
+describe("two staff on one update", () => {
+	const edit = (id: string, over: Record<string, unknown>) =>
+		send(mod, "PUT", `/${id}`, input(over));
+	const refused = async (id: string, version: string | null) => {
+		const res = await edit(id, { title: "Mine", version });
+		expect(res.status).toBe(409);
+		expect(await errorCode(res)).toBe("UPDATE_CHANGED");
+	};
+
+	test("an edit from an older version is refused and changes nothing", async () => {
+		const made = await create();
+		expect(made.version).toBeNull();
+		const theirs = await row(
+			await edit(made.id, { title: "Theirs", version: made.version })
+		);
+		expect(theirs.version).not.toBeNull();
+		await refused(made.id, made.version);
+		expect((await list()).items[0]).toEqual(theirs);
+		expect(await logs()).toHaveLength(2);
+		// The form that has their text saves, and so does one without a version.
+		await row(await edit(made.id, { version: theirs.version }));
+		await refused(made.id, theirs.version);
+		await row(await edit(made.id, { title: "No version" }));
+	});
+
+	test("hidden or out of the game counts as a newer version", async () => {
+		const made = await create({ gameUntil: at(HOUR).toISOString() });
+		const ended = await row(await send(mod, "POST", `/${made.id}/end`, {}));
+		await refused(made.id, made.version);
+		expect(await activeNews()).toEqual([]);
+		await row(await edit(made.id, { version: ended.version }));
+
+		const other = await create({ title: "Other" });
+		const hidden = await row(await send(mod, "POST", `/${other.id}/hide`, {}));
+		await refused(other.id, other.version);
+		expect((await list("?status=hidden")).total).toBe(1);
+		await row(await edit(other.id, { version: hidden.version }));
+	});
+
+	test("what a job writes is no newer version", async () => {
+		const old = await imported("hype-patches");
+		const id = String(old._id);
+		await UpdateEntryModel.updateOne(
+			{ _id: id },
+			{ $set: { discordAt: new Date() } }
+		);
+		const saved = await row(await edit(id, { version: null }));
+		expect(saved.title).toBe("Double XP");
+	});
+});
+
 describe("take it down", () => {
 	test("out of the game now; it stays on the site; a second time is 409", async () => {
 		const made = await create({ gameUntil: at(24 * HOUR).toISOString() });

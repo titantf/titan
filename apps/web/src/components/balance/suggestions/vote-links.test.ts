@@ -8,6 +8,7 @@ import {
 	overviewHref,
 	suggestHref,
 	suggestPick,
+	viewParams,
 	votesHref,
 	weaponHref,
 } from "./vote-links";
@@ -23,13 +24,27 @@ test("an address names its list, except the first one", () => {
 	expect(String(decidedHref("ff2", "45"))).toBe(
 		"/workshop/balance?list=ff2&weapon=45&view=decided"
 	);
-	expect(String(episodeHref("ma-subtitles", "10b"))).toBe(
-		"/workshop/balance?list=ma-subtitles&episode=10b"
-	);
+	expect(
+		String(episodeHref("ma-subtitles", "10b", { sort: "new", view: "open" }))
+	).toBe("/workshop/balance?list=ma-subtitles&episode=10b");
 	expect(String(suggestHref("ma-subtitles", "10b/t_1_1_97941"))).toBe(
 		"/workshop/balance/new/ma-subtitles/10b/t_1_1_97941"
 	);
 	expect(listParams("x1000-mvm")).toEqual({ list: "x1000-mvm" });
+});
+
+test("another episode keeps the votes that are shown", () => {
+	expect(
+		String(episodeHref("ma-subtitles", "2", { sort: "votes", view: "decided" }))
+	).toBe(
+		"/workshop/balance?list=ma-subtitles&view=decided&sort=votes&episode=2"
+	);
+	expect(viewParams({ sort: "new", view: "open" })).toEqual({});
+	// The staff page starts with the votes that passed.
+	expect(viewParams({ sort: "new", view: "open" }, "passed")).toEqual({
+		view: "open",
+	});
+	expect(viewParams({ sort: "new", view: "passed" }, "passed")).toEqual({});
 });
 
 test("the form reads its list and weapon back from its address", () => {

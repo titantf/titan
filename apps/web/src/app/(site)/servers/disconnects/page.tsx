@@ -65,7 +65,7 @@ export default async function DisconnectsPage() {
 								<TableHead className="hidden md:table-cell">Reason</TableHead>
 								<TableHead className="hidden md:table-cell">Server</TableHead>
 								<TableHead className="hidden lg:table-cell">Map</TableHead>
-								<TableHead className="pr-4 text-right md:pr-2">Date</TableHead>
+								<TableHead className="pr-4 text-right xl:pr-2">Date</TableHead>
 								<TableHead className="hidden pr-4 xl:table-cell">ID</TableHead>
 							</TableRow>
 						</TableHeader>
@@ -101,10 +101,10 @@ export default async function DisconnectsPage() {
 									<TableCell className="hidden lg:table-cell" title={d.map}>
 										{playedMapName(d.map)}
 									</TableCell>
-									<TableCell className="pr-4 text-right text-muted-foreground text-xs max-md:align-top max-md:leading-5 md:pr-2">
+									<TableCell className="pr-4 text-right text-muted-foreground text-xs max-md:align-top max-md:leading-5 xl:pr-2">
 										<RelativeTime date={d.createdAt} withTitle />
 									</TableCell>
-									<TableCell className="hidden pr-4 font-mono text-xs xl:table-cell">
+									<TableCell className="hidden pr-4 text-xs tabular-nums xl:table-cell">
 										{d.id}
 									</TableCell>
 								</TableRow>

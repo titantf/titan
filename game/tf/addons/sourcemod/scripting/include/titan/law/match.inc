@@ -11,9 +11,11 @@
 //            list: a weapon on either counts.
 //   robot    any bot, in every mode (a bot on an x1000 server is one too)
 //   human    a real player
+//   Uber     condition 5 is a Medic's or a canteen's (Law_HasCondition)
 //   alive    not dead and not the player whose death this event is; who is out
 //            of the round is not counted (law/round.inc, titantf/titan#1747)
 //   the boss, a robot or a proxy counts only for a rule on exactly their team
+//   team     the one the player counts on (Law_TeamOf, titantf/titan#5206)
 #if defined _titan_law_match_included
  #endinput
 #endif
@@ -135,7 +137,23 @@ stock LawSide Law_SideOf(int client)
 	return GetFeatureStatus(FeatureType_Native, "Law_GetSide") == FeatureStatus_Available ? Law_GetSide(client) : LawSide_Round;
 }
 
-stock static LawMiss Law_PlayerMiss(LawPlayerFilter p, int client)
+/**
+ * The team `client` counts on (Law_GetTeam); theirs when titan-law is older than that native.
+ * `named`: the rule names a game mode, so its RED and BLU are those of the mode.
+ */
+stock int Law_TeamOf(int client, bool named = false)
+{
+	return GetFeatureStatus(FeatureType_Native, "Law_GetTeam") == FeatureStatus_Available ? Law_GetTeam(client, named) : GetClientTeam(client);
+}
+
+/** Is `client` in this condition? A rule's condition 5 (UberCharged) is also the one a canteen or a team buff gives. */
+stock static bool Law_HasCondition(int client, int condition)
+{
+	return TF2_IsPlayerInCondition(client, view_as<TFCond>(condition))
+		|| (view_as<TFCond>(condition) == TFCond_Ubercharged && TF2_IsPlayerInCondition(client, TFCond_UberchargedCanteen));
+}
+
+stock static LawMiss Law_PlayerMiss(LawPlayerFilter p, int client, bool named)
 {
 	if (!p.present)
 	{
@@ -149,7 +167,7 @@ stock static LawMiss Law_PlayerMiss(LawPlayerFilter p, int client)
 	{
 		return LawMiss_Class;
 	}
-	if (p.teamMask != 0 && (p.teamMask & (1 << GetClientTeam(client))) == 0)
+	if (p.teamMask != 0 && (p.teamMask & (1 << Law_TeamOf(client, named))) == 0)
 	{
 		return LawMiss_Team;
 	}
@@ -160,14 +178,14 @@ stock static LawMiss Law_PlayerMiss(LawPlayerFilter p, int client)
 	}
 	for (int i = 0; i < p.condAllCount; i++)
 	{
-		if (!TF2_IsPlayerInCondition(client, view_as<TFCond>(p.condAll[i])))
+		if (!Law_HasCondition(client, p.condAll[i]))
 		{
 			return LawMiss_Condition;
 		}
 	}
 	for (int i = 0; i < p.condNoneCount; i++)
 	{
-		if (TF2_IsPlayerInCondition(client, view_as<TFCond>(p.condNone[i])))
+		if (Law_HasCondition(client, p.condNone[i]))
 		{
 			return LawMiss_Condition;
 		}
@@ -192,9 +210,9 @@ stock static bool Law_NameRulesMatch(LawPlayerFilter target, int client2)
 }
 
 /** The other player of a two-player event against the filter's `target` side. */
-stock static bool Law_TargetMatches(LawPlayerFilter target, int client, int client2)
+stock static bool Law_TargetMatches(LawPlayerFilter target, int client, int client2, bool named)
 {
-	if (Law_PlayerMiss(target, client2) != LawMiss_None)
+	if (Law_PlayerMiss(target, client2, named) != LawMiss_None)
 	{
 		return false;
 	}
@@ -206,7 +224,7 @@ stock static bool Law_TargetMatches(LawPlayerFilter target, int client, int clie
 	{
 		return false;
 	}
-	if (client2 != client && (GetClientTeam(client2) == GetClientTeam(client)) != target.sameTeam)
+	if (client2 != client && (Law_TeamOf(client2) == Law_TeamOf(client)) != target.sameTeam)
 	{
 		return false;
 	}
@@ -313,11 +331,13 @@ stock static bool Law_AnyMapRule(const char[] patterns, const int[] flags, const
 /** Team counts of LawCompiledFilter.countOp (team, enemy team, red, blue, total; alive on odd slots). */
 stock static bool Law_CountsMatch(LawCompiledFilter f, int client)
 {
-	int team = GetClientTeam(client);
+	int team = Law_TeamOf(client);
 	int enemy = team == 2 ? 3 : (team == 3 ? 2 : 0);
+	// Where the mode of the rule has its teams the other way round, its RED is BLU here.
+	int red = f.gamemodes.anyCount > 0 && Law_TeamOf(client, true) != team ? 3 : 2;
 	int teams[10];
 	teams[0] = team; teams[1] = team; teams[2] = enemy; teams[3] = enemy;
-	teams[4] = 2; teams[5] = 2; teams[6] = 3; teams[7] = 3; teams[8] = 0; teams[9] = 0;
+	teams[4] = red; teams[5] = red; teams[6] = 5 - red; teams[7] = 5 - red; teams[8] = 0; teams[9] = 0;
 	for (int i = 0; i < 10; i++)
 	{
 		if (f.countOp[i] != LawCompare_None
@@ -340,7 +360,7 @@ stock static bool Law_PlacementMatches(LawCompiledFilter f, int client, int clie
 	{
 		return false;
 	}
-	int team = GetClientTeam(client);
+	int team = Law_TeamOf(client);
 	switch (f.placementScope)
 	{
 		case LAW_PLACEMENT_MY: return Law_TeamCount(team, true) == f.placementAlive;
@@ -375,16 +395,17 @@ stock LawMiss Law_WhyNot(LawCompiledFilter f, int client, int client2 = 0, int e
 	{
 		return LawMiss_Unreadable;
 	}
-	LawMiss miss = Law_PlayerMiss(f.self, client);
+	bool named = f.gamemodes.anyCount > 0;
+	LawMiss miss = Law_PlayerMiss(f.self, client, named);
 	if (miss != LawMiss_None)
 	{
 		return miss;
 	}
-	if (!Law_SideCounts(Law_SideOf(client), f.self.present ? f.self.teamMask : 0, GetClientTeam(client)))
+	if (!Law_SideCounts(Law_SideOf(client), f.self.present ? f.self.teamMask : 0, Law_TeamOf(client, named)))
 	{
 		return LawMiss_Side;
 	}
-	if (f.target.present && !Law_TargetMatches(f.target, client, client2))
+	if (f.target.present && !Law_TargetMatches(f.target, client, client2, named))
 	{
 		return LawMiss_Target;
 	}

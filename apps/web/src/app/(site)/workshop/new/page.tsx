@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 		description:
 			"Make an item or a mission for Titan's workshop, or send in something you made elsewhere.",
 		path: "/workshop/new",
-		title: "New Submission",
+		title: "New submission",
 	}),
 	...NOINDEX,
 };
@@ -35,7 +35,7 @@ export default async function NewSubmissionPage() {
 			<BackLink href="/workshop">Workshop</BackLink>
 			<PageHeader
 				description="Make an item or a mission here, or send in something you made elsewhere."
-				title="New Submission"
+				title="New submission"
 			/>
 			<div className="grid gap-4 md:grid-cols-3">
 				<section className="flex flex-col gap-3 rounded-xl bg-brand/15 p-5">

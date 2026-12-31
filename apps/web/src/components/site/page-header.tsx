@@ -70,7 +70,7 @@ export function PageHeader({
 							</h1>
 						)}
 						{description ? (
-							<p className="max-w-prose text-[15px] text-muted-foreground">
+							<p className="max-w-prose text-pretty text-[15px] text-muted-foreground">
 								{description}
 							</p>
 						) : null}

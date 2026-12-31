@@ -74,3 +74,10 @@ test("no open vote is an empty list, and many are cut to five", async () => {
 		"vote 4",
 	]);
 });
+
+test("a vote of the old site has no backslashes in its title", async () => {
+	await VoteModel.create([
+		vote(String.raw`Bring back the Beggar\'s Bazooka`, { legacyId: 7 }),
+	]);
+	expect(await openTitles()).toEqual(["Bring back the Beggar's Bazooka"]);
+});

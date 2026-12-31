@@ -16,6 +16,7 @@ import {
 	resolveRewards,
 } from "../game/challenges-contracts/rewards";
 import { bonusCentsOf, stepDone } from "../game/challenges-contracts/steps";
+import { playerJobRows } from "./job-rows";
 
 type Session = mongoose.ClientSession | undefined;
 
@@ -118,20 +119,16 @@ export async function playerRewardViews(
 /**
  * `playerRewardViews` of the player contracts among `contractIds`, by contract
  * id, with the pictures of their items: the same reads for one as for many.
+ * `reading`: their rows, when they are on their way.
  */
 export async function playerRewardLists(
-	contractIds: readonly mongoose.Types.ObjectId[]
+	contractIds: readonly mongoose.Types.ObjectId[],
+	reading = playerJobRows(contractIds)
 ): Promise<{
 	images: Map<string, string>;
 	rewards: Map<string, RewardView[]>;
 }> {
-	const jobs =
-		contractIds.length > 0
-			? await PlayerContractModel.find(
-					{ contractId: { $in: [...contractIds] } },
-					{ contractId: 1, itemRewards: 1, rewardCents: 1 }
-				).lean()
-			: [];
+	const jobs = await reading;
 	const [items, credits] = await Promise.all([
 		resolveRewardLists(
 			new Map(

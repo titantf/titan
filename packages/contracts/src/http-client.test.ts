@@ -57,6 +57,18 @@ describe("parseApiResponse", () => {
 		).toBeUndefined();
 	});
 
+	test("a web page with status 200 is an error, and its outcome is unknown", async () => {
+		const error = await parseApiResponse(
+			new Response("<!doctype html><title>Sign in to the Wi-Fi</title>", {
+				headers: { "content-type": "text/html; charset=utf-8" },
+			})
+		).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ApiError);
+		expect(error).toMatchObject({ code: "HTTP_WEB_PAGE", status: 502 });
+		expect(outcomeUncertain(error)).toBe(true);
+		expect(attemptFinished(error)).toBe(false);
+	});
+
 	test("the API's error body becomes an ApiError with every field", async () => {
 		const error = await parseApiResponse(
 			json(
@@ -104,6 +116,68 @@ describe("parseApiResponse", () => {
 			code: "HTTP_502",
 			message: "Request failed (502)",
 		});
+	});
+});
+
+describe("an answer that stops halfway (#5789)", () => {
+	const part = (text: string) => new TextEncoder().encode(text);
+	const typed = { headers: { "content-type": "application/json" } };
+
+	test("ends in RequestTimeoutError and gives the connection up", async () => {
+		let cancelled = false;
+		const res = new Response(
+			new ReadableStream<Uint8Array>({
+				cancel: () => {
+					cancelled = true;
+				},
+				start: (stream) => stream.enqueue(part('{"items":[1,')),
+			}),
+			typed
+		);
+		const error = await parseApiResponse(res, 30).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(RequestTimeoutError);
+		expect(outcomeUncertain(error)).toBe(true);
+		expect(attemptFinished(error)).toBe(false);
+		expect(cancelled).toBe(true);
+	});
+
+	test("a slow one that keeps moving arrives, longer than the limit in all", async () => {
+		const bytes = part(JSON.stringify({ name: "Zoë ★ 中文", ok: true }));
+		let at = 0;
+		const res = new Response(
+			new ReadableStream<Uint8Array>({
+				pull: async (stream) => {
+					await new Promise((resolve) => setTimeout(resolve, 15));
+					// One byte at a time also cuts the letters of more than one byte.
+					stream.enqueue(bytes.slice(at, at + 1));
+					at += 1;
+					if (at === bytes.length) {
+						stream.close();
+					}
+				},
+			}),
+			typed
+		);
+		const started = performance.now();
+		expect(await parseApiResponse(res, 300)).toEqual({
+			name: "Zoë ★ 中文",
+			ok: true,
+		});
+		expect(performance.now() - started).toBeGreaterThan(300);
+	});
+
+	test("without parts (React Native) the whole answer has one limit", async () => {
+		const res = {
+			headers: new Headers(),
+			ok: true,
+			status: 200,
+			text: () => new Promise<string>(() => undefined),
+		} as unknown as Response;
+		const error = await parseApiResponse(res, 5000, 20).catch(
+			(e: unknown) => e
+		);
+		expect(error).toBeInstanceOf(RequestTimeoutError);
+		expect((error as RequestTimeoutError).timeoutMs).toBe(20);
 	});
 });
 

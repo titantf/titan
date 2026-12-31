@@ -60,7 +60,11 @@ export function AssetTile({ asset }: { asset: Asset }) {
 			)}
 		>
 			<div
-				className="flex aspect-[4/3] items-center justify-center rounded-xl p-8"
+				className={cn(
+					"flex aspect-[4/3] items-center justify-center rounded-xl p-8",
+					// Over two columns: as high as the tiles of one.
+					asset.wide && "sm:aspect-[8/3]"
+				)}
 				style={{ backgroundColor: asset.bg, color: asset.fg }}
 			>
 				{asset.preview}

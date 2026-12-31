@@ -4,7 +4,8 @@
 import { afterEach, expect, test } from "bun:test";
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
 
-import { api, newIdempotencyKey } from "@/lib/api-client";
+import { api, newAttemptKey, newIdempotencyKey } from "@/lib/api-client";
+import { createAttemptKeys, sendAttempt } from "@/lib/attempt-keys";
 
 const realFetch = globalThis.fetch;
 
@@ -50,6 +51,24 @@ test("a change that says the state it wants gets a new key", async () => {
 	expect(keys[0]).toBeTruthy();
 	expect(keys[1]).toBeTruthy();
 	expect(keys[1]).not.toBe(keys[0]);
+});
+
+test("a purchase from a window opened again is the same purchase", async () => {
+	const keys = network("lost", "ok", "ok");
+	/** Every window has its own attempts, as `useAttemptKeys` makes them. */
+	const buyInNewWindow = () => {
+		const body = { amount: 1, itemId: "hat" };
+		return sendAttempt(createAttemptKeys(newAttemptKey), body, (init) =>
+			api.post("/api/commerce/shop/buy", body, init)
+		);
+	};
+	expect(await failed(buyInNewWindow())).toBe(true);
+	await buyInNewWindow();
+	await buyInNewWindow();
+	expect(keys[0]).toBeTruthy();
+	expect(keys[1]).toBe(keys[0] as string);
+	// Paid and answered: one more is a new purchase.
+	expect(keys[2]).not.toBe(keys[0]);
 });
 
 test("a caller's own key, or none, stays as it is", async () => {

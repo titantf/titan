@@ -10,6 +10,7 @@ import {
 	describe,
 	expect,
 	setDefaultTimeout,
+	spyOn,
 	test,
 } from "bun:test";
 import {
@@ -304,6 +305,35 @@ describe("staff add, edit, delete", () => {
 				`edited sponsorship ${added.id} (status, server, rewardGems)`
 			),
 		]);
+	});
+
+	test("a reject that meets an approval leaves the sponsorship approved", async () => {
+		const added = await add(await sponsorUser("Raced"));
+		// Somebody approves it between the read and the write of this edit.
+		const race = spyOn(
+			SponsorshipRequestModel,
+			"exists"
+		).mockImplementationOnce((() => ({
+			session: async () => {
+				await SponsorshipRequestModel.updateOne(
+					{ _id: added.id },
+					{ $set: { approvedAt: new Date(), status: "approved" } }
+				);
+				return null;
+			},
+		})) as never);
+		try {
+			await expect(
+				updateSponsorship(added.id, mod, {
+					link: nextLink(),
+					status: "rejected",
+				})
+			).rejects.toMatchObject({ code: "SPONSORSHIP_APPROVED", status: 409 });
+		} finally {
+			race.mockRestore();
+		}
+		expect((await getSponsorship(added.id, "mod")).status).toBe("approved");
+		expect(await ServerLogModel.exists({ message: EDITED_LOG })).toBeNull();
 	});
 
 	test("a delete removes it, closes its ticket and logs the reason", async () => {

@@ -167,6 +167,7 @@ export const SETTING_PREVIEWS: Readonly<Record<string, PreviewDrawing>> = {
 	tradeChat: "chatLine",
 	voiceChat: "chatLine",
 	// Game, Notifications
+	campaignNotifications: "notice",
 	connectNotifications: "notice",
 	contractSummary: "roundSummary",
 	itemNotifications: "notice",
@@ -260,6 +261,9 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	"user-id": FACT,
 	username: TYPED,
 	"vote-results": MESSAGES,
+	"What's new": "Picks which numbers the menu shows, not how they look.",
+	"wishlist-back": MESSAGES,
+	"wishlist-sale": MESSAGES,
 	// Privacy
 	"Blocked players": ACCOUNT,
 	friendsList: WHO_SEES,
@@ -275,6 +279,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	"titan-trade-url": ADDRESS,
 	tradeOffersSteam: WHO_SENDS,
 	tradeOffersTitan: WHO_SENDS,
+	wishlist: WHO_SEES,
 	// Customization
 	menu: "Opens the editor of the menu, which shows the menu itself.",
 	// Game
@@ -305,6 +310,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	mvmUpgradeOrder: PLAY,
 	radioVolume: SOUND,
 	reloadConsumable: PLAY,
+	roundEndMusic: SOUND,
 	roundStartMusic: SOUND,
 	saySounds: SOUND,
 	seasonalMusic: SOUND,

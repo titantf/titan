@@ -3,7 +3,8 @@
 // blackjack, poker or crash table (#848), in a bingo draw (#220), in a round of
 // Hold the Beat (#210) or in bets on a vote (#397): those games end and give the
 // coins back first, so nobody can keep coins over the reset by putting them into
-// a game.
+// a game. The games on the game servers (jackpot, duels, Towers) are left alone:
+// they end within a map, and their coins stay with their players (#4541).
 import { JackpotModel, type mongoose } from "@hype/db";
 
 import { Failures } from "../../lib/failures";

@@ -25,6 +25,8 @@ const prefs: NotificationPreferences = {
 	showPrivateText: false,
 	stormReminders: false,
 	voteResults: true,
+	wishlistBack: true,
+	wishlistSale: true,
 };
 
 describe("mergePreferences", () => {
@@ -60,6 +62,8 @@ describe("mergePreferences", () => {
 		expect([quiet.newVotes, quiet.voteResults]).toEqual([false, true]);
 		const both = mergePreferences(quiet, { voteResults: false });
 		expect([both.newVotes, both.voteResults]).toEqual([false, false]);
+		const noSales = mergePreferences(prefs, { wishlistSale: false });
+		expect([noSales.wishlistBack, noSales.wishlistSale]).toEqual([true, false]);
 	});
 });
 

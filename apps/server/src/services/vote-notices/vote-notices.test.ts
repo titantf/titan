@@ -28,6 +28,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { failOnCall } from "../market/testing/failpoint";
 import { announceLater } from "./announce";
 import { ACTIVE_MS, ANNOUNCE_EVERY_MS, runVoteNotices, SETTLE_MS } from "./run";
 import { VOTE_NOTICES_SEED_ID } from "./seed";
@@ -185,6 +186,27 @@ describe("a new vote", () => {
 		expect(await told("vote.new")).toEqual(ids(after));
 	});
 
+	test("one that fails does not keep back a newer one (#6139)", async () => {
+		const first = await player();
+		const second = await player();
+		await vote(first);
+		await vote(second);
+		const now = settled();
+		const armed = failOnCall(NotificationModel, "insertMany");
+		try {
+			await expect(runVoteNotices({ now })).rejects.toThrow(
+				"1 votes or polls could not be told"
+			);
+		} finally {
+			armed.restore();
+		}
+		// Each hears of the other's vote; the older vote was not told.
+		expect(await told("vote.new")).toEqual(ids(first));
+
+		expect((await runVoteNotices({ now })).told).toBe(1);
+		expect(await told("vote.new")).toEqual(ids(first, second));
+	});
+
 	test("reaches players beyond the first page", async () => {
 		const author = await player();
 		const many = Array.from({ length: NOTICE_PAGE + 5 }, () => profileRow());
@@ -253,6 +275,28 @@ describe("the result", () => {
 		await VoteModel.updateOne({ _id: id }, { $set: { result: "closed" } });
 		await runVoteNotices({ now: settled() });
 		expect(await told("vote.result")).toEqual(ids(voter));
+	});
+
+	test("a vote of the old site reads as on its page, without its escapes", async () => {
+		const author = await player();
+		const voter = await player();
+		const { id } = await vote(author, {
+			legacyId: 7,
+			title: String.raw`What\'s the best map?`,
+		});
+		const option = await VoteOptionModel.create({
+			legacyId: 8,
+			position: 2,
+			text: String.raw`It\'s Dustbowl`,
+			voteId: id,
+		});
+		await cast(id, voter, [option._id]);
+		await runVoteNotices({ now: later(HOUR + 1000) });
+		await runVoteNotices({ now: later(HOUR + 1000) });
+		const row = await NotificationModel.findOne({ type: "vote.result" }).lean();
+		expect(row?.message).toBe(
+			`It's Dustbowl won with 100% of the votes: "What's the best map?"`
+		);
 	});
 
 	test("a deleted vote has none", async () => {

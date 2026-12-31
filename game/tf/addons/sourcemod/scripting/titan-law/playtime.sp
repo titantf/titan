@@ -10,9 +10,12 @@
 //
 // `play_active` (#2089) is the same minute without the seconds a player is AFK
 // (titan/afk): the First steps of a new player ask for it.
+//
+// In the zombie modes a `play_time` minute is all human or all zombie, and alive (Playtime_Pot, #5206).
 
-#define PLAYTIME_POINT_SECONDS 60
-
+/** Seconds played toward the next `play_time` point, and the userid they belong to. */
+static int s_iPlayedSeconds[MAXPLAYERS + 1][PLAYTIME_POTS];
+static int s_iPlayedUserId[MAXPLAYERS + 1][PLAYTIME_POTS];
 static int s_iActiveSeconds[MAXPLAYERS + 1];
 static int s_iActiveUserId[MAXPLAYERS + 1];
 
@@ -21,27 +24,9 @@ void Playtime_Init()
 	CreateTimer(1.0, Playtime_Tick, _, TIMER_REPEAT);
 }
 
-/**
- * One counted second for `userid` in a slot whose seconds belong to `owner`.
- * Returns true when it completes a minute (the seconds start again at 0).
- */
-bool Playtime_Step(int userid, int &owner, int &seconds)
-{
-	if (owner != userid)
-	{
-		owner = userid;
-		seconds = 0;
-	}
-	if (++seconds < PLAYTIME_POINT_SECONDS)
-	{
-		return false;
-	}
-	seconds = 0;
-	return true;
-}
-
 public Action Playtime_Tick(Handle timer)
 {
+	bool zombies = GetFeatureStatus(FeatureType_Native, "TitanMode_Is") == FeatureStatus_Available && TitanMode_Is("zombie-mod");
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!QL_IsHuman(client) || GetClientTeam(client) < view_as<int>(TFTeam_Red) || TitanAutoplay_Is(client)
@@ -49,7 +34,8 @@ public Action Playtime_Tick(Handle timer)
 		{
 			continue;
 		}
-		if (Playtime_Step(GetClientUserId(client), g_iPlayedUserId[client], g_iPlayedSeconds[client]))
+		int pot = Playtime_Pot(zombies, IsPlayerAlive(client), GetClientTeam(client));
+		if (Playtime_Step(GetClientUserId(client), s_iPlayedUserId[client][pot], s_iPlayedSeconds[client][pot]))
 		{
 			Law_Fire(client, 0, LAW_PLAY_TIME);
 		}

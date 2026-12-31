@@ -39,7 +39,7 @@ import {
 	voidWorkshopReview,
 } from "../../workshop-reviews/store";
 import { addMissionToPools } from "../mission-pools/add";
-import { endMissionTest } from "../mission-pools/end-test";
+import { clearMissionTests, endMissionTest } from "../mission-pools/end-test";
 import { missionSubmissionDetail } from "./admin";
 import { assertStillSafe } from "./prepare";
 import {
@@ -313,6 +313,14 @@ export async function acceptMission(
 	input: PoolInput,
 	session: Session
 ): Promise<void> {
+	await clearMissionTests(
+		{
+			log: (text, s) => logStaffAction(staff, text, { session: s }),
+			submissionId: input.id,
+			targets: input.targets,
+		},
+		session
+	);
 	const row = await change(
 		input,
 		{

@@ -11,6 +11,8 @@
  */
 import { cn } from "@hype/ui/lib/utils";
 
+import { HeartText } from "@/components/social/heart-text";
+
 import { type ChatTeam, teamColor } from "./chat-colors";
 import { GAME_BACKDROP, GAME_CAPTION } from "./tf2-chat";
 
@@ -45,7 +47,11 @@ export function ChatBubbleMark({
 					boxShadow: `inset 0 0 0 0.13em ${BUBBLE_EDGE}`,
 				}}
 			>
-				{text || <span className="text-white/55">{EMPTY_PHRASE}</span>}
+				{text ? (
+					<HeartText>{text}</HeartText>
+				) : (
+					<span className="text-white/55">{EMPTY_PHRASE}</span>
+				)}
 			</span>
 			<svg
 				aria-hidden="true"

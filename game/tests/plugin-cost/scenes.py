@@ -92,7 +92,7 @@ def main(out, case, window, folders):
     names = list(dict.fromkeys(open(f"{out}/scenes.txt").read().split()))
     for name in names:
         scene(f"{out}/{name}", sources)
-    for file, title in (("crashes.txt", "Crashes"), ("skipped.txt", "Not on this server (setup.sh)"), ("errors.txt", "Script errors, all sessions")):
+    for file, title in (("crashes.txt", "Crashes"), ("trials.txt", "What titan-autoplay says of its trial"), ("skipped.txt", "Not on this server (setup.sh)"), ("errors.txt", "Script errors, all sessions")):
         if os.path.exists(f"{out}/{file}") and os.path.getsize(f"{out}/{file}"):
             print(f"\n<details><summary>{title}</summary>\n\n```\n{open(f'{out}/{file}', errors='replace').read()[:6000]}\n```\n</details>")
     print("\nLimits: only bots play, so the menus, HUD and profiles of players are missing, and of the network traffic all but the sounds, effects and texts, and the machine is a GitHub runner that shares its processor. Not here: Rafmod and the plugins that are only on the servers' own disks.")

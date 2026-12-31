@@ -27,3 +27,16 @@ export const benchNote = (blocked: ChemistrySetView["blocked"]): string =>
 	blocked
 		? `${BLOCK_TEXT[blocked]} ${FREE_TEXT[blocked]}`
 		: "There is room on your bench now.";
+
+/** What abandoning a running set takes. */
+export const abandonNote = (added: number): string => {
+	if (added === 0) {
+		return "The set itself is lost. Nothing is returned.";
+	}
+	const copies = added === 1 ? "1 copy" : `${added} copies`;
+	return `The ${copies} you added and the set itself are lost. Nothing is returned.`;
+};
+
+/** The line over the crafted sets: the server sends only the newest ones. */
+export const shelfNote = (shown: number): string =>
+	shown === 1 ? "The last set you completed." : `Your last ${shown} sets.`;

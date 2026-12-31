@@ -14,9 +14,10 @@ import {
 	useSiteAlerts,
 } from "@/components/admin/site-announcements";
 import { useT } from "@/i18n/provider";
+import { cssUrl } from "@/lib/css-url";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 
-import { cssUrl, WidgetCard } from "../widget-card";
+import { WidgetCard } from "../widget-card";
 
 /**
  * Renown, Titan's sister community for PvE (#536): its banner, what it is,

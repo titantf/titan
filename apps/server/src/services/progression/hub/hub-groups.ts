@@ -11,10 +11,7 @@ import {
 } from "@hype/db";
 import { groupDay, groupDayEnd } from "@hype/game-contract";
 
-import {
-	type BattlepassStatus,
-	battlepassStatus,
-} from "../../game/quests-law/battlepass";
+import type { BattlepassStatus } from "../../game/quests-law/battlepass";
 import {
 	type GroupDef,
 	type GroupParty,
@@ -27,6 +24,7 @@ import { type QuestOwner, questReward } from "../../game/quests-law/quest-rows";
 import { staffPlace } from "../../servers/format";
 import { liveHostnames } from "../../servers/live-names";
 import { moduleDescriptions, questRewards, ruleOf } from "./hub-parts";
+import { type HubShared, hubShared } from "./hub-shared";
 
 const NO_PASS: BattlepassStatus = { campaign: null, level: 0, xp: 0 };
 /** Own parts read: a player rarely adds to more than a few servers a day. */
@@ -51,7 +49,11 @@ interface Mine {
 	pass: BattlepassStatus;
 }
 
-async function mineOf(owner: QuestOwner | null, now: Date): Promise<Mine> {
+async function mineOf(
+	owner: QuestOwner | null,
+	now: Date,
+	readPass: HubShared["pass"]
+): Promise<Mine> {
 	if (!owner) {
 		return { paid: new Set(), parts: [], party: null, pass: NO_PASS };
 	}
@@ -68,7 +70,7 @@ async function mineOf(owner: QuestOwner | null, now: Date): Promise<Mine> {
 			{ day: groupDay(now), steamId },
 			{ questId: 1 }
 		).lean(),
-		battlepassStatus(userId, now),
+		readPass(),
 	]);
 	return {
 		paid: new Set(payouts.map((payout) => String(payout.questId))),
@@ -125,16 +127,20 @@ async function serverNames(
 const partyEnd = (party: GroupParty | null): string | null =>
 	party ? party.endsAt.toISOString() : null;
 
-/** `owner` null: a visitor, or a player no game server knows yet. */
+/**
+ * `owner` null: a visitor, or a player no game server knows yet. `open`: the
+ * open ones, the same for everybody, when that read is on its way.
+ */
 export async function groupContracts(
 	owner: QuestOwner | null,
-	now: Date
+	now: Date,
+	open = openGroupQuests(now),
+	readPass = hubShared(owner?.userId ?? null, now).pass
 ): Promise<HubGroup[]> {
 	// What the player has does not wait for which contracts are open (#3182).
-	const open = openGroupQuests(now);
 	const [defs, mine, descriptions] = await Promise.all([
 		open,
-		mineOf(owner, now),
+		mineOf(owner, now, readPass),
 		open.then((found) => moduleDescriptions(found.map((def) => def.code))),
 	]);
 	if (defs.length === 0) {

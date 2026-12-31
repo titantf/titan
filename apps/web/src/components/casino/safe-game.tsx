@@ -6,12 +6,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { QueryError } from "@/components/site/query-state";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
-import { ApiError, api } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
+import { useAttemptKeys } from "@/lib/attempt-keys";
 import { SAFE_KEY, safeAttemptsKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { randomSafeCode, SAFE_CODES } from "./quick-stake";
 import { Safe3D, type SafeHandle } from "./safe-3d/safe-3d";
 import { AttemptStatus } from "./safe-attempt-status";
+import { ATTEMPTS_READ, mergeAttempts } from "./safe-attempts";
 import { SafeBonusButton } from "./safe-bonus-button";
 import {
 	codeOf,
@@ -28,10 +30,16 @@ import { CodesBoard } from "./safe-codes-board";
 import { SafeKeypad } from "./safe-keypad";
 import { type AttemptsFeed, PastCodes } from "./safe-past-codes";
 import { QuickTries } from "./safe-quick-tries";
-import { type AttemptReport, attemptReport, safeOutcome } from "./safe-report";
+import {
+	type AttemptReport,
+	attemptReport,
+	failedReport,
+	safeOutcome,
+} from "./safe-report";
 import { RoundInfo, SafeFacts } from "./safe-round-info";
+import { type Attempt, sendTry } from "./safe-try";
 import { TryBar } from "./safe-try-bar";
-import type { SafeAttempt, SafeView, TryCodeResult } from "./types";
+import type { SafeAttempt, SafeView } from "./types";
 
 function useAttemptsFeed(safeId: string | undefined): AttemptsFeed {
 	const [items, setItems] = useState<SafeAttempt[]>([]);
@@ -46,7 +54,7 @@ function useAttemptsFeed(safeId: string | undefined): AttemptsFeed {
 		queryFn: () =>
 			api.get<{ items: SafeAttempt[] }>("/api/casino/safe/attempts", {
 				after: cursor,
-				limit: 30,
+				limit: ATTEMPTS_READ,
 				safeId,
 			}),
 		queryKey: safeAttemptsKey(safeId, cursor),
@@ -59,10 +67,7 @@ function useAttemptsFeed(safeId: string | undefined): AttemptsFeed {
 		if (!newest) {
 			return;
 		}
-		setItems((prev) => {
-			const seen = new Set(prev.map((p) => p.id));
-			return [...fresh.filter((f) => !seen.has(f.id)), ...prev].slice(0, 50);
-		});
+		setItems((prev) => mergeAttempts(prev, fresh));
 		setCursor(newest.id);
 	}, [query.data]);
 	return {
@@ -71,11 +76,6 @@ function useAttemptsFeed(safeId: string | undefined): AttemptsFeed {
 		loading: query.isPending && items.length === 0,
 		retry: () => query.refetch(),
 	};
-}
-
-interface Attempt {
-	code: number;
-	safeId: string;
 }
 
 /** What the wheels say to a screen reader, and whether the code is used up. */
@@ -134,18 +134,12 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 		}
 	}, [entry]);
 
+	const tryKeys = useAttemptKeys();
 	const attempt = useMutation({
-		mutationFn: ({ code, safeId: on }: Attempt) =>
-			api.post<TryCodeResult>("/api/casino/safe/try", { code, safeId: on }),
+		mutationFn: (tried: Attempt) => sendTry(tryKeys, tried),
 		onError: async (error, { code }) => {
 			await safe3d.current?.react("error");
-			const signedOut = error instanceof ApiError && error.status === 401;
-			setReport({
-				code,
-				detail: null,
-				title: signedOut ? "Sign in to try a code." : error.message,
-				tone: "muted",
-			});
+			setReport(failedReport(code, error));
 			queryClient.invalidateQueries({ queryKey: SAFE_KEY });
 		},
 		onMutate: ({ code }) => {
@@ -154,7 +148,9 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 		},
 		onSuccess: async (result, tried) => {
 			const outcome = safeOutcome(result);
-			ownRespawn.current = outcome !== "locked";
+			// After a slow answer the next safe can be here already.
+			ownRespawn.current =
+				outcome !== "locked" && lastSafe.current === tried.safeId;
 			await safe3d.current?.react(outcome);
 			setReport(attemptReport(tried.code, result));
 			setMine((before) => [...before, tried]);
@@ -295,6 +291,7 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 					chance={view.chance}
 					feed={feed}
 					myAttempts={signedIn ? view.myAttempts : null}
+					total={view.safe.attemptCount}
 				/>
 				<RoundInfo view={view} />
 			</div>

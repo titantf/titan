@@ -12,14 +12,18 @@ export const OG_CONTENT_TYPE = "image/png";
 export const OG_REVALIDATE = 3600;
 
 const WEEK = 7 * 24 * 3600;
+/** Up to this `sMaxAge` a card shows what can end or be hidden at any moment. */
+const LIVE = 600;
 
 /**
  * Cache-Control of a card: browsers keep it 5 minutes, Cloudflare and other
  * shared caches `sMaxAge` seconds, and serve a stale copy for a week while
- * they fetch a new one. Live figures (server players) get a short `sMaxAge`.
+ * they fetch a new one. A live card (server players, a list its player can
+ * make private) is served stale for a minute at most: a week later nobody may
+ * get the old picture first.
  */
 export const cardCacheControl = (sMaxAge: number): string =>
-	`public, max-age=300, s-maxage=${sMaxAge}, stale-while-revalidate=${WEEK}`;
+	`public, max-age=300, s-maxage=${sMaxAge}, stale-while-revalidate=${sMaxAge > LIVE ? WEEK : 60}`;
 
 /** Shared-cache seconds per card: how fast what it shows changes. */
 export const CARD_CACHE = {
@@ -37,10 +41,13 @@ export const CARD_CACHE = {
 	farm: 1800,
 	giveaway: 600,
 	guild: 3600,
-	inventory: 3600,
+	/** Inventory and collection books: a player can make them private too. */
+	inventory: 600,
 	item: 24 * 3600,
 	/** A shared TF2 loadout: its player can change it or stop sharing it. */
 	loadout: 600,
+	/** Its player can make it private at any moment (#4987). */
+	wishlist: 600,
 	map: 6 * 3600,
 	/** A mission's records: its fastest time. */
 	mission: 3600,

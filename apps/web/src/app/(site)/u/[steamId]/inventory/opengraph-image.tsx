@@ -1,5 +1,6 @@
 /** Share card of a player's inventory: their best items, how many and their value. Missing or not public: the default card, public/og/titan.png. */
 import { drawDetail } from "@/lib/og/detail-card";
+import { inventoryAlt } from "@/lib/og/inventory-alt";
 import { loadInventory } from "@/lib/og/inventory-model";
 import { cardImage, cardMetadata } from "@/lib/og/render";
 import { CARD_CACHE } from "@/lib/og/theme";
@@ -13,7 +14,7 @@ export function generateImageMetadata({
 }: {
 	params?: { steamId?: string };
 }) {
-	return cardMetadata(loadInventory(params?.steamId));
+	return cardMetadata(inventoryAlt(params?.steamId));
 }
 
 export default async function Image({

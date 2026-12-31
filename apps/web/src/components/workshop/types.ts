@@ -41,7 +41,7 @@ export const STATUS_OPTIONS: { label: string; value: ReviewResult }[] = [
 	{ label: "Accepted", value: "accepted" },
 	{ label: "Needs changes", value: "changes" },
 	{ label: "Closed", value: "closed" },
-	{ label: "Closed by Mod", value: "closed_mod" },
+	{ label: "Closed by mod", value: "closed_mod" },
 ];
 /**
  * Top = net score, Best = the Wilson lower bound of the upvote share (a few

@@ -12,7 +12,7 @@ export function ItemStatePill({
 	item,
 	className,
 }: {
-	item: { sale: number; state: "shop" | "hidden" | "retired" };
+	item: Pick<StaffItemRow, "sale" | "saleWindow" | "state">;
 	className?: string;
 }) {
 	const info = stateInfo(item);

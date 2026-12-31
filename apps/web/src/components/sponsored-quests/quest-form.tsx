@@ -6,13 +6,12 @@ import { dailyGoalRange } from "@hype/contracts/daily-contract-rules";
 import type { PlayerContractOptions } from "@hype/contracts/player-contracts";
 import {
 	SPONSORED_QUEST_LIMITS as L,
-	type SponsoredQuestCreateResult,
 	type SponsoredQuestOptions,
 } from "@hype/contracts/sponsored-quests";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
 import { Field } from "@/components/challenges/factory/shared";
@@ -22,9 +21,6 @@ import type { TaskDraft } from "@/components/player-contracts/designer/draft";
 import { TaskLine } from "@/components/player-contracts/designer/task-line";
 import { blankTask } from "@/components/progression/daily-draft";
 import { api } from "@/lib/api-client";
-import { useAttemptKey } from "@/lib/attempt-keys";
-import { errorMessage } from "@/lib/error-message";
-import { toast } from "@/lib/toast";
 
 import {
 	draftBody,
@@ -34,6 +30,7 @@ import {
 	type SponsorDraft,
 	targetKey,
 } from "./quest-draft";
+import { useSendQuest } from "./use-send-quest";
 
 const digits = (value: string) => value.replace(/\D/g, "");
 
@@ -81,41 +78,21 @@ function SendRow({
 
 function Form({
 	law,
-	onSent,
 	options,
+	refresh,
 	task,
 }: {
 	law: PlayerContractOptions;
-	onSent: () => void;
 	options: SponsoredQuestOptions;
+	refresh: () => void;
 	task: TaskDraft;
 }) {
 	const id = useId();
-	const attempt = useAttemptKey();
 	const blank = () => newSponsorDraft(options.targets, task);
 	const [draft, setDraft] = useState<SponsorDraft>(blank);
 	const change = (patch: Partial<SponsorDraft>) =>
 		setDraft((current) => ({ ...current, ...patch }));
-	const send = useMutation({
-		mutationFn: () => {
-			const body = draftBody(draft);
-			return api.post<SponsoredQuestCreateResult>(
-				"/api/sponsored-quests",
-				body,
-				{ idempotencyKey: attempt.keyFor(body) }
-			);
-		},
-		onError: (error) => {
-			attempt.settle(error);
-			toast.error(errorMessage(error));
-		},
-		onSuccess: () => {
-			attempt.reset();
-			toast.success("Sent to staff");
-			setDraft(blank());
-			onSent();
-		},
-	});
+	const send = useSendQuest(refresh, () => setDraft(blank()));
 	return (
 		<div className="space-y-4">
 			<Field
@@ -204,7 +181,7 @@ function Form({
 			<SendRow
 				balanceCents={options.balanceCents}
 				busy={send.isPending}
-				onSend={() => send.mutate()}
+				onSend={() => send.mutate(draftBody(draft))}
 				pool={poolOf(draft)}
 				problem={draftProblem(draft, options.balanceCents)}
 			/>
@@ -214,11 +191,11 @@ function Form({
 
 /** The form, or why this player cannot sponsor a quest now. */
 export function SponsorQuestForm({
-	onSent,
 	options,
+	refresh,
 }: {
-	onSent: () => void;
 	options: SponsoredQuestOptions;
+	refresh: () => void;
 }) {
 	const allowed = options.reasons.length === 0;
 	const law = useQuery({
@@ -252,7 +229,7 @@ export function SponsorQuestForm({
 	}
 	const task = blankTask(law.data.modules);
 	return task ? (
-		<Form law={law.data} onSent={onSent} options={options} task={task} />
+		<Form law={law.data} options={options} refresh={refresh} task={task} />
 	) : (
 		<Note>The game offers no objectives right now. Try again later.</Note>
 	);

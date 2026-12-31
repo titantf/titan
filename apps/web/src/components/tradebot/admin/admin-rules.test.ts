@@ -57,6 +57,7 @@ const refund = (
 	flaggedAt: null,
 	flaggedById: null,
 	note: "",
+	owedAmount: 0,
 	reason: "CHARGEBACK",
 	revokedAmount: 0,
 	revokedMs: 0,
@@ -69,6 +70,7 @@ describe("trade bot admin rules", () => {
 			"pending",
 			"accepted",
 			"expired",
+			"cancelled",
 			"failed",
 		]);
 		expect(ORDER_STATUSES.filter(canClose)).toEqual([
@@ -159,6 +161,26 @@ describe("trade bot admin rules", () => {
 				})
 			).revoked
 		).toBe("12,500 gems taken back");
+	});
+
+	test("what was already spent is named, and is not taken back again", () => {
+		const reversed = (r: Parameters<typeof refund>[0]) =>
+			payment({
+				grantedMs: 0,
+				payout: 12_500,
+				product: "gems",
+				refund: refund(r),
+			});
+		const allSpent = reversed({ owedAmount: 12_500 });
+		expect(refundSummary(allSpent).revoked).toBe(
+			"nothing revoked, 12,500 gems already spent"
+		);
+		expect(canRevoke(allSpent)).toBe(false);
+		const partSpent = reversed({ owedAmount: 2500, revokedAmount: 10_000 });
+		expect(refundSummary(partSpent).revoked).toBe(
+			"10,000 gems taken back, 2,500 gems already spent"
+		);
+		expect(canRevoke(partSpent)).toBe(false);
 	});
 
 	test("a payment is taken back once, only after a flag that took nothing", () => {

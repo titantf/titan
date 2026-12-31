@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useT } from "@/i18n/provider";
-import { shortcutLabel } from "@/lib/shortcut";
+import { isSearchShortcut, shortcutLabel } from "@/lib/shortcut";
 
 // cmdk + the palette are fetched on first open (click or ⌘K), not with the shell.
 const CommandPalette = dynamic(
@@ -59,7 +59,7 @@ export function CommandMenu({
 
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
+			if (isSearchShortcut(e)) {
 				e.preventDefault();
 				setLoaded(true);
 				setOpen((v) => !v);

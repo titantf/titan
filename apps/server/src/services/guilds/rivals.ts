@@ -27,8 +27,9 @@ import {
 	GuildWeekScoreModel,
 } from "@hype/db";
 
+import type { OwnerPageViewer } from "../../lib/owner-or-root";
 import { iso, pointsOf, type WeekLean, weekRow } from "./contract-bars";
-import { loadGuildByTag, type ObjectId, requireMember } from "./guards";
+import { loadGuildByTag, type ObjectId } from "./guards";
 import {
 	type Look,
 	matchGuildRivals,
@@ -36,6 +37,7 @@ import {
 	RIVAL_WAIT_MS,
 	weekFinal,
 } from "./rival-pairing";
+import { requireReader } from "./root-access";
 import { memberPointsOf } from "./week-scores";
 
 export {
@@ -312,16 +314,16 @@ export async function guildTrophies(
 }
 
 /**
- * GET /:tag/rival-trophies (members): this week's rival with both running
+ * GET /:tag/rival-trophies (members, and root): this week's rival with both running
  * scores, whether this week is paired yet, and the trophy shelf.
  */
 export async function guildRivalTrophies(
 	tag: string,
-	viewerId: string,
+	viewer: OwnerPageViewer,
 	nowMs = Date.now()
 ): Promise<GuildRivalTrophies> {
 	const guild = await loadGuildByTag(tag);
-	await requireMember(guild, viewerId);
+	await requireReader(guild, viewer);
 	const start = weekStart(nowMs);
 	const [row, trophies] = await Promise.all([
 		GuildRivalModel.findOne({

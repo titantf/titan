@@ -37,6 +37,13 @@ describe("merc poster", () => {
 		);
 	});
 
+	test("the class picture is in the first HTML", () => {
+		const stage = html.slice(html.indexOf("data-poster-stage"));
+		expect(stage).toContain('src="/art/classes/soldier-red.webp"');
+		expect(stage).toContain("Getting dressed");
+		expect(stage).not.toContain("<canvas");
+	});
+
 	test("the class name and the loadout name sit in the title block", () => {
 		const titleBlock = html.slice(
 			html.indexOf("data-poster-title"),

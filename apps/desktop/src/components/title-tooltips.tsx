@@ -12,6 +12,10 @@ import { createPortal } from "react-dom";
  * see the same markup as before. A hint that changes meanwhile (the TF2 status
  * on PLAY) changes in the bubble too.
  *
+ * A button that is off shows its hint too, which says why: index.css lets
+ * the pointer reach it. `title=""` is no hint; one that can go away under
+ * the pointer ends as that, so it is not put back.
+ *
  * A finger has no hover: on an element with `data-hold-tip`, a press and hold
  * shows the hint, and letting go then doesn't press the button.
  */
@@ -60,6 +64,9 @@ export function placeTip(
 	return { left, side, top };
 }
 
+/** On an element while its `title` is off (index.css). */
+const LIFTED = "data-title-lifted";
+
 /** The Element members used here (kept small so tests need no DOM). */
 type Attrs = Pick<
 	Element,
@@ -83,6 +90,7 @@ export function liftTitle(el: Attrs): Lifted | null {
 		return null;
 	}
 	el.removeAttribute("title");
+	el.setAttribute(LIFTED, "");
 	const named =
 		el.hasAttribute("aria-label") || el.hasAttribute("aria-labelledby");
 	const addedLabel = !named && (el.textContent ?? "").trim() === "";
@@ -94,6 +102,7 @@ export function liftTitle(el: Attrs): Lifted | null {
 
 /** Undoes `liftTitle`, unless React set a new `title` in the meantime. */
 export function restoreTitle(el: Attrs, lifted: Lifted) {
+	el.removeAttribute(LIFTED);
 	if (!el.hasAttribute("title")) {
 		el.setAttribute("title", lifted.text);
 	}

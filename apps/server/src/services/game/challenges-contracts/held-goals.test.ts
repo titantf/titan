@@ -21,7 +21,7 @@ import {
 	ContractsSectionSchema,
 } from "@hype/game-contract";
 
-import { replayHeldEvents } from "../core/budget-hold";
+import { replayHeldEvents } from "../core/budget-replay";
 import { BUDGET_HOLD_HOURS } from "../core/budget-text";
 import { setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";

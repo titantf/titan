@@ -30,6 +30,7 @@ import { TargetPicker } from "../plugin-uploads/target-picker";
 import { uploadsQuery } from "../plugin-uploads/upload-queries";
 import { AllServersButton } from "../plugins/plugins-buttons";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
+import { mergeSent } from "./reload-model";
 import { useReload } from "./reload-queries";
 import { ReloadResults } from "./reload-results";
 
@@ -217,26 +218,21 @@ export function ReloadPage() {
 				options={options}
 				targets={targets}
 			/>
-			{reload.data ? (
+			{reload.sends.length > 0 ? (
 				<Panel aria-label="Answers" className="space-y-3">
 					<PanelTitle
 						hint="What each server printed."
 						title={`Sent to ${countLabel(
-							reload.data.servers.filter((s) => s.commandIds.length > 0).length,
+							mergeSent(reload.sends).servers.filter(
+								(s) => s.commandIds.length > 0
+							).length,
 							"server"
 						)}`}
 					/>
 					<ReloadResults
 						busy={reload.isPending}
-						onReloadHeld={(held) =>
-							reload.mutate({
-								...reload.variables,
-								duringRun: true,
-								serverIds: held,
-							})
-						}
-						sent={reload.data}
-						sentAt={reload.submittedAt}
+						onReloadHeld={reload.reloadHeld}
+						sends={reload.sends}
 					/>
 				</Panel>
 			) : null}

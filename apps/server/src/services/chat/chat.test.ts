@@ -252,7 +252,15 @@ describe("emotes", () => {
 		expect(list.map((e) => e.name)).toEqual(["bbb", "aaa"]);
 		expect(list[0]?.favourites).toBe(2);
 		expect(list[0]?.isFavourite).toBe(true);
+		expect(list[1]?.favourites).toBe(0);
 		await unfavouriteEmote(fan1, b.id);
+		// One each: the older emote is first again.
+		await favouriteEmote(fan1, a.id);
+		const even = await listEmotes(null);
+		expect(even.map((e) => [e.name, e.favourites])).toEqual([
+			["aaa", 1],
+			["bbb", 1],
+		]);
 		expect(await EmoteFavouriteModel.countDocuments({ emoteId: b.id })).toBe(1);
 	});
 });
@@ -415,5 +423,25 @@ describe("couples", () => {
 		expect(items.map((i) => i.score)).toEqual([50, 10]);
 		expect((await coupleOf(b.steamId))?.rank).toBe(2);
 		expect(await coupleOf("76561197960265729")).toBeNull();
+	});
+
+	test("a page past the end is the last page", async () => {
+		const [a, b, c, d] = await Promise.all([
+			makeUser(),
+			makeUser(),
+			makeUser(),
+			makeUser(),
+		]);
+		await MarriageModel.create([
+			{ score: 10, sourceSteamId: a.steamId, targetSteamId: b.steamId },
+			{ score: 50, sourceSteamId: c.steamId, targetSteamId: d.steamId },
+		]);
+		const past = { limit: 1, page: 999, skip: 998 };
+		const board = await listCouples(past);
+		expect(board).toMatchObject({ page: 2, pages: 2, total: 2 });
+		expect(board.items.map((i) => [i.rank, i.score])).toEqual([[2, 10]]);
+		// Nobody matches: still one empty page, not page 0.
+		const none = await listCouples(past, "76561197960265729");
+		expect(none).toMatchObject({ items: [], page: 1, total: 0 });
 	});
 });

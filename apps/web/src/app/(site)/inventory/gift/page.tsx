@@ -13,15 +13,15 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 import { messagesFor } from "@/i18n/server";
 import { translate } from "@/i18n/translate";
 import { apiGet } from "@/lib/api";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
-	...NOINDEX,
+export const metadata: Metadata = privateMetadata({
 	description:
 		"Send a friend a wrapped birthday gift: items from your inventory.",
+	path: "/inventory/gift",
 	title: "Birthday gifts",
-};
+});
 
 const STEAMID64_RE = /^\d{17}$/u;
 
@@ -65,8 +65,9 @@ export default async function BirthdayGiftPage({
 			<PageHeader description={t(DESCRIPTION)} title={t("Birthday gifts")} />
 			<GiftSendView
 				initialFriends={friends}
-				key={target ?? "pick"}
+				key={`${me.user.id}:${target ?? "pick"}`}
 				to={target}
+				viewer={me.user.id}
 			/>
 			<SentGifts initial={sent} />
 		</PageContainer>

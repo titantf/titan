@@ -6,7 +6,6 @@ import {
 	SUPPORT_RULES,
 } from "@hype/contracts/staff-applications";
 import { buttonVariants } from "@hype/ui/components/button";
-import { cn } from "@hype/ui/lib/utils";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
@@ -14,6 +13,7 @@ import { SupportRulesNote } from "@/components/apply/apply-intro";
 import { CandidateCard } from "@/components/apply/candidate-card";
 import { ROLES } from "@/components/apply/staff-roles";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
+import { FilterChipLink } from "@/components/site/filter-chip";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
@@ -77,19 +77,9 @@ export default async function CandidatesPage({
 			/>
 			<nav aria-label="Filter by role" className="mb-4 flex flex-wrap gap-1.5">
 				{filters.map((f) => (
-					<Link
-						aria-current={f.on ? "page" : undefined}
-						className={cn(
-							"rounded-full px-3 py-1.5 text-sm transition-colors",
-							f.on
-								? "bg-foreground text-background"
-								: "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground"
-						)}
-						href={f.href}
-						key={f.label}
-					>
+					<FilterChipLink active={f.on} href={f.href} key={f.label}>
 						{f.label}
-					</Link>
+					</FilterChipLink>
 				))}
 			</nav>
 			{viewer ? (

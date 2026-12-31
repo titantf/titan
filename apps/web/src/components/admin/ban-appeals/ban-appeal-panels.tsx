@@ -17,8 +17,8 @@ import {
 } from "@/components/admin/kit/case-card";
 import { Fact } from "@/components/admin/kit/fact";
 import { Person } from "@/components/admin/kit/person";
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
-import { ViewerDate } from "@/components/core/viewer-date";
 
 import { STATUS_TONE } from "./ban-appeal-text";
 
@@ -26,12 +26,12 @@ function BanEnds({ ban }: { ban: AppealBan }) {
 	if (ban.revokedAt) {
 		return (
 			<>
-				Lifted <ViewerDate at={ban.revokedAt} format="time" />
+				Lifted <StaffTime date={ban.revokedAt} line relative={false} />
 			</>
 		);
 	}
 	return ban.expiresAt ? (
-		<ViewerDate at={ban.expiresAt} format="time" />
+		<StaffTime date={ban.expiresAt} line relative={false} />
 	) : (
 		"Never"
 	);
@@ -79,7 +79,7 @@ export function TheBan({ appeal }: { appeal: AdminBanAppealDetail }) {
 				<Fact label="Banned by">{ban.bannedBy?.name ?? "The site"}</Fact>
 				{ban.issuedAt ? (
 					<Fact label="Given">
-						<ViewerDate at={ban.issuedAt} format="time" />
+						<StaffTime date={ban.issuedAt} line relative={false} />
 					</Fact>
 				) : null}
 				<Fact label="Ends">
@@ -120,9 +120,12 @@ export function PlayerHistory({ appeal }: { appeal: AdminBanAppealDetail }) {
 								<StatusPill tone={STATUS_TONE[a.status]}>
 									{BAN_APPEAL_STATUS_TEXT[a.status]}
 								</StatusPill>
-								<ViewerDate
-									at={a.createdAt}
+								<StaffTime
 									className="text-muted-foreground"
+									date={a.createdAt}
+									dateOnly
+									line
+									relative={false}
 								/>
 							</li>
 						))}
@@ -142,13 +145,23 @@ export function PlayerHistory({ appeal }: { appeal: AdminBanAppealDetail }) {
 									{ban.issuedAt ? (
 										<>
 											{" · "}
-											<ViewerDate at={ban.issuedAt} />
+											<StaffTime
+												date={ban.issuedAt}
+												dateOnly
+												line
+												relative={false}
+											/>
 										</>
 									) : null}
 									{ban.revokedAt ? (
 										<>
 											{" · lifted "}
-											<ViewerDate at={ban.revokedAt} />
+											<StaffTime
+												date={ban.revokedAt}
+												dateOnly
+												line
+												relative={false}
+											/>
 										</>
 									) : null}
 								</p>

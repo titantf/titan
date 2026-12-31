@@ -70,6 +70,12 @@ test("categoryAbout drops the stock text", () => {
 	expect(categoryAbout({ description: "Trades" })).toBe("Trades");
 });
 
+test("categoryAbout reads as plain words, without formatting marks", () => {
+	expect(
+		categoryAbout({ description: "*IMPORTANT* If there are any bugs." })
+	).toBe("IMPORTANT If there are any bugs.");
+});
+
 test("an address the page does not have is not read", async () => {
 	expect(await loadCategoryCard("nope")).toBeNull();
 	expect(await loadCategoryCard("12", "no-such-feed")).toBeNull();

@@ -155,9 +155,12 @@ describe("removing a thread", () => {
 			id: THREAD.id,
 			reason: "Spam",
 		} as const;
-		actions.moderateThread(removal);
-		actions.moderateThread(removal);
+		const taps = [
+			actions.moderateThread(removal),
+			actions.moderateThread(removal),
+		];
 		await saved(client);
+		await Promise.allSettled(taps);
 		expect(sent).toEqual([`${FORUM_STAFF_API}/threads/${THREAD.id}/remove`]);
 		// Not pretended: the row is as it was until the server has answered.
 		expect(whileSaving).toEqual([[THREAD]]);

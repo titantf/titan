@@ -21,13 +21,7 @@ import {
 	FieldLabel,
 } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
 import {
 	Table,
@@ -264,23 +258,17 @@ export function RegistryPanel({ role }: { role: string }) {
 								{text("alias", "Connect alias")}
 								<Field>
 									<FieldLabel>Region</FieldLabel>
-									<Select
-										onValueChange={(v) =>
-											setForm((f) => ({ ...f, region: String(v) }))
+									<OptionSelect
+										aria-label="Region"
+										onValueChange={(region) =>
+											setForm((f) => ({ ...f, region }))
 										}
+										options={REGIONS.map((region) => ({
+											label: region,
+											value: region,
+										}))}
 										value={form.region}
-									>
-										<SelectTrigger aria-label="Region" className="w-full">
-											<SelectValue />
-										</SelectTrigger>
-										<SelectContent>
-											{REGIONS.map((r) => (
-												<SelectItem key={r} value={r}>
-													{r}
-												</SelectItem>
-											))}
-										</SelectContent>
-									</Select>
+									/>
 								</Field>
 								{text("countryId", "Country id", "SG")}
 								{text("flagId", "Flag code", "sg")}

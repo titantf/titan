@@ -12,7 +12,7 @@ import {
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
-import { formatNumber } from "@/lib/format";
+import { countLabel, formatNumber } from "@/lib/format";
 import { CHALLENGES_HUB_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
@@ -29,8 +29,8 @@ function balanceWords(gems: number | undefined, price: number): string {
 		return "Sign in to unlock it.";
 	}
 	return gems < price
-		? `You have ${formatNumber(gems)} gems, ${formatNumber(price - gems)} short.`
-		: `You have ${formatNumber(gems)} gems.`;
+		? `You have ${countLabel(gems, "gem")}, ${formatNumber(price - gems)} short.`
+		: `You have ${countLabel(gems, "gem")}.`;
 }
 
 /**

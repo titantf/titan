@@ -27,6 +27,10 @@ import { PageHeader } from "@/components/site/page-header";
 import { firstLoadError, QueryError } from "@/components/site/query-state";
 import { HiddenTab } from "@/components/social/hidden-tab";
 import {
+	BookWishesProvider,
+	useBookWishes,
+} from "@/components/wishlist/book-wishes-provider";
+import {
 	type CollectionView,
 	collectionHref,
 	mvmBookHref,
@@ -164,6 +168,18 @@ function BookActions({
 	);
 }
 
+const ABOUT: Record<CollectionView, string> = {
+	book: "Items slotted into the collection book.",
+	checklist: "Items in the backpack or in the collection book right now.",
+};
+
+/** What the page shows; on a friend's, that you can help to fill it (#4987). */
+function useAbout(view: CollectionView): string {
+	return useBookWishes()?.kind === "friend"
+		? "Green means you have a spare to give."
+		: ABOUT[view];
+}
+
 /** The title with the percentage, the buttons, the level and the total. */
 function BookTop({
 	canSlot,
@@ -190,10 +206,7 @@ function BookTop({
 	const owner = user === "me" ? undefined : top.owner.steamId;
 	const other = collectionHref(view === "book" ? "checklist" : "book", owner);
 	const percent = top.total > 0 ? top.percent : null;
-	const about =
-		view === "book"
-			? "Items slotted into the collection book."
-			: "Items in the backpack or in the collection book right now.";
+	const about = useAbout(view);
 	const ownButtons = (
 		<OwnBookButtons
 			onAutoSlot={canSlot ? onAutoSlot : null}
@@ -343,19 +356,21 @@ export function CollectionBook({
 	const sections = visibleSections(data.sections);
 	return (
 		<div className="space-y-3">
-			{head}
-			<BookSections
-				canSlot={canSlot}
-				inProfile={views !== null}
-				key={view}
-				onAutoSlot={(section) => setAutoSlot({ section })}
-				onSlot={setSlotting}
-				onTakeOut={setTakingOut}
-				sections={sections}
-				view={view}
-				wanted={wanted}
-				weapons={data.weapons ?? NO_WEAPONS}
-			/>
+			<BookWishesProvider owner={data.owner}>
+				{head}
+				<BookSections
+					canSlot={canSlot}
+					inProfile={views !== null}
+					key={view}
+					onAutoSlot={(section) => setAutoSlot({ section })}
+					onSlot={setSlotting}
+					onTakeOut={setTakingOut}
+					sections={sections}
+					view={view}
+					wanted={wanted}
+					weapons={data.weapons ?? NO_WEAPONS}
+				/>
+			</BookWishesProvider>
 			<SlotDialog item={slotting} onClose={() => setSlotting(null)} />
 			<TakeOutDialog item={takingOut} onClose={() => setTakingOut(null)} />
 			{canSlot ? (

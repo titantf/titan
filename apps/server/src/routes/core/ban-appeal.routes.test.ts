@@ -14,6 +14,7 @@ import {
 	BanAppealModel,
 	BanModel,
 	BanReviewModel,
+	RateLimitModel,
 	SupportReplyModel,
 	SupportTicketModel,
 } from "@hype/db";
@@ -215,6 +216,18 @@ describe("their own appeal", () => {
 			).toBe(201);
 			expect(await repliesOn(appeal)).toBe(2);
 		}
+	});
+
+	test("too many replies are refused until the ten minutes are over", async () => {
+		const { number, player } = await appellant();
+		await RateLimitModel.create({
+			count: 10,
+			key: `core.ban-appeal-reply:account:${player.steamId}`,
+			resetAt: new Date(Date.now() + 10 * 60_000),
+		});
+		const res = await answer({ message: "One more.", number }, player);
+		expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(500);
+		await refused(res, 429, "RATE_LIMITED");
 	});
 
 	test("no ticket is made, and the ban is kept with the appeal", async () => {

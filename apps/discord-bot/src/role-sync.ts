@@ -46,6 +46,8 @@ interface Report {
 	discordId: string;
 	held: number;
 	outcome: "absent" | "failed" | "ok";
+	/** Their Discord name now, for the profile that shows it. */
+	username?: string;
 }
 
 /** Discord asks for a pause: the round ends at once. */
@@ -205,7 +207,11 @@ export function createRoleSync(deps: RoleSyncDeps): RoleSync {
 			}
 			return { discordId, held: 0, outcome: absent ? "absent" : "failed" };
 		}
-		const member = (await res.json()) as { roles?: unknown };
+		const member = (await res.json()) as {
+			roles?: unknown;
+			user?: { username?: unknown };
+		};
+		const username = member.user?.username;
 		const has = new Set(idsOf(member.roles).filter((id) => managed.has(id)));
 		const want = new Set(roles.filter((id) => managed.has(id)));
 		const changes = [
@@ -222,7 +228,12 @@ export function createRoleSync(deps: RoleSyncDeps): RoleSync {
 				"Discord refused a change: the bot needs Manage Roles and a role above the ones it gives"
 			);
 		}
-		return { discordId, held: has.size, outcome: refused ? "failed" : "ok" };
+		return {
+			discordId,
+			held: has.size,
+			outcome: refused ? "failed" : "ok",
+			...(typeof username === "string" && username ? { username } : {}),
+		};
 	}
 
 	async function pass(): Promise<void> {

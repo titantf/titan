@@ -42,6 +42,7 @@ import { FeedSkeleton } from "./feed-skeleton";
 import { feedKey, TAB_SCOPE } from "./feed-tabs";
 import { guildOf } from "./guild-feed";
 import { HideKindProvider } from "./hide-kind";
+import { FIRST_SCREEN, feedPlace, LeadPost } from "./lead-post";
 import { useOwnLikes } from "./like-cache";
 import { NewsGroup } from "./news/news-group";
 import { groupNewsRuns } from "./news/news-logic";
@@ -302,19 +303,21 @@ export function ActivityFeed({
 	};
 
 	const drop = (id: string) => dropPost(queryClient, id);
-	const renderPost = (post: FeedPost) => (
-		<PostCard
-			key={post.id}
-			post={post}
-			strip={
-				guildOf(post) ? <GuildPostStrip onRemoved={drop} post={post} /> : null
-			}
-		/>
-	);
-
 	// Staff pins lead the feed (#811); in the list below they are left out.
 	const pinned = pinsOf(firstPage, author);
 	const items = postsOf(data, pinned);
+	const top = [...pinned, ...items].slice(0, FIRST_SCREEN).map((p) => p.id);
+	const renderPost = (post: FeedPost) => (
+		<LeadPost key={post.id} value={feedPlace(top.indexOf(post.id))}>
+			<PostCard
+				post={post}
+				strip={
+					guildOf(post) ? <GuildPostStrip onRemoved={drop} post={post} /> : null
+				}
+			/>
+		</LeadPost>
+	);
+
 	const entries = mergeEntries(
 		items,
 		data?.pages.flatMap((p) => p.threads ?? []) ?? [],
@@ -359,7 +362,7 @@ export function ActivityFeed({
 				}
 				error={data ? null : feed.error}
 				errorTitle="Couldn't load posts"
-				isEmpty={items.length + pinned.length === 0}
+				isEmpty={entries.length + pinned.length === 0}
 				loading={!(data || feed.error)}
 				onRetry={() => feed.refetch()}
 				skeleton={<FeedSkeleton />}
@@ -376,12 +379,11 @@ export function ActivityFeed({
 			<FeedEnd
 				failed={feed.isFetchNextPageError}
 				hasMore={feed.hasNextPage && settled}
-				hasPosts={items.length > 0}
+				hasPosts={entries.length > 0}
 				loading={feed.isFetchingNextPage}
 				// A page already on its way is not asked for twice.
 				onMore={() => feed.fetchNextPage({ cancelRefetch: false })}
 				onRecent={ranked ? openRecent : undefined}
-				short={Boolean(author) && isShortRead(data)}
 			/>
 		</section>
 	);

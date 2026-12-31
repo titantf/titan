@@ -89,6 +89,7 @@ describe("create, read, edit, delete", () => {
 		});
 
 		const edited = await call("PATCH", `/collections/${id}`, owner, {
+			cover: "",
 			description: "",
 			title: "Snow day maps",
 			visibility: "unlisted",
@@ -100,6 +101,27 @@ describe("create, read, edit, delete", () => {
 			title: "Snow day maps",
 			visibility: "unlisted",
 		});
+	});
+
+	test("an edit changes only the fields it sends", async () => {
+		const { id } = (
+			await create(owner, {
+				cover: "https://img.test/cover.png",
+				description: "Before",
+			})
+		).body;
+		const patch = (body: Record<string, unknown>) =>
+			call("PATCH", `/collections/${id}`, owner, body);
+		// One tab hides it, the other only has a new description.
+		expect((await patch({ visibility: "unlisted" })).status).toBe(200);
+		expect((await patch({ description: "After" })).status).toBe(200);
+		expect((await detail(owner, id)).body.collection).toMatchObject({
+			cover: "https://img.test/cover.png",
+			description: "After",
+			title: "Winter picks",
+			visibility: "unlisted",
+		});
+		expect((await patch({ title: "  " })).status).toBe(400);
 	});
 
 	test("validation: a title is required, the cover must be an http(s) URL", async () => {
@@ -172,6 +194,27 @@ describe("create, read, edit, delete", () => {
 			type: "workshop.collection_removed",
 		}).lean();
 		expect(note?.message).toContain("Advertising");
+	});
+
+	test("two moderators at once: one takes it down, the owner hears it once", async () => {
+		const maker = await makeUser();
+		const second = await makeUser("mod");
+		const { id } = (await create(maker, { title: "Twice removed" })).body;
+		const path = `/collections/${id}/takedown`;
+		const logsBefore = await ServerLogModel.countDocuments({});
+		const replies = await Promise.all([
+			call("POST", path, mod, { reason: "First" }),
+			call("POST", path, second, { reason: "Second" }),
+		]);
+		expect(replies.map((reply) => reply.status).sort()).toEqual([200, 404]);
+		expect(await ServerLogModel.countDocuments({})).toBe(logsBefore + 1);
+		const notes = await NotificationModel.find({
+			recipientId: oid(maker.id),
+			type: "workshop.collection_removed",
+		}).lean();
+		expect(notes).toHaveLength(1);
+		const stored = await WorkshopCollectionModel.findById(id).lean();
+		expect(notes[0]?.message).toContain(String(stored?.remarks));
 	});
 
 	test(`a player owns at most ${WORKSHOP_COLLECTIONS_MAX} collections`, async () => {

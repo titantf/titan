@@ -12,6 +12,7 @@ import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { countLabel } from "@/lib/format";
 
+import { LeaveGuard } from "../leave-guard";
 import { isListChanged, useMapWeekChange } from "./map-week-queries";
 import { followList, isDirty, isOutdated, loadList } from "./week-list-draft";
 
@@ -137,6 +138,10 @@ export function WeekListPanel({
 					</div>
 				) : null}
 			</form>
+			<LeaveGuard
+				description="Your changes to the list are not saved and are lost."
+				dirty={canEdit && dirty}
+			/>
 		</Panel>
 	);
 }

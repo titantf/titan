@@ -9,7 +9,9 @@ import { notFound } from "next/navigation";
 
 import { StaffPage } from "@/components/admin/kit/surface";
 import { ReportDetailView } from "@/components/admin/reports/report-detail";
+import { REPORTS_KEY } from "@/components/admin/reports/report-text";
 import { requireAdminRole } from "@/components/admin/require-role";
+import { answersSeen } from "@/components/support/format";
 import { ReportReviewPanel } from "@/components/support/report-review";
 import { ReportedCommentPanel } from "@/components/support/reported-comment";
 import { load } from "@/components/support/server-api";
@@ -38,6 +40,7 @@ function Conversation({
 				<ReportedCommentPanel
 					number={ticket.number}
 					refType={ticket.ref?.type}
+					staleKey={REPORTS_KEY}
 					status={ticket.status}
 				/>
 			) : null}
@@ -46,6 +49,8 @@ function Conversation({
 				mode="staff"
 				name="report"
 				number={ticket.number}
+				seen={answersSeen(thread)}
+				staleKey={REPORTS_KEY}
 				status={ticket.status}
 			/>
 		</>
@@ -86,6 +91,7 @@ export default async function ReportPage({
 				<ReportDetailView
 					canDelete={hasRole(me.user.role, "admin")}
 					initial={res.data}
+					seen={thread.ok ? answersSeen(thread.data) : undefined}
 					viewerId={me.user.id}
 				/>
 			) : (

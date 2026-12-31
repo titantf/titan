@@ -9,7 +9,12 @@
 // So the first weapon of each class gets a hook of ours that does nothing and is never taken off. The entry then stays
 // as it is, and the other hooks come and go without a look at the memory. Our hook is tied to the address of that one
 // weapon, so it does not run for any other.
+//
+// SourceMod's hook has to be on an entry before ours (titantf/titan#5181). Metamod calls the code of the first one again
+// when the last hook goes, and DHooks frees our code as soon as this plugin is unloaded, so with ours first a plugin
+// update could stop the server. SourceMod's hook is on while any plugin has TF2_CalcIsAttackCritical, so this file has it.
 
+#include <tf2>
 #include <dhooks>
 
 // SourceMod's own file: these are the two functions its critical hit hook uses.
@@ -87,6 +92,14 @@ static int HookKeep_Class(int entity)
 {
 	return LoadFromAddress(GetEntityAddress(entity), NumberType_Int32);
 }
+
+#if !defined HOOKKEEP_TEST_BEFORE
+/** Changes nothing: it keeps SourceMod's own hook on, so that ours is never the first (#5181). */
+public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] weaponname, bool &result)
+{
+	return Plugin_Continue;
+}
+#endif
 
 public MRESReturn HookKeep_Nothing(Address weapon, DHookReturn result)
 {

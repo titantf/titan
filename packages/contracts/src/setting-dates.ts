@@ -109,7 +109,10 @@ export const SETTING_DATES = {
 			"skipChestRoll",
 		],
 	},
-	notifications: { "2026-12-24": ["contractSummary"] },
+	notifications: {
+		"2026-12-24": ["contractSummary"],
+		"2026-12-29": ["campaignNotifications"],
+	},
 	plus: {
 		"2026-12-23": ["chatPrefixColor"],
 		"2026-12-24": [
@@ -132,6 +135,7 @@ export const SETTING_DATES = {
 			"readTicks",
 		],
 		"2026-12-27": ["privateContracts"],
+		"2026-12-29": ["wishlist"],
 	},
 	right: {
 		"2026-12-22": ["sidePanel", "panelMode", "panelInterval"],
@@ -143,6 +147,7 @@ export const SETTING_DATES = {
 		"2026-12-23": ["seasonalMusic"],
 		"2026-12-24": ["music", "entranceThemes", "roundStartMusic", "voicePitch"],
 		"2026-12-25": ["mentionSounds", "mentionSoundVolume", "mentionSound"],
+		"2026-12-29": ["roundEndMusic"],
 	},
 	trading: { "2026-12-23": ["tradeOffersTitan", "tradeOffersSteam"] },
 } as const satisfies Partial<

@@ -37,7 +37,7 @@ import { hubHarness } from "../../testing/hub-harness";
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 const { card, codeOf, hubOf, send } = await hubHarness();
-const { openAtPick } = await import("../../services/guilds/contract-bars");
+const { openAtPick } = await import("../../services/guilds/contract-run-rules");
 
 setDefaultTimeout(60_000);
 

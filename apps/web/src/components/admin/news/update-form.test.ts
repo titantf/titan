@@ -38,6 +38,7 @@ const row = (over: Partial<StaffUpdateRow> = {}): StaffUpdateRow => ({
 	summary: "Double XP on every server",
 	title: "Double XP",
 	type: "promo",
+	version: null,
 	...over,
 });
 
@@ -104,7 +105,7 @@ describe("update form", () => {
 	});
 
 	test("one that is out keeps its date; out of the game stays out", () => {
-		const stored = row();
+		const stored = row({ version: "2026-11-14T09:00:00.000Z" });
 		expect(updateInput(updateFromRow(stored, NOW, "UTC"), stored)).toEqual({
 			body: stored.body,
 			cover: "",
@@ -118,6 +119,7 @@ describe("update form", () => {
 			site: true,
 			summary: stored.summary,
 			title: stored.title,
+			version: stored.version,
 		});
 	});
 

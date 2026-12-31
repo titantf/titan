@@ -76,6 +76,7 @@ describe("the filter chip", () => {
 
 /** The filter rows of the player pages. */
 const CHIP_ROWS = [
+	"../app/(site)/apply/candidates/page.tsx",
 	"blueprints/blueprints-view.tsx",
 	"challenges/campaign/campaign-filter-bar.tsx",
 	"commerce/shop-chips.tsx",

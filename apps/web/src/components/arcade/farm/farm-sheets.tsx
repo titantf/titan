@@ -65,7 +65,7 @@ export function FarmSheet({
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent
-				className="tf-sheet gap-0 overflow-hidden p-0 sm:max-w-xl"
+				className="tf-sheet flex flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
 				showCloseButton={false}
 			>
 				<FarmArtDefs />

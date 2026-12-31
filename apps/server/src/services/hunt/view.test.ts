@@ -11,7 +11,12 @@ import {
 } from "bun:test";
 import { HOUR_MS } from "@hype/contracts/auction-rules";
 import { HUNT_CARD_COUNT, huntAnswerSchema } from "@hype/contracts/hunt";
-import { HuntCardModel, InventoryItemModel, ProfileModel } from "@hype/db";
+import {
+	HuntCardModel,
+	InventoryItemModel,
+	MarketAuctionModel,
+	ProfileModel,
+} from "@hype/db";
 
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import { startAuction } from "../market/auctions";
@@ -129,6 +134,24 @@ test("wrapped, listed and at auction: it says so, and it does not count", async 
 		hunt.cards.slice(0, 4).map(({ holder }) => holder?.player.steamId)
 	).toEqual(Array.from({ length: 4 }, () => sam.steamId));
 	expect(await ahead()).toEqual([`${sam.name}: 4`]);
+});
+
+test("a card in a test auction shows no auction (#535)", async () => {
+	await runHunt();
+	const offered = await findCard(sam, 1);
+	const auction = await startAuction(sam, {
+		buyout: null,
+		durationMs: 24 * HOUR_MS,
+		inventoryItemId: await copyOf(offered),
+		startPrice: 100,
+	});
+	await MarketAuctionModel.updateOne(
+		{ _id: auction._id },
+		{ $set: { test: true } }
+	);
+	const [card] = (await shown()).cards;
+	expect(card?.holder).toMatchObject({ auctionId: null, place: "elsewhere" });
+	expect(JSON.stringify(await publicHunt())).not.toContain(String(auction._id));
 });
 
 test("a card that is out says nothing about its server", async () => {

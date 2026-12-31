@@ -20,7 +20,8 @@ function PlayingNow({ map, servers: given }: MapServersProps) {
 	const live = servers?.filter((s) => s.state).length ?? 0;
 	let empty: string | null = null;
 	if (servers === null) {
-		empty = "The server list did not answer. Try again in a moment.";
+		empty =
+			"We cannot tell which servers run this map right now. Try again in a moment.";
 	} else if (servers.length === 0) {
 		empty = "No server is running this map right now.";
 	}

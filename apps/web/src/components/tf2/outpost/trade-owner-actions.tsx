@@ -101,7 +101,7 @@ export function TradeOwnerActions({ listing }: { listing: Listing }) {
 				busy={close.isPending}
 				onClick={() => setClosing(true)}
 				size="sm"
-				variant="secondary"
+				variant="outline"
 			>
 				Close
 			</Button>

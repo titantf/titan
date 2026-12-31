@@ -55,7 +55,11 @@ export const AD_PLACES: readonly { id: string; path: RegExp }[] = [
 	{ id: "titan-updates", path: /^\/updates$/ },
 	{ id: "titan-update", path: /^\/updates\/[^/]+$/ },
 	{ id: "titan-blog-post", path: /^\/blog\/(?!(?:drafts|new)$)[^/]+$/ },
-	{ id: "titan-stats", path: /^\/stats$/ },
+	// Statistics and its public tabs, not the one for staff.
+	{
+		id: "titan-stats",
+		path: /^\/stats(?:\/(?:games|servers|players|chat))?$/,
+	},
 	{ id: "titan-maps", path: /^\/maps$/ },
 ];
 

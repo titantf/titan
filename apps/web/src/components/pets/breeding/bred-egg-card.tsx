@@ -6,7 +6,6 @@ import { Button } from "@hype/ui/components/button";
 import { EggIcon } from "lucide-react";
 import { useState } from "react";
 
-import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { TimeLeft } from "@/components/supply/time-left";
 import { formatCreditsFull } from "@/lib/format";
 
@@ -29,7 +28,6 @@ export function BredEggCard({
 	const [ready, setReady] = useState(
 		() => Date.parse(egg.readyAt) <= Date.parse(now)
 	);
-	const refresh = useInvalidateInventory();
 	const hatch = useHatchBredEgg(onHatched);
 	return (
 		<section className="space-y-5 rounded-3xl bg-card p-3 sm:p-6">
@@ -71,7 +69,7 @@ export function BredEggCard({
 					busy={hatch.isPending || hatch.isSuccess}
 					className="max-sm:w-full"
 					disabled={!ready}
-					onClick={() => hatch.mutate({ eggId: egg.id }, { onError: refresh })}
+					onClick={() => hatch.mutate({ eggId: egg.id })}
 				>
 					<EggIcon />
 					Hatch

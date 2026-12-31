@@ -157,11 +157,12 @@ export function MapRequestRow({
 					</div>
 				) : null}
 			</div>
-			<div className="flex shrink-0 flex-col gap-3 md:w-60 md:items-end">
+			<div className="flex shrink-0 flex-col gap-3 md:w-72 md:items-end">
 				<div className="flex items-center justify-between gap-3 md:flex-col md:items-end md:gap-1.5">
 					{request.requester ? (
 						<Person
 							avatar={request.requester.avatar}
+							fullName
 							id={request.requester.id}
 							name={request.requester.name}
 							steamId={request.steamId}
@@ -178,7 +179,7 @@ export function MapRequestRow({
 						empty="Unknown date"
 					/>
 				</div>
-				<div className="flex flex-wrap gap-2">
+				<div className="flex flex-wrap gap-2 md:justify-end">
 					<Actions onAction={onAction} request={request} />
 					{request.number === null ? null : (
 						<Link

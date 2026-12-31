@@ -1,6 +1,7 @@
 // What a move of a stolen account (#246) takes away besides the sessions: the
 // sites that may ask who the player is, the secrets of the player's own apps,
-// and an emailed sign-in link to an address that is no longer theirs.
+// what waits for a removed Discord account, and an emailed sign-in link to an
+// address that is no longer theirs.
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { tokenIdentifier } from "@hype/auth/plugins/email-link";
@@ -26,6 +27,7 @@ const {
 	ProfileModel,
 	RateLimitModel,
 	SessionModel,
+	SupportRelayModel,
 } = db;
 
 const ADDRESS = "player@example.com";
@@ -143,6 +145,28 @@ test("a stolen account loses the sites and its apps are closed", async () => {
 	expect(closed?.clientSecret).not.toBe(SECRET);
 	expect(await OauthAccessTokenModel.countDocuments({ clientId })).toBe(0);
 	expect(await OauthConsentModel.countDocuments({ userId: player.id })).toBe(0);
+});
+
+test.each([
+	["a normal move keeps", false, 1],
+	["a stolen account loses", true, 0],
+] as const)("%s what waits for its Discord", async (_name, stolen, left) => {
+	const discordId = `discord-${player.steamId}`;
+	await AccountModel.create({
+		accountId: discordId,
+		providerId: "discord",
+		userId: player.id,
+	});
+	await SupportRelayModel.create({
+		channel: "discord",
+		target: discordId,
+		text: "Staff replied",
+		ticketNumber: 1,
+	});
+	expect((await move(stolen)).status).toBe(200);
+	expect(await SupportRelayModel.countDocuments({ target: discordId })).toBe(
+		left
+	);
 });
 
 test("an emailed link signs in only while the address is still the player's", async () => {

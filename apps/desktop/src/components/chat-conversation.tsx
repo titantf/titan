@@ -39,7 +39,7 @@ import {
 } from "./chat-bubbles";
 import { MapChangeRow } from "./chat-map-change";
 import { ChannelPlayersButton, Composer } from "./chat-parts";
-import { RetryButton } from "./load-error";
+import { LoadError } from "./load-error";
 
 /** Within this of the bottom the thread follows new lines. */
 const FOLLOW_PX = 48;
@@ -217,9 +217,12 @@ export function Conversation({
 		return () => clearInterval(timer);
 	}, [markerBefore, clearMarker, hidden]);
 
+	// Remembered once the older lines are here: a new line or a failed load in
+	// the meantime must not move the list (#5671).
 	const loadOlder = () => {
-		prepend.current = scroller.current?.scrollHeight ?? null;
-		feed.loadOlder();
+		feed.loadOlder(() => {
+			prepend.current = scroller.current?.scrollHeight ?? null;
+		});
 	};
 
 	const { olderError } = feed;
@@ -269,13 +272,12 @@ export function Conversation({
 	let body: ReactNode;
 	if (feed.open.isError && !feed.ready) {
 		body = (
-			<div
-				className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm"
-				role="alert"
-			>
-				<p className="font-medium">Couldn't load this</p>
-				<p className="text-muted-foreground">{errorMessage(feed.open.error)}</p>
-				<RetryButton query={feed.open} />
+			<div className="flex-1 p-4">
+				<LoadError
+					error={feed.open.error}
+					query={feed.open}
+					title="Chat didn't load"
+				/>
 			</div>
 		);
 	} else if (feed.ready) {

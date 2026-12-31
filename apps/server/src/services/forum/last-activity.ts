@@ -2,11 +2,12 @@
 import { FORUM_DELETED, ForumCommentModel, ForumThreadModel } from "@hype/db";
 
 import type { ClientSession, ObjectId } from "./mongo";
+import { goneComments } from "./reply-count";
 
 /**
- * Sets a thread's last activity to its newest reply that is not deleted, or
- * to the thread itself: the rule of the nightly reindex (./maintenance.ts),
- * for when a reply goes or comes back.
+ * Sets a thread's last activity to its newest reply that shows, or to the
+ * thread itself: the rule of the nightly reindex (./maintenance.ts), for when
+ * a reply goes or comes back. A reply under a deleted comment does not show.
  */
 export async function settleLastActivity(
 	threadId: ObjectId,
@@ -21,6 +22,7 @@ export async function settleLastActivity(
 	}
 	const newest = await ForumCommentModel.findOne({
 		deleted: FORUM_DELETED.none,
+		parentId: { $nin: await goneComments(threadId, session) },
 		threadId,
 	})
 		.select({ createdAt: 1 })

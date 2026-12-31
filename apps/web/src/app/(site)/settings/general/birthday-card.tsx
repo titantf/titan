@@ -136,10 +136,16 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 		queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
 		queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
 	};
+	// The answer can be lost after the server did it: read what holds now.
+	const onFailed = (error: unknown) => {
+		toast.error(errorMessage(error));
+		queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
+		queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+	};
 	const save = useMutation({
 		mutationFn: () =>
 			api.put<{ ok: true }>("/api/core/settings/birthday", { day, month }),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: onFailed,
 		onSuccess: () => {
 			toast.success(t("Birthday saved"));
 			show({ day, month });
@@ -148,7 +154,7 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 	});
 	const remove = useMutation({
 		mutationFn: () => api.delete<{ ok: true }>("/api/core/settings/birthday"),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: onFailed,
 		onSuccess: () => {
 			toast.success(t("Birthday removed"));
 			show({ day: null, month: null });

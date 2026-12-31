@@ -23,8 +23,9 @@ import { RevealEnd, useReveal } from "@/components/site/reveal-end";
 
 import { EmoteCell, Favourites, Submitter, When } from "./emote-cells";
 
-/** Rows shown at first and with each step. */
-const CHUNK = 50;
+/** Rows shown at first and with each step: more than two screens of a phone,
+ * and each row is 65 elements. */
+const CHUNK = 25;
 
 /** Searched words, marked in the emote names. */
 type Words = readonly string[];

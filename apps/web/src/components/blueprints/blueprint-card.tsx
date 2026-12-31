@@ -1,5 +1,6 @@
 "use client";
 
+import { slotsOf } from "@hype/contracts/blueprint-rules";
 import type { Blueprint } from "@hype/contracts/blueprints";
 import { CheckIcon, LockIcon, ScrollTextIcon } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -158,7 +159,9 @@ function CardButton({
 			</span>
 			<span className="mt-3 block text-sm">
 				{recipeText(blueprint)}
-				<span className="text-muted-foreground"> makes </span>
+				<span className="text-muted-foreground">
+					{slotsOf(blueprint).length === 1 ? " makes " : " make "}
+				</span>
 				{outputPhrase(output)}
 			</span>
 			{status ? (

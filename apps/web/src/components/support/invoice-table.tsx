@@ -9,11 +9,22 @@ import {
 } from "@hype/ui/components/table";
 import type { Route } from "next";
 import Link from "next/link";
+
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { Highlight } from "@/components/site/highlight";
 import { usd } from "./format";
 import { StaffPersonLine } from "./person-chip";
 import { InvoiceStateBadge, InvoiceStatusBadge } from "./status-badge";
+
+/** Staff read their own date style, as on every page of the console. */
+function InvoiceDate({ at, staff }: { at: string; staff: boolean }) {
+	return staff ? (
+		<StaffTime date={at} dateOnly line relative={false} />
+	) : (
+		<ViewerDate at={at} />
+	);
+}
 
 /** Invoices: #, Bill For, Issue Date, Paid On, Total, Status (+ actions). */
 export function InvoiceTable({
@@ -76,10 +87,14 @@ export function InvoiceTable({
 								</TableCell>
 							) : null}
 							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
-								<ViewerDate at={i.issuedAt} />
+								<InvoiceDate at={i.issuedAt} staff={showOwner} />
 							</TableCell>
 							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
-								{i.paidAt ? <ViewerDate at={i.paidAt} /> : "—"}
+								{i.paidAt ? (
+									<InvoiceDate at={i.paidAt} staff={showOwner} />
+								) : (
+									"—"
+								)}
 							</TableCell>
 							<TableCell className="text-right text-xs tabular-nums">
 								{usd(i.priceCents)}

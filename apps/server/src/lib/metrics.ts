@@ -21,7 +21,9 @@
  *   hype_game_rev_watcher_up / _pending / _lag_seconds / _restarts_total
  *   hype_live_feed_up / hype_live_feed_restarts_total       hint feed of GET /api/live (this process)
  *   hype_live_streams                                       gauge, open live streams (this process)
- *   hype_process_memory_bytes{kind}                         gauge, rss / heap / external (this process)
+ *   hype_process_memory_bytes{kind}                         gauge, rss / peak (highest rss) / heap / external /
+ *                                                           committed (outside the JS heap) (this process)
+ *   hype_cache_entries                                      gauge, answers kept in memory (this process)
  * Process-local counters reset on restart; use rate()/increase().
  */
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -36,6 +38,7 @@ const sameSecret = (a: string, b: string) =>
 type Labels = Record<string, string>;
 
 const HELP: Record<string, [type: string, help: string]> = {
+	hype_cache_entries: ["gauge", "Answers kept in the memory of this process"],
 	hype_game_events_total: ["counter", "Game events by batch result status"],
 	hype_game_rev_watcher_lag_seconds: [
 		"gauge",
@@ -89,7 +92,7 @@ const HELP: Record<string, [type: string, help: string]> = {
 	hype_live_streams: ["gauge", "Open live streams of this process"],
 	hype_process_memory_bytes: [
 		"gauge",
-		"Memory of this process: rss, heap (used) and external",
+		"Memory of this process: rss, peak (highest rss), heap (used), external and committed (outside the JS heap)",
 	],
 	hype_tradebot_payouts_line_stuck: [
 		"gauge",

@@ -23,7 +23,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { bannedAmong } from "../core/bans";
 import { oldestJoinDate } from "../core/join-date";
-import { rosterJoinDate } from "../flair/legacy";
+import { rosterJoinDate, rosterJoinDates } from "../flair/legacy";
 
 export interface MileagePlayer {
 	steamId: string;
@@ -32,6 +32,14 @@ export interface MileagePlayer {
 
 /** Days a bucket is kept, so the oldest that can still be paid. */
 const STORED_DAYS = 40;
+
+/** The stored days that can be paid now, or null before the first one. */
+function payableDays(now: Date): { $gte: string; $lte: string } | null {
+	const today = mileageDay(now);
+	const stored = mileageDayPlus(today, 1 - STORED_DAYS);
+	const from = stored > MILEAGE.startDay ? stored : MILEAGE.startDay;
+	return today < from ? null : { $gte: from, $lte: today };
+}
 
 interface Bucket {
 	afk?: number;
@@ -120,15 +128,13 @@ export async function settleMileage(
 	player: MileagePlayer,
 	now = new Date()
 ): Promise<number> {
-	const today = mileageDay(now);
-	const stored = mileageDayPlus(today, 1 - STORED_DAYS);
-	const from = stored > MILEAGE.startDay ? stored : MILEAGE.startDay;
-	if (today < from) {
+	const payable = payableDays(now);
+	if (!payable) {
 		return 0;
 	}
 	const [days, joined] = await Promise.all([
 		GamePlaytimeDayModel.find(
-			{ day: { $gte: from, $lte: today }, steamId: player.steamId },
+			{ day: payable, steamId: player.steamId },
 			{ afk: 1, blu: 1, day: 1, red: 1, total: 1 }
 		).lean<Bucket[]>(),
 		joinedOf(player),
@@ -155,8 +161,70 @@ export async function settleMileage(
 
 /** Days the job looks back, so a missed run pays later. */
 const SWEEP_DAYS = 3;
-/** Players whose accounts are read at once. */
-const PAGE = 200;
+/** Players whose accounts, stored days and payments are read at once. */
+const PAGE = 100;
+
+/** A player of the sweep, with the join date their profile holds. */
+interface SweptPlayer extends MileagePlayer {
+	joinedAt?: Date;
+}
+
+/**
+ * Those of a page who have something the ledger does not have yet, from four
+ * reads for all of them. Most players of a run have nothing: one by one, their
+ * accounts were five reads each, every hour. It only says whom to settle:
+ * `settleMileage` reads and checks everything again before it pays.
+ */
+async function withOpenMileage(
+	players: readonly SweptPlayer[],
+	now: Date
+): Promise<SweptPlayer[]> {
+	const payable = payableDays(now);
+	if (!payable || players.length === 0) {
+		return [];
+	}
+	const steamIds = players.map((player) => player.steamId);
+	const userIds = players.map((player) => player.userId);
+	const [buckets, users, veterans] = await Promise.all([
+		GamePlaytimeDayModel.find(
+			{ day: payable, steamId: { $in: steamIds } },
+			{ _id: 0, afk: 1, blu: 1, day: 1, red: 1, steamId: 1, total: 1 }
+		).lean<(Bucket & { steamId: string })[]>(),
+		UserModel.find({ _id: { $in: userIds } }, { createdAt: 1 }).lean<
+			{ _id: MileagePlayer["userId"]; createdAt?: Date }[]
+		>(),
+		rosterJoinDates(steamIds),
+	]);
+	const days = Map.groupBy(buckets, (bucket) => bucket.steamId);
+	const created = new Map(
+		users.map((user) => [String(user._id), user.createdAt])
+	);
+	const due = players.map((player) => ({
+		keys: mileageDue(
+			days.get(player.steamId) ?? [],
+			oldestJoinDate(
+				player.joinedAt,
+				created.get(String(player.userId)),
+				veterans.get(player.steamId)
+			)
+		).map((d) => d.key),
+		player,
+	}));
+	const keys = [...new Set(due.flatMap((row) => row.keys))];
+	if (keys.length === 0) {
+		return [];
+	}
+	const entries = await MileageEntryModel.find(
+		{ key: { $in: keys }, userId: { $in: userIds } },
+		{ _id: 0, key: 1, userId: 1 }
+	).lean<{ key: string; userId: MileagePlayer["userId"] }[]>();
+	const paid = new Set(entries.map((row) => `${row.userId} ${row.key}`));
+	return due
+		.filter((row) =>
+			row.keys.some((key) => !paid.has(`${row.player.userId} ${key}`))
+		)
+		.map((row) => row.player);
+}
 
 export interface MileageSweep {
 	failed: number;
@@ -188,9 +256,11 @@ export async function settlePlayedDays(
 				steamId: { $in: steamIds.slice(i, i + PAGE) },
 				userId: { $exists: true },
 			},
-			{ _id: 0, steamId: 1, userId: 1 }
-		).lean<MileagePlayer[]>();
-		for (const player of players) {
+			{ _id: 0, joinedAt: 1, steamId: 1, userId: 1 }
+		).lean<SweptPlayer[]>();
+		// A page whose reads fail is settled one by one, so nobody waits for it.
+		const open = await withOpenMileage(players, now).catch(() => players);
+		for (const player of open) {
 			if (signal?.aborted) {
 				break;
 			}

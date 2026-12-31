@@ -40,7 +40,7 @@ import {
 	renderContentMarkdown,
 	renderMarkdownWithTokens,
 } from "../services/core/format";
-import { canEdit, canView, loadEvent } from "../services/events/access";
+import { canView, loadEvent } from "../services/events/access";
 import { pastEventContracts } from "../services/events/contracts";
 import { readDiscordEvent } from "../services/events/discord-event";
 import { recordEventView } from "../services/events/engagement";
@@ -62,6 +62,7 @@ import {
 } from "../services/events/queries";
 import { announceNewEvent } from "../services/events/reports";
 import { setRsvp } from "../services/events/rsvp";
+import { canEditSeries, dateInReview } from "../services/events/series-review";
 import {
 	discordEventValuesSchema,
 	eventInputSchema,
@@ -202,8 +203,8 @@ export const eventsRoutes = new Hono<AppEnv>()
 			summary: "Create an event",
 		}),
 		requireUser,
-		successLimit({ key: "events.create", max: 5, windowMs: 60 * 60_000 }),
 		idempotent(),
+		successLimit({ key: "events.create", max: 5, windowMs: 60 * 60_000 }),
 		validate("json", eventInputSchema),
 		async (c) => {
 			const { event, childCount } = await createEvent(
@@ -259,7 +260,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 		if (!root) {
 			throw notFound("Event not found");
 		}
-		if (!canEdit(actor, root)) {
+		if (!(await canEditSeries(actor, root))) {
 			throw forbidden("You cannot edit this event");
 		}
 		return c.json(await eventForEdit(root, actor));
@@ -274,12 +275,17 @@ export const eventsRoutes = new Hono<AppEnv>()
 		validate("param", idParam),
 		validate("json", eventInputSchema),
 		async (c) => {
+			const actor = mustActor(c);
 			const updated = await updateEvent(
-				mustActor(c),
+				actor,
 				c.req.valid("param").id,
 				c.req.valid("json")
 			);
-			return c.json({ id: String(updated._id), pending: updated.pending });
+			// The page to open: a co-host may not see a cancelled first date (#6097).
+			const shown = canView(actor, updated)
+				? updated
+				: await dateInReview(updated);
+			return c.json({ id: String(shown._id), pending: shown.pending });
 		}
 	)
 

@@ -19,7 +19,10 @@ import { useMutation } from "@tanstack/react-query";
 import { SwordsIcon } from "lucide-react";
 import { useState } from "react";
 
-import { toastError, useInvalidateWithout } from "@/components/inventory/hooks";
+import {
+	useActionError,
+	useInvalidateWithout,
+} from "@/components/inventory/hooks";
 import { ItemFullName } from "@/components/inventory/item-full-name";
 import { ItemTile } from "@/components/items/item-tile";
 import { ItemPicker } from "@/components/items/picker/item-picker";
@@ -115,6 +118,10 @@ export function StrangePicker({
 	const [from, setFrom] = useState<InventoryRow | null>(null);
 	const [target, setTarget] = useState<InventoryRow | null>(null);
 	const itemsGone = useInvalidateWithout();
+	const refused = useActionError(() => {
+		setFrom(null);
+		setTarget(null);
+	});
 	const items = useOwnedCopies(open, search, "strange");
 	const picksFrom = kind === "transfer" && from === null;
 
@@ -123,7 +130,7 @@ export function StrangePicker({
 			from
 				? moveStrangeKills(row.id, from.id, tool.id)
 				: makeStrange(row.id, tool.id),
-		onError: toastError,
+		onError: refused,
 		onSuccess: ({ message }) => {
 			toast.success(message);
 			onOpenChange(false);

@@ -59,7 +59,10 @@ export const LIVE_PUBLIC_TOPICS = [
 
 /** Topics about the signed-in viewer's own data. */
 export const LIVE_OWN_TOPICS = [
-	/** Viewer summary: balances, unread notifications (`GET /api/core/viewer`). */
+	/**
+	 * Viewer summary: balances, unread notifications (`GET /api/core/viewer`).
+	 * `id`: ME_PROFILE_HINT when only the viewer's profile changed.
+	 */
 	"me",
 	/** What the viewer saw or turned off among the "new" counters (#1559). */
 	"news",
@@ -102,6 +105,13 @@ export const LIVE_OWN_TOPICS = [
 	 */
 	"reply-counts",
 ] as const;
+
+/**
+ * The id of a `me` hint that tells of the viewer's profile only (a balance,
+ * the score, the server they are on), so of no notification. Without an id it
+ * may be either.
+ */
+export const ME_PROFILE_HINT = "profile";
 
 /** Topics for staff with the admin role. */
 export const LIVE_ADMIN_TOPICS = [

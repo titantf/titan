@@ -92,6 +92,9 @@ describe("the lines", () => {
 		expect(needLine({ count: 0, needed: 5 })).toBe("5 players needed");
 		expect(needLine({ count: 4, needed: 6 })).toBe("2 more needed");
 		expect(needLine({ count: 6, needed: 6 })).toBe("Enough players");
+		const playing = { needed: 6, on: "playing" } as const;
+		expect(needLine({ ...playing, count: 0 })).toBe("Nobody else is waiting");
+		expect(needLine({ ...playing, count: 1 })).toBe("1 player waiting to play");
 		expect(emptyPlaces({ count: 0, needed: 6 })).toEqual([0, 1, 2]);
 		expect(emptyPlaces({ count: 5, needed: 6 })).toEqual([0]);
 		expect(emptyPlaces({ count: 9, needed: 6 })).toEqual([]);

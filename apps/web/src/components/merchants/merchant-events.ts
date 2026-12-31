@@ -42,7 +42,7 @@ export function untilLabel(ms: number): string {
 /** "$4.99 credits" or "250 gems". */
 export function priceLabel(currency: SupplyOffer["currency"], price: number) {
 	return currency === "gems"
-		? `${formatNumber(price)} gems`
+		? countLabel(price, "gem")
 		: formatCredits(price, { unit: true });
 }
 

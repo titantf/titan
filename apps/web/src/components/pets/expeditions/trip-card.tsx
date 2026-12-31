@@ -11,7 +11,6 @@ import { Button } from "@hype/ui/components/button";
 import { HouseIcon, PackageOpenIcon } from "lucide-react";
 import { useState } from "react";
 
-import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { ItemTile } from "@/components/items/item-tile";
 import { TimeLeft } from "@/components/supply/time-left";
 import { formatCreditsFull } from "@/lib/format";
@@ -77,7 +76,6 @@ export function TripResult({ result }: { result: ExpeditionResult }) {
 function CallBack({ tripId }: { tripId: string }) {
 	const [asked, setAsked] = useState(false);
 	const back = useCallBackTrip();
-	const refresh = useInvalidateInventory();
 	if (!asked) {
 		return (
 			<Button onClick={() => setAsked(true)} size="sm" variant="outline">
@@ -92,7 +90,7 @@ function CallBack({ tripId }: { tripId: string }) {
 			<div className="flex flex-wrap gap-2">
 				<Button
 					busy={back.isPending}
-					onClick={() => back.mutate({ tripId }, { onError: refresh })}
+					onClick={() => back.mutate({ tripId })}
 					size="sm"
 					variant="destructive"
 				>
@@ -119,7 +117,6 @@ export function TripCard({
 	trip: Expedition;
 }) {
 	const collect = useCollectTrip();
-	const refresh = useInvalidateInventory();
 	const { name } = expeditionPlace(trip.place);
 	const { result } = trip;
 	return (
@@ -146,9 +143,7 @@ export function TripCard({
 					<Button
 						busy={collect.isPending || collect.isSuccess}
 						className="max-sm:w-full"
-						onClick={() =>
-							collect.mutate({ tripId: trip.id }, { onError: refresh })
-						}
+						onClick={() => collect.mutate({ tripId: trip.id })}
 					>
 						<PackageOpenIcon />
 						Collect

@@ -41,7 +41,7 @@ export function WrapPicker({
 						className={cn(
 							"flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-xl p-2 text-center text-xs transition-colors has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:ring-2 has-focus-visible:ring-ring sm:w-24",
 							value === wrap
-								? "bg-brand/15 font-semibold ring-1 ring-brand/40"
+								? "bg-brand/15 font-semibold ring-2 ring-brand-text"
 								: "bg-tint hover:bg-muted"
 						)}
 						key={wrap}

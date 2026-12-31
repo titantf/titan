@@ -27,12 +27,13 @@ describe("the pages of a profile", () => {
 		expect(ids.indexOf("runs")).toBe(ids.indexOf("sessions") + 1);
 	});
 
-	test("Inventory, Collection and Contracts come right after Activity", () => {
+	test("what a player owns, wants and works on comes right after Activity", () => {
 		const ids: string[] = PROFILE_PAGES.map(({ id }) => id);
-		expect(ids.slice(0, 4)).toEqual([
+		expect(ids.slice(0, 5)).toEqual([
 			"activity",
 			"inventory",
 			"collection",
+			"wishlist",
 			"contracts",
 		]);
 	});

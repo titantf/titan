@@ -199,6 +199,17 @@ describe("POST /api/commerce/admin/subscribers/:id/grant", () => {
 		expect(res.status).toBe(200);
 	});
 
+	test("refuses for life while a refused payment is tried again", async () => {
+		const target = await subscriber("Grant Payment Failed", 20);
+		await PlusSubscriptionModel.create({
+			currentPeriodEnd: inDays(20),
+			polarSubscriptionId: `sub-${randomUUID()}`,
+			status: "past_due",
+			userId: target.id,
+		});
+		await expectRefused(target, LIFETIME, "PLUS_SUBSCRIPTION_RENEWS");
+	});
+
 	test("an unknown player is a 404", async () => {
 		const res = await grant(
 			{ id: new db.mongoose.Types.ObjectId().toHexString() },

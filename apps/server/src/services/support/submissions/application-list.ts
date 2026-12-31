@@ -63,6 +63,7 @@ export interface ApplicationDoc {
 	position?: string | null;
 	status?: string | null;
 	steamId?: string | null;
+	supportClosesAt?: Date | null;
 	supporters?: number | null;
 	ticketId: ObjectIdType;
 	type?: string | null;

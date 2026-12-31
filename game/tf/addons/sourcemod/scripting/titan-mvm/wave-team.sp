@@ -8,7 +8,8 @@
 static WaveTeam s_WaveTeam; // the wave that runs
 static int s_iTeam;         // the largest team in a won wave of this run
 
-void WaveTeam_OnMapStart()
+/** Another map or mission, or this one from the start. */
+void WaveTeam_Forget()
 {
 	s_iTeam = 0;
 	s_WaveTeam.NewWave();

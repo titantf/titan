@@ -51,8 +51,13 @@ type ObjectId = mongoose.Types.ObjectId;
 
 /** Notifications older than this are never pushed (a backlog is not news). */
 export const PUSH_MAX_AGE_MS = 10 * 60_000;
-/** Notifications claimed per run. */
+/** Notifications claimed at once; a run goes on until none wait (#5400). */
 const DISPATCH_BATCH = 500;
+/**
+ * A run claims nothing new after this long, so its last batch is sent well
+ * inside the job's time limit: a claimed row is never tried again.
+ */
+const CLAIM_FOR_MS = 35_000;
 /** More pending notifications than this for one user in a run → one summary push. */
 export const SUMMARY_THRESHOLD = 3;
 /** Per-user push budget (fixed window). */
@@ -123,23 +128,25 @@ export function pushDataFor(
 	};
 }
 
-/** Claim committed notifications still waiting for push (single runner). */
-async function claimPending(now: Date): Promise<{
-	expired: number;
-	rows: PendingRow[];
-}> {
-	const cutoff = new Date(now.getTime() - PUSH_MAX_AGE_MS);
-	// Rows that waited too long (dispatcher down, imports) are dropped, not pushed.
+const cutoffOf = (now: Date) => new Date(now.getTime() - PUSH_MAX_AGE_MS);
+
+/** Rows that waited too long (dispatcher down, imports) are dropped, not pushed. */
+async function dropExpired(now: Date): Promise<number> {
 	const expired = await NotificationModel.updateMany(
-		{ createdAt: { $lt: cutoff }, push: true },
+		{ createdAt: { $lt: cutoffOf(now) }, push: true },
 		{ $unset: { push: 1 } }
 	);
+	return expired.modifiedCount;
+}
+
+/** Claim committed notifications still waiting for push (single runner). */
+async function claimPending(now: Date, batch: number): Promise<PendingRow[]> {
 	const rows = await NotificationModel.find({
-		createdAt: { $gte: cutoff, $lte: now },
+		createdAt: { $gte: cutoffOf(now), $lte: now },
 		push: true,
 	})
 		.sort({ createdAt: 1 })
-		.limit(DISPATCH_BATCH)
+		.limit(batch)
 		.select({
 			category: 1,
 			createdAt: 1,
@@ -157,7 +164,7 @@ async function claimPending(now: Date): Promise<{
 			{ $unset: { push: 1 } }
 		);
 	}
-	return { expired: expired.modifiedCount, rows };
+	return rows;
 }
 
 /** One user's pushes for this run (summary when many arrived at once). */
@@ -371,33 +378,28 @@ function allowedRows(
 	});
 }
 
-/**
- * Push every committed, not yet dispatched notification that is still
- * unread. Filters per user: places + category (`notificationPrefs`), quiet
- * hours, registered devices, hourly budget (phones and browsers show the same
- * event, so it counts once). Idempotent per row (claimed before sending).
- */
-export async function dispatchPendingPushes(
+/** Filter and send one claimed batch, counted in `stats`. */
+async function sendBatch(
+	rows: PendingRow[],
 	{
-		now = new Date(),
-		vapid = vapidKeys(),
+		now,
+		pushClient,
+		vapid,
 		webFetch,
-	}: { now?: Date; vapid?: VapidKeys | null; webFetch?: WebPushFetch } = {},
-	pushClient?: PushClient
-): Promise<DispatchStats> {
-	const stats = emptyStats();
-	if (!isPushEnabled()) {
-		return stats;
-	}
-	const { expired, rows } = await claimPending(now);
-	stats.expired = expired;
-	stats.claimed = rows.length;
+	}: {
+		now: Date;
+		pushClient: PushClient | undefined;
+		vapid: VapidKeys | null;
+		webFetch: WebPushFetch | undefined;
+	},
+	stats: DispatchStats
+): Promise<void> {
 	const byUser = groupBy(
 		rows.filter((row) => !row.read),
 		(row) => String(row.recipientId)
 	);
 	if (byUser.size === 0) {
-		return stats;
+		return;
 	}
 	const recipients = await loadRecipients(
 		[...byUser.keys()],
@@ -437,10 +439,57 @@ export async function dispatchPendingPushes(
 			outgoingWeb.push({ browsers: recipient.browsers, message });
 		}
 	}
-	stats.pushes = outgoing.length;
+	stats.pushes += outgoing.length;
 	const [sent, web] = await Promise.all([
 		sendPushes(outgoing, pushClient),
-		vapid ? sendWebPushes(outgoingWeb, vapid, webFetch) : {},
+		vapid ? sendWebPushes(outgoingWeb, vapid, webFetch) : null,
 	]);
-	return { ...stats, ...sent, ...web, skipped: stats.skipped };
+	stats.failedChunks += sent.failedChunks;
+	stats.messages += sent.messages;
+	stats.pruned += sent.pruned;
+	stats.ticketErrors += sent.ticketErrors;
+	stats.tickets += sent.tickets;
+	stats.webGone += web?.webGone ?? 0;
+	stats.webSent += web?.webSent ?? 0;
+}
+
+/**
+ * Push every committed, not yet dispatched notification that is still
+ * unread, batch by batch until none wait. Filters per user: places + category
+ * (`notificationPrefs`), quiet hours, registered devices, hourly budget
+ * (phones and browsers show the same event, so it counts once). Idempotent per
+ * row (claimed before sending). What a stopped run (`signal`, CLAIM_FOR_MS)
+ * did not claim waits for the next one.
+ */
+export async function dispatchPendingPushes(
+	{
+		batch = DISPATCH_BATCH,
+		now = new Date(),
+		signal,
+		vapid = vapidKeys(),
+		webFetch,
+	}: {
+		batch?: number;
+		now?: Date;
+		signal?: AbortSignal;
+		vapid?: VapidKeys | null;
+		webFetch?: WebPushFetch;
+	} = {},
+	pushClient?: PushClient
+): Promise<DispatchStats> {
+	const stats = emptyStats();
+	if (!isPushEnabled()) {
+		return stats;
+	}
+	const stopAt = Date.now() + CLAIM_FOR_MS;
+	stats.expired = await dropExpired(now);
+	let more = true;
+	while (more && !signal?.aborted && Date.now() < stopAt) {
+		// biome-ignore lint/performance/noAwaitInLoops: a batch is claimed only once the one before is sent
+		const rows = await claimPending(now, batch);
+		stats.claimed += rows.length;
+		await sendBatch(rows, { now, pushClient, vapid, webFetch }, stats);
+		more = rows.length === batch;
+	}
+	return stats;
 }

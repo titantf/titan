@@ -16,6 +16,8 @@
 #define LOOT_SLOW_SECONDS 5.0
 /** Every this many seconds: is the player who found something in the game by now? */
 #define LOOT_LOADING_TICK 5.0
+/** The server refuses pickups for the rest of the minute: say so once in this many seconds. */
+#define LOOT_TOO_FAST_SECONDS 60.0
 #define LOOT_RESULT_BYTES 2048
 
 /** XP and medals of the answer being read, shown one frame later (Loot_FrameMedalXp). */
@@ -31,6 +33,8 @@ static float g_flLootMedalPausedUntil[MAXPLAYERS + 1];
 static int g_iLootMedalXp[MAXPLAYERS + 1];
 static int g_iLootMedalCount[MAXPLAYERS + 1];
 static float g_flLootMedalAt[MAXPLAYERS + 1];
+/** When the player was last told that they pick up too much at once, 0 = never. */
+static float s_flLootTooFastAt[MAXPLAYERS + 1];
 
 /** Broke a special faucet (paid 2x): its result line says so, as legacy faucet.sp did. */
 static bool g_bLootFaucetBreaker[MAXPLAYERS + 1];
@@ -52,6 +56,19 @@ void Loot_ResetClient(int client)
 	g_iLootMedalXp[client] = 0;
 	g_iLootMedalCount[client] = 0;
 	g_flLootMedalAt[client] = 0.0;
+	s_flLootTooFastAt[client] = 0.0;
+}
+
+/** More pickups in one minute than the server takes (#5311): these gave nothing, whatever they were. */
+static void Loot_ShowTooFast(int client)
+{
+	float now = GetEngineTime();
+	if (!IsClientInGame(client) || (s_flLootTooFastAt[client] != 0.0 && now - s_flLootTooFastAt[client] < LOOT_TOO_FAST_SECONDS))
+	{
+		return;
+	}
+	s_flLootTooFastAt[client] = now;
+	PrintToChat(client, "\x07FFFFFFYou picked up too much at once. The last pickups gave nothing, wait a minute.");
 }
 
 /** At the hourly medal cap: medals stay on the floor, as they would give nothing. */
@@ -347,6 +364,11 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		{
 			PrintToChat(client, "\x07FFFFFFThere was nothing in it. You have found a lot in the last hour, try again in a while.");
 		}
+		return;
+	}
+	if (status == TitanEvent_Rejected && StrEqual(code, "RATE_LIMITED"))
+	{
+		Loot_ShowTooFast(client);
 		return;
 	}
 	// A duplicate: the server applied it, but its first answer never arrived (#1467).

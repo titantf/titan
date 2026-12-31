@@ -5,12 +5,12 @@
 // the first time the trader signs in.
 
 import { MAX_BOOKMARKS } from "@hype/contracts/tf2-trading";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { useMe } from "@/hooks/use-me";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { bookmarkIds, importBookmarks, setBookmark } from "@/lib/tf2/trading";
-import { toast } from "@/lib/toast";
 
 import { tradeError } from "./trade-errors";
 import { OUTPOST_KEY } from "./use-trades";
@@ -86,6 +86,11 @@ function subscribe(listener: () => void): () => void {
 	};
 }
 
+interface BookmarkChange {
+	id: string;
+	on: boolean;
+}
+
 export interface Bookmarks {
 	count: number;
 	has: (id: string) => boolean;
@@ -128,23 +133,24 @@ export function useBookmarks(): Bookmarks {
 			});
 	}, [client, local, signedIn]);
 
-	const change = useMutation({
-		mutationFn: ({ id, on }: { id: string; on: boolean }) =>
-			setBookmark(id, on),
-		onError: (error) => {
-			toast.error(tradeError(error, "Couldn't change the bookmark."));
-		},
-		// The answer is the state the trader asked for: write it over the list.
-		onMutate: ({ id, on }) => {
-			client.setQueryData<{ ids: string[] }>(BOOKMARK_IDS_KEY, (now) => {
-				const rest = (now?.ids ?? []).filter((other) => other !== id);
-				return { ids: on ? [id, ...rest] : rest };
-			});
-		},
-		onSettled: () => {
+	const change = useInstantSave({
+		failed: () => "Your bookmarks were not changed",
+		reason: (error) => tradeError(error, "Try again in a moment."),
+		refresh: () => {
 			client.invalidateQueries({ queryKey: BOOKMARK_IDS_KEY });
 			client.invalidateQueries({ queryKey: BOOKMARKS_KEY });
 		},
+		save: ({ id, on }: BookmarkChange) => setBookmark(id, on),
+		scope: BOOKMARK_IDS_KEY,
+		views: [
+			instantView<{ ids: string[] }, BookmarkChange>({
+				queryKey: BOOKMARK_IDS_KEY,
+				show: ({ ids: now }, { id, on }) => {
+					const rest = now.filter((other) => other !== id);
+					return { ids: on ? [id, ...rest] : rest };
+				},
+			}),
+		],
 	});
 
 	const ids = signedIn ? (account.data?.ids ?? NONE) : local;

@@ -40,6 +40,7 @@ const tags = ["me"];
  */
 const itemSchema = z.object({
 	...itemCopySchema.shape,
+	copyId: z.string().optional().describe("Your copy that is shown"),
 	function: z.string().optional(),
 	id: z
 		.string()

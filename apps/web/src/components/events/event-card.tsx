@@ -23,6 +23,7 @@ import { announceJoin } from "@/components/servers/announce-join";
 import { NewHere, useNewIds } from "@/components/site/section-visit";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { newFirst } from "@/hooks/use-news";
+import { useNow } from "@/hooks/use-now";
 import { DateTile } from "./date-tile";
 import { LiveBadge } from "./event-banner";
 import { EventCover } from "./event-cover";
@@ -102,11 +103,11 @@ const MY_RSVP: Partial<
 	Record<RsvpResponse, { className: string; label: string }>
 > = {
 	maybe: {
-		className: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+		className: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
 		label: "Interested",
 	},
 	yes: {
-		className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+		className: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
 		label: "Going",
 	},
 };
@@ -115,6 +116,19 @@ const MY_RSVP: Partial<
 function timeLine(event: EventItem) {
 	const { day, hours } = whenLines(event);
 	return hours === "All day" && day.includes(" to ") ? day : hours;
+}
+
+/** "Starts in 2 hours", right on a page left open too. */
+function EventCountdown({ event }: { event: EventItem }) {
+	const now = useNow(30_000);
+	return (
+		<span
+			className={cn(event.live && "text-destructive")}
+			suppressHydrationWarning
+		>
+			{countdown(event, now)}
+		</span>
+	);
 }
 
 /**
@@ -145,6 +159,7 @@ export function EventCard({
 			<Link href={href} prefetch={false} tabIndex={-1}>
 				<EventCover className="aspect-[2/1] w-full" event={event}>
 					<DateTile
+						allDay={event.allDay}
 						at={event.startAt}
 						className="absolute top-3 left-3 bg-background text-foreground shadow-sm"
 					/>
@@ -162,12 +177,7 @@ export function EventCard({
 			<div className="flex flex-1 flex-col gap-2 p-4">
 				<p className="flex flex-wrap items-center gap-x-2 font-medium text-muted-foreground text-xs">
 					<ZoneText>{() => timeLine(event)}</ZoneText>
-					<span
-						className={cn(event.live && "text-destructive")}
-						suppressHydrationWarning
-					>
-						{countdown(event)}
-					</span>
+					<EventCountdown event={event} />
 				</p>
 				<Link
 					className="font-semibold text-base leading-snug hover:underline pointer-coarse:-my-[1px] pointer-coarse:py-[1px]"

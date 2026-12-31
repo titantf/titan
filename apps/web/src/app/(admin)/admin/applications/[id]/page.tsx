@@ -40,7 +40,10 @@ export default async function ApplicationPage({
 						initial={res.data}
 						viewer={{ id: me.user.id, role: me.user.role ?? "user" }}
 					/>
-					<StaffConversation number={res.data.ticketNumber} />
+					<StaffConversation
+						number={res.data.ticketNumber}
+						staleKey={["admin", "applications"]}
+					/>
 				</>
 			) : (
 				<StaffDenied status={res.status} />

@@ -8,7 +8,7 @@ import {
 	legacyAwareText,
 	maskSpoilers,
 } from "./legacy-content";
-import { unescapeLegacy } from "./legacy-text";
+import { unescapeLegacy, unescapeLegacyQuotes } from "./legacy-text";
 
 /** Raw `message` values of imported posts, byte for byte as stored. */
 const RAW = {
@@ -34,6 +34,17 @@ describe("unescapeLegacy", () => {
 		);
 		expect(unescapeLegacy("a\\r\\nb\\nc\r\nd\\re\\\\f")).toBe("a\nb\nc\nde\\f");
 		expect(unescapeLegacy(42)).toBe(42);
+	});
+});
+
+describe("unescapeLegacyQuotes", () => {
+	test("frees the quotes and leaves paths, line breaks and new text", () => {
+		expect(unescapeLegacyQuotes('He didn\\\'t say \\"sorry\\"')).toBe(
+			'He didn\'t say "sorry"'
+		);
+		for (const kept of ["C:\\new\\readme.txt", "one\\ntwo", "a\nb", "didn't"]) {
+			expect(unescapeLegacyQuotes(kept)).toBe(kept);
+		}
 	});
 });
 

@@ -4,6 +4,7 @@
 // `bun run --cwd apps/server welcome-credits:launch [--write]`.
 import {
 	GamePlaytimeDayModel,
+	ProfileModel,
 	SERVERS_CONFIG_KEY,
 	ServersConfigModel,
 	WelcomeBoostModel,
@@ -26,6 +27,8 @@ export interface CreditsLaunchReport {
 	due: number;
 	/** What the `due` ones get together, in cents. */
 	dueCents: number;
+	/** Of `players`: not looked at, because `limit` payouts were made. */
+	left: number;
 	/** Payouts made by this run. */
 	paid: number;
 	paidCents: number;
@@ -52,11 +55,16 @@ async function playedSeconds(steamId: string): Promise<number> {
 /**
  * Counts, and with `write` turns the credits on and pays. Safe to run again:
  * a row that has its amount keeps it, and a paid one is never paid again.
+ * `limit` ends a run after that many payouts: pay a few, look, then the rest.
  */
 export async function launchWelcomeCredits(
-	opts: { now?: Date; write?: boolean } = {}
+	opts: { limit?: number; now?: Date; write?: boolean } = {}
 ): Promise<CreditsLaunchReport> {
-	const { now = new Date(), write = false } = opts;
+	const {
+		limit = Number.POSITIVE_INFINITY,
+		now = new Date(),
+		write = false,
+	} = opts;
 	const rules = { ...(await welcomeBoostRules()), creditsOn: true };
 	if (write) {
 		// On first: a new player who joins from now on gets it with the join.
@@ -67,9 +75,16 @@ export async function launchWelcomeCredits(
 		);
 	}
 	const running = { endsAt: { $gt: now }, kind: "new" } as const;
-	const rows = await WelcomeBoostModel.find({ ...running, startPaidAt: null })
+	const unpaid = await WelcomeBoostModel.find({ ...running, startPaidAt: null })
 		.sort({ steamId: 1 })
 		.lean<LaunchRow[]>();
+	// The row of a deleted account stays, with nobody left to pay.
+	const profiles = await ProfileModel.find(
+		{ userId: { $in: unpaid.map((row) => row.userId) } },
+		{ userId: 1 }
+	).lean<{ userId: unknown }[]>();
+	const there = new Set(profiles.map((profile) => String(profile.userId)));
+	const rows = unpaid.filter((row) => there.has(String(row.userId)));
 	const report: CreditsLaunchReport = {
 		already: await WelcomeBoostModel.countDocuments({
 			...running,
@@ -77,12 +92,17 @@ export async function launchWelcomeCredits(
 		}),
 		due: 0,
 		dueCents: 0,
+		left: 0,
 		paid: 0,
 		paidCents: 0,
 		players: rows.length,
 		waiting: 0,
 	};
-	for (const row of rows) {
+	for (const [i, row] of rows.entries()) {
+		if (report.paid >= limit) {
+			report.left = rows.length - i;
+			break;
+		}
 		// biome-ignore lint/performance/noAwaitInLoops: one player at a time is kind to the database
 		await launchPlayer(row, { now, report, rules, write });
 	}

@@ -211,6 +211,17 @@ time.time = lambda: float(os.environ["AT"])
 		expect(round({ players: "", active: false })).toBe(true);
 	});
 
+	test("a server that staff hold down stays down, a held one that runs is updated", () => {
+		const hold = join(root, "health-hold");
+		writeFileSync(hold, "");
+		expect(round({ active: false })).toBe(false);
+		expect(round({ active: false, players: "" })).toBe(false);
+		expect(round({ active: false, mem: 2400 })).toBe(false);
+		expect(round({ active: true })).toBe(true);
+		rmSync(hold);
+		expect(round({ active: false })).toBe(true);
+	});
+
 	test("player text in the console never starts an update", () => {
 		const phrase =
 			"Your server needs to be restarted in order to receive the latest update.";

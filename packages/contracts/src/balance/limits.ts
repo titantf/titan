@@ -6,6 +6,7 @@
 // Loads the attribute catalogue: import it lazily on a page.
 import { type AttributeInfo, attributeInfo } from "../mvm/catalog/attributes";
 import { MISSION_ATTRIBUTES } from "../mvm/mission-attributes";
+import { exactNumber } from "../number-format";
 import { balanceBase } from "./base";
 import { lineProblems } from "./line-text";
 import {
@@ -208,7 +209,7 @@ export function attributeProblem(
 		return `"${name}" can be ${limit.only.map(plainText).join(", ")}`;
 	}
 	return n < limit.min || n > limit.max
-		? `"${name}" can go from ${plainText(limit.min)} to ${plainText(limit.max)}`
+		? `"${name}" can go from ${exactNumber(limit.min)} to ${exactNumber(limit.max)}`
 		: null;
 }
 

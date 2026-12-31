@@ -6,12 +6,16 @@ import {
 	InventoryItemModel,
 	NotificationModel,
 } from "@hype/db";
+import { listLedger } from "./ledger";
 import { buyGiftCard, buyPlusGift } from "./shop";
 import { makeItem, makeUser, setupTestDb } from "./test-helpers";
 
 setupTestDb("gift-notice");
 
 const key = () => crypto.randomUUID();
+
+const historyOf = async (userId: unknown) =>
+	(await listLedger(String(userId), { limit: 10 })).items.map((r) => r.text);
 
 test.each([
 	["$5 Gift Card", "Common", "a Common $5 Gift Card"],
@@ -32,6 +36,7 @@ test.each([
 		recipientId: friend,
 	}).lean();
 	expect(notice?.message).toEndWith(` has gifted you ${words}.`);
+	expect(await historyOf(buyer)).not.toContain(`Bought ${name}`);
 });
 
 test.each([
@@ -39,7 +44,8 @@ test.each([
 	["Item_Plus1", buyPlusGift],
 ])("%s bought for yourself arrives without a gift notice", async (fn, buy) => {
 	const buyer = await makeUser({ credits: 2000, gems: 2000 });
-	const item = await makeItem({ function: fn, price: 1000 });
+	const name = "Kept Gift";
+	const item = await makeItem({ function: fn, name, price: 1000 });
 	const requestId = key();
 	const bought = await buy(buyer, item, String(buyer), requestId);
 	expect(bought.recipient).toBeNull();
@@ -50,4 +56,5 @@ test.each([
 		0
 	);
 	expect(await FoundEntryModel.countDocuments({ userId: buyer })).toBe(0);
+	expect(await historyOf(buyer)).toContain(`Bought ${name}`);
 });

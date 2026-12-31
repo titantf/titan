@@ -58,10 +58,11 @@ function LineRow({
 				id={qtyId}
 				max={maxQuantity}
 				min={1}
-				onChange={(e) => onQuantity(Number(e.target.value) || 1)}
+				// 0 is an empty box: `required` stops the form until it has a number.
+				onChange={(e) => onQuantity(Number(e.target.value) || 0)}
 				required
 				type="number"
-				value={line.quantity}
+				value={line.quantity || ""}
 			/>
 			<Button
 				aria-label={`Remove ${line.name}`}

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { isBannedAnswer, noteBanned } from "../lib/ban";
 import { pushUrl } from "../lib/nav-history";
 import { saveChoice, savedText } from "../lib/saved-choice";
+import { signInFromPage } from "../lib/sign-in";
 import { joinSiteServer, measuredPings } from "../lib/site-join";
 import { call, errorMessage, isTauri } from "../lib/tauri";
 import { bundledArt } from "../lib/web-assets";
@@ -68,12 +69,6 @@ export async function launcherFetch(
 	return toResponse(answer);
 }
 
-function signIn() {
-	call("start_sign_in")
-		.then(() => toast.info("Continue signing in in your browser"))
-		.catch((error: unknown) => toast.error(errorMessage(error)));
-}
-
 const FEED_TAB_KEY = "feed-tab";
 
 /** The feed opens at the tab it was left on (once, before the first page). */
@@ -113,7 +108,7 @@ export function installLauncherPlatform() {
 			pushUrl(feedAddress(window.location.href, page));
 		},
 		serverPings: measuredPings,
-		signIn,
+		signIn: signInFromPage,
 		// The bytes cross to Rust in one piece: there is no part of them to show.
 		uploadProgress: false,
 	});

@@ -6,6 +6,7 @@
 #define HIRE_REOPEN_SECONDS 5.0     // a later answer opens no menu (#1467)
 
 static float s_SentAt[MAXPLAYERS + 1]; // GetEngineTime() of the last choice sent
+static HireChoice s_Sent[MAXPLAYERS + 1]; // that choice: g_Choice goes on with the menus while the answer is on its way
 
 static bool Actions_Emit(int client, const char[] type, JSONObject payload, TitanEmitFlags flags, TitanResultCallback callback)
 {
@@ -28,6 +29,7 @@ static bool Actions_Emit(int client, const char[] type, JSONObject payload, Tita
 		Hire_Unavailable(client);
 	}
 	s_SentAt[client] = GetEngineTime();
+	s_Sent[client] = g_Choice[client];
 	return g_Pending[client];
 }
 
@@ -137,8 +139,8 @@ public void Actions_OnOffer(TitanEventStatus status, const char[] eventId, const
 	int client = Actions_Done(status, code, userId, ok);
 	if (client != 0 && ok)
 	{
-		Titan_PrintToChat(client, "Your offer is up: %s%d gems%s a minute. You get a message when someone takes it.",
-			TITAN_COLOR_GOLD, g_Choice[client].price, TITAN_COLOR_DEFAULT);
+		Titan_PrintToChat(client, "Your offer is up: %s%d %s%s a minute. You get a message when someone takes it.",
+			TITAN_COLOR_GOLD, s_Sent[client].price, s_Sent[client].price == 1 ? "gem" : "gems", TITAN_COLOR_DEFAULT);
 		g_Epoch++;
 		Board_Poll();
 	}
@@ -167,7 +169,7 @@ public void Actions_OnAsk(TitanEventStatus status, const char[] eventId, const c
 	if (client != 0 && ok)
 	{
 		Titan_PrintToChat(client, "%s%s%s has 2 minutes to answer. No gems are taken before the yes.",
-			TITAN_COLOR_GOLD, g_Choice[client].name, TITAN_COLOR_DEFAULT);
+			TITAN_COLOR_GOLD, s_Sent[client].name, TITAN_COLOR_DEFAULT);
 		Actions_Reopen(client);
 	}
 }

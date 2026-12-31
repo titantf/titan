@@ -60,6 +60,25 @@ const cursor = {
 	eventsAfter: null,
 };
 
+const MISSED = "0".repeat(23) + (LINES.length + 1);
+
+/** A read of the lines after the ones above: one came while the page was away. */
+export const missedLine = {
+	cursor: { ...cursor, after: MISSED },
+	emotes: {},
+	events: [],
+	hasMore: false,
+	items: [
+		{
+			...messages[1],
+			createdAt: at(LINES.length),
+			id: MISSED,
+			message: "Test line sent while the page was away",
+		},
+	],
+	maps: [],
+};
+
 export const chat = (viewer) => () => ({
 	reads: {
 		"/api/chat/channels": () => ({

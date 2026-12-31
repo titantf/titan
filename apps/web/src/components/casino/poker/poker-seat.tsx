@@ -167,7 +167,7 @@ function TakenChair(chair: TakenProps) {
 			aria-current={turn ? "true" : undefined}
 			className={cn(
 				"poker-chair min-w-0 space-y-1.5 rounded-xl bg-card p-2 shadow-md",
-				turn && "ring-2 ring-brand"
+				turn && "ring-2 ring-brand-text"
 			)}
 			data-own={own ? "" : undefined}
 			data-slot={slotOf(place, mine)}
@@ -215,7 +215,7 @@ function FreeChair({
 		<li
 			className={cn(
 				"poker-chair flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-muted p-2 text-muted-foreground text-sm shadow-md",
-				picked && "ring-2 ring-brand"
+				picked && "ring-2 ring-brand-text"
 			)}
 			data-slot={slotOf(place, view.mine)}
 		>

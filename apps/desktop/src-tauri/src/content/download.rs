@@ -116,7 +116,6 @@ pub fn backoff(attempt: u32, salt: u64) -> Duration {
 /// No answer, or one that was cut off halfway.
 fn is_lost(error: &AppError) -> bool {
     match error {
-        AppError::Http(e) if e.is_decode() => true,
         AppError::Io(e) => e.kind() == std::io::ErrorKind::UnexpectedEof,
         _ => error.is_unreachable(),
     }

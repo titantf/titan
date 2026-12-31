@@ -15,8 +15,9 @@ import {
 	ServerQueueModel,
 } from "@hype/db";
 
+import { timedPart } from "../../../lib/request-log";
 import { loadUserCards, type UserCard } from "../../core/user-cards";
-import { findPlace, type Place } from "../interested/places";
+import { type Place, shownPlace } from "../interested/places";
 import { peopleOf, publicOnly } from "../public-people";
 import { chatNews } from "./chat";
 import {
@@ -65,7 +66,7 @@ async function placeOf(
 	now: Date
 ): Promise<Pick<Place, "map" | "play">> {
 	const target = parseInterested(party.target ?? "");
-	const place = target && (await findPlace(target, now));
+	const place = target && (await shownPlace(target, now));
 	return place ?? { map: "", play: null };
 }
 
@@ -78,10 +79,13 @@ async function ownView(
 	const leading = leads(party, userId);
 	const requests = leading ? party.requests : [];
 	const [cards, place, play, chat] = await Promise.all([
-		loadUserCards(idsOf([...party.members, ...party.invites, ...requests])),
-		placeOf(party, now),
+		timedPart(
+			"partyCards",
+			loadUserCards(idsOf([...party.members, ...party.invites, ...requests]))
+		),
+		timedPart("partyPlace", placeOf(party, now)),
 		playOf(party, userId),
-		chatNews(party, userId),
+		timedPart("partyChat", chatNews(party, userId)),
 	]);
 	return {
 		challenge: place.play,
@@ -185,23 +189,31 @@ async function invitesOf(
 		.sort((a, b) => b.until.localeCompare(a.until));
 }
 
+/** Whether an invite waits for the player, over or not. */
+export const isInvited = async (userId: ObjectId): Promise<boolean> =>
+	(await PartyModel.exists({ "invites.userId": userId })) !== null;
+
 /**
  * The player's party and the invites that wait for them. Reads only.
- * `loaded`: who plays where, when the caller has just read it.
+ * `loaded`: what the caller has just read of it.
  */
 export async function readPartyState(
 	userId: ObjectId,
 	now = new Date(),
-	loaded?: Playing
+	loaded: {
+		invited?: boolean;
+		party?: PartyRow | null;
+		playing?: Playing;
+	} = {}
 ): Promise<PartyState> {
 	const [found, invited] = await Promise.all([
-		findPartyOf(userId),
-		PartyModel.exists({ "invites.userId": userId }),
+		loaded.party === undefined ? findPartyOf(userId) : loaded.party,
+		loaded.invited ?? isInvited(userId),
 	]);
 	if (!(found || invited)) {
 		return { invites: [], party: null };
 	}
-	const playing = loaded ?? (await loadPlaying(now));
+	const playing = loaded.playing ?? (await loadPlaying(now));
 	const party = found && pruned(found, playing, now);
 	const [invites, own] = await Promise.all([
 		invited ? invitesOf(userId, playing, now) : [],

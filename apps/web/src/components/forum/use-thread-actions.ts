@@ -7,6 +7,7 @@ import type {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api-client";
+import { deleteOrGone } from "@/lib/delete-gone";
 import { errorMessage } from "@/lib/error-message";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
@@ -111,7 +112,7 @@ export function useThreadActions(detail: ThreadDetail) {
 		],
 	});
 	const remove = useMutation({
-		mutationFn: () => api.delete(`/api/forum/threads/${id}`),
+		mutationFn: () => deleteOrGone(`/api/forum/threads/${id}`),
 		onError: (e) => toast.error(errorMessage(e)),
 		// The dialog is gone by now: say that it runs (#1533).
 		onMutate: () => {

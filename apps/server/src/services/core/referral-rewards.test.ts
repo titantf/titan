@@ -359,17 +359,37 @@ describe("caps", () => {
 	});
 
 	test("the total cap counts rows from before the gate", async () => {
-		const referrer = await makeProfile();
+		const { referred, referrer } = await referral();
 		// No status: paid at sign-up, long ago.
 		await paidRows(referrer, REFERRAL_MAX_PAID_TOTAL, {
 			createdAt: new Date(Date.now() - 400 * DAY),
 		});
-		const { referred } = await referral(referrer);
 		await reachBar(referred);
 		await checkReferralsOf(referrer.steamId);
 		expect((await rowOf(referred))?.status).toBe("capped");
 		expect(await gemsOf(referrer)).toBe(0);
 		expect(await gemsOf(referred)).toBe(0);
+	});
+
+	test("a claim for a player at the total cap is refused, and another one counts", async () => {
+		const full = await makeProfile();
+		await paidRows(full, REFERRAL_MAX_PAID_TOTAL, {
+			createdAt: new Date(Date.now() - 400 * DAY),
+		});
+		const referred = await makeProfile();
+		await expect(
+			claimReferral({ code: full.steamId, userId: referred.userId })
+		).rejects.toMatchObject({ code: "REFERRER_FULL", status: 409 });
+		expect(await rowOf(referred)).toBeNull();
+		expect(
+			await NotificationModel.countDocuments({
+				recipientId: { $in: [full.userId, referred.userId] },
+			})
+		).toBe(0);
+		const other = await makeProfile();
+		expect(
+			await claimReferral({ code: other.steamId, userId: referred.userId })
+		).toMatchObject({ state: "waiting" });
 	});
 
 	test("two referrals qualifying at once can not both take the last slot", async () => {

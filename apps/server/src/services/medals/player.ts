@@ -34,6 +34,7 @@ import { socialForbidden, socialNotFound } from "../social/errors";
 import { canViewProfile } from "../social/profiles";
 import type { Viewer } from "../social/viewer";
 import { cached, clearCache } from "../stats/cache";
+import { grantedList, publicGranted } from "./granted";
 import { medalProgress } from "./progress";
 
 /** Server copy of a player's medals: they change with a level or a season. */
@@ -47,7 +48,10 @@ export function forgetPlayerMedals(userId: string): void {
 }
 
 interface MedalsProfile {
-	settings?: { privateProfile?: boolean } | null;
+	settings?: {
+		privateInventory?: boolean | null;
+		privateProfile?: boolean;
+	} | null;
 	userId: mongoose.Types.ObjectId;
 }
 
@@ -108,7 +112,7 @@ async function readMedals(
 ): Promise<PlayerMedals> {
 	// One read for the join date and the legacy medals (#4616).
 	const rosterEntry = legacyRosterEntry(steamId);
-	const [progress, legacy, styleLevels] = await Promise.all([
+	const [progress, legacy, styleLevels, granted] = await Promise.all([
 		medalProgress({
 			createdAt: createdAtOf(userId),
 			onlyShownCommits: true,
@@ -118,6 +122,7 @@ async function readMedals(
 		}),
 		heldLegacyBadges(steamId, rosterEntry),
 		shownLevels(userId),
+		grantedList(userId),
 	]);
 	return {
 		flair: {
@@ -127,6 +132,7 @@ async function readMedals(
 		progress: {
 			...progress,
 			donatedCents: donorTierCents(progress.donatedCents),
+			granted,
 			memberSince: dayOf(progress.memberSince),
 		},
 		...(Object.keys(styleLevels).length > 0 ? { styleLevels } : {}),
@@ -144,7 +150,11 @@ export async function playerMedalsFor(
 ): Promise<{ body: PlayerMedals; shared: boolean }> {
 	const profile = await ProfileModel.findOne(
 		{ steamId },
-		{ "settings.privateProfile": 1, userId: 1 }
+		{
+			"settings.privateInventory": 1,
+			"settings.privateProfile": 1,
+			userId: 1,
+		}
 	).lean<MedalsProfile>();
 	if (!profile?.userId) {
 		throw socialNotFound("This profile does not exist.");
@@ -161,5 +171,13 @@ export async function playerMedalsFor(
 	const body = await cached(cacheKeyOf(userId), PLAYER_MEDALS_TTL_MS, () =>
 		readMedals(steamId, profile.userId)
 	);
-	return { body, shared: canViewProfile(profile, null) };
+	// Not in the server copy: a setting changed a moment ago counts at once.
+	const granted = publicGranted(
+		body.progress.granted ?? [],
+		Boolean(profile.settings?.privateInventory)
+	);
+	return {
+		body: { ...body, progress: { ...body.progress, granted } },
+		shared: canViewProfile(profile, null),
+	};
 }

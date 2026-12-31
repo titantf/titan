@@ -1,7 +1,8 @@
 // titan-challenges: the reward lines of completed challenges in chat, right
 // after the server confirmed them. Challenges finished together share one
 // line: REWARDS_SOON covers one answer of the server, REWARDS_WAIT the other
-// goals of this player that still wait for theirs (#1516).
+// goals of this player that still wait for theirs (#1516). together.sp tells the
+// other players.
 
 #define REWARDS_SOON 0.1
 #define REWARDS_WAIT 3.0
@@ -83,7 +84,7 @@ void Rewards_Flush(int client)
 			Objective_Number(line.quantity, number, sizeof(number));
 			Format(text, sizeof(text), "%s %s", number, line.many);
 		}
-		Objective_PrintRewardAll(client, method, line.quality, text);
+		Together_AddReward(client, method, line, text);
 		LogMessage("Reward shown: %s: %s", method, text);
 	}
 	delete lines;

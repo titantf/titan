@@ -13,12 +13,15 @@ import { QUESTS } from "@hype/game-contract";
 import { timedPart } from "../../../lib/request-log";
 import { calculateLevel } from "../../core/level";
 import { placesOf } from "../../game/challenges-contracts/config";
+import { openGroupQuests } from "../../game/quests-law/group-defs";
+import { loadActive } from "../../game/quests-law/quest-rows";
 import { heldChallenges } from "./hub-challenges";
 import { groupContracts } from "./hub-groups";
 import { nextRestockAt } from "./hub-parts";
 import { lockedPlusQuests } from "./hub-plus-quests";
 import { heldQuests } from "./hub-quests";
 import { boardContracts, boardReads, heldContracts } from "./hub-runs";
+import { type HubShared, hubShared } from "./hub-shared";
 
 interface ViewerProfile {
 	credits?: number | null;
@@ -29,11 +32,18 @@ interface ViewerProfile {
 }
 
 /** The profile, and the parts that need its level, SteamID or Titan+. */
-async function profileParts(id: mongoose.Types.ObjectId | null, now: Date) {
-	// The board starts with the id and needs the level only at its end (#3182).
-	const early = id ? boardReads(id, now) : undefined;
-	// Nobody waits for it when the profile cannot be read.
+async function profileParts(
+	id: mongoose.Types.ObjectId | null,
+	now: Date,
+	shared: HubShared
+) {
+	// The board starts with the id and needs the level only at its end; which
+	// group contracts are open needs nothing of the player (#3182).
+	const early = id ? boardReads(id, now, shared) : undefined;
+	const open = openGroupQuests(now);
+	// Nobody waits for them when the profile cannot be read.
 	early?.catch(() => undefined);
+	open.catch(() => undefined);
 	const profile = id
 		? await ProfileModel.findOne(
 				{ userId: id },
@@ -44,21 +54,37 @@ async function profileParts(id: mongoose.Types.ObjectId | null, now: Date) {
 		id && profile
 			? {
 					level: calculateLevel(Math.max(0, profile.score ?? 0)),
+					steamId: profile.steamId,
 					userId: id,
 				}
 			: null;
 	const owner =
 		id && profile?.steamId ? { steamId: profile.steamId, userId: id } : null;
+	const active = owner ? loadActive(owner) : undefined;
 	const [board, quests, plusQuests, groups] = await Promise.all([
-		timedPart("board", boardContracts(viewer, now, viewer ? early : undefined)),
-		owner
+		timedPart(
+			"board",
+			viewer
+				? boardContracts(viewer, now, shared, early)
+				: boardContracts(null, now)
+		),
+		owner && active
 			? timedPart(
 					"quests",
-					heldQuests(owner, { plusUntil: profile?.plusUntil }, now)
+					heldQuests(owner, { plusUntil: profile?.plusUntil }, now, {
+						active,
+						pass: shared.pass,
+					})
 				)
 			: Promise.resolve(null),
-		timedPart("plusQuests", lockedPlusQuests(owner, profile?.plusUntil, now)),
-		timedPart("groups", groupContracts(owner, now)),
+		timedPart(
+			"plusQuests",
+			lockedPlusQuests(owner, profile?.plusUntil, now, {
+				active,
+				pass: shared.pass,
+			})
+		),
+		timedPart("groups", groupContracts(owner, now, open, shared.pass)),
 	]);
 	return { board, groups, plusQuests, profile, quests };
 }
@@ -68,11 +94,12 @@ export async function buildHub(
 	now = new Date()
 ): Promise<ContractsHub> {
 	const id = userId ? new mongoose.Types.ObjectId(userId) : null;
+	const shared = hubShared(id, now);
 	// These two need only the id: they do not wait for the profile (#1459).
 	const [{ board, groups, plusQuests, profile, quests }, held, packs] =
 		await Promise.all([
-			profileParts(id, now),
-			id ? timedPart("runs", heldContracts(id, now)) : null,
+			profileParts(id, now, shared),
+			id ? timedPart("runs", heldContracts(id, now, undefined, shared)) : null,
 			id ? timedPart("packs", heldChallenges(id, now)) : [],
 		]);
 	return {

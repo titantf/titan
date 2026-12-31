@@ -10,9 +10,11 @@ import type {
 	StadiumPetRequest,
 } from "@hype/contracts/pets/stadiums-api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { api } from "@/lib/api-client";
+import { seenAt } from "@/lib/page-answer";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
@@ -26,18 +28,24 @@ const keyOf = (map: string) => [...PETS_KEY, "stadium", map] as const;
 export const useStadium = (initial: StadiumDetail) =>
 	useQuery({
 		initialData: initial,
+		initialDataUpdatedAt: seenAt(initial),
 		queryFn: () => api.get<StadiumDetail>(pathOf(initial.map)),
 		queryKey: keyOf(initial.map),
 		refetchInterval: livePoll(60_000),
 	});
 
-/** Puts the new state on the page, then reads the player's pets again. */
+/**
+ * Puts the new state on the page, then reads the player's pets again. The
+ * router drops the pages it keeps, so that Back to the list shows it too.
+ */
 function useShowStadium(map: string) {
 	const client = useQueryClient();
 	const refresh = useInvalidateInventory();
+	const router = useRouter();
 	return (stadium: StadiumDetail) => {
 		client.setQueryData<StadiumDetail>(keyOf(map), stadium);
 		refresh();
+		router.refresh();
 	};
 }
 

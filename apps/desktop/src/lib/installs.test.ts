@@ -1,11 +1,15 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import {
 	aboutEntry,
 	type CustomEntry,
+	emptyText,
 	filterEntries,
 	fromDownloads,
 	placeOf,
+	TYPE_TEAM,
 } from "./installs";
 import {
 	carryRow,
@@ -109,6 +113,21 @@ test("the filters and the search work together", () => {
 	expect(names("disabled", "")).toEqual(["RaysHUD"]);
 	expect(names("conflicts", "")).toEqual(["toonhud"]);
 	expect(filterEntries([fromGameBanana], "all", "Smiley")).toHaveLength(1);
+});
+
+test("an empty list says why it is empty", () => {
+	expect(emptyText(0, "disabled", "hud")).toStartWith("Nothing here yet.");
+	expect(emptyText(3, "all", " zzz ")).toBe('Nothing here is called "zzz".');
+	expect(emptyText(3, "disabled", "")).toBe("Nothing is turned off.");
+	expect(emptyText(3, "enabled", " ")).toBe("Everything is turned off.");
+	expect(emptyText(3, "conflicts", "")).toBe("No files are in conflict.");
+});
+
+test("every team colour of a type chip has its rule", () => {
+	const css = readFileSync(join(import.meta.dir, "../index.css"), "utf8");
+	for (const team of Object.values(TYPE_TEAM)) {
+		expect(css, team).toContain(`.ln-team[data-team="${team}"] {`);
+	}
 });
 
 describe("the open rows", () => {

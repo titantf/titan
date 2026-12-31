@@ -37,7 +37,7 @@ function SignedOut() {
 				<Button
 					className="rounded-full"
 					disabled={signIn.pending}
-					onClick={signIn.waiting ? signIn.reopen : signIn.start}
+					onClick={signIn.open}
 					variant="secondary"
 				>
 					{signIn.waiting ? (
@@ -91,6 +91,8 @@ export function WantCard() {
 					</Suspense>
 				) : undefined
 			}
+			// The website's list has squarer buttons; Home's are all round.
+			className="[&_button]:rounded-full"
 			title="Who wants to play"
 		>
 			{body}

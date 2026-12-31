@@ -241,3 +241,21 @@ void ScaleX1000_Reset()
 		s_iTankRef[slot] = INVALID_ENT_REFERENCE;
 	}
 }
+
+/** 8.0 as "8", 1.5 as "1.5", 1.25 as "1.25". */
+void Scale_Factor(float value, char[] buffer, int maxlen)
+{
+	int hundredths = RoundToNearest(value * 100.0);
+	if (hundredths % 100 == 0)
+	{
+		FormatEx(buffer, maxlen, "%d", hundredths / 100);
+	}
+	else if (hundredths % 10 == 0)
+	{
+		FormatEx(buffer, maxlen, "%.1f", value);
+	}
+	else
+	{
+		FormatEx(buffer, maxlen, "%.2f", value);
+	}
+}

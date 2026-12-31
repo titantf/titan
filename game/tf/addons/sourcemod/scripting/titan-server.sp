@@ -38,11 +38,15 @@
 // navmarker.sp keeps the route searches of TF2's bots and CBaseNPC apart, else a server can freeze for good (#2465).
 // robotitems.sp gives robots their items without a search through all of TF2's items, else a big wave stops the server (#3473).
 // navlookouts.sp spreads a slow step of TF2's navigation data over many frames, else each door can freeze the server (#3443).
+// navspawns.sp has TF2 look at each spawn room once at a round start, not once for every spawn point in it (#2834).
+// navguns.sp has a Spy bot that looks for a way ask once a frame where a sentry gun stands, else it can freeze the server (#5172).
+// resized.sp has TF2 build the shape of a resized prop once, else a map with many of them freezes at each round start (#5312).
 // hookkeep.sp keeps hooks on weapons in place between rounds, else each round start freezes the server (#2632).
 // freezes.sp logs each frame of 100 ms or more while people play (#2505).
 // hitloop.sp stops hits that cause each other without end, which fill the stack and crash the server (#2837).
 // mapslots.sp keeps the "force melee" zones of maps from closing menus (#2585).
 // mapprops.sp mends props, pickups and skies of maps that nobody ever shipped, and offers files that are missing (#3709, #3887, #4200).
+// mapsounds.sp gives sounds of maps that nobody has a sound of the game, and old voice lines their mp3 (#5370, #5371).
 // voicechat.sp switches voice chat between players (#1919).
 // voicelines.sp precaches a listed voice line when it first plays (#1579).
 //
@@ -122,6 +126,7 @@
 #include "titan-server/broadcast.sp"
 #include "titan-server/sponsor.sp"
 #include "titan-server/join-pure.sp"
+#include "titan-server/join-party.sp"
 #include "titan-server/join.sp"
 #include "titan-server/contentoff.sp"
 #include "titan-server/packwarn.sp"
@@ -150,11 +155,17 @@
 #include "titan-server/navmarker.sp"
 #include "titan-server/robotitems.sp"
 #include "titan-server/navlookouts.sp"
+#include "titan-server/navspawns.sp"
+#include "titan-server/navguns.sp"
+#include "titan-server/resized.sp"
 #include "titan-server/hookkeep.sp"
 #include "titan-server/mapslots-pure.sp"
 #include "titan-server/mapslots.sp"
 #include "titan-server/mapprops-pure.sp"
+#include "titan-server/mapfiles-pure.sp"
 #include "titan-server/mapprops.sp"
+#include "titan-server/mapsounds-pure.sp"
+#include "titan-server/mapsounds.sp"
 #include "titan-server/freezes-pure.sp"
 #include "titan-server/freezes.sp"
 #include "titan-server/hitloop-pure.sp"
@@ -234,6 +245,9 @@ public void OnPluginStart()
 	NavMarker_Separate();
 	RobotItems_Init();
 	NavLookouts_Init();
+	NavSpawns_Init();
+	NavGuns_Init();
+	Resized_Init();
 	HookKeep_Init();
 	Freezes_Init();
 	HitLoop_Init();
@@ -257,6 +271,7 @@ public void OnPluginEnd()
 	BotQuota_OnPluginEnd();
 	LauncherLog_OnPluginEnd();
 	NetLimits_RestoreEyes();
+	Resized_OnPluginEnd();
 }
 
 public void OnAllPluginsLoaded()
@@ -285,6 +300,7 @@ public void OnMapInit(const char[] mapName)
 {
 	MapSlots_OnMapInit(mapName);
 	MapProps_OnMapInit(mapName);
+	MapSounds_OnMapInit(mapName);
 }
 
 public void OnMapStart()
@@ -324,7 +340,6 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
-	Status_OnMapEnd();
 	Edicts_OnMapEnd();
 	Plugins_OnMapEnd();
 	Template_OnMapEnd();
@@ -334,6 +349,8 @@ public void OnMapEnd()
 	BotStuck_OnMapEnd();
 	Trains_OnMapEnd();
 	NavLookouts_OnMapEnd();
+	NavSpawns_OnMapEnd();
+	NavGuns_OnMapEnd();
 	Freezes_OnMapEnd();
 }
 
@@ -380,6 +397,7 @@ public bool OnClientConnect(int client, char[] rejectmsg, int maxlen)
 
 public void OnClientConnected(int client)
 {
+	Status_OnClientConnected(client);
 	DropWatch_OnClientConnected(client);
 	TeamGuard_OnClientConnected(client);
 	LauncherLog_OnClientConnected(client);
@@ -420,7 +438,6 @@ public void OnClientDisconnect(int client)
 	Fun_OnClientDisconnect(client);
 	Commands_OnClientDisconnect(client);
 	Join_OnClientDisconnect(client);
-	Status_OnClientDisconnect(client);
 	Version_OnClientDisconnect(client);
 	Setspawn_OnClientDisconnect(client);
 	TeamGuard_OnClientDisconnect(client);
@@ -430,6 +447,11 @@ public void OnClientDisconnect(int client)
 	ContentOff_OnClientDisconnect(client);
 	FarmTarget_OnClientDisconnect(client);
 	AfkVotes_OnClientDisconnect(client); // last: an error in NativeVotes would stop the rest
+}
+
+public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
+{
+	Status_OnPlayerUnloading(client, mapChange);
 }
 
 public void TitanAPI_OnBootstrap()

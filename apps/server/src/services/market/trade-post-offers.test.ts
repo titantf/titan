@@ -5,6 +5,7 @@
 // changes nothing. Money and items are conserved by the ordinary trade flow.
 //   bun test apps/server/src/services/market/trade-post-offers.test.ts
 import { describe, expect, test } from "bun:test";
+import { TRADE_POST_OFFERS_SHOWN } from "@hype/contracts/trade-posts";
 import {
 	InventoryItemModel,
 	LedgerEntryModel,
@@ -85,6 +86,34 @@ describe("offers made from a post", () => {
 		expect(asSender.offers).toBeNull();
 		expect(asSender.post.offerCount).toBeNull();
 		expect(asSender.offerState).toBe("pending");
+	});
+
+	test("an old offer that waits for an answer is listed before newer closed ones (#5609)", async () => {
+		const { onPost, post, poster, sender } = await setup();
+		const { id } = await offerFrom(sender, post.id, {
+			theirItems: [onPost.inv],
+		});
+		const waiting = await TradeOfferModel.findById(id).lean();
+		await TradeOfferModel.collection.insertMany(
+			Array.from({ length: TRADE_POST_OFFERS_SHOWN + 5 }, (_, i) => ({
+				...waiting,
+				_id: new mongoose.Types.ObjectId(),
+				createdAt: new Date(Date.now() + (i + 1) * 1000),
+				legacyId: 900_000 + i,
+				requestId: null,
+				status: "declined",
+			}))
+		);
+		const { offers, post: shown } = await getPostDetail(post.id, {
+			id: poster.userId,
+			isStaff: false,
+		});
+		expect(offers).toHaveLength(TRADE_POST_OFFERS_SHOWN);
+		expect(offers?.[0]).toMatchObject({ id, status: "pending" });
+		// The others: the newest first.
+		const dates = offers?.slice(1).map((o) => o.createdAt) ?? [];
+		expect(dates).toEqual([...dates].sort().reverse());
+		expect(shown.offerCount).toBe(1);
 	});
 
 	test("an offer may only ask for what the post shows", async () => {

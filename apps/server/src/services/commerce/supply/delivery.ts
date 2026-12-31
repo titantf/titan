@@ -304,7 +304,12 @@ export async function refundAndRelease(
 	for (const line of order.items) {
 		if (line.limited) {
 			// biome-ignore lint/performance/noAwaitInLoops: writes share one transaction session
-			await returnCopies(line.itemId, line.quantity, session);
+			await returnCopies(
+				line.itemId,
+				line.quantity,
+				new Date(order.orderedAt),
+				session
+			);
 		}
 	}
 	// A daily limit only gives back a slot of the day the order was placed:

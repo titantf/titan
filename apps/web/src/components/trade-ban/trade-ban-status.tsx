@@ -8,7 +8,11 @@ import { Card, CardContent } from "@hype/ui/components/card";
 import { useQuery } from "@tanstack/react-query";
 
 import { ViewerDate } from "@/components/core/viewer-date";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 import { TradeBanAppealForm } from "./trade-ban-appeal-form";
@@ -30,7 +34,7 @@ export function TradeBanStatus({ initial }: { initial?: OwnTradeBanResponse }) {
 					</CardContent>
 				</Card>
 			}
-			error={query.error}
+			error={firstLoadError(query)}
 			isEmpty={!ban}
 			loading={query.isPending}
 			onRetry={query.refetch}

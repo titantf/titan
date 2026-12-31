@@ -19,6 +19,7 @@ import { storeCatalog } from "../inventory/catalog-cache";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import { displayName, type Id, MarketError, toObjectId } from "./common";
 import { offerStateOf, offersOfPost } from "./trade-post-offers";
+import { type ItemSearch, withoutHiddenMatches } from "./trade-post-sight";
 import { hasSummary, wantsSummary } from "./trade-post-text";
 import {
 	everyItemGone,
@@ -148,6 +149,27 @@ async function boardFilter(
 	return { $and: and };
 }
 
+/** The items the board is searched for: what `boardFilter` finds posts by. */
+async function itemSearches(query: BoardQuery): Promise<ItemSearch[]> {
+	const searches: ItemSearch[] = [];
+	if (query.has) {
+		searches.push({ itemIds: [toObjectId(query.has)], wanted: false });
+	}
+	if (query.item) {
+		searches.push({ itemIds: [toObjectId(query.item)], wanted: true });
+	}
+	if (query.quality) {
+		const itemIds = [...(await storeCatalog()).values()]
+			.filter((item) => item.quality === query.quality)
+			.map((item) => toObjectId(item.id));
+		searches.push({ itemIds, wanted: false });
+	}
+	if (query.q) {
+		searches.push({ itemIds: await searchedItemIds(query.q), wanted: true });
+	}
+	return searches;
+}
+
 /**
  * The public board: open posts, recently bumped (or newest) first. A post
  * whose every item has left the poster's inventory is left out (the sweep
@@ -157,10 +179,14 @@ export async function listBoard(
 	query: BoardQuery,
 	viewerId: Id | null
 ): Promise<TradePostPage> {
-	const filter = await boardFilter(query, viewerId);
-	if (!filter) {
+	const found = await boardFilter(query, viewerId);
+	if (!found) {
 		return EMPTY_PAGE;
 	}
+	const filter =
+		query.has || query.item || query.quality || query.q
+			? await withoutHiddenMatches(found, () => itemSearches(query), viewerId)
+			: found;
 	const field = sortField(query.sort);
 	const docs = await TradePostModel.find({
 		$and: [filter, cursorFilter(query.cursor, field, -1)],

@@ -11,6 +11,7 @@
 // `economy.rebirth` notice is announced here as well (LevelUp_OnRebirth), and
 // the season level-ups seen in the `season` section (LevelUp_OnSeasonLevel).
 // The rewards (chat line, hint, panel, chest offer) are in levelreward.sp.
+// The "has reached" line is in levels.sp: one line when a whole team levels up (#5080).
 // A jump of several levels (#1701) announces the highest tier it passed.
 
 static const char g_sTierNames[6][] = { "Civilian", "Freelance", "Mercenary", "Commando", "Assassin", "Elite" };
@@ -266,7 +267,7 @@ void LevelUp_OnNotice(int client, JSONObject data)
 	Display_Notification(client, "reached", prefix, sizeof(prefix));
 	TitanLevel_FormatChat(level, ECON_RARITY_MYTHIC, formatted, sizeof(formatted));
 	Format(text, sizeof(text), "%s\x07%sLevel %s", prefix, ECON_RARITY_MYTHIC, formatted);
-	Display_ItemMessageAll(text);
+	Levels_Tell(client, text);
 
 	char tier[64], color[16];
 	if (g_iRebirths[client] == 0 && LevelUp_TierPassed(from, level, tier, sizeof(tier), color, sizeof(color)))

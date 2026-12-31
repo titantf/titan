@@ -57,6 +57,17 @@ int Casino_MapTimeLeft()
 	return left;
 }
 
+/** Is this the Idle server (titan-server's `titan_idle`)? */
+bool Casino_IsIdleServer()
+{
+	static ConVar idle;
+	if (idle == null)
+	{
+		idle = FindConVar("titan_idle");
+	}
+	return idle != null && idle.BoolValue;
+}
+
 /** Emit an immediate casino event for a client; false (and a message) when refused or not queued. */
 bool Casino_Emit(int client, const char[] type, JSONObject payload, TitanEmitFlags flags, char[] eventId, int eventIdLen)
 {

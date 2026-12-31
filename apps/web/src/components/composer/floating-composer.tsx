@@ -21,8 +21,8 @@ const REPLY_FIELD =
 /** Signed out there is no field: the sign-in button takes the focus. */
 const REPLY_FIRST = `${REPLY_FIELD},[data-composer-reply] a[href],[data-composer-reply] button`;
 
-/** A window the box opened over the page (the item picker, #1429). */
-const WINDOW = '[role="dialog"]';
+/** A window or menu the box opened over the page (the item picker, #1429). */
+const WINDOW = '[role="dialog"],[role="menu"],[role="listbox"]';
 
 /** Focus the first match inside `root` (after React drew it). */
 function focusIn(root: HTMLElement | null, selector: string) {
@@ -84,7 +84,7 @@ export function FloatingComposer({
 	}, [sending, open]);
 
 	// An empty box folds back to the pill when you tap, click or tab away. A
-	// window over the page is not away: an item picked there goes in the box.
+	// window or menu over the page is not away: a pick there goes in the box.
 	useEffect(() => {
 		if (!(open && foldable && dispatch)) {
 			return;

@@ -14,9 +14,14 @@ import { Input } from "@hype/ui/components/input";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { api, errorMessage } from "@/lib/api-client";
+import { api, attemptFinished } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { balanceRequest, newBalanceKey } from "./balance-request";
+import {
+	balanceErrorText,
+	balanceRequest,
+	isOtherChange,
+	newBalanceKey,
+} from "./balance-request";
 import { SimpleSelect } from "./simple-select";
 
 // The role dialog lives in ./staff-role-dialog.tsx, the ban dialog in
@@ -61,7 +66,8 @@ export function BalanceDialog({
 	const [note, setNote] = useState("");
 	// One Idempotency-Key per opened form: a double click, or a retry after
 	// a lost response (503 OUTCOME_UNKNOWN, network error), replays the first
-	// attempt instead of applying the adjustment twice.
+	// attempt instead of applying the adjustment twice. A refusal ends the
+	// attempt: the next click is a new one.
 	const [key, setKey] = useState(newBalanceKey);
 
 	const parsed = Number(amount);
@@ -92,7 +98,16 @@ export function BalanceDialog({
 					key
 				)
 			),
-		onError: (e) => toast.error(errorMessage(e)),
+		onError: (e) => {
+			toast.error(balanceErrorText(e));
+			if (attemptFinished(e)) {
+				setKey(newBalanceKey());
+			}
+			if (isOtherChange(e)) {
+				// The page behind the form shows the balance to check.
+				onDone();
+			}
+		},
 		onSuccess: () => {
 			toast.success("Balance updated");
 			setAmount("");

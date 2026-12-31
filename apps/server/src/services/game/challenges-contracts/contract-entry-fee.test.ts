@@ -299,6 +299,34 @@ describe("return of the entry fee", () => {
 		expect(await rows(RETURNED)).toBe(1);
 	});
 
+	test("a run keeps the late fee that was really taken (#5944)", async () => {
+		const { offerIds } = await seed(null, "job");
+		await join({ credits: 0 });
+		for (const [slot, balance] of [200, 0].entries()) {
+			// biome-ignore lint/performance/noAwaitInLoops: one contract after the other
+			await ProfileModel.updateOne(
+				{ steamId: A },
+				{ $set: { credits: balance } }
+			);
+			const res = await accept(offerIds[slot]);
+			expect(res.status).toBe("applied");
+			const { runId } = res.result as { runId: string };
+			await sweep(new Date(Date.now() + 4 * DAY));
+			expect(await credits()).toBe(0);
+			expect(await ContractRunModel.findById(runId).lean()).toMatchObject({
+				lateFeeCents: balance,
+				status: "overdue",
+			});
+			const notice = await NotificationModel.findOne({
+				"payload.runId": runId,
+				type: "contracts.overdue",
+			}).lean();
+			expect(notice?.message).toContain(
+				balance ? "charged $2.00" : "Nothing was charged"
+			);
+		}
+	});
+
 	test("a contract staff switched off gives it back, gems to the part that paid", async () => {
 		await join({ gems: 100, gemsWithdrawable: 100 });
 		const { contractId, offerIds } = await seed(GEMS);

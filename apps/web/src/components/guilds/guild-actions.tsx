@@ -18,15 +18,12 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
-import {
-	joinState,
-	joinsAtOnce,
-	leaveText,
-} from "@/components/guilds-hq/join/join-state";
+import { joinState, leaveText } from "@/components/guilds-hq/join/join-state";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { api } from "@/lib/api-client";
 
 import { useGuildAction } from "./use-guild-action";
+import { useJoinGuild } from "./use-join-guild";
 
 /*
  * Invite, settings and the staff tools are for a few viewers only, so each
@@ -112,19 +109,18 @@ function JoinButtons({ detail }: { detail: Detail }) {
 	const { guild, viewer } = detail;
 	const { tag } = guild;
 	const state = joinState(guild.joinMode, viewer.pending);
-	const join = useGuildAction(
-		() => api.post<{ status: "joined" | "requested" }>(`${base(tag)}/join`),
-		{
-			success: joinsAtOnce(state)
-				? `Welcome to [${tag}].`
-				: "Request sent. An Officer will answer it.",
-		}
-	);
+	const join = useJoinGuild(tag);
 	const withdraw = useGuildAction(() => api.delete(`${base(tag)}/pending`), {
 		success:
 			viewer.pending === "invite" ? "Invite declined." : "Request withdrawn.",
 	});
 	const full = guild.memberCount >= guild.memberCap;
+	// A greyed out button alone does not say why.
+	const fullNote = full ? (
+		<p className="self-center text-muted-foreground text-xs">
+			Every seat is taken right now.
+		</p>
+	) : null;
 	if (viewer.pending === "invite") {
 		return (
 			<>
@@ -144,20 +140,24 @@ function JoinButtons({ detail }: { detail: Detail }) {
 				>
 					Decline
 				</Button>
+				{fullNote}
 			</>
 		);
 	}
 	return (
 		<>
 			{state === "join" || state === "ask" ? (
-				<Button
-					busy={join.isPending}
-					disabled={full}
-					onClick={() => join.mutate()}
-					size="sm"
-				>
-					{state === "join" ? "Join" : "Ask to join"}
-				</Button>
+				<>
+					<Button
+						busy={join.isPending}
+						disabled={full}
+						onClick={() => join.mutate()}
+						size="sm"
+					>
+						{state === "join" ? "Join" : "Ask to join"}
+					</Button>
+					{fullNote}
+				</>
 			) : null}
 			{viewer.pending === "request" ? (
 				<Button
@@ -173,7 +173,7 @@ function JoinButtons({ detail }: { detail: Detail }) {
 	);
 }
 
-/** Header buttons of a guild page; what shows follows the viewer's rank. */
+/** Header buttons of a guild page; what shows follows the viewer's rank and role. */
 export function GuildActions({ detail }: { detail: Detail }) {
 	const router = useRouter();
 	const { guild, viewer } = detail;
@@ -198,7 +198,7 @@ export function GuildActions({ detail }: { detail: Detail }) {
 	if (guildCan(viewer.rank, "invite")) {
 		buttons.push(<InviteDialog key="invite" tag={tag} />);
 	}
-	if (guildCan(viewer.rank, "edit")) {
+	if (guildCan(viewer.rank, "edit") || viewer.staff.manage) {
 		buttons.push(<SettingsDialog detail={detail} key="settings" />);
 	}
 	if (guildCan(viewer.rank, "leave")) {

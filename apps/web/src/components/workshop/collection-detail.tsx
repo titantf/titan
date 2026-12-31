@@ -156,7 +156,7 @@ function ManageActions({
 					confirmLabel="Take down"
 					description="The collection is removed for everyone and its owner is told the reason. The submissions in it are not touched."
 					destructive
-					onConfirm={(reason) => takeDown.mutate(reason)}
+					onConfirm={(reason) => takeDown.mutateAsync(reason)}
 					title={`Take down "${collection.title}"?`}
 					trigger={
 						<Button busy={takeDown.isPending} size="sm" variant="destructive" />

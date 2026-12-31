@@ -15,7 +15,8 @@ import {
  * A time in the staff console, on the viewer's clock (the zone in Settings),
  * with "3 hours ago" underneath and the UTC time on hover. `utcDay` is for a
  * day that is the same for everybody (patch notes, an all-day event): its UTC
- * date, never shifted. Empty → `empty` (default "Never").
+ * date, never shifted. `line` keeps both in the line of text they stand in
+ * ("28 Dec 2026, 21:04 UTC · 5 minutes ago"). Empty → `empty` (default "Never").
  */
 export function StaffTime({
 	date,
@@ -23,6 +24,7 @@ export function StaffTime({
 	relative = true,
 	dateOnly = false,
 	utcDay = false,
+	line = false,
 	className,
 }: {
 	date: string | number | Date | null | undefined;
@@ -30,6 +32,7 @@ export function StaffTime({
 	relative?: boolean;
 	dateOnly?: boolean;
 	utcDay?: boolean;
+	line?: boolean;
 	className?: string;
 }) {
 	// The React Compiler would keep the old text: it cannot see that the
@@ -42,17 +45,33 @@ export function StaffTime({
 	if (!(date && text)) {
 		return <span className="text-muted-foreground">{empty}</span>;
 	}
+	const time = (
+		<time
+			className={line ? "whitespace-nowrap tabular-nums" : "block tabular-nums"}
+			dateTime={new Date(date).toISOString()}
+			key={zone}
+			suppressHydrationWarning
+			title={formatUtcDateTime(date)}
+		>
+			{text}
+		</time>
+	);
+	if (line) {
+		return (
+			<span className={className}>
+				{time}
+				{relative ? (
+					<>
+						{" · "}
+						<RelativeTime className="whitespace-nowrap" date={date} />
+					</>
+				) : null}
+			</span>
+		);
+	}
 	return (
 		<span className={cn("block whitespace-nowrap leading-tight", className)}>
-			<time
-				className="block tabular-nums"
-				dateTime={new Date(date).toISOString()}
-				key={zone}
-				suppressHydrationWarning
-				title={formatUtcDateTime(date)}
-			>
-				{text}
-			</time>
+			{time}
 			{relative ? (
 				<RelativeTime
 					className="block text-[max(0.8125em,0.6875rem)] text-muted-foreground"

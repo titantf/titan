@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { BanModel, FollowModel } from "@hype/db";
 
 import { forgetContacts } from "../social/contacts";
+import { matchingUserIds } from "../social/player-suggestions";
 import { rankRecipients, suggestRecipients } from "./recipient-suggestions";
 import { makeUser, profileOf, setupTestDb } from "./test-helpers";
 
@@ -65,5 +66,10 @@ describe("recipient suggestions", () => {
 			String(friend),
 			String(recent),
 		]);
+	});
+
+	test("a player whose name is a number is found by it", async () => {
+		const leet = await makeUser({}, { name: "1337" });
+		expect(await matchingUserIds("1337", 8)).toEqual([String(leet)]);
 	});
 });

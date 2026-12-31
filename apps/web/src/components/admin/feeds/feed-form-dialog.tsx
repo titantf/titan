@@ -245,7 +245,7 @@ function FeedForm({
 					</FieldDescription>
 				</Field>
 			</div>
-			<DialogFooter className="items-center gap-3">
+			<DialogFooter className="gap-3 sm:items-center">
 				<p className="mr-auto text-muted-foreground text-xs">
 					{feed ? "This change" : "Adding a feed"} is written to the staff audit
 					log.
@@ -253,7 +253,8 @@ function FeedForm({
 				<Button onClick={onClose} type="button" variant="outline">
 					Cancel
 				</Button>
-				<Button busy={save.isPending} type="submit">
+				{/* Saved now, the feed would keep the picture it had. */}
+				<Button busy={save.isPending} disabled={upload.isPending} type="submit">
 					{feed ? "Save changes" : "Add feed"}
 				</Button>
 			</DialogFooter>

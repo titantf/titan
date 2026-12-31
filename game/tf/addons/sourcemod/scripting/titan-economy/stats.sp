@@ -162,6 +162,10 @@ public void Hook_StatsTakeDamagePost(int victim, int attacker, int inflictor, fl
 	}
 	int after = GetClientHealth(victim);
 	int dealt = before - (after > 0 ? after : 0);
+	if (after > before) // a Freak Fortress boss lost a life: FF2 filled the health up within the hit (#5940)
+	{
+		dealt = before;
+	}
 	if (dealt <= 0)
 	{
 		return;

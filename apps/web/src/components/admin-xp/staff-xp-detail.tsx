@@ -6,10 +6,11 @@ import {
 	adminXpForLevel,
 } from "@hype/contracts/admin-xp";
 
+import { LoadError } from "@/components/admin/kit/load-error";
 import { Person } from "@/components/admin/kit/person";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ViewProfileButton } from "@/components/admin/kit/view-profile-button";
-import { LoadError, RowsSkeleton } from "@/components/admin/people/list-states";
+import { RowsSkeleton } from "@/components/admin/people/list-states";
 import { AdminRankBadge } from "@/components/admin-xp/rank-badge";
 import { Num } from "@/components/core/num";
 import { StaffLevelBadge } from "@/components/progression/staff-level-badge";

@@ -20,6 +20,7 @@ import {
 	XpDayModel,
 } from "@hype/db";
 
+import { Failures } from "../../lib/failures";
 import { localDate } from "../core/birthday";
 import { calculateLevel } from "../core/level";
 import { monthIndex, monthStartOfIndex } from "../progression/seasons/clock";
@@ -425,20 +426,25 @@ export async function sendMonthlyRecapEmails(
 		return stats;
 	}
 	const seasons = await recapSeasons(month, now);
+	const failures = new Failures();
 	for (const { playSeconds, player } of due) {
 		if (options.signal?.aborted) {
 			break;
 		}
 		stats.due += 1;
 		// biome-ignore lint/performance/noAwaitInLoops: one player at a time keeps the job light and lets the abort signal stop it between players
-		const data = await recapOf(player, playSeconds, month, seasons);
-		const result = await enqueue({
-			data,
-			idempotencyKey: keyOf(player.userId, month.key),
-			kind: "monthly-recap",
-			userId: player.userId,
-		});
-		stats[result.status === "queued" ? "queued" : "skipped"] += 1;
+		const result = await failures.run(
+			{ action: "email.monthly_recap_failed", userId: player.userId },
+			async () =>
+				enqueue({
+					data: await recapOf(player, playSeconds, month, seasons),
+					idempotencyKey: keyOf(player.userId, month.key),
+					kind: "monthly-recap",
+					userId: player.userId,
+				})
+		);
+		stats[result?.status === "queued" ? "queued" : "skipped"] += 1;
 	}
+	failures.throwIfAny("monthly recaps could not be queued");
 	return stats;
 }

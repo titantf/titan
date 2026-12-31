@@ -31,6 +31,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { PackageSearchIcon } from "lucide-react";
 import { useState } from "react";
+import { WinningsNote } from "@/components/arcade/winnings-note";
 import { WindowList } from "@/components/core/window-list";
 import { shownItem } from "@/components/items/preview/preview-from";
 import { RewardItem } from "@/components/items/reward-item";
@@ -40,7 +41,7 @@ import { type Translate, translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
 import { formatDayUtc } from "@/lib/format";
 import { qualityTextColor } from "@/lib/name-color";
-import { chestLabel } from "./chest-kinds";
+import { chestLabel } from "./chest-label";
 
 /** Chests whose contents the server can list ("Chest", "Chest_<season>"). */
 const CHEST_FN_RE = /^Chest(_|$)/;
@@ -364,6 +365,7 @@ export function ChestContentsPanel({
 					to come out Shiny. That only changes how it looks.
 				</p>
 			) : null}
+			<WinningsNote className="text-xs" />
 		</section>
 	);
 }

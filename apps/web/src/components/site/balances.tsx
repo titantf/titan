@@ -16,6 +16,7 @@ import {
 	SpinningLuckyCoinsIcon,
 	SpinningTicketsIcon,
 } from "@/components/core/currency-icon";
+import { useCloseOnNewPage } from "@/hooks/use-close-on-new-page";
 import {
 	formatCredits,
 	formatCreditsFull,
@@ -105,6 +106,7 @@ export function Balances({
 	side?: "bottom" | "right" | "top";
 }) {
 	const [open, setOpen] = useState(false);
+	useCloseOnNewPage(() => setOpen(false));
 	const phone = useIsMobile();
 	const full = ITEMS.map(
 		(item) => `${item.label}: ${item.full(balances[item.key])}`

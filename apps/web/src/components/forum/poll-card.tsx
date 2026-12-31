@@ -7,17 +7,21 @@ export function PollCard({
 	threadId,
 	poll,
 	signedIn,
+	onFailed,
 	onVoted,
 }: {
 	threadId: string;
 	poll: PollView;
 	signedIn: boolean;
+	/** The vote was refused: the poll may have ended meanwhile. */
+	onFailed: () => void;
 	onVoted: (poll: PollView) => void;
 }) {
 	return (
 		<section className="relative space-y-3 rounded-2xl bg-card p-4">
 			<SnowCap />
 			<PollBody
+				onFailed={onFailed}
 				onVoted={onVoted}
 				poll={poll}
 				signedIn={signedIn}

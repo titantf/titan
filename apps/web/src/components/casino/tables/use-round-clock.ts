@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useNow } from "@/hooks/use-now";
 import { askWhenOver } from "./round-ask";
+import { watchTimeUp } from "./time-up";
 
 /**
  * The clock of a table round (#848). Asks for the table again when the time is
@@ -47,9 +48,10 @@ export function useTimeUp(endsAt: string | null, clockOffset: number): boolean {
 		if (endsAt === null) {
 			return;
 		}
-		const left = Date.parse(endsAt) - clockOffset - Date.now();
-		const timer = setTimeout(() => setOver(endsAt), Math.max(0, left));
-		return () => clearTimeout(timer);
+		return watchTimeUp(
+			Date.parse(endsAt) - clockOffset - Date.now(),
+			(isOver) => setOver(isOver ? endsAt : null)
+		);
 	}, [clockOffset, endsAt]);
 	return endsAt !== null && over === endsAt;
 }

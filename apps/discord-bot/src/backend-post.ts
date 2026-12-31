@@ -28,10 +28,11 @@ export class BackendError extends Error {
 
 export function backendPost(
 	{ baseUrl, token }: RelayConfig,
-	fetchImpl: FetchLike = fetch
+	fetchImpl: FetchLike = fetch,
+	timeoutMs = TIMEOUT_MS
 ): BackendPost {
 	return async (path, body, signal) => {
-		const timeout = AbortSignal.timeout(TIMEOUT_MS);
+		const timeout = AbortSignal.timeout(timeoutMs);
 		const res = await fetchImpl(`${baseUrl}/api/discord/bot${path}`, {
 			body: JSON.stringify(body),
 			headers: {

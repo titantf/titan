@@ -1,15 +1,18 @@
 // A card refund of a payment that was not delivered: before its payment was
-// handled (a partial one: #3661), or after it failed.
+// handled (a partial one: #3661), or after it failed. And what staff read about
+// the refund of a used gift card (#6060).
 import { beforeAll, expect, test } from "bun:test";
 import {
 	CheckoutIntentModel,
 	CouponModel,
 	NotificationModel,
 	PaymentOrderModel,
+	ProfileModel,
 	UserModel,
 } from "@hype/db";
 
 import { checkoutStatus, waitingCheckouts } from "./checkout-status";
+import { redeemCoupon } from "./coupons";
 import { handleOrderPaid } from "./polar";
 import { handleOrderRefunded } from "./polar-refund";
 import { makeUser, type Oid, polarOrder, setupTestDb } from "./test-helpers";
@@ -119,4 +122,34 @@ test("a full refund that comes before the payment ends the wait on the return pa
 		"refunded"
 	);
 	expect(await CouponModel.countDocuments({ purchasedById: u })).toBe(0);
+});
+
+/** What staff read when a used $10 gift card is refunded. */
+async function usedCardAlert(creditsLeft: number) {
+	const buyer = await makeUser();
+	const friend = await makeUser();
+	const order = polarOrder(buyer, {
+		netAmount: 1000,
+		product: { metadata: { credits: 10 }, name: "Gift card" },
+		productId: "prod_gc",
+	});
+	await handleOrderPaid(order, IDS);
+	const coupon = await CouponModel.findOne({ purchasedById: buyer }).lean();
+	await redeemCoupon(friend, coupon?.code ?? "");
+	await ProfileModel.updateOne({ userId: friend }, { credits: creditsLeft });
+	await handleOrderRefunded({ ...order, refundedAmount: 1000 });
+	const alerts = await alertsOf(order.id);
+	expect(alerts).toHaveLength(1);
+	return alerts[0];
+}
+
+test("staff read that value is missing only when the credits of a used gift card are gone", async () => {
+	const back = await usedCardAlert(1000);
+	expect(back?.title).toBe("Gift card credits taken back");
+	expect(back?.message).toContain("all its credits were taken back");
+	expect(back?.message).not.toContain("not all value");
+
+	const spent = await usedCardAlert(200);
+	expect(spent?.title).toBe("Refund needs review");
+	expect(spent?.message).toContain("not all value could be taken back");
 });

@@ -45,6 +45,12 @@ const LEASE_MARGIN_MS = 60_000;
 export const QUEUE_SAFETY_WAKE_MS = 5 * 60_000;
 /** Longest sleep while the change stream is down (no wake-ups arrive). */
 export const QUEUE_FALLBACK_WAKE_MS = 30_000;
+/**
+ * How long past its time a row of an unknown job stays. During a release the
+ * old API still looks at the queue: a job it does not know may be a new one,
+ * whose runs belong to the next version.
+ */
+export const QUEUE_UNKNOWN_KEEP_MS = 24 * 60 * 60_000;
 /** Alert kind when rows are dead-lettered after QUEUE_MAX_ATTEMPTS (jobs/alert.ts). */
 export const QUEUE_DROPPED_ALERT = "queue-dropped";
 
@@ -80,6 +86,8 @@ export function startDispatcher(options: DispatcherOptions = {}): Dispatcher {
 	const run = options.run ?? ((job: Job) => runJob(job, "queue"));
 	const busyRetryMs = options.busyRetryMs ?? QUEUE_BUSY_RETRY_MS;
 	const busy = new Set<string>();
+	/** Jobs with rows that this version does not know: their rows wake nobody here. */
+	const unknown = new Set<string>();
 	const inFlight = new Set<Promise<void>>();
 	let streamUp = false;
 	let stopped = false;
@@ -208,8 +216,14 @@ export function startDispatcher(options: DispatcherOptions = {}): Dispatcher {
 	const claimAndStart = async (name: string, now: Date): Promise<boolean> => {
 		const job = resolve(name);
 		if (!job) {
-			const dropped = await dropJobRows(name);
-			log.warn({ action: "job.queue.unknown_job", dropped, job: name });
+			unknown.add(name);
+			const dropped = await dropJobRows(
+				name,
+				new Date(now.getTime() - QUEUE_UNKNOWN_KEEP_MS)
+			);
+			if (dropped > 0) {
+				log.warn({ action: "job.queue.unknown_job", dropped, job: name });
+			}
 			return false;
 		}
 		claims += 1;
@@ -227,7 +241,7 @@ export function startDispatcher(options: DispatcherOptions = {}): Dispatcher {
 	const lookOnce = async () => {
 		hint = Number.POSITIVE_INFINITY;
 		const now = new Date();
-		// Jobs whose due rows another dispatcher claimed first (or that were dropped).
+		// Jobs whose due rows another dispatcher claimed first (or that are unknown).
 		const skip = new Set<string>();
 		for (;;) {
 			// biome-ignore lint/performance/noAwaitInLoops: claims are sequential (each look sees the last claim)
@@ -242,7 +256,7 @@ export function startDispatcher(options: DispatcherOptions = {}): Dispatcher {
 		if (stopped) {
 			return;
 		}
-		const next = await nextWakeAt(now, [...busy]);
+		const next = await nextWakeAt(now, [...busy, ...unknown]);
 		const safety =
 			Date.now() + (streamUp ? QUEUE_SAFETY_WAKE_MS : QUEUE_FALLBACK_WAKE_MS);
 		sleepUntil(Math.min(next?.getTime() ?? safety, hint, safety));

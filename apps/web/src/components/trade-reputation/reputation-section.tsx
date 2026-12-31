@@ -83,7 +83,7 @@ function RemoveRating({ rating }: { rating: TradeRating }) {
 			confirmLabel="Remove rating"
 			description="It stops counting for the score and nobody sees it any more."
 			destructive
-			onConfirm={(reason) => remove.mutate(reason)}
+			onConfirm={(reason) => remove.mutateAsync(reason)}
 			title={`Remove the rating by ${rating.rater.name}?`}
 			trigger={<Button busy={remove.isPending} size="xs" variant="outline" />}
 		>

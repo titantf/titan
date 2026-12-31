@@ -17,7 +17,8 @@
 //   Titan+ perk. Time like that is treated as used first, so the result never
 //   counts more than was really used.
 // - Time taken back: a Polar subscription revoked mid-period (the rest of the
-//   period is removed from Profile.plusUntil, the Donation stays).
+//   period is removed from Profile.plusUntil, the Donation stays), and Titan+
+//   that staff ended early (`Profile.plusEnds`, ./plus-ends).
 // - Time still to come: Profile.plusUntil - now while it runs. For a staff
 //   member only what runs past the role's own perk. Prepaid time counts as
 //   it is used.
@@ -27,7 +28,8 @@
 //   dates. With no dated record at all, from the day their Titan+ role was
 //   given on this site, or from 22 Jan 2019 for a role imported from the old
 //   site (#879). Titan+ for life from staff (#1702) has a Donation without a
-//   length: it counts from that day.
+//   length: it counts from that day. When staff end a lifetime membership,
+//   the time used under it is stored in the same place and stays counted.
 //
 // Gaps need no special case: new time always starts where the old time ended
 // or now, so a lapse adds nothing and takes nothing away.
@@ -44,6 +46,7 @@ import {
 	RoleGrantModel,
 } from "@hype/db";
 
+import { plusEndsOf } from "./plus-ends";
 import { plusCouponClaims, plusPassUses, staffPerkUntil } from "./staff-perk";
 import type { ObjectId } from "./types";
 
@@ -53,6 +56,8 @@ const DAY_MS = 86_400_000;
 export const LEGACY_UNDATED_BEFORE = new Date("2019-01-22T00:00:00.000Z");
 
 export interface LoyaltyRecords {
+	/** Time used under lifetime memberships that staff ended, in ms. */
+	endedLifetimeMs?: number;
 	/** Earliest dated counted grant (ms); null when none is dated. */
 	firstAt: number | null;
 	/** Counted Titan+ time granted, in ms. */
@@ -62,14 +67,14 @@ export interface LoyaltyRecords {
 	/** End of a staff role's Titan+ perk (ms); null when no staff role gives it. */
 	perkUntil: number | null;
 	plusUntil: Date | null;
-	/** Time taken back from the end after it was granted (revocations), in ms. */
+	/** Time taken back from the end after it was granted (revocations, ends by staff), in ms. */
 	removedMs: number;
 }
 
 /** Whole months with Titan+ (the ladder's unit: one Titan+ month, 31 days). */
 export function loyaltyMonths(r: LoyaltyRecords, now = Date.now()): number {
 	const until = r.plusUntil?.getTime() ?? null;
-	const own = r.grantedMs - r.removedMs;
+	const own = r.grantedMs - r.removedMs + (r.endedLifetimeMs ?? 0);
 	let used: number;
 	if (r.perkUntil !== null) {
 		// The perk covers the time up to its end; only own time past it is prepaid.
@@ -119,20 +124,26 @@ async function challengePlusMs(setIds: ObjectId[]): Promise<number> {
 	);
 }
 
-/**
- * Start of a lifetime member with no dated record: when their Titan+ role
- * was given on this site, or LEGACY_UNDATED_BEFORE for an imported role (the
- * old site stored no date for it).
- */
-export async function lifetimeStart(userId: ObjectId): Promise<number> {
+/** When staff last gave this player Titan+ for life (ms); null when never. */
+export async function lifetimeGiftAt(userId: ObjectId): Promise<number | null> {
 	const gift = await DonationModel.findOne(
 		{ grantedById: { $exists: true }, months: 0, userId },
 		{ date: 1 }
 	)
 		.sort({ date: -1 })
 		.lean<{ date?: Date | null }>();
-	if (gift?.date) {
-		return gift.date.getTime();
+	return gift?.date?.getTime() ?? null;
+}
+
+/**
+ * Start of a lifetime member with no dated record: when their Titan+ role
+ * was given on this site, or LEGACY_UNDATED_BEFORE for an imported role (the
+ * old site stored no date for it).
+ */
+export async function lifetimeStart(userId: ObjectId): Promise<number> {
+	const giftAt = await lifetimeGiftAt(userId);
+	if (giftAt !== null) {
+		return giftAt;
 	}
 	const grant = await RoleGrantModel.findOne(
 		{ userId },
@@ -143,7 +154,7 @@ export async function lifetimeStart(userId: ObjectId): Promise<number> {
 	return at ? at.getTime() : LEGACY_UNDATED_BEFORE.getTime();
 }
 
-/** Reads the records `loyaltyMonths` needs for one player (up to ten small queries). */
+/** Reads the records `loyaltyMonths` needs for one player (a dozen small queries at most). */
 export async function loadLoyaltyRecords(
 	userId: string | ObjectId,
 	plusUntil: Date | null,
@@ -159,6 +170,7 @@ export async function loadLoyaltyRecords(
 		challengeState,
 		revoked,
 		perk,
+		ends,
 	] = await Promise.all([
 		DonationModel.aggregate<{
 			first: Date | null;
@@ -199,6 +211,7 @@ export async function loadLoyaltyRecords(
 			}[]
 		>(),
 		staffPerkUntil(uid, now),
+		plusEndsOf(uid),
 	]);
 
 	const [d] = donations;
@@ -233,7 +246,7 @@ export async function loadLoyaltyRecords(
 	if (d?.undated) {
 		firstAt = earliest(firstAt, LEGACY_UNDATED_BEFORE);
 	}
-	const removedMs = revoked.reduce(
+	const revokedMs = revoked.reduce(
 		(sum, s) =>
 			sum +
 			// Rows from before the taken time was stored: the rest of the period.
@@ -243,20 +256,28 @@ export async function loadLoyaltyRecords(
 					: 0)),
 		0
 	);
+	const takenMs = ends.reduce((sum, end) => sum + end.takenMs, 0);
+	const endedLifetimeMs = ends.reduce((sum, end) => sum + end.lifetimeMs, 0);
 	// A lifetime check, not an active one: plusUntil at or past PLUS_LIFETIME.
 	const untilMs = plusUntil?.getTime() ?? null;
 	const lifetime = untilMs !== null && untilMs >= PLUS_LIFETIME.getTime();
-	const lifetimeStartAt =
-		lifetime && perk === null && firstAt === null
-			? await lifetimeStart(uid)
-			: null;
+	let lifetimeStartAt: number | null = null;
+	if (lifetime && perk === null && firstAt === null) {
+		const start = await lifetimeStart(uid);
+		// Lifetime for a second time: what was used before it comes on top.
+		const usedBefore = ends
+			.filter((end) => end.at.getTime() <= start)
+			.reduce((sum, end) => sum + end.lifetimeMs, 0);
+		lifetimeStartAt = start - usedBefore;
+	}
 	return {
+		endedLifetimeMs,
 		firstAt,
 		grantedMs,
 		lifetimeStartAt,
 		perkUntil: perk,
 		plusUntil,
-		removedMs,
+		removedMs: revokedMs + takenMs,
 	};
 }
 

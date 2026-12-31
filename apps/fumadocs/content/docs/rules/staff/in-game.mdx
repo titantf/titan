@@ -10,6 +10,9 @@ so you can pick players from a list instead of typing names.
 Commands work in chat with `!` (shown in chat) or `/` (silent), or in the console with
 `sm_`, for example `sm_kick`.
 
+Moderators by default have `!kick`, `!strike`, `!ban`, the mute, gag and silence commands, the chat
+commands, `!vote` and `!cancelvote`. The other commands on this page need admin rights.
+
 ## Untypable names
 
 Use the player's number instead of their name:
@@ -24,7 +27,7 @@ Use the player's number instead of their name:
 | --- | --- |
 | `!kick <player> [reason]` | Kicks a player from the server. |
 | `!strike <player> <reason>` | Gives a player a [strike](/docs/rules/staff/punishments) and tells them the count. The third one is a permanent ban. Also in the admin menu: **Player Commands**, then **Give a strike**. |
-| `!ban <player> <minutes> [reason]` | Bans a player, for 7 days at most (also with `0` minutes). Longer and permanent bans are given on the website. The ban is recorded on the website and covers every Titan server. A ban is not a [strike](/docs/rules/staff/punishments): give that with `!strike`. |
+| `!ban <player> <minutes> [reason]` | Bans a player, for 7 days at most (also with `0` minutes). Longer and permanent bans are given on the website. The ban is recorded on the website and covers every Titan server; chat tells you when it is not, and why. A ban is not a [strike](/docs/rules/staff/punishments): give that with `!strike`. |
 | `!mute <player> [minutes]` | Stops a player's voice chat. `!unmute` undoes it. |
 | `!gag <player> [minutes]` | Stops a player's text chat. `!ungag` undoes it. |
 | `!silence <player> [minutes]` | Mute and gag together. `!unsilence` undoes it. |
@@ -33,7 +36,7 @@ Use the player's number instead of their name:
 | `!respawn <player>` | Respawns a player. |
 | `!setclass <player> <class>` | Changes a player's class. |
 | `!move <player> <2, 3 or 4>` | Moves a player to spectator (2), BLU (3) or RED (4). `!switch` does the same. On MvM servers only as many players go to spectator as there is room for, and you see how many were not moved. |
-| `!goto <player>` | Teleports you to a player. |
+| `!goto <player>` | Teleports you to a player. On Jump maps, put a name with a space in quotes; without a name it takes you to a jump you reached, as for every player. |
 | `!bring <player>` | Teleports a player to you. |
 | `!fly` | Turns noclip on or off for yourself. Not on idle or sandbox servers. |
 | `!noclip <player>` | Turns noclip on or off for a player. |

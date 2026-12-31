@@ -15,6 +15,7 @@ import { errorMessage } from "@/lib/error-message";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
+import { isChatRead } from "./party-chat-model";
 import { PARTY_QUERY_KEY } from "./use-party";
 
 const CHAT_PATH = "/api/servers/party/chat";
@@ -61,7 +62,7 @@ const readAll = (queryClient: QueryClient) =>
  * the background leaves it unread. Every device of the player then knows.
  */
 export function useReadPartyChat(
-	{ chat: { last: known, unread } }: Pick<Party, "chat">,
+	{ chat: news }: Pick<Party, "chat">,
 	chat: PartyChat | undefined,
 	onScreen: boolean
 ) {
@@ -77,7 +78,7 @@ export function useReadPartyChat(
 	});
 	const newest = chat?.items.at(-1);
 	const last = newest?.id;
-	const seen = !newest || newest.mine || (unread === 0 && last === known);
+	const seen = isChatRead(news, newest);
 	useEffect(() => {
 		if (!(last && onScreen) || seen) {
 			return;

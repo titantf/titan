@@ -103,7 +103,7 @@ export interface BuyInput {
  * refusal (409: sold out, limit reached, ended, a changed price) is not
  * toasted: the confirmation shows the server's reason (`error`) itself.
  */
-export function useBuyOffer(onDone: (order: SupplyOrder) => void) {
+export function useBuyOffer(onDone: (offerId: string) => void) {
 	const attempts = useAttemptKeys();
 	const invalidate = useInvalidateCommerce();
 	const scope = (input: BuyInput) => `supply:${input.offer.id}`;
@@ -140,7 +140,7 @@ export function useBuyOffer(onDone: (order: SupplyOrder) => void) {
 					icon: order.currency === "credits" ? creditsToastIcon : undefined,
 				}
 			);
-			onDone(order);
+			onDone(input.offer.id);
 			invalidate();
 		},
 	});

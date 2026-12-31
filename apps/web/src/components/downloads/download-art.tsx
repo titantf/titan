@@ -33,6 +33,18 @@ const FRAME: Record<NonNullable<Download["artLayout"]>, string> = {
 	stack: "h-44 grid-cols-1 grid-rows-[5fr_3fr] sm:h-56",
 };
 
+/** How a tile shows its picture: cut to fill it, or whole. */
+function fitOf({ contain, ground }: DownloadPicture): string {
+	if (contain) {
+		return "size-full object-contain p-2";
+	}
+	if (ground?.middle) {
+		/* The middle 5/8 of the picture is as wide as the tile. */
+		return "-ml-[30%] h-full w-[160%] max-w-none object-contain";
+	}
+	return ground ? "size-full object-contain" : "size-full object-cover";
+}
+
 /**
  * A download's real pictures as a collage (like the We Are Titan photo
  * walls). Each tile opens the site's image viewer, which also holds the
@@ -91,17 +103,14 @@ export function DownloadArt({
 						)}
 						itemId={`art-${picture.src}`}
 						key={picture.src}
+						style={{ backgroundColor: picture.ground?.color }}
 					>
 						{(imageRef) => (
 							<>
 								{/* biome-ignore lint/performance/noImgElement: a static file in public/, shown as it downloads */}
 								<img
 									alt={picture.alt}
-									className={cn(
-										"size-full",
-										picture.contain ? "object-contain p-2" : "object-cover",
-										VIEWER_THUMB
-									)}
+									className={cn(fitOf(picture), VIEWER_THUMB)}
 									decoding="async"
 									draggable={false}
 									height={picture.height}

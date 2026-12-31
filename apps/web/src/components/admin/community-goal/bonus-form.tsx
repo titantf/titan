@@ -14,9 +14,9 @@ import type {
 } from "@hype/contracts/community-goals";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { type FormEvent, useId, useState } from "react";
 
-import { SimpleSelect } from "@/components/admin/simple-select";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 
 import { FormButtons, ReasonField, useSave } from "./goal-forms";
@@ -100,6 +100,7 @@ export function PoolBonusForm({
 	row: CommunityGoalPoolRow;
 }) {
 	const kindId = useId();
+	const [seen] = useState({ bonus: row.bonus });
 	const [kind, setKind] = useState<Choice>(row.bonus?.kind ?? "none");
 	const [strength, setStrength] = useState(String(row.bonus?.strength ?? ""));
 	const [hours, setHours] = useState(String(row.bonus?.hours ?? HOURS_START));
@@ -118,7 +119,7 @@ export function PoolBonusForm({
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
 		if (bonus !== undefined) {
-			save.mutate({ bonus, reason: reason.trim() });
+			save.mutate({ bonus, reason: reason.trim(), seen });
 		}
 	};
 	return (
@@ -126,9 +127,9 @@ export function PoolBonusForm({
 			<div className="grid gap-4 sm:grid-cols-3">
 				<Field>
 					<FieldLabel htmlFor={kindId}>Bonus</FieldLabel>
-					<SimpleSelect
+					<OptionSelect
 						id={kindId}
-						onChange={pick}
+						onValueChange={pick}
 						options={CHOICES}
 						value={kind}
 					/>

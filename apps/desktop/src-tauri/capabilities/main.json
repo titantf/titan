@@ -98,6 +98,7 @@
     "allow-toggle-favorite",
     "allow-start-sign-in",
     "allow-cancel-sign-in",
+    "allow-take-sign-in-error",
     "allow-get-account",
     "allow-answer-age",
     "allow-get-notifications",

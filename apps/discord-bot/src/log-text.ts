@@ -1,13 +1,30 @@
-// The text of an edited message in the message log: an embed field holds 1024
-// characters, a message up to 4000. Of a long message the log shows the part
-// from the first change on, all of the new text, so nothing added is hidden.
+// The text of edited and deleted messages in the message log: an embed field
+// holds 1024 characters, a message up to 4000. A text that is gone from Discord
+// is shown whole, over several fields or posts. Of a long edited message the log
+// shows the part from the first change on, all of the new text, so nothing added
+// is hidden.
+import { clip } from "./text";
 
 /** Characters an embed field holds. */
 export const TEXT_MAX = 1024;
 /** Unchanged text shown before the change. */
 const LEAD = 100;
-/** Fields the new text may fill: together they hold a whole message. */
+/** Fields one text may fill: together they hold a whole message. */
 const MAX_FIELDS = 4;
+/** Fields of an edit, old and new text together: an embed holds 6000 characters. */
+const EDIT_FIELDS = 5;
+/** Characters of a post's text, and the posts one bulk delete may fill. */
+const DESCRIPTION_MAX = 4000;
+const MAX_PARTS = 10;
+
+export const NO_TEXT = "*No text*";
+const NOT_IN_MEMORY =
+	"*Not in memory: sent before the bot started or long ago*";
+
+interface Field {
+	name: string;
+	value: string;
+}
 
 /** `at`, or one less where a cut would split an emoji. */
 function cutAt(text: string, at: number): number {
@@ -19,7 +36,7 @@ const from = (text: string, start: number): string =>
 	start > 0 ? `…${text.slice(cutAt(text, start))}` : text;
 
 /** Both texts from shortly before their first difference; whole when both are short. */
-export function changedPart(
+function changedPart(
 	before: string,
 	after: string
 ): { after: string; before: string } {
@@ -35,13 +52,78 @@ export function changedPart(
 }
 
 /** `text` in pieces that each fit in a field; none for an empty text. */
-export function fieldPieces(text: string): string[] {
+function fieldPieces(text: string): string[] {
 	const pieces: string[] = [];
 	let at = 0;
-	while (at < text.length && pieces.length < MAX_FIELDS) {
+	while (at < text.length) {
 		const end = cutAt(text, at + TEXT_MAX);
 		pieces.push(text.slice(at, end));
 		at = end;
 	}
 	return pieces.filter((piece) => piece.trim());
+}
+
+/** `text` as at most `most` fields; it ends with an ellipsis when it was longer. */
+export function textFields(
+	name: string,
+	text: string,
+	most = MAX_FIELDS
+): Field[] {
+	// One less per field: a piece ends a character early next to an emoji.
+	const [first = NO_TEXT, ...rest] = fieldPieces(
+		clip(text, most * (TEXT_MAX - 1))
+	);
+	return [
+		{ name, value: first },
+		...rest.map((value) => ({ name: `${name}, continued`, value })),
+	];
+}
+
+/** The fields of an edit: the old text (null: not in memory) and the new one. */
+export function editFields(before: string | null, after: string): Field[] {
+	const changed = changedPart(before ?? "", after);
+	const now = textFields("After", changed.after);
+	const old =
+		before === null
+			? [{ name: "Before", value: NOT_IN_MEMORY }]
+			: textFields("Before", changed.before, EDIT_FIELDS - now.length);
+	return [...old, ...now];
+}
+
+/** `text` in pieces that each fit in a post, cut between two lines when it can. */
+function postPieces(text: string): string[] {
+	const pieces: string[] = [];
+	let at = 0;
+	while (text.length - at > DESCRIPTION_MAX) {
+		const lineEnd = text.lastIndexOf("\n", at + DESCRIPTION_MAX);
+		if (lineEnd > at) {
+			pieces.push(text.slice(at, lineEnd));
+			at = lineEnd + 1;
+		} else {
+			const end = cutAt(text, at + DESCRIPTION_MAX);
+			pieces.push(text.slice(at, end));
+			at = end;
+		}
+	}
+	return [...pieces, text.slice(at)];
+}
+
+/** The posts that show `text`; more than one says which part it is. */
+export function descriptionParts(
+	text: string
+): { description: string; footer?: { text: string } }[] {
+	const pieces = postPieces(text);
+	const { length } = pieces;
+	if (length === 1) {
+		return [{ description: text }];
+	}
+	return pieces.slice(0, MAX_PARTS).map((description, i) => {
+		const cut = i + 1 === MAX_PARTS && length > MAX_PARTS;
+		return {
+			description,
+			footer: {
+				text: `Part ${i + 1} of ${length}${cut ? ", the rest is not shown" : ""}`,
+			},
+		};
+	});
 }

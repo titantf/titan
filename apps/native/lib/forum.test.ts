@@ -3,11 +3,13 @@ import { describe, expect, test } from "bun:test";
 import type { ForumComment } from "@hype/contracts/forum";
 
 import {
+	COMMENTS_PER_PAGE,
 	deletedThreadNote,
 	FORUM_MAX_TAGS,
 	forumRows,
 	pinnedFirst,
 	pollEnded,
+	postedOffPage,
 	rewardMessage,
 	threadDraftError,
 	toggleTag,
@@ -65,6 +67,17 @@ test("a poll ends by the clock, also with an older answer on screen", () => {
 	expect(pollEnded({ expired: false, expiresAt }, end)).toBe(true);
 	expect(pollEnded({ expired: true, expiresAt }, end - 1)).toBe(true);
 	expect(pollEnded({ expired: false, expiresAt: null }, end)).toBe(false);
+});
+
+test("a new comment is off the page by the top-level comments, not all replies", () => {
+	const conversation = (topLevel: number) => ({
+		items: [],
+		topLevel,
+		total: 500,
+	});
+	expect(postedOffPage(conversation(COMMENTS_PER_PAGE - 1))).toBe(false);
+	expect(postedOffPage(conversation(COMMENTS_PER_PAGE))).toBe(true);
+	expect(postedOffPage(undefined)).toBe(false);
 });
 
 describe("rewardMessage", () => {

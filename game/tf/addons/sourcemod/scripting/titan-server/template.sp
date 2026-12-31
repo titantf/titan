@@ -8,7 +8,8 @@
 // configs ran gives the settings (cvars) and the plugins of the template's packs and
 // map lines for this map. The plugins go first: a setting may belong to one of them,
 // and its own config file runs when it loads. They are undone at the map end, so the
-// next map starts from the server's own configs again.
+// next map starts from the server's own configs again. A website that is down when the
+// map starts is asked again during the first minute; after that the map stays as it is.
 //
 // Changes to a template apply at the next map change, never during a round. A
 // website without templates (no `template` key) changes nothing here.
@@ -18,6 +19,8 @@
 #define TEMPLATE_VALUE_LEN 256
 #define TEMPLATE_CACHE_SECONDS 86400
 #define TEMPLATE_SETTINGS_AFTER 1.0  // the loaded plugins and their config files have run by then
+#define TEMPLATE_RETRY_AFTER 10.0
+#define TEMPLATE_RETRIES 6
 
 static char s_TemplateId[TEMPLATE_ID_LEN];       // the template the website names now ("" = none)
 static char s_TemplateName[TEMPLATE_NAME_LEN];
@@ -32,6 +35,8 @@ static ArrayList s_TemplateSettings;             // this map's settings: a name,
 static StringMap s_TemplateOld;                  // cvar -> its value before this map's settings
 static ArrayList s_TemplateLoaded;               // plugin files loaded for this map only
 static ArrayList s_TemplateUnloaded;             // plugin files unloaded for this map only
+static int s_iTemplateMap;                       // counts the maps: an answer for the map before is not for this one
+static int s_iTemplateRetries;                   // times this map asked again
 
 void Template_Init()
 {
@@ -135,6 +140,12 @@ static void Template_Warn()
 /** After the map configs ran: this map's settings and plugins of the template. */
 void Template_OnConfigsExecuted()
 {
+	s_iTemplateRetries = 0;
+	Template_Ask();
+}
+
+static void Template_Ask()
+{
 	if (!g_bApi)
 	{
 		return;
@@ -144,15 +155,42 @@ void Template_OnConfigsExecuted()
 	GetMapDisplayName(current, map, sizeof(map));
 	StringMap query = new StringMap();
 	query.SetString("map", map);
-	TitanAPI_Get("/configs/current", query, Template_OnConfigs, 0, TEMPLATE_CACHE_SECONDS);
+	TitanAPI_Get("/configs/current", query, Template_OnConfigs, s_iTemplateMap, TEMPLATE_CACHE_SECONDS);
 	delete query;
+}
+
+public Action Timer_TemplateAsk(Handle timer)
+{
+	Template_Ask();
+	return Plugin_Stop;
+}
+
+/** No answer: once more in a moment, unless the website refused (4xx) or the first minute is over. */
+static void Template_Retry(int httpStatus, const char[] error)
+{
+	if (httpStatus != 0 && httpStatus != 429 && httpStatus < 500)
+	{
+		return;
+	}
+	if (s_iTemplateRetries >= TEMPLATE_RETRIES)
+	{
+		LogMessage("Template: this map's plugins and settings did not arrive (%d %s); it runs without them", httpStatus, error);
+		return;
+	}
+	s_iTemplateRetries++;
+	CreateTimer(TEMPLATE_RETRY_AFTER, Timer_TemplateAsk, _, TIMER_FLAG_NO_MAPCHANGE);
 }
 
 public void Template_OnConfigs(int httpStatus, JSON body, const char[] error, any data)
 {
+	if (data != s_iTemplateMap)
+	{
+		return;
+	}
 	JSONObject root = view_as<JSONObject>(body);
 	if (httpStatus != 200 || root == null)
 	{
+		Template_Retry(httpStatus, error);
 		return;
 	}
 	Template_Seen(root);
@@ -345,6 +383,7 @@ static bool Template_FindFile(char[] file, int maxlen)
 void Template_OnMapEnd()
 {
 	char name[96], value[TEMPLATE_VALUE_LEN], file[PLUGINS_FILE_LEN], path[PLATFORM_MAX_PATH];
+	s_iTemplateMap++;
 	StringMapSnapshot names = s_TemplateOld.Snapshot();
 	for (int i = 0; i < names.Length; i++)
 	{

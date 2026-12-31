@@ -96,7 +96,7 @@ afterAll(async () => {
 });
 
 describe("no route writes medal ownership", () => {
-	test("the roster is read in one service file, with findOne only", () => {
+	test("the roster is only read, and in one service file", () => {
 		const users = sourceFiles(SRC)
 			.filter((file) => {
 				const text = readFileSync(file, "utf8");
@@ -110,7 +110,7 @@ describe("no route writes medal ownership", () => {
 		const legacy = readFileSync(join(SRC, "services/flair/legacy.ts"), "utf8");
 		expect(
 			[...legacy.matchAll(/LegacyVeteranModel\.(\w+)/g)].map((m) => m[1])
-		).toEqual(["findOne"]);
+		).toEqual(["findOne", "find"]);
 	});
 
 	test("the year comes from the roster, never from the request", async () => {

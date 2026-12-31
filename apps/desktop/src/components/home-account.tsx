@@ -29,7 +29,7 @@ function SignedOut() {
 					<Button
 						className="rounded-full"
 						disabled={signIn.pending}
-						onClick={signIn.reopen}
+						onClick={signIn.open}
 						variant="secondary"
 					>
 						<ExternalLinkIcon data-icon="inline-start" />
@@ -55,7 +55,7 @@ function SignedOut() {
 				<Button
 					className="h-9 rounded-full bg-brand px-4 font-semibold text-brand-foreground hover:bg-brand/90 has-data-[icon=inline-start]:pl-4"
 					disabled={signIn.pending}
-					onClick={signIn.start}
+					onClick={signIn.open}
 				>
 					<UserIcon data-icon="inline-start" />
 					Sign in with Titan
@@ -139,7 +139,7 @@ function SignedIn({ me }: { me: Account }) {
 			{needsAge(me) ? (
 				<AnswerAge />
 			) : (
-				<dl className="flex flex-wrap gap-x-10 gap-y-3">
+				<dl className="mt-2 flex flex-wrap gap-x-10 gap-y-3">
 					<Figure
 						label="credits"
 						value={

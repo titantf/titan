@@ -328,3 +328,32 @@ test("on another player's profile it writes in their guestbook", async ({
 	expect(feed.status).toBe(200);
 	expect(feed.body.items.some((post) => post.message === words)).toBe(false);
 });
+
+for (const [path, role, name, width, height] of [
+	["/apply/card-designer", "button", "Submit application", 820, 1180],
+	["/arcade", "link", "All leaderboards", 390, 844],
+	["/maps", "button", "Request", 1440, 900],
+] as const) {
+	test(`the last button of a page is not under the plus button: ${path} at ${width}`, async ({
+		browser,
+	}) => {
+		const { context, page } = await openSession(browser, "user");
+		await page.setViewportSize({ height, width });
+		await page.goto(path);
+		const last = page.locator("main").getByRole(role, { exact: true, name });
+		await expect(last).toBeVisible();
+		const plus = page.getByRole("button", PLUS);
+		await expect(plus).toBeVisible();
+		await expect
+			.poll(async () => {
+				await page.evaluate(() =>
+					scrollTo(0, document.documentElement.scrollHeight)
+				);
+				const box = await last.boundingBox();
+				const above = await plus.boundingBox();
+				return (above?.y ?? 0) - (box?.y ?? 0) - (box?.height ?? 0);
+			})
+			.toBeGreaterThanOrEqual(0);
+		await context.close();
+	});
+}

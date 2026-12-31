@@ -6,6 +6,7 @@
 import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { ITEM_KIND_GROUPS } from "@hype/contracts/staff-item-kinds";
 import {
+	STAFF_ITEM_FIELD_KEYS,
 	STAFF_ITEM_FIELDS,
 	type StaffItemFieldDef,
 } from "@hype/contracts/staff-item-registry";
@@ -80,6 +81,21 @@ const confirmations = {
 	confirmOwned: z.boolean().optional(),
 };
 
+/**
+ * What the editor had loaded, compared with what is stored and never written:
+ * a legacy value outside today's limits is fine here.
+ */
+const seenSchema = z
+	.object(
+		Object.fromEntries(
+			STAFF_ITEM_FIELD_KEYS.map((key) => [
+				key,
+				z.union([z.boolean(), z.number(), z.string().max(20_000)]).optional(),
+			])
+		)
+	)
+	.strict();
+
 /** PATCH /items/:id */
 export const updateSchema = z
 	.object({
@@ -87,6 +103,7 @@ export const updateSchema = z
 		...confirmations,
 		functionSpec: functionSpecSchema.optional(),
 		reason: reason.optional(),
+		seen: seenSchema.optional(),
 	})
 	.strict();
 

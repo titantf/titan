@@ -108,7 +108,9 @@ export const newsFeedsJob = defineJob({
 		if (result.startedFailing.length > 0) {
 			await ctx.alert(
 				"news-feed-failing",
-				`News feeds failing: ${result.startedFailing.join(", ")}. See /admin/feeds.`
+				`News feeds failing: ${result.startedFailing.join(", ")}. See /admin/feeds.`,
+				{ feeds: result.startedFailing },
+				{ once: true }
 			);
 		}
 		ctx.log("checked", { ...result });

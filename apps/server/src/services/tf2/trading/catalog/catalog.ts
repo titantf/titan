@@ -235,6 +235,10 @@ export function buildCatalog(files: CatalogFiles): Catalog {
 		entries: readonly Indexed[]
 	): CatalogItem[] {
 		const q = query.q ? searchText(query.q) : "";
+		if (query.q && !q) {
+			// No letter or digit an item's name could have, as in "帽子" or "???".
+			return [];
+		}
 		const words = q ? q.split(" ") : [];
 		const hits = entries.filter((entry) => matches(entry, query, words));
 		if (q) {

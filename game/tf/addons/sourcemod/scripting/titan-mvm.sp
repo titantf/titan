@@ -12,7 +12,8 @@
 // humans take the buff intel of the Machine Attacks maps (#987); ma-bonus, -pure: one on other maps (#1792). chaos, -*:
 // Chaos mode in every MvM game (#1645), voted on with !chaos, with an effect vote every minute (#693). chaos-mission:
 // where Chaos may run, judged on the mission running now (#1291). ma-vanilla: which Machine Attacks features run on the
-// map (#307, #1345), with a log line per map. ready: AFK defenders are readied up between waves (#1154). fast: 30,000
+// map (#307, #1345), with a log line per map; ma-robots: robot settings there that TF2 refuses (#5436); ma-pens: robots in a pen wall (#5730). ready: AFK
+// defenders are readied up between waves (#1154). fast: 30,000
 // starting cash and waves that ready up on their own (!fastmode, #1150). stall: staff alert for a wave that is stuck
 // (#411). cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381). cash-keep: cash given by Set
 // Cash or a Cash Pack stays after a lost wave (TitanMvm_GiveCash, #1327). cash-carry, -pure: a Cash Pack used in setup
@@ -395,7 +396,7 @@ public void OnMapEnd()
 	Perks_OnMapEnd();
 	Buffs_OnMapEnd();
 	// TF2 sets up the next map's robots with tf_mvm_max_invaders: the server's own value.
-	Scale_Reset();
+	Scale_EndMap();
 }
 
 public void OnPluginEnd()

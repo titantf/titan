@@ -274,7 +274,7 @@ describe("polls", () => {
 });
 
 describe("comments, reactions and likes", () => {
-	test("comment flow: score +15, top-level count, replies, notifications, lock", async () => {
+	test("comment flow: score +15, reply count, replies, notifications, lock", async () => {
 		const author = await makeUser();
 		const commenter = await makeUser();
 		const { id } = await createThread(author, {
@@ -290,7 +290,7 @@ describe("comments, reactions and likes", () => {
 		expect(reply.comment.parentId).toBe(first.comment.id);
 
 		const thread = await ForumThreadModel.findById(id).lean();
-		expect(thread?.commentCount).toBe(1);
+		expect(thread?.commentCount).toBe(2);
 		expect(thread?.score).toBe(30);
 		// author subscribed on create → notified of the first comment;
 		// commenter auto-subscribed → gets the reply notification only once.

@@ -43,6 +43,9 @@ static int s_iPoints;
 static float s_vPointPos[8][3];
 static int s_iPointOwner[8];
 static bool s_bPointFor[8][4];            // [point][team]: this team can take it now
+static float s_vPointWas[8][3];           // where the entity of the point was a second ago
+static bool s_bPointSeen[8];              // s_vPointWas is filled
+static bool s_bPointRides[8];             // it moves with a train or the like: no route leads there
 static bool s_bMvM;
 static float s_vHatch[3];                 // where the robots carry the bomb
 static bool s_bHatch;
@@ -59,6 +62,11 @@ void Goal_Reset(int client)
 void Goal_OnMapStart()
 {
 	s_flReadAt = -10.0;
+	for (int i = 0; i < 8; i++)
+	{
+		s_bPointSeen[i] = false;
+		s_bPointRides[i] = false;
+	}
 	s_bMvM = GameRules_GetProp("m_bPlayingMannVsMachine") != 0;
 	s_bHatch = false;
 	int zone = -1;
@@ -102,15 +110,38 @@ static void Goal_ReadMap()
 			GetEntPropVector(res, Prop_Send, "m_vCPPositions", s_vPointPos[i], i);
 			s_iPointOwner[i] = GetEntProp(res, Prop_Send, "m_iOwner", _, i);
 		}
+		Goal_ReadRides();
 		for (int i = 0; i < s_iPoints; i++)
 		{
 			for (int team = 2; team <= 3; team++)
 			{
-				s_bPointFor[i][team] = Goal_CanTake(res, i, team);
+				s_bPointFor[i][team] = !s_bPointRides[i] && Goal_CanTake(res, i, team);
 			}
 		}
 	}
 	Goal_ReadCarts();
+}
+
+/** TF2 names the place where a point began. One on the train of Orange Transport is gone from there (#1417). */
+static void Goal_ReadRides()
+{
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, "team_control_point")) != -1)
+	{
+		int index = GetEntProp(entity, Prop_Data, "m_iPointIndex");
+		if (index < 0 || index >= 8 || s_bPointRides[index])
+		{
+			continue;
+		}
+		float at[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", at);
+		if (s_bPointSeen[index] && GetVectorDistance(at, s_vPointWas[index]) > 16.0)
+		{
+			s_bPointRides[index] = true;
+		}
+		s_vPointWas[index] = at;
+		s_bPointSeen[index] = true;
+	}
 }
 
 /** Team can start a capture of this point now: not locked, and it owns the points before it. */
@@ -139,6 +170,11 @@ static void Goal_ReadCarts()
 	for (int team = 0; team < 4; team++)
 	{
 		s_iCart[team] = -1;
+	}
+	// Orange Transport has such dispensers on a passing train and on a plane, and all bots ran after them (#1417).
+	if (FindEntityByClassname(-1, "team_train_watcher") == -1)
+	{
+		return;
 	}
 	float best[4];
 	int entity = -1;
@@ -231,7 +267,7 @@ static bool Goal_Supplies(int client, const float origin[3], bool fighting)
 	float at[3];
 	if (health * 100 < most * 45 && Goal_Allowed(client, Goal_Health))
 	{
-		pack = Sense_Pickup(origin, "item_healthkit", fighting ? 700.0 : 1600.0);
+		pack = Sense_Pickup(origin, "item_healthkit", fighting ? 700.0 : 1600.0, client);
 		if (pack != -1)
 		{
 			GetEntPropVector(pack, Prop_Data, "m_vecAbsOrigin", at);
@@ -241,10 +277,10 @@ static bool Goal_Supplies(int client, const float origin[3], bool fighting)
 	}
 	if (Class_NeedsAmmo(client) && Goal_Allowed(client, Goal_Ammo))
 	{
-		pack = Sense_Pickup(origin, "item_ammopack", 2500.0);
+		pack = Sense_Pickup(origin, "item_ammopack", 2500.0, client);
 		if (pack == -1)
 		{
-			pack = Sense_Pickup(origin, "tf_ammo_pack", 1500.0);
+			pack = Sense_Pickup(origin, "tf_ammo_pack", 1500.0, client);
 		}
 		if (pack != -1)
 		{
@@ -377,7 +413,7 @@ static bool Goal_MvM(int client, const float origin[3], bool fighting)
 	float at[3];
 	if (!fighting && Goal_Allowed(client, Goal_Cash))
 	{
-		int cash = Sense_Pickup(origin, "item_currencypack", TF2_GetPlayerClass(client) == TFClass_Scout ? 3000.0 : 900.0);
+		int cash = Sense_Pickup(origin, "item_currencypack", TF2_GetPlayerClass(client) == TFClass_Scout ? 3000.0 : 900.0, client);
 		if (cash != -1)
 		{
 			GetEntPropVector(cash, Prop_Data, "m_vecAbsOrigin", at);

@@ -4,9 +4,12 @@ import {
 	BAR_TABS,
 	BIG_TABS,
 	BOARD_TABS,
+	CONTRACTS_TABS,
 	guildContracts,
 	HEADER_TABS,
 	isBigTab,
+	isHandlerInLayout,
+	isHandlerInPage,
 	savedView,
 	scopeHub,
 	scopeView,
@@ -27,6 +30,22 @@ describe("contracts tabs", () => {
 			expect(TAB_LINE[tab].length).toBeGreaterThanOrEqual(65);
 			expect(TAB_LINE[tab].length).toBeLessThanOrEqual(160);
 			expect(TAB_LINE[tab]).not.toMatch(OLD_WORDS_RE);
+		}
+	});
+
+	test("the Handler stays in place when a bare /contracts gets its tab's address", () => {
+		for (const tab of CONTRACTS_TABS) {
+			const opened = [
+				isHandlerInLayout("/contracts"),
+				isHandlerInPage("/contracts", tab),
+			];
+			const moved = [
+				isHandlerInLayout(TAB_HREF[tab]),
+				isHandlerInPage(TAB_HREF[tab], tab),
+			];
+			const expected = isBigTab(tab) ? 0 : 1;
+			expect(opened.filter(Boolean)).toHaveLength(expected);
+			expect(moved.filter(Boolean)).toHaveLength(expected);
 		}
 	});
 

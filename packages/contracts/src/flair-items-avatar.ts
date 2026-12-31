@@ -273,7 +273,7 @@ export const AVATAR_FLAIR: readonly FlairItem[] = [
 		"backdrop",
 		"backdrop-spectrum",
 		"Spectrum",
-		"The 2026 colours, turning slowly.",
+		"All the site's colours, turning slowly.",
 		{
 			animated: true,
 			quality: "Rare",

@@ -14,8 +14,9 @@ import {
 
 import { isCollectableTier } from "./collectables";
 import { LOADOUT_SLOT_BY_ID, slotsForItem } from "./loadout-slots";
+import { CHANGED_LOOK, markedCopies } from "./marked-copies";
 import { oid } from "./queries";
-import { CHANGED_COPY, type WornCandidate, wornCopyOf } from "./worn-copy";
+import { type WornCandidate, wornCopyOf } from "./worn-copy";
 import { NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -39,14 +40,15 @@ const isFlairLook = (def: WearableDef): boolean =>
 
 /** The copies that look different from their item, by item id, oldest first. */
 async function changedCopies(userId: string | ObjectId) {
-	// Each part has a small index of its own, so the `$or` stays the outer one.
-	const own = { userId: oid(userId), ...NOT_WRAPPED };
-	const copies = await InventoryItemModel.find(
-		{ $or: CHANGED_COPY.map((part) => ({ ...own, ...part })) },
-		{ itemId: 1, paint: 1, styles: 1, titleSize: 1, unusual: 1 }
-	)
-		.sort({ _id: 1 })
-		.lean<(WornCandidate & { _id: ObjectId; itemId: ObjectId })[]>();
+	const copies = await markedCopies<
+		WornCandidate & { _id: ObjectId; itemId: ObjectId }
+	>({ userId: oid(userId), ...NOT_WRAPPED }, CHANGED_LOOK, {
+		itemId: 1,
+		paint: 1,
+		styles: 1,
+		titleSize: 1,
+		unusual: 1,
+	});
 	return Map.groupBy(copies, (copy) => String(copy.itemId));
 }
 

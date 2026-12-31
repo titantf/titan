@@ -1,7 +1,7 @@
 // How a drops feed row was received, in plain words, and the feed's filter
 // state as it sits in the URL. Pure: the row component turns the parts into
 // chips (see ../history/event-text.ts for `Part`).
-import type { DropRow } from "@hype/contracts/item-history";
+import type { DropRow, DropsPage } from "@hype/contracts/item-history";
 import {
 	DROP_HOWS,
 	DROPS_PAGE_SIZE,
@@ -190,4 +190,38 @@ export function mergeById<T extends { id: string }>(
 		}
 	}
 	return merged;
+}
+
+/* ------------------------------ rows that arrive ----------------------------- */
+
+/** What arrived while the page was open. */
+export interface ArrivedDrops {
+	/** The list starts over with this page once the reader sees the new rows. */
+	restart: DropsPage | null;
+	/** Newest first. */
+	rows: DropRow[];
+}
+
+export const NONE_ARRIVED: ArrivedDrops = { restart: null, rows: [] };
+/** Rows that may lie on top of the list before it starts over. */
+export const MAX_ARRIVED = 100;
+
+/**
+ * `seen` with what is new in `page`, the newest page of the feed. The list
+ * starts over when it has grown too long, and when more came than one page
+ * holds, as after an hour in a hidden tab: the rows in between would be missing.
+ */
+export function addArrived(
+	seen: ArrivedDrops,
+	page: DropsPage,
+	newestLoaded: string | null
+): ArrivedDrops {
+	const newer = newerThan(page.items, seen.rows[0]?.id ?? newestLoaded);
+	const rows = mergeById(newer, seen.rows);
+	const missed =
+		page.nextCursor !== null &&
+		newer.length > 0 &&
+		newer.length === page.items.length;
+	const over = seen.restart !== null || missed || rows.length > MAX_ARRIVED;
+	return { restart: over ? page : null, rows };
 }

@@ -1,5 +1,4 @@
 // titan-mvm: the upgrade menu of custom upgrade stations (titantf/titan#787).
-//
 //   sm_upgrades   players: every upgrade of the station's current list, by item, bought from a menu
 //
 // Machine Attacks switches the station to long lists (scripts/ma_pu, SetCustomUpgradesFile) that TF2's stock station
@@ -381,10 +380,11 @@ static void UpgradeMenu_Choose(int client, const char[] info)
 
 static void UpgradeMenu_Buy(int client, int index)
 {
+	WaveAfk_Touch(client);
 	UpgradeEntry entry;
 	g_hUpgrades.GetArray(index, entry);
 	int slot = s_iMenuSlot[client];
-	if (!IsPlayerAlive(client) || !Mvm_IsDefender(client) || !GetEntProp(client, Prop_Send, "m_bInUpgradeZone"))
+	if (!IsPlayerAlive(client) || GetClientTeam(client) != Mvm_HumanTeam() || !GetEntProp(client, Prop_Send, "m_bInUpgradeZone")) // the test's bots buy too
 	{
 		Titan_PrintToChat(client, "Stand in an upgrade station to buy.");
 		return;
@@ -467,7 +467,7 @@ static void UpgradeMenu_RefusedKey(int client, int slot, int index, char[] key, 
 	int item = -1;
 	if (slot >= 0 && slot <= 2)
 	{
-		int weapon = GetPlayerWeaponSlot(client, slot);
+		int weapon = AutoUpgrade_WeaponIn(client, slot);
 		if (weapon != -1)
 		{
 			item = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");

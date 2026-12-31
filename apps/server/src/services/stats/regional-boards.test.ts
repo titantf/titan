@@ -12,6 +12,7 @@ import {
 } from "bun:test";
 import { PLAYER_REGIONS } from "@hype/contracts/player-regions";
 import {
+	CoinflipModel,
 	ForumThreadModel,
 	mongoose,
 	PostModel,
@@ -217,16 +218,33 @@ describe("overall board in a scope", () => {
 });
 
 describe("casino, dodgeball and activity boards in a scope", () => {
-	test("casino: the top players by score of the scope", async () => {
-		await seedPlayers();
-		expect(names(await casinoLeaderboard(25)).sort()).toHaveLength(8);
-		const sea = await casinoLeaderboard(25, SEA);
-		expect(names(sea).sort()).toEqual(["my", "sg", "sg-legacy"]);
-		expect(ranks(sea)).toEqual([1, 2, 3]);
-		expect(names(await casinoLeaderboard(25, SG)).sort()).toEqual([
+	test("casino: the players of the scope with the most arcade wins", async () => {
+		const p = await seedPlayers();
+		let number = 0;
+		const won = (winnerId: unknown, n: number) =>
+			Array.from({ length: n }, () => {
+				number += 1;
+				return { ended: true, number, winnerId };
+			});
+		await CoinflipModel.collection.insertMany([
+			...won(p.none.userId, 5),
+			...won(p.de.userId, 4),
+			...won(p.my.userId, 3),
+			...won(p.sg.userId, 2),
+			...won(p.sgLegacy.userId, 1),
+		]);
+		expect(names(await casinoLeaderboard(25))).toEqual([
+			"none",
+			"de",
+			"my",
 			"sg",
 			"sg-legacy",
 		]);
+		const sea = await casinoLeaderboard(25, SEA);
+		expect(names(sea)).toEqual(["my", "sg", "sg-legacy"]);
+		expect(ranks(sea)).toEqual([1, 2, 3]);
+		expect(names(await casinoLeaderboard(1, SEA))).toEqual(["my"]);
+		expect(names(await casinoLeaderboard(25, SG))).toEqual(["sg", "sg-legacy"]);
 	});
 
 	test("dodgeball: ranked players of the scope by rating, from 1", async () => {

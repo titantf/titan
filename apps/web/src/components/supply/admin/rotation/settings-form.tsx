@@ -4,17 +4,17 @@ import type {
 	SupplyDropAdmin,
 	SupplyDropQuality,
 	SupplyDropSettings,
+	SupplyDropSettingsSave,
 } from "@hype/contracts/supply-drop";
 import { Button } from "@hype/ui/components/button";
-import { useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useSavedForm } from "@/hooks/use-saved-form";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 
 import {
 	type RarityDraft,
 	readSettings,
-	type SettingsDraft,
 	settingsDraftOf,
 } from "./settings-draft";
 import {
@@ -34,8 +34,8 @@ type TopKey = "markupPercent" | "maxCount" | "minCount" | "perPlayerLimit";
 
 /**
  * The daily drop's settings, checked with the contract schema before they are
- * sent. Mount it with a key of the saved settings so a save (or a change by
- * another staff member) starts it over.
+ * sent. The page reads `settings` again every minute: what was typed stays
+ * (#5850).
  */
 export function SettingsForm({
 	settings,
@@ -47,14 +47,13 @@ export function SettingsForm({
 }) {
 	const form = useFormErrors();
 	const attempt = useAttemptKey();
-	const [draft, setDraft] = useState<SettingsDraft>(() =>
-		settingsDraftOf(settings)
+	const { base, dirty, draft, refused, saved, setDraft } = useSavedForm(
+		settings,
+		settingsDraftOf
 	);
-	const dirty =
-		JSON.stringify(draft) !== JSON.stringify(settingsDraftOf(settings));
 
 	const save = useRotationWrite(
-		(body: SupplyDropSettings) =>
+		(body: SupplyDropSettingsSave) =>
 			api
 				.put<SupplyDropAdmin>(`${ROTATION_API}/settings`, body, {
 					idempotencyKey: attempt.keyFor(body),
@@ -106,7 +105,13 @@ export function SettingsForm({
 	const submit = () => {
 		const read = readSettings(draft);
 		if (read.settings) {
-			save.mutate(read.settings);
+			save.mutate(
+				{ ...read.settings, seen: base },
+				{
+					onError: refused,
+					onSuccess: (view) => saved(draft, view.settings),
+				}
+			);
 		}
 	};
 	const top = (key: TopKey, label: string, hint?: string) => (

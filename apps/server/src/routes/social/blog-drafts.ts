@@ -18,6 +18,7 @@ import {
 	blogDraftBodySchema,
 	blogDraftDeletedSchema,
 	blogDraftListSchema,
+	blogDraftPatchBodySchema,
 	blogDraftResponseSchema,
 	blogDraftSchema,
 } from "@hype/contracts/blog-drafts-schemas";
@@ -127,8 +128,15 @@ export const blogDraftRoutes = new Hono<AppEnv>()
 		"/:id",
 		describe({
 			description:
-				"Refused while the post is in review and once it is published, so what staff read and what is on the blog cannot change.",
-			errors: [NO_SUCH_PATCH, BANNED, NOT_A_WRITER, NOT_FOUND, ...LOCKED],
+				"Refused while the post is in review and once it is published, so what staff read and what is on the blog cannot change. With the `updatedAt` of the version that was changed, it is also refused when the draft was saved again since.",
+			errors: [
+				NO_SUCH_PATCH,
+				BANNED,
+				NOT_A_WRITER,
+				NOT_FOUND,
+				...LOCKED,
+				{ code: CODES.changed, status: 409 },
+			],
 			response: blogDraftSchema,
 			summary: "Change your blog draft",
 			tags,
@@ -137,7 +145,7 @@ export const blogDraftRoutes = new Hono<AppEnv>()
 		saveLimit,
 		idempotent(),
 		validate("param", idParam),
-		validate("json", blogDraftBodySchema),
+		validate("json", blogDraftPatchBodySchema),
 		async (c) => {
 			assertNotBanned(c);
 			return c.json(

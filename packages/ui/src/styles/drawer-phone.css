@@ -74,6 +74,13 @@
 		.motion-sheet[data-side="bottom"][data-ending-style] {
 			transition-duration: var(--panel-close-dur);
 		}
+		/* A list that scrolls inside the drawer also holds what is placed in it,
+		   like the hidden words for a screen reader. Those counted for the
+		   drawer itself, which then scrolled on into an empty box. One with
+		   a place of its own, like the list of names after an @, keeps it. */
+		.drawer-on-phone .overflow-y-auto:not(.absolute, .fixed, .sticky) {
+			position: relative;
+		}
 		/* The keyboard is up (drawer-grip.tsx): the drawer stands on it and may
 		   take the room that is left, so what a search finds shows (#2887). It
 		   covers the home indicator, so only the gap stays. */

@@ -33,6 +33,14 @@ describe("a map's cover (#1459)", () => {
 		expect(cover(shot)).not.toContain("<source");
 	});
 
+	test("without a picture the title shrinks to its longest word", () => {
+		const html = renderToStaticMarkup(
+			<MapCover chip={false} mode="mvm" shot={null} title="Ghost Town" />
+		);
+		expect(html).toContain("--longest:5");
+		expect(html).toContain("Ghost Town");
+	});
+
 	test("a picture from another place has no copies", () => {
 		const html = cover("https://example.com/a.webp", 240);
 		expect(html).not.toContain("<source");

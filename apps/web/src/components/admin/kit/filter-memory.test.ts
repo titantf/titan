@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-import { memoryOf, pageNumber } from "./filter-memory";
+import { wantedOf } from "@/components/site/wanted-url";
+
+import { filterHref, memoryOf, pageNumber } from "./filter-memory";
 
 describe("memoryOf", () => {
 	test("keeps the sort and filters, not the search, person, tab or page", () => {
@@ -42,6 +44,41 @@ describe("memoryOf", () => {
 		expect(memoryOf("/staff/76561198000000002", list).name).toBe(one);
 		expect(memoryOf("/admin/metal", { msort: "" }).name).not.toBe(
 			memoryOf("/admin/metal", list).name
+		);
+	});
+});
+
+describe("filterHref", () => {
+	const url = (path: string) => new URL(path, "https://titan.tf");
+	const defaults = { page: "1", q: "", sort: "seen", staff: "" };
+
+	test("a filter picked before the search is loaded keeps the search", () => {
+		const shown = url("/admin/users?staff=1&page=5");
+		const to = filterHref(shown, { q: "ada" }, defaults);
+		expect(to).toBe("/admin/users?staff=1&q=ada");
+		const wanted = wantedOf({ from: "/admin/users?staff=1&page=5", to }, shown);
+		expect(filterHref(wanted, { sort: "name" }, defaults)).toBe(
+			"/admin/users?staff=1&q=ada&sort=name"
+		);
+	});
+
+	test("defaults and empty values leave the address", () => {
+		expect(
+			filterHref(
+				url("/admin/users?q=ada&sort=name&staff=1"),
+				{ q: "", sort: "seen", staff: undefined },
+				defaults
+			)
+		).toBe("/admin/users");
+	});
+
+	test("a page is kept only when it is what changes", () => {
+		const shown = url("/admin/tournaments?q=cup&page=2");
+		expect(filterHref(shown, { page: "3" }, defaults)).toBe(
+			"/admin/tournaments?q=cup&page=3"
+		);
+		expect(filterHref(shown, { q: "cups" }, defaults)).toBe(
+			"/admin/tournaments?q=cups"
 		);
 	});
 });

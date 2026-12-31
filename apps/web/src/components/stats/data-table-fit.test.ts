@@ -3,7 +3,7 @@
 //   cd apps/web && bun test src/components/stats/data-table-fit.test.ts
 import { describe, expect, test } from "bun:test";
 
-import { type FitColumn, fitColumns } from "./data-table-fit";
+import { drawnColumns, type FitColumn, fitColumns } from "./data-table-fit";
 
 const RANK: FitColumn = { fit: "always", header: "#", id: "rank", width: 36 };
 const PLAYER: FitColumn = { fit: "name", header: "Name", id: "name" };
@@ -40,6 +40,16 @@ describe("fitColumns", () => {
 		const fit = fitColumns(wide, "score");
 		expect(fit?.cells.extra).toBe("hidden");
 		expect(fit?.menu).toBe("");
+	});
+
+	test("a column that no screen shows is not drawn until sorted by", () => {
+		const wide = [...BOARD, stat("extra", 2000)];
+		const drawn = (sorted: string) =>
+			drawnColumns(wide, fitColumns(wide, sorted)).map(({ id }) => id);
+		expect(drawn("score")).toEqual(BOARD.map(({ id }) => id));
+		expect(drawn("extra")).toContain("extra");
+		// Without a name column every column is there.
+		expect(drawnColumns([RANK, stat("extra", 2000)], null)).toHaveLength(2);
 	});
 
 	test("the name takes the room that is left until all fit", () => {

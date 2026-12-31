@@ -234,6 +234,48 @@ describe("auto cross-server chat (#813)", () => {
 		expect((await listen(one, startOne.nextCursor, 1)).items).toEqual([]);
 	});
 
+	test("a server that was away gets every line it missed, page after page", async () => {
+		const sim = await createSimServer(app, { name: "Titan.TF | Five" });
+		interface Page {
+			items: { message: string }[];
+			nextCursor: string;
+		}
+		const listen = async (query: string) =>
+			(await getJson<Page>(sim, `/chat/messages${query}`)).body;
+		const start = (await listen("")).nextCursor;
+		const sent = ["one", "two", "three", "four", "five"];
+		for (const message of sent) {
+			// biome-ignore lint/performance/noAwaitInLoops: lines in order
+			await ChatMessageModel.create({
+				channel: "192.0.2.9:27015",
+				global: true,
+				message,
+				serverName: "Elsewhere",
+				steamId: C,
+			});
+		}
+		// The live hub has them all before the catch-up starts.
+		let live = start;
+		let heard = 0;
+		for (let i = 0; i < 10 && heard < sent.length; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: each call continues from the last cursor
+			const page = await listen(`?after=${live}&wait=2`);
+			heard += page.items.length;
+			live = page.nextCursor;
+		}
+		expect(heard).toBe(sent.length);
+		// Only the line's id: the hub cannot replay, as after an API restart.
+		let [after] = start.split(".");
+		const missed: string[] = [];
+		for (let i = 0; i < 3; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: each call continues from the last cursor
+			const page = await listen(`?after=${after}&limit=2`);
+			missed.push(...page.items.map((line) => line.message));
+			after = page.nextCursor;
+		}
+		expect(missed).toEqual(sent);
+	});
+
 	test("a marked player is heard again when the gag is over", async () => {
 		const sim = await createSimServer(app, { name: "Titan.TF | Four" });
 		sim.connect(B, "Bravo");

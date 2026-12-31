@@ -66,7 +66,10 @@ function appOf(id: unknown, steamId: string, name: string, role = "user") {
 
 export const owner = appOf(PLAYER_ID, PLAYER_STEAM, "Requester");
 export const friend = appOf(FRIEND_ID, FRIEND_STEAM, "Friend");
-export const staff = appOf(STAFF_ID, STAFF_STEAM, "Staff", "root");
+/** A staff member on the panel; `staff` is root. */
+export const staffAs = (role: string) =>
+	appOf(STAFF_ID, STAFF_STEAM, "Staff", role);
+export const staff = staffAs("root");
 export const root = buildApp("root");
 export const admin = buildApp("admin");
 export const mod = buildApp("mod");

@@ -76,6 +76,15 @@ function useChangeSessions() {
 	};
 }
 
+/** Says what failed and reads the list: a lost answer may have done it. */
+function useFailedChange() {
+	const queryClient = useQueryClient();
+	return (error: unknown) => {
+		toast.error(errorMessage(error));
+		queryClient.invalidateQueries({ queryKey: KEY });
+	};
+}
+
 function DeviceIcon({ session }: { session: SessionItem }) {
 	const t = useT();
 	if (session.browser === "Steam MOTD") {
@@ -93,6 +102,7 @@ function DeviceIcon({ session }: { session: SessionItem }) {
 export function SessionsSettings() {
 	const t = useT();
 	const change = useChangeSessions();
+	const onFailed = useFailedChange();
 	const list = useQuery({
 		queryFn: () => api.get<SessionList>("/api/core/sessions"),
 		queryKey: KEY,
@@ -100,7 +110,7 @@ export function SessionsSettings() {
 	const revoke = useMutation({
 		mutationFn: (id: string) =>
 			api.delete<{ current: boolean }>(`/api/core/sessions/${id}`),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: onFailed,
 		onSuccess: (result, id) => {
 			if (result.current) {
 				leaveSignedOut();
@@ -113,7 +123,7 @@ export function SessionsSettings() {
 	const revokeOthers = useMutation({
 		mutationFn: () =>
 			api.post<{ revoked: number }>("/api/core/sessions/revoke-others"),
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: onFailed,
 		onSuccess: (result) => {
 			toast.success(
 				result.revoked === 1
@@ -182,15 +192,24 @@ function SessionRow({
 }) {
 	const t = useT();
 	const change = useChangeSessions();
+	const onFailed = useFailedChange();
 	const [editing, setEditing] = useState(false);
 	const [name, setName] = useState(session.name);
 	const rename = useMutation({
-		mutationFn: () => api.patch(`/api/core/sessions/${session.id}`, { name }),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: () => {
-			setEditing(false);
+		mutationFn: (saved: string) =>
+			api.patch<{ name: string }>(`/api/core/sessions/${session.id}`, {
+				name: saved,
+			}),
+		onError: onFailed,
+		onSuccess: (answer, saved) => {
+			// A name typed while the save ran stays open, to be saved too.
+			if (saved === name) {
+				setEditing(false);
+			}
 			toast.success(t("Device name saved"));
-			change((row) => (row.id === session.id ? { ...row, name } : row));
+			change((row) =>
+				row.id === session.id ? { ...row, name: answer.name } : row
+			);
 		},
 	});
 	const device = t("{browser} on {os}", {
@@ -212,7 +231,7 @@ function SessionRow({
 						className="flex gap-1.5"
 						onSubmit={(e) => {
 							e.preventDefault();
-							rename.mutate();
+							rename.mutate(name);
 						}}
 					>
 						<Input
@@ -276,7 +295,11 @@ function SessionRow({
 				{editing ? null : (
 					<Button
 						aria-label={t("Rename device")}
-						onClick={() => setEditing(true)}
+						onClick={() => {
+							// It may have a new name since: from another tab or device.
+							setName(session.name);
+							setEditing(true);
+						}}
 						size="icon-sm"
 						variant="ghost"
 					>
@@ -288,7 +311,7 @@ function SessionRow({
 					description={
 						session.current
 							? t(
-									"This is the device you are using now — you will be signed out."
+									"This is the device you are using now. You will be signed out."
 								)
 							: t("This device will be signed out.")
 					}

@@ -16,6 +16,7 @@ import {
 	ServerConfigModel,
 	ServerLiveModel,
 	ServerLogModel,
+	ServerTemplateModel,
 } from "@hype/db";
 
 import type { SessionUser } from "../../../testing/session-users";
@@ -34,6 +35,7 @@ const SUSPEND = { reason: "plugin spams events" };
 const SUSPENDED_LOG = /" suspended game server /;
 const REGISTRY = "/api/servers/admin/registry";
 const POOLS = "/api/servers/admin/map-pools";
+const TEMPLATES = "/api/servers/admin/templates";
 const GAME = "/api/game/v1/admin";
 const OUTSIDE = "OUTSIDE_STAFF_SCOPE";
 
@@ -91,6 +93,7 @@ beforeEach(async () => {
 		RoleGrantModel.deleteMany({}),
 		ServerConfigModel.deleteMany({}),
 		ServerLiveModel.deleteMany({}),
+		ServerTemplateModel.deleteMany({}),
 	]);
 	pub = await server("Pub", ["pub"]);
 	mvm = await server("MvM", ["mvm"]);
@@ -392,6 +395,37 @@ describe("map pool servers", () => {
 		expect(await assigned()).toEqual([pub, mvm].sort());
 		// The servers outside the grant stay as they are: nothing to refuse.
 		expect((await assign(admin, [pub, mvm])).status).toBe(200);
+	});
+});
+
+describe("server templates", () => {
+	test("a limited admin offers sponsors only templates of the grant", async () => {
+		const admin = await limitedAdmin([pub]);
+		const created = await call("POST", TEMPLATES, {
+			body: { name: "MvM" },
+			user: staff.admin,
+		});
+		expect(created.status).toBe(201);
+		const { id } = (await created.json()) as { id: string };
+		const use = (serverIds: string[]) =>
+			call("PUT", `${TEMPLATES}/${id}/servers`, {
+				body: { serverIds },
+				user: staff.admin,
+			});
+		const offer = () =>
+			call("PUT", `${TEMPLATES}/${id}/sponsors`, {
+				body: { sponsorPick: true },
+				user: admin,
+			});
+		const offered = async () =>
+			(await ServerTemplateModel.findById(id).lean())?.sponsorPick ?? false;
+
+		expect((await use([mvm])).status).toBe(200);
+		await expectOutside(await offer());
+		expect(await offered()).toBe(false);
+		expect((await use([pub])).status).toBe(200);
+		expect((await offer()).status).toBe(200);
+		expect(await offered()).toBe(true);
 	});
 });
 

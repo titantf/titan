@@ -16,11 +16,15 @@
 
 #define AFK_MOVE_BUTTONS (IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT | IN_JUMP | IN_DUCK | IN_ATTACK | IN_ATTACK2)
 
+#define IDLE_HOLD_STEP 5.0      // seconds: a new input this soon after the last one starts no new hold
+#define IDLE_SAY_RETURN 0.2     // seconds: idlesystem hears the chat line `!afk` just before the command runs
+
 static bool g_bIdle[MAXPLAYERS + 1];
 static bool g_bManualAfk[MAXPLAYERS + 1];
 static float g_flManualAfkAt[MAXPLAYERS + 1];
 static bool g_bAfterBot[MAXPLAYERS + 1];        // still AFK after the server stopped playing for them (#1417)
 static float g_flActiveUntil[MAXPLAYERS + 1];   // used a vote without a key press: active until then (#1408)
+static float g_flReturnedAt[MAXPLAYERS + 1];    // idlesystem brought them back from AFK (#4811)
 static GlobalForward g_hFwdAway;
 static GlobalForward g_hFwdBack;
 
@@ -68,13 +72,24 @@ static void Idle_MarkActive(int client)
 	{
 		return; // `!afk` picked in a menu a moment ago
 	}
-	g_flActiveUntil[client] = GetEngineTime() + TITAN_AFK_HOLD;
+	Idle_Hold(client);
 	SpecAfk_OnInput(client, "vote");
-	CreateTimer(TITAN_AFK_HOLD + 0.5, Timer_IdleRecheck, GetClientUserId(client));
 	if (g_bIdle[client])
 	{
 		Idle_SetBack(client);
 	}
+}
+
+/** They did something that idlesystem does not see: its answer waits. Also for spec_afk.sp. */
+void Idle_Hold(int client)
+{
+	float until = GetEngineTime() + TITAN_AFK_HOLD;
+	if (until - g_flActiveUntil[client] < IDLE_HOLD_STEP)
+	{
+		return; // one timer is enough for somebody who clicks fast
+	}
+	g_flActiveUntil[client] = until;
+	CreateTimer(TITAN_AFK_HOLD + 0.5, Timer_IdleRecheck, GetClientUserId(client));
 }
 
 public Action Timer_IdleRecheck(Handle timer, any userid)
@@ -106,6 +121,7 @@ void Idle_OnClientPutInServer(int client)
 	SpawnProtect_Reset(client);
 	g_bManualAfk[client] = false;
 	g_flActiveUntil[client] = 0.0;
+	g_flReturnedAt[client] = 0.0;
 	g_bAfterBot[client] = false;
 	ArenaAfk_OnClientReset(client);
 	SpecAfk_Reset(client);
@@ -117,6 +133,7 @@ void Idle_OnDisconnect(int client)
 	SpawnProtect_Reset(client);
 	g_bManualAfk[client] = false;
 	g_flActiveUntil[client] = 0.0;
+	g_flReturnedAt[client] = 0.0;
 	g_bAfterBot[client] = false;
 	ArenaAfk_OnClientReset(client);
 	SpecAfk_Reset(client);
@@ -146,6 +163,7 @@ void Idle_Return(int client)
 	if (g_bIdle[client])
 	{
 		Idle_SetBack(client);
+		Idle_Hold(client); // the pick itself is no key: else the next round start takes them for AFK again
 		Titan_PrintToChat(client, "Welcome back! You are no longer AFK.");
 	}
 }
@@ -196,6 +214,10 @@ public void IdleSys_OnClientReturn(int client, int time)
 	// the bot's own keys look like a return to the idle system
 	if (Players_IsHuman(client) && !TitanAutoplay_Is(client))
 	{
+		if (g_bIdle[client])
+		{
+			g_flReturnedAt[client] = GetEngineTime();
+		}
 		Idle_SetBack(client);
 	}
 }
@@ -206,9 +228,16 @@ public Action Command_Afk(int client, int args)
 	{
 		return Plugin_Handled;
 	}
-	if (g_bIdle[client])
+	// `!afk` is a chat line too, and idlesystem took it for their return a moment ago: they are back, not away again.
+	bool returned = g_flReturnedAt[client] > 0.0 && GetEngineTime() - g_flReturnedAt[client] < IDLE_SAY_RETURN;
+	g_flReturnedAt[client] = 0.0;
+	if (g_bIdle[client] || returned)
 	{
-		Idle_SetBack(client);
+		if (g_bIdle[client])
+		{
+			Idle_SetBack(client);
+		}
+		SpecAfk_OnInput(client, "!afk"); // in spectator the time starts again
 		Titan_PrintToChat(client, "Welcome back! You are no longer AFK.");
 		return Plugin_Handled;
 	}

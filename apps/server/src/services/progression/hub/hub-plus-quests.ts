@@ -7,14 +7,10 @@ import { GameQuestDefModel, QuestModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { isPlusActive } from "../../core/badges";
-import {
-	activeCampaign,
-	type BattlepassStatus,
-	battlepassStatus,
-} from "../../game/quests-law/battlepass";
 import { isOver } from "../../game/quests-law/quest-expiry";
 import { droppableAt } from "../../game/quests-law/quest-pick";
 import {
+	type ActiveQuest,
 	goalOf,
 	heldQuest,
 	isFull,
@@ -30,6 +26,7 @@ import {
 } from "../../game/quests-law/quest-rows";
 import { canBeDone } from "../../game/quests-law/quest-text";
 import { moduleDescriptions, questCard } from "./hub-parts";
+import { type HubShared, hubShared, visitorPass } from "./hub-shared";
 
 /** Cards on offer to members that others see: enough to know what they get. */
 const SHOWN = 12;
@@ -49,10 +46,10 @@ const number = (n: number) => n.toLocaleString("en-US");
 
 /** The Titan+ contracts the player holds and cannot go on with. */
 async function pausedQuests(
-	owner: QuestOwner,
+	reading: Promise<ActiveQuest[]>,
 	now: Date
 ): Promise<LockedQuest[]> {
-	const active = await loadActive(owner);
+	const active = await reading;
 	return active.flatMap((a) => {
 		const { code, pq, quest } = a;
 		// One at its goal is paid at the next check, also without Titan+.
@@ -121,25 +118,25 @@ async function plusPool(now: Date): Promise<LockedQuest[]> {
 	});
 }
 
-const visitorPass = async (now: Date): Promise<BattlepassStatus> => ({
-	campaign: await activeCampaign(now),
-	level: 0,
-	xp: 0,
-});
-
-/** `owner` null: a visitor, or a player no game server knows yet. */
+/**
+ * `owner` null: a visitor, or a player no game server knows yet. `reads`: what
+ * ./hub-quests.ts reads of this player too.
+ */
 export async function lockedPlusQuests(
 	owner: QuestOwner | null,
 	plusUntil: Date | null | undefined,
-	now: Date
+	now: Date,
+	reads: Pick<HubShared, "pass"> & { active?: Promise<ActiveQuest[]> } = {
+		pass: hubShared(owner?.userId ?? null, now).pass,
+	}
 ): Promise<HubContract[]> {
 	if (isPlusActive(plusUntil, now)) {
 		return [];
 	}
 	const [paused, pool, pass] = await Promise.all([
-		owner ? pausedQuests(owner, now) : [],
+		owner ? pausedQuests(reads.active ?? loadActive(owner), now) : [],
 		plusPool(now),
-		owner ? battlepassStatus(owner.userId, now) : visitorPass(now),
+		owner ? reads.pass() : visitorPass(now),
 	]);
 	const holds = new Set(paused.map((p) => String(p.quest._id)));
 	const offers = pool.filter((p) => !holds.has(p.id)).slice(0, SHOWN);

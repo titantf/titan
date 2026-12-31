@@ -13,7 +13,7 @@ import sharp from "sharp";
 import { ENV } from "@/env";
 import { resolveAssetPath } from "@/lib/asset-path";
 
-import { tooSmall } from "./layout";
+import { insideBox, tooSmall } from "./layout";
 import { siteLookStill } from "./site-look-still";
 
 const FETCH_TIMEOUT_MS = 4000;
@@ -24,6 +24,13 @@ const ASSETS = "/assets/";
 const QUERY_OR_HASH = /[?#]/;
 /** A site path ("/art/...") or a full address, not a stored item path. */
 const ADDRESS = /^(?:\/|https?:)/i;
+
+/**
+ * A picture our API keeps (the cover of an update or a news post). It is read
+ * from the API: the public folder of the site has no such file.
+ */
+const API_PICTURE =
+	/^\/api\/(?:social\/news|updates)\/media\/[\w-]+\.(?:gif|jpe?g|png|webp)$/;
 
 /** Hosts a card may fetch from besides the site and its asset origin. */
 const REMOTE_HOSTS = new Set([
@@ -66,6 +73,8 @@ export interface PictureBox {
 	height: number;
 	/** Null when the picture would be enlarged more than this many times. */
 	maxUpscale?: number;
+	/** Round the corners of a picture that is fitted whole (contain) by this much. */
+	round?: number;
 	/** Cut the empty edge off first, so a small drawing fills its box. */
 	trim?: boolean;
 	width: number;
@@ -148,10 +157,10 @@ async function fromFile(root: string, path: string): Promise<Buffer | null> {
 	}
 }
 
-async function fromUrl(url: string): Promise<Buffer | null> {
-	if (!allowedRemote(url)) {
-		return null;
-	}
+const fromUrl = (url: string): Promise<Buffer | null> =>
+	allowedRemote(url) ? download(url) : Promise.resolve(null);
+
+async function download(url: string): Promise<Buffer | null> {
 	try {
 		const res = await fetch(url, {
 			next: { revalidate: 3600 },
@@ -188,6 +197,9 @@ function source(src: string): Promise<Buffer | null> {
 			? fromFile(ENV.ASSETS_DIR, path.slice(ASSETS.length))
 			: fromUrl(`${assetOrigin()}/${path.slice(ASSETS.length)}`);
 	}
+	if (API_PICTURE.test(path)) {
+		return download(`${ENV.SERVER_URL.replace(TRAILING_SLASH, "")}${path}`);
+	}
 	if (src.startsWith("/") && !src.startsWith("//")) {
 		return fromFile(join(process.cwd(), "public"), path);
 	}
@@ -221,14 +233,26 @@ const oval = ({ height, width }: PictureBox): Buffer =>
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><radialGradient id="f"><stop offset="0.78" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><rect width="${width}" height="${height}" fill="url(#f)"/></svg>`
 	);
 
+/** The place a whole picture takes in `box`, with round corners, to cut it with. */
+function rounded(width: number, height: number, box: PictureBox): Buffer {
+	const at = insideBox(width, height, box);
+	return Buffer.from(
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${box.width}" height="${box.height}"><rect x="${at.left}" y="${at.top}" width="${at.width}" height="${at.height}" rx="${box.round ?? 0}" fill="#fff"/></svg>`
+	);
+}
+
 async function shrink(bytes: Buffer, box: PictureBox): Promise<string | null> {
 	try {
-		if (box.maxUpscale !== undefined) {
+		const masks = box.fade ? [oval(box)] : [];
+		if (box.maxUpscale !== undefined || box.round) {
 			const { height, width } = await sharp(bytes, {
 				limitInputPixels: MAX_INPUT_PIXELS,
 			}).metadata();
 			if (tooSmall(width, height, box)) {
 				return null;
+			}
+			if (box.round) {
+				masks.push(rounded(width, height, box));
 			}
 		}
 		if (box.backdrop) {
@@ -243,7 +267,7 @@ async function shrink(bytes: Buffer, box: PictureBox): Promise<string | null> {
 				height: box.height,
 				width: box.width,
 			})
-			.composite(box.fade ? [{ blend: "dest-in", input: oval(box) }] : [])
+			.composite(masks.map((input) => ({ blend: "dest-in", input })))
 			.flatten(box.format === "jpeg" ? { background: "#111315" } : false);
 		const out =
 			box.format === "jpeg"

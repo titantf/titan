@@ -11,6 +11,7 @@ import { MapShotModel } from "@hype/db";
 import type { Types } from "mongoose";
 import { z } from "zod";
 
+import { STILL_PICKS } from "./picks";
 import { type MediaBucket, setCover } from "./store";
 
 /**
@@ -139,7 +140,13 @@ export async function saveRender(
 		{ _id: { $in: old.map((shot) => shot._id) } },
 		{ $set: { status: "hidden" } }
 	);
-	const best = rows.find((row) => row?.status === "approved");
+	// A picture picked by hand stays the cover (#5232).
+	const picked =
+		render.map in STILL_PICKS &&
+		held.some((s) => s.kind === "scraped" && s.status === "approved");
+	const best = picked
+		? undefined
+		: rows.find((row) => row?.status === "approved");
 	return {
 		coverSet: best ? await setCover(render.map, String(best._id)) : false,
 		hidden: old.length,

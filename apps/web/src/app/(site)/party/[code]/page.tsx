@@ -1,10 +1,9 @@
 import type { OpenParty, PartyPreview } from "@hype/contracts/party";
 import { readPartyCode } from "@hype/contracts/party-limits";
-import { buttonVariants } from "@hype/ui/components/button";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cache } from "react";
 
+import { LinkEnded } from "@/components/core/link-ended";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { MapPicture } from "@/components/servers/map-picture";
 import { PartyLinkAnswer } from "@/components/servers/party/party-link-answer";
@@ -49,34 +48,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	};
 }
 
-function LinkEnded() {
-	return (
-		<PageContainer className="max-w-xl">
-			<div className="rounded-3xl bg-card px-6 py-12 text-center">
-				<h1 className="font-display font-extrabold text-3xl uppercase leading-none">
-					This invite has ended
-				</h1>
-				<p className="mx-auto mt-3 max-w-sm text-muted-foreground text-sm">
-					The party is over, or its leader made a new link. Ask them for it, or
-					start a party yourself.
-				</p>
-				<Link
-					className={buttonVariants({ className: "mt-6" })}
-					href="/servers#parties"
-				>
-					See parties
-				</Link>
-			</div>
-		</PageContainer>
-	);
-}
-
 /** /party/[code]: what a party's invite link opens (#2202). */
 export default async function PartyLinkPage({ params }: Props) {
 	const { code } = await params;
 	const link = await load(code);
 	if (!link) {
-		return <LinkEnded />;
+		return (
+			<LinkEnded
+				href="/servers#parties"
+				label="See parties"
+				title="This invite has ended"
+			>
+				The party is over, or its leader made a new link. Ask them for it, or
+				start a party yourself.
+			</LinkEnded>
+		);
 	}
 	const { party } = link;
 	return (

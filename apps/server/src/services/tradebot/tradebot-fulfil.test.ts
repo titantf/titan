@@ -15,8 +15,16 @@ import {
 
 import { claimOrder, getOfferRecord, listUnfulfilled } from "./bot-orders";
 import { fulfilOrder } from "./fulfil";
-import { createOrder, expireStaleOrders } from "./orders";
-import { adminFlagRefund, adminFulfil } from "./refunds";
+import { claimSentOffer } from "./order-offers";
+import { cancelOrder, createOrder, expireStaleOrders } from "./orders";
+import { listPaymentsToVerify } from "./payments-verify";
+import {
+	adminFlagRefund,
+	adminFulfil,
+	recordTradeVerification,
+} from "./refunds";
+import { listTradeCases } from "./trade-cases";
+import { TRADE_STATUS } from "./trade-states";
 import {
 	acceptedOrder,
 	assets,
@@ -267,6 +275,25 @@ describe("manual fulfil (backend-1)", () => {
 		expect(bot.payment.id).toBe(manual.payment.id);
 	});
 
+	test("another admin fulfils the order of an admin", async () => {
+		const admin = await makeUser();
+		const { order } = await createOrder(admin.userId, { months: 1 }, config);
+		await expect(
+			adminFulfil(order.id, admin.userId, { note: "keys received" }, config)
+		).rejects.toMatchObject({ code: "ORDER_OWN", status: 403 });
+		expect(await KeyPaymentModel.countDocuments({ orderId: order.id })).toBe(0);
+		expect((await KeyPaymentOrderModel.findById(order.id).lean())?.status).toBe(
+			"pending"
+		);
+		const { payment } = await adminFulfil(
+			order.id,
+			new ObjectId(),
+			{ note: "keys received" },
+			config
+		);
+		expect(payment.source).toBe("manual");
+	});
+
 	test("a claim that lands while the manual fulfil runs is not overwritten", async () => {
 		const user = await makeUser();
 		const { order } = await createOrder(user.userId, { months: 1 }, config);
@@ -283,6 +310,57 @@ describe("manual fulfil (backend-1)", () => {
 		// whichever won, the order and the ledger agree on one offer id
 		expect(doc?.tradeOfferId).toBe(manual.payment.tradeOfferId);
 		expect(await KeyPaymentModel.countDocuments({ orderId: order.id })).toBe(1);
+	});
+});
+
+describe("a cancelled order the player still paid", () => {
+	test("reported more than a day late: staff pay it out, once; the bot cannot", async () => {
+		const user = await makeUser();
+		const { order } = await createOrder(user.userId, { months: 1 }, config);
+		const tradeOfferId = nextOfferId();
+		// the bot's offer is on Steam when the player cancels
+		await KeyPaymentOrderModel.updateOne(
+			{ _id: order.id },
+			{
+				$set: {
+					botOffer: { offerIds: [tradeOfferId], state: "sent", tradeOfferId },
+				},
+			}
+		);
+		await cancelOrder(user.userId, order.id, config);
+		const late = new Date(Date.parse(order.expiresAt) + 25 * 3_600_000);
+		expect(
+			await claimSentOffer({ orderId: order.id, tradeOfferId }, late)
+		).toEqual({ result: "extra" });
+		expect((await profileOf(user.userId))?.plusUntil).toBeUndefined();
+		const heldCases = async () =>
+			(await listTradeCases("held", String(user.userId))).cases;
+		expect(await heldCases()).toMatchObject([
+			{ orderId: order.id, reason: "PAID_LATE", tradeOfferId },
+		]);
+
+		await expect(
+			fulfilOrder(botFulfil(order.id, tradeOfferId, assets(2)), config)
+		).rejects.toMatchObject({ code: "ORDER_NOT_FULFILLABLE" });
+
+		const byStaff = () =>
+			adminFulfil(
+				order.id,
+				new ObjectId(),
+				{ note: "seen in the trade history", tradeOfferId },
+				config
+			);
+		const paid = await byStaff();
+		expect(paid.duplicate).toBe(false);
+		expect(paid.payment.tradeOfferId).toBe(tradeOfferId);
+		expect((await byStaff()).duplicate).toBe(true);
+		expect(await KeyPaymentModel.countDocuments({ orderId: order.id })).toBe(1);
+		expect((await KeyPaymentOrderModel.findById(order.id).lean())?.status).toBe(
+			"fulfilled"
+		);
+		expect((await getOfferRecord(tradeOfferId))?.state).toBe("fulfilled");
+		// paid out: no longer a case for staff
+		expect(await heldCases()).toEqual([]);
 	});
 });
 
@@ -323,6 +401,58 @@ describe("refund flag (backend-2, refund ledger)", () => {
 		await expect(
 			adminFlagRefund(payment.id, adminId, { note: "again", revokePlus: true })
 		).rejects.toMatchObject({ code: "ALREADY_FLAGGED" });
+	});
+});
+
+describe("refund flag and Steam", () => {
+	test("another admin flags the payment of an admin", async () => {
+		const { order, tradeOfferId, user } = await acceptedOrder(1);
+		const { payment } = await fulfilOrder(
+			botFulfil(order.id, tradeOfferId, assets(2)),
+			config
+		);
+		await expect(
+			adminFlagRefund(payment.id, user.userId, {
+				note: "keys returned",
+				revokePlus: false,
+			})
+		).rejects.toMatchObject({ code: "PAYMENT_OWN", status: 403 });
+		const doc = await KeyPaymentModel.findById(payment.id).lean();
+		expect(doc?.refund?.flaggedAt).toBeUndefined();
+	});
+
+	test("a payment flagged with nothing taken back is still read on Steam, until it is reversed", async () => {
+		const { order, tradeOfferId } = await acceptedOrder(1);
+		const { payment } = await fulfilOrder(
+			botFulfil(order.id, tradeOfferId, assets(2)),
+			config
+		);
+		await adminFlagRefund(payment.id, new ObjectId(), {
+			note: "disputed",
+			revokePlus: false,
+		});
+		const isDue = async (days: number) =>
+			(
+				await listPaymentsToVerify(
+					new Date(Date.now() + days * 86_400_000 + 60_000),
+					1000
+				)
+			).some((p) => p.tradeOfferId === tradeOfferId);
+		expect(await isDue(1)).toBe(true);
+		expect(
+			await recordTradeVerification({
+				tradeOfferId,
+				tradeStatus: TRADE_STATUS.FullSupportRollback,
+			})
+		).toEqual({ reversed: true });
+		const doc = await KeyPaymentModel.findById(payment.id).lean();
+		expect(doc?.refund).toMatchObject({
+			automatic: true,
+			note: "disputed",
+			reason: "STEAM_ROLLBACK",
+		});
+		expect(doc?.refund?.revokedMs).toBeGreaterThan(0);
+		expect(await isDue(2)).toBe(false);
 	});
 });
 

@@ -1,9 +1,10 @@
 // The panel of a sponsored server for its owner and co-admins
 // (titantf/titan#672). Every route reads the caller's rights on that one
-// server again (services/servers/sponsored/access); anybody else, staff
-// included, gets 404. Only the owner changes the co-admins. Every change
-// writes a log row that staff see at /admin/logs. The maps they upload:
-// ./sponsored-maps; their plugins: ./sponsored-plugins.
+// server again (services/servers/sponsored/access): root gets into each (#5077),
+// anybody else, admins and mods included, gets 404. A co-admin does not change
+// the co-admins. Every change writes a log row under the name of who made it,
+// which staff see at /admin/logs. The maps they upload: ./sponsored-maps; their
+// plugins: ./sponsored-plugins.
 //   GET  /api/servers/sponsored/mine
 //   GET  /api/servers/sponsored/:id
 //   GET  /api/servers/sponsored/:id/machine
@@ -317,7 +318,7 @@ export const sponsoredRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const { access, log } = await manage(c, id);
-			if (access.role !== "owner") {
+			if (access.role === "co-admin") {
 				throw forbidden("Only the owner can change the co-admins");
 			}
 			await setSponsoredCoAdmins(access, c.req.valid("json").steamIds, log);

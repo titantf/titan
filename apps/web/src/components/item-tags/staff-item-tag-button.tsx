@@ -48,7 +48,7 @@ export function StaffItemTagButton({
 			confirmLabel={`Remove ${kind}`}
 			description={`${text} is taken off this player's item. They are told the reason, and the tag is not given back.`}
 			destructive
-			onConfirm={(reason) => remove.mutate(reason)}
+			onConfirm={(reason) => remove.mutateAsync(reason)}
 			title={`Remove this item's ${kind}?`}
 			trigger={
 				<Button

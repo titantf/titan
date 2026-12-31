@@ -211,6 +211,7 @@ static bool Mods_Ask(int client, int mod, bool on)
 			TitanChat_StyledName(client, by, sizeof(by));
 		}
 		Mods_Set(mod, on);
+		LogAction(client, -1, "\"%L\" turned the run modifier %s %s", client, name, on ? "on" : "off");
 		Mods_Announce(mod, on, by);
 		return false;
 	}

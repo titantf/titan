@@ -86,41 +86,56 @@ describe("announcement styles", () => {
 });
 
 describe("splitSubtitle", () => {
+	const started = (text: string) =>
+		splitSubtitle("community_challenge_started", text);
+
 	test("a community goal that started: name and count", () => {
-		expect(splitSubtitle("Destroy 1,000 tanks (312/1,000)")).toEqual({
+		expect(started("Destroy 1,000 tanks (312/1,000)")).toEqual({
 			note: "",
 			progress: { done: 312, percent: 31, total: 1000 },
 			text: "Destroy 1,000 tanks",
 		});
 	});
 
-	test("a community goal that finished: name, count and the note after the dash", () => {
-		const parts = splitSubtitle(
-			"Destroy 1,000 tanks 1,000/1,000 — Everyone who contributed has been rewarded."
-		);
-		expect(parts.text).toBe("Destroy 1,000 tanks");
-		expect(parts.progress).toEqual({ done: 1000, percent: 100, total: 1000 });
-		expect(parts.note).toBe("Everyone who contributed has been rewarded.");
+	test("a community goal that finished: name, count and the note after it", () => {
+		expect(
+			splitSubtitle(
+				"community_challenge_completed",
+				"Destroy 1,000 tanks (1,000/1,000). Everyone who contributed has been rewarded."
+			)
+		).toEqual({
+			note: "Everyone who contributed has been rewarded.",
+			progress: { done: 1000, percent: 100, total: 1000 },
+			text: "Destroy 1,000 tanks",
+		});
 	});
 
 	test("text with no count comes back as it is", () => {
-		expect(splitSubtitle("Crack it open!")).toEqual({
+		expect(started("Crack it open!")).toEqual({
 			note: "",
 			progress: null,
 			text: "Crack it open!",
 		});
-		expect(splitSubtitle("")).toEqual({ note: "", progress: null, text: "" });
+		expect(started("")).toEqual({ note: "", progress: null, text: "" });
 	});
 
-	test("a hyphen in a name is not a dash", () => {
-		expect(splitSubtitle("Titanium Tank - late night Party").text).toBe(
-			"Titanium Tank - late night Party"
-		);
+	test.each([
+		"Patch 4.2 is live \u2014 full changelog inside",
+		"Mission guide (1/2) \u2013 the first waves",
+		"2/6 need a Medic",
+	])("the words of a player stay whole: %s", (title) => {
+		for (const kind of ["thread_new", "blog", "giveaway", "lfg"]) {
+			expect(splitSubtitle(kind, title)).toEqual({
+				note: "",
+				progress: null,
+				text: title,
+			});
+		}
 	});
 
 	test("more than the goal is still 100, and a zero goal is no meter", () => {
-		expect(splitSubtitle("Win (12/10)").progress?.percent).toBe(100);
-		expect(splitSubtitle("Win (3/0)").progress).toBeNull();
+		expect(started("Win (12/10)").progress?.percent).toBe(100);
+		expect(started("Win (3/0)").progress).toBeNull();
 	});
 });
 

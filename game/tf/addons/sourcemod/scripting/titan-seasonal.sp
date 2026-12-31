@@ -60,6 +60,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/lowperf>
+#include <titan/common/aot-side>
 #include <titan/common/campaign>
 #include <titan/common/chat>
 #include <titan/version>
@@ -165,6 +166,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Gamemodes_MarkOptional();
 	XpMeter_MarkOptional();
+	Titan_MarkAotOptional(); // the side the players are on: victory.sp, halloween.sp
 	CreateNative("TitanSeasonal_CanStartWeather", Native_CanStartWeather); // the Weather Machine of titan-consumables (weather.sp)
 	CreateNative("TitanSeasonal_StartWeather", Native_StartWeather);
 	CreateNative("TitanSeasonal_ItemTheme", Native_ItemTheme); // its themes (themes_item.sp)

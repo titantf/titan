@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	dropWords,
+	endedLine,
 	finishedUnpaid,
 	paceLine,
 	rewardsLine,
@@ -127,10 +128,24 @@ describe("finishedUnpaid", () => {
 	});
 });
 
-describe("dropWords", () => {
-	const hub = sampleHub(Date.UTC(2026, 10, 30), "busy");
-	const night = hub.contracts.find((c) => c.id === "job-night");
+const night = sampleHub(Date.UTC(2026, 10, 30), "busy").contracts.find(
+	(c) => c.id === "job-night"
+);
 
+test("an ended contract names what was charged, or that nothing was", () => {
+	if (!night) {
+		throw new Error("no sample contract");
+	}
+	const ended = { ...night, status: "overdue" as const };
+	expect(endedLine({ ...ended, lateFeeCents: 200 })).toBe(
+		"Ended late. A late fee of $2.00 credits was charged."
+	);
+	expect(endedLine({ ...ended, lateFeeCents: 0 })).toBe(
+		"Ended late. Nothing was charged."
+	);
+});
+
+describe("dropWords", () => {
 	test("states the fee and whether the player can pay it", () => {
 		if (!night) {
 			throw new Error("no sample contract");
@@ -158,6 +173,26 @@ describe("dropWords", () => {
 			expect(text).toContain("no longer gets smaller");
 			expect(text).not.toContain("as the timer runs down");
 		}
+	});
+
+	test("a time limit that passes on an open page brings the fee after it", () => {
+		if (!night) {
+			throw new Error("no sample contract");
+		}
+		// Read from the server a moment before the end: almost nothing.
+		const read = {
+			...night,
+			dropFeeCents: 6,
+			dropFees: { overdueCents: 19_500, startCents: 11_232 },
+		};
+		expect(dropWords(read, 12_000, false)).toMatchObject({
+			canPay: true,
+			fee: 6,
+		});
+		const late = dropWords(read, 20_000, true);
+		expect(late).toMatchObject({ canPay: true, fee: 19_500 });
+		expect(late.description).toContain("$195.00 credits");
+		expect(dropWords(read, 12_000, true).canPay).toBe(false);
 	});
 
 	test("only a late Workshop contract is not promised to pay out", () => {

@@ -2,6 +2,7 @@
 
 import type { PetBookResponse } from "@hype/contracts/pets/api";
 import { PET_EGG_KEYS, petEggName } from "@hype/contracts/pets/eggs";
+import { cn } from "@hype/ui/lib/utils";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -36,11 +37,13 @@ import {
 } from "./dex-list";
 import { NewPets } from "./new-pets";
 import { PetProgress } from "./pet-progress";
-import { SPECIES_GRID, SpeciesCard } from "./species-card";
+import { LATE_CARD, SPECIES_GRID, SpeciesCard } from "./species-card";
 import { usePetBook } from "./use-pet-book";
 
-/** Cards whose picture loads first: the phone's first row. */
+/** Cards whose picture loads first: a phone shows this row under the new pets too. */
 const PRIORITY_CARDS = 2;
+/** The cards a phone shows at once; a larger screen lays out the others it shows. */
+const FIRST_CARDS = 4;
 
 const SORTS = sortList(DEX_SORTS);
 const EGG_NAMES: Readonly<Record<string, string>> = Object.fromEntries(
@@ -222,7 +225,10 @@ export function Petdex({
 					) : (
 						<ul className={SPECIES_GRID}>
 							{shown.map(({ exist, id, isNew, name }, index) => (
-								<li className="flex" key={id}>
+								<li
+									className={cn("flex", index >= FIRST_CARDS && LATE_CARD)}
+									key={id}
+								>
 									<SpeciesCard
 										id={id}
 										isNew={isNew}

@@ -4,8 +4,9 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-const ROW =
-	"group/back mb-2 -ml-1 flex w-fit max-w-full items-center gap-2 rounded-full py-1 pr-3 pl-1 font-medium text-muted-foreground text-sm outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+import { TAP_TALL } from "@/lib/tap-area";
+
+const ROW = `${TAP_TALL} group/back mb-2 -ml-1 flex w-fit max-w-full items-center gap-2 rounded-full py-1 pr-3 pl-1 font-medium text-muted-foreground text-sm outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring`;
 
 /** The arrow in its round chip, then the words. */
 function BackLabel({ children }: { children: ReactNode }) {

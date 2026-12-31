@@ -3,9 +3,22 @@
 import { describe, expect, test } from "bun:test";
 
 import { toRows } from "./browser-model";
-import { nextHop } from "./hop";
+import { canHop, MAX_HOP_MS, nextHop } from "./hop";
 import { randomPool } from "./play/play-hero";
 import { server } from "./server-fixtures";
+
+describe("canHop", () => {
+	test("from a second to a week, never longer than a browser timer holds", () => {
+		expect([0, 999, 1000, MAX_HOP_MS, MAX_HOP_MS + 1].map(canHop)).toEqual([
+			false,
+			false,
+			true,
+			true,
+			false,
+		]);
+		expect(MAX_HOP_MS).toBeLessThan(2 ** 31);
+	});
+});
 
 describe("nextHop", () => {
 	const rows = toRows([server(1), server(2), server(3)], new Map());

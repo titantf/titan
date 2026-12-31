@@ -167,6 +167,37 @@ describe("players", () => {
 		expect((await call(`/players?q=${"a".repeat(65)}`)).status).toBe(400);
 	});
 
+	test("a name is found as the site shows it: no colour codes, case or accents", async () => {
+		const { ProfileModel } = await import("@hype/db");
+		const names = [
+			{ name: "<#ef8141>Quill", score: 30 },
+			{ name: "<#ef8141>Quillon", score: 90 },
+			{ name: "Renée", score: 20 },
+			{ name: "RENEE", private: true, score: 80 },
+		];
+		const made = names.map((p, i) => ({
+			name: p.name,
+			score: p.score,
+			settings: { privateProfile: p.private ?? false },
+			steamId: String(76_561_198_300_000_900n + BigInt(i)),
+			userId: `6540000000000000000000${10 + i}`,
+		}));
+		await ProfileModel.create(made);
+		try {
+			const nameOf = async (q: string) =>
+				(await call(`/players?q=${encodeURIComponent(q)}`)).body.player?.name;
+			expect(await nameOf("Quill")).toBe("<#ef8141>Quill");
+			expect(await nameOf("quill")).toBe("<#ef8141>Quill");
+			expect(await nameOf("renee")).toBe("Renée");
+			expect(await nameOf("alpha")).toBe("Alpha");
+			expect(await nameOf("Quil")).toBeUndefined();
+		} finally {
+			await ProfileModel.deleteMany({
+				steamId: { $in: made.map((p) => p.steamId) },
+			});
+		}
+	});
+
 	test("a lookup by name does not depend on the sharing setting of a Discord link", async () => {
 		// Alpha is linked with sharing off: the name is public on the website anyway.
 		expect((await discordLink(ID.alpha))?.shareRank).toBeUndefined();

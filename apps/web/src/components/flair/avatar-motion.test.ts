@@ -86,6 +86,9 @@ const ink = () =>
 describe("the film of an effect (#1996)", () => {
 	const before = new Map<string, PropertyDescriptor | undefined>();
 	let sheets = 0;
+	/** The player goes to another page. */
+	let leaving = false;
+	const heard = new Set<() => void>();
 	const stubs: Record<string, unknown> = {
 		document: {
 			createElement: () => ({
@@ -95,11 +98,24 @@ describe("the film of an effect (#1996)", () => {
 					done(new Blob(["sheet"]));
 				},
 			}),
+			documentElement: { hasAttribute: () => leaving },
 		},
 		Image: class {
 			src = "";
 			decode() {
 				return Promise.resolve(this.src);
+			}
+		},
+		MutationObserver: class {
+			readonly #tell: () => void;
+			constructor(tell: () => void) {
+				this.#tell = tell;
+			}
+			disconnect() {
+				heard.delete(this.#tell);
+			}
+			observe() {
+				heard.add(this.#tell);
 			}
 		},
 		window: { setTimeout: (run: () => void) => setTimeout(run, 0) },
@@ -150,5 +166,21 @@ describe("the film of an effect (#1996)", () => {
 		await first;
 		await shown("ghost-conga");
 		expect(sheets).toBe(3);
+	});
+
+	test("waits while the player goes to another page (#4584)", async () => {
+		leaving = true;
+		const film = shown("foul-balls");
+		await new Promise((resolve) => {
+			setTimeout(resolve, 50);
+		});
+		expect(sheets).toBe(3);
+		leaving = false;
+		for (const tell of [...heard]) {
+			tell();
+		}
+		await film;
+		expect(sheets).toBe(4);
+		expect(heard.size).toBe(0);
 	});
 });

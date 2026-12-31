@@ -3,9 +3,12 @@ import type { LiveTimers } from "@hype/contracts/live-connection";
 
 import type { ChatTransportHandlers, StreamStatus } from "./chat-stream";
 import {
+	CATCH_UP_MAX_PAGES,
 	openChatStream,
+	readGap,
 	STREAM_RETRY_AFTER_FALLBACK_MS,
 	STREAM_RETRY_MS,
+	streamRetryDelay,
 } from "./chat-stream";
 
 /** Timers run by hand: `next()` fires the earliest pending one. */
@@ -70,7 +73,7 @@ function fakeTransport() {
 	};
 }
 
-function setup(list?: boolean) {
+function setup(list?: boolean, random = 0.5) {
 	const time = fakeTimers();
 	const net = fakeTransport();
 	const statuses: StreamStatus[] = [];
@@ -91,6 +94,7 @@ function setup(list?: boolean) {
 		list,
 		live: "a.0",
 		now: () => 0,
+		random: () => random,
 		timers: time.timers,
 		transport: net.transport,
 	});
@@ -182,7 +186,7 @@ describe("chat stream", () => {
 		expect(net.last()?.target.lastEventId).toBe("a.7");
 	});
 
-	test("three failed connects in a row fall back to polling, then retry each minute", () => {
+	test("three failed connects in a row fall back to polling, then retry within a minute", () => {
 		const { net, statuses, time } = setup();
 		net.last()?.handlers.onEnd(failed);
 		time.fire(STREAM_RETRY_MS);
@@ -191,11 +195,25 @@ describe("chat stream", () => {
 		net.last()?.handlers.onEnd(failed);
 		expect(statuses.at(-1)).toBe("fallback");
 		expect(time.fire(STREAM_RETRY_MS)).toBe(false);
-		expect(time.fire(STREAM_RETRY_AFTER_FALLBACK_MS)).toBe(true);
+		expect(time.fire(STREAM_RETRY_AFTER_FALLBACK_MS * 0.75)).toBe(true);
 		// Still polling while the retry connects; live again once it is ready.
 		expect(statuses.at(-1)).toBe("fallback");
 		net.last()?.handlers.onText(ready(true));
 		expect(statuses.at(-1)).toBe("live");
+	});
+
+	test("windows refused together come back spread out", () => {
+		expect(streamRetryDelay(false, 0)).toBe(1500);
+		expect(streamRetryDelay(false, 1)).toBe(4500);
+		expect(streamRetryDelay(true, 0)).toBe(30_000);
+		expect(streamRetryDelay(true, 1)).toBe(60_000);
+		const early = setup(false, 0);
+		early.net.last()?.handlers.onEnd(failed);
+		expect(early.time.fire(1500)).toBe(true);
+		// The server spreads the wait it asks for itself: taken as it is.
+		early.net.last()?.handlers.onText(`retry: 2000\n${ready(true)}`);
+		early.net.last()?.handlers.onEnd(failed);
+		expect(early.time.fire(2000)).toBe(true);
 	});
 
 	test("an old connection's late events are ignored after stop", () => {
@@ -209,5 +227,85 @@ describe("chat stream", () => {
 		expect(log).toEqual([]);
 		expect(net.opened.length).toBe(1);
 		expect(time.pending.size).toBe(0);
+	});
+});
+
+describe("catching up", () => {
+	const page = (after: string, hasMore: boolean) => ({
+		cursor: { after, before: null, eventsAfter: null },
+		hasMore,
+	});
+	/** Answers with `pages` in turn; an Error fails that read. */
+	function setupGap(pages: (Error | ReturnType<typeof page>)[]) {
+		const asked: (string | null)[] = [];
+		const shown: (string | null)[] = [];
+		let stopped = false;
+		const run = (onRead?: () => void) =>
+			readGap({
+				after: "m0",
+				apply: (data: ReturnType<typeof page>) => shown.push(data.cursor.after),
+				read: (after) => {
+					const next = pages[asked.length] ?? new Error("no such page");
+					asked.push(after);
+					onRead?.();
+					return next instanceof Error
+						? Promise.reject(next)
+						: Promise.resolve(next);
+				},
+				stopped: () => stopped,
+			});
+		return {
+			asked,
+			run,
+			shown,
+			stop: () => {
+				stopped = true;
+			},
+		};
+	}
+
+	test("reads on while there is more, each page from the end of the last", async () => {
+		const { asked, run, shown } = setupGap([
+			page("m50", true),
+			page("m100", true),
+			page("m120", false),
+		]);
+		await run();
+		expect(asked).toEqual(["m0", "m50", "m100"]);
+		expect(shown).toEqual(["m50", "m100", "m120"]);
+	});
+
+	test("a later page that fails keeps the lines already read", async () => {
+		const { run, shown } = setupGap([page("m50", true), new Error("offline")]);
+		await expect(run()).rejects.toThrow("offline");
+		expect(shown).toEqual(["m50"]);
+	});
+
+	test("after a channel switch nothing more is added or asked", async () => {
+		const { asked, run, shown, stop } = setupGap([
+			page("m50", true),
+			page("m100", true),
+			page("m120", false),
+		]);
+		await run(() => {
+			if (asked.length === 2) {
+				stop();
+			}
+		});
+		expect(asked).toEqual(["m0", "m50"]);
+		expect(shown).toEqual(["m50"]);
+	});
+
+	test("stops at the page limit, and on a page that leads nowhere", async () => {
+		const endless = setupGap(
+			Array.from({ length: CATCH_UP_MAX_PAGES + 5 }, (_, i) =>
+				page(`p${i}`, true)
+			)
+		);
+		await endless.run();
+		expect(endless.asked.length).toBe(CATCH_UP_MAX_PAGES);
+		const stuck = setupGap([page("m0", true), page("m0", true)]);
+		await stuck.run();
+		expect(stuck.asked).toEqual(["m0"]);
 	});
 });

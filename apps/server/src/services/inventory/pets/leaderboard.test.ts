@@ -21,6 +21,7 @@ import {
 } from "../history-test-helpers";
 import { grantItems } from "../items";
 import { TEST_CAUSE } from "../testing";
+import { sendPets } from "./expeditions";
 import {
 	computePetBoards,
 	PETS_BOARD_REFRESH_MS,
@@ -76,6 +77,20 @@ describe("the pet boards", () => {
 			pet: { name: "High", rarity: "Rare", speciesName: "Seal" },
 			xp: 500,
 		});
+	});
+
+	test("a pet on an expedition keeps its place", async () => {
+		const ann = await makePlayer("ann");
+		const { id } = await givePet(ann, { name: "Away", xp: 3000 });
+		await givePet(ann, { name: "Home", xp: 10 });
+		await sendPets(
+			ann,
+			{ hours: 1, petIds: [id], place: "ctf_2fort" },
+			new Date("2026-12-28T12:00:00Z")
+		);
+		const { level } = await computePetBoards();
+		expect(level).toHaveLength(1);
+		expect(level[0]).toMatchObject({ pet: { name: "Away" }, xp: 3000 });
 	});
 
 	test("most species: a second pet of one adds nothing, a traded one stays", async () => {

@@ -203,17 +203,19 @@ export async function seedProgression(s: Seeder): Promise<void> {
 		if (!campaign) {
 			continue;
 		}
-		await s.attempt(
+		const rewardsPath = `/progression/admin/campaigns/${campaign._id}/rewards`;
+		const opened = await s.attempt<{ version: string }>(
 			admin,
-			"PUT",
-			`/progression/admin/campaigns/${campaign._id}/rewards`,
-			{
-				rewards: Array.from({ length: 12 }, (_, level) => ({
-					itemId: itemAt(level + i),
-					level: (level + 1) * 5,
-				})),
-			}
+			"GET",
+			rewardsPath
 		);
+		await s.attempt(admin, "PUT", rewardsPath, {
+			rewards: Array.from({ length: 12 }, (_, level) => ({
+				itemId: itemAt(level + i),
+				level: (level + 1) * 5,
+			})),
+			version: opened?.version,
+		});
 		if (end > 0 && start < 0) {
 			for (const [n, u] of s.players.entries()) {
 				await BattlepassProgressModel.updateOne(

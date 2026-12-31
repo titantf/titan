@@ -39,7 +39,7 @@ import {
 } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 
-import { AuthorFilterChip, ListError, ListSkeleton } from "../content/parts";
+import { AuthorFilterChip, ListSkeleton } from "../content/parts";
 import { useSearchText } from "../content/use-search-text";
 import {
 	FilterBar,
@@ -48,6 +48,7 @@ import {
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
+import { LoadError } from "../kit/load-error";
 import { EmptyState, Panel } from "../kit/surface";
 import { IN_PLACE, useUrlFilters } from "../kit/use-url-filters";
 import {
@@ -282,7 +283,7 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 			) : null}
 			{isPending ? <ListSkeleton /> : null}
 			{error && !data ? (
-				<ListError
+				<LoadError
 					error={error}
 					onRetry={() => refetch()}
 					title="Could not load the replies"
@@ -397,15 +398,15 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 				confirmLabel={words.confirmLabel}
 				description={words.description}
 				destructive={words.destructive}
-				onConfirm={(reason) => {
-					if (pending) {
-						actions.moderateReply({
-							action: pending.action,
-							id: pending.row.id,
-							reason,
-						});
-					}
-				}}
+				onConfirm={(reason) =>
+					pending
+						? actions.moderateReply({
+								action: pending.action,
+								id: pending.row.id,
+								reason,
+							})
+						: undefined
+				}
 				onOpenChange={setAsking}
 				open={asking}
 				title={words.title}

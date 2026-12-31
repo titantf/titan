@@ -5,9 +5,12 @@ import {
 	type AlreadySubmittedDetails,
 	WORKSHOP_ALREADY_SUBMITTED,
 } from "@hype/contracts/workshop-attempt";
+import type { WorkshopUploadResult } from "@hype/contracts/workshop-designs";
 
 import { ApiError } from "@/lib/api-client";
 import type { AttemptKeys } from "@/lib/attempt-keys";
+
+import { type DesignState, designInput } from "./designer-state";
 
 /** The exact body sent: an exact retry gets the first answer back. */
 const REQUEST = "request";
@@ -29,6 +32,17 @@ export function alreadySubmittedId(error: unknown): string | null {
 	const details = error.details as Partial<AlreadySubmittedDetails> | undefined;
 	return details?.id ?? null;
 }
+
+/**
+ * What two tries have in common when they are one attempt: the design and the
+ * item's name. A sound counts by its content, not by its upload: the same cut
+ * is sent up again after a refresh, and gets another id then.
+ */
+export const attemptPayload = (
+	state: DesignState,
+	itemName: string,
+	sound: Pick<WorkshopUploadResult, "sha256"> | null
+): unknown => [designInput(state, sound?.sha256 ?? null), itemName];
 
 const answerLost = (error: unknown) =>
 	error instanceof ApiError && error.code === "IDEMPOTENT_REPLAY_UNAVAILABLE";

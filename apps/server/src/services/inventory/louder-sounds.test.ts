@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { ITEM_FUNCTION_FORMATS } from "@hype/contracts/staff-item-kinds";
 import { StoreItemModel } from "@hype/db";
 import { makeItem, setupInventoryDatabase } from "./inventory.fixtures";
-import { LOUDER_SOUNDS, moveToLouderSounds } from "./louder-sounds";
+import { LOUDER_SOUNDS, moveToLouderSounds, SOUNDS_44K } from "./louder-sounds";
 
 setupInventoryDatabase();
 
@@ -42,6 +42,29 @@ describe("louder copies of quiet sounds (#2811)", () => {
 			// A file per class (g_VoiceTable) has no single louder copy.
 			expect(voice).not.toContain(`|${sound.from}|`);
 		}
+	});
+
+	test("the 44.1 kHz copies move the same way (#5037)", async () => {
+		const voice = read(
+			"game/tf/addons/sourcemod/scripting/titan-effects/voice.sp"
+		);
+		const credits = read("game/custom/sounds-44k/CREDITS.md");
+		for (const sound of SOUNDS_44K) {
+			const folder = sound.type === "Battle Call" ? 6 : 9;
+			const file = `sound/Titan2.1/Content/Items/${folder}/${sound.function}.mp3`;
+			expect(voice).toContain(`"${file}"`);
+			expect(credits).toContain(file);
+			expect(voice).not.toContain(`|${sound.from}|`);
+		}
+		const uber = await makeItem({
+			function: "1418",
+			type: "Ubercharge Reaction",
+		});
+		const death = await makeItem({ function: "1418", type: "Death Cry" });
+		expect(await moveToLouderSounds(fakeFastDl([]))).toBe(0);
+		expect(await moveToLouderSounds(fakeFastDl(["9/1418_44k"]))).toBe(1);
+		expect(await functionOf(uber._id)).toBe("1418_44k");
+		expect(await functionOf(death._id)).toBe("1418");
 	});
 
 	test("an item moves once its louder file is on FastDL, and only once", async () => {

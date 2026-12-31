@@ -1,8 +1,7 @@
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
-
+import { DocsMenuLayout } from "@/components/docs-menu-layout";
 import { SiteShell } from "@/components/site-shell";
 import { baseOptions } from "@/lib/layout.shared";
-import { source } from "@/lib/source";
+import { menu } from "@/lib/menu";
 
 /**
  * The front page sits in the same frame as every docs page: the site rail,
@@ -12,9 +11,9 @@ import { source } from "@/lib/source";
 export default function Layout({ children }: LayoutProps<"/">) {
 	return (
 		<SiteShell contentId="docs-home">
-			<DocsLayout tree={source.getPageTree()} {...baseOptions()}>
+			<DocsMenuLayout menu={menu} {...baseOptions()}>
 				{children}
-			</DocsLayout>
+			</DocsMenuLayout>
 		</SiteShell>
 	);
 }

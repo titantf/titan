@@ -44,7 +44,7 @@ import { FortuneMachine, type FortuneMachineResult } from "./fortune-machine";
 import { FortuneAttack, FortuneMapDone } from "./fortune-moments";
 import { FortuneHomePin } from "./fortune-pin";
 import { FortuneRaid } from "./fortune-raid";
-import { secondsUntil } from "./fortune-refetch";
+import { clockSeconds, secondsUntil } from "./fortune-refetch";
 import {
 	FortuneBoardSheet,
 	FortuneHitsSheet,
@@ -143,28 +143,33 @@ const lockedLine = (
 	return mapDone ? `${mapDone.mapName} is finished.` : null;
 };
 
+/** The game as it was when a spin started, on show until the reels stop. */
+interface HeldGame {
+	/** Seconds since its answer came, at that moment. */
+	elapsed: number;
+	game: FortuneState;
+}
+
 /**
  * The spin countdowns and the one to the next UTC day, ticking from the last
- * answer. While a spin plays, the spin clocks hold still and ask for nothing.
+ * answer. While a spin plays, they stand still and ask for nothing.
  */
 function useFortuneClocks(
 	view: FortuneState | undefined,
-	held: boolean,
+	held: HeldGame | null,
 	elapsed: number,
 	query: FarmQueryState
 ) {
-	const spinElapsed = held ? 0 : elapsed;
-	const nextSpin = view
-		? countdown(view.spins.nextInSeconds, spinElapsed)
-		: null;
+	const gone = clockSeconds(held, elapsed);
+	const nextSpin = view ? countdown(view.spins.nextInSeconds, gone) : null;
 	const dayLeft = view
-		? countdown(secondsUntil(view.checkIn.nextAt, view.serverTime), elapsed)
+		? countdown(secondsUntil(view.checkIn.nextAt, view.serverTime), gone)
 		: null;
 	useRefetchAtZero(held ? null : nextSpin, query);
-	useRefetchAtZero(dayLeft, query);
+	useRefetchAtZero(held ? null : dayLeft, query);
 	return {
 		dayLeft,
-		fullIn: view ? countdown(view.spins.fullInSeconds, spinElapsed) : 0,
+		fullIn: view ? countdown(view.spins.fullInSeconds, gone) : 0,
 		nextSpin,
 	};
 }
@@ -201,7 +206,7 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 	const reduced = useReducedMotion();
 
 	const [picked, setPicked] = useState(1);
-	const [held, setHeld] = useState<FortuneState | null>(null);
+	const [held, setHeld] = useState<HeldGame | null>(null);
 	const [rolling, setRolling] = useState(false);
 	const [result, setResult] = useState<FortuneMachineResult | null>(null);
 	const [faces, setFaces] = useState<FortuneReels>(REST_REELS);
@@ -211,7 +216,7 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 	const [working, setWorking] = useState<string | null>(null);
 	const [said, setSaid] = useState<string | null>(null);
 
-	const view = held ?? game;
+	const view = held?.game ?? game;
 	const {
 		end: endMoment,
 		moment,
@@ -228,7 +233,7 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 	});
 	const { dayLeft, fullIn, nextSpin } = useFortuneClocks(
 		view,
-		held !== null,
+		held,
 		elapsed,
 		query
 	);
@@ -255,7 +260,7 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 
 	const onSpin = () => {
 		const started = Date.now();
-		setHeld(game);
+		setHeld({ elapsed, game });
 		setRolling(true);
 		setSaid(null);
 		startShuffle(reduced);

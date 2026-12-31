@@ -2,7 +2,7 @@
 """Pull SourceMod plugin updates (.smx) from the plugin update host, or from GitHub, into a server's plugins folder.
 
     plugin-pull.py --target <name> --plugins-dir <tf/addons/sourcemod/plugins> [--dry-run]
-    plugin-pull.py --target <name> --plugins-dir <dir> --rollback       put back the files the last pull replaced
+    plugin-pull.py --target <name> --plugins-dir <dir> --rollback       put back the files from before the last release
     plugin-pull.py --target <name> --plugins-dir <dir> --status         what the last pull did, loaded or still staged
     plugin-pull.py --target github --sources <file> --plugins-dir <dir> GitHub Releases of the titantf plugin repos
 
@@ -19,10 +19,11 @@ A github line that follows `stable` never goes back to an older release by itsel
 that was just replaced): the release of each source is in <backup-dir>/installed.json. --rollback and a line with a
 release tag still go back.
 A titan release that sends an event the live site does not know yet waits until it does (plugin_events.py, #2033).
+A swap or a rollback that was cut off (reboot, kill, full disk) is undone by the next run, from the previous files (#5031).
 Nothing is pulled or reloaded in the minutes of a New Year show; --rollback always works (plugin_pause.py, #2770).
 Exit: 0 ok (changed or not), 1 failed (nothing of that source swapped), 2 bad use or nothing published, 75 another pull runs.
 """
-import argparse, datetime, fcntl, glob, hashlib, json, os, re, shutil, sys, time, urllib.error, urllib.request
+import argparse, datetime, fcntl, glob, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.request
 
 import plugin_events as events
 import plugin_github as github
@@ -36,14 +37,18 @@ NAME_RE = re.compile(r"^[A-Za-z0-9._+-]{1,96}\.smx$")
 # Where a plugin may go: plugins/<name>.smx, or the copy in plugins/disabled/ that map configs load by hand (#1144)
 DEST_RE = re.compile(r"^(disabled/((slender|randomizer|jump|deathrun|freakfortress)/)?)?[A-Za-z0-9._+-]{1,96}\.smx$")
 # next to plugins/ (github): gamedata, translations, the language folders of titan's phrase files (#2055) and the goal
-# files of the MvM challenges (#1551), the boss files of Slender Fortress (#2726), and the lists titan's plugins read (#2590)
+# files of the MvM challenges (#1551), and the lists titan's plugins read (#2590)
 EXTRA_RE = re.compile(r"^((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt"
                       r"|translations/[a-z]{2,3}(_[a-z])?/titan-[a-z0-9-]{1,60}\.phrases\.txt"
                       r"|configs/mvm-challenges/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg"
                       r"|configs/pets\.cfg|configs/titan/(precache\.default|content-defaults)\.txt"
                       r"|configs/titan/bootstrap\.default\.json|configs/titan/modes/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.ini)$")
-# Slender Fortress loads every file of these folders, so a rollback takes a new one away again
-BOSS_RE = re.compile(r"^configs/sf2/([A-Za-z0-9][A-Za-z0-9._-]{0,63}/){0,5}[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg$")
+# The boss files of Slender Fortress (#2726) and Freak Fortress (#5070). Slender Fortress loads every file of its
+# folders, so a rollback takes a new one away again; titan-tf2loadout does so with its custom weapons (#886)
+BOSS_RE = re.compile(r"^(configs/sf2/([A-Za-z0-9][A-Za-z0-9._-]{0,63}/){0,5}[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg"
+                     r"|configs/freak_fortress_2/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg"
+                     r"|data/freak_fortress_2/(characters|loadout|modifiers)\.cfg"
+                     r"|configs/titan/custom-weapons/[a-z]{3,8}/[a-z0-9][a-z0-9-]{0,29}\.txt)$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 MAX_FILE = 32 * 1024 * 1024
 MAX_MANIFEST = 1024 * 1024
@@ -97,21 +102,46 @@ def read_json(path):
 def write_json(path, data):
     with open(path + ".part", "w") as f:
         json.dump(data, f, indent=1)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(path + ".part", path)
 
 
-def put(data, dest):
+def put(data, dest, now=True):
+    """now: on the disk before this returns. A download leaves that to on_disk(), once for all its files."""
     with open(dest, "wb") as out:
         out.write(data)
-        out.flush()
-        os.fsync(out.fileno())
+        if now:
+            out.flush()
+            os.fsync(out.fileno())
     os.chmod(dest, 0o644)
 
 
+def on_disk(*folders):
+    """Everything written so far, in one go. A wait per file (70 to 100 in a release) kept the disk's journal busy for up
+    to a minute, and the game waits for that journal when it saves to its own database (#2834)."""
+    subprocess.run(["sync", "-f", *folders], check=True)
+
+
+def runs(backup_dir):
+    """The folder of every pull that still has one, oldest first."""
+    names = os.listdir(backup_dir) if os.path.isdir(backup_dir) else []
+    return [os.path.join(backup_dir, d) for d in sorted(names) if re.match(r"^\d{8}T\d{6}Z$", d)]
+
+
 def prune(backup_dir, keep):
-    runs = sorted(d for d in os.listdir(backup_dir) if re.match(r"^\d{8}T\d{6}Z$", d))
-    for d in runs[:-keep] if keep > 0 else runs:
-        shutil.rmtree(os.path.join(backup_dir, d), ignore_errors=True)
+    for run in runs(backup_dir)[:-keep] if keep > 0 else runs(backup_dir):
+        try:
+            drop(run)
+        except OSError as e:
+            log(f"{run} stays for now: {e}")
+
+
+def drop(run):
+    """Deletes the kept files of a pull, its record first: with it but without the files, a rollback turns plugins off."""
+    if os.path.isfile(os.path.join(run, "pull.json")):
+        os.unlink(os.path.join(run, "pull.json"))
+    shutil.rmtree(run)
 
 
 def dest_of(a, name):
@@ -150,7 +180,7 @@ def download(a, todo, fetch):
                 raise ValueError(f"{f['name']}: size or sha256 does not match the manifest")
             parts.append((f, part))
             os.makedirs(os.path.dirname(part), exist_ok=True)  # the folder of a new language or boss pack
-            put(data, part)
+            put(data, part, now=False)
             log(f"  fetched {f['name']} {f['size']} bytes in {time.monotonic() - t1:.3f}s, sha256 ok")
     except Exception:
         for _, p in parts:
@@ -168,15 +198,18 @@ def swap(a, parts, manifests, installed):
     for name in replaced:  # keep every previous file and the record first, so a cut-off swap can be rolled back
         os.makedirs(os.path.dirname(os.path.join(run, name)), exist_ok=True)
         shutil.copy2(dest_of(a, name), os.path.join(run, name))
-    write_json(os.path.join(run, "pull.json"), {
+    on_disk(run, a.plugins_dir)  # the new files too: after a power cut undo() needs all of it
+    info = {
         "target": a.target, "version": ", ".join(f"{m['key']} {m['version']}" for m in manifests), "time": stamp,
         "manifests": {m["key"]: m["sha"] for m in manifests}, "staged": [f["name"] for f, _ in parts], "replaced": replaced,
-        "previous": {m["key"]: installed.get(m["key"]) for m in manifests if "follows" in m}})  # for rollback()
+        "previous": {m["key"]: installed.get(m["key"]) for m in manifests if "follows" in m}}  # for put_back()
+    write_json(os.path.join(run, "pull.json"), {**info, "unfinished": True})
     record(a, installed, {m["key"]: m["version"] for m in manifests if "follows" in m})
     # gamedata, translations, goal and boss files first: a plugin that loads at the map change finds them in place
     for f, part in sorted(parts, key=lambda p: p[0]["name"].endswith(".smx")):
         os.replace(part, dest_of(a, f["name"]))
         log(f"  staged {f['name']} for the next map change")
+    write_json(os.path.join(run, "pull.json"), info)
     prune(a.backup_dir, a.keep)
     # for --say (root, after this run): the chat warning of this run
     write_json(os.path.join(a.backup_dir, "announce.json"), {"run": stamp, "version": ", ".join(m["version"] for m in manifests)})
@@ -250,10 +283,12 @@ def pull(a):
     for d in (a.plugins_dir, os.path.join(a.plugins_dir, "disabled"),
               *(os.path.join(a.plugins_dir, "disabled", mode) for mode in github.MODES), os.path.join(sm, "gamedata"),
               os.path.join(sm, "translations"), *glob.glob(os.path.join(sm, "translations", "*", "")),
-              os.path.join(sm, github.GOALS), *(d for d, _, _ in os.walk(os.path.join(sm, github.BOSSES)))):  # left by a killed run
+              os.path.join(sm, github.GOALS), *(d for top in (*github.BOSSES, github.CUSTOM) for d, _, _ in os.walk(os.path.join(sm, top)))):  # left by a killed run
         for name in os.listdir(d) if os.path.isdir(d) else []:
             if name.startswith(".plugin-pull.") and name.endswith(".part"):
                 os.unlink(os.path.join(d, name))
+    if not a.dry_run:
+        undo(a)
     if a.target != "github":
         return stage(a, [(f"manifest for {a.target}", lambda: load_manifest(a.base_url, a.target, a.timeout))], get)
     try:
@@ -268,22 +303,65 @@ def pull(a):
                  github.get, delay)
 
 
+def recorded(backup_dir):
+    """Every pull that can be undone, the newest first."""
+    return [run for run in reversed(runs(backup_dir)) if os.path.isfile(os.path.join(run, "pull.json"))]
+
+
 def last_run(backup_dir):
-    runs = sorted(d for d in os.listdir(backup_dir) if re.match(r"^\d{8}T\d{6}Z$", d)) if os.path.isdir(backup_dir) else []
-    return os.path.join(backup_dir, runs[-1]) if runs else None
+    return next(iter(recorded(backup_dir)), None)
+
+
+def undo(a):
+    """After a run that was cut off: a folder without its record swapped nothing and goes away, an unfinished swap or
+    rollback goes back to the previous files. The release is then taken again as a whole, or stays away when it has to
+    wait or was rolled back: never old and new plugins together, and one pull to roll back (#5031)."""
+    for run in runs(a.backup_dir):
+        if not os.path.isfile(os.path.join(run, "pull.json")):
+            shutil.rmtree(run)
+            log(f"removed {run}: that pull was cut off before it swapped a file")
+    for run in recorded(a.backup_dir):  # more than one after a rollback of a release that came in parts
+        info = read_json(os.path.join(run, "pull.json"))
+        if not info.get("unfinished"):
+            break
+        log(f"the pull or rollback of {info.get('time')} ({info.get('version')}) was cut off, undone:")
+        put_back(a, run, info)
+
+
+def last_release(backup_dir):
+    """The last pull, and the ones right before it that took a part of the same release, the newest first. A release comes
+    in parts when a file of it was changed here later, or when a new version of this script takes more of its files."""
+    todo = []
+    for run in recorded(backup_dir):
+        with open(os.path.join(run, "pull.json")) as f:
+            info = json.load(f)
+        if todo and not info.get("manifests", {}).items() & todo[-1][1].get("manifests", {}).items():
+            break
+        todo.append((run, info))
+    return todo
 
 
 def rollback(a):
-    run = last_run(a.backup_dir)
-    if not run:
+    todo = last_release(a.backup_dir)
+    if not todo:
         log("no pull to roll back")
         return 1
-    info = json.load(open(os.path.join(run, "pull.json")))
     held_path = os.path.join(a.backup_dir, "held.json")
     held = read_json(held_path)
-    for key, sha in info.get("manifests", {}).items():
-        held[key] = [s for s in held.get(key, []) if s != sha][-19:] + [sha]
+    for _, info in todo:
+        for key, sha in info.get("manifests", {}).items():
+            held[key] = [s for s in held.get(key, []) if s != sha][-19:] + [sha]
     write_json(held_path, held)  # first, or the timer would pull the same version again
+    for run, info in reversed(todo):  # the newest last: undo() starts there, so it does all of them or none
+        write_json(os.path.join(run, "pull.json"), {**info, "unfinished": True})
+    for run, info in todo:
+        put_back(a, run, info)
+        log(f"rolled back the pull of {info.get('time')} ({info.get('version')})")
+    return 0
+
+
+def put_back(a, run, info):
+    """The files and the record from before that pull. Can run again when it was cut off itself."""
     # what was installed before that pull; a pull made before this record existed: forget it, the next release is taken
     record(a, read_installed(a), info.get("previous") or dict.fromkeys(info.get("manifests", {})))
     for name in info.get("staged", []):
@@ -292,8 +370,8 @@ def rollback(a):
         dest, old = dest_of(a, name), os.path.join(run, name)
         if os.path.isfile(old):
             tmp = part_of(a, name)
-            shutil.copyfile(old, tmp)  # a new file time: SourceMod reloads only a file that is newer than the loaded one
-            os.chmod(tmp, 0o644)
+            with open(old, "rb") as f:
+                put(f.read(), tmp)  # a new file time: SourceMod reloads only a file that is newer than the loaded one
             os.replace(tmp, dest)
             log(f"  put back {name} (takes effect at the next map change)")
         elif BOSS_RE.match(name):
@@ -306,9 +384,7 @@ def rollback(a):
             os.makedirs(os.path.join(a.plugins_dir, "disabled"), exist_ok=True)
             os.replace(dest, os.path.join(a.plugins_dir, "disabled", name))
             log(f"  {name} was new in that pull: moved to plugins/disabled")
-    shutil.rmtree(run)
-    log(f"rolled back the pull of {info.get('time')} ({info.get('version')})")
-    return 0
+    drop(run)
 
 
 def announced(a):

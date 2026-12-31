@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import {
+	AccountDeletionModel,
 	BankItemModel,
 	FoundEntryModel,
 	JackpotItemModel,
@@ -21,6 +22,7 @@ import {
 	setupTestDb,
 	type TestUser,
 } from "../casino/test-helpers";
+import { createCoinflip } from "./coinflips";
 import { winningTicket } from "./fair";
 import {
 	depositToJackpot,
@@ -137,6 +139,31 @@ describe("super jackpot", () => {
 		const jp = await JackpotModel.findById(_id).lean();
 		expect(jp?.participants).toHaveLength(1);
 		expect(jp?.coins).toBe(100);
+		expect(await coinsOf(u)).toBe(900);
+	});
+
+	test("an account that is being deleted stakes nothing, until the run is put off", async () => {
+		const { _id, round } = await ensureCurrentRound();
+		const u = await player();
+		const request = await AccountDeletionModel.create({
+			keepUntil: new Date(Date.now() + 30 * 86_400_000),
+			runAfter: new Date(),
+			status: "running",
+			userId: u.userId,
+		});
+		expect(await codeOf(depositToJackpot(u, round, 100))).toBe(
+			"DELETION_STARTED"
+		);
+		expect(await codeOf(createCoinflip(u, 1, 100))).toBe("DELETION_STARTED");
+		const jp = await JackpotModel.findById(_id).lean();
+		expect(jp?.participants).toHaveLength(0);
+		expect(await coinsOf(u)).toBe(1000);
+
+		await AccountDeletionModel.updateOne(
+			{ _id: request._id },
+			{ $set: { status: "pending" } }
+		);
+		expect(await codeOf(depositToJackpot(u, round, 100))).toBe("OK");
 		expect(await coinsOf(u)).toBe(900);
 	});
 

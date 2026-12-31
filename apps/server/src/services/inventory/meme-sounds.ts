@@ -18,6 +18,7 @@ export interface SoundItemDef extends Omit<ReleasedItemDef, "type"> {
 		| "Dispenser Theme"
 		| "Medic Cry"
 		| "Spawn Music"
+		| "Ubercharge Reaction"
 		| "Upgrade Station Music";
 }
 
@@ -121,6 +122,7 @@ const SOUND_DIR: Record<SoundItemDef["type"], number> = {
 	"Dispenser Theme": 22,
 	"Medic Cry": 7,
 	"Spawn Music": 78,
+	"Ubercharge Reaction": 9,
 	"Upgrade Station Music": 81,
 };
 

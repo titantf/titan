@@ -53,7 +53,7 @@ function UndoButton({ row }: { row: ServerLogRow }) {
 			description={
 				<span className="line-clamp-6 break-words">{row.message}</span>
 			}
-			onConfirm={(reason) => undo.mutate({ reason })}
+			onConfirm={(reason) => undo.mutateAsync({ reason })}
 			title="Undo this action?"
 			trigger={<Button busy={undo.isPending} size="sm" variant="secondary" />}
 		>

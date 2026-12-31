@@ -5,7 +5,7 @@
 // XP that can not be paid must not keep a job from ending: a player has one
 // running job of a kind, so one that never ends blocks every later press.
 import type { ArcadePlayReward } from "@hype/contracts/arcade-play";
-import { BULK_JOB_KEEP_MS, mongoose } from "@hype/db";
+import { BULK_JOB_KEEP_MS, BulkJobDropModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
@@ -104,6 +104,13 @@ async function endJob(
 				},
 			},
 			session
+		);
+		// A result that took later chests ends days after its first rows were
+		// written: they stay as long as the job, or it would list too few.
+		await BulkJobDropModel.updateMany(
+			{ jobId: job._id },
+			{ $set: { expiresAt } },
+			{ session }
 		);
 		await tellOpened(job, session);
 	});

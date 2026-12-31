@@ -15,6 +15,7 @@ import { runRenewalStops } from "../services/commerce/renewal-stop-run";
 import { ensureGiftWrapItem } from "../services/inventory/gift-wrap-item";
 import { moveAllOldTickets } from "../services/reward-tickets/history";
 import { settlePosePrices } from "../services/wardrobe/poses-price";
+import { keepOldHeartsPrivateOnce } from "../services/wishlist/old-hearts";
 import { autoExchange } from "./auto-exchange";
 import { itemSalesCount } from "./item-sales";
 import { recoverCardOrders } from "./recover-card-orders";
@@ -254,6 +255,24 @@ const posePrices = defineJob({
 	schedule: "27 * * * *", // hourly until it has finished
 });
 
+/**
+ * Old shop favourites stay private until their player chooses who sees the
+ * wishlist (#4987, services/wishlist/old-hearts.ts). Runs until it finishes
+ * once (a marker in `data_migrations`); after that every run is a single read.
+ */
+const oldHearts = defineJob({
+	name: "commerce-old-hearts-private",
+	async run(ctx) {
+		const players = await keepOldHeartsPrivateOnce();
+		if (players !== null) {
+			ctx.log("kept the wishlists of old favourites private", { players });
+		}
+		return { done: true, players };
+	},
+	runOnStart: true,
+	schedule: "33 * * * *", // hourly until it has run once
+});
+
 export const commerceJobs: Job[] = [
 	expireCheckouts,
 	expireMetal,
@@ -270,5 +289,6 @@ export const commerceJobs: Job[] = [
 	plusChests,
 	creatorCredits,
 	posePrices,
+	oldHearts,
 	autoExchange,
 ];

@@ -1,6 +1,6 @@
 // The parts of a contracts list (#990), the same in every view: what the
-// player works on now, what they can take, what is done, what is still
-// locked. Inside a part the cards keep the order of the picked sort. Also the
+// player works on now, what they can take, what is done, what ended without
+// pay, what is still locked. Inside a part the cards keep the order of the picked sort. Also the
 // short words a card or row says about its part: the next reward and the clock.
 import type { DisplayState } from "@hype/contracts/contracts-hub-state";
 
@@ -12,6 +12,7 @@ export const HUB_SECTIONS = [
 	"active",
 	"available",
 	"completed",
+	"ended",
 	"locked",
 ] as const;
 export type HubSection = (typeof HUB_SECTIONS)[number];
@@ -20,13 +21,14 @@ export const SECTION_TITLE: Record<HubSection, string> = {
 	active: "Active",
 	available: "Available",
 	completed: "Completed",
+	ended: "Ended",
 	locked: "Locked",
 };
 
 const SECTION_OF: Record<DisplayState, HubSection> = {
 	active: "active",
 	claimed: "completed",
-	ended: "completed",
+	ended: "ended",
 	late: "active",
 	locked: "locked",
 	offered: "available",

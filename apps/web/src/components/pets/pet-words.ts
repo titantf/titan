@@ -34,6 +34,10 @@ const REFUSALS = {
 			"One of these pets is in an open trade offer or trade post. Close it first.",
 		TOO_HUNGRY: "One of these pets is too hungry for this trip. Feed it first.",
 	},
+	favourite: {
+		ITEM_NOT_FOUND:
+			"These pets are no longer in your inventory, or they are wrapped.",
+	},
 	feed: {
 		ITEM_NOT_FOUND:
 			"This pet is no longer in your inventory, or it is wrapped.",

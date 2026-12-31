@@ -278,8 +278,8 @@
 	{
 		"alias": "",
 		"category": "Profile, settings and stats",
-		"command": "!maps",
-		"description": "Look up maps: ratings and records, and rate them."
+		"command": "!maps [name]",
+		"description": "Look up maps: ratings and records, and rate them: sm_maps [name]"
 	},
 	{
 		"alias": "!weaponvote",
@@ -302,8 +302,8 @@
 	{
 		"alias": "!bm, !ls, !listings",
 		"category": "Profile, settings and stats",
-		"command": "!market",
-		"description": "Look for items on the market, buy them, and see your listings."
+		"command": "!market [name]",
+		"description": "Find and buy items on the market, see your listings: sm_market [name]"
 	},
 	{
 		"alias": "!promotions, !prom, !promotion",
@@ -320,8 +320,8 @@
 	{
 		"alias": "!collections",
 		"category": "Profile, settings and stats",
-		"command": "!collection",
-		"description": "See your collection book and add items to it."
+		"command": "!collection [name]",
+		"description": "See your collection book and add items to it: sm_collection [name]"
 	},
 	{
 		"alias": "!card",
@@ -368,14 +368,14 @@
 	{
 		"alias": "!pm, !msg, !w, !whisper, !tell",
 		"category": "Chat",
-		"command": "!dm <player> <message>",
-		"description": "Write to a player in private: sm_dm <player> <message>"
+		"command": "!dm [player] [message]",
+		"description": "Write to a player in private: sm_dm [player] [message]"
 	},
 	{
 		"alias": "!reply",
 		"category": "Chat",
-		"command": "!r <message>",
-		"description": "Answer the last player who wrote to you in private: sm_r <message>"
+		"command": "!r [message]",
+		"description": "Answer the last player who wrote to you in private: sm_r [message]"
 	},
 	{
 		"alias": "",
@@ -434,8 +434,8 @@
 	{
 		"alias": "!propose",
 		"category": "Chat",
-		"command": "!marry",
-		"description": "Propose to a player"
+		"command": "!marry [name]",
+		"description": "Propose to a player: sm_marry [name]"
 	},
 	{
 		"alias": "",
@@ -446,14 +446,14 @@
 	{
 		"alias": "",
 		"category": "Chat",
-		"command": "!accept",
-		"description": "Accept a marriage proposal"
+		"command": "!accept [name]",
+		"description": "Accept a marriage proposal: sm_accept [name]"
 	},
 	{
 		"alias": "",
 		"category": "Chat",
-		"command": "!decline",
-		"description": "Decline a marriage proposal"
+		"command": "!decline [name]",
+		"description": "Decline a marriage proposal: sm_decline [name]"
 	},
 	{
 		"alias": "!cancelproposal",
@@ -998,8 +998,8 @@
 	{
 		"alias": "!dep, !deposit, !jp, !jack, !pot",
 		"category": "In-game casino",
-		"command": "!jackpot <coins>",
-		"description": "Enter the jackpot with Lucky Coins: !jackpot <coins>"
+		"command": "!jackpot [coins]",
+		"description": "Enter the jackpot with Lucky Coins: !jackpot [coins]"
 	},
 	{
 		"alias": "!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf",
@@ -1016,14 +1016,14 @@
 	{
 		"alias": "",
 		"category": "In-game casino",
-		"command": "!coinbet <coins>",
-		"description": "Start a coinflip duel for Lucky Coins: !coinbet <coins>"
+		"command": "!coinbet [coins]",
+		"description": "Start a coinflip duel for Lucky Coins: !coinbet [coins]"
 	},
 	{
 		"alias": "",
 		"category": "In-game casino",
-		"command": "!rpsbet <coins>",
-		"description": "Start an rps duel for Lucky Coins: !rpsbet <coins>"
+		"command": "!rpsbet [coins]",
+		"description": "Start an rps duel for Lucky Coins: !rpsbet [coins]"
 	},
 	{
 		"alias": "!tow, !tower",
@@ -1040,8 +1040,8 @@
 	{
 		"alias": "",
 		"category": "Bounties",
-		"command": "!setbounty <amount>",
-		"description": "Set the bounty reward: !setbounty <amount>"
+		"command": "!setbounty [amount]",
+		"description": "Set the bounty reward: !setbounty [amount]"
 	},
 	{
 		"alias": "!v",
@@ -1328,8 +1328,8 @@
 	{
 		"alias": "!calladmin",
 		"category": "Administration",
-		"command": "!call",
-		"description": "Call staff to this server about a player"
+		"command": "!call [player] [reason]",
+		"description": "Call staff to this server about a player: sm_call [player] [reason]"
 	},
 	{
 		"alias": "",
@@ -1393,9 +1393,9 @@
 	},
 	{
 		"alias": "",
-		"category": "Staff",
-		"command": "sm_fakeitem",
-		"description": "Print a fake item found message. Staff only (admin flag t)."
+		"category": "Titan+",
+		"command": "!fakeitem <player> <method> <quality> <item>",
+		"description": "Print a fake item found message: sm_fakeitem <player> <method> <quality> <item>. Titan+ only."
 	},
 	{
 		"alias": "",
@@ -1724,8 +1724,8 @@
 	{
 		"alias": "",
 		"category": "Mann vs. Machine",
-		"command": "!buffs",
-		"description": "Spend leftover cash on buffs until the wave ends (MvM)"
+		"command": "!buffs [buff] [amount]",
+		"description": "Spend leftover cash on buffs until the wave ends (MvM): sm_buffs [buff] [amount]"
 	},
 	{
 		"alias": "!machallenges",
@@ -1791,7 +1791,7 @@
 		"alias": "!hidesnow, !togglesnow, !fog, !hidefog, !togglefog",
 		"category": "Seasonal events",
 		"command": "!snow",
-		"description": "Toggle snow and fog"
+		"description": "Hide or show snow, rain, leaves and fog"
 	},
 	{
 		"alias": "",
@@ -2115,7 +2115,7 @@
 		"alias": "",
 		"category": "More server plugins",
 		"command": "!hide",
-		"description": "Hide other players' trails"
+		"description": "Hide other players' trails, and on Surf, Bunny Hop and Jump maps the players too"
 	},
 	{
 		"alias": "!pads",
@@ -2142,10 +2142,16 @@
 		"description": "Force a taunt / list taunt ids. Staff only (admin flag n)."
 	},
 	{
-		"alias": "!rerollhat",
+		"alias": "",
 		"category": "More server plugins",
 		"command": "!buildinghats",
-		"description": "Turn building hats off / reroll"
+		"description": "Turn the hats on your buildings on or off"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!rerollhat",
+		"description": "Give your buildings new random hats, not in Mann vs. Machine"
 	},
 	{
 		"alias": "!spec_ex",
@@ -2187,13 +2193,37 @@
 		"alias": "sm_setplayerspawn, sm_clearspawn, sm_clearplayerspawn",
 		"category": "Staff",
 		"command": "sm_setspawn",
-		"description": "Save or clear a spawn point. Staff only."
+		"description": "Save or clear a spawn point. Staff only (admin flag b)."
 	},
 	{
-		"alias": "sm_body, sm_big, sm_resizemyhead, sm_head, sm_heads, sm_resizemytorso, sm_torso, sm_resizemyhands, sm_hands, sm_hand, sm_resetme",
-		"category": "Staff",
-		"command": "sm_resizeme",
-		"description": "Resize yourself. Staff only (admin flag t)."
+		"alias": "!body, !big",
+		"category": "Titan+",
+		"command": "!resizeme",
+		"description": "Resize your body. Titan+ only."
+	},
+	{
+		"alias": "!head, !heads",
+		"category": "Titan+",
+		"command": "!resizemyhead",
+		"description": "Resize your head. Titan+ only."
+	},
+	{
+		"alias": "!torso",
+		"category": "Titan+",
+		"command": "!resizemytorso",
+		"description": "Resize your torso. Titan+ only."
+	},
+	{
+		"alias": "!hands, !hand",
+		"category": "Titan+",
+		"command": "!resizemyhands",
+		"description": "Resize your hands. Titan+ only."
+	},
+	{
+		"alias": "",
+		"category": "Titan+",
+		"command": "!resetme",
+		"description": "Set your body, head, torso and hands back to normal. Titan+ only."
 	},
 	{
 		"alias": "sm_resizehead, sm_resizetorso, sm_resizehands, sm_resizereset",
@@ -2860,5 +2890,239 @@
 		"category": "More server plugins",
 		"command": "!strangehud",
 		"description": "Show or hide the rank and kills of your strange weapon, on the Idle server"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!tpa <player>",
+		"description": "Ask a player whether you may teleport to them, on trade, surf, jump and Sandbox maps: !tpa <player>"
+	},
+	{
+		"alias": "!lane, !lanes, !join",
+		"category": "More server plugins",
+		"command": "!bowl",
+		"description": "Bowling: join a lane"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!leave",
+		"description": "Bowling: leave your lane"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!btop",
+		"description": "Bowling: the best scores of the server"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!bscore",
+		"description": "Bowling: your own scores"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!bhelp",
+		"description": "Bowling: how to play"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_forcertd <target> [perk] [seconds]",
+		"description": "<target> [perk] [seconds] Give a random effect. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_removertd <target> [reason]",
+		"description": "<target> [reason] End a random effect. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_timertd <target> [seconds]",
+		"description": "<target> [seconds] Show or change how long a random effect lasts. Staff only (admin flag f)."
+	},
+	{
+		"alias": "sm_rtdsearch",
+		"category": "Staff",
+		"command": "sm_rtds",
+		"description": "Search the random effects. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_reloadrtd",
+		"description": "Read the RTD settings again. Staff only (admin flag i)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_rof [#userid or name] <1.0 - 10.0>",
+		"description": "[#userid or name] <1.0 - 10.0> Shoot faster. Staff only (admin flag d)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_ps [target] <ratio>",
+		"description": "[target] <ratio> Change the size of projectiles. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_stop",
+		"description": "Turn on or off that projectiles stop in the air. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_stop_on",
+		"description": "Projectiles stop in the air. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_stop_off",
+		"description": "Projectiles fly on again. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_stop_boom",
+		"description": "Turn on or off a big explosion where a projectile ends. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_stop_boom_on",
+		"description": "A big explosion where a projectile ends. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_stop_boom_off",
+		"description": "No big explosion where a projectile ends. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_stop_menu",
+		"description": "Menu of the stopped projectiles. Staff only (admin flag m)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_stop_add <name> <classname>",
+		"description": "<name> <classname> Add a kind of projectile that can stop. Staff only (admin flag m)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_proj",
+		"description": "Menu of projectile models and effects. Staff only (admin flag t)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_setspell <target> <spell number> <uses>",
+		"description": "<target> <spell number> <uses> Give a spell. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_setspelluses <target> <uses>",
+		"description": "<target> <uses> Set how often a spell can be cast. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_bhop_enabled <#userid or name> <0 or 1>",
+		"description": "<#userid or name> <0 or 1> Bunny hopping off or on for a player. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_bhop_lazymode <#userid or name> <0 or 1>",
+		"description": "<#userid or name> <0 or 1> Bunny hop by holding jump. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_bhop_mult <#userid or name> <amount>",
+		"description": "<#userid or name> <amount> Speed of a bunny hop. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_bhop_zmult <#userid or name> <amount>",
+		"description": "<#userid or name> <amount> Height of a bunny hop. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_airstrafe_mult <#userid or name> <amount>",
+		"description": "<#userid or name> <amount> Control in the air. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_bounce_enabled <#userid or name> <0 or 1>",
+		"description": "<#userid or name> <0 or 1> Bouncing off or on for a player. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_bounce_mult <#userid or name> <amount>",
+		"description": "<#userid or name> <amount> Speed of a bounce. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_fc_reload",
+		"description": "Read the bunny hop settings again. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_aot_maps",
+		"description": "List the Attack on Teufort map files and their missions. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_aot_check [map]",
+		"description": "[map] What is wrong with a map file. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_aot_tank_route",
+		"description": "Show the Tank route of this map. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_aot_mission <name>",
+		"description": "<name> Switch this map to a mission now. Staff only (admin flag g)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_aot_restart_wave",
+		"description": "Fail the running wave, so it starts again. Staff only (admin flag g)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_aot_side [red or blu]",
+		"description": "[red or blu] Switch the side all players play. Staff only (admin flag g)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_aot_spawn [name]",
+		"description": "[name] Save a robot spawn point where you stand. Staff only (admin flag i)."
 	}
 ]

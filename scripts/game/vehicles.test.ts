@@ -59,4 +59,12 @@ describe("driveable vehicles", () => {
 		);
 		expect(fn(seats, "void LookForSeat(")).toContain("FindWayOut(client,");
 	});
+
+	test("a standing vehicle sends no stop sound with every command", () => {
+		const body = fn(drive, "void DriveVehicle(");
+		expect(body).toContain("if (g_fPlayerData[client][2] != 0.0)");
+		expect(body).toContain("g_fPlayerData[client][2] = 0.0;");
+		expect(body).toContain("if (g_fPlayerData[client][4] != 0.0)");
+		expect(body).toContain("g_fPlayerData[client][4] = 0.0;");
+	});
 });

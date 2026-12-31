@@ -68,42 +68,38 @@ export function Tf2LightDefs({ id }: { id: string }) {
 	);
 }
 
-/**
- * One Festivizer bulb clipped onto the wire at (x, y), pointing along
- * `angle` degrees from straight down, its glass `size` units wide.
- */
-export function Tf2Bulb({
-	id,
-	tone,
-	x,
-	y,
-	angle = 0,
-	size,
-}: {
+interface Tf2BulbProps {
+	angle?: number;
 	id: string;
+	size: number;
 	tone: Tf2Tone;
 	x: number;
 	y: number;
-	angle?: number;
-	size: number;
-}) {
-	const lit = `tf2-lit tf2-lit--${tone}`;
+}
+
+type BulbKind = Pick<Tf2BulbProps, "id" | "tone">;
+
+const bulbPlace = ({ angle = 0, size, x, y }: Tf2BulbProps) =>
+	`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${angle.toFixed(1)}) scale(${size})`;
+
+/** The light around a bulb that is on. */
+function Halo({ className, id, tone }: { className?: string } & BulbKind) {
 	return (
-		<g
-			transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${angle.toFixed(1)}) scale(${size})`}
-		>
-			<g className={lit}>
-				<ellipse
-					className="tf2-halo"
-					cx="0"
-					cy="2.55"
-					fill={`url(#${id}-${tone}-halo)`}
-					rx="2.3"
-					ry="2.9"
-				/>
-			</g>
-			<path d={GLASS} fill={`url(#${id}-${tone}-off)`} />
-			<path className={lit} d={GLASS} fill={`url(#${id}-${tone}-lit)`} />
+		<ellipse
+			className={className}
+			cx="0"
+			cy="2.55"
+			fill={`url(#${id}-${tone}-halo)`}
+			rx="2.3"
+			ry="2.9"
+		/>
+	);
+}
+
+/** What is over the glass, on or off: its shade, the socket and two glints. */
+function Trim({ id }: { id: string }) {
+	return (
+		<>
 			<path d={GLASS} fill={`url(#${id}-shade)`} />
 			<rect
 				fill="var(--tf2-socket)"
@@ -132,8 +128,47 @@ export function Tf2Bulb({
 				y="1.4"
 			/>
 			<circle cx="0.13" cy="3.42" fill="#fff" opacity="0.75" r="0.1" />
+		</>
+	);
+}
+
+/**
+ * One Festivizer bulb clipped onto the wire at (x, y), pointing along
+ * `angle` degrees from straight down, its glass `size` units wide.
+ */
+export function Tf2Bulb(props: Tf2BulbProps) {
+	const { id, tone } = props;
+	const lit = `tf2-lit tf2-lit--${tone}`;
+	return (
+		<g transform={bulbPlace(props)}>
+			<g className={lit}>
+				<Halo className="tf2-halo" id={id} tone={tone} />
+			</g>
+			<path d={GLASS} fill={`url(#${id}-${tone}-off)`} />
+			<path className={lit} d={GLASS} fill={`url(#${id}-${tone}-lit)`} />
+			<Trim id={id} />
 		</g>
 	);
+}
+
+/**
+ * One part of a bulb, for a string whose lights lie in pictures of their own,
+ * from the bottom up: "off", "halo", "on", "trim". The browser draws a picture
+ * again, all of it, for every step of a light that is inside it; a picture that
+ * fades as a whole is drawn once (#1459).
+ */
+export function Tf2BulbPart({
+	part,
+	...bulb
+}: Tf2BulbProps & { part: "halo" | "off" | "on" | "trim" }) {
+	const { id, tone } = bulb;
+	const drawn = {
+		halo: <Halo id={id} tone={tone} />,
+		off: <path d={GLASS} fill={`url(#${id}-${tone}-off)`} />,
+		on: <path d={GLASS} fill={`url(#${id}-${tone}-lit)`} />,
+		trim: <Trim id={id} />,
+	};
+	return <g transform={bulbPlace(bulb)}>{drawn[part]}</g>;
 }
 
 /** The Festivizer wire: olive black, with a faint highlight along its top. */

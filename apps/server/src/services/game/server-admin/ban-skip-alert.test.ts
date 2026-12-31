@@ -8,6 +8,7 @@ import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { GameAlertModel, ServerLogModel } from "@hype/db";
 
 import type { App } from "../../../app";
+import { type EventCtx, getEventHandler } from "../core/registry";
 import {
 	allResultsOf,
 	MOD,
@@ -111,6 +112,31 @@ describe("banCheckSkipped alert", () => {
 			resolvedAt: { $ne: null },
 		});
 		expect(closed).toBe(1);
+	});
+
+	test("staff are told once the alert is saved, and only of a new one", async () => {
+		const { serverId } = await staffed("Titan.TF | Skip");
+		const later: unknown[] = [];
+		const ctx = {
+			afterCommit: (fn: unknown) => {
+				later.push(fn);
+			},
+			audit: () => undefined,
+			occurredAt: new Date(),
+			server: { _id: serverId, name: "Titan.TF | Skip" },
+			steamId: PLAYER,
+		} as unknown as EventCtx;
+		const run = () =>
+			getEventHandler("admin.log")?.handler(
+				ctx,
+				{ ...skipped(UNREACHABLE), action: null, targetSteamId: null },
+				ctx.session
+			);
+		await run();
+		expect(await GameAlertModel.countDocuments(OPEN)).toBe(1);
+		expect(later).toHaveLength(1);
+		await run();
+		expect(later).toHaveLength(1);
 	});
 
 	test("a staff action log opens no alert", async () => {

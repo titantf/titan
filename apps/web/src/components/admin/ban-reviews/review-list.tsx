@@ -11,6 +11,7 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ScaleIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { useSearchText } from "@/components/admin/content/use-search-text";
 import {
@@ -24,7 +25,11 @@ import {
 	useNothingHidden,
 	useUrlFilters,
 } from "@/components/admin/kit/use-url-filters";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 import { BAN_REVIEWS_KEY } from "./review-bits";
@@ -55,7 +60,14 @@ const pick = <T extends string>(value: string, values: readonly T[], or: T) =>
 	values.find((v) => v === value) ?? or;
 
 /** Open cases (oldest first) or the latest decided ones, for every staff member. */
-export function BanReviewList({ root }: { root: boolean }) {
+export function BanReviewList({
+	children,
+	root,
+}: {
+	/** What stands below the list: hidden until the list is known (#5643). */
+	children?: ReactNode;
+	root: boolean;
+}) {
 	const [filters, setFilters, memory] = useUrlFilters(DEFAULTS);
 	const status = pick(filters.status, BAN_REVIEW_STATUSES, "open");
 	const kind = BAN_REVIEW_KINDS.find((k) => k === filters.kind);
@@ -131,7 +143,7 @@ export function BanReviewList({ root }: { root: boolean }) {
 						title={emptyTitle(status, filtered)}
 					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={items.length === 0}
 				loading={
 					query.isPending || (query.isPlaceholderData && items.length === 0)
@@ -147,6 +159,9 @@ export function BanReviewList({ root }: { root: boolean }) {
 					))}
 				</ul>
 			</QueryState>
+			<div className="space-y-5 pt-2" hidden={query.isPending}>
+				{children}
+			</div>
 		</div>
 	);
 }

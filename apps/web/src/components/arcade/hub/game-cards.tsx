@@ -18,6 +18,7 @@ import { SectionCount, TodoMark } from "@/components/site/section-count";
 import { NewHere } from "@/components/site/section-visit";
 
 import { HubStatus } from "./hub-status";
+import { WhileOpen } from "./while-open";
 
 /** What a game's card can wait for (#1869), by the page it opens. */
 const CARD_TODO = [
@@ -95,13 +96,15 @@ export function GameGrid({ children }: { children: ReactNode }) {
 /** The Christmas game, first of all cards; only while it is December. */
 export function SleighCard() {
 	return (
-		<GameCard
-			art="/arcade/sleigh/sleigh.webp"
-			description="Drop presents down the chimneys and dodge the rockets. A new route every day in December. No stakes."
-			game="sleigh"
-			href="/arcade/sleigh"
-			title="Smissmas Sleigh Run"
-		/>
+		<WhileOpen game="sleigh">
+			<GameCard
+				art="/arcade/sleigh/sleigh.webp"
+				description="Drop presents down the chimneys and dodge the rockets. A new route every day in December. No stakes."
+				game="sleigh"
+				href="/arcade/sleigh"
+				title="Smissmas Sleigh Run"
+			/>
+		</WhileOpen>
 	);
 }
 

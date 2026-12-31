@@ -21,7 +21,11 @@ import { useWantedUrl } from "@/components/site/wanted-url";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
-import { CatalogError, CatalogNoResults } from "./catalog-states";
+import {
+	CatalogError,
+	CatalogNoResults,
+	CatalogPastEnd,
+} from "./catalog-states";
 import { CatalogTile } from "./catalog-tile";
 import { type CatalogNavigate, CatalogToolbar } from "./catalog-toolbar";
 import type { CatalogPageData } from "./load-catalog";
@@ -124,6 +128,15 @@ export function CatalogBrowser({
 	const items = uniqueItems(pages, (item) => item.id);
 	const filtered = isFiltered(state);
 	const lastPage = pages.at(-1)?.page ?? page.page;
+	const noItems =
+		page.total > 0 ? (
+			<CatalogPastEnd onFirst={() => navigate({ page: 1 })} />
+		) : (
+			<CatalogNoResults
+				onClear={() => navigate({ ...DEFAULT_LIST_STATE, sort: state.sort })}
+				q={state.q}
+			/>
+		);
 	return (
 		<div className="space-y-6">
 			<CatalogToolbar
@@ -157,12 +170,7 @@ export function CatalogBrowser({
 					</p>
 				</div>
 				{items.length === 0 && !pets ? (
-					<CatalogNoResults
-						onClear={() =>
-							navigate({ ...DEFAULT_LIST_STATE, sort: state.sort })
-						}
-						q={state.q}
-					/>
+					noItems
 				) : (
 					<ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-6">
 						{items.map((item, index) => (

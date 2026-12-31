@@ -68,4 +68,18 @@ describe("waiting follow ups (#4263)", () => {
 		expect(messages(mine.actionRequired)).toEqual(["busy required"]);
 		expect(mine.past).toHaveLength(500);
 	});
+
+	test("old text is read without its slashes before quotes (#5299)", async () => {
+		const mod = await makeUser("mod");
+		await ServerLogModel.create({
+			actorId: mod.id,
+			explanation: "He didn\\'t stop",
+			message: 'said \\"no\\" in C:\\new',
+			status: "required",
+		});
+		expect((await listMyActivity(mod.id)).actionRequired[0]).toMatchObject({
+			explanation: "He didn't stop",
+			message: 'said "no" in C:\\new',
+		});
+	});
 });

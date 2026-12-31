@@ -30,6 +30,7 @@ import {
 	mapTimeLabel,
 	prettyMap,
 } from "@/components/servers/rotation-model";
+import { useServerNow } from "@/hooks/use-server-now";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { TAP_LINE } from "@/lib/tap-area";
@@ -55,18 +56,12 @@ export function useRotations(): ReadonlyMap<string, ServerRotation> {
 	);
 }
 
-/** "12 min" since `since`, refreshed every 30 s; "" before mount. */
+/** "12 min" since `since` by titan.tf's clock, every 30 s; "" before mount. */
 export function useTimeOnMap(since: string | null): string {
-	const [now, setNow] = useState<number | null>(null);
-	useEffect(() => {
-		if (!since) {
-			return;
-		}
-		setNow(Date.now());
-		const timer = setInterval(() => setNow(Date.now()), 30_000);
-		return () => clearInterval(timer);
-	}, [since]);
-	return since && now !== null ? mapTimeLabel(since, now) : "";
+	const now = useServerNow(30_000);
+	const [mounted, setMounted] = useState(false);
+	useEffect(() => setMounted(true), []);
+	return mounted ? mapTimeLabel(since, now) : "";
 }
 
 /** " for 12 min" after the map's name; nothing while the start is unknown. */

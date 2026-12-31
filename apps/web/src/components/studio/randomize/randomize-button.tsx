@@ -91,7 +91,6 @@ export function RandomizeButton({
 }: RandomizeProps) {
 	// While a roll that has to load something is under way.
 	const [rolling, setRolling] = useState(false);
-	const disabled = off || rolling;
 	const { isLocked, toggle } = useLocks(tool, parts);
 	const free = parts.filter(({ id }) => !isLocked(id)).map(({ id }) => id);
 	const toastId = `randomize-${tool}`;
@@ -118,7 +117,7 @@ export function RandomizeButton({
 		}
 	};
 	const roll = (ids: readonly string[]) => {
-		if (disabled) {
+		if (off || rolling) {
 			return;
 		}
 		if (ids.length === 0) {
@@ -150,12 +149,13 @@ export function RandomizeButton({
 			<ul aria-label="Parts" className="space-y-1">
 				{parts.map((part) => (
 					<PartRow
-						disabled={disabled}
+						disabled={off}
 						key={part.id}
 						locked={isLocked(part.id)}
 						name={part.name}
 						onLock={() => toggle(part.id)}
 						onRoll={() => roll([part.id])}
+						rolling={rolling}
 					/>
 				))}
 			</ul>
@@ -164,8 +164,9 @@ export function RandomizeButton({
 	const buttons = (
 		<>
 			<Button
+				busy={rolling}
 				className={cn("flex-1", TOUCH_ROW)}
-				disabled={disabled || free.length === 0}
+				disabled={off || free.length === 0}
 				onClick={rollFree}
 			>
 				<DicesIcon aria-hidden />
@@ -189,8 +190,9 @@ export function RandomizeButton({
 			<Tip text={noKeys ? "Randomize" : "Randomize (D)"}>
 				<Button
 					aria-label="Randomize"
+					busy={rolling}
 					className={cn("flex-1 rounded-r-none", TOUCH_ROW)}
-					disabled={disabled}
+					disabled={off}
 					onClick={rollFree}
 					variant="secondary"
 				>
@@ -251,23 +253,27 @@ function PartRow({
 	name,
 	onLock,
 	onRoll,
+	rolling,
 }: {
 	disabled: boolean | undefined;
 	locked: boolean;
 	name: string;
 	onLock: () => void;
 	onRoll: () => void;
+	/** While a roll is under way. */
+	rolling: boolean;
 }) {
 	return (
 		<li className="flex gap-1">
 			<Button
 				aria-label={`Randomize only ${name}`}
+				busy={rolling}
 				className={cn("min-w-0 flex-1 justify-between", TOUCH_ROW)}
 				disabled={disabled || locked}
 				onClick={onRoll}
 				variant="ghost"
 			>
-				<span className="truncate">{name}</span>
+				<span className="flex-1 truncate text-left">{name}</span>
 				<DicesIcon aria-hidden className="text-muted-foreground" />
 			</Button>
 			<Button

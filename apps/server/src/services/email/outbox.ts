@@ -2,7 +2,8 @@
 // mail and writes one outbox row per idempotency key; `dispatchEmails`
 // (the email-send job, and right after an enqueue) claims due rows, renders
 // them with the templates and hands them to useSend. Delivery is at least
-// once to useSend, which drops a repeat of the same idempotency key.
+// once to useSend, which drops a repeat of the same idempotency key. A row can
+// wait for hours while useSend is away, so who gets it is decided again then.
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	EmailAddressModel,
@@ -28,6 +29,7 @@ import {
 	type EnqueueEmailInput,
 	type EnqueueEmailResult,
 	FORGET_AFTER_SEND_KINDS,
+	SEND_FIRST_KINDS,
 } from "./types";
 import { type SendResult, sendWithUseSend } from "./usesend";
 
@@ -179,6 +181,7 @@ export async function enqueueEmail(
 interface OutboxRow {
 	_id: mongoose.Types.ObjectId;
 	attempts: number;
+	createdAt: Date;
 	data: Record<string, unknown>;
 	idempotencyKey: string;
 	kind: EnqueueEmailInput["kind"];
@@ -198,10 +201,14 @@ export interface DispatchOptions {
 	signal?: AbortSignal;
 }
 
-/** Claim one due row: queued and due, or a lapsed lease. */
-async function claim(now: Date): Promise<OutboxRow | null> {
+/** Claim the oldest due row of `only`: queued and due, or a lapsed lease. */
+async function claimOf(
+	only: { kind?: { $in: string[] } },
+	now: Date
+): Promise<OutboxRow | null> {
 	return await EmailOutboxModel.findOneAndUpdate(
 		{
+			...only,
 			$or: [
 				{ nextAttemptAt: { $lte: now }, status: "queued" },
 				{ lockedUntil: { $lte: now }, status: "sending" },
@@ -216,6 +223,71 @@ async function claim(now: Date): Promise<OutboxRow | null> {
 		},
 		{ returnDocument: "after", sort: { nextAttemptAt: 1 } }
 	).lean<OutboxRow>();
+}
+
+/** Claim one due row, a code or sign-in link before any other mail. */
+async function claim(now: Date): Promise<OutboxRow | null> {
+	return (
+		(await claimOf({ kind: { $in: [...SEND_FIRST_KINDS] } }, now)) ??
+		(await claimOf({}, now))
+	);
+}
+
+/**
+ * Where a claimed row goes now, or null when it may not go out any more: the
+ * player switched this mail off or took the address away since it was queued.
+ */
+async function recipientNow(row: OutboxRow): Promise<string | null> {
+	if (ADDRESS_GIVEN_KINDS.has(row.kind)) {
+		return row.to;
+	}
+	const target = await deliveryAddress(String(row.userId));
+	return target.ok && emailKindAllowed(target, row.kind)
+		? target.address
+		: null;
+}
+
+/** Forget a row that may not go out any more, as if it was never queued. */
+async function drop(row: OutboxRow): Promise<void> {
+	await EmailOutboxModel.deleteOne({ _id: row._id });
+	logEvent("info", {
+		action: "email.dropped",
+		email: { attempts: row.attempts, kind: row.kind },
+	});
+}
+
+/**
+ * True once the code or link in a mail no longer works. The tries go on for
+ * hours, the code for minutes: such a mail would only send the player to a
+ * dead link.
+ */
+const codeExpired = ({ createdAt, data }: OutboxRow, now: Date): boolean =>
+	typeof data.expiresInMinutes === "number" &&
+	createdAt.getTime() + data.expiresInMinutes * 60_000 <= now.getTime();
+
+/** Render a row and hand it to useSend, unless its code has run out. */
+async function deliver(
+	row: OutboxRow,
+	to: string,
+	config: EmailSendConfig,
+	{ fetchImpl, signal }: DispatchOptions
+): Promise<SendResult> {
+	if (codeExpired(row, new Date())) {
+		return { error: "code or link expired", ok: false, retry: false };
+	}
+	const { headers, mail } = await render(row);
+	return await sendWithUseSend(
+		config,
+		{
+			headers,
+			html: mail.html,
+			idempotencyKey: row.idempotencyKey,
+			subject: mail.subject,
+			text: mail.text,
+			to,
+		},
+		{ fetchImpl, signal }
+	);
 }
 
 async function render(row: OutboxRow) {
@@ -305,19 +377,12 @@ export async function dispatchEmails({
 		}
 		let result: SendResult;
 		try {
-			const { headers, mail } = await render(row);
-			result = await sendWithUseSend(
-				config,
-				{
-					headers,
-					html: mail.html,
-					idempotencyKey: row.idempotencyKey,
-					subject: mail.subject,
-					text: mail.text,
-					to: row.to,
-				},
-				{ fetchImpl, signal }
-			);
+			const to = await recipientNow(row);
+			if (!to) {
+				await drop(row);
+				continue;
+			}
+			result = await deliver(row, to, config, { fetchImpl, signal });
 		} catch (error) {
 			result = {
 				error:

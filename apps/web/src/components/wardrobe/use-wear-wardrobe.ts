@@ -18,6 +18,8 @@ import { instantViews, useInstantSave } from "@/lib/instant-save";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import type { Me } from "@/lib/types";
 
+import { nowWorn } from "./state";
+
 /** The player's own Wardrobe with these looks on; a visitor's stays. */
 const wearing = (
 	data: WardrobeResponse,
@@ -72,8 +74,7 @@ export function useWearWardrobe() {
 				WARDROBE_KEY,
 				{
 					saved: (data, _vars, { equipped }) => wearing(data, equipped),
-					show: (data, { itemId, kind }) =>
-						wearing(data, { ...data.equipped, [kind]: itemId ?? undefined }),
+					show: (data, change) => wearing(data, nowWorn(data.equipped, change)),
 				}
 			),
 	});

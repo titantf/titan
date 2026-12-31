@@ -324,7 +324,9 @@ describe("limits", () => {
 			await start(ana, [ben]);
 		}
 		const body = { name: "One more", players: [ben.steamId] };
-		await refused(send("POST", "/group-chats", ana, body), 429, "RATE_LIMITED");
+		const over = await send("POST", "/group-chats", ana, body);
+		expect(Number(over.headers.get("retry-after"))).toBeGreaterThan(3000);
+		await refused(over, 429, "RATE_LIMITED");
 	});
 
 	test("a player is in so many groups; more of them have to ask", async () => {

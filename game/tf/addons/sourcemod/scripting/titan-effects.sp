@@ -52,6 +52,7 @@
 #define TITAN_AFK_WATCH
 #include <titan/afk>
 #include <titan/items>
+#include <titan/modes>
 #include <titan/seasonal>
 #define REQUIRE_PLUGIN
 
@@ -250,6 +251,7 @@ public void OnClientPutInServer(int client)
 	SpawnMusic_Reset(client);
 	UpgradeMusic_Reset(client);
 	RoundStart_Reset(client);
+	Rem_Reset(client);
 	RoundMusic_Reset(client);
 }
 
@@ -266,6 +268,7 @@ public void OnClientDisconnect(int client)
 	SpawnMusic_Stop(client);
 	SpawnMusic_Reset(client);
 	RoundStart_Reset(client);
+	Rem_Reset(client);
 	RoundMusic_Stop(client);
 	RoundMusic_Reset(client);
 	UberMusic_OnClientDisconnect(client);
@@ -275,12 +278,19 @@ public void OnClientDisconnect(int client)
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
+	Rem_OnPlayerLoaded(client);
 	Trail_OnLoadoutChanged(client);
 	Backbling_OnLoadoutChanged(client);
 	UpgradeMusic_OnLoadoutChanged(client);
 	RoundStart_OnLoadoutChanged(client);
+	Rem_OnLoadoutChanged(client);
 	SpawnMusic_OnLoadoutChanged(client);
 	RoundMusic_OnLoadoutChanged(client);
+}
+
+public void TitanMode_OnChanged(const char[] id, const char[] gamemode)
+{
+	Rem_OnModeChanged();
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -293,6 +303,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 		Backbling_OnLoadoutChanged(client);
 		UpgradeMusic_OnLoadoutChanged(client);
 		RoundStart_OnLoadoutChanged(client);
+		Rem_OnLoadoutChanged(client);
 		SpawnMusic_OnLoadoutChanged(client);
 		RoundMusic_OnLoadoutChanged(client);
 		if (music && !g_Settings[client].music)

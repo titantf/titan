@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { useKeptDraft } from "@/hooks/use-session-draft";
-import { attemptFinished, newIdempotencyKey } from "@/lib/api-client";
+import { ApiError, attemptFinished, newIdempotencyKey } from "@/lib/api-client";
 import { draftKey } from "@/lib/form-draft";
 
 import type { VoteDetail } from "./types";
@@ -13,6 +13,10 @@ import {
 	type VoteFormState,
 	voteVersion,
 } from "./vote-form-state";
+
+/** The server got this attempt before, with other words in the form. */
+export const sentBefore = (error: unknown): boolean =>
+	error instanceof ApiError && error.code === "IDEMPOTENCY_KEY_REUSED";
 
 /**
  * The fields of a new or edited vote, kept in this tab until it is sent: they
@@ -50,9 +54,18 @@ export function useVoteForm({
 		attemptKey,
 		clearDraft,
 		form,
-		/** After a refusal the same key can never succeed any more. */
+		/** A key for one more vote, also when an earlier one may exist. */
+		nextAttempt: (): string => {
+			const key = newIdempotencyKey();
+			setAttemptKey(key);
+			return key;
+		},
+		/**
+		 * After a refusal the same key can never succeed any more. A vote that was
+		 * sent before keeps it: a new key would spend a second voting ticket.
+		 */
 		renewAttempt: (error: unknown) => {
-			if (attemptFinished(error)) {
+			if (attemptFinished(error) && !sentBefore(error)) {
 				setAttemptKey(newIdempotencyKey());
 			}
 		},

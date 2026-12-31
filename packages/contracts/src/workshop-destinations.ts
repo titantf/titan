@@ -52,6 +52,20 @@ export interface WorkshopPlacement {
 	price: number;
 }
 
+/** `PUT /api/workshop/submissions/:id/placement`. */
+export interface WorkshopPlacementChange extends WorkshopPlacement {
+	/** The pick the form was opened with: saved only while it still is the one. */
+	seen?: WorkshopPlacement;
+}
+
+export const samePlacement = (
+	a: WorkshopPlacement,
+	b: WorkshopPlacement
+): boolean =>
+	a.currency === b.currency &&
+	a.destination === b.destination &&
+	a.price === b.price;
+
 /** `GET /api/workshop/submissions/:id/placement`. */
 export interface WorkshopPlacementView extends WorkshopPlacement {
 	/** The viewer may change it: its creator while pending, or a moderator. */

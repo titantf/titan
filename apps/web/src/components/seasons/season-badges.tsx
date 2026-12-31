@@ -80,7 +80,7 @@ export function LevelMetals() {
 					Level n needs 1,000 + 250 x (n - 1) season XP to reach the next one.
 				</p>
 			</div>
-			<ul className="flex flex-wrap gap-x-6 gap-y-4">
+			<ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-6 gap-y-4 md:flex md:flex-wrap">
 				{LEVEL_TIERS.map((tier) => (
 					<li className="flex items-center gap-3" key={tier.id}>
 						<BadgeTrigger

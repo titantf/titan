@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("Stuck_Decide", Test_Decide);
 	Tests_Run("Stuck_KnownDecide (#2085)", Test_KnownDecide);
 	Tests_Run("Stuck_BossDecide", Test_BossDecide);
+	Tests_Run("Stuck_LaterRoom (#5434)", Test_LaterRoom);
 	Tests_Run("Stuck_Moves, Stuck_NearUnits (#3209)", Test_WalkedBack);
 	Tests_Run("Stuck_Rooted", Test_Rooted);
 	Tests_End();
@@ -72,6 +73,14 @@ void Test_BossDecide()
 	AssertEq("a door or defender in the way", Stuck_BossDecide(29, false, true), STUCK_LEAVE);
 	AssertEq("a door that stays shut", Stuck_BossDecide(30, false, true), STUCK_REMOVE);
 	AssertEq("a boss or a story helper", Stuck_BossDecide(600, true, false), STUCK_LEAVE);
+}
+
+void Test_LaterRoom()
+{
+	AssertEq("in the room of the boss", Stuck_LaterRoom(930.0, 912.0, 800), false);
+	AssertEq("in a room above", Stuck_LaterRoom(2000.0, 912.0, 800), true);
+	AssertEq("in a room below", Stuck_LaterRoom(-2000.0, 912.0, 800), true);
+	AssertEq("a map without the key", Stuck_LaterRoom(5100.0, 912.0, 0), false);
 }
 
 void Test_Decide()

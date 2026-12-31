@@ -46,6 +46,11 @@
 		border-radius: inherit;
 		opacity: 0.36;
 	}
+	/* By day the names are dark, so a dark plate turns pale: a black one leaves
+	   a name at 4:1 instead of 2.6:1, and a light one keeps its colour. */
+	:where(html:not(.dark)) .flair-piece-fill {
+		filter: saturate(1.5) contrast(0.4) brightness(1.6);
+	}
 	.flair-piece-fill > i {
 		position: absolute;
 		inset: 0;

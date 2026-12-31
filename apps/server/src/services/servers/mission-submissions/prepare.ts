@@ -7,6 +7,7 @@ import {
 	type MissionNeedsFixes,
 	type MissionWaveSummary,
 } from "@hype/contracts/mission-submissions";
+import { MAP_SPAWNS } from "@hype/contracts/mvm/map-spawns";
 import { type Mission, popFileName } from "@hype/contracts/mvm/mission";
 import {
 	checkMission,
@@ -17,10 +18,12 @@ import {
 	missionSafetyChecks,
 	stockBase,
 } from "@hype/contracts/mvm/mission-safety";
+import { namesOn, spawnPointChecks } from "@hype/contracts/mvm/place-checks";
 import { exportPop } from "@hype/contracts/mvm/pop-export";
 import { importPop } from "@hype/contracts/mvm/pop-import";
 import { isPoolMap } from "@hype/contracts/staff-map-pools";
 import { newMissionProblem } from "@hype/contracts/staff-mission-pools";
+import { mapOfMission } from "@hype/contracts/staff-mission-uploads";
 import type { MissionCreation } from "@hype/contracts/tf2-creations/mission";
 
 import { HttpError } from "../../../lib/errors";
@@ -83,9 +86,14 @@ function nameProblem(map: string, missionName: string): string | null {
 	if (!(isPoolMap(map) && map.toLowerCase().startsWith("mvm_"))) {
 		return `"${map}" is not a Mann vs. Machine map`;
 	}
-	return isPoolMap(missionName)
-		? null
-		: `The file name ${missionName}.pop is too long. Give the mission a shorter name.`;
+	if (!isPoolMap(missionName)) {
+		return `The file name ${missionName}.pop is too long. Give the mission a shorter name.`;
+	}
+	// The servers take the longest map name a file starts with (#4964).
+	const taken = mapOfMission(missionName, [map, ...Object.keys(MAP_SPAWNS)]);
+	return taken && taken.toLowerCase() !== map.toLowerCase()
+		? `The servers would take ${missionName}.pop for a mission of ${taken}. Give the mission another name.`
+		: null;
 }
 
 /** Checks a saved mission, and freezes it when no check finds an error. */
@@ -107,7 +115,10 @@ export function checkSaved(
 	}
 	mission.bases = mission.bases.flatMap((base) => stockBase(base) ?? []);
 	mission.needsRafmod ||= saved.needsRafmod || usesNonStockKeys(mission);
-	const checks = checkMission(mission);
+	const checks = [
+		...checkMission(mission),
+		...spawnPointChecks(mission, namesOn(map, MAP_SPAWNS)),
+	];
 	if (checks.some(isError)) {
 		return refused(checks);
 	}

@@ -13,7 +13,6 @@ import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { toastError } from "@/components/commerce/use-api-error";
 import { ReasonDialog } from "@/components/core/reason-dialog";
-import { ViewerDate } from "@/components/core/viewer-date";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
@@ -34,7 +33,7 @@ export function ShadowBanDetails({
 					<p className="text-muted-foreground text-xs">
 						Given by <StaffName person={ban.givenBy} />,{" "}
 						{ban.active ? "until" : "was until"}{" "}
-						<ViewerDate at={ban.expiresAt} format="time" />
+						<StaffTime date={ban.expiresAt} line relative={false} />
 					</p>
 				</div>
 				<div className="flex items-center gap-3 text-sm">
@@ -100,7 +99,7 @@ function LiftButton({ banId, onDone }: { banId: string; onDone: () => void }) {
 		<ReasonDialog
 			confirmLabel="Lift shadow ban"
 			description="The player deals and takes normal damage again at once. They aren't told, and the reason is for staff only."
-			onConfirm={(reason) => lift.mutate(reason)}
+			onConfirm={(reason) => lift.mutateAsync(reason)}
 			title="Lift this shadow ban?"
 			trigger={<Button busy={lift.isPending} size="sm" variant="outline" />}
 		>

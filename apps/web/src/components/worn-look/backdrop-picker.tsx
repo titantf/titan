@@ -266,7 +266,7 @@ export function BackdropPicker({
 			))}
 		</ul>
 	);
-	if (mine.isError) {
+	if (mine.isLoadingError) {
 		grid = (
 			<div className="space-y-3 py-6 text-center">
 				<p className="text-muted-foreground text-sm">

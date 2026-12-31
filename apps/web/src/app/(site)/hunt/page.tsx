@@ -23,7 +23,7 @@ export default async function HuntRoute() {
 		<PageContainer>
 			<JsonLd data={breadcrumbList([{ name: "The Hunt", path: HUNT_PATH }])} />
 			<PageHeader
-				description="Nine cards are hidden on our servers. Be the first to hold them all."
+				description="Nine cards, one winner: be the first to hold them all."
 				title="The Hunt"
 			/>
 			<HuntPage cards={HUNT_CARDS} initial={initial} />

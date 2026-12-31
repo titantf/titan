@@ -5,10 +5,19 @@
 // - server_stats: the servers' 5-minute player samples (player-seconds, the
 //   peak, the hour of day; bots excluded), with the hourly rollups of the
 //   samples older than RAW_SAMPLE_DAYS (../stats/samples.ts);
-// - server_connects: joins and distinct players.
+// - server_connects: joins, and who joined while the map ran;
+// - map_player_stats, map_player_days: who played it, also without a join on
+//   it (a player who stays when the server changes the map joins only once).
 // The arithmetic is in ./detail-totals.ts.
 import type { MapDetail, MapTotals } from "@hype/contracts/maps";
-import { MapDayModel, ServerConnectModel, ServerStatModel } from "@hype/db";
+import {
+	MapDayModel,
+	MapPlayerDayModel,
+	MapPlayerStatModel,
+	type mongoose,
+	ServerConnectModel,
+	ServerStatModel,
+} from "@hype/db";
 
 import { aggregateSamples } from "../stats/samples";
 import { SERVER_STAT_SLOT_MS } from "../stats/server-stat";
@@ -80,22 +89,60 @@ async function readSamples(map: MapMatch, since30: Date) {
 	return { days, hours };
 }
 
-/** Join rows grouped into one total of joins and distinct players. */
-const JOIN_TOTALS = [
-	{ $group: { _id: "$steamId", joins: { $sum: 1 } } },
+/** Join and play rows grouped into one total of joins and distinct players. */
+const JOIN_TOTALS: mongoose.PipelineStage.FacetPipelineStage[] = [
+	{
+		$group: {
+			_id: "$steamId",
+			joins: { $sum: { $cond: [{ $eq: ["$played", true] }, 0, 1] } },
+		},
+	},
 	{ $group: { _id: null, players: { $sum: 1 }, sessions: { $sum: "$joins" } } },
 ];
 
-/** Joins all time and since `since30`; distinct players per day since `since90`. */
-async function readJoins(map: MapMatch, since30: Date, since90: Date) {
+/**
+ * Joins and distinct players all time and since `since30`, and distinct players
+ * per day since `since90`. A player counts who joined a server on the map or
+ * played on it: a map change is no join, and the joins on a Workshop map are
+ * stored under the server's long name of it.
+ */
+async function readPlayers(name: string, since30: Date, since90: Date) {
+	const mapName = mapKey(name);
 	const [facets] = await ServerConnectModel.aggregate<{
 		allTime: JoinTotals[];
 		daily: { _id: string; players: number }[];
 		last30: JoinTotals[];
 	}>([
-		{ $match: { map } },
+		{ $match: { map: { $in: mapSpellings([name]) } } },
 		// Only fields of the {map, createdAt, steamId} index: no row is opened.
 		{ $project: { _id: 0, createdAt: 1, steamId: 1 } },
+		// Who ever played the map: without a date, so for all time only.
+		{
+			$unionWith: {
+				coll: MapPlayerStatModel.collection.collectionName,
+				pipeline: [
+					{ $match: { mapName } },
+					{ $project: { _id: 0, played: { $literal: true }, steamId: 1 } },
+				],
+			},
+		},
+		// Who played it on which day, from the {mapName, day, steamId} index.
+		{
+			$unionWith: {
+				coll: MapPlayerDayModel.collection.collectionName,
+				pipeline: [
+					{ $match: { day: { $gte: dayKey(since90) }, mapName } },
+					{
+						$project: {
+							_id: 0,
+							createdAt: { $toDate: "$day" },
+							played: { $literal: true },
+							steamId: 1,
+						},
+					},
+				],
+			},
+		},
 		{
 			$facet: {
 				allTime: JOIN_TOTALS,
@@ -151,7 +198,7 @@ export async function loadPlayNumbers(
 			}
 		).lean<MapDayRow[]>(),
 		readSamples(map, since30),
-		readJoins(map, since30, since90),
+		readPlayers(name, since30, since90),
 	]);
 	const from30 = dayKey(since30);
 	const days = [...oldSampleDays(events), ...samples.days];

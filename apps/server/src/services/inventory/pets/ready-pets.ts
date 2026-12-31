@@ -1,6 +1,7 @@
 // Pets that can leave the bag for a while: for an expedition (#3612) or for a
 // stadium (#3613). Both ask for the same things, so they are checked here.
 import { isBabyPet } from "@hype/contracts/pets/age";
+import { shownPetFood } from "@hype/contracts/pets/care";
 import { InventoryItemModel } from "@hype/db";
 
 import { tradedCopies } from "../auto-slot-rules";
@@ -12,7 +13,8 @@ import { livePets } from "./worn";
 
 /**
  * These pets of `userId`, in the order asked for: grown up, with `need` food
- * and in no open trade. Refused when one of them is not.
+ * and in no open trade. Refused when one of them is not. The food counts as the
+ * site shows it: a pet that has played has 59.4 stored and shows 60.
  */
 export async function readyPets(
 	userId: Id,
@@ -38,7 +40,7 @@ export async function readyPets(
 	if (pets.some(({ pet }) => isBabyPet(pet.grownAt, now))) {
 		throw new InventoryError(409, "BABY", "A baby is too young for this.");
 	}
-	if (pets.some(({ pet }) => pet.food < need)) {
+	if (pets.some(({ pet }) => shownPetFood(pet.food) < need)) {
 		throw new InventoryError(
 			409,
 			"TOO_HUNGRY",

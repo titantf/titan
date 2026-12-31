@@ -36,6 +36,7 @@ import { SuggestionCard } from "@/components/balance/suggestions/suggestion-part
 import {
 	balanceListParam,
 	suggestHref,
+	type VotesShown,
 	votesHref,
 	votesTitle,
 } from "@/components/balance/suggestions/vote-links";
@@ -58,7 +59,7 @@ const RULES = `A vote runs ${BALANCE_VOTE_DAYS} days and passes with ${BALANCE_V
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Suggest new weapon stats for Titan's x1000, x1000 MvM and Freak Fortress servers or weapon bans and subtitles for Machine Attacks, vote on what other players suggest, and see everything as it is now. Changes that pass go to staff and then into the game.",
+		"Suggest new weapon stats for Titan's x1000, MvM, Freak Fortress and Machine Attacks servers and vote on what others suggest. Staff decide on what passes.",
 	path: PATH,
 	title: "Weapon balance votes",
 });
@@ -79,10 +80,12 @@ function Overview({
 	episode,
 	list,
 	live,
+	votes,
 }: {
 	episode: string | undefined;
 	list: BalanceListId;
 	live: BalanceLive;
+	votes: VotesShown;
 }) {
 	const all = balanceOverview(list, live);
 	if (!isTextList(list)) {
@@ -97,6 +100,7 @@ function Overview({
 			key={shown}
 			lines={all.filter(({ id }) => lineEpisode(id) === shown)}
 			list={list}
+			votes={votes}
 		/>
 	);
 }
@@ -120,10 +124,9 @@ export default async function BalanceWorkshopPage({
 		getMe(),
 	]);
 	const weapon = query.weapon ? baseWeapon(list, query.weapon) : null;
-	const episode =
-		typeof params.episode === "string"
-			? params.episode
-			: weapon && lineEpisode(weapon.id);
+	const picked =
+		typeof params.episode === "string" ? params.episode : undefined;
+	const episode = picked ?? (weapon && lineEpisode(weapon.id));
 	return (
 		<PageContainer className="max-w-7xl">
 			<JsonLd
@@ -160,6 +163,7 @@ export default async function BalanceWorkshopPage({
 			<NewWeaponVotes list={list} />
 			<SuggestionList
 				defaultView="open"
+				episode={picked}
 				list={list}
 				name="balance-suggestions"
 				pathname={PATH}
@@ -189,7 +193,12 @@ export default async function BalanceWorkshopPage({
 					/>
 				)}
 			</SuggestionList>
-			<Overview episode={episode || undefined} list={list} live={live} />
+			<Overview
+				episode={episode || undefined}
+				list={list}
+				live={live}
+				votes={{ sort: query.sort, view: query.view }}
+			/>
 		</PageContainer>
 	);
 }

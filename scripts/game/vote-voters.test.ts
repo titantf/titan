@@ -47,6 +47,12 @@ const VOTERS: Record<string, [file: string, name: string][]> = {
 		[`${TITAN}/titan-mvm/vote.sp`, "Vote_Start"],
 		[`${TITAN}/titan-mvm/globals.sp`, "Mvm_IsHuman"],
 	],
+	[`${PLUGINS}/mvm_jumptowave.sp`]: [
+		[`${PLUGINS}/mvm_jumptowave.sp`, "GetDefenders"],
+	],
+	[`${PLUGINS}/mvm_restart_wave.sp`]: [
+		[`${PLUGINS}/mvm_restart_wave.sp`, "GetDefenders"],
+	],
 	[`${PLUGINS}/mvm_speedmode/vote.sp`]: [
 		[`${PLUGINS}/mvm_speedmode/vote.sp`, "Vote_Start"],
 		[`${PLUGINS}/mvm_speedmode.sp`, "Player_IsDefender"],

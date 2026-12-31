@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 import {
+	aPriorContract,
 	CLASS_TIERS,
 	highestRank,
 	needText,
@@ -150,6 +151,18 @@ test("rankRequirement says what any player needs, without a count", () => {
 	expect(
 		rankRequirement("ss", { clears: 0, minLevel: 0, timeLimitDays: 1 })
 	).toBe("Open to everyone");
+});
+
+test("aPriorContract picks a or an by how the rank is said", () => {
+	expect((["job", ...CLASS_TIERS] as const).map(aPriorContract)).toEqual([
+		"a market contract",
+		"an S Class contract",
+		"an SS Class contract",
+		"an SSS Class contract",
+		"a Grand Contract",
+		"a 10 Year Contract",
+		"a 100 Year Contract",
+	]);
 });
 
 test("highestRank is the top rank finished at least once", () => {

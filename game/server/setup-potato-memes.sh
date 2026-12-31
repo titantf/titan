@@ -33,6 +33,7 @@ potato_blob() { { printf 'blob %d\0' "$(stat -c %s "$1")"; cat "$1"; } | sha1sum
 if [[ $TITAN_GAMEMODES == mvm ]]; then
 	potato_cache=$VENDOR_CACHE/potato-memes potato_n=0 potato_bad=0
 	mkdir -p "$potato_cache"
+	declare -A potato_there=()   # already right on this server: no download, no copy (#5310)
 	potato_rows=$(grep -v '^#' "$potato_src/content.txt" | awk -F'\t' 'NF == 5 && $4 != "titan" && $5 !~ /^(maps|scripts)\// { print $2 "\t" $5 }' | sort -u)
 	while IFS=$'\t' read -r sha p; do
 		[[ -n $p ]] || continue
@@ -40,6 +41,7 @@ if [[ $TITAN_GAMEMODES == mvm ]]; then
 			say "potato-memes: bad content.txt line for $p, skipped"; continue
 		fi
 		potato_n=$((potato_n + 1)); f=$potato_cache/$p
+		if [[ -f $potato_dst/$p && $(potato_blob "$potato_dst/$p") == "$sha" ]]; then potato_there[$p]=1; continue; fi
 		if [[ ! -f $f || $(potato_blob "$f") != "$sha" ]]; then
 			mkdir -p "${f%/*}"
 			curl -fsSL --retry 3 -A "Half-Life 2" "https://zeus.titan.tf/tf/$p.bz2" 2>>"$LOG" | bzip2 -dc >"$f.part" 2>>"$LOG" && mv -f "$f.part" "$f"
@@ -49,7 +51,7 @@ if [[ $TITAN_GAMEMODES == mvm ]]; then
 	done <<<"$potato_rows"
 	chmod -R a+rX "$potato_cache" || true
 	while IFS=$'\t' read -r sha p; do
-		[[ -n $p && -f $potato_cache/$p ]] && tf2_install -D "$potato_cache/$p" "$potato_dst/$p"
+		if [[ -n $p && -z ${potato_there[$p]:-} && -f $potato_cache/$p ]]; then tf2_install -D "$potato_cache/$p" "$potato_dst/$p"; fi
 	done <<<"$potato_rows"
 	grep -v '^#' "$potato_src/content.txt" | awk -F'\t' 'NF == 5 { print $1 "\t" ($4 ~ /-mvm-map-files$/ ? "map\t" : "") $5 }' | tf2_write "$SM/configs/map-downloads.txt" 644
 	say "Memes vs Machines files: $((potato_n - potato_bad)) of $potato_n in tf/custom/potato-memes$([[ $potato_bad == 0 ]] || echo ", $potato_bad download or hash FAILED (see $LOG)")"

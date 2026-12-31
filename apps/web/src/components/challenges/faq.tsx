@@ -26,6 +26,10 @@ const FAQ = [
 		q: "What is an event code, and where can I get one?",
 	},
 	{
+		a: "No. Campaign steps and bonuses pay the XP they show. Only a rebirth and a Double XP code make it more. The XP you earn by playing keeps all its boosts.",
+		q: "Do XP boosts count for campaign rewards?",
+	},
+	{
 		a: "No. Progress you made on a campaign stays with it.",
 		q: "Does my existing progress reset?",
 	},

@@ -11,56 +11,46 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { ArchiveIcon, ArchiveRestoreIcon } from "lucide-react";
-import { useCallback, useState } from "react";
 
-import { formatBytes, formatNumber } from "../lib/format";
-import { keys, useCommand, useEvent } from "../lib/queries";
+import { backupText, restoreText, useBackupRun } from "../lib/backup-run";
+import { keys, useCommand } from "../lib/queries";
 import { pickZip } from "../lib/tauri";
-import type { BackupProgress } from "../lib/types";
 import { ConfirmAction } from "./confirm-action";
 
 /** Back up or restore the custom folders, with progress (the Installations page header). */
 export function BackupBar({ unavailable }: { unavailable: boolean }) {
-	const [progress, setProgress] = useState<BackupProgress | null>(null);
-	const onProgress = useCallback((p: BackupProgress) => setProgress(p), []);
-	useEvent("custom://backup", onProgress);
+	const progress = useBackupRun();
 	const backup = useCommand("backup_custom_folder", [], {
-		success: (b) =>
-			`Backup saved: ${b.path} (${formatBytes(b.size)}). Titan's own packs are left out, with any files you edited in them.`,
+		success: backupText,
 	});
 	const restore = useCommand(
 		"restore_custom_backup",
 		[keys.custom, keys.content],
-		{
-			success: (r) =>
-				`Restored ${formatNumber(r.files)} files${r.previous ? `. Previous folder kept in ${r.previous}` : ""}`,
-		}
+		{ success: restoreText }
 	);
-	const busy = backup.isPending || restore.isPending;
-	const restoring = restore.isPending;
+	const busy = progress !== null || backup.isPending || restore.isPending;
 
 	const onBackup = async () => {
 		const dest = await pickZip(true);
 		if (dest) {
-			backup.mutate(
-				{ dest, includeTitanPacks: false },
-				{ onSettled: () => setProgress(null) }
-			);
+			backup.mutate({ dest, includeTitanPacks: false });
 		}
 	};
 	const onRestore = async () => {
 		const path = await pickZip(false);
 		if (path) {
-			restore.mutate({ path }, { onSettled: () => setProgress(null) });
+			restore.mutate({ path });
 		}
 	};
 
 	return (
 		<div className="flex items-center gap-2">
-			{busy && progress ? (
+			{progress ? (
 				<div className="w-40">
 					<Progress
-						aria-label={restoring ? "Restore progress" : "Backup progress"}
+						aria-label={
+							progress.restoring ? "Restore progress" : "Backup progress"
+						}
 						value={
 							progress.filesTotal
 								? (progress.filesDone / progress.filesTotal) * 100
@@ -91,7 +81,8 @@ export function BackupBar({ unavailable }: { unavailable: boolean }) {
 							Your current custom and custom_disabled folders are replaced by
 							the backup; installed Titan packs stay as they are. The replaced
 							folders are kept in tf/titan_staging/pre-restore (the three most
-							recent restores).
+							recent restores). If one of them is a link to another drive, its
+							old files are kept in titan_staging beside the folder it leads to.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

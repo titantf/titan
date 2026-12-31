@@ -286,7 +286,8 @@ export function NotificationsPanel({
 					{views}
 					{markAll}
 				</div>
-				<div className="shrink-0">{content}</div>
+				{/* Its faces and badges lie above their rows, not above the bars. */}
+				<div className="isolate shrink-0">{content}</div>
 				{all}
 			</SheetBody>
 		);

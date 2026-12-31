@@ -119,6 +119,31 @@ export function clearedNotice(
 	return null;
 }
 
+/**
+ * Why Ready was cleared when no player did it: the server logs what it found
+ * right before the clearing. A new trade tax logs nothing of its own.
+ */
+export function clearedByServer(
+	trade: TradeState,
+	clearedId: number,
+	viewer: Seat,
+	partner: string,
+	itemName: (id: string) => string
+): string {
+	const cause = trade.events.find((event) => event.id === clearedId - 1);
+	const whose = cause?.seat === viewer ? "Your" : `${partner}'s`;
+	switch (cause?.kind) {
+		case "item_unavailable":
+		case "item_changed":
+			return eventLine(cause, viewer, partner, itemName) ?? "An item changed.";
+		case "credits":
+		case "gems":
+			return `${whose} ${cause.kind} were taken off, because the balance is too low now.`;
+		default:
+			return "The terms of the trade changed, such as the trade tax.";
+	}
+}
+
 /** "0:42" */
 export function formatClock(ms: number): string {
 	const seconds = Math.max(0, Math.ceil(ms / 1000));

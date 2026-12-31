@@ -13,6 +13,66 @@ export interface NotificationReader {
 }
 
 /**
+ * What the bell shows as one row however many players did it: "Ana and 23
+ * others liked your post".
+ */
+const ONE_ROW_TYPES = [
+	"forum.comment.like",
+	"forum.reaction",
+	"social.comment_like",
+	"social.like",
+	"social.repost",
+];
+
+/** What of a payload says which post, thread or comment it is about. */
+const ABOUT = ["commentId", "postId", "targetId", "threadId"] as const;
+
+/**
+ * These rows and the older unread ones that the bell folds into the same row
+ * (#5822): it reads only the newest few, so it cannot name the rest.
+ */
+export async function withSameRow(
+	userId: string,
+	ids: readonly string[]
+): Promise<string[]> {
+	const given = await NotificationModel.find(
+		{
+			_id: { $in: [...ids] },
+			recipientId: userId,
+			type: { $in: ONE_ROW_TYPES },
+		},
+		{ createdAt: 1, payload: 1, type: 1 }
+	)
+		.sort({ createdAt: -1 })
+		.lean<{ createdAt: Date; payload?: unknown; type: string }[]>();
+	const rows = new Map<string, Record<string, unknown>>();
+	for (const { createdAt, payload, type } of given) {
+		const held = (payload ?? {}) as Record<string, unknown>;
+		const about = ABOUT.map((name) => {
+			const id = held[name];
+			return [`payload.${name}`, typeof id === "string" ? id : null] as const;
+		});
+		const key = JSON.stringify([type, about]);
+		// The newest one comes first: one that arrived after it stays unread.
+		if (!rows.has(key) && about.some(([, id]) => id !== null)) {
+			rows.set(key, {
+				...Object.fromEntries(about),
+				createdAt: { $lte: createdAt },
+				type,
+			});
+		}
+	}
+	if (rows.size === 0) {
+		return [...ids];
+	}
+	const same = await NotificationModel.find(
+		{ $or: [...rows.values()], read: false, recipientId: userId },
+		{ _id: 1 }
+	).lean<{ _id: mongoose.Types.ObjectId }[]>();
+	return [...new Set([...ids, ...same.map((row) => String(row._id))])];
+}
+
+/**
  * Marks the reader's own rows, returns how many changed. `read: false` marks
  * them unread again.
  */

@@ -29,12 +29,14 @@ const PART_JOBS = [
 	"avatar-looks-sync",
 	"birthday-alerts",
 	"birthday-titan-gift",
+	"campaign-bonus-recheck",
 	"challenges-santa-hat-to-pack",
 	"core-referral-rewards",
 	"discord-feed-retry",
 	"draw-lottery",
 	"expire-buy-orders",
 	"gallery-video-sweep",
+	"game-group-quests",
 	"guild-contract-weeks",
 	"legends-loot",
 	"medals-catch-up",
@@ -130,7 +132,8 @@ describe("part of a run failed", () => {
 		await runJob(job, "cron");
 		await failAt(start + 23 * HOUR_MS);
 		expect(posts).toHaveLength(1);
-		await failAt(start + 24 * HOUR_MS);
+		// The next day's run is 40 seconds faster.
+		await failAt(start + 24 * HOUR_MS - 40_000);
 		expect(posts).toHaveLength(2);
 	});
 

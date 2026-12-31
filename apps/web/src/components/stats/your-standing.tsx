@@ -144,7 +144,7 @@ export function YourStanding({
 			</p>
 		);
 	}
-	if (standing.isError) {
+	if (standing.isLoadingError) {
 		return (
 			<div
 				className={`${PANEL} flex flex-wrap items-center justify-between gap-2 bg-tint text-sm`}

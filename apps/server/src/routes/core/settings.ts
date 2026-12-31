@@ -65,12 +65,14 @@ import {
 } from "../../services/core/settings-read";
 import { levelTag } from "../../services/core/shown-level";
 import { cleanPersonaName, fetchSteamSummary } from "../../services/core/steam";
+import { checkRolesOfUserNow } from "../../services/discord-bot/role-nudge";
 import { normalizeAddress } from "../../services/email/outbox";
 import { getOrCreateSecret } from "../../services/market/trade-partner";
 import {
 	switchedOff,
 	withdrawMoments,
 } from "../../services/social/moment-posts";
+import { shownBackground } from "../../services/social/shown-background";
 
 /** The body sends another value than the saved one (forms send every field). */
 const changes = (sent: string | undefined, saved?: string | null) =>
@@ -148,7 +150,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 			},
 			plus: {
 				active: isPlus(p, shownRole(user.role)),
-				background: p.background,
+				background: shownBackground(p.background),
 				customTitle: p.customTitle,
 				customTitleColor: p.customTitleColor,
 				customUrl: p.customUrl ?? "",
@@ -334,6 +336,9 @@ export const settingsRoutes = new Hono<AppEnv>()
 				{ $set: { ...$set, ...stampsForPaths(Object.keys($set)) } }
 			);
 			await withdrawMoments(profile.userId, switchedOff(body));
+			if (body.privateProfile !== undefined) {
+				await checkRolesOfUserNow(profile.userId);
+			}
 			return c.json({ ok: true });
 		}
 	)

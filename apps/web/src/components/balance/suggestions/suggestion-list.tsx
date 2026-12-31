@@ -5,6 +5,7 @@ import type {
 	BalanceSuggestionSort,
 	BalanceSuggestionView,
 } from "@hype/contracts/balance/suggestions";
+import { Empty, EmptyHeader, EmptyTitle } from "@hype/ui/components/empty";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 
@@ -22,13 +23,13 @@ export interface SuggestionQuery {
 }
 
 const VIEWS: Record<BalanceSuggestionView, { empty: string; title: string }> = {
-	decided: { empty: "No vote is decided yet.", title: "Decided votes" },
+	decided: { empty: "No vote is decided yet", title: "Decided votes" },
 	open: {
-		empty: "Nobody has a change open to votes right now.",
+		empty: "Nobody has a change open to votes right now",
 		title: "Open votes",
 	},
 	passed: {
-		empty: "No change waits for staff right now.",
+		empty: "No change waits for staff right now",
 		title: "Passed, waiting for staff",
 	},
 };
@@ -58,6 +59,7 @@ export function suggestionQuery(
 export function SuggestionList({
 	children,
 	defaultView,
+	episode,
 	list,
 	name,
 	pathname,
@@ -68,6 +70,8 @@ export function SuggestionList({
 	/** One card. */
 	children: (suggestion: BalanceSuggestion) => ReactNode;
 	defaultView: BalanceSuggestionView;
+	/** Of the subtitles below the votes: the links of the list keep it. */
+	episode?: string;
 	/** For a page that shows every list, each under its own `list`. */
 	list?: BalanceListId;
 	/** Unique on the site: what the view is remembered under. */
@@ -98,6 +102,7 @@ export function SuggestionList({
 					</div>
 					<SuggestionControls
 						defaultView={defaultView}
+						episode={episode}
 						list={list}
 						pathname={pathname}
 						sort={sort}
@@ -107,7 +112,11 @@ export function SuggestionList({
 					/>
 				</div>
 				{result.items.length === 0 ? (
-					<p className="text-sm">{empty}</p>
+					<Empty className="bg-card py-12">
+						<EmptyHeader>
+							<EmptyTitle>{empty}</EmptyTitle>
+						</EmptyHeader>
+					</Empty>
 				) : (
 					<ul className="grid items-stretch gap-3 lg:grid-cols-2">
 						{result.items.map(children)}
@@ -117,7 +126,13 @@ export function SuggestionList({
 					page={result.page}
 					pages={result.pages}
 					pathname={pathname as Route}
-					query={{ ...(list ? listParams(list) : {}), sort, view, weapon }}
+					query={{
+						...(list ? listParams(list) : {}),
+						episode,
+						sort,
+						view,
+						weapon,
+					}}
 					scroll={false}
 				/>
 			</section>

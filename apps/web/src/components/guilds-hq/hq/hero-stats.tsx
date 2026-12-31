@@ -73,7 +73,7 @@ export function HeroStats({
 					note={
 						standing
 							? `of ${standing.of} guilds`
-							: "On the board after your first point"
+							: `On the board after ${viewerId ? "your" : "the"} first point`
 					}
 				>
 					{standing ? (

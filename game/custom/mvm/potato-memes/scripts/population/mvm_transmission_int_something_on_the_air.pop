@@ -21,12 +21,6 @@ WaveSchedule
 	PrecacheModel "models/bots/boss_bot/boss_blimp_damage2.mdl"
 	PrecacheModel "models/bots/boss_bot/boss_blimp_damage3.mdl"
 	PrecacheModel "models/bots/boss_bot/boss_blimp_explode.mdl"
-	PrecacheModel "models/brewstersmodels/little_nightmares_ii/the_viewer(1).mdl"
-	PrecacheModel "models/brewstersmodels/little_nightmares_ii/the_viewer(2).mdl"
-	PrecacheModel "models/brewstersmodels/little_nightmares_ii/the_viewer(3).mdl"
-	PrecacheModel "models/brewstersmodels/little_nightmares_ii/the_viewer(4).mdl"
-	PrecacheModel "models/brewstersmodels/little_nightmares_ii/the_viewer(5).mdl"
-	PrecacheModel "models/brewstersmodels/little_nightmares_ii/the_viewer(6).mdl"
 	PrecacheModel "models/brewstersmodels/little_nightmares_ii/television1.mdl"
 	PrecacheModel "models/brewstersmodels/little_nightmares_ii/television2.mdl"
 	PrecacheModel "models/brewstersmodels/little_nightmares_ii/television3.mdl"
@@ -34,14 +28,6 @@ WaveSchedule
 	PrecacheModel "models/brewstersmodels/little_nightmares_ii/television(broken2).mdl"
 	PrecacheModel "models/brewstersmodels/little_nightmares_ii/television(broken3).mdl"
 	PrecacheModel "models/brewstersmodels/little_nightmares_ii/television(broken4).mdl"
-	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/viewers.vmt"
-	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/viewers.vtf"
-	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/viewersn.vtf"
-	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/viewersskin.vmt"
-	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/viewersskin.vtf"
-	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/viewersskin2.vmt"
-	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/viewersskinglow.vtf"
-	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/viewersskinn.vtf"
 	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/tv_antennae.vmt"
 	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/tv_antennae.vtf"
 	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/tv_base.vmt"
@@ -137,89 +123,8 @@ WaveSchedule
     }
 	PointTemplates
 	{
-		Prop_Test
-		{
-			//Rafmod why must you refuse to animate custom models
-			prop_dynamic
-			{
-				//"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(1)(animated).mdl"
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(1).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "1100 -1280 64"
-				"Angles" "0 90 0"
-				//"DefaultAnim" "SwampFenceLoopC"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				//"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(2)(animated).mdl"
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(2).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "1336 -1268 64"
-				"Angles" "0 90 0"
-				//"DefaultAnim" "WatchTVStandingUpsetLoopC"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				//"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(3)(animated).mdl"
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(3).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "1234 -1100 64"
-				"Angles" "0 90 0"
-				//"DefaultAnim" "SwampFenceLoopB"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				//"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(4)(animated).mdl"
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(4).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "955 -1322 64"
-				"Angles" "0 90 0"
-				//"DefaultAnim" "WatchTVStandingReallyUpsetLoopShort"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				//"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(5)(animated).mdl"
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(5).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "776 -1249 64"
-				"Angles" "0 90 0"
-				//"DefaultAnim" "NoTVHandleLifeB"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				//"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(6)(animated).mdl"
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(6).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "960 -1098 64"
-				"Angles" "0 90 0"
-				//"DefaultAnim" "SwampFenceLoopA"
-				"DisableBoneFollowers" "1"
-			}
-		}
 		Props_Hatch
 		{
-			prop_dynamic
-			{
-				//"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(1)(animated).mdl"
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(1).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "-406 137 64"
-				"Angles" "0 90 0"
-				//"DefaultAnim" "StandIdle"
-				"DisableBoneFollowers" "1"
-			}
 			prop_dynamic
 			{
 				"model" "models/brewstersmodels/little_nightmares_ii/television(broken2).mdl"
@@ -246,15 +151,6 @@ WaveSchedule
 				"Origin" "-401 214 92"
 				"Angles" "0 -90 0"
 				"body" 2
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(4).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "1159 914 -15"
-				"Angles" "0 90 0"
 				"DisableBoneFollowers" "1"
 			}
 			prop_dynamic
@@ -418,30 +314,12 @@ WaveSchedule
 			}
 			prop_dynamic
 			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(1).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "2095 1046 64"
-				"Angles" "0 90 0"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
 				"model" "models/brewstersmodels/little_nightmares_ii/television2.mdl"
 				"solid" "0"
 				"disableshadows" "1"
 				"Origin" "2093 1125 112"
 				"Angles" "0 -90 0"
 				"body" 2
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(6).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "2900 1288 260"
-				"Angles" "0 90 0"
 				"DisableBoneFollowers" "1"
 			}
 			prop_dynamic
@@ -504,24 +382,6 @@ WaveSchedule
 		{
 			prop_dynamic
 			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(5).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "3489 99 260"
-				"Angles" "0 30 0"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(2).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "3489 162 260"
-				"Angles" "0 -30 0"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
 				"model" "models/brewstersmodels/little_nightmares_ii/television1.mdl"
 				"solid" "0"
 				"disableshadows" "1"
@@ -541,39 +401,12 @@ WaveSchedule
 			}
 			prop_dynamic
 			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(4).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "3346 751 260"
-				"Angles" "0 30 0"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(3).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "3346 814 260"
-				"Angles" "0 -30 0"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
 				"model" "models/brewstersmodels/little_nightmares_ii/television2.mdl"
 				"solid" "0"
 				"disableshadows" "1"
 				"Origin" "3414 777 326"
 				"Angles" "0 180 0"
 				"body" 2
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(1).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "3605 1924 332"
-				"Angles" "0 -30 0"
 				"DisableBoneFollowers" "1"
 			}
 			prop_dynamic
@@ -589,15 +422,6 @@ WaveSchedule
 		}
 		Props_Around_Gate
 		{
-			prop_dynamic
-			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(5).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "2913 4234 64"
-				"Angles" "0 60 0"
-				"DisableBoneFollowers" "1"
-			}
 			prop_dynamic
 			{
 				"model" "models/brewstersmodels/little_nightmares_ii/television2.mdl"
@@ -651,15 +475,6 @@ WaveSchedule
 				"disableshadows" "1"
 				"Origin" "1158 3502 64"
 				"Angles" "0 -150 0"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(3).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "3121 2982 64"
-				"Angles" "0 0 0"
 				"DisableBoneFollowers" "1"
 			}
 			prop_dynamic
@@ -825,30 +640,12 @@ WaveSchedule
 			}
 			prop_dynamic
 			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(6).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "-864 1903 352"
-				"Angles" "0 -140 0"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
 				"model" "models/brewstersmodels/little_nightmares_ii/television1.mdl"
 				"solid" "0"
 				"disableshadows" "1"
 				"Origin" "-926 1840 352"
 				"Angles" "0 30 0"
 				"body" 2
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(5).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "-191 2410 352"
-				"Angles" "0 90 0"
 				"DisableBoneFollowers" "1"
 			}
 			prop_dynamic
@@ -890,30 +687,12 @@ WaveSchedule
 			}
 			prop_dynamic
 			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(3).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "1081 1753 176"
-				"Angles" "0 -60 0"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
 				"model" "models/brewstersmodels/little_nightmares_ii/television2.mdl"
 				"solid" "0"
 				"disableshadows" "1"
 				"Origin" "1116 1700 254"
 				"Angles" "0 130 0"
 				"body" 2
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(2).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "547 4556 64"
-				"Angles" "0 180 0"
 				"DisableBoneFollowers" "1"
 			}
 			prop_dynamic
@@ -942,24 +721,6 @@ WaveSchedule
 				"disableshadows" "1"
 				"Origin" "469 4584 64"
 				"Angles" "0 -30 0"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(1).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "78 3713 64"
-				"Angles" "0 -145 0"
-				"DisableBoneFollowers" "1"
-			}
-			prop_dynamic
-			{
-				"model" "models/brewstersmodels/little_nightmares_ii/the_viewer(4).mdl"
-				"solid" "0"
-				"disableshadows" "1"
-				"Origin" "78 3621 64"
-				"Angles" "0 145 0"
 				"DisableBoneFollowers" "1"
 			}
 			prop_dynamic
@@ -1719,7 +1480,6 @@ WaveSchedule
 			}
 		}
 	}
-	SpawnTemplate Prop_Test
 	SpawnTemplate Props_Hatch
 	SpawnTemplate Props_Middle
 	SpawnTemplate Props_OutOfBounds

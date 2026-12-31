@@ -67,6 +67,21 @@ const challengeSetSchema = new Schema(
 		/** null = system/root (legacy author '0'). */
 		authorId: { default: null, ref: "User", type: ObjectId }, // author (steam3 → User)
 		authorSteamId: { default: null, type: String }, // author (denormalized SteamID64)
+		/**
+		 * Staff made the pack shorter (#5271): players who had done enough by `at`
+		 * are owed the bonus, which took `need` steps until then. Cleared when they
+		 * are paid (services/challenges/bonus-recheck.ts).
+		 */
+		bonusRecheck: {
+			default: null,
+			type: new Schema(
+				{
+					at: { required: true, type: Date },
+					need: { required: true, type: Number },
+				},
+				{ _id: false }
+			),
+		},
 		categoryId: {
 			ref: "ChallengeCategory",
 			required: true,

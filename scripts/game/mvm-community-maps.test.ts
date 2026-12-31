@@ -52,8 +52,8 @@ describe("community MvM maps", () => {
 		}
 	});
 
-	test("setup.sh installs them", () => {
-		expect(read("server/setup.sh")).toContain(
+	test("setup-missions.sh installs them", () => {
+		expect(read("server/setup-missions.sh")).toContain(
 			'tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"'
 		);
 	});

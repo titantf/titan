@@ -223,14 +223,27 @@ export const SAMPLE_MOMENTS: FeedPost[] = [
 			closed: false,
 			has: {
 				list: [
-					{ count: 2, image: TF2_ART, name: "Strange Medal", tone: "#cf6a32" },
+					{
+						count: 2,
+						image: TF2_ART,
+						look: { notes: ["Quality: Strange", "Uncraftable"] },
+						name: "Strange Medal",
+						tone: "#cf6a32",
+					},
 				],
 				more: 0,
 			},
 			href: "/outpost",
 			id: "sample-tf2",
 			wants: {
-				list: [{ image: TF2_ART, name: "Unusual Medal", tone: "#8650ac" }],
+				list: [
+					{
+						image: TF2_ART,
+						look: { effect: "Hot", notes: ["Quality: Unusual"] },
+						name: "Hot Medal",
+						tone: "#8650ac",
+					},
+				],
 				more: 0,
 			},
 		}),

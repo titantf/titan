@@ -6,7 +6,7 @@ import { workshopHref } from "./workshop-href";
 const href = (query: string) => workshopHref(new URLSearchParams(query));
 
 describe("workshopHref", () => {
-	test("By Me alone is its own page and keeps the other filters", () => {
+	test("By me alone is its own page and keeps the other filters", () => {
 		expect(href("scope=mine")).toBe("/workshop/mine");
 		expect(href("scope=mine&types=Map&sort=top")).toBe(
 			"/workshop/mine?types=Map&sort=top"

@@ -1,6 +1,18 @@
 // The numbers behind the amount control (components/core/amount-control):
 // how many copies to buy, picked on the page and sent once (#1823).
 
+const NOT_DIGITS = /\D/g;
+
+/**
+ * What a field for a whole number keeps of what is typed or pasted. The point
+ * stays and what comes after it goes, so "1.50" is 1 and never 150.
+ */
+export function wholeAmount(text: string, maxDigits?: number): string {
+	const [whole = "", decimals] = text.split(".", 2);
+	const digits = whole.replace(NOT_DIGITS, "").slice(0, maxDigits);
+	return decimals === undefined ? digits : `${digits}.`;
+}
+
 /** `n` as a whole number from `min` to `limit`. */
 export function clampAmount(n: number, min: number, limit: number): number {
 	const whole = Number.isFinite(n) ? Math.floor(n) : min;

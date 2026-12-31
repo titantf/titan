@@ -35,6 +35,9 @@ describe("an inventory grid with nothing in it", () => {
 	});
 
 	test("with nothing to clear there is no button for it", () => {
-		expect(html({ onEverything: null })).not.toContain(BACK);
+		const page = html({ onEverything: null });
+		expect(page).not.toContain(BACK);
+		expect(page).toContain("No items right now.");
+		expect(page).not.toContain("item type");
 	});
 });

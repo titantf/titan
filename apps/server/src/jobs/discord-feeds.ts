@@ -50,7 +50,9 @@ export const discordFeedNewsJob = defineJob({
 		if (failing.length > 0) {
 			await ctx.alert(
 				"discord-feed-failing",
-				`Discord news feeds failing for an hour: ${failing.map((c) => `${c.feed} (${c.error})`).join(", ")}`
+				`Discord news feeds failing for an hour: ${failing.map((c) => `${c.feed} (${c.error})`).join(", ")}`,
+				{ feeds: failing.map((c) => c.feed) },
+				{ once: true }
 			);
 		}
 		return { checks };

@@ -129,7 +129,10 @@ public int Food_Handler(Menu menu, MenuAction action, int client, int item)
 void Food_Send(int client, const char[] type, const char[] key, const char[] value, const char[] key2 = "", const char[] value2 = "")
 {
 	if (!Item_Filled(client)) // the slot was emptied while the menu was open
+	{
+		PrintToChat(client, TITAN_TAG ... "You have no pet with you any more.");
 		return;
+	}
 	if (!g_FoodLive)
 	{
 		Food_TryAgain(client);

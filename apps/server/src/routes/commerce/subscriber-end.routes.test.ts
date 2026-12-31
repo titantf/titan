@@ -183,6 +183,20 @@ describe("POST /api/commerce/admin/subscribers/:id/end", () => {
 		expect((await plusOf(target))?.getTime()).toBeGreaterThan(Date.now());
 	});
 
+	test("refuses a subscription whose last payment was refused", async () => {
+		const target = await subscriber("End Payment Failed", 20);
+		await PlusSubscriptionModel.create({
+			currentPeriodEnd: inDays(20),
+			polarSubscriptionId: `sub-${randomUUID()}`,
+			status: "past_due",
+			userId: target.id,
+		});
+		const res = await end(target, { reason: "testing" });
+		expect(res.status).toBe(409);
+		expect(await errorCode(res)).toBe("PLUS_SUBSCRIPTION_RENEWS");
+		expect((await plusOf(target))?.getTime()).toBeGreaterThan(Date.now());
+	});
+
 	test("refuses a player without Titan Plus, and an unknown player", async () => {
 		const none = await end(cast.member, { reason: "testing" });
 		expect(none.status).toBe(409);

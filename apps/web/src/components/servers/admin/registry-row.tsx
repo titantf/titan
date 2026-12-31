@@ -8,6 +8,7 @@ import {
 	KeyRoundIcon,
 	PencilIcon,
 	ShieldOffIcon,
+	SlidersHorizontalIcon,
 	TerminalIcon,
 	Trash2Icon,
 } from "lucide-react";
@@ -26,7 +27,7 @@ interface RegistryRowProps {
 	/** A new plugin token; `revoke` stops the old one at once. */
 	onToken: (revoke: boolean) => void;
 	removing: boolean;
-	/** Root also sets the sponsor and deletes. */
+	/** Root also sets the sponsor, opens the sponsor's page and deletes. */
 	root: boolean;
 	rotating: boolean;
 	server: RegistryServer;
@@ -151,6 +152,18 @@ function RowActions({
 			</ConfirmButton>
 			{root ? (
 				<>
+					{server.sponsor && server.enabled ? (
+						<Button
+							aria-label={`Management page of ${name}`}
+							className="pointer-coarse:size-11 max-sm:size-11"
+							nativeButton={false}
+							render={<Link href={`/servers/sponsored/manage/${server.id}`} />}
+							size="icon-xs"
+							variant="ghost"
+						>
+							<SlidersHorizontalIcon />
+						</Button>
+					) : null}
 					<SponsorActions name={name} server={server} />
 					<ConfirmButton
 						busy={removing}

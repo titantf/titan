@@ -3,6 +3,7 @@
 import {
 	DAILY_SALE_LIMITS,
 	type DailySaleSettings,
+	type DailySaleSettingsSave,
 	type DailySalesAdmin,
 	dailySaleSettingsSchema,
 } from "@hype/contracts/daily-sales";
@@ -12,7 +13,7 @@ import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import {
 	type FieldWiring,
@@ -20,6 +21,7 @@ import {
 	ShelfSwitch,
 } from "@/components/supply/admin/rotation/settings-fields";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useSavedForm } from "@/hooks/use-saved-form";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 
@@ -27,6 +29,12 @@ import { DEALS_API, useDealsWrite } from "./use-daily-deals";
 
 const { count, percent } = DAILY_SALE_LIMITS;
 const WHOLE = /^\d{1,3}$/;
+
+/** The settings as typed. */
+const draftOf = (settings: DailySaleSettings) => ({
+	...settings,
+	count: String(settings.count),
+});
 
 /** 5% to 40% off, in the steps the server takes. */
 const PERCENTS = Array.from(
@@ -114,9 +122,8 @@ function PercentField({
 }
 
 /**
- * How many deals a day, how big and which items never are one. Mount it with a
- * key of the saved settings, so a save (or a change by another staff member)
- * starts it over.
+ * How many deals a day, how big and which items never are one. The page reads
+ * `settings` again every minute: what was typed stays (#5850).
  */
 export function DealsSettings({
 	settings,
@@ -132,15 +139,18 @@ export function DealsSettings({
 	const base = useId();
 	const form = useFormErrors();
 	const attempt = useAttemptKey();
-	const [amount, setAmount] = useState(String(settings.count));
-	const [draft, setDraft] = useState(settings);
-	const change = (patch: Partial<DailySaleSettings>) =>
-		setDraft((d) => ({ ...d, ...patch }));
-	const next: DailySaleSettings = { ...draft, count: Number(amount) };
-	const dirty = JSON.stringify(next) !== JSON.stringify(settings);
+	const {
+		base: opened,
+		dirty,
+		draft,
+		...edit
+	} = useSavedForm(settings, draftOf);
+	const change = (patch: Partial<typeof draft>) =>
+		edit.setDraft((d) => ({ ...d, ...patch }));
+	const next: DailySaleSettings = { ...draft, count: Number(draft.count) };
 
 	const save = useDealsWrite(
-		(body: DailySaleSettings) =>
+		(body: DailySaleSettingsSave) =>
 			api
 				.put<DailySalesAdmin>(`${DEALS_API}/settings`, body, {
 					idempotencyKey: attempt.keyFor(body),
@@ -166,7 +176,9 @@ export function DealsSettings({
 		invalid: (path) => form.invalid(id(path)),
 	};
 	const amountOk =
-		WHOLE.test(amount) && next.count >= count.min && next.count <= count.max;
+		WHOLE.test(draft.count) &&
+		next.count >= count.min &&
+		next.count <= count.max;
 	const checks = () => ({
 		[id("count")]: amountOk
 			? null
@@ -179,7 +191,13 @@ export function DealsSettings({
 	const submit = () => {
 		const body = dailySaleSettingsSchema.safeParse(next);
 		if (body.success) {
-			save.mutate(body.data);
+			save.mutate(
+				{ ...body.data, seen: opened },
+				{
+					onError: edit.refused,
+					onSuccess: (view) => edit.saved(draft, view.settings),
+				}
+			);
 		}
 	};
 
@@ -206,9 +224,9 @@ export function DealsSettings({
 				<NumField
 					hint={`From ${count.min} to ${count.max}.`}
 					label="Deals a day"
-					onChange={setAmount}
+					onChange={(typed) => change({ count: typed })}
 					path="count"
-					value={amount}
+					value={draft.count}
 					wiring={wiring}
 				/>
 				<PercentField

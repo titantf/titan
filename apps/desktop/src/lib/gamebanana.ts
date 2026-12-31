@@ -209,18 +209,19 @@ export function modsOf(pages: readonly ModList[]): ModCard[] {
 const counted = (count: number, noun: string) =>
 	`${formatNumber(count)} ${noun}${count === 1 ? "" : "s"}`;
 
-/** "12K downloads · CC by-nc-nd 4.0": what a card says under the author. */
-export const cardFigures = (
-	mod: Pick<ModCard, "downloads" | "licence" | "likes">
-) =>
+type Figures = Pick<ModCard, "downloads" | "licence" | "likes">;
+
+/** "12K downloads" and "CC by-nc-nd 4.0": a line each in a list row. */
+export const modFigures = (mod: Figures): string[] =>
 	[
 		mod.downloads === null
 			? counted(mod.likes, "like")
 			: counted(mod.downloads, "download"),
 		mod.licence,
-	]
-		.filter(Boolean)
-		.join(" · ");
+	].filter(Boolean);
+
+/** Both on one line: what a card says under the author. */
+export const cardFigures = (mod: Figures) => modFigures(mod).join(" · ");
 
 /** The same words as a download of Titan's own. */
 export function modStatus(

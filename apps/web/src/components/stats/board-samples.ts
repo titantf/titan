@@ -59,6 +59,7 @@ export const LOADING_ARCADE: CasinoRow[] = LOADING_ROWS.map(
 		player,
 		rank,
 		safesOpened: 12,
+		wins: 12,
 	})
 );
 

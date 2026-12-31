@@ -29,7 +29,7 @@ const UPGRADES_PATH =
 	/^(?![ \t]*\/\/).*?scripts\/items\/(?<file>[\w.-]+\.txt)/gimu;
 const BLOB_SHA = /^[0-9a-f]{40}$/u;
 const ROW_SOURCE =
-	/^(titan|release:content-\d{8}-[a-z0-9-]+|potato-tf\/\w+@[0-9a-f]{40})$/u;
+	/^(titan|release:content-\d{8}[a-z]?-[a-z0-9-]+|potato-tf\/\w+@[0-9a-f]{40})$/u;
 const ROW_PATH =
 	/^(maps|materials|models|sound|particles|scripts)\/[\w./()-]+$/u;
 const gitBlob = (data: Buffer) =>
@@ -58,8 +58,8 @@ const rotation = read("server/rotations/mvm.txt")
 	.filter(Boolean);
 
 describe("Memes vs Machines missions (#962)", () => {
-	test("setup.sh sources the installer, which fills tf/custom/potato-memes", () => {
-		expect(read("server/setup.sh")).toContain(
+	test("setup-missions.sh sources the installer, which fills tf/custom/potato-memes", () => {
+		expect(read("server/setup-missions.sh")).toContain(
 			'. "$G/server/setup-potato-memes.sh"'
 		);
 		const install = read("server/setup-potato-memes.sh");

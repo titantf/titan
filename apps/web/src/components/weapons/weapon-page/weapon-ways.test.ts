@@ -55,6 +55,31 @@ test("every way has its chance", () => {
 	]);
 });
 
+test("chests that are all called Chest are told apart by their rarity", () => {
+	const chest = (name: string, quality: string) => ({
+		chancePct: 0.05,
+		href: `/items/${quality}`,
+		name,
+		picture: null,
+		quality,
+		tiers: [],
+	});
+	const ways = weaponWays({
+		chests: [
+			chest("Chest", "Common"),
+			chest("Chest", "Legendary"),
+			chest("Sturdy Chest", "Rare"),
+		],
+		find: null,
+		mvm: [],
+	});
+	expect(ways.map(({ label }) => label)).toEqual([
+		"Common Chest",
+		"Legendary Chest",
+		"Sturdy Chest",
+	]);
+});
+
 test("no way when there is none", () => {
 	expect(weaponWays({ chests: [], find: null, mvm: [] })).toEqual([]);
 });

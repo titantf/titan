@@ -13,6 +13,85 @@ enum struct HeldUse
 }
 
 static ArrayList s_hHeld;
+static Handle s_hHeldTimer;
+
+/** Before any player is looked at: the uses that the last run did not finish. */
+void Results_Init()
+{
+	char path[PLATFORM_MAX_PATH];
+	ConVar port = FindConVar("hostport"); // servers of one install share the data folder
+	BuildPath(Path_SM, path, sizeof(path), "data/titan-consumables-open-%d.txt", port != null ? port.IntValue : 0);
+	Keep_Load(path);
+}
+
+/** The player is back after a restart of the server or of this plugin: what they used and never got is given back. */
+void Results_RefundLeft(int client)
+{
+	char steamId[24];
+	if (!g_bApi || !Cons_IsHuman(client) || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
+	{
+		return;
+	}
+	KeptUse use;
+	while (Keep_NextLeft(steamId, use))
+	{
+		if (!Results_EmitUndelivered(client, use.eventId, "notDelivered"))
+		{
+			return; // stays in the file for the next time they load
+		}
+		Keep_Drop(use.eventId);
+		ConsumePending pending;
+		pending.state = CONSUME_REFUNDING; // when its answer still comes, it runs no effect
+		pending.queuedAt = GetEngineTime();
+		strcopy(pending.func, sizeof(pending.func), use.fn);
+		g_Pending.SetArray(use.eventId, pending, sizeof(pending));
+		Cons_Log(client, use.fn, "undelivered refund=queued restart=1");
+	}
+}
+
+/** A use that waits for the website's answer before its effect runs. What the website gives itself, and a spell, is never lost. */
+void Results_KeepWaiting(int client, const char[] eventId, const char[] fn)
+{
+	if (!Results_IsServerSide(fn) && TitanSpell_Index(fn) == -1)
+	{
+		Results_Keep(client, eventId, fn);
+	}
+}
+
+/** The use `eventId` is paid and its effect is still to come. Whoever starts it calls Keep_Drop when it came. */
+void Results_Keep(int client, const char[] eventId, const char[] fn)
+{
+	char steamId[24];
+	if (g_bApi && TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
+	{
+		Keep_Add(eventId, steamId, fn);
+	}
+}
+
+/** While uses are held: those that happened leave the file, or a restart later on the map would give them back. */
+public Action Timer_HeldHappened(Handle timer)
+{
+	bool open = false;
+	HeldUse held;
+	for (int i = 0; i < s_hHeld.Length; i++)
+	{
+		s_hHeld.GetArray(i, held, sizeof(held));
+		if (Results_IsStillToCome(held.client, held.fn, GetGameTime() - held.at))
+		{
+			open = true;
+		}
+		else
+		{
+			Keep_Drop(held.eventId);
+		}
+	}
+	if (open)
+	{
+		return Plugin_Continue;
+	}
+	s_hHeldTimer = null;
+	return Plugin_Stop;
+}
 
 /** The chat call-out (and server log line) of an applied API-only consumable. */
 void Results_CallOutApiOnly(int client, const char[] fn)
@@ -31,15 +110,22 @@ void Results_CallOutApiOnly(int client, const char[] fn)
 	}
 }
 
+static bool Results_EmitUndelivered(int client, const char[] consumeEventId, const char[] reason)
+{
+	JSONObject payload = new JSONObject();
+	payload.SetString("consumeEventId", consumeEventId);
+	payload.SetString("reason", reason);
+	bool queued = TitanAPI_Emit(client, TITAN_EV_STORE_CONSUME_UNDELIVERED, payload, TITAN_EV_STORE_CONSUME_UNDELIVERED_FLAGS);
+	delete payload;
+	return queued;
+}
+
 /** Ask the server to refund a consume whose effect could not be delivered (also the Chat Megaphone's wait). */
 void Results_Undelivered(int client, const char[] consumeEventId, const char[] fn = "")
 {
 	bool alive = IsPlayerAlive(client);
-	JSONObject payload = new JSONObject();
-	payload.SetString("consumeEventId", consumeEventId);
-	payload.SetString("reason", alive ? "notDelivered" : "dead");
-	bool queued = TitanAPI_Emit(client, TITAN_EV_STORE_CONSUME_UNDELIVERED, payload, TITAN_EV_STORE_CONSUME_UNDELIVERED_FLAGS);
-	delete payload;
+	bool queued = Results_EmitUndelivered(client, consumeEventId, alive ? "notDelivered" : "dead");
+	Keep_Drop(consumeEventId);
 	Cons_Log(client, fn, queued ? (alive ? "undelivered refund=queued alive=1" : "undelivered refund=queued alive=0")
 		: "refuse kind=fault reason=refund_not_queued");
 	if (queued)
@@ -118,6 +204,7 @@ void Results_Hold(int client, const char[] eventId, const char[] fn)
 		if (held.client == client && StrEqual(held.fn, fn))
 		{
 			s_hHeld.Erase(i); // the last one happened
+			Keep_Drop(held.eventId);
 		}
 	}
 	held.client = client;
@@ -125,6 +212,11 @@ void Results_Hold(int client, const char[] eventId, const char[] fn)
 	strcopy(held.eventId, sizeof(held.eventId), eventId);
 	strcopy(held.fn, sizeof(held.fn), fn);
 	s_hHeld.PushArray(held, sizeof(held));
+	Results_Keep(client, eventId, fn);
+	if (s_hHeldTimer == null)
+	{
+		s_hHeldTimer = CreateTimer(2.0, Timer_HeldHappened, _, TIMER_REPEAT);
+	}
 }
 
 /** The effect of `fn`, used `age` seconds ago by `client`, has not come yet. */
@@ -192,6 +284,7 @@ static void Results_RefundHeld(int client, bool mapChange)
 		s_hHeld.Erase(i);
 		if (!refund || !Results_IsStillToCome(client, held.fn, GetGameTime() - held.at))
 		{
+			Keep_Drop(held.eventId);
 			continue;
 		}
 		if (StrEqual(held.fn, "Item_EncoreTicket"))

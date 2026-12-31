@@ -148,6 +148,51 @@ describe("alerting", () => {
 		});
 		await broken("bot.fatal", {});
 	});
+
+	test("two orders with one reason are two alerts", async () => {
+		const posts: string[] = [];
+		const alert = createAlerter({
+			fetch: ((_url: string, init?: RequestInit) => {
+				posts.push(String(init?.body));
+				return Promise.resolve(new Response("ok"));
+			}) as unknown as typeof fetch,
+			logger: captureLogger().logger,
+			now: () => 0,
+			url: "https://hooks.example.com/x",
+		});
+		const reason = "NOT_PREPARED";
+		await alert("payout.released", { orderId: "a", reason });
+		await alert("payout.released", { orderId: "b", reason });
+		await alert("payout.released", { orderId: "b", reason });
+		expect(posts).toHaveLength(2);
+	});
+
+	test("an alert the webhook refused may go again after a minute", async () => {
+		const answers = [429, 200];
+		let now = 0;
+		let posts = 0;
+		const alert = createAlerter({
+			fetch: (() => {
+				posts += 1;
+				return Promise.resolve(
+					new Response(null, { status: answers.shift() ?? 200 })
+				);
+			}) as unknown as typeof fetch,
+			logger: captureLogger().logger,
+			now: () => now,
+			url: "https://hooks.example.com/x",
+		});
+		const send = () => alert("payment.reversed", { orderId: "a" });
+		await send();
+		await send();
+		expect(posts).toBe(1);
+		now = 60_000;
+		await send();
+		expect(posts).toBe(2);
+		now = 120_000;
+		await send();
+		expect(posts).toBe(2);
+	});
 });
 
 describe("lifecycle", () => {

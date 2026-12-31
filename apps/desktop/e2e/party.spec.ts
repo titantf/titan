@@ -203,6 +203,26 @@ test("signed out: the list asks to sign in and there is no bar", async ({
 	).toBeVisible();
 });
 
+test("signed out: the cards share one sign-in and its time", async ({
+	page,
+}) => {
+	await page.clock.install();
+	await openHome(page, ["quiet-favourite", "sign-in-waits", "party"]);
+	const signIn = wants(page).getByRole("button", { name: "Sign in to join" });
+	await signIn.click();
+	await page.clock.fastForward("09:00");
+	// The account card, while the first one was started on the list.
+	await page.getByRole("button", { name: "Open browser again" }).click();
+	await page.clock.fastForward("02:00");
+	await expect(
+		wants(page).getByRole("button", { name: "Open the page again" })
+	).toBeVisible();
+	await page.getByRole("button", { name: "Cancel" }).click();
+	await expect(signIn).toBeVisible();
+	await page.clock.fastForward("11:00");
+	await expect(page.getByText("Sign-in timed out. Try again.")).toHaveCount(0);
+});
+
 test("offline: no bar, no buttons, and the list says why", async ({ page }) => {
 	await openHome(page, ["quiet-favourite", "signed-in", "party", "offline"]);
 	await expect(wants(page)).toContainText("once titan.tf answers");

@@ -63,12 +63,12 @@ const COLUMNS: Column<Placed>[] = [
 					title={`Players of ${r.name}`}
 				>
 					<Flag code={r.code} />
-					<span className="truncate">{r.name}</span>
+					<span className="min-w-0 whitespace-normal">{r.name}</span>
 				</Link>
 			) : (
 				<span className="flex min-w-0 items-center gap-1.5 font-medium">
 					<Flag code={r.code} />
-					<span className="truncate">{r.name}</span>
+					<span className="min-w-0 whitespace-normal">{r.name}</span>
 				</span>
 			),
 		fit: "name",
@@ -208,7 +208,7 @@ export function CountryStandingsTable({ rows }: { rows: CountryRow[] }) {
 				// A new ranking starts from its own order again.
 				key={by}
 				name="countries"
-				pageSize={100}
+				pageSize={25}
 				rowKey={(r) => r.code ?? r.name}
 				rows={placed}
 				search={(r) => r.name}

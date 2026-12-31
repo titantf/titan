@@ -24,6 +24,12 @@ import { blockedEitherWay } from "../social/block-checks";
 import { mutualFriends } from "../social/follows";
 
 import { type Id, type ObjectId, toObjectId, toUserSummary } from "./common";
+import {
+	type LiveTradeAccess,
+	OPEN_TO_ALL,
+	partnerAllowed,
+	tableFilter,
+} from "./live-trade-access";
 import { SILENT_MS } from "./live-trade-checks";
 import { ONLINE_MS, partnerIdOf } from "./live-trade-invite";
 import { itemViews, matchedTable, valued } from "./live-trade-items";
@@ -161,16 +167,19 @@ export const readTable = async (id: Id, viewerId: Id) =>
 /** The viewer's own table and the invites they can still answer. */
 export async function liveTradeStatus(
 	userId: Id,
-	at = new Date()
+	at = new Date(),
+	access: LiveTradeAccess = OPEN_TO_ALL
 ): Promise<LiveTradeStatus> {
 	const me = toObjectId(userId);
 	const time = at.getTime();
 	const [own, asked] = await Promise.all([
 		LiveTradeModel.findOne({
+			...tableFilter(access),
 			open: true,
 			seatedIds: me,
 		}).lean<TableRow>(),
 		LiveTradeModel.find({
+			...tableFilter(access),
 			bluId: me,
 			createdAt: { $gt: new Date(time - INVITE_TTL_MS) },
 			open: true,
@@ -231,7 +240,8 @@ async function recentPartners(me: ObjectId): Promise<string[]> {
  */
 export async function liveTradeCandidates(
 	userId: Id,
-	at = new Date()
+	at = new Date(),
+	access: LiveTradeAccess = OPEN_TO_ALL
 ): Promise<LiveTradeCandidates> {
 	const me = toObjectId(userId);
 	const [friends, partners] = await Promise.all([
@@ -240,7 +250,7 @@ export async function liveTradeCandidates(
 	]);
 	const known = [
 		...new Set([...friends.map((f) => String(f.userId)), ...partners]),
-	].filter((id) => id !== String(me));
+	].filter((id) => id !== String(me) && partnerAllowed(access, id));
 	if (known.length === 0) {
 		return { candidates: [] };
 	}

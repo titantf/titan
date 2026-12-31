@@ -231,6 +231,18 @@ export function createDmRelay(deps: DmRelayDeps): DmRelay {
 		}
 	}
 
+	/** Gives back what this round did not try, so it does not count as a try. */
+	async function release(untried: Relay[]): Promise<void> {
+		if (untried.length === 0) {
+			return;
+		}
+		try {
+			await backend("/release", { ids: untried.map((relay) => relay.id) });
+		} catch {
+			// The backend is away as well: they come back when their claim runs out.
+		}
+	}
+
 	async function pass(): Promise<void> {
 		let relays: Relay[];
 		try {
@@ -243,11 +255,12 @@ export function createDmRelay(deps: DmRelayDeps): DmRelay {
 			return;
 		}
 		let failures = 0;
-		for (const relay of relays) {
+		for (const [i, relay] of relays.entries()) {
 			// One after the other, the way Discord wants DMs.
 			// biome-ignore lint/performance/noAwaitInLoops: see above
 			failures = (await deliver(relay)) ? 0 : failures + 1;
 			if (failures >= MAX_FAILURES) {
+				await release(relays.slice(i + 1));
 				return;
 			}
 		}

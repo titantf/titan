@@ -93,13 +93,16 @@ function UpcomingView({ initial }: { initial: LiveAndSoon | null }) {
 export function EventsHome({
 	initial = null,
 	view,
-	history = null,
+	history,
 	years = [],
 }: {
 	/** What is live and next (Upcoming only). */
 	initial?: LiveAndSoon | null;
 	view: EventsView;
-	/** The first page of the official history (Past only). */
+	/**
+	 * The first page of the official history (Past only). Null: there is none to
+	 * show; absent: it could not be read, and the browser asks again.
+	 */
 	history?: UpdatesPage | null;
 	years?: readonly { count: number; year: number }[];
 }) {
@@ -109,9 +112,9 @@ export function EventsHome({
 			{view === "past" ? (
 				<div className="space-y-12">
 					<PastEvents />
-					{history && history.total > 0 ? (
+					{history === null || history?.total === 0 ? null : (
 						<EventHistory initial={history} years={years} />
-					) : null}
+					)}
 				</div>
 			) : (
 				<SectionVisit section="events">

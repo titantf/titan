@@ -16,7 +16,8 @@ export const FIRST_PAGE = 25;
 
 /**
  * The posts a profile's page comes with: enough for the first screens. The
- * rest of the first page is read as the reader nears their end (#1459).
+ * rest of the first page is read as the reader nears their end (#1459), or
+ * from "Load more" where the page goes on below them.
  */
 export const PROFILE_READ = 10;
 

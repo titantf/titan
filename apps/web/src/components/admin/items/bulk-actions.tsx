@@ -24,13 +24,14 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
+import { measureBottomBar } from "@/components/site/bottom-bar";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { bulkItems } from "./items-api";
-import { percentLabel, priceLabel } from "./items-format";
+import { askedPrice, percentLabel, priceLabel } from "./items-format";
 
 interface ActionCopy {
 	button: string;
@@ -63,7 +64,7 @@ const COPY: Record<StaffItemBulkAction, ActionCopy> = {
 	sale: {
 		button: "Put on sale",
 		confirm: (n) => `Put ${countLabel(n, "item")} on sale`,
-		says: "The shop sells the items at the reduced price at once.",
+		says: "The shop sells the items at the reduced price at once, or from their first day in the shop.",
 		title: "Put items on sale",
 	},
 	unfeature: {
@@ -81,6 +82,36 @@ export const BULK_ACTIONS: StaffItemBulkAction[] = [
 	"endSale",
 	"retire",
 ];
+
+/** A bulk sale on one row that is not retired. */
+function salePreview(
+	sale: number,
+	row: StaffItemRow
+): { change: string } | { skip: string } {
+	if (row.price <= 0) {
+		return {
+			skip:
+				askedPrice(row).amount > 0
+					? "priced in gems, which have no sales"
+					: "not in the shop (price 0)",
+		};
+	}
+	if (row.saleWindow === "ended") {
+		return { skip: "no longer sold" };
+	}
+	if (ignoresSale(row.function)) {
+		return { skip: "gift cards, Titan+ passes and cheat codes ignore sales" };
+	}
+	const next = staffItemSalePrice(row.price, sale);
+	if (next <= 0) {
+		return { skip: "the sale would make it free" };
+	}
+	return row.sale === sale
+		? { skip: "already at this sale" }
+		: {
+				change: `${priceLabel(row.price, row.function)} to ${priceLabel(next, row.function)}`,
+			};
+}
 
 /**
  * What the action does to one row, as the server will decide it
@@ -112,28 +143,8 @@ export function bulkPreview(
 			return retired
 				? { skip: "already retired" }
 				: { change: "leaves the shop and the drops" };
-		default: {
-			if (retired) {
-				return { skip: "retired" };
-			}
-			if (row.price <= 0) {
-				return { skip: "not in the shop (price 0)" };
-			}
-			if (ignoresSale(row.function)) {
-				return {
-					skip: "gift cards, Titan+ passes and cheat codes ignore sales",
-				};
-			}
-			const next = staffItemSalePrice(row.price, sale);
-			if (next <= 0) {
-				return { skip: "the sale would make it free" };
-			}
-			return row.sale === sale
-				? { skip: "already at this sale" }
-				: {
-						change: `${priceLabel(row.price, row.function)} to ${priceLabel(next, row.function)}`,
-					};
-		}
+		default:
+			return retired ? { skip: "retired" } : salePreview(sale, row);
 	}
 }
 
@@ -296,7 +307,8 @@ export function BulkDialog({
 
 /**
  * The bar shown while rows are selected: the count and the five actions.
- * Stuck above the phone tab bar below `md`.
+ * Stuck above the phone tab bar below `md`, solid over the rows, with the
+ * corner's buttons above it, as admin/bulk/bulk-bar.tsx.
  */
 export function BulkBar({
 	count,
@@ -311,7 +323,9 @@ export function BulkBar({
 	return (
 		<div
 			aria-label="Actions for the selected items"
-			className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-xl bg-tint-strong p-3 md:bottom-3"
+			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-xl bg-popover p-3 shadow-lg md:bottom-3"
+			data-bottom-bar=""
+			ref={measureBottomBar}
 			role="toolbar"
 		>
 			<span className="mr-auto font-medium text-sm tabular-nums">

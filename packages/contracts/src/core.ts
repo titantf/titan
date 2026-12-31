@@ -453,6 +453,8 @@ export interface HomeResponse {
 }
 
 export interface SearchSection {
+	/** It could not be searched just now: what it has is not known. */
+	failed?: true;
 	items: {
 		description?: string;
 		href: string;

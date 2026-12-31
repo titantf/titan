@@ -57,3 +57,11 @@ export const POLL_DURATION_OPTIONS: { label: string; value: number }[] = [
 export const POLL_DURATIONS: readonly number[] = POLL_DURATION_OPTIONS.map(
 	(option) => option.value
 );
+
+/** Whether two filled options have the same words: nobody could tell them apart. */
+export function hasSameOptions(options: readonly string[]): boolean {
+	const filled = options.map((option) => option.trim()).filter(Boolean);
+	return new Set(filled).size < filled.length;
+}
+
+export const SAME_OPTIONS_MESSAGE = "Two options are the same. Change one.";

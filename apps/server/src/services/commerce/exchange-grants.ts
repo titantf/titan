@@ -167,7 +167,7 @@ async function grantCredits(
 		);
 		const balance = await credit(target.userId, "credits", cents, {
 			meta: { by: String(adminId) },
-			reason: "exchange.buy-credits",
+			reason: "exchange.staff-credits",
 			ref: { id: order?._id, type: "ExchangeOrder" },
 			session,
 		});

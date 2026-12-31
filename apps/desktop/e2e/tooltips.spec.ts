@@ -44,3 +44,38 @@ test("a hint below the fold still shows after the list scrolls to it", async ({
 	await expect(tooltip).toHaveText("More");
 	await expect(tooltip).toHaveCSS("opacity", "1");
 });
+
+test("a button that is off says why, and stops saying it once it is on", async ({
+	page,
+}) => {
+	await open(page, "home", ["no-auto-update", "signed-in", "idle-starting"]);
+	const tooltip = page.getByRole("tooltip");
+	const play = page
+		.getByRole("region", { exact: true, name: "Play" })
+		.getByRole("button", { exact: true, name: "Play" });
+	const connect = page
+		.getByRole("region", { name: "Live servers" })
+		.getByRole("button", { name: /^Connect to/u })
+		.first();
+	// The pointer reaches it now, but a press starts nothing (seen at the end).
+	await play.click({ force: true });
+	await page.mouse.move(1, 1);
+	for (const button of [play, connect]) {
+		await expect(button).toBeDisabled();
+		await button.hover();
+		await expect(tooltip).toHaveText("Stop Idle mode first");
+		await expect(tooltip).toHaveCSS("opacity", "1");
+	}
+
+	// Idle mode ends with the pointer still on Connect (no real click: that
+	// would move the pointer away).
+	await page
+		.locator("#app-sidebar")
+		.getByRole("button", { exact: true, name: "Stop" })
+		.dispatchEvent("click");
+	await expect(connect).toBeEnabled();
+	await expect(play).toBeEnabled();
+	await expect(tooltip).toHaveCount(0);
+	await page.mouse.move(1, 1);
+	await expect(connect).not.toHaveAttribute("title", /Idle/u);
+});

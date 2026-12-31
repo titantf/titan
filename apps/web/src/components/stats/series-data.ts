@@ -16,9 +16,17 @@ export const RANGE_LABELS: Record<string, string> = {
 	all: "All time",
 };
 
+/** The order of the range buttons, short to long. */
+const RANGE_ORDER = ["24h", "1w", "1M", "3M", "6M", "1y", "all"];
+
 /** The ranges present in `ranges` that the dashboard knows how to label. */
 export function rangeNames(ranges: RangeSeries): string[] {
-	return Object.keys(RANGE_LABELS).filter((r) => r in ranges);
+	return RANGE_ORDER.filter((r) => r in ranges);
+}
+
+/** The range that is open at first: the last month, or the shortest one. */
+export function defaultRange(names: readonly string[]): string {
+	return names.includes("1M") ? "1M" : (names[0] ?? "24h");
 }
 
 /** True when at least one bucket of one labelled range holds a point. */
@@ -46,7 +54,10 @@ export function hasPlayerCounts(players: StatisticsData["players"]): boolean {
 	);
 }
 
-/** Every value key used by the points, in first-seen order. */
+/**
+ * Every value key used by the points, in first-seen order. Bots come last: the
+ * first key gets the solid bars, and players are solid in every chart.
+ */
 export function seriesKeys(points: SeriesPoint[]): string[] {
 	const keys = new Set<string>();
 	for (const p of points) {
@@ -54,5 +65,7 @@ export function seriesKeys(points: SeriesPoint[]): string[] {
 			keys.add(k);
 		}
 	}
-	return [...keys];
+	return [...keys].toSorted(
+		(a, b) => Number(a === "bots") - Number(b === "bots")
+	);
 }

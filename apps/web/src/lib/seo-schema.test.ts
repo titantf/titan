@@ -88,6 +88,9 @@ describe("personNode", () => {
 			url: absoluteUrl(`/u/${STEAM_ID}`),
 		});
 	});
+	test("names a player without the colour codes of their Steam name", () => {
+		expect(personNode({ name: "<#ef8141>Scout" }).name).toBe("Scout");
+	});
 });
 
 describe("profilePageNode", () => {

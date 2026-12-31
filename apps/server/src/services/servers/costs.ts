@@ -2,9 +2,10 @@
 // (titantf/titan#954): the Play page card and the Titan+ goal.
 //
 // Cost: the current month's `server_cost_months` row, priced from Azure list
-// prices by the server-cost-sync job (./cost-sync.ts). The goal is the
-// monthly cost. Raised: every supporter payment this month, in US
-// dollars at the stored rate of its day (../commerce/raised.ts).
+// prices by the server-cost-sync job (./cost-sync.ts); last month's prices
+// until that job has run in a new month (#5899). The goal is the monthly cost.
+// Raised: every supporter payment this month, in US dollars at the stored rate
+// of its day (../commerce/raised.ts).
 import { placedServerName } from "@hype/contracts/server-name";
 import type {
 	ServerCostLine,
@@ -14,7 +15,7 @@ import { GameServerModel, ServerCostMonthModel } from "@hype/db";
 
 import { loadRates } from "../commerce/fx-rates";
 import { paymentsBetween, sumRaised } from "../commerce/raised";
-import { monthOf, monthRange } from "./cost-sync";
+import { monthGone, monthOf, monthRange } from "./cost-sync";
 import { CONNECT_TARGET_RE } from "./format";
 import { regionCountry } from "./game-machines";
 import { liveHostnames } from "./live-names";
@@ -139,13 +140,36 @@ async function serverLines(
 		.sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name));
 }
 
+const storedMonth = (month: string) =>
+	ServerCostMonthModel.findOne({ month }).lean();
+
+/**
+ * This month's costs. A new month has no row until the daily job has run in
+ * it: until then the servers cost what they did last month, with the cost so
+ * far counted for the new month. Null when last month has no row either.
+ */
+async function costsOfMonth(now: Date) {
+	const row = await storedMonth(monthOf(now));
+	if (row) {
+		return row;
+	}
+	const { start } = monthRange(now);
+	const last = await storedMonth(monthOf(new Date(start.getTime() - 1)));
+	return last
+		? {
+				...last,
+				actualCents: Math.round(last.forecastCents * monthGone(now)),
+			}
+		: null;
+}
+
 export async function getServerCosts(
 	now = new Date()
 ): Promise<ServerCostsResponse> {
 	const month = monthOf(now);
 	const range = monthRange(now);
 	const [row, buckets, book] = await Promise.all([
-		ServerCostMonthModel.findOne({ month }).lean(),
+		costsOfMonth(now),
 		paymentsBetween(range.start, range.next),
 		loadRates(now),
 	]);

@@ -9,8 +9,9 @@ import {
 } from "@hype/game-contract";
 
 import { isPlusActive } from "../../core/badges";
-import { battlepassStatus } from "./battlepass";
+import { type BattlepassStatus, battlepassStatus } from "./battlepass";
 import {
+	type ActiveQuest,
 	isHard,
 	loadActive,
 	type QuestOwner,
@@ -36,16 +37,23 @@ export interface QuestProfile {
 	stats?: { questsCompleted?: number | null } | null;
 }
 
+/** Reads of the section that another part of the same request makes too. */
+interface SectionReads {
+	active: Promise<ActiveQuest[]>;
+	pass: Promise<BattlepassStatus>;
+}
+
 /** `quests` snapshot section (deterministic for a given stored state). */
 export async function loadQuestsSection(
 	owner: QuestOwner,
 	profile: QuestProfile | null,
-	now = new Date()
+	now = new Date(),
+	reads?: SectionReads
 ): Promise<QuestsSection> {
 	const [active, state, bp] = await Promise.all([
-		loadActive(owner),
+		reads?.active ?? loadActive(owner),
 		GameQuestStateModel.findOne({ userId: owner.userId }).lean(),
-		battlepassStatus(owner.userId, now),
+		reads?.pass ?? battlepassStatus(owner.userId, now),
 	]);
 	const member = isPlusActive(profile?.plusUntil, now);
 	const shown = visible(active, member);

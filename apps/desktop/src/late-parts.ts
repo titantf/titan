@@ -30,6 +30,9 @@ export const FeedPage = late(() =>
 export const HudsPage = late(() =>
 	import("./pages/huds").then((m) => m.HudsPage)
 );
+export const LateResults = late(() =>
+	import("./components/late-results").then((m) => m.LateResults)
+);
 export const ModWindow = late(() =>
 	import("./components/mod-window").then((m) => m.ModWindow)
 );
@@ -73,6 +76,7 @@ const IN_TURN: readonly LatePart[] = [
 	AccountPage,
 	ModWindow,
 	SoundWindow,
+	LateResults,
 ];
 
 /** The longest a part waits for a quiet moment. */

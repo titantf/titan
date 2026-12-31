@@ -4,6 +4,7 @@ import type { ServerRotation } from "@hype/contracts/server-rotation";
 import { rotationHas, sameMap } from "@hype/contracts/server-rotation-rules";
 import type { SeriesPoint } from "@hype/contracts/stats";
 
+import { isFull, plusNote } from "@/components/servers/server-status";
 import type { ServerView } from "@/components/servers/types";
 import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
 import { formatDayUtc, percentShares } from "@/lib/format";
@@ -15,23 +16,40 @@ import { kdRatio } from "./format";
 export const heroShots = (shots: readonly MapShot[]): MapShot[] =>
 	shots.filter((s) => s.kind !== "overview" && s.url);
 
+/** Who gets in: everybody, only Titan+ and staff, or only with the password. */
+function doorRank(server: ServerView): number {
+	if (server.state?.locked) {
+		return 2;
+	}
+	return plusNote(server) ? 1 : 0;
+}
+
 /**
- * The server a Join button sends the player to: live, not full, the most
- * humans (a game in progress beats an empty server), then the lowest id.
+ * The server a Join button sends the player to: live, not full (a player who
+ * is joining has a seat too), one that everybody can join before one that
+ * keeps its last seats or asks for a password, the most humans (a game in
+ * progress beats an empty server), then the first of the list.
  */
 export function pickJoinServer(
 	servers: readonly ServerView[]
 ): ServerView | null {
 	let best: ServerView | null = null;
 	let bestHumans = -1;
+	let bestRank = 0;
 	for (const s of servers) {
 		const st = s.state;
-		if (!(st && s.connectUrl) || (st.slots > 0 && st.players >= st.slots)) {
+		if (!(st && s.connectUrl) || isFull(st)) {
 			continue;
 		}
-		if (st.players > bestHumans) {
+		const rank = doorRank(s);
+		if (
+			!best ||
+			rank < bestRank ||
+			(rank === bestRank && st.players > bestHumans)
+		) {
 			best = s;
 			bestHumans = st.players;
+			bestRank = rank;
 		}
 	}
 	return best;
@@ -170,6 +188,21 @@ export function serversOnMap(
 	name: string
 ): ServerView[] {
 	return servers.filter((s) => s.state && sameMap(s.state.map, name));
+}
+
+/**
+ * `serversOnMap` of the server list's answer. Null, "not known": the list did
+ * not answer, or its status check has stopped and it names no server here.
+ */
+export function knownOnMap(
+	list: { servers: readonly ServerView[]; statusKnown?: boolean } | null,
+	name: string
+): ServerView[] | null {
+	if (!list) {
+		return null;
+	}
+	const servers = serversOnMap(list.servers, name);
+	return servers.length === 0 && list.statusKnown === false ? null : servers;
 }
 
 /**

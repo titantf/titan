@@ -72,13 +72,19 @@ int AutoUpgrade_Price(AutoEntry entry, int slot, int class)
 	return AutoLists_Price(entry.attr, entry.cost, slot, class);
 }
 
+/** The weapon in a slot of the station, -1 when it is empty. The Spy's revolver is not where the slot says. */
+int AutoUpgrade_WeaponIn(int client, int slot)
+{
+	return slot < 0 ? -1 : GetPlayerWeaponSlot(client, AutoLists_WeaponSlot(view_as<int>(TF2_GetPlayerClass(client)), slot));
+}
+
 /**
- * The item definition in a weapon slot (0 to 2), -1 when it is empty. Worn items count: the shields,
+ * The item definition in a slot of the station (0 to 2), -1 when it is empty. Worn items count: the shields,
  * boots and backpacks some classes have instead of a weapon take upgrades too.
  */
 int AutoUpgrade_ItemIn(int client, int slot)
 {
-	int weapon = GetPlayerWeaponSlot(client, slot);
+	int weapon = AutoUpgrade_WeaponIn(client, slot);
 	if (weapon != -1)
 	{
 		return GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");

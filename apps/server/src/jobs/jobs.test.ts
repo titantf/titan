@@ -382,7 +382,8 @@ describe("stopJobs (graceful shutdown)", () => {
 			run: () => new Promise(() => undefined),
 			schedule: "0 0 1 1 *",
 		});
-		// Stops early without an error: only a `resume` job counts as cut off.
+		// Stops early without an error: a `resume` job counts as cut off, and so
+		// does a run of the queue, which keeps its rows then.
 		const quiet = defineJob({
 			name: "test-shutdown-quiet",
 			resume: true,
@@ -392,9 +393,15 @@ describe("stopJobs (graceful shutdown)", () => {
 				}),
 			schedule: "0 0 1 1 *",
 		});
+		const queued = defineJob({
+			name: "test-shutdown-queued",
+			run: quiet.run,
+			schedule: "0 0 1 1 *",
+		});
 		const politeRun = runJob(polite, "manual");
 		await running;
 		runJob(quiet, "manual");
+		const queuedRun = runJob(queued, "queue");
 		runJob(stubborn, "manual");
 		await sleep(100);
 
@@ -404,8 +411,12 @@ describe("stopJobs (graceful shutdown)", () => {
 			ran: true,
 			status: "interrupted",
 		});
-		for (const name of [polite.name, quiet.name, stubborn.name]) {
-			// biome-ignore lint/performance/noAwaitInLoops: three lookups
+		expect(await queuedRun).toMatchObject({
+			ran: true,
+			status: "interrupted",
+		});
+		for (const { name } of [polite, quiet, queued, stubborn]) {
+			// biome-ignore lint/performance/noAwaitInLoops: four lookups
 			const doc = await JobRunModel.findOne({ name }).lean();
 			expect(doc?.lastStatus).toBe("interrupted");
 			expect((doc?.lockedUntil?.getTime() ?? 0) <= Date.now()).toBe(true);

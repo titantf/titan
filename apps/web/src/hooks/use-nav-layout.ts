@@ -147,9 +147,12 @@ export function openCustomise(from?: HTMLElement) {
 export function closeCustomise() {
 	customising = false;
 	notify();
-	// Once the menu is back: what opened it, or the menu at the rail's foot.
+	// Once the menu is back: what opened it, or the menu at the rail's foot. A
+	// phone has no rail: there it is the bottom bar's menu button.
 	requestAnimationFrame(() => {
-		const menu = document.querySelector<HTMLElement>(".rail [data-rail-menu]");
+		const menu =
+			document.querySelector<HTMLElement>(".rail [data-rail-menu]") ??
+			document.querySelector<HTMLElement>("[data-phone-menu]");
 		(opener?.isConnected ? opener : menu)?.focus({ preventScroll: true });
 		opener = null;
 	});

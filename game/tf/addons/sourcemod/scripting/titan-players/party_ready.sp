@@ -106,7 +106,7 @@ void PartyReady_OnNotice(int client, JSONObject data)
 	Titan_MenuTitle(menu, "Your server is ready\n \n%s\n \n%s\nMap: %s\n \nWe keep your place for %s.", wait, name, map, left);
 	Titan_MenuOffWeapons(menu);
 	menu.AddItem("go", "Go there now");
-	menu.AddItem("stop", "Not now");
+	menu.AddItem("stop", "Not now, give up my place");
 	Titan_FitMenu(menu, "party-ready");
 	int seconds = data.GetInt("seconds");
 	menu.Display(client, seconds > 0 ? seconds : 1);

@@ -4,7 +4,7 @@ import { casinoGameJobs } from "../services/game/casino/jobs";
 import { challengesContractsGameJobs } from "../services/game/challenges-contracts/jobs";
 import { compactEvents } from "../services/game/core/audit";
 import { bumpBirthdayFlips } from "../services/game/core/birthday-revs";
-import { replayHeldEvents } from "../services/game/core/budget-hold";
+import { replayHeldEvents } from "../services/game/core/budget-replay";
 import { clearOldSpendLimitOnce } from "../services/game/core/old-spend-limit";
 import { bumpPlusEnds } from "../services/game/core/plus-end-revs";
 import { sweepPresence } from "../services/game/core/presence";
@@ -60,12 +60,12 @@ const birthdayRevs = defineJob({
 	timeoutMs: 5 * 60_000,
 });
 
-/** Players in game whose Titan+ ended: refetch the look of the pet, the skins and the respawn effect. */
+/** Players in game whose Titan+ ended: refetch the look of the pet, the skins, the respawn effect and the Titan+ status. */
 const plusEndRevs = defineJob({
 	name: "game-plus-end-revs",
 	run: async (ctx) => {
 		const bumped = await bumpPlusEnds(new Date());
-		ctx.log("bumped loadout revs of ended Titan+", { bumped });
+		ctx.log("bumped revs of ended Titan+", { bumped });
 	},
 	schedule: "*/5 * * * *",
 	timeoutMs: 4 * 60_000,

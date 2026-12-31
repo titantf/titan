@@ -1,4 +1,5 @@
 import { ART_PATH } from "@hype/contracts/art-path";
+import { SHOP_SEASONAL_PATH } from "@hype/contracts/shop-paths";
 
 import { INVENTORY_PAGES } from "./inventory-pages";
 import { LEDGER_PAGES } from "./ledger-pages";
@@ -19,6 +20,7 @@ const VIEWS: Record<string, readonly string[]> = {
 	"/bank/history": pathsOf(LEDGER_PAGES),
 	"/collection": ["/collection/checklist", ART_PATH],
 	"/inventory": pathsOf(INVENTORY_PAGES),
+	"/shop": [SHOP_SEASONAL_PATH],
 	"/supply": pathsOf(SUPPLY_PAGES),
 	"/trading": pathsOf(TRADING_PAGES),
 	[OUTPOST_HREF]: [OUTPOST_PAGES.mine.path, OUTPOST_PAGES.bookmarks.path],

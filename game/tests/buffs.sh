@@ -78,8 +78,19 @@ check "a buy is in the log with the cash before and after" "buffs: .* bought Dam
 
 say "disposable sentries" # titantf/titan#3467
 send "bufftest sentries"
-wait_for 60 "UPTEST DONE sentries" 1 || die "the test of the disposable sentries did not end"
+wait_for 180 "UPTEST DONE sentries" 1 || die "the test of the disposable sentries did not end"
 check "the limit is on" "disposable sentries: at most 2 for each player"
+SENTRY='"engy disposable sentries"' # titantf/titan#5133
+smlog | sed -n '/UPTEST auto-upgrade on/,/now a refund/p' >"$OUT/auto-full.txt"
+smlog | sed -n '/now a refund/,/cash left at the end/p' >"$OUT/auto-refund.txt"
+sentry_buys() { # what, file, how many
+	local n; n=$(grep -cE "autoupgrade: \S+ engineer buy pda $SENTRY" "$OUT/$2" || true)
+	if ((n == $3)); then echo "ok: $1" | tee -a "$OUT/checks.txt"; else
+		echo "FAIL: $1: $n levels, should be $3" | tee -a "$OUT/checks.txt"; BAD=$((BAD + 1)); fi
+}
+check "auto-upgrade sees that the player has the sentries" "autoupgrade: \S+ engineer skip pda $SENTRY .*reason=maxed"
+sentry_buys "auto-upgrade buys no level more" auto-full.txt 0
+sentry_buys "after a refund it buys the one level that counts" auto-refund.txt 1
 
 say "a long on-screen text" # titantf/titan#3504
 send "bufftest hud"

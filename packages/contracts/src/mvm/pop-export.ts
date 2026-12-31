@@ -180,6 +180,47 @@ function scheduleNode(mission: Mission): KvNode {
 	]);
 }
 
+const nameId = (name: string) => name.trim().toLowerCase();
+
+/**
+ * The squads of a wave, each after the ones it waits to be dead. TF2 looks at
+ * them in this order and ends the wave when it finds nobody left, before a squad
+ * further up has seen that its turn has come (#4962). Squads that wait for
+ * each other stay as they are.
+ */
+function inWaitOrder(spawns: readonly WaveSpawn[]): WaveSpawn[] {
+	const left = spawns.map((spawn) => ({
+		awaits: nameId(spawn.waitForAllDead),
+		name: nameId(spawn.name),
+		spawn,
+	}));
+	const names = new Map<string, number>();
+	for (const { name } of left) {
+		names.set(name, (names.get(name) ?? 0) + 1);
+	}
+	const sorted: WaveSpawn[] = [];
+	while (left.length > 0) {
+		const ready = left.findIndex(
+			({ awaits, name }) =>
+				!awaits || (names.get(awaits) ?? 0) === (name === awaits ? 1 : 0)
+		);
+		for (const { name, spawn } of left.splice(Math.max(ready, 0), 1)) {
+			names.set(name, (names.get(name) ?? 0) - 1);
+			sorted.push(spawn);
+		}
+	}
+	return sorted;
+}
+
+/** The mission with the squads of each wave in the order the game needs. */
+const inGameOrder = (mission: Mission): Mission => ({
+	...mission,
+	waves: mission.waves.map((wave) => ({
+		...wave,
+		spawns: inWaitOrder(wave.spawns),
+	})),
+});
+
 /** The `WaveSchedule` block's children. */
 export function scheduleNodes(mission: Mission): KvNode[] {
 	const { value } = scheduleNode(mission);
@@ -192,7 +233,7 @@ export function scheduleNodes(mission: Mission): KvNode[] {
  */
 export function exportPop(mission: Mission, { comments = true } = {}): string {
 	const ends = comments ? mission.fileNotes : undefined;
-	const schedule = [scheduleNode(mission)];
+	const schedule = [scheduleNode(inGameOrder(mission))];
 	const bases = mission.bases
 		.filter((base) => base.trim())
 		.map((base) => `#base ${kvWord(base.trim())}`);

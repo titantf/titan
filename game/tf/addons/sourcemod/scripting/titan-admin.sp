@@ -74,6 +74,7 @@
 #include "titan-admin/globals.sp"
 #include "titan-admin/steamid.sp"
 #include "titan-admin/roles.sp"
+#include "titan-admin/ban_texts.sp"
 #include "titan-admin/bans.sp"
 #include "titan-admin/late.sp"
 #include "titan-admin/ipbans.sp"

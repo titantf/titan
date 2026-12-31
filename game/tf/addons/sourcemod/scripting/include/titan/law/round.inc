@@ -171,6 +171,12 @@ stock bool Law_IsUnplayed(const char[] code, bool autoplay, bool afk)
 	return autoplay || (afk && !Law_CodeIs("destroy_building*", code) && !StrEqual(code, "sap_building"));
 }
 
+/** RED for BLU and BLU for RED; any other team is itself. */
+stock int Law_OtherTeam(int team)
+{
+	return team == 2 || team == 3 ? 5 - team : team;
+}
+
 /** Is a player one of "the last N alive"? */
 stock bool Law_StillIn(LawSide side, bool alive)
 {

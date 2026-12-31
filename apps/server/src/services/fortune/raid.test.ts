@@ -12,12 +12,14 @@ import {
 	fortuneRaidPairDailyCap,
 	fortuneRaidWeeklyCap,
 } from "@hype/contracts/fortune-rules";
+import { FortuneBoardModel } from "@hype/db";
 
 import { setupTestDb } from "../commerce/test-helpers";
 import { getFortune, pickFortuneCrate, spinFortune } from "./fortune";
 import { fortuneLeaderboard, fortunePlayerView } from "./leaderboard";
 import {
 	at,
+	BLANK,
 	boardOf,
 	built,
 	HOUR_MS,
@@ -186,6 +188,21 @@ describe("picks", () => {
 		expect(state.coins).toBe(opened);
 		expect((await boardOf(target.userId))?.coins).toBe(10_400 - opened);
 		expect((await hitsOn(target.userId))[0]?.coinsLost).toBe(opened);
+	});
+
+	test("a raid on a deleted account ends at once and the next spin goes through", async () => {
+		const me = await player();
+		const target = await rival({ coins: 10_400 });
+		await raid(me);
+		const opened = (await pickFortuneCrate(me.id, 1, opts(T0))).coins;
+		// While the target is there, the raid waits for its picks.
+		expect((await getFortune(me.id, opts(at(MIN)))).pending?.kind).toBe("raid");
+		await FortuneBoardModel.deleteOne({ userId: target.userId });
+		const spun = await spinFortune(me.id, 1, opts(at(MIN), rolls(BLANK)));
+		expect(spun.outcome).toEqual({ kind: "none" });
+		expect(spun.state.pending).toBeNull();
+		expect(spun.state.coins).toBe(opened);
+		expect((await boardOf(me.userId))?.pending).toBeNull();
 	});
 });
 

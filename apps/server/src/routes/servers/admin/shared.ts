@@ -96,7 +96,6 @@ export const configSchema = z.object({
 		.union([z.url({ protocol: /^https?$/ }), z.literal("")])
 		.optional(),
 	mapRequestWebhookUrl: z.string().trim().max(300).optional(),
-	patchWebhookUrl: z.string().trim().max(300).optional(),
 	/** Staff alert above this many players (#409); 0 = off. */
 	playerAlertAbove: playerAlertAboveSchema.optional(),
 	/** Days a new player can say who invited them (#2090). */

@@ -12,6 +12,7 @@ import { NewMark } from "@/components/site/new-mark";
 
 import { ClaimButton } from "./claim-button";
 import { contractTitle, PinButton } from "./contract-card";
+import { ContractStepper } from "./contract-stepper";
 import { type DisplayState, displayState, isOpen } from "./hub-model";
 import { clockLine, nextReward } from "./hub-sections";
 import { KindTab, kindVars, Stars } from "./kind-meta";
@@ -19,37 +20,7 @@ import { PlusLink } from "./plus-link";
 import { RewardRow } from "./reward-row";
 import { TakeAction } from "./take-action";
 import { entryFeeLine, takesFromBoard } from "./take-words";
-import { FillBar } from "./task-bar";
 import type { HubActions, HubContract } from "./types";
-
-/** What a row's bar counts: the score, the one task, or the tasks done. */
-export function progressOf(contract: HubContract): {
-	max: number;
-	value: number;
-} {
-	const { mode, score, scoreGoal, tasks } = contract;
-	if (mode === "score") {
-		return { max: scoreGoal, value: score };
-	}
-	const [only] = tasks;
-	return tasks.length === 1 && only
-		? { max: only.goal, value: only.progress }
-		: {
-				max: tasks.length,
-				value: tasks.filter((t) => t.progress >= t.goal).length,
-			};
-}
-
-/** How far a running contract is, as one short bar. */
-function RowProgress({ contract }: { contract: HubContract }) {
-	return (
-		<FillBar
-			className="h-1.5 w-24"
-			label="Progress"
-			{...progressOf(contract)}
-		/>
-	);
-}
 
 /** The entry fee of a contract that has one (#214). */
 function EntryFeeNote({ contract }: { contract: HubContract }) {
@@ -165,6 +136,7 @@ export function ContractRow({
 				busy={pending}
 				className="bg-success text-background hover:bg-success/90"
 				contracts={[contract]}
+				nowMs={nowMs}
 				onClaim={actions.onClaim}
 				size="sm"
 			>
@@ -195,8 +167,8 @@ export function ContractRow({
 				</h3>
 				<RowClock contract={contract} nowMs={nowMs} state={state} />
 				{running ? (
-					<div className="mt-2">
-						<RowProgress contract={contract} />
+					<div className="mt-2 max-w-52">
+						<ContractStepper contract={contract} />
 					</div>
 				) : null}
 			</div>

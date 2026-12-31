@@ -5,6 +5,9 @@ import { describe, expect, test } from "bun:test";
 import type { EventItem } from "./types";
 import {
 	addDays,
+	countdown,
+	dateTile,
+	eventAt,
 	formatDate,
 	formatEventRange,
 	formatLongDay,
@@ -15,6 +18,8 @@ import {
 	onDay,
 	onEveryServer,
 	quarterRange,
+	rangeFor,
+	shownStart,
 	startOfDay,
 	weekStrip,
 	whenLines,
@@ -87,12 +92,14 @@ describe("isOver", () => {
 });
 
 describe("whole days", () => {
+	const now = midnight(26).getTime();
+
 	test("the last day shown is the last day of the event", () => {
 		const e = event(midnight(25), midnight(28));
 		expect(formatEventRange(e)).toBe(
 			`${formatDate(midnight(25))} → ${formatDate(midnight(27))}`
 		);
-		expect(whenLines(e).day).toBe(
+		expect(whenLines(e, now).day).toBe(
 			`${formatShortDay(midnight(25))} to ${formatShortDay(midnight(27))}`
 		);
 	});
@@ -100,10 +107,111 @@ describe("whole days", () => {
 	test("one whole day is said once", () => {
 		const e = event(midnight(25), midnight(26));
 		expect(formatEventRange(e)).toBe(formatDate(midnight(25)));
-		expect(whenLines(e)).toEqual({
+		expect(whenLines(e, now)).toEqual({
 			day: formatLongDay(midnight(25)),
 			hours: "All day",
 		});
+	});
+});
+
+// Its maker picked a date, not a moment (#4255).
+describe("an all-day event made in another zone", () => {
+	/** 1 January at midnight in Singapore and in New York. */
+	const singapore = event(new Date("2026-12-31T16:00:00.000Z"), null, true);
+	const newYork = event(new Date("2027-01-01T05:00:00.000Z"), null, true);
+	const zones = ["America/Los_Angeles", "UTC", "Asia/Tokyo"];
+
+	test("starts on that date for every viewer", () => {
+		for (const e of [singapore, newYork]) {
+			expect(zones.map((zone) => shownStart(e, zone).toISOString())).toEqual([
+				"2027-01-01T08:00:00.000Z",
+				"2027-01-01T00:00:00.000Z",
+				"2026-12-31T15:00:00.000Z",
+			]);
+		}
+	});
+
+	test("is listed under that date and no other", () => {
+		for (const e of [singapore, newYork]) {
+			for (const zone of zones) {
+				const from = startOfDay(new Date("2026-12-30T12:00:00.000Z"), zone);
+				const days = weekStrip(from, zone).filter((_, i) =>
+					listedOn(e, addDays(from, i, zone), from, zone)
+				);
+				expect(days).toEqual([{ day: 1, weekday: "Fri" }]);
+			}
+		}
+	});
+
+	test("says that date on its page, its tile and in the table", () => {
+		const now = new Date(2027, 0, 1).getTime();
+		for (const e of [singapore, newYork]) {
+			expect(whenLines(e, now)).toEqual({
+				day: "Friday 1 January",
+				hours: "All day",
+			});
+			expect(formatEventRange(e)).toBe("1 Jan 2027");
+			expect(dateTile(shownStart(e))).toEqual({ day: "1", month: "Jan" });
+		}
+	});
+
+	test("an event with hours keeps its moment", () => {
+		const timed = event(new Date("2026-12-31T16:00:00.000Z"), null);
+		expect(shownStart(timed, "Asia/Tokyo").toISOString()).toBe(timed.startAt);
+	});
+});
+
+describe("the year of a day", () => {
+	const inYear = (year: number) => new Date(year, 6, 1).getTime();
+	const party = event(new Date(2026, 11, 31, 22), new Date(2027, 0, 1, 2));
+
+	test("a day of another year has its year", () => {
+		const day = formatLongDay(midnight(31));
+		expect(whenLines(party, inYear(2026)).day).toBe(day);
+		expect(whenLines(party, inYear(2027)).day).toBe(`${day} 2026`);
+	});
+
+	test("so has the end of an event that runs over New Year", () => {
+		const end = formatShortDay(new Date(2027, 0, 1));
+		expect(whenLines(party, inYear(2026)).hours).toContain(` to ${end} 2027, `);
+		expect(whenLines(party, inYear(2027)).hours).toContain(` to ${end}, `);
+	});
+
+	test("and both ends of whole days", () => {
+		const e = event(midnight(30), new Date(2027, 0, 3));
+		const [from, to] = [midnight(30), new Date(2027, 0, 2)].map(formatShortDay);
+		expect(whenLines(e, inYear(2027)).day).toBe(`${from} 2026 to ${to}`);
+	});
+});
+
+// A page left open keeps the answer of the server (#2843 was the seasons).
+describe("an event on a page left open", () => {
+	const HOUR = 3_600_000;
+	const start = midnight(31).getTime();
+	const e = {
+		...event(midnight(31), new Date(start + 2 * HOUR)),
+		live: false,
+	};
+
+	test("it is live from its start to its end", () => {
+		expect(eventAt(e, start - 1)).toBe(e);
+		expect(eventAt(e, start).live).toBe(true);
+		const running: typeof e = { ...e, live: true };
+		expect(eventAt(running, start + 3 * HOUR).live).toBe(false);
+	});
+
+	test("an all-day event is live on its day, one with no end never", () => {
+		const allDay = { ...e, allDay: true, endAt: e.startAt };
+		expect(eventAt(allDay, start + 23 * HOUR).live).toBe(true);
+		expect(eventAt(allDay, start + 24 * HOUR).live).toBe(false);
+		expect(eventAt({ ...e, endAt: null }, start).live).toBe(false);
+	});
+
+	test("its countdown is the one of the moment it is asked for", () => {
+		expect(countdown(e, start - 2.2 * HOUR)).toBe("Starts in 2 hours");
+		expect(countdown(e, start - 0.7 * HOUR)).toBe("Starts in 42 minutes");
+		expect(countdown(e, start + 0.8 * HOUR)).toBe("Ends in 1 hour");
+		expect(countdown(e, start + 4.2 * HOUR)).toBe("Ended 2 hours ago");
 	});
 });
 
@@ -200,6 +308,31 @@ describe("quarterRange", () => {
 		const newYear = new Date(2027, 0, 1);
 		expect(quarterRange("Q1", newYear).from).toEqual(newYear);
 		expect(quarterRange("Q4", newYear).from).toEqual(new Date(2027, 9, 1));
+	});
+});
+
+// Upcoming asks again each day, so a tab left open goes on to the next one.
+describe("rangeFor", () => {
+	const before = new Date("2026-12-31T23:59:00.000Z");
+	const after = new Date("2027-01-01T00:01:00.000Z");
+
+	test("the week starts on the new day after midnight", () => {
+		expect(rangeFor("week", before, "UTC").from).toEqual(
+			new Date("2026-12-31T00:00:00.000Z")
+		);
+		expect(rangeFor("week", after, "UTC")).toEqual({
+			from: new Date("2027-01-01T00:00:00.000Z"),
+			to: new Date("2027-01-07T23:59:59.999Z"),
+		});
+	});
+
+	test("Q4 is the one of the new year once that has begun", () => {
+		expect(rangeFor("Q4", before, "UTC").from).toEqual(
+			new Date("2026-10-01T00:00:00.000Z")
+		);
+		expect(rangeFor("Q4", after, "UTC").from).toEqual(
+			new Date("2027-10-01T00:00:00.000Z")
+		);
 	});
 });
 

@@ -314,7 +314,7 @@ export function ProfileLook({ panel }: { panel?: boolean }) {
 			<ProfileLookLoading />
 		);
 	}
-	if (mine.isError) {
+	if (mine.isLoadingError) {
 		return (
 			<section className="rounded-lg bg-tint p-3 text-muted-foreground text-sm">
 				Your look on the site could not be loaded. Try again in a moment.

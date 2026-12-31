@@ -34,7 +34,11 @@ import { PlayerSearch } from "@/components/admin/pickers/player-search";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 
 import {
 	AREA_OPTIONS,
@@ -220,8 +224,7 @@ function Row({ row }: { row: BugReportRow }) {
 					{row.subject}
 				</span>
 				<span className={`text-xs ${quiet}`}>
-					{row.category} ·{" "}
-					<StaffTime className="inline-block align-top" date={when} />
+					{row.category} · <StaffTime date={when} line />
 				</span>
 			</span>
 			<Person
@@ -275,7 +278,7 @@ export function BugReportList() {
 				<SearchField
 					label="Search bug reports"
 					onChange={setSearch}
-					placeholder="Subject, category or #number"
+					placeholder="Subject or #number"
 					value={search}
 				/>
 				<PhoneFilters {...controls} />
@@ -310,7 +313,7 @@ export function BugReportList() {
 						title={title}
 					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}

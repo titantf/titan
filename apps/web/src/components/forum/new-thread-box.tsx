@@ -146,7 +146,7 @@ export function NewThreadBox({
 						disabled={!session}
 						type="submit"
 					>
-						Create Thread
+						Create thread
 					</Button>
 				</div>
 			</form>

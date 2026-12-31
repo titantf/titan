@@ -42,18 +42,37 @@ export function useAdminMutation<TInput>(
 
 /**
  * Manual fulfil and close of an order. Both dialogs share one note (and the
- * offer id of a fulfil); a success clears them and closes either dialog.
+ * offer id of a fulfil); a success clears them and closes either dialog. The
+ * text belongs to one dialog of one order: any other one starts empty.
  */
 export function useOrderActions() {
 	const [fulfilFor, setFulfilFor] = useState<AdminKeyOrder | null>(null);
 	const [failFor, setFailFor] = useState<AdminKeyOrder | null>(null);
 	const [note, setNote] = useState("");
 	const [offerId, setOfferId] = useState("");
+	const [typedFor, setTypedFor] = useState("");
+	const clearText = () => {
+		setNote("");
+		setOfferId("");
+	};
 	const reset = () => {
 		setFulfilFor(null);
 		setFailFor(null);
-		setNote("");
-		setOfferId("");
+		clearText();
+	};
+	const startText = (dialog: string) => {
+		if (dialog !== typedFor) {
+			setTypedFor(dialog);
+			clearText();
+		}
+	};
+	const openFulfil = (order: AdminKeyOrder) => {
+		startText(`fulfil:${order.id}`);
+		setFulfilFor(order);
+	};
+	const openFail = (order: AdminKeyOrder) => {
+		startText(`fail:${order.id}`);
+		setFailFor(order);
 	};
 
 	const fulfil = useAdminMutation(
@@ -91,6 +110,8 @@ export function useOrderActions() {
 		fulfilFor,
 		note,
 		offerId,
+		openFail,
+		openFulfil,
 		setFailFor,
 		setFulfilFor,
 		setNote,
@@ -98,11 +119,23 @@ export function useOrderActions() {
 	};
 }
 
-/** Flagging a payment as refunded, optionally taking back what it paid. */
+/**
+ * Flagging a payment as refunded, optionally taking back what it paid. The
+ * text belongs to one payment: another one starts empty.
+ */
 export function useRefundAction() {
 	const [refundFor, setRefundFor] = useState<AdminKeyPayment | null>(null);
 	const [note, setNote] = useState("");
 	const [revoke, setRevoke] = useState(true);
+	const [typedFor, setTypedFor] = useState("");
+	const openRefund = (payment: AdminKeyPayment) => {
+		if (payment.id !== typedFor) {
+			setTypedFor(payment.id);
+			setNote("");
+			setRevoke(true);
+		}
+		setRefundFor(payment);
+	};
 
 	const refund = useAdminMutation(
 		(
@@ -121,5 +154,14 @@ export function useRefundAction() {
 		}
 	);
 
-	return { note, refund, refundFor, revoke, setNote, setRefundFor, setRevoke };
+	return {
+		note,
+		openRefund,
+		refund,
+		refundFor,
+		revoke,
+		setNote,
+		setRefundFor,
+		setRevoke,
+	};
 }

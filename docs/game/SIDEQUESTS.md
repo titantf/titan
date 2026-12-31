@@ -82,7 +82,7 @@ the match.
   credits picked up count as usual. It runs for one wave, not on a clock (the HUD shows
   `ONE WAVE`); `titan_sidequests_noupgrades_seconds` (30 minutes) is only the longest run. Every
   defender who played the wave is a contributor, and the reward follows its
-  difficulty (see "Contributors and reward").
+  difficulty (see "Contributors and reward"). A mission that starts over in the setup calls it off (#5175).
 - Revive the Medic (#1184): MvM and PvP, only while `titan-revives` (#901) is loaded and its
   markers run on the map. A friendly Medic (a fake client like the Engineers, 400 + 50 a
   teammate, up to 1200 health) appears at a free spot near the team and goes down at once; a

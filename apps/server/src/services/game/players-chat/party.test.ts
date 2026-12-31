@@ -65,9 +65,12 @@ async function twoPlayers(): Promise<SimServer> {
 	return sim;
 }
 
-/** Another server, on Dustbowl, with `count` people on it. */
-async function dustbowl(count: number): Promise<void> {
-	const { _id } = await GameServerModel.create({ address: ADDRESS });
+/**
+ * Another server, on Dustbowl, with `count` people on it. Challenge now only
+ * takes a server that says by its tags which mode it runs.
+ */
+async function dustbowl(count: number, tags: string[] = []): Promise<void> {
+	const { _id } = await GameServerModel.create({ address: ADDRESS, tags });
 	await seedLive(_id, {
 		hostname: "[SG] Dustbowl #1",
 		map: "cp_dustbowl",
@@ -207,6 +210,21 @@ test("invite, join, ready, hand over and leave, from one server", async () => {
 	expect((await does(sim, A, { action: "leave" })).party).toBeNull();
 	await does(sim, B, { action: "leave" });
 	expect(await PartyModel.countDocuments()).toBe(0);
+});
+
+test("a server made for the party takes it out of the queue", async () => {
+	const sim = await twoPlayers();
+	await dustbowl(0, ["class-wars"]);
+	await together(sim);
+	await does(sim, A, { action: "pick", target: DUSTBOWL });
+	await does(sim, B, { action: "ready" });
+	expect((await does(sim, A, { action: "play" })).play.kind).toBe("queue");
+	expect(await ServerQueueModel.countDocuments()).toBeGreaterThan(0);
+
+	await does(sim, A, { action: "pick", target: "map:cp_dustbowl" });
+	await does(sim, B, { action: "ready" });
+	expect((await does(sim, A, { action: "play" })).play.kind).toBe("challenge");
+	expect(await ServerQueueModel.countDocuments({ matchId: null })).toBe(0);
 });
 
 test("an invite can be declined", async () => {
@@ -418,6 +436,16 @@ test("a banned player can only get out", async () => {
 	});
 	expect(await say(sim, B, "hi")).toMatchObject({ status: "banned" });
 	expect((await does(sim, B, { action: "leave" })).party).toBeNull();
+});
+
+test("who plays counts as there, without a page open", async () => {
+	const sim = await twoPlayers();
+	await together(sim);
+	const old = new Date(Date.now() - 20 * 60_000);
+	await PartyModel.updateOne({}, { $set: { "members.$[].seenAt": old } });
+	await check(sim);
+	const party = await PartyModel.findOne().orFail().lean();
+	expect(party.members.map(({ seenAt }) => seenAt > old)).toEqual([true, true]);
 });
 
 test("without a titan.tf account there is nothing to do yet", async () => {

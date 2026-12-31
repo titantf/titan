@@ -32,3 +32,13 @@ export function unescapeLegacy(value: unknown): unknown {
 		}
 	});
 }
+
+const ESCAPED_QUOTE_RE = /\\(['"])/gu;
+
+/**
+ * Only the quotes of old text (`didn\'t`), for rows read as they were stored
+ * next to new ones. Every other backslash stays: `C:\new` is a path, not a
+ * line break.
+ */
+export const unescapeLegacyQuotes = (text: string): string =>
+	text.replace(ESCAPED_QUOTE_RE, "$1");

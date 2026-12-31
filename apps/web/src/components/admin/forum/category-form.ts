@@ -46,7 +46,8 @@ export function colorError(value: string): string | null {
 }
 
 export interface CategoryBody {
-	color?: string;
+	/** Empty: no colour. */
+	color: string;
 	description: string;
 	icon: string;
 	name: string;
@@ -54,13 +55,12 @@ export interface CategoryBody {
 }
 
 /**
- * Request body. The colour is left out when empty (the API accepts no empty
- * colour); a new category gets `priority` so it lands at the end of the list.
+ * Request body. An empty colour is sent too: it takes the old one away. A new
+ * category gets `priority` so it lands at the end of the list.
  */
 export function toBody(draft: CategoryDraft, priority?: number): CategoryBody {
-	const color = cleanColor(draft.color);
 	return {
-		...(color ? { color } : {}),
+		color: cleanColor(draft.color),
 		description: draft.description.trim(),
 		icon: draft.icon.trim(),
 		name: draft.name.trim(),

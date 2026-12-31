@@ -5,6 +5,8 @@
 
 /** Defenders a mission is made for: fewer cut the robots, more add health. */
 #define SCALE_BASE 6
+/** The biggest group of a mission whose file cannot be read: more than any server has places. */
+#define SCALE_LEAST_UNKNOWN 1000
 /** No cut goes under a tenth. Only titan_mvm_scale_x1000_cut can take more than three quarters (#1517). */
 #define SCALE_MIN 0.1
 /** Most health a scaled tank gets. */
@@ -193,11 +195,12 @@ int Scale_RobotPlaces(int slots, int players, int normal)
 
 /**
  * A mission's own limit (`base`, RobotLimit) without the players' places: no more than `places`, but
- * `least` when a group needs more to fit (#2084). Never over `base`.
+ * `least` when a group needs more to fit (#2084). Never over `base`. When nobody knows the groups
+ * (SCALE_LEAST_UNKNOWN), the players' places stay free: 32 robots on 32 places let nobody in (#5834).
  */
 int Scale_RoomLimit(int base, int places, int least)
 {
-	int most = places > least ? places : least;
+	int most = places > least || least >= SCALE_LEAST_UNKNOWN ? places : least;
 	return most < base ? most : base;
 }
 

@@ -36,6 +36,7 @@ interface Row {
 	followerId: ObjectId;
 	friendAskedAt?: Date;
 	friendDeclinedAt?: Date;
+	postBellAt?: Date;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -79,7 +80,13 @@ async function statusWith(
 				{ followeeId: viewerId, followerId: target.userId },
 			],
 		},
-		{ createdAt: 1, followerId: 1, friendAskedAt: 1, friendDeclinedAt: 1 }
+		{
+			createdAt: 1,
+			followerId: 1,
+			friendAskedAt: 1,
+			friendDeclinedAt: 1,
+			postBellAt: 1,
+		}
 	).lean<Row[]>();
 	const mine = rows.find((r) => r.followerId.equals(viewerId));
 	const theirs = rows.find((r) => r.followerId.equals(target.userId));
@@ -100,6 +107,7 @@ async function statusWith(
 						Math.max(mine.createdAt.getTime(), theirs.createdAt.getTime())
 					).toISOString()
 				: null,
+		notifyPosts: Boolean(mine?.postBellAt),
 		state,
 		steamId: target.steamId,
 	};

@@ -167,10 +167,10 @@ Therefore **all `titan-api` SQLite access is synchronous on the main thread**: p
 is needed. The file is opened once in `OnPluginStart` with
 `SQLite_UseDatabase("titan_local", err)`, then
 `PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=50;`. A small
-transaction costs tens of microseconds. `synchronous=NORMAL` in WAL mode survives a process
-crash (the realistic failure); a power loss can lose the last few commits, which is
-acceptable. "Written before sent" is now literally true, and the async read-then-delete races
-of revision 1 disappear.
+transaction costs tens of microseconds, but waits while ext4 writes its journal for other files
+(50 to 300 ms), so our servers give `data/sqlite` its own small file system
+(`game/server/database-disk.sh`, #2834). `synchronous=NORMAL` in WAL mode survives a process
+crash; a power loss can lose the last few commits, which is acceptable.
 
 ```sql
 CREATE TABLE IF NOT EXISTS outbox (
@@ -295,7 +295,7 @@ applies an in-game effect (consumable, purchase, casino animation) does so from
 `TitanAPI_OnEventResult`, using only data in the event's `result` (which carries everything
 needed: `itemRef`, slot, outcome). If the player is no longer in the same session when an
 `applied` consume arrives, the plugin emits `store.consume.undelivered {consumeEventId}` and
-the server refunds once (§13).
+the server refunds once (§13). A use that is not finished is also in a file (`data/titan-consumables-open-<port>.txt`): after a crash or restart it is refunded when the player is back.
 
 ### 4.3 Sync worker
 
@@ -1003,7 +1003,7 @@ sections). Headers: `If-None-Match`.
   the older rev and is refetched. `players:revs` lists every readable section (`ZERO_REV`
   when it never changed), so a section the plugin never received is always fetched.
 - Rate limit: 600 requests/min per server.
-- The plugin caches each section in SQLite `snapshot_cache` together with its rev. One snapshot GET runs per player: a `TitanAPI_RefreshPlayer` asked meanwhile runs right after it, also after a 304. A 304 counts only while the plugin still holds the complete live answer it stands for; otherwise (a map change freed it) it fetches everything again.
+- The plugin caches each section in SQLite `snapshot_cache` together with its rev. An answer is compared with the values in memory, and only changed ones are written; the file is read at the join, and again only after a save failed or for a player without that first read (`snapshot_save.sp`, #2834). One snapshot GET runs per player: a `TitanAPI_RefreshPlayer` asked meanwhile runs right after it, also after a 304. A 304 counts only while the plugin still holds the complete live answer it stands for; otherwise (a map change freed it) it fetches everything again.
 
 ### 7.2 Invalidation (hot values and revs)
 
@@ -1265,14 +1265,14 @@ Each event goes through these checks:
    computed by the server.
 7. **In-game staff actions** (`admin.ban`, `admin.unban`): capability `admin` (official
    only); the **actor's** role is checked server-side (`User.role` / `RoleGrant` flags),
-   the actor's session on the calling server must be open for ≥ 2 min (not started in the
-   same breath as the ban), the target must be present or have left that server < 1 h ago,
-   at most 10 in-game bans per actor and hour, and in-game bans are **capped to 7 days**
-   (permanent or longer bans are a website action). An in-game unban only lifts the actor's
-   **own** bans (`WEB_UNBAN_REQUIRED` otherwise). The actor is **notified** (website
-   notification + Discord admin channel) of every ban issued in their name. Presence alone
-   is forgeable by a token holder, so these limits bound what a compromised official token
-   can do in a staff member's name.
+   the actor's session on the calling server must be open for ≥ 2 min (a younger one may
+   give one `admin.ban` an hour, without an address, while the server has < 3 in-game bans
+   that hour), the target must be present or have left that server < 1 h ago, at most 10
+   in-game bans per actor and hour, and in-game bans are **capped to 7 days** (permanent or
+   longer bans are a website action). An in-game unban only lifts the actor's **own** bans
+   (`WEB_UNBAN_REQUIRED` otherwise). The actor is **notified** (website notification +
+   Discord admin channel) of every ban issued in their name. Presence alone is forgeable by
+   a token holder, so these limits bound what a stolen official token can do in their name.
 8. **`ensureGamePlayer`** only accepts individual public-universe SteamID64s
    (`76561197960265729` ≤ id ≤ `76561202255233023`) and counts against the server's
    `newUsers` budget.
@@ -1657,6 +1657,7 @@ These field names are the **cross-domain contract**. Other plugins read them by 
 | `profile` | foundation | public | `steamId, userId, name, country, score, level, levelProgress, rebirth{count, boost, lifetimeLevel, spentXp}, joinedAt, siteRole, description, plus{active, expiresAt}, username` |
 | `settings` | foundation | private | every `Profile.gameSettings` key (camelCase, as in `core.ts`), incl. `autoConvert` |
 | `social` | players-chat | public | `unreadNotifications, creator{youtube, twitch}, weeklyHours, discordInvited, guildInvites, contentInstalled, rank{global, national}` (rank cached 10 min server-side) |
+| `party` | players-chat | private | `here[]` (SteamID64 of the other members of the player's party on the calling server, official servers only, for the team on join, #4954) |
 | `wallet` | economy | private | `credits` (cents), `gems, luckycoins` |
 | `stats` | economy | public | `kills, assists, deaths, robotKills, robotAssists, robotDeaths, roundsWon, questsCompleted` |
 | `limits` | economy | private | `missionXpLeft` (base milli-XP of finished missions still paid today, UTC), `resetsAt` (next UTC midnight, unix seconds) (#2943) |
@@ -1681,8 +1682,7 @@ These field names are the **cross-domain contract**. Other plugins read them by 
 
 Hot paths (§7.2) that handlers may patch without a rev bump: `profile.score`, `profile.level`,
 `profile.levelProgress`, `wallet.*`, `stats.*`, `quests.items.<i>.progress`,
-`challenges.items.<i>.progress`, `contracts.active.score`, `contracts.active.tasks.<i>.progress`,
-`community.contribution`, `community.overtimePoints`, `community.weekId`, `social.weeklyHours`, `bounty.openCents`, `limits.*`.
+`challenges.items.<i>.progress`, `contracts.active.score`, `contracts.active.tasks.<i>.progress`, `community.contribution`, `community.overtimePoints`, `community.weekId`, `social.weeklyHours`, `bounty.openCents`, `limits.*`.
 
 Server sections (bootstrap):
 
@@ -2580,7 +2580,7 @@ The generated `include/titan/events/<domain>.inc` defines, for each type:
 Frozen domain interfaces:
 - `include/titan/law.inc`: `Titan_OnLaw`, `Law_Progress`, `LAW_*` codes and the
   compiled-filter stocks `Law_CompileFilter`, `Law_CompiledMatches`, `Law_FilterMatches`
-  and `Law_CurrentWave`. `complete_mission` carries the seconds since wave 1 started as `extra` (-1 unknown; clock rules in `titan-law/mvm.sp`); the filter `{ "maxDuration": 1200, "v": 1 }` (legacy `maxduration;1200`) counts a mission won within 20 minutes. `Law_GetEventCrit` says whether the hit of a damage or kill event was critical; the filter `{ "crit": true, "v": 1 }` (legacy `crit`) counts those hits only. `target.model` and `target.modelScale` (legacy `model;*bot_soldier_boss`, `scale;1.5;m`, #358) name the other player by model file and size (`include/titan/law/model.inc`). `Law_GetSide` says who is in the round: `include/titan/law/round.inc` has the rule per game mode (RED in Freak Fortress, VS Saxton Hale, Deathrun, The Hidden and the MvM modes, RED players who were not caught in Slender Fortress, both teams elsewhere). Titan-law sends no event of a player who is out, and one of the other side counts only for a filter whose `self.teams` is that team alone;
+  and `Law_CurrentWave`. `complete_mission` carries the seconds since wave 1 started as `extra` (-1 unknown; clock rules in `titan-law/mvm.sp`); the filter `{ "maxDuration": 1200, "v": 1 }` (legacy `maxduration;1200`) counts a mission won within 20 minutes. `Law_GetEventCrit` says whether the hit of a damage or kill event was critical; the filter `{ "crit": true, "v": 1 }` (legacy `crit`) counts those hits only. `target.model` and `target.modelScale` (legacy `model;*bot_soldier_boss`, `scale;1.5;m`, #358) name the other player by model file and size (`include/titan/law/model.inc`). `Law_GetTeam` says which team a player counts on (#5206): a human who was just infected in Zombie Mod counts as the human they were, and a task that names Zombie Mod means the same side in our own infection events, whose teams are the other way round. `Law_GetSide` says who is in the round: `include/titan/law/round.inc` has the rule per game mode (RED in Freak Fortress, VS Saxton Hale, Deathrun, The Hidden and the MvM modes, RED players who were not caught in Slender Fortress, both teams elsewhere). Titan-law sends no event of a player who is out, and one of the other side counts only for a filter whose `self.teams` is that team alone;
 - `hud.inc`: `TitanHud_SetPanelLine`, `TitanHud_ClearPanel`, `TitanHud_AddLevelXp`, `TitanHud_SetLevelPlace`, `TitanHud_OnPanelRefresh`;
 - `economy.inc`: `TitanEconomy_AwardXP`, `TitanEconomy_GetLevel`,
   `TitanEconomy_GetMultiplier`, `TitanEconomy_OnLevelUp`, `TitanEconomy_OnXpEarned`;

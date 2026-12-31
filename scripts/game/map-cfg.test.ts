@@ -59,7 +59,7 @@ describe("hub map-cfg: x1000, Freak Fortress and Dodgeball (issue #40)", () => {
 		);
 		expect(plugin).toContain("buttons &= ~(IN_USE | IN_ATTACK);");
 		expect(
-			readFileSync(join(ROOT, "game/server/setup-addons.sh"), "utf8")
+			readFileSync(join(ROOT, "game/server/setup-ff2.sh"), "utf8")
 		).toContain('tf2_install "$f/freerun.smx" "$d/deathrun/"');
 	});
 

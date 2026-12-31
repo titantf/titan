@@ -1,3 +1,4 @@
+import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -13,22 +14,26 @@ import { OfferBuilder } from "@/components/market/offer-builder/offer-builder";
 import { BOARD_HREF } from "@/components/market/posts/board-query";
 import { PostOfferEntry } from "@/components/market/posts/post-offer-entry";
 import type { PartnerCheck } from "@/components/market/types";
+import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { apiGetOrNull } from "@/lib/api";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { ...NOINDEX, title: "New Trade Offer" };
+export const metadata: Metadata = privateMetadata({
+	description:
+		"Offer items, credits or gems to another Titan player and say what you want for them.",
+	path: "/trading/new",
+	title: "New trade offer",
+});
 
 function Message({
-	action = { href: "/trading", label: "Back to trade offers" },
 	title,
 	description,
 	icon,
 }: {
-	action?: { href: string; label: string };
 	title: string;
 	description?: string;
 	icon?: React.ReactNode;
@@ -42,8 +47,11 @@ function Message({
 					<EmptyDescription>{description}</EmptyDescription>
 				) : null}
 			</EmptyHeader>
-			<Link className="text-sm underline" href={action.href as Route}>
-				{action.label}
+			<Link
+				className={buttonVariants({ variant: "outline" })}
+				href={BOARD_HREF as Route}
+			>
+				Find a trade on the Outpost
 			</Link>
 		</Empty>
 	);
@@ -114,6 +122,7 @@ export default async function NewTradePage({
 		} else {
 			return (
 				<PageContainer>
+					<BackLink href="/trading">Trade offers</BackLink>
 					<PageHeader
 						badge={<TradeScore always steamId={check.partner.steamId} />}
 						description="Pick what each side gives. Nothing is held until your partner accepts."
@@ -130,7 +139,6 @@ export default async function NewTradePage({
 	} else {
 		body = (
 			<Message
-				action={{ href: BOARD_HREF, label: "Find a trade on the Outpost" }}
 				description="Press Make an offer on a trade post, or open a player's trade URL."
 				title="Who do you want to trade with?"
 			/>
@@ -138,6 +146,7 @@ export default async function NewTradePage({
 	}
 	return (
 		<PageContainer>
+			<BackLink href="/trading">Trade offers</BackLink>
 			<PageHeader title="New trade offer" />
 			{body}
 		</PageContainer>

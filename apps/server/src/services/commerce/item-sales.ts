@@ -18,7 +18,7 @@ import {
 	SupplyOrderModel,
 } from "@hype/db";
 
-import { ownedOf } from "../inventory/staff-items/facts";
+import { ownedKept } from "../inventory/staff-items/facts";
 import { BRIEF_STALE_MS, cached } from "../stats/cache";
 import { dayKey } from "./daily-sales-pick";
 import { sortBy } from "./sort";
@@ -195,7 +195,10 @@ async function marketSales(itemId: ObjectId): Promise<ItemSales["market"]> {
 		: null;
 }
 
-/** One item's sales in the shop and between players. */
+/**
+ * One item's sales in the shop and between players. Past their minute they
+ * still answer for a few more while they are read again (#5284).
+ */
 export const itemSales = (id: string): Promise<ItemSales> =>
 	cached(
 		`${ITEM_NUMBERS_CACHE_PREFIX}sales:${id}`,
@@ -207,28 +210,20 @@ export const itemSales = (id: string): Promise<ItemSales> =>
 				shopSales(itemId, new Date()),
 			]);
 			return { market, shop };
-		}
-	);
-
-/**
- * How many copies of an item exist and how many players own one: one count for
- * its page, its card and the shop. It walks every holder of the item, up to 3 s
- * for the common ones, so past its minute the last count still answers while
- * the next one runs (#1459). Totals of everybody, private players too: they
- * name nobody.
- */
-export const itemCirculation = (
-	id: string
-): Promise<ItemNumbers["circulation"]> =>
-	cached(
-		`${ITEM_NUMBERS_CACHE_PREFIX}owned:${id}`,
-		NUMBERS_TTL_MS,
-		async () => {
-			const owned = await ownedOf(new mongoose.Types.ObjectId(id));
-			return { copies: owned.copies, owners: owned.players };
 		},
 		BRIEF_STALE_MS
 	);
+
+/**
+ * How many copies of an item exist and how many players own one, about an hour
+ * old at most. Totals of everybody, private players too: they name nobody.
+ */
+export async function itemCirculation(
+	id: string
+): Promise<ItemNumbers["circulation"]> {
+	const owned = await ownedKept(new mongoose.Types.ObjectId(id));
+	return { copies: owned.copies, owners: owned.players };
+}
 
 /** One item's sales, how many copies exist and how many players own one. */
 export async function itemNumbers(id: string): Promise<ItemNumbers> {

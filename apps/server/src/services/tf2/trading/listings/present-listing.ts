@@ -46,7 +46,12 @@ function autoBumpOf(
 	if (!(listing.autoBump && isLive(listing) && ownsPost(listing, viewer))) {
 		return {};
 	}
-	return { autoBump: plusNow ? "on" : "paused" };
+	if (!plusNow) {
+		return { autoBump: "paused" };
+	}
+	// The job waits for these too (../../../market/outpost-auto-bump.ts).
+	const missing = listing.itemsGoneAt || listing.itemsMissingAt;
+	return { autoBump: missing ? "stopped" : "on" };
 }
 
 export function presentListing(

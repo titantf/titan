@@ -14,15 +14,17 @@ import { KeyboardScreen } from "@/components/keyboard-screen";
 import { LoadMore, Refresh, StateView } from "@/components/ui";
 import { useApi, useInfiniteApi } from "@/hooks/use-api";
 import { plural } from "@/lib/format";
-import { deletedThreadNote, type ForumRow, forumRows } from "@/lib/forum";
+import {
+	deletedThreadNote,
+	type ForumRow,
+	forumRows,
+	postedOffPage,
+} from "@/lib/forum";
 import { paths } from "@/lib/query-keys";
 import type { ForumComment, ForumCommentList, ThreadDetail } from "@/lib/types";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
-
-/** Top-level comments on one page, oldest first (the server's most). */
-const COMMENTS_PER_PAGE = 100;
 
 /** Rows are measured as they are drawn: a far one takes a few steps. */
 const MAX_SCROLL_STEPS = 20;
@@ -112,14 +114,14 @@ function NoReply({ detail }: { detail: ThreadDetail }) {
 	const { thread, viewer } = detail;
 	if (thread.archived || thread.locked) {
 		return (
-			<Text className="px-4 pt-3 text-center text-muted text-sm">
+			<Text className="px-4 py-3 text-center text-muted text-sm">
 				This thread is {thread.archived ? "archived" : "locked"}. No further
 				replies allowed.
 			</Text>
 		);
 	}
 	return viewer.signedIn ? null : (
-		<View className="px-3 pt-2">
+		<View className="px-4 py-2">
 			<Button onPress={() => router.push("/me")} variant="secondary">
 				<Button.Label>Sign in to reply</Button.Label>
 			</Button>
@@ -245,7 +247,7 @@ function OpenThread() {
 						// The newest one is last: while its page is not loaded, the
 						// thread opens at it, as from a notification.
 						const unseen = focus
-							? (detail.data?.stats.comments ?? 0) >= COMMENTS_PER_PAGE
+							? postedOffPage(comments.firstPage)
 							: comments.hasMore;
 						if (unseen) {
 							router.setParams({ comment: created.id });

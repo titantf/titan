@@ -4,7 +4,8 @@
 //   Hardcore: no grave revives (their markers are removed), and a defender who goes down during a
 //     wave stays down until it ends. The Medic of the revive the Medic team contract is no
 //     defender: its marker stays.
-//   No Respawns: a defender who goes down never respawns on their own, not when a wave ends either.
+//   No Respawns: a defender who goes down never respawns on their own, not when a wave ends either:
+//     TF2 brings everyone back when a wave is won, so they go down again (#4956, unless Hardcore is on too).
 //     Only a grave revive brings them back. When every defender is down during a wave, the robots
 //     take the wave and it starts again, with everyone back (TF2 respawns them).
 //
@@ -37,12 +38,15 @@ static int g_iModsReviveTries;      // looks so far at the downed who are being 
 static StringMap g_hModsDown;       // account ids of the defenders who are down, also of those who left
 static bool g_bModsDownHere[MAXPLAYERS + 1];   // went down since they came to the server
 static int g_iModsDownTick[MAXPLAYERS + 1];    // the tick of that
+static int g_iModsWonTick = -1;                // the tick a wave was won in, while the downed stay down
+static bool g_bModsWaveBack[MAXPLAYERS + 1];   // TF2 brought them back for that: they go down again
 
 void Mods_RespawnInit()
 {
 	g_hModsDown = new StringMap();
 	HookEvent("teamplay_round_start", Event_ModsRoundStart, EventHookMode_PostNoCopy);
 	HookEvent("player_team", Event_ModsLeftTeam);
+	HookEvent("mvm_wave_complete", Event_ModsWaveWon, EventHookMode_PostNoCopy);
 	AddCommandListener(Mods_OnRespawnCommand, "td_buyback");
 	AddCommandListener(Mods_OnRespawnCommand, "joinclass");
 }
@@ -162,6 +166,7 @@ static void Mods_ClearDown()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_bModsDownHere[client] = false;
+		g_bModsWaveBack[client] = false;
 	}
 }
 
@@ -169,6 +174,26 @@ static void Mods_ClearDown()
 public void Event_ModsRoundStart(Event event, const char[] name, bool dontBroadcast)
 {
 	Mods_ClearDown();
+}
+
+/**
+ * A wave is won: right after this TF2 brings back every defender who is down. Under No Respawns they stay down, but
+ * not when nobody stands any more, and not with Hardcore, where the downed are back when the wave ends.
+ */
+public void Event_ModsWaveWon(Event event, const char[] name, bool dontBroadcast)
+{
+	if (!g_bModsHeld || !Mods_Has(MODS_NO_RESPAWNS) || Mods_Has(MODS_HARDCORE))
+	{
+		return;
+	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Mods_IsDefender(client) && IsPlayerAlive(client))
+		{
+			g_iModsWonTick = GetGameTickCount();
+			return;
+		}
+	}
 }
 
 /**
@@ -189,6 +214,7 @@ public void Event_ModsLeftTeam(Event event, const char[] name, bool dontBroadcas
 void Mods_ForgetDown(int client)
 {
 	g_bModsDownHere[client] = false;
+	g_bModsWaveBack[client] = false;
 }
 
 /** A player who went down here is not down any more: a revive, or the server brought them back. */
@@ -199,6 +225,13 @@ void Mods_SpawnedAgain(int client)
 		return;
 	}
 	g_bModsDownHere[client] = false;
+	if (g_iModsWonTick == GetGameTickCount())
+	{
+		// TF2 did this because the wave was won. Their account stays down, so Mods_TickDown
+		// puts them down again.
+		g_bModsWaveBack[client] = true;
+		return;
+	}
 	char key[16];
 	if (Mods_DownKey(client, key, sizeof(key)))
 	{
@@ -206,7 +239,7 @@ void Mods_SpawnedAgain(int client)
 	}
 }
 
-/** Each second while respawns are held: who came back to the server goes down again, who never went down spawns. */
+/** Each second while respawns are held: who came back to the server or with a won wave goes down again, who never went down spawns. */
 void Mods_TickDown()
 {
 	RoundState state = GameRules_GetRoundState();
@@ -225,8 +258,17 @@ void Mods_TickDown()
 		bool left = Mods_DownKey(client, key, sizeof(key)) && g_hModsDown.GetValue(key, there);
 		if (left && IsPlayerAlive(client))
 		{
-			LogMessage("titan-mvm: %N went down before they left, they stay down", client);
-			Titan_PrintToChat(client, "You were down when you left, so you stay down.");
+			if (g_bModsWaveBack[client])
+			{
+				LogMessage("titan-mvm: %N was down when the wave was won, they stay down", client);
+				Titan_PrintToChat(client, "The wave is won, but you stay down until a revive at your grave.");
+			}
+			else
+			{
+				LogMessage("titan-mvm: %N went down before they left, they stay down", client);
+				Titan_PrintToChat(client, "You were down when you left, so you stay down.");
+			}
+			g_bModsWaveBack[client] = false;
 			ForcePlayerSuicide(client);
 		}
 		else if (!left && !IsPlayerAlive(client))
@@ -315,7 +357,9 @@ void Mods_DefenderDown(int client)
 	}
 	if (Mods_Has(MODS_NO_RESPAWNS))
 	{
-		Titan_PrintHint(client, "No Respawns\nOnly a revive at your grave brings you back");
+		Titan_PrintHint(client, Mods_Has(MODS_HARDCORE)
+			? "No Respawns\nYou are back when this wave ends"
+			: "No Respawns\nOnly a revive at your grave brings you back");
 		Mods_CheckWipeSoon();
 	}
 	else

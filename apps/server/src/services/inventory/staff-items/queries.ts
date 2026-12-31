@@ -31,6 +31,7 @@ import { escapeRegex, isObjectIdString } from "@hype/db/lib/text";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
 
 import { RANDOM_ITEM_FUNCTION } from "../../commerce/random-items";
+import { onSaleFilter } from "../../commerce/sale-window";
 import { LOOKALIKE_FUNCTION } from "../../commerce/unsold-looks";
 import { noSourceItemIds } from "../../item-catalog";
 import { LOADOUT_SLOTS, slotsForType } from "../catalog";
@@ -71,11 +72,18 @@ const PRICED = [
 		currencyPrice: { $gt: 0 },
 	},
 ];
-const SOLD = {
+/** Sold at this moment: inside its first and last day too (#312). */
+const soldNow = (): Filter => ({
 	$nor: NEVER_SOLD,
 	$or: PRICED,
 	...NOT_RETIRED,
-};
+	...onSaleFilter(),
+});
+
+/** An item stored without a quality is Common, as in the counts. */
+const qualityFilter = (quality: string): Filter => ({
+	quality: quality === "Common" ? { $in: [quality, null] } : quality,
+});
 
 /**
  * Mongo filter of a `state=` value (see STAFF_ITEM_STATES). `noSource` is not
@@ -86,13 +94,13 @@ export function stateFilter(
 ): Filter {
 	switch (state) {
 		case "shop":
-			return SOLD;
+			return soldNow();
 		case "discounted":
-			return { ...SOLD, sale: { $gt: 0 } };
+			return { ...soldNow(), sale: { $gt: 0 } };
 		case "hidden":
 			return {
 				...NOT_RETIRED,
-				$or: [{ $nor: PRICED }, ...NEVER_SOLD],
+				$or: [{ $nor: PRICED }, ...NEVER_SOLD, { $nor: [onSaleFilter()] }],
 			};
 		case "retired":
 			return { retiredAt: { $ne: null } };
@@ -186,7 +194,7 @@ async function filtersOf(query: StaffItemListQuery): Promise<{
 	}
 	const withoutQuality = and.length > 0 ? { $and: and } : {};
 	const all = query.quality
-		? { $and: [...and, { quality: query.quality }] }
+		? { $and: [...and, qualityFilter(query.quality)] }
 		: withoutQuality;
 	return { all, withoutQuality };
 }

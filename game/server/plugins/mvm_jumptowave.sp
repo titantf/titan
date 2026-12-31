@@ -98,8 +98,25 @@ public Action Command_VoteWave(int iClient, int iArgs)
 	NativeVotes_SetDetails(hVote, sFormat);
 	PrintCenterTextAll("%N called a vote to jump to Wave %i.", iClient, StringToInt(sArg));
 
-	NativeVotes_DisplayToAll(hVote, 20);
+	int iVoters[MAXPLAYERS + 1];
+	int iCount = GetDefenders(iVoters);
+	NativeVotes_Display(hVote, iVoters, iCount, 20);
 	return Plugin_Handled;
+}
+
+/** Everyone who fights the wave. Spectators don't vote on it. */
+int GetDefenders(int[] iPlayers)
+{
+	int iTeam = Titan_HumanTeam();
+	int iCount;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && !IsFakeClient(i) && GetClientTeam(i) == iTeam)
+		{
+			iPlayers[iCount++] = i;
+		}
+	}
+	return iCount;
 }
 
 public int NativeVotes_JumpWave(Handle hVote, MenuAction action, int param1, int param2)

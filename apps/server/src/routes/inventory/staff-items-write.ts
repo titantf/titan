@@ -232,12 +232,17 @@ export const staffItemWriteRoutes = new Hono<AppEnv>()
 	 * PATCH /admin/items/:id (admin): change fields. Admins: name,
 	 * description, image, custom type label, featured. Root: every field. A
 	 * change to the price, the sale, the function, the quality or a trade flag
-	 * needs `reason`; see the 409 codes for the confirmations.
+	 * needs `reason`; see the 409 codes for the confirmations. With `seen` a
+	 * field that changed since the editor loaded it is refused.
 	 */
 	.patch(
 		"/items/:id",
 		describe({
-			errors: [NOT_FOUND, ...SAVE_ERRORS],
+			errors: [
+				NOT_FOUND,
+				...SAVE_ERRORS,
+				{ code: "ITEM_CHANGED", status: 409 },
+			],
 			response: saveResultSchema,
 			summary: "Edit a store item (admin: presentation, root: everything)",
 			tags: TAGS,
@@ -345,6 +350,7 @@ export const staffItemWriteRoutes = new Hono<AppEnv>()
 				...SAVE_ERRORS,
 				{ code: "CHANGE_NOT_FOUND", status: 404 },
 				{ code: "CHANGE_NOT_REVERTABLE", status: 409 },
+				{ code: "CHANGED_SINCE", status: 409 },
 				{ code: "NOTHING_TO_REVERT", status: 409 },
 			],
 			response: saveResultSchema,

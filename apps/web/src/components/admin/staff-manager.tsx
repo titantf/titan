@@ -16,7 +16,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { TEAM_KEY, useTeam } from "@/components/admin-xp/queries";
 import { StaffXpDetail } from "@/components/admin-xp/staff-xp-detail";
@@ -25,17 +25,18 @@ import {
 	staffIdOf,
 	teamLevelsHref,
 } from "@/components/admin-xp/team-levels-href";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
+import { useSearchText } from "./content/use-search-text";
 import {
 	FilterBar,
 	FilterChips,
 	SearchField,
 	SortSelect,
 } from "./kit/controls";
+import { LoadError } from "./kit/load-error";
 import { EmptyState, StaffPage } from "./kit/surface";
 import { useUrlFilters } from "./kit/use-url-filters";
-import { LoadError, RowsSkeleton } from "./people/list-states";
+import { RowsSkeleton } from "./people/list-states";
 import { PlayerPicker } from "./people/player-picker";
 import {
 	filterTeam,
@@ -81,16 +82,7 @@ function TeamList({
 	const [editing, setEditing] = useState<Editing | null>(null);
 	const [filters, setFilters] = useUrlFilters(DEFAULTS);
 	// The team is loaded whole: typing filters at once, the address follows.
-	const [text, setText] = useState(filters.q);
-	const settled = useDebouncedValue(text.trim(), 300);
-	// Only a settled keystroke writes the address; the filters change
-	// identity on every navigation and must not re-run this.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: see above
-	useEffect(() => {
-		if (settled !== filters.q) {
-			setFilters({ q: settled });
-		}
-	}, [settled]);
+	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
 
 	const { data, isPending, error, refetch } = useTeam();
 	const members = useMemo(() => data?.items ?? [], [data]);

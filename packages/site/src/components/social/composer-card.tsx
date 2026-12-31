@@ -112,7 +112,10 @@ export function ComposerCard({
 	id?: string;
 	/** The options panel has the focus: the tools row stays. */
 	keepOpen: boolean;
-	/** The post is on its way: its pictures stay as they are. */
+	/**
+	 * The post is on its way: nothing in it can change. Words typed now would
+	 * not be in it, and would be gone when the box empties.
+	 */
 	locked: boolean;
 	placeholder?: string;
 	/** The post it quotes, under the text (#789). */
@@ -181,6 +184,7 @@ export function ComposerCard({
 			<div
 				className={cn("flex flex-col max-md:shrink-0 md:min-h-0", className)}
 				id={id}
+				inert={locked}
 				{...pictures.dropZone}
 			>
 				{editor}
@@ -198,6 +202,7 @@ export function ComposerCard({
 			)}
 			data-quiet-flat=""
 			id={id}
+			inert={locked}
 			{...pictures.dropZone}
 		>
 			{avatar}

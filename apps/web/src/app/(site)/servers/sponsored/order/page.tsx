@@ -11,6 +11,8 @@ import { getMe } from "@/lib/session";
 export const metadata: Metadata = pageMetadata({
 	description:
 		"Order a TF2 server of your own, hosted by Titan: pick the size, the place and the plan. It is set up once the first invoice is paid.",
+	// Signed out it only asks for a sign-in.
+	noindex: true,
 	path: "/servers/sponsored/order",
 	title: "Order a sponsored server",
 });

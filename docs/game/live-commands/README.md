@@ -13,7 +13,9 @@ generated output. For `main`, the generated references are
   third-party plugins, one row per command, with where each was read. A player command
   shows on the website's commands page once its row has a description.
 - [server-plugins.md](server-plugins.md): the same table for votes, MvM waves, the Amplifier,
-  freerun and the Idle server.
+  freerun, the Idle server and Bowling.
+- [fight-plugins.md](fight-plugins.md): the staff commands of plugins that are only on the servers
+  and change a fight, such as rate of fire and a forced RTD effect.
 
 Slender Fortress loads on its own maps only, so the plugin list of that day did not have it.
 Its player commands were added on 2026-12-27 from the source in
@@ -24,6 +26,13 @@ The player commands of the plugins that `game/server/setup.sh` builds from
 missing (votes, MvM wave votes, trade chat, Amplifier, freerun, the Idle server) are in
 [third-party.md](third-party.md) and [server-plugins.md](server-plugins.md) now and are not
 in the 531 either.
+
+The staff commands that the live MvM servers had loaded on 2026-12-29 were compared with
+`include/titan/cheat-commands.inc` (titantf/titan#5103). The missing ones that change a fight, and
+the others of the same plugins, are in [fight-plugins.md](fight-plugins.md) now and are not in the 531
+either: rate of fire, RTD, projectile size and stop, spells, bunny hop and Attack on Teufort.
+`scripts/game/cheat-commands.test.ts` sees a command of a plugin that is only on the servers through
+its row there, so a new plugin of that kind needs its rows.
 
 Flags are SourceMod admin flag letters (`a` reservation, `b` generic, `c` kick, `d` ban,
 `e` unban, `f` slay, `g` changemap, `h` convars, `i` config, `j` chat, `k` vote, `m` rcon,
@@ -47,7 +56,7 @@ player first, with a command listener that stops the other one:
 ## Not covered
 
 - No source or documentation found: Titan 2 - Pose, Titan.TF - Models, Noise Maker
-  Player, SM Voice Amount, Projectile stop, TF2 Custom Projectiles, [TF2]Be Merasmus!.
+  Player, SM Voice Amount, [TF2]Be Merasmus!.
 - Partly known: Titan.TF - Vote Mute/Silence (only `sm_votemute`), Titan.TF - Resize
   (only the commands in `configs/admin_overrides.cfg`). Titan.TF - Be the Robot and
   Titan.TF - Destroy Buildings are inferred from the plugins they appear to rebuild.

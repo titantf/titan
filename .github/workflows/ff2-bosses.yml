@@ -18,6 +18,8 @@ on:
     paths:
       - game/tests/ff2-bosses*
       - game/server/plugins/titan-ff2-abilities**
+      - game/server/plugins/freakfortress/**
+      - game/scripts/compile-ff2.sh
       - game/tf/addons/sourcemod/configs/freak_fortress_2/**
       - game/tf/addons/sourcemod/data/freak_fortress_2/**
       - .github/workflows/ff2-bosses.yml
@@ -29,10 +31,15 @@ concurrency:
   group: ff2-bosses${{ inputs.patch && github.run_id || '' }}
 
 jobs:
+  line:
+    uses: ./.github/workflows/server-lines.yml # the emptiest one (#2980)
+    permissions: { actions: read, contents: read }
   bosses:
+    needs: line
+    name: bosses, line ${{ fromJSON(needs.line.outputs.lines)[0] }}
     # In turn with the game server tests of all workflows: the site's CI goes
     # first on the 20 shared runners (#966).
-    concurrency: { group: game-server-tests-2, queue: max }
+    concurrency: { group: "game-server-tests-${{ fromJSON(needs.line.outputs.lines)[0] }}", queue: max }
     runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
     timeout-minutes: 60
     steps:
@@ -54,6 +61,7 @@ jobs:
           path: ${{ runner.temp }}/ff2-bosses
           retention-days: 14
   maps:
+    name: maps, line long # read by scripts/ci/server-lines.ts
     if: ${{ inputs.patch == '' }}
     # More than an hour: with the long measurements, not in front of the short tests (#2980).
     concurrency: { group: game-server-tests-long, queue: max }

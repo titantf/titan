@@ -26,7 +26,7 @@ import {
 } from "./gen-robot-weapons";
 
 /**
- * Names in missions that TF2 has no item for, each looked at by hand: four hats
+ * Names in missions that TF2 has no item for, each looked at by hand: three hats
  * and the Medi Gun of some Medics. TF2 gives nothing for them, so the robot
  * keeps its class's stock weapon. A new one here
  * is a slip in a popfile, or an item newer than tf2-weapons.json: run
@@ -36,7 +36,6 @@ const NO_ITEMS = [
 	"Genuine Cockfighter",
 	"Medieval Akuan Hood",
 	"The Vaccinator MVM",
-	"Tippler's Tricone",
 	"Witch Hat",
 ];
 

@@ -21,6 +21,12 @@ describe("checkout text", () => {
 		expect(CHECKOUT_TEXT.unknown.title).not.toContain("received");
 	});
 
+	test("a checkout nobody paid is not left looking like a payment", () => {
+		expect(CHECKOUT_TEXT.waiting.description).toContain(
+			"without paying, nothing was charged"
+		);
+	});
+
 	test("a gift card for a friend is not called on your account", () => {
 		const mine = CHECKOUT_TEXT.delivered.description;
 		expect(checkoutDescription("delivered")).toBe(mine);

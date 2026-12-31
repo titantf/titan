@@ -150,7 +150,8 @@ static const char g_VoiceTable[][] =
  * of #1267 and #1341 (game/custom/meme-sounds/CREDITS.md) and the Christmas
  * spawn and dispenser music of #305 and #932 (game/custom/christmas-music/CREDITS.md)
  * and the mention sounds of #2013 (game/custom/mention-sounds/CREDITS.md),
- * and the louder copies of #2811 (game/custom/louder-sounds/CREDITS.md).
+ * and the louder copies of #2811 (game/custom/louder-sounds/CREDITS.md),
+ * and the 44.1 kHz copies of #5037 (game/custom/sounds-44k/CREDITS.md).
  * Clients fetch them from sv_downloadurl on join; the server needs no copy.
  * worn.sp offers those that are used here (#1690).
  * Drop a line once the Core pack carries the file.
@@ -210,6 +211,9 @@ static const char g_FastDlSounds[][] =
 	"sound/Titan2.1/Content/Items/6/1907_loud.mp3",
 	"sound/Titan2.1/Content/Items/6/2084_loud.mp3",
 	"sound/Titan2.1/Content/Items/7/1406_loud.mp3",
+	"sound/Titan2.1/Content/Items/6/2741_44k.mp3",
+	"sound/Titan2.1/Content/Items/9/1418_44k.mp3",
+	"sound/Titan2.1/Content/Items/9/1887_44k.mp3",
 };
 
 /**

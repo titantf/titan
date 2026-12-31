@@ -39,21 +39,32 @@ export interface CollectionSectionDef {
 	title: string;
 }
 
+/** Retired, never priced and not from the old site: see `duplicateStaffItem`. */
+const isDraft = (item: {
+	legacyId?: unknown;
+	price?: number | null;
+	retiredAt?: Date | null;
+}): boolean => Boolean(item.retiredAt) && !item.price && !item.legacyId;
+
 /**
  * Whether the book can hold the definition. Never Dust, and never a title the
  * site hands out for a role, rank, level, region, race or season (#1427): it
  * is held for a time, so it can't complete a collection. Never a medal
  * (#1478), a bounty head (#52) or a look the player earned (#438): those stay
  * with their owner and count for nothing here. Never a pet (#1608): it is worn,
- * fed and grows, and no two are the same.
+ * fed and grows, and no two are the same. Never the draft staff made of an item
+ * (#5981): nobody can get it before it is put out.
  */
 export const inCollectionBook = (item: {
 	legacyId?: unknown;
 	name?: string | null;
+	price?: number | null;
+	retiredAt?: Date | null;
 	titleKey?: string | null;
 	type?: string | null;
 }): boolean =>
 	item.name !== "Dust" &&
+	!isDraft(item) &&
 	!isManagedTitle(item) &&
 	!staysWithOwner(item) &&
 	!isPetType(item.type);

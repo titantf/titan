@@ -3,7 +3,7 @@
 
     python3 game/server/stac_watch_test.py
 """
-import importlib.util, os, sys, tempfile, unittest
+import importlib.util, os, sys, tempfile, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -65,6 +65,30 @@ class StacWatch(unittest.TestCase):
             lines += [(k * 60, UNLOADED), (k * 60 + 45, LOADED)]
         offs = [a for _, a in run(lines, 400) if a.kind == "stacOff"]
         self.assertEqual(len(offs), 1)
+
+    def test_every_off_and_back_is_told(self):
+        for lines in ([(0, UNLOADED), (45, LOADED), (100, UNLOADED), (700, LOADED)],
+                      [(0, UNLOADED), (45, LOADED), (600, UNLOADED), (640, LOADED)]):
+            out = run(lines, 800)
+            self.assertEqual([(t, a.kind) for t, a in out], [(30, "stacOff"), (45, "stacBack"), (630, "stacOff"),
+                                                             (lines[-1][0], "stacBack")])
+
+    def test_an_alert_is_sent_again_until_staff_are_told(self):
+        codes, sent, real = [1, 0, 0], [], sw.subprocess.run
+
+        def fake(command, **kwargs):
+            sent.append((*command[3:], kwargs["input"]))
+            return types.SimpleNamespace(returncode=codes.pop(0))
+        sw.subprocess.run = fake
+        try:
+            o = sw.Outbox(sw.send_alert)
+            o.add(sw.Alert("stacOff", "off", ["a", "b"]), 0.0)
+            o.add(sw.Alert("stacBack", "back", []), 0.0)
+            for now in (0.0, 5.0, sw.RETRY):
+                o.run(now)
+        finally:
+            sw.subprocess.run = real
+        self.assertEqual(sent, [("stacOff", "off", "a\nb"), ("stacOff", "off", "a\nb"), ("stacBack", "back", "")])
 
     def test_noise_is_not_context(self):
         lines = [(0, "L 12/21/2026 - 05:17:30: [umc-endvote.smx] DEBUG: Header was not found. Aborting."), (0, UNLOADED)]
@@ -204,6 +228,25 @@ class Reports(unittest.TestCase):
         o.add("d", 700.0)
         o.run(700.0 + sw.KEEP)
         self.assertEqual("".join(sent), "abbbc")
+
+    def test_what_waits_is_sent_after_a_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path, sent = os.path.join(folder, "waiting.json"), []
+
+            def boxes():
+                return [sw.Outbox(lambda item: sent.append(item) or True) for _ in range(2)]
+            alerts, reports = boxes()
+            alerts.add(sw.Alert("stacOff", "off", ["a"]), 5000.0)
+            reports.add({"steamId": ANN}, 5000.0)
+            sw.save_waiting(path, alerts, reports, 5100.0)
+            alerts, reports = boxes()
+            sw.load_waiting(path, alerts, reports, 7.0)    # the host started again: another clock
+            self.assertEqual([alerts.waiting[0][0], reports.waiting[0][0]], [-93.0, -93.0])
+            alerts.run(7.0)
+            reports.run(7.0)
+            self.assertEqual(sent, [["stacOff", "off", ["a"]], {"steamId": ANN}])
+            sw.load_waiting(path, alerts, reports, 8.0)
+            self.assertEqual(len(alerts.waiting) + len(reports.waiting), 0)
 
 
 if __name__ == "__main__":

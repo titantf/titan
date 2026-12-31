@@ -12,16 +12,20 @@ import {
 	main,
 	open,
 	prove,
+	reopenedIfGone,
 	shoot,
 	WAIT_MS,
 } from "./launcher-page.mjs";
 
+const APP = process.env.LAUNCHER;
 const CUSTOM = process.env.TF_CUSTOM;
 const OLD = "toonhud";
 const NAME = "Night Shift";
 /** The preset's button starts with its name. */
 const COMP = /^Comp\b/u;
 const FOLDER = "night-shift-hud";
+/** The launcher looks at Steam every 5 s and lets a hidden window go after 5 more. */
+const GAME_SEEN_MS = 25_000;
 const STEAM = "HKCU\\Software\\Valve\\Steam";
 
 const see = (locator) => locator.waitFor({ timeout: WAIT_MS });
@@ -86,6 +90,10 @@ await prove("hud-builder", async () => {
 	await both("huds", "hud-builder-after", () => inUse(NAME));
 
 	steamSaysRunning(440);
+	const back = await reopenedIfGone(APP, GAME_SEEN_MS);
+	console.log(
+		`::notice::TF2 started: the window ${back ? "went to the tray and came back" : "was in front and stayed"}`
+	);
 	await build("dark");
 	await step("Install").click();
 	await see(main.getByText("Close TF2 to install."));
@@ -99,9 +107,9 @@ await prove("hud-builder", async () => {
 	await open("huds", "dark");
 	await press(`${OLD}: use this`).click({ timeout: WAIT_MS });
 	await see(inUse(OLD));
-	const back = await readdir(CUSTOM);
+	const now = await readdir(CUSTOM);
 	expect(
-		back.includes(OLD) && !back.includes(FOLDER),
+		now.includes(OLD) && !now.includes(FOLDER),
 		`one press brings ${OLD} back`
 	);
 	await press(`Delete ${NAME}`).click();

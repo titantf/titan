@@ -13,7 +13,8 @@
 //   other class packs.
 //
 // Names, texts, rewards and the switch are staff's after that: a pack staff
-// turn off stays off.
+// turn off stays off. The packs of the modes that came later are in
+// ./aot-mode-packs.ts.
 import {
 	ChallengeModel,
 	ChallengeRewardModel,
@@ -33,7 +34,7 @@ import { rewardItems } from "./season-pack";
 
 type Id = mongoose.Types.ObjectId;
 
-const XP_ITEM = 2302;
+export const XP_ITEM = 2302;
 const AOT_KEY = /^aot\//;
 /** XP of one step, as the steps of the packs that were on. */
 export const AOT_STEP_XP = 15_000;
@@ -68,7 +69,7 @@ export interface AotStep {
 }
 
 /** Every Attack on Teufort pack, by the set id of the old site. */
-const PACKS = {
+export const PACKS = {
 	"5cp-ad": 77,
 	ctf: 79,
 	demoman: 83,
@@ -88,17 +89,19 @@ const PACKS = {
 /** The packs that were never switched on. */
 const NEW_PACKS = ["heavy", "engineer", "medic", "sniper", "spy"] as const;
 
-const imageOf = (pack: string) => `/art/challenges/aot/${pack}.webp`;
+export const imageOf = (pack: string) => `/art/challenges/aot/${pack}.webp`;
 
-const GAMEMODES: LawFilter["gamemodes"] = { any: ["*attack on teufort"] };
+export const GAMEMODES: LawFilter["gamemodes"] = {
+	any: ["*attack on teufort"],
+};
 
-const ROBOT: LawTargetFilter = {
+export const ROBOT: LawTargetFilter = {
 	kind: "robot",
 	sameTeam: false,
 	self: false,
 };
 /** An ubercharged robot takes no damage, so its hits do not count. */
-const HURT_ROBOT: LawTargetFilter = {
+export const HURT_ROBOT: LawTargetFilter = {
 	...ROBOT,
 	conditions: { none: [UBERCHARGED] },
 };

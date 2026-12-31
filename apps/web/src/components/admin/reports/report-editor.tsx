@@ -29,7 +29,10 @@ import {
 	type PickedPlayer,
 	PlayerField,
 } from "@/components/admin/pickers/player-field";
+import { isNewAnswer } from "@/components/support/close-ticket";
 import { type FormErrors, useFormErrors } from "@/hooks/use-form-errors";
+import { useRecordDraft } from "@/hooks/use-record-draft";
+import { changedFields } from "@/lib/changed-fields";
 import { toast } from "@/lib/toast";
 
 import { reportHref } from "./report-text";
@@ -132,7 +135,7 @@ function Fields({
 }
 
 /** Ids of the checked fields, and the draft of either form. */
-function useDraftForm(initial: Draft) {
+function useDraftForm(startOf: () => Draft, record?: number) {
 	const id = useId();
 	const ids = {
 		message: `${id}-message`,
@@ -140,20 +143,22 @@ function useDraftForm(initial: Draft) {
 		reporter: `${id}-reporter`,
 		subject: `${id}-subject`,
 	};
-	const [draft, setDraft] = useState(initial);
+	const { clearDraft, draft, setDraft, start } = useRecordDraft(
+		"staff-report",
+		record,
+		startOf
+	);
 	const form = useFormErrors();
 	const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
-	return { draft, form, ids, set, setDraft };
+	return { clearDraft, draft, form, ids, set, start };
 }
 
-/** "Log a report": staff file one for a player, then open it. */
-export function AddReportButton() {
+function AddReport({ onClose }: { onClose: () => void }) {
 	const router = useRouter();
-	const [open, setOpen] = useState(false);
-	const { draft, form, ids, set, setDraft } = useDraftForm(EMPTY);
+	const { clearDraft, draft, form, ids, set } = useDraftForm(() => EMPTY);
 	const create = useCreateReport((created) => {
-		setOpen(false);
-		setDraft(EMPTY);
+		clearDraft();
+		onClose();
 		toast.success(`Report #${created.number} logged.`);
 		router.push(reportHref(created.number));
 	});
@@ -170,110 +175,171 @@ export function AddReportButton() {
 		});
 	};
 	return (
+		<EditorDialog
+			busy={create.isPending}
+			description="For something a player told staff about. It is filed as if they had sent it, so replies reach them, and goes to the staff log."
+			onCancel={() => {
+				clearDraft();
+				onClose();
+			}}
+			onClose={onClose}
+			onSubmit={form.onSubmit(send, () => ({
+				[ids.reporter]: draft.reporter
+					? null
+					: "Pick the player who reported it.",
+			}))}
+			submitLabel={create.isPending ? "Logging…" : "Log report"}
+			title="Log a report"
+		>
+			<div className="space-y-1.5" id={ids.reporter} tabIndex={-1}>
+				<PlayerField
+					balances={false}
+					label="Reported by"
+					onChange={(reporter) => {
+						set({ reporter });
+						form.clear(ids.reporter);
+					}}
+					value={draft.reporter}
+				/>
+				{form.error(ids.reporter)}
+			</div>
+			<Fields draft={draft} form={form} ids={ids} set={set}>
+				<Field>
+					<FieldLabel htmlFor={ids.player}>Reported player</FieldLabel>
+					<Input
+						autoComplete="off"
+						id={ids.player}
+						maxLength={REPORT_LIMITS.player}
+						onChange={(e) => set({ player: e.target.value })}
+						placeholder="Their in-game name"
+						value={draft.player}
+					/>
+					<FieldDescription>
+						Leave it empty when it is not about one player.
+					</FieldDescription>
+				</Field>
+			</Fields>
+		</EditorDialog>
+	);
+}
+
+/** "Log a report": staff file one for a player, then open it. */
+export function AddReportButton() {
+	const [open, setOpen] = useState(false);
+	return (
 		<>
 			<Button onClick={() => setOpen(true)}>
 				<FlagIcon /> Log a report
 			</Button>
-			<EditorDialog
-				busy={create.isPending}
-				description="For something a player told staff about. It is filed as if they had sent it, so replies reach them, and goes to the staff log."
-				onOpenChange={setOpen}
-				onSubmit={form.onSubmit(send, () => ({
-					[ids.reporter]: draft.reporter
-						? null
-						: "Pick the player who reported it.",
-				}))}
-				open={open}
-				submitLabel={create.isPending ? "Logging…" : "Log report"}
-				title="Log a report"
-			>
-				<div className="space-y-1.5" id={ids.reporter} tabIndex={-1}>
-					<PlayerField
-						balances={false}
-						label="Reported by"
-						onChange={(reporter) => {
-							set({ reporter });
-							form.clear(ids.reporter);
-						}}
-						value={draft.reporter}
-					/>
-					{form.error(ids.reporter)}
-				</div>
-				<Fields draft={draft} form={form} ids={ids} set={set}>
-					<Field>
-						<FieldLabel htmlFor={ids.player}>Reported player</FieldLabel>
-						<Input
-							autoComplete="off"
-							id={ids.player}
-							maxLength={REPORT_LIMITS.player}
-							onChange={(e) => set({ player: e.target.value })}
-							placeholder="Their in-game name"
-							value={draft.player}
-						/>
-						<FieldDescription>
-							Leave it empty when it is not about one player.
-						</FieldDescription>
-					</Field>
-				</Fields>
-			</EditorDialog>
+			{open ? <AddReport onClose={() => setOpen(false)} /> : null}
 		</>
 	);
 }
 
-/** "Edit": subject, text, category and status. */
-export function EditReportButton({ report }: { report: ReportDetail }) {
+/** What an edit can change. */
+const bodyOf = (d: Draft) => ({
+	category: d.category,
+	message: d.message,
+	status: d.status,
+	subject: d.subject,
+});
+
+function EditReport({
+	onClose,
+	report,
+	seen,
+}: {
+	onClose: () => void;
+	report: ReportDetail;
+	seen: number | undefined;
+}) {
 	const router = useRouter();
-	const [open, setOpen] = useState(false);
-	const start = draftOf(report);
-	const { draft, form, ids, set, setDraft } = useDraftForm(start);
+	const { clearDraft, draft, form, ids, set, start } = useDraftForm(
+		() => draftOf(report),
+		report.number
+	);
+	const drop = () => {
+		clearDraft();
+		onClose();
+	};
 	const update = useUpdateReport(report.number, () => {
-		setOpen(false);
+		drop();
 		toast.success("Report saved.");
 		// The conversation under it shows the new status.
 		router.refresh();
 	});
-	const was = statusOf(report.status);
-	const send = () =>
-		update.mutate({
-			category: draft.category,
-			message: draft.message,
-			subject: draft.subject,
-			// "Open" would also turn a player's reply into Open: only a change.
-			...(draft.status === was ? {} : { status: draft.status }),
-		});
+	const send = () => {
+		// Only what this form changed: others may save while it is open, and
+		// "Open" would also turn a player's reply into Open.
+		const changed = changedFields(bodyOf(draft), bodyOf(start));
+		if (Object.keys(changed).length === 0) {
+			drop();
+			return;
+		}
+		update.mutate(
+			changed.status === "closed" ? { ...changed, seen } : changed,
+			{
+				onError: (error) => {
+					if (isNewAnswer(error)) {
+						// Out of the way of the new answer; the draft stays.
+						onClose();
+						router.refresh();
+					}
+				},
+			}
+		);
+	};
+	return (
+		<EditorDialog
+			busy={update.isPending}
+			description="Changes go to the staff log. Closing tells the player."
+			onCancel={drop}
+			onClose={onClose}
+			onSubmit={form.onSubmit(send)}
+			submitLabel={update.isPending ? "Saving…" : "Save"}
+			title={`Edit report #${report.number}`}
+		>
+			<Fields draft={draft} form={form} ids={ids} set={set}>
+				<Field>
+					<p className="font-medium text-sm">Status</p>
+					<FilterChips
+						label="Status"
+						onChange={(status) => set({ status })}
+						options={STATUS_CHOICES}
+						value={draft.status}
+					/>
+				</Field>
+			</Fields>
+		</EditorDialog>
+	);
+}
+
+/** "Edit": subject, text, category and status. */
+export function EditReportButton({
+	report,
+	seen,
+}: {
+	report: ReportDetail;
+	/** The player's answers on the page (`answersSeen`). */
+	seen?: number | undefined;
+}) {
+	const [open, setOpen] = useState(false);
 	return (
 		<>
 			<Button
 				className="pointer-coarse:h-11 max-sm:h-11"
-				onClick={() => {
-					setDraft(start);
-					setOpen(true);
-				}}
+				onClick={() => setOpen(true)}
 				variant="secondary"
 			>
 				Edit
 			</Button>
-			<EditorDialog
-				busy={update.isPending}
-				description="Changes go to the staff log. Closing tells the player."
-				onOpenChange={setOpen}
-				onSubmit={form.onSubmit(send)}
-				open={open}
-				submitLabel={update.isPending ? "Saving…" : "Save"}
-				title={`Edit report #${report.number}`}
-			>
-				<Fields draft={draft} form={form} ids={ids} set={set}>
-					<Field>
-						<p className="font-medium text-sm">Status</p>
-						<FilterChips
-							label="Status"
-							onChange={(status) => set({ status })}
-							options={STATUS_CHOICES}
-							value={draft.status}
-						/>
-					</Field>
-				</Fields>
-			</EditorDialog>
+			{open ? (
+				<EditReport
+					onClose={() => setOpen(false)}
+					report={report}
+					seen={seen}
+				/>
+			) : null}
 		</>
 	);
 }

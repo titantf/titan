@@ -156,7 +156,7 @@ static void Stuck_CheckBoss(int client)
 	float at[3], botSeconds;
 	GetClientAbsOrigin(client, at);
 	bool keep = Stuck_IsBoss(client);
-	if (keep || Stuck_OnPurpose(client, at) || !TitanSpots_BotStuck(client, botSeconds))
+	if (keep || Guide_LaterRoom(at[2]) || Stuck_OnPurpose(client, at) || !TitanSpots_BotStuck(client, botSeconds))
 	{
 		return;
 	}

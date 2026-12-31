@@ -26,13 +26,19 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 
 import { SponsorshipCard } from "./sponsorship-card";
 import { periodText, STATUS_TONE } from "./sponsorship-text";
+import { usePeriodText } from "./use-period-text";
 import {
 	activeFilters,
 	type SponsorshipFilters,
+	type SponsorshipPatch,
 	useSponsorshipFilters,
 	useSponsorshipList,
 } from "./use-sponsorships";
@@ -56,22 +62,27 @@ const AMOUNT_OPTIONS: { label: string; value: SponsorshipAmountFilter }[] = [
 	{ label: "Not paid", value: "unpaid" },
 ];
 
-type SetFilters = (
-	patch: Partial<Record<keyof SponsorshipFilters, string>>
-) => void;
+interface ControlsProps {
+	filters: SponsorshipFilters;
+	/** The text in the period box, ahead of the address while typing. */
+	period: string;
+	/** The text in the server box, ahead of the address while typing. */
+	server: string;
+	setFilters: (patch: SponsorshipPatch) => void;
+	setPeriod: (text: string) => void;
+	setServer: (text: string) => void;
+}
 
 /** Status, amount, period and server: in place on a computer, in the sheet on a phone. */
 function FilterControls({
 	filters,
+	period,
+	server,
 	setFilters,
-}: {
-	filters: SponsorshipFilters;
-	setFilters: SetFilters;
-}) {
+	setPeriod,
+	setServer,
+}: ControlsProps) {
 	const id = useId();
-	const [server, setServer] = useSearchText(filters.server, (next) =>
-		setFilters({ server: next })
-	);
 	return (
 		<div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
 			<FilterChips
@@ -94,9 +105,10 @@ function FilterControls({
 				<Input
 					className="h-9 w-44"
 					id={`${id}-period`}
-					onChange={(e) => setFilters({ period: e.target.value })}
+					onChange={(e) => setPeriod(e.target.value)}
+					placeholder="YYYY-MM"
 					type="month"
-					value={filters.period}
+					value={period}
 				/>
 			</label>
 			<SearchField
@@ -110,13 +122,8 @@ function FilterControls({
 	);
 }
 
-function PhoneFilters({
-	filters,
-	setFilters,
-}: {
-	filters: SponsorshipFilters;
-	setFilters: SetFilters;
-}) {
+function PhoneFilters(props: ControlsProps) {
+	const { filters, setFilters, setPeriod, setServer } = props;
 	const [open, setOpen] = useState(false);
 	const mounted = useOpenedOnce(open);
 	const active = activeFilters(filters);
@@ -130,15 +137,17 @@ function PhoneFilters({
 			{mounted ? (
 				<FilterSheet
 					canClear={active > 0}
-					onClear={() =>
-						setFilters({ amount: "", period: "", server: "", status: "" })
-					}
+					onClear={() => {
+						setPeriod("");
+						setServer("");
+						setFilters({ amount: "", period: "", "server-q": "", status: "" });
+					}}
 					onOpenChange={setOpen}
 					open={open}
 					showLabel="Show sponsorships"
 				>
 					<div className="pb-2">
-						<FilterControls filters={filters} setFilters={setFilters} />
+						<FilterControls {...props} />
 					</div>
 				</FilterSheet>
 			) : null}
@@ -198,6 +207,20 @@ export function SponsorshipList() {
 	const [sponsor, setSponsor] = useSearchText(filters.sponsor, (next) =>
 		setFilters({ sponsor: next })
 	);
+	const [server, setServer] = useSearchText(filters.server, (next) =>
+		setFilters({ "server-q": next })
+	);
+	const [period, setPeriod] = usePeriodText(filters.period, (next) =>
+		setFilters({ period: next })
+	);
+	const controls = {
+		filters,
+		period,
+		server,
+		setFilters,
+		setPeriod,
+		setServer,
+	};
 	const { items, query } = useSponsorshipList(filters);
 	useNothingHidden(memory, query.isSuccess && items.length === 0);
 	const filtered = Boolean(filters.sponsor) || activeFilters(filters) > 0;
@@ -210,10 +233,10 @@ export function SponsorshipList() {
 					placeholder="Sponsor name or SteamID"
 					value={sponsor}
 				/>
-				<PhoneFilters filters={filters} setFilters={setFilters} />
+				<PhoneFilters {...controls} />
 			</div>
 			<div className="hidden sm:block">
-				<FilterControls filters={filters} setFilters={setFilters} />
+				<FilterControls {...controls} />
 			</div>
 			<QueryState
 				empty={
@@ -227,7 +250,7 @@ export function SponsorshipList() {
 						title={filtered ? "No sponsorship matches" : "No sponsorships yet"}
 					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}

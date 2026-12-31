@@ -24,6 +24,7 @@ const AUTO_REASONS: Record<AutoRun["reason"], string> = {
 	needed: "This server needs players most.",
 	noBetterServer: "No other server needs players more right now.",
 	noServer: "No other server can be joined right now.",
+	notMoved: "TF2 couldn't be moved. Auto tries again in a minute.",
 	off: "Auto is switched off right now, so you stay here.",
 	offline: "Titan can't be reached. Auto asks again in a minute.",
 	playing: "You are playing, so Auto leaves you here.",

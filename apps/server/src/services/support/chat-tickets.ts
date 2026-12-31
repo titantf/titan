@@ -4,6 +4,7 @@
 // one the website makes, for the same account, under the same limit. The bots
 // have no session, so the ban lockout (lib/ban-gate.ts) is checked here.
 import { AccountModel, ProfileModel, UserModel } from "@hype/db";
+import { cutText } from "@hype/game-contract";
 
 import { banLockoutOf } from "../../lib/ban-gate";
 import { hitMongo } from "../../lib/rate-limit";
@@ -72,7 +73,7 @@ async function underLimit(userId: string): Promise<boolean> {
 function subjectOf(message: string): string {
 	const line = (message.split("\n")[0] ?? "").trim();
 	return line.length > NO_SUBJECT_MAX
-		? `${line.slice(0, NO_SUBJECT_MAX - 1)}…`
+		? `${cutText(line, NO_SUBJECT_MAX - 1)}…`
 		: line;
 }
 

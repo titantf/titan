@@ -39,8 +39,21 @@ export const notFound = (message = "Not found") =>
 	new HttpError(404, "NOT_FOUND", message);
 export const conflict = (message = "Conflict", details?: unknown) =>
 	new HttpError(409, "CONFLICT", message, details);
-export const tooManyRequests = (message = "Too many requests") =>
-	new HttpError(429, "RATE_LIMITED", message);
+/**
+ * `resetAt` (ms) is when the limit ends: `Retry-After` says so. Without it the
+ * caller gets a guess of 10 seconds.
+ */
+export const tooManyRequests = (
+	message = "Too many requests",
+	resetAt?: number
+) => {
+	const error = new HttpError(429, "RATE_LIMITED", message);
+	if (resetAt === undefined) {
+		return error;
+	}
+	const seconds = Math.ceil((resetAt - Date.now()) / 1000);
+	return Object.assign(error, { retryAfterSeconds: Math.max(1, seconds) });
+};
 
 /** The message of a caught value, for logs (not for clients). */
 export const errorMessage = (error: unknown): string =>

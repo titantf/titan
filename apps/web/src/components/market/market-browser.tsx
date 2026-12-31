@@ -13,7 +13,6 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInLink } from "@/components/site/sign-in-link";
 import { useIsSample } from "@/components/site/skullet";
-import { ItemCounter } from "@/components/stats/item-counter";
 import { useLimitedOffers } from "@/components/supply/hooks";
 import type { MarketSection } from "@/config/market-sections";
 import { useMe } from "@/hooks/use-me";
@@ -203,7 +202,6 @@ export function MarketBrowser({
 				signedIn={signedIn}
 			/>
 			<div className="space-y-6 pt-4">
-				<ItemCounter />
 				{tab === "listings" ? (
 					<>
 						{/* Someone searching wants the results first, not the shelves. */}

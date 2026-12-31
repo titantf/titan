@@ -1,0 +1,238 @@
+# The phone app for Android (apps/native, #3077): a signed APK that players
+# download from this repository's releases. Not in a store, and no iPhone app.
+#
+#   git push origin <commit on main>:refs/tags/android-v<version in app.json>
+#
+#   build -> sign -> check -> publish
+#
+#   build    no secret, read-only token. Installs packages and builds.
+#   sign     the signing key (environment `android-release`, android-v* tags
+#            only), read-only token. Installs and builds nothing. Every version
+#            must carry this same key: Android refuses an update with another.
+#   check    no secret. Installs the finished file on an emulator, opens the main
+#            pages on titan.tf, then signs in as a demo player on this run's own
+#            copy of the site (scripts/release/android/check.mjs).
+#   publish  the only write token. Makes a draft, never "Latest": the launcher's
+#            download uses that mark. After a look at the pictures of `check`:
+#              gh release edit android-v<version> --draft=false --latest=false
+#
+# A manual run builds and checks, without the key (Android's test signature).
+# With `release` it checks the file of a release that is out, with `build` the
+# file of an earlier run. `patch` changes the check's scripts for that run only,
+# such as to show one fixed bug in the published app (made as in try.yml).
+name: Android release
+
+on:
+  push:
+    tags:
+      - "android-v*"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Check this release (android-v1.0.0) instead of a new build"
+        required: false
+        default: ""
+      build:
+        description: "Check the file of this earlier run (its number) instead"
+        required: false
+        default: ""
+      patch:
+        description: "<base commit>:<blob> of a change to the check's scripts"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}-${{ inputs.patch || inputs.release || inputs.build }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    if: ${{ !(inputs.release || inputs.build) }}
+    # Takes turns with the other heavy work of side-2 (list in ci.yml, #966).
+    concurrency:
+      group: side-2
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(jq -r .expo.version apps/native/app.json)
+          if [ "$GITHUB_REF_NAME" != "android-v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME is not android-v$version (version in apps/native/app.json)"
+            exit 1
+          fi
+          test -s "apps/native/release-notes/$version.md"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: bun install --frozen-lockfile
+      - name: Build the app
+        run: bash scripts/release/android/build.sh "$RUNNER_TEMP/apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-build
+          path: ${{ runner.temp }}/apk
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/android-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: android-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release/android
+      - name: Only a tag on main is released
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+          if [ "$status" != identical ] && [ "$status" != behind ]; then
+            echo "::error::$GITHUB_REF_NAME ($GITHUB_SHA) is $status of main: only commits on main are released"
+            exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-build
+          path: ${{ runner.temp }}/apk
+      - name: Sign, and check the certificate
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: bash scripts/release/android/sign.sh "$RUNNER_TEMP/apk" "$RUNNER_TEMP/signed"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-signed
+          path: ${{ runner.temp }}/signed
+          if-no-files-found: error
+          retention-days: 30
+
+  check:
+    needs: [build, sign]
+    # `sign` is skipped in a manual run, `build` too when it checks a release.
+    if: ${{ !cancelled() && !failure() }}
+    concurrency:
+      group: side-2
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      actions: read
+      contents: read
+    env:
+      # Same non-secret values as ci.yml, for the varlock schemas.
+      NODE_ENV: test
+      BETTER_AUTH_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+      BETTER_AUTH_URL: http://localhost:3001
+      CORS_ORIGIN: http://localhost:3001
+      DATABASE_URL: mongodb://127.0.0.1:27017/hype_ci?replicaSet=rs0
+      POLAR_SUCCESS_URL: http://localhost:3001/success
+      JOBS_ENABLED: "false"
+      SERVER_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_URL: http://localhost:3001
+      NEXT_PUBLIC_DOCS_URL: http://localhost:4000
+      EXPO_PUBLIC_SERVER_URL: http://localhost:3000
+      EXPO_PUBLIC_SITE_URL: http://localhost:3001
+      TURBO_TELEMETRY_DISABLED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - name: The signed file
+        if: ${{ needs.sign.result == 'success' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-signed
+          path: ${{ runner.temp }}/apk
+      - name: The build with the test signature
+        if: ${{ needs.sign.result == 'skipped' && !inputs.release }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-build
+          path: ${{ runner.temp }}/apk
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build || github.run_id }}
+      - name: The file of the release
+        if: ${{ inputs.release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release }}
+        run: |
+          [[ "$TAG" =~ ^android-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::release must be android-v<x.y.z>"; exit 1; }
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir "$RUNNER_TEMP/apk"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Start MongoDB replica set
+        run: scripts/ci/mongo-replset.sh
+      - run: bun install --frozen-lockfile
+      - name: Build, seed and serve a copy of the site
+        run: bash scripts/release/android/stage.sh site
+      - name: Start the emulator
+        run: bash scripts/release/android/stage.sh emulator
+      - name: Install, open the pages, sign in
+        env:
+          SHOT_OUT: ${{ github.workspace }}/shots
+        run: node scripts/release/android/check.mjs "$RUNNER_TEMP"/apk/*.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: android-check
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 30
+
+  publish:
+    needs: [sign, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/native/release-notes
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-signed
+          path: ${{ runner.temp }}/signed
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#android-v}
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --draft --latest=false --title "titan.tf for Android $version" \
+            --notes-file "apps/native/release-notes/$version.md" -- "$RUNNER_TEMP"/signed/*

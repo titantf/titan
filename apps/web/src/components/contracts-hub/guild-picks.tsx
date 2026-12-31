@@ -86,6 +86,7 @@ export function PickAction({
 						actions={actions}
 						contract={contract}
 						full={placesFull(hub)}
+						nowMs={nowMs}
 						pending={actions.pending.includes(contract.id)}
 						state={state}
 						title={contract.name}
@@ -182,8 +183,8 @@ export function GuildPicks({
 					week={week}
 				/>
 			) : null}
-			<CompletedContracts list={completed}>
-				{(list) => cards(list, "Completed guild contracts")}
+			<CompletedContracts list={completed} nowMs={nowMs}>
+				{(list, part) => cards(list, `${part} guild contracts`)}
 			</CompletedContracts>
 		</>
 	);

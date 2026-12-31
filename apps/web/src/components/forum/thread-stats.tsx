@@ -86,7 +86,7 @@ export function Reactions({
 export function Stats({ detail }: { detail: ThreadDetail }) {
 	const { stats } = detail;
 	const items = [
-		{ icon: EyeIcon, label: "Unique Views", value: stats.views },
+		{ icon: EyeIcon, label: "Unique views", value: stats.views },
 		{ icon: MessageSquareIcon, label: "Comments", value: stats.comments },
 		{ icon: SmilePlusIcon, label: "Reactions", value: stats.reactions },
 		{ icon: UsersIcon, label: "Commenters", value: stats.users },

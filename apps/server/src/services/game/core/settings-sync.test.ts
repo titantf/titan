@@ -29,6 +29,9 @@ beforeEach(async () => {
 	await clearGameDb();
 });
 
+/** A choice on the website, newer than any made in the game before. */
+const soon = () => new Date(Date.now() + 1000);
+
 async function connected() {
 	const sim = await createSimServer(app);
 	sim.connect(A);
@@ -69,11 +72,7 @@ describe("settings from outside the game", () => {
 		sim.emit("player.settings.set", A, { patch: { mvmAutoUpgrade: 0 } });
 		await sim.flush();
 		expect(await settings()).toMatchObject({ mvmAutoUpgrade: false });
-		await savePlayerSettings(
-			profileId,
-			{ mvmAutoUpgrade: true },
-			new Date(Date.now() + 1000)
-		);
+		await savePlayerSettings(profileId, { mvmAutoUpgrade: true }, soon());
 		expect(await settings()).toMatchObject({ mvmAutoUpgrade: true });
 	});
 
@@ -86,11 +85,7 @@ describe("settings from outside the game", () => {
 		});
 		await sim.flush();
 		expect(await settings()).toMatchObject({ mvmUpgradeOrder: "6BWC3751dd67" });
-		await savePlayerSettings(
-			profileId,
-			{ mvmUpgradeOrder: "" },
-			new Date(Date.now() + 1000)
-		);
+		await savePlayerSettings(profileId, { mvmUpgradeOrder: "" }, soon());
 		expect(await settings()).toMatchObject({ mvmUpgradeOrder: "" });
 	});
 
@@ -100,11 +95,7 @@ describe("settings from outside the game", () => {
 		sim.emit("player.settings.set", A, { patch: { sidePanel: 0 } });
 		await sim.flush();
 		expect(await settings()).toMatchObject({ sidePanel: 0 });
-		await savePlayerSettings(
-			profileId,
-			{ sidePanel: 1 },
-			new Date(Date.now() + 1000)
-		);
+		await savePlayerSettings(profileId, { sidePanel: 1 }, soon());
 		expect(await settings()).toMatchObject({ sidePanel: 1 });
 	});
 
@@ -151,6 +142,7 @@ describe("settings from outside the game", () => {
 			autoOpenChests: false,
 			autoSeed: false,
 			buildingHats: true,
+			campaignNotifications: true,
 			contractSummary: true,
 			entranceThemes: true,
 			footprints: 0,
@@ -162,6 +154,8 @@ describe("settings from outside the game", () => {
 			mentionSoundVolume: 100,
 			mentionSounds: true,
 			music: true,
+			roundEndMusic: true,
+			roundEndMusicTold: false,
 			roundStartMusic: true,
 			saySounds: true,
 			saySoundsChat: true,
@@ -184,6 +178,7 @@ describe("settings from outside the game", () => {
 				autoOpenChests: 1,
 				autoSeed: 1,
 				buildingHats: 0,
+				campaignNotifications: 0,
 				contractSummary: 0,
 				entranceThemes: 0,
 				footprints: 18,
@@ -195,6 +190,8 @@ describe("settings from outside the game", () => {
 				mentionSoundVolume: 40,
 				mentionSounds: 0,
 				music: 0,
+				roundEndMusic: 0,
+				roundEndMusicTold: 1,
 				roundStartMusic: 0,
 				saySounds: 0,
 				seasonalMusic: 0,
@@ -212,6 +209,7 @@ describe("settings from outside the game", () => {
 			autoOpenChests: true,
 			autoSeed: true,
 			buildingHats: false,
+			campaignNotifications: false,
 			contractSummary: false,
 			entranceThemes: false,
 			footprints: 18,
@@ -222,6 +220,8 @@ describe("settings from outside the game", () => {
 			mentionSound: 3,
 			mentionSoundVolume: 40,
 			mentionSounds: false,
+			roundEndMusic: false,
+			roundEndMusicTold: true,
 			roundStartMusic: false,
 			saySounds: false,
 			saySoundsChat: true,

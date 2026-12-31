@@ -129,7 +129,7 @@ function Toolbar({
 			{hasRole(roleOf(me), "mod") && !submission.deleted ? (
 				<ReasonDialog
 					confirmLabel="Delete"
-					onConfirm={(reason) => remove.mutate(reason)}
+					onConfirm={(reason) => remove.mutateAsync(reason)}
 					pending={remove.isPending}
 					title="Delete submission"
 					trigger={

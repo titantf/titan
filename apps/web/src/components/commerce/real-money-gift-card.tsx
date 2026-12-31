@@ -15,6 +15,7 @@ import { useState } from "react";
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { giftSpec } from "@/components/items/brand-cards/spec";
+import { SignInLink } from "@/components/site/sign-in-link";
 import { useMe } from "@/hooks/use-me";
 
 import { useCheckout } from "./polar-checkout";
@@ -43,14 +44,22 @@ export function RealMoneyGiftCard() {
 				) : (
 					<div />
 				)}
-				<Button
-					busy={pending}
-					disabled={!me}
-					onClick={() => start("giftcard", { recipientId: recipient?.id })}
-				>
-					<CreditCardIcon />
-					{me ? "Buy gift card" : "Sign in to buy"}
-				</Button>
+				{me ? (
+					<Button
+						busy={pending}
+						onClick={() => start("giftcard", { recipientId: recipient?.id })}
+					>
+						<CreditCardIcon />
+						Buy gift card
+					</Button>
+				) : (
+					<Button
+						nativeButton={false}
+						render={<SignInLink callbackURL="/gifts" />}
+					>
+						Sign in to buy
+					</Button>
+				)}
 			</CardContent>
 		</Card>
 	);

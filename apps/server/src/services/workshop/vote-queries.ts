@@ -13,7 +13,6 @@ import {
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { asShown } from "../../lib/staff-buttons";
-import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
 import { pageCommentCounts } from "../social/page-counts";
 
@@ -29,6 +28,7 @@ import {
 	type ObjectId,
 	toObjectId,
 } from "./common";
+import { descriptionHtml } from "./description-html";
 import { countVotingTickets } from "./tickets";
 import { canSetVoteBets, latestPoolOf, voteBetsView } from "./vote-bet-views";
 import { quizOf, quizzesByVote, voteQuizView } from "./vote-quiz-views";
@@ -265,7 +265,7 @@ export async function listMyVotes(
 /* --------------------------------- detail --------------------------------- */
 
 /** Public fields of a vote document. */
-function voteView(vote: LeanVote, author: AuthorView) {
+async function voteView(vote: LeanVote, author: AuthorView) {
 	const description = voteText(vote, vote.description);
 	return {
 		allowMultiple: Boolean(vote.allowMultiple),
@@ -276,7 +276,8 @@ function voteView(vote: LeanVote, author: AuthorView) {
 		createdAt: vote.createdAt,
 		deleted: Boolean(vote.deleted),
 		description,
-		descriptionHtml: renderContentMarkdown(description),
+		descriptionHtml: await descriptionHtml(vote, description),
+		editedAt: vote.editedAt ?? null,
 		endsAt: vote.endsAt ?? null,
 		id: String(vote._id),
 		maxReward: vote.maxReward ?? 0,
@@ -400,7 +401,7 @@ export async function getVoteDetail(
 			votes: t.votes,
 			votingTickets: t.tickets,
 		},
-		vote: voteView(vote, authorOf(authors, vote.userId)),
+		vote: await voteView(vote, authorOf(authors, vote.userId)),
 		votingOpen,
 	};
 }

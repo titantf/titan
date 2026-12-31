@@ -10,13 +10,18 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+
+import { StillBadges } from "@/components/badges/badge-trigger";
+
+const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
 
 /**
  * Where a search opens, the site's and the staff console's alike (#1126): a
  * dialog on a computer, a sheet of half the screen on a phone, with the box
  * on top and the list scrolling inside. Its children are cmdk's own parts
- * (input, list). Load it on demand: it brings cmdk.
+ * (input, list). Load it on demand: it brings cmdk. A badge in a row is only
+ * a picture: Tab goes past the rows, and a press opens the row.
  */
 export function SearchDialog({
 	children,
@@ -47,18 +52,32 @@ export function SearchDialog({
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => setMounted(true), []);
 	const shown = open && mounted;
+	const box = useRef<HTMLDivElement>(null);
+	const rows = <StillBadges>{children}</StillBadges>;
 	if (phone) {
 		return (
-			<BottomSheet onOpenChange={onOpenChange} open={shown} title={title}>
+			<BottomSheet
+				// A narrow window with a keyboard: type at once, as in the dialog.
+				// On a touch screen the box waits for a tap, which brings the keys.
+				initialFocus={
+					isTouch()
+						? undefined
+						: () => box.current?.querySelector("input") ?? true
+				}
+				onOpenChange={onOpenChange}
+				open={shown}
+				title={title}
+			>
 				<SheetBody className="flex flex-col overflow-hidden px-1 pb-2">
 					<Command
 						className="min-h-0 flex-1 bg-transparent **:data-[slot=command-list]:max-h-none **:data-[slot=command-list]:min-h-0 **:data-[slot=command-list]:flex-1"
 						label={title}
 						onValueChange={onSelectedChange}
+						ref={box}
 						shouldFilter={filter}
 						value={selected}
 					>
-						{children}
+						{rows}
 					</Command>
 				</SheetBody>
 			</BottomSheet>
@@ -80,7 +99,7 @@ export function SearchDialog({
 					shouldFilter={filter}
 					value={selected}
 				>
-					{children}
+					{rows}
 				</Command>
 			</DialogContent>
 		</Dialog>

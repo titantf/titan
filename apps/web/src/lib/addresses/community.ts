@@ -63,7 +63,7 @@ export const COMMUNITY_ADDRESSES: readonly AddressRule[] = [
 	{ from: "/updates", keys: ["type"], to: updatesOf },
 	pageByKey(VOTES_PAGES.all.path, "scope", { mine: VOTES_PAGES.mine.path }),
 	{
-		// "By Me" alone is a page; the other scopes are filters of the list.
+		// "By me" alone is a page; the other scopes are filters of the list.
 		from: WORKSHOP_PAGES.all.path,
 		keys: ["scope"],
 		to: (query) =>

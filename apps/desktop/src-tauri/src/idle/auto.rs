@@ -15,19 +15,23 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Manager};
 use tokio::sync::Notify;
 
-use super::can_idle_on;
+use super::{can_idle_on, Seat};
 use crate::error::{AppError, AppResult};
 use crate::launcher::{self, Server};
 use crate::state::AppState;
 use crate::steam::running;
 use crate::{api, join, ping, play};
+
+mod when;
+
+use when::{wait_until, MIN_ASK};
 
 /// What the UI sends, and the settings keep, in place of a server's id.
 pub const PICK: &str = "auto";
@@ -35,10 +39,6 @@ pub const PICK: &str = "auto";
 const NEXT: &str = "/servers/auto-seed/next";
 pub const STOP: &str = "/servers/auto-seed/stop";
 
-/// `AUTO_SEED_MIN_ASK_SECONDS`: never asked more often.
-const MIN_ASK: Duration = Duration::from_secs(60);
-/// titan.tf takes the account back after 10 minutes without a question.
-const MAX_ASK: Duration = Duration::from_secs(8 * 60);
 /// How often Auto looks whether TF2 still runs.
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 /// The highest ping the API takes, in ms.
@@ -49,6 +49,7 @@ const QUIT_LIMIT: Duration = Duration::from_secs(2);
 const KEEP_DOWN_LOOKS: u32 = 10;
 
 /// The launcher's own reasons, beside the API's.
+const NOT_MOVED: &str = "notMoved";
 const OFFLINE: &str = "offline";
 const SIGNED_OUT: &str = "signedOut";
 
@@ -198,35 +199,6 @@ async fn ask(state: &AppState, servers: &[Server], current: Option<&str>) -> App
     api::send_json(state, reqwest::Method::POST, NEXT, Some(&body), &api::new_idempotency_key()).await
 }
 
-/// Seconds since 1970 of the API's times ("2026-12-23T14:00:00.000Z").
-fn unix_seconds(iso: &str) -> Option<i64> {
-    let (date, time) = iso.strip_suffix('Z')?.split_once('T')?;
-    let numbers = |text: &str, mark: char| -> Option<[i64; 3]> {
-        let parts: Vec<i64> = text.split(mark).map(|part| part.parse().ok()).collect::<Option<_>>()?;
-        parts.try_into().ok()
-    };
-    let [year, month, day] = numbers(date, '-')?;
-    let [hour, minute, second] = numbers(time.split('.').next()?, ':')?;
-    if !(1970..=9999).contains(&year) || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
-    // Years that start in March, so the leap day comes last.
-    let year = if month <= 2 { year - 1 } else { year };
-    let day_of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
-    let days = year * 365 + year / 4 - year / 100 + year / 400 + day_of_year - 719_468;
-    Some(days * 86_400 + hour * 3600 + minute * 60 + second)
-}
-
-/// How long until the next question. A PC with a wrong clock still asks
-/// between [`MIN_ASK`] and [`MAX_ASK`].
-fn wait_until(check_again_at: &str, now: SystemTime) -> Duration {
-    let now = now.duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs());
-    unix_seconds(check_again_at)
-        .and_then(|at| u64::try_from(at).ok())
-        .map_or(MIN_ASK, |at| Duration::from_secs(at.saturating_sub(now)))
-        .clamp(MIN_ASK, MAX_ASK)
-}
-
 /// The server a start goes to, or why there is none.
 fn start_place(answer: &Answer) -> Result<Place, &'static str> {
     const NONE: &str = "No server needs players right now. Pick one yourself, or try again later.";
@@ -328,23 +300,40 @@ async fn rest(ticket: u64, wait: Duration) -> bool {
     }
 }
 
+/// TF2 left its server or never got there ([`super::keep`]).
+fn is_off(seat: Option<Seat>) -> bool {
+    matches!(seat, Some(Seat::Out | Seat::Left))
+}
+
+/// The server titan.tf is told the player is on. None once TF2 isn't there:
+/// titan.tf would answer "stay", so TF2 would never be sent back.
+fn current_of(shown: Option<Shown>, seat: Option<Seat>) -> Option<String> {
+    shown.filter(|_| !is_off(seat)).map(|shown| shown.server.id)
+}
+
 /// One question and what follows from it; how long until the next one.
 async fn step(app: &AppHandle, state: &AppState, ticket: u64) -> AppResult<Duration> {
     let servers = launcher::fetch_servers(state).await?;
-    let current = shown().map(|shown| shown.server.id);
+    let current = current_of(shown(), super::seat());
     let answer = ask(state, &servers, current.as_deref()).await?;
     let wait = wait_until(&answer.check_again_at, SystemTime::now());
     // Stop or PLAY was pressed while titan.tf thought about it.
     if !is_current(ticket) {
         return Ok(wait);
     }
-    if answer.action == Action::Move {
+    let moves = answer.action == Action::Move;
+    if moves {
         let place = answer.server.as_ref();
         let Some(server) = place.and_then(|to| servers.iter().find(|s| s.server_id == to.id && can_idle_on(s))) else {
             log::warn!("auto: the server to move to can't be joined now");
             return Ok(wait);
         };
-        move_to(app, state, server.connect_target()).await?;
+        if let Err(e) = move_to(app, state, server.connect_target()).await {
+            // titan.tf did answer: the player keeps their server and its XP.
+            log::warn!("auto: TF2 was not moved: {e}");
+            update(ticket, |shown| NOT_MOVED.clone_into(&mut shown.reason));
+            return Ok(MIN_ASK);
+        }
     }
     update(ticket, |shown| {
         shown.boost = answer.boost;
@@ -353,6 +342,10 @@ async fn step(app: &AppHandle, state: &AppState, ticket: u64) -> AppResult<Durat
             shown.server = server;
         }
     });
+    // On its way again: `keep` gives it the time to join.
+    if moves && is_current(ticket) && is_off(super::seat()) {
+        super::sit(Seat::Joining);
+    }
     Ok(wait)
 }
 
@@ -423,27 +416,6 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_apis_times() {
-        assert_eq!(unix_seconds("1970-01-01T00:00:00Z"), Some(0));
-        assert_eq!(unix_seconds("2024-02-29T12:00:00.000Z"), Some(1_709_208_000));
-        assert_eq!(unix_seconds("2026-12-23T14:00:00.123Z"), Some(1_798_034_400));
-        for bad in ["", "soon", "2026-12-23", "2026-13-01T00:00:00Z", "2026-12-23T14:00Z", "2026-12-23T14:00:00+08:00"] {
-            assert_eq!(unix_seconds(bad), None, "{bad}");
-        }
-    }
-
-    #[test]
-    fn asks_again_when_told_within_its_limits() {
-        let at = |seconds: u64| UNIX_EPOCH + Duration::from_secs(1_798_034_400 - seconds);
-        let wait = |now| wait_until("2026-12-23T14:00:00.000Z", now);
-        assert_eq!(wait(at(120)), Duration::from_secs(120));
-        assert_eq!(wait(at(5)), MIN_ASK);
-        assert_eq!(wait(at(3600)), MAX_ASK);
-        assert_eq!(wait(at(0) + Duration::from_secs(900)), MIN_ASK, "a clock that is ahead");
-        assert_eq!(wait_until("soon", at(0)), MIN_ASK);
-    }
-
-    #[test]
     fn the_ui_gets_the_servers_name_and_boost() {
         let Answer { boost, reason, server, .. } = answer("stay", "helping", true);
         let shown = Shown { boost, reason, server: server.expect("server") };
@@ -455,6 +427,19 @@ mod tests {
                 "server": { "id": ID, "name": "Titan SEA #2" },
             })
         );
+    }
+
+    #[test]
+    fn a_tf2_that_is_off_its_server_is_on_none() {
+        let Answer { boost, reason, server, .. } = answer("move", "needed", true);
+        let shown = Shown { boost, reason, server: server.expect("server") };
+        for seat in [None, Some(Seat::Unasked), Some(Seat::Joining), Some(Seat::In)] {
+            assert_eq!(current_of(Some(shown.clone()), seat).as_deref(), Some(ID), "{seat:?}");
+        }
+        for seat in [Seat::Out, Seat::Left] {
+            assert_eq!(current_of(Some(shown.clone()), Some(seat)), None, "{seat:?}");
+        }
+        assert_eq!(current_of(None, Some(Seat::In)), None);
     }
 
     #[test]

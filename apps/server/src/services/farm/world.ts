@@ -28,9 +28,9 @@ import {
 	ProfileModel,
 } from "@hype/db";
 import { cursorFilter, encodeCursor } from "@hype/db/lib/pagination";
-import { isSteamId64 } from "@hype/db/lib/steamid";
 
 import { bannedAmong } from "../core/bans";
+import { codedPrefix, typedSteamId } from "../core/player-words";
 import {
 	FOLDED,
 	foldedPrefix,
@@ -219,16 +219,24 @@ async function worldPage(
 
 /** Players by the start of their name, or the one with this SteamID. */
 async function ownersNamed(q: string): Promise<ObjectId[]> {
-	const found = isSteamId64(q)
-		? ProfileModel.find({ steamId: q })
-		: ProfileModel.find({ name: foldedPrefix(q) }).collation(FOLDED);
-	const owners = await found
-		.select("userId")
-		.limit(SEARCH_OWNERS)
-		.maxTimeMS(SEARCH_MAX_TIME_MS)
-		.lean<{ userId: ObjectId }[]>()
-		.exec();
-	return owners.map((owner) => owner.userId);
+	const steamId = typedSteamId(q);
+	const searches = steamId
+		? [ProfileModel.find({ steamId })]
+		: [
+				ProfileModel.find({ name: foldedPrefix(q) }).collation(FOLDED),
+				ProfileModel.find(codedPrefix(q)),
+			];
+	const owners = await Promise.all(
+		searches.map((search) =>
+			search
+				.select("userId")
+				.limit(SEARCH_OWNERS)
+				.maxTimeMS(SEARCH_MAX_TIME_MS)
+				.lean<{ userId: ObjectId }[]>()
+				.exec()
+		)
+	);
+	return owners.flat().map((owner) => owner.userId);
 }
 
 /** The farms of the world, oldest first, or those of players named `q…`. */

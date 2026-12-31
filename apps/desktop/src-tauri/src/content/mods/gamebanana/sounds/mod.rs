@@ -20,11 +20,12 @@ use base64::Engine;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
-use self::install::Outcome;
+pub use self::install::{Outcome, Question};
 use self::list::{SoundPage, SoundsPage};
 use self::placed::Status;
 use super::api::{self, Sort};
 use super::{MAX_PAGE, MAX_QUERY, MIN_QUERY};
+use crate::content::queue::late::{self, Ended, Late};
 use crate::content::{emit, job_key, remove_dir_if_exists, Phase, ProgressEvent};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
@@ -120,8 +121,10 @@ pub async fn gamebanana_sound_use(
 ) -> AppResult<Outcome> {
     let key = kind.folder();
     let guard = state.begin_job(&job_key(key))?;
+    let asked_by = late::begin(&app, key);
     log::info!("content {key}: sound {id} started");
     emit(&app, ProgressEvent::new(key, Phase::Fetching));
+    let mut name = None;
     let result = async {
         check_closed(tf2_running)?;
         if let Some(pick) = pick.as_deref() {
@@ -130,6 +133,7 @@ pub async fn gamebanana_sound_use(
             }
         }
         let page = sound_page(&state, id).await?;
+        name = Some(page.name.clone());
         install::take(
             &app,
             &state,
@@ -154,12 +158,17 @@ pub async fn gamebanana_sound_use(
         }
     }
     emit(&app, done);
+    if let Ok(Outcome::Installed(sound)) = &result {
+        name = Some(sound.name.clone());
+    }
+    late::tell(&app, asked_by, Late::Sound { sound: kind, id, name, ended: Ended::of(&result) });
     result
 }
 
 /// The player closed the question: the download is not kept.
 #[tauri::command]
-pub async fn gamebanana_sound_discard(state: State<'_, AppState>, kind: Kind) -> AppResult<()> {
+pub async fn gamebanana_sound_discard(app: AppHandle, state: State<'_, AppState>, kind: Kind) -> AppResult<()> {
+    late::begin(&app, kind.folder());
     let _guard = state.begin_job(&job_key(kind.folder()))?;
     let tf2 = state.tf2().await?;
     remove_dir_if_exists(&install::paths(&tf2, kind).staging).await

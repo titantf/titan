@@ -24,6 +24,7 @@ import {
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { cached } from "../stats/cache";
+import { HAS_PRICE } from "./browse-index";
 import { orderBook } from "./buy-order-views";
 import {
 	asCopy,
@@ -89,7 +90,9 @@ async function readSummary(itemId: string): Promise<MarketSummary> {
 	const [points, lowest, book, refusals] = await Promise.all([
 		salePoints(itemId, now - 14 * DAY_MS),
 		MarketListingModel.findOne(
+			// No price sorts before every number, so it would be the lowest (#5719).
 			{
+				...HAS_PRICE,
 				forItems: { $ne: true },
 				itemId: toObjectId(itemId),
 				status: "active",

@@ -215,6 +215,8 @@ export interface VerifyReport {
 
 export interface BackupInfo {
 	created: number;
+	/** What a new backup had to leave out: a restore refuses these names. */
+	leftOut: string[];
 	name: string;
 	path: string;
 	size: number;
@@ -437,7 +439,7 @@ export interface Commands
 	};
 	restore_custom_backup: {
 		args: { path: string };
-		result: { files: number; previous: string | null };
+		result: { files: number; previous: string[] };
 	};
 	restore_legacy_content: {
 		args: { backup: string };
@@ -461,6 +463,7 @@ export interface Commands
 	sign_out: { args: undefined; result: null };
 	snap_layouts: { args: undefined; result: boolean };
 	start_sign_in: { args: undefined; result: null };
+	take_sign_in_error: { args: undefined; result: string | null };
 	toggle_favorite: {
 		args: { address: string; name: string; serverId?: string };
 		result: FavoriteServer[];
@@ -482,9 +485,10 @@ export interface Events
 		QueueEvents,
 		SiteEvents {
 	"auth://changed": boolean;
-	"auth://error": string;
+	/** A sign-in didn't work: `take_sign_in_error` has the reason. */
+	"auth://error": null;
 	"content://progress": ProgressEvent;
-	"custom://backup": BackupProgress;
+	"custom://backup": BackupProgress | null;
 	/** Saved favourites changed outside a toggle (repaired from the server list). */
 	"favorites://changed": FavoriteServer[];
 	/** A join or start went wrong after the click was answered (join.rs). */

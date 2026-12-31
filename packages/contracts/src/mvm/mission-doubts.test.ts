@@ -67,11 +67,73 @@ describe("waits", () => {
 		]);
 	});
 
+	test("for a squad that never comes stop the mission", () => {
+		const levels = (body: string) =>
+			checkMission(missionOf(`Wave { ${squad("Name main")} ${body} }`)).map(
+				({ level }) => level
+			);
+		expect(levels(squad("Name alone WaitForAllDead alone"))).toEqual(["error"]);
+		expect(levels(squad("Name alone WaitForAllDead alone Support 1"))).toEqual([
+			"warning",
+		]);
+	});
+
+	test("for a support squad that never runs out never end", () => {
+		const wave = (support: string, waits: string) =>
+			missionOf(`Wave {
+				${squad("Name main")}
+				${squad(`Name crowd Support ${support}`)}
+				${squad(waits)}
+			}`);
+		const mission = wave("1", "WaitForAllDead Crowd");
+		const [check, ...more] = checkMission(mission);
+		expect(more).toEqual([]);
+		expect(check).toMatchObject({
+			fix: { label: "Don't wait" },
+			level: "error",
+			message:
+				"Wave 1, Spawn 3: waits for “Crowd”, a support squad that never runs out, so it never comes",
+		});
+		if (check?.fix) {
+			expect(checkMission(withFix(mission, check, check.fix))).toEqual([]);
+		}
+		expect(
+			checkMission(wave("1", "WaitForAllDead Crowd Support 1"))
+		).toMatchObject([{ level: "warning" }]);
+		expect(checkMission(wave("Limited", "WaitForAllDead Crowd"))).toEqual([]);
+	});
+
 	test("are not judged where a template can bring the name", () => {
 		const messages = messagesOf(
 			`Wave { WaveSpawn { Template T_Squad } ${squad("WaitForAllDead boss")} }`
 		);
 		expect(messages.filter((text) => text.includes("waits"))).toEqual([]);
+	});
+});
+
+describe("a wave with only support squads", () => {
+	test("is won at once", () => {
+		const mission = missionOf(
+			`Wave { ${squad("Support 1")} ${squad("Support Limited")} }`
+		);
+		expect(checkMission(mission)).toMatchObject([
+			{
+				level: "error",
+				message: "Wave 1: has only support squads, so it is won at once",
+			},
+		]);
+	});
+
+	test("is fine with a boss, or a template that can bring a squad", () => {
+		expect(
+			messagesOf(
+				`Wave { HalloweenBoss { BossType HHH } ${squad("Support 1")} }`
+			)
+		).toEqual([]);
+		const messages = messagesOf(
+			`Wave { ${squad("Support 1 Template T_Squad")} }`
+		);
+		expect(messages.filter((text) => text.includes("won at once"))).toEqual([]);
 	});
 });
 

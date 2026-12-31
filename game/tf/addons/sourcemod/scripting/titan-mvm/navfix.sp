@@ -8,6 +8,11 @@
 // against the wall at 691 3768, short of it. Two more ways off the ledge have no room for a big robot
 // to drop. Those three ways go; the way in the middle fits every size and leads to the same place.
 //
+// Two more places there (#5093). The high platform in the middle has a railing of 32 units, and the nav
+// leads straight over it: Engineers walked against it for 20 seconds. Below, the nav leads up a rock step of
+// about 60 units, close to the most a robot can jump: Heavies stopped in front of it. Both ways go; robots
+// take the ramp beside the platform and the slope beside the rock. The way down from the rock stays.
+//
 // On Hellburg the tower at the pit has a way out through its small west window (#4182). The window is
 // 64 units wide and a giant 84, so a giant that was in the tower stopped there. That way goes; the
 // tower keeps its other ways out.
@@ -27,15 +32,27 @@
 // the way out of it (#4580). Robots of every size aim for a point behind the crate and stop. That way goes, in
 // both directions; the open way beside the crate leads to the same place.
 //
+// On 5Gorge robots stopped at eight places (#5095). Five go here: the corner of the way out of the robot spawn,
+// a gap of 29 units behind a crate, the low space under slanted posts, a window sill too high to jump on, and
+// a closed-off corner under stairs. No robot fits into or onto those, and each has an open way beside it.
+// Giants also stopped at two low side ways of the spawn: navfix-giants.sp. The two main gates are too low for
+// giants and there is no other way, so there the stuck watch still helps them.
+//
 // navfix-doors.sp puts the doors of RED's spawn right (#4211), navfix-giants.sp keeps giants out of a low
-// tunnel (#4581).
+// tunnel (#4581). navfix-rows.sp has six more maps, as rows (#5106 to #5110, #5268).
+// navfix-lifts.sp makes the lifts of two Attack on Teufort maps safe (#5765), navfix-flags.sp keeps robots that
+// take a flag at their size (#5842).
 //
 // titan-mvm.sp calls NavFix_OnMapInit (navfix-doors.sp) and NavFix_OnMapStart.
 
 #include "titan-mvm/navfix-giants.sp"
+#include "titan-mvm/navfix-lifts.sp"
+#include "titan-mvm/navfix-flags.sp"
 #include "titan-mvm/navfix-doors.sp"
 
 #define NAVFIX_DELAY 5.0 // the nav mesh and the map's entities are in by then
+
+#include "titan-mvm/navfix-rows.sp"
 
 // The corner is found by its place and its size, so another version of the map with another nav is
 // left as it is. "tsn <ways into the corner that are gone>", -1 when the corner is not there.
@@ -77,6 +94,29 @@ static const char NAVFIX_SKULLCOVE[] =
 ... "	self.KeyValueFromString(\"targetname\", \"tsn \" + cut)\n"
 ... "}\n"
 ... "TitanNavFix_Skullcove()\n";
+
+// "tsn <ways that are gone>", -1 when neither place is there. Each row: from, to, the way that stays.
+static const char NAVFIX_SKULLCOVE_STEPS[] =
+	"function TitanNavFix_SkullcoveSteps() {\n"
+... "	local cut = -1\n"
+... "	foreach (w in [[Vector(962, 2500, 330), Vector(962, 2337, 266), Vector(1000, 2700, 330)],\n"
+... "		[Vector(-62, 3237, 74), Vector(150, 3250, 135), Vector(-62, 3100, 74)]]) {\n"
+... "		local from = NavMesh.GetNavArea(w[0], 64.0), to = NavMesh.GetNavArea(w[1], 64.0), stays = NavMesh.GetNavArea(w[2], 64.0)\n"
+... "		if (from == null || to == null || stays == null || from == to || from == stays || to == stays)\n"
+... "			continue\n"
+... "		if (from.GetSizeX() > 230 || from.GetSizeY() > 180 || !from.IsConnected(stays, 4))\n"
+... "			continue\n"
+... "		if (cut < 0)\n"
+... "			cut = 0\n"
+... "		if (from.IsConnected(to, 4)) {\n"
+... "			from.Disconnect(to)\n"
+... "			if (!from.IsConnected(to, 4))\n"
+... "				cut++\n"
+... "		}\n"
+... "	}\n"
+... "	self.KeyValueFromString(\"targetname\", \"tsn \" + cut)\n"
+... "}\n"
+... "TitanNavFix_SkullcoveSteps()\n";
 
 // "tsn <ways that are gone>", -1 when the tower and its window are not there.
 static const char NAVFIX_HELLBURG[] =
@@ -181,9 +221,50 @@ static const char NAVFIX_UPROAR[] =
 ... "}\n"
 ... "TitanNavFix_Uproar()\n";
 
+// "tsn <ways that are gone>", -1 when none of the places is there. Each row: from, to, the way that stays.
+static const char NAVFIX_5GORGE[] =
+	"function TitanNavFix_5Gorge() {\n"
+... "	local cut = -1\n"
+... "	foreach (w in [\n"
+... "		[-6975, -4925, -182, -7150, -5075, -182, -6750, -4988, -182],\n"
+... "		[-5538, 2112, 106, -5650, 2062, 106, -5562, 2275, 106],\n"
+... "		[-5738, 2088, 106, -5700, 2062, 106, -5738, 2138, 106],\n"
+... "		[-6688, -1100, 74, -6712, -1162, 74, -6850, -862, 42],\n"
+... "		[-6688, -1100, 74, -6688, -1162, 78, -6850, -862, 42],\n"
+... "		[-6688, -1100, 74, -6638, -1138, 78, -6850, -862, 42],\n"
+... "		[-6825, -1125, 74, -6712, -1162, 74, -6688, -1100, 74],\n"
+... "		[-6638, -1088, 74, -6638, -1138, 78, -6688, -1100, 74],\n"
+... "		[-6625, -1188, 43, -6638, -1138, 78, -6550, -1300, -44],\n"
+... "		[-6400, -2025, -19, -6475, -2112, 42, -6238, -2025, 9],\n"
+... "		[-6400, -2025, -19, -6375, -2088, 79, -6238, -2025, 9],\n"
+... "		[-6012, -2388, -86, -5812, -2375, -86, -5962, -2612, -86],\n"
+... "		[-5650, -2600, -86, -5788, -2438, -86, -5575, -2375, -86],\n"
+... "		[-5650, -2600, -86, -5812, -2450, -86, -5575, -2375, -86],\n"
+... "		[-5812, -2500, -86, -5812, -2450, -86, -5962, -2612, -86],\n"
+... "		[-5750, -2375, -16, -5788, -2312, -86, -5650, -2600, -86],\n"
+... "	]) {\n"
+... "		local from = NavMesh.GetNavArea(Vector(w[0], w[1], w[2]), 40.0), to = NavMesh.GetNavArea(Vector(w[3], w[4], w[5]), 40.0)\n"
+... "		local stays = NavMesh.GetNavArea(Vector(w[6], w[7], w[8]), 40.0)\n"
+... "		if (from == null || to == null || stays == null || from == to || from == stays || to == stays)\n"
+... "			continue\n"
+... "		if (!from.IsConnected(stays, 4))\n"
+... "			continue\n"
+... "		if (cut < 0)\n"
+... "			cut = 0\n"
+... "		if (from.IsConnected(to, 4)) {\n"
+... "			from.Disconnect(to)\n"
+... "			if (!from.IsConnected(to, 4))\n"
+... "				cut++\n"
+... "		}\n"
+... "	}\n"
+... "	self.KeyValueFromString(\"targetname\", \"tsn \" + cut)\n"
+... "}\n"
+... "TitanNavFix_5Gorge()\n";
+
 void NavFix_OnMapStart()
 {
 	NavFix_GiantsOnMapStart();
+	NavFix_RowsOnMapStart();
 	if (Mvm_MapContains("mvm_estate"))
 	{
 		CreateTimer(NAVFIX_DELAY, Timer_NavFix, _, TIMER_FLAG_NO_MAPCHANGE);
@@ -191,6 +272,7 @@ void NavFix_OnMapStart()
 	else if (Mvm_MapContains("mvm_skullcove"))
 	{
 		CreateTimer(NAVFIX_DELAY, Timer_NavFixSkullcove, _, TIMER_FLAG_NO_MAPCHANGE);
+		CreateTimer(NAVFIX_DELAY, Timer_NavFixSkullcoveSteps, _, TIMER_FLAG_NO_MAPCHANGE);
 	}
 	else if (Mvm_MapContains("mvm_hellburg"))
 	{
@@ -211,6 +293,10 @@ void NavFix_OnMapStart()
 	else if (Mvm_MapContains("mvm_uproar"))
 	{
 		CreateTimer(NAVFIX_DELAY, Timer_NavFixUproar, _, TIMER_FLAG_NO_MAPCHANGE);
+	}
+	else if (Mvm_MapContains("mvm_5gorge"))
+	{
+		CreateTimer(NAVFIX_DELAY, Timer_NavFix5Gorge, _, TIMER_FLAG_NO_MAPCHANGE);
 	}
 }
 
@@ -247,6 +333,24 @@ public Action Timer_NavFixSkullcove(Handle timer)
 		return Plugin_Stop;
 	}
 	LogMessage("titan-mvm: Skullcove ledge corner closed to robots, %d ways in removed (#4173)", cut);
+	return Plugin_Stop;
+}
+
+public Action Timer_NavFixSkullcoveSteps(Handle timer)
+{
+	char reply[32];
+	if (!TitanSpots_PathAsk(NAVFIX_SKULLCOVE_STEPS, reply, sizeof(reply)) || strncmp(reply, "tsn ", 4) != 0)
+	{
+		LogMessage("titan-mvm: Skullcove railing and rock step not checked, the map script did not answer (#5093)");
+		return Plugin_Stop;
+	}
+	int cut = StringToInt(reply[4]);
+	if (cut < 0)
+	{
+		LogMessage("titan-mvm: Skullcove railing and rock step not found in this map's nav, nothing changed (#5093)");
+		return Plugin_Stop;
+	}
+	LogMessage("titan-mvm: Skullcove railing and rock step closed to robots, %d ways removed (#5093)", cut);
 	return Plugin_Stop;
 }
 
@@ -337,5 +441,23 @@ public Action Timer_NavFixUproar(Handle timer)
 		return Plugin_Stop;
 	}
 	LogMessage("titan-mvm: Uproar crate no longer in the way, %d ways removed (#4580)", cut);
+	return Plugin_Stop;
+}
+
+public Action Timer_NavFix5Gorge(Handle timer)
+{
+	char reply[32];
+	if (!TitanSpots_PathAsk(NAVFIX_5GORGE, reply, sizeof(reply)) || strncmp(reply, "tsn ", 4) != 0)
+	{
+		LogMessage("titan-mvm: 5Gorge's dead ends not checked, the map script did not answer (#5095)");
+		return Plugin_Stop;
+	}
+	int cut = StringToInt(reply[4]);
+	if (cut < 0)
+	{
+		LogMessage("titan-mvm: 5Gorge's dead ends not found in this map's nav, nothing changed (#5095)");
+		return Plugin_Stop;
+	}
+	LogMessage("titan-mvm: 5Gorge's dead ends closed to robots, %d ways removed (#5095)", cut);
 	return Plugin_Stop;
 }

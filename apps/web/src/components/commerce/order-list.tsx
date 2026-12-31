@@ -8,8 +8,10 @@ import {
 import { ArrowDownLeftIcon, ArrowUpRightIcon, HashIcon } from "lucide-react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { Highlight } from "@/components/site/highlight";
 import { TodoMark } from "@/components/site/section-count";
+import { useShownZone } from "@/hooks/use-viewer-zone";
 
 import { CancelWithdrawalButton } from "./cancel-withdrawal";
 import { describeOrder, type OrderLine } from "./format";
@@ -18,8 +20,13 @@ import type { ExchangeOrder } from "./types";
 import { ItemStrip } from "./withdraw/item-strip";
 import { TradeOfferLink } from "./withdraw/order-status";
 
-const monthKey = (iso: string) =>
-	new Date(iso).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+/** The month in the time zone from Settings, as the dates below it (#6161). */
+const monthKey = (iso: string, zone: string) =>
+	new Date(iso).toLocaleDateString("en-US", {
+		month: "long",
+		timeZone: zone,
+		year: "numeric",
+	});
 
 /** history.php transaction list, grouped by month. */
 export function OrderList({
@@ -32,9 +39,10 @@ export function OrderList({
 	/** Searched words to mark in the type and number. */
 	words?: readonly string[];
 }) {
+	const zone = useShownZone();
 	const groups = new Map<string, ExchangeOrder[]>();
 	for (const o of orders) {
-		const key = grouped ? monthKey(o.date) : "";
+		const key = grouped ? monthKey(o.date, zone) : "";
 		groups.set(key, [...(groups.get(key) ?? []), o]);
 	}
 	return (
@@ -97,10 +105,7 @@ function OrderRow({
 					<TodoMark id={order.id} kinds={["item-offer"]} />
 				</div>
 				<p className="text-muted-foreground text-xs">
-					{new Date(order.date).toLocaleString("en-US", {
-						dateStyle: "medium",
-						timeStyle: "short",
-					})}
+					<ViewerDate at={order.date} format="time" />
 					{order.invoice ? (
 						<>
 							{" · "}

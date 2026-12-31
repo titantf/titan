@@ -31,11 +31,16 @@ import { type FormEvent, useState } from "react";
 import { FilterChips } from "@/components/admin/kit/controls";
 import { AmountPicker } from "@/components/admin/pickers/amount-picker";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { formatDateTime } from "@/lib/format";
+import { changedFields } from "@/lib/changed-fields";
 import { toast } from "@/lib/toast";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { toastError } from "../use-api-error";
 import { discountText } from "../voucher-text";
@@ -56,13 +61,28 @@ function typedValue({ kind, value }: BirthdayVoucherSettings): string {
 const within = (value: number | undefined, max: number): value is number =>
 	value !== undefined && value >= 1 && value <= max;
 
+/** The form as typed. */
+interface Draft {
+	days: string;
+	enabled: boolean;
+	kind: VoucherKind;
+	value: string;
+}
+
 function Editor({ data }: { data: BirthdayVoucherSettings }) {
 	const queryClient = useQueryClient();
 	const attempt = useAttemptKey();
-	const [enabled, setEnabled] = useState(data.enabled);
-	const [kind, setKind] = useState(data.kind);
-	const [value, setValue] = useState(typedValue(data));
-	const [days, setDays] = useState(String(data.validDays));
+	// Only what was typed: the rest follows what is saved.
+	const [typed, setTyped] = useState<Partial<Draft>>({});
+	const change = (patch: Partial<Draft>) =>
+		setTyped((now) => ({ ...now, ...patch }));
+	const { days, enabled, kind, value }: Draft = {
+		days: String(data.validDays),
+		enabled: data.enabled,
+		kind: data.kind,
+		value: typedValue(data),
+		...typed,
+	};
 	const [reason, setReason] = useState("");
 	const save = useMutation({
 		mutationFn: (body: BirthdayVoucherInput) =>
@@ -76,6 +96,7 @@ function Editor({ data }: { data: BirthdayVoucherSettings }) {
 		onSuccess: (res) => {
 			attempt.reset();
 			setReason("");
+			setTyped({});
 			queryClient.setQueryData(KEY, res);
 			toast.success(
 				res.enabled
@@ -101,13 +122,17 @@ function Editor({ data }: { data: BirthdayVoucherSettings }) {
 			);
 			return;
 		}
-		save.mutate({
-			enabled,
-			kind,
-			reason: reason.trim(),
-			validDays,
-			value: amount,
-		});
+		const changes = {
+			...changedFields({ enabled, validDays }, data),
+			...(kind === data.kind && amount === data.value
+				? {}
+				: { kind, value: amount }),
+		};
+		if (Object.keys(changes).length === 0) {
+			toast.error("Nothing was changed.");
+			return;
+		}
+		save.mutate({ ...changes, reason: reason.trim() });
 	};
 	return (
 		<form className="space-y-5" onSubmit={submit}>
@@ -121,17 +146,14 @@ function Editor({ data }: { data: BirthdayVoucherSettings }) {
 				<Switch
 					checked={enabled}
 					id="birthday-voucher-on"
-					onCheckedChange={setEnabled}
+					onCheckedChange={(next) => change({ enabled: next })}
 				/>
 			</div>
 			<fieldset>
 				<legend className="mb-1.5 font-medium text-sm">Discount</legend>
 				<FilterChips
 					label="Discount"
-					onChange={(next: VoucherKind) => {
-						setKind(next);
-						setValue("");
-					}}
+					onChange={(next: VoucherKind) => change({ kind: next, value: "" })}
 					options={VOUCHER_KINDS.map((k) => ({
 						label: KIND_LABEL[k],
 						value: k,
@@ -143,7 +165,7 @@ function Editor({ data }: { data: BirthdayVoucherSettings }) {
 				decimal={kind === "fixed"}
 				key={kind}
 				label={kind === "fixed" ? "Credits off" : "Percent off"}
-				onChange={setValue}
+				onChange={(next) => change({ kind, value: next })}
 				prefix={kind === "fixed" ? "$" : undefined}
 				presets={VALUE_PRESETS[kind]}
 				value={value}
@@ -158,7 +180,7 @@ function Editor({ data }: { data: BirthdayVoucherSettings }) {
 					inputMode="numeric"
 					max={BIRTHDAY_VOUCHER_LIMITS.validDays}
 					min={1}
-					onChange={(e) => setDays(e.target.value)}
+					onChange={(e) => change({ days: e.target.value })}
 					required
 					step={1}
 					type="number"
@@ -178,7 +200,7 @@ function Editor({ data }: { data: BirthdayVoucherSettings }) {
 				<FieldDescription>
 					Stored in the staff audit log.{" "}
 					{data.updatedAt
-						? `Last changed ${formatDateTime(data.updatedAt)}.`
+						? `Last changed ${formatViewerDateTime(data.updatedAt)}.`
 						: "The default is in use."}
 				</FieldDescription>
 			</Field>
@@ -212,7 +234,7 @@ export function BirthdayVoucherCard() {
 			<CardContent>
 				<QueryState
 					empty={null}
-					error={query.error}
+					error={firstLoadError(query)}
 					errorTitle="Couldn't load the birthday gift"
 					isEmpty={false}
 					loading={query.isPending}

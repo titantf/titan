@@ -1,11 +1,9 @@
 "use client";
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { Badge } from "@hype/ui/components/badge";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import { XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
@@ -17,6 +15,7 @@ import { useWantedUrl } from "@/components/site/wanted-url";
 import { useMe } from "@/hooks/use-me";
 import { countLabel } from "@/lib/format";
 
+import { FilterPill } from "./filter-pill";
 import {
 	LENGTH_OPTIONS,
 	missionFilterLabel,
@@ -56,7 +55,7 @@ const picked = (params: URLSearchParams, key: ListKey) =>
 	(params.get(key) ?? "").split(",").filter(Boolean);
 
 /**
- * Filter state lives in the URL ("By Me" in its path). The page passes its parsed query string
+ * Filter state lives in the URL ("By me" in its path). The page passes its parsed query string
  * (`query`) instead of the components reading `useSearchParams()`: that hook
  * needs a Suspense boundary, and React reveals such a boundary late in the
  * stream, which pushed the grid down after first paint (CLS).
@@ -153,13 +152,13 @@ function MissionGroups({
 					id ? [{ label: name, value: id }] : []
 				)}
 				query={query}
-				title="Mission Difficulty"
+				title="Mission difficulty"
 			/>
 			<CheckGroup
 				listKey="waves"
 				options={LENGTH_OPTIONS}
 				query={query}
-				title="Mission Waves"
+				title="Mission waves"
 			/>
 			<CheckGroup
 				listKey="rafmod"
@@ -174,7 +173,7 @@ function MissionGroups({
 					value: map,
 				}))}
 				query={query}
-				title="Mission Maps"
+				title="Mission maps"
 			/>
 		</>
 	);
@@ -200,8 +199,8 @@ export function WorkshopSidebar({
 				<CheckGroup
 					listKey="scope"
 					options={[
-						{ label: "By Me", mark: MINE_MARK, value: "mine" },
-						{ label: "By Others", value: "others" },
+						{ label: "By me", mark: MINE_MARK, value: "mine" },
+						{ label: "By others", value: "others" },
 						{ label: "My favourites", value: "favourites" },
 					]}
 					query={query}
@@ -228,7 +227,7 @@ export function WorkshopSidebar({
 						value: r.name,
 					}))}
 					query={query}
-					title="Item Types"
+					title="Item types"
 				/>
 			) : null}
 			{showsFiltersOf(types, "Map") ? (
@@ -236,7 +235,7 @@ export function WorkshopSidebar({
 					listKey="maps"
 					options={filters.map.map((r) => ({ label: r.name, value: r.name }))}
 					query={query}
-					title="Map Types"
+					title="Map types"
 				/>
 			) : null}
 			{showsFiltersOf(types, "Mission") ? (
@@ -248,13 +247,14 @@ export function WorkshopSidebar({
 
 const LABELS: Record<string, string> = {
 	favourites: "My favourites",
-	mine: "By Me",
-	others: "By Others",
+	mine: "By me",
+	others: "By others",
 	...Object.fromEntries(STATUS_OPTIONS.map((s) => [s.value, s.label])),
 };
 
 /**
- * Search box, sort select and removable active-filter pills. Below a
+ * Search box, sort select and removable active-filter pills. On a phone the
+ * search has a row of its own, over Filters and the sort. Below a
  * computer's width the sidebar is hidden and a Filters button opens the
  * same checkbox groups in a sheet from the bottom.
  */
@@ -278,10 +278,10 @@ export function WorkshopToolbar({
 	);
 	return (
 		<div className="space-y-3">
-			<div className="flex flex-wrap gap-2">
+			<div className="flex flex-wrap items-center gap-2">
 				<SearchField
 					{...typed}
-					className="min-w-48 flex-1"
+					className="min-w-48 flex-1 max-md:basis-full"
 					label="Search submissions"
 					maxLength={100}
 					pending={pending}
@@ -289,7 +289,7 @@ export function WorkshopToolbar({
 				/>
 				<FiltersButton
 					active={active.length}
-					className="flex-1 sm:flex-none lg:hidden"
+					className="flex-1 md:flex-none lg:hidden"
 					onClick={() => setSheetOpen(true)}
 				>
 					{MINE_MARK}
@@ -310,17 +310,15 @@ export function WorkshopToolbar({
 			{active.length > 0 ? (
 				<div className="flex flex-wrap items-center gap-1">
 					{active.map(({ key, value }) => (
-						<Badge
-							className="cursor-pointer"
+						<FilterPill
 							key={`${key}:${value}`}
-							onClick={() => toggle(key, value)}
-							variant="secondary"
-						>
-							{missionFilterLabel(key, value) ??
+							label={
+								missionFilterLabel(key, value) ??
 								LABELS[value] ??
-								itemTypeName(value)}
-							<XIcon />
-						</Badge>
+								itemTypeName(value)
+							}
+							onRemove={() => toggle(key, value)}
+						/>
 					))}
 				</div>
 			) : null}

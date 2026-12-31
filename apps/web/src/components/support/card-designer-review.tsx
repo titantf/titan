@@ -80,17 +80,20 @@ function AcceptDialog({
 /**
  * Staff panel on a "Card designer Application" ticket (#897): whether it was
  * accepted, and the explicit accept action that gives the title and posts the
- * brief. Turning an application down is an ordinary reply and close.
+ * brief. A rejected application cannot be accepted from here.
  */
 export function CardDesignerReviewPanel({
 	number,
 	onAccepted,
 	owner,
+	rejected = false,
 }: {
 	number: number;
 	/** After an accept, for what else shows the status. */
 	onAccepted?: () => void;
 	owner: string;
+	/** Whether staff rejected the application. */
+	rejected?: boolean;
 }) {
 	const [open, setOpen] = useState(false);
 	const client = useQueryClient();
@@ -119,16 +122,24 @@ export function CardDesignerReviewPanel({
 	}
 	const review = query.data;
 	const accepted = review.status === "accepted";
+	const notAccepted = rejected
+		? {
+				hint: "To accept it after all, set its status back to Reviewing first.",
+				status: "Rejected",
+			}
+		: {
+				hint: "Check the portfolio link and concept below. To turn it down, reply and close the ticket.",
+				status: "Pending",
+			};
+	const statusText = accepted ? "Accepted" : notAccepted.status;
 	return (
 		<section className="space-y-3 rounded-lg bg-tint p-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-2">
 					<h2 className="font-medium text-sm">Card designer application</h2>
-					<Badge variant={accepted ? "default" : "outline"}>
-						{accepted ? "Accepted" : "Pending"}
-					</Badge>
+					<Badge variant={accepted ? "default" : "outline"}>{statusText}</Badge>
 				</div>
-				{accepted ? null : (
+				{accepted || rejected ? null : (
 					<Button onClick={() => setOpen(true)} size="sm">
 						Accept as card designer
 					</Button>
@@ -140,10 +151,7 @@ export function CardDesignerReviewPanel({
 					{formatDate(review.acceptedAt)}. The brief is in the thread below.
 				</p>
 			) : (
-				<p className="text-muted-foreground text-sm">
-					Check the portfolio link and concept below. To turn it down, reply and
-					close the ticket.
-				</p>
+				<p className="text-muted-foreground text-sm">{notAccepted.hint}</p>
 			)}
 			{open ? (
 				<AcceptDialog

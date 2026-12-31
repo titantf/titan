@@ -39,6 +39,12 @@ const inView = (element: HTMLElement) => {
 	return bottom > 0 && top < window.innerHeight;
 };
 
+/** The middle of the window, or the top for what is taller than it (a card). */
+export const blockOf = (
+	{ offsetHeight }: Pick<HTMLElement, "offsetHeight">,
+	room = window.innerHeight
+): "center" | "start" => (offsetHeight > room ? "start" : "center");
+
 /**
  * Scrolls to `anchor` once the page has drawn it, and lights it up. Returns
  * a stop function (for an effect's cleanup).
@@ -66,12 +72,12 @@ export function reveal(target: RevealTarget): () => void {
 		const still = prefersReducedMotion();
 		element.scrollIntoView({
 			behavior: still ? "auto" : "smooth",
-			block: "center",
+			block: blockOf(element),
 		});
 		// A closing drawer, or lists that load above it, can undo the jump.
 		check = setTimeout(() => {
 			if (!inView(element)) {
-				element.scrollIntoView({ block: "center" });
+				element.scrollIntoView({ block: blockOf(element) });
 			}
 		}, CHECK_MS);
 		const lit = flashTarget(element);

@@ -16,7 +16,8 @@
 // itself is ./staff-vote.ts, shared with the Workshop). Each voter votes once,
 // with a reason, and every vote is visible to all staff. When "lift" reaches
 // the number the bans issued up to the case's opening are lifted; when
-// "uphold" does, they stay. Root may decide a case without the
+// "uphold" does, they stay. Root lifting the bans on the player's page lifts
+// every one of them. Root may decide a case without the
 // vote (with a reason, all staff are told). Who lifts a ban also says whether
 // it was a false ban or is lifted for another reason: a false ban gives the
 // staff member who issued it a strike (./strike-false-ban.ts, #221). Everyone
@@ -33,6 +34,7 @@ import {
 	type BanReviewVoteInput,
 } from "@hype/contracts/ban-reviews";
 import { BanReviewModel, type mongoose } from "@hype/db";
+import { longestActiveBan } from "@hype/db/lib/bans";
 import { withTransaction } from "@hype/db/lib/tx";
 import {
 	type AppealXpInput,
@@ -41,6 +43,7 @@ import {
 } from "../admin-xp/hooks-bans";
 import { notify } from "../core/notifications";
 import {
+	APPEAL_ACCEPTED_OTHER_BAN_TEXT,
 	APPEAL_ACCEPTED_TEXT,
 	APPEAL_DENIED_TEXT,
 	type AppealMail,
@@ -114,6 +117,8 @@ export async function runAfterDecision(
 
 interface CaseEnd {
 	by: StaffActor;
+	/** Lift every ban of the player, also ones issued after the case opened. */
+	everyBan?: boolean;
 	/** Only counts for a lifted ban. */
 	falseBan: boolean;
 	note: string | null;
@@ -121,10 +126,13 @@ interface CaseEnd {
 	override: boolean;
 }
 
-/** Answer the appeal the case is about, if there is one. */
+/**
+ * Answer the appeal the case is about, if there is one. `stillBanned`: a newer
+ * ban is left after the lift.
+ */
 async function answerAppeal(
 	doc: ReviewCase,
-	end: CaseEnd,
+	end: CaseEnd & { stillBanned: boolean },
 	now: Date,
 	session: Session
 ): Promise<Pick<AfterDecision, "appealXp" | "mail">> {
@@ -133,12 +141,15 @@ async function answerAppeal(
 	}
 	const lifted = end.outcome === "lifted";
 	const deciderId = end.override ? end.by.id : null;
+	const accepted = end.stillBanned
+		? APPEAL_ACCEPTED_OTHER_BAN_TEXT
+		: APPEAL_ACCEPTED_TEXT;
 	// The player reads this one: no vote count and no staff note (#1474).
 	const mail = await postAppealDecision(
 		{ number: doc.ticketNumber },
 		{
 			byId: deciderId,
-			message: lifted ? APPEAL_ACCEPTED_TEXT : APPEAL_DENIED_TEXT,
+			message: lifted ? accepted : APPEAL_DENIED_TEXT,
 			note: end.note,
 			outcome: lifted ? "accepted" : "denied",
 		},
@@ -183,7 +194,11 @@ export async function settleBanReview(
 	const target = { id: doc.userId, steamId: doc.steamId ?? null };
 	const liftedBans = lifted
 		? await liftActiveBanRows(
-				{ issuedUpTo: doc.openedAt, revokedById: end.by.id, target },
+				{
+					...(end.everyBan ? {} : { issuedUpTo: doc.openedAt }),
+					revokedById: end.by.id,
+					target,
+				},
 				now,
 				session
 			)
@@ -208,13 +223,18 @@ export async function settleBanReview(
 		session,
 		end.by.id
 	);
+	const left =
+		lifted && target.steamId
+			? await longestActiveBan(target.steamId, now, session)
+			: null;
 	if (lifted) {
 		await notify(
 			{
 				category: "system",
 				href: "/",
-				message:
-					"Staff reviewed your ban and lifted it. You can sign in and play again.",
+				message: left
+					? "Staff reviewed your ban and lifted it. You got another ban since, and that one is still active."
+					: "Staff reviewed your ban and lifted it. You can sign in and play again.",
 				recipientId: doc.userId,
 				title: "Your ban was lifted",
 				type: "ban-review.lifted",
@@ -224,7 +244,12 @@ export async function settleBanReview(
 	}
 	const strikes =
 		lifted && end.falseBan ? await strikeForFalseBan(doc, now, session) : null;
-	const { appealXp, mail } = await answerAppeal(doc, end, now, session);
+	const { appealXp, mail } = await answerAppeal(
+		doc,
+		{ ...end, stillBanned: left !== null },
+		now,
+		session
+	);
 	return {
 		appealXp,
 		lifted,
@@ -339,6 +364,7 @@ export async function settleByRootUnban(
 		doc,
 		{
 			by: actor,
+			everyBan: true,
 			falseBan: false,
 			note: reason,
 			outcome: "lifted",

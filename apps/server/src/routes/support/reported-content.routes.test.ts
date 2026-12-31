@@ -10,6 +10,7 @@ import {
 	mongoose,
 	PostModel,
 	ReplyModel,
+	RevisionModel,
 	TICKET_STATUS,
 	type TicketRefType,
 	type TicketStatus,
@@ -119,6 +120,25 @@ describe("the content of a report (#529)", () => {
 
 		expect(await act(`${SOCIAL_STAFF}/post/${id}/restore`)).toBe(200);
 		expect((await contentOf(number))?.item?.state).toBe("visible");
+	});
+
+	test("says when the author edited it after all, a quick fix too", async () => {
+		const author = await makeUser("user");
+		const id = await makePost(author);
+		const number = await report("post", id);
+		expect((await contentOf(number))?.item?.editedAt).toBeUndefined();
+
+		const edit = await call("PATCH", `/api/social/posts/${id}`, {
+			body: { content: "Nothing to see here" },
+			user: author,
+		});
+		expect(edit.status).toBe(200);
+		const kept = await RevisionModel.findOne({ targetId: id }).lean();
+		expect(kept?.message).toBe("A reported post");
+		expect((await contentOf(number))?.item).toMatchObject({
+			editedAt: kept?.createdAt.toISOString(),
+			text: "Nothing to see here",
+		});
 	});
 
 	test("counts the other open reports about the same comment only", async () => {

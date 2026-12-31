@@ -87,6 +87,19 @@ function Got({
 	);
 }
 
+/**
+ * Where to find what arrived: only items are in the inventory. Nothing is said
+ * when none came, or when they have all moved on since.
+ */
+export const itemsArrived = (count: number): string => {
+	if (count === 0) {
+		return "";
+	}
+	return count === 1
+		? " The item is in your inventory now."
+		: " The items are in your inventory now.";
+};
+
 /** The trade happened: what each player got, and where to go next. */
 export function TradeDone({
 	onAgain,
@@ -117,8 +130,8 @@ export function TradeDone({
 				</p>
 				<p className="max-w-prose text-muted-foreground" role="status">
 					You got <SideWords side={afterTax(trade, them, session)} /> from{" "}
-					{partner}. It is in your inventory now. The trade is in your history
-					as #{session.ref}.
+					{partner}.{itemsArrived(got.length)} The trade is in your history as #
+					{session.ref}.
 				</p>
 			</div>
 			<div className="grid gap-3 md:grid-cols-2 md:gap-4">

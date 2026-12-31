@@ -9,7 +9,6 @@
 static int s_iTeam[MAXPLAYERS + 1];
 static int s_iClass[MAXPLAYERS + 1];
 static bool s_bListed[MAXPLAYERS + 1];
-static bool s_bMapEnding;
 static char s_sRoundState[32];
 static bool s_bMapSent;                    // `server.map` of this map went out
 static char s_sMission[PLATFORM_MAX_PATH]; // the mission the website was told last
@@ -36,17 +35,10 @@ void Status_Init()
 
 void Status_OnMapStart()
 {
-	s_bMapEnding = false;
 	s_bMapSent = false;
 	s_sRoundState[0] = '\0';
 	// The MvM popfile and the configs are loaded a moment after OnMapStart.
 	CreateTimer(3.0, Timer_StatusMap, _, TIMER_FLAG_NO_MAPCHANGE);
-}
-
-void Status_OnMapEnd()
-{
-	// Clients reconnect across a map change: no leave (and a fresh join after).
-	s_bMapEnding = true;
 }
 
 public Action Timer_StatusMap(Handle timer)
@@ -270,11 +262,22 @@ void Status_OnClientJoined(int client)
 	Status_SendPlayer(client, "join");
 }
 
-void Status_OnClientDisconnect(int client)
+/** A new connection in this slot, also after a map change: nothing is reported yet. */
+void Status_OnClientConnected(int client)
+{
+	s_bListed[client] = false;
+}
+
+/**
+ * The player leaves. Not OnClientDisconnect: titan-api may have forgotten the
+ * SteamID by then, and at a map change that runs before OnMapEnd. Clients
+ * reconnect across a map change: no leave (and a fresh join after).
+ */
+void Status_OnPlayerUnloading(int client, bool mapChange)
 {
 	bool listed = s_bListed[client];
 	s_bListed[client] = false;
-	if (listed && !s_bMapEnding && !IsFakeClient(client))
+	if (listed && !mapChange)
 	{
 		Status_SendPlayer(client, "leave");
 	}

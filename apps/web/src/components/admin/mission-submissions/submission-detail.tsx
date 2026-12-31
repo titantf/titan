@@ -182,7 +182,7 @@ function TestsPanel({ detail }: DetailProps) {
 	return (
 		<Panel>
 			<PanelTitle
-				hint="It stays in the pool of these servers until staff switch it off."
+				hint="It stays in the pool of these servers until staff decide on it."
 				title="Tested on"
 			/>
 			<ul className="mt-4 grid gap-2 text-sm">

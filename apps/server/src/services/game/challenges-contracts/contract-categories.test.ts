@@ -268,6 +268,42 @@ describe("overdue sweep", () => {
 		const after = await ProfileModel.findOne({ steamId: A }).lean();
 		expect(after?.credits).toBe(100_000 - contractOverdueFeeCents(3));
 	});
+
+	test("runs behind older ones that still have time are closed too", async () => {
+		const userId = await join(A);
+		const ids: Record<string, unknown> = {};
+		for (const category of ["job", "side"] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: one contract after the other
+			const long = await seed({ category });
+			await GameContractMetaModel.updateOne(
+				{ contractId: long.contractId },
+				{ $set: { timeLimitSeconds: 30 * 86_400 } }
+			);
+			const short = await seed({ category });
+			const run = { category, status: "active" as const, userId };
+			const old = new Date(Date.now() - 10 * DAY);
+			// Two runs of the same moment: the next page starts between them.
+			await ContractRunModel.create([
+				{ ...run, acceptedAt: old, contractId: long.contractId },
+				{ ...run, acceptedAt: old, contractId: long.contractId },
+			]);
+			const ended = await ContractRunModel.create({
+				...run,
+				acceptedAt: new Date(Date.now() - 4 * DAY),
+				contractId: short.contractId,
+			});
+			ids[category] = ended._id;
+		}
+		expect(await sweepOverdueContracts(new Date(), 1)).toMatchObject({
+			expired: 1,
+			marked: 1,
+		});
+		const status = async (id: unknown) =>
+			(await ContractRunModel.findById(id).lean())?.status;
+		expect(await status(ids.job)).toBe("overdue");
+		expect(await status(ids.side)).toBe("expired");
+		expect(await ContractRunModel.countDocuments({ status: "active" })).toBe(4);
+	});
 });
 
 describe("a side contract that expired before its last points arrived", () => {

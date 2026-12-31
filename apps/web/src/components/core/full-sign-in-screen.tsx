@@ -10,7 +10,7 @@ import { FULL_SIGN_IN_LINE } from "@/lib/full-sign-in";
  */
 export function FullSignInScreen() {
 	return (
-		<StatusScreen title={FULL_SIGN_IN_LINE}>
+		<StatusScreen art="veterans" title={FULL_SIGN_IN_LINE}>
 			<SteamSignInButton limited size="default" />
 		</StatusScreen>
 	);

@@ -43,7 +43,9 @@ function ThreadRow({ thread }: { thread: ThreadListItem }) {
 			}
 		>
 			<View className="flex-row items-center gap-2">
-				{thread.pinned ? <Ionicons color={muted} name="pin" size={12} /> : null}
+				{thread.pinned ? (
+					<Ionicons color={muted} name="bookmark" size={14} />
+				) : null}
 				{thread.locked ? (
 					<Ionicons color={muted} name="lock-closed" size={12} />
 				) : null}

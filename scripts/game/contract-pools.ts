@@ -4,6 +4,7 @@
 // and packs that only live in the database, team contracts
 // (contract-modes.test.ts) and contracts players make (the website refuses a
 // goal their mode can't count, services/player-contracts/law.ts).
+import { AOT_MODE_PACKS } from "../../apps/server/src/services/challenges/aot-mode-packs";
 import { AOT_STEPS } from "../../apps/server/src/services/challenges/aot-packs";
 import { COMMUNITY_GOALS } from "../../apps/server/src/services/challenges/community-pool";
 import { MODE_PACKS } from "../../apps/server/src/services/challenges/mode-packs-data";
@@ -69,6 +70,14 @@ export const POOL_TASKS: readonly PoolTask[] = [
 			from: `Attack on Teufort ${pack}: ${name}`,
 			module: code,
 			text: name,
+		}))
+	),
+	...AOT_MODE_PACKS.flatMap((pack) =>
+		pack.steps.map((step) => ({
+			filter: filterOf({ filter: step.filter }),
+			from: `Attack on Teufort ${pack.name}: ${step.name}`,
+			module: step.code,
+			text: `${step.name}. ${step.description}`,
 		}))
 	),
 	...SPECIAL_ROBOT_PACK.steps.map((step) => ({

@@ -11,11 +11,14 @@
 // - `GET  /players/:steamId64/party/chat`      the last lines of the chat
 // - `POST /players/:steamId64/party/chat/:id`  one line; `:id` is a UUID per line
 // - `POST /party/check`                        keeps the queue going for everybody here
+// The snapshot section `party` tells a server of ours which players go together
+// (#4954), so that the team they get on join can be the same one.
 // Business outcomes answer 200 with a `status` and a `message` the plugin
 // prints; only auth, presence and validation fail with an error status.
 import { z } from "zod";
 
 import { ObjectIdString, SteamId64 } from "../common";
+import { defineSection } from "../registry";
 
 /**
  * Notice kind (#2202): the server a player waits for is ready,
@@ -267,6 +270,22 @@ export const GamePartyLineResult = z.object({
 	status: z.enum(["sent", "refused", "not_linked", "banned"]),
 });
 export type GamePartyLineResult = z.infer<typeof GamePartyLineResult>;
+
+/** Snapshot section `party` (#4954). */
+export const GamePartySection = z.object({
+	/** SteamID64 of the other members on the calling server; [] without any. */
+	here: z.array(z.string()),
+});
+export type GamePartySection = z.infer<typeof GamePartySection>;
+
+export const gamePartySection = defineSection({
+	description:
+		"The other members of the player's titan.tf party who are on the calling server now, for the team the player gets on join. Always empty on a server that is not official.",
+	domain: "players-chat",
+	name: "party",
+	schema: GamePartySection,
+	visibility: "private",
+});
 
 /** `POST /party/check`. */
 export const GamePartyCheckResponse = z.object({

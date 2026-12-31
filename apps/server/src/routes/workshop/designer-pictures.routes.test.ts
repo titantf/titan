@@ -198,4 +198,26 @@ describe("the picture stays with its item", () => {
 		});
 		expect(await shownInWorkshop(id)).toBe(true);
 	});
+
+	test("a GIF too, and one the normal form sent in", async () => {
+		const gif = await picture({ animated: true });
+		const url = `${MEDIA}/uploads/${gif}.gif`;
+		const created = await submit({ kind: "badge", picture: await picture() });
+		await db.WorkshopSubmissionModel.updateOne(
+			{ _id: created.body.id },
+			{ $set: { itemImage: url, itemType: "Emote" } }
+		);
+		expect(await shownInWorkshop(gif)).toBe(true);
+		await db.WorkshopSubmissionModel.updateOne(
+			{ _id: created.body.id },
+			{ $set: { result: "closed" } }
+		);
+		expect(await shownInWorkshop(gif)).toBe(false);
+		await db.StoreItemModel.create({
+			image: url,
+			name: "Emote: Quokka",
+			type: "Emote",
+		});
+		expect(await shownInWorkshop(gif)).toBe(true);
+	});
 });

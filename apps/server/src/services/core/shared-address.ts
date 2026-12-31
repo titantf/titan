@@ -8,9 +8,9 @@ import { type mongoose, SessionModel } from "@hype/db";
 type Id = mongoose.Types.ObjectId | string;
 
 const DAY_MS = 86_400_000;
-/** Sign-ins this recent are compared. */
+/** Sign-ins used this recently are compared, however old they are. */
 const ADDRESS_DAYS = 30;
-/** The newest sign-ins that are read, for each account. */
+/** The last used sign-ins that are read, for each account. */
 const SIGN_INS = 100;
 /** Never tell two players apart. */
 const LOOPBACK = new Set(["127.0.0.1", "::1", "::/64", "unknown"]);
@@ -23,13 +23,13 @@ async function connectionsOf(
 ): Promise<Set<string>> {
 	const rows = await SessionModel.find(
 		{
-			createdAt: { $gte: new Date(now.getTime() - ADDRESS_DAYS * DAY_MS) },
+			updatedAt: { $gte: new Date(now.getTime() - ADDRESS_DAYS * DAY_MS) },
 			userId: { $in: [...userIds] },
 		},
 		{ ipAddress: 1 },
 		session ? { session } : {}
 	)
-		.sort({ createdAt: -1 })
+		.sort({ updatedAt: -1 })
 		.limit(SIGN_INS * userIds.length)
 		.lean<{ ipAddress?: string | null }[]>();
 	return new Set(

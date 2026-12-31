@@ -712,6 +712,8 @@
         "vsh_pumpkin_fort_v3" {}
         "vsh_rockslide_2" {}
         "vsh_runes" {}
+        "vsh_seine_v3" {}
+    //     "workshop_1419638895" { "display" "vsh_seine_v3" }
         "vsh_silo_park_b1" {}
         "vsh_skyhigh_resort_b8" {}
         "vsh_teul_rc3" {}
@@ -719,7 +721,6 @@
         "vsh_titantf_park_a1_fixed" {}
         "vsh_track" {}
         "vsh_yammoe_rc3" {}
-        "workshop_1419638895" { "display" "vsh_seine_v3" }
     }
     
     "Official VS Saxton Hale"
@@ -729,6 +730,8 @@
         "vsh_distillery" {}
         "vsh_tinyrock" {}
         "vsh_nucleus" {}
+        "vsh_maul" {}
+        "vsh_outburst" {}
         "vsh_skirmish" {}
     }
     

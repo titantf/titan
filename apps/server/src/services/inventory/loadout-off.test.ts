@@ -3,6 +3,10 @@
 /** An item comes off in every preset and class at once, or in none (#3741). */
 import { describe, expect, test } from "bun:test";
 import { loadoutLayer } from "@hype/contracts/loadout-presets";
+import {
+	MINI_HAT_ITEM_TYPE,
+	PET_HAT_SLOT_IDS,
+} from "@hype/contracts/mini-hats";
 import { weaponSlotId } from "@hype/contracts/weapon-loadout";
 import { InventoryItemModel, LoadoutSlotModel, mongoose } from "@hype/db";
 
@@ -94,6 +98,25 @@ describe("taking an item off everywhere", () => {
 
 		expect(await takeOffEverywhere(owner, first)).toEqual({ cleared: 2 });
 		expect(await wornIn()).toEqual([`1:${weaponSlotId(HEAVY, PRIMARY)}`]);
+	});
+
+	test("a mini hat leaves its own slots only, not those of its twin", async () => {
+		const owner = currentOwner();
+		const hat = await makeItem({
+			function: "dueler",
+			type: MINI_HAT_ITEM_TYPE,
+		});
+		const [first, twin] = (await grantItems(owner, hat._id, 2)).map(String);
+		if (!(first && twin)) {
+			throw new Error("two copies expected");
+		}
+		const [lowest, second] = PET_HAT_SLOT_IDS;
+		await equipItem(owner, first, 0, lowest);
+		await equipItem(owner, twin, 0, second);
+		await equipItem(owner, first, 1, lowest);
+
+		expect(await takeOffEverywhere(owner, first)).toEqual({ cleared: 2 });
+		expect(await wornIn()).toEqual([`0:${second}`]);
 	});
 
 	test("another player's item is not found and stays on", async () => {

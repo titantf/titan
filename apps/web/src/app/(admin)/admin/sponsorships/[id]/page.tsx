@@ -52,7 +52,10 @@ export default async function SponsorshipPage({
 						initial={res.data}
 						isOwner={hasRole(me.user.role, "root")}
 					/>
-					<StaffConversation number={res.data.ticketNumber} />
+					<StaffConversation
+						number={res.data.ticketNumber}
+						staleKey={["admin", "sponsorships"]}
+					/>
 				</>
 			) : (
 				<StaffDenied status={res.status} />

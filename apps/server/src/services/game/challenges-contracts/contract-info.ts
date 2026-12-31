@@ -89,11 +89,15 @@ function entryFeeField(
 	return entryFee ? { entryFee } : {};
 }
 
-/** Contract definitions + their game meta (defaults when no meta row). */
+/**
+ * Contract definitions + their game meta (defaults when no meta row).
+ * `readRules`: the rank ladder, when another part of the request reads it.
+ */
 export async function contractInfos(
 	ids: readonly Id[],
 	session?: Session,
-	enabledOnly = false
+	enabledOnly = false,
+	readRules = () => rankRules(session)
 ): Promise<Map<string, ContractInfo>> {
 	if (ids.length === 0) {
 		return new Map();
@@ -132,7 +136,7 @@ export async function contractInfos(
 	const ranked = metas.some(
 		(m) => m.category === "class" && m.tier && !(m.timeLimitSeconds > 0)
 	);
-	const rules = ranked ? await rankRules(session) : null;
+	const rules = ranked ? await readRules() : null;
 	const defaultLimit = (tier: unknown) =>
 		rules && typeof tier === "string" && tier in rules
 			? rankTimeLimitSeconds(rules[tier as ClassTier])

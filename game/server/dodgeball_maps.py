@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Small corrections of archive plugins that have no source here (titantf/titan#4086, #4096, #4142, #4144, #4540).
+"""Small corrections of archive plugins that have no source here (titantf/titan#4086, #4096, #4142, #4144, #4540, #4750).
 
     python3 -I dodgeball_maps.py <plugin.smx> <new file>
 
@@ -15,6 +15,8 @@ respawned, Death). Now left = GetAlivePlayersCount(2) and dead = GetTeamClientCo
 numbers in that check (functions, variables) are those of our one file.
 Freak Fortress's Blitzkrieg (ff2r_danmaku_abilities 1.3.319, upstream's main too): a Medic's revive counted only when the
 medigun healed nobody (`target == -1`), so it never did, and a player came back without end. Now `target != -1`.
+Freak Fortress's Gray Mann (ff2r_gray_abilities 1.3.319, upstream's main too): when his bomb returns, the game names the bomb and
+no player, so `GetClientTeam(activator)` was an error and the voice line was lost. Now the team is 3, BLU, where the boss plays.
 Exit 0: the new file is written. Exit 3: the plugin has the change already. Exit 1: another plugin.
 """
 import struct, sys, zlib
@@ -25,6 +27,7 @@ PUSH_C, PUSH2_C, PUSH_ADR, SYSREQ_N, ZERO_ALT, EQ, NEQ, ADD_C = 39, 138, 133, 13
 BREAK, LOAD_BOTH, SUB_ALT, MOVE_ALT, ZERO_PRI, JSLESS, ZERO_S, JUMP = 137, 154, 80, 34, 89, 61, 92, 51
 STOR_S_PRI, CALL, LOAD_S_ALT, SUB, STOR_PRI, PUSH5_C = 17, 49, 4, 79, 15, 150
 LOAD_S_PRI, CONST_ALT, JZER = 3, 12, 53
+CONST_PRI, PUSH_PRI = 11, 36
 
 DEATHS, PLAYERS, LEFT = 7460, 7464, -640  # VS Saxton Hale's totalDeaths, totalPlayers and runnersLeft
 
@@ -39,6 +42,9 @@ CHECKS = (
      (ZERO_S, LEFT, PUSH_C, 2, PUSH_C, 1, CALL, 209292, STOR_S_PRI, LEFT,
       PUSH_C, 2, SYSREQ_N, 124, 1, LOAD_S_ALT, LEFT, SUB, STOR_PRI, DEATHS)),
     (b"m_hHealingTarget\0", 29, (LOAD_S_PRI, None, CONST_ALT, -1, None, JZER), 33, (EQ,), (NEQ,)),
+    # Counted from the same text in OnBombDropped, which is right above and asks for a player first.
+    (b"TLK_MVM_BOMB_DROPPED\0", 61, (CONST_PRI, None, PUSH_PRI) + (None,) * 7 + (PUSH_C, 2, CALL), 64,
+     (LOAD_S_PRI, 20, PUSH_PRI, SYSREQ_N, 38, 1, PUSH_PRI), (ZERO_PRI,) * 5 + (PUSH_C, 3)),
 )
 
 

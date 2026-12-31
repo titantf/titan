@@ -29,12 +29,14 @@ import {
 	TriangleAlertIcon,
 	XIcon,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { api } from "@/lib/api-client";
 import { ADMIN_ACTIVITY_KEY, adminActivityKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
+import { LoadError } from "./kit/load-error";
 import { StackCell, StackTable } from "./kit/stack-table";
 import { EmptyState, Panel } from "./kit/surface";
 import { IN_PLACE, useUrlFilters } from "./kit/use-url-filters";
@@ -185,7 +187,13 @@ function FollowupDialog({
 	onClose: () => void;
 }) {
 	const queryClient = useQueryClient();
+	const router = useRouter();
 	const [text, setText] = useState("");
+	// The text belongs to one entry: the next one starts empty.
+	const close = () => {
+		setText("");
+		onClose();
+	};
 	const mutation = useMutation({
 		mutationFn: (vars: { id: string; explanation: string }) =>
 			api.post(`/api/admin/activity/${vars.id}/followup`, {
@@ -195,16 +203,16 @@ function FollowupDialog({
 		onSuccess: () => {
 			toast.success("Follow up submitted");
 			queryClient.invalidateQueries({ queryKey: ADMIN_ACTIVITY_KEY });
-			queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
-			setText("");
-			onClose();
+			// The tiles above the list come with the page from the server.
+			router.refresh();
+			close();
 		},
 	});
 	return (
 		<Dialog
 			onOpenChange={(open) => {
 				if (!open) {
-					onClose();
+					close();
 				}
 			}}
 			open={row !== null}
@@ -236,7 +244,7 @@ function FollowupDialog({
 					</div>
 				) : null}
 				<DialogFooter>
-					<Button onClick={onClose} variant="outline">
+					<Button onClick={close} variant="outline">
 						Cancel
 					</Button>
 					<Button
@@ -257,11 +265,12 @@ function FollowupDialog({
 /** Moderation activity: root reviews the team, staff answer follow-ups. */
 export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 	const queryClient = useQueryClient();
+	const router = useRouter();
 	const [address, setAddress] = useUrlFilters(DEFAULTS, IN_PLACE);
 	const view: View = isRoot && address.activity !== "mine" ? "team" : "mine";
 	const linked = ENTRY_ID.test(address.entry) ? address.entry : "";
 	const [followup, setFollowup] = useState<ServerLogRow | null>(null);
-	const { data, isPending, isError, error } = useQuery({
+	const { data, isPending, isError, error, refetch } = useQuery({
 		queryFn: () =>
 			api.get<ActivityResponse>("/api/admin/activity", {
 				entry: linked || undefined,
@@ -289,7 +298,8 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 		onSuccess: (_, vars) => {
 			toast.success(REVIEWED[vars.action]);
 			queryClient.invalidateQueries({ queryKey: ADMIN_ACTIVITY_KEY });
-			queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
+			// The tiles above the list come with the page from the server.
+			router.refresh();
 		},
 	});
 
@@ -327,6 +337,10 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 					Requested
 				</span>
 			);
+		}
+		if (!row.actorId) {
+			// No staff member is linked to it: nobody could answer.
+			return null;
 		}
 		return (
 			<Button
@@ -382,8 +396,12 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 				</Tabs>
 			) : null}
 			{isPending ? <TableSkeleton /> : null}
-			{isError ? (
-				<p className="text-destructive text-sm">{errorMessage(error)}</p>
+			{isError && !data ? (
+				<LoadError
+					error={error}
+					onRetry={() => refetch()}
+					title="Could not load the activity"
+				/>
 			) : null}
 			{data?.view === "team" ? (
 				<>

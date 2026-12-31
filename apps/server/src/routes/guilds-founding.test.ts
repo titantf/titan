@@ -14,7 +14,7 @@ import {
 	type TestUser,
 } from "./guilds-test-kit";
 
-const { DELETED, GuildModel, mongoose, PostModel } = db;
+const { DELETED, GuildModel, mongoose, NotificationModel, PostModel } = db;
 
 registerGuildTestDb();
 
@@ -97,6 +97,23 @@ describe("the founding post", () => {
 		);
 		const later = await createGuild(owner);
 		expect((await inFeed(later.id)).length).toBe(1);
+	});
+
+	test("takes the notifications about it along", async () => {
+		const owner = await makeUser();
+		const guild = await createGuild(owner);
+		const [post] = await rowsOf(guild.id);
+		const postId = String(post?._id);
+		await NotificationModel.create({
+			payload: { postId },
+			recipientId: owner.id,
+			title: "New Comment",
+			type: "social.comment",
+		});
+		await disband(guild.tag, owner);
+		expect(
+			await NotificationModel.countDocuments({ "payload.postId": postId })
+		).toBe(0);
 	});
 
 	test("takes the new name when staff rename the guild", async () => {

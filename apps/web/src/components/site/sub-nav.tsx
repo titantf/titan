@@ -8,12 +8,11 @@ import {
 	type ComponentType,
 	type MouseEvent,
 	type ReactNode,
-	type RefObject,
 	Suspense,
-	useEffect,
 	useRef,
 } from "react";
 
+import { useLitTabInView } from "@/hooks/use-lit-tab-in-view";
 import { isPlainClick } from "@/lib/plain-click";
 
 import { NewBadge } from "./new-badge";
@@ -67,37 +66,6 @@ interface SubNavProps {
 }
 
 type Params = Pick<URLSearchParams, "get">;
-
-/**
- * A bar wider than its box scrolls sideways (phones): the lit tab is
- * scrolled into view on load (sideways only; the page itself never moves).
- * Its edges fade while more tabs wait past them through the shared scroll
- * fade (#1120, packages/ui/src/styles/scroll-fade.css). The observer hands
- * over both places after the browser's own layout: asked for here, on a page
- * that still draws, they made it lay out everything one more time (#1459).
- */
-function useLitTabInView(ref: RefObject<HTMLElement | null>, active: string) {
-	useEffect(() => {
-		const el = ref.current;
-		const lit = active && el?.querySelector('[aria-current="page"]');
-		if (!(el && lit) || typeof IntersectionObserver === "undefined") {
-			return;
-		}
-		const observer = new IntersectionObserver(
-			([seen]) => {
-				observer.disconnect();
-				const box = seen?.rootBounds;
-				const tab = seen?.boundingClientRect;
-				if (box && tab && (tab.left < box.left || tab.right > box.right)) {
-					el.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
-				}
-			},
-			{ root: el }
-		);
-		observer.observe(lit);
-		return () => observer.disconnect();
-	}, [ref, active]);
-}
 
 const NO_PARAMS: Params = new URLSearchParams();
 
@@ -214,7 +182,9 @@ function SubNavBar({
 		<nav
 			aria-label={label}
 			className={cn(
-				"flex gap-1 overflow-x-auto",
+				// No scrollbar: it lay thick under the tabs in a narrow window
+				// (#5276) and pushed the More button below them (#5257).
+				"flex gap-1 overflow-x-auto [scrollbar-width:none]",
 				More ? "min-w-0 flex-1 md:flex-initial" : place
 			)}
 			ref={navRef}
@@ -226,8 +196,9 @@ function SubNavBar({
 						aria-current={active ? "page" : undefined}
 						className={cn(
 							// The focus ring is drawn inside the tab: the bar scrolls
-							// sideways and cuts off all that is outside it.
-							"relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-2 text-muted-foreground -outline-offset-2 transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full hover:text-foreground focus-visible:outline-2",
+							// sideways and cuts off all that is outside it. For the same
+							// reason a finger gets its 44px from the tab's own height.
+							"relative inline-flex pointer-coarse:min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-2 text-muted-foreground -outline-offset-2 transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full hover:text-foreground focus-visible:outline-2",
 							active && "font-medium text-foreground after:bg-brand",
 							putAway.has(hrefOf(item)) && "md:hidden"
 						)}

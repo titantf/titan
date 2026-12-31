@@ -27,6 +27,7 @@ export function SponsorshipDecision({ onDecided, sponsorship }: DecisionProps) {
 	) : (
 		<SponsorshipReviewPanel
 			actions={reject}
+			brief
 			number={ticketNumber}
 			onApproved={onDecided}
 			owner={sponsor.name}

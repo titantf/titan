@@ -50,6 +50,10 @@ export class RequestTimeoutError extends Error {
 export const MUTATION_TIMEOUT_MS = 20_000;
 /** Reads. */
 export const QUERY_TIMEOUT_MS = 15_000;
+/** Longest pause between two parts of an answer that has started (#5789). */
+export const BODY_STALL_MS = 15_000;
+/** The whole answer, where its parts can't be seen (React Native). */
+export const BODY_WHOLE_MS = 60_000;
 
 const RETRY_AFTER_SECONDS = /^\d+$/;
 /** Longest Retry-After a client honours (a bogus value must not park it for hours). */
@@ -77,20 +81,79 @@ export function parseRetryAfter(
 	return Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS);
 }
 
+const WEB_PAGE_MESSAGE =
+	"Your network answered with a web page instead of Titan's data. Check your connection, then try again.";
+
+/** `work`, or a {@link RequestTimeoutError} when it takes longer than `ms`. */
+async function within<T>(work: Promise<T>, ms: number): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<never>((_resolve, reject) => {
+		timer = setTimeout(() => reject(new RequestTimeoutError(ms)), ms);
+	});
+	try {
+		return await Promise.race([work, late]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+/**
+ * The text of an answer. The limit starts again with each part, so a large
+ * answer on a slow connection arrives, and one that stops halfway ends in a
+ * {@link RequestTimeoutError} instead of never.
+ */
+async function readBody(
+	res: Response,
+	stallMs: number,
+	wholeMs: number
+): Promise<string> {
+	const reader = res.body?.getReader?.();
+	if (!reader) {
+		return await within(res.text(), wholeMs);
+	}
+	const decoder = new TextDecoder();
+	let text = "";
+	try {
+		for (;;) {
+			// biome-ignore lint/performance/noAwaitInLoops: a stream is read in order
+			const { done, value } = await within(reader.read(), stallMs);
+			if (done) {
+				return text + decoder.decode();
+			}
+			text += decoder.decode(value, { stream: true });
+		}
+	} catch (error) {
+		// Not awaited: a dead connection may never confirm it.
+		reader.cancel(error).catch(() => undefined);
+		throw error;
+	}
+}
+
 /**
  * Body of a response: undefined when empty (204), JSON when the API says
  * so (or the untyped body parses as JSON), otherwise the text. Non-2xx throws {@link ApiError} with the server's
  * `{ error: { code, message, details, requestId } }`, or `HTTP_<status>`
  * when the body is not that JSON (a proxy's plain-text 500/502/504).
+ * A web page with status 200 is not the API's either (the sign-in page of a
+ * hotel's Wi-Fi, a filter): an error too, or a part of the page crashes on it.
+ * An answer that stops halfway is a {@link RequestTimeoutError}.
  */
-export async function parseApiResponse<T>(res: Response): Promise<T> {
-	const text = await res.text();
+export async function parseApiResponse<T>(
+	res: Response,
+	stallMs = BODY_STALL_MS,
+	wholeMs = BODY_WHOLE_MS
+): Promise<T> {
+	const text = await readBody(res, stallMs, wholeMs);
 	if (res.ok) {
 		if (!text) {
 			return undefined as T;
 		}
-		if ((res.headers.get("content-type") ?? "").includes("json")) {
+		const type = res.headers.get("content-type") ?? "";
+		if (type.includes("json")) {
 			return JSON.parse(text) as T;
+		}
+		if (type.includes("text/html")) {
+			throw new ApiError(502, "HTTP_WEB_PAGE", WEB_PAGE_MESSAGE);
 		}
 		// Untyped bodies (tests, some proxies): JSON when it parses, else text.
 		try {
@@ -215,6 +278,8 @@ export function timeoutSignal(
  * a {@link RequestTimeoutError} is thrown (a transient, outcome-unknown
  * failure, so the same-key retry and the "may have gone through" copy
  * apply). An abort from the caller's own signal is rethrown unchanged.
+ * The deadline ends when the answer starts; {@link parseApiResponse} has its
+ * own for the rest of it.
  */
 export async function fetchWithTimeout(
 	doFetch: (input: string, init: RequestInit) => Promise<Response>,

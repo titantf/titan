@@ -44,8 +44,8 @@ Pick the item type first. The form then says what its picture shows and which fi
 | **Weapon** | A picture, and a link to a .zip with the compiled model and its materials. |
 | **Site Look**, **Profile Theme** | A picture of the look or of the whole theme. A link to your files is optional. Make a nameplate, avatar frame or name style in the [Item Designer](/docs/community/item-designer#looks-for-the-website) instead. |
 
-Except for a trail, emote, badge, nameplate, avatar frame or name style from the Item Designer, staff first add the files to the game or build the look into the website.
-Your submission stays pending until that is done.
+For the types you send with the normal form, staff first add the files to the game or build the look into the website.
+Your submission stays pending until that is done. An accepted item from the Item Designer needs no such step.
 
 These types are not taken from players, because they are worth credits, come from luck or an
 event, or do something built into the game or the site: Art Piece, Artwork, Backbling, Battle Pass, Blueprint, Chest, Consumable, Event
@@ -80,7 +80,8 @@ Missions are for Mann vs. Machine. You make them in the
 2. Send it in from there with **Submit to Workshop**, or open
    <SiteLink href="/workshop/new">New submission</SiteLink>, choose **Mission** and pick it
    from your saved missions.
-3. Fix what the checks call an error. You can send it in with warnings.
+3. Fix [what the checks call an error](#what-a-mission-is-refused-for). You can send it in
+   with warnings.
 4. Fill in the title, description, pictures, tags and difficulty, and choose if other
    players may open a copy.
 
@@ -103,10 +104,40 @@ Pick the type **Mission** to list only missions. These filters are for missions 
 
 | Filter | Choices |
 | --- | --- |
-| **Mission Difficulty** | The difficulty of the mission. |
-| **Mission Waves** | 1 to 3, 4 to 6, or 7 and more. |
+| **Mission difficulty** | The difficulty of the mission. |
+| **Mission waves** | 1 to 3, 4 to 6, or 7 and more. |
 | **Mission Rafmod** | Needs rafmod or not. |
-| **Mission Maps** | The maps that have a mission in the Workshop. |
+| **Mission maps** | The maps that have a mission in the Workshop. |
+
+### What a mission is refused for
+
+An error means that the mission would not work on a server, so you cannot send it in yet.
+The Mission Maker lists errors and warnings under **Check and export**. **Show me** opens the
+squad, and some errors have a button that fixes them for you. You can always download the
+file, also with errors.
+
+| What is wrong | What to do |
+| --- | --- |
+| A template starts from itself, or from one that starts from it again. The server would crash. | Give one of them another template to start from, or none. |
+| The map has none of the spawn points of a squad. The squad never comes and the wave never ends. | Pick a spawn point of this map. |
+| A squad waits for itself, for a squad that waits for it, or for a support squad that never runs out. It never comes. | Press **Don't wait**, or pick another squad to wait for. |
+| More robots arrive together than a server has room for. That is 22, or the limit your mission sets with Rafmod. Nothing spawns. | Lower **Arrive together**. |
+| More robots arrive together than may be alive at once. Nothing spawns. | Lower **Arrive together** or raise **Alive at once**. |
+| A wave has only support squads. It is won at once. | Set **Counts as** to **Part of the wave** for a squad, or add one. |
+| A wave sends nothing, or a squad has no robot, tank or spawn point. | Add what is missing. |
+
+For a support squad, a wrong spawn point or wait is only a warning, because the wave can end
+without it.
+
+Some things are only checked when you send it in:
+
+- **The map** must be a Mann vs. Machine map.
+- **The name**: the file name is the map and the name of your mission. Pick another name if
+  it is too long, if another mission has it, or if it reads as the name of another map.
+- **What the mission brings**: it cannot load files, run scripts or bring its own upgrades.
+  The message says what to take out. Of template files, only the ones that come with TF2
+  are allowed. To use robots from another file, open the mission again together with that
+  file.
 
 ## Balance suggestions
 
@@ -196,7 +227,7 @@ collection, the default), **New** or **Most favourited**, shows 24 per page, and
 searched by title and description. **Mine** lists your own, unlisted ones included.
 
 Staff can **feature** public collections: the 8 newest picks show in the **Featured** row
-of the Collections page, and the first 4 of them on the workshop home. Moderators can take
+of the Collections page. Moderators can take
 a collection down, with a reason that is sent to its owner.
 
 ## How staff decide
@@ -207,8 +238,9 @@ staff member accepts or declines one alone.
 - Each side needs **30%** of the staff who can vote, and at least **2 votes**. The first side to
   get there decides.
 - Whoever made the submission never votes on it, also when they are staff.
-- Every vote needs a reason. If staff change what goes live, such as the price, the votes given so
-  far are cleared and the vote starts again.
+- Every vote needs a reason. If you edit your submission, or you or staff change what goes live,
+  such as the price, the votes given so far are cleared and the vote starts again.
+- While an item waits, you change its price or destination under **Where it goes** on its page.
 - After **7 days** without a result, the owners decide it. Nothing is accepted on its own.
 - You get a notification with the result. A declined submission also tells you why.
 
@@ -216,6 +248,9 @@ staff member accepts or declines one alone.
 
 Each submission has a **changelog** (starting with "Submission Created") and a discussion
 thread. The author card, view count and last update date are shown alongside.
+
+Once a submission is accepted, **Edit** changes only its title, thumbnail, description, tags and
+screenshots. You can no longer close it yourself.
 
 ## Outcomes
 
@@ -226,3 +261,10 @@ thread. The author card, view count and last update date are shown alongside.
 | **Accepted** | "This workshop submission has been officially accepted into Titan." The author is notified. Thank you for contributing! The creator of an accepted item gets their own copy of it, once, and [reward tickets](/docs/economy#reward-tickets). |
 | Closed by the moderating team | Declined by the staff vote, or taken down by staff after it was accepted, with a reason. The author is notified. |
 | Closed by the author | The author closed their own submission. |
+
+When staff take down an accepted item, it is not sold any more, in the Shop or the Supply Store, and
+it leaves a battle pass that still runs. Copies players own stay theirs, and Supply Store orders that
+are paid are still delivered.
+
+Staff can also delete a submission. Its page is then gone, and its author gets a notification with the
+reason staff gave.

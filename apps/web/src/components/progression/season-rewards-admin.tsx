@@ -27,7 +27,8 @@ import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { SeasonRewardWords } from "@/components/seasons/reward-words";
 import { api } from "@/lib/api-client";
-import { formatDateTime, formatNumberFull } from "@/lib/format";
+import { formatNumberFull } from "@/lib/format";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import { Section, SectionEmpty } from "./section";
 
@@ -36,6 +37,12 @@ const SKIP_TEXT: Record<NonNullable<SeasonPayoutRow["skip"]>, string> = {
 	deleted: "account gone",
 	excluded: "left out of seasons",
 };
+
+/** "Season 7: Scrap Rush"; a season without a name of its own is "Season 7". */
+function seasonLabel({ name, number }: { name: string; number: number }) {
+	const plain = `Season ${number}`;
+	return name === plain ? plain : `${plain}: ${name}`;
+}
 
 function skipText(row: SeasonPayoutRow, preview: boolean): string {
 	const lead = preview ? "Not paid" : "Skipped";
@@ -70,7 +77,7 @@ function statusText(data: SeasonPayoutsResponse): ReactNode {
 	}
 	return data.season.rewardsPaidAt ? (
 		<>
-			Paid {formatDateTime(data.season.rewardsPaidAt)}.{" "}
+			Paid {formatViewerDateTime(data.season.rewardsPaidAt)}.{" "}
 			<Totals of={data.totals} />.
 		</>
 	) : (
@@ -119,7 +126,7 @@ function PayoutRows({
 						</StackCell>
 						{preview ? null : (
 							<StackCell className="text-muted-foreground" label="When">
-								{formatDateTime(r.at)}
+								{formatViewerDateTime(r.at)}
 							</StackCell>
 						)}
 					</TableRow>
@@ -156,7 +163,7 @@ export function SeasonRewardsAdmin() {
 						className="w-44"
 						onValueChange={setPicked}
 						options={items.map((s) => ({
-							label: `Season ${s.number}: ${s.name}`,
+							label: seasonLabel(s),
 							value: String(s.number),
 						}))}
 						value={number}

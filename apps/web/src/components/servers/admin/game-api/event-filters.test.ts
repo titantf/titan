@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { eventAuditParams } from "./event-filters";
+import { eventAuditParams, playerUnread } from "./event-filters";
 
 const NONE = {
 	flagged: false,
@@ -11,6 +11,29 @@ const NONE = {
 	steamId: "",
 	type: "",
 };
+
+describe("playerUnread", () => {
+	test("true for text the audit cannot filter by", () => {
+		for (const typed of [
+			"abc",
+			"7656119800",
+			"https://steamcommunity.com/id/some-player",
+		]) {
+			expect(playerUnread(typed)).toBe(true);
+		}
+	});
+
+	test("false for a full SteamID, a profile link and an empty box", () => {
+		for (const typed of [
+			"",
+			"  ",
+			"[U:1:1]",
+			"https://steamcommunity.com/profiles/76561197960265729/",
+		]) {
+			expect(playerUnread(typed)).toBe(false);
+		}
+	});
+});
 
 describe("eventAuditParams", () => {
 	test("sends nothing when no filter is set", () => {

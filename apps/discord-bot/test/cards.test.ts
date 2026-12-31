@@ -296,6 +296,40 @@ describe("avatars", () => {
 		}
 		expect(urls).toHaveLength(3);
 	}, 30_000);
+
+	test("an avatar that did not arrive is asked for again a minute later", async () => {
+		const answers = [
+			() => Promise.reject(new Error("timed out")),
+			() => Promise.resolve(new Response("busy", { status: 503 })),
+		];
+		let asked = 0;
+		let time = 0;
+		const r = createCardRenderer({
+			fetch: (() => {
+				asked += 1;
+				return (
+					answers.shift()?.() ??
+					Promise.resolve(
+						new Response(TINY_PNG, { headers: { "Content-Type": "image/png" } })
+					)
+				);
+			}) as unknown as typeof fetch,
+			now: () => time,
+		});
+		const seen: number[] = [];
+		// The last one is drawn with the picture kept from the one before.
+		for (const at of [0, 30_000, 61_000, 122_000, 183_000]) {
+			time = at;
+			// biome-ignore lint/performance/noAwaitInLoops: one after the other on purpose
+			await r.render({
+				kind: "rank",
+				player: fixturePlayer({ avatar: AVATAR_URL, score: at }),
+				site: SITE_HOST,
+			});
+			seen.push(asked);
+		}
+		expect(seen).toEqual([1, 1, 2, 3, 3]);
+	}, 30_000);
 });
 
 describe("what the commands put on a card", () => {

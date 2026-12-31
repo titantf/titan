@@ -85,7 +85,7 @@ export function OverallAroundYou({
 	if (!signedIn) {
 		return null;
 	}
-	if (around.isError) {
+	if (around.isLoadingError) {
 		return (
 			<AroundSection>
 				<AroundError retry={() => around.refetch()} />
@@ -120,7 +120,7 @@ export function PlaytimeAroundYou({
 	if (!signedIn) {
 		return null;
 	}
-	if (around.isError) {
+	if (around.isLoadingError) {
 		return (
 			<AroundSection>
 				<AroundError retry={() => around.refetch()} />

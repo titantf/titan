@@ -180,14 +180,17 @@
 
 	.upd-card-cover {
 		width: 8.5rem;
-		height: 100%;
-		min-height: 6rem;
+		/* The words set the height of the card: a tall picture is cut, not shown whole. */
+		height: 0;
+		min-height: 100%;
 		object-fit: cover;
 		background: var(--muted);
 	}
 
 	/* Major: a full card in the kind's colour with a faint diagonal stripe. */
 	.upd-card[data-major] {
+		/* Grey words (the date) fade out on a full colour. */
+		--muted-foreground: color-mix(in oklab, var(--foreground) 92%, transparent);
 		grid-template-columns: 5.5rem minmax(0, 1fr);
 		background:
 			repeating-linear-gradient(
@@ -374,6 +377,9 @@
 		font-size: 1.875rem;
 	}
 	/* The picture moves under the text on a phone, or beside an open sidebar. */
+	.upd-stub:has(~ .upd-card-cover) {
+		grid-row: span 2;
+	}
 	.upd-card-cover,
 	.upd-card[data-major] .upd-card-cover {
 		grid-column: 2;

@@ -99,6 +99,45 @@ export function routeAccepts(
 	return !(op === "update" && route.fields && !touches(change, route.fields));
 }
 
+/**
+ * `touches` for the database. A write inside a field (`$set: { "flair.theme": … }`)
+ * is reported under its whole path as one key, `"flair.theme"`, which a match
+ * on `updatedFields.flair` does not find: compare the first part of each path.
+ */
+const touchesInside = (fields: readonly string[]) => ({
+	$expr: {
+		$anyElementTrue: [
+			{
+				$map: {
+					as: "path",
+					in: {
+						$in: [
+							{ $arrayElemAt: [{ $split: ["$$path", "."] }, 0] },
+							{ $literal: [...fields] },
+						],
+					},
+					input: {
+						$concatArrays: [
+							{
+								$map: {
+									as: "field",
+									in: "$$field.k",
+									input: {
+										$objectToArray: {
+											$ifNull: ["$updateDescription.updatedFields", {}],
+										},
+									},
+								},
+							},
+							{ $ifNull: ["$updateDescription.removedFields", []] },
+						],
+					},
+				},
+			},
+		],
+	},
+});
+
 function routeMatch(route: StreamRouteShape): Record<string, unknown> {
 	const others = route.operations.filter((op) => op !== "update");
 	const clauses: Record<string, unknown>[] = [];
@@ -115,6 +154,7 @@ function routeMatch(route: StreamRouteShape): Record<string, unknown> {
 								[`updateDescription.updatedFields.${f}`]: { $exists: true },
 							})),
 							{ "updateDescription.removedFields": { $in: [...route.fields] } },
+							touchesInside(route.fields),
 						],
 					}
 				: {}),

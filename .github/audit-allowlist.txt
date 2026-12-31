@@ -16,6 +16,16 @@ GHSA-w3rx-r6r6-pgpr  owner=trade-bot  expires=2027-01-31  # image-size — ICNS 
 GHSA-42h4-gpjh-8xhf  owner=trade-bot  expires=2027-01-31  # domutils 3: removeSubsets() is slow on huge documents; steamcommunity parses only Steam's own pages, addons-linter and wxt only our extension
 GHSA-67qx-9g9r-35qr  owner=trade-bot  expires=2027-01-31  # domutils 3: getFeed() is never called; the site's news reader has its own feed parser
 
+# --- node-forge 1.4.5: 1.5.0 fixes all six, and is older than the 14-day window from 11 January.
+# Then: update bun.lock and remove these six lines (#5007). The last four are about forge.tls and
+# pki.verifyCertificateChain(): Expo CLI, its code-signing-certificates and adbkit call neither.
+GHSA-9qhm-wq3j-j774  owner=native  expires=2027-01-14  # node-forge: only build tools have it (Expo CLI, web-ext's adbkit); forge.http is not used
+GHSA-q5xr-2c22-5qfr  owner=native  expires=2027-01-14  # node-forge: only build tools have it (Expo CLI, web-ext's adbkit); no site, bot or game server code reads certificates with it
+GHSA-6jp5-wpxx-g65c  owner=native  expires=2027-01-14  # node-forge, build tools only: slow check of a hostile certificate chain
+GHSA-54mv-5qqw-jjmg  owner=native  expires=2027-01-14  # node-forge, build tools only: slow check of long host names in a certificate chain
+GHSA-wh4r-fjr5-fj52  owner=native  expires=2027-01-14  # node-forge, build tools only: forge.tls resumes a session of another host
+GHSA-7v6x-962f-pq9p  owner=native  expires=2027-01-14  # node-forge, build tools only: forge.tls goes on after it refused a certificate
+
 # --- trade-bot runtime: none beyond image-size and domutils above. protobufjs 6, request 2.88,
 # cheerio 0.22, tough-cookie 4 and form-data 2.5 are gone via the root
 # `overrides` (steam-appticket 2.0.1, @cypress/request 4.0.1, cheerio 1.2.0);

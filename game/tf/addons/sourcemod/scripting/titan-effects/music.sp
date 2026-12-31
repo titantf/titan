@@ -36,6 +36,7 @@ void Music_Set(int client, bool on)
 	}
 	UpgradeMusic_OnLoadoutChanged(client);
 	RoundStart_OnLoadoutChanged(client);
+	Rem_OnLoadoutChanged(client);
 	SpawnMusic_OnLoadoutChanged(client);
 	RoundMusic_OnLoadoutChanged(client);
 	if (!on)

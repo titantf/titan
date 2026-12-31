@@ -21,6 +21,7 @@ export function actorOf(c: Context<AppEnv>): GuildActor {
 	return {
 		id: user.id,
 		name: profile.name || user.name,
+		role: user.role,
 		steamId: profile.steamId,
 	};
 }

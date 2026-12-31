@@ -46,6 +46,11 @@ describe("freshInstead", () => {
 		expect(got).toEqual({ asked: 1, status: 404, text: "new" });
 	});
 
+	test("something made private is not shown from its old copy (#4987)", async () => {
+		const got = await textOf(600, answers(403));
+		expect(got).toEqual({ asked: 1, status: 403, text: "new" });
+	});
+
 	test("an outdated copy makes way for the new answer", async () => {
 		expect((await textOf(600, answers(200))).text).toBe("new");
 	});

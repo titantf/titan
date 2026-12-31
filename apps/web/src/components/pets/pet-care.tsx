@@ -1,11 +1,7 @@
 "use client";
 
 import type { InventoryRow } from "@hype/contracts/inventory";
-import type {
-	OwnPet,
-	PetFoodStock,
-	PetsResponse,
-} from "@hype/contracts/pets/api";
+import type { OwnPet, PetFoodStock } from "@hype/contracts/pets/api";
 import {
 	isPetFull,
 	PET_FOOD_MAX,
@@ -30,7 +26,8 @@ import { useState } from "react";
 import { useIsMinor } from "@/components/age/use-minor";
 import { QueryError } from "@/components/site/query-state";
 
-import { useFeedPet, useOwnPets } from "./pet-api";
+import { useEveryOwnPet, useFeedPet } from "./pet-api";
+import { ownPetIn } from "./pet-choice";
 import { PetLookDialog } from "./pet-look-dialog";
 import { PetNameDialog } from "./pet-name-dialog";
 import { PetReleaseDialog } from "./pet-release-dialog";
@@ -77,7 +74,7 @@ export function PetFood({
 	petId,
 }: {
 	foods: readonly PetFoodStock[];
-	/** Null for a pet that is not among the first hundred. */
+	/** Null for a pet that is not among those that were read. */
 	own: OwnPet | null;
 	petId: string;
 }) {
@@ -127,10 +124,6 @@ export function PetFood({
 	);
 }
 
-const ownOf = (pets: PetsResponse, id: string): OwnPet | null =>
-	pets.pets.find((pet) => pet.id === id) ??
-	(pets.worn?.id === id ? pets.worn : null);
-
 /** What an owner does with a pet (#1608): wear, name, title, feed and breed it, send it out (#3612), change its look (#366), and let it go (#3610). */
 export function PetCare({
 	item,
@@ -142,7 +135,7 @@ export function PetCare({
 	/** It can't leave its owner (now), so it can't be released either. */
 	stays: boolean;
 }) {
-	const pets = useOwnPets();
+	const pets = useEveryOwnPet(item.id);
 	const minor = useIsMinor();
 	const [looking, setLooking] = useState(false);
 	const [naming, setNaming] = useState(false);
@@ -160,7 +153,9 @@ export function PetCare({
 	if (!pets.data) {
 		return <Skeleton className="h-32 w-full" />;
 	}
-	const own = ownOf(pets.data, item.id);
+	const own = ownPetIn(pets.data, item.id);
+	// It is on a later page of the pets (#5939).
+	const waiting = !own && pets.loadingRest;
 	const { titles } = pets.data;
 	const worn = pets.data.worn?.id === item.id;
 	const title = own?.title ?? titles.find(({ onPet }) => onPet === item.id);
@@ -172,7 +167,12 @@ export function PetCare({
 					<PenLineIcon />
 					{pet.name ? "Change name" : "Give a name"}
 				</Button>
-				<Button onClick={() => setTitling(true)} size="sm" variant="outline">
+				<Button
+					busy={waiting}
+					onClick={() => setTitling(true)}
+					size="sm"
+					variant="outline"
+				>
 					<TagIcon />
 					{title ? "Change title" : "Give a title"}
 				</Button>
@@ -221,7 +221,11 @@ export function PetCare({
 					) : null}
 				</p>
 			) : null}
-			<PetFood foods={pets.data.foods} own={own} petId={item.id} />
+			{waiting ? (
+				<Skeleton className="h-32 w-full" />
+			) : (
+				<PetFood foods={pets.data.foods} own={own} petId={item.id} />
+			)}
 			{looking ? <PetLookDialog onOpenChange={setLooking} open /> : null}
 			{naming ? (
 				<PetNameDialog

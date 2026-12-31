@@ -73,7 +73,7 @@ export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
 		href: "/arcade",
 		manual: false,
 		scope: "site",
-		title: "Play the Arcade",
+		title: "Play the arcade",
 	},
 	comment: {
 		gems: 3,
@@ -81,7 +81,7 @@ export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
 		href: "/activity",
 		manual: false,
 		scope: "site",
-		title: "Leave a Comment",
+		title: "Leave a comment",
 	},
 	forumComment: {
 		gems: 3,
@@ -89,7 +89,7 @@ export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
 		href: "/forum",
 		manual: false,
 		scope: "forum",
-		title: "Leave a Forum Comment",
+		title: "Leave a forum comment",
 	},
 	forumReact: {
 		gems: 2,
@@ -97,7 +97,7 @@ export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
 		href: "/forum",
 		manual: false,
 		scope: "forum",
-		title: "React to a Forum Thread",
+		title: "React to a forum thread",
 	},
 	forumThread: {
 		gems: 20,
@@ -105,7 +105,7 @@ export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
 		href: "/forum",
 		manual: false,
 		scope: "forum",
-		title: "Create a Forum Thread",
+		title: "Create a forum thread",
 	},
 	like: {
 		gems: 1,
@@ -113,7 +113,7 @@ export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
 		href: "/activity",
 		manual: false,
 		scope: "site",
-		title: "Like a Post",
+		title: "Like a post",
 	},
 	post: {
 		gems: null,
@@ -121,7 +121,7 @@ export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
 		href: "/activity",
 		manual: false,
 		scope: "site",
-		title: "Make a Post",
+		title: "Make a post",
 	},
 	steamGroup: {
 		gems: STEAM_GROUP_GEMS.member,
@@ -129,7 +129,7 @@ export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
 		href: "/dailies",
 		manual: true,
 		scope: "site",
-		title: "Steam Group",
+		title: "Steam group",
 	},
 	visit: {
 		gems: 10,
@@ -137,7 +137,7 @@ export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
 		href: "/dailies",
 		manual: true,
 		scope: "site",
-		title: "Visit Website",
+		title: "Visit the website",
 	},
 };
 

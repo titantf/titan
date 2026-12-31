@@ -8,6 +8,7 @@ import {
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, ClockIcon, TrophyIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -17,11 +18,12 @@ import { LockPanel } from "@/components/contract-lock/lock-panel";
 import { useJustUnlocked } from "@/components/contract-lock/use-just-unlocked";
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
 import { CurrencyText } from "@/components/core/currency-amount";
+import { TotalMark } from "@/components/steps/step-marker";
+import { Stepper } from "@/components/steps/stepper";
 
 import { startsAt, waitsForEvent } from "../hub-search";
 import { formatDateTime } from "../utils";
 import { artOf, CampaignArt } from "./campaign-art";
-import { CampaignChallenge } from "./campaign-challenge";
 import { useCampaignLock } from "./campaign-lock-line";
 import {
 	bonusEarned,
@@ -34,8 +36,14 @@ import {
 	unlockPrice,
 } from "./campaign-model";
 import { LaterRewardTile, LaterUserChip } from "./later-pictures";
-import { SegmentBar } from "./segment-bar";
+import { STEP_INNER, STEP_MARK, STEP_ROW } from "./step-grid";
 import { UnlockBar } from "./unlock-bar";
+
+/* It waits for the server list anyway, so its code comes after the page's. */
+const CampaignChallenge = dynamic(
+	() => import("./campaign-challenge").then((m) => m.CampaignChallenge),
+	{ ssr: false }
+);
 
 /** A campaign has one colour everywhere: the brand's. */
 const ACCENT = { "--kind": "var(--brand)" } as CSSProperties;
@@ -72,7 +80,10 @@ function End({ nowMs, set }: { nowMs: number; set: Campaign["set"] }) {
 	) : null;
 }
 
-/** "3 of 8 steps", the bar with the bonus at its end, and what is left. */
+/**
+ * "3 of 8 steps", what is left and the bonus in one line, and the bar on its
+ * own line under them, as wide as the bars of the steps (#5267).
+ */
 function Glance({ campaign }: { campaign: Campaign }) {
 	const total = campaign.steps.length;
 	const bonus = hasBonus(campaign);
@@ -81,50 +92,56 @@ function Glance({ campaign }: { campaign: Campaign }) {
 	// Nothing to count yet: only how long it is and what it pays.
 	const idle = campaign.locked && campaign.done === 0;
 	return (
-		<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-			<p className="flex items-baseline gap-1.5 font-display">
-				<span className="font-semibold text-3xl tabular-nums leading-none">
-					{idle ? total : campaign.done}
-				</span>
-				<span className="text-muted-foreground text-sm">
-					{idle ? null : `of ${total} `}
-					{total === 1 ? "step" : "steps"}
-				</span>
-				{campaign.ordered ? null : (
-					<span className="ml-1 rounded-full bg-tint px-2 py-0.5 font-sans text-muted-foreground text-xs">
-						Any order
-					</span>
-				)}
-			</p>
-			<div className="flex min-w-48 flex-1 items-center gap-3">
+		<div className={STEP_ROW}>
+			<div className={cn(STEP_MARK, "pt-0.5")}>
+				<TotalMark done={campaign.done === total} />
+			</div>
+			<div className={cn("min-w-0 flex-1 space-y-2", STEP_INNER)}>
+				<div className="flex min-h-8 items-center gap-3">
+					<div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+						<p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 font-display">
+							<span className="font-semibold text-3xl tabular-nums leading-none">
+								{idle ? total : campaign.done}
+							</span>
+							<span className="text-muted-foreground text-sm">
+								{idle ? null : `of ${total} `}
+								{total === 1 ? "step" : "steps"}
+							</span>
+							{campaign.ordered ? null : (
+								<span className="ml-1 whitespace-nowrap rounded-full bg-tint px-2 py-0.5 font-sans text-muted-foreground text-xs">
+									Any order
+								</span>
+							)}
+						</p>
+						{idle ? null : (
+							<span
+								className={
+									earned && bonus
+										? "font-medium text-sm text-success"
+										: "text-muted-foreground text-sm"
+								}
+							>
+								{leftWords(campaign)}
+							</span>
+						)}
+					</div>
+					{bonus && first ? (
+						<span className="relative inline-flex shrink-0">
+							<LaterRewardTile amount reward={first} size={32} />
+							{earned ? (
+								<span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-background">
+									<CheckIcon className="size-3" strokeWidth={3} />
+									<span className="sr-only">Bonus earned</span>
+								</span>
+							) : null}
+						</span>
+					) : null}
+				</div>
 				{idle ? null : (
-					<SegmentBar
-						className="flex-1"
+					<Stepper
 						label={`${campaign.done} of ${total} steps done`}
 						segments={segmentsOf(campaign)}
 					/>
-				)}
-				{bonus && first ? (
-					<span className="relative inline-flex shrink-0">
-						<LaterRewardTile amount reward={first} size={32} />
-						{earned ? (
-							<span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-background">
-								<CheckIcon className="size-3" strokeWidth={3} />
-								<span className="sr-only">Bonus earned</span>
-							</span>
-						) : null}
-					</span>
-				) : null}
-				{idle ? null : (
-					<span
-						className={
-							earned && bonus
-								? "shrink-0 font-medium text-sm text-success"
-								: "shrink-0 text-muted-foreground text-sm"
-						}
-					>
-						{leftWords(campaign)}
-					</span>
 				)}
 			</div>
 		</div>
@@ -229,7 +246,7 @@ export function CampaignHeader({
 					className="ml-auto"
 					onClick={onLeaderboard}
 					size="sm"
-					variant="ghost"
+					variant="outline"
 				>
 					<TrophyIcon aria-hidden="true" />
 					Leaderboard

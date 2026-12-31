@@ -60,12 +60,12 @@ function StatsCharts({ stats }: { stats: StatsResponse }) {
 }
 
 export function ServerStatsCharts({ address }: { address: string }) {
-	const { data, isPending, isError } = useQuery({
+	const { data, isPending, isLoadingError } = useQuery({
 		queryFn: () => api.get<StatsResponse>("/api/servers/stats", { address }),
 		queryKey: ["servers", "stats", address],
 		staleTime: 60_000,
 	});
-	if (isError) {
+	if (isLoadingError) {
 		return (
 			<p className="text-muted-foreground text-sm">Could not load stats.</p>
 		);

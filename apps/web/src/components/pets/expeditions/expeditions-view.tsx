@@ -13,11 +13,11 @@ import { PastTrip, TripCard } from "./trip-card";
 /** Pet expeditions (#3612): the trips that are out, then the next one to send. */
 export function ExpeditionsView({
 	initial,
-	petId,
+	petIds,
 }: {
 	initial: ExpeditionsResponse | undefined;
-	/** The pet the player came from. */
-	petId: string | null;
+	/** The pets the player came from. */
+	petIds: readonly string[];
 }) {
 	const answer = useExpeditions(initial);
 	if (!answer.data) {
@@ -31,7 +31,7 @@ export function ExpeditionsView({
 			<Skeleton className="h-96 w-full" />
 		);
 	}
-	const { now, recent, trips } = answer.data;
+	const { eggFoundAt, now, recent, trips } = answer.data;
 	return (
 		<div className="space-y-4">
 			{trips.map((trip) => (
@@ -43,7 +43,7 @@ export function ExpeditionsView({
 				/>
 			))}
 			{trips.length < EXPEDITION_MAX_TRIPS ? (
-				<SendForm petId={petId} />
+				<SendForm eggFoundAt={eggFoundAt} petIds={petIds} />
 			) : (
 				<p className="text-muted-foreground text-sm">
 					You can have {EXPEDITION_MAX_TRIPS} expeditions at a time. Collect one

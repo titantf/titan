@@ -98,13 +98,23 @@ public int Menu_Pose(Menu menu, MenuAction action, int client, int item)
 		}
 		else if (StrEqual(info, "Untaunt"))
 		{
-			TF2_RemoveCondition(client, TFCond_Taunting);
-			Cosmetics_Reply(client, "You have stopped taunting.");
+			if (TF2_IsPlayerInCondition(client, TFCond_Taunting))
+			{
+				TF2_RemoveCondition(client, TFCond_Taunting);
+				Cosmetics_Reply(client, "You have stopped taunting.");
+			}
+			else
+			{
+				Cosmetics_Reply(client, "You are not taunting.");
+			}
 			Pose_Menu(client, menu.Selection);
 		}
 		else
 		{
-			Pose_SetSpeed(client, StringToFloat(info));
+			if (Pose_SetSpeed(client, StringToFloat(info)))
+			{
+				Cosmetics_Reply(client, "Your taunts now play at %sx speed.", info);
+			}
 			Pose_Menu(client, menu.Selection);
 		}
 	}

@@ -46,7 +46,7 @@ export function GoalCard({ goal }: { goal: MonthlyGoal }) {
 			<CardHeader>
 				<CardTitle>Monthly goal</CardTitle>
 				<CardDescription>
-					What subscribers paid this month vs what the game servers cost.
+					All payments and donations this month vs what the game servers cost.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-2">

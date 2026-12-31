@@ -2,6 +2,8 @@
 // the server and native); this file adds web-only labels and helpers.
 import type { DailyReward } from "@hype/contracts/forum";
 
+import { countLabel } from "@/lib/format";
+
 export type {
 	CategoryLite,
 	CreateCommentResponse,
@@ -39,7 +41,7 @@ export const rewardMessage = (reward: DailyReward | null | undefined) => {
 		forumReact: "reacting on the forum",
 		forumThread: "creating a forum thread",
 	}[reward.kind];
-	return `You have collected ${reward.gems} gems for ${what}.`;
+	return `You have collected ${countLabel(reward.gems, "gem")} for ${what}.`;
 };
 
 /** Top-level comments per page of a thread (server pages them by cursor). */

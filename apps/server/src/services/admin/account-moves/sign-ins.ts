@@ -19,6 +19,7 @@ import {
 import { checkRolesOfDiscord } from "../../discord-bot/role-nudge";
 import { forgetPlayerMedals } from "../../medals/player";
 import { closeAppsOf } from "../../oauth-apps/apps";
+import { dropDiscordRelays } from "../../support/relay-drop";
 import { refreshGameTitles } from "../../titles/game-tag";
 import { syncRoleTitlesSoon } from "../../titles/role-sync-soon";
 
@@ -142,6 +143,13 @@ export async function removeOtherSignIns(
 		.session(session)
 		.lean<RemovedLink[]>();
 	await AccountModel.deleteMany(otherLinks(userId), { session });
+	// A staff answer that waits would reach whoever holds the removed account.
+	await dropDiscordRelays(
+		links
+			.filter((link) => link.providerId === "discord")
+			.map((link) => link.accountId),
+		{ session }
+	);
 	await OauthConsentModel.deleteMany({ userId }, { session });
 	await closeAppsOf(userId, now, session);
 	return links;

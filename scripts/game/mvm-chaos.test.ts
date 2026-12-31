@@ -35,6 +35,17 @@ function body(source: string, head: string) {
 }
 
 describe("MvM Chaos mode (#693)", () => {
+	test("the effect vote opens by itself, so weapon keys do not vote (#4955)", () => {
+		const vote = body(chaos, "static bool Chaos_ShowPick()");
+		const keys = vote.indexOf("Titan_MenuOffWeapons(vote);");
+		expect(keys).toBeGreaterThan(-1);
+		expect(vote.indexOf('vote.AddItem("effect", text);')).toBeGreaterThan(keys);
+		expect(vote.indexOf("vote.ExitButton = false;")).toBeGreaterThan(keys);
+		expect(body(chaos, "public int Chaos_OnPick(")).toContain(
+			"Chaos_Take(param1 - TITAN_MENU_OFF_KEYS, true);"
+		);
+	});
+
 	test("the Chaos files are included in order and hooked into the plugin", () => {
 		const files = [
 			"chaos-pure.sp",
@@ -134,7 +145,7 @@ describe("MvM Chaos mode (#693)", () => {
 		);
 		expect(check).toBeGreaterThan(on.indexOf("g_bChaosOn = true;"));
 		expect(
-			body(read("titan-mvm/times.sp"), "\nvoid Times_CheckSettings()")
+			body(read("titan-mvm/times-cheats.sp"), "\nvoid Times_CheckSettings()")
 		).toContain("g_bChaosOn");
 	});
 

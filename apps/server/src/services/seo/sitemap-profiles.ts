@@ -17,8 +17,10 @@ import {
 	ServerPlaytimeModel,
 	UserModel,
 } from "@hype/db";
+import { createdAtOf } from "@hype/db/lib/created-at";
 import type { Types } from "mongoose";
 
+import { joinDateOrNull } from "../core/join-date";
 import { withAutomaticItems } from "../social/featured-items";
 import { pagePlaces } from "./page-places";
 import { newestDate } from "./sitemap-dates";
@@ -63,12 +65,14 @@ export async function newestProfileChange(): Promise<Date | null> {
 	return newestDate(seen?.lastSeenWebAt, joined?.joinedAt);
 }
 
-/** When a profile page last changed: last visit or game, else joining. */
+/**
+ * When a profile page last changed: last visit or game, else joining, else
+ * the row itself (most imported players have no known join date).
+ */
 const profileChange = (row: ProfileRow): Date =>
 	newestDate(row.lastSeenWebAt, row.lastPlayedAt) ??
-	row.joinedAt ??
-	row.createdAt ??
-	row._id.getTimestamp();
+	joinDateOrNull(row.joinedAt) ??
+	createdAtOf(row);
 
 const idsOf = (rows: readonly ProfileRow[]) => rows.map((r) => r.userId);
 

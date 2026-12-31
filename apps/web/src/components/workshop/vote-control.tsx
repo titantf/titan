@@ -8,7 +8,7 @@ import { ArrowBigDownIcon, ArrowBigUpIcon } from "lucide-react";
 import { Num } from "@/components/core/num";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
+import { countLabel, formatNumber } from "@/lib/format";
 import { toastSignedOut } from "@/lib/signed-out";
 import { useSharedChoice } from "./shared-choice";
 import { socialErrorToast } from "./social-feedback";
@@ -141,7 +141,7 @@ export function VoteControl({
 					state.myVote === 1 && "text-success",
 					state.myVote === -1 && "text-destructive"
 				)}
-				title={`${formatNumber(score)} points`}
+				title={countLabel(score, "point")}
 			>
 				<Num value={score} />
 			</span>

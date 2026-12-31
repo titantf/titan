@@ -34,6 +34,7 @@ import { fortuneSymbolSrc } from "./fortune-art";
 import { FortuneBoard, FortunePic, FortunePips } from "./fortune-board";
 import { FortuneFace } from "./fortune-moments";
 import { FfNum, ffCount, ffExact, ffShort } from "./fortune-number";
+import { uberPays } from "./fortune-pays";
 import { useFortuneLeaderboard, useFortunePlayer } from "./use-fortune";
 
 export interface FortuneSheetProps {
@@ -55,7 +56,7 @@ function FortuneSheet({
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent
-				className="ff-sheet gap-0 overflow-hidden p-0 sm:max-w-xl"
+				className="ff-sheet flex flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
 				showCloseButton={false}
 			>
 				<DialogHeader className="ff-sheet-head gap-1.5 py-4 pr-14 pl-5">
@@ -172,10 +173,26 @@ export function FortuneHitsSheet({
 	);
 }
 
+/** A list or a map that was not read, and the way to ask for it again. */
+function NotLoaded({ onRetry, what }: { onRetry: () => void; what: string }) {
+	return (
+		<div className="ff-sheet-empty" role="alert">
+			<p>{what} could not be loaded.</p>
+			<button
+				className="ff-peek-button font-display font-extrabold uppercase"
+				onClick={onRetry}
+				type="button"
+			>
+				Try again
+			</button>
+		</div>
+	);
+}
+
 function PlayerMap({ steamId }: { steamId: string }) {
-	const { data, isError } = useFortunePlayer(steamId);
-	if (isError) {
-		return <p className="ff-sheet-empty">This map could not be loaded.</p>;
+	const { data, isLoadingError, refetch } = useFortunePlayer(steamId);
+	if (isLoadingError) {
+		return <NotLoaded onRetry={() => refetch()} what="This map" />;
 	}
 	if (!data) {
 		return <p className="ff-sheet-empty">Loading the map.</p>;
@@ -209,7 +226,7 @@ const STAR_SOURCES =
 	"Stars come from building, finished maps, attacks that land and the daily goal.";
 
 export function FortuneBoardSheet({ onOpenChange, open }: FortuneSheetProps) {
-	const { data, isError } = useFortuneLeaderboard(open);
+	const { data, isLoadingError, refetch } = useFortuneLeaderboard(open);
 	const [viewing, setViewing] = useState<string | null>(null);
 	let lead: ReactNode = STAR_SOURCES;
 	if (data?.me) {
@@ -231,10 +248,10 @@ export function FortuneBoardSheet({ onOpenChange, open }: FortuneSheetProps) {
 			open={open}
 			title="Leaderboard"
 		>
-			{isError ? (
-				<p className="ff-sheet-empty">The leaderboard could not be loaded.</p>
+			{isLoadingError ? (
+				<NotLoaded onRetry={() => refetch()} what="The leaderboard" />
 			) : null}
-			{data || isError ? null : (
+			{data || isLoadingError ? null : (
 				<p className="ff-sheet-empty">Loading the leaderboard.</p>
 			)}
 			<ol>
@@ -377,7 +394,7 @@ export function FortunePaysSheet({
 		},
 		{
 			faces: ["uber", "uber", "uber"],
-			pays: `An Uber, which blocks one attack (${FORTUNE_RULES.shieldCap} at most)`,
+			pays: uberPays(mapIndex, bet),
 		},
 		{
 			faces: ["sandvich", "sandvich", "sandvich"],

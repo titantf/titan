@@ -13,6 +13,7 @@
 //   a row whose owner cannot be read produces no own hint;
 // - updates count only for the fields a live view shows, so heartbeats and
 //   counters nobody watches make no traffic.
+import { ME_PROFILE_HINT } from "@hype/contracts/live";
 import {
 	ActivityModel,
 	BirthdayGiftModel,
@@ -287,7 +288,9 @@ const ownRoutes: LiveRoute[] = [
 	{
 		collection: nameOf(ProfileModel),
 		fields: VIEWER_PROFILE_FIELDS,
-		hints: (doc) => [{ topic: "me", users: [idOf(doc, "userId")] }],
+		hints: (doc) => [
+			{ id: ME_PROFILE_HINT, topic: "me", users: [idOf(doc, "userId")] },
+		],
 		name: "me:profile",
 		needs: ["userId"],
 		operations: ["update", "replace"],

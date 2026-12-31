@@ -73,7 +73,7 @@
 	}
 	.bpc-poster-name {
 		font-family: var(--font-display);
-		font-size: clamp(2rem, 6cqi, 3.5rem);
+		font-size: clamp(2rem, 5.4cqi, 3.5rem);
 		font-weight: 800;
 		line-height: 0.9;
 		text-transform: uppercase;
@@ -163,10 +163,11 @@
 	}
 	@container bpc-posters (max-width: 51.99rem) {
 		/* Stacked in a narrow column: the art turns into a slanted band under the fan,
-		   clear of the name and chips, its stripes on the top edge. */
+		   clear of the name and chips, its stripes on the top edge. The slant lifts
+		   its right end by 6% of the card's width: it starts that far below. */
 		.bpc-poster-art {
-			inset: auto -12% -2rem;
-			height: 10.5rem;
+			inset: auto -12% -3.5rem;
+			height: 12rem;
 			box-shadow:
 				0 -8px 0 #0c0c11,
 				0 -16px 0 var(--bp-accent);

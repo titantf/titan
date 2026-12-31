@@ -150,7 +150,7 @@ minute and checks each enabled server with a game API key that is not `dev` or s
   claim as job alerts; `playersHigh` starts again when it closes), and what one run finds is one
   message. The post is noted before it is sent, so a restart never sends it twice.
 - **The host's own alerts.** `game/server/staff-alert.py` sends what only the server's machine can
-  see (StAC is off: `stac-watch.py`; the gamedata check failed after a TF2 update:
+  see (StAC is off: `stac-watch.py`; our gamedata or SourceMod's own does not fit a TF2 update:
   `tf2-update.sh`; a TF2 update does not install for 30 minutes: `tf2-update.sh`, #3188; the disk is 92% full: `health-check.sh`, #2422) to `POST /server/staff-alert` with the server's API key, and the API posts it in
   the same channel as the titan.tf bot (#1339). No game server holds the bot's token.
 - **The plugins' alerts** (#3159). A stalled MvM wave (`titan-mvm/stall.sp`) and a join without a ban or

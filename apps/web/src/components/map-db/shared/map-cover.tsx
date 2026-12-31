@@ -2,10 +2,11 @@
 
 import type { MapMode, MapShot } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { Settled } from "@/components/site/settled";
 import { mapSources } from "@/lib/art-src";
+import { longestWord } from "@/lib/longest-word";
 
 import { ModeChip } from "./mode-chip";
 
@@ -20,7 +21,7 @@ export function safeTint(tint: string | null | undefined): string | null {
  * A map's cover picture filling its box (set the size or aspect with
  * `className`). The shot's average colour is painted while the picture
  * loads. Without a picture, or when it fails to load: a calm muted plate
- * with the map's title. The mode chip sits top left; `children` adds more
+ * with the map's title, small enough that its longest word fits. The mode chip sits top left; `children` adds more
  * overlays (they sit inside the box, position them yourself). `phonePx` is
  * for a card that is much smaller on a phone than elsewhere.
  */
@@ -90,8 +91,11 @@ export function MapCover({
 				</Settled>
 			) : null}
 			{!picture && fallbackTitle ? (
-				<div className="absolute inset-0 flex items-center justify-center p-4">
-					<span className="line-clamp-3 text-balance text-center font-display font-extrabold text-foreground/55 text-xl uppercase leading-none">
+				<div className="@container absolute inset-0 flex items-center justify-center p-4">
+					<span
+						className="line-clamp-3 text-balance text-center font-display font-extrabold text-[length:clamp(10px,calc(100cqi/(var(--longest)*0.9)),20px)] text-foreground/55 uppercase leading-none"
+						style={{ "--longest": longestWord(title) } as CSSProperties}
+					>
 						{title}
 					</span>
 				</div>

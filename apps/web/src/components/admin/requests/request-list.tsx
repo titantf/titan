@@ -4,6 +4,7 @@
 // newest first, endless. Filters stay in the address bar; on a phone they open
 // in a sheet from the bottom.
 import type { SectionListRow } from "@hype/contracts/support-sections";
+import { Button } from "@hype/ui/components/button";
 import { InboxIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
@@ -29,8 +30,13 @@ import { EmptyState } from "@/components/admin/kit/surface";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 
+import { emptyRequests } from "./request-text";
 import {
 	REQUEST_SECTIONS,
 	type RequestFilters,
@@ -114,10 +120,7 @@ function Row({ path, row }: { path: string; row: SectionListRow }) {
 				</span>
 				<span className={`text-xs ${quiet}`}>
 					{row.category} ·{" "}
-					<StaffTime
-						className="inline-block align-top"
-						date={row.lastReplyAt ?? row.createdAt}
-					/>
+					<StaffTime date={row.lastReplyAt ?? row.createdAt} line />
 				</span>
 			</span>
 			<Person
@@ -137,20 +140,23 @@ function Row({ path, row }: { path: string; row: SectionListRow }) {
 
 /** The requests of one section with their filters, newest first. */
 export function RequestList({ section }: { section: RequestSection }) {
-	const { empty, noun, one, path } = REQUEST_SECTIONS[section];
+	const { noun, path } = REQUEST_SECTIONS[section];
 	const [filters, setFilters] = useRequestFilters();
 	const [search, setSearch] = useSearchText(filters.q ?? "", (next) =>
 		setFilters({ q: next })
 	);
 	const { items, query } = useRequestList(section, filters);
-	const filtered = Boolean(filters.q) || filters.status !== "open";
+	const { action, hint, title } = emptyRequests(
+		REQUEST_SECTIONS[section],
+		filters
+	);
 	return (
 		<div className="space-y-3">
 			<div className="flex flex-wrap items-center gap-2">
 				<SearchField
 					label={`Search ${noun}`}
 					onChange={setSearch}
-					placeholder="Subject, category or #number"
+					placeholder="Subject or #number"
 					value={search}
 				/>
 				<PhoneFilters filters={filters} noun={noun} setFilters={setFilters} />
@@ -161,12 +167,27 @@ export function RequestList({ section }: { section: RequestSection }) {
 			<QueryState
 				empty={
 					<EmptyState
-						hint={filtered ? "Clear a filter to see more." : empty}
+						action={
+							action ? (
+								<Button
+									onClick={() => {
+										if (action.patch.q === "") {
+											setSearch("");
+										}
+										setFilters(action.patch);
+									}}
+									variant="outline"
+								>
+									{action.label}
+								</Button>
+							) : undefined
+						}
+						hint={hint}
 						icon={InboxIcon}
-						title={filtered ? `No ${one} matches` : `No open ${noun}`}
+						title={title}
 					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}

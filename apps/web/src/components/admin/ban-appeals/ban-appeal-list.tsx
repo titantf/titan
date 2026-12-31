@@ -20,7 +20,11 @@ import { useNothingHidden } from "@/components/admin/kit/use-url-filters";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 
 import { AppealCard } from "./ban-appeal-card";
 import { DATE_OPTIONS, STATUS_OPTIONS } from "./ban-appeal-text";
@@ -142,7 +146,7 @@ export function BanAppealList({ root }: { root: boolean }) {
 						title={filtered ? "No appeal matches" : "No ban appeals yet"}
 					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}

@@ -5,8 +5,8 @@ import Link from "next/link";
 
 import { CASE_LINK, CaseCard } from "@/components/admin/kit/case-card";
 import { Person } from "@/components/admin/kit/person";
+import { StaffTime } from "@/components/admin/kit/staff-time";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatDate } from "@/lib/format";
 
 import { ReviewPills } from "./review-bits";
 import { ReviewBody } from "./review-body";
@@ -50,7 +50,10 @@ function Head({ review }: { review: WorkshopReviewSummary }) {
 				) : null}
 				<RelativeTime date={review.createdAt} prefix="Opened" withTitle />
 				{review.status === "open" ? (
-					<span>Goes to root after {formatDate(review.dueAt)}</span>
+					<span>
+						Goes to root after{" "}
+						<StaffTime date={review.dueAt} dateOnly line relative={false} />
+					</span>
 				) : (
 					<RelativeTime
 						date={review.decidedAt ?? review.createdAt}

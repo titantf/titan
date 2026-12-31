@@ -40,7 +40,7 @@ export const CHECKOUT_TEXT: Record<
 	},
 	waiting: {
 		description:
-			"This usually takes less than a minute, and this page updates by itself. You can also leave it: we deliver your purchase as soon as the payment is confirmed.",
+			"This usually takes less than a minute, and this page updates by itself. You can also leave it: we deliver your purchase as soon as the payment is confirmed. If you closed the payment page without paying, nothing was charged.",
 		title: "Confirming your payment",
 	},
 };

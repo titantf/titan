@@ -32,7 +32,7 @@ const RETRY_BATCH = 25;
  * May not post there: the bot's token or rights, the channel or the webhook is
  * wrong. Nothing was posted, and staff can repair it.
  */
-const REFUSED = [401, 403, 404];
+export const REFUSED = [401, 403, 404];
 /** Feeds that are not published to the servers following an announcement channel. */
 const NOT_PUBLISHED = new Set<DiscordFeed>(["casino", "challenges"]);
 

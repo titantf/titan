@@ -306,25 +306,26 @@ describe("contract restock (legacy dailyjobs.php)", () => {
 		expect(await ContractTaskModel.countDocuments({})).toBe(1); // template kept
 	});
 
-	test("a finished run of a disabled contract stays, an open one goes (#4606)", async () => {
+	test("finished runs of a disabled contract stay, an open one goes (#4606, #5942)", async () => {
 		const { _id: contractId } = await ContractModel.create({ enabled: false });
-		const [done, open] = await ContractRunModel.create([
+		const runs = await ContractRunModel.create([
 			{ completedAt: new Date(), contractId, status: "rewarded" },
+			{ completedAt: new Date(), contractId, status: "complete" },
 			{ contractId, status: "active" },
 		]);
-		await ContractTaskModel.create([
-			{ runId: done?._id },
-			{ runId: open?._id },
-		]);
+		const kept = runs.slice(0, 2).map((run) => run._id);
+		await ContractTaskModel.create(runs.map((run) => ({ runId: run._id })));
 		expect(await restockContracts()).toMatchObject({
 			purgedRuns: 1,
 			purgedTasks: 1,
 		});
-		const left = await ContractRunModel.find({}).lean();
-		expect(left.map((run) => String(run._id))).toEqual([String(done?._id)]);
-		expect(await ContractTaskModel.countDocuments({ runId: done?._id })).toBe(
-			1
+		expect(await ContractRunModel.countDocuments({})).toBe(2);
+		expect(await ContractRunModel.countDocuments({ _id: { $in: kept } })).toBe(
+			2
 		);
+		expect(
+			await ContractTaskModel.countDocuments({ runId: { $in: kept } })
+		).toBe(2);
 	});
 });
 

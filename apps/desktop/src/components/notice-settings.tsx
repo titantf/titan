@@ -3,7 +3,6 @@
 // so a change here counts there too. Only shown when signed in on a PC that
 // can show them.
 import { Label } from "@hype/ui/components/label";
-import { Separator } from "@hype/ui/components/separator";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "cn";
 
@@ -21,7 +20,7 @@ import {
 } from "../lib/notification-categories";
 import { keys, useCommand } from "../lib/queries";
 import { SETTINGS } from "../lib/settings-index";
-import { Row, rowIds, SectionTitle } from "./settings-rows";
+import { Row, RowCard, rowIds, SectionTitle } from "./settings-rows";
 
 type Save = (patch: NoticePatch) => void;
 
@@ -65,36 +64,37 @@ export function NoticeSettingsSection({
 			>
 				Notifications
 			</SectionTitle>
-			<Row
-				description={
-					<>
-						{SETTINGS.notices.description}
-						{here === null
-							? null
-							: " Windows keeps a registry entry for this portable launcher while it is on."}
-						{on && now.blocked ? (
-							<span className="mt-1 block text-foreground" role="status">
-								Windows is blocking them. Turn on Titan Launcher in Windows
-								Settings, System, Notifications.
-							</span>
-						) : null}
-					</>
-				}
-				id="notices"
-				setting="notices"
-			>
-				<Switch
-					aria-labelledby={rowIds("notices").label}
-					checked={on}
-					disabled={save.isPending}
+			<RowCard>
+				<Row
+					description={
+						<>
+							{SETTINGS.notices.description}
+							{here === null
+								? null
+								: " Windows keeps a registry entry for this portable launcher while it is on."}
+							{on && now.blocked ? (
+								<span className="mt-1 block text-foreground" role="status">
+									Windows is blocking them. Turn on Titan Launcher in Windows
+									Settings, System, Notifications.
+								</span>
+							) : null}
+						</>
+					}
 					id="notices"
-					onCheckedChange={setOn}
-				/>
-			</Row>
-			<Separator />
-			{on ? (
-				<Details disabled={save.isPending} onChange={change} settings={now} />
-			) : null}
+					setting="notices"
+				>
+					<Switch
+						aria-labelledby={rowIds("notices").label}
+						checked={on}
+						disabled={save.isPending}
+						id="notices"
+						onCheckedChange={setOn}
+					/>
+				</Row>
+				{on ? (
+					<Details disabled={save.isPending} onChange={change} settings={now} />
+				) : null}
+			</RowCard>
 		</>
 	);
 }
@@ -120,7 +120,6 @@ function Details({
 					onCheckedChange={(quietInGame) => onChange({ quietInGame })}
 				/>
 			</Row>
-			<Separator />
 			<Row id="notices-text" setting="notices-text">
 				<Switch
 					aria-labelledby={rowIds("notices-text").label}
@@ -130,10 +129,8 @@ function Details({
 					onCheckedChange={(showPrivateText) => onChange({ showPrivateText })}
 				/>
 			</Row>
-			<Separator />
 			<Row setting="notices-kinds">{null}</Row>
 			<Kinds disabled={disabled} onChange={onChange} settings={settings} />
-			<Separator />
 		</>
 	);
 }
@@ -152,7 +149,7 @@ function Kinds({
 	return (
 		<ul
 			aria-label={SETTINGS["notices-kinds"].label}
-			className="grid grid-cols-2 gap-x-8 gap-y-3 pb-4"
+			className="grid grid-cols-2 gap-x-8 gap-y-3 pb-3"
 		>
 			{kinds.map((key) => {
 				const { hue, icon: Icon, label } = categoryOf(key);

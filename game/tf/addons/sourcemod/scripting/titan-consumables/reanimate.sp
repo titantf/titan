@@ -9,6 +9,7 @@
 // round or the map ended) the user gets the item back and it does not count for the round.
 // Not in an MvM run that keeps the downed down (Hardcore, No Respawns; #2893): refused before
 // the use, and one that is counting down when that starts is given back.
+// A use counts for contracts and quests once the target is back, for the player who used it (#5180).
 
 #define SOUND_REANIMATED "Titan2.1/Content/Items/1/4.mp3"
 #define REANIMATE_HELD 99998.0 // titan-mvm holds RED's respawn time at 99999 (MODS_RESPAWN_LOCK, mods-pure.sp)
@@ -81,6 +82,7 @@ void Reanimate_OnLeaving(int client, bool mapChange)
 		else if (s_iReanimateUser[target] == client)
 		{
 			s_iReanimateUser[target] = 0;
+			Keep_Drop(s_sReanimateEvent[target]);
 		}
 	}
 }
@@ -136,7 +138,7 @@ static bool Reanimate_CanTarget(int target)
 }
 
 /**
- * "Who to use Reanimator on?" — myself and dead team mates. With nobody else
+ * "Who to use Reanimator on?" — myself when dead, and dead team mates. With nobody else
  * to pick it is used on you at once (#2029).
  */
 void Reanimate_ChooseTarget(int client, int slot)
@@ -144,8 +146,12 @@ void Reanimate_ChooseTarget(int client, int slot)
 	Menu menu = new Menu(Reanimate_MenuHandler);
 	Titan_MenuTitle(menu, "Who to use Reanimator on?");
 	char info[32], name[MAX_NAME_LENGTH];
-	Format(info, sizeof(info), "%d_%d", GetClientUserId(client), slot);
-	menu.AddItem(info, "Myself");
+	bool myself = Reanimate_CanTarget(client);
+	if (myself)
+	{
+		Format(info, sizeof(info), "%d_%d", GetClientUserId(client), slot);
+		menu.AddItem(info, "Myself");
+	}
 	int team = GetClientTeam(client);
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -156,7 +162,13 @@ void Reanimate_ChooseTarget(int client, int slot)
 			menu.AddItem(info, name);
 		}
 	}
-	if (menu.ItemCount == 1 && Reanimate_CanTarget(client))
+	if (menu.ItemCount == 0)
+	{
+		delete menu;
+		Titan_PrintPlain(client, "\x07FF4040There is no dead team mate to reanimate right now. The item was not consumed.");
+		return;
+	}
+	if (menu.ItemCount == 1 && myself)
 	{
 		delete menu;
 		if (Slots_StillUsable(client, slot, "Item_Reanimate"))
@@ -244,6 +256,7 @@ bool Reanimate_Apply(int client, int targetUserId, const char[] quality, const c
 	}
 	s_iReanimateUser[target] = client;
 	strcopy(s_sReanimateEvent[target], sizeof(s_sReanimateEvent[]), eventId);
+	Results_Keep(client, eventId, "Item_Reanimate");
 	s_iReanimateTeam[target] = GetClientTeam(target);
 	g_flReanimateTime[target] = delay;
 	g_hReanimateTimer[target] = CreateTimer(delay, Timer_Reanimate, GetClientUserId(target), TIMER_FLAG_NO_MAPCHANGE);
@@ -272,7 +285,9 @@ public Action Timer_Reanimate(Handle timer, int userid)
 		Reanimate_GiveBack(client);
 		return Plugin_Stop;
 	}
+	int user = s_iReanimateUser[client]; // 0 = they left
 	s_iReanimateUser[client] = 0; // delivered
+	Keep_Drop(s_sReanimateEvent[client]);
 	if ((Gamemode_IsFF2() || Gamemode_IsVSH()) && TF2_GetClientTeam(client) == TFTeam_Blue)
 	{
 		ChangeClientTeam(client, view_as<int>(TFTeam_Red));
@@ -285,7 +300,8 @@ public Action Timer_Reanimate(Handle timer, int userid)
 		SetHudTextParams(-1.0, -1.0, 2.0, 255, 255, 255, 255);
 		ShowSyncHudText(client, g_hReanimateHud, "You have successfully reanimated.");
 	}
-	Cons_LawProgress(client, LAW_REANIMATE);
+	Cons_LawProgress(user, LAW_REANIMATE);
+	Cons_Log(user, "Item_Reanimate", user == client ? "delivered on=self" : "delivered on=other");
 	return Plugin_Stop;
 }
 

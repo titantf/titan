@@ -42,12 +42,17 @@ export function toastError(error: unknown) {
 /**
  * Says why an action on an item failed. When the server refused it, the page
  * shows something old (sold in another tab, for example): it is read again.
+ * `dropPick` lets go of the copy a window still has picked.
  */
-export function useActionError() {
+export function useActionError(dropPick?: () => void) {
 	const invalidate = useInvalidateInventory();
 	return (error: unknown): Promise<void> => {
 		toastError(error);
-		return isOldList(error) ? invalidate() : Promise.resolve();
+		if (!isOldList(error)) {
+			return Promise.resolve();
+		}
+		dropPick?.();
+		return invalidate();
 	};
 }
 

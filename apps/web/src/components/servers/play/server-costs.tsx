@@ -189,7 +189,7 @@ function ServerList({ costs }: { costs: ServerCostsResponse }) {
  * Server costs on the Play page (titantf/titan#954): what supporters paid
  * this month (Titan+, shop and gems, donations, sponsored servers) against
  * what the game servers cost this month on Azure, and the cost of each
- * server. All in US dollars. Hidden until the first cost read of the month.
+ * server. All in US dollars. Hidden while no cost is known.
  */
 export function ServerCostsSection() {
 	const { data, isPending } = useQuery({

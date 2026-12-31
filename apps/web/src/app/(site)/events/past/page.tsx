@@ -16,7 +16,8 @@ export const metadata: Metadata = pageMetadata({ description, path, title });
 export default async function PastEventsPage() {
 	const [history, facets] = await Promise.all([
 		apiGetPublicOrNull<UpdatesPage>("/api/updates", { type: "event" }).catch(
-			() => null
+			// Not an empty history: the section asks again and offers a retry.
+			() => undefined
 		),
 		apiGetPublicOrNull<UpdatesFacets>("/api/updates/facets").catch(() => null),
 	]);

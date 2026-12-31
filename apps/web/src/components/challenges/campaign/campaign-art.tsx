@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 
 import { Padlock } from "@/components/contract-lock/lock-art";
+import { bannerSrc } from "@/lib/art-src";
 
 import type { HubCategory, HubSet } from "../types";
 
@@ -45,6 +46,9 @@ export function CampaignArt({
 	);
 }
 
+/** Pixels across a row's art on a sharp screen: a wide picture, cut square. */
+const THUMB_PX = 192;
+
 /** The square art of a campaign row, with the padlock while it waits. */
 export function CampaignThumb({
 	src,
@@ -59,7 +63,7 @@ export function CampaignThumb({
 		<span className={cn("relative block shrink-0", className)}>
 			<CampaignArt
 				className={cn("size-full rounded-md", locked && "saturate-[.35]")}
-				src={src}
+				src={src && bannerSrc(src, THUMB_PX)}
 			/>
 			{locked ? (
 				<span className="absolute inset-0 flex items-center justify-center rounded-md bg-black/60">

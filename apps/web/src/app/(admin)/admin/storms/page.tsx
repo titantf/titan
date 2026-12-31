@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
+import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
 import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
 import { StormsPanel } from "@/components/admin/storms/storms-panel";
-import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = { title: "Overcharge Storms" };
 
@@ -15,14 +15,13 @@ export const metadata: Metadata = { title: "Overcharge Storms" };
 export default async function AdminStormsPage() {
 	await requireAdminRole("admin", "/admin/storms");
 	return (
-		<PageContainer className="space-y-8">
-			<PageHeader
-				description="For a few minutes special robots come far more often, on every Titan server at the same moment."
-				title="Overcharge Storms"
-			/>
+		<StaffPage
+			description="For a few minutes special robots come far more often, on every Titan server at the same moment."
+			title="Overcharge Storms"
+		>
 			<AdminSettingsSearch>
 				<StormsPanel />
 			</AdminSettingsSearch>
-		</PageContainer>
+		</StaffPage>
 	);
 }

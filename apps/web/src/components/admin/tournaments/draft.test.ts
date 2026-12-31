@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import type { StaffTournament } from "@hype/contracts/tournaments-schemas";
 
 import {
+	keptTournamentDraft,
 	newTournamentDraft,
 	repeatedTournamentDraft,
 	rewardsProblem,
@@ -46,6 +47,7 @@ const saved = (draft: TournamentDraft): StaffTournament => {
 		})),
 		skipped: 0,
 		status: "ended",
+		version: "a".repeat(64),
 		winner: null,
 	};
 };
@@ -113,6 +115,20 @@ describe("running one again", () => {
 	test("a round that opened is shown as fixed", () => {
 		const draft = savedTournamentDraft(saved(fresh()), "UTC");
 		expect(draft.rounds.every((round) => round.opened)).toBe(true);
+	});
+});
+
+describe("a draft the tab kept", () => {
+	test("is the same tournament, and a round added to it has its own key", () => {
+		const typed = { ...fresh(), name: "Winter cup" };
+		// After a refresh the keys are counted from the start again.
+		const stored: TournamentDraft = JSON.parse(JSON.stringify(typed));
+		const kept = keptTournamentDraft(stored);
+		expect(tournamentInputOf(kept)).toEqual(tournamentInputOf(typed));
+		const keys = [...typed.rounds, ...withRound(kept.rounds)].map(
+			(round) => round.key
+		);
+		expect(new Set(keys).size).toBe(keys.length);
 	});
 });
 

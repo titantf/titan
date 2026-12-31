@@ -1,6 +1,7 @@
 "use client";
 
 import { opensNewTab } from "@hype/contracts/own-site";
+import { Button } from "@hype/ui/components/button";
 import {
 	Card,
 	CardContent,
@@ -29,7 +30,7 @@ import type { FoundItem } from "@/lib/site-results";
 import { HELP_URL } from "./docs-link";
 import { RecentPlayersCard } from "./recent-players";
 import { SearchResultBody } from "./search-result";
-import { SearchStatus } from "./search-status";
+import { missedText, SearchStatus } from "./search-status";
 import { useSiteSearch } from "./use-site-search";
 
 const ROW = "flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted";
@@ -71,7 +72,8 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
 	const router = useRouter();
 	const pathname = usePathname();
 	const [value, setValue] = useState(initialQuery);
-	const { failed, groups, nothing, searching, words } = useSiteSearch(value);
+	const { failed, groups, missed, nothing, retry, retrying, searching, words } =
+		useSiteSearch(value);
 
 	// A link to other words (the search menu's "See all results", Back) while
 	// the page is open. The words this page put in the address come back too.
@@ -107,15 +109,27 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
 			<SearchStatus
 				failed={failed}
 				groups={groups}
+				missed={missed}
 				searching={searching}
 				typed={value.trim() !== ""}
 			/>
 			{value.trim() ? null : <RecentPlayersCard />}
-			{failed ? (
-				<p className="text-muted-foreground text-sm">
-					Only pages and settings are listed: the search is not answering right
-					now. Try again in a moment.
-				</p>
+			{failed || missed.length > 0 ? (
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+					<p className="text-muted-foreground text-sm">
+						{failed
+							? "Only pages and settings are listed: the search is not answering right now."
+							: missedText(missed)}
+					</p>
+					<Button
+						disabled={retrying}
+						onClick={retry}
+						size="sm"
+						variant="outline"
+					>
+						Try again
+					</Button>
+				</div>
 			) : null}
 			{nothing ? (
 				<Empty className="border border-dashed">

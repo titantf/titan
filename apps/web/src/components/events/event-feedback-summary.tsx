@@ -117,7 +117,7 @@ function CommentRow({
 					confirmLabel="Remove"
 					description="The comment is gone for good. The player's stars stay."
 					destructive
-					onConfirm={(reason) => remove.mutate(reason)}
+					onConfirm={(reason) => remove.mutateAsync(reason)}
 					title="Remove this comment?"
 					trigger={
 						<Button

@@ -36,6 +36,11 @@ public Action Command_Zombie(int client, int args)
 	{
 		TitanAPI_SetSetting(client, ZOMBIE_KEY, on ? 1 : 0);
 	}
+	if (on && Zombie_NotHere(client))
+	{
+		Cosmetics_Reply(client, "Your zombie skin is on, but it does not show in Prop Hunt or on a boss.");
+		return Plugin_Handled;
+	}
 	Cosmetics_Reply(client, on ? "You are now using a zombie skin." : "You are no longer in a zombie skin.");
 	return Plugin_Handled;
 }

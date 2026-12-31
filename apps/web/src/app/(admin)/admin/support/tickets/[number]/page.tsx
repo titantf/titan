@@ -5,6 +5,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { answersSeen } from "@/components/support/format";
 import { ReportReviewPanel } from "@/components/support/report-review";
 import { ReportedCommentPanel } from "@/components/support/reported-comment";
 import { load } from "@/components/support/server-api";
@@ -86,6 +87,7 @@ export default async function AdminTicketPage({
 						<TicketReplyBox
 							mode="staff"
 							number={res.data.ticket.number}
+							seen={answersSeen(res.data)}
 							status={res.data.ticket.status}
 						/>
 					</div>

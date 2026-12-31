@@ -5,9 +5,9 @@ import { StatTile } from "@/components/stats/stat-tile";
 import { StatisticsDashboard } from "@/components/stats/statistics-dashboard";
 
 /**
- * Statistics while they load: the real header, item counter and overview tab
- * drawn from layout samples, every word and number hidden behind skeleton
- * blocks.
+ * Statistics while they load: the real header, item counter and the tab of
+ * the address drawn from layout samples, every word and number hidden behind
+ * skeleton blocks.
  */
 export default function Loading() {
 	return (

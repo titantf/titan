@@ -40,7 +40,7 @@ export function WeaponCard({
 			>
 				<WeaponPicture className="size-full" id={id} name={name} />
 				{found ? (
-					<span className="absolute top-2 left-2 inline-flex h-5 items-center gap-1 rounded-full bg-background/90 px-1.5 font-semibold text-[11px] text-foreground leading-none">
+					<span className="absolute top-4.5 left-4.5 inline-flex h-5 items-center gap-1 rounded-full bg-background/90 px-1.5 font-semibold text-[11px] text-foreground leading-none">
 						<CheckIcon className="size-3" />
 						Found
 					</span>

@@ -18,7 +18,7 @@ import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
-import { ListError } from "../content/parts";
+import { LoadError } from "../kit/load-error";
 import { Panel } from "../kit/surface";
 import { FORUM_KEY, FORUM_STAFF_API } from "./forum-shared";
 
@@ -87,11 +87,11 @@ function AgeEditor({ days }: { days: number }) {
 			<ReasonDialog
 				confirmLabel="Save"
 				description={`${ruleWords(next ?? days)} The reason is saved in the staff log.`}
-				onConfirm={(reason) => {
-					if (next !== null) {
-						save.mutate({ archiveDays: next, reason });
-					}
-				}}
+				onConfirm={(reason) =>
+					next === null
+						? undefined
+						: save.mutateAsync({ archiveDays: next, reason })
+				}
 				onOpenChange={setAsking}
 				open={asking}
 				title="Change the archive age?"
@@ -108,7 +108,7 @@ export function ArchiveAge({ canEdit }: { canEdit: boolean }) {
 	});
 	if (error && !data) {
 		return (
-			<ListError
+			<LoadError
 				error={error}
 				onRetry={() => refetch()}
 				title="Could not load the archive age"

@@ -25,10 +25,10 @@ export const withdrawalSettingsSchema = z.object({
 });
 export type WithdrawalSettings = z.infer<typeof withdrawalSettingsSchema>;
 
-/** PUT /api/admin/withdrawals/settings */
-export const withdrawalSettingsInputSchema = withdrawalSettingsSchema.extend({
-	reason: z.string().trim().min(3).max(500),
-});
+/** PUT /api/admin/withdrawals/settings: only what changes. */
+export const withdrawalSettingsInputSchema = withdrawalSettingsSchema
+	.partial()
+	.extend({ reason: z.string().trim().min(3).max(500) });
 export type WithdrawalSettingsInput = z.input<
 	typeof withdrawalSettingsInputSchema
 >;

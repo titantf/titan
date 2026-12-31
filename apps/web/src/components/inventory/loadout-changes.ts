@@ -60,7 +60,7 @@ function changed(view: LoadoutSlotView, change: SlotChange): LoadoutSlotView {
 	return change.item ? { ...emptied(view), item: change.item } : view;
 }
 
-const isFilled = (view: LoadoutSlotView): boolean =>
+export const isFilled = (view: LoadoutSlotView): boolean =>
 	Boolean(view.item) || view.random;
 
 const EMPTY = {
@@ -85,24 +85,6 @@ export type ShownSlot = LoadoutSlotView & {
 	/** The class has no pick of its own here: this is the one for all. */
 	shared?: true;
 };
-
-/** What a class wears: its own picks, and those for all classes elsewhere. */
-export function shownSlots(
-	data: Pick<LoadoutPresetsResponse, "layers" | "slots">,
-	layer: number
-): ShownSlot[] {
-	const own = slotsIn(data, layer);
-	if (classOfLayer(layer) === 0) {
-		return own;
-	}
-	const all = slotsIn(data, presetOfLayer(layer));
-	return own.map((view, i) => {
-		const other = all[i];
-		return isFilled(view) || !(other && isFilled(other))
-			? view
-			: { ...other, shared: true };
-	});
-}
 
 /** Run `edit` on every slot of one layer. */
 export const editLayer = <

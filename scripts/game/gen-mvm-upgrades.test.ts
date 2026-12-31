@@ -173,8 +173,10 @@ describe("the check against TF2's own file", () => {
 	});
 });
 
-test("setup.sh installs the lists where the server and the FastDL look", () => {
-	expect(readFileSync(join(GAME, "server", "setup.sh"), "utf8")).toContain(
+test("setup-missions.sh installs the lists where the server and the FastDL look", () => {
+	expect(
+		readFileSync(join(GAME, "server", "setup-missions.sh"), "utf8")
+	).toContain(
 		'tf2_install "$G"/custom/mvm/scripts/titan_upgrades/*.txt "$TF/scripts/titan_upgrades/"'
 	);
 });

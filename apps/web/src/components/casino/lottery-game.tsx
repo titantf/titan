@@ -254,35 +254,43 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 				</Card>
 				<Card>
 					<CardHeader>
-						<CardTitle className="flex items-center gap-2 font-mono text-2xl tabular-nums">
-							{signedIn ? (
-								<>
-									<Coin3D currency="luckycoins" size={30} />
-									<RollingNumber value={luckycoins} />
-								</>
-							) : (
-								"—"
-							)}
-						</CardTitle>
+						{signedIn ? (
+							<CardTitle className="flex items-center gap-2 font-mono text-2xl tabular-nums">
+								<Coin3D currency="luckycoins" size={30} />
+								<RollingNumber value={luckycoins} />
+							</CardTitle>
+						) : (
+							<CardTitle>Sign in to buy tickets</CardTitle>
+						)}
 						<CardDescription>
 							{signedIn
 								? "Lucky coins (1 per ticket)"
-								: "Sign in to buy tickets"}
+								: "One lucky coin buys one ticket."}
 						</CardDescription>
 					</CardHeader>
 					<CardContent className="space-y-2 text-sm">
-						<p>
-							You have{" "}
-							<span className="font-mono">{view.chance.toFixed(2)}%</span>{" "}
-							chance of winning
-						</p>
-						<p className="text-muted-foreground">
-							<Num value={view.myTickets} /> of{" "}
-							<Num value={view.lottery.ticketCount} />{" "}
-							{view.lottery.ticketCount === 1
-								? "ticket is yours."
-								: "tickets are yours."}
-						</p>
+						{signedIn ? (
+							<>
+								<p>
+									You have{" "}
+									<span className="font-mono">{view.chance.toFixed(2)}%</span>{" "}
+									chance of winning
+								</p>
+								<p className="text-muted-foreground">
+									<Num value={view.myTickets} /> of{" "}
+									<Num value={view.lottery.ticketCount} />{" "}
+									{view.lottery.ticketCount === 1
+										? "ticket is yours."
+										: "tickets are yours."}
+								</p>
+							</>
+						) : (
+							<p className="text-muted-foreground">
+								<Num value={view.lottery.ticketCount} />{" "}
+								{view.lottery.ticketCount === 1 ? "ticket" : "tickets"} in the
+								draw so far.
+							</p>
+						)}
 						<p className="text-muted-foreground text-xs">
 							Lucky coins reset to zero after every draw.
 						</p>

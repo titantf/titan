@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 
 import { seenLocked, takeUnlocked } from "./lock-memory";
 
+const KEY = "locked:a";
 const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
 const stored = new Map<string, string>();
 
@@ -31,32 +32,38 @@ afterAll(() => {
 
 describe("lock memory", () => {
 	test("a contract seen locked opens once", () => {
-		expect(takeUnlocked("a")).toBe(false);
-		seenLocked("a");
-		seenLocked("a");
-		seenLocked("b");
-		expect(takeUnlocked("a")).toBe(true);
-		expect(takeUnlocked("a")).toBe(false);
-		expect(takeUnlocked("b")).toBe(true);
+		expect(takeUnlocked(KEY, "a")).toBe(false);
+		seenLocked(KEY, "a");
+		seenLocked(KEY, "a");
+		seenLocked(KEY, "b");
+		expect(takeUnlocked(KEY, "a")).toBe(true);
+		expect(takeUnlocked(KEY, "a")).toBe(false);
+		expect(takeUnlocked(KEY, "b")).toBe(true);
+	});
+
+	test("what one player saw locked does not open for another", () => {
+		seenLocked(KEY, "a");
+		expect(takeUnlocked("locked:b", "a")).toBe(false);
+		expect(takeUnlocked(KEY, "a")).toBe(true);
 	});
 
 	test("keeps the last 100", () => {
 		for (let i = 0; i < 101; i += 1) {
-			seenLocked(`c${i}`);
+			seenLocked(KEY, `c${i}`);
 		}
-		expect(takeUnlocked("c0")).toBe(false);
-		expect(takeUnlocked("c1")).toBe(true);
-		expect(takeUnlocked("c100")).toBe(true);
+		expect(takeUnlocked(KEY, "c0")).toBe(false);
+		expect(takeUnlocked(KEY, "c1")).toBe(true);
+		expect(takeUnlocked(KEY, "c100")).toBe(true);
 	});
 
 	test("broken or blocked storage only costs the animation", () => {
-		stored.set("titan-locked-contracts", "{not json");
-		expect(takeUnlocked("a")).toBe(false);
+		stored.set(KEY, "{not json");
+		expect(takeUnlocked(KEY, "a")).toBe(false);
 		const blocked = () => {
 			throw new Error("blocked");
 		};
 		useStorage({ getItem: blocked, setItem: blocked });
-		seenLocked("a");
-		expect(takeUnlocked("a")).toBe(false);
+		seenLocked(KEY, "a");
+		expect(takeUnlocked(KEY, "a")).toBe(false);
 	});
 });

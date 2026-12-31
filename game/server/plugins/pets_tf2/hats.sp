@@ -71,7 +71,8 @@ void Hats_Keep(int client)
 			LowPerf_Hook(client, hat);
 			s_Hat[slot] = EntIndexToEntRef(hat);
 		}
-		if (s_Worn[slot].unusual != UNUSUAL_NONE && MiniHat_Entity(s_Shine[slot]) == -1 && FreeEdicts() > reserve + HATS_SHINE)
+		if (s_Worn[slot].unusual != UNUSUAL_NONE && MiniHat_Entity(s_Shine[slot]) == -1 && !Glow_Paused()
+			&& FreeEdicts() > reserve + HATS_SHINE)
 		{
 			int effect = MiniHat_Shine(hat, size, s_Worn[slot], Floor(client, type) - Stand(client, type) - origin[2]);
 			if (effect != -1)
@@ -185,6 +186,22 @@ bool Hats_Shining(int client)
 		shining = true;
 	}
 	return shining;
+}
+
+/** Ends the effects of the hats and makes them again when they may have one now (glow.sp). */
+void Hats_Renew(int client)
+{
+	bool shining = false;
+	for (int n = 0; n < MINIHAT_LIMIT; n++)
+	{
+		int slot = client * MINIHAT_LIMIT + n;
+		if (MiniHat_Entity(s_Shine[slot]) == -1)
+			continue;
+		MiniHat_Dim(s_Shine[slot]);
+		shining = true;
+	}
+	if (shining)
+		Hats_Keep(client);
 }
 
 /** PetHide. */

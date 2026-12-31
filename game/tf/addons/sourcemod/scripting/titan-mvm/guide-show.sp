@@ -283,3 +283,10 @@ void Guide_HideAll()
 		Guide_Unmark(client);
 	}
 }
+
+/** A robot at this height waits for a later room than the boss fight the team is at (#5434). */
+bool Guide_LaterRoom(float height)
+{
+	GuideStep step;
+	return Guide_Where(step) >= GuideWhere_Soon && Stuck_LaterRoom(height, step.at[2], step.level);
+}

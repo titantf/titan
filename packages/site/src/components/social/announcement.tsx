@@ -184,7 +184,7 @@ export function AnnouncementBanner({
 	if (!event) {
 		return null;
 	}
-	const parts = splitSubtitle(event.subtitle);
+	const parts = splitSubtitle(post.kind, event.subtitle);
 	const { big, lead, sub } = lines(style, headline(event.title), parts.text);
 	const banner = style.tier === "banner" && event.banner ? event.banner : null;
 	const item = bestItem(event);

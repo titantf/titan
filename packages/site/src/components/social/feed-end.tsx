@@ -9,8 +9,9 @@ import { watchEnd } from "@/lib/scroll-area";
 /**
  * The end of the feed: the next page loads on its own as the reader nears
  * the last post (#353), with "Load more" kept for keyboards and for a page
- * that failed or goes on below the feed (`MoreByButton`, once a first page is
- * in full: `short`); then the note that the last post is shown.
+ * that failed or goes on below the feed (`MoreByButton`: posts that come on
+ * their own push that part away from who reads it, #5182); then the note that
+ * the last post is shown.
  */
 export function FeedEnd({
 	hasMore,
@@ -19,7 +20,6 @@ export function FeedEnd({
 	failed,
 	onMore,
 	onRecent,
-	short = false,
 }: {
 	hasMore: boolean;
 	hasPosts: boolean;
@@ -29,14 +29,12 @@ export function FeedEnd({
 	onMore: () => void;
 	/** Given where more posts are in Recent. */
 	onRecent?: () => void;
-	/** The page came with fewer posts than a first page has. */
-	short?: boolean;
 }) {
 	const sentinel = useRef<HTMLDivElement>(null);
 	const more = useRef(onMore);
 	more.current = onMore;
 	const byButton = useMoreByButton();
-	const watching = hasMore && !(loading || failed || (byButton && !short));
+	const watching = hasMore && !(loading || failed || byButton);
 
 	// Watched inside the box that scrolls the feed (the window when none
 	// does). Set up again after each page, so a sentinel still in view asks

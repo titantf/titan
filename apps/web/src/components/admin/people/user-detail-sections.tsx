@@ -1,6 +1,7 @@
 "use client";
 
 import type { AdminUserDetail, ServerLogStatus } from "@hype/contracts/admin";
+import { ledgerSentence } from "@hype/contracts/ledger";
 import { Button } from "@hype/ui/components/button";
 import {
 	Table,
@@ -147,11 +148,14 @@ export function LedgerPanel({
 									<Link
 										className="block break-words hover:underline"
 										href={fullLedger(e.currency) as Route}
+										title={e.reason}
 									>
-										{e.reason}
+										{ledgerSentence(e.reason, e.delta)}
 									</Link>
 								) : (
-									<span className="block break-words">{e.reason}</span>
+									<span className="block break-words" title={e.reason}>
+										{ledgerSentence(e.reason, e.delta)}
+									</span>
 								)}
 								{e.meta?.note ? (
 									<span className="block break-words text-muted-foreground text-xs">

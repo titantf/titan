@@ -3,9 +3,9 @@
 // A bounty head (#52): the victim's head in the class and cosmetics they wore.
 // `HeadArt` is the still for tiles, rows and shelves: one hidden stage draws
 // them all (portraits.ts), so a page full of heads costs one 3D canvas.
-// `HeadStage` is the head to turn by hand, one to a view. Both show the class
-// icon until the head is in, and the trophy picture of the item where
-// 3D cannot be drawn. Low performance mode draws no still (it takes the 3D
+// It shows the trophy picture of the item until the head is in and where 3D
+// cannot be drawn. `HeadStage` is the head to turn by hand, one to a view, with
+// the class icon until the head is in. Low performance mode draws no still (it takes the 3D
 // models too): tiles show the trophy, and the stage waits for a press.
 
 import type { HeadLook } from "@hype/contracts/bounty-head";
@@ -62,7 +62,7 @@ export function HeadArt({
 	look,
 }: {
 	className?: string;
-	/** Shown when the head cannot be drawn. */
+	/** Shown until the head is in, and when it cannot be drawn. */
 	fallback?: ReactNode;
 	/** Whose head it is, for screen readers. */
 	label: string;
@@ -71,7 +71,7 @@ export function HeadArt({
 	const ref = useRef<HTMLSpanElement>(null);
 	const lite = useLite();
 	const reached = useReached(ref);
-	const { failed, spec } = useHeadSpec(look, reached && lite === false);
+	const { spec } = useHeadSpec(look, reached && lite === false);
 	const [shot, setShot] = useState<{ key: string; url: string | null } | null>(
 		null
 	);
@@ -92,7 +92,6 @@ export function HeadArt({
 		};
 	}, [key]);
 	const drawn = shot?.key === key ? shot : null;
-	const undrawn = lite || failed || drawn?.url === null;
 	return (
 		<span
 			aria-label={label}
@@ -100,8 +99,6 @@ export function HeadArt({
 			ref={ref}
 			role="img"
 		>
-			{undrawn ? fallback : null}
-			{undrawn || drawn?.url ? null : <ClassWait look={look} />}
 			{drawn?.url ? (
 				// biome-ignore lint/performance/noImgElement: a still drawn in this browser, as a blob address
 				<img
@@ -112,7 +109,9 @@ export function HeadArt({
 					src={drawn.url}
 					width={HEAD_SIZE}
 				/>
-			) : null}
+			) : (
+				fallback
+			)}
 		</span>
 	);
 }

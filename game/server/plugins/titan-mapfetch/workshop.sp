@@ -14,6 +14,10 @@
 // Workshop map without a map change. The rest of the plugin never sees a Workshop name, and the
 // FastDL helper is never asked for one. A map on disk under exactly that name keeps going first.
 //
+// The first download after a server start freezes the game for about 0.6 s: Steam writes two reports of itself
+// then, and only then (titantf/titan#5205). So one map that is here already is asked for again right after the
+// start, or later at the first moment nobody is on. Players then never meet that freeze.
+//
 // sm_workshopmaps [part of a name] lists the names this server knows, with their ids.
 
 #define WORKSHOP_CYCLE "umc_mapcycle.txt"
@@ -21,6 +25,7 @@
 #define WORKSHOP_ID_LEN 24
 #define WORKSHOP_RELOAD 10   // seconds a read of the list is reused
 #define WORKSHOP_WAIT 300    // seconds sm_fetchmap waits for a Workshop download
+#define WORKSHOP_FIRST 5.0   // seconds between two looks whether the first download can be done now
 
 StringMap g_hWorkshop;       // lower-case map name -> Workshop id
 int g_iWorkshopRead;         // GetTime() of the last read (0 = never)
@@ -31,6 +36,47 @@ void Workshop_Start()
 {
 	g_hWorkshop = new StringMap();
 	RegAdminCmd("sm_workshopmaps", Command_WorkshopMaps, ADMFLAG_CHANGEMAP, "sm_workshopmaps [part of a name]: Workshop maps this server knows by name, with their ids");
+	CreateTimer(WORKSHOP_FIRST, Timer_WorkshopFirst, _, TIMER_REPEAT);
+}
+
+// The first download, while nobody is on. The first look comes 5 s after the map is up; the server signs in to Steam
+// before that. sv_registration_successful cannot tell: it stays 0 on a server that is signed in.
+// A plugin that was loaded again does it once more: that is short.
+public Action Timer_WorkshopFirst(Handle timer)
+{
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientConnected(i) && !IsFakeClient(i))
+		{
+			return Plugin_Continue;
+		}
+	}
+	char id[WORKSHOP_ID_LEN];
+	if (Workshop_AnyFile(id, sizeof(id)))
+	{
+		PrintToServer("[titan-mapfetch] first Workshop download, while nobody is on: workshop/%s", id);
+		ServerCommand("tf_workshop_map_sync %s", id);
+	}
+	return Plugin_Stop;
+}
+
+// A Workshop map that is on disk: false when there is none.
+static bool Workshop_AnyFile(char[] id, int maxlen)
+{
+	DirectoryListing ids = OpenDirectory(WORKSHOP_DIR);
+	if (ids == null)
+	{
+		return false;
+	}
+	char name[MAP_LEN];
+	FileType type;
+	bool found = false;
+	while (!found && ids.GetNext(id, maxlen, type))
+	{
+		found = type == FileType_Directory && Workshop_File(id, name, sizeof(name));
+	}
+	delete ids;
+	return found;
 }
 
 static bool Workshop_Digits(const char[] text)

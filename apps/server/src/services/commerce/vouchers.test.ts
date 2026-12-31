@@ -7,6 +7,8 @@ import {
 	InventoryItemModel,
 	ProfileModel,
 	ShopPurchaseModel,
+	TradeItemModel,
+	TradeOfferModel,
 	VoucherModel,
 	VoucherUseModel,
 } from "@hype/db";
@@ -231,6 +233,45 @@ describe("paying with a voucher", () => {
 		expect(await copiesOf(user, itemId)).toBe(0);
 		expect(await usesOf(voucher.id)).toBe(2);
 		expect((await myVouchers(String(user))).items).toEqual([]);
+	});
+
+	test("a copy in a trade is used after a free one, a favourite last", async () => {
+		const { itemId, voucher } = await makeItemVoucher();
+		const user = await shopper();
+		const partner = await ownerOf(await makeUser());
+		const owner = await ownerOf(user);
+		await grantItems(owner, itemId, 3);
+		const [heart = "", offered = "", free = ""] = (
+			await InventoryItemModel.find({ itemId, userId: user })
+				.sort({ _id: 1 })
+				.lean()
+		).map(({ _id }) => String(_id));
+		await InventoryItemModel.updateOne({ _id: heart }, { favourite: true });
+		const trade = await TradeOfferModel.create({
+			partnerId: partner.userId,
+			partnerSteamId: partner.steamId,
+			senderId: user,
+			senderSteamId: owner.steamId,
+			status: "pending",
+		});
+		await TradeItemModel.create({
+			inventoryItemId: offered,
+			itemId,
+			ownerId: user,
+			tradeId: trade._id,
+		});
+		const payWithVoucher = async () => {
+			await setCartVoucher(user, { voucherId: voucher.id });
+			await checkoutCart(user, key());
+			const left = await InventoryItemModel.find({ itemId, userId: user })
+				.sort({ _id: 1 })
+				.lean();
+			return left.map(({ _id }) => String(_id));
+		};
+		expect(free).not.toBe("");
+		expect(await payWithVoucher()).toEqual([heart, offered]);
+		await addToCart(user, await makeItem({ price: 1000 }));
+		expect(await payWithVoucher()).toEqual([heart]);
 	});
 
 	test("a player uses a code once", async () => {

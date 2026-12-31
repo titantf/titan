@@ -174,13 +174,13 @@ public Action Command_PropGun(int client, int args)
 	{
 		Plus_Reply(client, "Your trail gun is off. Type !propgun to turn it on again.");
 	}
-	else if (!s_bAllowed)
+	else if (!s_bAllowed || (s_cvTournament != null && s_cvTournament.BoolValue))
 	{
 		Plus_Reply(client, "Your trail gun is on, but it does not work in this game mode.");
 	}
 	else
 	{
-		Plus_Reply(client, "Your trail gun is on. Right click with your melee weapon to launch a prop.");
+		Plus_Reply(client, "Your trail gun is on. Right click with your melee weapon to launch a prop. It does not work as Spy or Demoman.");
 	}
 	return Plugin_Handled;
 }

@@ -247,6 +247,27 @@ stock void Objective_RarityColor(const char[] rarity, char[] out, int maxlen)
  */
 stock void Objective_PrintRewardAll(int client, const char[] method, const char[] rarity, const char[] label)
 {
+	char name[TITAN_CHAT_NAME_BYTES];
+	Objective_ChatName(client, name, sizeof(name));
+	int[] clients = new int[MaxClients];
+	int total;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && !IsFakeClient(i))
+		{
+			clients[total++] = i;
+		}
+	}
+	Objective_PrintRewardTo(clients, total, name, "", method, rarity, label);
+}
+
+/**
+ * The same line for some players. `who` is an Objective_ChatName, `others` follows it when several
+ * players got the reward (" and 9 other players"), else it is empty.
+ */
+stock void Objective_PrintRewardTo(const int[] clients, int total, const char[] who, const char[] others,
+	const char[] method, const char[] rarity, const char[] label)
+{
 	char text[192];
 	strcopy(text, sizeof(text), label);
 	bool api = LibraryExists(TITAN_API_LIBRARY);
@@ -257,25 +278,21 @@ stock void Objective_PrintRewardAll(int client, const char[] method, const char[
 	char color[8];
 	Objective_RarityColor(rarity, color, sizeof(color));
 	char reward[TITAN_CHAT_LINE_BYTES];
-	FormatEx(reward, sizeof(reward), "\x07FFFFFFhas %s: \x07%s%s", method, color, text);
+	FormatEx(reward, sizeof(reward), "\x07FFFFFF%s %s: \x07%s%s", others[0] == '\0' ? "has" : "have", method, color, text);
 	// With a long name its colours go first, never the reward (#1644): the name
 	// gets what the line has left after "\x01", the space and the reward.
 	char name[TITAN_CHAT_NAME_BYTES];
-	Objective_ChatName(client, name, sizeof(name));
-	int room = TITAN_CHAT_PRINT_BYTES - 2 - strlen(reward);
+	strcopy(name, sizeof(name), who);
+	int room = TITAN_CHAT_PRINT_BYTES - 2 - strlen(others) - strlen(reward);
 	Titan_FitStyled(name, room > MAX_NAME_LENGTH / 2 ? room : MAX_NAME_LENGTH / 2);
-	for (int i = 1; i <= MaxClients; i++)
+	for (int i = 0; i < total; i++)
 	{
-		if (!IsClientInGame(i) || IsFakeClient(i))
-		{
-			continue;
-		}
 		int wants = 1;
-		if (api && TitanAPI_GetSetting(i, "itemNotifications", wants) && wants == 0)
+		if (api && TitanAPI_GetSetting(clients[i], "itemNotifications", wants) && wants == 0)
 		{
 			continue;
 		}
-		Titan_PrintNamed(i, "\x01%s %s", name, reward);
+		Titan_PrintNamed(clients[i], "\x01%s%s %s", name, others, reward);
 	}
 }
 

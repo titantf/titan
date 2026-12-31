@@ -8,6 +8,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	applicationCategory,
 	STAFF_POSITIONS,
+	SUPPORT_RULES,
 } from "@hype/contracts/staff-applications";
 import { ELIGIBILITY_RULES } from "@hype/contracts/staff-eligibility";
 import { mongoose, TICKET_STATUS } from "@hype/db";
@@ -17,6 +18,7 @@ import { SupportError } from "./errors";
 import {
 	addedMessage,
 	applicationChanges,
+	assertUndecided,
 } from "./submissions/application-admin";
 import {
 	type ApplicantFacts,
@@ -243,6 +245,24 @@ describe("edits", () => {
 		).toEqual({ pitch: "New pitch" });
 	});
 
+	test("another status takes back the accept of a card designer", () => {
+		const accepted = doc({
+			acceptedAt: appliedAt,
+			decidedAt: appliedAt,
+			listed: false,
+			position: "card-designer",
+			status: "accepted",
+		});
+		for (const status of ["rejected", "reviewing"] as const) {
+			const { changed, set } = applicationChanges(accepted, { status });
+			expect(changed).toEqual(["status"]);
+			expect(set).toMatchObject({ acceptedAt: null, acceptedBy: null, status });
+		}
+		expect(applicationChanges(accepted, { status: "accepted" }).set).toEqual(
+			{}
+		);
+	});
+
 	test("a move renames the type; a move to card designer unlists", () => {
 		const { changed, set } = applicationChanges(doc(), {
 			position: "card-designer",
@@ -253,6 +273,34 @@ describe("edits", () => {
 			position: "card-designer",
 			type: "Card designer Application (December 2026)",
 		});
+	});
+
+	test("listing one without an end date gives players the usual days to back it", () => {
+		const before = Date.now();
+		const { changed, set } = applicationChanges(doc({ listed: false }), {
+			listed: true,
+		});
+		const days = SUPPORT_RULES.windowDays * 86_400_000;
+		expect(changed).toEqual(["listed"]);
+		expect(Number(set.supportClosesAt)).toBeGreaterThanOrEqual(before + days);
+		expect(Number(set.supportClosesAt)).toBeLessThanOrEqual(Date.now() + days);
+	});
+
+	test("listing one again does not make its time longer", () => {
+		expect(
+			applicationChanges(doc({ listed: false, supportClosesAt: appliedAt }), {
+				listed: true,
+			})
+		).toEqual({ changed: ["listed"], set: { listed: true } });
+	});
+
+	test("Accept and Decline only decide an undecided one", () => {
+		for (const status of [undefined, "new", "reviewing"] as const) {
+			expect(() => assertUndecided(status)).not.toThrow();
+		}
+		for (const status of ["accepted", "rejected"] as const) {
+			expect(() => assertUndecided(status)).toThrow(SupportError);
+		}
 	});
 
 	test("a card designer application cannot be listed", () => {

@@ -58,6 +58,8 @@ describe("section share cards", () => {
 		expect(sectionOf("/pets?group=animals")).toBe("pets");
 		expect(sectionOf("/pets/stadiums/ctf_2fort")).toBe("pets");
 		expect(sectionOf("/bank/exchange")).toBe("bank");
+		expect(sectionOf("/weapons/scattergun")).toBe("weapons");
+		expect(sectionOf("/login/link")).toBe("login");
 	});
 
 	test("the home page, unknown pages and look-alike paths get no section", () => {

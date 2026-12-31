@@ -224,7 +224,10 @@ export function saleStatsOf(
 	};
 }
 
-/** Credit sales of the page's items over the days the small price line covers. */
+/**
+ * Counted credit sales of the page's items (no wash trades, as on the item
+ * page) over the days the small price line covers.
+ */
 async function saleStatsByItem(
 	itemIds: ObjectId[],
 	now: number
@@ -235,6 +238,7 @@ async function saleStatsByItem(
 	const since = startOfUtcDay(now) - (BROWSE_SPARK_DAYS - 1) * DAY_MS;
 	const rows = await MarketSaleModel.find(
 		{
+			excluded: null,
 			itemId: { $in: itemIds },
 			price: { $gt: 0 },
 			soldAt: { $gte: new Date(since) },

@@ -15,12 +15,12 @@ import { toast } from "@/lib/toast";
 /**
  * Sending a picture from a form field or a toolbar. `enabled` is false until
  * the server says it takes uploads, and stays false where no media storage is
- * set up: the control then offers its link box only. `form` is the form the
- * picture is for, which waits for it.
+ * set up: the control then offers its link box only. `form` is what the
+ * picture is for (`pictureBox`), which waits for it.
  */
 export function usePictureUpload(
 	onUploaded: (upload: MediaUpload) => void,
-	form?: () => HTMLFormElement | null | undefined
+	form?: () => HTMLElement | null
 ) {
 	const shown = useRef(false);
 	useEffect(() => {

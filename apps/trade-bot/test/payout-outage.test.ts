@@ -108,3 +108,36 @@ describe.each(ENDS)("the offer is %s", (_name, state, call, end) => {
 		expect(alerts).toEqual([]);
 	});
 });
+
+describe("the server is away right after a restart", () => {
+	const DOWN = new BackendError(503, "UNAVAILABLE", "down");
+
+	test("the bot's own offer is no intruder's: it was named before Steam", async () => {
+		const { backend, offer, start } = await sent();
+		const bot = start();
+		await bot.load();
+		backend.outage = DOWN;
+		expect(await bot.owns(offer.id)).toBe(true);
+		expect(await bot.owns("123")).toBe(false);
+	});
+
+	test("nor is one the last run sent and could not record", async () => {
+		const { backend, offer, row, start } = await sent();
+		row.state = "sending";
+		row.tradeOfferId = null;
+		const bot = start();
+		await bot.load();
+		backend.outage = DOWN;
+		expect(await bot.owns(offer.id)).toBe(true);
+		offer.message = "something else";
+		expect(await bot.owns(offer.id)).toBe(false);
+	});
+
+	test("an offer nobody could name is still not ours", async () => {
+		const { backend, offer, start } = await sent();
+		backend.outage = DOWN;
+		const bot = start();
+		await bot.load();
+		expect(await bot.owns(offer.id)).toBe(false);
+	});
+});

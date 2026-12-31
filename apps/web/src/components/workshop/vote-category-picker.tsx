@@ -36,11 +36,7 @@ export function VoteCategoryPicker({
 				variant="outline"
 			>
 				{VOTE_CATEGORIES.map((c) => (
-					<ToggleGroupItem
-						className="h-11 px-4 aria-pressed:bg-foreground aria-pressed:text-background"
-						key={c.value}
-						value={c.value}
-					>
+					<ToggleGroupItem key={c.value} value={c.value}>
 						{c.label}
 					</ToggleGroupItem>
 				))}

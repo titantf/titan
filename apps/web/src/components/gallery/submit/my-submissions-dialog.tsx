@@ -20,7 +20,11 @@ import type { ReactNode } from "react";
 
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
@@ -215,7 +219,7 @@ export function MySubmissionsDialog({
 						You have not sent in anything yet.
 					</p>
 				}
-				error={mine.error}
+				error={firstLoadError(mine)}
 				isEmpty={!mine.data?.items.length}
 				loading={mine.isPending}
 				onRetry={mine.refetch}

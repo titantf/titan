@@ -160,6 +160,15 @@
 				"this"		"ignore"
 			}
 
+			// titan-server (#2834): the spawn rooms in TF2's navigation data.
+			"CTFNavMesh::DecorateMesh"
+			{
+				"signature"	"CTFNavMesh::DecorateMesh"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"ignore"
+			}
+
 			// titan-legends (#1208): no player heals a legend (Medic, dispenser, health pack...).
 			"CTFPlayer::TakeHealth"
 			{
@@ -468,6 +477,12 @@
 			{
 				"library"	"server"
 				"linux"		"@_ZN10CTFNavMesh20ComputeInvasionAreasEv"
+			}
+
+			"CTFNavMesh::DecorateMesh"
+			{
+				"library"	"server"
+				"linux"		"@_ZN10CTFNavMesh12DecorateMeshEv"
 			}
 
 			"CTFNavArea::ComputeInvasionAreaVectors"

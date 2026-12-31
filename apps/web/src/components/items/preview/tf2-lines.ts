@@ -22,6 +22,8 @@ export interface Tf2Look {
 	killstreak?: boolean;
 	/** The eye effect of a Professional killstreak. */
 	killstreaker?: string;
+	/** What else the place knows of it, in its own words: "Uncraftable". */
+	notes?: readonly string[];
 	sheen?: string;
 	/** Its weapon skin, with the wear: "Night Owl (Factory New)". */
 	skin?: string;
@@ -91,5 +93,6 @@ export function tf2Lines(
 		...paintLines(paint),
 		...line(look.skin && `Skin: ${look.skin}`, "neutral"),
 		...line(look.style !== undefined && `Style: ${look.style}`, "neutral"),
+		...(look.notes ?? []).flatMap((note) => line(note, "neutral")),
 	];
 }

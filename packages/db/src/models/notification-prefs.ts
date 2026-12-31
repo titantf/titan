@@ -53,6 +53,9 @@ export const notificationPrefsSchema = new Schema(
 		stormReminders: { index: true, sparse: true, type: Boolean },
 		/** The result of a vote or poll they voted in (#262). */
 		voteResults: { default: true, type: Boolean },
+		/** An item on their wishlist is in the shop again, or on sale (#4987). */
+		wishlistBack: { default: true, type: Boolean },
+		wishlistSale: { default: true, type: Boolean },
 	},
 	{ _id: false }
 );

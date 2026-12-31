@@ -48,8 +48,10 @@ import {
 import { originOfCause, type StoredItemOrigin } from "./item-origin";
 import { levelDefsOf, missingLevels, rollItemLevel } from "./levels";
 import { rollShiny, shinyMark } from "./shiny";
+import { sortSpec } from "./sort";
 import { capsuleMark } from "./time-capsule";
 import { titanWeaponOf } from "./titan-weapons";
+import { NOT_WRAPPED } from "./wrapped";
 
 export type { InventoryRowLean, ItemOwner } from "./item-gateway-rows";
 
@@ -234,7 +236,7 @@ export async function endCopies(
  * Spend one unit of the first stack of `itemId` the user holds (old rows
  * with a quantity; new copies are quantity 1). The row ends, with a `used`
  * entry, when it is empty: units inside a stack are not tracked one by one.
- * False when the user has none.
+ * Never a present (#5009). False when the user has none.
  */
 export async function spendFromStack(
 	userId: Id,
@@ -242,11 +244,12 @@ export async function spendFromStack(
 	end: ItemEnd,
 	session: ClientSession
 ): Promise<boolean> {
+	// A favourite last (#5009), a plain copy before a Shiny one (#313).
+	const sort = sortSpec(["favourite", 1], ["shiny", 1], ["_id", 1]);
 	const stack = await InventoryItemModel.findOneAndUpdate(
-		{ itemId, quantity: { $gte: 1 }, userId },
+		{ ...NOT_WRAPPED, itemId, quantity: { $gte: 1 }, userId },
 		{ $inc: { quantity: -1 } },
-		// A plain copy before a Shiny one (#313).
-		{ returnDocument: "after", session, sort: { shiny: 1, _id: 1 } }
+		{ returnDocument: "after", session, sort }
 	).lean<InventoryRowLean>();
 	if (!stack) {
 		return false;

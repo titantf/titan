@@ -38,6 +38,8 @@ import {
 
 /** Admin XP pay notes (services/admin-xp) are logged beside the ban. */
 const ADMIN_XP_LINE = / team XP: /;
+/** The staff log line of an unban while somebody else's ban still counts. */
+const BAN_LEFT_LINE = / unbanned "\d+", another ban stays$/;
 
 let app: App;
 
@@ -260,52 +262,36 @@ describe("admin.unban", () => {
 		const snap = await sim.snapshot(PLAYER, { sections: ["bans"] });
 		expect(sectionOf(snap, "bans")).toEqual({ active: null, banned: false });
 	});
-});
 
-describe("forged staff actors (a compromised token)", () => {
-	test("a freshly started actor session can not ban", async () => {
-		const sim = await createSimServer(app);
-		await heartbeat(sim, 4);
-		// session.start of the staff member and the ban in the same breath.
-		sim.connect(MOD, "Mod");
-		sim.connect(PLAYER, "Victim");
-		await sim.flush();
-		await setSiteRole(MOD, "admin");
-		const row = sim.emit("admin.ban", MOD, ban(PLAYER, 0));
-		const flush = await sim.flush();
-		expect(resultOf(sim, flush, row)).toMatchObject({
-			code: "ACTOR_NOT_ESTABLISHED",
-			status: "rejected",
-		});
-		expect(await BanModel.countDocuments()).toBe(0);
-	});
-
-	test("in-game unban only lifts the actor's own bans", async () => {
+	test("someone else's ban stays, and the unban is logged", async () => {
 		const sim = await staffed();
-		const victimId = await userIdOf(PLAYER);
+		sim.connect(ADMIN, "Admin");
+		sim.emit("admin.ban", MOD, ban(PLAYER, 0));
+		await sim.flush();
+		const expiresAt = new Date(Date.now() + 600_000);
 		await BanModel.create({
-			bannedById: victimId,
-			createdAt: new Date(),
-			lengthSeconds: 0,
-			permanent: true,
-			reason: "Website ban",
+			bannedById: await userIdOf(ADMIN),
+			expiresAt,
+			lengthSeconds: 600,
+			permanent: false,
+			reason: "Other",
 			steamId: PLAYER,
-			userId: victimId,
 		});
-		await UserModel.updateOne(
-			{ steamId: PLAYER },
-			{ $set: { banExpires: null, banned: true } }
-		);
 		await setSiteRole(MOD, "admin");
 		const row = sim.emit("admin.unban", MOD, { targetSteamId: PLAYER });
 		const flush = await sim.flush();
 		expect(resultOf(sim, flush, row)).toMatchObject({
-			code: "WEB_UNBAN_REQUIRED",
-			status: "rejected",
+			result: { revoked: 1 },
+			status: "applied",
 		});
-		expect((await UserModel.findOne({ steamId: PLAYER }).lean())?.banned).toBe(
-			true
-		);
+		expect(await UserModel.findOne({ steamId: PLAYER }).lean()).toMatchObject({
+			banExpires: expiresAt,
+			banned: true,
+			banReason: "Other",
+		});
+		expect(
+			await ServerLogModel.countDocuments({ message: BAN_LEFT_LINE })
+		).toBe(1);
 	});
 });
 

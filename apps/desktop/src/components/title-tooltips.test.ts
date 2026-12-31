@@ -92,8 +92,11 @@ describe("liftTitle and restoreTitle", () => {
 		const lifted = lift(el);
 		expect(lifted.text).toBe("Verify");
 		expect(el.attrs.has("title")).toBe(false);
+		// By this index.css keeps the pointer on a button that is off.
+		expect(el.attrs.has("data-title-lifted")).toBe(true);
 		restoreTitle(el, lifted);
 		expect(el.attrs.get("title")).toBe("Verify");
+		expect(el.attrs.has("data-title-lifted")).toBe(false);
 	});
 
 	test("icon-only elements keep a name while lifted, and only then", () => {

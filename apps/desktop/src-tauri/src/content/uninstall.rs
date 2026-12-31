@@ -21,8 +21,8 @@ pub(super) async fn uninstall<R: Runtime>(app: &AppHandle<R>, state: &AppState, 
     }
     // Before the settings: the pack is gone, also when they can't be saved.
     queue::drop_waiting(app, Some(&[key.to_owned()]));
+    moved::set_uninstalled(state, key, true).await?;
     if !in_pictures {
-        moved::set_uninstalled(state, key, true).await?;
         log::info!("content {key}: uninstalled");
     }
     Ok(())

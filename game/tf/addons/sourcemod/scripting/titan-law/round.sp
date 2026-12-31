@@ -14,6 +14,8 @@ static int g_iRoundUser[MAXPLAYERS + 1];
 /** The event being sent: whose it is and the side they count on. */
 static int g_iEventClient;
 static LawSide g_EventSide;
+/** The victim of the infection being sent: a zombie already, but they count as the human they were (#5206). */
+static int g_iTurned;
 
 /** Slender Fortress log: codes already told this round, counted and ignored apart. */
 static StringMap g_hRoundTold;
@@ -135,4 +137,27 @@ public any Native_GetSide(Handle plugin, int numParams)
 {
 	int client = GetNativeCell(1);
 	return client > 0 && client == g_iEventClient ? g_EventSide : Round_Side(client);
+}
+
+/** The events of an infection of `client` follow; 0 ends them. */
+void Round_SetTurned(int client)
+{
+	g_iTurned = client;
+}
+
+/** native int Law_GetTeam(int client, bool named = false); */
+public any Native_GetTeam(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	if (client <= 0 || client > MaxClients || !IsClientInGame(client))
+	{
+		return 0;
+	}
+	int team = GetClientTeam(client);
+	bool other = client == g_iTurned;
+	if (GetNativeCell(2) && g_bZombiesOnBlu)
+	{
+		other = !other;
+	}
+	return other ? Law_OtherTeam(team) : team;
 }

@@ -104,13 +104,15 @@ export async function countWelcomePlay(
 	ctx: EventCtx,
 	{ afk, team }: PlaytimeSeconds
 ): Promise<void> {
-	const { session, steamId } = ctx;
+	const { session, steamId, userId } = ctx;
 	const active = activeSecondsOf({ ...team, afk });
-	if (!(steamId && active > 0 && ctx.server.trust === "official")) {
+	if (!(steamId && userId && active > 0 && ctx.server.trust === "official")) {
 		return;
 	}
+	// By both: the row of a deleted account stays, and pays nobody who comes
+	// back on the same Steam account.
 	const row = await WelcomeBoostModel.findOneAndUpdate(
-		{ ...START_WAITING, steamId },
+		{ ...START_WAITING, steamId, userId },
 		{ $inc: { activeSeconds: active } },
 		{ returnDocument: "after", session }
 	).lean<StartRow>();

@@ -123,6 +123,8 @@ describe("helpers", () => {
 		expect(tagTitle("secret-santa")).toBe("Secret Santa");
 		expect(tagTitle("player-contracts")).toBe("Player contracts");
 		expect(tagTitle("social")).toBe("Social");
+		expect(tagTitle("hud")).toBe("HUD");
+		expect(tagTitle("tf2-data")).toBe("TF2 data");
 		expect(routeTitle("/api/market/listings/{id}")).toBe(
 			"/market/listings/{id}"
 		);

@@ -1,92 +1,43 @@
 import { Alert } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
-import { useQueryClient } from "@tanstack/react-query";
 import { ArchiveIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useRef, useState } from "react";
 
 import { formatBytes } from "../lib/format";
-import { isMod } from "../lib/mods";
+import {
+	askFreshCopy,
+	type FreshPhase,
+	phaseOf,
+	stopFreshCopy,
+	useFreshCopy,
+	wantFreshCopy,
+} from "../lib/fresh-copy";
 import { keys, useCommand, useContent, useLegacy } from "../lib/queries";
-import { call, errorCode, errorMessage } from "../lib/tauri";
-import type { LegacyCleanup, PackView } from "../lib/types";
+import { call } from "../lib/tauri";
+import type { LegacyCleanup } from "../lib/types";
+import { useInstalls } from "./install-provider";
 
 /** Set once the player undid a move: from then on only offer it. */
 const KEPT_KEY = "titan.legacy-dlc.kept";
-/**
- * Set by a move until Titan content was downloaded again from scratch, so an
- * offline start or a closed launcher still gets a clean copy next time.
- */
-const FRESH_KEY = "titan.legacy-dlc.fresh";
 const INVALIDATE = [keys.legacy, keys.custom, keys.content];
-/** How long a fresh download waits for another job on the same pack. */
-const BUSY_RETRIES = 300;
-const BUSY_WAIT_MS = 2000;
-
-type Fresh = "idle" | "running" | "done" | "failed";
 
 const items = (n: number) => (n === 1 ? "1 item" : `${n} items`);
-const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-function flag(key: string) {
+function isKept() {
 	try {
-		return localStorage.getItem(key) === "1";
+		return localStorage.getItem(KEPT_KEY) === "1";
 	} catch {
 		return false;
 	}
 }
 
-function setFlag(key: string, on: boolean) {
+function keep() {
 	try {
-		if (on) {
-			localStorage.setItem(key, "1");
-		} else {
-			localStorage.removeItem(key);
-		}
+		localStorage.setItem(KEPT_KEY, "1");
 	} catch {
 		// No storage: the launcher asks again next launch.
 	}
-}
-
-/** Downloads one pack from scratch, waiting while another job holds it. */
-async function installFresh(key: string) {
-	for (let attempt = 0; ; attempt += 1) {
-		try {
-			// biome-ignore lint/performance/noAwaitInLoops: retries one pack
-			await call("install_content_pack", { key, mode: "fresh" });
-			return;
-		} catch (error) {
-			if (errorCode(error) !== "BUSY" || attempt >= BUSY_RETRIES) {
-				throw error;
-			}
-			await wait(BUSY_WAIT_MS);
-		}
-	}
-}
-
-/**
- * Every Titan pack the server offers, except ones the player turned off, is
- * downloaded again into a new folder and swapped in, so nothing from the old
- * DLC or an older install is left behind. Returns false when one failed.
- */
-async function downloadFresh(packs: PackView[]) {
-	let ok = true;
-	const titan = packs.filter(
-		(p) => p.remote && p.status !== "disabled" && !isMod(p.key)
-	);
-	for (const pack of titan) {
-		try {
-			// biome-ignore lint/performance/noAwaitInLoops: one pack at a time
-			await installFresh(pack.key);
-		} catch (error) {
-			if (errorCode(error) !== "CANCELLED") {
-				ok = false;
-				toast.error(`Couldn't download ${pack.name}. ${errorMessage(error)}`);
-			}
-		}
-	}
-	return ok;
 }
 
 function Notice({ actions, text }: { actions: ReactNode; text: string }) {
@@ -105,54 +56,37 @@ function Notice({ actions, text }: { actions: ReactNode; text: string }) {
 	);
 }
 
-/** After a move: get Titan content again from scratch once the API answers. */
-function useFreshContent(wanted: boolean, done: () => void) {
-	const content = useContent();
-	const client = useQueryClient();
-	const [fresh, setFresh] = useState<Fresh>("idle");
-	const running = useRef(false);
-	const { data } = content;
-	const ready = Boolean(data?.tf2Found && !data.offlineReason);
+/** After a move: queues Titan content from scratch once the API answers. */
+function useFreshContent() {
+	const { data } = useContent();
+	const { enqueue, loaded } = useInstalls();
+	const copy = useFreshCopy();
+	const due = copy.left !== null && !copy.asked && loaded;
 	useEffect(() => {
-		if (!wanted) {
-			return;
-		}
-		if (fresh === "done") {
-			// Moved again after a fresh download this session: nothing to redo.
-			setFlag(FRESH_KEY, false);
-			done();
-			return;
-		}
-		if (!(ready && data) || running.current || fresh === "failed") {
-			return;
-		}
-		running.current = true;
-		setFresh("running");
-		downloadFresh(data.packs).then(async (ok) => {
-			running.current = false;
-			if (ok) {
-				setFlag(FRESH_KEY, false);
-				done();
+		if (due && data?.tf2Found && !data.offlineReason) {
+			const packs = askFreshCopy(data.packs);
+			if (packs.length > 0) {
+				enqueue(packs, true);
 			}
-			setFresh(ok ? "done" : "failed");
-			await client.invalidateQueries({ queryKey: keys.content });
-		});
-	}, [wanted, ready, data, fresh, client, done]);
-	return fresh;
+		}
+	}, [due, data, enqueue]);
+	return phaseOf(copy);
 }
 
-const FRESH_TEXT: Record<Fresh, string> = {
+const FRESH_TEXT: Record<FreshPhase, string> = {
 	done: " Downloaded a fresh copy of Titan content.",
 	failed: " The fresh download of Titan content tries again next launch.",
 	idle: " A fresh copy of Titan content downloads once Titan is reachable.",
 	running: " Downloading a fresh copy of Titan content…",
+	stopped: "",
 };
 
 /**
  * Old Titan 2 DLC in tf/custom clashes with current Titan content. Checked
  * when the launcher starts, on every page: the first time it is found it is
  * moved to tf/custom/_titan_backup_<date> (with Undo) and Titan content is
- * downloaded again from scratch. After an Undo it is only offered.
+ * downloaded again from scratch. An Undo stops those downloads, and from then
+ * on it is only offered.
  */
 export function LegacyDlc() {
 	const tf2Found = useContent().data?.tf2Found ?? false;
@@ -160,22 +94,20 @@ export function LegacyDlc() {
 	const [moved, setMoved] = useState<LegacyCleanup | null>(null);
 	const [hidden, setHidden] = useState<string | null>(null);
 	const tried = useRef(false);
-	const [wanted, setWanted] = useState(() => flag(FRESH_KEY));
-	const fresh = useFreshContent(
-		wanted,
-		useCallback(() => setWanted(false), [])
-	);
+	const fresh = useFreshContent();
+	const { drop, running } = useInstalls();
 	const remove = useCommand("remove_legacy_content", INVALIDATE, {
 		success: (r) => {
 			setMoved(r);
-			setFlag(FRESH_KEY, true);
-			setWanted(true);
+			wantFreshCopy();
 			return null;
 		},
 	});
 	const restore = useCommand("restore_legacy_content", INVALIDATE, {
+		// The old DLC stays away, so its packs are still needed.
+		error: wantFreshCopy,
 		success: () => {
-			setFlag(KEPT_KEY, true);
+			keep();
 			setMoved(null);
 			return "Moved the old Titan 2 DLC back to tf/custom";
 		},
@@ -185,12 +117,24 @@ export function LegacyDlc() {
 	const key = entries.map((e) => e.name).join("\n");
 	const { mutate } = remove;
 	useEffect(() => {
-		if (!key || tried.current || flag(KEPT_KEY)) {
+		if (!key || tried.current || isKept()) {
 			return;
 		}
 		tried.current = true;
 		mutate({ names: key.split("\n") });
 	}, [key, mutate]);
+
+	const undo = (backup: string) => {
+		const left = stopFreshCopy();
+		if (left.length > 0) {
+			drop(left);
+		}
+		if (running && left.includes(running)) {
+			// One that has just ended has nothing left to stop.
+			call("cancel_content_operation", { key: running }).catch(() => undefined);
+		}
+		restore.mutate({ backup });
+	};
 
 	if (moved) {
 		return (
@@ -200,7 +144,7 @@ export function LegacyDlc() {
 						<Button
 							busy={restore.isPending}
 							className="rounded-full"
-							onClick={() => restore.mutate({ backup: moved.backupName })}
+							onClick={() => undo(moved.backupName)}
 							size="sm"
 						>
 							Undo

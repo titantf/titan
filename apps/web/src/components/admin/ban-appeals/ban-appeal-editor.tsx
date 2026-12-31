@@ -31,11 +31,11 @@ import {
 	PlayerField,
 } from "@/components/admin/pickers/player-field";
 import { type FormErrors, useFormErrors } from "@/hooks/use-form-errors";
+import { useRecordDraft } from "@/hooks/use-record-draft";
 import { toast } from "@/lib/toast";
 
+import { type AppealEdit, editsOf } from "./ban-appeal-edit";
 import { useCreateBanAppeal, useUpdateBanAppeal } from "./use-ban-appeals";
-
-type OpenStatus = (typeof OPEN_BAN_APPEAL_STATUSES)[number];
 
 const OPEN_OPTIONS = OPEN_BAN_APPEAL_STATUSES.map((value) => ({
 	label: BAN_APPEAL_STATUS_TEXT[value],
@@ -43,8 +43,8 @@ const OPEN_OPTIONS = OPEN_BAN_APPEAL_STATUSES.map((value) => ({
 }));
 
 function EditorDialog({
-	open,
-	onOpenChange,
+	onCancel,
+	onClose,
 	title,
 	description,
 	busy,
@@ -52,8 +52,10 @@ function EditorDialog({
 	onSubmit,
 	children,
 }: {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
+	/** The button that drops what was typed. */
+	onCancel: () => void;
+	/** Closed any other way, which keeps it. */
+	onClose: () => void;
 	title: string;
 	description: string;
 	busy: boolean;
@@ -62,7 +64,7 @@ function EditorDialog({
 	children: ReactNode;
 }) {
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
+		<Dialog onOpenChange={(open) => (open ? undefined : onClose())} open>
 			<DialogContent className="sm:max-w-lg">
 				<form className="grid min-w-0 gap-4" noValidate onSubmit={onSubmit}>
 					<DialogHeader>
@@ -71,11 +73,7 @@ function EditorDialog({
 					</DialogHeader>
 					{children}
 					<DialogFooter>
-						<Button
-							onClick={() => onOpenChange(false)}
-							type="button"
-							variant="outline"
-						>
+						<Button onClick={onCancel} type="button" variant="outline">
 							Cancel
 						</Button>
 						<Button busy={busy} type="submit">
@@ -125,67 +123,152 @@ const messageProblem = (message: string) =>
 		? `Use at least ${BAN_APPEAL_TEXT_MIN} characters.`
 		: null;
 
-/** "Add appeal": for one a player sent somewhere else; opens it after. */
-export function AddBanAppealButton() {
+interface NewAppeal {
+	message: string;
+	player: PickedPlayer | null;
+}
+
+function AddBanAppeal({ onClose }: { onClose: () => void }) {
 	const id = useId();
 	const router = useRouter();
-	const [open, setOpen] = useState(false);
-	const [player, setPlayer] = useState<PickedPlayer | null>(null);
-	const [message, setMessage] = useState("");
+	const { clearDraft, draft, setDraft } = useRecordDraft<NewAppeal>(
+		"staff-ban-appeal",
+		undefined,
+		() => ({ message: "", player: null })
+	);
+	const { message, player } = draft;
 	const form = useFormErrors();
 	const who = `${id}-player`;
 	const text = `${id}-message`;
+	const drop = () => {
+		clearDraft();
+		onClose();
+	};
 	const create = useCreateBanAppeal((created) => {
-		setOpen(false);
-		setPlayer(null);
-		setMessage("");
+		drop();
 		toast.success("Appeal added.");
 		router.push(`/admin/ban-appeals/${created.number}` as Route);
 	});
 	return (
+		<EditorDialog
+			busy={create.isPending}
+			description="For a banned player who wrote to staff outside the website. The player sees it on their ban page."
+			onCancel={drop}
+			onClose={onClose}
+			onSubmit={form.onSubmit(
+				() => {
+					if (player) {
+						create.mutate({
+							message: message.trim(),
+							steamId: player.steamId,
+						});
+					}
+				},
+				() => ({
+					[text]: messageProblem(message),
+					[who]: player ? null : "Choose the player.",
+				})
+			)}
+			submitLabel={create.isPending ? "Adding…" : "Add appeal"}
+			title="Add a ban appeal"
+		>
+			<div className="space-y-1.5" id={who} tabIndex={-1}>
+				<PlayerField
+					balances={false}
+					onChange={(picked) => {
+						setDraft((d) => ({ ...d, player: picked }));
+						form.clear(who);
+					}}
+					value={player}
+				/>
+				{form.error(who)}
+			</div>
+			<MessageField
+				form={form}
+				id={text}
+				onChange={(next) => setDraft((d) => ({ ...d, message: next }))}
+				value={message}
+			/>
+		</EditorDialog>
+	);
+}
+
+/** "Add appeal": for one a player sent somewhere else; opens it after. */
+export function AddBanAppealButton() {
+	const [open, setOpen] = useState(false);
+	return (
 		<>
 			<Button onClick={() => setOpen(true)}>Add appeal</Button>
-			<EditorDialog
-				busy={create.isPending}
-				description="For a banned player who wrote to staff outside the website. The player sees it on their ban page."
-				onOpenChange={setOpen}
-				onSubmit={form.onSubmit(
-					() => {
-						if (player) {
-							create.mutate({
-								message: message.trim(),
-								steamId: player.steamId,
-							});
-						}
-					},
-					() => ({
-						[text]: messageProblem(message),
-						[who]: player ? null : "Choose the player.",
-					})
-				)}
-				open={open}
-				submitLabel={create.isPending ? "Adding…" : "Add appeal"}
-				title="Add a ban appeal"
-			>
-				<div className="space-y-1.5" id={who} tabIndex={-1}>
-					<PlayerField
-						balances={false}
-						onChange={(picked) => {
-							setPlayer(picked);
-							form.clear(who);
-						}}
-						value={player}
-					/>
-					{form.error(who)}
-				</div>
+			{open ? <AddBanAppeal onClose={() => setOpen(false)} /> : null}
+		</>
+	);
+}
+
+function EditBanAppeal({
+	appeal,
+	onClose,
+}: {
+	appeal: AdminBanAppealDetail;
+	onClose: () => void;
+}) {
+	const text = `${useId()}-message`;
+	const { clearDraft, draft, setDraft, start } = useRecordDraft<AppealEdit>(
+		"staff-ban-appeal",
+		appeal.number,
+		() => ({
+			message: appeal.message,
+			status: appeal.status === "new" ? "new" : "reviewing",
+		})
+	);
+	const { message, status } = draft;
+	const form = useFormErrors();
+	const byStaff = appeal.addedBy !== null;
+	const drop = () => {
+		clearDraft();
+		onClose();
+	};
+	const update = useUpdateBanAppeal(appeal.number, () => {
+		drop();
+		toast.success("Appeal saved.");
+	});
+	const save = () => {
+		const edits = editsOf(start, draft, byStaff);
+		if (Object.keys(edits).length === 0) {
+			drop();
+			return;
+		}
+		update.mutate(edits);
+	};
+	return (
+		<EditorDialog
+			busy={update.isPending}
+			description="Changes are logged in the staff log."
+			onCancel={drop}
+			onClose={onClose}
+			onSubmit={form.onSubmit(save, () => ({
+				[text]: byStaff ? messageProblem(message) : null,
+			}))}
+			submitLabel={update.isPending ? "Saving…" : "Save"}
+			title={`Edit appeal #${appeal.number}`}
+		>
+			<Field className="min-w-0">
+				<p className="font-medium text-sm">Status</p>
+				<FilterChips
+					label="Status"
+					onChange={(next) => setDraft((d) => ({ ...d, status: next }))}
+					options={OPEN_OPTIONS}
+					value={status}
+				/>
+			</Field>
+			{byStaff ? (
 				<MessageField
 					form={form}
 					id={text}
-					onChange={setMessage}
+					onChange={(next) => setDraft((d) => ({ ...d, message: next }))}
 					value={message}
 				/>
-			</EditorDialog>
-		</>
+			) : null}
+		</EditorDialog>
 	);
 }
 
@@ -198,64 +281,15 @@ export function EditBanAppealButton({
 }: {
 	appeal: AdminBanAppealDetail;
 }) {
-	const id = useId();
 	const [open, setOpen] = useState(false);
-	const [status, setStatus] = useState<OpenStatus>("new");
-	const [message, setMessage] = useState("");
-	const form = useFormErrors();
-	const text = `${id}-message`;
-	const byStaff = appeal.addedBy !== null;
-	const update = useUpdateBanAppeal(appeal.number, () => {
-		setOpen(false);
-		toast.success("Appeal saved.");
-	});
 	return (
 		<>
-			<Button
-				onClick={() => {
-					setStatus(appeal.status === "new" ? "new" : "reviewing");
-					setMessage(appeal.message);
-					form.clear(text);
-					setOpen(true);
-				}}
-				variant="secondary"
-			>
+			<Button onClick={() => setOpen(true)} variant="secondary">
 				Edit
 			</Button>
-			<EditorDialog
-				busy={update.isPending}
-				description="Changes are logged in the staff log."
-				onOpenChange={setOpen}
-				onSubmit={form.onSubmit(
-					() =>
-						update.mutate({
-							status,
-							...(byStaff ? { message: message.trim() } : {}),
-						}),
-					() => ({ [text]: byStaff ? messageProblem(message) : null })
-				)}
-				open={open}
-				submitLabel={update.isPending ? "Saving…" : "Save"}
-				title={`Edit appeal #${appeal.number}`}
-			>
-				<Field className="min-w-0">
-					<p className="font-medium text-sm">Status</p>
-					<FilterChips
-						label="Status"
-						onChange={setStatus}
-						options={OPEN_OPTIONS}
-						value={status}
-					/>
-				</Field>
-				{byStaff ? (
-					<MessageField
-						form={form}
-						id={text}
-						onChange={setMessage}
-						value={message}
-					/>
-				) : null}
-			</EditorDialog>
+			{open ? (
+				<EditBanAppeal appeal={appeal} onClose={() => setOpen(false)} />
+			) : null}
 		</>
 	);
 }

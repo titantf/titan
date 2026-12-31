@@ -22,7 +22,7 @@
 /** The game's number of a killstreaker is this much more than the setting's. */
 #define KILLSTREAK_EFFECT_BASE 2001
 
-/** What is in use on this player: the amount (-1 before the first spawn), and sheen * 8 + effect. */
+/** What is in use on this player: the amount (-1 before the first spawn with their account data), and sheen * 8 + effect. */
 static int s_iKillstreak[MAXPLAYERS + 1] = { -1, ... };
 static int s_iSheen[MAXPLAYERS + 1];
 /** The weapon (entity reference) in each slot whose tier we raised. */
@@ -85,14 +85,19 @@ void Killstreak_Update(int client)
 {
 	int amount;
 	// Settings can arrive while the player still loads the next map: not in the game yet.
-	if (s_iKillstreak[client] == -1 || !IsClientInGame(client) || !IsPlayerAlive(client))
+	if (!IsClientInGame(client) || !IsPlayerAlive(client))
 	{
 		return;
 	}
 	if (Choices_Get(client, KILLSTREAK_KEY, amount) && amount != s_iKillstreak[client])
 	{
+		// The first amount came after the spawn (#4741): kills made since then are not taken away.
+		bool late = s_iKillstreak[client] == -1;
 		s_iKillstreak[client] = amount;
-		SetEntProp(client, Prop_Send, "m_nStreaks", Killstreak_Clamp(amount));
+		if (!late || Killstreak_Clamp(amount) > GetEntProp(client, Prop_Send, "m_nStreaks"))
+		{
+			SetEntProp(client, Prop_Send, "m_nStreaks", Killstreak_Clamp(amount));
+		}
 	}
 	if (Killstreak_SheenOf(client) != s_iSheen[client])
 	{

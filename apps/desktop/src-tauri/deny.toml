@@ -32,11 +32,6 @@ ignore = [
   { id = "RUSTSEC-2026-0370", reason = "zvariant: zbus 5 via keyring/tauri (Linux D-Bus)" },
   { id = "RUSTSEC-2026-0371", reason = "zbus_names: zbus 5 via keyring/tauri (Linux D-Bus)" },
   { id = "RUSTSEC-2026-0372", reason = "zvariant_derive: zbus 5 via keyring/tauri (Linux D-Bus)" },
-  # zbus 5.19.1 (tauri-plugin-opener, tauri-plugin-single-instance) has the fix,
-  # but the advisory lists it only once rustsec/advisory-db#3841 is merged.
-  # zbus 4.4.0 (keyring 3) has none. We publish no Linux launcher; ask for a
-  # new security review before one is. Remove with #3445.
-  { id = "RUSTSEC-2026-0724", reason = "zbus 4 via keyring 3: Linux D-Bus only, no compatible fix; zbus 5 is fixed (#3445)" },
 ]
 
 [bans]

@@ -345,9 +345,12 @@ export async function requeueDead(name: string, now = new Date()) {
 	});
 }
 
-/** Delete every row of a job that is not registered (renamed or removed job). */
-export async function dropJobRows(name: string) {
-	const { deletedCount } = await DelayedJobModel.deleteMany({ name });
+/** Delete the rows of a job that is not registered (renamed or removed) that were due before `dueBefore`. */
+export async function dropJobRows(name: string, dueBefore: Date) {
+	const { deletedCount } = await DelayedJobModel.deleteMany({
+		name,
+		runAt: { $lt: dueBefore },
+	});
 	return deletedCount;
 }
 

@@ -41,11 +41,17 @@ export interface WorkshopPublishTexture {
 	sha256: string;
 }
 
-/** The item's own Supply Store offer, ended by the removal. */
+/** The item's own Supply Store offer, while it is closed. */
 export interface WorkshopPublishEndedOffer {
-	/** The end it had before; null = none. */
+	/** The end it opens with; null = none. */
 	endsAt: Date | null;
 	offerId: Types.ObjectId;
+}
+
+/** The item's own battle pass reward, while it is not on the pass. */
+export interface WorkshopPublishEndedReward {
+	campaignId: Types.ObjectId;
+	level: number;
 }
 
 /** One row, as `.lean<WorkshopPublishRow>()` reads it. */
@@ -55,6 +61,8 @@ export interface WorkshopPublishRow {
 	checkedAt: Date | null;
 	/** Unset on rows from before it was kept. */
 	endedOffer?: WorkshopPublishEndedOffer | null;
+	/** Unset on rows from before it was kept. */
+	endedReward?: WorkshopPublishEndedReward | null;
 	fastdlAt: Date | null;
 	/** Credits when unset: rows from before gem prices. */
 	heldCurrency?: ShopCurrency;
@@ -112,14 +120,24 @@ const endedOfferSchema = new Schema(
 	{ _id: false }
 );
 
+const endedRewardSchema = new Schema(
+	{
+		campaignId: { ref: "Campaign", required: true, type: ObjectId },
+		level: { min: 0, required: true, type: Number },
+	},
+	{ _id: false }
+);
+
 const workshopPublishSchema = new Schema(
 	{
 		/** Runs since the last request in which a step failed. */
 		attempts: { default: 0, min: 0, type: Number },
 		/** Last run (the job takes the longest untouched first). */
 		checkedAt: { default: null, type: Date },
-		/** The removal ended this offer (another accept opens it again). */
+		/** Closed until the files are out, or by the removal: the shop step opens it. */
 		endedOffer: { default: null, type: endedOfferSchema },
+		/** Not on the pass until the files are out, or since the removal. */
+		endedReward: { default: null, type: endedRewardSchema },
 		/** Set before the first write to FastDL: there may be a file to undo. */
 		fastdlAt: { default: null, type: Date },
 		/** What the price kept back is in (#233). */

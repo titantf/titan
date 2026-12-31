@@ -12,9 +12,10 @@
 #                 the end and the start of rounds (titantf/titan#3370)
 # x1000-cosmetics-scenes  what the items cost that players wear, one kind after another (plugin-cost/cosmetics.sh)
 # x1000-people-scenes  the bots pass as players: their HUD, chat, say sounds and menus (people.sh)
+# x1000-autoplay-scenes  titan-autoplay plays the bots on Orange Plaza (autoplay.sh)
 # modes-scenes    a Multi-Mod server goes from mode to mode (plugin-cost/modes.sh)
 # contracts-scenes     team contracts, their helper bots, driven cars and special robots (contracts.sh)
-# and in each but ff2-scenes and modes-scenes  TF2 works out its navigation data again (titantf/titan#3443); the start of the map: a change to the same map
+# and in each but ff2-scenes, modes-scenes and x1000-autoplay-scenes  TF2 works out its navigation data again (titantf/titan#3443); the start of the map: a change to the same map
 #
 # After each but the last, what goes out to players is counted for NET seconds (net.inc), as that would add to the times.
 # Each session is a new server that goes through all of them. What the scenes need the plugin plugin-cost/scenes.sp does.
@@ -90,6 +91,7 @@ scenes() {
 	send 'pcs_on 1'
 	case $CASE in
 	modes-scenes) modes_scenes; return ;;
+	x1000-autoplay-scenes) autoplay_scenes; return ;;
 	idle-farm-scenes) farm_scenes || return 1 ;;
 	ff2-scenes) ff2_scenes; return ;; # without the two below: its last scene leaves no FF2
 	mvm-scenes)

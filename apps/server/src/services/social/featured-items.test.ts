@@ -7,6 +7,7 @@ import { BOUNTY_HEAD_ITEM_TYPE } from "@hype/contracts/bounty-head-item";
 import { FEATURED_ITEMS_MAX } from "@hype/contracts/featured-items";
 import {
 	InventoryItemModel,
+	LoadoutSlotModel,
 	mongoose,
 	ProfileModel,
 	StoreItemModel,
@@ -64,9 +65,12 @@ const give = async (
 	return String(insertedId);
 };
 
-/** What somebody who is not signed in sees. */
-const visit = async (steamId: string) =>
-	(await getProfileView(steamId, null)) as ProfileView;
+/** What somebody who is not signed in sees, or the player with this id. */
+const visit = async (steamId: string, id?: string) =>
+	(await getProfileView(
+		steamId,
+		id ? { id, name: "Viewer", role: "user" } : null
+	)) as ProfileView;
 const shownTo = async (steamId: string) =>
 	(await visit(steamId)).featuredItems.map(({ name }) => name);
 
@@ -158,6 +162,8 @@ describe("featured items", () => {
 			id: first,
 			itemId: String(headId),
 		});
+		const [mine] = (await visit(owner.steamId, owner.id)).featuredItems;
+		expect(mine?.copyId).toBe(first);
 		// The definition says nothing about whose head it is.
 		expect(
 			await failure(saveFeaturedItems(owner.id, [String(headId)]))
@@ -194,7 +200,7 @@ describe("featured items", () => {
 		const { choices, shown } = await featuredItemsSettings(owner.id);
 		expect(choices).toHaveLength(1);
 		expect(choices[0]).toMatchObject({ level: 42, unusual: { id: 13 } });
-		expect(shown).toEqual(featuredItems);
+		expect(shown).toEqual((await visit(owner.steamId, owner.id)).featuredItems);
 
 		await ProfileModel.collection.updateOne(
 			{ userId: owner.objectId },
@@ -223,6 +229,38 @@ describe("featured items", () => {
 			unusual: { id: 13 },
 		});
 		expect(await asRole(other.id, "user")).not.toHaveProperty("level");
+	});
+
+	test("the owner, and nobody else, is told which copy is shown (#5084)", async () => {
+		const owner = await makeUser("Two copies");
+		const other = await makeUser("Visitor");
+		const badge = await makeItem("Shown badge", "Mythic", "Badge");
+		const plain = await give(owner.objectId, badge, { level: 1 });
+		const best = await give(owner.objectId, badge, { level: 9, unusual: 13 });
+		await LoadoutSlotModel.collection.insertOne({
+			inventoryId: new mongoose.Types.ObjectId(plain),
+			itemId: badge,
+			preset: 0,
+			slot: 10,
+			userId: owner.objectId,
+		});
+
+		const own = await visit(owner.steamId, owner.id);
+		expect(own.featuredItems[0]).toMatchObject({ copyId: best, level: 9 });
+		// The badge showcase is the copy in the loadout, not the best one.
+		expect(own.badgeShowcase).toMatchObject({ copyId: plain, level: 1 });
+
+		const seen = await visit(owner.steamId, other.id);
+		expect(seen.featuredItems[0]).toMatchObject({ level: 9 });
+		expect(seen.featuredItems[0]).not.toHaveProperty("copyId");
+		expect(seen.badgeShowcase).not.toHaveProperty("copyId");
+
+		// Gone: the card is about the copy that is left.
+		await InventoryItemModel.deleteOne({
+			_id: new mongoose.Types.ObjectId(best),
+		});
+		const [left] = (await visit(owner.steamId, owner.id)).featuredItems;
+		expect(left).toMatchObject({ copyId: plain, level: 1 });
 	});
 
 	test("another player's item, a present, a repeat and too many are refused", async () => {

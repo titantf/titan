@@ -9,12 +9,18 @@
 //   lt_clean <0 | 1>         MvM: every robot dies within a second (1)
 //   lt_fire <event>          only the event, as titan-mvm does for a won Machine Attacks episode
 //   lt_kill <person>         they kill Dummy 1; 0: Dummy 2 kills themself
+//   lt_assist                Dummy 2, a bot, kills Dummy 1 with the help of Person 1 (only the event)
+//   lt_building              Dummy 2, a bot, destroys a building of Dummy 1 with the help of Person 1 (only the event)
+//   lt_stab <health>         Person 1 stabs Dummy 1, who has that health, in the back, and a boss mode makes it 500 damage;
+//                            logs "LT stab <health lost>"
+//   lt_infect                Zombie Mod: Person 2 hurts Dummy 1, then Person 1 infects them: RED now, and nobody died
 //   lt_points <person> <counter> <points>
 //   lt_leave <person> <counter> <points>   the points, and they leave in the same tick
 //   lt_flush                 every waiting point goes out now
 //
 // Lines: "LT map <map>", "LT event <name>", "LT law <person> <code> <points> <kept>" (kept 1: titan-api took the points as
-// counter law:<code>) and "LT notice <person> <kind> <id or level>".
+// counter law:<code>), "LT notice <person> <kind> <id or level>" and, for an infection, "LT rule <person> <code> <0 | 1>":
+// does a rule on RED against BLU count it.
 // Persons and Dummies stand still and never shoot, and nobody hurts the Persons.
 #pragma semicolon 1
 #pragma newdecls required
@@ -38,6 +44,11 @@ bool g_bClean;
 bool g_bSetupCut;
 int g_iKept;
 int g_iTeam[PERSONS + 1];
+bool g_bInfects;
+GlobalForward g_hInfected;
+LawCompiledFilter g_Rule; // RED against BLU: a zombie against a human
+
+#include "law-test-hits.inc"
 
 public Plugin myinfo =
 {
@@ -58,6 +69,10 @@ public void OnPluginStart()
 	RegServerCmd("lt_clean", Command_Clean);
 	RegServerCmd("lt_fire", Command_Fire);
 	RegServerCmd("lt_kill", Command_Kill);
+	RegServerCmd("lt_assist", Command_Assist);
+	RegServerCmd("lt_building", Command_Building);
+	RegServerCmd("lt_stab", Command_Stab);
+	RegServerCmd("lt_infect", Command_Infect);
 	RegServerCmd("lt_points", Command_Points);
 	RegServerCmd("lt_leave", Command_Leave);
 	RegServerCmd("lt_flush", Command_Flush);
@@ -67,6 +82,13 @@ public void OnPluginStart()
 	HookEvent("mvm_wave_complete", OnGameEvent);
 	HookEvent("mvm_wave_failed", OnGameEvent);
 	HookEvent("mvm_mission_complete", OnGameEvent);
+	g_hInfected = new GlobalForward("ZM_OnInfected", ET_Ignore, Param_Cell, Param_Cell); // as zombiemod.smx has it
+	JSONObject rule = JSONObject.FromString("{\"v\":1,\"self\":{\"teams\":[\"red\"]},\"target\":{\"teams\":[\"blue\"],\"sameTeam\":false,\"self\":false}}");
+	if (!Law_CompileFilter(rule, g_Rule))
+	{
+		LogMessage("LT the rule can't be read");
+	}
+	delete rule;
 }
 
 public void OnMapStart()
@@ -96,6 +118,10 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 	char key[64];
 	FormatEx(key, sizeof(key), "law:%s", code);
 	LogMessage("LT law %d %s %d %d", person, code, amount, AddPoints(client, key, amount) ? 1 : 0);
+	if (g_bInfects)
+	{
+		LogMessage("LT rule %d %s %d", person, code, Law_CompiledMatches(g_Rule, client, client2, extra) ? 1 : 0);
+	}
 }
 
 public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
@@ -317,6 +343,46 @@ Action Command_Kill(int args)
 	{
 		SDKHooks_TakeDamage(victim, attacker, attacker, 2000.0, DMG_BULLET);
 	}
+	return Plugin_Handled;
+}
+
+Action Command_Assist(int args)
+{
+	int victim = Find("Dummy 1");
+	int attacker = Find("Dummy 2");
+	int helper = Find("Person 1");
+	Event event = CreateEvent("player_death", true);
+	if (victim == 0 || attacker == 0 || helper == 0 || event == null)
+	{
+		LogMessage("LT nobody to help");
+		return Plugin_Handled;
+	}
+	event.SetInt("userid", GetClientUserId(victim));
+	event.SetInt("attacker", GetClientUserId(attacker));
+	event.SetInt("assister", GetClientUserId(helper));
+	event.Fire(true);
+	return Plugin_Handled;
+}
+
+Action Command_Infect(int args)
+{
+	int victim = Find("Dummy 1");
+	int zombie = Find("Person 1");
+	int helper = Find("Person 2");
+	if (victim == 0 || zombie == 0 || helper == 0 || !IsPlayerAlive(victim))
+	{
+		LogMessage("LT nobody to infect");
+		return Plugin_Handled;
+	}
+	SDKHooks_TakeDamage(victim, helper, helper, 10.0, DMG_BULLET, _, _, _, false); // with the hooks, as a real hit
+	SetEntProp(victim, Prop_Send, "m_iTeamNum", TEAM_RED);
+	g_bInfects = true;
+	Call_StartForward(g_hInfected);
+	Call_PushCell(victim);
+	Call_PushCell(zombie);
+	Call_Finish();
+	g_bInfects = false;
+	SetEntProp(victim, Prop_Send, "m_iTeamNum", TEAM_BLU);
 	return Plugin_Handled;
 }
 

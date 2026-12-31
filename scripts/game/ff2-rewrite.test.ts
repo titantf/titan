@@ -17,6 +17,9 @@ const OWN_ABILITY =
 const TEN_LIVES = /"lives"\s+"10"/u;
 const NO_MANA = /^\s*"nomana"/mu;
 const MANA_OFF = /^\s*"manarate"\s+"0\.0"/mu;
+const LIMIT = /^\s*"limit"/mu;
+const EMPTY_BOSS = /^\t\t"\w+"$(?!\n\t\t\{)/mu;
+const BANNER = /"rage giving scale" "0\.60"/gu;
 const MULTI_MELEE = /"special_cbs_multimelee"\s*\{([^}]*)\}/u;
 const STUN = /\n\t"rage_stun"\s*\{([^}]*)\}/u;
 const DELAY = /"delay"\s+"([\d.]+)"/u;
@@ -53,6 +56,8 @@ const TITAN_BOSSES = [
 	"vagineer_hale",
 ];
 const PACK_BOSSES = ["blitzkrieg", "epicscout", "graymann"];
+// his config stays, the list leaves him out for now (#4710)
+const OUT = "graymann";
 // the release's values for the three packs and for its standard boss, which titan's curves replace
 const PACK_UPSTREAM: Record<string, Record<string, string>> = {
 	blitzkrieg: {
@@ -68,6 +73,8 @@ const STANDARD: Record<string, string> = {
 };
 // old titan's ff2_times_ten "5.0": every boss's health and rage damage x5 (Refs #1160)
 const TIMES_TEN = 5;
+// Epic Scout's rage comes sooner than that (#4710)
+const TIMES: Record<string, number> = { "epicscout ragedamage": 3 };
 const topValue = (cfg: string, key: string) =>
 	new RegExp(`^\\t"${key}"\\s+"([^"]+)"`, "mu").exec(cfg)?.[1] ?? "";
 
@@ -131,7 +138,11 @@ const FF2_PLUGINS = [
 ];
 const LOAD = /^sm plugins load (?<plugin>\S+)/gmu;
 
-const addons = read("server/setup-addons.sh");
+// setup-addons.sh as it runs: with the part it sources for this mode.
+const addons = read("server/setup-addons.sh").replace(
+	'. "$G/server/setup-ff2.sh"',
+	() => read("server/setup-ff2.sh")
+);
 const vsh = read("custom/hub/map-cfg/freakfortress/vsh_.cfg");
 const loads = [...vsh.matchAll(LOAD)].map((m) => m.groups?.plugin ?? "");
 
@@ -234,11 +245,14 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 		expect(titan).toBeGreaterThan(release);
 	});
 
-	test("the boss list names titan's ten bosses and the three packs, each with a config", () => {
+	test("the boss list has every boss but Gray Mann on every map, each with a config (#4710)", () => {
 		const list = read(`${SM}/data/freak_fortress_2/characters.cfg`);
 		expect(ff2BossList(list).sort()).toEqual(
-			[...TITAN_BOSSES, ...PACK_BOSSES].sort()
+			[...TITAN_BOSSES, ...PACK_BOSSES].filter((boss) => boss !== OUT).sort()
 		);
+		expect(list).not.toMatch(LIMIT);
+		// FF2 gives a boss without a value the name of the next one.
+		expect(list).not.toMatch(EMPTY_BOSS);
 		const configs = readdirSync(join(GAME, SM, "configs/freak_fortress_2"))
 			.map((f) => f.replace(CFG_EXT, ""))
 			.sort();
@@ -259,14 +273,17 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 					continue;
 				}
 				expect(cfg).toContain(`// titan, upstream "${old}"`);
+				const times = TIMES[`${boss} ${key}`] ?? TIMES_TEN;
 				for (let n = 1; n <= 32; n += 1) {
 					const want =
-						(formula(topValue(standard, key), n) * formula(old, n)) /
-						formula(STANDARD[key] ?? "", n);
+						(((formula(topValue(standard, key), n) * formula(old, n)) /
+							formula(STANDARD[key] ?? "", n)) *
+							times) /
+						TIMES_TEN;
 					expect(formula(titan, n)).toBeCloseTo(want, 6);
 					expect(formula(titan, n) / formula(old, n)).toBeWithin(
-						0.5 * TIMES_TEN,
-						1.5 * TIMES_TEN
+						0.5 * times,
+						1.5 * times
 					);
 				}
 			}
@@ -333,11 +350,9 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 				'tf2_install "$p"/plugins/*.smx "$d/freakfortress/"'
 			);
 		}
-		for (const plugin of [
-			"afkff2bossslayer",
-			"vshbots_logic",
-			"vshbots_move",
-		]) {
+		// It failed when an AFK boss left; titan-ff2-abilities does its work (#5304).
+		expect(vsh).not.toContain("afkff2bossslayer");
+		for (const plugin of ["vshbots_logic", "vshbots_move"]) {
 			expect(loads.indexOf(`disabled/freakfortress/${plugin}`)).toBeGreaterThan(
 				ff2
 			);
@@ -361,6 +376,18 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 			'tf2_install "$p"/plugins/*.smx "$d/freakfortress/"'
 		);
 		const fix = addons.indexOf(" freakfortress/ff2r_danmaku_abilities; do");
+		expect(release).toBeGreaterThan(0);
+		expect(fix).toBeGreaterThan(release);
+	});
+
+	test("Gray Mann's bomb returns without an error: setup corrects the release's plugin (#4750)", () => {
+		expect(read("server/dodgeball_maps.py")).toContain(
+			'(b"TLK_MVM_BOMB_DROPPED\\0", 61,'
+		);
+		const release = addons.indexOf(
+			'tf2_install "$p"/plugins/*.smx "$d/freakfortress/"'
+		);
+		const fix = addons.indexOf(" freakfortress/ff2r_gray_abilities ");
 		expect(release).toBeGreaterThan(0);
 		expect(fix).toBeGreaterThan(release);
 	});
@@ -395,6 +422,23 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 		]) {
 			expect(inc).toContain(` ${native}(`);
 		}
+	});
+
+	test("a banner charges slower from hits, by the list's own number (#4710)", () => {
+		const list = read(`${SM}/configs/x10.vshff2.txt`);
+		// Buff Banner, Battalion's Backup, Concheror
+		expect(list.match(BANNER)).toHaveLength(3);
+		const plugin = read("server/plugins/tf2x10.sp");
+		for (const call of [
+			"\tBanner_MapStart();\n",
+			"\tBanner_BeforeHit(client, attacker);\n",
+			"\tBanner_AfterHit(client, attacker, damage);\n",
+		]) {
+			expect(plugin).toContain(call);
+		}
+		expect(read("server/plugins/tf2x10/banner.sp")).toContain(
+			'"rage giving scale"'
+		);
 	});
 
 	test("the FF2 gamedata is the release's", () => {

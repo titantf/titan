@@ -1,49 +1,12 @@
-import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
 import { ClassIcon } from "@/components/core/class-icon";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
+import { CountStepper } from "@/components/steps/stepper";
 
 import { describeRule } from "./law-words";
 import type { HubTask } from "./types";
-
-/** A thick bar that fills in the card's kind colour, green once full. */
-export function FillBar({
-	value,
-	max,
-	label,
-	className,
-}: {
-	value: number;
-	max: number;
-	label: string;
-	className?: string;
-}) {
-	const done = max > 0 && value >= max;
-	const percent = max > 0 ? Math.min(100, (value / max) * 100) : 0;
-	return (
-		<div
-			aria-label={label}
-			aria-valuemax={max}
-			aria-valuemin={0}
-			aria-valuenow={Math.min(value, max)}
-			className={cn(
-				"h-2.5 overflow-hidden rounded-[3px] bg-tint-strong",
-				className
-			)}
-			role="progressbar"
-		>
-			<div
-				className={cn(
-					"h-full rounded-[3px] transition-[width] duration-500 ease-out motion-reduce:transition-none",
-					done ? "bg-success" : "bg-(--kind)"
-				)}
-				style={{ width: `${percent}%` }}
-			/>
-		</div>
-	);
-}
 
 /** "18 / 25", with a tick when the goal is met. Never more than the goal. */
 export function Count({
@@ -57,7 +20,7 @@ export function Count({
 }) {
 	const done = max > 0 && value >= max;
 	return (
-		<span className="inline-flex shrink-0 items-center gap-1 font-semibold text-xs tabular-nums">
+		<span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-xs tabular-nums">
 			{done ? (
 				<>
 					<CheckIcon aria-hidden="true" className="size-3.5 text-success" />
@@ -94,21 +57,57 @@ function TaskCount({ locked, task }: { locked: boolean; task: HubTask }) {
 }
 
 /**
+ * How far a task is: a bar, with the count at its end when no line above says
+ * it. One of `several` has a thin one, and none once it is done: the bar over
+ * the tasks has a segment for each (#5177).
+ */
+function TaskProgress({
+	counted,
+	sentence,
+	several,
+	task,
+}: {
+	counted: boolean;
+	sentence: string;
+	several: boolean;
+	task: HubTask;
+}) {
+	if (several && task.progress >= task.goal) {
+		return null;
+	}
+	return (
+		<div className="flex items-center gap-3">
+			<CountStepper
+				className="flex-1"
+				label={sentence}
+				max={task.goal}
+				thin={several}
+				value={task.progress}
+			/>
+			{counted ? <Count max={task.goal} value={task.progress} /> : null}
+		</div>
+	);
+}
+
+/**
  * One task: its sentence (written from the rule unless staff named it), the
  * count, the bar, and the limits of the rule in one muted line. `bare` hides
  * the sentence where the card's title already is that sentence (quests);
- * `plain` lists the goal without a bar (offers); `locked` says only the goal.
+ * `plain` lists the goal without a bar (offers); `locked` says only the goal;
+ * `several` is one task of a list.
  */
 export function TaskBar({
 	task,
 	bare = false,
 	locked = false,
 	plain = false,
+	several = false,
 }: {
 	task: HubTask;
 	bare?: boolean;
 	locked?: boolean;
 	plain?: boolean;
+	several?: boolean;
 }) {
 	const words = describeRule(task.rule, task.goal);
 	const sentence = task.label ?? words.sentence;
@@ -144,19 +143,13 @@ export function TaskBar({
 					)}
 				</div>
 			)}
-			{bare && !locked ? (
-				<div className="flex items-center gap-3">
-					<FillBar
-						className="flex-1"
-						label={sentence}
-						max={task.goal}
-						value={task.progress}
-					/>
-					<Count max={task.goal} value={task.progress} />
-				</div>
-			) : null}
-			{bare || plain || locked ? null : (
-				<FillBar label={sentence} max={task.goal} value={task.progress} />
+			{locked || (plain && !bare) ? null : (
+				<TaskProgress
+					counted={bare}
+					sentence={sentence}
+					several={several}
+					task={task}
+				/>
 			)}
 			{words.notes.length > 0 ? (
 				<p className="text-muted-foreground text-xs">

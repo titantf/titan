@@ -11,7 +11,11 @@ const SAMPLE_DATA = { ok: true as const, page: SAMPLE_CATALOG_PAGE };
  */
 export function CatalogListSkeleton() {
 	return (
-		<SampleSkeleton id="item-catalog" label="Loading the item catalog">
+		<SampleSkeleton
+			id="item-catalog"
+			label="Loading the item catalog"
+			wholePage
+		>
 			<CatalogBrowser data={SAMPLE_DATA} state={SAMPLE_CATALOG_STATE} />
 		</SampleSkeleton>
 	);

@@ -58,6 +58,7 @@ import {
 	visibleOwner,
 } from "./inventory/shared";
 import { petDexRoutes } from "./pets-dex";
+import { petMineRoutes } from "./pets-mine";
 
 const ITEM_NOT_FOUND = { code: "ITEM_NOT_FOUND", status: 404 };
 
@@ -217,6 +218,7 @@ export const petsRoutes = new Hono<AppEnv>()
 		}
 	)
 	.route("/dex", petDexRoutes)
+	.route("/mine", petMineRoutes)
 	.get(
 		"/:id",
 		describe({

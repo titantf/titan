@@ -46,7 +46,7 @@ export default async function PetLeaderboardsPage({ searchParams }: Props) {
 		<PageContainer className="max-w-7xl">
 			<PageHeader
 				description={`${ABOUT[board]} Top 25. Players with a private profile or inventory are not listed. Updated every hour.`}
-				title="Pets"
+				title="Pet leaderboards"
 			/>
 			<RememberedList choices="board" name="board-pets">
 				<PetBoardSwitch board={board} />

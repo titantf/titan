@@ -6,20 +6,19 @@ import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { useRecordDraft } from "@/hooks/use-record-draft";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-
-export interface CalendarFormValues {
-	banner: string;
-	content: string;
-	patchId: string | null;
-	pinned: boolean;
-	title: string;
-	visible: boolean;
-}
+import {
+	CALENDAR_CONTENT_MAX,
+	type CalendarFormValues,
+	calendarBody,
+	calendarDraftOf,
+	calendarErrors,
+} from "./calendar-draft";
 
 /** Townhall calendar post editor (admin). */
 export function CalendarForm({
@@ -30,24 +29,23 @@ export function CalendarForm({
 	initial?: CalendarFormValues;
 }) {
 	const router = useRouter();
-	const [v, setV] = useState<CalendarFormValues>(
-		initial ?? {
-			banner: "",
-			content: "",
-			patchId: null,
-			pinned: false,
-			title: "",
-			visible: true,
-		}
-	);
+	const {
+		clearDraft,
+		draft: v,
+		setDraft: setV,
+	} = useRecordDraft("calendar-post", postId, () => calendarDraftOf(initial));
+	const form = useFormErrors();
 	const save = useMutation({
-		mutationFn: () =>
-			postId
-				? api.patch<{ id: string }>(`/api/events/calendar/${postId}`, v)
-				: api.post<{ id: string }>("/api/events/calendar", v),
+		mutationFn: () => {
+			const body = calendarBody(v);
+			return postId
+				? api.patch<{ id: string }>(`/api/events/calendar/${postId}`, body)
+				: api.post<{ id: string }>("/api/events/calendar", body);
+		},
 		onError: (error) =>
 			toast.error(error instanceof ApiError ? error.message : "Failed to save"),
 		onSuccess: (res) => {
+			clearDraft();
 			toast.success(postId ? "Updated" : "Posted");
 			router.push(`/calendar/${res.id}`);
 			router.refresh();
@@ -56,51 +54,74 @@ export function CalendarForm({
 	return (
 		<form
 			className="space-y-4"
-			onSubmit={(e) => {
-				e.preventDefault();
-				save.mutate();
-			}}
+			noValidate
+			onSubmit={form.onSubmit(
+				() => save.mutate(),
+				() => {
+					const { patchId, ...errors } = calendarErrors(v);
+					return { ...errors, patch: patchId };
+				}
+			)}
 		>
 			<div className="space-y-1.5">
 				<Label htmlFor="title">Title</Label>
 				<Input
 					id="title"
 					maxLength={150}
-					onChange={(e) => setV({ ...v, title: e.target.value })}
+					onChange={(e) => {
+						setV({ ...v, title: e.target.value });
+						form.clear("title");
+					}}
 					placeholder="Versioning"
 					required
 					value={v.title}
+					{...form.invalid("title")}
 				/>
+				{form.error("title")}
 			</div>
 			<div className="space-y-1.5">
 				<Label htmlFor="content">Content</Label>
 				<MarkdownEditor
+					describedBy={form.invalid("content")["aria-describedby"]}
 					id="content"
-					maxLength={50_000}
-					onChange={(content) => setV({ ...v, content })}
+					invalid={form.invalid("content")["aria-invalid"]}
+					maxLength={CALENDAR_CONTENT_MAX}
+					onChange={(content) => {
+						setV((now) => ({ ...now, content }));
+						form.clear("content");
+					}}
 					rows={12}
 					value={v.content}
 				/>
+				{form.error("content")}
 			</div>
 			<div className="grid gap-4 md:grid-cols-2">
 				<div className="space-y-1.5">
 					<Label htmlFor="banner">Banner</Label>
 					<PictureField
 						id="banner"
-						onChange={(banner) => setV((now) => ({ ...now, banner }))}
+						onChange={(banner) => {
+							setV((now) => ({ ...now, banner }));
+							form.clear("banner");
+						}}
 						value={v.banner}
+						{...form.invalid("banner")}
 					/>
+					{form.error("banner")}
 				</div>
 				<div className="space-y-1.5">
 					<Label htmlFor="patch">Patch ID</Label>
 					<Input
 						id="patch"
-						onChange={(e) =>
-							setV({ ...v, patchId: e.target.value.trim() || null })
-						}
+						onChange={(e) => {
+							setV({ ...v, patchId: e.target.value });
+							form.clear("patch");
+						}}
 						placeholder="Optional patch id"
-						value={v.patchId ?? ""}
+						value={v.patchId}
+						{...form.invalid("patch")}
 					/>
+					{form.error("patch")}
 				</div>
 			</div>
 			<div className="flex flex-wrap gap-6">
@@ -122,7 +143,8 @@ export function CalendarForm({
 				</div>
 			</div>
 			<div className="flex justify-end">
-				<Button busy={save.isPending} type="submit">
+				{/* Also once it is saved, until the post shows. */}
+				<Button busy={save.isPending || save.isSuccess} type="submit">
 					{postId ? "Update" : "Post"}
 				</Button>
 			</div>

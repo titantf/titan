@@ -31,7 +31,11 @@ const CRAFT_LIMIT = { key: "inventory.craft", max: 20, windowMs: 60_000 };
 const DROPS_SHOWN = Math.min(BULK_DROPS_PAGE, 50);
 const NONCE_BYTES = 8;
 
-const SET_PAGE = /^s:([1-9]\d{0,2})$/;
+/** Cards on one page: with the craft rows and "More" it stays under 60. */
+const PAGE_SIZE = 50;
+
+/** A set, and the page of its cards when it is not the first. */
+const SET_PAGE = /^s:([1-9]\d{0,2})(?::([1-9]))?$/;
 const JOB_PAGE = /^j:([0-9a-f]{24})$/;
 /** Series, how many sets, and a random part that makes it one craft. */
 const CRAFT_ACTION = /^craft:([1-9]\d{0,2}):([1-9]\d{0,5}):[0-9a-f]{16}$/;
@@ -165,32 +169,46 @@ function craftRows(set: CardSet, busy: boolean, before: number): MenuRow[] {
 	}));
 }
 
-async function setPage(player: MenuPlayer, id: number): Promise<MenuScreen> {
+/** One page of the cards: what is missing first, then in the set's order. */
+function cardRows({ cards, id }: CardSet, page: number): MenuRow[] {
+	const missing = cards.filter(({ count }) => count === 0);
+	const owned = cards.filter(({ count }) => count > 0);
+	const end = page * PAGE_SIZE;
+	const rows = [...missing, ...owned].slice(end - PAGE_SIZE, end).map(cardRow);
+	return cards.length > end
+		? [...rows, { id: `s:${id}:${page + 1}`, kind: "page", text: "More" }]
+		: rows;
+}
+
+async function setPage(
+	player: MenuPlayer,
+	id: number,
+	page: number
+): Promise<MenuScreen> {
 	const [all, crafted, job] = await Promise.all([
 		listCardSeries(player.userId),
 		cardSetsOf(player.userId),
 		lastCraft(player),
 	]);
 	const set = all.find((one) => one.id === id && one.total > 0);
-	if (!set) {
+	const pages = Math.ceil((set?.cards.length ?? 0) / PAGE_SIZE);
+	if (!set || page > pages) {
 		throw notFound("This set does not exist.");
 	}
 	const busy = job !== undefined && running(job);
 	const sets = fullSets(set);
 	const before = crafted.find(({ series }) => series === id)?.crafted ?? 0;
-	// What is missing first, then in the order of the set.
-	const missing = set.cards.filter(({ count }) => count === 0);
-	const owned = set.cards.filter(({ count }) => count > 0);
 	return {
 		rows: [
-			...craftRows(set, busy, before),
-			...[...missing, ...owned].map(cardRow),
+			...(page === 1 ? craftRows(set, busy, before) : []),
+			...cardRows(set, page),
 		],
 		site: SITE,
 		text: [
 			sets > 0
 				? `Your cards make ${setsText(sets)}.`
 				: `You have ${set.owned} of ${set.total} cards.`,
+			pages > 1 ? `Page ${page} of ${pages}.` : "",
 			`A full set gives ${crateText(set.total)}.`,
 			before > 0 ? `Crafted so far: ${setsText(before)}.` : "",
 			sets > 0 && before > 0 ? resaleText(before, 1) : "",
@@ -289,9 +307,9 @@ const screen: PlayerMenu["screen"] = async (player, page) => {
 	if (page === "") {
 		return await firstPage(player);
 	}
-	const [, series] = SET_PAGE.exec(page) ?? [];
+	const [, series, at] = SET_PAGE.exec(page) ?? [];
 	if (series) {
-		return await setPage(player, Number(series));
+		return await setPage(player, Number(series), Number(at ?? 1));
 	}
 	const [, job] = JOB_PAGE.exec(page) ?? [];
 	if (job) {

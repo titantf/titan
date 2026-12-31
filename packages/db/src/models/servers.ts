@@ -285,7 +285,6 @@ const serversConfigSchema = new Schema(
 		nextMapUpdateAt: { default: null, type: Date }, // the next map rotation, counted down on the Maps page (#427)
 		nextMapUpdateNote: { default: "", maxlength: 140, type: String },
 		// No monthly goal here: it is the real Azure cost now (titantf/titan#954).
-		patchWebhookUrl: { default: "", select: false, type: String },
 		playerAlertAbove: { default: 0, max: 100, min: 0, type: Number }, // staff alert above this many players (#409); 0 = off
 		referralClaimDays: { default: 7, max: 30, min: 1, type: Number }, // days a new player can say who invited them (#2090)
 		seedRoleId: { default: "970646713448665128", type: String },

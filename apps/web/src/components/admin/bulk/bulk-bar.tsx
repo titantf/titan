@@ -11,12 +11,16 @@ import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronUpIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+
+import { measureBottomBar } from "@/components/site/bottom-bar";
 import { countLabel } from "@/lib/format";
 
 import type { BulkSelection } from "./use-bulk-selection";
 
 export interface BulkAction<T extends string> {
 	destructive?: boolean;
+	/** Not for this selection; the hint says why. */
+	disabled?: boolean;
 	/** Shown in the phone drawer under the label. */
 	hint?: string;
 	icon: ReactNode;
@@ -122,7 +126,8 @@ export function SelectAllMatching({
 
 /**
  * Shown while rows are selected. Stays in view at the bottom of the screen
- * (above the phone tab bar below `md`).
+ * (above the phone tab bar below `md`), over the rows: its background is solid,
+ * and what floats in the corner stands above it (site/corner.css).
  */
 export function BulkActionBar<T extends string>({
 	selection,
@@ -150,7 +155,9 @@ export function BulkActionBar<T extends string>({
 	return (
 		<div
 			aria-label={`Actions for the selected ${noun}s`}
-			className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-xl bg-tint-strong p-2 pl-3 shadow-lg backdrop-blur md:bottom-3"
+			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-xl bg-popover p-2 pl-3 shadow-lg md:bottom-3"
+			data-bottom-bar=""
+			ref={measureBottomBar}
 			role="toolbar"
 		>
 			<span className="mr-auto font-medium text-sm tabular-nums">
@@ -169,9 +176,11 @@ export function BulkActionBar<T extends string>({
 				actions.map((a) => (
 					<Button
 						busy={busy}
+						disabled={a.disabled}
 						key={a.id}
 						onClick={() => run(a.id)}
 						size="sm"
+						title={a.disabled ? a.hint : undefined}
 						variant={a.destructive ? "destructive" : "secondary"}
 					>
 						{a.icon}
@@ -204,9 +213,10 @@ export function BulkActionBar<T extends string>({
 								<li key={a.id}>
 									<button
 										className={cn(
-											"flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left active:bg-muted [&_svg]:size-5",
+											"flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left active:bg-muted disabled:opacity-50 [&_svg]:size-5",
 											a.destructive ? "text-destructive" : null
 										)}
+										disabled={a.disabled}
 										onClick={() => run(a.id)}
 										type="button"
 									>

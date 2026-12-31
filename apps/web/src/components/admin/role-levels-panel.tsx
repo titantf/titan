@@ -118,7 +118,7 @@ function LevelRow({
 									: `${userName} loses the ${label} badge and title. Nothing was counted by titan.tf.`
 							}
 							destructive
-							onConfirm={(reason) => clear.mutate(reason)}
+							onConfirm={(reason) => clear.mutateAsync(reason)}
 							title={`Take away the ${label} level of ${userName}?`}
 							trigger={
 								<Button

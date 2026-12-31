@@ -40,7 +40,8 @@ const NOT_A_CRAWL =
 /** They bring players here, so they do not share the profile budget. */
 const SEARCH_ENGINE =
 	/^(?:googlebot|bingbot|duckduckbot|applebot|yandexbot|baiduspider)$/;
-const PROFILE = /^\/u\//;
+/** A player's profile and its tabs. */
+export const PROFILE = /^\/u\//;
 /** The browser inside Steam and the game. */
 const GAME_BROWSER = /valve|steam/;
 
@@ -64,6 +65,19 @@ export function isKnownVisitor(agent: string | null | undefined): boolean {
 		NOT_A_CRAWL.test(lower) ||
 		GAME_BROWSER.test(lower) ||
 		CRAWLER_NAME.test(lower)
+	);
+}
+
+/**
+ * Always gets a profile as a whole (profile-visit.ts): search engines, link
+ * previews, uptime checks, Steam and the game.
+ */
+export function readsWholePage(agent: string | null | undefined): boolean {
+	const lower = agent?.toLowerCase() ?? "";
+	return (
+		NOT_A_CRAWL.test(lower) ||
+		GAME_BROWSER.test(lower) ||
+		SEARCH_ENGINE.test(crawlerName(agent) ?? "")
 	);
 }
 

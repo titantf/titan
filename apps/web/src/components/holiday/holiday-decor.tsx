@@ -184,14 +184,15 @@ export function HolidayRibbonCorner({
 				letterSpacing="1.6"
 				style={{ fontFamily: "var(--font-display, sans-serif)" }}
 				textAnchor="middle"
-				transform="translate(165 85) rotate(45) translate(0 4.4)"
+				transform="translate(157 77) rotate(45) translate(0 4.4)"
 			>
 				{label.toUpperCase()}
 			</text>
-			{/* Two tails under the seal, cut in a swallowtail */}
-			<path d="M 84 50 L 72 92 L 79 88 L 82 96 L 93 56 Z" fill="#a11d30" />
-			<path d="M 94 52 L 104 94 L 97 89 L 93 96 L 85 55 Z" fill="#8f1626" />
-			<SealGroup cx={88} cy={40} id={id} r={19} />
+			{/* Two tails under the seal, cut in a swallowtail. High on the band, so
+			    the words after it end before the edge. */}
+			<path d="M 76 42 L 64 84 L 71 80 L 74 88 L 85 48 Z" fill="#a11d30" />
+			<path d="M 86 44 L 96 86 L 89 81 L 85 88 L 77 47 Z" fill="#8f1626" />
+			<SealGroup cx={80} cy={32} id={id} r={19} />
 		</svg>
 	);
 }

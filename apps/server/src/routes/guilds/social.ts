@@ -61,7 +61,7 @@ export const guildSocialRoutes = new Hono<AppEnv>()
 			c.json(
 				await guildActivity(
 					c.req.valid("param").tag,
-					c.get("user")?.id ?? null,
+					c.get("user") ?? null,
 					c.req.valid("query")
 				)
 			)

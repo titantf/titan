@@ -282,8 +282,7 @@ public void OnClientDisconnect(int client)
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
-	Skin_Reload(client);
-	Choices_Update(client);
+	Cosmetics_OnLoaded(client);
 	TauntOwned_Check(client);
 	Medal_Later(client);
 }

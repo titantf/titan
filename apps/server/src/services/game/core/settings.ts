@@ -43,6 +43,7 @@ const DEFAULTS = GameSettingsSchema.parse({
 	petName: "",
 	petSkin: 0,
 	petType: 0,
+	roundEndMusicTold: false,
 	sprayRulesSeen: false,
 } satisfies GameSettings);
 

@@ -11,7 +11,8 @@ import { Person, staffPlayerHref } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { api, errorMessage } from "@/lib/api-client";
-import { formatCreditsFull, formatDate } from "@/lib/format";
+import { formatCreditsFull } from "@/lib/format";
+import { formatViewerDate } from "@/lib/utc";
 
 import { PickerShell } from "./picker-shell";
 import { PlayerSearch } from "./player-search";
@@ -61,9 +62,11 @@ function plusLine(b: PlayerBalances): string {
 		return "Titan+ for life";
 	}
 	if (b.plusUntil && new Date(b.plusUntil).getTime() > Date.now()) {
-		return `Titan+ until ${formatDate(b.plusUntil)}`;
+		return `Titan+ until ${formatViewerDate(b.plusUntil)}`;
 	}
-	return b.plusUntil ? `Titan+ ended ${formatDate(b.plusUntil)}` : "No Titan+";
+	return b.plusUntil
+		? `Titan+ ended ${formatViewerDate(b.plusUntil)}`
+		: "No Titan+";
 }
 
 const isActivePlus = (b: PlayerBalances) =>

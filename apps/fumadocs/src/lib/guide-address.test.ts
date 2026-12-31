@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { guideAddress } from "./guide-address";
+import { guideAddress, isReferencePage } from "./guide-address";
 
 const live = { docs: "https://docs.titan.tf", site: "https://titan.tf" };
 const local = { docs: "http://localhost:4000", site: "http://localhost:3001" };
@@ -40,6 +40,26 @@ describe("the address of a docs page", () => {
 	test("in development this app shows the guides itself", () => {
 		expect(guideAddress("/docs/help", local)).toBe("/docs/help");
 		expect(guideAddress("/", local)).toBe("/");
+	});
+});
+
+describe("a page of the API reference", () => {
+	test("is one below /docs/api, not its front page and not a guide", () => {
+		expect(isReferencePage("/docs/api/market/get-listings")).toBe(true);
+		for (const href of [
+			"/docs/api",
+			"/docs/api/",
+			"/docs/api#a",
+			"/docs/help",
+		]) {
+			expect(isReferencePage(href)).toBe(false);
+		}
+	});
+
+	test("is not loaded ahead of time", () => {
+		expect(read("components/guide-link.tsx")).toContain(
+			"prefetch ?? (isReferencePage(href) ? false : undefined)"
+		);
 	});
 });
 

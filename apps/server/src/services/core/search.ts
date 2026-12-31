@@ -8,7 +8,6 @@ import {
 } from "@hype/contracts/search-rank";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import { ProfileModel } from "@hype/db";
-import { isSteamId64 } from "@hype/db/lib/steamid";
 
 import { flairRefOf, UNUSUAL_PROFILE_FIELD } from "../flair/ref";
 import { activeLoadoutPreset, loadNameTags } from "../inventory/name-tags";
@@ -19,6 +18,7 @@ import {
 	isBirthdayToday,
 	type StoredBirthday,
 } from "./birthday";
+import { codedPrefix, foldName, typedSteamId } from "./player-words";
 import { levelTag, type ShownLevelSource } from "./shown-level";
 import {
 	CASE_INSENSITIVE,
@@ -124,12 +124,6 @@ export const USER_HIT_FIELDS = {
 	username: 1,
 } as const;
 
-const MARKS_RE = /\p{M}+/gu;
-
-/** A name as the search compares it: case and accents ignored. */
-const foldName = (name: string) =>
-	name.normalize("NFD").replace(MARKS_RE, "").toLowerCase().trim();
-
 /**
  * Names that start with `term` when very many do ("a", "the"): sorting them
  * all by score takes too long, so this reads the players from the highest
@@ -195,11 +189,15 @@ async function wholeNameMatches(term: string, take: number) {
 	return found.flat();
 }
 
+/** Most players read whose name starts with a colour code and then the term. */
+const CODED_MAX = 100;
+
 /**
  * Player autocomplete (legacy search.php / search_mentions.php /
  * search_recipients.php): name or username starts with q (legacy: name
  * contains q — a full scan per keystroke), ORDER BY score DESC,
- * CHAR_LENGTH(name) ASC, LIMIT 5. Exact SteamID64 matches first.
+ * CHAR_LENGTH(name) ASC, LIMIT 5. The player of a typed SteamID (any format,
+ * or a profile link with it) first.
  */
 export async function searchUsers(
 	q: string,
@@ -209,8 +207,9 @@ export async function searchUsers(
 	if (!term) {
 		return [];
 	}
-	const exact = isSteamId64(term)
-		? await ProfileModel.find({ steamId: term })
+	const steamId = typedSteamId(term);
+	const exact = steamId
+		? await ProfileModel.find({ steamId })
 				.select(USER_HIT_FIELDS)
 				.limit(1)
 				.lean()
@@ -218,7 +217,7 @@ export async function searchUsers(
 	// Prefix matches on name and username, each inside its own index range
 	// (an unanchored /term/i scanned every profile per keystroke).
 	const take = Math.max(limit * 4, 20);
-	const [whole, byName, byUsername] = await Promise.all([
+	const [whole, byName, byUsername, coloured] = await Promise.all([
 		wholeNameMatches(term, take),
 		// Case and accents ignored (`name_folded`): "jose" finds "José".
 		orWhenSlow(
@@ -245,8 +244,20 @@ export async function searchUsers(
 					.exec(),
 			() => []
 		),
+		// "<#ef8141>Quill" is shown as "Quill". Not sorted: a sort by score could
+		// make this read every player from the highest score down.
+		orWhenSlow(
+			() =>
+				ProfileModel.find(codedPrefix(term))
+					.select(USER_HIT_FIELDS)
+					.limit(CODED_MAX)
+					.maxTimeMS(SEARCH_MAX_TIME_MS)
+					.lean()
+					.exec(),
+			() => []
+		),
 	]);
-	const candidates = [...whole, ...byName, ...byUsername];
+	const candidates = [...whole, ...byName, ...byUsername, ...coloured];
 	const seen = new Set<string>();
 	const merged = [...exact, ...candidates].filter((p) => {
 		if (seen.has(p.steamId)) {
@@ -256,17 +267,18 @@ export async function searchUsers(
 		return true;
 	});
 	const exactIds = new Set(exact.map((p) => p.steamId));
-	// Best matches first (#1224): the SteamID64 typed, then a name or username
-	// that is exactly what was typed, then the rest by score.
+	// Best matches first (#1224): the SteamID typed, then the one player whose
+	// username it is (many can share a name, and would push that player off the
+	// list, #4689), then the players of exactly that name, then the rest by score.
 	const typed = foldName(term);
 	const rank = (p: (typeof merged)[number]) => {
 		if (exactIds.has(p.steamId)) {
 			return 0;
 		}
-		return foldName(p.name ?? "") === typed ||
-			foldName(p.username ?? "") === typed
-			? 1
-			: 2;
+		if (foldName(p.username) === typed) {
+			return 1;
+		}
+		return foldName(p.name) === typed ? 2 : 3;
 	};
 	merged.sort(
 		(a, b) =>
@@ -299,6 +311,8 @@ export interface SearchResult {
 }
 
 export interface SearchSection {
+	/** It could not be searched just now: what it has is not known. */
+	failed?: true;
 	items: SearchResult[];
 	key: string;
 	title: string;
@@ -351,8 +365,10 @@ export const toPlayerResult = (
 	image: u.avatar,
 	score: Math.max(
 		MATCH.text,
-		matchScore(typed, plainPlayerName(u.name), [u.username ?? "", u.steamId]) -
-			PLAYER_COST
+		matchScore(typedSteamId(typed) ?? typed, plainPlayerName(u.name), [
+			u.username ?? "",
+			u.steamId,
+		]) - PLAYER_COST
 	),
 	tags: u.tags ?? null,
 	title: plainPlayerName(u.name) || u.steamId,
@@ -390,19 +406,18 @@ export async function globalSearch(
 		return [];
 	}
 	const list = [...providers.values()].sort((a, b) => a.order - b.order);
-	// A provider that fails or hits SEARCH_MAX_TIME_MS yields an empty section.
+	// A provider that fails or hits SEARCH_MAX_TIME_MS yields an empty section
+	// that says so (#5825).
 	const settled = await withSearchSlot(() =>
 		Promise.allSettled(list.map((p) => p.search(term, p.limit, viewerId)))
 	);
 	return bestGroupsFirst(
 		list.map((p, i) => {
 			const result = settled[i];
-			return {
-				items:
-					result?.status === "fulfilled" ? result.value.slice(0, p.limit) : [],
-				key: p.key,
-				title: p.title,
-			};
+			const section = { key: p.key, title: p.title };
+			return result?.status === "fulfilled"
+				? { ...section, items: result.value.slice(0, p.limit) }
+				: { ...section, failed: true as const, items: [] };
 		})
 	);
 }

@@ -191,7 +191,7 @@ export function PlayerSearch({
 					aria-label="Find a player by name, SteamID or Steam profile link"
 					autoFocus
 					onChange={(e) => setText(e.target.value)}
-					placeholder="Name, SteamID or steamcommunity.com link"
+					placeholder="Name, SteamID or profile link"
 					type="search"
 					value={text}
 				/>

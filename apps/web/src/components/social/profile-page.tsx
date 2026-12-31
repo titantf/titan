@@ -1,18 +1,15 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
 import type { BlockStatus } from "@hype/contracts/blocks";
-import type { TrophyShelf } from "@hype/contracts/bounty-head";
-import type { CoupleOfResponse } from "@hype/contracts/chat";
 import type { FollowCounts } from "@hype/contracts/follows";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { MemberCardResponse } from "@hype/contracts/member-card";
 import type { PlayerMissionTimes } from "@hype/contracts/mission-times";
-import type { PlayerBanHistory } from "@hype/contracts/public-bans";
 import type { Eligibility } from "@hype/contracts/staff-eligibility";
-import type { WornLooks } from "@hype/contracts/worn-look";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { LockIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
@@ -34,7 +31,6 @@ import { PROFILE_READ } from "@/components/social/feed-posts";
 import type { ProfileFirst } from "@/components/social/profile-first";
 import { inTheme, ProfileFrame } from "@/components/social/profile-frame";
 import { ProfileHeader } from "@/components/social/profile-header";
-import { maniacTitlesOf } from "@/components/social/profile-maniac";
 import {
 	deathrunOf,
 	featuredStatsOf,
@@ -43,6 +39,7 @@ import {
 	STEAMID64_RE,
 	sponsoredOf,
 } from "@/components/social/profile-reads";
+import { bansOf, readSide } from "@/components/social/profile-side";
 import { ProfileSidebar } from "@/components/social/profile-sidebar";
 import { ProfileSponsoredSlot } from "@/components/social/profile-sponsored-slot";
 import type { ProfileRecords } from "@/components/social/profile-statistics";
@@ -60,6 +57,7 @@ import {
 	profileTitle,
 } from "@/config/profile-pages";
 import { apiGet, apiGetOrNull, apiGetPublicOrNull } from "@/lib/api";
+import { isLateProfile } from "@/lib/profile-visit";
 import { pageMetadata } from "@/lib/seo";
 import {
 	isFullProfile,
@@ -68,6 +66,7 @@ import {
 	profileSeo,
 } from "@/lib/seo-schema-social";
 import { getMe } from "@/lib/session";
+import { hasSessionCookie } from "@/lib/session-cookie";
 import { roleOf } from "@/lib/staff-role";
 
 /** Request-cached so generateMetadata and the page share one profile build. */
@@ -183,16 +182,6 @@ async function staffProgressOf(steamId: string): Promise<Eligibility | null> {
 	).catch(() => null);
 }
 
-/** Their bans, old mutes and gags as the Ban Board has them (#433); null without an answer. */
-function banHistoryOf(steamId: string): Promise<PlayerBanHistory | null> {
-	return STEAMID64_RE.test(steamId)
-		? apiGetPublicOrNull<PlayerBanHistory>(
-				`/api/social/profiles/${steamId}/bans`,
-				{ type: "all" }
-			).catch(() => null)
-		: Promise.resolve(null);
-}
-
 /**
  * The Player | Staff switch (#1333): on the profiles of staff (mod and up),
  * for staff viewers and the person themselves.
@@ -232,9 +221,10 @@ async function guardPlace(
 /**
  * Everything the profile page reads, side by side. The activity tab's first
  * page renders with the profile, so the sidebar below it (phones) does not
- * jump when the feed arrives.
+ * jump when the feed arrives. `late`: the parts below the first screen are left
+ * to the browser, which keeps their place (lib/profile-visit.ts).
  */
-function loadProfilePage(steamId: string, place: ProfilePlace) {
+function loadProfilePage(steamId: string, place: ProfilePlace, late: boolean) {
 	return Promise.all([
 		load(steamId),
 		STEAMID64_RE.test(steamId)
@@ -242,7 +232,7 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 					() => null
 				)
 			: null,
-		place === "activity" && STEAMID64_RE.test(steamId)
+		place === "activity" && !late && STEAMID64_RE.test(steamId)
 			? apiGet<FeedPage>("/api/social/feed", {
 					author: steamId,
 					limit: PROFILE_READ,
@@ -258,9 +248,9 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 			: null,
 		// The owner's presents from friends (birthday banner), first page.
 		ownPresents(steamId),
-		// What they last wore on our servers; no look, no card.
-		STEAMID64_RE.test(steamId)
-			? apiGet<WornLooks>(`/api/worn-look/players/${steamId}`).catch(() => null)
+		// The sections of the left column that need a read of their own.
+		!late && STEAMID64_RE.test(steamId)
+			? readSide(steamId, apiGet, apiGetPublicOrNull)
 			: null,
 		// The Titan 3 player card behind the hero's "#042" chip.
 		STEAMID64_RE.test(steamId)
@@ -274,29 +264,17 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 			: null,
 		featuredStatsOf(steamId),
 		sponsoredOf(steamId),
-		// Who they are married to (#764): the couples board's row.
-		STEAMID64_RE.test(steamId)
-			? apiGet<CoupleOfResponse>(`/api/chat/couples/${steamId}`)
-					.then((r) => r.couple)
-					.catch(() => null)
-			: null,
-		banHistoryOf(steamId),
 		staffProgressOf(steamId),
 		blockedOf(steamId),
-		// The bounty heads they took (#52); none, no trophy shelf.
-		STEAMID64_RE.test(steamId)
-			? apiGet<TrophyShelf>(`/api/bounty-heads/players/${steamId}`).catch(
-					() => null
-				)
-			: null,
-		// Their best times on the MvM missions (#1443).
+		// Their best times on the MvM missions (#1443). Outside these two tabs
+		// they only tell whether there is a Runs tab.
+		(!late || place === "statistics" || place === "runs") &&
 		STEAMID64_RE.test(steamId)
 			? apiGet<PlayerMissionTimes>(
 					`/api/social/profiles/${steamId}/missions`
 				).catch(() => null)
 			: null,
 		place === "statistics" ? deathrunOf(steamId) : null,
-		STEAMID64_RE.test(steamId) ? maniacTitlesOf(steamId) : null,
 		// The chips that wrapped the header onto new rows when they came late.
 		STEAMID64_RE.test(steamId) ? profileLateOf(steamId) : undefined,
 	]);
@@ -326,36 +304,34 @@ export async function ProfilePage({
 	/** The profile theme the owner tries on. */
 	trying?: string;
 }) {
+	const lateParts = isLateProfile(
+		await headers(),
+		hasSessionCookie(await cookies())
+	);
 	const [
 		read,
 		follows,
 		feed,
 		activity,
 		received,
-		worn,
+		side,
 		card,
 		legends,
 		featured,
 		sponsored,
-		couple,
-		bans,
 		staffProgress,
 		blocked,
-		trophies,
 		missions,
 		deathrun,
-		maniac,
 		late,
-	] = await loadProfilePage(steamId, place);
+	] = await loadProfilePage(steamId, place, lateParts);
 	if (!read) {
 		notFound();
 	}
 	const data = inTheme(read, trying);
-	// The Ban Board is public, so a private profile shows its bans too.
-	const banHistory = (
-		<ProfileBanHistory history={bans} now={Date.now()} steamId={steamId} />
-	);
 	if (!("stats" in data)) {
+		// The Ban Board is public, so a private profile shows its bans too.
+		const bans = side ? side.bans : await bansOf(steamId, apiGetPublicOrNull);
 		return (
 			<ProfileFrame data={data} trying={trying}>
 				<ProfileJsonLd data={data} follows={follows} place={place} />
@@ -370,7 +346,7 @@ export async function ProfilePage({
 						them.
 					</p>
 				</div>
-				{banHistory}
+				<ProfileBanHistory history={bans} now={Date.now()} steamId={steamId} />
 			</ProfileFrame>
 		);
 	}
@@ -454,17 +430,13 @@ export async function ProfilePage({
 			<div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
 				<aside className="order-2 lg:order-1">
 					<ProfileSidebar
-						bans={bans && bans.total > 0 ? banHistory : null}
-						couple={couple}
-						maniac={maniac}
 						profile={data}
+						side={side}
 						staffProgress={
 							staffProgress ? (
 								<StaffProgressCard eligibility={staffProgress} />
 							) : null
 						}
-						trophies={trophies}
-						worn={worn}
 					/>
 				</aside>
 				<div className="order-1 min-w-0 lg:order-2">
@@ -472,9 +444,11 @@ export async function ProfilePage({
 					<MoreByButton whenStacked>
 						<ProfileTabs
 							achievements={<AchievementsBoardLazy profile={data} />}
+							avatar={data.user.avatar}
 							first={await first}
 							initialBlocked={blocked}
 							initialFeed={feed}
+							late={lateParts}
 							name={data.user.name}
 							runs={missions?.runs ?? null}
 							statistics={

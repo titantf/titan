@@ -15,6 +15,7 @@ import {
 	avatarChoiceSchema,
 	birthdaySchema,
 	launcherSettingsSchema,
+	plusEndSchema,
 	rebirthSchema,
 	serverPresetSchema,
 	siteSettingsSchema,
@@ -170,6 +171,8 @@ const profileSchema = new Schema(
 		// Membership
 		/** (new) When the last monthly Titan+ chest was given (#371, services/commerce/plus-chest). */
 		plusChestAt: { required: false, type: Date },
+		/** (new) Each time staff ended Titan+ early, for the loyalty crest (profile-parts.ts). */
+		plusEnds: { default: undefined, type: [plusEndSchema] },
 		plusUntil: { type: Date }, // role.flags 'r' + role.expire (Titan+)
 		/** Last write per Titan+ customisation key (customTitle, trailType, …) for game LWW (§9.3). */
 		plusUpdatedAt: { default: () => new Map(), of: Date, type: Map },
@@ -313,6 +316,11 @@ notificationSchema.index({ createdAt: 1, _id: 1 });
 notificationSchema.index(
 	{ "payload.postId": 1 },
 	{ partialFilterExpression: { "payload.postId": { $exists: true } } }
+);
+// The same for a forum thread and its replies.
+notificationSchema.index(
+	{ "payload.threadId": 1 },
+	{ partialFilterExpression: { "payload.threadId": { $exists: true } } }
 );
 // Push outbox: only rows still waiting for the dispatcher are indexed.
 notificationSchema.index(

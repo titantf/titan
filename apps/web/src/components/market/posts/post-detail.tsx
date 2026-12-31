@@ -2,6 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { TRADE_POST_OFFERS_SHOWN } from "@hype/contracts/trade-post-limits";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
@@ -105,8 +106,15 @@ function ItemNames({ post }: { post: TradePost }) {
 }
 
 /** Offers made from the post, for its owner. */
-function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
-	const waiting = offers.filter((o) => o.status === "pending").length;
+function OffersReceived({
+	offers,
+	waiting,
+}: {
+	offers: TradePostOffer[];
+	/** How many wait for an answer, also those the list has no room for. */
+	waiting: number;
+}) {
+	const full = offers.length >= TRADE_POST_OFFERS_SHOWN;
 	return (
 		<section
 			aria-labelledby="post-offers"
@@ -119,7 +127,7 @@ function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
 				<span className="text-muted-foreground text-sm tabular-nums">
 					{offers.length === 0
 						? "None yet"
-						: `${countLabel(offers.length, "offer")}, ${waiting} waiting`}
+						: `${full ? "Latest " : ""}${countLabel(offers.length, "offer")}, ${waiting} waiting`}
 				</span>
 			</div>
 			{offers.length === 0 ? (
@@ -166,6 +174,18 @@ function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
 					))}
 				</ul>
 			)}
+			{full ? (
+				<p className="text-muted-foreground text-sm">
+					Offers that wait for your answer come first. The rest are in your{" "}
+					<Link
+						className="underline underline-offset-2"
+						href={waiting > offers.length ? "/trading" : "/trading/history"}
+					>
+						{waiting > offers.length ? "trade offers" : "trade history"}
+					</Link>
+					.
+				</p>
+			) : null}
 		</section>
 	);
 }
@@ -265,7 +285,9 @@ export function PostDetail({
 						{data.canModerate ? <StaffClose post={post} /> : null}
 					</div>
 				</section>
-				{data.offers ? <OffersReceived offers={data.offers} /> : null}
+				{data.offers ? (
+					<OffersReceived offers={data.offers} waiting={post.offerCount ?? 0} />
+				) : null}
 			</div>
 			{similar.length > 0 ? (
 				<section aria-labelledby="more-posts" className="space-y-3 pt-2">

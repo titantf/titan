@@ -6,11 +6,11 @@ import {
 	KeyPaymentModel,
 	KeyPaymentOrderModel,
 	PaymentOrderModel,
-	TradeBotDonationModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { shortenPlus } from "../commerce/plus";
+import { takeFromEnds } from "../commerce/plus-ends";
 import type { ClientSession, ObjectId } from "../commerce/types";
 import { notify } from "../commerce/users";
 import type { TradebotConfig } from "./config";
@@ -18,15 +18,18 @@ import { recordDonationStatus } from "./donations";
 import { TradebotError } from "./errors";
 import { takeBackPayout } from "./exchange-credit";
 import { type FulfilResult, fulfilOrder } from "./fulfil";
+import { STILL_PAID, toVerify } from "./payments-verify";
+import { walletText } from "./products";
 import {
 	type Id,
 	type OrderLean,
 	type PaymentLean,
+	type Revoked,
 	type SerializedKeyOrder,
 	serializeOrder,
 	serializePayment,
+	takenBefore,
 	upsertOfferRecord,
-	VERIFY_EVERY_MS,
 	VERIFY_WINDOW_MS,
 } from "./records";
 import { reversalOf } from "./trade-states";
@@ -40,14 +43,6 @@ interface RefundOptions {
 	reversal?: string;
 	/** Take back what the payment gave: Titan+ time, gems or credits. */
 	revokePlus: boolean;
-}
-
-/** What a refund really took back. */
-interface Revoked {
-	/** Gems or credits already spent, so not taken (staff were told). */
-	owedAmount: number;
-	revokedAmount: number;
-	revokedMs: number;
 }
 
 /** Set the refund flag (or, on an already flagged payment, the revoked part). */
@@ -64,6 +59,10 @@ async function writeRefundFlag(
 				{ _id: payment._id },
 				{
 					$set: {
+						// Steam reversed a payment that staff had only flagged.
+						...(options.automatic
+							? { "refund.automatic": true, "refund.reason": options.reason }
+							: {}),
 						"refund.owedAmount": revoked.owedAmount,
 						"refund.revokedAmount": revoked.revokedAmount,
 						"refund.revokedMs": revoked.revokedMs,
@@ -132,6 +131,7 @@ async function markLedgersRefunded(
 /** Take back what the payment gave, as far as it is still there. */
 async function revokePayment(
 	payment: PaymentLean,
+	endedMs: number,
 	now: Date,
 	session: ClientSession
 ): Promise<Revoked> {
@@ -139,13 +139,13 @@ async function revokePayment(
 		(payment.payout ?? 0) > 0
 			? await takeBackPayout(payment, session)
 			: { owed: 0, taken: 0 };
+	const leftMs = payment.grantedMs - endedMs;
 	return {
+		endedMs,
 		owedAmount: back.owed,
 		revokedAmount: back.taken,
 		revokedMs:
-			payment.grantedMs > 0
-				? await shortenPlus(payment.userId, payment.grantedMs, session, now)
-				: 0,
+			leftMs > 0 ? await shortenPlus(payment.userId, leftMs, session, now) : 0,
 	};
 }
 
@@ -155,15 +155,30 @@ const REVERSED_TEXT = {
 	plus: "the Titan+ months",
 } as const;
 
+/** What the player reads: taken back, or already spent and so not taken. */
+function takenBackText(
+	product: keyof typeof REVERSED_TEXT,
+	{ owedAmount: owed, revokedAmount: taken }: Revoked
+): string {
+	const all = `, so ${REVERSED_TEXT[product]} you got for it were taken back`;
+	if (product === "plus" || owed === 0) {
+		return `${all}.`;
+	}
+	const spent = walletText(product, owed);
+	return taken > 0
+		? `${all}, except ${spent} you had already spent. Staff will contact you.`
+		: `. You had already spent the ${spent} you got for it, so staff will contact you.`;
+}
+
 const tellReversed = (
 	payment: PaymentLean,
 	reversal: string,
-	{ owedAmount: owed }: Revoked,
+	revoked: Revoked,
 	session: ClientSession
 ): Promise<void> =>
 	notify(
 		{
-			message: `Your trade with the bot was reversed on Steam (${reversal}), so ${REVERSED_TEXT[payment.product ?? "plus"]} you got for it were taken back.${owed > 0 ? ` ${owed} had already been spent; staff will contact you.` : ""} Contact support if this is a mistake.`,
+			message: `Your trade with the bot was reversed on Steam (${reversal})${takenBackText(payment.product ?? "plus", revoked)} Contact support if this is a mistake.`,
 			payload: { href: "/bank", tradeOfferId: payment.tradeOfferId },
 			recipientId: payment.userId,
 			title: "Trade reversed",
@@ -171,6 +186,20 @@ const tellReversed = (
 		},
 		session
 	);
+
+/** 403: staff leave their own payment to somebody else, as with a fulfil by hand (./fulfil). */
+function assertNotOwnPayment(
+	payment: PaymentLean,
+	adminId: Id | undefined
+): void {
+	if (adminId && String(payment.userId) === String(adminId)) {
+		throw new TradebotError(
+			403,
+			"PAYMENT_OWN",
+			"Another admin has to handle your own payment"
+		);
+	}
+}
 
 /**
  * Flag a payment refunded: removes its Donation (monthly goal, top
@@ -190,12 +219,13 @@ function refundPayment(
 		if (!payment) {
 			throw new TradebotError(404, "PAYMENT_NOT_FOUND", "Payment not found");
 		}
+		assertNotOwnPayment(payment, options.adminId);
 		const flagged = Boolean(payment.refund?.flaggedAt);
-		const before: Revoked = {
-			owedAmount: payment.refund?.owedAmount ?? 0,
-			revokedAmount: payment.refund?.revokedAmount ?? 0,
-			revokedMs: payment.refund?.revokedMs ?? 0,
-		};
+		const before = takenBefore(payment);
+		if (!flagged) {
+			const { grantedMs, paymentOrderId: order, userId } = payment;
+			before.endedMs = await takeFromEnds(userId, order, grantedMs, session);
+		}
 		const revoke =
 			options.revokePlus &&
 			(payment.grantedMs > 0 || (payment.payout ?? 0) > 0) &&
@@ -208,7 +238,7 @@ function refundPayment(
 			);
 		}
 		const revoked = revoke
-			? await revokePayment(payment, now, session)
+			? await revokePayment(payment, before.endedMs, now, session)
 			: before;
 		await writeRefundFlag(payment, flagged, revoked, options, now, session);
 		if (!flagged) {
@@ -223,12 +253,6 @@ function refundPayment(
 		return serializePayment(fresh ?? payment);
 	});
 }
-
-const toVerify = (p: PaymentLean) => ({
-	orderId: String(p.orderId) as string | null,
-	receivedAt: p.receivedAt.toISOString(),
-	tradeOfferId: p.tradeOfferId,
-});
 
 /**
  * The recent gem payments behind one withdrawal: the bot reads them on Steam
@@ -248,8 +272,8 @@ export async function listGemPaymentsBehind(
 	}
 	const payments = await KeyPaymentModel.find({
 		product: "gems",
+		...STILL_PAID,
 		receivedAt: { $gte: new Date(now.getTime() - VERIFY_WINDOW_MS) },
-		"refund.flaggedAt": { $exists: false },
 		source: "bot",
 		userId: order.userId,
 	})
@@ -266,49 +290,13 @@ export async function listGemPaymentsBehind(
 }
 
 /**
- * Bot payments and donations whose trade status is due for a re-check
- * (rollback detection). `orderId` is null for a donation.
- */
-export async function listPaymentsToVerify(now = new Date(), limit = 50) {
-	const due = {
-		$or: [
-			{ verifiedAt: { $exists: false } },
-			{ verifiedAt: { $lt: new Date(now.getTime() - VERIFY_EVERY_MS) } },
-		],
-		receivedAt: { $gte: new Date(now.getTime() - VERIFY_WINDOW_MS) },
-	};
-	const [payments, donations] = await Promise.all([
-		KeyPaymentModel.find({
-			...due,
-			"refund.flaggedAt": { $exists: false },
-			source: "bot",
-		})
-			.sort({ verifiedAt: 1 })
-			.limit(limit)
-			.lean<PaymentLean[]>(),
-		TradeBotDonationModel.find({ ...due, state: "received" })
-			.sort({ verifiedAt: 1 })
-			.limit(limit)
-			.lean<{ _id: string; receivedAt: Date }[]>(),
-	]);
-	return [
-		...payments.map(toVerify),
-		...donations.map((d) => ({
-			orderId: null,
-			receivedAt: d.receivedAt.toISOString(),
-			tradeOfferId: d._id,
-		})),
-	];
-}
-
-/**
  * Bot report of a fulfilled trade's current Steam state: ETradeStatus, and
  * the ETradeOfferState when the bot read it. A reversal (Steam Support or
  * escrow rollback, failed commit, or an offer that turned InvalidItems,
  * Countered or Canceled after it was accepted) reverses the payment: refund
  * flag, what it gave taken back (what was already spent is recorded as owed
  * and staff are told), Donation removed, payer notified and blocked from
- * trading with the bot again. All in one commit: a flagged payment is never
+ * trading with the bot again. All in one commit: a reversed payment is never
  * checked again. The look is noted last, so a failed reversal stays due.
  */
 export async function recordTradeVerification(

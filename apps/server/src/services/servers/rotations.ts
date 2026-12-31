@@ -5,6 +5,7 @@
 // not play.
 import { heldMap } from "@hype/contracts/held-maps";
 import {
+	bareMap,
 	groupEntries,
 	type ServerRotation,
 } from "@hype/contracts/server-rotation";
@@ -26,6 +27,7 @@ type Id = mongoose.Types.ObjectId;
 export const ROTATIONS_CACHE = "servers:rotations";
 /** Servers read their pool every 5 minutes; a save shows within half a minute. */
 const ROTATIONS_TTL_MS = 30_000;
+const MVM_TAG = "mvm";
 
 interface PoolRow {
 	_id: Id;
@@ -80,3 +82,26 @@ async function readRotations(): Promise<Map<string, ServerRotation>> {
  */
 export const loadRotations = (): Promise<Map<string, ServerRotation>> =>
 	cached(ROTATIONS_CACHE, ROTATIONS_TTL_MS, readRotations, BRIEF_STALE_MS);
+
+/**
+ * Every map the MvM servers play, by its own name in lower case. Null when that
+ * is not known: there is no such server, or one of them has read no pool yet
+ * and plays its own file, which the site cannot read.
+ */
+export async function mvmServerMaps(): Promise<Set<string> | null> {
+	const [servers, rotations] = await Promise.all([
+		GameServerModel.distinct("_id", { ...LISTED_SERVERS, tags: MVM_TAG }),
+		loadRotations(),
+	]);
+	const maps = new Set<string>();
+	for (const id of servers) {
+		const rotation = rotations.get(String(id));
+		if (!rotation) {
+			return null;
+		}
+		for (const map of rotation.groups.flatMap((group) => group.maps)) {
+			maps.add(bareMap(map).toLowerCase());
+		}
+	}
+	return maps.size > 0 ? maps : null;
+}

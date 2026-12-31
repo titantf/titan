@@ -18,9 +18,14 @@ import { avatarAt } from "@/lib/avatar";
 import { playSfx } from "@/lib/sfx";
 import { playTf2Sound, warmTf2Sounds } from "@/lib/tf2-sound-player";
 import { PlayerChip } from "./bits";
-import { type DrawStrip, drawStrip, shadeAt } from "./jackpot-lib";
+import {
+	type DrawnRound,
+	type DrawStrip,
+	drawStrip,
+	shadeAt,
+} from "./jackpot-lib";
 import { StakeAmount } from "./stake-amount";
-import type { JackpotParticipant, JackpotResult, PlayerCard } from "./types";
+import type { PlayerCard } from "./types";
 import "@/arcade.css";
 
 /** Length of the run-down (`pot-land` in arcade.css). */
@@ -32,14 +37,6 @@ function stillPage() {
 		prefersReducedMotion() ||
 		document.documentElement.hasAttribute("data-quiet")
 	);
-}
-
-/** A round that is being drawn, with its pot as it stood just before. */
-export interface DrawnRound {
-	participants: JackpotParticipant[];
-	/** Null while the server has not told the winner yet. */
-	result: JackpotResult | null;
-	round: number;
 }
 
 type Phase = "gliding" | "landing" | "landed";
@@ -141,22 +138,41 @@ function PotStrip({
 	);
 }
 
+/** Stands where the winner will be named. */
+function Undecided({ failed }: { failed: boolean }) {
+	return failed ? (
+		<>
+			<p className="font-bold font-display text-lg">
+				Couldn't load who won this round
+			</p>
+			<p className="text-muted-foreground text-sm">
+				The round is over. The winner is in the jackpot history too.
+			</p>
+		</>
+	) : (
+		<p className="font-bold font-display text-2xl">Drawing…</p>
+	);
+}
+
 /**
  * The draw of a round. The pot slides past the pointer while the server
  * draws; with the result it runs down and stops on the winner, who is then
  * named (`onLanded` runs then, once). When the winner is not in the snapshot,
- * or the page should keep still, the result shows at once.
+ * or the page should keep still, the result shows at once. `onRetry` is there
+ * when the winner could not be read: it asks for the result again.
  */
 export function JackpotDraw({
 	draw,
 	viewerId,
 	onLanded,
 	onDismiss,
+	onRetry,
 }: {
 	draw: DrawnRound;
 	viewerId: string | null;
 	onLanded: (message: string | null) => void;
 	onDismiss: () => void;
+	onRetry?: () => void;
 }) {
 	const { participants, result, round } = draw;
 	const winnerId = result?.winner?.userId;
@@ -208,7 +224,7 @@ export function JackpotDraw({
 				landed && result?.youWon && "bg-success/15"
 			)}
 		>
-			{strip && (runs || !result) ? (
+			{strip && !onRetry && (runs || !result) ? (
 				<PotStrip
 					phase={phase}
 					strip={strip}
@@ -246,10 +262,15 @@ export function JackpotDraw({
 							</p>
 						</div>
 					) : (
-						<p className="font-bold font-display text-2xl">Drawing…</p>
+						<Undecided failed={onRetry !== undefined} />
 					)}
 				</div>
-				{landed ? (
+				{onRetry ? (
+					<Button onClick={onRetry} size="sm" variant="outline">
+						Retry
+					</Button>
+				) : null}
+				{landed || onRetry ? (
 					<Button onClick={onDismiss} size="sm" variant="ghost">
 						Dismiss
 					</Button>

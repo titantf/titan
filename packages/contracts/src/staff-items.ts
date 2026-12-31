@@ -28,10 +28,11 @@ export type StaffItemSort = (typeof STAFF_ITEM_SORTS)[number];
 
 /**
  * `state=`:
- * - `shop`: sold now (price above 0 and not retired);
+ * - `shop`: sold now (price above 0, not retired, inside its first and last
+ *   day);
  * - `discounted`: sold now with a sale;
- * - `hidden`: price 0 and not retired (the shop's own rule: it lists only
- *   items with a price above 0);
+ * - `hidden`: not sold now and not retired (price 0, or outside its first and
+ *   last day);
  * - `retired`: taken out of the shop and out of new drops;
  * - `featured`, `giftable`, `marketable`, `tradable`: the flag is on;
  * - `noSource`: in the public catalog with no known way to get it (#1622).
@@ -51,6 +52,9 @@ export type StaffItemState = (typeof STAFF_ITEM_STATES)[number];
 
 /** Where an item stands for players: one of three, shown as the row's pill. */
 export type StaffItemShopState = "shop" | "hidden" | "retired";
+
+/** Now against the item's first and last day in the shop (#312). */
+export type StaffItemSaleWindow = "ended" | "on" | "soon";
 
 export const STAFF_ITEM_BULK_ACTIONS = [
 	"feature",
@@ -101,6 +105,7 @@ export interface StaffItemRow {
 	retiredAt: string | null;
 	sale: number;
 	salePrice: number;
+	saleWindow: StaffItemSaleWindow;
 	/** Copies sold from the shop. */
 	sold: number;
 	state: StaffItemShopState;
@@ -129,6 +134,7 @@ export interface StaffItemRecord {
 	kind: ItemKindId;
 	legacyId: number | null;
 	retiredAt: string | null;
+	saleWindow: StaffItemSaleWindow;
 	searchName: string;
 	sold: number;
 	state: StaffItemShopState;
@@ -228,6 +234,11 @@ export interface StaffItemSaveInput extends Partial<StaffItemValues> {
 	 */
 	functionSpec?: StaffItemFunctionSpec;
 	reason?: string;
+	/**
+	 * Edit only: the values the changed fields had when the editor loaded
+	 * them. Any other stored value refuses the save (409 ITEM_CHANGED).
+	 */
+	seen?: Partial<StaffItemValues>;
 	/** Accepted workshop submission the item is made from (create only). */
 	submissionId?: string;
 }

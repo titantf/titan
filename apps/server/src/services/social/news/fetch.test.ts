@@ -5,7 +5,7 @@
 // by the last test here (no connection is made).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import http from "node:http";
-import type { AddressInfo } from "node:net";
+import net, { type AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
 
 import { FeedFetchError } from "./errors";
@@ -67,6 +67,16 @@ beforeAll(async () => {
 			res.end(gzipSync(Buffer.from("<rss/>")));
 		} else if (path === "/slow") {
 			setTimeout(() => res.end("late"), 2000);
+		} else if (path === "/stall") {
+			res.writeHead(200);
+			res.write("<rss>");
+		} else if (path === "/stall-gzip") {
+			res.writeHead(200, { "content-encoding": "gzip" });
+			res.write(gzipSync(Buffer.from("<rss/>")).subarray(0, 12));
+		} else if (path === "/cut") {
+			res.writeHead(200, { "content-length": "100" });
+			res.write("<rss>");
+			setTimeout(() => req.socket.destroy(), 50);
 		} else if (path === "/busy") {
 			res.writeHead(429, { "retry-after": "120" });
 			res.end();
@@ -200,6 +210,37 @@ describe("guardedFetch", () => {
 		expect(
 			(await failure(get(url("feed.test", "/slow"), { timeoutMs: 200 }))).code
 		).toBe("TIMEOUT");
+	});
+
+	test("a source that stalls in the middle of its body times out", async () => {
+		for (const path of ["/stall", "/stall-gzip"]) {
+			expect(
+				// biome-ignore lint/performance/noAwaitInLoops: one source after the other
+				(await failure(get(url("feed.test", path), { timeoutMs: 200 }))).code
+			).toBe("TIMEOUT");
+		}
+	});
+
+	test("a source that hangs up in the middle of its body fails", async () => {
+		expect((await failure(get(url("feed.test", "/cut")))).code).toBe(
+			"UNREACHABLE"
+		);
+	});
+
+	test("a body that ends with its connection is read whole", async () => {
+		const old = net.createServer((socket) => {
+			socket.once("data", () => {
+				socket.end("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n<rss/>");
+			});
+		});
+		await new Promise<void>((resolve) => old.listen(0, "127.0.0.1", resolve));
+		try {
+			const at = (old.address() as AddressInfo).port;
+			const res = await get(`http://feed.test:${at}/`);
+			expect(res.notModified ? "" : res.body.toString()).toBe("<rss/>");
+		} finally {
+			old.close();
+		}
 	});
 
 	test("an error status fails; 429 carries its Retry-After", async () => {

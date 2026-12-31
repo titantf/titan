@@ -36,14 +36,21 @@ import { useAttemptKey } from "@/lib/attempt-keys";
 export const SPONSORSHIPS_KEY = ["admin", "sponsorships"] as const;
 const PATH = "/api/admin/sponsorships";
 
-/** Address-bar filters; defaults stay out of the address. */
-const DEFAULTS = {
+/**
+ * Address-bar filters; defaults stay out of the address. The two searches are
+ * not remembered (kit/filter-memory.ts), so the server's is `server-q`.
+ */
+export const SPONSORSHIP_DEFAULTS = {
 	amount: "all",
 	period: "",
-	server: "",
+	"server-q": "",
 	sponsor: "",
 	status: "all",
 };
+
+export type SponsorshipPatch = Partial<
+	Record<keyof typeof SPONSORSHIP_DEFAULTS, string>
+>;
 
 export interface SponsorshipFilters {
 	amount: SponsorshipAmountFilter;
@@ -59,14 +66,14 @@ const pick = <T extends string>(value: string, values: readonly T[], or: T) =>
 /** The list's filters, their setter, and where they came from. */
 export function useSponsorshipFilters(): [
 	SponsorshipFilters,
-	(patch: Partial<Record<keyof SponsorshipFilters, string>>) => void,
+	(patch: SponsorshipPatch) => void,
 	FilterMemory,
 ] {
-	const [raw, setFilters, memory] = useUrlFilters(DEFAULTS);
+	const [raw, setFilters, memory] = useUrlFilters(SPONSORSHIP_DEFAULTS);
 	const filters: SponsorshipFilters = {
 		amount: pick(raw.amount, SPONSORSHIP_AMOUNT_FILTERS, "all"),
 		period: SPONSORSHIP_PERIOD_RE.test(raw.period) ? raw.period : "",
-		server: raw.server.trim(),
+		server: raw["server-q"].trim(),
 		sponsor: raw.sponsor.trim(),
 		status: pick(raw.status, SPONSORSHIP_STATUS_FILTERS, "all"),
 	};

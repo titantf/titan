@@ -2,9 +2,30 @@
 // Law_TraceAttack): deaths, assists, damage, healing and other
 // player-vs-player events.
 
+/** As in TF2: who hurt a player this shortly before their death helped. */
+#define COMBAT_ASSIST_SECONDS 3.0
+
+/**
+ * The last two enemies (userids) who hurt each player, bots too, and when. TF2 names nobody who helped with an
+ * infection of Zombie Mod, as nobody dies (Combat_HelperOf, #5206).
+ */
+static int s_iHurtBy[MAXPLAYERS + 1][2];
+static float s_fHurtAt[MAXPLAYERS + 1][2];
+
+/** A backstab that waits for player_hurt: who did it (userid), when, and the health the victim had (Combat_PlayerHurt). */
+enum struct Stab
+{
+	int attacker;
+	int tick;
+	int health;
+	int type;
+}
+static Stab s_Stab[MAXPLAYERS + 1];
+
 void Combat_Init()
 {
 	HookEvent("player_death", Combat_PlayerDeath, EventHookMode_Pre);
+	HookEvent("player_hurt", Combat_PlayerHurt, EventHookMode_Pre);
 	HookEvent("player_domination", Combat_PlayerDominated);
 	HookEvent("environmental_death", Combat_EnvironmentalDeath);
 	HookEvent("damage_resisted", Combat_ResistDamage);
@@ -23,6 +44,39 @@ void Combat_HookClient(int client)
 {
 	SDKHook(client, SDKHook_OnTakeDamage, Combat_OnTakeDamage);
 	SDKHook(client, SDKHook_TraceAttack, Combat_TraceAttack);
+}
+
+void Combat_ForgetHurt(int victim)
+{
+	s_iHurtBy[victim][0] = 0;
+	s_iHurtBy[victim][1] = 0;
+}
+
+static void Combat_NoteHurt(int victim, int attacker)
+{
+	int userid = GetClientUserId(attacker);
+	if (s_iHurtBy[victim][0] != userid)
+	{
+		s_iHurtBy[victim][1] = s_iHurtBy[victim][0];
+		s_fHurtAt[victim][1] = s_fHurtAt[victim][0];
+		s_iHurtBy[victim][0] = userid;
+	}
+	s_fHurtAt[victim][0] = GetGameTime();
+}
+
+/** The last other enemy who hurt `victim` just before `attacker` got them, 0 when nobody did. */
+int Combat_HelperOf(int victim, int attacker)
+{
+	for (int i = 0; i < 2; i++)
+	{
+		int helper = GetClientOfUserId(s_iHurtBy[victim][i]);
+		if (helper > 0 && helper != attacker && IsClientInGame(helper)
+			&& GetGameTime() - s_fHurtAt[victim][i] <= COMBAT_ASSIST_SECONDS)
+		{
+			return helper;
+		}
+	}
+	return 0;
 }
 
 static bool Combat_Airborne(int client)
@@ -57,9 +111,10 @@ public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 		Law_Fire(victim, 0, LAW_INTERNAL_DEATH);
 	}
 
-	if (QL_IsHuman(attacker) && attacker != victim && assister != victim)
+	// A bot's kill too: Law_Fire sends nothing for the bot, but a player who helped has an assist (#5206).
+	if (attacker > 0 && IsClientInGame(attacker) && attacker != victim && assister != victim)
 	{
-		if (QL_IsHuman(victim))
+		if (QL_IsHuman(attacker) && QL_IsHuman(victim))
 		{
 			Combat_BossDeath(victim);
 		}
@@ -283,6 +338,54 @@ public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 	{
 		return Plugin_Continue;
 	}
+	if (attacker != victim)
+	{
+		Combat_NoteHurt(victim, attacker);
+	}
+	if (damagecustom == TF_CUSTOM_BACKSTAB)
+	{
+		s_Stab[victim].attacker = GetClientUserId(attacker);
+		s_Stab[victim].tick = GetGameTickCount();
+		s_Stab[victim].health = GetClientHealth(victim);
+		s_Stab[victim].type = type;
+		return Plugin_Continue;
+	}
+	Combat_CountDamage(victim, attacker, amount, type);
+	return Plugin_Continue;
+}
+
+/**
+ * TF2 asks for twice the victim's health in a backstab, and a boss mode lowers that after our hook: one stab on a boss
+ * finished whole contracts (#5372). So a backstab counts the health that it took.
+ */
+public void Combat_PlayerHurt(Event event, const char[] name, bool dontBroadcast)
+{
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	if (victim <= 0 || s_Stab[victim].attacker == 0)
+	{
+		return;
+	}
+	Stab stab;
+	stab = s_Stab[victim];
+	s_Stab[victim].attacker = 0;
+	int attacker = GetClientOfUserId(stab.attacker);
+	if (stab.tick != GetGameTickCount() || attacker <= 0 || event.GetInt("attacker") != stab.attacker)
+	{
+		return;
+	}
+	int amount = event.GetInt("damageamount");
+	if (amount > stab.health)
+	{
+		amount = stab.health;
+	}
+	if (amount > 0)
+	{
+		Combat_CountDamage(victim, attacker, amount, stab.type);
+	}
+}
+
+static void Combat_CountDamage(int victim, int attacker, int amount, int type)
+{
 	// The places of top damage are for the players of the round (#1747).
 	if (attacker != victim && Round_Side(attacker) == LawSide_Round)
 	{
@@ -292,7 +395,6 @@ public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 	Law_Fire(attacker, victim, LAW_DAMAGE, amount, type);
 	Law_Fire(victim, attacker, LAW_ABSORB_DAMAGE, amount, type);
 	Weapon_EndEvent();
-	return Plugin_Continue;
 }
 
 /** Legacy Law_TraceAttack: hit group 1 (head) → `headshot_damage`. */

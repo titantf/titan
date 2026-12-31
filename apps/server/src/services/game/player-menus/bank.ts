@@ -10,8 +10,8 @@ import { hitMongo } from "../../../lib/rate-limit";
 import { SELL_GEM_CREDIT_CENTS } from "../../commerce/constants";
 import { getProfileByUserId } from "../../commerce/users";
 import { backpackFor } from "../../tradebot/backpack-check";
-import { liveTradebotConfig, type TradebotConfig } from "../../tradebot/config";
-import { botRates } from "../../tradebot/products";
+import { liveTradebotConfig } from "../../tradebot/config";
+import { siteConfig } from "../../tradebot/site-config";
 import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
 
 const SITE = "/bank";
@@ -95,13 +95,29 @@ async function gemsPage(player: MenuPlayer): Promise<MenuScreen> {
 	};
 }
 
+type SiteConfig = Awaited<ReturnType<typeof siteConfig>>;
+
 /** What the website takes keys for now; it closes with the trade bot. */
-export function keyUses(
-	{ enabled, keysPerMonth }: Pick<TradebotConfig, "enabled" | "keysPerMonth">,
-	{ gemsPerKey, maxKeys }: { gemsPerKey: number; maxKeys: number }
-): string {
+export function keyUses({
+	botOnline,
+	enabled,
+	exchange: { gemsPerKey, maxKeys },
+	keysPerMonth,
+	ordersPaused,
+}: Pick<
+	SiteConfig,
+	"botOnline" | "enabled" | "keysPerMonth" | "ordersPaused"
+> & {
+	exchange: Pick<SiteConfig["exchange"], "gemsPerKey" | "maxKeys">;
+}): string {
 	if (!enabled) {
 		return "Our trade bot takes no keys right now.";
+	}
+	if (ordersPaused) {
+		return "Key trades are paused right now.";
+	}
+	if (!botOnline) {
+		return "Our trade bot is offline, so key trades are paused.";
 	}
 	const plus = `Titan+ is ${amountOf(keysPerMonth, "key")} a month.`;
 	return maxKeys > 0
@@ -130,13 +146,16 @@ async function keysText({ actor, userId }: MenuPlayer): Promise<string> {
 }
 
 async function keysPage(player: MenuPlayer): Promise<MenuScreen> {
-	const [mine, rates] = await Promise.all([keysText(player), botRates()]);
+	const [mine, site] = await Promise.all([
+		keysText(player),
+		siteConfig(tradebot),
+	]);
 	return {
 		rows: [],
 		site: EXCHANGE_SITE,
 		text: [
 			mine,
-			keyUses(tradebot, rates),
+			keyUses(site),
 			"Keys stay in your Steam backpack. Start every key trade on our website, never with a player who says they are Titan.",
 		],
 		title: "Bank -> TF2 keys",

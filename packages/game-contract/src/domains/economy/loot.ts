@@ -73,7 +73,8 @@ export const economyLoot = defineEvent({
 		"A player picked up loot (floor gems/badges/vials, supply drop/chest fragments, faucet XP, item drops), searched a trash bag or cardboard box, or 20 minutes of their play time went by (it carries over map changes). The server rolls every amount with fair RNG (gems: 50 % a boosted gem drop, else 1 lucky coin; xpBadge 100–250 XP; xpVial 1 000–50 000 XP; timer items 1/30, 1/20 on weekends, and when that misses a trading card 1/15, 1/10 on weekends; on top of either a blueprint 1/12, 1/8 on weekends; a player behind on their weekly drops, 7 over 14 hours of active play, gets an item or a card when all of these miss), enforces hourly caps per kind (`LOOT_CAP`) and grants through the reward kernel. `faucet` needs the roll ticket of `GET /supply/faucet`; each player claims a ticket once and only the first claimer may be `looter`. Source `pinata` is not rolled: each piece is 1 gem or 200 XP without boosts, taken off the fixed total of the Piñata hung on this server (`PINATA_EMPTY` when none is left) and outside the hourly caps. `trashBag` and `cardboardBox` (source = the kind) are containers a player searched on the map: one roll on the table of the kind gives gems or a lucky coin, XP, a trading card or an item.",
 	domain: "economy",
 	emitters: ["titan-supply", "titan-economy"],
-	limits: { perPlayerPerMinute: 60, perServerPerMinute: 600 },
+	// One player alone can pick up a whole supply drop: about 100 pieces in a minute (#5311).
+	limits: { perPlayerPerMinute: 120, perServerPerMinute: 600 },
 	payload: LootPayload,
 	result: LootResult,
 	type: "economy.loot",

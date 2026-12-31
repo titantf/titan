@@ -6,6 +6,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 
+import { HeartText } from "../social/heart-text";
 import { ColouredRuns } from "./coloured-text";
 import { siteListFit, type TagShow } from "./name-fit";
 import { ShownWidth } from "./shown-width";
@@ -42,7 +43,7 @@ export function NameTagText({
 					data-title-gradient={gradient.mode}
 					style={look.style as CSSProperties}
 				>
-					{tag.text}
+					<HeartText>{tag.text}</HeartText>
 				</span>
 			</span>
 		);

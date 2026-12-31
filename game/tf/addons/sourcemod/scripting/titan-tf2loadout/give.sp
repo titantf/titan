@@ -176,8 +176,15 @@ static void Give_Now(int client)
 	}
 	Tf2Loadout loadout;
 	PvpOff off = Tf2L_Off();
-	if (!Give_Fits(client, off)
-		|| !Fetch_Loadout(client, view_as<int>(TF2_GetPlayerClass(client)), loadout))
+	if (!Give_Fits(client, off))
+	{
+		return;
+	}
+	if (Custom_Give(client, off)) // #886, first: the TF2 loadout leaves a slot alone that has one
+	{
+		Give_Tell(client);
+	}
+	if (!Fetch_Loadout(client, view_as<int>(TF2_GetPlayerClass(client)), loadout))
 	{
 		return;
 	}

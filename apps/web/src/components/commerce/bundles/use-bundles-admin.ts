@@ -2,13 +2,14 @@
 
 import type {
 	AdminBundles,
-	BundleInput,
+	BundleEdit,
 	BundleItemSearch,
 } from "@hype/contracts/shop-bundles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { storedMeanwhile } from "@/lib/edit-conflict";
 import { toast } from "@/lib/toast";
 
 import { toastError } from "../use-api-error";
@@ -23,12 +24,12 @@ export const useAdminBundles = () =>
 		queryKey: ADMIN_KEY,
 	});
 
-/** Save a bundle; `id` null makes a new one. */
+/** Save what changed of a bundle; `id` null makes a new one of all fields. */
 export function useSaveBundle(id: string | null) {
 	const queryClient = useQueryClient();
 	const attempt = useAttemptKey();
 	return useMutation({
-		mutationFn: (input: BundleInput) => {
+		mutationFn: (input: BundleEdit) => {
 			const init = { idempotencyKey: attempt.keyFor({ id, input }) };
 			return id === null
 				? api.post<AdminBundles>(ADMIN_API, input, init)
@@ -36,6 +37,9 @@ export function useSaveBundle(id: string | null) {
 		},
 		onError: (error) => {
 			attempt.settle(error);
+			if (storedMeanwhile(error)) {
+				queryClient.invalidateQueries({ queryKey: ADMIN_KEY });
+			}
 			toastError(error);
 		},
 		onSuccess: (view, { name }) => {
@@ -44,7 +48,8 @@ export function useSaveBundle(id: string | null) {
 			// The shelves, the bundle's page and its items' windows.
 			queryClient.invalidateQueries({ queryKey: ["commerce", "shop"] });
 			queryClient.invalidateQueries({ queryKey: ["commerce", "item"] });
-			toast.success(id === null ? `${name} made` : `${name} saved`);
+			const saved = view.bundles.find((bundle) => bundle.id === id);
+			toast.success(saved ? `${saved.name} saved` : `${name} made`);
 		},
 	});
 }

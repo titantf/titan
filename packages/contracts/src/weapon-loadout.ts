@@ -43,8 +43,13 @@ export const LOADOUT_WEAPON_SLOTS = [
 export const weaponSlotLabel = (slot: number): string =>
 	LOADOUT_WEAPON_SLOTS.find((s) => s.slot === slot)?.label ?? "Weapon";
 
-/** First loadout slot id of a weapon pick (the other loadout slots stay below 100). */
-export const WEAPON_SLOT_BASE = 100;
+/**
+ * First loadout slot id of a weapon pick. The other loadout slots stay below:
+ * one slot id is one row per preset, so two kinds that share it take each
+ * other off. Weapons began at 100 until the slots of round music, mini hats
+ * and the mention sound got there (#5878).
+ */
+export const WEAPON_SLOT_BASE = 200;
 
 /** The loadout slot id of one class's weapon slot. */
 export const weaponSlotId = (classType: number, slot: number): number =>

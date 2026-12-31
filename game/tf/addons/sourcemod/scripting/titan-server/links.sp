@@ -15,7 +15,7 @@ static LinkCommand g_Links[] =
 	{ "https://steamcommunity.com/groups/titantf", "sm_gr sm_group sm_steam sm_steamg sm_community", "Open the Steam group." },
 	{ "/docs/getting-started/levels", "sm_tiers sm_ranks sm_levels", "Open the levels table." },
 	{ "https://steamcommunity.com/sharedfiles/filedetails/?id=403586019", "sm_ma sm_mahelp", "Machine Attacks help." },
-	{ "http://i.imgur.com/bNgTtuv.jpg", "sm_ad sm_ads", "How to mute ads." },
+	{ "https://i.imgur.com/bNgTtuv.jpg", "sm_ad sm_ads", "How to mute ads." },
 	{ "/docs/servers/game-modes#slender-fortress", "sm_slpacks", "Slender Fortress boss packs." }
 };
 
@@ -59,6 +59,11 @@ public Action Command_Link(int client, int args)
 		return Plugin_Handled;
 	}
 	Server_OpenWeb(client, g_Links[index].url);
+	if (g_Links[index].url[0] != '/')
+	{
+		// The window shows nothing to players with web pages turned off; Titan's own pages print theirs (Titan_ShowSite).
+		Titan_PrintToChat(client, "%s", g_Links[index].url);
+	}
 	if (StrEqual(g_Links[index].url, "https://steamcommunity.com/groups/titantf"))
 	{
 		PrintToChat(client, "\x07CCCCCCMembers of our Steam group can claim free gems every day at titan.tf/dailies. Thank you for your support <3");

@@ -404,7 +404,7 @@ void Menus_Actions(int client, const char[] id)
 		Menus_BackToView(client);
 		return;
 	}
-	char about[992], tasks[256], packName[128], pack[64], extra[256], progress[16], goal[16], left[48], what[224], pays[224];
+	char about[992], tasks[256], packName[128], pack[64], extra[256], progress[16], goal[16], left[48], what[224], pays[256];
 	Titan_WrapText(slot.name, about, sizeof(about), TITAN_MENU_WIDTH);
 	Packs_StepText(client, slot, what, sizeof(what), pays, sizeof(pays));
 	StrCat(about, sizeof(about), what);
@@ -464,6 +464,7 @@ void Menus_TogglePin(int client, const char[] id)
 	int pos = Cache_Find(client, id, slot);
 	if (pos == -1)
 	{
+		Titan_PrintToChat(client, "You do not have this contract any more.");
 		return;
 	}
 	if (!slot.pinned && g_bApi && TitanTracking_Count(client) >= TITAN_TRACK_MAX)

@@ -68,6 +68,7 @@ export async function placeOrder(actor: Actor, input: PlaceOrderInput) {
 				[
 					{
 						amountCents: cents,
+						billedFrom: now,
 						gamemode: input.gamemode,
 						idempotencyKey: input.idempotencyKey,
 						nextPaymentAt: new Date(now.getTime() + 10 * DAY_MS),

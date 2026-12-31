@@ -38,13 +38,16 @@ function Asks({ contract }: { contract: GuildPoolContract }) {
 			</p>
 		);
 	}
+	const more = contract.tasks.length - 3;
 	return (
 		<ul className="list-disc space-y-0.5 pl-4 text-muted-foreground text-xs">
 			{contract.tasks.slice(0, 3).map((task) => (
 				<li key={task}>{task}</li>
 			))}
-			{contract.tasks.length > 3 ? (
-				<li>{contract.tasks.length - 3} more tasks</li>
+			{more > 0 ? (
+				<li>
+					{more} more {more === 1 ? "task" : "tasks"}
+				</li>
 			) : null}
 		</ul>
 	);

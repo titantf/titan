@@ -19,6 +19,7 @@ use super::placed::{self, Placed, RECORD_FILE};
 use super::wav::{self, Problem};
 use super::Kind;
 use crate::content::disk::free_if_full;
+use crate::content::mods::bytes_here;
 use crate::content::mods::gamebanana::archive::{self, Item};
 use crate::content::mods::gamebanana::parse::ModFile;
 use crate::content::mods::gamebanana::{download, install as mods, refused};
@@ -360,12 +361,11 @@ async fn download_and_place<R: Runtime>(
     let staging = paths.staging.clone();
     let wanted = files.clone();
     tokio::task::spawn_blocking(move || tidy(&staging, &wanted)).await??;
-    let needed = files
-        .iter()
-        .map(|file| file.size)
-        .sum::<u64>()
-        .saturating_mul(SPACE_RATIO)
-        .saturating_add(DISK_MARGIN);
+    let mut needed = DISK_MARGIN;
+    for file in &files {
+        let here = bytes_here(&paths.staging.join(archive_name(file)), file.size).await;
+        needed = needed.saturating_add(file.size.saturating_mul(SPACE_RATIO).saturating_sub(here));
+    }
     let available = available_space(&paths.staging)?;
     if available < needed {
         return Err(AppError::DiskSpace { needed, available });

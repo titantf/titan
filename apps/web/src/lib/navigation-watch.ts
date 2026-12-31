@@ -31,8 +31,8 @@ const GIVE_UP_MS = 30_000;
 const TAPPED = "a, button, [role='button'], [role='menuitem'], [role='tab']";
 const SKELETONS =
 	":is(main, [role='dialog']) :is([data-slot='skeleton'], [skullet-rect])";
-/** A download, such as a calendar file: the page stays. */
-const FILE = /\.[a-z\d]{2,4}$/i;
+/** A download, such as a calendar file or the launcher: the page stays. */
+const FILE = /\.(?:[a-z\d]{2,4}|appimage)$/i;
 /** Not steam://, which opens the game and leaves the page where it is. */
 const WEB = /^https?:$/;
 

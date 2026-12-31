@@ -180,6 +180,28 @@ test("the leader leaves: the lead goes to somebody who is there", async () => {
 	expect((await read(other)).party?.leading).toBe(true);
 });
 
+test("back after a break: starting a party makes a new one", async () => {
+	const old = await start();
+	await silent(leader, PARTY_GONE_MS + 1000);
+	expect((await read(leader)).party).toBeNull();
+	const { id } = await start();
+	expect(id).not.toBe(old.id);
+	expect((await read(leader)).party?.id).toBe(id);
+	expect(await PartyModel.countDocuments()).toBe(1);
+});
+
+test("back after a break: a party that went on without them stays", async () => {
+	const old = await start();
+	await ok("/join", friend, { code: old.code });
+	await silent(leader, PARTY_GONE_MS + 1000);
+	const { id, members } = await start();
+	expect(id).not.toBe(old.id);
+	expect(members).toHaveLength(1);
+	const { party } = await read(friend);
+	expect(party).toMatchObject({ id: old.id, leading: true });
+	expect(party?.members).toHaveLength(1);
+});
+
 test("a server that stops puts nobody out who just played on it", async () => {
 	await serverWith(friend);
 	const { code } = await start();
@@ -202,6 +224,38 @@ test("a party that outgrew what it plays can still change who may join", async (
 	);
 	const { party } = await ok("/settings", leader, { joinMode: "invite" });
 	expect(party?.joinMode).toBe("invite");
+});
+
+test("eight in a party for six: who may join can change, a mission cannot be picked (#4945)", async () => {
+	const { code } = await start();
+	const more = await Promise.all(Array.from({ length: 5 }, () => makeUser()));
+	for (const user of [friend, other, ...more]) {
+		// biome-ignore lint/performance/noAwaitInLoops: one after the other
+		await ok("/join", user, { code });
+	}
+	await PartyModel.updateOne(
+		{ "members.steamId": leader.steamId },
+		{ $set: { size: 6 } }
+	);
+	const { party } = await ok("/settings", leader, { joinMode: "ask" });
+	expect(party?.joinMode).toBe("ask");
+	expect(party?.members).toHaveLength(8);
+	const { _id } = await GameServerModel.create({
+		address: "203.0.113.13:29500",
+		tags: ["mvm"],
+	});
+	await seedLive(_id, {
+		hostname: "[SG] Mann vs. Machine #1",
+		map: "mvm_decoy",
+		mission: "advanced2",
+		slots: 10,
+	});
+	clearCache();
+	const refused = await post("/settings", leader, {
+		target: "mission:mvm_decoy/mvm_decoy_advanced2",
+	});
+	expect(refused.status).toBe(409);
+	expect(await codeOf(refused)).toBe("PARTY_TOO_BIG");
 });
 
 test("a removed member's invites open nothing any more", async () => {

@@ -75,7 +75,7 @@ export function TitlesBoardTable({ rows }: { rows: TitlesBoardRow[] }) {
 			rowKey={(r) => r.player.steamId}
 			rows={rows}
 			search={(r) => r.player.name}
-			searchPlaceholder="Find a player…"
+			searchPlaceholder="Filter players…"
 		/>
 	);
 }

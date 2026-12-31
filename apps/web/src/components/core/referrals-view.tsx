@@ -16,6 +16,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
+import { CountStepper } from "@/components/steps/stepper";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
@@ -37,22 +38,10 @@ function Bar({
 	max: number;
 	label: string;
 }) {
-	const pct = Math.min(100, Math.round((value / Math.max(1, max)) * 100));
 	return (
 		<div className="min-w-0 space-y-1">
 			<p className="text-muted-foreground text-xs tabular-nums">{label}</p>
-			<div
-				aria-hidden="true"
-				className="h-1.5 overflow-hidden rounded-full bg-tint-strong"
-			>
-				<div
-					className={cn(
-						"h-full rounded-full",
-						pct >= 100 ? "bg-success" : "bg-brand"
-					)}
-					style={{ width: `${pct}%` }}
-				/>
-			</div>
+			<CountStepper max={max} thin value={value} />
 		</div>
 	);
 }
@@ -257,6 +246,22 @@ export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 					<ul>
 						<ReferralRow item={data.invitedBy} />
 					</ul>
+				</section>
+			) : null}
+			{data.nameAgainUntil ? (
+				<section
+					aria-labelledby="name-again-heading"
+					className="space-y-1 rounded-xl bg-card p-4"
+				>
+					<h2 className="font-medium" id="name-again-heading">
+						Who else invited you?
+					</h2>
+					<p className="text-sm">
+						The player you said invited you deleted their account, so that
+						referral cannot be paid. If another player invited you too, type{" "}
+						<code>!invite</code> in game and pick them, or open their invite
+						link, by <ViewerDate at={data.nameAgainUntil} />.
+					</p>
 				</section>
 			) : null}
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-4">

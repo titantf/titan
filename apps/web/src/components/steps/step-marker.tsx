@@ -11,8 +11,8 @@ const ROUND = 2 * Math.PI * R;
  * The mark of one step on the timeline: a big filled check once done, a ring
  * that fills with the progress for the step counting now, a hollow circle
  * for the steps after it and a lock for a step that is not open yet. The
- * number sits inside the ring and the hollow circle. Decorative: the row
- * says the same in words.
+ * number sits inside the ring and the hollow circle, only for steps that have
+ * to be done in order. Decorative: the row says the same in words.
  */
 export function StepMarker({
 	state,
@@ -22,7 +22,8 @@ export function StepMarker({
 	className,
 }: {
 	state: StepState;
-	n: number;
+	/** Null for steps in any order. */
+	n: number | null;
 	progress: number;
 	goal: number;
 	className?: string;
@@ -82,6 +83,38 @@ export function StepMarker({
 					<span className="relative">{n}</span>
 				</>
 			) : null}
+		</span>
+	);
+}
+
+/**
+ * Stands over the marks of the steps, beside the bar for all of them. It is no
+ * ring, so it does not look like one more step. Decorative. Drawn here, not
+ * from an icon file: that file pulled a whole chunk into the campaign page.
+ */
+export function TotalMark({ done }: { done: boolean }) {
+	return (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"inline-flex size-7 shrink-0 items-center justify-center rounded-full",
+				done
+					? "bg-success text-background"
+					: "bg-tint-strong text-muted-foreground"
+			)}
+		>
+			<svg
+				aria-hidden="true"
+				className="size-4"
+				fill="none"
+				focusable="false"
+				stroke="currentColor"
+				strokeLinecap="round"
+				strokeWidth="2"
+				viewBox="0 0 16 16"
+			>
+				<path d="M2.5 4h.01M6 4h7.5M2.5 8h.01M6 8h7.5M2.5 12h.01M6 12h7.5" />
+			</svg>
 		</span>
 	);
 }

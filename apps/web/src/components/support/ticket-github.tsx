@@ -3,6 +3,7 @@
 import type { TicketGithub } from "@hype/contracts/support";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useSubmit } from "@/components/support/use-submit";
@@ -42,12 +43,16 @@ export function TicketGithubPanel({
 	github,
 	number,
 	open,
+	staleKey,
 }: {
 	github: TicketGithub;
 	number: number;
 	/** A closed ticket is never filed by itself. */
 	open: boolean;
+	/** Client data on the same page that shows the old state after a change. */
+	staleKey?: readonly string[];
 }) {
+	const queryClient = useQueryClient();
 	const [state, setState] = useState(github);
 	const set = useSubmit(
 		(file: boolean) =>
@@ -55,7 +60,12 @@ export function TicketGithubPanel({
 				file,
 			}),
 		{
-			onSuccess: setState,
+			onSuccess: (saved) => {
+				setState(saved);
+				if (staleKey) {
+					queryClient.invalidateQueries({ queryKey: staleKey });
+				}
+			},
 			success: (g) =>
 				g.issue ? `Filed as GitHub issue #${g.issue}.` : "Saved.",
 		}

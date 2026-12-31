@@ -1,8 +1,18 @@
 diff --git a/dist/client/components/links.js b/dist/client/components/links.js
-index 1d5a0f8fb702379de9c4e81ded388eabde75e936..54b478add6d540895a724030b48da837d68437fd 100644
+index 1d5a0f8fb702379de9c4e81ded388eabde75e936..58359fcf45b8720c80f5bc115f32df344214d34b 100644
 --- a/dist/client/components/links.js
 +++ b/dist/client/components/links.js
-@@ -263,6 +263,10 @@ function rescheduleLinkPrefetch(instance, priority) {
+@@ -210,7 +210,8 @@ function handleIntersect(entries) {
+         // Some extremely old browsers or polyfills don't reliably support
+         // isIntersecting so we check intersectionRatio instead. (Do we care? Not
+         // really. But whatever this is fine.)
+-        const isVisible = entry.intersectionRatio > 0;
++        // titan.tf: the links of a loading placeholder are made-up rows.
++        const isVisible = entry.intersectionRatio > 0 && !entry.target.closest("[skullet-loading], [data-unseen-layout]");
+         onLinkVisibilityChanged(entry.target, isVisible);
+     }
+ }
+@@ -263,6 +264,10 @@ function rescheduleLinkPrefetch(instance, priority) {
              // worry about whether an old task object is stale).
              return;
          }
@@ -13,7 +23,7 @@ index 1d5a0f8fb702379de9c4e81ded388eabde75e936..54b478add6d540895a724030b48da837
          const { getCurrentAppRouterState } = // TODO(browser-variant): migrate to a .ts/.browser.ts split so the browser bundle drops the server branch; see scripts/generate-browser-variant-aliases.mjs
          // ast-grep-ignore: no-typeof-window-require
          require('./app-router-instance');
-@@ -290,6 +294,10 @@ function pingVisibleLinks(nextUrl, root) {
+@@ -290,6 +295,10 @@ function pingVisibleLinks(nextUrl, root) {
      // This is called when the Next-Url or the active cache tree changes, since those
      // may affect the result of a prefetch task. It's also called after a
      // cache invalidation.
@@ -25,10 +35,20 @@ index 1d5a0f8fb702379de9c4e81ded388eabde75e936..54b478add6d540895a724030b48da837
          const task = instance.prefetchTask;
          if (task !== null && !(0, _scheduler.isPrefetchTaskDirty)(task, nextUrl, root)) {
 diff --git a/dist/esm/client/components/links.js b/dist/esm/client/components/links.js
-index 4d515fb0cc18a8c71e12171b10878acb103b3dbc..4875e67dcc4b2afaa1502902f3faaad1a9542ac0 100644
+index 4d515fb0cc18a8c71e12171b10878acb103b3dbc..df7d1f0174827e7deae31186ca095eededcfb8c1 100644
 --- a/dist/esm/client/components/links.js
 +++ b/dist/esm/client/components/links.js
-@@ -218,6 +218,10 @@ function rescheduleLinkPrefetch(instance, priority) {
+@@ -165,7 +165,8 @@ function handleIntersect(entries) {
+         // Some extremely old browsers or polyfills don't reliably support
+         // isIntersecting so we check intersectionRatio instead. (Do we care? Not
+         // really. But whatever this is fine.)
+-        const isVisible = entry.intersectionRatio > 0;
++        // titan.tf: the links of a loading placeholder are made-up rows.
++        const isVisible = entry.intersectionRatio > 0 && !entry.target.closest("[skullet-loading], [data-unseen-layout]");
+         onLinkVisibilityChanged(entry.target, isVisible);
+     }
+ }
+@@ -218,6 +219,10 @@ function rescheduleLinkPrefetch(instance, priority) {
              // worry about whether an old task object is stale).
              return;
          }
@@ -39,7 +59,7 @@ index 4d515fb0cc18a8c71e12171b10878acb103b3dbc..4875e67dcc4b2afaa1502902f3faaad1
          const { getCurrentAppRouterState } = // TODO(browser-variant): migrate to a .ts/.browser.ts split so the browser bundle drops the server branch; see scripts/generate-browser-variant-aliases.mjs
          // ast-grep-ignore: no-typeof-window-require
          require('./app-router-instance');
-@@ -245,6 +249,10 @@ export function pingVisibleLinks(nextUrl, root) {
+@@ -245,6 +250,10 @@ export function pingVisibleLinks(nextUrl, root) {
      // This is called when the Next-Url or the active cache tree changes, since those
      // may affect the result of a prefetch task. It's also called after a
      // cache invalidation.

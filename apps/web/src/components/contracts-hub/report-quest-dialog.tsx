@@ -1,5 +1,6 @@
 "use client";
 
+import { QUEST_REPORT_MAX } from "@hype/contracts/contract-time";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -19,9 +20,6 @@ import { countLabel } from "@/lib/format";
 
 import type { HubActions, HubContract } from "./types";
 
-/** Same limit as the in-game `!rq <message>` report. */
-export const REPORT_MAX = 256;
-
 export const REPORT_REASONS = [
 	{ id: "no-count", label: "Progress does not count" },
 	{ id: "wrong-count", label: "It counts the wrong thing" },
@@ -29,6 +27,15 @@ export const REPORT_REASONS = [
 	{ id: "too-hard", label: "Too hard for the reward" },
 	{ id: "other", label: "Something else" },
 ] as const;
+
+/**
+ * The most a player can write: staff read "<reason>: <message>", and that has
+ * the limit of the in-game `!rq <message>` report.
+ */
+export function reportMax(reason: string): number {
+	const label = REPORT_REASONS.find((r) => r.id === reason)?.label;
+	return QUEST_REPORT_MAX - (label ? `${label}: `.length : 0);
+}
 
 /**
  * Report a daily contract the player holds. In game this is `!rq <message>`
@@ -52,16 +59,23 @@ export function ReportQuestDialog({
 	const form = useFormErrors();
 	const [reason, setReason] = useState("");
 	const [message, setMessage] = useState("");
+	const max = reportMax(reason);
+	const wrong = () => {
+		const text = message.trim();
+		if (text.length > max) {
+			return `Use at most ${max} characters.`;
+		}
+		return reason === "other" && text === ""
+			? "Say what is wrong in a few words."
+			: null;
+	};
 	const submit = form.onSubmit(
 		() => {
 			onReport(contract.id, { message: message.trim(), reason });
 			onOpenChange(false);
 		},
 		() => ({
-			"report-message":
-				reason === "other" && message.trim().length === 0
-					? "Say what is wrong in a few words."
-					: null,
+			"report-message": wrong(),
 			"report-reason": reason ? null : "Pick what is wrong.",
 		})
 	);
@@ -86,6 +100,7 @@ export function ReportQuestDialog({
 							onValueChange={(value) => {
 								setReason(String(value));
 								form.clear("report-reason");
+								form.clear("report-message");
 							}}
 							value={reason}
 							{...form.invalid("report-reason")}
@@ -106,12 +121,12 @@ export function ReportQuestDialog({
 						<div className="flex items-baseline justify-between">
 							<Label htmlFor="report-message">What happened (optional)</Label>
 							<span className="text-muted-foreground text-xs tabular-nums">
-								{message.length}/{REPORT_MAX}
+								{message.length}/{max}
 							</span>
 						</div>
 						<Textarea
 							id="report-message"
-							maxLength={REPORT_MAX}
+							maxLength={max}
 							onChange={(e) => {
 								setMessage(e.target.value);
 								form.clear("report-message");

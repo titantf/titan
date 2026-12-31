@@ -26,6 +26,7 @@ import type { ContractInfo } from "../game/challenges-contracts/contract-info";
 import { earnedBonusCents } from "../game/challenges-contracts/steps";
 import type { EventCtx } from "../game/core/registry";
 import { transferBlocked } from "../market/transfer-guard";
+import { payoutsAndHeld, payoutWindowStart } from "./author-payouts";
 import { completerReasons, standingOf } from "./gates";
 import { copiesOf, linesOf, payItems } from "./items";
 import { payFromEscrow } from "./money";
@@ -42,8 +43,6 @@ import {
 
 type Id = mongoose.Types.ObjectId;
 
-const DAY_MS = 86_400_000;
-
 /** Payouts from `authorId` to `completerId` inside the rolling window ending at `now`. */
 export async function recentPayouts(
 	authorId: Id,
@@ -55,37 +54,10 @@ export async function recentPayouts(
 		{
 			authorId,
 			completerId,
-			paidAt: { $gt: new Date(now.getTime() - L.payoutWindowDays * DAY_MS) },
+			paidAt: { $gt: payoutWindowStart(now) },
 		},
 		session ? { session } : {}
 	);
-}
-
-/**
- * Payouts `authorId` made to the player in the window, plus the jobs of that
- * author they hold now. Each of those is paid at its turn-in, so one more could
- * be finished for nothing.
- */
-export async function payoutsAndHeld(
-	authorId: Id,
-	userId: Id,
-	now: Date,
-	session?: mongoose.ClientSession
-): Promise<number> {
-	const paid = await recentPayouts(authorId, userId, now, session);
-	const jobs = await PlayerContractModel.distinct("contractId", {
-		authorId,
-		settledAt: null,
-	}).session(session ?? null);
-	const held = await ContractRunModel.countDocuments(
-		{
-			contractId: { $in: jobs },
-			status: { $in: ["active", "complete"] },
-			userId,
-		},
-		session ? { session } : {}
-	);
-	return paid + held;
 }
 
 /**
@@ -120,7 +92,13 @@ export async function takeBlockers(
 	if (taken) {
 		return takeBlockOf(pc, player, { ...NO_FACTS, taken: true });
 	}
-	const paid = await payoutsAndHeld(pc.authorId, player.userId, now, session);
+	const counts = await payoutsAndHeld(
+		[pc.authorId],
+		player.userId,
+		now,
+		session
+	);
+	const paid = counts.get(String(pc.authorId)) ?? 0;
 	return takeBlockOf(pc, player, { ...NO_FACTS, paid });
 }
 

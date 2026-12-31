@@ -145,7 +145,9 @@ describe("going in", () => {
 		const others = await pet(rival);
 		await refused(placePet(holder, MAP, hungry.id, NOW), "TOO_HUNGRY");
 		await refused(placePet(holder, MAP, others.id, NOW), "ITEM_NOT_FOUND");
-		await enter(holder);
+		// Play takes food in parts: this one shows as much as it needs.
+		const enough = await pet(holder, { food: STADIUM.foodToEnter - 0.4 });
+		await placePet(holder, MAP, enough.id, NOW);
 		const second = await pet(holder);
 		await refused(placePet(holder, MAP, second.id, NOW), "PET_THERE");
 		await refused(placePet(rival, MAP, others.id, NOW), "STADIUM_HELD");

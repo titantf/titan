@@ -413,7 +413,7 @@ describe("while the sent offer waits for the player", () => {
 			recent,
 			payment({ product: "credits" }),
 			payment({ receivedAt: new Date(OPEN.getTime() - 40 * DAY) }),
-			payment({ refund: { flaggedAt: OPEN } }),
+			payment({ refund: { flaggedAt: OPEN, revokedAmount: 5000 } }),
 			payment({ userId: other.userId }),
 		]);
 		expect(await listGemPaymentsBehind(w.id, OPEN)).toMatchObject([

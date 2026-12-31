@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
 	chooseLines,
+	EXTRA,
+	KEEP,
 	LINES,
 	noServer,
+	onMachines,
 	trialGroups,
 	trialJobs,
 	workInLines,
@@ -24,6 +27,13 @@ describe("the work in each line", () => {
 		]);
 		expect(work.get(4)).toBe(9);
 		expect(work.get(3)).toBe(0);
+	});
+
+	test("a job has a machine or is next to get one, unless it waits for its line", () => {
+		const jobs = ["in_progress", "queued", "pending", "completed"].map(
+			(status) => ({ name: "Tests (1), side-4", status })
+		);
+		expect(onMachines(jobs)).toBe(2);
 	});
 
 	test("jobs without a line, or with one of other workflows, are left out", () => {
@@ -102,7 +112,7 @@ describe("the line of each job", () => {
 		const work = workInLines(
 			ALL.map(([key, name]) => waiting(`${name}, side-${lines[key]}`))
 		);
-		const minutes = [...work.values()];
+		const minutes = LINES.map((line) => work.get(line) ?? 0);
 		expect(Math.min(...minutes)).toBeGreaterThan(0);
 		expect(Math.max(...minutes)).toBeLessThan(2 * Math.min(...minutes));
 	});
@@ -116,6 +126,39 @@ describe("the line of each job", () => {
 				chooseLines(trialJobs("lint", []), workInLines(busy), turn)
 			).toEqual({ checks: 13 });
 		}
+	});
+
+	describe("the extra lines", () => {
+		const full = LINES.map((line) => waiting(`Tests (0), side-${line}`));
+		const extras = (lines: Record<string, number>) =>
+			Object.values(lines).filter((line) => EXTRA.includes(line));
+
+		test("stay closed while no more machines are free than a push needs", () => {
+			expect(extras(chooseLines(ALL, workInLines(full), 0, KEEP))).toEqual([]);
+		});
+
+		test("each takes one job, as many as there are machines to spare", () => {
+			const some = extras(chooseLines(ALL, workInLines(full), 0, KEEP + 3));
+			expect(some.length).toBe(3);
+			expect(new Set(some).size).toBe(3);
+			const all = extras(chooseLines(ALL, workInLines(full), 0, 20));
+			expect(all.length).toBe(EXTRA.length);
+		});
+
+		test("one with a job in it is not taken", () => {
+			const taken = EXTRA.slice(1).map((line) => ({
+				name: `Build, side-${line}`,
+				status: "in_progress",
+			}));
+			const lines = chooseLines(ALL, workInLines([...full, ...taken]), 0, 20);
+			expect(extras(lines)).toEqual([EXTRA[0] as number]);
+		});
+
+		test("a job that need not wait stays in the usual lines", () => {
+			expect(
+				extras(chooseLines(trialJobs("lint build", []), EMPTY, 0, 20))
+			).toEqual([]);
+		});
 	});
 
 	test("trials sent together start in different lines", () => {

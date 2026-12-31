@@ -23,6 +23,8 @@
 //   The Blitzkrieg: "critmulti" and the "damage" of his abilities work without the tf_ontakedamage add-on (titantf/titan#4538)
 //   The Blitzkrieg: his rockets bounce, turn and split without the Custom Attributes add-on (titantf/titan#4539)
 //
+// And it slays a boss who presses nothing in the first 15 seconds of a round, so that nobody waits for them (titantf/titan#5304).
+//
 // setup-addons.sh builds it into plugins/disabled/freakfortress, map-cfg/freakfortress/vsh_.cfg loads it.
 #pragma semicolon 1
 #pragma newdecls required
@@ -32,6 +34,7 @@
 #include <sdktools>
 #include <tf2>
 #include <tf2_stocks>
+#include <titan/common/tag>
 #include <titan/version>
 
 #define SOUND_START "replay/enterperformancemode.wav"
@@ -68,6 +71,7 @@ float g_flStrikeDamage[MAXPLAYERS + 1];
 float g_flDodgeUntil[MAXPLAYERS + 1]; // game time, 0 for no dodge
 float g_flDodgeSpeed[MAXPLAYERS + 1];
 
+#include "titan-ff2-abilities/afk_boss.sp"
 #include "titan-ff2-abilities/blitzkrieg.sp"
 
 public Plugin myinfo =
@@ -90,6 +94,7 @@ public void OnPluginStart()
 		}
 	}
 	HookEvent("teamplay_round_win", OnRoundWin, EventHookMode_PostNoCopy);
+	HookEvent("arena_round_start", AfkBoss_OnRoundStart, EventHookMode_PostNoCopy);
 }
 
 public void OnPluginEnd()
@@ -110,6 +115,7 @@ public void OnMapStart()
 
 public void OnClientDisconnect(int client)
 {
+	g_bAfkBoss[client] = false;
 	ResetDamage(client);
 	EndStrike(client, false);
 	EndDodge(client, false);
@@ -117,6 +123,7 @@ public void OnClientDisconnect(int client)
 
 void OnRoundWin(Event event, const char[] name, bool dontBroadcast)
 {
+	AfkBoss_Clear();
 	EndAll();
 }
 
@@ -342,6 +349,10 @@ void OnDodgeThink(int client)
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
 {
+	if (buttons != 0)
+	{
+		g_bAfkBoss[client] = false;
+	}
 	float now = GetGameTime();
 	if (g_flDodgeUntil[client] != 0.0 && (g_flDodgeUntil[client] < now || !IsPlayerAlive(client)))
 	{

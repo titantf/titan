@@ -302,6 +302,59 @@ describe("create and edit", () => {
 		expect(history[0]?.changes[1]).toMatchObject({ label: "Price" });
 	});
 
+	test("a field somebody else changed since the page was opened is not overwritten", async () => {
+		const id = await seedItem({ name: "Two Editors", price: 500 });
+		const reason = "price review";
+		// Both pages show 5.00. The first save goes through.
+		const seen = { price: 500 };
+		const first = { price: 700, reason, seen };
+		expect((await patchItem(id, cast.root, first)).status).toBe(200);
+		const late = await patchItem(id, cast.root, { price: 600, reason, seen });
+		expect(late.status).toBe(409);
+		expect(await errorOf(late)).toMatchObject({
+			code: "ITEM_CHANGED",
+			details: { stored: { price: 700 } },
+		});
+		expect((await detailOf(id, cast.root)).item.values.price).toBe(700);
+		expect(await changesFor(id)).toHaveLength(1);
+		// Another field is no conflict, and neither is a second, informed save.
+		const other = { description: "Shiny", seen: { description: "" } };
+		expect((await patchItem(id, cast.root, other)).status).toBe(200);
+		const informed = { price: 600, reason, seen: { price: 700 } };
+		expect((await patchItem(id, cast.root, informed)).status).toBe(200);
+	});
+
+	test("a new limit counts its copies from 0, a changed one goes on", async () => {
+		const id = await seedItem({
+			limitSold: 25,
+			name: "Limit Again",
+			shopLimit: 25,
+		});
+		const limitSold = async () =>
+			(await db.StoreItemModel.findById(id).lean())?.limitSold;
+		const setLimit = async (shopLimit: number) => {
+			expect((await patchItem(id, cast.root, { shopLimit })).status).toBe(200);
+			return await limitSold();
+		};
+		expect(await setLimit(30)).toBe(25);
+		expect(await setLimit(0)).toBe(25);
+		// Undo of "limit off" is the old limit, with what it sold.
+		const [off] = await changesFor(id);
+		const undo = await call(
+			"POST",
+			`${ITEMS}/${id}/changes/${String(off?._id)}/revert`,
+			{ body: { reason: "keep the limit" }, user: cast.root }
+		);
+		expect(undo.status).toBe(200);
+		expect(await limitSold()).toBe(25);
+		expect(await setLimit(0)).toBe(25);
+		const startedAt = async () =>
+			(await db.StoreItemModel.findById(id).lean())?.limitStartedAt;
+		expect(await startedAt()).toBeUndefined();
+		expect(await setLimit(20)).toBe(0);
+		expect(await startedAt()).toBeInstanceOf(Date);
+	});
+
 	test("the history cannot be rewritten", async () => {
 		const id = await seedItem();
 		await patchItem(id, cast.root, { name: "Logged Rename" });

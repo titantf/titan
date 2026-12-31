@@ -1,4 +1,5 @@
-// A deploy uses the day's Azure prices again (titantf/titan#3820).
+// A deploy uses the day's Azure prices again (titantf/titan#3820), and a new
+// month starts with last month's prices (titantf/titan#5899).
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import {
 	clearTestDatabase,
@@ -12,6 +13,7 @@ const { mongoose, ServerCostMonthModel } = await import("@hype/db");
 const { REUSE_PRICES_MS, specOf, syncServerCosts } = await import(
 	"./cost-sync"
 );
+const { getServerCosts } = await import("./costs");
 
 type Machine = Parameters<typeof specOf>[0];
 
@@ -80,6 +82,35 @@ describe("a deploy", () => {
 			{ ...one, size: "Standard_D8as_v5" },
 		]);
 		expect(asked).toBe(3);
+	});
+});
+
+describe("a new month (#5899)", () => {
+	test("keeps last month's prices until the job has run in it", async () => {
+		const at = new Date("2027-01-01T01:00:00Z");
+		expect(await getServerCosts(at)).toMatchObject({
+			available: true,
+			// One of the 744 hours of January, not the days of December.
+			costCents: 13,
+			forecastCents: 10_000,
+			goalCents: 10_000,
+			month: "2027-01",
+			sharedCents: 10_000,
+			updatedAt: READ_AT.toISOString(),
+		});
+		const now = new Date("2027-01-01T03:23:00Z");
+		await syncServerCosts({ machines: MACHINES, now, price });
+		expect((await getServerCosts(now)).updatedAt).toBe(now.toISOString());
+	});
+
+	test("shows no cost when last month has none either", async () => {
+		const at = new Date("2027-02-01T01:00:00Z");
+		expect(await getServerCosts(at)).toMatchObject({
+			available: false,
+			costCents: 0,
+			goalCents: 0,
+			updatedAt: null,
+		});
 	});
 });
 

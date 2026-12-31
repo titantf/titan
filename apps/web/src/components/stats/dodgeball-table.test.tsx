@@ -34,7 +34,8 @@ test("a season without a rated kill has no rating, a speed stays", () => {
 	);
 	expect(html).toContain("2,345");
 	expect(html).toContain("320 MPH");
-	expect(html).toContain("—");
+	expect(html).toContain(">None<");
+	expect(html).not.toContain("—");
 	expect(html).not.toContain("1,600");
 	expect(html).not.toContain(">0 MPH");
 });

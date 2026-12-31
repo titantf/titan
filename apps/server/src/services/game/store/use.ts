@@ -6,7 +6,7 @@
 // inventory `consumeAndRelease`, which also unequips the definition when the
 // last copy is gone (`pruneLoadout`).
 import { expPackMessage } from "@hype/contracts/exp-pack";
-import type { ChestResult } from "@hype/contracts/inventory";
+import type { ChestResult, ItemDef } from "@hype/contracts/inventory";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	GameEventModel,
@@ -38,6 +38,7 @@ import {
 	SEASONAL_CHESTS,
 } from "../../inventory";
 import { rollsRarity } from "../../inventory/time-capsule";
+import { copyToUse, type UsedCopy } from "../../inventory/use-order";
 import {
 	ITEM_WRAPPED,
 	isWrapped,
@@ -180,6 +181,22 @@ const openedName = ({
 }: Pick<ChestResult, "item" | "unusual">) =>
 	unusual ? `${unusualName(unusual, item.name)} (${unusual.name})` : item.name;
 
+/** The copy of the bonus Chemistry Set this opening just gave (#5277). */
+async function bonusSetCopy(
+	ctx: EventCtx,
+	userId: ObjectId,
+	item: ItemDef
+): Promise<Pick<ChestResult, "inventoryId" | "item">[]> {
+	const copy = await InventoryItemModel.findOne(
+		{ itemId: item.itemId, userId },
+		{ _id: 1 },
+		{ session: ctx.session }
+	)
+		.sort({ _id: -1 })
+		.lean();
+	return copy ? [{ inventoryId: String(copy._id), item }] : [];
+}
+
 async function openChestUse(
 	ctx: EventCtx,
 	item: StoreItemDoc,
@@ -191,7 +208,12 @@ async function openChestUse(
 		surface: "game",
 	});
 	// A Time Capsule gives two items (#935).
-	const gave = opened.bonus ? [opened, opened.bonus] : [opened];
+	const rolled = opened.bonus ? [opened, opened.bonus] : [opened];
+	const set = opened.chemistrySet;
+	const gave = [
+		...rolled,
+		...(set ? await bonusSetCopy(ctx, owner.userId, set) : []),
+	];
 	ctx.budget("itemsOut", gave.length);
 	ctx.touch(owner.steamId, "inventory", "loadout");
 	const items: GrantedItem[] = [];
@@ -205,13 +227,14 @@ async function openChestUse(
 		}
 	}
 	const kept = openedName(opened);
+	const message = opened.goldenKey
+		? `Golden Key: rolled ${kept} and ${opened.goldenKey.other.name}, kept ${kept}`
+		: `You have unboxed: ${rolled.map(openedName).join(" and ")}`;
 	return {
 		...emptyResult(
 			item,
 			"chest",
-			opened.goldenKey
-				? `Golden Key: rolled ${kept} and ${opened.goldenKey.other.name}, kept ${kept}`
-				: `You have unboxed: ${gave.map(openedName).join(" and ")}`
+			set ? `${message} and a bonus ${set.name}` : message
 		),
 		items,
 		upgraded: opened.upgraded,
@@ -289,9 +312,19 @@ export async function applyUse(
 	await checkCooldown(ctx);
 	const row = await InventoryItemModel.findOne(
 		{ _id: payload.inventoryId, userId: owner.userId },
-		{ itemId: 1, wrap: 1 },
+		{
+			customName: 1,
+			customText: 1,
+			favourite: 1,
+			itemId: 1,
+			opensAt: 1,
+			shiny: 1,
+			strange: 1,
+			unusual: 1,
+			wrap: 1,
+		},
 		{ session: ctx.session }
-	).lean<{ itemId: ObjectId; wrap?: unknown }>();
+	).lean<UsedCopy & { itemId: ObjectId; wrap?: unknown }>();
 	if (!row) {
 		ctx.reject("NOT_OWNED", "You do not own this item.");
 	}
@@ -312,11 +345,13 @@ export async function applyUse(
 	}
 	const fn = item.function ?? "";
 	const kind = kindOfUse(fn);
+	// The game's backpack sends the oldest of the copies that look alike.
+	const inventoryId = await copyToUse(owner.userId, item, row, ctx.session);
 	switch (kind) {
 		case "chest":
-			return await openChestUse(ctx, item, payload.inventoryId);
+			return await openChestUse(ctx, item, inventoryId);
 		case "fragment": {
-			const items = await openFragment(ctx, item, payload.inventoryId);
+			const items = await openFragment(ctx, item, inventoryId);
 			return {
 				...emptyResult(item, kind, `You have opened a ${item.name}.`),
 				items,
@@ -327,7 +362,7 @@ export async function applyUse(
 			if (!(Number.isSafeInteger(exp) && exp > 0)) {
 				ctx.reject("NOT_USABLE", "This item cannot be used.");
 			}
-			await consumeRow(ctx, item, payload.inventoryId);
+			await consumeRow(ctx, item, inventoryId);
 			const granted = await ctx.rewards.grant(
 				owner.userId,
 				[
@@ -349,7 +384,7 @@ export async function applyUse(
 		}
 		case "questAlter":
 			await alterQuest(ctx, owner.userId);
-			await consumeRow(ctx, item, payload.inventoryId);
+			await consumeRow(ctx, item, inventoryId);
 			return emptyResult(
 				item,
 				kind,
@@ -362,7 +397,7 @@ export async function applyUse(
 				def,
 				payload.sharedCheats !== false
 			);
-			await consumeRow(ctx, item, payload.inventoryId);
+			await consumeRow(ctx, item, inventoryId);
 			return { ...emptyResult(item, kind, cheatMessage(cheat)), cheat };
 		}
 		case "expander":
@@ -370,7 +405,7 @@ export async function applyUse(
 		case "mystery":
 		case "plusGift":
 		case "refund":
-			return await applyInventoryUse(ctx, item, kind, payload.inventoryId);
+			return await applyInventoryUse(ctx, item, kind, inventoryId);
 		default:
 			return ctx.reject(
 				"NOT_USABLE",

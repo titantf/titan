@@ -138,7 +138,7 @@ export function SubmitStep({
 		return (
 			<div className="flex flex-col items-center gap-2 rounded-xl bg-tint px-4 py-8 text-center">
 				<GemIcon aria-hidden className="size-8 text-muted-foreground" />
-				<p className="font-medium">No Gems</p>
+				<p className="font-medium">No gems</p>
 				<p className="text-muted-foreground text-sm">
 					You need <CurrencyAmount amount={GEMS_REQUIRED} currency="gems" /> to
 					submit a workshop item.
@@ -240,8 +240,9 @@ export function SubmitStep({
 			<div className="grid gap-2">
 				<DestinationPicker onChange={setPlacement} value={placement} />
 				<p className="text-muted-foreground text-xs">
-					Accepted items go there straight away. Moderators may change the
-					destination or price before accepting.
+					Accepted items go there by themselves, once any files they need are in
+					the game. Moderators may change the destination or price before
+					accepting.
 				</p>
 			</div>
 

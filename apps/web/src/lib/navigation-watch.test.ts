@@ -68,6 +68,9 @@ describe("which loads of the browser itself show", () => {
 	test("not what leaves the page where it is", () => {
 		expect(leaving("steam://connect/example")).toBe(false);
 		expect(leaving("https://titan.tf/api/events/1.ics")).toBe(false);
+		expect(leaving("https://downloads.titan.tf/a/b_amd64.AppImage")).toBe(
+			false
+		);
 		expect(leaving("https://titan.tf/shop", { downloadRequest: "" })).toBe(
 			false
 		);

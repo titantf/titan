@@ -29,7 +29,7 @@ const TAG_RE = /^plugins-v[0-9.]+$/;
  * The published plugin build (legacy configure.php "Versioning" card). The
  * build is the plugins-stable release, set by the API job
  * published-build-sync (titantf/titan#1044); staff only choose whether
- * servers must take it at once, and may announce it.
+ * servers must take it at once.
  */
 export function VersionPanel() {
 	const queryClient = useQueryClient();
@@ -38,35 +38,25 @@ export function VersionPanel() {
 		queryKey: KEY,
 	});
 	const [required, setRequired] = useState(false);
-	const [announce, setAnnounce] = useState(false);
 	useEffect(() => {
 		if (data) {
 			setRequired(data.required);
 		}
 	}, [data]);
 	const save = useMutation({
-		mutationFn: (sent: { announce: boolean; required: boolean }) =>
-			api.put<GameVersion & { announced: boolean }>(
-				"/api/servers/admin/version",
-				sent
-			),
+		mutationFn: () =>
+			api.put<GameVersion>("/api/servers/admin/version", { required }),
 		onError: (e) =>
 			toast.error(e instanceof ApiError ? e.message : "Could not save"),
-		onSuccess: ({ announced, ...v }, sent) => {
+		onSuccess: (v) => {
 			toast.success(
 				`Build ${v.version} is ${v.required ? "required" : "optional"}`
 			);
-			if (sent.announce && !announced) {
-				toast.error(
-					"Discord did not get the New Patch message. Check the patch announcement webhook in the servers' settings."
-				);
-			}
-			// One save, one message: the next save must not post it again.
-			setAnnounce(false);
 			queryClient.setQueryData(KEY, v);
 		},
 	});
-	if (error) {
+	// What is loaded stays when a later refresh fails.
+	if (error && !data) {
 		return (
 			<QueryError
 				error={error}
@@ -98,7 +88,7 @@ export function VersionPanel() {
 					className="space-y-4"
 					onSubmit={(e) => {
 						e.preventDefault();
-						save.mutate({ announce, required });
+						save.mutate();
 					}}
 				>
 					<dl className="grid gap-3 text-sm sm:grid-cols-3">
@@ -153,16 +143,6 @@ export function VersionPanel() {
 						/>
 						<FieldLabel htmlFor="v-required">
 							{required ? "Force update" : "Optional update"}
-						</FieldLabel>
-					</Field>
-					<Field orientation="horizontal">
-						<Switch
-							checked={announce}
-							id="v-announce"
-							onCheckedChange={setAnnounce}
-						/>
-						<FieldLabel htmlFor="v-announce">
-							Announce "New Patch" on Discord
 						</FieldLabel>
 					</Field>
 					<Button busy={save.isPending} type="submit">

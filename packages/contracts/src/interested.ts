@@ -10,6 +10,7 @@
 // POST /api/servers/interested/leave         { target } -> InterestedState
 // GET  /api/servers/interested/join?target=  -> InterestedJoin (where to go now)
 // GET  /api/servers/interested/targets       -> PickTargets (what can be picked)
+//      ?for=tiles: only what the tiles of an empty list can show
 import { z } from "zod";
 
 import { challengeTargetSchema } from "./challenge-now";
@@ -128,3 +129,11 @@ export const pickTargetsSchema = z.object({
 	tips: z.array(z.string()),
 });
 export type PickTargets = z.infer<typeof pickTargetsSchema>;
+
+export const pickTargetsQuerySchema = z.object({
+	/**
+	 * tiles: only `tips` and the first `PICK_TILES` of each kind, for a page
+	 * that shows no more. Left out: everything, some 2,400 items.
+	 */
+	for: z.enum(["tiles"]).optional(),
+});

@@ -359,6 +359,8 @@ export interface StoreItemLike {
 	parentId?: unknown;
 	price?: number | null;
 	quality?: string | null;
+	/** Out of the shop and the drops (staff-items/lifecycle.ts). */
+	retiredAt?: Date | null;
 	sale?: number | null;
 	/** Set on a title the site hands out (staff-items/title-guard.ts). */
 	titleKey?: string | null;

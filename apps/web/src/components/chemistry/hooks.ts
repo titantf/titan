@@ -12,7 +12,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toastBuyError } from "@/components/commerce/use-api-error";
 import {
 	INVENTORY_KEY,
-	toastError,
+	useActionError,
 	useInvalidateWithout,
 } from "@/components/inventory/hooks";
 import { api } from "@/lib/api-client";
@@ -37,17 +37,19 @@ export function useChemistry() {
 function useBenchMutation<TVars, TResult>(
 	run: (vars: TVars, key: string) => Promise<TResult>,
 	onDone?: (result: TResult) => void,
-	failed: (error: unknown) => void = toastError,
+	/** Another answer to an error than reading the bench again. */
+	failed?: (error: unknown) => void,
 	/** The copies it uses up: they are not read again (#2199). */
 	usedUp: (vars: TVars) => string[] = () => []
 ) {
 	const invalidate = useInvalidateWithout();
+	const refused = useActionError();
 	const attempt = useAttemptKey();
 	return useMutation({
 		mutationFn: (vars: TVars) => run(vars, attempt.keyFor(vars)),
 		onError: (error) => {
 			attempt.settle(error);
-			failed(error);
+			return (failed ?? refused)(error);
 		},
 		onSuccess: (result, vars) => {
 			attempt.reset();
@@ -66,7 +68,7 @@ export const useStartSet = (onDone?: (run: ChemistryProgressView) => void) =>
 				{ idempotencyKey: key }
 			),
 		onDone,
-		toastError,
+		undefined,
 		(inventoryId) => [inventoryId]
 	);
 

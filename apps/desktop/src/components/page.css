@@ -38,6 +38,8 @@ main:has(> .ln-notice) {
    the window buttons' room included). A page without a header keeps the
    window buttons' room, and its own top padding (at least 1rem) is where
    the veil fades out. */
+/* The stops keep their distance from the lower edge once a header is taller
+   than a title and one row of buttons: its last row stays covered too. */
 .ln-page-veil {
 	position: absolute;
 	inset: 0 0 auto;
@@ -47,9 +49,12 @@ main:has(> .ln-notice) {
 	background: linear-gradient(
 		to bottom,
 		var(--background) 0%,
-		color-mix(in oklch, var(--background) 94%, transparent) 22%,
-		color-mix(in oklch, var(--background) 78%, transparent) 48%,
-		color-mix(in oklch, var(--background) 42%, transparent) 72%,
+		color-mix(in oklch, var(--background) 97%, transparent)
+			max(22%, 100% - 2.6rem),
+		color-mix(in oklch, var(--background) 90%, transparent)
+			max(48%, 100% - 1.7rem),
+		color-mix(in oklch, var(--background) 45%, transparent)
+			max(72%, 100% - 0.8rem),
 		transparent 100%
 	);
 }
@@ -87,10 +92,15 @@ main:has(> .ln-notice) {
 	-webkit-mask-image: linear-gradient(
 		to bottom,
 		#000 0%,
-		#000 55%,
+		#000 max(55%, 100% - 1.5rem),
 		transparent 100%
 	);
-	mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+	mask-image: linear-gradient(
+		to bottom,
+		#000 0%,
+		#000 max(55%, 100% - 1.5rem),
+		transparent 100%
+	);
 }
 .ln-page-veil::after {
 	-webkit-backdrop-filter: blur(14px);
@@ -98,10 +108,15 @@ main:has(> .ln-notice) {
 	-webkit-mask-image: linear-gradient(
 		to bottom,
 		#000 0%,
-		#000 30%,
-		transparent 72%
+		#000 max(30%, 100% - 2.6rem),
+		transparent max(72%, 100% - 0.8rem)
 	);
-	mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 72%);
+	mask-image: linear-gradient(
+		to bottom,
+		#000 0%,
+		#000 max(30%, 100% - 2.6rem),
+		transparent max(72%, 100% - 0.8rem)
+	);
 }
 
 @media (prefers-reduced-transparency: reduce) {

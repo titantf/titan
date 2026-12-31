@@ -7,6 +7,7 @@ import {
 	type ConfigContent,
 	cleanPlugin,
 	configProblem,
+	entryForMap,
 	isConfigPlugin,
 	isMapMatch,
 	packForMap,
@@ -64,7 +65,14 @@ describe("names", () => {
 				problem: null,
 			});
 		}
-		for (const name of ["exec", "QUIT", "sm", "sm_rcon", "plugin_load"]) {
+		for (const name of [
+			"exec",
+			"QUIT",
+			"sm",
+			"sm_rcon",
+			"plugin_load",
+			"sm_tf2x10_setmod",
+		]) {
 			expect(settingNameProblem(name)).toContain("is a command");
 		}
 		for (const name of [
@@ -235,12 +243,49 @@ describe("resolveConfig", () => {
 	});
 });
 
+describe("entryForMap", () => {
+	const part = { plugins: [], settings: [] };
+	const maps = ["slender_*", "slender_manor_*", "slender_manor_v2"].map(
+		(map) => ({ map, ...part })
+	);
+
+	test("the whole name, then the longest start; never two entries", () => {
+		const entry = (map: string) => entryForMap(maps, map)?.map ?? null;
+		expect(entry("slender_manor_v2")).toBe("slender_manor_v2");
+		expect(entry("SLENDER_manor_v3")).toBe("slender_manor_*");
+		expect(entry("slender_forest")).toBe("slender_*");
+		expect(entry("vsh_moon")).toBeNull();
+	});
+
+	test("a start with a star sets its maps in the result", () => {
+		const boss = (value: string) => [{ name: "sf2_boss_main", value }];
+		const pack = {
+			...content({
+				maps: [
+					{ map: "slender_manor_*", plugins: [], settings: boss("manor") },
+				],
+				matches: ["slender_*"],
+				settings: boss("all"),
+			}),
+			key: `pack-${ID}`,
+		};
+		const main = (map: string) =>
+			resolveConfig({ all: null, map, packs: [pack], server: null }).settings[0]
+				?.value;
+		expect(main("slender_manor_v3")).toBe("manor");
+		expect(main("slender_forest")).toBe("all");
+	});
+});
+
 describe("configProblem", () => {
 	const part = { plugins: [], settings: [] };
 
 	test("null for a config that can be saved", () => {
 		expect(
 			configProblem(content({ maps: [{ map: "vsh_moon", ...part }] }), "pack")
+		).toBeNull();
+		expect(
+			configProblem(content({ maps: [{ map: "vsh_moon_*", ...part }] }), "pack")
 		).toBeNull();
 		expect(configProblem(content({ matches: [] }), "server")).toBeNull();
 	});
@@ -249,6 +294,11 @@ describe("configProblem", () => {
 		const problems: [Partial<ConfigContent>, string][] = [
 			[{ matches: ["vsh_*", "VSH_*"] }, "VSH_* is in the game mode twice"],
 			[{ matches: ["../x"] }, "is not a map"],
+			[{ maps: [{ map: "*", ...part }] }, "is not a map"],
+			[
+				{ maps: [{ map: "ph_*", ...part }] },
+				"ph_* is not one of this game mode's maps",
+			],
 			[
 				{ maps: [{ map: "cp_dustbowl", ...part }] },
 				"cp_dustbowl is not one of this game mode's maps",

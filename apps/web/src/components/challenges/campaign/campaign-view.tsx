@@ -1,5 +1,6 @@
 "use client";
 
+import { Empty, EmptyHeader, EmptyTitle } from "@hype/ui/components/empty";
 import type { Route } from "next";
 import { type ReactNode, useRef } from "react";
 
@@ -21,10 +22,10 @@ import { type Asked, useCampaignScroll } from "./use-campaign-scroll";
 import { useScrolledPast } from "./use-scrolled-past";
 
 const EMPTY: Record<ShowChoice, string> = {
-	all: "There are no campaigns to show right now.",
-	completed: "You have not finished a campaign yet.",
-	expired: "None of the campaigns you played have ended.",
-	live: "No campaigns are in progress right now.",
+	all: "There are no campaigns to show right now",
+	completed: "You have not finished a campaign yet",
+	expired: "None of the campaigns you played have ended",
+	live: "No campaigns are in progress right now",
 };
 
 /**
@@ -95,9 +96,11 @@ export function CampaignView({
 			what="campaigns"
 		/>
 	) : (
-		<p className="py-10 text-center text-muted-foreground text-sm">
-			{EMPTY[show]}
-		</p>
+		<Empty className="rounded-2xl bg-card py-10">
+			<EmptyHeader>
+				<EmptyTitle>{EMPTY[show]}</EmptyTitle>
+			</EmptyHeader>
+		</Empty>
 	);
 	return (
 		<div>
@@ -111,7 +114,7 @@ export function CampaignView({
 				<aside className="space-y-4 md:sticky md:top-[calc(1rem+env(safe-area-inset-top))] md:flex md:max-h-[calc(100dvh-2rem-env(safe-area-inset-top))] md:flex-col">
 					<ListSearch
 						label="Search campaigns"
-						placeholder="Search steps, maps or rewards"
+						placeholder="Steps, maps or rewards"
 					/>
 					<div
 						className="hidden min-h-0 overflow-y-auto md:block md:pr-1"
@@ -122,13 +125,16 @@ export function CampaignView({
 					<div className="md:hidden" ref={strip}>
 						<CampaignStrip {...list} />
 					</div>
-					<button
-						className={`${TAP_TALL} shrink-0 self-start text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline md:px-2`}
-						onClick={toQuestions}
-						type="button"
-					>
-						Questions about campaigns
-					</button>
+					{/* With no campaign in between, the questions are in view already. */}
+					{campaigns.length > 0 ? (
+						<button
+							className={`${TAP_TALL} shrink-0 self-start text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline md:px-2`}
+							onClick={toQuestions}
+							type="button"
+						>
+							Questions about campaigns
+						</button>
+					) : null}
 				</aside>
 				<div className="min-w-0 space-y-8">
 					<div className="space-y-4 lg:space-y-6" ref={stack}>
@@ -143,9 +149,7 @@ export function CampaignView({
 							/>
 						))}
 					</div>
-					{campaigns.length === 0 ? (
-						<div className="rounded-2xl bg-card p-4 lg:p-6">{nothing}</div>
-					) : null}
+					{campaigns.length === 0 ? nothing : null}
 					<section aria-labelledby="campaign-faq" className="space-y-3">
 						<h2
 							className="scroll-mt-4 font-display font-semibold text-lg outline-none max-md:scroll-mt-[calc(4.5rem+env(safe-area-inset-top))]"

@@ -40,6 +40,7 @@ import {
 	toItemView,
 	toObjectId,
 } from "./common";
+import { assertKept } from "./kept";
 import { referencePrice, validateListingPrice } from "./price-cap";
 import { DAY_MS } from "./price-math";
 import { afterItemWrite } from "./settlement";
@@ -131,6 +132,7 @@ async function placeInTransaction(
 		kind: "market",
 		session,
 	});
+	await assertKept(actor, session);
 	// Earned and season Flair never reaches the Marketplace.
 	assertMarketable(def);
 	assertAskable(def);

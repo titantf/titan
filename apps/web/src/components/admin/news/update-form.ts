@@ -211,11 +211,12 @@ export function updateFormErrors(
 /**
  * The request body, or null while a date is missing or invalid. `stored` is
  * the update being edited: a date staff did not touch goes back unchanged,
- * and so does the kind of an old post.
+ * and so does the kind of an old post. Its version goes along, so the save is
+ * refused when somebody changed the update in between.
  */
 export function updateInput(
 	values: UpdateFormValues,
-	stored?: Pick<StaffUpdateRow, "date" | "gameUntil" | "type">
+	stored?: Pick<StaffUpdateRow, "date" | "gameUntil" | "type" | "version">
 ): StaffUpdateInput | null {
 	const date = values.dated
 		? typedInstant(values.date, values.zone, stored?.date)
@@ -239,6 +240,7 @@ export function updateInput(
 		site: values.site,
 		summary: values.summary.trim(),
 		title: values.title.trim(),
+		...(stored ? { version: stored.version } : {}),
 	};
 	return stored && formType(stored.type) === values.type
 		? input

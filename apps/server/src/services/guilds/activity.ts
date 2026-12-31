@@ -2,7 +2,8 @@
 // time (cursor on the row id). Everyone sees joins, leaves, kicks, ranks and
 // hand-overs; contract lines (the public page shows no contracts either) and
 // removed posts are for members only. A rare drop is left out while its finder keeps their
-// profile or inventory private, as in the public drops feed.
+// profile or inventory private, as in the public drops feed; the query leaves
+// those lines out, so a page is never short or empty with older lines below it.
 //
 // Members who joined before the log existed have no "joined" line. The first
 // page writes one for each from their member row (`joinedAt`, the real join
@@ -20,6 +21,7 @@ import {
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { GuildEventModel, GuildMemberModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { type OwnerPageViewer, opensEveryPage } from "../../lib/owner-or-root";
 import { copyStates } from "../core/item-links";
 import { loadUserCards } from "../core/user-cards";
 import { loadHistoryItems } from "../inventory/history-items";
@@ -101,15 +103,22 @@ async function backfillJoins(guild: GuildLean): Promise<void> {
 }
 
 /** The viewer is a member of `guild`. */
-async function isMember(
+/** Who reads the members' lines of the log too: a member, and root (#5077). */
+async function readsAll(
 	guild: GuildLean,
-	viewerId: string | null
+	viewer: OwnerPageViewer | null
 ): Promise<boolean> {
-	if (!viewerId) {
+	if (!viewer) {
 		return false;
 	}
-	return Boolean(
-		await GuildMemberModel.exists({ guildId: guild._id, userId: oid(viewerId) })
+	return (
+		opensEveryPage(viewer.role) ||
+		Boolean(
+			await GuildMemberModel.exists({
+				guildId: guild._id,
+				userId: oid(viewer.id),
+			})
+		)
 	);
 }
 
@@ -134,23 +143,29 @@ async function foundCopies(
 	);
 }
 
-/** The items of a page's drop lines, less those of players who hide theirs. */
+/** The finders in the guild's drop lines who keep their items private. */
+async function hiddenFinders(guildId: ObjectId): Promise<ObjectId[]> {
+	const finders = await GuildEventModel.distinct("userId", {
+		guildId,
+		kind: "drop",
+	});
+	const players = await loadHistoryPlayers(finders, null);
+	return finders.flatMap((id) => (id && players.isPrivate(id) ? [id] : []));
+}
+
+/** The items of a page's drop lines. */
 async function dropsOf(
 	rows: EventLean[]
 ): Promise<Map<string, NonNullable<GuildEvent["drop"]>>> {
 	const drops = rows.filter((r) => r.kind === "drop");
-	const [items, copies, players] = await Promise.all([
+	const [items, copies] = await Promise.all([
 		loadHistoryItems(drops.map((r) => r.itemId)),
 		foundCopies(drops),
-		loadHistoryPlayers(
-			drops.map((r) => r.userId),
-			null
-		),
 	]);
 	return new Map(
 		drops.flatMap((r) => {
 			const found = items.get(String(r.itemId));
-			if (!found || players.isPrivate(r.userId)) {
+			if (!found) {
 				return [];
 			}
 			const { description: _description, ...item } = found;
@@ -165,18 +180,20 @@ async function dropsOf(
 
 export async function guildActivity(
 	tag: string,
-	viewerId: string | null,
+	viewer: OwnerPageViewer | null,
 	{ cursor, limit }: { cursor?: string; limit: number }
 ): Promise<GuildActivity> {
 	const guild = await loadGuildByTag(tag);
-	const [member] = await Promise.all([
-		isMember(guild, viewerId),
+	const [all, hidden] = await Promise.all([
+		readsAll(guild, viewer),
+		hiddenFinders(guild._id),
 		cursor ? undefined : backfillJoins(guild),
 	]);
 	const rows = await GuildEventModel.find({
+		$nor: [{ kind: "drop", userId: { $in: hidden } }],
 		guildId: guild._id,
 		...(cursor ? { _id: { $lt: oid(cursor) } } : {}),
-		...(member ? {} : { kind: { $nin: [...GUILD_MEMBER_EVENT_KINDS] } }),
+		...(all ? {} : { kind: { $nin: [...GUILD_MEMBER_EVENT_KINDS] } }),
 	})
 		.sort({ _id: -1 })
 		.limit(limit + 1)

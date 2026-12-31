@@ -10,6 +10,7 @@ import {
 import type { MiddlewareHandler } from "hono";
 
 import { isFlagEnabled } from "../services/core/flags";
+import { isTestAccount } from "../services/core/test-accounts";
 import { notFound } from "./errors";
 import type { AppEnv } from "./http";
 import { tagRoute } from "./route-meta";
@@ -54,17 +55,26 @@ export const requireFlagOrStaff = (
 		{ kind: "flag", listed: FEATURE_FLAGS[key].default }
 	);
 
-/** For routes two features share: a 404 only while every one of `keys` is off. */
-export const requireAnyFlag = (
+/**
+ * A 404 only while every one of `keys` is off, for routes two features share.
+ * Even then the two test accounts pass (#535, services/core/test-accounts.ts);
+ * the routes behind this show them nothing but each other's tests.
+ */
+export const requireFlagOrTester = (
 	...keys: FeatureFlagKey[]
 ): MiddlewareHandler<AppEnv> =>
 	tagRoute<MiddlewareHandler<AppEnv>>(
-		async (_c, next) => {
+		async (c, next) => {
 			const on = await Promise.all(keys.map((key) => isFlagEnabled(key)));
-			if (!on.includes(true)) {
+			if (on.includes(true)) {
+				await next();
+				return;
+			}
+			if (!isTestAccount(c.get("user")?.id)) {
 				throw notFound();
 			}
 			await next();
+			c.res.headers.set("Cache-Control", "private, no-store");
 		},
 		{ kind: "flag", listed: keys.some((key) => FEATURE_FLAGS[key].default) }
 	);

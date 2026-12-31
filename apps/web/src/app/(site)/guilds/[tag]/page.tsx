@@ -59,9 +59,9 @@ export default async function GuildPage({ params }: Props) {
 	const detail = await load((await params).tag);
 	// One clock for the server render and the browser (whole minutes).
 	const nowMs = Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS;
-	// The week's picked contracts, the rival and the trophies are for members.
+	// The week's picked contracts, the rival and the trophies are for members and root.
 	const api = `/api/guilds/${encodeURIComponent(detail.guild.tag)}`;
-	const member = Boolean(detail.viewer.rank);
+	const member = Boolean(detail.viewer.rank) || detail.viewer.staff.manage;
 	const [contracts, rivalTrophies, activity, posts, board] = await Promise.all([
 		member ? apiGetOrNull<GuildContractWeek>(`${api}/contracts`) : null,
 		member ? apiGetOrNull<GuildRivalTrophies>(`${api}/rival-trophies`) : null,

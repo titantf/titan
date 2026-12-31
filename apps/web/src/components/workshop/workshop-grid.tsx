@@ -4,6 +4,7 @@ import { InfiniteEnd } from "@/components/site/infinite-list";
 import { TodoMark } from "@/components/site/section-count";
 import { NewHere } from "@/components/site/section-visit";
 import { useEndless } from "@/components/site/use-endless";
+import { longList } from "@/lib/long-list";
 
 import { SubmissionCard } from "./submission-card";
 import type { WorkshopList, WorkshopListItem } from "./types";
@@ -39,6 +40,7 @@ export function WorkshopGrid({
 			<div
 				className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
 				data-long-list="cards"
+				ref={longList}
 			>
 				{items.map((item, index) => (
 					<SubmissionCard

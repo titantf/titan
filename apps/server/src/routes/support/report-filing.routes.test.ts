@@ -4,7 +4,7 @@
 //   cd apps/server && bun src/scripts/test-run.ts bun test --isolate src/routes/support/report-filing.routes.test.ts
 import { describe, expect, test } from "bun:test";
 import type { ReportDetail } from "@hype/contracts/admin-reports";
-import { GalleryImageModel, PlayerReportModel } from "@hype/db";
+import { GalleryImageModel, PlayerReportModel, RateLimitModel } from "@hype/db";
 
 import type { SessionUser } from "../../testing/session-users";
 import { errorCode } from "../../testing/test-client";
@@ -121,6 +121,23 @@ describe("a report of a gallery picture (#2062)", () => {
 			// biome-ignore lint/performance/noAwaitInLoops: one try after another
 			expect((await filePicture(reporter, unknown)).status).toBe(404);
 		}
+	});
+
+	test("sent from two tabs at once it is one report", async () => {
+		await RateLimitModel.createIndexes();
+		const reporter = await makeUser("user");
+		const id = await makePicture("0a1b2c3d4e03");
+		const answers = await Promise.all([
+			filePicture(reporter, id),
+			filePicture(reporter, id),
+		]);
+		expect(answers.map((res) => res.status).sort()).toEqual([201, 409]);
+		expect(
+			await PlayerReportModel.countDocuments({
+				"ref.id": id,
+				userId: reporter.id,
+			})
+		).toBe(1);
 	});
 
 	test("staff see the picture and take it down; the report outlives it", async () => {

@@ -18,6 +18,8 @@ import type { Option } from "./options";
 
 /** Takes all the room beside the control, which only grows on its own line. */
 const TEXT_SIDE = "sm:grow-999 sm:basis-56";
+/** The same with a picture (7rem) in front of the text. */
+const PREVIEW_SIDE = "sm:grow-999 sm:basis-88";
 
 /**
  * One settings line: label + description on the left, control on the right.
@@ -72,7 +74,10 @@ export function SettingRow({
 		>
 			{preview ? (
 				<div
-					className={cn("flex min-w-0 items-center gap-3 sm:gap-4", TEXT_SIDE)}
+					className={cn(
+						"flex min-w-0 items-center gap-3 sm:gap-4",
+						inline ? TEXT_SIDE : PREVIEW_SIDE
+					)}
 				>
 					{preview}
 					{text}

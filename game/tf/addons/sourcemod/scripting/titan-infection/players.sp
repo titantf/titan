@@ -42,15 +42,22 @@ void Players_Fix(int client)
 	{
 		return;
 	}
-	if (g_Role[client] == InfectionRole_None)
+	bool joined = g_Role[client] == InfectionRole_None;
+	if (joined)
 	{
 		// Who comes in during a round joins the infected.
 		Players_SetRole(client, g_Phase == InfectionPhase_Live ? InfectionRole_Infected : InfectionRole_Human);
 	}
 	int team = g_Role[client] == InfectionRole_Infected ? INF_TEAM_INFECTED : INF_TEAM_HUMANS;
-	if (GetClientTeam(client) != team && IsPlayerAlive(client))
+	bool onTeam = GetClientTeam(client) == team;
+	if (!onTeam && IsPlayerAlive(client))
 	{
 		Players_Move(client, team);
+	}
+	else if (Rules_ArmsInPlace(joined, g_Role[client], onTeam))
+	{
+		// His weapons were handed out before he had a role, and no new spawn follows (#4890).
+		RequestFrame(Frame_PlayersArm, GetClientUserId(client));
 	}
 }
 

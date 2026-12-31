@@ -20,10 +20,17 @@ import { MyTicketList } from "@/components/support/my-ticket-list";
 import { pageParam } from "@/components/support/page-links";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
+import { sectionImage } from "@/lib/og/sections";
 import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "My requests" };
+export const metadata: Metadata = privateMetadata({
+	description:
+		"Your tickets, reports, applications, orders and appeals on titan.tf, the open ones first.",
+	image: sectionImage("support"),
+	path: "/tickets",
+	title: "My requests",
+});
 
 const PAGE_SIZE = 25;
 

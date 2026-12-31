@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useDialogAnswer } from "@/hooks/use-dialog-answer";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -58,21 +59,35 @@ function ReasonDialog({
 	 * fewer than 3 characters); a host deleting their own event need not.
 	 */
 	reasonRequired: boolean;
-	onSubmit: (reason: string, all: boolean) => void;
+	onSubmit: (reason: string, all: boolean) => Promise<unknown>;
 }) {
 	const [reason, setReason] = useState("");
 	const [open, setOpen] = useState(false);
 	const [missing, setMissing] = useState(false);
+	const { busy, forget, wait } = useDialogAnswer();
+	const change = (next: boolean) => {
+		setOpen(next);
+		if (!next) {
+			forget();
+		}
+	};
 	const submit = (all: boolean) => {
 		if (reasonRequired && reason.trim().length < 3) {
 			setMissing(true);
 			return;
 		}
-		onSubmit(reason, all);
-		setOpen(false);
+		wait(onSubmit(reason, all), () => change(false));
 	};
 	return (
-		<Dialog onOpenChange={setOpen} open={open}>
+		<Dialog
+			onOpenChange={(next) => {
+				// While it is sent it stays: a refused request keeps the reason.
+				if (next || !busy) {
+					change(next);
+				}
+			}}
+			open={open}
+		>
 			<DialogTrigger render={<Button size="sm" variant="destructive" />}>
 				{trigger}
 			</DialogTrigger>
@@ -110,7 +125,7 @@ function ReasonDialog({
 							onClick={() => submit(true)}
 							variant="destructive"
 						>
-							Delete All
+							Delete all
 						</Button>
 					) : null}
 					<Button
@@ -207,7 +222,7 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 					<ReasonDialog
 						description="The host is told why. If they paid gems to create the event, they get them back."
 						onSubmit={(reason, all) =>
-							mutation.mutate({ all, kind: "delete", reason })
+							mutation.mutateAsync({ all, kind: "delete", reason })
 						}
 						pending={mutation.isPending}
 						reasonRequired={mustExplain}
@@ -231,7 +246,7 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 							: `This hides the event from the calendar.${mustExplain ? "" : " Gems paid to create it do not come back."}`
 					}
 					onSubmit={(reason, all) =>
-						mutation.mutate({ all, kind: "delete", reason })
+						mutation.mutateAsync({ all, kind: "delete", reason })
 					}
 					pending={mutation.isPending}
 					reasonRequired={mustExplain}

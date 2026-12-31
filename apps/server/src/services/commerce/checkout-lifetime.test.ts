@@ -91,11 +91,52 @@ describe("card checkout with a card subscription (#4320)", () => {
 		expect(polar.calls).toHaveLength(1);
 	});
 
+	test("one with a refused renewal stands in the way until it is cancelled", async () => {
+		const userId = await subscriber({ status: "past_due" });
+		const polar = fakePolar();
+		const start = () =>
+			startCheckout({ slug: "titan-plus", userId }, IDS, polar.create);
+		await expect(start()).rejects.toMatchObject({
+			code: "PLUS_PAYMENT_FAILED",
+			status: 409,
+		});
+		expect(polar.calls).toHaveLength(0);
+		expect(await plusStatus(userId)).toMatchObject({
+			paymentFailed: true,
+			renewing: false,
+		});
+		await PlusSubscriptionModel.updateOne(
+			{ userId },
+			{ $set: { cancelAtPeriodEnd: true } }
+		);
+		await start();
+		expect(polar.calls).toHaveLength(1);
+		expect((await plusStatus(userId)).paymentFailed).toBe(false);
+	});
+
+	test("one that renews counts before one with a refused renewal", async () => {
+		const userId = await subscriber({ status: "past_due" });
+		await PlusSubscriptionModel.create({
+			currentPeriodEnd: new Date(Date.now() + DAY_MS),
+			polarSubscriptionId: `sub_2_${userId}`,
+			status: "active",
+			userId,
+		});
+		expect(await plusStatus(userId)).toMatchObject({
+			paymentFailed: false,
+			renewing: true,
+		});
+	});
+
 	test("one that is set to end, taken back or over does not stand in the way", async () => {
 		const players = [
 			await subscriber({ cancelAtPeriodEnd: true }),
 			await subscriber({ revokedAt: new Date(), status: "revoked" }),
 			await subscriber({ currentPeriodEnd: new Date(Date.now() - DAY_MS) }),
+			await subscriber({
+				currentPeriodEnd: new Date(Date.now() - DAY_MS),
+				status: "past_due",
+			}),
 		];
 		const polar = fakePolar();
 		await Promise.all(
@@ -103,8 +144,8 @@ describe("card checkout with a card subscription (#4320)", () => {
 				startCheckout({ slug: "titan-plus", userId }, IDS, polar.create)
 			)
 		);
-		expect(polar.calls).toHaveLength(3);
+		expect(polar.calls).toHaveLength(4);
 		const states = await Promise.all(players.map((id) => plusStatus(id)));
-		expect(states.some((state) => state.renewing)).toBe(false);
+		expect(states.some((s) => s.renewing || s.paymentFailed)).toBe(false);
 	});
 });

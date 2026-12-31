@@ -109,15 +109,28 @@ describe("eventPhase", () => {
 describe("event times", () => {
 	// Noon UTC: the same date in every zone a test runs in.
 	const start = "2026-12-25T12:00:00.000Z";
-	const allDay = event({ allDay: true, endAt: start, startAt: start });
 
-	test("an all-day event has its date and no hours", () => {
-		expect(eventTimes(allDay)).toEqual([
-			{ label: "All day", value: "Fri, Dec 25" },
-		]);
-		expect(eventWhen(allDay, Date.parse("2026-12-24T12:00:00.000Z"))).toBe(
-			"Fri, Dec 25, all day · in 1d"
-		);
+	test("an all-day event has the date its maker picked and no hours", () => {
+		// Midnight on 25 December in Singapore and in New York.
+		for (const midnight of [
+			"2026-12-24T16:00:00.000Z",
+			"2026-12-25T05:00:00.000Z",
+		]) {
+			const allDay = event({
+				allDay: true,
+				endAt: midnight,
+				startAt: midnight,
+			});
+			expect(eventTimes(allDay, Date.parse(start))).toEqual([
+				{ label: "All day", value: "Fri, Dec 25" },
+			]);
+			expect(eventTimes(allDay, Date.parse("2027-01-05T12:00:00Z"))).toEqual([
+				{ label: "All day", value: "Fri, Dec 25, 2026" },
+			]);
+			expect(eventWhen(allDay, Date.parse(midnight) - 86_400_000)).toBe(
+				"Fri, Dec 25, all day · in 1d"
+			);
+		}
 	});
 
 	test("other events have a start, and an end when they have one", () => {

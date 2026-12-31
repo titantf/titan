@@ -16,6 +16,7 @@
 
 import {
 	TRADE_POST_MAX_PENDING_OFFERS,
+	TRADE_POST_OFFERS_SHOWN,
 	type TradePostOffer,
 	type TradePostOfferContext,
 	type TradePostOfferState,
@@ -30,7 +31,7 @@ import {
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 
-import { NOT_BROKEN } from "../inventory/broken";
+import { brokenAmong, NOT_BROKEN } from "../inventory/broken";
 import { inventoryCopies } from "../inventory/item-copies";
 import {
 	type Actor,
@@ -55,6 +56,9 @@ import { type OfferLean, tradeRef } from "./trade-views";
 
 /** The part of a send-offer input that decides the partner. */
 interface OfferPartnerInput {
+	myCredits: number;
+	myGems: number;
+	myItems: string[];
 	partner: string;
 	/** Set only by `POST /market/posts/:id/offers`. */
 	postId?: string;
@@ -92,14 +96,10 @@ async function nothingToTrade(post: PostLean): Promise<boolean> {
 	if (post.has.length === 0 || post.hasCredits > 0 || post.hasGems > 0) {
 		return false;
 	}
-	const [refusals, brokenIds] = await Promise.all([
+	const [refusals, broken] = await Promise.all([
 		loadMoveRefusals(post.has.map((h) => h.itemId)),
-		InventoryItemModel.distinct("_id", {
-			_id: { $in: post.has.map((h) => h.inventoryItemId) },
-			"weapon.brokenAt": { $ne: null },
-		}),
+		brokenAmong(post.has.map((h) => h.inventoryItemId)),
 	]);
-	const broken = new Set(brokenIds.map(String));
 	return post.has.every(
 		(h) =>
 			broken.has(String(h.inventoryItemId)) ||
@@ -379,24 +379,38 @@ export async function postOfferContext(
 	};
 }
 
-const OFFER_LIST_MAX = 50;
+type ListedOffer = Pick<
+	OfferLean,
+	"_id" | "createdAt" | "legacyId" | "senderId" | "status"
+>;
 
-/** Offers made from a post, newest first (the owner's view). */
-export async function offersOfPost(
-	postId: ObjectId
-): Promise<TradePostOffer[]> {
-	const offers = await TradeOfferModel.find(
-		{ postId },
+/** The newest offers of a post: those that wait for an answer, or the others. */
+const newestOffers = (postId: ObjectId, waiting: boolean) =>
+	TradeOfferModel.find(
+		{ postId, status: waiting ? "pending" : { $ne: "pending" } },
 		{ createdAt: 1, legacyId: 1, senderId: 1, status: 1 }
 	)
 		.sort({ createdAt: -1, _id: -1 })
-		.limit(OFFER_LIST_MAX)
-		.lean<
-			Pick<
-				OfferLean,
-				"_id" | "createdAt" | "legacyId" | "senderId" | "status"
-			>[]
-		>();
+		.limit(TRADE_POST_OFFERS_SHOWN)
+		.lean<ListedOffer[]>();
+
+/**
+ * Offers made from a post (the owner's view), newest first. Those that wait
+ * for an answer stand on top, so closed ones never push them off the list (#5609).
+ */
+export async function offersOfPost(
+	postId: ObjectId
+): Promise<TradePostOffer[]> {
+	const [waiting, others] = await Promise.all([
+		newestOffers(postId, true),
+		newestOffers(postId, false),
+	]);
+	// One answered between the two reads is in both.
+	const listed = new Set(waiting.map((o) => String(o._id)));
+	const offers = [
+		...waiting,
+		...others.filter((o) => !listed.has(String(o._id))),
+	].slice(0, TRADE_POST_OFFERS_SHOWN);
 	const users = await loadUserSummaries(offers.map((o) => o.senderId));
 	return offers.map((o) => ({
 		createdAt: createdIsoOf(o),

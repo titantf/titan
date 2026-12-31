@@ -33,6 +33,7 @@ const {
 const { importGalleryArchive, importGalleryManifest } = await import(
 	"./images-import"
 );
+const { wallDate } = await import("./submissions-year");
 
 const ACTOR = "0123456789abcdef01234567";
 const hex = (n: number) => n.toString(16).padStart(12, "0");
@@ -171,6 +172,24 @@ describe("listGallery", () => {
 		const page = await listGallery("weare", { limit: 10, year: 2021 });
 		expect(page.images.map((i) => i.id)).toEqual([hex(31)]);
 		expect(page.total).toBe(2);
+	});
+
+	test("a post of the new year, accepted before it starts in UTC, is filed under it", async () => {
+		const sent = new Date("2026-12-31T17:00:00Z");
+		const accepted = new Date("2026-12-31T18:00:00Z");
+		const row = { createdAt: sent, takenAt: sent };
+		await addGalleryImage({
+			...picture(32, "2026-12-31T17:00:00Z"),
+			...wallDate(row, 2027, accepted),
+		});
+		const page = await listGallery("weare", { limit: 10, year: 2027 });
+		expect(page.images).toMatchObject([{ id: hex(32), year: 2027 }]);
+		expect(page.years).toEqual({ "2027": 1 });
+		// A year that is over still ends with its last moment.
+		expect(wallDate(row, 2019, accepted)).toEqual({
+			takenAt: new Date("2019-12-31T23:59:59Z"),
+			year: 2019,
+		});
 	});
 
 	test("a map's gallery counts and lists that map alone (#426)", async () => {

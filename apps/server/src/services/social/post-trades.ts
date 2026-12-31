@@ -7,7 +7,12 @@
 // Everything here is on the trade's own public page. A Gift Wrap present stays
 // a present, also when it has left the inventory.
 import { itemTargetHref } from "@hype/contracts/item-mentions";
-import { QUALITY_COLOR } from "@hype/contracts/tf2-trading/naming";
+import { type ItemSpec, specKey } from "@hype/contracts/tf2-trading/item-spec";
+import {
+	QUALITY_COLOR,
+	QUALITY_NAMES,
+	specNotes,
+} from "@hype/contracts/tf2-trading/naming";
 import { LIVE_STATUSES } from "@hype/contracts/tf2-trading/posts";
 import { formatPrice } from "@hype/contracts/tf2-trading/price";
 import {
@@ -17,11 +22,14 @@ import {
 	TradePostModel,
 } from "@hype/db";
 
+import { logEvent } from "../../lib/request-log";
 import { type LinkedItem, loadDefinitions, PRESENT } from "../core/item-links";
 import { inventoryCopies } from "../inventory/item-copies";
 import { hidesItem } from "../inventory/present-view";
 import type { PostLean } from "../market/trade-post-views";
+import { presentSpec } from "../tf2/trading/items/present-item";
 import type { StoredWant } from "../tf2/trading/listings/present-listing";
+import { tradingDeps } from "../tf2/trading/live-deps";
 import { isObjectIdString } from "./ids";
 import { groupTiles, type PostItem, tile } from "./post-items";
 import { fmt, price, TRADE_BOARDS } from "./post-words";
@@ -32,6 +40,18 @@ const TRADES_SHOWN = 3;
 /** Things a side shows; the rest are counted. */
 const SIDE_SHOWN = 5;
 
+/** What a TF2 item of a trade has on it, for its card (#5071). */
+export interface Tf2ThingLook {
+	/** The name of its unusual effect. */
+	effect?: string;
+	festive?: boolean;
+	killstreak?: boolean;
+	/** Its quality, and what else its name does not say. */
+	notes: string[];
+	/** The paint on it, as 0xRRGGBB. */
+	paint?: number;
+}
+
 /** One thing of a trade: an item of titan, a TF2 item, or words. */
 export interface TradeThing {
 	/** How many of it, when several. */
@@ -40,6 +60,7 @@ export interface TradeThing {
 	image?: string;
 	/** An item of titan, as its tile. */
 	item?: PostItem;
+	look?: Tf2ThingLook;
 	name: string;
 	/** The quality colour of a TF2 item. */
 	tone?: string;
@@ -234,44 +255,93 @@ async function titanLookup(
 
 /* -------------------------------- TF2 items ------------------------------- */
 
+type Tf2WantItem = NonNullable<StoredWant["item"]>;
+type EffectName = (id: number) => string | undefined;
+
+function lookOf(spec: ItemSpec, effectName: EffectName): Tf2ThingLook {
+	const { effect, festivized, killstreak, paint, quality } = spec;
+	const named = effect === undefined ? undefined : effectName(effect);
+	return {
+		...(named && { effect: named }),
+		...(festivized && { festive: true }),
+		...(killstreak && { killstreak: true }),
+		notes: [
+			...(quality ? [`Quality: ${QUALITY_NAMES[quality]}`] : []),
+			// The paint has a line of its own, with its colour.
+			...specNotes({ ...spec, paint: undefined }),
+		],
+		...(paint !== undefined && { paint }),
+	};
+}
+
 const tf2Thing = (
 	{ iconUrl, name, spec }: Tf2Trade["haves"][number] | Tf2WantItem,
-	count: number
+	count: number,
+	effectName: EffectName
 ): TradeThing => ({
 	...(count > 1 && { count }),
 	...(iconUrl && { image: iconUrl }),
+	look: lookOf(presentSpec(spec), effectName),
 	name,
 	tone: QUALITY_COLOR[spec.quality ?? "unique"],
 });
 
-type Tf2WantItem = NonNullable<StoredWant["item"]>;
-
-function tf2Want({ item, kind, price: asked, quantity, text }: StoredWant) {
+function tf2Want(
+	{ item, kind, price: asked, quantity, text }: StoredWant,
+	effectName: EffectName
+): TradeThing {
 	if (kind === "item" && item) {
-		return tf2Thing(item, quantity ?? 1);
+		return tf2Thing(item, quantity ?? 1, effectName);
 	}
 	return { name: (asked ? formatPrice(asked) : text) || "Offers" };
 }
 
-function tf2Trade(trade: Tf2Trade, ref: TradeRef): PostTrade {
+/**
+ * The names of unusual effects, read only for trades that have one. A trade
+ * shows without them while the TF2 data cannot be read.
+ */
+async function effectNames(trades: readonly Tf2Trade[]): Promise<EffectName> {
+	const unusual = trades.some(({ haves, wants }) =>
+		[...haves, ...(wants as StoredWant[]).map(({ item }) => item)].some(
+			(item) => item?.spec.effect
+		)
+	);
+	if (unusual) {
+		try {
+			return (await tradingDeps().catalog()).effectName;
+		} catch (error) {
+			logEvent("error", { action: "feed.trade_effects" }, error);
+		}
+	}
+	return () => undefined;
+}
+
+function tf2Trade(
+	trade: Tf2Trade,
+	ref: TradeRef,
+	effectName: EffectName
+): PostTrade {
 	const { haves, hidden, status, wants } = trade;
 	if (hidden) {
 		return goneTrade(ref);
 	}
 	const same = Map.groupBy(
 		haves,
-		({ iconUrl, name, spec }) => `${name} ${spec.quality ?? ""} ${iconUrl}`
+		({ iconUrl, name, spec }) =>
+			`${name} ${specKey(presentSpec(spec))} ${iconUrl}`
 	);
 	return {
 		closed: !LIVE_STATUSES.includes(status),
 		has: sideOf(
 			[...same.values()].flatMap(([one, ...others]) =>
-				one ? [tf2Thing(one, others.length + 1)] : []
+				one ? [tf2Thing(one, others.length + 1, effectName)] : []
 			)
 		),
 		href: `${TRADE_BOARDS.tf2}/${ref.id}`,
 		id: ref.id,
-		wants: sideOf((wants as StoredWant[]).map(tf2Want)),
+		wants: sideOf(
+			(wants as StoredWant[]).map((want) => tf2Want(want, effectName))
+		),
 	};
 }
 
@@ -311,13 +381,16 @@ export async function loadPostTrades(
 				.lean<Tf2Trade[]>()
 		),
 	]);
-	const lookup = await titanLookup([...titanTrades.values()]);
+	const [lookup, effectName] = await Promise.all([
+		titanLookup([...titanTrades.values()]),
+		effectNames([...tf2Trades.values()]),
+	]);
 	const shown = (ref: TradeRef): PostTrade => {
 		const [own, other] = [titanTrades.get(ref.id), tf2Trades.get(ref.id)];
 		if (own) {
 			return titanTrade(own, ref, lookup);
 		}
-		return other ? tf2Trade(other, ref) : goneTrade(ref);
+		return other ? tf2Trade(other, ref, effectName) : goneTrade(ref);
 	};
 	return new Map([...asked].map(([id, trades]) => [id, trades.map(shown)]));
 }

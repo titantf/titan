@@ -9,6 +9,8 @@
 //   "target"   its first argument names a player who is on the server
 //   "on"       the same, and the second argument is not 0
 //   "self"     the same, or without arguments the one who types it
+//   "typed"    as "target", but only from a player: the RTD items run it from the server console
+//   "amount"   with one argument for the player who types it, with more the first names a player
 //   "person"   only from a player: the server's own configs run it too
 //   "cvar"     from a player, when its first argument is a setting of the fight and the second its value
 //   "own"      never from here: the plugin that owns it tells what it did
@@ -128,6 +130,32 @@ static const char s_sCheatCommands[][][] =
 	{ "sm_tf2x10_setmod", "command", "person" },
 	{ "sm_tf2x10_recache", "command", "person" },
 	{ "sm_tf2x10_april_fools", "command", "person" },
+
+	// Of plugins that are only on the servers (#5103), see docs/game/live-commands/fight-plugins.md.
+	{ "sm_rof", "command", "amount" },
+	{ "sm_forcertd", "command", "typed" },
+	{ "sm_removertd", "command", "target" },
+	{ "sm_timertd", "command", "on" },               // without a time it only tells how long
+	{ "sm_ps", "command", "amount" },
+	{ "sm_stop", "command", "person" },
+	{ "sm_stop_on", "command", "person" },
+	{ "sm_stop_boom", "command", "person" },
+	{ "sm_stop_boom_on", "command", "person" },
+	{ "sm_stop_menu", "command", "person" },         // what is picked in it is not heard
+	{ "sm_stop_add", "command", "2" },
+	{ "sm_setspell", "command", "target" },
+	{ "sm_setspelluses", "command", "target" },
+	{ "sm_bhop_mult", "command", "target" },
+	{ "sm_bhop_zmult", "command", "target" },
+	{ "sm_bhop_lazymode", "command", "target" },
+	{ "sm_airstrafe_mult", "command", "target" },
+	{ "sm_bounce_enabled", "command", "target" },
+	{ "sm_bounce_mult", "command", "target" },
+	{ "sm_setspawn", "command", "person" },
+	{ "sm_setplayerspawn", "command", "target" },
+	{ "sm_aot_restart_wave", "command", "person" },
+	{ "sm_aot_side", "command", "person" },
+	{ "sm_aot_spawn", "command", "person" },
 
 	{ "sm_cvar", "command", "cvar" },                // what they run is heard on its own
 	{ "sm_resetcvar", "command", "cvar" },
@@ -264,6 +292,14 @@ stock int Cheat_Judge(const char[] command, bool person, int args, const char[] 
 		{
 			counts = args >= 1 && target;
 		}
+		else if (StrEqual(rule, "typed"))
+		{
+			counts = person && args >= 1 && target;
+		}
+		else if (StrEqual(rule, "amount"))
+		{
+			counts = args >= 2 ? target : person && args == 1;
+		}
 		else if (StrEqual(rule, "on"))
 		{
 			counts = args >= 2 && target && StringToInt(second) != 0;
@@ -279,6 +315,8 @@ stock int Cheat_Judge(const char[] command, bool person, int args, const char[] 
 		else if (StrEqual(rule, "cvar"))
 		{
 			counts = person && Cheat_IsCvar(first) && (args >= 2 || StrEqual(command, "sm_resetcvar", false));
+			// Run for a player by the console, where "typed" does not hear it.
+			counts = counts || (person && args >= 2 && StrEqual(first, "sm_forcertd", false));
 		}
 		return counts ? Cheat_OfId(s_sCheatCommands[i][1]) : CHEAT_NONE;
 	}

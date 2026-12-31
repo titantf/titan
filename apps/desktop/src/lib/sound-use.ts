@@ -66,6 +66,21 @@ export const useSoundsBusy = () =>
 
 const ask = (next: SoundAsk) => setNow({ asks: [...now.asks, next] });
 
+/** Which of its sounds; a newer question takes an old one's place. */
+export const askSound = (
+	kind: SoundKind,
+	sound: NamedSound,
+	question: SoundQuestion
+) =>
+	setNow({
+		asks: [
+			...now.asks.filter(
+				(other) => !(other.what === "pick" && other.kind === kind)
+			),
+			{ kind, question, sound, what: "pick" },
+		],
+	});
+
 export const answered = (done: SoundAsk) =>
 	setNow({ asks: now.asks.filter((other) => other !== done) });
 
@@ -148,6 +163,18 @@ export function useSoundUse() {
 		);
 	};
 
+	/** Its file is in: has TF2 play it, and says so. */
+	const finish = async (kind: SoundKind, sound: NamedSound) => {
+		const turnedOn = await turnOn(kind);
+		const after = await status(kind);
+		const loses = after?.entries[0]?.mine === false && winnerText(after);
+		if (loses) {
+			toast.warning(loses);
+		} else {
+			toast.success(usedText({ kind, name: sound.name }, turnedOn));
+		}
+	};
+
 	const use = async (kind: SoundKind, sound: NamedSound, pick?: string) => {
 		if (now.busy[kind] !== undefined) {
 			return;
@@ -159,16 +186,9 @@ export function useSoundUse() {
 			.catch(() => null);
 		setNow({ busy: { ...now.busy, [kind]: undefined } });
 		if (done?.kind === "choose") {
-			ask({ kind, question: done, sound, what: "pick" });
+			askSound(kind, sound, done);
 		} else if (done) {
-			const turnedOn = await turnOn(kind);
-			const after = await status(kind);
-			const loses = after?.entries[0]?.mine === false && winnerText(after);
-			if (loses) {
-				toast.warning(loses);
-			} else {
-				toast.success(usedText({ kind, name: sound.name }, turnedOn));
-			}
+			await finish(kind, sound);
 		}
 	};
 
@@ -188,6 +208,7 @@ export function useSoundUse() {
 	return {
 		back,
 		backBusy: remove.isPending,
+		finish,
 		/** Both wait in a window while Steam says TF2 is running. */
 		startBack: async (kind: SoundKind) => {
 			if (await isRunning()) {

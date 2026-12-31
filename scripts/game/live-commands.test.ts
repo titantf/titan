@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-import { chatCommands } from "./commands-site";
+import { chatCommands, siteCommands } from "./commands-site";
 import { allCommands } from "./docs-gen";
+import { usage } from "./docs-gen-tables";
 import { liveOnlyCommands, parseLiveCommands } from "./live-commands";
 
 const HEAD = [
@@ -63,7 +64,7 @@ describe("commands of the live servers on the commands page", () => {
 	});
 
 	// Players type these on our servers, and only staff can spawn a vehicle.
-	test("has the pets, votes, trade chat and Idle server commands", () => {
+	test("has the pets, votes, trade chat, Idle server and Bowling commands", () => {
 		const listed = liveOnlyCommands(new Set());
 		const player = new Set(
 			listed.filter((c) => c.admin === null).flatMap((c) => c.names)
@@ -87,9 +88,30 @@ describe("commands of the live servers on the commands page", () => {
 			"sm_giveall",
 			"sm_strangehud",
 			"sm_vehmenu",
+			"sm_bowl",
+			"sm_leave",
+			"sm_btop",
+			"sm_bscore",
+			"sm_bhelp",
 		].filter((name) => !player.has(name));
 		expect(missing).toEqual([]);
 		const staff = listed.find((c) => c.names.includes("sm_veh"));
 		expect(staff?.admin).toBe("b");
+	});
+
+	// Titan+ members have the flag of these, so they are not "Staff only".
+	test("Titan+ perks are listed for Titan+ members", () => {
+		const rows = siteCommands(
+			[...allCommands(), ...liveOnlyCommands(new Set())],
+			usage
+		);
+		const plus = (start: string) =>
+			rows.find((r) => r.command.split(" ")[0] === start);
+		for (const name of ["!resizeme", "!resetme", "!fakeitem"]) {
+			expect(plus(name)?.category).toBe("Titan+");
+			expect(plus(name)?.description).toEndWith("Titan+ only.");
+		}
+		expect(plus("sm_resizeme")).toBeUndefined();
+		expect(plus("sm_resize")?.category).toBe("Staff");
 	});
 });

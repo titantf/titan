@@ -32,6 +32,24 @@ describe("guilds to join now", () => {
 		).toEqual(["OPEN", "ASK"]);
 	});
 
+	test("a guild that invited the player comes first, whatever its door", () => {
+		const invited = [
+			{ ...row("INV", "invite"), position: null },
+			{ ...row("FAR", "invite"), position: null },
+			row("FULL", "invite", 25),
+		];
+		const shown = openGuilds(
+			[row("OPEN", "open"), row("INV", "invite")],
+			invited
+		);
+		expect(tags(shown)).toEqual(["INV", "FAR", "OPEN"]);
+		expect(shown.map((r) => r.position)).toEqual([1, null, 1]);
+		const many = Array.from({ length: 9 }, (_, i) => row(`G${i}`, "open"));
+		const last = openGuilds(many, [row("G8", "open")]);
+		expect(tags(last).slice(0, 2)).toEqual(["G8", "G0"]);
+		expect(last).toHaveLength(OPEN_GUILDS_SHOWN);
+	});
+
 	test("a full guild is left out, and the list stays short", () => {
 		expect(openGuilds([row("FULL", "open", 25)])).toEqual([]);
 		const many = Array.from({ length: 9 }, (_, i) => row(`G${i}`, "open"));

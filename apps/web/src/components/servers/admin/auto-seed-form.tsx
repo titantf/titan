@@ -10,6 +10,7 @@ import { Card, CardContent } from "@hype/ui/components/card";
 import {
 	Field,
 	FieldDescription,
+	FieldError,
 	FieldGroup,
 	FieldLabel,
 	FieldLegend,
@@ -18,6 +19,7 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { Switch } from "@hype/ui/components/switch";
 import { useState } from "react";
+import { ruleProblems } from "./rule-problems";
 import { useRulesSave } from "./use-rules-save";
 
 type NumberKey = Exclude<keyof AutoSeedRules, "enabled">;
@@ -75,7 +77,7 @@ export function AutoSeedForm({
 			])
 		),
 	});
-	const wrong = new Set(parsed.error?.issues.map((issue) => issue.path[0]));
+	const wrong = ruleProblems(parsed.error);
 	const save = useRulesSave({
 		block: "autoSeed",
 		onSaved: () => {
@@ -121,6 +123,9 @@ export function AutoSeedForm({
 										{label}
 									</FieldLabel>
 									<Input
+										aria-describedby={
+											wrong.has(key) ? `cfg-autoSeed-${key}-error` : undefined
+										}
 										aria-invalid={wrong.has(key) || undefined}
 										id={`cfg-autoSeed-${key}`}
 										inputMode="numeric"
@@ -133,6 +138,9 @@ export function AutoSeedForm({
 									<FieldDescription>
 										{hint} Normally {AUTO_SEED_DEFAULT_RULES[key]}.
 									</FieldDescription>
+									<FieldError id={`cfg-autoSeed-${key}-error`}>
+										{wrong.get(key)}
+									</FieldError>
 								</Field>
 							))}
 							<Button

@@ -43,12 +43,13 @@ import {
 
 import { isCollectableTier, withEffectFunctions } from "../../inventory";
 import { linkedPreset } from "../../inventory/loadout-servers";
+import { wornCandidates } from "../../inventory/marked-copies";
 import { wornInSlot } from "../../inventory/pets/pet-slot";
 import { readPresets, shownLayers } from "../../inventory/presets/list";
 import { momentsOf } from "../../inventory/presets/moments";
 import { rollsOf } from "../../inventory/presets/undo";
 import { hasStyle } from "../../inventory/style-view";
-import { CHANGED_COPY, type WornCandidate } from "../../inventory/worn-copy";
+import type { WornCandidate } from "../../inventory/worn-copy";
 import { NOT_WRAPPED, wrappedOnlyDefs } from "../../inventory/wrapped";
 import { titleItemColour } from "../../titles/equipped";
 import type { SectionLoadCtx } from "../core/registry";
@@ -182,17 +183,11 @@ async function copiesByDef(
 	if (ids.length === 0) {
 		return new Map();
 	}
-	const rows = await InventoryItemModel.find(
-		{
-			$or: [...CHANGED_COPY, { _id: { $in: picked } }],
-			itemId: { $in: ids },
-			userId,
-			...NOT_WRAPPED,
-		},
+	const rows = await wornCandidates<HeldCopy>(
+		{ itemId: { $in: ids }, userId, ...NOT_WRAPPED },
+		picked,
 		{ itemId: 1, paint: 1, styles: 1, titleSize: 1, unusual: 1 }
-	)
-		.sort({ _id: 1 })
-		.lean<HeldCopy[]>();
+	);
 	return Map.groupBy(rows, (row) => String(row.itemId));
 }
 

@@ -46,8 +46,6 @@ interface NavPlaced extends NavVisibility {
 
 export interface NavChild extends NavPlaced {
 	href: Route;
-	/** Extra words for the command palette. */
-	keywords?: string[];
 	/**
 	 * Pages that show under this one while it or one of them is open (the
 	 * Community tab's Stats and Events, main-tabs.ts).
@@ -67,7 +65,6 @@ export interface NavItem extends NavPlaced {
 	/** Not a route of this app (see ExternalNavItem). */
 	external?: false;
 	href: Route;
-	keywords?: string[];
 	title: string;
 }
 
@@ -80,7 +77,6 @@ export interface ExternalNavItem extends NavPlaced {
 	children?: undefined;
 	external: true;
 	href: string;
-	keywords?: string[];
 	title: string;
 }
 

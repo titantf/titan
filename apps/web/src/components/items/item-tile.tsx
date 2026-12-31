@@ -42,7 +42,8 @@ type TileSize = "sm" | "md" | "lg" | "fill" | number;
 
 const SIDE = { fill: 128, lg: 112, md: 80, sm: 56 } as const;
 const SIZE_CLASS = {
-	fill: "aspect-square w-full",
+	// `min-h-0`: a tall picture (a clip) would make the square taller (#5073).
+	fill: "aspect-square min-h-0 w-full",
 	lg: "size-28",
 	md: "size-20",
 	sm: "size-14",

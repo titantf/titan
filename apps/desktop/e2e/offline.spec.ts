@@ -138,3 +138,22 @@ test("the network coming back needs no press", async ({ page }) => {
 	await expect(banner(page)).toHaveCount(0);
 	await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("the account's menus come once titan.tf is back", async ({ page }) => {
+	await open(page, "home", [
+		"signed-in",
+		"no-auto-update",
+		"offline",
+		"back-online",
+		"nav-layout-saved",
+	]);
+	const chat = page
+		.getByRole("navigation", { name: "Pages" })
+		.getByRole("button", { exact: true, name: "Chat" });
+	await expect(banner(page)).toContainText("Can't reach titan.tf");
+	await expect(chat).toBeVisible();
+	await banner(page).getByRole("button", { name: "Retry" }).click();
+	await expect(banner(page)).toHaveCount(0);
+	// The layout on the account hides Chat.
+	await expect(chat).toHaveCount(0);
+});

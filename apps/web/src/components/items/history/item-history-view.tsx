@@ -2,6 +2,7 @@
 
 import { catalogHref } from "@hype/contracts/item-catalog";
 import type { HistoryEvent, ItemHistory } from "@hype/contracts/item-history";
+import { buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -40,16 +41,19 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 	const { description: text, id: itemId, name } = initial.item;
 	// Null for the old "No description." filler too.
 	const description = previewDescription({ description: text, name });
+	const details = initial.details?.uses.length ? initial.details : null;
 	return (
 		<PageContainer className="space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<BackLink href="/drops">Recent drops</BackLink>
+				<BackLink className="mb-0" href="/drops">
+					Recent drops
+				</BackLink>
 				{/* This copy's item in the catalog: how to get one, its value (#1078). */}
-				<div className="flex flex-wrap items-center gap-3">
+				<div className="flex flex-wrap items-center gap-2">
 					<ShareHistoryButton history={initial} />
 					{itemId ? (
 						<Link
-							className="font-semibold text-brand-text text-sm hover:underline"
+							className={buttonVariants({ size: "sm", variant: "outline" })}
 							href={catalogHref({ id: itemId, name }) as Route}
 						>
 							About this item
@@ -58,7 +62,7 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 				</div>
 			</div>
 			<ItemPapers history={initial} />
-			{initial.details && initial.details.uses.length > 0 ? (
+			{details || description ? (
 				<section
 					aria-labelledby="item-details-title"
 					className="space-y-3 rounded-3xl bg-card p-4 sm:p-6"
@@ -69,15 +73,15 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 					>
 						Details
 					</h2>
-					<ItemDetailsBlock details={initial.details} place="page" />
+					{description ? (
+						<p
+							className={`${ITEM_DESCRIPTION_CLASS} max-w-prose text-muted-foreground text-sm`}
+						>
+							{description}
+						</p>
+					) : null}
+					{details ? <ItemDetailsBlock details={details} place="page" /> : null}
 				</section>
-			) : null}
-			{description ? (
-				<p
-					className={`${ITEM_DESCRIPTION_CLASS} max-w-prose px-1 text-muted-foreground text-sm`}
-				>
-					{description}
-				</p>
 			) : null}
 			<div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
 				<HistoryTimeline

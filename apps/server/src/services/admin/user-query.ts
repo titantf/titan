@@ -4,6 +4,7 @@ import { parsePlayerQuery } from "@hype/contracts/tf2-steam";
 import { DeviceSessionModel, mongoose, SessionModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 
+import { codedPrefix } from "../core/player-words";
 import { caseInsensitivePrefix } from "../core/text-search";
 import { defaultSteamReader } from "../tf2/steam/default-reader";
 
@@ -40,8 +41,8 @@ export async function resolveProfileLink(
 
 /**
  * Profile filter for a free-text query: name or username (case-insensitive
- * prefix), a SteamID in any format or a /profiles/ link (exact), or a user
- * id. Empty query → `{}`.
+ * prefix, colour codes before the name ignored), a SteamID in any format or a
+ * /profiles/ link (exact), or a user id. Empty query → `{}`.
  */
 export function profileQuery(raw?: string): Record<string, unknown> {
 	const q = raw?.trim();
@@ -54,6 +55,7 @@ export function profileQuery(raw?: string): Record<string, unknown> {
 	return {
 		$or: [
 			caseInsensitivePrefix("name", q),
+			codedPrefix(q),
 			caseInsensitivePrefix("username", q),
 			...(steamId ? [{ steamId }] : []),
 			...(mongoose.Types.ObjectId.isValid(q) && q.length === 24

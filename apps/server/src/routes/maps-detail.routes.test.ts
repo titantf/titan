@@ -28,6 +28,7 @@ const {
 	MapDayModel,
 	MapEntryModel,
 	MapPlayerDayModel,
+	MapPlayerStatModel,
 	MapPoolModel,
 	MapPoolServerModel,
 	MapRecordModel,
@@ -51,6 +52,7 @@ const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const ANN = "76561198000000001";
 const BOB = "76561198000000002";
+const CID = "76561198000000003";
 let ipSeq = 0;
 
 /** A signed-out request from a fresh address (the limiter counts per address). */
@@ -311,6 +313,36 @@ describe("GET /api/maps/:name", () => {
 			topPlayers: [],
 		});
 		expect(body.allTime.rounds).toBe(0);
+	});
+
+	test("who stayed through the map change counts as a player, once", async () => {
+		const now = new Date();
+		const mapName = "gg_stayed_v1";
+		const day = dayKey(now);
+		const dayAt = new Date(`${day}T00:00:00Z`);
+		await MapEntryModel.create({ name: mapName });
+		// Ann joined on the map and played it, Bob came with the map change.
+		await ServerConnectModel.create({
+			createdAt: now,
+			map: mapName,
+			steamId: ANN,
+		});
+		await MapPlayerDayModel.insertMany([
+			{ day, dayAt, mapName, seconds: 600, steamId: ANN },
+			{ day, dayAt, mapName, seconds: 900, steamId: BOB },
+		]);
+		// Cid last played it months ago: his row of that day is gone.
+		await MapPlayerStatModel.insertMany([
+			{ mapName, seconds: 600, steamId: ANN },
+			{ mapName, seconds: 900, steamId: BOB },
+			{ mapName, seconds: 300, steamId: CID },
+		]);
+		const res = await get(`/api/maps/${mapName}`);
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as MapDetail;
+		expect(body.allTime).toMatchObject({ sessions: 1, uniquePlayers: 3 });
+		expect(body.last30Full).toMatchObject({ sessions: 1, uniquePlayers: 2 });
+		expect(body.daily.find((d) => d.day === day)?.uniquePlayers).toBe(2);
 	});
 
 	test("a map only a server's rotation has, a Workshop one by its name", async () => {

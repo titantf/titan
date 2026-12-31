@@ -198,6 +198,17 @@ describe("the last order once it is closed", () => {
 		}
 	});
 
+	test("a late payment that staff paid out: nothing left to check", () => {
+		const late = {
+			message: "Staff will check it.",
+			reason: "PAID_LATE",
+			state: "extra",
+		} as const;
+		const paid = order(late, { status: "fulfilled" });
+		expect(extraNotice(paid)).toBeNull();
+		expect(lastOrderNotice(paid)).toBeNull();
+	});
+
 	test("nothing while an order is open or paid", () => {
 		expect(lastOrderNotice(order(null))).toBeNull();
 		expect(lastOrderNotice(order(null, { status: "fulfilled" }))).toBeNull();

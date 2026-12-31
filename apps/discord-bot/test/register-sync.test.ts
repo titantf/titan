@@ -257,6 +257,33 @@ describe("createDiscordApi", () => {
 		expect(seen[1]?.auth).toBe("Bearer bearer-abc");
 	});
 
+	test("an error page that is not JSON is waited out or named, not a parse error", async () => {
+		const statuses = [429, 502];
+		const waits: number[] = [];
+		const api = await createDiscordApi(
+			{ kind: "bot", token: "tok-123" },
+			APP,
+			() =>
+				Promise.resolve(
+					new Response("<html>Bad gateway</html>", {
+						status: statuses.shift() ?? 200,
+					})
+				),
+			(ms) => {
+				waits.push(ms);
+				return Promise.resolve();
+			}
+		);
+		const err: unknown = await api
+			.put(`/applications/${APP}/commands`, [])
+			.catch((e: unknown) => e);
+		expect(waits).toEqual([1000]);
+		expect(err).toBeInstanceOf(DiscordApiError);
+		expect((err as DiscordApiError).message).toContain(
+			`Discord answered 502 on PUT /applications/${APP}/commands`
+		);
+	});
+
 	test("waits out a 429, and an error names neither token nor secret", async () => {
 		let n = 0;
 		const waits: number[] = [];

@@ -6,8 +6,8 @@
 // two for each level, up to 36.
 //
 //   built      when one too many is built, the oldest goes in the same frame, before the list is sent
-//   bought     a level that would give nothing more is turned down at the station, in !upgrades and in auto-upgrade
-//              before TF2 takes cash, and the player reads why. Selling a level still works
+//   bought     a level that would give nothing more is turned down at the station and in !upgrades before TF2 takes
+//              cash, and the player reads why. Auto-upgrade does not ask for it (#5133). Selling a level still works
 //
 // Not a hook on the two functions of the crash: the server may run them on other threads, where no plugin can run.
 // titan-mvm.sp calls Disposable_Init and Disposable_BeforeCommand.
@@ -18,7 +18,6 @@
 #define DISPOSABLE_LIST 32
 
 static float s_fDisposableBuilt[2048 + 1];       // when a sentry was built
-static int s_iDisposableTold[MAXPLAYERS + 1];    // the user id auto-upgrade told: once for each player
 
 void Disposable_Init()
 {
@@ -161,22 +160,22 @@ void Disposable_BeforeCommand(int client, const char[] command, KeyValues kv)
 	}
 	while (kv.GotoNextKey());
 	kv.Rewind();
-	int user = GetClientUserId(client);
-	if (!refused || (g_bUpOwn && s_iDisposableTold[client] == user))
+	if (refused && !g_bUpOwn) // auto-upgrade and !upgrades look before they ask
 	{
-		return;
+		Disposable_Tell(client);
 	}
-	if (g_bUpOwn)
-	{
-		s_iDisposableTold[client] = user;
-	}
-	Disposable_Tell(client);
+}
+
+/** True when the upgrade can give the player no more: they have all the disposable sentries they can have. */
+bool Disposable_Full(int client, const char[] attribute)
+{
+	return StrEqual(attribute, DISPOSABLE_ATTRIBUTE, false) && Disposable_Levels(Disposable_Total(client), 1.0, 1) == 0;
 }
 
 /** !upgrades asks before it buys. True, and the player reads why, when they have what the upgrade can give. */
 bool Disposable_Refuses(int client, const char[] attribute)
 {
-	if (!StrEqual(attribute, DISPOSABLE_ATTRIBUTE, false) || Disposable_Levels(Disposable_Total(client), 1.0, 1) > 0)
+	if (!Disposable_Full(client, attribute))
 	{
 		return false;
 	}

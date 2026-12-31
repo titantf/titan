@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 
+import { SceneArt, type SceneFile } from "@/components/core/scene-art";
+
 /** Full-page status / error layout (legacy 400–503, banned, maintenance pages). */
 export function StatusScreen({
+	art,
 	code,
 	content,
 	title,
@@ -10,6 +13,8 @@ export function StatusScreen({
 	children,
 	errorBoundary,
 }: {
+	/** The community picture over the text; the icon is for a page without one. */
+	art?: SceneFile;
 	code?: ReactNode;
 	/** Wider, left-aligned content under the description (the ban appeal). */
 	content?: ReactNode;
@@ -28,6 +33,9 @@ export function StatusScreen({
 			// the not-found screen.
 			{...(errorBoundary ? { "data-error-boundary": errorBoundary } : {})}
 		>
+			{art ? (
+				<SceneArt className="mb-2 max-w-md rounded-2xl" file={art} />
+			) : null}
 			{icon ? (
 				<div className="text-muted-foreground [&_svg]:size-10">{icon}</div>
 			) : null}

@@ -241,6 +241,7 @@ export function sampleMarket(now: number, state: SampleState): SampleMarket {
 					myOrder: null,
 					owned: fresh ? 0 : 1,
 					sellInventoryItemId: fresh ? null : "sample-inventory-0",
+					sellMarks: fresh ? null : { shiny: false, unusual: false },
 					sellNow: fresh ? null : topOrder,
 				}
 			: undefined,

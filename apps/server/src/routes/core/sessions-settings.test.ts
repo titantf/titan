@@ -223,7 +223,7 @@ describe("/api/core/sessions", () => {
 			items: { browser: string; id: string; os: string }[];
 		};
 		const named = new Map(items.map((s) => [s.id, `${s.browser}|${s.os}`]));
-		expect(named.get(inGame)).toBe("Steam MOTD|Windows 10");
+		expect(named.get(inGame)).toBe("Steam MOTD|Windows 10/11");
 		expect(named.get(launcher)).toBe("Titan Launcher|desktop");
 	});
 

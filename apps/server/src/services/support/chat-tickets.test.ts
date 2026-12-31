@@ -230,14 +230,14 @@ describe("a ticket from Discord", () => {
 		const res = await fromDiscord(ID.alpha, {
 			files: [{ name: "a.png", size: 10, url: "http://127.0.0.1:27017/a.png" }],
 			kind: "ticket",
-			message: "First line\nsecond line",
+			message: `${"x".repeat(78)}😀😀\nsecond line`,
 		});
 		expect(res.body.skipped).toEqual([{ name: "a.png", reason: "download" }]);
 		expect(fetched.length).toBe(before);
 		const doc = await SupportTicketModel.findOne({
 			number: numberOf(res.body),
 		}).lean();
-		expect(doc?.subject).toBe("First line");
+		expect(doc?.subject).toBe(`${"x".repeat(78)}…`);
 		expect(doc?.attachments ?? []).toHaveLength(0);
 	});
 

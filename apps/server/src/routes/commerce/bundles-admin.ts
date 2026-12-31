@@ -8,6 +8,7 @@
 // GET    /items?q=    items a bundle can hold
 import {
 	adminBundlesSchema,
+	bundleEditSchema,
 	bundleInputSchema,
 	bundleItemSearchSchema,
 } from "@hype/contracts/shop-bundles";
@@ -68,14 +69,18 @@ export const bundlesAdminRoutes = new Hono<AppEnv>()
 	.put(
 		"/:id",
 		describe({
-			errors: [...INPUT_ERRORS, { code: "BUNDLE_NOT_FOUND", status: 404 }],
+			errors: [
+				...INPUT_ERRORS,
+				{ code: "BUNDLE_NOT_FOUND", status: 404 },
+				{ code: "CHANGED_MEANWHILE", status: 409 },
+			],
 			response: adminBundlesSchema,
 			summary: "Change a shop bundle, or switch it on or off",
 			tags: TAGS,
 		}),
 		idempotent(),
 		validate("param", idParam),
-		validate("json", bundleInputSchema),
+		validate("json", bundleEditSchema),
 		async (c) =>
 			c.json({
 				bundles: await updateBundle(

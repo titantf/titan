@@ -28,7 +28,7 @@ export function ChallengeFactory({ initial }: { initial: FactoryOptions }) {
 				description="A campaign can hold many contracts. Ideally, do not exceed 10."
 				title="Create a contract"
 			>
-				<CreateChallengeForm key={options.sets.length} options={options} />
+				<CreateChallengeForm options={options} />
 			</Panel>
 			{options.rewardLimits ? (
 				<div className="min-w-0 lg:col-span-2">

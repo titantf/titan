@@ -44,6 +44,13 @@ describe("a request that failed", () => {
 		expect(page).not.toContain("Bad Gateway");
 	});
 
+	test("says it when the player's network answered with its own page", () => {
+		const text = "Your network answered with a web page.";
+		const page = html({ error: new ApiError(502, "HTTP_WEB_PAGE", text) });
+		expect(page).toContain(text);
+		expect(page).not.toContain("on our side");
+	});
+
 	test("keeps the words of the site's own refusal", () => {
 		const refusal = new ApiError(403, "FORBIDDEN", "Only for the owner.");
 		expect(html({ error: refusal })).toContain("Only for the owner.");

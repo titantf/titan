@@ -1,4 +1,6 @@
 import { formatCountdown } from "@hype/contracts/daily-games/week";
+import { buttonVariants } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -39,6 +41,8 @@ function lineOf(status: CoinStatus): { action: string; text: string } {
 export function DailyCoinCard({ status }: { status: CoinStatus }) {
 	const line = lineOf(status);
 	const gone = status.kind === "empty";
+	// Something to do now stands out; a look at the page does not.
+	const waits = ["claim", "play", "pocket-full"].includes(status.kind);
 	return (
 		<section className="flex items-center gap-3 rounded-2xl bg-muted/60 p-4">
 			<span className="block size-12 shrink-0">
@@ -55,7 +59,13 @@ export function DailyCoinCard({ status }: { status: CoinStatus }) {
 				<p className="mt-1 text-muted-foreground text-sm">{line.text}</p>
 			</div>
 			<Link
-				className="-my-2 inline-flex min-h-11 shrink-0 items-center font-semibold text-brand-text text-sm hover:underline"
+				className={cn(
+					buttonVariants({
+						size: "sm",
+						variant: waits ? "default" : "outline",
+					}),
+					"pointer-coarse:h-11"
+				)}
 				href={DAILY_GAMES_HREF as Route}
 			>
 				{line.action}

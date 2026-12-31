@@ -335,5 +335,6 @@ export async function finishDefence(
 		bestOn(run.userId, ALL_TIME),
 		day === null ? null : bestOn(run.userId, day),
 	]);
-	return { ...result, ...paid, allTime, daily };
+	const raidMissed = Boolean(raidId) && paid.raid === null;
+	return { ...result, ...paid, allTime, daily, raidMissed };
 }

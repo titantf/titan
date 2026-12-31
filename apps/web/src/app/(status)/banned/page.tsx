@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { BannedScreen } from "@/components/core/banned-screen";
 
-export const metadata: Metadata = { title: "Banned" };
+export const metadata: Metadata = {
+	description: "This account cannot use titan.tf right now, and why.",
+	title: "Banned",
+};
 
 export default async function BannedPage({
 	searchParams,

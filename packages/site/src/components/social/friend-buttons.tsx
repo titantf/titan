@@ -21,6 +21,7 @@ import {
 } from "@/components/social/follow-queries";
 
 import { useFriendAction, useFriendStatus } from "./friend-queries";
+import { PostBellButton } from "./post-bell";
 
 interface Player {
 	name: string;
@@ -139,14 +140,20 @@ function AddFriendButton({ name, steamId }: Player) {
 /**
  * What a visitor can do on a profile: the Follow button, with the friend
  * button that fits. When they follow you already, "Follow back" makes you
- * friends, so there is nothing to ask for.
+ * friends, so there is nothing to ask for. Following has the bell for new
+ * posts beside it (#5094).
  */
 export function ProfileFriendActions({ name, steamId }: Player) {
 	const viewer = useViewerSteamId();
 	const link = useFollowLink(steamId).data;
 	const friend = useFriendStatus(steamId).data;
 	if (viewer && link?.followedBy && link.following) {
-		return <RemoveFriendButton name={name} steamId={steamId} />;
+		return (
+			<>
+				<RemoveFriendButton name={name} steamId={steamId} />
+				<PostBellButton name={name} steamId={steamId} />
+			</>
+		);
 	}
 	if (viewer && link?.followedBy && friend?.state === "received") {
 		return <AnswerButtons name={name} steamId={steamId} />;
@@ -154,6 +161,7 @@ export function ProfileFriendActions({ name, steamId }: Player) {
 	return (
 		<>
 			<FollowButton prompt steamId={steamId} />
+			<PostBellButton name={name} steamId={steamId} />
 			{viewer && friend && link && !link.followedBy ? (
 				<FriendRequestButton
 					name={name}

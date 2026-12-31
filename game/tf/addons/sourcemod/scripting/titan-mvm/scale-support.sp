@@ -22,11 +22,25 @@ int ScaleSupport_Most(ConVar invaders)
 	invaders.GetDefault(normal, sizeof(normal));
 	ConVar players = FindConVar("tf_mvm_max_connected_players");
 	int places = Scale_RobotPlaces(MaxClients, players == null ? 0 : players.IntValue, StringToInt(normal));
-	if (g_iScaleAliveBase <= places)
+	// With players on BLU, Attack on Teufort itself raises the limit by their number and sets it again after
+	// every change made here.
+	if (g_iScaleAliveBase <= places || ScaleSupport_HumanOnBlue())
 	{
 		return g_iScaleAliveBase;
 	}
 	return Scale_RoomLimit(g_iScaleAliveBase, places, Scale_PopLeast() + g_iScaleSupport);
+}
+
+static bool ScaleSupport_HumanOnBlue()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Mvm_IsHuman(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 public void Event_ScaleSupportSpawn(Event event, const char[] name, bool dontBroadcast)

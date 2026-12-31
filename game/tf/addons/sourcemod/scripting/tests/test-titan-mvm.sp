@@ -211,6 +211,8 @@ void Test_RoomLimit()
 	AssertEq("a group of 20 next to 5 support robots still fits", Scale_RoomLimit(50, 22, 26), 26);
 	AssertEq("never over the mission's limit", Scale_RoomLimit(26, 22, 40), 26);
 	AssertEq("a limit under the places stays", Scale_RoomLimit(22, 22, 1000), 22);
+	AssertEq("no mission file to read: the players' places stay free (#5834)", Scale_RoomLimit(50, 22, SCALE_LEAST_UNKNOWN), 22);
+	AssertEq("the same with support robots alive", Scale_RoomLimit(50, 22, SCALE_LEAST_UNKNOWN + 5), 22);
 }
 
 void Test_ComesBack()

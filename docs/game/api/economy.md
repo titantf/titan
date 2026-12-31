@@ -73,7 +73,7 @@ A player picked up loot (floor gems/badges/vials, supply drop/chest fragments, f
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | no | – | player | 1 | 60/min per player, 600/min per server | 400 d | titan-supply, titan-economy |
+| `value` | no | – | player | 1 | 120/min per player, 600/min per server | 400 d | titan-supply, titan-economy |
 
 Payload:
 

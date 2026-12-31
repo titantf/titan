@@ -22,6 +22,8 @@ const canvasOf = (renderer: string | null) => ({
 			: { getExtension: () => null, getParameter: () => renderer },
 });
 
+const calm = () => Promise.resolve();
+
 interface Page {
 	/** How often the page itself was asked, which makes it stand still. */
 	asked: number;
@@ -88,26 +90,41 @@ afterEach(() => {
 describe("the name of what draws 3D", () => {
 	test("comes from a worker, so the page does not stand still", async () => {
 		const page = pageWith("SwiftShader");
-		expect(await rendererName()).toBe("SwiftShader");
+		expect(await rendererName(calm)).toBe("SwiftShader");
 		expect(page).toEqual({ asked: 0, working: 0 });
 	});
 
 	test("comes from the page when workers have no 3D", async () => {
 		const page = pageWith(null);
-		expect(await rendererName()).toBe("GeForce");
+		expect(await rendererName(calm)).toBe("GeForce");
 		expect(page).toEqual({ asked: 1, working: 0 });
+	});
+
+	test("does not come from the page before its calm moment", async () => {
+		const page = pageWith(null);
+		let start: () => void = () => undefined;
+		const name = rendererName(
+			() =>
+				new Promise((resolve) => {
+					start = resolve;
+				})
+		);
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		expect(page.asked).toBe(0);
+		start();
+		expect(await name).toBe("GeForce");
 	});
 
 	test("comes from the page when the worker is not allowed", async () => {
 		const page = pageWith("blocked");
-		expect(await rendererName()).toBe("GeForce");
+		expect(await rendererName(calm)).toBe("GeForce");
 		expect(page).toEqual({ asked: 1, working: 0 });
 	});
 
 	test("comes from the page in a browser without such canvases", async () => {
 		const page = pageWith("SwiftShader");
 		put("OffscreenCanvas", undefined);
-		expect(await rendererName()).toBe("GeForce");
+		expect(await rendererName(calm)).toBe("GeForce");
 		expect(page).toEqual({ asked: 1, working: 0 });
 	});
 });

@@ -7,6 +7,7 @@
 #define STUCK_HATCH_GAP 400.0
 #define STUCK_SPOTS 12
 #define STUCK_STEP 18.0        // a robot walks up this much
+#define STUCK_ROOM_RISE 32.0   // the floor of a spawn room can lie a little under its box (#5383)
 
 // Loaded on the spot finder's script entity (titan/spots/path.inc). The clear areas robots reach,
 // nearest first by the walk to the hatch; without bomb distances, nearest first around the robot.
@@ -42,7 +43,7 @@ static const char STUCK_SCRIPT[] =
 
 static int g_iStuckScript = INVALID_ENT_REFERENCE;
 
-/** The first spot at least `near` ahead with floor and room for the robot at its size now, clear of defenders and hurt triggers. */
+/** The first spot at least `near` ahead with floor and room for the robot at its size now, clear of defenders, their spawn rooms and hurt triggers. */
 bool Stuck_FindSpot(int client, const float from[3], float near, float spot[3])
 {
 	float mins[3], maxs[3], centers[STUCK_SPOTS][3];
@@ -57,10 +58,36 @@ bool Stuck_FindSpot(int client, const float from[3], float near, float spot[3])
 			top = centers[i];
 			top[2] += 2.0 + float(rise) * STUCK_STEP;
 			if (Stuck_Landing(top, mins, maxs, spot) && !Stuck_Defender(spot, mins, maxs, 0.0)
-				&& !TitanSpots_InTrigger(spot, TITAN_SPOTS_HURTS, 32.0))
+				&& !Stuck_InRedRoom(spot, mins, maxs) && !TitanSpots_InTrigger(spot, TITAN_SPOTS_HURTS, 32.0))
 			{
 				return true;
 			}
+		}
+	}
+	return false;
+}
+
+/** The robot at `spot` would stand in a spawn room of the defenders; the robots' own rooms are fine. */
+static bool Stuck_InRedRoom(const float spot[3], const float mins[3], const float maxs[3])
+{
+	float low[3], high[3];
+	low = mins;
+	high = maxs;
+	low[2] -= STUCK_ROOM_RISE;
+	high[2] += STUCK_ROOM_RISE;
+	for (int i = 0; i < g_iTitanSpotsTriggerCount[TITAN_SPOTS_ROOMS]; i++)
+	{
+		int room = g_iTitanSpotsTriggers[TITAN_SPOTS_ROOMS][i];
+		if (GetEntProp(room, Prop_Data, "m_iTeamNum") != view_as<int>(TFTeam_Red))
+		{
+			continue;
+		}
+		Handle trace = TR_ClipRayHullToEntityEx(spot, spot, low, high, MASK_ALL, room);
+		bool inside = TR_StartSolid(trace) || TR_DidHit(trace);
+		delete trace;
+		if (inside)
+		{
+			return true;
 		}
 	}
 	return false;

@@ -49,7 +49,11 @@ function ofMap(lists: Lines, { map }: NamePlace, group: string): NameEntry[] {
 }
 
 const spawnPoints: Load = async (place) =>
-	ofMap((await import("./map-spawns.json")).default, place, "spawn");
+	ofMap(
+		(await import("@hype/contracts/mvm/map-spawns")).MAP_SPAWNS,
+		place,
+		"spawn"
+	);
 
 const mapObjects = async () => (await import("./map-objects.json")).default;
 

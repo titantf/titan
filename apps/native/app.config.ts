@@ -39,12 +39,22 @@ function checkReleaseUrls(profile: string | undefined): void {
 	}
 }
 
+/**
+ * Android takes an update only with a higher number: 1.2.3 is 10203. EAS store
+ * builds count on their own (eas.json).
+ */
+function versionCode(version = "1.0.0"): number {
+	const [major = 0, minor = 0, patch = 0] = version.split(".").map(Number);
+	return major * 10_000 + minor * 100 + patch;
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
 	checkReleaseUrls(process.env.EAS_BUILD_PROFILE);
 	const projectId = process.env.EAS_PROJECT_ID?.trim();
 	const extra = config.extra ?? {};
 	return {
 		...config,
+		android: { ...config.android, versionCode: versionCode(config.version) },
 		extra: projectId ? { ...extra, eas: { ...extra.eas, projectId } } : extra,
 		name: config.name ?? "titan.tf",
 		slug: config.slug ?? "hype",

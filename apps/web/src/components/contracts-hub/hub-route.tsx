@@ -16,6 +16,7 @@ import {
 	viewFromQuery,
 	viewToQuery,
 } from "./hub-url";
+import { SavedTabMerchant } from "./tabs-merchant";
 
 const readHub = (qs: string) =>
 	apiGet<ContractsHub>(`/api/progression/hub${qs ? `?${qs}` : ""}`);
@@ -51,11 +52,14 @@ export async function HubTab({
 		tab
 	);
 	return (
-		<ContractsHubPage
-			initial={hub}
-			initialView={initialView}
-			saved={saved}
-			tab={tab}
-		/>
+		<>
+			{asked === "saved" ? <SavedTabMerchant tab={tab} /> : null}
+			<ContractsHubPage
+				initial={hub}
+				initialView={initialView}
+				saved={saved}
+				tab={tab}
+			/>
+		</>
 	);
 }

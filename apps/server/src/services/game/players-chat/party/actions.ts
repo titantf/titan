@@ -115,6 +115,8 @@ async function play({ actor, now }: Press) {
 			{ target: party.challenge, title: party.title, wants: party.target },
 			now
 		);
+		// One way to a server at a time (#1894).
+		await leaveQueue(actor);
 		return "A server for your party is on its way.";
 	}
 	await joinQueue(

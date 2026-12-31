@@ -159,6 +159,18 @@ static int Reserved_CountMembers(int joining = 0)
 	return members;
 }
 
+/** Nobody without Titan+ can join now. Everybody who holds a seat counts, also who is only connecting (droploading.sp). */
+bool Reserved_IsFull()
+{
+	int people = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		people += IsClientConnected(client) && !IsFakeClient(client) ? 1 : 0;
+	}
+	int kept = Reserved_Kept();
+	return people >= Reserved_Capacity() - kept;
+}
+
 /**
  * People let in before, also those still loading the next map. Others who are
  * joining right now do not count: they are checked in their own turn.

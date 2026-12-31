@@ -230,6 +230,20 @@
 	line-height: 0.98;
 	color: #ffd877;
 }
+/* The panel is dark timber in both themes, so the button is gold in both. */
+.mn-gate-button {
+	color: var(--mn-ink);
+	background: linear-gradient(180deg, #ffd877, #e3a02c);
+	box-shadow: inset 0 -0.2rem 0 #a86a12;
+}
+.mn-gate-button:hover {
+	color: var(--mn-ink);
+	background: linear-gradient(180deg, #ffe398, #efb03a);
+}
+.mn-gate-button:focus-visible {
+	outline: 0.2rem solid #fff6df;
+	outline-offset: 0.1rem;
+}
 .mn-gate-crew {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));

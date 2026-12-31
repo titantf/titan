@@ -97,7 +97,9 @@ export function StaffPanel({ event }: { event: SantaEventView | null }) {
 						{isRoot && current ? (
 							<>
 								<ScheduleEditor editable={editable} event={current} />
-								<MinimumEditor event={current} />
+								{editable.includes("signupClosesAt") ? (
+									<MinimumEditor event={current} />
+								) : null}
 							</>
 						) : null}
 					</div>
@@ -108,8 +110,7 @@ export function StaffPanel({ event }: { event: SantaEventView | null }) {
 					<div className="space-y-0.5">
 						<h3 className="font-semibold">Opening day preview</h3>
 						<p className="text-muted-foreground text-sm">
-							Play the full opening with real items before 25 December. Nothing
-							is opened or moved.
+							Play the full opening with real items. Nothing is opened or moved.
 						</p>
 					</div>
 					<Link

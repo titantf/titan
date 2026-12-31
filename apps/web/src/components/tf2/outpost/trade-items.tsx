@@ -2,10 +2,11 @@
 // A wanted item says how many of it, wanted offers are a plate of the trader's
 // own words.
 
-import type {
-	DescribedItem,
-	ItemSpec,
-	Want,
+import {
+	type DescribedItem,
+	type ItemSpec,
+	specNotes,
+	type Want,
 } from "@hype/contracts/tf2-trading";
 import {
 	Tooltip,
@@ -13,14 +14,13 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
 
 import type { Tf2Look } from "@/components/items/preview/tf2-lines";
 import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import { TapTip } from "@/components/mvm/options/tip";
 
 import { PriceNote, PriceTag, priceWords } from "./item-price";
-import { qualityColor, specNotes } from "./qualities";
+import { qualityColor } from "./qualities";
 import { KindMark } from "./trade-kind";
 
 /** The side of one item tile; plates beside it take the same height. */
@@ -136,24 +136,4 @@ export function WantTile({ want }: { want: Want }) {
 		return <TradeItem item={want.item} quantity={want.quantity} />;
 	}
 	return <OffersPlate text={want.text} />;
-}
-
-/** One side of a trade, named for screen readers; it wraps when it is long. */
-export function TradeSide({
-	children,
-	name,
-	total,
-}: {
-	children: ReactNode;
-	name: string;
-	/** What the side comes to, under its items. */
-	total?: ReactNode;
-}) {
-	return (
-		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form fields
-		<div aria-label={name} className="min-w-0" role="group">
-			<div className="flex flex-wrap items-start gap-1.5">{children}</div>
-			{total}
-		</div>
-	);
 }

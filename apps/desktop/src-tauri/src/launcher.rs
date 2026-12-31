@@ -230,11 +230,40 @@ fn run_steam(ask: &Ask) -> AppResult<()> {
 
 #[cfg(not(windows))]
 fn run_steam(ask: &Ask) -> AppResult<()> {
+    let commands = steam_commands(dirs::home_dir().as_deref());
+    let mut child = spawn_first(&commands, &ask.steam_args()).map_err(|e| AppError::open("Steam", e))?;
     // Collected in the background, so no finished process is left behind.
-    let mut child =
-        std::process::Command::new("steam").args(ask.steam_args()).spawn().map_err(|e| AppError::open("Steam", e))?;
     std::thread::spawn(move || child.wait());
     Ok(())
+}
+
+/// How Steam's own program is started, first choice first. A Flatpak puts no
+/// `steam` on the PATH; its folder in `home` tells that Steam is one.
+#[cfg(not(windows))]
+fn steam_commands(home: Option<&std::path::Path>) -> Vec<&'static [&'static str]> {
+    const FLATPAK: &str = "com.valvesoftware.Steam";
+    let mut commands: Vec<&'static [&'static str]> = vec![&["steam"]];
+    if home.is_some_and(|home| home.join(".var/app").join(FLATPAK).is_dir()) {
+        commands.push(&["flatpak", "run", FLATPAK]);
+    }
+    commands
+}
+
+/// Starts the first of `commands` that is on this PC, with `args` behind it.
+/// With none of them there, the error is the first one's.
+#[cfg(not(windows))]
+fn spawn_first(commands: &[&[&str]], args: &[String]) -> std::io::Result<std::process::Child> {
+    let mut missing = None;
+    for command in commands {
+        let Some((program, first)) = command.split_first() else { continue };
+        match std::process::Command::new(program).args(first).args(args).spawn() {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                missing.get_or_insert(e);
+            }
+            started => return started,
+        }
+    }
+    Err(missing.unwrap_or_else(|| std::io::ErrorKind::NotFound.into()))
 }
 
 /// Asks Steam. On a Mac the Steam that has TF2 is inside a Wine bottle, which
@@ -376,6 +405,32 @@ mod tests {
         assert_eq!(words(r#"-novid  +name "two words" -x"#), ["-novid", "+name", "two words", "-x"]);
         assert_eq!(words(r#"+name "" -x"#), ["+name", "", "-x"]);
         assert!(words("  ").is_empty());
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_flatpak_steam_is_started_through_flatpak() {
+        let home = tempfile::tempdir().expect("tempdir");
+        assert_eq!(steam_commands(None), [["steam"].as_slice()]);
+        assert_eq!(steam_commands(Some(home.path())), [["steam"].as_slice()]);
+        std::fs::create_dir_all(home.path().join(".var/app/com.valvesoftware.Steam")).expect("mkdir");
+        assert_eq!(
+            steam_commands(Some(home.path())),
+            [["steam"].as_slice(), ["flatpak", "run", "com.valvesoftware.Steam"].as_slice()]
+        );
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_program_that_is_not_there_gives_way_to_the_next() {
+        let args = start("-novid").expect("ok").steam_args();
+        let gone: &[&str] = &["titan-test-no-such-program"];
+        // Succeeds only when its own arguments come first, then Steam's.
+        let there: &[&str] = &["sh", "-c", r#"[ "$*" = "-applaunch 440 -novid" ]"#, "sh"];
+        let mut child = spawn_first(&[gone, there], &args).expect("starts");
+        assert!(child.wait().expect("ends").success());
+        let none = spawn_first(&[gone], &args).expect_err("nothing to start");
+        assert_eq!(none.kind(), std::io::ErrorKind::NotFound);
     }
 
     #[test]

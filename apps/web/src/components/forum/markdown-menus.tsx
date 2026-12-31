@@ -87,7 +87,7 @@ export function ColorsMenu({
 				onSelect: () => onPick(c),
 			}))}
 			icon={icon}
-			title="Colors"
+			title="Colours"
 			trigger={trigger}
 		/>
 	);

@@ -19,6 +19,7 @@ import {
 	MapAddModel,
 	type mongoose,
 	NotificationModel,
+	PostNoticeModel,
 	SecretSantaEventModel,
 	ServerLiveModel,
 	SponsoredMapUploadModel,
@@ -30,7 +31,7 @@ import { isSeedingAlertState } from "../../services/push/alerts";
 import { liveRows } from "../../services/servers/live-state/read";
 import { BRIDGED_ACTIVITY_TYPES } from "../../services/social/activity-bridge";
 import { bulkJobs } from "../pkg-bulk-jobs";
-import { pushDispatch, pushSeedingAlerts } from "../pkg-push";
+import { postBells, pushDispatch, pushSeedingAlerts } from "../pkg-push";
 import { mapAdds, sendSeeds } from "../pkg-servers";
 import { activityBridgeJob, globalChatLinesJob } from "../pkg-social";
 import { updatesHypeSyncJob } from "../pkg-updates";
@@ -67,6 +68,17 @@ const notifications: TriggerRule = {
 	job: pushDispatch,
 	match: { "fullDocument.push": true },
 	matches: (change) => change.fullDocument?.push === true,
+	operations: ["insert"],
+};
+
+/**
+ * Post bells (#5094): a post was made by a player whose bell a follower turned
+ * on. The wait lets its mentions be told first, so nobody hears twice.
+ */
+const newPosts: TriggerRule = {
+	collection: collectionOf(PostNoticeModel),
+	delayMs: 3000,
+	job: postBells,
 	operations: ["insert"],
 };
 
@@ -228,6 +240,7 @@ const autoOpenings: TriggerRule = {
 
 export const triggerRules: readonly TriggerRule[] = [
 	notifications,
+	newPosts,
 	activities,
 	globalLines,
 	seeds,

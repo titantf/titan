@@ -41,7 +41,7 @@ export function EventTagsInput({
 						onClick={() => onChange(value.filter((x) => x !== t))}
 						type="button"
 					>
-						<XIcon />
+						<XIcon aria-hidden="true" className="size-3" />
 					</button>
 				</Badge>
 			))}

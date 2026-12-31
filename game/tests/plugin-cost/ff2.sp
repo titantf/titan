@@ -14,6 +14,7 @@
 //        fire    -1 the boss never attacks, 0 as the bot likes, 1 he fires his first weapon all the time
 //        lives   so many times, every LIFE_EVERY seconds, what he does when he loses a life
 //   pcf_none     a round without FF2: one player on BLU, all others on RED
+//   pcf_rounds <0 | 1>  each round is won ROUND_SECONDS after it begins, so that one round start follows the other
 //   pcf_count    says every 15 seconds what is on the map; the lines are in the report (scenes.py takes "PCS adds")
 //
 // Nobody dies in a round, so that each moment that is measured has the same number of players.
@@ -58,6 +59,8 @@ int g_iRockets;
 int g_iCounts;
 float g_flCount;
 
+#include "ff2-rounds.inc"
+
 public Plugin myinfo = { name = "Titan test: Freak Fortress 2", author = "Titan", description = "Rounds with a full server for the cost of plugins", version = "1.0.0", url = "https://titan.tf" };
 
 public APLRes AskPluginLoad2(Handle self, bool late, char[] error, int length)
@@ -75,6 +78,7 @@ public void OnPluginStart()
 {
 	RegServerCmd("pcf_boss", Command_Boss);
 	RegServerCmd("pcf_none", Command_None);
+	Rounds_Init();
 	RegServerCmd("pcf_count", Command_Count);
 	CreateTimer(0.1, Timer_Step, _, TIMER_REPEAT);
 	for (int client = 1; client <= MaxClients; client++)
@@ -147,6 +151,7 @@ Action Command_None(int args)
 
 void Ask(bool none)
 {
+	g_bRounds = false;
 	g_bNone = none;
 	g_bPlay = false;
 	g_bWait = true;
@@ -306,6 +311,7 @@ Action Timer_Step(Handle timer)
 	{
 		Wait();
 	}
+	Rounds_Step(second);
 	if (!g_bPlay)
 	{
 		return Plugin_Continue;

@@ -53,3 +53,9 @@ test("the entry keeps zod out of every route's first load", () => {
 	expect(source).not.toMatch(ZOD_IMPORT);
 	expect(ZOD_IMPORT.test('import { config } from "zod/v4/core";')).toBe(true);
 });
+
+test("low performance mode's Auto starts here, in a file of its own (#5179)", () => {
+	const source = readFileSync(ENTRY, "utf8");
+	expect(source).toContain('import("@/lib/lite-watch")');
+	expect(source).not.toContain('from "@/lib/lite-watch"');
+});

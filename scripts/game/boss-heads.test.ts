@@ -32,7 +32,9 @@ const plugin = [
 test("every boss that can load has a head", () => {
 	const listed = ff2BossList(read(`${SM}data/freak_fortress_2/characters.cfg`));
 	expect(listed.length).toBeGreaterThan(0);
-	expect(BOSS_HEADS.map(({ key }) => key).sort()).toEqual(listed.sort());
+	const heads = BOSS_HEADS.map(({ key }) => key);
+	// Gray Mann is out for now (#4710); the heads players won from him stay.
+	expect(heads.sort()).toEqual([...listed, "graymann"].sort());
 });
 
 test("the plugin and the site have the same bosses", () => {

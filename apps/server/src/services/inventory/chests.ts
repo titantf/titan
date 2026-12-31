@@ -38,7 +38,6 @@ import { itemRefs, recordUnboxed } from "./found";
 import { rollPaint } from "./found-paint";
 import { assertNoGoldenKey, takeGoldenKey } from "./golden-key";
 import { inventoryCopies, withCopy } from "./item-copies";
-import { endCopy } from "./item-gateway";
 import {
 	type ClientSession,
 	consumeAndRelease,
@@ -51,7 +50,7 @@ import {
 } from "./items";
 import { pruneLoadout } from "./loadout";
 import { craftedBefore } from "./repeat-sets";
-import { sortSpec } from "./sort";
+import { endSpareCopy } from "./spare-copy";
 import { openSupplyCrate } from "./supply-crate";
 import {
 	assertCapsuleReady,
@@ -62,7 +61,7 @@ import {
 import { rollUnusual } from "./unusual";
 import type { UseOrigin } from "./use";
 import { droppableFilter } from "./variants";
-import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
+import { assertNotWrapped } from "./wrapped";
 
 /* --------------------------------- chests --------------------------------- */
 
@@ -361,37 +360,6 @@ export async function seriesCards(
 }
 
 /**
- * Uses up one copy of a card, or null without one: a plain copy that is in no
- * trade offer or trade post when there is one, so a craft does not break a
- * trade. Then the others, a plain one before a Shiny one, favourites last.
- */
-async function consumeCard(
-	owner: Owner,
-	itemId: Id,
-	traded: ReadonlySet<string>,
-	session: ClientSession
-) {
-	// Never a wrapped present (#1351).
-	const mine = { itemId, userId: owner.userId, ...NOT_WRAPPED };
-	const end = { event: "used", via: "craft" } as const;
-	const spare = {
-		...mine,
-		_id: { $nin: [...traded] },
-		favourite: { $ne: true },
-		shiny: { $ne: true },
-	};
-	return (
-		(await endCopy(spare, end, session, sortSpec(["_id", 1]))) ??
-		(await endCopy(
-			mine,
-			end,
-			session,
-			sortSpec(["favourite", 1], ["shiny", 1], ["_id", 1])
-		))
-	);
-}
-
-/**
  * Use up one copy of every card (unfavourited duplicates first, legacy
  * DELETE ... LIMIT 1), or INCOMPLETE_SET. Returns the hold of what is made
  * from them (#483).
@@ -405,7 +373,13 @@ export async function consumeSet(
 	const used: HoldCopy[] = [];
 	for (const card of cards) {
 		// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
-		const removed = await consumeCard(owner, card._id, traded, session);
+		const removed = await endSpareCopy(
+			owner.userId,
+			card._id,
+			traded,
+			{ event: "used", via: "craft" },
+			session
+		);
 		if (!removed) {
 			throw new InventoryError(
 				400,

@@ -10,6 +10,8 @@ import { seedGroupQuestsOnce } from "./group-seed";
  */
 const groupQuests = defineJob({
 	name: "game-group-quests",
+	partFailed:
+		"Some players did not get their reward for a finished group contract. It tries again every 10 minutes.",
 	async run(ctx) {
 		const result = await sweepGroupQuests();
 		if (result.folded > 0 || result.unsettled > 0) {

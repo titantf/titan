@@ -28,8 +28,8 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { LabeledField } from "@/components/core/labeled-field";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { formatViewerDate } from "@/lib/utc";
 
 import { COUPONS_KEY } from "../admin-coupons";
 import { toastError } from "../use-api-error";
@@ -266,7 +266,11 @@ export function PromoCodeCard() {
 								<CurrencyText>{pending.what}</CurrencyText>
 							</p>
 							<p className="text-muted-foreground">
-								{describeDuration(pending.validity, new Date(), formatDate)}
+								{describeDuration(
+									pending.validity,
+									new Date(),
+									formatViewerDate
+								)}
 							</p>
 						</div>
 					) : null

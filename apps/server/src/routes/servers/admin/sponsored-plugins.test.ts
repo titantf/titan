@@ -23,7 +23,7 @@ import {
 	refusalOf,
 	root,
 	sponsoredServer,
-	staff,
+	staffAs,
 } from "../sponsored-maps.testing";
 import {
 	addCoAdmin,
@@ -331,13 +331,15 @@ describe("the owner removes an approved plugin", () => {
 		expect(await sentTo(serverId)).toEqual(["plugins/rocket.smx"]);
 	});
 
-	test("a co-admin can; strangers, staff and other servers cannot", async () => {
+	test("a co-admin can; strangers, admins and other servers cannot", async () => {
 		const serverId = await sponsoredServer();
 		const other = await sponsoredServer("203.0.113.91:27015");
 		const { id } = await uploaded(serverId);
 		await approve(id);
 		expect((await removePlugin(serverId, id, friend)).status).toBe(404);
-		expect((await removePlugin(serverId, id, staff)).status).toBe(404);
+		expect((await removePlugin(serverId, id, staffAs("admin"))).status).toBe(
+			404
+		);
 		expect((await removePlugin(other, id)).status).toBe(404);
 		expect(await sentTo(serverId)).toEqual(["plugins/rocket.smx"]);
 		await addCoAdmin(serverId);

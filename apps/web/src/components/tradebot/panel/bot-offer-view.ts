@@ -166,7 +166,10 @@ export const orderSteps = (order: KeyOrder): readonly string[] =>
 		? ["Waiting for you", ...ORDER_STEPS.slice(1)]
 		: ORDER_STEPS;
 
-/** Items that came and pay nothing: the order was already paid, or long over. */
+/**
+ * Items that came and pay nothing: the order was already paid, or long over.
+ * A late payment is settled once staff paid the order out.
+ */
 export function extraNotice(
 	order: KeyOrder
 ): { message: string; title: string } | null {
@@ -174,12 +177,13 @@ export function extraNotice(
 	if (offer?.state !== "extra" || !offer.message) {
 		return null;
 	}
+	const late = offer.reason === "PAID_LATE";
+	if (late && order.status === "fulfilled") {
+		return null;
+	}
 	return {
 		message: offer.message,
-		title:
-			offer.reason === "PAID_LATE"
-				? "Staff will check your payment"
-				: "You paid twice",
+		title: late ? "Staff will check your payment" : "You paid twice",
 	};
 }
 

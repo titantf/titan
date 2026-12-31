@@ -10,7 +10,9 @@
 import type { UnusualCopies } from "@hype/contracts/item-places";
 import type { ShinyFilter } from "@hype/contracts/shiny";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
-import { InventoryItemModel, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
+
+import { markedCopies } from "./marked-copies";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -52,6 +54,14 @@ export interface UnusualStack extends StackMarks {
 	shiny: boolean;
 }
 
+interface StackedCopy {
+	_id: ObjectId;
+	favourite?: boolean | null;
+	itemId: ObjectId;
+	shiny?: boolean | null;
+	unusual?: number | null;
+}
+
 /**
  * The Unusual and Shiny copies of `match.userId` that `match` finds, one stack
  * per item, effect and Shiny mark. A present (#1351) is in none of them, its marks would tell what
@@ -66,21 +76,12 @@ export async function unusualStacks(
 		...match,
 		"wrap.by": { $in: owns ? [null, match.userId] : [null] },
 	};
-	// Each half has a small index of its own, so the `$or` stays the outer one.
-	const filter: Record<string, unknown> = {
-		$or: [
-			{ ...open, unusual: { $gt: 0 } },
-			{ ...open, shiny: true },
-		],
-	};
-	const copies = await InventoryItemModel.find(filter, {
+	const copies = await markedCopies<StackedCopy>(open, ["unusual", "shiny"], {
 		favourite: 1,
 		itemId: 1,
 		shiny: 1,
 		unusual: 1,
-	})
-		.sort({ _id: 1 })
-		.lean();
+	});
 	const stacks = new Map<string, UnusualStack>();
 	for (const copy of copies) {
 		const effect = unusualView(copy.unusual)?.id ?? null;

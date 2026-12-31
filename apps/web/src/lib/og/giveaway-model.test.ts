@@ -97,7 +97,7 @@ describe("giveawayCard", () => {
 		expect(card.facts?.map((fact) => fact.label)).toEqual(["Items", "Worth"]);
 	});
 
-	test("nobody entered: the items went back", () => {
+	test("no winner: the items went back", () => {
 		const returned = {
 			...ENDED,
 			entryCount: 0,
@@ -105,7 +105,7 @@ describe("giveawayCard", () => {
 			winner: null,
 		};
 		expect(giveawayCard(returned, NOW).text).toBe(
-			"Nobody entered, so the items went back to the host. Ended 23 December 2026."
+			"There was no winner, so the items went back to the host. Ended 23 December 2026."
 		);
 	});
 });

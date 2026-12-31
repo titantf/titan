@@ -21,7 +21,7 @@ import type { TitleRef } from "@hype/contracts/titles-catalog";
 import type { UpdateCard } from "@hype/contracts/updates";
 import type { ProfileBirthday } from "@/components/birthday/birthday";
 import type { NameTags } from "@/components/name-tags/types";
-import type { ItemCardProps } from "@/lib/item-slots";
+import type { ItemCardProps, Tf2TileProps } from "@/lib/item-slots";
 
 import type { NewsItem } from "./news/types";
 import type { PostAttachment } from "./post-attachment";
@@ -78,14 +78,9 @@ export type SystemIcon =
 	| "trophy";
 
 /** One thing of a trade: an item of titan, a TF2 item, or words (#1369). */
-export interface TradeThing {
-	count?: number;
-	/** The picture of a TF2 item. */
-	image?: string;
+export interface TradeThing extends Omit<Partial<Tf2TileProps>, "label"> {
 	item?: ItemCardProps;
 	name: string;
-	/** The quality colour of a TF2 item. */
-	tone?: string;
 }
 
 export interface TradeSide {
@@ -387,7 +382,7 @@ export interface ProfileView extends ProfileBirthday {
 	/** Staff rank, level and XP total from admin XP (#1164, #1203); null for players. */
 	adminBadge?: AdminBadge | null;
 	background: string;
-	badgeShowcase: ItemCard | null;
+	badgeShowcase: FeaturedItem | null;
 	bio: { html: string; markdown: string };
 	canComment: boolean;
 	canEdit: boolean;
@@ -466,6 +461,8 @@ export interface ProfileView extends ProfileBirthday {
 	statusText: string;
 	user: AuthorSummary;
 	viewable?: true;
+	/** Everybody may see the wishlist; optional so older API answers type-check. */
+	wishlistOpen?: boolean;
 }
 
 export interface PrivateProfile {

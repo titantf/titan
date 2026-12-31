@@ -9,6 +9,7 @@ import type {
 } from "@hype/contracts/interested";
 import {
 	interestedKey,
+	PICK_TILES,
 	parseInterested,
 } from "@hype/contracts/interested-limits";
 import { mapNames, missionWithMap } from "@hype/contracts/map-names";
@@ -192,6 +193,23 @@ export function tipsOf(items: readonly PickTarget[], now: Date): string[] {
 		pick("map", true),
 		pick("record", false),
 	].flat();
+}
+
+/**
+ * What the tiles of an empty list can show, in the same order: the tips and
+ * the first PICK_TILES of each kind. The whole list is a hundred times that.
+ */
+export function tilesOf({ items, tips }: PickTargets): PickTargets {
+	const wanted = new Set(tips);
+	const seen = new Map<PickKind, number>();
+	return {
+		items: items.filter(({ key, kind }) => {
+			const before = seen.get(kind) ?? 0;
+			seen.set(kind, before + 1);
+			return before < PICK_TILES || wanted.has(key);
+		}),
+		tips,
+	};
 }
 
 /**

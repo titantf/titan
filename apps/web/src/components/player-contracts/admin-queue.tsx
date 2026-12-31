@@ -19,9 +19,11 @@ import {
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { BriefcaseIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { EmptyState } from "@/components/admin/kit/surface";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
@@ -39,15 +41,17 @@ import { listHref } from "@/lib/search-query";
 import { toast } from "@/lib/toast";
 
 import { rewardText, runLimitLabel, STATUS_LABEL } from "./format";
+import { actionsOf, needsOtherStaff, type QueueAction } from "./queue-actions";
 import { RewardChips } from "./reward-chips";
 import { TaskText } from "./task-text";
 
 /** The query cache name of the queue, whatever its tab and filters. */
 const QUEUE_KEY = ["player-contracts", "admin-queue"] as const;
 
-type Action = "approve" | "reject" | "takedown";
-
-const ACTION: Record<Action, { done: string; label: string; title: string }> = {
+const ACTION: Record<
+	QueueAction,
+	{ done: string; label: string; title: string }
+> = {
 	approve: {
 		done: "Approved",
 		label: "Approve",
@@ -65,7 +69,7 @@ const ACTION: Record<Action, { done: string; label: string; title: string }> = {
 	},
 };
 
-function ActionButton({ action, id }: { action: Action; id: string }) {
+function ActionButton({ action, id }: { action: QueueAction; id: string }) {
 	const queryClient = useQueryClient();
 	const router = useRouter();
 	const run = useMutation({
@@ -73,18 +77,21 @@ function ActionButton({ action, id }: { action: Action; id: string }) {
 			api.post(`/api/player-contracts/admin/${id}/${action}`, { reason }),
 		onError: (error) =>
 			toast.error(error instanceof ApiError ? error.message : "Request failed"),
-		onSuccess: () => {
-			toast.success(ACTION[action].done);
-			// The rows live in the query cache, the tab counts on the page.
+		onSettled: () => {
+			// Also after a refusal: other staff may have decided it first. The
+			// rows live in the query cache, the tab counts on the page.
 			queryClient.invalidateQueries({ queryKey: QUEUE_KEY });
 			router.refresh();
+		},
+		onSuccess: () => {
+			toast.success(ACTION[action].done);
 		},
 	});
 	return (
 		<ReasonDialog
 			confirmLabel={ACTION[action].label}
 			destructive={action !== "approve"}
-			onConfirm={(reason) => run.mutate(reason)}
+			onConfirm={(reason) => run.mutateAsync(reason)}
 			title={ACTION[action].title}
 			trigger={
 				<Button
@@ -99,18 +106,14 @@ function ActionButton({ action, id }: { action: Action; id: string }) {
 	);
 }
 
-function actionsOf(item: PlayerContractQueueItem): Action[] {
-	if (item.status === "pending") {
-		return ["approve", "reject"];
-	}
-	const unsettled =
-		item.status === "ended" &&
-		(item.ledger.escrowCents > 0 || item.ledger.itemsHeld > 0);
-	return item.status === "live" || unsettled ? ["takedown"] : [];
-}
-
-function Item({ item }: { item: PlayerContractQueueItem }) {
-	const actions = actionsOf(item);
+function Item({
+	item,
+	viewerSteamId,
+}: {
+	item: PlayerContractQueueItem;
+	viewerSteamId: string | null;
+}) {
+	const actions = actionsOf(item, viewerSteamId);
 	const bonusCents = playerContractBonusCents(item.tasks);
 	return (
 		<li className="space-y-2 rounded-xl bg-card p-4">
@@ -145,6 +148,11 @@ function Item({ item }: { item: PlayerContractQueueItem }) {
 					))}
 				</div>
 			</div>
+			{needsOtherStaff(item, viewerSteamId) ? (
+				<p className="text-muted-foreground text-sm">
+					This is your own contract. Another staff member has to approve it.
+				</p>
+			) : null}
 			{item.description ? <p className="text-sm">{item.description}</p> : null}
 			<ul className="space-y-1">
 				{item.tasks.map((t) => (
@@ -184,12 +192,15 @@ export function PlayerContractQueueView({
 	q,
 	sort,
 	tab,
+	viewerSteamId,
 }: {
 	data: PlayerContractQueuePage;
 	/** The search, trimmed; empty when not searching. */
 	q: string;
 	sort: BountyQueueSort;
 	tab: PlayerContractQueue;
+	/** Nobody can approve a contract of their own. */
+	viewerSteamId: string | null;
 }) {
 	const query = searchWords(q).length > 0 ? q : "";
 	const { items, lastPage, list } = useEndless<
@@ -224,7 +235,7 @@ export function PlayerContractQueueView({
 					search={
 						<ListSearch
 							label="Search bounties"
-							placeholder="Search by name, text, author or SteamID"
+							placeholder="Name, text, author or SteamID"
 						/>
 					}
 				>
@@ -249,14 +260,15 @@ export function PlayerContractQueueView({
 				/>
 			) : null}
 			{!query && items.length === 0 ? (
-				<p className="rounded-xl bg-muted/40 p-6 text-center text-muted-foreground text-sm">
-					Nothing here.
-				</p>
+				<EmptyState
+					icon={BriefcaseIcon}
+					title={`No ${BOUNTY_QUEUE_PAGES[tab].label.toLowerCase()} bounties`}
+				/>
 			) : null}
 			{items.length > 0 ? (
 				<ul className="space-y-3">
 					{items.map((item) => (
-						<Item item={item} key={item.id} />
+						<Item item={item} key={item.id} viewerSteamId={viewerSteamId} />
 					))}
 				</ul>
 			) : null}

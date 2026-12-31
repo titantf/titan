@@ -90,6 +90,123 @@ describe("Prop Hunt, where no round ever counts as running (#4748)", () => {
 	});
 });
 
+// The file itself: tests/test-titan-consumables-keep.sp.
+describe("a restart of the server in the middle of a use", () => {
+	const refund = read("results_refund.sp");
+
+	test("both kinds of unfinished use are written down", () => {
+		const keep = "Results_KeepWaiting(client, eventId, pending.func);";
+		expect(read("slots_emit.sp")).toContain(keep);
+		expect(read("nextdeath.sp")).toContain(keep);
+		expect(body(refund, "void Results_Hold(")).toContain(
+			"Results_Keep(client, eventId, fn);"
+		);
+		const waiting = body(refund, "void Results_KeepWaiting(");
+		expect(waiting).toContain("!Results_IsServerSide(fn)");
+	});
+
+	test("the player gets it back when loaded, and a late answer runs no effect", () => {
+		const main = read("../titan-consumables.sp");
+		expect(body(main, "public void TitanAPI_OnPlayerLoaded(")).toContain(
+			"Results_RefundLeft(client);"
+		);
+		expect(body(refund, "void Results_RefundLeft(")).toContain(
+			"pending.state = CONSUME_REFUNDING;"
+		);
+		const answer = body(read("results.sp"), "void Results_OnConsume(");
+		const left = answer.indexOf("if (!known && Keep_IsLeft(eventId))");
+		expect(left).toBeGreaterThan(-1);
+		expect(left).toBeLessThan(answer.indexOf("Keep_OnAnswer("));
+	});
+
+	test("the website's yes leaves a use in the file whose effect is still to come", () => {
+		const answer = body(read("results.sp"), "void Results_OnConsume(");
+		expect(answer).toContain(
+			"Keep_OnAnswer(eventId, known && pending.state == CONSUME_APPLIED, applied);"
+		);
+		expect(answer).not.toContain("Keep_Drop(");
+	});
+
+	test("what happened, or ended with the player's own leave, is not given back", () => {
+		for (const end of [
+			"public Action Timer_HeldHappened(",
+			"static void Results_RefundHeld(",
+			"void Results_Undelivered(",
+		]) {
+			expect(body(refund, end)).toContain("Keep_Drop(");
+		}
+	});
+});
+
+describe("a restart while an item waits for a line, a respawn or the next round (#5015)", () => {
+	const drops = "Keep_Drop(";
+
+	test("each of these uses is written down when it starts", () => {
+		for (const [file, start] of [
+			["reanimate.sp", "bool Reanimate_Apply("],
+			["megaphone.sp", "bool Megaphone_Apply("],
+			["designer.sp", "bool Designer_Apply("],
+			["bridge.sp", "void Bridge_WatchNextRound("],
+		] as const) {
+			expect(body(read(file), start)).toContain(
+				"Results_Keep(client, eventId, "
+			);
+		}
+	});
+
+	test("one that happened, or whose user left, is not given back", () => {
+		for (const [file, end] of [
+			["reanimate.sp", "public Action Timer_Reanimate("],
+			["reanimate.sp", "void Reanimate_OnLeaving("],
+			["megaphone.sp", "static void Megaphone_Show("],
+			["megaphone.sp", "public void Frame_MegaphoneEmpty("],
+			["designer.sp", "public void Designer_OnInput("],
+			["bridge.sp", "static void Bridge_SettleNextRound("],
+		] as const) {
+			expect(body(read(file), end)).toContain(drops);
+		}
+		const bridge = read("bridge.sp");
+		for (const end of [
+			"public void Bridge_OnNextRoundChanged(",
+			"void Bridge_OnLeaving(",
+		]) {
+			expect(body(bridge, end)).toContain("Bridge_SettleNextRound(i);");
+		}
+	});
+
+	test("a reload of the plugin gives the item back or the round, not both", () => {
+		const end = body(read("bridge.sp"), "void Bridge_OnPluginEnd(");
+		const forget = end.indexOf("s_iNextRoundUser[i] = 0;");
+		expect(forget).toBeGreaterThan(-1);
+		expect(forget).toBeLessThan(end.indexOf(".RestoreDefault();"));
+		expect(end).not.toContain(drops);
+		expect(
+			body(read("partyitems.sp"), "void PartyItems_OnPluginEnd(")
+		).toContain("Bridge_OnPluginEnd();");
+	});
+});
+
+describe("a Reanimator counts for contracts (#5180)", () => {
+	const timer = body(read("reanimate.sp"), "public Action Timer_Reanimate(");
+
+	test("once, for who used it, read before it is forgotten", () => {
+		const user = timer.indexOf("int user = s_iReanimateUser[client];");
+		expect(user).toBeGreaterThan(-1);
+		expect(timer.indexOf("s_iReanimateUser[client] = 0;")).toBeGreaterThan(
+			user
+		);
+		expect(timer.match(/Cons_LawProgress\(.*\);/gu)).toEqual([
+			"Cons_LawProgress(user, LAW_REANIMATE);",
+		]);
+	});
+
+	test("only after the target is back", () => {
+		expect(timer.indexOf("Cons_LawProgress(")).toBeGreaterThan(
+			timer.indexOf("TF2_RespawnPlayer(client);")
+		);
+	});
+});
+
 describe("the Queue Cutter Disc", () => {
 	test("uses the commands the boss plugins register", () => {
 		const command = body(read("bridge.sp"), "bool Bridge_Command(");

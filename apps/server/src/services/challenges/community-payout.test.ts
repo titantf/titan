@@ -310,6 +310,21 @@ describe("community contract rewards by place", () => {
 		]);
 	});
 
+	test("right after an outage the week waits for the points still to come (#5003)", async () => {
+		const weekId = await endedWeek({
+			completedAt: null,
+			progress: GOAL - 10,
+			status: "active",
+		});
+		await addHelpers(weekId, [{ points: 30 }]);
+		expect(await settleCommunityWeeks({ upMs: 60_000 })).toEqual([]);
+		// A game server sends what it kept while the API was down.
+		await GameCommunityDeltaModel.create({ delta: 10, weekId });
+		expect(await settleCommunityWeeks({ upMs: HOUR })).toEqual([
+			{ paid: 1, state: "paid", week: 327 },
+		]);
+	});
+
 	test("a missed goal pays nothing and is not looked at again", async () => {
 		const weekId = await endedWeek({
 			completedAt: null,

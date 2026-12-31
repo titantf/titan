@@ -1,9 +1,13 @@
 // bun test apps/server/src/services/stats/mission-unused.test.ts
 // A stored mission that no server plays (titantf/titan#1490), such as one that
 // staff took out after a test, is on no list and has no board. Else a map's
-// Legendary Chest asks for stars on a mission nobody can play.
+// Legendary Chest asks for stars on a mission nobody can play. The same goes
+// for a shipped mission of a map that no MvM server has.
 import { expect, test } from "bun:test";
 import {
+	GameServerModel,
+	MapPoolModel,
+	MapPoolServerModel,
 	MissionPoolModel,
 	NovusMissionCompletionModel,
 	ServerMissionModel,
@@ -72,4 +76,35 @@ test("a stored mission is listed while a pool in use has it on", async () => {
 		runs: 1,
 		unused: true,
 	});
+});
+
+test("a shipped mission is listed while an MvM server has its map", async () => {
+	const lost = "mvm_sewer_invasion_b7";
+	const count = async (map: string) => {
+		clearCache();
+		return (await missionTimesList(map)).items.length;
+	};
+	const all = await count(lost);
+	expect(all).toBeGreaterThan(0);
+
+	const { _id: serverId } = await GameServerModel.create({
+		address: "203.0.113.10:27015",
+		tags: ["mvm"],
+	});
+	// The server plays its own file, which the site cannot read.
+	expect(await count(lost)).toBe(all);
+
+	const { _id: poolId } = await MapPoolModel.create({
+		maps: [{ group: "", map: MAP }],
+		name: "MvM",
+	});
+	await MapPoolServerModel.create({ poolId, readPoolId: poolId, serverId });
+	expect(await count(lost)).toBe(0);
+	expect(await count(MAP)).toBeGreaterThan(0);
+
+	await MapPoolModel.updateOne(
+		{ _id: poolId },
+		{ $push: { maps: { group: "", map: lost } } }
+	);
+	expect(await count(lost)).toBe(all);
 });

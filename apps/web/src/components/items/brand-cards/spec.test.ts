@@ -5,7 +5,10 @@ import { describe, expect, test } from "bun:test";
 import {
 	brandCardOf,
 	brandCardStill,
+	cardPlace,
+	cardStill,
 	codeRewardCard,
+	drawnWithPage,
 	giftMaterial,
 	giftValue,
 } from "./spec";
@@ -56,6 +59,41 @@ describe("brand cards", () => {
 			"/art/brand-cards/titan-plus-pass.png"
 		);
 		expect(brandCardStill("images/items/hat.png")).toBeNull();
+	});
+
+	test("the still of each card (#1459)", () => {
+		const plus = { kind: "plus" } as const;
+		const gift = (value: number | null) =>
+			({ kind: "gift", material: giftMaterial(value), value }) as const;
+		expect(cardStill(plus)).toBe("/art/brand-cards/titan-plus-pass.png");
+		expect(cardStill(gift(25))).toBe("/art/brand-cards/gift-card-25.png");
+		expect(cardStill(gift(null))).toBe("/art/brand-cards/gift-card.png");
+		// $30 has no still: its own value is drawn, not a card without one.
+		expect(cardStill(gift(30))).toBeNull();
+		expect(cardStill(null)).toBeNull();
+	});
+
+	test("a small tile, a tile and a large card", () => {
+		expect([32, 56, 96, 144, 160, 200].map(cardPlace)).toEqual([
+			"flat",
+			"flat",
+			"tile",
+			"tile",
+			"tile",
+			"large",
+		]);
+	});
+
+	test("an important card in a tile keeps its still", () => {
+		const important = { hasStill: true, priority: true };
+		expect(drawnWithPage("tile", important)).toBe(false);
+		expect(drawnWithPage("large", important)).toBe(true);
+		expect(drawnWithPage("tile", { hasStill: false, priority: true })).toBe(
+			true
+		);
+		expect(drawnWithPage("large", { hasStill: true, priority: false })).toBe(
+			false
+		);
 	});
 
 	test("redeemed code rewards", () => {

@@ -133,8 +133,10 @@ export async function sendPets(
 		);
 		const eaten = expeditionFood(hours);
 		for (const { _id, pet } of pets) {
+			// The stored food can be a part of 1 less than what is shown and asked for.
+			const food = Math.max(0, pet.food - eaten);
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction, one write at a time
-			await changePet(_id, userId, { food: pet.food - eaten }, session);
+			await changePet(_id, userId, { food }, session);
 			if (!(await holdPet("expedition", userId, _id, trip._id, session))) {
 				throw itemNotFound();
 			}

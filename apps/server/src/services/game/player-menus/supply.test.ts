@@ -238,6 +238,19 @@ describe("the pages", () => {
 		expect(pages[2]?.text).toContain("Sold out.");
 	});
 
+	test("an offer for Titan+ players is off without Titan+ (#5185)", async () => {
+		const itemId = await makeItem({ plusOnly: true });
+		const id = await makeOffer({ items: [{ itemId, quantity: 1 }] });
+		const without = await read(`o:${id}`);
+		expect(without.rows[0]?.off).toBe(true);
+		expect(without.text).toContain("Only Titan+ players can buy it.");
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ $set: { plusUntil: new Date(Date.now() + HOUR) } }
+		);
+		expect((await read(`o:${id}`)).rows[0]?.off).toBeFalsy();
+	});
+
 	test.each(["nope", "o:1", `o:${NOBODY}`, `i:${NOBODY}`])(
 		"page %p is not there",
 		async (page) => {

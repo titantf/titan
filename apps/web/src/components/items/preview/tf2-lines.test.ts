@@ -21,6 +21,7 @@ test("a weapon with everything says it all, in TF2's order", () => {
 			festive: true,
 			killstreak: true,
 			killstreaker: "Fire Horns",
+			notes: ["Quality: Strange", "Uncraftable"],
 			sheen: "Team Shine",
 			skin: "Night Owl (Factory New)",
 			spells: ["Exorcism", "Squash Rockets"],
@@ -36,6 +37,8 @@ test("a weapon with everything says it all, in TF2's order", () => {
 		"Festivized",
 		"Skin: Night Owl (Factory New)",
 		"Style: 2",
+		"Quality: Strange",
+		"Uncraftable",
 	]);
 });
 

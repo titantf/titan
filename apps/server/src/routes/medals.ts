@@ -25,6 +25,7 @@ import {
 	validate,
 } from "../lib/http";
 import { describe } from "../lib/route-meta";
+import { grantedList } from "../services/medals/granted";
 import { playerMedalsFor } from "../services/medals/player";
 import { medalProgress } from "../services/medals/progress";
 import { viewerOf } from "./social/context";
@@ -65,13 +66,15 @@ export const medalsRoutes = new Hono<AppEnv>()
 			const user = currentUser(c);
 			const profile = currentProfile(c);
 			const createdAt = user.createdAt ? new Date(user.createdAt) : null;
-			return c.json(
-				await medalProgress({
+			const [progress, granted] = await Promise.all([
+				medalProgress({
 					createdAt,
 					steamId: profile.steamId,
 					userId: String(user.id),
-				})
-			);
+				}),
+				grantedList(String(user.id)),
+			]);
+			return c.json({ ...progress, granted });
 		}
 	)
 	/** GET /api/medals/players/:steamId → a player's medals, for their profile. */

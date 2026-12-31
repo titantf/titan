@@ -5,9 +5,14 @@ import {
 	SignInPanel,
 	type SignInParams,
 } from "@/components/site/sign-in-panel";
-import { NOINDEX } from "@/lib/seo";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Sign in" };
+export const metadata: Metadata = privateMetadata({
+	description:
+		"Sign in to titan.tf with your Steam account: your inventory, your level and your friends.",
+	path: "/login",
+	title: "Sign in",
+});
 
 /**
  * /login on a direct visit or a refresh. A link inside the site opens the

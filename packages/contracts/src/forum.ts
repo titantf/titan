@@ -288,7 +288,8 @@ export interface ForumComment {
 
 /**
  * One page of top-level comments (each with its replies). `nextCursor` is null
- * on the last page; `total` counts all top-level comments of the thread.
+ * on the last page; `total` counts every reply that shows in the thread, at any
+ * depth.
  * (Responses before pagination had no `nextCursor`: treat absent as null.)
  */
 export interface ForumCommentList {
@@ -299,6 +300,11 @@ export interface ForumCommentList {
 	 */
 	latestId?: string | null;
 	nextCursor?: string | null;
+	/**
+	 * With `focus` only: the thread's top-level comments, which its pages are
+	 * made of. Tells whether the whole list has more than one page.
+	 */
+	topLevel?: number;
 	total: number;
 }
 

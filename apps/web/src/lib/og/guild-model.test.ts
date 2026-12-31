@@ -47,7 +47,7 @@ const detail = (over: Partial<GuildDetail["guild"]> = {}): GuildDetail => ({
 		pending: null,
 		rank: null,
 		signedIn: false,
-		staff: { disband: false, rename: false },
+		staff: { disband: false, manage: false, rename: false },
 		userId: null,
 	},
 });

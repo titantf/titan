@@ -5,12 +5,12 @@
 // `hype_test_*` database and drops it.
 //   cd apps/server && bun test src/services/stats/regional-plans.test.ts
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mongoose, ProfileModel } from "@hype/db";
+import { CoinflipModel, mongoose, ProfileModel } from "@hype/db";
 
 import { testDatabaseUrl } from "../../testing/db";
 import { namespaceOf, profileOps, profileReads } from "../../testing/profiler";
 import { clearCache } from "./cache";
-import { casinoLeaderboard } from "./casino-leaderboard";
+import { casinoLeaderboard, WINNER_CHUNK } from "./casino-leaderboard";
 import { dodgeballLeaderboard, overallLeaderboard } from "./leaderboards";
 import { standingRanks } from "./player-standing";
 import { loadRankTable, placeIn } from "./rank-table";
@@ -50,15 +50,24 @@ beforeAll(async () => {
 	await mongoose.connect(DB_URL, { autoIndex: false });
 	await ProfileModel.createCollection();
 	await ProfileModel.syncIndexes();
+	const userIds = Array.from(
+		{ length: N },
+		() => new mongoose.Types.ObjectId()
+	);
 	await ProfileModel.collection.insertMany(
-		Array.from({ length: N }, (_, i) => ({
+		userIds.map((userId, i) => ({
 			country: COUNTRIES[i % COUNTRIES.length],
 			name: `p${i}`,
 			score: i,
 			stats: { srDodgeball: i % 3 === 0 ? i : 0 },
 			steamId: String(76_561_198_600_000_000n + BigInt(i)),
-			userId: new mongoose.Types.ObjectId(),
+			userId,
 		})),
+		{ ordered: false }
+	);
+	// One won coinflip each: the arcade board ranks them all.
+	await CoinflipModel.collection.insertMany(
+		userIds.map((winnerId, number) => ({ ended: true, number, winnerId })),
 		{ ordered: false }
 	);
 }, 180_000);
@@ -148,12 +157,16 @@ describe("scoped boards read from an index in sort order", () => {
 		expect(rows.map((r) => r.globalRank)).toEqual([8, 9, 10]);
 	});
 
-	test("casino board of a region picks its players the same way", async () => {
+	test("casino board of a region reads the profiles of the top winners only", async () => {
+		const byUser = (found: Op[]) =>
+			found.filter((op) =>
+				JSON.stringify(op.command?.filter ?? "").includes('"userId"')
+			);
 		const ops = await profiled(async () => {
 			clearCache();
 			expect(await casinoLeaderboard(25, SEA)).toHaveLength(25);
-		}, scoped);
-		expectIndexed(scoped(ops), 25);
+		}, byUser);
+		expectIndexed(byUser(ops), WINNER_CHUNK);
 	});
 
 	test("Dodgeball League of a region or country uses {country, rating, _id}", async () => {
@@ -189,11 +202,12 @@ describe("scoped boards read from an index in sort order", () => {
 	test("a player's region and country rank count index keys, not documents", async () => {
 		const ops = await profiled(async () => {
 			clearCache();
-			// Score 2991 is the best of Singapore (2990 is next) and second in
-			// Southeast Asia (after Malaysia's 2992).
-			const ranks = await standingRanks({ country: "Singapore", score: N - 9 });
-			expect(ranks.country).toMatchObject({ code: "SG", rank: 1 });
-			expect(ranks.region).toMatchObject({ id: "sea", rank: 2 });
+			// A player in the middle. For one of the best, the few documents above
+			// them cost MongoDB as little as the keys, so it may read either.
+			// From 1501 up, Singapore has 299 players and Malaysia 150.
+			const ranks = await standingRanks({ country: "Singapore", score: 1501 });
+			expect(ranks.country).toMatchObject({ code: "SG", rank: 299 });
+			expect(ranks.region).toMatchObject({ id: "sea", rank: 449 });
 		}, scoped);
 		expectIndexed(scoped(ops), 0);
 	});

@@ -17,6 +17,7 @@ function gainsOf({ bonus, chemistrySet, ...main }: ChestResult) {
 		({ item, level, unusual }): BulkGain => ({
 			item,
 			level,
+			paint: item.paint,
 			shiny: item.shiny,
 			unusual,
 			weaponName: item.weaponName,

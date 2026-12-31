@@ -143,6 +143,22 @@ describe("emails show the thing, round 2", () => {
 		).toThrow();
 	});
 
+	test("receipt: delivered or waiting for staff, and where it is listed (#5946)", () => {
+		const delivered = render("receipt").text;
+		expect(delivered).toContain("is delivered and ready to go");
+		expect(delivered).toContain("/billing");
+		expect(delivered).not.toContain("/orders");
+		const waiting = render("receipt", {
+			...SAMPLE_DATA.receipt,
+			productArt: null,
+			productName: "2 TF2 keys",
+			waitsForStaff: true,
+		}).text;
+		expect(waiting).toContain("Staff will now send you the items");
+		expect(waiting).not.toContain("delivered");
+		expect(waiting).toContain("/orders");
+	});
+
 	test("gift: the sender's avatar and the items with icons", () => {
 		const { html, text } = render("gift-received");
 		expect(text).toContain("From Another Player");

@@ -1,6 +1,7 @@
 // Reads that every mission pool routine shares (titantf/titan#1488): the
 // global mission list, and which pools reach which server. The rules:
 // ./resolve.
+import { bareMap } from "@hype/contracts/server-rotation";
 import {
 	MISSION_TIERS,
 	type MissionTier,
@@ -26,6 +27,7 @@ import {
 import { loadProfileCards } from "../../core/user-cards";
 import { POOL_MISSIONS, parseMissions } from "../map-pools/catalog";
 import { missionNow } from "../map-pools/renames";
+import { mvmServerMaps } from "../rotations";
 import archive from "./missions-archive.json";
 import rafmodNames from "./missions-rafmod.json";
 import type { MissionLayer } from "./resolve";
@@ -159,11 +161,11 @@ export const allMissionPools = (session?: Session): Promise<MissionPoolDoc[]> =>
 		.exec();
 
 /**
- * The stored missions no server plays, by `missionKey`: no pool that is in use
- * has them on, such as one that was taken out after a test. A server never
- * falls back to a stored mission (./resolve), only to the shipped ones.
+ * The stored missions that no pool in use has on, such as one that was taken
+ * out after a test. A server never falls back to a stored mission (./resolve),
+ * only to the shipped ones.
  */
-export async function unusedMissions(
+async function storedAndOff(
 	known: readonly ServerMission[]
 ): Promise<Set<string>> {
 	const unused = new Set(
@@ -181,6 +183,28 @@ export async function unusedMissions(
 					unused.delete(missionKey(mission));
 					unused.delete(missionKey(missionNow(mission)));
 				}
+			}
+		}
+	}
+	return unused;
+}
+
+/**
+ * The missions no server plays, by `missionKey`: the stored ones that are on
+ * nowhere, and every one whose map no MvM server has. The old servers' list
+ * (./missions-archive.json) has missions of maps that never came back.
+ */
+export async function unusedMissions(
+	known: readonly ServerMission[]
+): Promise<Set<string>> {
+	const [unused, maps] = await Promise.all([
+		storedAndOff(known),
+		mvmServerMaps(),
+	]);
+	if (maps) {
+		for (const { map, name } of known) {
+			if (!maps.has(bareMap(map).toLowerCase())) {
+				unused.add(missionKey(name));
 			}
 		}
 	}

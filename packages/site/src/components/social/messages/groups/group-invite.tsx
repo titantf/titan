@@ -33,7 +33,7 @@ export function GroupInvite({ invite }: { invite: ChatInviteView }) {
 			<GroupAvatar chat={{ guild: null, name, picture }} />
 			<div className="min-w-0 flex-1">
 				<p className="truncate font-bold text-[15px]">{name}</p>
-				<p className="truncate text-muted-foreground text-sm">
+				<p className="line-clamp-2 text-muted-foreground text-sm">
 					{by ? `${by.name} invited you` : "You are invited"} · {players}
 				</p>
 				<div className="mt-2 flex gap-2">

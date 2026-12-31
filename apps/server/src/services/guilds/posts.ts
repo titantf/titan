@@ -37,6 +37,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import type { PollInput } from "../forum/poll-store";
 import { blockedIdsOf, notByBlocked } from "../social/block-checks";
+import { dropNotices } from "../social/post-notices";
 import {
 	type CreatePostResult,
 	createPost,
@@ -51,6 +52,7 @@ import type { GuildLean } from "./dto";
 import { GuildError, rankTooLow } from "./errors";
 import { logGuildEvent } from "./events";
 import {
+	holdGuild,
 	loadGuildByTag,
 	type ObjectId,
 	oid,
@@ -279,6 +281,7 @@ export async function pinGuildPost(
 				{ $unset: { guildPinnedAt: 1 } },
 				{ session }
 			);
+			await holdGuild(guild, session);
 		}
 		await PostModel.updateOne(
 			{ _id: post._id },
@@ -324,6 +327,7 @@ export async function removeGuildPost(
 		if (removed.modifiedCount === 0) {
 			throw postNotFound();
 		}
+		await dropNotices({ postId: post._id }, session);
 		await logGuildEvent(
 			guild._id,
 			"post_removed",

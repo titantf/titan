@@ -11,6 +11,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { SparklesIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { HeartText } from "../social/heart-text";
 import { ColouredRuns } from "./coloured-text";
 import { TAG_FILL_DARK, themed } from "./tag-style";
 
@@ -106,7 +107,7 @@ function TitleWords({
 					data-title-gradient={gradient.mode}
 					style={look.style as CSSProperties}
 				>
-					{name}
+					<HeartText>{name}</HeartText>
 				</span>
 			</span>
 		);

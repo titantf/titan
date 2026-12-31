@@ -22,8 +22,8 @@ import type { GameStatus } from "./types";
 export interface AutoRun {
 	/** The extra XP there, or null when that server gives none. */
 	boost: AutoSeedBoost | null;
-	/** titan.tf's reason, or the launcher's own when it got no answer. */
-	reason: AutoSeedReason | "offline" | "signedOut";
+	/** titan.tf's reason, or the launcher's own: no answer, or no move. */
+	reason: AutoSeedReason | "notMoved" | "offline" | "signedOut";
 	server: { id: string; name: string };
 }
 
@@ -88,6 +88,20 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const readRun = () => call("tf2_state");
 
 const NONE: UpdatingPack[] = [];
+
+export const STOP_IDLE_FIRST = "Stop Idle mode first";
+
+/** Steam still holds Idle mode's start: TF2 isn't open yet, Stop ends the wait. */
+export const idleWaits = (idle: IdlePhase | null | undefined): boolean =>
+	idle === "starting" || idle === "late";
+
+/**
+ * Why Play and every Join are off, for their tooltip: Steam still holds Idle
+ * mode's start, so TF2 would open on top of it (join.rs refuses it too).
+ */
+export const idleBlock = (
+	idle: IdlePhase | null | undefined
+): string | undefined => (idleWaits(idle) ? STOP_IDLE_FIRST : undefined);
 
 /** PLAY's tooltip: where TF2 stands on this PC. */
 export function gameStatusText(
@@ -158,6 +172,16 @@ export const useTf2Open = () =>
 		queryKey: keys.gameRun,
 		staleTime: Number.POSITIVE_INFINITY,
 	}).data?.running ?? false;
+
+/** `idleBlock` for a Join button, as the poll above last saw it. */
+export const useIdleBlock = () =>
+	idleBlock(
+		useQuery({
+			queryFn: readRun,
+			queryKey: keys.gameRun,
+			staleTime: Number.POSITIVE_INFINITY,
+		}).data?.idle
+	);
 
 /** Everything the PLAY button needs, shared by the sidebar and Home. */
 export function usePlay() {

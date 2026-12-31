@@ -231,6 +231,30 @@ describe("in the staff tickets channel", () => {
 		expect(posts).toHaveLength(1);
 	});
 
+	test("what a job says one time only is posted soon after another alert too", async () => {
+		const { bodies, fetchImpl } = recorder();
+		const { options, posts } = staffRecorder();
+		const alert = {
+			job: "news-feeds",
+			kind: "news-feed-failing",
+			lines: ["News feeds failing: B"],
+			staff: "News feeds failing: B",
+			title: "Job alert: news-feeds",
+		};
+		const claimedBefore = {
+			...options,
+			claim: () => Promise.resolve(false),
+			fetchImpl,
+			url: URL,
+		};
+		expect(await sendJobAlert(alert, claimedBefore)).toBe(false);
+		expect(await sendJobAlert({ ...alert, once: true }, claimedBefore)).toBe(
+			true
+		);
+		expect(posts).toHaveLength(1);
+		expect(bodies).toHaveLength(1);
+	});
+
 	test("says so when the post failed or was claimed before", async () => {
 		const { options } = staffRecorder("failed");
 		expect(await alertJobFailure(failure("draw-x"), options)).toBe(false);

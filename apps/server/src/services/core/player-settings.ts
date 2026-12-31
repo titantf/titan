@@ -20,6 +20,7 @@ import {
 import { SITE_CHOICE_KEYS } from "@hype/contracts/site-choice-settings";
 import { type mongoose, ProfileModel } from "@hype/db";
 
+import { checkRolesOfUserNow } from "../discord-bot/role-nudge";
 import { assertOwnPreset } from "../inventory/presets/list";
 import { switchedOff, withdrawMoments } from "../social/moment-posts";
 import { assertJoinMessage } from "./join-message";
@@ -151,6 +152,7 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"settings.walletLeather",
 		"settingsUpdatedAt.walletLeather"
 	),
+	wishlist: at("settings.wishlist", "settingsUpdatedAt.wishlist"),
 	...Object.fromEntries(
 		[...FEED_SETTING_KEYS, ...SITE_CHOICE_KEYS].map((key) => [
 			key,
@@ -419,6 +421,10 @@ function updateOf(
 		$set["gameSettings.levelTiers"] = patch.chatPrefix;
 		$set[TIERS_STAMP] = now;
 	}
+	// The player has said who may see the list, so the page stops asking (#4987).
+	if (patch.wishlist !== undefined) {
+		$set["settings.wishlistAsk"] = false;
+	}
 	// The old site's settings.php: custom item sounds on means installed.
 	if (patch.mute !== undefined) {
 		$set["gameSettings.installed"] = !patch.mute;
@@ -429,7 +435,8 @@ function updateOf(
 
 /**
  * Writes checked values (`assertMayChange` first); the lean Profile after it,
- * null when it is gone. Feed posts the player turned off go too (#755).
+ * null when it is gone. Feed posts the player turned off go too (#755), and so
+ * do the Discord roles a private profile does not show.
  */
 export async function savePlayerSettings(
 	profileId: mongoose.Types.ObjectId,
@@ -450,6 +457,9 @@ export async function savePlayerSettings(
 	).lean();
 	if (profile) {
 		await withdrawMoments(profile.userId, switchedOff(patch), now);
+		if (patch.privateProfile !== undefined) {
+			await checkRolesOfUserNow(profile.userId);
+		}
 	}
 	return profile;
 }

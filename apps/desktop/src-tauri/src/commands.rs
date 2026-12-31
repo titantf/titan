@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::account_settings;
@@ -189,6 +189,21 @@ pub async fn report_client_error(app: AppHandle, state: State<'_, AppState>, rep
         log::warn!("client error report failed: {e}");
     }
     Ok(())
+}
+
+/// Sends a report of the launcher's own in the background. Best effort: it
+/// never blocks or fails what it is about, and a failed send is only logged.
+pub fn send_client_error<R: Runtime>(app: &AppHandle<R>, report: &ClientErrorReport) {
+    let body = client_error_body(report, &app.package_info().version.to_string());
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let Some(state) = app.try_state::<AppState>() else {
+            return;
+        };
+        if let Err(e) = api::post_json(&state, "/core/client-errors", &body).await {
+            log::warn!("client error report failed: {e}");
+        }
+    });
 }
 
 #[cfg(test)]

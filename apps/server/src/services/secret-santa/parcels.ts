@@ -11,6 +11,7 @@
 // transaction: an item is in exactly one inventory or one wrapped parcel, a
 // parcel is delivered or returned once, and a double click, a replay or two
 // racing requests cannot copy or lose anything.
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import {
 	SANTA_CARD_MAX,
 	SANTA_GIFT_MAX_ITEMS,
@@ -62,6 +63,7 @@ interface InventoryRow {
 	legacyId?: number | string | null;
 	paidPrice?: number | null;
 	quantity?: number | null;
+	wrap?: { by: ObjectId } | null;
 }
 
 /** The parcel as the item history names it. */
@@ -168,13 +170,16 @@ const liveParcel = (event: EventDoc, actor: SantaActor, session: Session) =>
  * One item of a gift: not a refund ticket, not an item that cannot be given
  * (#530), and worth MORE than the minimum.
  * Gift Shop items (gift cards, Titan+ passes, EXP packs) are gifts (#1350).
+ * A present from another player is not named by what is inside (#5330).
  */
 function assertGiftable(
 	def: GiftDef | undefined,
 	valueCents: number,
-	minCents: number
+	minCents: number,
+	hidden: boolean
 ): void {
-	const name = def ? cleanItemName(def.name) : "This item";
+	const known = def ? cleanItemName(def.name) : "This item";
+	const name = hidden ? PRESENT_NAME : known;
 	if (!def || isRefundTicket(def)) {
 		throw new SantaError(
 			400,
@@ -233,7 +238,8 @@ async function takeItems(
 		assertGiftable(
 			defOf.get(String(row.itemId)),
 			values.get(String(row.itemId)) ?? 0,
-			event.minItemValueCents
+			event.minItemValueCents,
+			Boolean(row.wrap && String(row.wrap.by) !== String(actor.userId))
 		);
 	}
 	const wrapped = await wrapInParcel(

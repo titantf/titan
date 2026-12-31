@@ -189,6 +189,7 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 				}
 			/>
 			<FarmFriendsSheet
+				failed={friends.isLoadingError}
 				friends={friendList ? friendList.items.map(friendRow) : []}
 				loading={friends.isPending}
 				note={
@@ -197,6 +198,7 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 						: friendsNote(farm.friends.today, farm.friends.perDay)
 				}
 				onOpenChange={close}
+				onRetry={() => friends.refetch()}
 				onWater={(steamId) =>
 					actions.waterFriend.mutate({
 						amount: FARM_RULES.friendWaterMax,

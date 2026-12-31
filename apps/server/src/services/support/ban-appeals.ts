@@ -11,7 +11,7 @@ import {
 	isOpenBanAppeal,
 	OPEN_BAN_APPEAL_STATUSES,
 } from "@hype/contracts/ban-appeal";
-import { BanAppealModel, RateLimitModel } from "@hype/db";
+import { BanAppealModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import type { BanInfo } from "../core/bans";
@@ -27,19 +27,19 @@ import {
 } from "./ban-appeal-store";
 import { alertStaff, DISCORD_COLORS } from "./discord";
 import { supportConflict, supportNotFound } from "./errors";
-import type { ClientSession, ObjectIdType } from "./mongo";
+import {
+	type ClientSession,
+	LOCK_TX,
+	lockSends,
+	type ObjectIdType,
+} from "./mongo";
 import { loadPeople } from "./people";
 import type { Actor } from "./tickets";
 
 /** Other appeals listed under the one shown. */
 const OTHERS_MAX = 50;
-/** Lock rows expire on their own (TTL index on `rate_limits.resetAt`). */
-const LOCK_TTL_MS = 60_000;
-/**
- * Every send of one player waits on one lock row, so a few quick sends must
- * not use up the tries and answer 503 while the first one was saved.
- */
-export const APPEAL_TX = { maxRetries: 20 };
+/** Every send of one player waits on one lock row (lockAppellant). */
+export const APPEAL_TX = LOCK_TX;
 
 const statusView = (
 	a: Pick<AppealRow, "createdAt" | "number" | "status">
@@ -132,14 +132,7 @@ export async function lockAppellant(
 	userId: string | ObjectIdType,
 	session: ClientSession
 ): Promise<void> {
-	await RateLimitModel.updateOne(
-		{ key: `lock:support.ban-appeal:${String(userId)}` },
-		{
-			$inc: { count: 1 },
-			$set: { resetAt: new Date(Date.now() + LOCK_TTL_MS) },
-		},
-		{ session, upsert: true }
-	);
+	await lockSends(`ban-appeal:${String(userId)}`, session);
 }
 
 /** The player's open appeal, if any (at most one). */

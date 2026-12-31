@@ -12,8 +12,8 @@ export const SITE_ORIGIN = (ENV.PUBLIC_SITE_URL ?? ENV.BETTER_AUTH_URL).replace(
 export const absoluteSiteUrl = (path = ""): string =>
 	`${SITE_ORIGIN}${path.startsWith("/") || path === "" ? path : `/${path}`}`;
 
-/** Product name shown in user-facing copy (the web app's siteName). */
-export const SITE_NAME = "Hype";
+/** The name players know the site by, for text they read ("Welcome to Titan"). */
+export const SITE_NAME = "Titan";
 
-/** Sender named in staff/system notification copy ("Hype Support has …"). */
+/** Sender named in staff/system notification copy ("Titan Support has …"). */
 export const SUPPORT_SENDER = `${SITE_NAME} Support`;

@@ -4,8 +4,9 @@
 //
 // A run is "payable" while it can still earn the reward: active and inside its
 // time limit (plus a short grace for game events that arrive late), or
-// completed in time and not turned in yet. A run past its time limit gives its
-// slot back, as do abandoned and overdue runs.
+// completed in time and not turned in yet (it is paid by itself after 30 days,
+// ./auto-claim.ts). A run past its time limit gives its slot back, as do
+// abandoned and overdue runs.
 //
 // Every slot change first bumps `PlayerContract.rev`, so two transactions that
 // recount the same contract conflict and run one after the other.

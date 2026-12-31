@@ -105,29 +105,35 @@ export function EventHistory({
 	initial,
 	years,
 }: {
-	/** The first page, from the server (the page leaves the section out without it). */
-	initial: UpdatesPage;
+	/** The first page, from the server. Absent: it could not be read there. */
+	initial?: UpdatesPage;
 	/** Events per year, from the Updates facets. */
 	years: readonly { count: number; year: number }[];
 }) {
 	const query = useInfiniteQuery({
 		getNextPageParam: nextPageOf,
-		initialData: { pageParams: [initial.page], pages: [initial] },
+		initialData: initial && {
+			pageParams: [initial.page],
+			pages: [initial],
+		},
 		initialPageParam: 1,
 		queryFn: ({ pageParam }) => fetchPage(pageParam),
 		queryKey: ["events", "history"],
 		staleTime: 60_000,
 	});
 	const {
-		data: { pages },
+		data,
 		error,
 		fetchNextPage,
 		hasNextPage,
 		isFetchNextPageError,
 		isFetchingNextPage,
+		isPending,
+		refetch,
 	} = query;
+	const pages = data?.pages ?? [];
 	const items = joinPages(pages);
-	const { total } = pages.at(-1) ?? initial;
+	const total = pages.at(-1)?.total ?? 0;
 	const yearCounts = new Map(years.map((y) => [y.year, y.count]));
 	const oldest = years.at(-1)?.year;
 
@@ -138,6 +144,9 @@ export function EventHistory({
 		fetchNextPage
 	);
 
+	if (data && total === 0) {
+		return null;
+	}
 	return (
 		<section aria-labelledby="event-history" className="scroll-mt-20" id="past">
 			<div className="mb-3 flex items-baseline gap-2">
@@ -188,6 +197,13 @@ export function EventHistory({
 				})}
 			</div>
 			<div className="pt-3" ref={end}>
+				{error && !data ? (
+					<QueryError
+						error={error}
+						onRetry={() => refetch()}
+						title="Couldn't load the event history"
+					/>
+				) : null}
 				{isFetchNextPageError ? (
 					<QueryError
 						error={error}
@@ -195,7 +211,7 @@ export function EventHistory({
 						title="Couldn't load older events"
 					/>
 				) : null}
-				{isFetchingNextPage ? (
+				{isPending || isFetchingNextPage ? (
 					<MoreSkeleton
 						className="h-60 rounded-2xl"
 						count={1}

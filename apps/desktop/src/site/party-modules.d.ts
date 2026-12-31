@@ -27,7 +27,8 @@ declare module "@hype/site/components/servers/interested/interested-model" {
 	import type { InterestedState } from "@hype/contracts/interested";
 
 	export function needLine(
-		state: Pick<InterestedState, "count" | "needed">
+		state: Pick<InterestedState, "count" | "needed"> &
+			Partial<Pick<InterestedState, "on">>
 	): string;
 }
 

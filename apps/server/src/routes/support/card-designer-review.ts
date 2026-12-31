@@ -37,6 +37,7 @@ export const cardDesignerReviewRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [
 				{ code: "ALREADY_ACCEPTED", status: 409 },
+				{ code: "ALREADY_DECIDED", status: 409 },
 				{ code: "FORBIDDEN", status: 403 },
 				{ code: "NOT_FOUND", status: 404 },
 			],

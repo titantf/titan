@@ -19,6 +19,7 @@ import { agentTagsOnJoin } from "../../events/agent-tags";
 import { noteLauncher, noteLoading } from "../../player-return/join";
 import { endInterest } from "../../servers/interested/ends";
 import { noteSeen } from "../../servers/party/seen";
+import { countryCode, isKnownCountryCode } from "../../stats/countries";
 import { welcomeOnJoin } from "../../welcome-boost/give";
 import { carriedPlay } from "./play-run";
 import { closePresence, openPresence } from "./presence";
@@ -63,6 +64,19 @@ async function syncJoinName(
 		{ session }
 	);
 	return res.modifiedCount === 1;
+}
+
+/**
+ * The country a session starts from, when the profile must change to it (its
+ * ISO2 code). Null when the server could not tell the country, or when the
+ * profile has the same one, also under an old spelling ("Germany" is "DE").
+ */
+function joinCountry(
+	stored: string | null | undefined,
+	sent: string | undefined
+): string | null {
+	const code = (sent ?? "").trim().toUpperCase();
+	return isKnownCountryCode(code) && countryCode(stored) !== code ? code : null;
 }
 
 /** The start or end of a session, for the chat's join and leave lines. */
@@ -147,10 +161,12 @@ export function registerSessions(): void {
 		ctx.afterCommit(() => playerJoined(moveOf(ctx, payload.sessionId)));
 		ctx.afterCommit(() => endInterest(steamId, ctx.occurredAt));
 		ctx.afterCommit(() => noteSeen({ steamId }, ctx.occurredAt));
+		const country = joinCountry(ctx.profile?.country, payload.country);
 		await ProfileModel.updateOne(
 			{ steamId },
 			{
 				$set: {
+					...(country ? { country } : {}),
 					lastPlayedAt: ctx.occurredAt,
 					serverIp: ctx.server.address,
 					status: ctx.server.name,
@@ -164,7 +180,7 @@ export function registerSessions(): void {
 			ctx.occurredAt,
 			session
 		);
-		if (renamed || carried.changed) {
+		if (renamed || carried.changed || country) {
 			ctx.touch(steamId, "profile");
 		}
 		return { userId: String(ctx.userId) };

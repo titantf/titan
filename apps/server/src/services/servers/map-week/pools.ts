@@ -20,7 +20,7 @@ import {
 } from "@hype/db";
 
 import { isDomainError } from "../../../lib/errors";
-import { type LogActor, logStaffAction } from "../../admin/logs";
+import { logStaffAction } from "../../admin/logs";
 import { liveHostnames } from "../live-names";
 import { groupFor } from "../map-adds/step-pools";
 import { getPool, type LogSave, POOL_CHANGED, savePool } from "../map-pools";
@@ -28,7 +28,13 @@ import { poolCatalog } from "../map-pools/pool-catalog";
 import { templatesByServer } from "../templates/lookup";
 import { poolOf } from "../templates/resolve";
 import { serversWithMap } from "./files";
-import { fileRefusal, type PoolServerName, poolRefusal } from "./fits";
+import {
+	fileRefusal,
+	isEntryOf,
+	type PoolServerName,
+	poolRefusal,
+} from "./fits";
+import { MAP_WEEK_ACTOR } from "./pick";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -37,9 +43,8 @@ const SAVE_TRIES = 3;
 const NOT_FOUND = 404;
 const MESSAGE_MAX = 400;
 
-const SYSTEM: LogActor = { id: null, name: "Map of the week" };
 const log: LogSave = (text, session) =>
-	logStaffAction(SYSTEM, text, { session });
+	logStaffAction(MAP_WEEK_ACTOR, text, { session });
 
 /** Another run or a staff change was first: the save is taken back. */
 class NotNeeded extends Error {}
@@ -52,7 +57,7 @@ interface PlayedPool {
 }
 
 const hasMap = (pool: PlayedPool, map: string): boolean =>
-	pool.maps.some((entry) => entry.map.toLowerCase() === map.toLowerCase());
+	pool.maps.some((entry) => isEntryOf(entry, map));
 
 /** The pools servers that are switched on play, with those servers. */
 async function playedPools(): Promise<PlayedPool[]> {
@@ -162,8 +167,7 @@ async function putIn(week: MapWeekRow, pool: PlayedPool): Promise<boolean> {
 		const current = await getPool(String(pool._id));
 		const { maps, revision } = current;
 		const played = playedMaps(current);
-		const isMap = (entry: PoolMap) =>
-			entry.map.toLowerCase() === week.map.toLowerCase();
+		const isMap = (entry: PoolMap) => isEntryOf(entry, week.map);
 		if (maps.some(isMap)) {
 			added = false;
 			await note(week, pool, {

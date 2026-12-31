@@ -8,7 +8,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Edit Event" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit event" };
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
@@ -33,7 +33,7 @@ export default async function EditEventPage({
 						? undefined
 						: "Editing an occurrence edits the whole series."
 				}
-				title="Edit Event"
+				title="Edit event"
 			/>
 			<EventForm eventId={event.id} initial={event} />
 		</PageContainer>

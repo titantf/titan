@@ -21,8 +21,9 @@ import { catalogDetail, catalogNumbers } from "./index";
 setupTestDb("item-circulation");
 
 const { ObjectId } = mongoose.Types;
-/** Past the minute a count is new, well inside the time it may still answer. */
-const LATER_MS = 90_000;
+/** In minutes: past the one a count is new, inside the hour it may answer. */
+const AGES = [2, 45];
+const MINUTE_MS = 60_000;
 
 const give = (itemId: string, copies: number) => {
 	const userId = new ObjectId();
@@ -80,12 +81,12 @@ describe("copies of an item", () => {
 		}
 	});
 
-	test("an old count answers while the next one runs", async () => {
+	test.each(AGES)("a count %i minutes old answers for now", async (age) => {
 		const id = await makeItem({ name: "Busy Hat" });
 		await give(id, 1);
 		expect((await catalogNumbers(id))?.circulation.copies).toBe(1);
 		await give(id, 1);
-		setSystemTime(new Date(Date.now() + LATER_MS));
+		setSystemTime(new Date(Date.now() + age * MINUTE_MS));
 		expect((await catalogNumbers(id))?.circulation.copies).toBe(1);
 		// That visit started the next count.
 		expect(await copiesOnceNot(1, id)).toBe(2);

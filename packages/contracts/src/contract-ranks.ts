@@ -67,6 +67,12 @@ export const priorContract = (prior: RankPrior): string => {
 	return name.endsWith("Contract") ? name : `${name} contract`;
 };
 
+/** "a market contract", "an S Class contract" (S is said "ess"). */
+export const aPriorContract = (prior: RankPrior): string => {
+	const text = priorContract(prior);
+	return `${text.startsWith("S") ? "an" : "a"} ${text}`;
+};
+
 export const rankTimeLimitSeconds = (rule: RankRule): number =>
 	(rule.timeLimitDays * DAY) / SECOND;
 

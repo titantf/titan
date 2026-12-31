@@ -25,7 +25,7 @@ import {
 	siteUrl,
 } from "./common";
 import { CasinoError, isDuplicateKey } from "./errors";
-import { bonusOf, safeLoot } from "./safe-bonus";
+import { bonusOf, safeLoot, safeReportText } from "./safe-bonus";
 import type { ObjectId, Session } from "./types";
 
 export type SafeDoc = Safe & { _id: ObjectId };
@@ -419,7 +419,7 @@ export async function safeReport(now = new Date()) {
 	});
 	const embed = {
 		color: 0x4b_de_ff,
-		description: `The ${ordinal(safe.number)} safe currently has ${safeLoot(safe)} with a total of ${safe.attemptCount.toLocaleString("en-US")} unlock attempts.`,
+		description: safeReportText(safe),
 		title: "Safe Report",
 		url: siteUrl("/arcade/breakthesafe"),
 	};

@@ -28,9 +28,10 @@ import type { DryRunResult, ViewAs } from "@hype/contracts/staff-eligibility";
 import { mongoose, StaffApplicationModel, TICKET_STATUS } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { casesById } from "../cases";
+import { CASE_STORES, casesById } from "../cases";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { supportConflict, supportForbidden } from "../errors";
+import { type ClientSession, LOCK_TX, lockSends } from "../mongo";
 import { type Actor, isStaffRole, openTicket } from "../tickets";
 import {
 	assertEligible,
@@ -123,21 +124,51 @@ const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
 	year: "numeric",
 });
 
+/** The user's applications that are neither accepted nor rejected. */
+const undecidedApplications = (userId: string, session?: ClientSession) =>
+	StaffApplicationModel.find(
+		{ acceptedAt: null, status: { $nin: DECIDED_STATUSES }, userId },
+		{ ticketId: 1 }
+	)
+		.session(session ?? null)
+		.lean();
+
 /**
  * True when the user has an application staff still have to decide. One that
  * is accepted or rejected counts no more, also while its conversation is open:
  * staff write the reason there after the decision.
  */
 async function hasOpenApplication(userId: string) {
-	const apps = await StaffApplicationModel.find(
-		{ acceptedAt: null, status: { $nin: DECIDED_STATUSES }, userId },
-		{ ticketId: 1 }
-	).lean();
+	const apps = await undecidedApplications(userId);
 	if (apps.length === 0) {
 		return false;
 	}
 	const threads = await casesById(apps.map((a) => a.ticketId));
 	return [...threads.values()].some((t) => t.status !== TICKET_STATUS.closed);
+}
+
+const applicationPending = () =>
+	supportConflict(
+		"APPLICATION_PENDING",
+		"You already have an application under review."
+	);
+
+/**
+ * First in the transaction that saves one: the same form sent from two tabs
+ * at once passes `hasOpenApplication` twice, so the second is refused here.
+ */
+async function assertNoneSentMeanwhile(userId: string, session: ClientSession) {
+	await lockSends(`application:${userId}`, session);
+	const apps = await undecidedApplications(userId, session);
+	const open = await CASE_STORES.application.records
+		.exists({
+			_id: { $in: apps.map((a) => a.ticketId) },
+			status: { $ne: TICKET_STATUS.closed },
+		})
+		.session(session);
+	if (open) {
+		throw applicationPending();
+	}
 }
 
 /** Why `actor` can't apply for `position`, or null when they can. */
@@ -217,10 +248,7 @@ export async function submitStaffApplication(
 		throw supportForbidden(block);
 	}
 	if (pending) {
-		throw supportConflict(
-			"APPLICATION_PENDING",
-			"You already have an application under review."
-		);
+		throw applicationPending();
 	}
 	// Every requirement (#500) is checked again here, whatever the form showed.
 	await assertEligible(actor, position);
@@ -232,6 +260,7 @@ export async function submitStaffApplication(
 	const listed = input.listed && isCandidatePosition(position);
 	const candidateId = listed ? String(applicationId) : null;
 	const ticket = await withTransaction(async (session) => {
+		await assertNoneSentMeanwhile(actor.userId, session);
 		const t = await openTicket({
 			actor,
 			category: applicationCategory(position),
@@ -266,7 +295,7 @@ export async function submitStaffApplication(
 			{ session }
 		);
 		return t;
-	});
+	}, LOCK_TX);
 	alertStaff({
 		color: DISCORD_COLORS.created,
 		description:

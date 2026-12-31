@@ -193,8 +193,8 @@ function ContractsView({
 				</section>
 			) : null}
 			<GroupContracts groups={data.groups} nowMs={nowMs} publicView />
-			<CompletedContracts list={finished}>
-				{(list) => cards("Finished contracts", list)}
+			<CompletedContracts list={finished} nowMs={nowMs}>
+				{(list, part) => cards(`${part} contracts`, list)}
 			</CompletedContracts>
 			{data.contracts.length + data.groups.length === 0 ? (
 				<Empty className="border border-dashed">

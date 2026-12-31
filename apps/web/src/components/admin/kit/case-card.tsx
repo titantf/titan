@@ -79,7 +79,11 @@ export function CaseCard<T>({
 						title={errorTitle}
 					/>
 				) : null}
-				{shown && isPending ? <Skeleton className="h-80 rounded-xl" /> : null}
+				{/* About a screen tall, as a case is: what stands below is out of view
+				    already, so it does not jump when the case lands (#5643). */}
+				{shown && isPending ? (
+					<Skeleton className="h-[80svh] min-h-80 rounded-xl" />
+				) : null}
 			</Panel>
 		</div>
 	);

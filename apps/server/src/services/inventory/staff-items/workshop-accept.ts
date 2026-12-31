@@ -22,7 +22,11 @@ import {
 	workshopListing,
 } from "./submission";
 import { giveCreatorCopy } from "./workshop-creator-copy";
-import { holdForFiles, requestItemPublish } from "./workshop-hold";
+import {
+	holdForFiles,
+	requestItemPublish,
+	waitsForFiles,
+} from "./workshop-hold";
 import {
 	fixedByPlace,
 	placeItem,
@@ -136,8 +140,11 @@ export async function acceptWorkshopSubmission(
 		{
 			inTransaction: async (tx) => {
 				await acceptSubmission(reviewer, submissionId, tx);
-				await placeItem(tx, plan, submissionId, actor.id);
-				await requestItemPublish(tx, submissionId, hold);
+				const heldPlace = await placeItem(tx, plan, submissionId, {
+					actorId: actor.id,
+					waits: waitsForFiles(hold),
+				});
+				await requestItemPublish(tx, submissionId, { ...hold, heldPlace });
 				await giveCreatorCopy(tx, submissionId);
 			},
 			session,

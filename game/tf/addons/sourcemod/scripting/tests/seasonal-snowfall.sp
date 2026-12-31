@@ -228,10 +228,19 @@ void Test_SnowDropReasons()
 
 void Test_SnowGroupDrop()
 {
-	int last = 0;
-	AssertFalse("the first", SnowWatch_Group(last, 1000));
-	AssertFalse("61 seconds later", SnowWatch_Group(last, 1061));
-	AssertTrue("60 seconds later", SnowWatch_Group(last, 1121));
-	AssertTrue("the same second", SnowWatch_Group(last, 1121));
-	AssertFalse("much later", SnowWatch_Group(last, 5000));
+	int quiet[SNOWWATCH_DROPS];
+	AssertFalse("the first", SnowWatch_Group(quiet, 1000));
+	AssertFalse("61 seconds later", SnowWatch_Group(quiet, 1061));
+	AssertTrue("60 seconds later", SnowWatch_Group(quiet, 1121));
+	AssertTrue("the same second", SnowWatch_Group(quiet, 1121));
+	AssertFalse("much later", SnowWatch_Group(quiet, 5000));
+	// 28 December (#4268): they left 34 s apart, but the games went quiet 134 s apart.
+	AssertFalse("quiet long before the last one", SnowWatch_Group(quiet, 5000 - 134));
+	AssertTrue("quiet a minute before one that left earlier", SnowWatch_Group(quiet, 5000 - 60));
+	// Others leave in between: the pair still counts.
+	for (int i = 1; i < SNOWWATCH_DROPS; i++)
+	{
+		AssertFalse("one by one", SnowWatch_Group(quiet, 10000 + i * 100));
+	}
+	AssertTrue("the first of many", SnowWatch_Group(quiet, 10100 - 30));
 }

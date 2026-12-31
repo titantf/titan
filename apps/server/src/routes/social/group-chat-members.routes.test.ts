@@ -20,6 +20,7 @@ import {
 import {
 	add,
 	askFirst,
+	block,
 	call,
 	everyRequest,
 	guildActor,
@@ -42,9 +43,8 @@ import {
 	withTestDatabase,
 } from "./group-chats-test-kit";
 
-const { kickMember, leaveGuild, transferOwnership } = await import(
-	"../../services/guilds/ranks"
-);
+const { kickMember, leaveGuild, setMemberRank, transferOwnership } =
+	await import("../../services/guilds/ranks");
 
 setDefaultTimeout(60_000);
 withTestDatabase();
@@ -187,6 +187,33 @@ describe("a player who is no longer in a guild", () => {
 		await joinGuild(second.tag, ben);
 		await say(two, "guild", "in the second");
 		expect(await textsOf(ben, "guild")).toEqual(["in the second"]);
+	});
+});
+
+describe("a new rank in the guild", () => {
+	test("reaches the open chat at once", async () => {
+		const [owner, ben, cleo] = await Promise.all([
+			player(),
+			player(),
+			player(),
+		]);
+		const guild = await guildOf(owner);
+		await joinGuild(guild.tag, ben);
+		await joinGuild(guild.tag, cleo);
+		await say(cleo, "guild", "hello");
+		const mayRemove = async () =>
+			(await read(ben, "guild")).items.map((row) => row.canRemove);
+		expect(await mayRemove()).toEqual([false]);
+
+		const change = async (rank: "member" | "officer") => {
+			await GroupSignalModel.deleteMany({ chatId: oid(guild.id) });
+			await setMemberRank(guildActor(owner), guild.tag, ben.id, rank);
+			expect(await lastAudience(guild.id)).toEqual(idsOf(owner, ben, cleo));
+		};
+		await change("officer");
+		expect(await mayRemove()).toEqual([true]);
+		await change("member");
+		expect(await mayRemove()).toEqual([false]);
 	});
 });
 
@@ -425,5 +452,23 @@ describe("bells", () => {
 		expect(JSON.stringify(bell)).not.toContain("secret");
 		await seen(ben, id, seq);
 		expect(await bells(ben, id)).toBe(0);
+	});
+
+	test("end with a look at the chat when nothing unread is left", async () => {
+		const [ana, ben, cleo] = await Promise.all([player(), player(), player()]);
+		const { id } = await start(ana, [ben, cleo]);
+		const sent = await say(ana, id, "wrong chat");
+		await call("DELETE", `/${id}/messages/${sent.id}`, ana);
+		expect(await bells(ben, id)).toBe(1);
+		expect((await read(ben, id)).unread).toBe(0);
+		expect(await bells(ben, id)).toBe(0);
+		// The next message rings again, and that bell waits for the reader.
+		await say(ana, id, "hello");
+		expect((await read(ben, id)).unread).toBe(1);
+		expect(await bells(ben, id)).toBe(1);
+		await block(ben, ana);
+		expect((await read(ben, id)).unread).toBe(0);
+		expect(await bells(ben, id)).toBe(0);
+		expect(await bells(cleo, id)).toBe(1);
 	});
 });

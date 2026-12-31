@@ -91,6 +91,17 @@
 			justify-items: center;
 		}
 	}
+	/* The narrowest phones: the patch above the title, whose longest word is
+	   wider than the room beside it. */
+	@media (max-width: 22rem) {
+		.ach-service {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.ach-service-patch,
+		.ach-service-text:last-child {
+			grid-row: auto;
+		}
+	}
 
 	.service-patch {
 		--shield: polygon(

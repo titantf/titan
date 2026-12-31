@@ -2,7 +2,13 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { cutWords, listHref, paramOf, searchQueryOf } from "./search-query";
+import {
+	cutWords,
+	listHref,
+	paramOf,
+	searchQueryOf,
+	wholeQueryOf,
+} from "./search-query";
 
 describe("searchQueryOf", () => {
 	test("reads ?q= trimmed", () => {
@@ -21,6 +27,20 @@ describe("searchQueryOf", () => {
 
 	test("reads another key", () => {
 		expect(searchQueryOf({ find: "heavy", q: "x" }, "find")).toBe("heavy");
+	});
+});
+
+describe("wholeQueryOf", () => {
+	test("takes every value along, also a repeated key", () => {
+		expect(wholeQueryOf({ tab: "inventory" })).toBe("?tab=inventory");
+		expect(wholeQueryOf({ q: "a hat", type: ["one", "two"] })).toBe(
+			"?q=a+hat&type=one&type=two"
+		);
+	});
+
+	test("is empty without a query", () => {
+		expect(wholeQueryOf({})).toBe("");
+		expect(wholeQueryOf({ tab: undefined })).toBe("");
 	});
 });
 

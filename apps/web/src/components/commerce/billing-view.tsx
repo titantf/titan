@@ -24,8 +24,10 @@ import {
 	CopyCheckIcon,
 	useCopied,
 } from "@/components/core/micro/copy-check-icon";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
+import { useShownZone } from "@/hooks/use-viewer-zone";
 import { api } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
 import { countLabel } from "@/lib/format";
@@ -33,12 +35,26 @@ import { FULL_SIGN_IN_LINE, needsFullSignIn } from "@/lib/full-sign-in";
 import { toast } from "@/lib/toast";
 
 import { BillingCardPayments } from "./billing-card-payments";
-import { BillingSection, billingDate } from "./billing-section";
+import { BillingSection } from "./billing-section";
 import { giftCardStatus } from "./checkout-text";
 import { SAMPLE_BILLING } from "./commerce-sample";
 import { billingAction, formatUsd, subscriptionText } from "./format";
 import { OrderStatusBadge } from "./item-visuals";
 import type { BillingHistory } from "./types";
+
+const PORTAL_FAILED = "Couldn't open the payment page. Please try again.";
+
+async function openPortal() {
+	try {
+		const { error } = await authClient.customer.portal();
+		if (error) {
+			toast.error(needsFullSignIn(error) ? FULL_SIGN_IN_LINE : PORTAL_FAILED);
+		}
+	} catch {
+		// Without a connection the auth client throws instead of answering.
+		toast.error(PORTAL_FAILED);
+	}
+}
 
 /** external/accounts payments.php: payment history across all sources. */
 export function BillingView({ initial }: { initial: BillingHistory | null }) {
@@ -49,6 +65,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 	});
 
 	const action = billingAction(data);
+	const zone = useShownZone();
 
 	return (
 		<PageContainer>
@@ -64,19 +81,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 							Get Titan+
 						</Button>
 					) : (
-						<Button
-							onClick={async () => {
-								const portal = await authClient.customer.portal();
-								if (portal.error) {
-									toast.error(
-										needsFullSignIn(portal.error)
-											? FULL_SIGN_IN_LINE
-											: "Couldn't open the payment page. Please try again."
-									);
-								}
-							}}
-							variant="outline"
-						>
+						<Button onClick={openPortal} variant="outline">
 							<ExternalLinkIcon />
 							{action === "subscription" ? "Manage or cancel" : "Card receipts"}
 						</Button>
@@ -98,7 +103,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 						{billing.subscription ? (
 							<BillingSection empty="" title="Titan+ by card">
 								<p className="p-3 text-sm">
-									{subscriptionText(billing.subscription)}
+									{subscriptionText(billing.subscription, zone)}
 								</p>
 							</BillingSection>
 						) : null}
@@ -112,7 +117,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 										<TableRow>
 											<TableHead>#</TableHead>
 											<TableHead>Bill for</TableHead>
-											<TableHead>Paid on</TableHead>
+											<TableHead>Date</TableHead>
 											<TableHead className="text-right">Total</TableHead>
 											<TableHead className="text-right">Status</TableHead>
 										</TableRow>
@@ -131,7 +136,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 												</TableCell>
 												<TableCell>
 													{d.date ? (
-														billingDate(d.date)
+														<ViewerDate at={d.date} />
 													) : (
 														<Tooltip>
 															<TooltipTrigger render={<span>—</span>} />
@@ -143,10 +148,16 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 													)}
 												</TableCell>
 												<TableCell className="text-right tabular-nums">
-													{formatUsd(d.amountCents, d.currency)}
+													{d.amountCents > 0
+														? formatUsd(d.amountCents, d.currency)
+														: "—"}
 												</TableCell>
 												<TableCell className="text-right">
-													<Badge>Paid</Badge>
+													{d.amountCents > 0 ? (
+														<Badge>Paid</Badge>
+													) : (
+														<Badge variant="secondary">Free</Badge>
+													)}
 												</TableCell>
 											</TableRow>
 										))}
@@ -155,7 +166,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 							) : null}
 						</BillingSection>
 						<BillingSection
-							empty="You haven't bought anything with gems yet."
+							empty="You haven't bought any gems yet."
 							title="Gems"
 						>
 							{billing.gems.length ? (
@@ -176,7 +187,9 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 													{o.invoice ?? o.id.slice(-6)}
 												</TableCell>
 												<TableCell>Buy Gems</TableCell>
-												<TableCell>{billingDate(o.date)}</TableCell>
+												<TableCell>
+													<ViewerDate at={o.date} />
+												</TableCell>
 												<TableCell className="text-right tabular-nums">
 													<CurrencyAmount amount={o.amount} currency="gems" />
 												</TableCell>
@@ -222,7 +235,9 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 															currency="credits"
 														/>
 													</TableCell>
-													<TableCell>{billingDate(g.createdAt)}</TableCell>
+													<TableCell>
+														<ViewerDate at={g.createdAt} />
+													</TableCell>
 													<TableCell className="text-right">
 														<Badge variant={status.variant}>
 															{status.label}

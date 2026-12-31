@@ -8,13 +8,14 @@
 import { InventoryItemModel, LoadoutSlotModel } from "@hype/db";
 
 import { tradedCopies } from "../inventory/auto-slot-rules";
+import { NOT_BROKEN } from "../inventory/broken";
 import type { ClientSession, Id, Owner } from "../inventory/items";
 import { oid } from "../inventory/queries";
 import { sameStack } from "../inventory/unusual-stacks";
 import { PLAIN_COPY } from "../inventory/upgrade-rules";
 
-// Every copy of a kept weapon has its own values: a set may name one, so they
-// do not count against a copy here.
+// Every copy of a kept weapon has its own values: an older set may name one
+// (#5184), so they do not count against a copy here. A broken one stays out.
 const { weapon: _weapon, ...NOTHING_OF_ITS_OWN } = PLAIN_COPY;
 
 /**
@@ -23,7 +24,11 @@ const { weapon: _weapon, ...NOTHING_OF_ITS_OWN } = PLAIN_COPY;
  * wrapped present (#1351), a pet (#1608) or a copy with paint, a name or a kill
  * count (#4269) is never poured in: not counted, never picked.
  */
-const SINGLE_COPY = { ...NOTHING_OF_ITS_OWN, ...sameStack(null) };
+const SINGLE_COPY = {
+	...NOTHING_OF_ITS_OWN,
+	...NOT_BROKEN,
+	...sameStack(null),
+};
 
 /** "Add all" never takes a favourite. */
 const NOT_FAVOURITE = { favourite: { $ne: true } };

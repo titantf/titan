@@ -8,6 +8,7 @@ import { JoinLink } from "@/components/servers/join-link";
 import { SponsoredPanel } from "@/components/servers/sponsored/sponsored-panel";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RootAccessBar } from "@/components/site/root-access-bar";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { load } from "@/components/support/server-api";
 import { NOINDEX } from "@/lib/seo";
@@ -30,9 +31,13 @@ export default async function ManageSponsoredServerPage({
 	if (!res.ok && res.status === 404) {
 		notFound();
 	}
+	const asRoot = res.ok && res.data.role === "root";
 	const back = (
-		<BackLink className="mb-3" href="/servers/sponsored/servers">
-			My servers
+		<BackLink
+			className="mb-3"
+			href={asRoot ? "/admin/servers" : "/servers/sponsored/servers"}
+		>
+			{asRoot ? "Game servers" : "My servers"}
 		</BackLink>
 	);
 	if (!res.ok) {
@@ -43,10 +48,11 @@ export default async function ManageSponsoredServerPage({
 			</PageContainer>
 		);
 	}
-	const { address, name, paidUntil } = res.data;
+	const { address, name, owner, paidUntil } = res.data;
 	return (
 		<PageContainer>
 			{back}
+			{asRoot ? <RootAccessBar owner={owner} /> : null}
 			<PageHeader
 				actions={
 					<JoinLink

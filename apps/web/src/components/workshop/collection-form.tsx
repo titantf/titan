@@ -3,6 +3,7 @@
 import {
 	type CollectionBody,
 	type CollectionDetail,
+	type CollectionEditBody,
 	type CollectionVisibility,
 	WORKSHOP_COLLECTION_DESCRIPTION_MAX,
 	WORKSHOP_COLLECTION_TITLE_MAX,
@@ -26,6 +27,7 @@ import { useMe } from "@/hooks/use-me";
 import { useKeptDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { changedFields } from "@/lib/changed-fields";
 import { draftKey, draftVersion } from "@/lib/form-draft";
 import { toast } from "@/lib/toast";
 import { socialErrorToast } from "./social-feedback";
@@ -67,7 +69,10 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 		editing?.visibility ?? "public"
 	);
 	const typed = { cover, description, title, visibility };
-	const [version] = useState(() => draftVersion(typed));
+	// What the form opened with: an edit sends only what differs from it, so an
+	// old tab does not undo what was saved in another (#6095).
+	const [opened] = useState(typed);
+	const [version] = useState(() => draftVersion(opened));
 	const clearDraft = useKeptDraft(
 		draftKey(
 			"collection-draft",
@@ -88,7 +93,7 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 			editing
 				? api.patch<{ id: string }>(
 						`/api/workshop/collections/${editing.id}`,
-						body
+						changedFields<CollectionEditBody>(body, opened)
 					)
 				: api.post<{ id: string }>("/api/workshop/collections", body, {
 						idempotencyKey: attempt.keyFor(body),

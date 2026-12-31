@@ -54,6 +54,7 @@ import {
 /** What the line or the post of a setting is about, where many share a drawing. */
 export const ICONS: Readonly<Record<string, LucideIcon>> = {
 	botChat: BotIcon,
+	campaignNotifications: FlagIcon,
 	challengeNotifications: FlagIcon,
 	connectNotifications: UserPlusIcon,
 	dropGems: GemIcon,

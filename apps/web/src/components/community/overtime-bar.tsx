@@ -63,7 +63,7 @@ export function OvertimeBar({
 				aria-valuemax={100}
 				aria-valuemin={0}
 				aria-valuenow={Math.floor(percent)}
-				aria-valuetext={`${fullNumber(points)} points. ${nextText}`}
+				aria-valuetext={`${fullNumber(points)} ${points === 1 ? "point" : "points"}. ${nextText}`}
 				className="relative h-3 overflow-hidden rounded-full bg-foreground/10"
 				role="progressbar"
 			>

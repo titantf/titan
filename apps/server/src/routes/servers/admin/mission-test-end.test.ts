@@ -1,6 +1,6 @@
 // The end of a staff test of a mission (#1490): what the test server plays
-// after a new version of an approved mission is sent back, and after the
-// maker or staff take the mission off the Workshop.
+// after a new version of an approved mission is sent back, after the maker or
+// staff take the mission off the Workshop, and after staff accept it.
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 
 import { addVoters } from "../../../testing/staff-vote";
@@ -120,4 +120,60 @@ test("the test ends when a moderator removes the submission", async () => {
 	await deleteSubmission(mod, id, "Spam");
 	expect(await played(serverId)).toEqual([[NAME, false]]);
 	expect(await logged(`switched off ${NAME}: staff removed it`)).toBe(true);
+});
+
+/** The maker sends the mission in again, as this version. */
+const sendAgain = (id: string, version: number) =>
+	WorkshopSubmissionModel.updateOne(
+		{ _id: id },
+		{ $set: { "mission.version": version, result: "pending" } }
+	);
+
+const playedByAll = async () => {
+	const pool = await MissionPoolModel.findOne({ forAll: true }).lean();
+	return pool?.entries.find(({ mission }) => mission === NAME)?.on;
+};
+
+test("accepted for all servers, it plays on the server of a failed test", async () => {
+	const serverId = await addServer();
+	const id = await waiting();
+	await good(await tryOn(id, serverId));
+	await good(await post(id, "changes", { reason: "Too hard", version: 1 }));
+	expect(await played(serverId)).toEqual([[NAME, false]]);
+	await sendAgain(id, 2);
+	await approve(id, { ...approval, version: 2 });
+	// Its own pool would win over the pool of all servers.
+	expect(await played(serverId)).toEqual([]);
+	expect(await playedByAll()).toBe(true);
+	expect(await logged(`took out ${NAME}: staff accepted it after a test`)).toBe(
+		true
+	);
+});
+
+test("accepted for another server, it leaves the test server", async () => {
+	const tested = await addServer();
+	const picked = await addServer("203.0.113.8:27015");
+	const id = await waiting();
+	await good(await tryOn(id, tested));
+	const there = [{ scope: "server", serverId: picked }];
+	await approve(id, { ...approval, targets: there });
+	expect(await played(tested)).toEqual([]);
+	expect(await played(picked)).toEqual([[NAME, true]]);
+});
+
+test("accepted for the test server, it plays on there", async () => {
+	const serverId = await addServer();
+	const id = await waiting();
+	await good(await tryOn(id, serverId));
+	const here = [{ scope: "server", serverId }];
+	await approve(id, { ...approval, targets: here });
+	expect(await played(serverId)).toEqual([[NAME, true]]);
+});
+
+test("a server that had the approved version gets the new one", async () => {
+	const serverId = await addServer();
+	const id = await withNewVersion(serverId, OTHER_NAME);
+	await good(await tryOn(id, serverId, 2));
+	await approve(id, { ...approval, version: 2 });
+	expect(await played(serverId)).toEqual([[OTHER_NAME, true]]);
 });

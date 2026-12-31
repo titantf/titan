@@ -19,14 +19,15 @@ import { useSubmit } from "@/components/support/use-submit";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
+import { changedFields } from "@/lib/changed-fields";
 import { formatUtcDateTime, formatViewerDateTime } from "@/lib/utc";
 import { zonePlace } from "@/lib/zone";
 
 const STATUSES: [ServerStatus, string][] = [
 	["active", "Active"],
-	["pending_setup", "Pending Setup"],
-	["pending_payment", "Pending Payment"],
-	["pending_cancellation", "Pending Cancellation"],
+	["pending_setup", "Pending setup"],
+	["pending_payment", "Pending payment"],
+	["pending_cancellation", "Pending cancellation"],
 	["expired", "Expired"],
 	["cancelled", "Cancelled"],
 ];
@@ -35,11 +36,11 @@ const STATUSES: [ServerStatus, string][] = [
 export function ServerEditForm({
 	server,
 	regions,
-	cycleSeconds,
+	nextCycleAt,
 }: {
 	server: SponsoredServer;
 	regions: string[];
-	cycleSeconds: number;
+	nextCycleAt: string;
 }) {
 	const router = useRouter();
 	const [v, setV] = useState({
@@ -51,6 +52,9 @@ export function ServerEditForm({
 		slots: String(server.slots || ""),
 		status: server.status,
 	});
+	const body = () => ({ ...v, slots: Number(v.slots) });
+	// Only what this form changed is sent: others may save while it is open.
+	const [opened, setOpened] = useState(body);
 	const next = useZonedInput(server.nextPaymentAt);
 	// UTC first, so the server's text and the first one here are the same.
 	const dateTime = useHydrated() ? formatViewerDateTime : formatUtcDateTime;
@@ -59,7 +63,17 @@ export function ServerEditForm({
 	const base = `/api/support/admin/startups/servers/${server.number}`;
 	const refresh = () => router.refresh();
 	const save = useSubmit(
-		() => api.patch(base, { ...v, slots: Number(v.slots) }),
+		async () => {
+			const now = body();
+			const changed = changedFields(now, opened);
+			if (Object.keys(changed).length > 0) {
+				await api.patch(base, {
+					...changed,
+					...(changed.status ? { statusWas: opened.status } : {}),
+				});
+			}
+			setOpened(now);
+		},
 		{ onSuccess: refresh, success: "The server was successfully updated." }
 	);
 	const billing = useSubmit(
@@ -213,14 +227,13 @@ export function ServerEditForm({
 					</Field>
 					<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tint p-3 text-sm">
 						<span className="text-muted-foreground">
-							Mark the current cycle as paid: push the next payment by one{" "}
-							{server.plan.toLowerCase()} period (
-							{Math.round(cycleSeconds / 86_400)} days).
+							Mark the current cycle as paid: move the next payment by one{" "}
+							{server.plan.toLowerCase()} period, to {dateTime(nextCycleAt)}.
 						</span>
 						<ReasonDialog
 							confirmLabel="Advance"
 							description="Pushes the next payment by one billing period. Note the payment this covers."
-							onConfirm={(reason) => advance.mutate(reason)}
+							onConfirm={(reason) => advance.mutateAsync(reason)}
 							title="Advance to the next billing cycle?"
 							trigger={
 								<Button

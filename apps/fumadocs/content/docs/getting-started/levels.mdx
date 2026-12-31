@@ -103,7 +103,8 @@ This is what each action pays before your boosts:
 - In MvM Fast mode (`!fastmode`) waves and missions pay **half**: 100 XP for a completed wave, 50 XP
   for a lost one and 1,000 XP for the mission. Fast mode runs also get no rating bonus.
 
-Daily contracts, other contracts and Campaign contracts pay XP on top.
+Daily contracts, other contracts and Campaign contracts pay XP on top. Campaign contracts pay it
+without [boosts](#boosts).
 
 In [Slender Fortress](/docs/servers/game-modes#slender-fortress) you win the round when you get out or
 live to the end. Everyone else gets the XP for a completed round, also when the boss gets the whole
@@ -141,8 +142,11 @@ Every new level pays between **$1.00 and $50.00** in credits, picked at random, 
 [chest](/docs/economy/chests#getting-chests). The chest goes to your inventory, and its rarity follows the level.
 When you gain many levels at once, each of them pays. Level 1 is where everyone starts, so it pays nothing.
 
+Levels you reach on the website pay the same, for example with XP from the farm, Fort Fortune,
+[Daily Games](/docs/casino/daily-games) or the [collection book](/docs/economy/collection).
+
 Level up in **August**, Titan's birthday month, and you also get an **Epic Mystery Box**. August follows the
-server's local time.
+server's local time, and UTC on the website.
 
 Season levels are a track of their own and do not pay this. Levels you reach with an
 [EXP pack](/docs/economy/gems#exp-packs), a Piñata or a Showdown win do not pay it either.
@@ -338,17 +342,20 @@ more than twice. `!boosts` and the XP card of your wallet show the time left.
 EXP packs give exactly the XP on their label: no boost applies, not even a rebirth.
 Apart from a rebirth and a Double XP code, XP vials and supply faucets from the supply drops are never boosted, and the
 collection book adds its XP directly, without boosts. [Breakthroughs](#breakthroughs)
-pay the XP in their table, without boosts too. Gem drops have bonuses of their
+pay the XP in their table, without boosts too. The goals and bonus rewards of
+[Campaign contracts](/docs/progression/challenges)
+pay the XP they show: only a rebirth and a Double XP code make it more. Gem drops have bonuses of their
 own, see [Currencies](/docs/economy).
 
 ## AFK players
 
 You count as **AFK after 60 seconds without pressing a key or moving your mouse**. Your
-name gets the `AFK | ` tag, and your next input clears it.
+name gets the `AFK | ` tag, and your next input clears it. Type `!afk` to be marked at once. The server
+never kicks you for being AFK. What it does instead depends on [the mode](#afk-in-each-mode).
 
 | Situation | What happens |
 | --- | --- |
-| You are AFK | Outside Mann vs. Machine **nothing is cut**. Only [breakthroughs](#breakthroughs) wait until you are back. In every mode you keep "Time Played" XP, gems and lucky coins, and AFK time counts for titles, contracts, achievements, farm seeds and the advent calendar |
+| You are AFK | Outside Mann vs. Machine **nothing is cut**. Only [breakthroughs](#breakthroughs) wait until you are back, and what [a bot](#afk-in-each-mode) does for you earns nothing. In every mode you keep "Time Played" XP, gems and lucky coins, and AFK time counts for titles, contracts, achievements, farm seeds and the advent calendar |
 | You are AFK for more than half of a Mann vs. Machine wave | **No XP for that wave**, won or lost, and no stars, records or rewards from it. The rest of the team gets everything |
 | You are AFK for more than half of a Mann vs. Machine mission | **No XP for the mission**, and the run is not one of your finished missions or records |
 | You have no class in a whole Mann vs. Machine wave | **No XP for that wave**, and no stars, records or rewards from it. With no class in any wave, the mission doesn't count for you either. If you have a class and are dead for the whole wave, it still counts |
@@ -366,6 +373,23 @@ The in-game XP message shows **(AFK player: no XP)** for a kill on an AFK player
 On normal game modes the spawn room keeps you safe **until you do something**: you take no
 damage there from the moment you spawn until your first key press or mouse move, and again
 while you are AFK. Shooting or leaving the spawn room ends it at once.
+
+### AFK in each mode
+
+| Mode | What happens while you are AFK |
+| --- | --- |
+| Normal maps and x1000 | You stay on your team. On servers that have it, a bot plays for you |
+| Mann vs. Machine | You stay on your team, also with a bot on servers that have it. Between waves you are readied up automatically, so the others don't wait for you |
+| Freak Fortress, VS Saxton Hale, Deathrun, The Hidden, and arena maps in Class Wars, Minigames and MW2 | You go to spectator and sit out the rounds. You are not picked as the boss, and a Freak Fortress boss who goes AFK stops being the boss |
+| Slender Fortress and Dodgeball | You go to spectator and sit out the rounds, unless a bot can play for you. If you already got out of a Slender Fortress round, you stay until it is over |
+| Prop Hunt | A living prop stays in the round, because hiding means standing still. If you are still AFK when the next round starts, you sit it out in spectator. Everyone else goes to spectator at once |
+| Idle server | You stand in the enemy spawn as [a target](/docs/servers#the-idle-server) |
+
+- **Back from spectator:** move or pick a team. You play again from the next round.
+- **When a bot plays for you:** it starts about 3 seconds after you go AFK, if you are alive. Any key, mouse
+  move or chat line gives you control back at once. Its kills give you no XP, stats, drops or contract
+  progress, but your time on the server still counts. In Mann vs. Machine its time is AFK time. Turn it off
+  with **AFK autoplay** in [in-game settings](/docs/getting-started/in-game-settings).
 
 ## Level HUD
 

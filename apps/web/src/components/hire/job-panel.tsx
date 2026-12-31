@@ -6,7 +6,7 @@ import { Progress } from "@hype/ui/components/progress";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { useNow } from "@/hooks/use-now";
+import { useServerNow } from "@/hooks/use-server-now";
 import { countLabel, formatClock } from "@/lib/format";
 
 import { EndSummary } from "./deal-summary";
@@ -16,7 +16,7 @@ import { useEndJob } from "./use-hire";
 
 /** Why the clock stands still, and until when. */
 function StoppedClock({ job }: { job: HireJobView }) {
-	const now = useNow();
+	const now = useServerNow();
 	const left = job.waitUntil
 		? Math.max(0, Date.parse(job.waitUntil) - now)
 		: null;

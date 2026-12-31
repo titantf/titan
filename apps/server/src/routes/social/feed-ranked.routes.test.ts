@@ -308,6 +308,33 @@ describe("what stays out", () => {
 		expect(await first(member, "trending")).not.toContain(only);
 	});
 
+	test("later pages of nobody's guild or follows are empty", async () => {
+		const { guild, member, officer } = await crew();
+		await Promise.all(
+			Array.from({ length: 12 }, (_, i) =>
+				post(i, { guildId: guild.id, likeCount: 1 }, officer)
+			)
+		);
+		const empty = { items: [], nextCursor: null };
+		const open = await read(null, "scope=trending&limit=10");
+		const next = `scope=trending&limit=10&cursor=${open.nextCursor}`;
+		expect((await read(null, next)).items).toHaveLength(2);
+		for (const from of ["guild", "following"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: names the filter that leaks
+			expect(await read(null, `${next}&from=${from}`)).toMatchObject(empty);
+		}
+		// Who leaves the guild halfway down its feed sees no more of it.
+		const own = "scope=trending&limit=10&from=guild";
+		const mine = await read(member, own);
+		expect(mine.items).toHaveLength(10);
+		expect((await call("POST", `/${guild.tag}/leave`, member)).status).toBe(
+			200
+		);
+		expect(
+			await read(member, `${own}&cursor=${mine.nextCursor}`)
+		).toMatchObject(empty);
+	});
+
 	test("muted bots and hidden news win over both", async () => {
 		const reader = await makeUser();
 		const bot = await NewsBotModel.create({

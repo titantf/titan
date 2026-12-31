@@ -80,6 +80,8 @@ Notes:
   that hid the end of a line in The Single Soldier Robot is closed.
 - Extended Deadline and Mayfield Heights show two missing-texture robot icons on purpose (a joke of
   the missions).
+- Something on the Air no longer places its 23 faceless figures ("viewers") in front of the televisions, and players do
+  not download them: their models have no animation, so each one stood with its arms straight out (titantf/titan#5718).
 - Power Palooza spawns map props through the sigsegv extension (`PointTemplates`), which the MvM
   servers load.
 - A few batch 2 missions name icons, models or sounds the pack itself lacks (the #805 check found 35 in

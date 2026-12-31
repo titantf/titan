@@ -1,11 +1,11 @@
 use std::fs::File;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use zip::write::SimpleFileOptions;
 use zip::CompressionMethod;
 
-use super::restore::{apply_moves, prune_old_dirs, restore_blocking, unique_dir};
+use super::restore::{apply_moves, prune_old_dirs, restore_blocking, restore_with, unique_dir, Crosses};
 use super::{write_zip, MARKER};
 use crate::content::manifest::STATE_FILE;
 use crate::error::AppError;
@@ -66,8 +66,9 @@ fn backup_and_restore_roundtrip_keeps_titan_packs() {
     std::fs::write(aside.join(STATE_FILE), "{}").expect("write");
 
     let zip = dir.path().join("b.zip");
-    let n = write_zip(&tf2, &zip, false, |_, _| {}).expect("zip");
+    let (n, left_out) = write_zip(&tf2, &zip, false, |_, _| {}).expect("zip");
     assert_eq!(n, 2, "Titan packs are skipped");
+    assert!(left_out.is_empty());
     std::fs::remove_dir_all(&aside).expect("remove");
 
     std::fs::write(tf2.custom_dir.join("hud/resource/a.res"), "CHANGED").expect("write");
@@ -83,7 +84,7 @@ fn backup_and_restore_roundtrip_keeps_titan_packs() {
     // Installed packs stay where they were.
     assert!(tf2.custom_dir.join("titan-core/big.vtf").is_file());
     assert!(tf2.disabled_dir().join("titan-maps/m.bsp").is_file());
-    let previous = report.previous.expect("previous kept");
+    let [previous] = report.previous.as_slice() else { panic!("one place: {:?}", report.previous) };
     assert!(previous.starts_with(tf2.pre_restore_dir()));
     assert_eq!(
         std::fs::read_to_string(previous.join("custom/hud/resource/a.res")).expect("read"),
@@ -176,10 +177,6 @@ fn zip_bomb_is_capped_and_cleaned_up() {
     zip.write_all(&zeros).expect("write");
     zip.finish().expect("finish");
 
-    // Honest sizes: the compression ratio alone is rejected.
-    let result = restore_blocking(&tf2, &zip_path, |_, _| {});
-    assert!(matches!(result, Err(AppError::Invalid(ref m)) if m.contains("ratio")), "{result:?}");
-
     // Declared as 1 byte: extraction stops after 2 bytes and cleans up.
     let mut bytes = std::fs::read(&zip_path).expect("read");
     forge_declared_size(&mut bytes, "custom/hud/a.res", 1);
@@ -188,6 +185,39 @@ fn zip_bomb_is_capped_and_cleaned_up() {
     assert!(matches!(result, Err(AppError::Invalid(ref m)) if m.contains("declared")), "{result:?}");
     assert!(staging_is_clean(&tf2), "staging folder removed on error");
     assert!(tf2.custom_dir.join("keep.cfg").is_file(), "custom folder untouched");
+}
+
+/// Silence packs to almost nothing.
+#[test]
+fn a_file_that_compresses_very_well_is_restored() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf2 = fake_tf2(dir.path());
+    let sound = tf2.custom_dir.join("hits/sound/ui/hitsound.wav");
+    std::fs::create_dir_all(sound.parent().expect("parent")).expect("mkdir");
+    let zeros = vec![0u8; 4 * 1024 * 1024];
+    std::fs::write(&sound, &zeros).expect("write");
+    let zip = dir.path().join("b.zip");
+    write_zip(&tf2, &zip, false, |_, _| {}).expect("zip");
+    assert!(std::fs::metadata(&zip).expect("meta").len() < 20_000, "packed 200 times smaller");
+    std::fs::remove_file(&sound).expect("remove");
+    restore_blocking(&tf2, &zip, |_, _| {}).expect("restore");
+    assert!(std::fs::read(&sound).expect("read") == zeros);
+}
+
+#[test]
+fn names_a_restore_refuses_are_left_out_and_named() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf2 = fake_tf2(dir.path());
+    put(&tf2.custom_dir.join("hud").join("info.vdf"), "hud");
+    put(&tf2.custom_dir.join("hud").join(" old.res"), "old");
+    put(&tf2.custom_dir.join(" copy").join("info.vdf"), "copy");
+    let zip = dir.path().join("b.zip");
+    let (files, mut left_out) = write_zip(&tf2, &zip, false, |_, _| {}).expect("zip");
+    left_out.sort();
+    assert_eq!((files, left_out), (1, vec!["custom/ copy".to_owned(), "custom/hud/ old.res".to_owned()]));
+    let report = restore_blocking(&tf2, &zip, |_, _| {}).expect("restore");
+    assert_eq!(text(&tf2.custom_dir.join("hud").join("info.vdf")), "hud");
+    assert_eq!(text(&report.previous[0].join("custom").join(" copy").join("info.vdf")), "copy");
 }
 
 #[test]
@@ -272,7 +302,7 @@ fn own_files_named_like_titan_are_backed_up() {
     put(&custom.join("titan-core").join("a.vtf"), "pack");
     put(&custom.join("titan-core").join(STATE_FILE), "{}");
     let zip = dir.path().join("b.zip");
-    assert_eq!(write_zip(&tf2, &zip, false, |_, _| {}).expect("zip"), 2, "the pack is left out");
+    assert_eq!(write_zip(&tf2, &zip, false, |_, _| {}).expect("zip").0, 2, "the pack is left out");
 
     put(&custom.join("titan-hitsounds.vpk"), "changed");
     std::fs::remove_dir_all(custom.join("titan-notes")).expect("remove");
@@ -314,7 +344,7 @@ fn linked_folders_are_backed_up_and_loops_end() {
     link_dir(&gone, &tf2.custom_dir.join("gone"));
     std::fs::remove_dir(&gone).expect("remove");
     let zip = dir.path().join("b.zip");
-    assert_eq!(write_zip(&tf2, &zip, false, |_, _| {}).expect("zip"), 2);
+    assert_eq!(write_zip(&tf2, &zip, false, |_, _| {}).expect("zip").0, 2);
 
     restore_blocking(&tf2, &zip, |_, _| {}).expect("restore");
     for name in ["hud", "hud-too"] {
@@ -339,4 +369,98 @@ fn a_backup_of_only_turned_off_items_is_restored() {
     restore_blocking(&tf2, &zip, |_, _| {}).expect("restore");
     assert_eq!(text(&hud), "off");
     assert!(tf2.custom_dir.is_dir());
+}
+
+fn is_link(path: &Path) -> bool {
+    path.symlink_metadata().is_ok_and(|meta| meta.is_symlink())
+}
+
+/// `tf/custom` as a link to `<root>/big/custom`, with a HUD, a linked HUD and
+/// an installed pack in it. Returns that folder and a backup to restore.
+fn linked_custom(root: &Path, tf2: &Tf2Install) -> (PathBuf, PathBuf) {
+    let real = root.join("big").join("custom");
+    put(&real.join("hud").join("info.vdf"), "old");
+    put(&real.join("titan-core").join("a.vtf"), "pack");
+    put(&root.join("my-hud").join("info.vdf"), "mine");
+    link_dir(&root.join("my-hud"), &real.join("linked"));
+    std::fs::remove_dir(&tf2.custom_dir).expect("remove");
+    link_dir(&real, &tf2.custom_dir);
+    put(&tf2.disabled_dir().join("off").join("info.vdf"), "old");
+    let zip = root.join("b.zip");
+    let files: [Entry<'_>; 3] = [
+        (MARKER, Some(br#"{"app":"titan-desktop"}"#)),
+        ("custom/hud/info.vdf", Some(b"new")),
+        ("custom_disabled/off/info.vdf", Some(b"new")),
+    ];
+    make_zip(&zip, &files);
+    (real, zip)
+}
+
+#[test]
+fn a_linked_custom_folder_stays_a_link() {
+    // On the drive of TF2, and as if on another one.
+    let drives: [(bool, Crosses); 2] = [(false, |_, _| false), (true, |_, _| true)];
+    for (other_drive, crosses) in drives {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let tf2 = fake_tf2(dir.path());
+        let (real, zip) = linked_custom(dir.path(), &tf2);
+        let report = restore_with(&tf2, &zip, crosses, |_, _| {}).expect("restore");
+        assert_eq!(report.files, 2);
+
+        assert!(is_link(&tf2.custom_dir), "still a link");
+        assert_eq!(text(&real.join("hud").join("info.vdf")), "new");
+        assert_eq!(text(&real.join("titan-core").join("a.vtf")), "pack");
+        assert!(!is_link(&real.join("linked")));
+        assert_eq!(text(&tf2.disabled_dir().join("off").join("info.vdf")), "new");
+
+        // The old files are on the drive they were on, links as links.
+        assert_eq!(report.previous.len(), if other_drive { 2 } else { 1 });
+        let kept = report.previous.iter().find(|dir| dir.join("custom").is_dir()).expect("kept").join("custom");
+        assert_eq!(kept.starts_with(tf2.staging_dir()), !other_drive);
+        assert_eq!(dir.path().join("big").join("titan_staging").exists(), other_drive);
+        assert_eq!(text(&kept.join("hud").join("info.vdf")), "old");
+        assert!(is_link(&kept.join("linked")));
+        assert_eq!(text(&dir.path().join("my-hud").join("info.vdf")), "mine");
+        assert!(!kept.join("titan-core").exists());
+        let off = report.previous.iter().find(|dir| dir.join("custom_disabled").is_dir()).expect("kept");
+        assert!(off.starts_with(tf2.staging_dir()));
+        assert!(staging_is_clean(&tf2));
+        let unpacked = dir.path().join("big").join("titan_staging").join("restore");
+        assert!(std::fs::read_dir(unpacked).map_or(true, |mut d| d.next().is_none()));
+    }
+}
+
+/// A second link to the same folder can't be swapped as well.
+#[test]
+fn a_failed_restore_behind_a_link_changes_nothing() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf2 = fake_tf2(dir.path());
+    let (real, zip) = linked_custom(dir.path(), &tf2);
+    std::fs::remove_dir_all(tf2.disabled_dir()).expect("remove");
+    link_dir(&real, &tf2.disabled_dir());
+    let result = restore_blocking(&tf2, &zip, |_, _| {});
+    assert!(matches!(result, Err(AppError::Invalid(ref m)) if m.contains("Nothing was changed")), "{result:?}");
+    assert!(is_link(&tf2.custom_dir) && is_link(&real.join("linked")));
+    assert_eq!(text(&real.join("hud").join("info.vdf")), "old");
+    assert_eq!(text(&real.join("titan-core").join("a.vtf")), "pack");
+    assert!(!real.join("off").exists());
+    assert!(staging_is_clean(&tf2));
+    assert_eq!(std::fs::read_dir(tf2.pre_restore_dir()).expect("read").count(), 0);
+}
+
+#[test]
+fn a_custom_folder_that_links_nowhere_or_to_the_game_is_refused() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf2 = fake_tf2(dir.path());
+    let (real, zip) = linked_custom(dir.path(), &tf2);
+    std::fs::rename(&real, dir.path().join("moved")).expect("rename");
+    restore_blocking(&tf2, &zip, |_, _| {}).expect_err("leads nowhere");
+    std::fs::rename(dir.path().join("moved"), &real).expect("rename");
+
+    std::fs::remove_dir_all(tf2.disabled_dir()).expect("remove");
+    link_dir(&tf2.tf_dir, &tf2.disabled_dir());
+    let result = restore_blocking(&tf2, &zip, |_, _| {});
+    assert!(matches!(result, Err(AppError::Invalid(ref m)) if m.contains("TF2's own folder")), "{result:?}");
+    assert_eq!(text(&real.join("hud").join("info.vdf")), "old");
+    assert!(is_link(&tf2.custom_dir) && is_link(&tf2.disabled_dir()));
 }

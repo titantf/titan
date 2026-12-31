@@ -1,8 +1,12 @@
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+} from "@hype/ui/components/input-group";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
-import { FolderOpenIcon } from "lucide-react";
+import { FolderOpenIcon, SearchIcon } from "lucide-react";
 import { useDeferredValue, useMemo } from "react";
 import type { BranchedMenuSection } from "../components/branched-menu";
 import { BranchedMenu } from "../components/branched-menu";
@@ -10,12 +14,19 @@ import { BackupBar } from "../components/custom-backup-bar";
 import {
 	InstallationRow,
 	MODIFIED_CELL,
+	MODIFIED_TEXT,
 	TYPE_CELL,
+	TYPE_TEXT,
 } from "../components/installation-row";
 import { LoadError } from "../components/load-error";
 import { PageBody, PageHeader, Stat } from "../components/page";
 import { formatBytes, formatNumber } from "../lib/format";
-import { filterEntries, type InstallFilter } from "../lib/installs";
+import {
+	type CustomOverview,
+	emptyText,
+	filterEntries,
+	type InstallFilter,
+} from "../lib/installs";
 import { rowId, setInstallsView, useInstallsView } from "../lib/installs-view";
 import { useCommand, useCustom } from "../lib/queries";
 
@@ -27,6 +38,69 @@ const FILTERS: [InstallFilter, string][] = [
 ];
 
 const HEAD = "pt-3.5 pr-3 pb-1 font-semibold";
+
+/** The counters, then the filters and the search of the list. */
+function Overview({ data }: { data: CustomOverview | undefined }) {
+	const { filter, query } = useInstallsView();
+	return (
+		<>
+			<div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
+				<Stat
+					label="Entries"
+					value={data ? formatNumber(data.entries.length) : "-"}
+				/>
+				<Stat
+					label="Enabled"
+					value={
+						data
+							? formatNumber(data.entries.filter((e) => e.enabled).length)
+							: "-"
+					}
+				/>
+				<Stat
+					label="Total size"
+					value={data ? formatBytes(data.totalSize) : "-"}
+				/>
+				<Stat
+					label="Conflicting files"
+					value={data ? formatNumber(data.conflictCount) : "-"}
+				/>
+			</div>
+			<div className="flex items-center justify-between gap-3">
+				<fieldset className="flex flex-wrap gap-1.5">
+					<legend className="sr-only">Show</legend>
+					{FILTERS.map(([value, label]) => (
+						<button
+							aria-pressed={filter === value}
+							className={cn(
+								"h-8 rounded-full px-3.5 font-semibold text-sm transition-colors",
+								filter === value
+									? "bg-foreground text-background"
+									: "bg-card text-foreground hover:bg-tint-strong"
+							)}
+							key={value}
+							onClick={() => setInstallsView({ filter: value })}
+							type="button"
+						>
+							{label}
+						</button>
+					))}
+				</fieldset>
+				<InputGroup className="max-w-56 rounded-full bg-card">
+					<InputGroupAddon>
+						<SearchIcon aria-hidden="true" />
+					</InputGroupAddon>
+					<InputGroupInput
+						aria-label="Filter entries"
+						onChange={(e) => setInstallsView({ query: e.target.value })}
+						placeholder="Search by name"
+						value={query}
+					/>
+				</InputGroup>
+			</div>
+		</>
+	);
+}
 
 export function CustomPage() {
 	const custom = useCustom();
@@ -103,72 +177,25 @@ export function CustomPage() {
 						title="Installations unavailable"
 					/>
 				) : null}
-				<div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-					<Stat
-						label="Entries"
-						value={data ? formatNumber(data.entries.length) : "-"}
-					/>
-					<Stat
-						label="Enabled"
-						value={
-							data
-								? formatNumber(data.entries.filter((e) => e.enabled).length)
-								: "-"
-						}
-					/>
-					<Stat
-						label="Total size"
-						value={data ? formatBytes(data.totalSize) : "-"}
-					/>
-					<Stat
-						label="Conflicting files"
-						value={data ? formatNumber(data.conflictCount) : "-"}
-					/>
-				</div>
-				<div className="flex items-center justify-between gap-3">
-					<fieldset className="flex flex-wrap gap-1.5">
-						<legend className="sr-only">Show</legend>
-						{FILTERS.map(([value, label]) => (
-							<button
-								aria-pressed={filter === value}
-								className={cn(
-									"h-8 rounded-full px-3.5 font-semibold text-sm transition-colors",
-									filter === value
-										? "bg-foreground text-background"
-										: "bg-card text-foreground hover:bg-tint-strong"
-								)}
-								key={value}
-								onClick={() => setInstallsView({ filter: value })}
-								type="button"
-							>
-								{label}
-							</button>
-						))}
-					</fieldset>
-					<Input
-						aria-label="Filter entries"
-						className="max-w-56 rounded-full"
-						onChange={(e) => setInstallsView({ query: e.target.value })}
-						placeholder="Filter…"
-						value={query}
-					/>
-				</div>
+				{unavailable ? null : <Overview data={data} />}
 				{custom.isPending ? <Skeleton className="h-64" /> : null}
 				{custom.isPending || unavailable ? null : (
-					<div className="overflow-hidden rounded-2xl bg-card">
+					<div className="@container overflow-hidden rounded-2xl bg-card">
 						<table className="w-full table-fixed text-sm">
 							<thead className="text-left font-semibold text-[11px] text-muted-foreground uppercase tracking-[0.08em]">
 								<tr>
-									<th className="w-14 pt-3.5 pb-1 pl-4 font-semibold">On</th>
+									<th className="w-[4.5rem] pt-3.5 pb-1 pl-4 font-semibold">
+										On
+									</th>
 									<th className="pt-3.5 pr-3 pb-1 font-semibold">Name</th>
 									<th className={cn(HEAD, "w-32", TYPE_CELL)}>
-										<span className="max-md:hidden">Type</span>
+										<span className={TYPE_TEXT}>Type</span>
 									</th>
 									<th className={cn(HEAD, "w-24 text-right", TYPE_CELL)}>
-										<span className="max-md:hidden">Size</span>
+										<span className={TYPE_TEXT}>Size</span>
 									</th>
 									<th className={cn(HEAD, "w-24 text-right", MODIFIED_CELL)}>
-										<span className="max-lg:hidden">Modified</span>
+										<span className={MODIFIED_TEXT}>Modified</span>
 									</th>
 									<th
 										className={cn(
@@ -188,7 +215,7 @@ export function CustomPage() {
 											className="py-10 text-center text-muted-foreground"
 											colSpan={6}
 										>
-											Nothing here.
+											{emptyText(data?.entries.length ?? 0, filter, wanted)}
 										</td>
 									</tr>
 								) : null}

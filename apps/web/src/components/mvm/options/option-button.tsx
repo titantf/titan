@@ -42,7 +42,7 @@ export function OptionButton({
 				className={cn(
 					"relative h-9 gap-2 pr-3 pl-1.5",
 					TOUCH,
-					on && "bg-brand/20 ring-2 ring-brand hover:bg-brand/30"
+					on && "bg-brand/20 ring-2 ring-brand-text hover:bg-brand/30"
 				)}
 				disabled={disabled}
 				onClick={onClick}

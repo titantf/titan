@@ -5,9 +5,15 @@ import { PurchasesNav } from "@/components/commerce/purchases-nav";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
 import type { BillingHistory } from "@/components/commerce/types";
 import { apiGetOrNull } from "@/lib/api";
-import { NOINDEX } from "@/lib/seo";
+import { sectionImage } from "@/lib/og/sections";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Billing" };
+export const metadata: Metadata = privateMetadata({
+	description: "Your payments on titan.tf and a receipt for each of them.",
+	image: sectionImage("shop"),
+	path: "/billing",
+	title: "Billing",
+});
 
 export default async function BillingPage() {
 	const initial = await apiGetOrNull<BillingHistory>(

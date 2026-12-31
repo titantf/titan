@@ -36,6 +36,19 @@ export const opensOnTap = (el: Element): boolean =>
 	el.closest("a[href], button")?.hasAttribute(CARD_ONLY) ?? false;
 
 /**
+ * Whether the keyboard focus on `host` came from its window opening, not from
+ * the player. A window puts the focus on its first button by itself: when that
+ * is a picture, its card would cover the window that just opened.
+ */
+export const focusedByWindow = (
+	host: Element,
+	from: EventTarget | null
+): boolean => {
+	const own = host.closest('[role="dialog"], [role="alertdialog"]');
+	return Boolean(own && !own.contains(from as Node | null));
+};
+
+/**
  * Whether an open window covers `el`. A modal window puts both marks on the
  * page behind it; a menu puts only the second one there, and a decorative
  * picture has the first one of its own.

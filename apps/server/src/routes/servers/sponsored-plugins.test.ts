@@ -27,6 +27,7 @@ import {
 	refusalOf,
 	sponsoredServer,
 	staff,
+	staffAs,
 } from "./sponsored-maps.testing";
 import {
 	addCoAdmin,
@@ -79,7 +80,7 @@ describe("who gets in", () => {
 		);
 	});
 
-	test("strangers and staff get 404 on every route, and send nothing", async () => {
+	test("strangers, mods and admins get 404 on every route, and send nothing", async () => {
 		const serverId = await sponsoredServer();
 		const { id } = await uploaded(serverId);
 		const everyRoute = async (app: typeof owner) => [
@@ -88,8 +89,22 @@ describe("who gets in", () => {
 			(await withdrawPlugin(serverId, id, app)).status,
 		];
 		expect(await everyRoute(friend)).toEqual([404, 404, 404]);
-		expect(await everyRoute(staff)).toEqual([404, 404, 404]);
+		expect(await everyRoute(staffAs("mod"))).toEqual([404, 404, 404]);
+		expect(await everyRoute(staffAs("admin"))).toEqual([404, 404, 404]);
 		expect(await SponsoredPluginUploadModel.countDocuments({})).toBe(1);
+	});
+
+	test("root uploads as root and withdraws what the owner sent", async () => {
+		const serverId = await sponsoredServer();
+		const { id } = await uploaded(serverId);
+		expect((await withdrawPlugin(serverId, id, staff)).status).toBe(200);
+		const theirs = await uploaded(serverId, plugin("other"), staff);
+		expect(theirs.uploadedBy).toBe("Staff");
+		expect((await logMessages()).at(-1)).toContain("as root: ");
+		expect((await pluginReviews())[0]?.uploadedBy).toMatchObject({
+			name: "Staff",
+			role: "root",
+		});
 	});
 
 	test("a co-admin uploads, sees and withdraws until they are removed", async () => {

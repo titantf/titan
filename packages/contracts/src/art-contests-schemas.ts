@@ -9,6 +9,7 @@ import {
 	contestPhase,
 } from "./art-contests";
 import { isoDateTimeSchema } from "./dates";
+import { editVersionSchema } from "./edit-version";
 
 const iso = z.string().describe("ISO 8601 time (UTC)");
 const OBJECT_ID = /^[a-f0-9]{24}$/;
@@ -70,6 +71,8 @@ export const contestSchema = z.object({
 	submissionsStartAt: iso,
 	title: z.string(),
 	type: z.enum(CONTEST_TYPES),
+	/** Staff send it back with a change (`editVersionSchema`). */
+	version: z.string().nullable(),
 	votingEndsAt: iso,
 	votingStartsAt: iso,
 	/** Null before voting ends, or when nobody entered. */
@@ -146,6 +149,7 @@ export const contestInputSchema = z
 		submissionsStartAt: isoDateTimeSchema,
 		title: line(CONTEST_LIMITS.title),
 		type: z.enum(CONTEST_TYPES),
+		version: editVersionSchema,
 		votingEndsAt: isoDateTimeSchema,
 		votingStartsAt: isoDateTimeSchema,
 	})

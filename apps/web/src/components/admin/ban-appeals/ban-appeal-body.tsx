@@ -173,7 +173,7 @@ function DeleteButton({ appeal }: { appeal: AdminBanAppealDetail }) {
 			confirmLabel="Delete appeal"
 			description="The appeal, its conversation and its notes are removed for good. The ban stays as it is. Logged in the staff log."
 			destructive
-			onConfirm={(reason) => remove.mutate({ reason })}
+			onConfirm={(reason) => remove.mutateAsync({ reason })}
 			title="Delete this appeal?"
 			trigger={
 				<Button

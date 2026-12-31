@@ -18,6 +18,8 @@
 // next to the new one, and could not join a team (#3268).
 // Who got out of a Slender Fortress round has won it only while they are on the
 // team, so they stay as a ghost until the round is over (#3469).
+// A prop in Prop Hunt hides by standing still, so a living one stays until the round
+// is over; who is still AFK when the next one starts sits out then.
 
 native int FF2_GetBossIndex(int client);
 native int FF2R_CreateBoss(int client); // without a config it removes the boss
@@ -83,6 +85,12 @@ static bool ArenaAfk_GotOut(int client)
 	return TitanSlender_RoundRuns(TitanSlender_Round()) && SF2_DidClientEscape(client);
 }
 
+/** A living prop in Prop Hunt: to stand still is how they hide, and the round has a time limit. */
+static bool ArenaAfk_Hides(int client)
+{
+	return IsPlayerAlive(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red) && Players_ServerTypeContains("Prop Hunt");
+}
+
 /** Called by Idle_SetAway once the player is AFK. */
 void ArenaAfk_OnAway(int client)
 {
@@ -98,6 +106,11 @@ void ArenaAfk_OnAway(int client)
 	if (ArenaAfk_GotOut(client))
 	{
 		LogMessage("titan-players: arena AFK stays %L: got out, sits out when the round is over (#3469)", client);
+		return;
+	}
+	if (ArenaAfk_Hides(client))
+	{
+		LogMessage("titan-players: arena AFK stays %L: a living prop, sits out from the next round", client);
 		return;
 	}
 	ArenaAfk_Bench(client, "went AFK");

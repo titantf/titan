@@ -1,6 +1,7 @@
 "use client";
 
 import { useSidebar } from "@hype/ui/components/sidebar";
+import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 
 import { ModeToggle } from "@/components/mode-toggle";
@@ -8,6 +9,7 @@ import { LogoMark } from "@/components/site/logo";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
+import { TAP_AREA } from "@/lib/tap-area";
 import { CommandMenu } from "./command-menu";
 import { IntentLink } from "./intent-link";
 
@@ -41,7 +43,11 @@ export function TopBar() {
 
 	return (
 		<header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 bg-background/85 px-3 backdrop-blur md:hidden">
-			<IntentLink aria-label="Titan home" href="/">
+			<IntentLink
+				aria-label="Titan home"
+				className={cn(TAP_AREA, "max-md:after:min-w-[44px]")}
+				href="/"
+			>
 				<LogoMark className="size-8" small />
 			</IntentLink>
 			<div className="flex flex-1 items-center">

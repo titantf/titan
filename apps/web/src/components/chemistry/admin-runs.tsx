@@ -28,6 +28,7 @@ import {
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { qualityTextColor } from "@/lib/name-color";
+import { formatViewerDate } from "@/lib/utc";
 
 const STATUSES = [
 	{ label: "All", value: "all" },
@@ -45,7 +46,9 @@ interface Page {
 	total: number;
 }
 
-const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
+/** "Active" for "active". */
+const statusLabel = (status: string) =>
+	STATUSES.find((option) => option.value === status)?.label ?? status;
 
 /** Staff, read only: every Chemistry Set run, with search, status and sort. */
 export function AdminRuns() {
@@ -126,9 +129,13 @@ export function AdminRuns() {
 								<StackCell className="tabular-nums" label="Progress">
 									{row.added} of {row.needed}
 								</StackCell>
-								<StackCell label="Status">{row.status}</StackCell>
-								<StackCell label="Started">{day(row.startedAt)}</StackCell>
-								<StackCell label="Ended">{day(row.endedAt)}</StackCell>
+								<StackCell label="Status">{statusLabel(row.status)}</StackCell>
+								<StackCell label="Started">
+									{formatViewerDate(row.startedAt)}
+								</StackCell>
+								<StackCell label="Ended">
+									{formatViewerDate(row.endedAt)}
+								</StackCell>
 							</TableRow>
 						))}
 					</TableBody>

@@ -7,6 +7,7 @@ import {
 	crawlerName,
 	createCrawlLimit,
 	isOldChromeGuest,
+	readsWholePage,
 } from "./crawl-limit";
 
 const CLAUDE =
@@ -41,6 +42,27 @@ describe("who is a crawler", () => {
 			null,
 		]) {
 			expect(crawlerName(agent)).toBeNull();
+		}
+	});
+});
+
+describe("who gets a profile as a whole (#4196)", () => {
+	test("search engines, link previews, uptime checks and the game", () => {
+		for (const agent of [
+			"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+			"Mozilla/5.0 (compatible; bingbot/2.0)",
+			"Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+			"Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)",
+			"Mozilla/5.0+(compatible; UptimeRobot/2.0; http://www.uptimerobot.com/)",
+			GAME,
+		]) {
+			expect(readsWholePage(agent)).toBe(true);
+		}
+	});
+
+	test("not other browsers and crawlers", () => {
+		for (const agent of [CHROME, CLAUDE, "", null]) {
+			expect(readsWholePage(agent)).toBe(false);
 		}
 	});
 });

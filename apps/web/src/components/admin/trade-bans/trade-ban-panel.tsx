@@ -4,7 +4,11 @@ import type { TradeBansResponse } from "@hype/contracts/trade-bans";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
 import { TradeBanDetails } from "./trade-ban-details";
@@ -45,7 +49,7 @@ export function TradeBanPanel({
 						No trade bans.
 					</p>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={data?.items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}

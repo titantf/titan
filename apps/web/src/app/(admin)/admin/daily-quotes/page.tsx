@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { DailyQuotesManager } from "@/components/admin/daily-quotes/manager";
+import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminAccess } from "@/components/admin/require-role";
-import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = { title: "Quote of the day" };
 
@@ -14,12 +14,11 @@ export const metadata: Metadata = { title: "Quote of the day" };
 export default async function AdminDailyQuotesPage() {
 	await requireAdminAccess("dailyQuotes", "/admin/daily-quotes");
 	return (
-		<PageContainer className="space-y-8">
-			<PageHeader
-				description="One line from TF2 a day, the same on every server. With no quote switched on, nothing shows."
-				title="Quote of the day"
-			/>
+		<StaffPage
+			description="One line from TF2 a day, the same on every server. With no quote switched on, nothing shows."
+			title="Quote of the day"
+		>
 			<DailyQuotesManager />
-		</PageContainer>
+		</StaffPage>
 	);
 }

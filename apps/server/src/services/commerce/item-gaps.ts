@@ -9,6 +9,8 @@
 //     (contracts/named-item-art.ts);
 //   - a Backbling that still has the store package it was made with gets the
 //     picture of its own model (contracts/backblings.ts, #2021);
+//   - a music track that still has the picture they all shared gets its own
+//     (contracts/music-item-art.ts, #5173);
 //   - an empty description of a name tag, a Chemistry Set or Battle Pass XP
 //     says what the item does.
 // A picture staff uploaded and a description staff wrote are kept, and an
@@ -28,6 +30,10 @@ import {
 } from "@hype/contracts/chemistry-rules";
 import { NO_ITEM_PICTURE } from "@hype/contracts/items";
 import { medalItemImage } from "@hype/contracts/medal-items";
+import {
+	musicItemPicture,
+	SHARED_MUSIC_PICTURE,
+} from "@hype/contracts/music-item-art";
 import { tagFromItem } from "@hype/contracts/name-tags";
 import { NAMED_ITEM_ART } from "@hype/contracts/named-item-art";
 import { DRAWN_ITEM_IMAGES } from "@hype/contracts/workshop-item-image";
@@ -66,6 +72,7 @@ function hasNoPicture({ image, type }: ItemGapRow): boolean {
 	return (
 		!path ||
 		NO_ITEM_PICTURE.test(path) ||
+		SHARED_MUSIC_PICTURE.test(path) ||
 		(type === BACKBLING_ITEM_TYPE && path === BACKBLING_STAND_IN)
 	);
 }
@@ -79,7 +86,10 @@ function pictureOf(row: ItemGapRow): string | null {
 		return medalItemImage(row.medalKey);
 	}
 	return (
-		DRAWN_ITEM_IMAGES[row.type ?? ""] ?? NAMED_ITEM_ART[row.name ?? ""] ?? null
+		musicItemPicture(row) ??
+		DRAWN_ITEM_IMAGES[row.type ?? ""] ??
+		NAMED_ITEM_ART[row.name ?? ""] ??
+		null
 	);
 }
 
@@ -133,6 +143,7 @@ export async function fillItemGaps(): Promise<{ updated: number }> {
 				{ image: null },
 				{ image: "" },
 				{ image: NO_ITEM_PICTURE },
+				{ image: SHARED_MUSIC_PICTURE },
 				{ image: BACKBLING_STAND_IN, type: BACKBLING_ITEM_TYPE },
 				{ description: null },
 				{ description: "" },

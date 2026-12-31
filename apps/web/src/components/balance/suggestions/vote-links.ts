@@ -6,9 +6,19 @@ import {
 	isBalanceList,
 	isTextList,
 } from "@hype/contracts/balance/lists";
+import type {
+	BalanceSuggestionSort,
+	BalanceSuggestionView,
+} from "@hype/contracts/balance/suggestions";
 import type { Route } from "next";
 
 const [FIRST_LIST] = BALANCE_LIST_IDS;
+
+/** The view and the order of the votes on the page. */
+export interface VotesShown {
+	sort: BalanceSuggestionSort;
+	view: BalanceSuggestionView;
+}
 
 export const balanceListParam = (
 	raw: string | string[] | undefined
@@ -52,9 +62,28 @@ export function suggestPick(parts: readonly string[] = []): {
 	return { list, weapon: weapon.join("/") };
 }
 
-/** The votes with the subtitles of this episode below them. */
-export const episodeHref = (list: BalanceListId, episode: string): Route =>
-	`${votesHref(list)}&episode=${episode}` as Route;
+/** Which votes the page shows, as params; nothing for what it starts with. */
+export const viewParams = (
+	{ sort, view }: VotesShown,
+	defaultView: BalanceSuggestionView = "open"
+): Record<string, string> => ({
+	...(view === defaultView ? {} : { view }),
+	...(sort === "new" ? {} : { sort }),
+});
+
+/** The same votes with the subtitles of this episode below them. */
+export function episodeHref(
+	list: BalanceListId,
+	episode: string,
+	shown: VotesShown
+): Route {
+	const query = new URLSearchParams({
+		...listParams(list),
+		...viewParams(shown),
+		episode,
+	});
+	return `/workshop/balance?${query}` as Route;
+}
 
 /**
  * The open votes about a weapon: the vote itself when there is one, else the

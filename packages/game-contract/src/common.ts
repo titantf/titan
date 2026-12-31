@@ -64,6 +64,18 @@ export const Seq = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 /** 24-hex Mongo ObjectId string. */
 export const ObjectIdString = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
 
+/**
+ * A player's scoreboard score as the game server has it: any 32-bit number. TF2
+ * gives points for damage, so an x1000 mission passes 2,000,000 in a few hours,
+ * and a row over the limit is refused whole (titantf/titan#6249).
+ */
+export const ScoreboardScore = z
+	.number()
+	.int()
+	.min(-2_147_483_648)
+	.max(2_147_483_647)
+	.default(0);
+
 /** Integer credit cents (credits are stored in cents). */
 export const Cents = z.number().int().min(0).max(1_000_000_000_000);
 

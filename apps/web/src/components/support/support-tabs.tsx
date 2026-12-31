@@ -2,6 +2,7 @@
 
 import { HELP_URL } from "@/components/core/docs-link";
 import { SubNav, type SubNavItem } from "@/components/site/sub-nav";
+import { SubNavMore } from "@/components/site/sub-nav-more";
 
 /** The support area's pages, named as the menus name them. */
 const ITEMS: SubNavItem[] = [
@@ -15,7 +16,10 @@ const ITEMS: SubNavItem[] = [
 	{ href: "/servers/sponsored", title: "Sponsored servers" },
 ];
 
-/** Secondary navigation shared by the support area. */
+/**
+ * Secondary navigation shared by the support area. Eight tabs are more than a
+ * tablet is wide: what does not fit goes under More, as on a profile.
+ */
 export function SupportTabs() {
-	return <SubNav items={ITEMS} label="Support" />;
+	return <SubNav items={ITEMS} label="Support" more={SubNavMore} />;
 }

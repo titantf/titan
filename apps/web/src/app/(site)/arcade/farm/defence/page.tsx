@@ -15,7 +15,7 @@ const PATH = "/arcade/farm/defence";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Farm defence: plant crops that shoot, soak and sap to hold off waves of TF2 robots in five lanes. A new daily challenge at 00:00 UTC, the same for everyone, and a leaderboard.",
+		"Farm defence: plant crops that shoot, soak and sap to hold off TF2 robots in five lanes. A new challenge every day, the same for everyone.",
 	path: PATH,
 	title: "Farm defence",
 });

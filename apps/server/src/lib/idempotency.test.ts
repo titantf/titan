@@ -56,6 +56,14 @@ function buildApp() {
 		executions += 1;
 		return c.json({ execution: executions, filler: "x".repeat(256) }, 201);
 	});
+	// Its success holds a secret, so that body is never stored.
+	app.post("/secret", idempotent({ maxStoredBytes: 0 }), async (c) => {
+		const { name } = (await c.req.json()) as { name: string };
+		executions += 1;
+		return name === "taken"
+			? c.json(errorBody("NAME_NOT_ALLOWED", "Pick another name"), 400)
+			: c.json({ secret: "s3cret-answer" }, 201);
+	});
 	// A mutation in a transaction: one effect row per run.
 	app.post("/tx/:id", idempotent({ leaseMs: 300 }), async (c) => {
 		const body = (await c.req.json()) as { slowMs?: number };
@@ -272,6 +280,29 @@ describe("idempotent()", () => {
 			201
 		);
 		expect(executions).toBe(before + 2);
+	});
+
+	test("a refusal is replayed as that refusal where the answer is never stored", async () => {
+		const key = crypto.randomUUID();
+		const before = executions;
+		const first = await post("/secret", { name: "taken" }, { key });
+		expect(first.status).toBe(400);
+		const retry = await post("/secret", { name: "taken" }, { key });
+		expect(retry.status).toBe(400);
+		expect(retry.headers.get(IDEMPOTENT_REPLAY_HEADER)).toBe("true");
+		expect((await read(retry)).error.code).toBe("NAME_NOT_ALLOWED");
+		expect(executions).toBe(before + 1);
+
+		// The success still leaves nothing of the secret behind.
+		const made = crypto.randomUUID();
+		const success = await post("/secret", { name: "free" }, { key: made });
+		expect(success.status).toBe(201);
+		const again = await post("/secret", { name: "free" }, { key: made });
+		expect(again.status).toBe(409);
+		const { error } = await read(again);
+		expect(error.code).toBe("IDEMPOTENT_REPLAY_UNAVAILABLE");
+		const stored = await IdempotencyRecordModel.find({ key: made }).lean();
+		expect(JSON.stringify(stored)).not.toContain("s3cret-answer");
 	});
 
 	test("a record released between the insert and the read → 409 IN_PROGRESS + Retry-After", async () => {

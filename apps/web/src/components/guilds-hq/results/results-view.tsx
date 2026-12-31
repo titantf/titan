@@ -3,6 +3,7 @@ import type { GuildWeekStanding } from "@hype/contracts/guild-week-scores";
 import { WEEK_MS, weekNumber } from "@hype/contracts/guilds-week";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
 import { PageContainer } from "@/components/site/page-header";
@@ -33,7 +34,7 @@ function weekBefore(previous: GuildWeekStanding | null): string | null {
 	if (previous.place === null) {
 		return "The week before: no points.";
 	}
-	return `The week before: ${ordinal(previous.place)} of ${previous.of} with ${amount(previous.score)} points.`;
+	return `The week before: ${ordinal(previous.place)} of ${previous.of} with ${amount(previous.score)} ${previous.score === 1 ? "point" : "points"}.`;
 }
 
 /** The week has just ended and its scores are not stored yet (#4278). */
@@ -43,9 +44,12 @@ const isCounting = ({ contracts, scores }: GuildContractLastWeek): boolean =>
 /** The top of the recap: the place in big type, the score, the move since the week before. */
 export function Placing({
 	flag,
+	own,
 	results,
 }: {
 	flag: GuildFlag;
+	/** The viewer is in this guild. */
+	own: boolean;
 	results: GuildContractLastWeek;
 }) {
 	const start = new Date(results.weekStart).getTime();
@@ -96,7 +100,11 @@ export function Placing({
 			) : (
 				<p className="mt-2 text-muted-foreground text-sm">{line}</p>
 			)}
-			<NewTrophies flag={flag} trophies={results.trophies.map(trophyFrom)} />
+			<NewTrophies
+				flag={flag}
+				own={own}
+				trophies={results.trophies.map(trophyFrom)}
+			/>
 			<p className="mt-3 text-muted-foreground text-xs">
 				{formatDayUtc(start)} to {formatDayUtc(start + WEEK_MS - 1)} (UTC)
 				{before ? ` · ${before}` : ""}
@@ -117,22 +125,27 @@ export function ResultsView({
 	flag,
 	links,
 	members,
+	notice,
 	results,
 	viewerId,
 }: {
 	flag: GuildFlag;
 	links: GuildLinks;
 	members: number;
+	/** Above the page: root reads it without being a member. */
+	notice?: ReactNode;
 	results: GuildContractLastWeek;
+	/** The member who reads it; null for root in a guild they are not in. */
 	viewerId: string | null;
 }) {
 	const counting = isCounting(results);
 	return (
 		<PageContainer className="max-w-4xl space-y-6">
+			{notice}
 			<GuildsNav current="results" links={links} />
 			<div className="space-y-4" style={guildVars(flag.color)}>
 				<Reveal step={0}>
-					<Placing flag={flag} results={results} />
+					<Placing flag={flag} own={viewerId !== null} results={results} />
 				</Reveal>
 
 				{counting ? (

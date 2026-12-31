@@ -25,6 +25,13 @@ const FORMATS = {
 	}),
 };
 
+/** The date of a moment on the clock of `zone`. */
+const shownDate = (
+	date: Date,
+	format: keyof typeof FORMATS,
+	zone: string
+): string => FORMATS[format][zone === "UTC" ? "utc" : "viewer"].format(date);
+
 /**
  * A moment (a ban, a news post, a sign-up) as a date in the viewer's time
  * zone, for text the server renders too: the server and the hydrating
@@ -46,7 +53,7 @@ export function ViewerDate({
 	if (!date) {
 		return null;
 	}
-	const text = FORMATS[format][zone === "UTC" ? "utc" : "viewer"].format(date);
+	const text = shownDate(date, format, zone);
 	const shown = format === "time" ? `${text} ${zoneLabel(date, zone)}` : text;
 	return (
 		// Suppressed for the space before AM/PM, which differs between engines.
@@ -57,5 +64,27 @@ export function ViewerDate({
 		>
 			{shown}
 		</time>
+	);
+}
+
+/** "Mar 4, 2026 to Mar 9, 2026", or the one date when both are the same day. */
+export function ViewerDates({ from, to }: { from: DateInput; to: DateInput }) {
+	const zone = useShownZone();
+	const start = validDate(from);
+	const end = validDate(to);
+	const sameDay =
+		start &&
+		end &&
+		shownDate(start, "date", zone) === shownDate(end, "date", zone);
+	return (
+		<>
+			<ViewerDate at={from} />
+			{sameDay ? null : (
+				<>
+					{" to "}
+					<ViewerDate at={to} />
+				</>
+			)}
+		</>
 	);
 }

@@ -121,10 +121,13 @@ export const RARITY_DELIVERY_FIELDS: RarityField[] = [
 	},
 ];
 
-/** Static grid classes (Tailwind reads them whole), by number of fields. */
+/**
+ * Static grid classes (Tailwind reads them whole), by number of fields. On a
+ * phone the first of three, the price, is wider: "4999.99" has to fit.
+ */
 const COLUMNS: Record<number, string> = {
 	2: "grid grid-cols-[6.5rem_repeat(2,minmax(0,1fr))] gap-2",
-	3: "grid grid-cols-[6.5rem_repeat(3,minmax(0,1fr))] gap-2",
+	3: "grid grid-cols-[6.5rem_repeat(3,minmax(0,1fr))] gap-2 max-md:grid-cols-[5.5rem_minmax(0,1.6fr)_repeat(2,minmax(0,1fr))]",
 };
 
 /** `fields` of every rarity, one row each. */

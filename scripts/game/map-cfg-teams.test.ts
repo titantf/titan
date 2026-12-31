@@ -88,6 +88,25 @@ describe("hub map-cfg: no team limit where two teams do not fight (issue #1529)"
 		}
 	});
 
+	test("TF2 never scrambles the teams of a Hangout map, the next map has it on again (#6247)", () => {
+		const extra = [
+			"crypto_forest_a2",
+			"manor_of_mischief",
+			"mre_highschool_a8d2",
+		];
+		const hangouts = [...cycleMaps(), ...extra].filter(
+			(map) => play(map).cvars.get("sm_servertype") === "Hangout"
+		);
+		expect(hangouts).toEqual(expect.arrayContaining(["harbl_hotel", ...extra]));
+		const scrambled = hangouts.filter(
+			(map) => play(X1000, map).cvars.get("mp_scrambleteams_auto") !== "0"
+		);
+		expect(scrambled).toEqual([]);
+		expect(play("harbl_hotel", X1000).cvars.get("mp_scrambleteams_auto")).toBe(
+			"1"
+		);
+	});
+
 	test("the next map has its own mode's limit again", () => {
 		for (const next of [X1000, DODGEBALL, "dm_office", "sb_example"]) {
 			for (const prev of ["trade_mega", "jump_beef", "bhop_kib"]) {

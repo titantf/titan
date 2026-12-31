@@ -96,7 +96,7 @@ export async function referralsOverview(
 	now = new Date()
 ): Promise<ReferralsOverview> {
 	const since = new Date(now.getTime() - REFERRAL_CAP_WINDOW_MS);
-	const [rows, invitedBy, byState, counts, rules] = await Promise.all([
+	const [rows, own, byState, counts, rules] = await Promise.all([
 		ReferralModel.find({ referrerSteamId: viewer.steamId })
 			.sort({ createdAt: -1 })
 			.limit(500)
@@ -121,6 +121,10 @@ export async function referralsOverview(
 		paidCounts(viewer.steamId, since),
 		referralRules(),
 	]);
+	// A reopened row names nobody: the viewer can name another player.
+	const reopened = own?.status === "reopened" ? own : null;
+	const invitedBy = reopened ? null : own;
+	const again = reopened ? referralDeadline(reopened.createdAt) : null;
 	const waiting = [...rows, ...(invitedBy ? [invitedBy] : [])].filter(
 		(r) => r.status === "waiting"
 	);
@@ -160,6 +164,7 @@ export async function referralsOverview(
 				INVITER_NOTES
 			)
 		),
+		nameAgainUntil: again && again > now ? again.toISOString() : null,
 		rewardGems: rules.rewardGems,
 		rules,
 		totals: {

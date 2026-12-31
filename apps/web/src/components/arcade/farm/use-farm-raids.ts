@@ -11,6 +11,7 @@ import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
+import { putAnswer, seenAt } from "@/lib/page-answer";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
@@ -22,6 +23,7 @@ const RAIDS_KEY = [...FARM_KEY, "raids"] as const;
 export function useFarmRaids(initial: FarmRaids) {
 	return useQuery({
 		initialData: initial,
+		initialDataUpdatedAt: seenAt(initial),
 		queryFn: () => api.get<FarmRaids>(API),
 		queryKey: RAIDS_KEY,
 		refetchInterval: livePoll(60_000),
@@ -48,8 +50,8 @@ export function useCollectRaidReward() {
 			toast.error(failureText(error));
 			queryClient.invalidateQueries({ queryKey: RAIDS_KEY });
 		},
-		onSuccess: (result) => {
-			queryClient.setQueryData(RAIDS_KEY, result.state);
+		onSuccess: async (result) => {
+			await putAnswer(queryClient, RAIDS_KEY, result.state);
 			// The seeds are in the player's own bag.
 			queryClient.invalidateQueries({ exact: true, queryKey: FARM_KEY });
 			invalidateMe();

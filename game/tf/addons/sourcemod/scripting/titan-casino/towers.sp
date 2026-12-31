@@ -126,7 +126,7 @@ void Towers_Command(int client)
 static void Towers_ShowDifficulty(int client)
 {
 	Menu menu = new Menu(Towers_DifficultyHandler);
-	Titan_MenuTitle(menu, "Towers -> Select Difficulty\nA game costs %d Lucky Coins\nRows, share of bombs, prize at the top\n \n", TOWERS_LUCKY_COINS);
+	Titan_MenuTitle(menu, "Towers -> Select Difficulty\nA game costs %d Lucky Coins\nRows, share of bombs, prize at the top\n \n" ... TITAN_WINNINGS_NOTE, TOWERS_LUCKY_COINS);
 	menu.AddItem("1", "Easy: 8 rows, 1/3 bombs, $4.60");
 	menu.AddItem("2", "Medium: 6 rows, 1/2 bombs, $12");
 	menu.AddItem("3", "Hard: 5 rows, 2/3 bombs, $45");

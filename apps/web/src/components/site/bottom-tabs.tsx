@@ -208,6 +208,7 @@ export function BottomTabs() {
 						marked ? `${menuName}, ${countWords(count, claim, why)}` : menuName
 					}
 					className={ITEM}
+					data-phone-menu=""
 					onClick={() => setOpenMobile(true)}
 					type="button"
 				>

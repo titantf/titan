@@ -75,11 +75,11 @@ function EntrantsCard({
 						<div className="space-y-1.5">
 							{list.map((e) => (
 								<div
-									className="arcade-row-in flex items-center justify-between text-sm"
+									className="arcade-row-in flex items-center justify-between gap-3 text-sm"
 									key={e.id}
 								>
 									<UserChip user={e.user} />
-									<span className="text-muted-foreground text-xs">
+									<span className="shrink-0 whitespace-nowrap text-muted-foreground text-xs">
 										<RelativeTime date={e.createdAt} />
 									</span>
 								</div>
@@ -150,8 +150,13 @@ export function GiveawayDetailView({ initial }: { initial: GiveawayDetail }) {
 				description={
 					<span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
 						Giveaway #{g.number} by <UserChip size="sm" user={g.host} />
-						<span aria-hidden>·</span> started{" "}
-						<RelativeTime date={g.startedAt} />
+						{/* On a phone the line breaks here: no dot in front of the next. */}
+						<span aria-hidden className="max-sm:hidden">
+							·
+						</span>
+						<span className="whitespace-nowrap">
+							started <RelativeTime date={g.startedAt} />
+						</span>
 					</span>
 				}
 				title={g.title}
@@ -161,11 +166,14 @@ export function GiveawayDetailView({ initial }: { initial: GiveawayDetail }) {
 	);
 }
 
-/** The message, the items and the entry side of one giveaway. */
+/**
+ * The message, the items and the entry side of one giveaway. On a narrow
+ * screen joining comes before the comments, and the entrants after them.
+ */
 function GiveawayBody({ g }: { g: GiveawayDetail }) {
 	const activeNow = g.status === "active";
 	return (
-		<div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+		<div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
 			<div className="space-y-4">
 				{g.messageHtml ? (
 					<Card>
@@ -198,14 +206,8 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 						</div>
 					</CardContent>
 				</Card>
-				{g.postId ? (
-					// The feed post's thread, as under any post (#467).
-					<Card className="px-2">
-						<Comments layout="page" postId={g.postId} />
-					</Card>
-				) : null}
 			</div>
-			<div className="space-y-4">
+			<div className="max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:space-y-4">
 				<Card>
 					<CardHeader>
 						<CardTitle className="font-mono text-2xl tabular-nums">
@@ -229,7 +231,8 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 								</p>
 								{g.returnedToHost ? (
 									<p>
-										Nobody entered. The items went back to the host's inventory.
+										There was no winner. The items went back to the host's
+										inventory.
 									</p>
 								) : (
 									<p className="arcade-pop-in flex items-center gap-2">
@@ -240,9 +243,18 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 						)}
 					</CardContent>
 				</Card>
-				<FairCard g={g} />
-				<EntrantsCard entryCount={g.entryCount} giveawayId={g.id} />
+				<div className="space-y-4 max-lg:order-2">
+					<FairCard g={g} />
+					<EntrantsCard entryCount={g.entryCount} giveawayId={g.id} />
+				</div>
 			</div>
+			{g.postId ? (
+				// The feed post's thread, as under any post (#467). It has its own
+				// side padding, that of the cards above.
+				<Card className="self-start max-lg:order-1">
+					<Comments layout="page" postId={g.postId} />
+				</Card>
+			) : null}
 		</div>
 	);
 }

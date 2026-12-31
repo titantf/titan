@@ -17,6 +17,7 @@ import { CouplesList } from "@/components/stats/couples-list";
 import { COUPLES_HREF } from "@/config/leaderboard-pages";
 import { apiGetForPage } from "@/lib/api";
 import {
+	listHref,
 	type PageSearchParams,
 	paramOf,
 	searchQueryOf,
@@ -35,6 +36,8 @@ export async function CouplesBoard({ params }: { params: PageSearchParams }) {
 		q: searching ? q : undefined,
 		sort: sort === "rank" ? undefined : sort,
 	};
+	// "Show all" ends the search, not the order.
+	const showAllHref = listHref(COUPLES_HREF, { sort: view.sort });
 	const data = await apiGetForPage<CouplesResponse>(
 		"/api/chat/couples",
 		{ ...view, limit: PAGE_SIZE, page: Math.min(page, 10_000) },
@@ -43,7 +46,7 @@ export async function CouplesBoard({ params }: { params: PageSearchParams }) {
 	let list = <CouplesList first={data} limit={PAGE_SIZE} view={view} />;
 	if (data.items.length === 0) {
 		list = searching ? (
-			<NoMatches clearHref={COUPLES_HREF} query={q} what="couples" />
+			<NoMatches clearHref={showAllHref} query={q} what="couples" />
 		) : (
 			<Empty className="bg-card">
 				<EmptyHeader>
@@ -78,7 +81,7 @@ export async function CouplesBoard({ params }: { params: PageSearchParams }) {
 						/>
 					</ListToolbar>
 					<SearchSummary
-						clearHref={COUPLES_HREF}
+						clearHref={showAllHref}
 						count={data.total}
 						noun={["couple", "couples"]}
 						query={searching ? q : ""}

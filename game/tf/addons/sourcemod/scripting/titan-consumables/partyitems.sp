@@ -34,4 +34,5 @@ void PartyItems_OnPluginEnd()
 	Pinata_Remove();
 	Potato_RemoveMarker();
 	Horsemann_Remove();
+	Bridge_OnPluginEnd(); // here, as titan-consumables.sp is at its length limit
 }

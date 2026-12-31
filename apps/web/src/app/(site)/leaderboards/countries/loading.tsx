@@ -8,7 +8,7 @@ export default function CountriesLoading() {
 		<BoardLoading
 			description="Regions and countries against each other, by the total XP of their players. Open one to see its players."
 			id="countries"
-			title="Country Leaderboards"
+			title="Country leaderboards"
 		>
 			<RegionStandingsStrip regions={LOADING_REGIONS} />
 			<section className="space-y-2">

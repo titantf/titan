@@ -10,7 +10,7 @@ import { OpenSection } from "@/components/core/open-section";
 import { LegendsBanner } from "@/components/legends/legends-banner";
 import { MapWeekCard } from "@/components/map-db/shared/map-week-card";
 import type { BrowserResponse } from "@/components/servers/types";
-import { liveTotals } from "@/components/social/live-servers";
+import { knownTotals } from "@/components/social/live-servers";
 import {
 	Chapter,
 	ChapterIndex,
@@ -48,7 +48,13 @@ function Fact({
 }) {
 	return (
 		<li className={cn("border-t-2 pt-3", rule)}>
-			<span className={cn(DISPLAY, "block text-5xl leading-none")}>
+			<span
+				className={cn(
+					DISPLAY,
+					// Three across on a tablet: "100 ms" stays one line.
+					"block @2xl:text-4xl @4xl:text-5xl text-5xl leading-none"
+				)}
+			>
 				{figure}
 			</span>
 			<span className="mt-2 block font-medium leading-snug">{children}</span>
@@ -108,7 +114,7 @@ function Play({
 			<div
 				className={cn(
 					PAPER,
-					"tl-settle mt-8 grid grid-cols-1 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-center gap-x-8 gap-y-3"
+					"tl-settle mt-8 grid @4xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] grid-cols-1 items-center gap-x-8 gap-y-3"
 				)}
 			>
 				<LandingPhoto name="servers" sizes="(min-width: 1024px) 40vw, 92vw" />
@@ -441,7 +447,6 @@ export async function Landing({
 		await readLanding(reads);
 	// The request's clock, for the hunt strip's "wakes in".
 	const nowMs = Date.now();
-	const totals = liveTotals(servers);
 	const registered = home?.stats.totalUsers ?? null;
 	// The same `servers` switch that holds /servers off: while no game server
 	// is registered, nothing here tells anyone to find or join one.
@@ -452,15 +457,14 @@ export async function Landing({
 		// the hero starts under the page top, the bands and chapters inside it.
 		<div className="titan-landing @container">
 			<Hero
-				players={totals.players}
+				live={switches.servers ? knownTotals(servers) : null}
 				registered={registered}
-				servers={totals.servers}
 				serversOpen={switches.servers}
 				viewer={viewer}
 			/>
 			{legends ? (
 				<LegendsBanner
-					className="@2xl:mx-5 mx-3 @2xl:mt-5 mt-3"
+					className="@2xl:mx-5 mx-3 @2xl:mt-5 mt-3 @2xl:mb-0 mb-3"
 					hunt={legends}
 					nowMs={nowMs}
 				/>

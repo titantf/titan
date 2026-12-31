@@ -115,6 +115,41 @@ describe("who counts in elimination tasks (titantf/titan#1607)", () => {
 		});
 	});
 
+	test("bots count in Zombie Mod, where they fill both sides (#5206)", () => {
+		const everybody = { sameTeam: false, self: false };
+		for (const mode of ["Zombie Mod", "zombie mod", "*zombie mod"]) {
+			const filter: BotLaw = { gamemodes: { any: [mode] } };
+			const once = read("kill", "Get 200 kills in Zombie Mod.", filter);
+			expect(once).toEqual({
+				filter: { ...filter, target: everybody },
+				text: "Get 200 kills in Zombie Mod.",
+			});
+			expect(read("kill", once.text, once.filter)).toEqual(once);
+		}
+		const zombies = {
+			gamemodes: { any: ["*zombie mod"] },
+			target: { ...everybody, teams: ["red"] },
+		};
+		expect(read("damage", "Damage Zombies", zombies).filter).toEqual(zombies);
+		const mode: BotLaw = { gamemodes: { any: ["Zombie Mod"] } };
+		expect(read("assist", "Get assists", mode).text).toBe(
+			"Get assists (bots count)"
+		);
+	});
+
+	test("a rule that is not for Zombie Mod alone counts real players", () => {
+		const modes: BotLaw = { gamemodes: { any: ["Zombie Mod", "Payload"] } };
+		expect(read("kill", "Get kills", modes).filter.target?.kind).toBe("human");
+		const people: BotLaw = {
+			gamemodes: { any: ["Zombie Mod"] },
+			target: { kind: "human" },
+		};
+		expect(read("kill", "Get kills", people)).toMatchObject({
+			filter: { target: { kind: "human" } },
+			text: "Get kills (real players)",
+		});
+	});
+
 	test("what is not done to an enemy stays as it is", () => {
 		const team: BotLaw = { target: { sameTeam: true } };
 		expect(read("kill", "Place Top 3", team).filter).toBe(team);

@@ -84,11 +84,19 @@ export async function getStatisticsSnapshot(): Promise<{
 	return fresh;
 }
 
-/** Random player avatars for the statistics banner (legacy: 500 × ORDER BY RAND()). */
+/** Profiles picked per avatar asked for: some of them have no picture. */
+const AVATAR_SPARE = 2;
+
+/**
+ * Up to `size` random player avatars for the statistics banner (legacy: 500 ×
+ * ORDER BY RAND()). `$sample` stands first: only there the database jumps to
+ * random profiles, after a `$match` it reads every one of them (#5235).
+ */
 export async function randomAvatars(size: number): Promise<string[]> {
 	const rows = await ProfileModel.aggregate<{ avatar: string }>([
+		{ $sample: { size: size * AVATAR_SPARE } },
 		{ $match: { avatar: { $nin: ["", null] } } },
-		{ $sample: { size } },
+		{ $limit: size },
 		{ $project: { _id: 0, avatar: 1 } },
 	]);
 	return rows.map((r) => r.avatar);

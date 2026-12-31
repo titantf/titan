@@ -4,6 +4,7 @@ import type { PostMessageResponse } from "@hype/contracts/chat";
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { sendAnswered, sendFailed, sendStarted } from "./chat-answers";
 import type { FailedMessage } from "./chat-store";
 import { failedMessages } from "./chat-store";
 import { keys } from "./keys";
@@ -31,17 +32,25 @@ function postLine(channel: string, message: FailedMessage) {
 /**
  * Posts `message` to `channel` with its Idempotency-Key. On failure the line
  * is kept in the channel's failed messages (faded, with Retry) and the
- * promise rejects.
+ * promise rejects. When only the answer was lost and the line is in the channel
+ * already, it was sent.
  */
 export async function sendChat(
 	channel: string,
 	message: FailedMessage,
 	queryClient: QueryClient
 ): Promise<PostMessageResponse> {
+	sendStarted(channel, message);
 	try {
-		return await postLine(channel, message);
+		const sent = await postLine(channel, message);
+		sendAnswered(channel, message.key, sent.item.id);
+		return sent;
 	} catch (error) {
 		failedMessages.add(channel, message);
+		const item = sendFailed(message.key, error);
+		if (item) {
+			return { emotes: {}, item };
+		}
 		toast.error(errorMessage(error));
 		throw error;
 	} finally {
@@ -57,10 +66,16 @@ export async function retryChat(
 	message: FailedMessage,
 	queryClient: QueryClient
 ): Promise<PostMessageResponse> {
+	sendStarted(channel, message);
 	const sent = await postLine(channel, message).catch((error: unknown) => {
+		const item = sendFailed(message.key, error);
+		if (item) {
+			return { emotes: {}, item };
+		}
 		toast.error(errorMessage(error));
 		throw error;
 	});
+	sendAnswered(channel, message.key, sent.item.id);
 	failedMessages.remove(channel, message.key);
 	queryClient
 		.invalidateQueries({ queryKey: keys.chatChannels })

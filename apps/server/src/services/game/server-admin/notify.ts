@@ -1,23 +1,15 @@
 // server-admin: tell staff about bans issued in their name (§9.3 item 7), so a
 // forged actor (stolen server token) is noticed: a website notification inside
-// the event transaction, and an optional Discord webhook after commit.
-//
-// Env (optional, read at call time; never committed):
-//   GAME_ADMIN_DISCORD_WEBHOOK — Discord webhook URL of the staff/admin channel.
+// the event transaction, and an optional Discord post after commit. The post
+// goes to the staff log: "staff-log" in DISCORD_FEED_CHANNELS as the titan.tf
+// bot, else the webhook GAME_ADMIN_DISCORD_WEBHOOK (discord-feeds/place.ts).
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { type mongoose, NotificationModel } from "@hype/db";
-import { ENV } from "../../../env.server";
 import { trackPost } from "../../../lib/discord-work";
-import { sendJsonWebhook, type WebhookAnswer } from "../../../lib/webhook";
-
-const WEBHOOK_RE =
-	/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
-
-export function adminWebhookUrl(): string | null {
-	const value = ENV.GAME_ADMIN_DISCORD_WEBHOOK?.trim();
-	return value && WEBHOOK_RE.test(value) ? value : null;
-}
+import type { WebhookAnswer } from "../../../lib/webhook";
+import { type PlaceDeps, sendToPlace } from "../../discord-feeds/place";
+import { discordText } from "../../discord-feeds/text";
 
 export interface ActorNotice {
 	actorId: mongoose.Types.ObjectId;
@@ -44,6 +36,10 @@ export async function notifyActor(input: ActorNotice): Promise<void> {
 		{ session: input.session }
 	);
 }
+
+/** The longest title and text Discord takes in a card. */
+const MAX_TITLE = 256;
+const MAX_TEXT = 4096;
 
 /** Waits before the next tries while Discord takes no posts. */
 const AGAIN_AFTER_MS = [2000, 8000] as const;
@@ -78,32 +74,37 @@ export async function sendAgain(
 }
 
 /**
- * Post a plain staff-channel message. Best effort: never throws. Answers after
+ * Post a plain staff-channel message: names, server names and reasons in it
+ * show as they are written. Best effort: never throws. Answers after
  * the first try, so a game event does not wait for Discord; the next tries go
  * on in the background.
  */
 export async function postAdminDiscord(
 	title: string,
 	description: string,
-	fetchImpl: typeof fetch = fetch
+	deps?: PlaceDeps
 ): Promise<boolean> {
-	const url = adminWebhookUrl();
-	if (!url) {
-		return false;
-	}
 	const send = () =>
-		sendJsonWebhook(
+		sendToPlace(
+			"staff-log",
 			"game.admin.discord",
-			url,
 			{
 				allowed_mentions: { parse: [] },
-				embeds: [{ color: 0xe5_48_4d, description, title }],
+				embeds: [
+					{
+						color: 0xe5_48_4d,
+						description: discordText(description, MAX_TEXT),
+						title: discordText(title, MAX_TITLE),
+					},
+				],
 			},
-			{ fetchImpl }
+			deps
 		);
 	const first = await send();
-	if (notTaken(first)) {
-		trackPost(sendAgain(first, send)).catch(() => undefined);
+	if (first && notTaken(first)) {
+		trackPost(sendAgain(first, async () => (await send()) ?? first)).catch(
+			() => undefined
+		);
 	}
-	return first.ok;
+	return first?.ok ?? false;
 }

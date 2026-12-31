@@ -85,7 +85,7 @@ function ListState({ query, words }: { query: ToolTargets; words: string }) {
 			<Skeleton className="h-14 w-full" key={i} />
 		));
 	}
-	if (query.isError) {
+	if (query.isLoadingError) {
 		return (
 			<p className="px-1 py-2 text-destructive text-sm">
 				Your {words} did not load.{" "}

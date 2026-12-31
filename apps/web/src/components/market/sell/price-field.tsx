@@ -16,6 +16,7 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
 import {
+	amountError,
 	capWords,
 	creditPrice,
 	dollarField,
@@ -33,14 +34,13 @@ export interface PriceLimit {
 	capNote: string | null;
 	/** The typed price in cents; null when it is not an amount. */
 	cents: number | null;
-	/** A credit price above the cap (never for a listing that asks for items). */
+	/** Above the cap. It also holds for the credits on top of wanted items. */
 	tooHigh: boolean;
 }
 
 export function priceLimit(
 	selected: InventoryEntry | null,
 	price: string,
-	forItems: boolean,
 	t: Translate
 ): PriceLimit {
 	const cents = dollarInputToCents(price);
@@ -56,7 +56,7 @@ export function priceLimit(
 				)
 			: null,
 		cents,
-		tooHigh: !forItems && overCap(cents, cap),
+		tooHigh: overCap(cents, cap),
 	};
 }
 
@@ -67,10 +67,11 @@ export function priceError(
 	limit: PriceLimit,
 	t: Translate
 ): string | null {
-	if (!(Number(price) > 0 || (forItems && price === ""))) {
-		return t("Enter a price above $0.");
+	// The credits on top of wanted items are optional: none, or 0.
+	if (forItems && (price === "" || limit.cents === 0)) {
+		return null;
 	}
-	return limit.tooHigh ? limit.capNote : null;
+	return amountError(price, t) ?? (limit.tooHigh ? limit.capNote : null);
 }
 
 /**
@@ -202,7 +203,7 @@ function CapNote({
 /**
  * The price: the field, the suggested prices as chips (match lowest, undercut
  * by 1%, last sale) and the cap in plain words. For a listing that asks for
- * items the field is the optional credits on top and stands alone.
+ * items the field is the optional credits on top: no chips, the same cap.
  */
 export function SellPriceField({
 	forItems,
@@ -234,7 +235,7 @@ export function SellPriceField({
 				className="h-11 text-lg tabular-nums sm:max-w-48"
 				id="listing-price"
 				inputMode="decimal"
-				min="0.01"
+				min={forItems ? "0" : "0.01"}
 				onChange={(e) => onPrice(e.target.value)}
 				placeholder="9.99"
 				step="0.01"
@@ -244,16 +245,14 @@ export function SellPriceField({
 			/>
 			{error}
 			{forItems ? null : (
-				<>
-					<PriceChips
-						cap={limit.cap}
-						current={limit.cents}
-						onPick={(chip) => onPrice(dollarField(chip.cents))}
-						quote={quote}
-					/>
-					<CapNote limit={limit} onPrice={onPrice} />
-				</>
+				<PriceChips
+					cap={limit.cap}
+					current={limit.cents}
+					onPick={(chip) => onPrice(dollarField(chip.cents))}
+					quote={quote}
+				/>
 			)}
+			<CapNote limit={limit} onPrice={onPrice} />
 		</div>
 	);
 }

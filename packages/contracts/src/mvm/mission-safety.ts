@@ -15,6 +15,7 @@ import {
 	valueProblem,
 } from "./mission-rules";
 import { scheduleNodes } from "./pop-export";
+import { templateLoops } from "./template-loops";
 
 const MAX_DEPTH = 14;
 const MAX_NODES = 20_000;
@@ -204,6 +205,11 @@ export function missionSafetyChecks(mission: Mission): Check[] {
 				`the template file ${base.slice(0, SHOWN)} is not allowed: only ${SHIPPED_BASES.join(", ")}. Open the mission again together with that file to put its robots in`
 			)
 		);
+	for (const loop of templateLoops(mission.templates)) {
+		if (found.length < MAX_PROBLEMS) {
+			found.push(problem(SETTINGS, loop));
+		}
+	}
 	walk("schedule", nodes, SETTINGS, found);
 	return found;
 }

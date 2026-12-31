@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { SearchStatus, searchStatus } from "./search-status";
+import { missedText, SearchStatus, searchStatus } from "./search-status";
 
 describe("searchStatus", () => {
 	test("says how many there are, or that nothing matches", () => {
@@ -12,6 +12,26 @@ describe("searchStatus", () => {
 
 	test("says when the server did not answer", () => {
 		expect(searchStatus(2, true)).toContain("not answering");
+	});
+
+	test("never says that nothing matches when a part was not searched", () => {
+		expect(searchStatus(0, false, ["Forum"])).toBe(
+			"Nothing found. Could not search Forum just now, so results may be missing."
+		);
+		expect(searchStatus(1, false, ["Forum"])).toStartWith(
+			"1 result. Could not"
+		);
+	});
+});
+
+describe("missedText", () => {
+	test("names up to three parts", () => {
+		expect(missedText(["Players", "Forum", "Docs"])).toContain(
+			"Players, Forum and Docs"
+		);
+		expect(missedText(["Players", "Forum", "Docs", "Maps"])).toStartWith(
+			"Some parts of the site"
+		);
 	});
 });
 

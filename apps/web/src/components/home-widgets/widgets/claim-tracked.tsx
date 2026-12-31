@@ -24,6 +24,7 @@ export function ClaimTracked({
 			busy={pending.includes(contract.id)}
 			className="shrink-0 bg-success text-background hover:bg-success/90"
 			contracts={[contract]}
+			nowMs={Date.parse(hub.now)}
 			onClaim={onClaim}
 			size="sm"
 		>

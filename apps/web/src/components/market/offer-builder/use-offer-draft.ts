@@ -2,33 +2,34 @@
 
 import { useState } from "react";
 
+import { useSessionDraft } from "@/hooks/use-session-draft";
+
 import {
-	EMPTY_DRAFT,
-	type OfferDraft,
 	type Side,
 	type SideDraft,
+	startOffer,
 	withItems,
 } from "./offer-draft";
 
 /**
- * Both sides of the offer being built, with one updater per kind of change.
- * `theirs` starts the partner's side (the items of a trade post), `mine` yours.
+ * The offer being built, with one updater per kind of change. `theirs` starts
+ * the partner's side (the items of a trade post), `mine` yours. With a `key`
+ * (`draftKey`) a refresh or Back keeps it until `clear`.
  */
 export function useOfferDraft(
-	theirs: readonly string[] = [],
-	mine: readonly string[] = []
+	key: string | null,
+	theirs?: readonly string[],
+	mine?: readonly string[]
 ) {
-	const [draft, setDraft] = useState<OfferDraft>(() => ({
-		...EMPTY_DRAFT,
-		mine: { ...EMPTY_DRAFT.mine, items: [...mine] },
-		theirs: { ...EMPTY_DRAFT.theirs, items: [...theirs] },
-	}));
+	const [start] = useState(() => startOffer(theirs, mine));
+	const [draft, setDraft, clear] = useSessionDraft(key, start);
 	const update = (side: Side, change: (s: SideDraft) => Partial<SideDraft>) =>
 		setDraft((d) => ({ ...d, [side]: { ...d[side], ...change(d[side]) } }));
 	return {
 		/** Adds inventory items to a side, after the ones already offered, up to the limit. */
 		add: (side: Side, ids: string[]) =>
 			update(side, (s) => ({ items: withItems(s.items, ids) })),
+		clear,
 		draft,
 		remove: (side: Side, id: string) =>
 			update(side, (s) => ({ items: s.items.filter((x) => x !== id) })),
@@ -36,5 +37,7 @@ export function useOfferDraft(
 			update(side, () =>
 				kind === "credits" ? { credits: value } : { gems: value }
 			),
+		setAsGift: (asGift: boolean) => setDraft((d) => ({ ...d, asGift })),
+		setMessage: (message: string) => setDraft((d) => ({ ...d, message })),
 	};
 }

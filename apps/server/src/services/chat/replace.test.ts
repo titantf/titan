@@ -2,6 +2,7 @@
 // as typed, a mention keeps its name, and the game gets the same rules.
 //
 // Run: bun test src/services/chat/replace.test.ts
+
 import {
 	beforeAll,
 	beforeEach,
@@ -10,6 +11,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
 	CHAT_REPLACE_LIMITS,
 	CHAT_REPLACE_MODES,
@@ -111,6 +113,60 @@ describe("the list", () => {
 			)
 		);
 		await expect(add()).rejects.toThrow("at most");
+	});
+});
+
+describe("two staff on one rule", () => {
+	test("a save from an older version is refused and changes nothing", async () => {
+		const made = await add();
+		const theirs = await updateChatReplaceRule(actor, made.id, {
+			...rule({ replacement: "theirs" }),
+			version: made.updatedAt,
+		});
+		expect(await listChatReplaceRules()).toMatchObject([
+			{ replacement: "theirs", updatedAt: theirs.updatedAt },
+		]);
+		const mine = { ...rule({ replacement: "mine" }), version: made.updatedAt };
+		await expect(
+			updateChatReplaceRule(actor, made.id, mine)
+		).rejects.toMatchObject({ code: "CHAT_REPLACE_CHANGED", status: 409 });
+		expect(await replacedText("ez")).toBe("theirs");
+
+		await updateChatReplaceRule(actor, made.id, {
+			...mine,
+			version: theirs.updatedAt,
+		});
+		expect(await replacedText("ez")).toBe("mine");
+		await removeChatReplaceRule(actor, made.id);
+		await expect(
+			updateChatReplaceRule(actor, made.id, mine)
+		).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
+	test("the switch changes only the switch, and counts as a change", async () => {
+		const made = await add();
+		const theirs = await updateChatReplaceRule(actor, made.id, {
+			...rule({ mode: "exact", replacement: "theirs" }),
+			version: made.updatedAt,
+		});
+		// The next change is at least a millisecond later.
+		await sleep(2);
+		const off = await updateChatReplaceRule(actor, made.id, { enabled: false });
+		expect(off).toMatchObject({
+			enabled: false,
+			mode: "exact",
+			pattern: "ez",
+			replacement: "theirs",
+		});
+		expect(await listChatReplaceRules()).toMatchObject([
+			{ enabled: false, mode: "exact", replacement: "theirs" },
+		]);
+		await expect(
+			updateChatReplaceRule(actor, made.id, {
+				...rule(),
+				version: theirs.updatedAt,
+			})
+		).rejects.toMatchObject({ code: "CHAT_REPLACE_CHANGED" });
 	});
 });
 

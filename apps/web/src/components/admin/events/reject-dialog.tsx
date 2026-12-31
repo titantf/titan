@@ -16,12 +16,13 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { useId, useState } from "react";
 
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
+import { useDialogAnswer } from "@/hooks/use-dialog-answer";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 /**
  * Reject a pending event or remove a public one: asks why (the host is told,
  * and the staff log keeps it) and, for a series, whether every date goes.
- * Same form rules as the shared ReasonDialog, plus the series checkbox.
+ * Same rules as the shared ReasonDialog, plus the series checkbox.
  */
 export function RejectEventDialog({
 	dates,
@@ -33,7 +34,7 @@ export function RejectEventDialog({
 }: {
 	/** Dates in the series; 0 or 1 for a single event (no checkbox). */
 	dates: number;
-	onConfirm: (reason: string, all: boolean) => void;
+	onConfirm: (reason: string, all: boolean) => unknown;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 	/** The event waits for review (reject) or is already public (remove). */
@@ -45,28 +46,40 @@ export function RejectEventDialog({
 	const [reason, setReason] = useState("");
 	const [all, setAll] = useState(true);
 	const form = useFormErrors();
+	const { busy, forget, wait } = useDialogAnswer();
 	const series = dates > 1;
 	const verb = pending ? "Reject" : "Remove";
 
 	const setOpen = (next: boolean) => {
 		onOpenChange(next);
 		if (!next) {
+			forget();
 			setReason("");
 			setAll(true);
 		}
 	};
 
 	return (
-		<Dialog onOpenChange={setOpen} open={open}>
+		<Dialog
+			onOpenChange={(next) => {
+				// While it is sent only Cancel closes it (see ReasonDialog).
+				if (next || !busy) {
+					setOpen(next);
+				}
+			}}
+			open={open}
+		>
 			<DialogContent>
 				<form
 					className="space-y-4"
 					noValidate
 					onSubmit={form.onSubmit(
 						() => {
-							const value = reason.trim();
-							setOpen(false);
-							onConfirm(value, series && all);
+							if (!busy) {
+								wait(onConfirm(reason.trim(), series && all), () =>
+									setOpen(false)
+								);
+							}
 						},
 						() => ({
 							[reasonId]:
@@ -127,7 +140,7 @@ export function RejectEventDialog({
 						>
 							Cancel
 						</Button>
-						<Button type="submit" variant="destructive">
+						<Button busy={busy} type="submit" variant="destructive">
 							{verb} event
 						</Button>
 					</DialogFooter>

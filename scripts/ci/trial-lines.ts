@@ -4,10 +4,23 @@
 // jobs of the other trials: with fixed lines by odd and even run numbers one half
 // waited two hours while the other half waited one. Job names end in their line
 // ("Tests (3), side-13"), which is how a later run finds the work in each.
+// Between two pushes most machines stood idle while a hundred trial jobs waited in
+// their six lines (#2980), so a job that would wait takes an extra line while enough
+// machines are free.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 /** Lines of trials alone. One more is one machine less for the pushes to main. */
 export const LINES = [3, 4, 5, 6, 12, 13];
+
+/** Extra lines of trials, one job at a time, only while more than KEEP machines are free. */
+export const EXTRA = [14, 15, 16, 17, 18, 19];
+
+/** Jobs GitHub runs at once for us, and how many of them stay free for a push. */
+const MACHINES = 20;
+export const KEEP = 7;
+
+/** With fewer requests left this hour, the extra lines stay closed: the next runs need them. */
+const REQUESTS = 300;
 
 /** Usual minutes of a job, by the start of its name. */
 const MINUTES: [string, number][] = [
@@ -65,7 +78,7 @@ const minutesOf = (name: string): number =>
 
 /** Minutes of work in each line: all of a waiting job, half of a running one. */
 export function workInLines(jobs: TrialJob[]): Map<number, number> {
-	const work = new Map(LINES.map((line) => [line, 0]));
+	const work = new Map([...LINES, ...EXTRA].map((line) => [line, 0]));
 	for (const { name, status } of jobs) {
 		const line = Number(LINE.exec(name)?.[1]);
 		const before = work.get(line);
@@ -103,18 +116,22 @@ export function trialJobs(parts: string, groups: number[]): [string, string][] {
 /**
  * Longest jobs first, each into the line with the least work. `turn` (the run
  * number) picks the first of equal lines, so that runs sent together, which do
- * not see each other yet, do not all start in the same one.
+ * not see each other yet, do not all start in the same one. A job that would wait
+ * takes an empty extra line while more than KEEP of the `free` machines are left.
  */
 export function chooseLines(
 	jobs: [string, string][],
 	work: Map<number, number>,
-	turn: number
+	turn: number,
+	free = 0
 ): Record<string, number> {
 	const left = new Map(work);
-	const order = LINES.map(
-		(_, i) => LINES[(i + turn) % LINES.length] ?? LINES[0]
-	) as number[];
+	const turned = (lines: number[]) =>
+		lines.map((_, i) => lines[(i + turn) % lines.length] as number);
+	const order = turned(LINES);
+	const extra = turned(EXTRA);
 	const chosen: Record<string, number> = {};
+	let spare = free - KEEP;
 	for (const [key, name] of jobs) {
 		let best = order[0] as number;
 		for (const line of order) {
@@ -122,13 +139,21 @@ export function chooseLines(
 				best = line;
 			}
 		}
+		if (left.get(best) && spare > 0) {
+			best = extra.find((line) => !left.get(line)) ?? best;
+		}
+		if (!left.get(best)) {
+			spare -= 1;
+		}
 		left.set(best, (left.get(best) ?? 0) + minutesOf(name));
 		chosen[key] = best;
 	}
 	return chosen;
 }
 
-async function api<T>(path: string): Promise<T> {
+let requestsLeft = Number.POSITIVE_INFINITY;
+
+export async function api<T>(path: string): Promise<T> {
 	const { GH_TOKEN, GITHUB_REPOSITORY } = process.env;
 	const answer = await fetch(
 		`https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/${path}`,
@@ -143,8 +168,17 @@ async function api<T>(path: string): Promise<T> {
 	if (!answer.ok) {
 		throw new Error(`GitHub answered ${answer.status} to ${path}`);
 	}
+	requestsLeft = Math.min(
+		requestsLeft,
+		Number(answer.headers.get("x-ratelimit-remaining") ?? requestsLeft)
+	);
 	return (await answer.json()) as T;
 }
+
+/** Jobs that have a machine or are next to get one; `pending` ones wait for their line. */
+export const onMachines = (jobs: TrialJob[]): number =>
+	jobs.filter(({ status }) => status === "in_progress" || status === "queued")
+		.length;
 
 /** The jobs of the other trials that have not ended. */
 async function openJobs(own: string): Promise<TrialJob[]> {
@@ -162,6 +196,26 @@ async function openJobs(own: string): Promise<TrialJob[]> {
 	return lists.flatMap(({ jobs }) => jobs);
 }
 
+/** Machines that no job has: those of the trials are known, the other runs are asked. */
+async function freeMachines(trials: TrialJob[]): Promise<number> {
+	if (requestsLeft < REQUESTS) {
+		console.log(`extra lines closed: ${requestsLeft} requests left this hour`);
+		return 0;
+	}
+	const { workflow_runs } = await api<{
+		workflow_runs: { id: number; path: string }[];
+	}>("runs?status=in_progress&per_page=100");
+	const others = workflow_runs.filter(
+		({ path }) => !path.startsWith(".github/workflows/try.yml")
+	);
+	const lists = await Promise.all(
+		others.map(({ id }) =>
+			api<{ jobs: TrialJob[] }>(`runs/${id}/jobs?per_page=100`)
+		)
+	);
+	return MACHINES - onMachines([...trials, ...lists.flatMap((l) => l.jobs)]);
+}
+
 if (import.meta.main) {
 	const {
 		CHANGED,
@@ -172,10 +226,14 @@ if (import.meta.main) {
 		TEST_GROUPS,
 	} = process.env;
 	let jobs: TrialJob[] = [];
+	let free = 0;
 	try {
 		jobs = await openJobs(GITHUB_RUN_ID ?? "");
+		free = await freeMachines(jobs);
 	} catch (error) {
-		console.error(`::warning::lines chosen without the other trials: ${error}`);
+		console.error(
+			`::warning::lines chosen without all the other jobs: ${error}`
+		);
 	}
 	const work = workInLines(jobs);
 	const changed =
@@ -187,11 +245,15 @@ if (import.meta.main) {
 	const groups = trialGroups(asked, outside);
 	console.log("test groups:", groups, outside ? "(no server code)" : "");
 	console.log("minutes of work in each line:", Object.fromEntries(work));
+	console.log(
+		`free machines: ${free}, requests left this hour: ${requestsLeft}`
+	);
 	const lines = JSON.stringify(
 		chooseLines(
 			trialJobs(PARTS ?? "", groups),
 			work,
-			Number(GITHUB_RUN_NUMBER ?? 0)
+			Number(GITHUB_RUN_NUMBER ?? 0),
+			free
 		)
 	);
 	console.log(lines);

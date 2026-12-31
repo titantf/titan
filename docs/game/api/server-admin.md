@@ -161,7 +161,7 @@ Result:
 
 ### `admin.ban`
 
-In-game ban by the event's player (the actor). Requires the ban right (`User.role` ≥ mod or SourceMod flag `d`/`z` from the core `RoleGrant`, the single staff record that `User.role` is derived from), the actor's session on the calling server open for at least 2 min (`ADMIN_ACTOR_MIN_SESSION_SECONDS`), the target on that server now or less than 1 h ago, and at most 10 in-game bans per actor and hour (`RATE_LIMITED`). Permanent or longer bans are capped to 7 days (`ADMIN_INGAME_BAN_MAX_MINUTES`; the result says `capped`); extending them is a website action. Writes the authoritative website `Ban`, mirrors it onto `User.banned*`, revokes the target's web sessions, logs a `ServerLog` and notifies the actor (notification + optional Discord webhook `GAME_ADMIN_DISCORD_WEBHOOK`).
+In-game ban by the event's player (the actor). Requires the ban right (`User.role` ≥ mod or SourceMod flag `d`/`z` from the core `RoleGrant`, the single staff record that `User.role` is derived from), the actor's session on the calling server open for at least 2 min (`ADMIN_ACTOR_MIN_SESSION_SECONDS`; a younger one may give one ban without `withIp` per actor and hour, while the server has fewer than 3 in-game bans in that hour, else `ACTOR_NOT_ESTABLISHED`), the target on that server now or less than 1 h ago, and at most 10 in-game bans per actor and hour (`RATE_LIMITED`). Permanent or longer bans are capped to 7 days (`ADMIN_INGAME_BAN_MAX_MINUTES`; the result says `capped`); extending them is a website action. Writes the authoritative website `Ban`, mirrors it onto `User.banned*`, revokes the target's web sessions, logs a `ServerLog` and notifies the actor (notification + optional Discord webhook `GAME_ADMIN_DISCORD_WEBHOOK`).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -545,7 +545,7 @@ Result:
 
 ### `admin.presence`
 
-Staff on the server (#1164): every 5 minutes (`ADMIN_PRESENCE_INTERVAL_SECONDS`) while players with admin flag `b` or `z` are in game, titan-admin lists them with their flags, team, idle state (idlesystem; null without it), the seconds of the window they were in game and `activeSeconds`, the part of it they were not idle with at least `ADMIN_PRESENCE_MIN_HUMANS` humans on (sampled every `ADMIN_PRESENCE_SAMPLE_SECONDS`), plus the humans on the server now. A listed player's `activeSeconds` count as active admin time when the API finds a staff grant (or staff site role) that covers this server; `active` is how many players that was. Feeds admin XP (`server_time`).
+Staff on the server (#1164): every 5 minutes (`ADMIN_PRESENCE_INTERVAL_SECONDS`) while players with admin flag `b`, `o` or `z` are in game, titan-admin lists them with their flags, team, idle state (idlesystem; null without it), the seconds of the window they were in game and `activeSeconds`, the part of it they were not idle with at least `ADMIN_PRESENCE_MIN_HUMANS` humans on (sampled every `ADMIN_PRESENCE_SAMPLE_SECONDS`), plus the humans on the server now. A listed player's `activeSeconds` count as active admin time when the API finds a staff grant (or staff site role) that covers this server; `active` is how many players that was. Feeds admin XP (`server_time`).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -960,8 +960,8 @@ Payload:
           "score": {
             "default": 0,
             "type": "integer",
-            "minimum": -100000,
-            "maximum": 1000000
+            "minimum": -2147483648,
+            "maximum": 2147483647
           },
           "sessionTime": {
             "default": 0,
@@ -1177,8 +1177,8 @@ Payload:
     "score": {
       "default": 0,
       "type": "integer",
-      "minimum": -100000,
-      "maximum": 1000000
+      "minimum": -2147483648,
+      "maximum": 2147483647
     },
     "steamId": {
       "type": "string"

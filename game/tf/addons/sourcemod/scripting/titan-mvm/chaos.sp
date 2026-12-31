@@ -443,13 +443,13 @@ static bool Chaos_ShowPick()
 	}
 	Menu vote = new Menu(Chaos_OnPick, MenuAction_VoteCancel | MenuAction_VoteEnd | MenuAction_End);
 	Titan_MenuTitle(vote, "Chaos: pick an effect");
+	Titan_MenuOffWeapons(vote); // it opens by itself: nobody votes with a weapon key
 	for (int i = 0; i < g_iChaosOffered; i++)
 	{
-		char info[4], text[96];
-		IntToString(i, info, sizeof(info));
+		char text[96];
 		// Two lines: name and effect on one are wider than TITAN_MENU_WIDTH (#2853).
 		Format(text, sizeof(text), "%s\n%s", g_sChaosRedNames[g_iChaosOffer[i]], g_sChaosRedInfo[g_iChaosOffer[i]]);
-		vote.AddItem(info, text);
+		vote.AddItem("effect", text); // Chaos_OnPick goes by its place
 	}
 	vote.ExitButton = false;
 	if (!vote.DisplayVote(voters, count, g_cvChaosPickTime.IntValue))
@@ -474,7 +474,7 @@ public int Chaos_OnPick(Menu menu, MenuAction action, int param1, int param2)
 	}
 	else if (action == MenuAction_VoteEnd)
 	{
-		Chaos_Take(param1, true);
+		Chaos_Take(param1 - TITAN_MENU_OFF_KEYS, true);
 	}
 	return 0;
 }

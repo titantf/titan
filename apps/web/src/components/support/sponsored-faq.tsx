@@ -104,7 +104,7 @@ const SECTIONS: { title: string; items: [string, ReactNode][] }[] = [
 			],
 			[
 				"When and how do I make my next payment?",
-				"The billing date lands on the same day of your order date each period. An invoice is issued 10 days before it is due: pay it via PayPal (USD) or Steam trade offer (keys), ideally at least 5 days before the billing date. Include the invoice number with your payment.",
+				"The billing date lands on the same day of your order date each period. A server ordered before 30 December 2026 keeps the dates on its server page. An invoice is issued 10 days before it is due: pay it via PayPal (USD) or Steam trade offer (keys), ideally at least 5 days before the billing date. Include the invoice number with your payment.",
 			],
 			[
 				"What happens if I do not pay on time?",

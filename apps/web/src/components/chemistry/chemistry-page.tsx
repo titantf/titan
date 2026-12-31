@@ -9,6 +9,7 @@ import { QueryError } from "@/components/site/query-state";
 import { Bench } from "./bench";
 import { useChemistry } from "./hooks";
 import { HowItWorks, Shelf, UnopenedSets } from "./sections";
+import { shelfNote } from "./set-note";
 import { BuySet } from "./shop";
 
 function Section({
@@ -78,7 +79,11 @@ export function ChemistryPage() {
 				<BuySet />
 			</Section>
 			{completed.length > 0 ? (
-				<Section id="chem-shelf" title="Crafted">
+				<Section
+					id="chem-shelf"
+					note={shelfNote(completed.length)}
+					title="Crafted"
+				>
 					<Shelf crafts={completed} />
 				</Section>
 			) : null}

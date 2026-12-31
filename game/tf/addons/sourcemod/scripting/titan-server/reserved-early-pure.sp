@@ -11,14 +11,18 @@ enum ReservedEarly
 	ReservedEarly_Refuse    // no slot for them
 }
 
-/** `loaded`: the live answer of the website came. `live`: their role is in it. `room`: a slot anyone may take is free. */
+/**
+ * `loaded`: the live answer of the website came. `live`: their role is in it. `room`: a slot anyone may take is free.
+ * The first answer is often without a role: the website does not know the player's session yet (NOT_PRESENT, #4174).
+ * The next one brings it, so that is no reason to stop.
+ */
 ReservedEarly Reserved_EarlyAnswer(bool loaded, bool live, bool member, bool room)
 {
-	if (!loaded)
+	if (!loaded || !live)
 	{
 		return ReservedEarly_Wait;
 	}
-	return live && !member && !room ? ReservedEarly_Refuse : ReservedEarly_Stop;
+	return !member && !room ? ReservedEarly_Refuse : ReservedEarly_Stop;
 }
 
 /** Titan+ (t), staff (a, b or root) or any website staff role, from `roles.siteRole` and `roles.flags`. */

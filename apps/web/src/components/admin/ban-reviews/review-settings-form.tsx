@@ -15,7 +15,11 @@ import { type FormEvent, useState } from "react";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { toastError } from "@/components/commerce/use-api-error";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatDateTime } from "@/lib/format";
@@ -177,7 +181,7 @@ export function BanReviewSettingsForm({ canEdit }: { canEdit: boolean }) {
 	return (
 		<QueryState
 			empty={null}
-			error={query.error}
+			error={firstLoadError(query)}
 			isEmpty={false}
 			loading={query.isPending}
 			onRetry={query.refetch}

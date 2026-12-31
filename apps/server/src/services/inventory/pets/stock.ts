@@ -10,9 +10,10 @@ import {
 } from "@hype/contracts/pets/care";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 
-import { sortBy } from "../../commerce/sort";
+import { tradedCopies } from "../auto-slot-rules";
 import { toItemDefView } from "../catalog";
 import type { ClientSession, Id, StoreItemDoc } from "../items";
+import { copyRank } from "../use-order";
 import { NOT_WRAPPED } from "../wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -30,7 +31,8 @@ const itemsOfTypes = (types: string[], session?: ClientSession) =>
 
 /**
  * How many copies of each of `itemIds` a player has, and the one to use first:
- * the oldest, a favourite only when there is nothing else (#3227).
+ * the oldest, one in a trade (#5275) and then a favourite (#3227) only when
+ * there is nothing else.
  */
 async function heldOf(
 	userId: Id,
@@ -39,6 +41,7 @@ async function heldOf(
 	if (itemIds.length === 0) {
 		return new Map();
 	}
+	const traded = [...(await tradedCopies(userId, null))];
 	const rows = await InventoryItemModel.aggregate<Held>([
 		{
 			$match: {
@@ -51,10 +54,11 @@ async function heldOf(
 			$group: {
 				_id: "$itemId",
 				count: { $sum: 1 },
-				// Compared field by field, so `favourite` has to come before `id`.
+				// Compared field by field, so the order of these fields counts.
 				first: {
 					$min: {
 						favourite: { $ifNull: ["$favourite", false] },
+						traded: { $in: [{ $toString: "$_id" }, traded] },
 						id: "$_id",
 					},
 				},
@@ -75,7 +79,8 @@ export async function foodItems(
 
 /**
  * The eggs "Hatch N" uses next: the oldest `count`, of one kind with `itemId`.
- * Favourites come last (#3007), wrapped ones are left out.
+ * Eggs in a trade come after the others (#5275) and favourites last (#3007),
+ * wrapped ones are left out.
  */
 export async function nextEggIds(
 	userId: Id,
@@ -86,12 +91,19 @@ export async function nextEggIds(
 	const kinds = items.filter((item) => !itemId || String(item._id) === itemId);
 	const rows = await InventoryItemModel.find(
 		{ itemId: { $in: kinds.map((item) => item._id) }, userId, ...NOT_WRAPPED },
-		{ _id: 1 }
+		{ _id: 1, favourite: 1 }
 	)
-		.sort(sortBy(["favourite", 1], ["_id", 1]))
-		.limit(count)
+		.sort({ _id: 1 })
 		.lean();
-	return rows.map((row) => String(row._id));
+	const traded = await tradedCopies(userId, null);
+	return rows
+		.map(({ _id, favourite }) => {
+			const id = String(_id);
+			return { id, rank: copyRank({ favourite }, traded.has(id)) };
+		})
+		.toSorted((a, b) => a.rank - b.rank)
+		.slice(0, count)
+		.map(({ id }) => id);
 }
 
 /** What a player can feed and hatch. */

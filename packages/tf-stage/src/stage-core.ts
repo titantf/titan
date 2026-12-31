@@ -10,7 +10,7 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { assetBase, classModelUrl, robotModelUrl } from "./assets";
 import { promiseCache } from "./cache";
 import { loadStageKit, type StageKit } from "./kit";
-import { untilStaying } from "./leaving";
+import { stayingWith } from "./leaving";
 import { createLighting, type LightId, type Lighting } from "./lighting";
 import { createTeamSkins, type TeamSkins } from "./team-skins";
 import { disposeTree, forgetLastRay } from "./tree";
@@ -35,7 +35,8 @@ export interface StageCore {
 	kit: StageKit;
 	lighting: Lighting;
 	/** Loads a GLB (meshopt compressed or not), telling `onProgress` how
-	 * many bytes are in. Starts nothing on a page that is being left. */
+	 * many bytes are in. Starts nothing on a page that is being left, and
+	 * rejects once the canvas went with it. */
 	load: (
 		url: string,
 		onProgress?: (event: ProgressEvent) => void
@@ -67,8 +68,10 @@ export async function createStageCore(
 	fov: number,
 	options: StageCoreOptions = {}
 ): Promise<StageCore> {
+	const staying = stayingWith(canvas);
+	await staying();
 	const kit = await loadStageKit();
-	await untilStaying();
+	await staying();
 	const { GLTFLoader, MeshoptDecoder, THREE } = kit;
 	const base = assetBase(options.assetBase);
 	const renderer = new THREE.WebGLRenderer({
@@ -133,7 +136,7 @@ export async function createStageCore(
 			return { name: "TITAN_textures" };
 		});
 		return async (url: string, onProgress?: (event: ProgressEvent) => void) => {
-			await untilStaying();
+			await staying();
 			return await loader.loadAsync(url, onProgress);
 		};
 	};

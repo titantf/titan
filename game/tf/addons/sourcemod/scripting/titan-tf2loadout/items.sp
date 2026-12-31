@@ -138,7 +138,7 @@ static void Items_SetNumber(int entity, int attr, int value)
 	}
 }
 
-/** How the item looks. Its stats are those of its item number. */
+/** How the item looks. Its stats are those of its item number; a custom weapon (#886) has its own on top. */
 void Items_SetLook(int entity, const Tf2Item item)
 {
 	if (item.skin > 0)
@@ -169,6 +169,10 @@ void Items_SetLook(int entity, const Tf2Item item)
 	for (int i = 0; i < item.spellCount; i++)
 	{
 		TF2Attrib_SetByDefIndex(entity, item.spellAttrs[i], item.spellValues[i]);
+	}
+	if (item.custom > 0)
+	{
+		Custom_SetStats(entity, item.custom);
 	}
 }
 

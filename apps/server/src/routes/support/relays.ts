@@ -1,5 +1,5 @@
-// The two routes a chat bot uses to pass staff replies on to the player:
-// fetch what is waiting, then say how each one went. Mounted once per channel,
+// The routes a chat bot uses to pass staff replies on to the player: fetch
+// what is waiting, say how each one went, and give back what it did not try. Mounted once per channel,
 // behind that bot's own authentication (routes/discord-tickets.ts for the
 // Discord presence service, routes/steam-chat.ts for the Steam bot).
 import type { SupportRelayChannel } from "@hype/db";
@@ -10,10 +10,16 @@ import { type AppEnv, objectId, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import {
 	relayListSchema,
+	relayReleaseAnswer,
+	relayReleaseBody,
 	relayReportAnswer,
 	relayReportBody,
 } from "../../services/support/chat-ticket-schemas";
-import { claimRelays, finishRelay } from "../../services/support/relays";
+import {
+	claimRelays,
+	finishRelay,
+	releaseRelays,
+} from "../../services/support/relays";
 
 export const relayRoutes = (
 	channel: SupportRelayChannel,
@@ -29,6 +35,21 @@ export const relayRoutes = (
 				tags: [docs.tag],
 			}),
 			async (c) => c.json({ relays: await claimRelays(channel) })
+		)
+		// Before "/:id", which would take "release" for an id.
+		.post(
+			"/release",
+			describe({
+				description: `${docs.auth} Gives back messages the caller fetched and did not try, for example after failures in a row: they can be fetched again at once and that fetch does not count. Only after a first fetch: an earlier try that was not reported may have arrived, so there it counts. released is how many wait again.`,
+				response: relayReleaseAnswer,
+				summary: "Give back staff messages that were not tried",
+				tags: [docs.tag],
+			}),
+			validate("json", relayReleaseBody),
+			async (c) =>
+				c.json({
+					released: await releaseRelays(channel, c.req.valid("json").ids),
+				})
 		)
 		.post(
 			"/:id",

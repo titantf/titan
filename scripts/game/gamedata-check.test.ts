@@ -221,6 +221,57 @@ describe("gamedata-check.py", () => {
 		expect(result.out).toContain("1 offsets right, 0 wrong");
 	});
 
+	test("SourceMod's own folders: the files it reads for TF2, by its short names, also with --like", async () => {
+		const folder = join(root, "own");
+		const like = join(root, "like");
+		mkdirSync(join(folder, "sdkhooks.games"), { recursive: true });
+		mkdirSync(like, { recursive: true });
+		const put = (name: string, values: Record<string, number>) =>
+			writeFileSync(
+				join(folder, "sdkhooks.games", name),
+				games(`"#default" { ${offsets(values)} }`)
+			);
+		writeFileSync(
+			join(folder, "sdkhooks.games/master.games.txt"),
+			`"Game Master" {
+				"common.games.txt" { }
+				"engine.ep2v.txt" { "engine" "orangebox_valve" }
+				"engine.css.txt" { "engine" "css" }
+			}`
+		);
+		put("common.games.txt", { EntityListeners: 65_572 });
+		put("engine.css.txt", { Touch: 9 });
+		put("engine.ep2v.txt", { Touch: 0, GiveNamedItem: 1 });
+		const all = "2 files: 1 offsets right, 1 wrong, 1 not in a vtable";
+		// the test library has no CBasePlayer, so the short GiveNamedItem has no place
+		expect((await check(folder, "--like", like)).out).toContain(all);
+		put("engine.ep2v.txt", { Touch: 1 });
+		expect(await check(folder, "--like", like, "--quiet")).toEqual({
+			code: 1,
+			out: "WRONG sdkhooks.games/engine.ep2v.txt: Touch is 1, must be 0\n",
+			err: "",
+		});
+	});
+
+	test("the engine's signatures are checked where the server has it: bin, not tf/bin", async () => {
+		const game = join(root, "game");
+		mkdirSync(join(game, "tf/bin"), { recursive: true });
+		mkdirSync(join(game, "bin"), { recursive: true });
+		const server = join(game, "tf/bin/server_srv.so");
+		writeFileSync(server, library());
+		writeFileSync(join(game, "bin/engine_srv.so"), library());
+		const path = gamedata(
+			"engine.txt",
+			games(`"tf" { "Signatures" {
+				"Here" { "library" "engine" "linux" "@${TOUCH}" }
+				"Gone" { "library" "engine" "linux" "@_Z4Gonev" }
+			} }`)
+		);
+		expect(
+			(await run(["python3", "-I", CHECK, server, path, "--quiet"])).out
+		).toBe("STALE engine.txt: signature Gone is not in engine_srv.so\n");
+	});
+
 	test("struct members are counted, a stale signature warns without failing", async () => {
 		const path = gamedata(
 			"other.txt",
@@ -365,10 +416,6 @@ describe("wiring", () => {
 		const start = boot.slice(0, boot.indexOf("\nfi\n"));
 		expect(start).toContain("\n  gamedata\n");
 		expect(start).toMatch(BOOT_EXIT_LAST);
-		// a wrong offset right after an update also goes to the staff Discord (#940)
-		expect(start).toContain(
-			'if [ "$GD_RC" -ne 0 ] && [ "$b" != "$(ver)" ]; then'
-		);
 
 		const tree = join(root, "boot");
 		const installed = join(tree, "T/tf/addons/sourcemod/gamedata");
@@ -395,5 +442,30 @@ describe("wiring", () => {
 				"exit 0\n"
 		);
 		expect(result.err).toContain("WRONG ours.txt");
+	});
+
+	test("staff hear once about what an update broke, also a stale signature, and again when the alert failed", async () => {
+		const from = update.indexOf('  [ "$b" != "$(ver)" ] && touch "$G"');
+		const tell = update.slice(from, update.indexOf("\n  exit 0", from));
+		const flag = join(root, "gamedata.alert");
+		const start = async (before: string, problems: string, sent = true) =>
+			(
+				await run([
+					"bash",
+					"-c",
+					`set -u; G='${flag}'; b=${before}; name=HK; GD_OUT='${problems}'; ver(){ echo 2; }
+alert(){ echo "$1|$2|$3"; return ${sent ? 0 : 1}; }\n${tell}`,
+				])
+			).out;
+		const text =
+			"gamedata|HK: the gamedata does not fit TF2 2. WRONG can crash the server, STALE switches something off.|STALE a\n";
+		expect(await start("2", "STALE a")).toBe("");
+		expect(await start("1", "")).toBe("");
+		expect(await start("1", "STALE a", false)).toBe(text);
+		expect(await start("2", "STALE a")).toBe(text);
+		expect(await start("2", "STALE a")).toBe("");
+		expect(await start("1", "STALE a", false)).toBe(text);
+		expect(await start("2", "")).toBe("");
+		expect(await start("2", "STALE a")).toBe("");
 	});
 });

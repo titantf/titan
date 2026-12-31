@@ -33,17 +33,19 @@ import { hidesItem } from "../inventory/present-view";
 
 import {
 	asCopy,
-	cursorFilterEffect,
+	datedCursorEffect,
 	type Id,
 	loadItemViewsEffect,
 	loadUserSummariesEffect,
 	marketFail,
+	NO_DATE,
 	type ObjectId,
 	toObjectId,
 	unknownUser,
 } from "./common";
 import { offerMessage } from "./trade-message";
 import { inRatingWindow, isRealTrade } from "./trade-rating-rules";
+import { offeredLooks } from "./trade-seen";
 import { offerTaxPercent } from "./trade-tax";
 
 /** Lean trade offer document as read by the trade services. */
@@ -66,9 +68,13 @@ export interface OfferLean {
 	postId?: ObjectId | null;
 	senderId: ObjectId;
 	senderSteamId?: string | null;
+	/** How its items looked when the partner last got it (./trade-seen.ts). */
+	shownLooks?: Record<string, string> | null;
 	status: TradeStatus;
 	/** Tax on the credits and gems (#147, ./trade-tax.ts); missing = 0. */
 	taxPercent?: number | null;
+	/** A live trade between the two test accounts (./live-trade-access.ts). */
+	test?: boolean | null;
 }
 
 /** Short public reference: the legacy id, or the last 6 hex chars. */
@@ -87,7 +93,10 @@ const toOfferViews = Effect.fnUntraced(function* (
 			tradeId: { $in: ids },
 		}).lean()
 	);
-	const [items, users, copies, ratings] = yield* Effect.all(
+	const open = new Set(
+		offers.filter((o) => o.status === "pending").map((o) => String(o._id))
+	);
+	const [items, users, copies, ratings, lookNow] = yield* Effect.all(
 		[
 			loadItemViewsEffect(tradeItems.map((t) => t.itemId)),
 			loadUserSummariesEffect(offers.flatMap((o) => [o.senderId, o.partnerId])),
@@ -108,6 +117,9 @@ const toOfferViews = Effect.fnUntraced(function* (
 					{ comment?: string; tradeId: ObjectId; value: TradeRatingValue }[]
 				>()
 			),
+			fromPromise(() =>
+				offeredLooks(tradeItems.filter((t) => open.has(String(t.tradeId))))
+			),
 		],
 		{ concurrency: "unbounded" }
 	);
@@ -122,6 +134,17 @@ const toOfferViews = Effect.fnUntraced(function* (
 		const rows = byTrade.get(String(o._id)) ?? [];
 		const mine = rated.get(String(o._id));
 		const taxPercent = offerTaxPercent(o);
+		const pending = o.status === "pending";
+		const role = String(o.senderId) === String(viewerId) ? "sender" : "partner";
+		// The partner sends these back with the accept (./trade-seen.ts).
+		const looks = Object.fromEntries(
+			rows.flatMap((r) => {
+				const look = lookNow(r);
+				return look && String(r.ownerId) === String(o.senderId)
+					? [[String(r.inventoryItemId), look]]
+					: [];
+			})
+		);
 		const gave = (ownerId: ObjectId) =>
 			rows.some((r) => String(r.ownerId) === String(ownerId));
 		const canRate =
@@ -140,6 +163,7 @@ const toOfferViews = Effect.fnUntraced(function* (
 					const inventoryItemId = String(r.inventoryItemId);
 					const copy = copies.get(inventoryItemId);
 					return {
+						...(pending && lookNow(r) === null ? { gone: true } : {}),
 						inventoryItemId,
 						item: asCopy(items.get(String(r.itemId)), copy),
 						serial: hidesItem(copy?.wrap) ? null : (r.serial ?? null),
@@ -156,13 +180,14 @@ const toOfferViews = Effect.fnUntraced(function* (
 			).toISOString(),
 			...(o.gift ? { gift: true } : {}),
 			id: String(o._id),
+			...(pending && role === "partner" ? { looks } : {}),
 			message: offerMessage(o),
 			...(mine
 				? { myRating: { comment: mine.comment ?? "", value: mine.value } }
 				: {}),
 			partner: side(o.partnerId, o.partnerMoney, o.partnerGems),
 			ref: tradeRef(o),
-			role: String(o.senderId) === String(viewerId) ? "sender" : "partner",
+			role,
 			sender: side(o.senderId, o.money, o.gems),
 			status: o.status,
 			...(taxPercent > 0 ? { taxPercent } : {}),
@@ -236,7 +261,7 @@ export const listOffersEffect = Effect.fn("market.listOffers")(function* (
 ) {
 	const me = toObjectId(viewerId);
 	const { base, field, others } = boxQuery(me, box);
-	const after = yield* cursorFilterEffect(cursor, field, -1);
+	const after = yield* datedCursorEffect(cursor, field);
 	const words = searchWords(q);
 	const { docs, total } = yield* fromPromise(() =>
 		underSearchCap(words, async () => {
@@ -275,7 +300,7 @@ export const listOffersEffect = Effect.fn("market.listOffers")(function* (
 	);
 	const page = cursorPage(docs, limit, (d) => ({
 		id: d._id,
-		v: d[field] ?? new Date(0),
+		v: d[field] ?? NO_DATE,
 	}));
 	const offers: SearchedPage<OfferView> = {
 		items: yield* toOfferViews(page.items, viewerId),

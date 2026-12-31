@@ -39,6 +39,7 @@ import type { FarmCtx } from "./context";
 import { FARM_ERRORS } from "./errors";
 import { type FarmOptions, webTx } from "./farm";
 import {
+	type GuildShareRow,
 	guildOfPlayer,
 	myGuildLand,
 	ripeShares,
@@ -292,6 +293,41 @@ export const waterGuildCrop = (
 		return { poured, ripe };
 	});
 
+/** Splits what is paid now over the shares, oldest first. */
+async function markShares(
+	ctx: FarmCtx,
+	rows: readonly GuildShareRow[],
+	creditsCents: number
+): Promise<void> {
+	let left = creditsCents;
+	for (const row of rows) {
+		const share = shareLeft(row);
+		const cents = Math.min(left, share.cents);
+		left -= cents;
+		if (cents === 0 && share.cents > 0 && share.xp === 0) {
+			// The week's limit is reached: this share goes on waiting as it is.
+			continue;
+		}
+		// biome-ignore lint/performance/noAwaitInLoops: one session runs one operation at a time
+		const paid = await FarmGuildShareModel.updateOne(
+			{
+				_id: row._id,
+				collected: false,
+				paidCents: row.paidCents,
+				paidXp: row.paidXp,
+			},
+			{
+				$inc: { paidCents: cents, paidXp: share.xp },
+				$set: { collected: cents === share.cents },
+			},
+			{ session: ctx.session }
+		);
+		if (paid.modifiedCount !== 1) {
+			throw FARM_ERRORS.busy();
+		}
+	}
+}
+
 /**
  * Collect the player's shares of ripe crops (`farm.guild_harvest`), oldest
  * first: all the XP, and credits up to the week's limit. What the limit holds
@@ -315,29 +351,7 @@ export const collectGuildShares = (
 		if (creditsCents === 0 && due.xp === 0) {
 			throw FARM_ERRORS.guildNothingToCollect();
 		}
-		let left = creditsCents;
-		for (const row of rows) {
-			const share = shareLeft(row);
-			const cents = Math.min(left, share.cents);
-			left -= cents;
-			// biome-ignore lint/performance/noAwaitInLoops: one session runs one operation at a time
-			const paid = await FarmGuildShareModel.updateOne(
-				{
-					_id: row._id,
-					collected: false,
-					paidCents: row.paidCents,
-					paidXp: row.paidXp,
-				},
-				{
-					$inc: { paidCents: cents, paidXp: share.xp },
-					$set: { collected: cents === share.cents },
-				},
-				{ session: ctx.session }
-			);
-			if (paid.modifiedCount !== 1) {
-				throw FARM_ERRORS.busy();
-			}
-		}
+		await markShares(ctx, rows, creditsCents);
 		const line = {
 			meta: { source: ctx.source },
 			reason: "farm.guild_harvest",

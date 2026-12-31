@@ -99,7 +99,8 @@ The plugin pays nothing. It sets `sm_servertype` to `Zombie Infection` or `Zombi
   "Zombie". That is one payment for a kill, never two. It counts for both sides, bots included.
 - `titan-quests-law` and `titan-law` count zombie kills by the same word.
 - `titan-modes` reads both names as the mode Zombie Mod (`configs/titan/modes/zombie-mod.ini`), so objectives for Zombie
-  Mod work in both.
+  Mod work in both. Zombie Mod has its zombies on RED and its humans on BLU, the other way round than here, so
+  `titan-law` turns the teams of those objectives while one of these server types is set (`Law_GetTeam`).
 - Round win XP comes from TF2's own round win. The winner is decided before the last human changes teams, so the losing
   team is not empty and the win counts.
 

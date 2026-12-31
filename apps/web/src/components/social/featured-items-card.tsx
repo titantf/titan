@@ -65,9 +65,10 @@ export function FeaturedItemsCard({
 				{items.length === 0 ? (
 					<p className="text-muted-foreground text-sm">No featured items yet</p>
 				) : (
-					<div className="grid grid-cols-4 gap-1.5">
+					<div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8 lg:grid-cols-4">
 						{items.map((item) => (
 							<ItemTile
+								copyId={item.copyId}
 								item={{ ...item, itemId: item.itemId ?? item.id }}
 								key={item.id}
 								size="sm"

@@ -2,10 +2,14 @@
 import {
 	type AdminBundle,
 	BUNDLE_LIMITS,
+	type BundleEdit,
 	type BundleInput,
 	type BundleItemRow,
 	bundleInputSchema,
 } from "@hype/contracts/shop-bundles";
+
+import { changedFields } from "@/lib/changed-fields";
+import { seenFields } from "@/lib/edit-conflict";
 
 import { parseCents, parseWhole } from "../admin-console/staff-fields";
 
@@ -74,17 +78,39 @@ export function draftProblems(draft: BundleDraft) {
 	};
 }
 
+/** The draft in the server's fields, not checked yet. */
+export const fieldsOf = (draft: BundleDraft): Partial<BundleInput> => ({
+	active: draft.active,
+	description: draft.description,
+	items: draft.items.map((item) => ({
+		itemId: item.id,
+		quantity: unitsOf(item),
+	})),
+	name: draft.name,
+	price: parseCents(draft.price),
+});
+
 /** The draft as the server takes it, or null while something is wrong. */
 export function bundleInputOf(draft: BundleDraft): BundleInput | null {
-	const input = bundleInputSchema.safeParse({
-		active: draft.active,
-		description: draft.description,
-		items: draft.items.map((item) => ({
-			itemId: item.id,
-			quantity: unitsOf(item),
-		})),
-		name: draft.name,
-		price: parseCents(draft.price),
-	});
+	const input = bundleInputSchema.safeParse(fieldsOf(draft));
 	return input.success ? input.data : null;
+}
+
+/**
+ * What changed since the form opened with the values `opened`, and those
+ * values as `seen`: the server refuses the save when somebody else changed one
+ * of them meanwhile (#5850). {} when nothing changed; null as above.
+ */
+export function bundleEditOf(
+	draft: BundleDraft,
+	opened: Partial<BundleInput>
+): BundleEdit | null {
+	const input = bundleInputOf(draft);
+	if (!input) {
+		return null;
+	}
+	const changed = changedFields<BundleInput>(input, opened);
+	return Object.keys(changed).length === 0
+		? {}
+		: { ...changed, seen: seenFields<BundleInput>(changed, opened) };
 }

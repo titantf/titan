@@ -174,7 +174,7 @@ function DateLine({
 		<p className={LINE}>
 			{icon}
 			<RelativeTime
-				className="truncate"
+				className="min-w-0"
 				date={date}
 				past
 				prefix={prefix}

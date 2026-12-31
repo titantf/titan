@@ -11,8 +11,8 @@
 // Objectives are reported through Law_Progress (titan-law), so contracts,
 // challenges and missions count them like every other LAW code.
 //
-// Modules (titan-modes/*.sp): globals, parse (the ini files), report (natives
-// and Law_Progress), sources (event, forward, command and output hooks),
+// Modules (titan-modes/*.sp): globals, names (what contracts see), parse (the
+// ini files), report (natives and Law_Progress), sources (event, forward, command and output hooks),
 // detect (which mode runs).
 #pragma semicolon 1
 #pragma newdecls required
@@ -22,6 +22,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <titan/version>
+#include <titan/common/mapname>
 #include <titan/common/tag>
 #include <titan/modes>
 
@@ -29,6 +30,7 @@
 #include <titan/law>
 
 #include "titan-modes/globals.sp"
+#include "titan-modes/names.sp"
 #include "titan-modes/parse.sp"
 #include "titan-modes/report.sp"
 #include "titan-modes/sources.sp"

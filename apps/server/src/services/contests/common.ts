@@ -18,7 +18,7 @@ import {
 import { mediaBucket, UPLOADS_PREFIX } from "../media/storage";
 
 export type ObjectId = mongoose.Types.ObjectId;
-export type ContestDoc = ArtContest & { _id: ObjectId };
+export type ContestDoc = ArtContest & { _id: ObjectId; updatedAt?: Date };
 export type EntryDoc = ArtContestEntry & { _id: ObjectId };
 
 export const contestPath = (id: ObjectId | string): string =>

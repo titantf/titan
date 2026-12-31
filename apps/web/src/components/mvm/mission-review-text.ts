@@ -24,7 +24,7 @@ export const REVIEW_STATUS: Readonly<
 	accepted: { label: "Accepted", tone: "good" },
 	changes: { label: "Needs changes", tone: "accent" },
 	closed: { label: "Closed", tone: "neutral" },
-	closed_mod: { label: "Closed by Mod", tone: "bad" },
+	closed_mod: { label: "Closed by mod", tone: "bad" },
 	pending: { label: "Pending", tone: "wait" },
 };
 

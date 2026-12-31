@@ -21,7 +21,7 @@ import {
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { formatNumber } from "@/lib/format";
+import { countLabel, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { AwardIcon } from "./award-mark";
 import { errorToast } from "./feedback";
@@ -29,8 +29,8 @@ import { errorToast } from "./feedback";
 /** What the player has, against the price. */
 const awardBalance = (gems: number, price: number): string =>
 	gems < price
-		? `You have ${formatNumber(gems)} gems, ${formatNumber(price - gems)} short.`
-		: `You have ${formatNumber(gems)} gems.`;
+		? `You have ${countLabel(gems, "gem")}, ${formatNumber(price - gems)} short.`
+		: `You have ${countLabel(gems, "gem")}.`;
 
 /** The awards and their prices, to pick one from. */
 function AwardPicker({
@@ -54,7 +54,7 @@ function AwardPicker({
 					<DialogDescription>
 						{`Everyone sees it on the ${what}. `}
 						{gems === undefined ? null : (
-							<CurrencyText>{`You have ${formatNumber(gems)} gems.`}</CurrencyText>
+							<CurrencyText>{`You have ${countLabel(gems, "gem")}.`}</CurrencyText>
 						)}
 					</DialogDescription>
 				</DialogHeader>

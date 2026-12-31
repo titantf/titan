@@ -21,7 +21,11 @@ import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { BundleBought } from "./bundle-bought";
 import { BundleCard } from "./bundle-card";
-import { BUNDLE_PLACE, BundleDialog } from "./bundle-dialog";
+import {
+	BUNDLE_PLACE,
+	BundleDialog,
+	type BundlePurchase,
+} from "./bundle-dialog";
 import type {
 	BuyMysteryboxResult,
 	CursorPage,
@@ -64,8 +68,8 @@ export function MysteryboxGrid({
 		}
 	});
 	const buy = useMarketAction(
-		(id: string, attempt) =>
-			api.post<BuyMysteryboxResult>(`${PATH}/${id}/buy`, undefined, attempt),
+		({ id, wear }: BundlePurchase, attempt) =>
+			api.post<BuyMysteryboxResult>(`${PATH}/${id}/buy`, { wear }, attempt),
 		{
 			onSuccess: (result) => {
 				setOpen(null);
@@ -133,7 +137,7 @@ export function MysteryboxGrid({
 						<BundleCard
 							box={box}
 							busy={[running(withdraw), running(show)].includes(box.id)}
-							buying={running(buy) === box.id}
+							buying={buy.isPending && buy.variables.id === box.id}
 							key={box.id}
 							onOpen={() => setOpen(box)}
 							onShowContents={() => show.mutate(box.id)}
@@ -151,7 +155,7 @@ export function MysteryboxGrid({
 				credits={
 					me && open && myId !== open.seller.userId ? me.balances.credits : null
 				}
-				onBuy={(id) => buy.mutate(id)}
+				onBuy={(purchase) => buy.mutate(purchase)}
 				onOpenChange={(next) => {
 					if (!next) {
 						setOpen(null);

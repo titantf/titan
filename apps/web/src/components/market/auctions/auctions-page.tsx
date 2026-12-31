@@ -9,7 +9,12 @@ import { getMe } from "@/lib/session";
 
 import { LiveAuctionHouse } from "./live-house";
 import type { AuctionList } from "./types";
-import { AUCTION_VIEWS, AUCTIONS_API, type AuctionScope } from "./views";
+import {
+	AUCTION_VIEWS,
+	AUCTIONS_API,
+	type AuctionScope,
+	mayPutUp,
+} from "./views";
 
 /** Whose items are up, for the line under the title. */
 function sellers(auctions: boolean, houseAuctions: boolean): string {
@@ -22,12 +27,14 @@ function sellers(auctions: boolean, houseAuctions: boolean): string {
 /**
  * One page of the auction house (./views.ts). While the switches `auctions`
  * (players) and `houseAuctions` (Titan) are both off the API answers 404, and
- * so does the page. "My auctions" is there only with the first one.
+ * so does the page, except for the two test accounts (mayPutUp). "My auctions"
+ * is there only for who may put items up.
  */
 export async function AuctionsPage({ scope }: { scope: AuctionScope }) {
 	const { path } = AUCTION_VIEWS[scope];
 	const { auctions, houseAuctions } = await getFeatureFlags();
-	if (scope === "mine" && !auctions) {
+	const playerAuctions = mayPutUp({ auctions, houseAuctions });
+	if (scope === "mine" && !playerAuctions) {
 		notFound();
 	}
 	const [me, initial] = await Promise.all([
@@ -44,7 +51,7 @@ export async function AuctionsPage({ scope }: { scope: AuctionScope }) {
 			{me || scope === "all" ? (
 				<LiveAuctionHouse
 					initial={initial}
-					playerAuctions={auctions}
+					playerAuctions={playerAuctions}
 					scope={scope}
 					signedIn={Boolean(me)}
 				/>

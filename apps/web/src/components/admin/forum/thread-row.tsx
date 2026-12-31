@@ -205,7 +205,7 @@ export function ThreadRow({
 					<span className="line-clamp-2 break-words">{row.title}</span>
 				</button>
 				{/* No room for their columns: the author, the last activity, the counts. */}
-				<span className="block truncate text-muted-foreground text-xs tabular-nums @4xl:hidden">
+				<span className="block break-words text-muted-foreground text-xs tabular-nums @4xl:hidden">
 					{row.author.name}, active {formatViewerDateTime(row.lastActivityAt)}
 				</span>
 				<span className="block truncate text-muted-foreground text-xs tabular-nums @5xl:hidden">

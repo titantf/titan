@@ -178,7 +178,8 @@ export class SimServer {
 	connect(
 		steamId: string,
 		name = `Player ${steamId.slice(-4)}`,
-		occurredAt?: number
+		occurredAt?: number,
+		country = "SG"
 	): string {
 		const seq = this.state.nextSeq;
 		const sessionId = this.eventId(seq);
@@ -187,7 +188,7 @@ export class SimServer {
 			"session.start",
 			steamId,
 			{
-				country: "SG",
+				country,
 				ip: "127.0.0.1",
 				map: this.map,
 				name,

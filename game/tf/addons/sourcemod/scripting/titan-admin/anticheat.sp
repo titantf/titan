@@ -27,8 +27,13 @@ bool Anticheat_IsBan(int source, const char[] command, const char[] reason)
 /** StAC banned a client Steam has confirmed. True when the website gets the ban. */
 bool Anticheat_BanClient(int client, int minutes, const char[] reason)
 {
-	char steamId[32], steam2[64], name[MAX_NAME_LENGTH], ip[64], text[256];
-	if (!Admin_IsHuman(client) || !Admin_CanEmit()
+	char steamId[32], steam2[64], name[MAX_NAME_LENGTH], styled[TITAN_CHAT_NAME_BYTES], ip[64], text[256];
+	if (!Admin_CanEmit())
+	{
+		LogMessage("StAC ban of %L counts on this server only: this server has no `admin` capability", client);
+		return false;
+	}
+	if (!Admin_IsHuman(client)
 		|| !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId))
 		|| !GetClientAuthId(client, AuthId_Steam2, steam2, sizeof(steam2)))
 	{
@@ -36,13 +41,14 @@ bool Anticheat_BanClient(int client, int minutes, const char[] reason)
 	}
 	bool withIp = g_hBanIp.BoolValue && GetClientIP(client, ip, sizeof(ip)) && IpBans_IsPublic(ip);
 	GetClientName(client, name, sizeof(name));
+	TitanChat_StyledName(client, styled, sizeof(styled));
 	Bans_Reason(reason, text, sizeof(text));
 	JSONObject payload = new JSONObject();
 	payload.SetInt("minutes", minutes < 0 ? 0 : minutes);
 	payload.SetString("reason", text);
 	payload.SetString("targetName", name);
 	payload.SetBool("withIp", withIp);
-	DataPack pack = Anticheat_Pack(minutes, text, steam2, steamId, withIp ? ip : "");
+	DataPack pack = Anticheat_Pack(minutes, text, steam2, steamId, withIp ? ip : "", name, styled);
 	bool queued = TitanAPI_EmitWithCallback(client, TITAN_EV_ADMIN_ANTICHEAT_BAN, payload, TITAN_EV_ADMIN_ANTICHEAT_BAN_FLAGS, Anticheat_OnResult, pack);
 	delete payload;
 	if (!queued)
@@ -110,8 +116,8 @@ static int Anticheat_FindClient(const char[] steam2)
 	return 0;
 }
 
-/** `identity` is banned locally when the website cannot be reached. */
-static DataPack Anticheat_Pack(int minutes, const char[] reason, const char[] identity, const char[] steamId, const char[] ip)
+/** `identity` is banned locally when the website cannot be reached. The names are for the line everyone reads. */
+static DataPack Anticheat_Pack(int minutes, const char[] reason, const char[] identity, const char[] steamId, const char[] ip, const char[] name = "", const char[] styled = "")
 {
 	DataPack pack = new DataPack();
 	pack.WriteCell(minutes);
@@ -119,6 +125,8 @@ static DataPack Anticheat_Pack(int minutes, const char[] reason, const char[] id
 	pack.WriteString(identity);
 	pack.WriteString(steamId);
 	pack.WriteString(ip);
+	pack.WriteString(name);
+	pack.WriteString(styled);
 	return pack;
 }
 
@@ -130,17 +138,20 @@ public void Anticheat_OnResult(TitanEventStatus status, const char[] eventId, co
 	}
 	DataPack pack = view_as<DataPack>(data);
 	pack.Reset();
-	char reason[256], identity[64], steamId[32], ip[64];
+	char reason[256], identity[64], steamId[32], ip[64], name[MAX_NAME_LENGTH], styled[TITAN_CHAT_NAME_BYTES];
 	int minutes = pack.ReadCell();
 	pack.ReadString(reason, sizeof(reason));
 	pack.ReadString(identity, sizeof(identity));
 	pack.ReadString(steamId, sizeof(steamId));
 	pack.ReadString(ip, sizeof(ip));
+	pack.ReadString(name, sizeof(name));
+	pack.ReadString(styled, sizeof(styled));
 	delete pack;
 	IpBans_Settle(steamId, status);
 	IpBans_Settle(ip, status);
 	if (status == TitanEvent_Applied || status == TitanEvent_Duplicate)
 	{
+		Bans_Announce(styled, name);
 		return;
 	}
 	if (status == TitanEvent_Rejected)

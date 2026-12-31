@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 
 import { PictureUploadButton } from "@/components/core/picture-upload-button";
 import { usePictureUpload } from "@/hooks/use-picture-upload";
+import { removeUpload } from "@/lib/media-upload";
 
 /** Why a picture cannot be used, or null. */
 export function pictureTrouble(
@@ -17,6 +18,23 @@ export function pictureTrouble(
 	return width < minWidth
 		? `This picture is ${width} pixels wide. It needs at least ${minWidth}.`
 		: null;
+}
+
+/**
+ * Why an uploaded picture cannot be used, or null. The file of a refused one
+ * is deleted again: nothing shows it, and it would count as the player's.
+ */
+export function checkUploaded(
+	media: Pick<MediaUpload, "animated" | "id" | "width">,
+	minWidth: number,
+	remove: (id: string) => Promise<void> = removeUpload
+): string | null {
+	const trouble = pictureTrouble(media, minWidth);
+	if (trouble) {
+		// Best effort: the player is told about the picture, not about this.
+		remove(media.id).catch(() => undefined);
+	}
+	return trouble;
 }
 
 /**
@@ -43,7 +61,7 @@ export function OwnPicture({
 	const [refused, setRefused] = useState<string | null>(null);
 	const upload = usePictureUpload(async (media) => {
 		const from = sent.current;
-		const trouble = pictureTrouble(media, minWidth);
+		const trouble = checkUploaded(media, minWidth);
 		setRefused(trouble);
 		if (from && !trouble) {
 			await from.put(media, from.file);

@@ -16,7 +16,13 @@ import { CommerceError } from "../errors";
 import { isOnSaleNow } from "../sale-window";
 import { sortBy } from "../sort";
 import { rotationInfo } from "./daily-drop-settings";
-import { type Id, loadLineItems, type OfferLean, toOfferDto } from "./dto";
+import {
+	type Id,
+	loadLineItems,
+	neverOpened,
+	type OfferLean,
+	toOfferDto,
+} from "./dto";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 /** Offers on one page (a shop front, not a catalogue). */
@@ -128,12 +134,13 @@ export async function supplyPage(
 	now = new Date(),
 	{ limitedOnly = false }: { limitedOnly?: boolean } = {}
 ): Promise<SupplyPage> {
-	const offers = await SupplyOfferModel.find(
+	const found = await SupplyOfferModel.find(
 		limitedOnly ? limitedFilter(now) : visibleFilter(now)
 	)
 		.sort(sortBy(["sort", 1], ["startsAt", 1], ["_id", 1]))
 		.limit(limitedOnly ? SHELF_OFFERS : PAGE_OFFERS)
 		.lean<OfferLean[]>();
+	const offers = found.filter((offer) => !neverOpened(offer));
 	const [items, bought, waiting, rotation] = await Promise.all([
 		loadLineItems(offers),
 		viewerId ? boughtCounts(viewerId, offers, now) : new Map<string, number>(),
@@ -149,9 +156,9 @@ export async function supplyPage(
 	);
 	return {
 		now: now.toISOString(),
-		offers: open.map((o) =>
-			toOfferDto(o, items, now, bought.get(String(o._id)) ?? 0)
-		),
+		offers: open
+			.map((o) => toOfferDto(o, items, now, bought.get(String(o._id)) ?? 0))
+			.filter(({ state }) => !limitedOnly || state === "live"),
 		rotation,
 		waiting,
 	};

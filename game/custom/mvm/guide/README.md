@@ -23,6 +23,7 @@ Each block of `"guide"` is one step, in the order of the map. Its name shows in 
 | `count` | no | How many `done` outputs the step takes (three buttons: `3`). |
 | `wave` | no | The wave the step is part of. Needed on a map with more than one wave: a lost wave starts again at its first step. |
 | `boss` | no | `1`: damage on giant robots counts as progress. |
+| `level` | no | With `boss`, on a map where robots of later rooms already wait behind shut doors: how many units above or below `at` a robot is still in the room of the boss. A stuck robot in there is removed after a while, the others stay. |
 | `robots` | no | `0`: no robots come in this step, so their absence is not a server fault. |
 
 An output is `class:name#id.Output`, with the entity's hammer id, as in the challenge files. Without an id

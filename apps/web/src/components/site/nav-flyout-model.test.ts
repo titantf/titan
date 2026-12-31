@@ -8,6 +8,7 @@ import {
 	flyoutStep,
 	flyoutTop,
 	inSafePath,
+	isMenuKey,
 	openTrail,
 	pruneTree,
 	rowStep,
@@ -149,6 +150,20 @@ describe("rowStep (#893 keyboard on a row)", () => {
 		expect(rowStep("Escape", { expanded: false, open: true })).toBe("close");
 		expect(rowStep("Escape", { expanded: false, open: false })).toBeNull();
 		expect(rowStep("ArrowDown", { expanded: false, open: false })).toBeNull();
+	});
+});
+
+describe("isMenuKey", () => {
+	const plain = { altKey: false, ctrlKey: false, metaKey: false };
+
+	test("a key on its own is the menu's", () => {
+		expect(isMenuKey(plain)).toBe(true);
+	});
+
+	test("the browser's Back and Forward keys are left alone", () => {
+		expect(isMenuKey({ ...plain, altKey: true })).toBe(false);
+		expect(isMenuKey({ ...plain, metaKey: true })).toBe(false);
+		expect(isMenuKey({ ...plain, ctrlKey: true })).toBe(false);
 	});
 });
 

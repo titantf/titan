@@ -8,15 +8,18 @@ import type {
 	ApplicationRow,
 	ApplicationStatus,
 	ApplicationStatusFilter,
+	ApplicationUpdateInput,
 } from "@hype/contracts/admin-applications";
 import type { EligibilityCheck } from "@hype/contracts/staff-eligibility";
 import {
+	isCandidatePosition,
 	STAFF_POSITION_TITLES,
 	STAFF_POSITIONS,
 	type StaffPosition,
 } from "@hype/contracts/staff-positions";
 
 import type { Tone } from "@/components/admin/kit/status-pill";
+import { changedFields } from "@/lib/changed-fields";
 
 export const STATUS_TONE: Record<ApplicationStatus, Tone> = {
 	accepted: "good",
@@ -104,6 +107,36 @@ export const isUndecided = ({
 	status === "new" ||
 	status === "reviewing" ||
 	(status === "rejected" && !statusSet);
+
+/** What the "Edit" window of an application holds. */
+export interface EditDraft {
+	listed: boolean;
+	pitch: string;
+	position: StaffPosition;
+	status: ApplicationStatus;
+}
+
+/**
+ * Only what the window changed: others may decide while it is open. A new
+ * status from a window that opened before there was a decision is refused once
+ * there is one; a decision is changed by somebody who saw it.
+ */
+export function applicationEdits(
+	draft: EditDraft,
+	start: EditDraft,
+	wasUndecided: boolean
+): ApplicationUpdateInput {
+	const { listed, pitch, ...changed } = changedFields(draft, start);
+	const candidacy = isCandidatePosition(draft.position);
+	return {
+		...changed,
+		...(candidacy && listed !== undefined ? { listed } : {}),
+		...(candidacy && pitch !== undefined ? { pitch } : {}),
+		...(changed.status !== undefined && wasUndecided
+			? { undecided: true }
+			: {}),
+	};
+}
 
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 

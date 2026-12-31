@@ -410,7 +410,7 @@ static void Use_ShowFailure(int client, TitanEventStatus status, const char[] co
 	{
 		int until = 0;
 		int left = g_bApi && TitanAPI_GetServerInt("cheats.cooldownUntil", until) ? until - TitanAPI_Now() : 0;
-		if (left > 0)
+		if (left > 1)
 		{
 			Titan_PrintPlain(client, "\x07FF4040%t", "Use cheat wait", left);
 		}

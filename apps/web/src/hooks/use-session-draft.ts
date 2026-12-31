@@ -83,6 +83,20 @@ export function useKeptDraft<T extends object>(
 }
 
 /**
+ * Keeps what is typed under the key of the page that shows next, for a form that
+ * moves on to another address while the player still types. That page's own
+ * `useKeptDraft` picks it up. Null `values`: nothing to hand over.
+ */
+export function useHandedDraft(key: string | null, values: object | null) {
+	const text = values && JSON.stringify(values);
+	useEffect(() => {
+		if (key !== null) {
+			store(key, text);
+		}
+	}, [key, text]);
+}
+
+/**
  * The answers of a form, kept in this tab's session storage so leaving the
  * page and coming back (Back, a refresh, signing in again) keeps them.
  * `initial` fills what the draft lacks; it is read once.

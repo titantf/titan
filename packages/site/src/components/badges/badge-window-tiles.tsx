@@ -152,7 +152,7 @@ function TileMark({
 }) {
 	if (here && sheet.who) {
 		return (
-			<span className="streak-chip mx-auto mt-1.5 block w-fit max-w-full truncate rounded-full px-2 font-bold text-[11px]">
+			<span className="streak-chip wrap-anywhere mx-auto mt-1.5 line-clamp-2 w-fit max-w-full rounded-xl px-2 font-bold text-[11px] leading-tight">
 				{sheet.who === "You" ? "You are here" : `${sheet.who} is here`}
 			</span>
 		);

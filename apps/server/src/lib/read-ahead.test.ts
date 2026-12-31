@@ -45,6 +45,15 @@ describe("readAhead", () => {
 		expect(await start()(["a"])).toEqual([{ id: "a", name: "changed" }]);
 	});
 
+	test("requests of the same moment share the early read", async () => {
+		const { reads, start } = table({ a: "A" });
+		await start()(["a"]);
+		reads.length = 0;
+		const [first, second] = [start(), start()];
+		expect(await first(["a"])).toEqual(await second(["a"]));
+		expect(reads).toEqual([["a"]]);
+	});
+
 	test("gives exactly the ids asked for, and reads only new ones after", async () => {
 		const { reads, start } = table({ a: "A", b: "B", c: "C" });
 		await start()(["a", "b"]);

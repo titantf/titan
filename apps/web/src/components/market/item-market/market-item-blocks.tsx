@@ -22,6 +22,7 @@ export function MarketStatsBlock({
 	if (summary.error) {
 		return (
 			<BlockError
+				className="rounded-2xl bg-card"
 				error={summary.error}
 				onRetry={summary.retry}
 				title={t("Couldn't load the market numbers")}

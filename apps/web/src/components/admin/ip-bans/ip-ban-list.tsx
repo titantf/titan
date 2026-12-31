@@ -31,13 +31,17 @@ import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { toastError } from "@/components/commerce/use-api-error";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { formatDate } from "@/lib/format";
 import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
+import { formatViewerDate } from "@/lib/utc";
 
 export const IP_BANS_KEY = ["admin", "ip-bans"] as const;
 
@@ -127,7 +131,7 @@ export function IpBanList({
 						title={q ? "No IP ban matches" : emptyTitle}
 					/>
 				}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={items.length === 0}
 				loading={
 					query.isPending || (query.isPlaceholderData && items.length === 0)
@@ -160,12 +164,14 @@ export function IpBanList({
 
 function endText(row: IpBanRow): string {
 	if (row.liftedAt) {
-		return `Lifted by ${row.liftedBy?.name ?? "staff"} on ${formatDate(row.liftedAt)}`;
+		return `Lifted by ${row.liftedBy?.name ?? "staff"} on ${formatViewerDate(row.liftedAt)}`;
 	}
 	if (!row.active) {
 		return row.player ? "Ended with the player's ban" : "Ran out";
 	}
-	return row.expiresAt ? `Until ${formatDate(row.expiresAt)}` : "Permanent";
+	return row.expiresAt
+		? `Until ${formatViewerDate(row.expiresAt)}`
+		: "Permanent";
 }
 
 function IpBanCard({ row, canLift }: { row: IpBanRow; canLift: boolean }) {
@@ -245,7 +251,7 @@ function LiftButton({ row }: { row: IpBanRow }) {
 					? "The address may join again. The player's account stays banned: lift that ban on their page, which frees the address too."
 					: "The address may join again."
 			}
-			onConfirm={(reason) => lift.mutate({ reason })}
+			onConfirm={(reason) => lift.mutateAsync({ reason })}
 			title="Lift this IP ban?"
 			trigger={
 				<Button

@@ -9,13 +9,13 @@ import { loadoutLayer } from "@hype/contracts/preset-ids";
 
 import {
 	showAnswers,
-	shownSlots,
 	showServerPreset,
 	showSlots,
 	showWorn,
 	slotsIn,
 } from "./loadout-changes";
 import { sampleLoadout } from "./sample-loadout";
+import { shownSlots } from "./shown-slots";
 import type {
 	ItemCopyDef,
 	LoadoutPresetsResponse,

@@ -12,9 +12,9 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
 use super::console::Why;
-use super::seats::{has_plus, is_full};
+use super::seats::{has_plus, is_full, seen_on};
 use super::{auto, borrow, IdlePhase, Seat};
-use crate::current_game::{self, Place};
+use crate::current_game::{self, MyGame, Place};
 use crate::launcher::{self, Server};
 use crate::state::AppState;
 use crate::steam::running;
@@ -89,6 +89,21 @@ fn judge(seat: Seat, place: Place, menus: &mut u32, waited: Duration) -> Seat {
     }
 }
 
+/// Whether an answer shows TF2 where it was before it was sent to `to`: it
+/// isn't there yet. `before` keeps those servers, so a TF2 that stays on one
+/// isn't taken for joined later on. Any other server is the player's own move.
+fn is_still_before(seat: Seat, game: &MyGame, to: Option<&Server>, before: &mut Vec<String>) -> bool {
+    let Some(at) = &game.address else { return false };
+    if seat == Seat::Joining {
+        match to.and_then(|server| seen_on(server, game)) {
+            Some(true) => return false,
+            Some(false) if !before.contains(at) => before.push(at.clone()),
+            _ => {}
+        }
+    }
+    matches!(seat, Seat::Joining | Seat::Unasked | Seat::Out) && before.contains(at)
+}
+
 /// Less power only once TF2 has nothing left to load, and never while the
 /// player looks at it.
 fn may_rest(seat: Seat, minimized: bool, waited: Duration) -> bool {
@@ -116,28 +131,44 @@ fn why_not(server: Option<&Server>, plus: bool, console: Option<Why>) -> &'stati
     }
 }
 
-async fn tell_why(app: &AppHandle, state: &AppState) {
+/// The server TF2 was sent to, as the live list has it now.
+async fn sent_to(state: &AppState) -> Option<Server> {
     let on = auto::shown().map(|shown| shown.server.id);
     let on = match on {
-        Some(id) => Some(id),
-        None => state.settings.read().await.idle_server.clone(),
+        Some(id) => id,
+        None => state.settings.read().await.idle_server.clone()?,
     };
     let servers = launcher::fetch_servers(state).await.unwrap_or_default();
+    servers.into_iter().find(|server| server.server_id == on)
+}
+
+async fn tell_why(app: &AppHandle, state: &AppState) {
+    let server = sent_to(state).await;
     let console = borrow::why_not(state).await;
     log::warn!("idle mode: not joined; TF2's console says {console:?}");
-    let server = servers.iter().find(|server| Some(&server.server_id) == on.as_ref());
-    let why = why_not(server, has_plus(state).await, console);
+    let why = why_not(server.as_ref(), has_plus(state).await, console);
     join::tell(app, why);
 }
 
-async fn ask(state: &AppState) -> Place {
-    match tokio::time::timeout(ANSWER_LIMIT, current_game::my_game(state)).await {
-        Ok(Ok(game)) => game.state,
+/// Where TF2 is now. A server from [`is_still_before`] counts as the menus.
+async fn ask(state: &AppState, seat: Seat, before: &mut Vec<String>) -> Place {
+    let game = match tokio::time::timeout(ANSWER_LIMIT, current_game::my_game(state)).await {
+        Ok(Ok(game)) => game,
         Ok(Err(e)) => {
             log::warn!("idle mode: titan.tf didn't say where TF2 is: {e}");
-            Place::Unknown
+            return Place::Unknown;
         }
-        Err(_) => Place::Unknown,
+        Err(_) => return Place::Unknown,
+    };
+    let to = if seat == Seat::Joining && game.address.is_some() {
+        tokio::time::timeout(ANSWER_LIMIT, sent_to(state)).await.ok().flatten()
+    } else {
+        None
+    };
+    if is_still_before(seat, &game, to.as_ref(), before) {
+        Place::Menu
+    } else {
+        game.state
     }
 }
 
@@ -186,6 +217,8 @@ async fn follow(app: &AppHandle, ticket: u64) {
     let mut opened: Option<Instant> = None;
     let mut next_ask = Instant::now();
     let mut menus = 0;
+    let mut before = Vec::new();
+    let (mut off, mut told_why) = (false, false);
     loop {
         let Ok((phase, minimized)) = tokio::task::spawn_blocking(see).await else { return };
         if !is_newest(ticket) {
@@ -216,6 +249,11 @@ async fn follow(app: &AppHandle, ticket: u64) {
             opened = Some(now);
             continue;
         }
+        if off && seat == Seat::Joining {
+            // Auto sent it to a server again, which takes its own time.
+            (off, opened, menus) = (false, Some(now), 0);
+            before.clear();
+        }
         let waited = now.duration_since(*opened.get_or_insert(now));
         let minimize = down.now(minimized, now);
         let may = may_rest(seat, minimized == Some(true), waited);
@@ -227,14 +265,17 @@ async fn follow(app: &AppHandle, ticket: u64) {
         })
         .await;
         if now >= next_ask {
-            let place = if auto::signed_in(&state).await { Some(ask(&state).await) } else { None };
+            let place = if auto::signed_in(&state).await { Some(ask(&state, seat, &mut before).await) } else { None };
             if !is_newest(ticket) {
                 return;
             }
             let seen = place.map_or(Seat::Unasked, |place| judge(seat, place, &mut menus, waited));
             if seen != seat && super::sit(seen) {
                 log::info!("idle mode: {seen:?} after {} s", waited.as_secs());
-                if seen == Seat::Out {
+                off = matches!(seen, Seat::Out | Seat::Left);
+                // Once until it is on a server: Auto keeps trying, all night.
+                told_why &= seen != Seat::In;
+                if seen == Seat::Out && !std::mem::replace(&mut told_why, true) {
                     tell_why(app, &state).await;
                 }
             }
@@ -284,6 +325,56 @@ mod tests {
         }
         assert_eq!(judge(Seat::Joining, Place::Menu, &mut menus, JOIN_LIMIT), Seat::Out);
         assert_eq!(judge(Seat::Out, Place::Menu, &mut menus, JOIN_LIMIT), Seat::Out);
+    }
+
+    fn server() -> Server {
+        serde_json::from_value(serde_json::json!({
+            "id": "#1", "serverId": "a", "alias": "", "address": "sea1.example.test:27015",
+            "connectUrl": "steam://connect/203.0.113.10:27015", "live": true, "state": null,
+        }))
+        .expect("server")
+    }
+
+    fn game(state: &str, address: Option<&str>) -> MyGame {
+        serde_json::from_value(serde_json::json!({ "address": address, "server": null, "state": state })).expect("game")
+    }
+
+    #[test]
+    fn the_server_tf2_was_on_before_is_not_joined() {
+        let (to, old) = (server(), game("server", Some("198.51.100.7:27015")));
+        let mut before = Vec::new();
+        assert!(is_still_before(Seat::Joining, &old, Some(&to), &mut before));
+        assert!(is_still_before(Seat::Joining, &old, None, &mut before), "no server list this time");
+        // It never left: that doesn't make it joined after the limit.
+        assert!(is_still_before(Seat::Out, &old, None, &mut before));
+        assert!(is_still_before(Seat::Unasked, &old, None, &mut before));
+        assert_eq!(before.len(), 1);
+        // As the menus it ends in Out, where the player hears why.
+        let mut menus = 0;
+        assert_eq!(judge(Seat::Joining, Place::Menu, &mut menus, EARLY), Seat::Joining);
+        assert_eq!(judge(Seat::Joining, Place::Menu, &mut menus, JOIN_LIMIT), Seat::Out);
+    }
+
+    #[test]
+    fn the_right_server_and_the_players_own_moves_are_joined() {
+        let to = server();
+        let mut before = vec!["198.51.100.7:27015".to_owned()];
+        for at in ["sea1.example.test:27015", "203.0.113.10:27015"] {
+            assert!(!is_still_before(Seat::Joining, &game("server", Some(at)), Some(&to), &mut before), "{at}");
+        }
+        let own = game("server", Some("198.51.100.8:27015"));
+        for seat in [Seat::Out, Seat::Unasked, Seat::In, Seat::Left] {
+            assert!(!is_still_before(seat, &own, None, &mut before), "{seat:?}");
+        }
+        // Once joined, no server is the wrong one.
+        let old = game("server", Some("198.51.100.7:27015"));
+        assert!(!is_still_before(Seat::In, &old, None, &mut before));
+        assert!(!is_still_before(Seat::Left, &old, None, &mut before));
+        // Steam doesn't say which server, or there is none.
+        for state in ["server", "menu", "unknown"] {
+            assert!(!is_still_before(Seat::Joining, &game(state, None), Some(&to), &mut before), "{state}");
+        }
+        assert_eq!(before.len(), 1);
     }
 
     #[test]

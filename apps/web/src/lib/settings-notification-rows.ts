@@ -1,6 +1,7 @@
 /**
- * The rows of Settings → Notifications (#1532), for the settings search
- * (./settings-index.ts). React-free.
+ * The rows of the Email, Notifications (#1532) and What's new (#1559) cards of
+ * the General settings, for the settings search (./settings-index.ts).
+ * React-free.
  */
 export interface SettingsRow {
 	/** The element to scroll to: the row, else its card. */
@@ -64,5 +65,59 @@ export const NOTIFICATION_ROWS: readonly SettingsRow[] = [
 		anchor: "setting-vote-results",
 		description: "In the bell when a vote or poll you voted in closes.",
 		label: "Vote results",
+	},
+	{
+		anchor: "setting-wishlist-sale",
+		description: "A notification when an item on your wishlist goes on sale.",
+		label: "Wishlist sales",
+	},
+	{
+		anchor: "setting-wishlist-back",
+		description:
+			"A notification when the shop sells an item on your wishlist again.",
+		label: "Back in the shop",
+	},
+];
+
+export const EMAIL_ROWS: readonly SettingsRow[] = [
+	{
+		description: "Receipts, account activity and recaps from us.",
+		label: "Address",
+	},
+	{
+		anchor: "setting-email-account",
+		description:
+			"Gifts, trade offers and completed trades, market sales and support replies.",
+		label: "Account activity",
+	},
+	{
+		anchor: "setting-email-recap",
+		description: "Your monthly recap, season results and birthday mail.",
+		label: "Recaps",
+	},
+	{
+		anchor: "setting-email-news",
+		description: "Site news and major updates.",
+		label: "News",
+	},
+	{
+		anchor: "setting-email-digest",
+		description: "One email a day with the notifications you have not read.",
+		label: "Daily digest",
+	},
+	{
+		anchor: "email-types",
+		description:
+			"Turn off email for one kind of notification: trading, market, forum, support and more.",
+		label: "Email by notification type",
+	},
+];
+
+/** One row for the whole card: it has a switch for every part of the site. */
+export const NEWS_ROWS: readonly SettingsRow[] = [
+	{
+		description:
+			"The numbers beside each page: contracts, shop, trade offers, sales, arcade, giveaways, events, guilds, private messages, workshop, votes, weapon votes, updates and more.",
+		label: "What's new",
 	},
 ];

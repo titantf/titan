@@ -48,6 +48,8 @@ export const PICK_KINDS = [
 	"record",
 ] as const;
 export type PickKind = (typeof PICK_KINDS)[number];
+/** Most tiles the empty list shows of one kind. */
+export const PICK_TILES = 5;
 
 const SERVER = /^server:([0-9a-f]{24})$/;
 const CONTRACT = /^contract:([0-9a-f]{24})$/;

@@ -39,11 +39,10 @@ export const rewardTicketSettingsSchema = z.object({
 });
 export type RewardTicketSettings = z.infer<typeof rewardTicketSettingsSchema>;
 
-/** PUT /api/admin/tickets/settings */
-export const rewardTicketSettingsInputSchema =
-	rewardTicketSettingsSchema.extend({
-		reason: z.string().trim().min(3).max(500),
-	});
+/** PUT /api/admin/tickets/settings: only what changes. */
+export const rewardTicketSettingsInputSchema = rewardTicketSettingsSchema
+	.partial()
+	.extend({ reason: z.string().trim().min(3).max(500) });
 export type RewardTicketSettingsInput = z.input<
 	typeof rewardTicketSettingsInputSchema
 >;

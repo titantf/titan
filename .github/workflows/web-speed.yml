@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       pages:
-        description: "Paths on titan.tf or full https://ma.titan.tf/ addresses, split by spaces"
+        description: "Paths on titan.tf or full https://ma.titan.tf/ addresses, split by spaces; /u/first is a profile, no name in the log"
         required: true
         default: "/ /shop"
       modes:
@@ -59,11 +59,13 @@ jobs:
         with:
           sparse-checkout: |
             scripts/ci/web-speed.mjs
+            scripts/ci/web-speed-frames.mjs
             scripts/ci/web-speed-line.mjs
             scripts/ci/web-speed-why.mjs
             scripts/ci/web-speed-net.mjs
             scripts/ci/web-speed-restyle.mjs
             scripts/ci/web-speed-taps.mjs
+            scripts/ci/web-speed-heard.mjs
           sparse-checkout-cone-mode: false
       - name: Measure
         env:

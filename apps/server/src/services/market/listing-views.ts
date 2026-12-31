@@ -14,7 +14,7 @@ import {
 	MarketListingModel,
 	StoreItemModel,
 } from "@hype/db";
-import { createdAtOf, createdIsoOf } from "@hype/db/lib/created-at";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorPage } from "@hype/db/lib/pagination";
 import { getBalances } from "@hype/db/lib/wallet";
 import { Effect } from "effect";
@@ -25,6 +25,7 @@ import { NOT_BROKEN } from "../inventory/broken";
 import type { MarkRead } from "../inventory/copy-marks";
 import { historyBriefs } from "../inventory/history-briefs";
 import { copyViews, listedCopy } from "../inventory/item-copies";
+import { NOT_STACK } from "../inventory/old-stack";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import { cached } from "../stats/cache";
 import { HAS_PRICE } from "./browse-index";
@@ -32,11 +33,13 @@ import { topOrderByItem } from "./buy-order-views";
 import {
 	asCopy,
 	cursorFilterEffect,
+	datedCursorEffect,
 	type Id,
 	type ItemView,
 	isObjectIdString,
 	loadItemViewsEffect,
 	loadUserSummariesEffect,
+	NO_DATE,
 	type ObjectId,
 	type Session,
 	toItemView,
@@ -51,7 +54,7 @@ const NUMERIC_RE = /^\d{1,12}$/;
 
 export interface ListingLean {
 	_id: ObjectId;
-	/** Absent on rows of the legacy import (see createdAtOf). */
+	/** Absent on rows of the legacy import (see createdIsoOf). */
 	createdAt?: Date | null;
 	forItems?: boolean | null;
 	itemId: ObjectId;
@@ -91,7 +94,7 @@ export const listedItem = (
 
 /**
  * What the viewer has: credits and copies of the wanted items. Only copies a
- * trade takes: no broken one and no present (#4273).
+ * trade takes: no broken one, no present (#4273) and no old stack.
  */
 const viewerMeans = Effect.fnUntraced(function* (
 	viewerId: Id | null | undefined,
@@ -111,6 +114,7 @@ const viewerMeans = Effect.fnUntraced(function* (
 							{
 								$match: {
 									...NOT_BROKEN,
+									...NOT_STACK,
 									...NOT_WRAPPED,
 									itemId: { $in: wanted },
 									userId,
@@ -356,7 +360,7 @@ export const listingsOfUserEffect = Effect.fn("market.listingsOfUser")(
 		limit = 50,
 		viewerId: Id | null = userId
 	) {
-		const after = yield* cursorFilterEffect(cursor, "createdAt", -1);
+		const after = yield* datedCursorEffect(cursor, "createdAt");
 		const own = String(viewerId) === String(userId);
 		const docs = yield* fromPromise(() =>
 			MarketListingModel.find({
@@ -378,7 +382,7 @@ export const listingsOfUserEffect = Effect.fn("market.listingsOfUser")(
 		);
 		const page = cursorPage(docs, limit, (d) => ({
 			id: d._id,
-			v: createdAtOf(d),
+			v: d.createdAt ?? NO_DATE,
 		}));
 		const listings: CursorPage<ListingView> = {
 			items: yield* toListingViewsEffect(page.items, viewerId),

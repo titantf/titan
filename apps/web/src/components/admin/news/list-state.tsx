@@ -1,12 +1,8 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { CircleAlertIcon } from "lucide-react";
 
-import { ApiError } from "@/lib/api-client";
-
-import { EmptyState, Panel } from "../kit/surface";
+import { Panel } from "../kit/surface";
 
 /** Loading rows of a staff list, in the shape of the table that replaces them. */
 export function ListSkeleton({ rows = 6 }: { rows?: number }) {
@@ -25,33 +21,5 @@ export function ListSkeleton({ rows = 6 }: { rows?: number }) {
 				</div>
 			))}
 		</Panel>
-	);
-}
-
-/** A list that could not be loaded: what went wrong and a way to try again. */
-export function ListError({
-	error,
-	onRetry,
-	title,
-}: {
-	error: unknown;
-	onRetry: () => void;
-	title: string;
-}) {
-	const message =
-		error instanceof ApiError || error instanceof Error
-			? error.message
-			: "Check your connection and try again.";
-	return (
-		<EmptyState
-			action={
-				<Button onClick={onRetry} size="sm" variant="secondary">
-					Try again
-				</Button>
-			}
-			hint={message}
-			icon={CircleAlertIcon}
-			title={title}
-		/>
 	);
 }

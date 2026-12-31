@@ -20,15 +20,31 @@ import { ItemFullName } from "@/components/inventory/item-full-name";
 import { ItemTile } from "@/components/items/item-tile";
 import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { PetBrief } from "@/components/pets/pet-brief";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import type { BoxContent, Mysterybox, MysteryboxDetail } from "./types";
 import { MARKET_KEY } from "./use-market-action";
 
+/** The bundle to buy, and how worn its weapons were on this page. */
+export interface BundlePurchase {
+	id: string;
+	wear: { id: string; percent: number }[];
+}
+
 /** Which bundle was open while the player got credits for it (#2057). */
 export const BUNDLE_PLACE = "market-bundle";
+
+/** What the page shows of the wear of a bundle's weapons, sent with the purchase. */
+const wearShown = (contents: BoxContent[]) =>
+	contents.flatMap(({ id, item }) =>
+		item?.wear ? [{ id, percent: item.wear.percent }] : []
+	);
 
 /** Every item of a bundle with its full name; its picture opens the preview card. */
 export function BundleItems({ contents }: { contents: BoxContent[] }) {
@@ -77,7 +93,7 @@ export function BundleDialog({
 	buying: boolean;
 	/** The viewer's balance in cents; null: this viewer cannot buy it. */
 	credits: number | null;
-	onBuy: (id: string) => void;
+	onBuy: (purchase: BundlePurchase) => void;
 	onOpenChange: (open: boolean) => void;
 }) {
 	const t = useT();
@@ -109,7 +125,7 @@ export function BundleDialog({
 										{t("This bundle is not for sale any more.")}
 									</p>
 								}
-								error={query.error}
+								error={firstLoadError(query)}
 								errorTitle={t("Couldn't load the items")}
 								isEmpty={query.isSuccess && contents.length === 0}
 								loading={query.isPending}
@@ -148,7 +164,9 @@ export function BundleDialog({
 								<Button
 									busy={buying}
 									disabled={contents.length === 0}
-									onClick={() => onBuy(box.id)}
+									onClick={() =>
+										onBuy({ id: box.id, wear: wearShown(contents) })
+									}
 								>
 									Buy for{" "}
 									<CurrencyAmount amount={box.price} currency="credits" />

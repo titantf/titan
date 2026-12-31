@@ -653,6 +653,29 @@ _None declared yet._
 
 ## Snapshot sections
 
+### Section `party` (private)
+
+The other members of the player's titan.tf party who are on the calling server now, for the team the player gets on join. Always empty on a server that is not official.
+
+Hot paths: none
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "here": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "here"
+  ]
+}
+```
+
 ### Section `social` (public)
 
 Public social data: unread website notifications, the count of open guild invites, creator links (set by titan.tf: approved sponsorship or staff), weekly hours and weekly reward claims, Discord/content flags, the cached (10 min) global and national rank, and the text and colour of the chat prefixes a player earns (season rank, best season place, guild tag, season badge, title).

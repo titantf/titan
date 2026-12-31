@@ -15,13 +15,14 @@ presets, and so does key `7` of `!loadout`. `!preset B` or `!preset medic main` 
 | Battle Cries | 8 |
 | Emotes | 8 |
 | Sprays | 8 |
-| REMs | 8 |
+| [REMs](#round-end-music) | 8 |
 | Passive Name Tags | 8 |
 | Name Tag (before your name), Name Tag (after your name) | 1 each |
 | Name Paint, Chat Paint | 1 each |
 | Badge, Trail, Dispenser Music, Spawn Music, Upgrade Station Music, Building Title | 1 each |
 | [Round Start Music, Round Music](#round-start-music-and-round-music) | 1 each |
 | Death Ragdoll (your own body), Death Ragdoll (your kills) | 1 each |
+| Title, [Pet](/docs/economy/pets) | 1 each |
 | AFK Sprite, Backbling, Medal | 1 each |
 | [Pet Hat, Building Hat](#mini-hats) | 3 each |
 | Taunt Music, Ubercharge Music, Charge Reaction | 1 each |
@@ -321,6 +322,17 @@ it equipped, one of them is picked at random, and the chat says whose music it i
 All of it is music TF2 already has, so nobody downloads anything. It follows **Custom item sounds**
 and **Volume**.
 
+## Round end music
+
+A **REM** plays for the whole server when a round ends, or when a Mann vs. Machine mission is complete. One player of
+the winning team who has a REM equipped is picked at random, and the chat says whose music it is.
+
+- It plays at 60% of your **Volume**, like Round Start Music, and only with **Custom item sounds** on.
+- Turn off the music of others with **Round end music** in your
+  [in-game settings](/docs/getting-started/in-game-settings#sounds), or type `!settings round end music`. You still
+  hear your own.
+- If your first visit to Titan is on Freak Fortress, the music of others starts off. Turn it on with the same setting.
+
 ## Name tags
 
 Your name has two name tag slots: one tag before your name and one after it, for example
@@ -348,7 +360,8 @@ in game chat and on the site) or with `!loadout` in game.
 This is about your Titan items. For TF2 items see
 [random weapons, hats and taunts](#random-weapons-hats-and-taunts).
 
-Instead of a specific item, any slot except Title and Medal can be set to **Random Item**. The
+Instead of a specific item, any slot except Title, Medal, Pet, Pet Hat and
+Building Hat can be set to **Random Item**. The
 slot picks a random item from your **favourited** items of that type right away (also while you are in game),
 and picks again every time you connect to a server or type `!refresh`. The loadout page
 shows the item it picked. The Badge slot picks from your badges, never from your medals. If none of your favourites fit the slot, the page warns you and

@@ -37,8 +37,9 @@ const FILTER_KEY = "titan.play.want";
 const FILTER_PARAM = "want";
 /** Rows until "Show all". */
 const SHOWN = { card: 3, page: 6 } as const;
+/** Its own margins replace the gap of the section: 12px stay below it. */
 const CHIP_ROW =
-	"-mx-4 -my-1 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:px-1";
+	"-mx-4 -mt-1 mb-2 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:px-1";
 const LOADING = ["a", "b", "c", "d"];
 
 /**
@@ -188,14 +189,14 @@ function PartyButton() {
 	const { busy, label, press } = useGoToParty();
 	const icon = <UsersIcon aria-hidden="true" />;
 	return me ? (
-		<Button busy={busy} onClick={press} size="sm" variant="ghost">
+		<Button busy={busy} onClick={press} size="sm" variant="secondary">
 			{icon}
 			{label}
 		</Button>
 	) : (
 		<SignInLink
 			callbackURL="/servers"
-			className={buttonVariants({ size: "sm", variant: "ghost" })}
+			className={buttonVariants({ size: "sm", variant: "secondary" })}
 		>
 			{icon}
 			Start a party

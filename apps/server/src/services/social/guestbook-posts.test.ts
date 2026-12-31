@@ -1,6 +1,6 @@
 // Guestbook entries as posts (#1552): where they show, who may read, answer
 // and delete them, and that a private profile keeps its guestbook closed.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import {
 	BlockModel,
 	DELETED,
@@ -21,6 +21,8 @@ import { listProfileReplies } from "./profile-replies";
 import { deletePost } from "./removal";
 import type { Viewer } from "./viewer";
 import { addWallComment, listWallComments } from "./wall";
+
+const announce = await import("./announce");
 
 setupTestDb("guestbook-posts");
 beforeEach(clearTestDatabase);
@@ -160,6 +162,28 @@ describe("a private profile", () => {
 		await expect(
 			addWallComment(writer, owner.steamId, "again")
 		).rejects.toMatchObject({ status: 403 });
+	});
+
+	test("replies in its guestbook are not posted in Discord", async () => {
+		const owner = await viewer("Owner");
+		const writer = await viewer("Writer");
+		const mod = { ...(await viewer("Mod")), role: "mod" };
+		const { post } = await addWallComment(writer, owner.steamId, "hello");
+		const told = spyOn(announce, "announceReply").mockImplementation(
+			() => undefined
+		);
+		try {
+			await addComment(writer, post.id, "anyone may read this");
+			expect(told.mock.calls.map(([reply]) => reply.content)).toEqual([
+				"anyone may read this",
+			]);
+			await close(owner);
+			await addComment(owner, post.id, "between us");
+			await addComment(mod, post.id, "staff only");
+			expect(told).toHaveBeenCalledTimes(1);
+		} finally {
+			told.mockRestore();
+		}
 	});
 });
 

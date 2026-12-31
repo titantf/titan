@@ -14,6 +14,7 @@ import { Effect } from "effect";
 
 import { fromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
+import { timedPart } from "../../lib/request-log";
 import { NOT_BROKEN } from "../inventory/broken";
 import { MARK_FIELDS } from "../inventory/copy-marks";
 import { copyViews, type StoredCopy } from "../inventory/item-copies";
@@ -23,7 +24,7 @@ import {
 	asCopy,
 	type Id,
 	isObjectIdString,
-	loadItemViewsEffect,
+	loadItemViews,
 	type MarketError,
 	marketFail,
 	matchesSearch,
@@ -35,6 +36,7 @@ import {
 import { copyHold, loadOwnerHold } from "./item-hold";
 import { loadMoveRefusals, withHold } from "./item-refusals";
 import { shareByKind } from "./kind-share";
+import { pickTradeCopies } from "./long-trade-list";
 import { titanOfferAccess } from "./offer-rules";
 import { tradeTaxPercent } from "./trade-tax";
 
@@ -257,66 +259,89 @@ interface TradeRow extends StoredCopy {
 	heldUntil?: Date | null;
 }
 
+/** A step of the list, with its own time in the request's log (#4813). */
+const step = <A>(name: string, work: () => A | PromiseLike<A>) =>
+	fromPromise(() => timedPart(name, Promise.resolve().then(work)));
+
 /**
  * load_inventory_items_for_sender/recipient.php — item grid sorted by name.
  * The search runs over everything the player owns, and a list that is too
  * long still holds every kind of item (#937): copies that can be traded come
- * first, then the newest.
+ * first, then the newest. Without a search the copies of a long list are picked
+ * before they are read (./long-trade-list.ts). Medals and earned looks can never
+ * be traded, listed or sent: they leave before the copies are drawn, because the
+ * level behind a medal is a read of all its owner's levels (#4813).
  */
 export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 	function* (userId: Id, search?: string, viewerId: Id = userId) {
-		const rows = yield* fromPromise(() =>
+		const picked = search
+			? null
+			: yield* step("tradePick", () =>
+					pickTradeCopies(userId, viewerId, LIST_LIMIT)
+				);
+		const owned = yield* step("tradeRows", () =>
 			InventoryItemModel.find(
-				{ ...NOT_BROKEN, userId: toObjectId(userId) },
+				{
+					...NOT_BROKEN,
+					...(picked ? { _id: { $in: picked } } : {}),
+					userId: toObjectId(userId),
+				},
 				{ ...MARK_FIELDS, favourite: 1, heldUntil: 1, itemId: 1, userId: 1 }
 			)
 				.sort({ _id: -1 })
 				.lean<TradeRow[]>()
 		);
-		const itemIds = rows.map((r) => r.itemId);
-		const [items, copies, refusals, ownerHold] = yield* Effect.all(
+		const [items, ownerHold] = yield* Effect.all(
 			[
-				loadItemViewsEffect(itemIds),
-				fromPromise(() => copyViews(rows, viewerId)),
-				fromPromise(() => loadMoveRefusals(itemIds)),
-				fromPromise(() => loadOwnerHold(userId)),
+				step("tradeItems", () => loadItemViews(owned.map((r) => r.itemId))),
+				step("tradeHold", () => loadOwnerHold(userId)),
 			],
 			{ concurrency: "unbounded" }
 		);
-		const found = rows
-			.flatMap((r, i): TradeInventoryItem[] => {
-				const view = items.get(String(r.itemId));
-				// Medals and earned looks can never be traded, listed or sent.
-				if (view && staysWithOwner(view)) {
-					return [];
-				}
-				// Gift Wrap (#1351): a present unless the viewer wrapped it.
-				const item = asCopy(view, copies[i]);
-				if (!item) {
-					return [];
-				}
-				// A present (its id is empty) does not tell which item is inside.
-				const refused = withHold(
-					item.id ? refusals.get(String(r.itemId)) : undefined,
-					copyHold(ownerHold, r),
-					String(viewerId) === String(userId)
-				);
-				return [
-					{
-						favourite: Boolean(r.favourite),
-						inventoryItemId: String(r._id),
-						item,
-						...(refused ? { refusals: refused } : {}),
-					},
-				];
-			})
-			.filter((r) => matchesSearch(r.item, search))
-			.sort((a, b) => Number(a.favourite) - Number(b.favourite));
-		// A present's id is empty, so presents share one place in the list and
-		// do not tell which items are inside.
-		return shareByKind(found, LIST_LIMIT, (r) => r.item.id).sort((a, b) =>
-			a.item.name.localeCompare(b.item.name)
+		const rows = owned.filter((r) => {
+			const view = items.get(String(r.itemId));
+			return view && !staysWithOwner(view);
+		});
+		const [copies, refusals] = yield* Effect.all(
+			[
+				step("tradeCopies", () => copyViews(rows, viewerId)),
+				step("tradeRefusals", () =>
+					loadMoveRefusals(rows.map((r) => r.itemId))
+				),
+			],
+			{ concurrency: "unbounded" }
 		);
+		return yield* step("tradeSort", () => {
+			const found = rows
+				.flatMap((r, i): TradeInventoryItem[] => {
+					// Gift Wrap (#1351): a present unless the viewer wrapped it.
+					const item = asCopy(items.get(String(r.itemId)), copies[i]);
+					if (!item) {
+						return [];
+					}
+					// A present (its id is empty) does not tell which item is inside.
+					const refused = withHold(
+						item.id ? refusals.get(String(r.itemId)) : undefined,
+						copyHold(ownerHold, r),
+						String(viewerId) === String(userId)
+					);
+					return [
+						{
+							favourite: Boolean(r.favourite),
+							inventoryItemId: String(r._id),
+							item,
+							...(refused ? { refusals: refused } : {}),
+						},
+					];
+				})
+				.filter((r) => matchesSearch(r.item, search))
+				.sort((a, b) => Number(a.favourite) - Number(b.favourite));
+			// A present's id is empty, so presents share one place in the list and
+			// do not tell which items are inside.
+			return shareByKind(found, LIST_LIMIT, (r) => r.item.id).sort((a, b) =>
+				a.item.name.localeCompare(b.item.name)
+			);
+		});
 	}
 );
 

@@ -15,7 +15,7 @@ import { stackChances } from "./container-ways";
 import { HISTORY_FRESH_MS, waysOfHistory } from "./history-ways";
 import { itemWays } from "./item-ways";
 import { passName } from "./reward-ways";
-import type { CatalogDoc } from "./view";
+import { type CatalogDoc, toCatalogItem } from "./view";
 import { statusOf } from "./ways";
 
 const SHOP_RE = /shop/iu;
@@ -46,6 +46,25 @@ describe("itemWays", () => {
 		const { ways } = itemWays(doc({ price: 500, retiredAt: NOW }), NOW);
 		expect(ways.map((way) => way.label)).toContain("Was sold in the Shop");
 		expect(statusOf(ways)).toBe("gone");
+	});
+
+	test("only an item on sale now names its shop (#5440)", () => {
+		const row = (over: Partial<CatalogDoc>) => {
+			const item = doc({ price: 500, ...over });
+			return toCatalogItem(item, itemWays(item, NOW).ways);
+		};
+		expect(row({}).soldIn).toBe("shop");
+		const past = [
+			{ retiredAt: NOW },
+			{ saleEndsAt: 1 },
+			{ function: "Item_StackOfChests", sold: 3 },
+		];
+		for (const over of past) {
+			const { soldIn, sources } = row(over);
+			expect(soldIn).toBeNull();
+			// The filter by source still finds it.
+			expect(sources).toContain("shop");
+		}
 	});
 
 	test("an item that gives a random item is in no shop, whatever its price", () => {

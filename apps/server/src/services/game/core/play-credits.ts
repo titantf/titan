@@ -21,8 +21,12 @@ const PLAY_REASONS: ReadonlySet<string> = new Set([
 	"quests.completed",
 ]);
 
-/** A level reached by an arcade play or the farm is not earned on a server. */
-const ARCADE_EVENT = /^(?:site\.arcade|farm)\./u;
+/**
+ * A level reached by an arcade play, Daily Games, Fort Fortune or the farm is
+ * not earned on a server. Levels paid by ../../core/grant-xp.ts come in as
+ * `site.<reason of the XP>`.
+ */
+const ARCADE_EVENT = /^(?:site\.(?:arcade|daily-games|farm|fortune)|farm)\./u;
 
 const paidForPlay = (ctx: Pick<EventCtx, "type">, reason: string): boolean =>
 	PLAY_REASONS.has(reason) && !ARCADE_EVENT.test(ctx.type);

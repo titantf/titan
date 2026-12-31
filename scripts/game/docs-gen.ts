@@ -12,6 +12,9 @@
  *     every player and staff command plus the live server's stock and
  *     third-party ones (docs/game/live-commands); the API syncs the site's
  *     list from it at each start (titantf/titan#103, commands-site.ts).
+ *   - Multi-Mod modes  → packages/contracts/src/staff-server-multi-mod.generated.ts,
+ *     the game modes of game/custom/hub/map-cfg that staff import in the panel
+ *     (multi-mod-modes.ts, titantf/titan#690).
  *   - Slender packs    → apps/fumadocs/content/docs/servers/game-modes.mdx
  *     (between its markers), which bosses each pack has (docs-gen-slender.ts).
  *
@@ -32,6 +35,7 @@ import { dirname, join } from "node:path";
 
 import {
 	chatCommands,
+	isPlus,
 	renderServerCommands,
 	renderSiteCommands,
 } from "./commands-site";
@@ -50,6 +54,7 @@ import {
 	usage,
 } from "./docs-gen-tables";
 import { liveOnlyCommands } from "./live-commands";
+import { MULTI_MOD_FILE, renderMultiModModes } from "./multi-mod-modes";
 import { ROOT } from "./plugin-deps";
 
 export {
@@ -107,17 +112,22 @@ export function generate(): Map<string, string> {
 		commands.flatMap((c) => c.names.map((n) => n.toLowerCase()))
 	);
 	const inChat = chatCommands(commands);
+	const liveOnly = liveOnlyCommands(known);
 	const convars = allConvars();
 	const page = readFileSync(join(ROOT, OUTPUTS.commandsMdx), "utf8");
 	return new Map([
-		[OUTPUTS.commandsMdx, spliceGenerated(page, renderPlayerCommands(inChat))],
+		[
+			OUTPUTS.commandsMdx,
+			spliceGenerated(
+				page,
+				renderPlayerCommands([...inChat, ...liveOnly.filter(isPlus)])
+			),
+		],
 		[OUTPUTS.staff, renderStaffCommands(commands)],
 		[OUTPUTS.convars, renderConvars([...convars, ...serverConvars()])],
 		[OUTPUTS.serverCommands, renderServerCommands(inChat, usage)],
-		[
-			OUTPUTS.siteCommands,
-			renderSiteCommands([...inChat, ...liveOnlyCommands(known)], usage),
-		],
+		[OUTPUTS.siteCommands, renderSiteCommands([...inChat, ...liveOnly], usage)],
+		[MULTI_MOD_FILE, renderMultiModModes()],
 		...idPages(),
 		...nativePages(),
 		...devPages(commands, convars),

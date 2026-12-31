@@ -44,6 +44,7 @@ function steam(answer: (call: number) => Response | null = () => null) {
 		asked.push(ids.length);
 		const players = ids.map((steamid) => ({
 			avatarfull: avatarOf(steamid),
+			personaname: `Persona ${steamid}`,
 			steamid,
 		}));
 		return Promise.resolve(
@@ -88,6 +89,29 @@ describe("update-avatars and Steam (#881)", () => {
 			steamId: "76561198100000007",
 		}).lean();
 		expect(user?.image).toBe(avatarOf("76561198100000007"));
+	});
+
+	test("replaces the name of a sign-up without Steam, and no other", async () => {
+		await seedMissing(2);
+		const steamId = "76561198100000000";
+		const name = `Steam ${steamId}`;
+		await ProfileModel.updateOne({ steamId }, { $set: { name } });
+		await UserModel.updateOne({ steamId }, { $set: { name } });
+		const { fetchImpl } = steam();
+		await backfillAvatars({ apiKey: "k", fetchImpl, wait: fakeWait().wait });
+		const namesOf = async (id: string) => {
+			const [profile, user] = await Promise.all([
+				ProfileModel.findOne({ steamId: id }).lean(),
+				UserModel.findOne({ steamId: id }).lean(),
+			]);
+			return [profile?.name, user?.name];
+		};
+		const persona = `Persona ${steamId}`;
+		expect(await namesOf(steamId)).toEqual([persona, persona]);
+		expect(await namesOf("76561198100000001")).toEqual([
+			"Player 1",
+			"Player 1",
+		]);
 	});
 
 	test("waits out a short 429 and tries the batch again", async () => {

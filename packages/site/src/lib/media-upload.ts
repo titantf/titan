@@ -174,8 +174,12 @@ async function sendPicture(
 	const body = new FormData();
 	body.set(MEDIA_UPLOAD_ATTEMPT_FIELD, attempt);
 	body.set(MEDIA_UPLOAD_FIELD, await fitPicture(file));
+	// Without progress (the launcher) the whole picture leaves in one step and
+	// is stored whatever happens here. Its answer is awaited then, also after a
+	// stop: it names the file that has to be deleted again.
+	const canStop = platform().uploadProgress !== false;
 	const send =
-		onProgress && platform().uploadProgress !== false
+		onProgress && canStop
 			? (await import("./upload-request")).sendWithProgress(onProgress)
 			: siteFetch;
 	signal?.throwIfAborted();
@@ -190,7 +194,7 @@ async function sendPicture(
 				[IDEMPOTENCY_HEADER]: newIdempotencyKey(),
 			},
 			method: "POST",
-			signal,
+			signal: canStop ? signal : undefined,
 		},
 		UPLOAD_TIMEOUT_MS
 	);

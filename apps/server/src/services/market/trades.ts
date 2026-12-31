@@ -21,11 +21,13 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
+import { endedMessage } from "./trade-ended";
 import {
 	executeOffer,
 	PartnerShort,
 	TradeInvalid,
 	TradeItemChanged,
+	TradeLooksDifferent,
 } from "./trade-execute";
 import { notifyTrade } from "./trade-notify";
 import { markPostTraded } from "./trade-post-offers";
@@ -55,7 +57,16 @@ const isTradeVoiding = (
 ): error is InsufficientFunds | TradeInvalid =>
 	error instanceof TradeInvalid || error instanceof InsufficientFunds;
 
-const NOT_FOUND_MESSAGE = "This trade offer no longer or does not exist.";
+const looksDifferent = (error: unknown): error is TradeLooksDifferent =>
+	error instanceof TradeLooksDifferent;
+
+const isSwapRefusal = (
+	error: unknown
+): error is InsufficientFunds | TradeInvalid | TradeLooksDifferent =>
+	isTradeVoiding(error) || looksDifferent(error);
+
+const LOOKS_DIFFERENT_MESSAGE =
+	"An item in this trade offer changed after you opened it. Nothing has moved. Look at the offer again and accept it if you still want it.";
 const BLOCKED_MESSAGE =
 	"You can't accept this trade offer: one of you has blocked the other.";
 const INVALID_MESSAGE =
@@ -125,6 +136,19 @@ const ownRecentTransition = Effect.fnUntraced(function* (
 	return transition;
 });
 
+/** The offer is not open any more: refuse, and say what happened to it. */
+const offerEnded = Effect.fnUntraced(function* (
+	offerId: Id,
+	actor: Actor,
+	session?: Session
+) {
+	const at = yield* now;
+	const message = yield* fromPromise(() =>
+		endedMessage(offerId, actor.userId, at, session)
+	);
+	return yield* marketFail(404, "NOT_FOUND", message);
+});
+
 /** The offer cannot go through: void it (status 5) and tell the sender why. */
 const voidOffer = (actor: Actor, offerId: Id, message = INVALID_MESSAGE) =>
 	transaction((session) =>
@@ -174,12 +198,15 @@ const repriceOffer = (actor: Actor, offerId: Id, change: TradeTaxChanged) =>
 
 /**
  * accept_offer.php — partner accepts; swaps items and currencies atomically.
- * `seenTax` is the trade tax the partner saw on the offer, in percent.
+ * `seenTax` is the trade tax the partner saw on the offer, in percent, and
+ * `seenLooks` how the items they get looked (./trade-seen.ts). Without them
+ * it is how the items looked when the partner last got the offer.
  */
 export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 	actor: Actor,
 	offerId: Id,
-	seenTax = 0
+	seenTax = 0,
+	seenLooks?: Record<string, string>
 ) {
 	const accepted = transaction((session) =>
 		Effect.gen(function* () {
@@ -207,7 +234,7 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 				if (own) {
 					return { offer: null, transition: own };
 				}
-				return yield* marketFail(404, "NOT_FOUND", NOT_FOUND_MESSAGE);
+				return yield* offerEnded(offerId, actor, session);
 			}
 			// A block since the offer was sent stops it too (#4309). Like the
 			// check below, the refusal leaves the offer pending.
@@ -235,7 +262,15 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 				() => assertTradeTax(offer, seenTax, session),
 				isTradeTaxChanged
 			);
-			yield* tryFromPromise(() => executeOffer(offer, session), isTradeVoiding);
+			yield* tryFromPromise(
+				() =>
+					executeOffer(
+						offer,
+						session,
+						seenLooks ?? offer.shownLooks ?? undefined
+					),
+				isSwapRefusal
+			);
 			yield* fromPromise(() => markPostTraded(offer, session));
 			yield* notifyTrade(
 				offer,
@@ -252,8 +287,11 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 		})
 	);
 	const result = yield* accepted.pipe(
-		// First: to TypeScript a TradeTaxChanged is also a TradeInvalid (a plain
-		// Error), so after the other catch its type would be gone.
+		// These two first: to TypeScript they are also a TradeInvalid (a plain
+		// Error), so after the other catch their type would be gone.
+		Effect.catchIf(looksDifferent, () =>
+			marketFail(409, "OFFER_CHANGED", LOOKS_DIFFERENT_MESSAGE)
+		),
 		Effect.catchIf(isTradeTaxChanged, (change) =>
 			Effect.andThen(
 				repriceOffer(actor, offerId, change),
@@ -280,9 +318,10 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 export const acceptOffer = (
 	actor: Actor,
 	offerId: Id,
-	seenTax = 0
+	seenTax = 0,
+	seenLooks?: Record<string, string>
 ): Promise<OfferTransition> =>
-	runPromise(acceptOfferEffect(actor, offerId, seenTax));
+	runPromise(acceptOfferEffect(actor, offerId, seenTax, seenLooks));
 
 /** decline_offer.php — partner declines; sender is notified. */
 export const declineOfferEffect = Effect.fn("market.declineOffer")(function* (
@@ -314,7 +353,7 @@ export const declineOfferEffect = Effect.fn("market.declineOffer")(function* (
 				if (own) {
 					return own;
 				}
-				return yield* marketFail(404, "NOT_FOUND", NOT_FOUND_MESSAGE);
+				return yield* offerEnded(offerId, actor, session);
 			}
 			yield* notifyTrade(
 				offer,
@@ -360,7 +399,7 @@ export const cancelOfferEffect = Effect.fn("market.cancelOffer")(function* (
 		if (own) {
 			return own;
 		}
-		return yield* marketFail(404, "NOT_FOUND", NOT_FOUND_MESSAGE);
+		return yield* offerEnded(offerId, actor);
 	}
 	const transition: OfferTransition = {
 		id: String(offer._id),

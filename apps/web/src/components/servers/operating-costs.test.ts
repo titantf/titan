@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { ServerCostsResponse } from "@hype/contracts/servers";
 
-import { costRows, OPERATING_COSTS, totalSgd } from "./operating-costs";
+import {
+	costRows,
+	OPERATING_COSTS,
+	totalLabel,
+	totalSgd,
+} from "./operating-costs";
 
 const live = { available: true, forecastCents: 100_070 } as ServerCostsResponse;
 
@@ -29,5 +34,14 @@ describe("operating costs", () => {
 		expect(servers({ ...live, available: false })).toBeNull();
 		// 57.52 SGD + 1,000.70 USD.
 		expect(totalSgd(costRows(live), 1)).toBeCloseTo(1348.19, 2);
+	});
+
+	test("does not call a sum without the game servers the total", () => {
+		expect(totalLabel(costRows(live))).toBe("Total");
+		for (const costs of [undefined, { ...live, available: false }]) {
+			expect(totalLabel(costRows(costs))).toBe(
+				"Total without the game servers"
+			);
+		}
 	});
 });

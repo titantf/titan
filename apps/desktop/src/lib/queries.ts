@@ -206,9 +206,14 @@ const TERMINAL_PHASES = new Set<ProgressEvent["phase"]>([
 export function clearContentProgress(key: string) {
 	const current = progressState[key];
 	if (current && !TERMINAL_PHASES.has(current.phase)) {
-		const { [key]: _removed, ...rest } = progressState;
-		setProgress(rest);
+		dropContentProgress(key);
 	}
+}
+
+/** Forgets how a pack's last run ended: an uninstalled one hasn't "failed". */
+export function dropContentProgress(key: string) {
+	const { [key]: _removed, ...rest } = progressState;
+	setProgress(rest);
 }
 
 const subscribeProgress = (notify: () => void) => {

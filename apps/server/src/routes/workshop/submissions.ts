@@ -110,8 +110,8 @@ export const submissionRoutes = new Hono<AppEnv>()
 			summary: "Submit to the workshop",
 		}),
 		requireUser,
-		successLimit({ key: "workshop.submit", max: 10, windowMs: 3_600_000 }),
 		idempotent(),
+		successLimit({ key: "workshop.submit", max: 10, windowMs: 3_600_000 }),
 		validate("json", submissionBody),
 		async (c) => {
 			const actor = actorOf(c);
@@ -161,13 +161,14 @@ export const submissionRoutes = new Hono<AppEnv>()
 		validate("param", idParam),
 		validate("json", submissionEditBody),
 		async (c) => {
-			const { changelog, ...input } = c.req.valid("json");
+			const { changelog, lastChangeId, ...input } = c.req.valid("json");
 			return c.json(
 				await updateSubmission(
 					actorOf(c),
 					c.req.valid("param").id,
 					input,
-					changelog
+					changelog,
+					lastChangeId
 				)
 			);
 		}

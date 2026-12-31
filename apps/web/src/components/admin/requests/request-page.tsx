@@ -43,7 +43,7 @@ export async function RequestPage({
 		<StaffPage title={res.ok ? `#${n} ${res.data.ticket.subject}` : `#${n}`}>
 			<BackLink href={back.href}>{back.label}</BackLink>
 			{res.ok ? (
-				<StaffConversation number={n} />
+				<StaffConversation number={n} staleKey={["admin", "requests"]} />
 			) : (
 				<StaffDenied status={res.status} />
 			)}

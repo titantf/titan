@@ -78,7 +78,8 @@ static void Events_Supercharge(int client, bool upcoming, char[] out, int maxlen
 		{
 			if (t < thresholds[i])
 			{
-				Format(out, maxlen, "Supercharge %s XP in %.0f mins", rates[i], (thresholds[i] - t) / 60.0);
+				int minutes = RoundToCeil((thresholds[i] - t) / 60.0);
+				Format(out, maxlen, "Supercharge %s XP in %d %s", rates[i], minutes, minutes == 1 ? "min" : "mins");
 				return;
 			}
 		}

@@ -335,6 +335,8 @@ export interface CasinoLeaderboardRow {
 	safesOpened: number;
 	score: number;
 	user: CasinoUser & { country: string };
+	/** All arcade wins added up; the board ranks by it. */
+	wins: number;
 }
 
 export interface ContributeResult {

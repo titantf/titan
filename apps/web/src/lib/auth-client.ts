@@ -9,6 +9,7 @@ import { adminClient, inferAdditionalFields } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
 import { ENV } from "@/env";
+import { authFetch } from "@/lib/auth-fetch";
 
 /**
  * Better Auth client. Auth endpoints live under this web origin
@@ -19,6 +20,7 @@ export const authClient = createAuthClient({
 		typeof window === "undefined"
 			? ENV.NEXT_PUBLIC_APP_URL
 			: window.location.origin,
+	fetchOptions: { customFetchImpl: authFetch },
 	plugins: [
 		steamClient(),
 		adminClient({ ac, roles }),

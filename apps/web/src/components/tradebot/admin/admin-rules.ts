@@ -102,6 +102,7 @@ const FULFILLABLE: KeyOrderStatus[] = [
 	"pending",
 	"accepted",
 	"expired",
+	"cancelled",
 	"failed",
 ];
 /** Orders staff can close when the items never arrived. */
@@ -138,9 +139,12 @@ function revokedLabel({ product, refund }: AdminKeyPayment): string {
 	if (refund?.revokedMs) {
 		return `Titan+ revoked (${Math.round(refund.revokedMs / DAY_MS)}d)`;
 	}
-	return refund?.revokedAmount
+	const taken = refund?.revokedAmount
 		? `${productLabel(product, refund.revokedAmount, 0)} taken back`
 		: "nothing revoked";
+	return refund?.owedAmount
+		? `${taken}, ${productLabel(product, refund.owedAmount, 0)} already spent`
+		: taken;
 }
 
 /** Badge and "taken back" line of a flagged payment. */
@@ -157,11 +161,14 @@ export function refundSummary(payment: AdminKeyPayment): {
 	};
 }
 
-/** Flagged without taking back what it paid: that stays possible once. */
+/**
+ * Flagged without taking back what it paid: that stays possible once. With
+ * everything already spent it was tried too, and the server refuses a second.
+ */
 export const canRevoke = ({ grantedMs, payout, refund }: AdminKeyPayment) =>
 	Boolean(
 		refund &&
-			!(refund.revokedMs || refund.revokedAmount) &&
+			!(refund.revokedMs || refund.revokedAmount || refund.owedAmount) &&
 			(grantedMs > 0 || payout > 0)
 	);
 

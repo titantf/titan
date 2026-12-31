@@ -79,13 +79,13 @@ function AddCoAdmin({
 	);
 }
 
-/** Who runs the server together with its owner; only the owner changes it. */
+/** Who runs the server together with its owner; a co-admin does not change it. */
 export function SponsoredCoAdminsPanel({
 	server,
 }: {
 	server: SponsoredServerPanel;
 }) {
-	const isOwner = server.role === "owner";
+	const canEdit = server.role !== "co-admin";
 	const steamIds = server.coAdmins.map((person) => person.steamId);
 	const put = (next: string[]) =>
 		api.put<SponsoredServerPanel>(sponsoredApi(server.id, "/co-admins"), {
@@ -120,7 +120,7 @@ export function SponsoredCoAdminsPanel({
 				{server.coAdmins.map((person) => (
 					<PersonRow
 						action={
-							isOwner ? (
+							canEdit ? (
 								<ConfirmButton
 									busy={remove.isPending && remove.variables === person.steamId}
 									confirmLabel="Remove"
@@ -141,13 +141,13 @@ export function SponsoredCoAdminsPanel({
 					/>
 				))}
 			</ul>
-			{isOwner && !full ? (
+			{canEdit && !full ? (
 				<AddCoAdmin
 					busy={busy}
 					onAdd={(query, clear) => add.mutate(query, { onSuccess: clear })}
 				/>
 			) : null}
-			{isOwner && full ? (
+			{canEdit && full ? (
 				<p className="mt-2 text-muted-foreground text-sm">
 					A server can have {SPONSORED_CO_ADMINS_MAX} co-admins. Remove one to
 					add somebody else.

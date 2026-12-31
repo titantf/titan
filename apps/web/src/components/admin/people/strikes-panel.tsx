@@ -17,7 +17,11 @@ import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { toastError } from "@/components/commerce/use-api-error";
 import { ReasonDialog } from "@/components/core/reason-dialog";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -77,7 +81,7 @@ export function StrikesPanel({
 			/>
 			<QueryState
 				empty={null}
-				error={query.error}
+				error={firstLoadError(query)}
 				isEmpty={false}
 				loading={query.isPending}
 				onRetry={query.refetch}
@@ -283,7 +287,7 @@ function StrikeActions({
 						confirmLabel="Ban for good"
 						description="The strike limit is reached, but whoever gave the last strike only has rights on some servers. This bans the player on the site and every server, in your name."
 						destructive
-						onConfirm={(reason) => decide.mutate({ ban: true, reason })}
+						onConfirm={(reason) => decide.mutateAsync({ ban: true, reason })}
 						title={`Ban ${name} for good?`}
 						trigger={<Button busy={busy} size="sm" variant="destructive" />}
 					>
@@ -292,7 +296,7 @@ function StrikeActions({
 					<ReasonDialog
 						confirmLabel="Decline"
 						description="The strike still counts. The player keeps only the ban on the servers of whoever gave the strike."
-						onConfirm={(reason) => decide.mutate({ ban: false, reason })}
+						onConfirm={(reason) => decide.mutateAsync({ ban: false, reason })}
 						title="Decline the permanent ban?"
 						trigger={<Button busy={busy} size="sm" variant="outline" />}
 					>
@@ -304,7 +308,7 @@ function StrikeActions({
 				<ReasonDialog
 					confirmLabel="Take back"
 					description="The strike no longer counts, and an automatic ban that depended on it is lifted. Staff rights it took away do not come back by themselves."
-					onConfirm={(reason) => remove.mutate(reason)}
+					onConfirm={(reason) => remove.mutateAsync(reason)}
 					title="Take this strike back?"
 					trigger={<Button busy={busy} size="sm" variant="outline" />}
 				>

@@ -52,8 +52,9 @@ function Moves({ recent, serial }: { recent: RecentHistory; serial: number }) {
 		<>
 			<p className="pb-2 text-muted-foreground text-sm">
 				{countLabel(recent.movedThisWeek, "copy", "copies")} changed hands and{" "}
-				{countLabel(recent.droppedThisWeek, "copy", "copies")} were found in the
-				last 7 days.
+				{countLabel(recent.droppedThisWeek, "copy", "copies")}{" "}
+				{recent.droppedThisWeek === 1 ? "was" : "were"} found in the last 7
+				days.
 			</p>
 			<ul className="space-y-1">
 				{recent.items.map((move) => (

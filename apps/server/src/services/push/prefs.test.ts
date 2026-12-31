@@ -69,6 +69,8 @@ describe("notification switches", () => {
 			"event.storm_soon",
 			"server.seeding",
 			"servers.interested",
+			"wishlist.back",
+			"wishlist.sale",
 		]) {
 			const row = { category: "activity", type };
 			expect(deliveryDecision(off, row, NOON)).toEqual({ allowed: true });

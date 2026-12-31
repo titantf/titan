@@ -2,11 +2,12 @@
 
 import {
 	ACCOUNT_DELETE_CONFIRM,
+	type AccountBlocker,
 	type AccountDataStatus,
 	type AccountDeleteResult,
 	type AccountExportLink,
 	BLOCKER_TEXT,
-	EXPORT_LINK_MINUTES,
+	FRESH_SIGNIN_SECONDS,
 } from "@hype/contracts/account-data";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -115,8 +116,8 @@ function ExportCard({ status }: { status: AccountDataStatus }) {
 				<div className="flex flex-wrap items-center justify-between gap-3 py-3">
 					<p className="text-muted-foreground text-sm">
 						{t(
-							"The file is made when you download it and is not stored. For {minutes} minutes you can download it again here. The download works only for you.",
-							{ minutes: EXPORT_LINK_MINUTES }
+							"The file is made when you download it and is not stored. You can download it here until {minutes} minutes after you signed in. The download works only for you.",
+							{ minutes: FRESH_SIGNIN_SECONDS / 60 }
 						)}
 					</p>
 					<Button
@@ -131,6 +132,9 @@ function ExportCard({ status }: { status: AccountDataStatus }) {
 					{file ? (
 						<DownloadStatus
 							file={file}
+							// Asks for the link again: a new one when it ended, and the
+							// sign-in button when the sign-in is too old by now.
+							onRetry={() => exportData.mutate()}
 							waitingText={t("Collecting your data into one file")}
 						/>
 					) : null}
@@ -146,11 +150,32 @@ function ExportCard({ status }: { status: AccountDataStatus }) {
 	);
 }
 
+function Blockers({
+	blockers,
+	title,
+}: {
+	blockers: AccountBlocker[];
+	title: string;
+}) {
+	const t = useT();
+	return (
+		<div className="space-y-2 py-3">
+			<p className="font-medium text-sm">{title}</p>
+			<ul className="list-disc space-y-1 pl-5 text-muted-foreground text-sm">
+				{blockers.map((b) => (
+					<li key={b.code}>{t(BLOCKER_TEXT[b.code])}</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
 function DeleteCard({ status }: { status: AccountDataStatus }) {
 	const t = useT();
 	if (status.pending) {
 		return (
 			<PendingDeletion
+				blockers={status.blockers}
 				requestedAt={status.pending.requestedAt}
 				runAfter={status.pending.runAfter}
 				started={status.pending.started}
@@ -160,22 +185,16 @@ function DeleteCard({ status }: { status: AccountDataStatus }) {
 	return (
 		<SettingsCard
 			description={t(
-				"Deleting your account removes your profile, inventory, coins, trades, messages and settings, and signs you out everywhere. It runs {days} days after you confirm, and you can cancel until then. Posts and items other players rely on stay, with your name removed. Payment and coin records and bans are kept. A record that the deletion happened is kept for {years} years. Once it has run it cannot be undone, and we tell you it is done by email (your verified address) and by Discord message (if linked).",
+				"Deleting your account removes your profile, inventory, coins, trades, messages and settings, and signs you out everywhere. It runs {days} days after you confirm, and you can cancel until then. Posts and items other players rely on stay, with your name removed. Payment and coin records, bans and the record of your welcome boost are kept. A record that the deletion happened is kept for {years} years. Once it has run it cannot be undone, and we tell you it is done by email (your verified address) and by Discord message (if linked).",
 				{ days: status.waitDays, years: status.keepYears }
 			)}
 			title={t("Delete my account")}
 		>
 			{status.blockers.length > 0 ? (
-				<div className="space-y-2 py-3">
-					<p className="font-medium text-sm">
-						{t("Before you can delete your account:")}
-					</p>
-					<ul className="list-disc space-y-1 pl-5 text-muted-foreground text-sm">
-						{status.blockers.map((b) => (
-							<li key={b.code}>{t(BLOCKER_TEXT[b.code])}</li>
-						))}
-					</ul>
-				</div>
+				<Blockers
+					blockers={status.blockers}
+					title={t("Before you can delete your account:")}
+				/>
 			) : null}
 			{status.blockers.length === 0 && !status.freshSignIn ? (
 				<SignInAgain
@@ -259,10 +278,12 @@ function DeleteForm({ waitDays }: { waitDays: number }) {
 }
 
 function PendingDeletion({
+	blockers,
 	requestedAt,
 	runAfter,
 	started,
 }: {
+	blockers: AccountBlocker[];
 	requestedAt: string;
 	runAfter: string;
 	started: boolean;
@@ -322,6 +343,13 @@ function PendingDeletion({
 					</Button>
 				)}
 			</div>
+			{/* The run is put off a day at a time while one of these is there. */}
+			{started || blockers.length === 0 ? null : (
+				<Blockers
+					blockers={blockers}
+					title={t("Your account is not deleted while this is open:")}
+				/>
+			)}
 		</SettingsCard>
 	);
 }

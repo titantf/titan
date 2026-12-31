@@ -30,29 +30,47 @@ const percentSchema = z
 	.max(DAILY_SALE_LIMITS.percent.max)
 	.multipleOf(DAILY_SALE_LIMITS.percent.step);
 
-/** PUT /api/commerce/admin/daily-sales/settings (root). */
+const settingsFields = {
+	count: z
+		.number()
+		.int()
+		.min(DAILY_SALE_LIMITS.count.min)
+		.max(DAILY_SALE_LIMITS.count.max),
+	enabled: z.boolean(),
+	excludedQualities: z.array(z.enum(ITEM_QUALITIES)).max(ITEM_QUALITIES.length),
+	/** Shop categories; the server checks them against its category list. */
+	excludedTypes: z.array(z.string().trim().min(1).max(48)).max(64),
+	maxPercent: percentSchema,
+	minPercent: percentSchema,
+};
+
+const rangeFits = (s: { maxPercent: number; minPercent: number }) =>
+	s.minPercent <= s.maxPercent;
+const RANGE_ERROR = {
+	message: "The smallest discount cannot be larger than the largest",
+	path: ["minPercent"],
+};
+
 export const dailySaleSettingsSchema = z
+	.object(settingsFields)
+	.strict()
+	.refine(rangeFits, RANGE_ERROR);
+export type DailySaleSettings = z.infer<typeof dailySaleSettingsSchema>;
+
+/** PUT /api/commerce/admin/daily-sales/settings (root). */
+export const dailySaleSettingsSaveSchema = z
 	.object({
-		count: z
-			.number()
-			.int()
-			.min(DAILY_SALE_LIMITS.count.min)
-			.max(DAILY_SALE_LIMITS.count.max),
-		enabled: z.boolean(),
-		excludedQualities: z
-			.array(z.enum(ITEM_QUALITIES))
-			.max(ITEM_QUALITIES.length),
-		/** Shop categories; the server checks them against its category list. */
-		excludedTypes: z.array(z.string().trim().min(1).max(48)).max(64),
-		maxPercent: percentSchema,
-		minPercent: percentSchema,
+		...settingsFields,
+		/**
+		 * The settings the form started from. With them only what differs from
+		 * them is saved, and a setting somebody else changed meanwhile refuses
+		 * the save: 409 CHANGED_MEANWHILE (#5850).
+		 */
+		seen: dailySaleSettingsSchema.optional(),
 	})
 	.strict()
-	.refine((s) => s.minPercent <= s.maxPercent, {
-		message: "The smallest discount cannot be larger than the largest",
-		path: ["minPercent"],
-	});
-export type DailySaleSettings = z.infer<typeof dailySaleSettingsSchema>;
+	.refine(rangeFits, RANGE_ERROR);
+export type DailySaleSettingsSave = z.infer<typeof dailySaleSettingsSaveSchema>;
 
 /** Used until staff save their own: six items a day, 15% to 40% off. */
 export const DAILY_SALE_DEFAULTS: DailySaleSettings = {
@@ -72,10 +90,19 @@ export const dailySaleDayParamSchema = z.object({
 	day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u, "Invalid day"),
 });
 
-/** PUT /api/commerce/admin/daily-sales/plans/:day. Empty lists clear the day. */
-export const dailySalePlanInputSchema = z.object({
+const planFields = {
 	pins: z.array(idSchema).max(DAILY_SALE_LIMITS.planItems),
 	skips: z.array(idSchema).max(DAILY_SALE_LIMITS.planItems),
+};
+
+/** PUT /api/commerce/admin/daily-sales/plans/:day. Empty lists clear the day. */
+export const dailySalePlanInputSchema = z.object({
+	...planFields,
+	/**
+	 * The plan the window started from. When somebody else changed it
+	 * meanwhile the save is refused: 409 CHANGED_MEANWHILE (#6245).
+	 */
+	seen: z.object(planFields).optional(),
 });
 export type DailySalePlanInput = z.input<typeof dailySalePlanInputSchema>;
 

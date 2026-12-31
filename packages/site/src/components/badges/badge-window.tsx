@@ -58,7 +58,10 @@ function FamilyWindow({ request }: { request: BadgeFamilyRequest }) {
 					</TabsList>
 				</Tabs>
 			</DialogHeader>
-			<BadgeSheetView key={family} sheet={sheet} />
+			<BadgeSheetView
+				key={family}
+				sheet={{ ...sheet, selected: request.selected }}
+			/>
 		</>
 	);
 }

@@ -73,10 +73,13 @@ const WITH_DROPS: ReadonlySet<BulkKind> = new Set([
 	"eggs",
 	"takeout",
 ]);
+/** Kinds that give nothing, but say what did not go through (#4585). */
+const WITH_LINES: ReadonlySet<BulkKind> = new Set(["feed", "sell"]);
 
-const tileItem = ({ item, level, pet, shiny, unusual }: BulkDrop) => ({
+const tileItem = ({ item, level, paint, pet, shiny, unusual }: BulkDrop) => ({
 	...item,
 	level,
+	paint,
 	pet,
 	shiny,
 	unusual,
@@ -196,7 +199,7 @@ function SlottedDetail({
 					</p>
 					<ul
 						aria-label="Not slotted"
-						className="space-y-2 sm:max-h-[24vh] sm:overflow-y-auto"
+						className="space-y-2 md:max-h-[24vh] md:overflow-y-auto"
 					>
 						{skipped.map(({ item, reason }) => (
 							<li className="flex items-center gap-2" key={item.itemId}>
@@ -297,7 +300,7 @@ function Result({ view: { detail, job } }: { view: BulkJobView }) {
 	return (
 		<>
 			{/* A summary of the page's own says what was left out itself. */}
-			{drops ? <Lines job={job} /> : null}
+			{drops || WITH_LINES.has(job.kind) ? <Lines job={job} /> : null}
 			{job.best ? <BestDrop drop={job.best} /> : null}
 			{detail ? <Detail detail={detail} /> : null}
 			{drops ? <Drops id={job.id} /> : null}

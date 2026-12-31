@@ -73,6 +73,21 @@ describe("setting up", () => {
 		await expectError(await change("avatarFrame"), 409, CODES.hasEntries);
 	});
 
+	test("a form opened before someone else's change does not undo it", async () => {
+		const id = await openContest();
+		const staff = await makeUser("mod");
+		const { version } = await detail(staff, id);
+		const save = (title: string) =>
+			contests(staff, "PUT", `/admin/${id}`, {
+				...inputOf("banner"),
+				title,
+				version,
+			});
+		expect((await save("First")).status).toBe(200);
+		await expectError(await save("Second"), 409, "CONFLICT");
+		expect((await detail(staff, id)).title).toBe("First");
+	});
+
 	test("once voting started only its end can move", async () => {
 		const id = await openContest();
 		const staff = await makeUser("mod");

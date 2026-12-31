@@ -53,9 +53,7 @@ export const guildContractRoutes = new Hono<AppEnv>()
 		requireUser,
 		validate("param", tagParam),
 		async (c) =>
-			c.json(
-				await guildContractWeek(c.req.valid("param").tag, currentUser(c).id)
-			)
+			c.json(await guildContractWeek(c.req.valid("param").tag, currentUser(c)))
 	)
 	.get(
 		"/:tag/contracts/pool",
@@ -91,7 +89,7 @@ export const guildContractRoutes = new Hono<AppEnv>()
 		validate("param", tagParam),
 		async (c) =>
 			c.json(
-				await guildContractLastWeek(c.req.valid("param").tag, currentUser(c).id)
+				await guildContractLastWeek(c.req.valid("param").tag, currentUser(c))
 			)
 	)
 	.get(
@@ -108,9 +106,7 @@ export const guildContractRoutes = new Hono<AppEnv>()
 		requireUser,
 		validate("param", tagParam),
 		async (c) =>
-			c.json(
-				await guildRivalTrophies(c.req.valid("param").tag, currentUser(c).id)
-			)
+			c.json(await guildRivalTrophies(c.req.valid("param").tag, currentUser(c)))
 	)
 	.post(
 		"/:tag/contracts",

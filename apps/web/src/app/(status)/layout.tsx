@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Logo } from "@/components/site/logo";
+import { StatusHeader } from "@/components/core/status-header";
 import { NOINDEX } from "@/lib/seo";
 
 /** Status screens (banned, maintenance, setup) stay out of search. */
@@ -10,16 +9,12 @@ export const metadata: Metadata = NOINDEX;
 
 /**
  * Minimal layout for full-page status screens (banned, maintenance,
- * onboarding): the Titan lockup linking home, as in the site's sidebar.
+ * onboarding): only the Titan lockup over them.
  */
 export default function StatusLayout({ children }: { children: ReactNode }) {
 	return (
 		<div className="min-h-svh">
-			<header className="flex h-12 items-center px-4">
-				<Link aria-label="Titan home" className="rounded-sm" href="/">
-					<Logo className="text-[2rem]" />
-				</Link>
-			</header>
+			<StatusHeader />
 			<main>{children}</main>
 		</div>
 	);

@@ -22,6 +22,7 @@ import { warnedBy } from "../../testing/warned";
 import { createCoinflip } from "../coinflip/coinflips";
 import { depositToJackpot, ensureCurrentRound } from "../coinflip/jackpot";
 import { giveTestTradeBan } from "../commerce/testing/trade-standing";
+import { lotteryReportText } from "./common";
 import { CasinoError } from "./errors";
 import {
 	drawDueLotteries,
@@ -51,6 +52,16 @@ const forceDue = (lotteryId: mongoose.Types.ObjectId) =>
 		{ _id: lotteryId },
 		{ $set: { drawAt: new Date(Date.now() - 1000) } }
 	);
+
+test("the daily report in Discord counts one ticket as one", () => {
+	const lottery = { drawAt: new Date(0), number: 7, pot: 5000 };
+	expect(lotteryReportText({ ...lottery, ticketCount: 1 })).toStartWith(
+		"Lottery #7 currently has $50 with a total of 1 ticket. Earn"
+	);
+	expect(lotteryReportText({ ...lottery, ticketCount: 1204 })).toContain(
+		"with a total of 1,204 tickets."
+	);
+});
 
 describe("tickets", () => {
 	test("buys consecutive tickets, skips taken numbers, charges 1 coin each", async () => {

@@ -41,12 +41,13 @@ export function ShopEmpty({
 			<EmptyHeader>
 				<EmptyTitle>
 					{favouritesOnly
-						? "No favourites yet"
+						? "Nothing of your wishlist is in the shop"
 						: emptyTitle(search, category, siteMatches)}
 				</EmptyTitle>
 				{favouritesOnly ? (
 					<EmptyDescription>
-						Tap the heart on any shop item to keep it here.
+						Tap the heart on any item to put it on your wishlist. What the shop
+						sells of it shows here.
 					</EmptyDescription>
 				) : null}
 				{search && !favouritesOnly ? (

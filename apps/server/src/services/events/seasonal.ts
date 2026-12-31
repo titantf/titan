@@ -9,6 +9,12 @@ import {
 } from "@hype/contracts/seasonal-events";
 import { type mongoose, SeasonalEventModel } from "@hype/db";
 
+import {
+	changedMeanwhile,
+	nextVersion,
+	versionFilter,
+	versionOf,
+} from "../../lib/edit-version";
 import { notFound } from "../../lib/errors";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 
@@ -26,6 +32,7 @@ interface SeasonalEventDoc {
 	startsAt: Date;
 	summary: string;
 	title: string;
+	updatedAt?: Date;
 }
 
 const toEvent = (doc: SeasonalEventDoc, now: Date): SeasonalEvent => ({
@@ -47,6 +54,7 @@ const toStaffEvent = (
 ): StaffSeasonalEvent => ({
 	...toEvent(doc, now),
 	published: doc.published ?? false,
+	version: versionOf(doc),
 });
 
 /** The published events, newest first. */
@@ -97,19 +105,22 @@ export async function createSeasonalEvent(
 	);
 }
 
+/** Replace an event; with a `version`, only while nobody changed it since. */
 export async function updateSeasonalEvent(
 	actor: StaffActor,
 	id: string,
-	input: SeasonalEventValues
+	{ version, ...event }: SeasonalEventValues
 ): Promise<StaffSeasonalEvent> {
-	const set: Record<string, unknown> = { ...input };
 	const doc = await SeasonalEventModel.findOneAndUpdate(
-		{ _id: id },
-		{ $set: set },
-		{ returnDocument: "after" }
+		{ _id: id, ...versionFilter(version) },
+		{ $set: { ...event, updatedAt: nextVersion(version) } },
+		// The time is set here, so it is always later than the one before.
+		{ returnDocument: "after", timestamps: false }
 	).lean<SeasonalEventDoc>();
 	if (!doc) {
-		throw notFound("Seasonal event not found");
+		throw (await SeasonalEventModel.exists({ _id: id }))
+			? changedMeanwhile("event")
+			: notFound("Seasonal event not found");
 	}
 	await logStaffAction(actor, `changed seasonal event "${doc.title}" (${id})`);
 	return toStaffEvent(doc, new Date());

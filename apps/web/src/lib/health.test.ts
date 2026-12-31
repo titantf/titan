@@ -42,8 +42,10 @@ describe("checkApiReady", () => {
 		const started = Date.now();
 		const slow = await checkApiReady("http://api:3000", hang, 100);
 		expect(slow.ready).toBe(false);
+		expect(slow.slow).toBe(true);
 		expect(Date.now() - started).toBeLessThan(1000);
 		const refused = await checkApiReady("http://127.0.0.1:1");
 		expect(refused.ready).toBe(false);
+		expect(refused.slow).toBeUndefined();
 	});
 });

@@ -50,7 +50,7 @@ import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Monthly seasons: season XP from every XP you earn, season levels, the top 100 by season XP or by any season stat, the rewards each place earns and past seasons' final standings.",
+		"Titan's monthly seasons: the top 100 by season XP or any season stat, the rewards each place earns and the final standings of past seasons.",
 	path: "/leaderboards/seasons",
 	title: "Seasons",
 });

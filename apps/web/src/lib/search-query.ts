@@ -11,6 +11,18 @@ export function searchQueryOf(params: PageSearchParams, key = "q"): string {
 	return (first ?? "").trim();
 }
 
+/** The address's own query (`?a=1&b=2`, or ""), for the page it moved to. */
+export function wholeQueryOf(params: PageSearchParams): string {
+	const query = new URLSearchParams();
+	for (const [key, value] of Object.entries(params)) {
+		for (const one of [value ?? []].flat()) {
+			query.append(key, one);
+		}
+	}
+	const text = query.toString();
+	return text ? `?${text}` : "";
+}
+
 /** The first half of a sign that takes two places (an emoji), at the end. */
 const HALF_SIGN = /[\uD800-\uDBFF]$/;
 

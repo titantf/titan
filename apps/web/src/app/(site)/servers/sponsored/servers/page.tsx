@@ -30,8 +30,13 @@ import { CopyButton } from "@/components/support/server-actions";
 import { load } from "@/components/support/server-api";
 import { ServerStatusBadge } from "@/components/support/status-badge";
 import { SupportTabs } from "@/components/support/support-tabs";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "My sponsored servers" };
+export const metadata: Metadata = privateMetadata({
+	description: "The Titan servers you sponsor and that have been set up.",
+	path: "/servers/sponsored/servers",
+	title: "My sponsored servers",
+});
 
 export default async function MyServersPage() {
 	const [res, mine] = await Promise.all([
@@ -105,16 +110,18 @@ export default async function MyServersPage() {
 									</CardTitle>
 								</CardHeader>
 								<CardContent>
-									<dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+									<dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
 										<dt className="text-muted-foreground">Sponsor ID</dt>
-										<dd className="truncate font-mono text-xs">
-											{s.hostname || "—"}
+										<dd className="break-words font-mono text-xs">
+											{s.hostname || "None"}
 										</dd>
 										<dt className="text-muted-foreground">Region</dt>
 										<dd className="truncate">{s.region}</dd>
 										<dt className="text-muted-foreground">IP</dt>
 										<dd className="flex items-center gap-1 font-mono text-xs">
-											{s.ip || "—"}
+											<span className="min-w-0 break-all">
+												{s.ip || "Not set yet"}
+											</span>
 											{s.ip ? <CopyButton value={s.ip} /> : null}
 										</dd>
 										<dt className="text-muted-foreground">Players</dt>

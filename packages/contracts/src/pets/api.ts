@@ -74,6 +74,8 @@ export interface PetView {
 	restsUntil: string | null;
 	/** The copy's serial number; null when it has none. */
 	serial: number | null;
+	/** A Shiny copy (#313). */
+	shiny?: boolean;
 	/** Percent of the species' normal size. */
 	size: number;
 	/** Skin number of the model. */

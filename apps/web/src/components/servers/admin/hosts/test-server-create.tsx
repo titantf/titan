@@ -9,13 +9,7 @@ import {
 } from "@hype/contracts/staff-test-servers";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -69,22 +63,13 @@ export function TestServerCreate() {
 				placeholder="Name, like hats plugin"
 				value={name}
 			/>
-			<Select
-				items={REGIONS}
-				onValueChange={(value) => setRegion(value as TestServerRegion)}
+			<OptionSelect
+				aria-label="Where it runs"
+				className="w-auto max-w-full"
+				onValueChange={setRegion}
+				options={REGIONS}
 				value={region}
-			>
-				<SelectTrigger aria-label="Where it runs" className="max-w-full">
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent>
-					{REGIONS.map((item) => (
-						<SelectItem key={item.value} value={item.value}>
-							{item.label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
+			/>
 			<Button busy={create.isPending} disabled={short} type="submit">
 				{create.isPending ? <Spinner /> : null}
 				Make test server

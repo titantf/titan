@@ -47,7 +47,7 @@ export function TodaysRaid({ raid }: { raid: Raid }) {
 						{raid.gamemode}
 					</h2>
 					<p className="mt-3 max-w-xl text-pretty text-white/85">
-						2X gems and experience points on {raid.gamemode} servers, until{" "}
+						2X gems and XP on {raid.gamemode} servers, until{" "}
 						<ViewerDate at={raidEnd(raid.day)} format="time" />.
 					</p>
 					<OpenSection href="/servers">

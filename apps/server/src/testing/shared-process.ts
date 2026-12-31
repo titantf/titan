@@ -105,6 +105,7 @@ export async function shareProcess(
 	const kept = await sharedSettings();
 	Object.assign(process.env, FIRST_SETTINGS, kept);
 	await followEnv(Object.keys(kept));
+	const { forgetBanLockouts } = await import("../lib/ban-gate");
 	const { resetDrain } = await import("../lib/drain");
 	const { memoryRateLimits } = await import("../lib/rate-limit");
 	const { invalidateStoreCatalog } = await import(
@@ -131,5 +132,7 @@ export async function shareProcess(
 		// Copies of what the last file had in the database.
 		invalidateStoreCatalog();
 		clearCache();
+		// Suites number their players alike: a ban would lock out the next file's.
+		forgetBanLockouts();
 	});
 }

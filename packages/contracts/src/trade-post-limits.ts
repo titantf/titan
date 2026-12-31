@@ -22,6 +22,8 @@ export const TRADE_POST_MAX_CREDITS = 10_000_000;
 export const TRADE_POST_MAX_GEMS = 100_000_000;
 /** Pending offers one player can have on one post. */
 export const TRADE_POST_MAX_PENDING_OFFERS = 1;
+/** How many of its offers a post lists for its owner. */
+export const TRADE_POST_OFFERS_SHOWN = 50;
 /** In game: one `!wts` broadcast per player per server in this many minutes. */
 export const TRADE_POST_BROADCAST_MINUTES = 10;
 

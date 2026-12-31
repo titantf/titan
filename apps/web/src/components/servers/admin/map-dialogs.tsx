@@ -18,7 +18,11 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	type QueryClient,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -32,8 +36,15 @@ import { bulkAddMessage } from "./bulk-add-message";
 import { mapEdit } from "./map-edit";
 import { MapThumb } from "./map-library-card";
 import type { MapFacts } from "./map-library-facts";
+import { poolCatalogQuery } from "./map-pools/pool-queries";
 
 export const MAPS_KEY = ["servers", "admin", "maps"] as const;
+
+/** After a change: the library, and the maps the pools and the week offer. */
+export function refreshMaps(queryClient: QueryClient) {
+	queryClient.invalidateQueries({ queryKey: MAPS_KEY });
+	queryClient.invalidateQueries({ queryKey: poolCatalogQuery.queryKey });
+}
 
 const NAME_RULE = "Letters, digits, _ . and - only, up to 128 characters.";
 const SHOWN_INVALID = 8;
@@ -61,7 +72,7 @@ export function AddMapsDialog({
 			toast.success(bulkAddMessage(result, "map", "library"));
 			setText("");
 			onOpenChange(false);
-			queryClient.invalidateQueries({ queryKey: MAPS_KEY });
+			refreshMaps(queryClient);
 		},
 	});
 	const ready = parsed.names.length;
@@ -192,7 +203,7 @@ export function EditMapDialog({
 		onSuccess: (saved) => {
 			toast.success(`Saved ${saved.map}`);
 			onOpenChange(false);
-			queryClient.invalidateQueries({ queryKey: MAPS_KEY });
+			refreshMaps(queryClient);
 		},
 	});
 	const submit = () => {

@@ -6,10 +6,13 @@ import { ViewerDate } from "@/components/core/viewer-date";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { Highlight } from "@/components/site/highlight";
 import type { BlogCard } from "@/components/social/types";
+import { bannerSrc } from "@/lib/art-src";
 import { formatDayUtc } from "@/lib/format";
 
 /** Cards in the first grid row at the widest breakpoint (lg:grid-cols-3). */
 const FIRST_ROW = 3;
+/** Pixels across a card's banner on a sharp screen. */
+const CARD_PX = 760;
 
 /**
  * "Mar 4, 2026" in UTC, for a patch-notes day (the same for everybody); no
@@ -43,7 +46,7 @@ function Banner({
 				fetchPriority={priority ? "high" : undefined}
 				height={350}
 				loading={priority ? "eager" : "lazy"}
-				src={src}
+				src={bannerSrc(src, CARD_PX)}
 				width={800}
 			/>
 		);

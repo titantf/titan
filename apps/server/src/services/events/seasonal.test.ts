@@ -27,6 +27,7 @@ import {
 
 import { NEW_YEAR_2027 } from "../challenges/new-year-pack";
 import { PET_WEEK } from "../challenges/pet-week-pack";
+import { SMISSMAS_2026 } from "../challenges/season-pack";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import {
 	createSeasonalEvent,
@@ -47,11 +48,13 @@ import {
 	NEW_YEAR_EVENT,
 	NEW_YEAR_MIGRATION_ID,
 	NEW_YEAR_PICTURE_MIGRATION_ID,
+	openSmissmasCampaignOnce,
 	PET_WEEK_EVENT,
 	PET_WEEK_MIGRATION_ID,
 	SEASONAL_SEED,
 	SEASONAL_SEED_MIGRATION_ID,
 	SMISSMAS_CAMPAIGN_MIGRATION_ID,
+	SMISSMAS_OPEN_MIGRATION_ID,
 	SMISSMAS_SNOW_MIGRATION_ID,
 	seedSeasonalEventsOnce,
 } from "./seasonal-seed";
@@ -84,6 +87,7 @@ const forgetSeed = () =>
 					PET_WEEK_MIGRATION_ID,
 					SEASONAL_SEED_MIGRATION_ID,
 					SMISSMAS_CAMPAIGN_MIGRATION_ID,
+					SMISSMAS_OPEN_MIGRATION_ID,
 					SMISSMAS_SNOW_MIGRATION_ID,
 				],
 			},
@@ -138,6 +142,29 @@ describe("seasonal events", () => {
 		await deleteSeasonalEvent(actor, id);
 		expect(await listStaffSeasonalEvents(NOW)).toEqual([]);
 		expect(await ServerLogModel.countDocuments({})).toBe(3);
+	});
+
+	test("a form opened before someone else's change does not undo it", async () => {
+		const { id, version } = await createSeasonalEvent(actor, smissmas);
+		const seen = new Date(String(version));
+		const first = await updateSeasonalEvent(actor, id, {
+			...smissmas,
+			title: "First",
+			version: seen,
+		});
+		expect(first.version).not.toBe(version);
+		await expect(
+			updateSeasonalEvent(actor, id, {
+				...smissmas,
+				title: "Second",
+				version: seen,
+			})
+		).rejects.toMatchObject({ status: 409 });
+		const [kept] = await listStaffSeasonalEvents(NOW);
+		expect(kept).toMatchObject({ title: "First", version: first.version });
+		// A caller that names no version saves as before.
+		await updateSeasonalEvent(actor, id, { ...smissmas, title: "Third" });
+		expect((await listStaffSeasonalEvents(NOW))[0]?.title).toBe("Third");
 	});
 
 	test("an unknown event is a 404", async () => {
@@ -204,6 +231,47 @@ describe("the seed", () => {
 		await SeasonalEventModel.updateOne(saved, { $set: { links: old } });
 		expect(await linkSmissmasCampaignOnce()).toBeNull();
 		expect(await links()).toEqual(["/advent"]);
+	});
+
+	test("the Smissmas link opens its own campaign, once", async () => {
+		await seedSeasonalEventsOnce();
+		const saved = { kind: "smissmas" } as const;
+		const hrefs = async () =>
+			(await SeasonalEventModel.findOne(saved).lean())?.links.map(
+				({ href }) => href
+			);
+		// No campaign yet: the step waits for it.
+		expect(await openSmissmasCampaignOnce()).toBeNull();
+		const { _id } = await ChallengeSetModel.create({
+			categoryId: new mongoose.Types.ObjectId(),
+			name: SMISSMAS_2026.name,
+			seasonKey: SMISSMAS_2026.key,
+		});
+		expect(await openSmissmasCampaignOnce()).toEqual({ changed: 1 });
+		expect(await hrefs()).toEqual([
+			"/advent",
+			"/secret-santa",
+			`/contracts/campaign?set=${String(_id)}`,
+		]);
+		const links = [{ href: "/contracts/campaign", label: "All campaigns" }];
+		await SeasonalEventModel.updateOne(saved, { $set: { links } });
+		expect(await openSmissmasCampaignOnce()).toBeNull();
+		expect(await hrefs()).toEqual(["/contracts/campaign"]);
+	});
+
+	test("a Smissmas link that staff changed stays", async () => {
+		await seedSeasonalEventsOnce();
+		const saved = { kind: "smissmas" } as const;
+		const links = [{ href: "/contracts", label: "Smissmas contracts" }];
+		await SeasonalEventModel.updateOne(saved, { $set: { links } });
+		await ChallengeSetModel.create({
+			categoryId: new mongoose.Types.ObjectId(),
+			name: SMISSMAS_2026.name,
+			seasonKey: SMISSMAS_2026.key,
+		});
+		expect(await openSmissmasCampaignOnce()).toEqual({ changed: 0 });
+		const event = await SeasonalEventModel.findOne(saved).lean();
+		expect(event?.links.map(({ href }) => href)).toEqual(["/contracts"]);
 	});
 
 	test("New Year is on now while its campaign runs, added once", async () => {

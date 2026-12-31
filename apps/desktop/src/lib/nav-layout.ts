@@ -1,8 +1,8 @@
 // The menus as a player arranged them (issues #569, #849): the same
 // `NavLayout` the website saves (packages/contracts nav-layout.ts,
 // `GET/PUT /api/me/nav-layout/:surface`). Here: reading one from storage or
-// the API, and which of two copies wins. What a layout does to the menus is
-// ./nav-places.ts, on the rules the website uses.
+// the API, whose it is, and which of two copies wins. What a layout does to
+// the menus is ./nav-places.ts, on the rules the website uses.
 import type { NavLayout, NavLayoutSection } from "@hype/contracts/nav-layout";
 
 /** Limits a stored or downloaded layout must stay within (junk is dropped, not shown). */
@@ -49,27 +49,46 @@ export function parseNavLayout(value: unknown): NavLayout | null {
 	return { sections: parsed, updatedAt, version: 1 };
 }
 
+/** The layout kept on this PC. */
+export interface SavedNav {
+	layout: NavLayout;
+	/** The account it belongs to; null when made signed out or by an older launcher. */
+	owner: string | null;
+}
+
+/** The layout from storage with its owner beside it, or null when it isn't one. */
+export function parseSavedNav(value: unknown): SavedNav | null {
+	const layout = parseNavLayout(value);
+	if (!layout) {
+		return null;
+	}
+	const { owner } = value as Record<string, unknown>;
+	return { layout, owner: isId(owner) ? owner : null };
+}
+
 /**
- * Which copy wins when the launcher's and the account's differ: the one
- * saved last. A missing copy loses to any saved one.
+ * What to do when the account's copy comes in, as on the website (its
+ * lib/nav-layout.ts): `take` it, `push` ours, or `keep` both as they are. The
+ * newer one wins; another account's layout on this PC never does.
  */
-export function newerLayout(
-	local: NavLayout | null,
-	remote: NavLayout | null
-): "local" | "remote" | "same" {
-	if (!(local || remote)) {
-		return "same";
+export function settleNav(
+	saved: SavedNav | null,
+	account: NavLayout | null,
+	owner: string
+): "keep" | "push" | "take" {
+	if (saved && saved.owner !== null && saved.owner !== owner) {
+		return "take";
 	}
-	if (!remote) {
-		return "local";
+	if (!saved) {
+		return account ? "take" : "keep";
 	}
-	if (!local) {
-		return "remote";
+	if (!account) {
+		return "push";
 	}
-	const a = Date.parse(local.updatedAt);
-	const b = Date.parse(remote.updatedAt);
-	if (a === b) {
-		return "same";
+	const ours = Date.parse(saved.layout.updatedAt);
+	const theirs = Date.parse(account.updatedAt);
+	if (ours === theirs) {
+		return "keep";
 	}
-	return a > b ? "local" : "remote";
+	return ours > theirs ? "push" : "take";
 }

@@ -38,18 +38,18 @@ import {
 	validate,
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import { fillRandomSlotsFromWebsite } from "../../services/game/items/rolls";
 import {
-	fillRandomSlotsFromWebsite,
+	equipFromWebsite,
 	randomizeAndRoll,
-} from "../../services/game/items/rolls";
+	unequipFromWebsite,
+} from "../../services/game/items/web-picks";
 import {
-	equipItem,
 	getLoadout,
 	getLoadoutSlot,
 	loadoutOptions,
 	type Owner,
 	setActivePreset,
-	unequipSlot,
 } from "../../services/inventory";
 import { takeOffEverywhere } from "../../services/inventory/loadout";
 import { ownedWearables } from "../../services/inventory/loadout-owned";
@@ -282,7 +282,12 @@ export const loadoutRoutes = new Hono<AppEnv>()
 			const { preset, slot } = c.req.valid("param");
 			const body = c.req.valid("json");
 			if ("inventoryId" in body) {
-				const equipped = await equipItem(owner, body.inventoryId, preset, slot);
+				const equipped = await equipFromWebsite(
+					owner,
+					body.inventoryId,
+					preset,
+					slot
+				);
 				if (slot !== TITLE_SLOT_ID) {
 					return c.json({ slot: equipped });
 				}
@@ -311,7 +316,7 @@ export const loadoutRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const owner = me(c);
 			const { preset, slot } = c.req.valid("param");
-			const res = await unequipSlot(owner, preset, slot);
+			const res = await unequipFromWebsite(owner, preset, slot);
 			if (slot === TITLE_SLOT_ID) {
 				await titleChanged(owner);
 			}

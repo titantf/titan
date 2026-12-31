@@ -14,7 +14,11 @@ import { type FormEvent, useId, useState } from "react";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { toastError } from "@/components/commerce/use-api-error";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatDateTime } from "@/lib/format";
@@ -161,7 +165,7 @@ export function WorkshopReviewSettingsForm({ canEdit }: { canEdit: boolean }) {
 	return (
 		<QueryState
 			empty={null}
-			error={error}
+			error={firstLoadError({ data, error })}
 			isEmpty={false}
 			loading={isPending}
 			onRetry={refetch}

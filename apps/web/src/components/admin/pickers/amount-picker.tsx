@@ -39,6 +39,7 @@ export function AmountPicker({
 		<fieldset className="min-w-0 space-y-1.5">
 			<legend className="mb-1.5 font-medium text-sm">{label}</legend>
 			<FilterChips
+				className="md:flex-wrap"
 				label={label}
 				onChange={onChange}
 				options={presets}

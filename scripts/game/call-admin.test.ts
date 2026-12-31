@@ -160,9 +160,22 @@ describe("titan-admin player calls", () => {
 	test("staff in game read it, not the caller or the player it is about", () => {
 		const tell = fn(call, "static int StaffCall_TellStaff(");
 		expect(tell).toContain("client == caller || client == target");
-		expect(tell).toContain("ADMFLAG_GENERIC");
+		expect(tell).toContain("!Admin_IsStaff(client)");
 		// log.sp sends every LogAction to the website as a staff action.
 		expect(call).not.toMatch(LOG_ACTION_RE);
+	});
+
+	test("moderators are staff too: they have `o`, not `b`", () => {
+		expect(fn(read("titan-admin/globals.sp"), "bool Admin_IsStaff(")).toContain(
+			"ADMFLAG_GENERIC | ADMFLAG_CUSTOM1 | ADMFLAG_ROOT"
+		);
+		const presence = read("titan-admin/presence.sp");
+		expect(fn(presence, "public Action Presence_Sample(")).toContain(
+			"!Admin_IsStaff(client)"
+		);
+		expect(fn(presence, "static void Presence_Report(")).toContain(
+			"Admin_IsStaff(client)"
+		);
 	});
 
 	test("!report about a player opens the staff call, not a bug report", () => {

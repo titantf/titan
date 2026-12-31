@@ -1,4 +1,5 @@
 import type { HistoryOwner, ItemHistory } from "@hype/contracts/item-history";
+import { ViewerDates } from "@/components/core/viewer-date";
 import { HistoryPlayerChip } from "./history-parts";
 import { DateText } from "./item-papers";
 
@@ -28,13 +29,11 @@ function OwnerRow({ owner }: { owner: HistoryOwner }) {
 					{HOW[owner.how]}
 					{" · "}
 					{owner.recorded ? null : "since at least "}
-					<DateText iso={owner.from} />
 					{owner.until ? (
-						<>
-							{" to "}
-							<DateText iso={owner.until} />
-						</>
-					) : null}
+						<ViewerDates from={owner.from} to={owner.until} />
+					) : (
+						<DateText iso={owner.from} />
+					)}
 				</span>
 				{now ? (
 					<span className="shrink-0 rounded-full bg-brand/15 px-2 py-0.5 font-semibold text-brand-text">

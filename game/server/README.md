@@ -25,7 +25,7 @@ itself up on first boot (log: `/var/log/titan-setup.log`, then `/srv/titan/setup
 | Admins | `/srv/titan/admins/titan-admins.list` | one SteamID64 per line, kept only on the VM; written as group `titan-admins` (every flag but root, `a`-`t`, immunity 90; nobody gets `z`, #1312) |
 | MvM missions | `tf/scripts/population` | the Machine Attacks popfiles from `game/custom/mvm/population` ([MvM x1000 server](#mvm-x1000-server)) |
 | Map helper | `/srv/titan/bin/mapfetch.py`, `titan-mapfetch.service` | maps on demand, below |
-| systemd | `titan-tf2`, `titan-mapfetch`, `titan-stac-watch`, `titan-console-feed` ([live console](LIVE-CONSOLE.md)), `titan-tf2-update.timer`, `titan-tf2-health.timer` ([health check](HEALTH-CHECK.md)), `titan-log-memory.timer` (the game's logs are in memory, with a copy in `/srv/titan/logs-on-disk` every 5 minutes: `log-memory.sh`, titantf/titan#2834) | plus a daily log and map clean-up (`/etc/cron.d/titan-tf2-clean`) and a limit of 2,000 MB for the system log (`/etc/systemd/journald.conf.d`, titantf/titan#2441) |
+| systemd | `titan-tf2`, `titan-mapfetch`, `titan-stac-watch`, `titan-console-feed` ([live console](LIVE-CONSOLE.md)), `titan-tf2-update.timer`, `titan-tf2-health.timer` ([health check](HEALTH-CHECK.md)), `titan-log-memory.timer` (the game's logs are in memory, with a copy in `/srv/titan/logs-on-disk` every 5 minutes: `log-memory.sh`, titantf/titan#2834). The plugins' local databases (`data/sqlite`) are on a file system of their own, `/srv/titan/database/image`, with a copy from the last stop in `/srv/titan/database/on-disk` (`database-disk.sh`, titantf/titan#2834) | plus a daily log and map clean-up (`/etc/cron.d/titan-tf2-clean`) and a limit of 2,000 MB for the system log (`/etc/systemd/journald.conf.d`, titantf/titan#2441) |
 
 The firewall is the cloud's (Azure NSG): UDP only on the game port (never TCP: RCON listens on
 TCP there), and SSH only from admin addresses. The script opens no ports. Any daily on/off
@@ -64,7 +64,7 @@ Written with defaults on the first run and never overwritten (new keys are appen
 | `TITAN_MODE` | empty | (an idle server keeps it empty and sets `TITAN_IDLE=1`, and `TITAN_IDLE_TARGET` once it has a [farm target](IDLE-SERVER.md#the-farm-target): [IDLE-SERVER.md](IDLE-SERVER.md)) `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (built from `plugins/tf2attributes.sp`, upstream with an unload fix, #885; gamedata from the release, sha256 pinned in `setup.sh`). Every server runs the 32-bit `srcds_run`: tf2attributes, the anti-cheat and the crash dumps have no 64-bit build. It also sets up RTD (`!rtd`), as `TITAN_IDLE=1` does: RTD 2.5.5 (Phil25's, built from the commit pinned in `plugins/rtd/fork.env` with our fix, #1813: [plugins/rtd/README.md](plugins/rtd/README.md)) with its perks and phrases into `plugins/disabled/rtd.smx`, and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` or `mvm` it also goes into `plugins/` (loads on every map), with `1` the game mode config loads it |
 | `TITAN_GAMEMODES` | `0` | `1`: the old Hub's game modes, see [Game modes](#game-modes-old-hub); `mvm`: the MvM server's map configs and cash regen, see [MvM x1000 server](#mvm-x1000-server). Slender Fortress (`1`) and walking pets need `TITAN_CBASENPC=1`: a new settings file has it, an older one gets it by hand |
 | `TITAN_HUB_PLUGINS` | empty | the old Hub's and Multi-Mod server's always-on plugins to load, by name from `plugins/disabled/hub/`, `plugins/disabled/` or `plugins/disabled/archive/{multi-mod,aot,freak-fortress,hub-aot,hub-dev}/`, see [Hub plugins](#hub-plugins) |
-| `TITAN_SNOWFALL` | `0` | `1`: TF2's own snowfall at Christmas on normal maps, `2`: on MvM maps too (`titan_weather_snowfall`, at most 500 flakes for each player, only over open ground). A trial on one server until it is shown that nobody drops with it (titantf/titan#1326); it turns itself off when two players drop within a minute, and `titan_snow_reset` in the server console lets it snow again. `TITAN_SNOWFLAKES=1` (default `0`): bigger flakes around each player with it (`titan_weather_snow`, at most 150 for each player); without them the snow is hard to see by day |
+| `TITAN_SNOWFALL` | `0` | `1`: TF2's own snowfall at Christmas on normal maps, `2`: on MvM maps too (`titan_weather_snowfall`, at most 500 flakes for each player, only over open ground). A trial on one server until it is shown that nobody drops with it (titantf/titan#1326); it turns itself off when the games of two players go quiet within a minute and they drop, and `titan_snow_reset` in the server console lets it snow again. `TITAN_SNOWFLAKES=1` (default `0`): bigger flakes around each player with it (`titan_weather_snow`, at most 150 for each player); without them the snow is hard to see by day |
 | `TITAN_MVM_DEFENDERS` | `6` | most human defenders (RED) on MvM maps, `6` to `10`; written to `cfg/titan-mvm.cfg` (run from `server.cfg`) as TF2's own `tf_mvm_defenders_team_size`, with `tf_mvm_max_connected_players 10`, through `sm_cvar`; leave room for the robots in `TITAN_MAXPLAYERS` (10 + 22 = 32). titan-mvm scales the robots to the human defenders on `mvm_` maps: 6 play as designed, fewer take robot health and damage down, more add robot health (`titan_mvm_scale*` convars, docs/game/CONVARS.md) |
 | `TITAN_MVM_EXTENDED_UPGRADES` | `1` | `1`: many more upgrades at the station of every MvM map without an upgrade list of its own, `0`: TF2's own list there; written to `cfg/titan-mvm.cfg` as `titan_mvm_extended_upgrades`, read at the next map start (titantf/titan#1640). `TITAN_MVM_BUFFS` (default `1`): players spend leftover MvM cash on buffs for a wave with `!buffs`, `0`: no such menu; written there as `titan_mvm_buffs` (titantf/titan#2006) |
 | `TITAN_SV_REGION` | `4` | Steam server browser region, written to `server.cfg` as `sv_region`: `0` US East, `1` US West, `3` Europe, `4` Asia, `255` world. The EU servers use `3` |
@@ -274,13 +274,13 @@ there once setup writes them.
   void calls (1.12 compiler); a console vote has the server as initiator (titantf/titan#1576). A hub plugin of the same name as one built here
   (these three, `titan-mapconfigs`) is not copied over the build.
 - Attack on Teufort (titantf/titan#612, [AttackonTeufort/AOT](https://github.com/AttackonTeufort/AOT),
-  the release in [`plugins/aot/pin.env`](plugins/aot/README.md)): Mann vs. Machine on TF2's normal maps. `aot.smx` is always loaded; a `cp_`, `pl_`,
-  `koth_`, `ctf_` or `arena_` map of the rotation becomes an MvM map while it loads, and `mvm_` maps are
-  left alone. Each map's mission is in `configs/aot/maps/<map>.ini`; its settings are
+  the release in [`plugins/aot/pin.env`](plugins/aot/README.md)): Mann vs. Machine on TF2's normal maps. `aot.smx` is always loaded; a normal map
+  of the rotation (`cp_`, `pl_`, `koth_`, `ctf_`, `pd_`, `plr_`, `arena_`, `rd_`, `sd_` ...) becomes an MvM map while it
+  loads, and `mvm_` maps are left alone. Each map's mission is in `configs/aot/maps/<map>.ini`; its settings are
   `game/custom/mvm/cfg/aot.cfg`. AOT keeps its own robot balance, so titan-mvm scales only `mvm_` maps.
   `sm_servertype` says which of the three runs: "MvM", "Attack on Teufort" or "Machine Attacks".
-  `/voterestart` uses AOT's own wave restart there. A map without a navigation mesh stays a normal map:
-  put only maps with one into the rotation.
+  `/voterestart` uses AOT's own wave restart there. The rotation takes only maps with a navigation mesh: the server makes
+  none (`aot_nav_generate 0`), and AOT's own map sweep may pass a map because it made the mesh first.
 - rafmod refuses every `tf_mvm_popfile` in the first ten seconds of a map on a fresh server. titan-mvm
   holds it back that long. With nobody on, the game clock stands still: it then sends the short name (#1894).
 - `mvm_headshots` (titantf/titan#593): a player's hitscan bullet to a robot's head is a critical hit,
@@ -364,15 +364,15 @@ The old Titan Hub ran every game mode on one server: on each map, a loader ran t
 
 - Freak Fortress 2 (`vsh_` and `ff2_` maps, titantf/titan#626) is FF2 Rewrite 1.3.319 (Batfoxkid) with
   its Blitzkrieg, Epic Scout and Gray Mann packs, pinned releases replaced on every run with
-  `TITAN_MODE=x1000` into `plugins/disabled/freakfortress/`. The boss list is
-  `data/freak_fortress_2/characters.cfg` (FF2 picks 5 of the 13 for each map, #3448) and Titan's boss balance `configs/freak_fortress_2/*.cfg`,
+  `TITAN_MODE=x1000` into `plugins/disabled/freakfortress/`. `freak_fortress_2.smx` itself is our build of that release, [plugins/freakfortress](plugins/freakfortress/README.md) (titantf/titan#5209). The boss list is
+  `data/freak_fortress_2/characters.cfg` (all 12 on every map, Gray Mann is out for now, #4710) and Titan's boss balance `configs/freak_fortress_2/*.cfg`,
   both from this repo (the release's configs with Titan's values, marked `// titan`). The three packs
   get Titan's health and rage curves times their own ratio to the release's standard boss, so Blitzkrieg
   stays a five-life boss and Gray Mann keeps his cash-menu rage. Titan Launcher's Freak Fortress pack
   (`mode-ff2`, titantf/titan#629) is built from the same two files: every file FF2 Rewrite sends for
   the listed bosses, plus the arena dome, so a new boss lands in the pack with its config. The release's
   player weapon rebalance (`loadout.cfg`, `weapons_*.cfg`) stays out: x10 is the only one. tf2x10 builds
-  its FF2 code with `plugins/include/freak_fortress_2.inc`, so it leaves the boss team's weapons alone; Snipers climb walls there (`plugins/tf2x10/climb.sp`). `plugins/titan-ff2-abilities.sp` has FF2's slow motion abilities at normal speed: theirs turn achievements off (#3580). It also takes off the second body that FF2 leaves on Epic Scout (#4298), lets Seeman walk after two rages in a row (#4536), and gives the Blitzkrieg his damage settings (#4538) and rocket patterns (#4539) without two more add-ons.
+  its FF2 code with `plugins/include/freak_fortress_2.inc`, so it leaves the boss team's weapons alone; Snipers climb walls there (`plugins/tf2x10/climb.sp`), and a Soldier's banner charges by the list's `rage giving scale` (`plugins/tf2x10/banner.sp`). `plugins/titan-ff2-abilities.sp` has FF2's slow motion abilities at normal speed: theirs turn achievements off (#3580). It also takes off the second body that FF2 leaves on Epic Scout (#4298), lets Seeman walk after two rages in a row (#4536), and gives the Blitzkrieg his damage settings (#4538) and rocket patterns (#4539) without two more add-ons. A boss who presses nothing in the first 15 seconds of a round is slain (#5304).
   `plugins/vshbots_move.sp` (the bots' walking, built into `freakfortress/` and `deathrun/`) finds
   `vshbots_logic` in its subfolder; the archive's build never did; `freerun.sp` goes into `deathrun/`. Valve's own `vsh_maul` and
   `vsh_outburst` run as official VS Saxton Hale (`map-cfg/vsh/`), without FF2.

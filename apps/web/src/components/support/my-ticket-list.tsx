@@ -9,6 +9,7 @@ import { useEndless } from "@/components/site/use-endless";
 import { listHref } from "@/lib/search-query";
 
 import { requestPath } from "./request-path";
+import { MY_TICKETS_KEY } from "./ticket-lists";
 import { TicketTable } from "./ticket-table";
 
 /**
@@ -32,7 +33,7 @@ export function MyTicketList({
 		key: (t) => t.id,
 		path: "/api/support/tickets",
 		query: { limit, q },
-		queryKey: ["support", "tickets", "mine"],
+		queryKey: MY_TICKETS_KEY,
 	});
 	// A real link to the next page, so "Load more" works before the script.
 	const next =

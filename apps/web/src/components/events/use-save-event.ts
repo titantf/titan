@@ -12,7 +12,7 @@ import {
 	eventRequestBody,
 	saveErrorMessage,
 } from "./event-form-values";
-import type { EventFormValues } from "./types";
+import type { EventForEdit, EventFormValues } from "./types";
 import { EVENT_FEE_KEY } from "./use-event-fee";
 
 interface SaveResult {
@@ -22,26 +22,28 @@ interface SaveResult {
 
 /**
  * Creates the event (no `eventId`) or saves the edit, then opens it. A player's
- * event waits for a moderator, and the toast says so. The co-hosts are sent
- * only when they are not `savedCoHosts` any more. `zone` is the time zone the
- * form's times were typed in. `gems` is the price the form shows for a new
- * event: the server refuses any other price instead of charging it.
+ * event waits for a moderator, and the toast says so. `saved` is the event as
+ * the edit found it: its co-hosts are sent only when they changed. `zone` is
+ * the time zone the form's times were typed in. `gems` is the price the form
+ * shows for a new event: the server refuses any other price instead of
+ * charging it. `busy` also once it is saved, until its page shows: a second
+ * press would create, and charge, a second event.
  */
 export function useSaveEvent(
 	eventId: string | undefined,
 	zone: string,
-	savedCoHosts?: string[],
+	saved?: EventForEdit,
 	gems = 0
 ) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const attempt = useAttemptKey();
-	return useMutation({
+	const save = useMutation({
 		mutationFn: (values: EventFormValues) => {
 			const body = {
-				...eventRequestBody(values, zone),
-				coHostIds: changedCoHosts(values.coHostIds, savedCoHosts),
+				...eventRequestBody(values, zone, saved),
+				coHostIds: changedCoHosts(values.coHostIds, saved?.coHostIds),
 			};
 			if (eventId) {
 				return api.patch<SaveResult>(`/api/events/${eventId}`, body);
@@ -75,4 +77,9 @@ export function useSaveEvent(
 			router.refresh();
 		},
 	});
+	return {
+		busy: save.isPending || save.isSuccess,
+		error: save.error,
+		mutate: save.mutate,
+	};
 }

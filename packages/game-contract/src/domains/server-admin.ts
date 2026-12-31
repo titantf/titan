@@ -52,6 +52,10 @@ export const ADMIN_BAN_MAX_MINUTES = 5_256_000;
 export const ADMIN_INGAME_BAN_MAX_MINUTES = 7 * 24 * 60;
 /** The actor's session on the calling server must be at least this old (seconds). */
 export const ADMIN_ACTOR_MIN_SESSION_SECONDS = 120;
+/** In-game bans an actor with a younger session may issue per rolling hour (#5086). */
+export const ADMIN_FRESH_ACTOR_BANS_PER_HOUR = 1;
+/** ... and only while the calling server has fewer in-game bans than this in that hour. */
+export const ADMIN_FRESH_ACTOR_SERVER_BANS_PER_HOUR = 3;
 /** In-game bans one actor may issue per rolling hour. */
 export const ADMIN_BANS_PER_ACTOR_PER_HOUR = 10;
 /** A ban target must be on the calling server or have left it less than this ago (§9.3). */
@@ -154,7 +158,7 @@ export const AdminBanResult = z
 export const adminBan = defineEvent({
 	class: "admin",
 	description:
-		"In-game ban by the event's player (the actor). Requires the ban right (`User.role` ≥ mod or SourceMod flag `d`/`z` from the core `RoleGrant`, the single staff record that `User.role` is derived from), the actor's session on the calling server open for at least 2 min (`ADMIN_ACTOR_MIN_SESSION_SECONDS`), the target on that server now or less than 1 h ago, and at most 10 in-game bans per actor and hour (`RATE_LIMITED`). Permanent or longer bans are capped to 7 days (`ADMIN_INGAME_BAN_MAX_MINUTES`; the result says `capped`); extending them is a website action. Writes the authoritative website `Ban`, mirrors it onto `User.banned*`, revokes the target's web sessions, logs a `ServerLog` and notifies the actor (notification + optional Discord webhook `GAME_ADMIN_DISCORD_WEBHOOK`).",
+		"In-game ban by the event's player (the actor). Requires the ban right (`User.role` ≥ mod or SourceMod flag `d`/`z` from the core `RoleGrant`, the single staff record that `User.role` is derived from), the actor's session on the calling server open for at least 2 min (`ADMIN_ACTOR_MIN_SESSION_SECONDS`; a younger one may give one ban without `withIp` per actor and hour, while the server has fewer than 3 in-game bans in that hour, else `ACTOR_NOT_ESTABLISHED`), the target on that server now or less than 1 h ago, and at most 10 in-game bans per actor and hour (`RATE_LIMITED`). Permanent or longer bans are capped to 7 days (`ADMIN_INGAME_BAN_MAX_MINUTES`; the result says `capped`); extending them is a website action. Writes the authoritative website `Ban`, mirrors it onto `User.banned*`, revokes the target's web sessions, logs a `ServerLog` and notifies the actor (notification + optional Discord webhook `GAME_ADMIN_DISCORD_WEBHOOK`).",
 	domain: "server-admin",
 	emitters: ["titan-admin"],
 	limits: { perPlayerPerMinute: 10, perServerPerMinute: 60 },

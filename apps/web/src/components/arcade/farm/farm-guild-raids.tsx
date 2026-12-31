@@ -75,6 +75,22 @@ function RaidReward({ raids }: { raids: FarmRaids }) {
 	);
 }
 
+/** What the player gets for this raid, or why they cannot defend the row. */
+function RaidPart({ me }: { me: NonNullable<FarmRaids["me"]> }) {
+	if (!me.canDefend) {
+		return "You defended another row today. You can defend this one tomorrow.";
+	}
+	if (me.waves >= RAID.minWaves) {
+		return "You helped to hold it, so your reward is earned.";
+	}
+	return (
+		<>
+			Hold {RAID.minWaves} waves in one run before <ResetClock /> and you get{" "}
+			{reward} too.
+		</>
+	);
+}
+
 /** Today's raid on the row of the player's guild. */
 function MyRaid({
 	me,
@@ -83,15 +99,6 @@ function MyRaid({
 	me: NonNullable<FarmRaids["me"]>;
 	raid: RaidRow;
 }) {
-	const joinIn =
-		me.waves >= RAID.minWaves ? (
-			"You helped to hold it, so your reward is earned."
-		) : (
-			<>
-				Hold {RAID.minWaves} waves in one run before <ResetClock /> and you get{" "}
-				{reward} too.
-			</>
-		);
 	return (
 		<section
 			aria-labelledby="my-raid-title"
@@ -106,13 +113,19 @@ function MyRaid({
 					</h2>
 					<p className="text-muted-foreground">
 						{raid.held ? (
-							joinIn
+							<RaidPart me={me} />
 						) : (
 							<>
 								Hold {raid.goal} waves together before <ResetClock />. Everyone
 								who holds {RAID.minWaves} or more in one run gets {reward}. If
 								the row falls, its crops lose {RAID.damagePercent}% of their
 								growth.
+								{me.canDefend ? null : (
+									<>
+										{" "}
+										<RaidPart me={me} />
+									</>
+								)}
 							</>
 						)}
 					</p>

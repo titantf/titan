@@ -24,6 +24,7 @@ import {
 	isBattleDay,
 	streakDaysAt,
 } from "./battle-streak";
+import { MAX_SECONDS_PER_DAY } from "./playtime";
 import { A, getJson, resetPlayersChat, setupPlayersChat } from "./testing";
 import { bucketExpiresAt, daysBefore, utcDay } from "./util";
 
@@ -191,6 +192,26 @@ describe("counting a day", () => {
 		await sim.flush({ concurrent: 4 });
 		await sim.drain();
 		expect((await streak()).kills).toBe(minKills);
+		expect(await paid()).toEqual([["gems", 5]]);
+	});
+
+	test("the kills of a report without counted play time are kept", async () => {
+		const sim = await connected();
+		await seedToday(MIN_SECONDS, minKills - 1);
+		// A whole day is played already: no second of this report counts.
+		await GamePlaytimeDayModel.updateOne(
+			{ steamId: A },
+			{ $set: { total: MAX_SECONDS_PER_DAY } }
+		);
+		play(sim);
+		await sim.flush({ duplicate: true });
+		expect(await GamePlaytimeDayModel.findOne({ steamId: A }).lean()).toEqual(
+			expect.objectContaining({
+				active: MIN_SECONDS,
+				kills: minKills,
+				total: MAX_SECONDS_PER_DAY,
+			})
+		);
 		expect(await paid()).toEqual([["gems", 5]]);
 	});
 

@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { api } from "@/lib/api-client";
 import { formatCreditsFull } from "@/lib/format";
+import { seenAt } from "@/lib/page-answer";
 import { toast } from "@/lib/toast";
 
 import { PETS_KEY, usePetWrite } from "../pet-api";
@@ -23,6 +24,7 @@ const PATH = "/api/pets/expeditions";
 export const useExpeditions = (initial: ExpeditionsResponse | undefined) =>
 	useQuery({
 		initialData: initial,
+		initialDataUpdatedAt: initial && seenAt(initial),
 		queryFn: () => api.get<ExpeditionsResponse>(PATH),
 		queryKey: [...PETS_KEY, "expeditions"],
 	});

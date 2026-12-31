@@ -68,3 +68,25 @@ export function CatalogNoResults({
 		</Empty>
 	);
 }
+
+/** An old address with a page after the last one: the filters do have items. */
+export function CatalogPastEnd({ onFirst }: { onFirst: () => void }) {
+	return (
+		<Empty className={PANEL}>
+			<EmptyHeader>
+				<EmptyMedia variant="icon">
+					<SearchXIcon />
+				</EmptyMedia>
+				<EmptyTitle>No more items</EmptyTitle>
+				<EmptyDescription>
+					This page is after the end of the list.
+				</EmptyDescription>
+			</EmptyHeader>
+			<EmptyContent>
+				<Button onClick={onFirst} variant="secondary">
+					Go to the first page
+				</Button>
+			</EmptyContent>
+		</Empty>
+	);
+}

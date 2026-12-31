@@ -4,6 +4,7 @@
 import type { BotRates } from "@hype/contracts/bot-exchange";
 import { currencyWords } from "@/components/core/currency-words";
 import { keysFor, type TradebotConfig } from "@/components/tradebot/types";
+import { wholeAmount } from "@/lib/amount";
 import { formatCreditsFull, formatNumberFull } from "@/lib/format";
 
 import type { MetalDesk } from "../exchange/types";
@@ -71,12 +72,11 @@ export interface SwapFacts {
 export const typedSide = ({ get, kind }: Pair): Side =>
 	kind === "card" || get === "plus" ? "get" : "pay";
 
-const NOT_DIGITS = /\D/g;
 const LEADING_ZEROS = /^0+/;
 
-/** Digits only, so a pasted "1,000 gems" works. */
+/** Whole amounts only: a pasted "1,000 gems" works, and "1.5" is never 15. */
 export const cleanAmount = (raw: string): string =>
-	raw.replace(NOT_DIGITS, "").replace(LEADING_ZEROS, "").slice(0, 7);
+	wholeAmount(raw).replace(LEADING_ZEROS, "").slice(0, 7);
 
 /** What the amount starts on, so a trade shows its price at once. */
 export function startAmount(pair: Pair, facts: SwapFacts): string {
@@ -263,7 +263,8 @@ export function swapQuote(
 	raw: string,
 	facts: SwapFacts
 ): SwapQuote {
-	const amount = Number(cleanAmount(raw));
+	// A lone point is no number yet.
+	const amount = Number(cleanAmount(raw)) || 0;
 	const max = maxAmount(pair, facts);
 	const closed = closedReason(pair, facts);
 	const across = amount > 0 ? otherSide(pair, amount, facts) : 0;

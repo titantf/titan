@@ -5,13 +5,11 @@
 // once.
 
 import type { SharedPreset as Shared } from "@hype/contracts/tf2-creations/index";
-import type { TfClass } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
 import { Share2Icon, Trash2Icon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { ClassPicker } from "@/components/tf2/class-picker";
@@ -32,6 +30,7 @@ import { toast } from "@/lib/toast";
 
 import { SaveCopy, WearShared } from "./shared-actions";
 import { SharedItems } from "./shared-items";
+import { useSharedClass } from "./use-shared-class";
 
 function StopSharing({ name, slug }: { name: string; slug: string }) {
 	const router = useRouter();
@@ -62,32 +61,22 @@ function StopSharing({ name, slug }: { name: string; slug: string }) {
 }
 
 export function SharedPreset({
-	at: asked,
 	preset: { name, owner, payload, slug },
 }: {
-	/** The class in the address. */
-	at: string | undefined;
 	preset: Shared["Detail"];
 }) {
 	const { loadouts } = payload;
 	const { data: me } = useMe();
 	const [team, setTeam] = useLoadoutTeam();
 	const filled = loadouts.map((loadout) => loadout.class);
-	const [cls, setCls] = useState<TfClass>(
-		() => filled.find((id) => id === asked) ?? filled[0] ?? "scout"
-	);
-	const mine = owner.id === me?.user.id;
 	const path = presetHref(slug);
+	const [cls, pick] = useSharedClass(path, filled);
+	const mine = owner.id === me?.user.id;
 	const shown = loadouts.find((loadout) => loadout.class === cls);
 	const rows = loadouts.map((loadout) => ({ name, payload: loadout }));
 	const backTo = `${path}?class=${cls}`;
 	const title = classTitle(cls);
 
-	const pick = (next: TfClass) => {
-		setCls(next);
-		// The class stays on a reload and in a copied address.
-		window.history.replaceState(null, "", `${path}?class=${next}`);
-	};
 	const link = shown && { ...payloadLoadout(shown, name), team };
 
 	return (

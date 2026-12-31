@@ -6,6 +6,7 @@
 import {
 	DAILY_QUOTE_LIMITS,
 	type DailyQuote,
+	type DailyQuoteChangeValues,
 	type DailyQuoteInput,
 	type StaffDailyQuote,
 } from "@hype/contracts/daily-quotes";
@@ -13,6 +14,12 @@ import { utcDay } from "@hype/contracts/utc-day";
 import { DailyQuoteModel, DailyQuotePickModel, type mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import {
+	changedMeanwhile,
+	nextVersion,
+	versionFilter,
+	versionOf,
+} from "../../lib/edit-version";
 import { conflict, notFound } from "../../lib/errors";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 
@@ -22,6 +29,7 @@ const PICK_ATTEMPTS = 3;
 interface QuoteDoc extends DailyQuote {
 	_id: mongoose.Types.ObjectId;
 	enabled: boolean;
+	updatedAt?: Date;
 }
 
 interface PickDoc extends DailyQuote {
@@ -114,16 +122,17 @@ export async function quoteOfTheDay(
 
 const toStaffQuote = (
 	id: string,
-	{ enabled, speaker, text }: DailyQuoteInput,
+	quote: DailyQuoteInput & { updatedAt?: Date },
 	lastShownOn: string | null,
 	now: Date
 ): StaffDailyQuote => ({
-	enabled,
+	enabled: quote.enabled,
 	id,
 	lastShownOn,
-	speaker,
-	text,
+	speaker: quote.speaker,
+	text: quote.text,
 	today: lastShownOn === utcDay(now),
+	version: versionOf(quote),
 });
 
 /** Every quote, by speaker. */
@@ -168,35 +177,44 @@ export async function createDailyQuote(
 	}).catch(refuseDuplicate);
 	const id = String(doc._id);
 	await logStaffAction(actor, `added the daily quote ${said(input)} (${id})`);
-	return toStaffQuote(id, input, null, now);
+	return toStaffQuote(id, { ...input, updatedAt: doc.updatedAt }, null, now);
 }
 
-/** Change a quote. A day that already shows it keeps the words it began with. */
+/**
+ * Change what is sent and leave the rest; with a `version`, only while nobody
+ * changed the quote since. A day that already shows it keeps the words it
+ * began with.
+ */
 export async function updateDailyQuote(
 	actor: StaffActor,
 	id: string,
-	input: DailyQuoteInput,
+	{ version, ...change }: DailyQuoteChangeValues,
 	now = new Date()
 ): Promise<StaffDailyQuote> {
+	const updatedAt = nextVersion(version);
 	const old = await DailyQuoteModel.findOneAndUpdate(
-		{ _id: id },
-		{ $set: input },
-		{ returnDocument: "before" }
+		{ _id: id, ...versionFilter(version) },
+		{ $set: { ...change, updatedAt } },
+		// The time is set here, so the answer has the one that is stored.
+		{ returnDocument: "before", timestamps: false }
 	)
 		.lean<QuoteDoc>()
 		.catch(refuseDuplicate);
 	if (!old) {
-		throw notFound("Quote not found");
+		throw (await DailyQuoteModel.exists({ _id: id }))
+			? changedMeanwhile("quote")
+			: notFound("Quote not found");
 	}
-	const switched = input.enabled ? "on" : "off";
+	const next = { ...old, ...change, updatedAt };
+	const switched = next.enabled ? "on" : "off";
 	await logStaffAction(
 		actor,
-		said(old) === said(input)
-			? `switched ${switched} the daily quote ${said(input)} (${id})`
-			: `changed the daily quote ${said(old)} to ${said(input)}, switched ${switched} (${id})`
+		said(old) === said(next)
+			? `switched ${switched} the daily quote ${said(next)} (${id})`
+			: `changed the daily quote ${said(old)} to ${said(next)}, switched ${switched} (${id})`
 	);
 	const shown = await lastShown();
-	return toStaffQuote(id, input, shown.get(id) ?? null, now);
+	return toStaffQuote(id, next, shown.get(id) ?? null, now);
 }
 
 /** Take a quote out for good. When it is today's, the next read picks another. */

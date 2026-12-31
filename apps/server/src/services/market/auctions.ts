@@ -26,6 +26,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit, debit } from "@hype/db/lib/wallet";
 
+import { sharesAddress } from "../core/shared-address";
 import { holdItems } from "../inventory";
 import {
 	AUCTION_REF,
@@ -46,6 +47,7 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
+import { assertKept } from "./kept";
 import { listRefusal } from "./listings";
 import { referencePrice, validateListingPrice } from "./price-cap";
 import { heldWear } from "./sale-wear";
@@ -74,6 +76,8 @@ export interface StartAuctionInput {
 	inventoryItemId: Id;
 	/** Lowest first bid in cents. */
 	startPrice: number;
+	/** Only for the two test accounts (./auction-kinds.ts). */
+	test?: boolean;
 }
 
 /** The prices of a new auction against its rules and the item's price cap. */
@@ -162,6 +166,7 @@ async function startInTransaction(
 				sellerSteamId: actor.steamId ?? undefined,
 				startedAt: now,
 				startPrice: input.startPrice,
+				...(input.test ? { test: true } : {}),
 			},
 		],
 		{ session }
@@ -285,6 +290,7 @@ async function assertMayTrade(
 	now: Date,
 	session: Session
 ): Promise<void> {
+	await assertKept(actor, session);
 	const player = isPlayerAuction(auction);
 	await assertTransferAllowed({
 		actor,
@@ -300,6 +306,25 @@ async function assertMayTrade(
 		// Staff may have taken the item off the Marketplace since the start.
 		// Titan's own auctions may offer items players cannot sell.
 		await assertItemMarketable(auction.itemId, session);
+	}
+}
+
+/** The seller does not bid through a second account. It never says why. */
+async function assertNotSeller(
+	auction: AuctionLean,
+	userId: ObjectId,
+	now: Date,
+	session: Session
+): Promise<void> {
+	if (
+		isPlayerAuction(auction) &&
+		(await sharesAddress(userId, [auction.sellerId], now, session))
+	) {
+		throw new MarketError(
+			403,
+			"BID_REFUSED",
+			"You cannot bid on this auction."
+		);
 	}
 }
 
@@ -339,6 +364,7 @@ async function bidInTransaction(
 	assertTakesBids(auction, now);
 	await assertMayTrade(actor, auction, now, session);
 	assertBidAmount(charged, auction);
+	await assertNotSeller(auction, userId, now, session);
 	const bidder = await bidderNumber(auction, userId, session);
 	const wins = charged === winningBid(auctionLadder(auction));
 	const endsAt = new Date(endAfterBid(auction.endsAt.getTime(), now.getTime()));

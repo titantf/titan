@@ -10,7 +10,11 @@ import { ScanEyeIcon } from "lucide-react";
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel, StatTile } from "@/components/admin/kit/surface";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
+import {
+	firstLoadError,
+	QueryState,
+	SkeletonList,
+} from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 
@@ -88,7 +92,7 @@ export function ListedPlayers() {
 	return (
 		<QueryState
 			empty={null}
-			error={query.error}
+			error={firstLoadError(query)}
 			isEmpty={false}
 			loading={query.isPending}
 			onRetry={query.refetch}

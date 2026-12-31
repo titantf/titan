@@ -7,7 +7,7 @@ import type {
 	SupplyOrder,
 } from "@hype/contracts/supply";
 
-import { formatCredits, formatNumber } from "@/lib/format";
+import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -19,7 +19,7 @@ const DAY = 24 * HOUR;
  */
 export const chargeLabel = (currency: string, price: number): string =>
 	currency === "gems"
-		? `${formatNumber(price)} gems`
+		? countLabel(price, "gem")
 		: formatCredits(price, { unit: true });
 
 /**
@@ -173,9 +173,10 @@ export const limitReachedText = (period: SupplyLimitPeriod): string =>
 		? "You reached today's limit for this offer. It resets at 00:00 UTC."
 		: "You hold as many orders of this offer as one player may.";
 
-/** Why the offer cannot be ordered right now; null when it can. */
+/** Why the viewer cannot order the offer right now; null when they can. */
 export function orderBlock(
-	offer: LimitTerms & Pick<SupplyOffer, "state">
+	offer: LimitTerms & Pick<SupplyOffer, "plusOnly" | "state">,
+	hasPlus: boolean
 ): string | null {
 	switch (offer.state) {
 		case "sold_out":
@@ -185,6 +186,9 @@ export function orderBlock(
 		case "scheduled":
 			return "This sale has not opened yet.";
 		default:
+			if (offer.plusOnly && !hasPlus) {
+				return "Only Titan+ players can buy this.";
+			}
 			return atLimit(offer) ? limitReachedText(offer.limitPeriod) : null;
 	}
 }

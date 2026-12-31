@@ -89,6 +89,12 @@ function toPaidAt(value: string | null | undefined): Date | null | undefined {
 	return value ? new Date(value) : null;
 }
 
+/**
+ * How many of the player's answers the staff page showed. With a newer one a
+ * close is a 409 `NEW_ANSWER`; left out, nothing is checked.
+ */
+const seenAnswers = z.coerce.number().int().min(0).optional();
+
 const BEARER = /^Bearer (.+)$/;
 
 /** A bug ticket's public GitHub issue, as the staff ticket page shows it (#972). */
@@ -175,7 +181,7 @@ export const supportAdminRoutes = new Hono<AppEnv>()
 				await getTicketThread(c.req.valid("param").number, actorOf(c), true)
 			)
 	)
-	/** POST /admin/tickets/:number/replies { message, close? } — staff reply (status 2), optional close. */
+	/** POST /admin/tickets/:number/replies { message, close?, seen? } — staff reply (status 2), optional close. */
 	.post(
 		"/tickets/:number/replies",
 		describe({ status: 201 }),
@@ -185,14 +191,19 @@ export const supportAdminRoutes = new Hono<AppEnv>()
 		validate("param", numberParam),
 		validate(
 			"json",
-			z.object({ close: z.boolean().optional(), message: text(MAX_TEXT) })
+			z.object({
+				close: z.boolean().optional(),
+				message: text(MAX_TEXT),
+				seen: seenAnswers,
+			})
 		),
 		async (c) => {
-			const { message, close } = c.req.valid("json");
+			const { message, close, seen } = c.req.valid("json");
 			return c.json(
 				await replyToTicket(c.req.valid("param").number, actorOf(c), message, {
 					asStaff: true,
 					close,
+					seen,
 				}),
 				201
 			);
@@ -203,10 +214,12 @@ export const supportAdminRoutes = new Hono<AppEnv>()
 		requireRole("mod"),
 		idempotent(),
 		validate("param", numberParam),
+		validate("query", z.object({ seen: seenAnswers })),
 		async (c) =>
 			c.json(
 				await closeTicket(c.req.valid("param").number, actorOf(c), {
 					asStaff: true,
+					seen: c.req.valid("query").seen,
 				})
 			)
 	)
@@ -305,16 +318,21 @@ export const supportAdminRoutes = new Hono<AppEnv>()
 				region: line(100).optional(),
 				slots: z.coerce.number().int().min(1).max(100).optional(),
 				status: z.enum(STARTUP_ORDER_STATUSES).optional(),
+				/** The status the form was opened with: another one now is a 409. */
+				statusWas: z.enum(STARTUP_ORDER_STATUSES).optional(),
 			})
 		),
-		async (c) =>
-			c.json(
+		async (c) => {
+			const { statusWas, ...input } = c.req.valid("json");
+			return c.json(
 				await adminUpdateServer(
 					c.req.valid("param").number,
 					actorOf(c),
-					c.req.valid("json")
+					input,
+					statusWas
 				)
-			)
+			);
+		}
 	)
 	/** POST /admin/startups/servers/:number/billing { nextPaymentAt } | { advance: true, expected } */
 	.post(
@@ -404,15 +422,24 @@ export const supportAdminRoutes = new Hono<AppEnv>()
 		requireRole("root"),
 		idempotent(),
 		validate("param", numberParam),
-		validate("json", invoiceBody.partial()),
-		async (c) =>
-			c.json(
+		validate(
+			"json",
+			invoiceBody.partial().extend({
+				/** The status the form was opened with: another one now is a 409. */
+				statusWas: z.enum(STARTUP_INVOICE_STATUSES).optional(),
+			})
+		),
+		async (c) => {
+			const { statusWas, ...input } = c.req.valid("json");
+			return c.json(
 				await adminUpdateInvoice(
 					c.req.valid("param").number,
 					actorOf(c),
-					toInvoiceInput(c.req.valid("json"))
+					toInvoiceInput(input),
+					statusWas
 				)
-			)
+			);
+		}
 	)
 	/** POST /admin/startups/invoices/:number/notify-paid — "payment received" notification. */
 	.post(

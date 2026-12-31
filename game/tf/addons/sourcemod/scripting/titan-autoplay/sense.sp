@@ -18,6 +18,9 @@ enum struct Sight
 }
 
 Sight g_Sight[MAXPLAYERS + 1];
+static float s_vLeft[MAXPLAYERS + 1][3];      // the supply that it leaves alone
+static float s_flLeftUntil[MAXPLAYERS + 1];
+int g_iSenseOver; // looks that passed such a supply over, for the trial
 
 void Sense_Reset(int client)
 {
@@ -25,6 +28,7 @@ void Sense_Reset(int client)
 	g_Sight[client].visible = false;
 	g_Sight[client].seenAt = -10.0;
 	g_Sight[client].hurtMate = 0;
+	s_flLeftUntil[client] = 0.0;
 	g_Sight[client].next = GetGameTime() + 0.01 * float(client % 20);
 }
 
@@ -213,8 +217,15 @@ int Sense_Patient(int client, const float eye[3])
 	return best;
 }
 
+/** This player looks for other supplies than the one at `at` for so many seconds. */
+void Sense_Leave(int client, const float at[3], float seconds)
+{
+	s_vLeft[client] = at;
+	s_flLeftUntil[client] = GetGameTime() + seconds;
+}
+
 /** The nearest pickup of a kind ("item_healthkit", "item_ammopack", "item_currencypack") that is there now. */
-int Sense_Pickup(const float from[3], const char[] kind, float range)
+int Sense_Pickup(const float from[3], const char[] kind, float range, int client)
 {
 	char classname[40];
 	FormatEx(classname, sizeof(classname), "%s*", kind);
@@ -230,6 +241,11 @@ int Sense_Pickup(const float from[3], const char[] kind, float range)
 		float dist = GetVectorDistance(from, at);
 		if (dist < bestDist)
 		{
+			if (GetGameTime() < s_flLeftUntil[client] && GetVectorDistance(at, s_vLeft[client]) < 30.0)
+			{
+				g_iSenseOver++;
+				continue;
+			}
 			bestDist = dist;
 			best = entity;
 		}

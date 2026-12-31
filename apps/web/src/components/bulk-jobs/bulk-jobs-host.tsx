@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import { useInvalidateInventory } from "@/components/inventory/hooks";
+import { MARKET_KEY } from "@/components/market/use-market-action";
 import { useMe } from "@/hooks/use-me";
 import { CONTRACTS_HUB_KEY, NEWS_KEY } from "@/lib/live/query-keys";
 import { endedKinds, toastJobs } from "./bulk-model";
@@ -34,6 +35,11 @@ function useRefreshEnded(jobs: BulkJob[] | undefined) {
 			for (const queryKey of [CONTRACTS_HUB_KEY, NEWS_KEY]) {
 				queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
 			}
+		}
+		if (kinds.includes("sell")) {
+			queryClient
+				.invalidateQueries({ queryKey: MARKET_KEY })
+				.catch(() => undefined);
 		}
 		if (kinds.some((kind) => kind !== "lottery" && kind !== "safe")) {
 			invalidateInventory().catch(() => undefined);

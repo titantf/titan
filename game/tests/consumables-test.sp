@@ -8,6 +8,7 @@
 //   slot <p> <item> <expect> <probe> <on> <off>            as sm_c 1
 //   pick <p> <item> <target p> <choice> <expect> <probe> <on> <off>   as the answer of the item's menu; @2 = Person 2
 //   probe <p> <probe> <0|1>                                one look at the game
+//   counted <p> <code> <times>                             how often the plugin sent this contract progress for them
 //   watch <p> <probe> <seconds>                            only noted: in how many of the server's frames the probe was on
 //
 // The people stand still: nb_stop ends the thinking of a bot, but it goes on with the keys it held (OnPlayerRunCmd).
@@ -276,6 +277,11 @@ void RunStep(const char[] text)
 			Look(number, none, state, sizeof(state));
 		}
 		Result(is == wanted, "Person %d: %s is %s%s", number, part[2], wanted ? "on" : "off", state);
+		return;
+	}
+	else if (StrEqual(part[0], "counted"))
+	{
+		Counted(number, part[2], StringToInt(part[3]));
 		return;
 	}
 	else if (StrEqual(part[0], "fresh"))

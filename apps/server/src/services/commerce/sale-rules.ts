@@ -71,14 +71,22 @@ export async function limitedItems(
 	return new Set(rows.map(({ _id }) => String(_id)));
 }
 
-/** Give back `n` copies a purchase took with `takeSaleRules`: it was undone. */
+/**
+ * Give back `n` copies a purchase took with `takeSaleRules` at `takenAt`: it
+ * was undone. A limit that started later never counted them (#6111).
+ */
 export async function returnCopies(
 	itemId: ObjectId,
 	n: number,
+	takenAt: Date,
 	session: ClientSession
 ): Promise<void> {
 	await StoreItemModel.updateOne(
-		{ _id: itemId, limitSold: { $gte: n } },
+		{
+			_id: itemId,
+			limitSold: { $gte: n },
+			limitStartedAt: { $not: { $gt: takenAt } },
+		},
 		{ $inc: { limitSold: -n } },
 		{ session, timestamps: false }
 	);

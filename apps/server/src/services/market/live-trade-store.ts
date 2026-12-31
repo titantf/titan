@@ -44,6 +44,8 @@ export interface TableRow {
 	seen: Record<Seat, Date>;
 	state: TradeState;
 	taxPercent: number;
+	/** Between the two test accounts (./live-trade-access.ts). */
+	test?: boolean | null;
 }
 
 /** What a press changes. */

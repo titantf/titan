@@ -224,6 +224,11 @@ const tradeOfferSchema = new Schema(
 		requestId: { type: String },
 		senderId: { ref: "User", required: true, type: ObjectId }, // steamid → user
 		senderSteamId: { type: String }, // steamid (SteamID64)
+		/**
+		 * By inventory id: how the sender's items looked when the partner last
+		 * got the offer (new). Compared when an accept names no looks.
+		 */
+		shownLooks: { type: Mixed },
 		status: {
 			default: "pending",
 			enum: TRADE_STATUSES,
@@ -235,6 +240,8 @@ const tradeOfferSchema = new Schema(
 		 * #147). Fixed when the offer is sent; missing on older rows = 0.
 		 */
 		taxPercent: { default: 0, min: 0, type: Number },
+		/** Made by the two test accounts while the feature was off (#535). */
+		test: { type: Boolean },
 	},
 	{ collection: "trade_offers", timestamps: { createdAt: false } }
 );
