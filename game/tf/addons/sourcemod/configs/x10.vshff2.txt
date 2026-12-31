@@ -674,7 +674,7 @@
 	{
 		"max health additive bonus" "150.0" //+200 Health
 		"energy buff dmg taken multiplier"    "0.25"
-		"increase buff duration HIDDEN" "1.3" // +30% duration
+		"increase buff duration HIDDEN" "1.1" // +10% duration
 		"health from healers reduced" "0.25" //-75% Healing from Healers
 		"rage giving scale" "0.60" //-40% Banner charge from hits: tf2x10/banner.sp
 	}
