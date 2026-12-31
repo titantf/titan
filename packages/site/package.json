@@ -40,8 +40,8 @@
     "@platejs/indent": "^53.0.0",
     "@platejs/link": "^53.3.5",
     "@platejs/list": "^53.3.13",
-    "@platejs/markdown": "^53.5.3",
-    "@ramka/react": "0.1.1",
+    "@platejs/markdown": "^53.5.10",
+    "@ramka/react": "0.2.0",
     "@tanstack/react-query": "^5.108.7",
     "lucide-react": "catalog:",
     "next": "16.5.1",
@@ -54,7 +54,7 @@
     "three": "~0.187.0"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "catalog:",
     "@types/three": "~0.187.0"
   }
